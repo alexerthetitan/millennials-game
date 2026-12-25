@@ -1,10 +1,10 @@
 # Run (2026-12-25): M-125 Marică's PC, a retro game and one scare · BUILT AND CHECKED, waits for the coordinator's turn
-Branch card/m-125 (logs/.wt/m-125), main 4fda60e and card/m-112 d31a14f joined (M-112 goes into main first). Not pushed. Choices: docs/DECISIONS.md, M-125.
+Branch card/m-125 (logs/.wt/m-125), main d448034 joined. Not pushed. Choices: docs/DECISIONS.md, M-125.
 - The little game: shared/arcade (`game.ts` rules, `draw.ts`, `sound.ts`), on the player's page in client/pc.ts, on the monitor in the room in shared/pc.ts. The three tips and server/pc.ts are gone.
 - When: server/haunted.ts, `haunting()` in server/room.ts; 45 s apart by `room.moments`. In the snapshot: `haunted`, `smashed`.
 - On every page: shared/arcade/film.ts (the full page, and `createFingers`), used by client/play.ts and host/main.ts.
 - Tests: tests/m125-arcade.test.ts. Real pages: `logs/m125/run.sh NAME wired 420 31000` from the main folder. Bots: scripts/sim-run.ts prints how often it came.
-- NEXT: join main when it is this card's turn (M-119, M-112, M-115a before it), tsc, check. The clips' tools: tools/arcade.
+- NEXT: the animation checker's (M-135) word on the second film, Xer's yes, then join main and check. Film: `logs/slot.py M-125 timeout 600 node logs/m125/clip.ts` (ROOT, OUT, PORT_SHIFT=31000), then `logs/m125/cut.py OUT.mp4` in its folder. The clips' tools: tools/arcade.
 
 # Run (2026-12-25): M-112 the house's own events · IN PROGRESS, waits for Xer's word on the clip
 Branch card/m-112 (logs/.wt/m-112), main 4fda60e joined. Not pushed. No merge before M-115a, M-119, M-110 and M-123's first part, and only on the coordinator's turn. Choices: docs/DECISIONS.md, M-112. Moments: vault Codex/Notes/M-112 - The house's own events 2026-12-25.

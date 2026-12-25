@@ -1219,6 +1219,8 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **They do not turn round:** the fingers come after 15 s anyway; hidden or hunted for 25 s, not at all.
 - **A push of the stick that still lasts when the PC goes off** does not get them up.
 - **The round's clock gets the 10.4 s back**; what is timed by itself (a sweater, Sebi's next step) runs on, as in M-095.
+- **The monitor counts as broken from the crack on**, while the picture still runs: a page's picture ends a moment before the server's, and showed a whole monitor for four frames.
+- **The fingers** come over the edge within .17 s, straight, close on it until .36 s and let go; .7 s in all, as Xer saw it.
 - **Rada's scream** is her own file (scream-her) from human-vocal-female-scream-horror-03, about 200 Hz; the first one was near 1000 Hz and Xer dislikes high sounds. The men's is about 240 Hz. Nobody has listened to either in the game.
 
 ## M-112: the house's own events (2026-12-25)
