@@ -939,9 +939,9 @@ export class Room {
 
   /** The thermostat hangs on a wall right now (not in Sebi's hands, not away behind the red door). */
   private get mounted() {
-    // 'wall' until the flip (from the flip until Sebi rips it off it no longer counts), 'hung' once a player has
-    // brought it back from the red room (or a test skipped the errand).
-    return !this.stat.carried && (this.red.thermostat === 'wall' && this.round.act < 3 || this.red.thermostat === 'hung');
+    // 'wall' until Sebi rips it off after the flip, 'hung' once a player has brought it back from the red room (or a test
+    // skipped the errand).
+    return !this.stat.carried && (this.red.thermostat === 'wall' || this.red.thermostat === 'hung');
   }
 
   /** Open radiators that heat this tick: the thermostat must be on, on its wall and free of tape. */
@@ -1356,9 +1356,9 @@ export class Room {
     seatVisitors(this.closed);
     const held = { character: this.sebi?.frozen() };
     // From the flip until the thermostat hangs on Sebi's wall again nothing heats, and the flat slowly cools.
-    const away = this.round.act === 3 && this.red.thermostat !== 'hung';
+    const away = this.round.act === 3 && this.red.thermostat !== 'hung' && this.red.thermostat !== 'wall';
     this.valves(held.character);
-    this.round.tick({ radiators: this.heaters, windows: this.windows.length, away, own: this.finale?.warmth(this.red.thermostat === 'carried' && !this.moment) });
+    this.round.tick({ radiators: this.heaters, windows: this.windows.length, away, ...(this.round.act === 3 && this.red.thermostat === 'wall' ? { most: REDROOM.homeMost } : {}), own: this.finale?.warmth(this.red.thermostat === 'carried' && !this.moment) });
     if (this.round.flipTick === this.round.elapsed) this.flip();
     this.phase = this.round.phase;
     if (this.phase === 'won') {

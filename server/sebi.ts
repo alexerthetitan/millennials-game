@@ -288,6 +288,8 @@ export class Sebi {
   /** Which leg of a red-door trip he is on (carrying the thermostat there, or one of his checks), and when the next
    *  check is due. */
   private errand = 0;
+  /** M-123: until then he is only heard, somewhere else. */
+  private quietTill = 0;
   private redAt = Infinity;
   /** His latest line (manifest id) and how many he has said, so every screen plays each one once. */
   private line?: { id: string; n: number; tick: number; horror?: boolean; soft?: boolean; from?: Point };
@@ -2252,6 +2254,11 @@ export class Sebi {
     const warm = this.cycle === 'hunt' ? [...new Set(this.prey.map((p) => roomAt(p)))].filter((id) => flat.includes(id)) : [];
     const from = warm.length ? warm : options;
     this.huntRoom = from[Math.floor(this.random() * from.length)] ?? 'hall';
+    // M-123: away from all of them.
+    if (this.lastTick < this.quietTill) {
+      const near = (id: RoomId) => Math.min(Infinity, ...this.prey.map((p) => Math.hypot(p.x - landmarks.patrol[id].x, p.z - landmarks.patrol[id].z)));
+      this.huntRoom = flat.reduce((a, b) => near(b) > near(a) ? b : a, this.huntRoom);
+    }
     this.pause = this.cycle === 'hunt' ? HZ : HUNT.pauseTicks;
     this.state = 'Hunt';
     // M-032: nobody in the flat, someone on the landing: he looks there.
@@ -2364,13 +2371,23 @@ export class Sebi {
     if (this.ends && world.finale) { this.ending(world, world.finale); return; }
     if (this.state === 'Stare' && --this.stare <= 0) {
       this.stare = 0;
-      // Right after the flip he takes the thermostat behind the red door; later stares just end in the hunt.
+      // M-123: right after the flip he leaves them alone in the dark for a while; later stares just end in the hunt.
       if (world.red.thermostat === 'wall' && round.act === 3) {
-        this.errand = this.fixing = 0;
         while (this.nextAlert !== null && round.temperature >= this.nextAlert) this.alerts++;
-        this.travel('Carry', this.dial(world));
+        this.quietTill = (round.flipTick ?? now) + REDROOM.quietTicks;
+        this.spare(world.players.map((p) => p.character), this.quietTill);
+        this.hunt();
       } else if (this.cycle === 'release' && !this.sweep) this.travel('Tea', landmarks.lecture.sebi);
       else this.hunt();
+    }
+    // Then he takes the thermostat behind the red door.
+    if (round.act === 3 && world.red.thermostat === 'wall' && now >= (round.flipTick ?? 0) + REDROOM.homeTicks && !this.guard
+      && (this.state === 'Hunt' || this.state === 'Investigate')) {
+      this.errand = this.fixing = 0;
+      this.check = this.lure = undefined;
+      this.cycle = 'calm';
+      this.cycleLeft = this.span(CYCLE.calm);
+      this.travel('Carry', this.dial(world));
     }
     this.sayQueued(now);
     this.mutter(world);
@@ -2390,7 +2407,7 @@ export class Sebi {
       this.travel('RedCheck', redPoints.hall);
     }
     // On a floor nothing draws him off.
-    if (!this.watching && !this.busy && !this.reading && !inRed(this.pose) && this.state !== 'RedCheck') {
+    if (!this.watching && !this.busy && !this.reading && !inRed(this.pose) && this.state !== 'RedCheck' && now >= this.quietTill) {
       const mounted = world.red.thermostat === 'wall' || world.red.thermostat === 'hung';
       // Alerts wait for the calm (a hunt or the tea first): they count as one trip when he gets to them.
       // M-092: they wait for the end of his film too (not on his way to it: a barricade there would hold him for long).
@@ -2483,7 +2500,7 @@ export class Sebi {
           } else if (this.pause === HUNT.pauseTicks) this.say('L14', now, HUNT.mutterSeconds);
           if (--this.pause > 0) break;
           this.quarryAt = undefined;
-          if (round.act === 1 || !this.huntRoom || !this.startCheck(this.huntRoom, world)) this.hunt();
+          if (round.act === 1 || now < this.quietTill || !this.huntRoom || !this.startCheck(this.huntRoom, world)) this.hunt();
           break;
         case 'Routine': {
           const stop = this.destination;

@@ -10,6 +10,8 @@ export interface Heat {
   away: boolean;
   /** M-115a, the ending: the part of a degree this tick adds, whatever the rest says. */
   own?: number;
+  /** M-123: no warmer than this for now. */
+  most?: number;
 }
 const idle: Heat = { radiators: 0, windows: 0, away: false };
 
@@ -44,7 +46,7 @@ export class ThermalRound {
   win() { if (this.phase === 'playing') this.phase = 'won'; }
   broken = false;
 
-  tick({ radiators, windows, away, own }: Heat = idle) {
+  tick({ radiators, windows, away, own, most = ROUND.target }: Heat = idle) {
     if (this.phase !== 'playing') return;
     this.elapsed++;
     if (own !== undefined) {
@@ -62,6 +64,7 @@ export class ThermalRound {
       if (this.heating) {
         // Each open radiator adds its share; the part of a degree already warmed is kept when the heat stops.
         this.warm += radiators;
+        if (this.temperature >= most) this.warm = Math.min(this.warm, this.degreeTicks - radiators);
         if (this.warm >= this.degreeTicks) {
           this.warm -= this.degreeTicks;
           this.temperature = Math.min(ROUND.target, this.temperature + ROUND.degreesPerStep);

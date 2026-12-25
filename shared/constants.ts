@@ -335,6 +335,9 @@ export const GRANNY_TIMES = {
 /** Her films, seconds. `ads`: where each break of adverts begins, one after the other. */
 export const GRANNY_FILMS = { show: 141.5, ad: 20, ads: [0, 6.2, 17] } as const;
 export const REDROOM = {
+  /** M-123, after the power cut: so long until he fetches the thermostat. For the first `quietTicks` he keeps to a room away from them and
+   *  catches nobody, then he searches the flat. It goes on heating meanwhile, up to `homeMost` °C. */
+  homeTicks: 60 * HZ, quietTicks: 25 * HZ, homeMost: 19,
   need: 3, checkTicks: 40 * HZ, checkStep: 6 * HZ, exitTicks: 3 * HZ, carrySlow: .7, ripTicks: 1.5 * HZ, reach: 1.1,
 } as const;
 
