@@ -1,7 +1,9 @@
 # M-117: packs the film of the red room's bed (one body motion for each character, one blanket for all) for the game: shared/redbed/film.bin.
-# python3 pack.py DIR OUT: DIR has bl.bin, bl.json (tools/redbed/blanket.py) and m-<who>.json (who.py). Needs numpy.
+# python3 pack.py DIR OUT: DIR has bl.bin, bl.json (tools/redbed/blanket.py) and m-<who>.json (who.py), skin/ what skin.mjs writes. Needs numpy.
+# Run it in this folder.
 import json, struct, sys
 import numpy as np
+from hands import free
 D, OUT = sys.argv[1].rstrip('/') + '/', sys.argv[2]
 FPS, SHAPES, WHO = 15, 64, ['klax', 'alex', 'rada', 'marica']
 # The film: as made up to where it sits still, then from where it leans forward on; .7 s from one into the other.
@@ -35,6 +37,7 @@ for who in WHO:
         return mix(Q[a], Q[b], w[:, None, None]), H[a] * (1 - w)[:, None] + H[b] * w[:, None]
     (q0, h0), (q1, h1) = at(np.minimum(t, CUT)), at(t + SKIP)
     q, h = mix(q0, q1, k[:, None, None]), h0 * (1 - k)[:, None] + h1 * k[:, None]
+    q = free(who, names, q, h, D + 'skin', FPS, 10.6)
     for i in range(1, len(q)): q[i] = np.where((q[i] * q[i - 1]).sum(-1, keepdims=True) < 0, -q[i], q[i])
     body.append((np.round(q * 32767).astype(np.int16), h.astype(np.float32)))
 
