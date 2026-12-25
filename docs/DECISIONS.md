@@ -1061,3 +1061,13 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **Floor 3's digits hang somewhere else each round** (Xer: whoever played before knows the places). 18 places in the same four rooms, three to six in each (none over the bathtub, whose curtain hides it, none behind an open door's leaf: seen in the pictures): low by the furniture, up under the ceiling, in corners; three rooms and one place in each are drawn. The code was already new each round. No text says anything about it.
 - The places are `DIGIT_SPOTS` in shared/level/digits.ts, measured on the real walls by `tools/decor/digits.ts` (`check` tests the list). The running cockroaches of the kitchen and the bathrooms were laid anew round them (`tools/decor/walks.ts`). Home's stains may cover a place: they are never on floor 3.
 - The bots look round a room without a digit for 3 s instead of 1 s.
+
+## M-105 (2026-12-25): real animals, anomalies that burn, better things on floor 23
+- **Every model has its own file for each screen** (shared/real, made by tools/animals, all our own work): a phone fetches only the phone's, a laptop and the TV the finer ones. A plain shape of the same size stands in until the file is there, and stays if it never comes: a wrong thing of floor 23 must be there to be found.
+- **An animal is a row of poses, not bones in the page**: made once while loading, then each herd draws the poses in use as instances. Steps follow the ground it covers, so the feet do not slide; a resting one sniffs or moves its feelers by the clock.
+- **The rats of a wrong code are as dark as the room** (Xer), only their red eyes show; the torch still lights them.
+- **A found thing burns to ash in 2.3 s** (`LAST.breakTicks`), all seven the same way: triangles in the order they burn and draw ranges, no shader. What it burns as is made before anybody finds it, 3 ms of a frame at a time, so nothing hitches. Two found at once both burn to the end.
+- **The chair on the ceiling is the room's own.** While it hangs it is gone from the desk; when it has burnt it stands there again (Claude's pick, asked of Xer). The desk chair stays solid all the while: nobody can sit during the climb, and the players' paths do not change.
+- **The balcony's curtain stands out over the two feet**, with the same movement as over a hider, and falls back when they are found. Somebody can still hide there meanwhile; from outside it looks the same.
+- **Chair, cake and feet moved a little** (`ANOMALIES`): the chair to the free ceiling before the desk, the cake off the edge, the feet 2 cm to the wall.
+- The plushes' own motion (M-056) is as it was, only the bodies are new.

@@ -1,3 +1,7 @@
+# Run (2026-12-25): M-105 real animals, burning anomalies, floor 23 · CODE DONE, waits for its turn to join
+Branch card/m-105 (logs/.wt/m-105), base main bd7bb4a. Not pushed. Card: vault Handoff/Task 105. What is where: docs/cards/M-105.md. Choices: docs/DECISIONS.md, M-105.
+- Done: code, tests, digit places and walks (unchanged). Pictures and frame times: `logs/m105/run.sh NAME look SECONDS` in the worktree (`ONLY=` views, `WHAT=perf`).
+
 # Run (2026-12-25): M-103 bugs from the playtest, then the test sweep · PART 1 DONE, joined into main
 Branch card/m-103 (logs/.wt/m-103), main dca6bf8 (M-113) joined. Not pushed. Card: vault Handoff/Task 103. Choices: docs/DECISIONS.md, M-103.
 - Seen on real pages: the chain, the hall's mirror, Adiță (`tools/adita/sofa.mjs`, after every `tools/moves/pack.mjs adita`), the 13 items that stay, floor 3's digit places (`tools/decor/digits.ts check`, then `tools/decor/walks.ts`).
