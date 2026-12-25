@@ -90,7 +90,6 @@ interface Session {
   sweaterUntil?: number;
   /** How many of them they have had this round (M-089). */
   sweaters?: number;
-  /** M-032: tick until which the slippers silence their running. */
   /** M-110: the head torch in their bag is on their head, and lit. */
   lamp?: true;
   /** The item that was of no use here a moment ago. */
@@ -110,7 +109,6 @@ interface Session {
   pingAt?: number;
   /** M-051: the arrival tick of the floor this ghost has helped on. */
   helpedAt?: number;
-  /** M-054: what this phone's items say. */
   /** M-044: the page on this phone. Not `open` yet: Sebi is after them, it opens once he lets go. */
   page?: PageView & { open?: boolean; wait?: number };
   /** One more, taken before the first could open. */
@@ -677,14 +675,14 @@ export class Room {
     else if (request.kind === 'pc') seat.pc = !!PCS[seat.id] && !this.smashed.includes(PCS[seat.id]!) && !this.watched(player);
     else if (request.kind === 'hint' && seat.pc && PCS[seat.id] === 'andrei') this.visit.send(this.round.elapsed);
     // `slot`: how many the phone saw open. A press that comes late, or twice, opens nothing more.
-    else if (request.kind === 'hint' && seat.pc && request.slot === this.computer.open.length) this.computer.hint(this.items.spent, this.bags());
+    else if (request.kind === 'hint' && seat.pc && request.slot === this.computer.open.length) this.computer.hint(this.gone(), this.bags());
     return false;
   }
   /** M-096: they put it off themselves. When he does (his signs, his hand), the last hint can still be read again. */
   private offPc(player: Session) {
     if (!player.seat?.pc) return;
     player.seat.pc = false;
-    if (PCS[player.seat.id] === 'marica') this.computer.leave(this.items.spent);
+    if (PCS[player.seat.id] === 'marica') this.computer.leave(this.gone());
   }
   private get smashed() { return [...(this.computer.broken ? ['marica' as const] : []), ...(this.visit.sent ? ['andrei' as const] : [])]; }
   /** M-073: no eyes for a screen: he is after them, or in the room. */
@@ -699,12 +697,18 @@ export class Room {
     this.rise(player);
     return { x: player.pose.x, z: player.pose.z };
   }
+  /** M-110: what there is none of any more at home, for the PC: used up, or (the oil, which there can be two of) nowhere left. */
+  private gone(): ReadonlySet<ItemKind> {
+    const { spent, things } = this.climb?.home?.items ?? this.items;
+    const left = this.bags().some((bag) => bag.includes('ulei')) || things.some((t) => t.kind === 'ulei' && t.thrownAt === undefined);
+    return left ? spent : new Set([...spent, 'ulei' as const]);
+  }
   private bags() { return [...this.sessions.values()].map((s) => s.items ?? []); }
 
   /** For every screen while somebody uses it: their phone, and the monitor in the room. */
   private pcView(): PcView | undefined {
     const user = this.at('marica');
-    return user && { by: user.character!, open: [...this.computer.open], more: !!this.computer.next(this.items.spent, this.bags()), ...(this.computer.spent(this.items.spent) ? { spent: true as const } : {}) };
+    return user && { by: user.character!, open: [...this.computer.open], more: !!this.computer.next(this.gone(), this.bags()), ...(this.computer.spent(this.gone()) ? { spent: true as const } : {}) };
   }
   private laptopView(): PcView | undefined {
     const user = this.at('andrei');
@@ -2263,7 +2267,6 @@ export class Room {
       used();
       if (kind === 'spray') { this.worked(player); return; }
       this.items.put(kind, this.ahead(pose, request.yaw), now, true);
-      if (kind === 'ulei') this.items.spent.add('ulei');
       this.did(player, kind === 'ulei' ? 'pour' : 'throw');
       return;
     }

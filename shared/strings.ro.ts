@@ -103,7 +103,7 @@ export const controls = {
   redInside: (name: string) => `Camera roșie · ${name}`,
   // M-027: furniture and items.
   openUp: 'OPEN', shut: 'CLOSE', pick: 'TAKE', place: 'PLACE', throwIt: 'DROP', give: 'GIVE', pour: 'POUR',
-  tvOn: 'TURN ON', fuseIn: 'PLACE',
+  tvOn: 'TURN ON', lampOut: 'TURN OFF', fuseIn: 'PLACE',
   openPiece: 'Deschide', shutPiece: 'Închide', pickItem: (name: string) => 'Ia ' + name,
   placePart: (name: string) => 'Pune ' + name + ' aici', throwItem: (name: string) => 'Aruncă ' + name + ' pe jos',
   onRadiator: 'Desfă caloriferul cu cheia', pourOil: 'Varsă uleiul pe jos', lampOn: 'Pune-ți lanterna pe cap și aprinde-o', lampOff: 'Stinge lanterna',
@@ -232,7 +232,7 @@ export const help = {
     ['Scopul', 'Încălziți apartamentul la 23 °C înainte să se termine timpul.'],
     ['Caloriferele', 'Ține apăsat USE 2,5 s pe un calorifer ca să-i deschizi robinetul. Cu cât sunt mai multe deschise, cu atât se încălzește mai repede. Termostatul trebuie să fie pornit.'],
     ['Sebi', 'Le închide la loc. {sign}, ascunde-te: vine după voi. Sub pat ține degetul nemișcat pe cercul de respirație cât se uită.'],
-    ['Obiecte și construcții', 'Ia obiecte din mobilă în geantă. O construcție cere 3 piese, puse în ordine, la locul ei.'],
+    ['Obiecte', 'Ia obiecte din mobilă în geantă. Alege unul, apoi apasă USE. Fiecare face un singur lucru.'],
   ] as [string, string][],
   /** What `{sign}` says above: the lights flicker, or only go dim (the calm switch). */
   sign: (calm: boolean) => calm ? 'Când scade lumina' : 'Când pâlpâie luminile',
@@ -832,7 +832,7 @@ export const loading = {
     { title: 'Caloriferele', lines: ['Ține apăsat USE 2,5 s ca să deschizi robinetul.', 'Mai multe deschise, căldură mai repede.', 'Termostatul trebuie să fie pornit.'] },
     { title: 'Sebi', lines: ['Pâlpâie luminile? Ascunde-te sub pat sau în dulap.', 'Sub pat, ține degetul nemișcat pe cerc.', 'Te-a prins? Ghicește ce ar zice el la predică.'],
       calm: ['Scade lumina într-o cameră? Ascunde-te sub pat sau în dulap.', 'Sub pat, ține degetul nemișcat pe cerc.', 'Te-a prins? Ghicește ce ar zice el la predică.'] },
-    { title: 'Obiecte', lines: ['Caută prin mobilă. În geantă încap 5 obiecte.', 'Alege unul din geantă, apoi apasă USE.', 'Construcțiile cer piesele puse în ordine.'] },
+    { title: 'Obiecte', lines: ['Caută prin mobilă. În geantă încap 5 obiecte.', 'Alege unul din geantă, apoi apasă USE.', 'Fiecare obiect face un singur lucru.'] },
     { title: 'Comenzi', numbered: true, lines: ['Mergi. Împins până la capăt, alergi.', 'Trage cu degetul ca să te uiți în jur.', 'USE: atinge sau ține apăsat.', 'Geanta: atinge un obiect ca să-\u2060l alegi.'],
       laptop: ['WASD: mergi. Cu Shift, alergi.', 'Mouse: te uiți în jur.', 'E: USE, apăsat scurt sau ținut.', '1–5: alegi din geantă. G: lași jos.', 'Space: îți ții respirația sub pat.'] },
     { title: 'Miezul nopții', lines: ['De la 16 °C, termostatul e după ușa roșie.', 'Găsiți trei diferențe ca să-\u2060l scoateți.', 'Prins? Te închide în Baia 2: ține apăsat pe ușă.'] },

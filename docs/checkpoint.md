@@ -1,3 +1,8 @@
+# Run (2026-12-25): M-110 twelve items, one job each · DONE, waits for its turn to join main
+Branch card/m-110 (logs/.wt/m-110), base b2d08f8. Not pushed, not joined: the merge waits for the coordinator's turn. Choices: docs/DECISIONS.md, M-110.
+- Rules: shared/level/items.ts, shared/level/picked.ts, `useItem`/`place` in server/room.ts. Seen and heard: shared/reactions.ts, shared/players/headlamp.ts, `BEAM` in shared/level/look.ts, shared/cues.ts. Tests: tests/m110-items.test.ts.
+- Bots: logs/m110/before-*.txt, after-*.txt (`THINGS=0`: nobody uses the wrench and the oil). Pages: `logs/m110/page/run.sh items.ts` (`MODE=phone`, `ONLY=cheie,ulei`).
+
 # Run (2026-12-25): M-121 both TVs with USE, no remote · DONE, joined into main
 Branch card/m-121 (logs/.wt/m-121), main 096d5e9 joined. Not pushed. Choices: docs/DECISIONS.md, M-121. Vault: Handoff/Task 121.
 - `tvs()` in shared/level/motion.ts, `livingScreen()` in shared/level/apartment.ts, USE kind `tv` in server/room.ts, shared/tvs.ts. Tests: tests/m092-tv.test.ts. Browser: `logs/m121/run.sh NAME SCRIPT` (after.ts, slow.ts). Nothing to resume.

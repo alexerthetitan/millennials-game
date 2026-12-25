@@ -7,7 +7,7 @@
 import * as THREE from 'three/webgpu';
 import {
   cameraWorldMatrix, materialLightMap, materialReference, normalView, normalWorld, pmremTexture, positionViewDirection, positionWorld,
-  atan, cameraPosition, dot, float, mix, roughness, smoothstep, texture, uniform, vec2, vec3,
+  atan, cameraPosition, dot, float, mix, roughness, smoothstep, step, texture, uniform, vec2, vec3,
 } from 'three/tsl';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { type DoorLight, KEY_SHADE, type ThreeRenderer, type TvKit } from '../level/model.ts';
@@ -122,8 +122,11 @@ function doorIrradiance(door: DoorLight): AnyNode {
 function beamed(): AnyNode {
   const at: AnyNode = uniform(new THREE.Vector3()).onRenderUpdate(() => BEAM.at.value), way: AnyNode = uniform(new THREE.Vector3()).onRenderUpdate(() => BEAM.to.value);
   const level: AnyNode = uniform(0).onRenderUpdate(() => BEAM.level.value), reach: AnyNode = uniform(0).onRenderUpdate(() => BEAM.reach.value);
-  const to: AnyNode = (positionWorld as AnyNode).sub(at), far: AnyNode = to.length(), along: AnyNode = to.dot(way);
-  return vec3(1, .95, .84).mul(level).mul(smoothstep(.82, .95, along.div(far.max(1e-3)))).mul((smoothstep(reach.add(.2), reach.add(.6), along) as AnyNode).oneMinus())
+  const area: AnyNode = uniform(new THREE.Vector4()).onRenderUpdate(() => BEAM.area.value), side: AnyNode = uniform(0).onRenderUpdate(() => BEAM.side.value);
+  const here: AnyNode = positionWorld, to: AnyNode = here.sub(at), far: AnyNode = to.length(), along: AnyNode = to.dot(way);
+  const inside: AnyNode = step(area.x, here.x).mul(step(area.y, here.z)).mul(step(here.x, area.z)).mul(step(here.z, area.w));
+  const round: AnyNode = (smoothstep(side.mul(.6), side.add(1e-3), far.mul(far).sub(along.mul(along)).max(0).sqrt()) as AnyNode).oneMinus().mul(step(1e-3, side));
+  return vec3(1, .95, .84).mul(level).mul(inside.max(round)).mul(smoothstep(.82, .95, along.div(far.max(1e-3)))).mul((smoothstep(reach.add(.2), reach.add(.6), along) as AnyNode).oneMinus())
     .div(far.mul(far).mul(.12).add(1)).mul((normalWorld as AnyNode).dot(way).mul(-.7).add(.3).max(0));
 }
 /** The torch's bounce (look.ts BOUNCE_GLSL) as irradiance. */
@@ -138,7 +141,7 @@ class OnDoor extends ShadedByKey {
   baked = false;
   indirectDiffuse(builder: AnyNode) {
     const newLook: AnyNode = uniform(0).onRenderUpdate(() => TONE.value), { irradiance, iblIrradiance } = builder.context;
-    irradiance.assign(mix(this.baked ? irradiance : irradiance.add(bounced()), doorIrradiance(this.door), newLook));
+    irradiance.assign(mix(this.baked ? irradiance : irradiance.add(bounced()), doorIrradiance(this.door), newLook).add(beamed().mul(Math.PI).mul(newLook)));
     iblIrradiance.mulAssign(newLook.oneMinus());
     // M-113: a leaf between two dark rooms, on a player's page (`night` is 1 where a lamp is on).
     if (EYES.on && !this.baked) iblIrradiance.mulAssign(uniform(1).onRenderUpdate(() => this.door.night.value < 1 ? eyesNight('doors') : 1));

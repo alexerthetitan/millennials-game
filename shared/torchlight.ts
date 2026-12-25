@@ -2,8 +2,8 @@
 // (the only clue what it is good for); once he ran from it, it dies for a while and only an outline of what is near is left.
 // Pure: shared/world.ts puts the two numbers into the shader.
 import type { Player, Snapshot } from './protocol.ts';
-import { doors, inRed, type Point } from './level/apartment.ts';
-import { distanceTo, throughWall } from './level/motion.ts';
+import { doors, inRed, rooms, type Point } from './level/apartment.ts';
+import { crosses, distanceTo, throughWall } from './level/motion.ts';
 
 export const TORCHLIGHT = {
   /** How much brighter it burns with him in view: within `range` metres and `angle` radians of where the phone looks. */
@@ -20,6 +20,20 @@ export function inView(from: Point & { yaw: number }, at: Point, closed: readonl
   const shut = doors.filter((door) => closed.includes(door.id));
   for (let d = .1; d < far; d += .1) if (shut.some((door) => distanceTo({ x: from.x + dx * d / far, z: from.z + dz * d / far }, door.box) < .02)) return false;
   return true;
+}
+
+/** M-110: does a head torch shine: on the head of somebody everybody can see? */
+export const shines = (p: Pick<Player, 'torch' | 'hidden' | 'ghost' | 'blind' | 'connected'>) => !!p.torch && !p.hidden && !p.ghost && !p.blind && p.connected;
+/** M-110: how far its beam goes: to the first wall or shut door ahead, whatever stands in the room; the part of the flat it
+ *  is in (x and z, from and to); and does it leave that through a door. */
+export function beamOf(at: Point & { yaw: number }, closed: readonly string[], most = 8) {
+  const shut = doors.filter((door) => closed.includes(door.id)), to = (d: number) => ({ x: at.x - Math.sin(at.yaw) * d, z: at.z - Math.cos(at.yaw) * d });
+  const cut = (d: number) => { const end = to(d); return throughWall(at, { ...end, w: 0, d: 0 }) || shut.some((door) => crosses(at, end, door.box)); };
+  let reach = most;
+  if (cut(most)) for (let lo = 0, i = 0; i < 9; i++) { const mid = (lo + reach) / 2; if (cut(mid)) reach = mid; else lo = mid; }
+  const own = rooms.flatMap((room) => room.areas).find((a) => at.x >= a.x && at.x <= a.x + a.w && at.z >= a.z && at.z <= a.z + a.d);
+  const area = own ? [own.x - .06, own.z - .06, own.x + own.w + .06, own.z + own.d + .06] as const : [-1e3, -1e3, 1e3, 1e3] as const, end = to(reach);
+  return { reach, area, leaves: end.x < area[0] || end.z < area[1] || end.x > area[2] || end.z > area[3] };
 }
 
 export function createTorchlight() {

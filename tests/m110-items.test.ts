@@ -7,11 +7,12 @@ import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { cues } from '../shared/cues.ts';
 import { ACTS, ITEMS } from '../shared/constants.ts';
-import { doors, heaters, landmarks, RED, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { doors, heaters, landmarks, onStairs, RED, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { allTargets, FINDS, FLOOR_ITEMS, inHands, ITEM_KINDS, STRAIGHT, type ItemKind } from '../shared/level/items.ts';
-import { blocked } from '../shared/level/motion.ts';
+import { blocked, distanceTo, RADIUS } from '../shared/level/motion.ts';
 import { pickedUse } from '../shared/level/picked.ts';
-import { itemNames } from '../shared/strings.ro.ts';
+import { help, itemNames, loading } from '../shared/strings.ro.ts';
+import { beamOf } from '../shared/torchlight.ts';
 import { calm, facing } from './places.ts';
 
 type Pose = Point & { yaw: number };
@@ -31,7 +32,9 @@ function start(act: 1 | 3 = 1) {
   const put = (c: string, at: Point, look?: Point) => { session(c).pose = { ...at, yaw: look ? facing(at, look) : 0 }; };
   const sebi = (at: Point) => { Object.assign(him.pose, at); him.path = []; him.state = 'Routine'; him.seen = []; };
   const run = (ticks: number, each?: () => boolean | void) => { let n = 0; for (; n < ticks; n++) { room.tick(); if (each?.()) break; } return n; };
-  return { room, inside, him, session, snap, put, sebi, run };
+  let seq = 0;
+  const hold = (on = true) => room.input('one', { x: 0, z: 0, yaw: session('alex').pose.yaw, seq: ++seq, hold: on } as never);
+  return { hold, room, inside, him, session, snap, put, sebi, run };
 }
 const near = (at: Point, d: number, room: RoomId) => {
   for (let a = 0; a < 36; a++) { const p = { x: at.x + Math.cos(a / 18 * Math.PI) * d, z: at.z + Math.sin(a / 18 * Math.PI) * d }; if (!blocked(p, doors.map((x) => x.id)) && roomAt(p) === room) return p; }
@@ -180,4 +183,78 @@ test('what he has in his hands: the magazine while he stands over it, the mug wh
   assert.equal(inHands(him({ state: 'Distracted', lure: { kind: 'zara' } }), 1.2), undefined, 'still on his way');
   assert.equal(inHands(him({ state: 'Tea' }), 0), 'ceai');
   assert.equal(inHands(him({}), 0), undefined);
+});
+
+test('the chain shuts a door hard: whoever stands in it steps aside, a player and Sebi', () => {
+  const box = doors.find((d) => d.id === 'kitchen')!.box, c = middle(box), t = start();
+  t.inside.closed = t.inside.closed.filter((id) => id !== 'kitchen');
+  t.put('alex', near(c, .8, 'hall'), c);
+  t.put('rada', c);
+  t.sebi(c);
+  t.session('alex').items = ['lant'];
+  t.room.use('one', { kind: 'place', yaw: t.session('alex').pose.yaw, id: 'chain:kitchen', slot: 0 });
+  assert.equal(t.inside.items.chain?.door, 'kitchen');
+  assert.ok(t.snap().closed.includes('kitchen'));
+  for (const p of [t.session('rada').pose, t.him.pose]) assert.ok(distanceTo(p, box) >= RADIUS - 1e-6);
+});
+
+test('chained in: letting go of USE starts over, and it works with the thermostat in their arms', () => {
+  for (const carrying of [undefined, 'thermostat']) {
+    const c = middle(doors.find((d) => d.id === 'kitchen')!.box), t = start();
+    t.sebi(landmarks.patrol.living);
+    t.inside.closed.push('kitchen');
+    t.inside.items.chain = { door: 'kitchen', until: 1e9 };
+    t.put('alex', near(c, .8, 'kitchen'), c);
+    (t.session('alex') as { carrying?: string }).carrying = carrying;
+    t.run(ITEMS.unchainTicks - 5, () => { t.hold(); });
+    t.hold(false); t.run(2);
+    t.run(ITEMS.unchainTicks - 5, () => { t.hold(); });
+    assert.ok(t.inside.items.chain, 'still on');
+    t.run(8, () => { t.hold(); });
+    assert.equal(t.inside.items.chain, undefined);
+  }
+});
+
+test('a dropped phone: the torch goes out with the bag, and they come back where the chain holds the door', () => {
+  const room = new Room('DROP', undefined, { ejects: true, freeTalk: true }), joined = room.join('one', 'DROP');
+  assert.ok(joined.ok);
+  room.pick('one', 'alex'); room.join('two', 'DROP'); room.pick('two', 'rada');
+  room.start(); calm(room);
+  const inside = room as unknown as Inside, alex = [...inside.sessions.values()].find((s) => s.character === 'alex')!;
+  alex.pose = { ...landmarks.patrol.gaming, yaw: 0 };
+  alex.items = ['lanterna'];
+  room.use('one', { kind: 'item', yaw: 0, id: 'lanterna', slot: 0 });
+  assert.equal((alex as { lamp?: true }).lamp, true);
+  inside.closed.push('gaming');
+  inside.items.chain = { door: 'gaming', until: 1e9 };
+  room.disconnect('one');
+  assert.equal((alex as { lamp?: true }).lamp, undefined);
+  room.tick();
+  assert.ok(room.join('three', 'DROP', joined.token).ok);
+  assert.equal(roomAt(alex.pose), 'gaming');
+});
+
+test('the PC goes on about the oil as long as there is one', () => {
+  const t = start(), pc = () => (t.room as unknown as { gone(): Set<string> }).gone().has('ulei');
+  assert.equal(pc(), false);
+  t.inside.items.things = t.inside.items.things.filter((x) => x.kind !== 'ulei');
+  t.session('rada').items = ['ulei'];
+  assert.equal(pc(), false, 'in a bag');
+  t.session('rada').items = [];
+  assert.equal(pc(), true);
+});
+
+test('the beam goes to the wall or the shut door ahead, whatever furniture stands there', () => {
+  const at = { ...landmarks.patrol.living, yaw: 0 }, all = doors.map((d) => d.id as string);
+  const north = beamOf(at, all);
+  assert.ok(Math.abs(at.z - north.reach - .03) < .25, 'to the outer wall: ' + north.reach);
+  assert.equal(north.leaves, false);
+  const door = middle(doors.find((d) => d.id === 'kitchen')!.box), from = near(door, 1.2, 'kitchen'), look = { ...from, yaw: facing(from, door) };
+  assert.ok(beamOf(look, all).reach < 1.3);
+  assert.equal(beamOf(look, []).leaves, true);
+  assert.ok(!onStairs(at));
+});
+
+test('no help text speaks of parts and builds', () => {
+  assert.doesNotMatch(JSON.stringify([help, loading]), /construc|piese/i);
 });

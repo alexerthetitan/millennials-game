@@ -308,7 +308,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       case 'spray': return item(controls.spray, controls.sprayAria, !!him && !him.away && Math.hypot(him.x - at.x, him.z - at.z) <= ITEMS.sprayReach);
       case 'throw': return item(controls.throwIt, controls.throwItem(name), false);
       case 'pour': return item(controls.pour, controls.pourOil, false);
-      case 'lamp': { const on = latest.players.find((p) => p.character === me)?.torch; return item(on ? controls.off : controls.tvOn, on ? controls.lampOff : controls.lampOn, false); }
+      case 'lamp': { const on = latest.players.find((p) => p.character === me)?.torch; return item(on ? controls.lampOut : controls.tvOn, on ? controls.lampOff : controls.lampOn, false); }
       case 'tvOn': return item(controls.tvOn, stairwell.granny, false);
       case 'fuse': return item(controls.fuseIn, controls.fuse);
       case 'give': return item(controls.give, controls.giveTea);

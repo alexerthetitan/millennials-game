@@ -385,6 +385,36 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     if (!spills.has(color)) spills.set(color, mat(new THREE.MeshStandardMaterial({ color, roughness: .25, metalness: .1 })));
     return spills.get(color)!;
   };
+  /** M-110: the oil: see-through gold with a wavy rim, darker towards it, and two bent gleams. The light is in the vertices. */
+  const oil = (() => {
+    const rim = (a: number) => .45 * (1 + .1 * Math.sin(a * 3 + .6) + .06 * Math.sin(a * 5 + 2)), at: number[] = [], colour: number[] = [], face: number[] = [];
+    const strip = (around: number, from: number, to: number, rows: (readonly [share: number, r: number, g: number, b: number, alpha: number])[], y: number) => {
+      const first = at.length / 3;
+      for (const [share, ...c] of rows) for (let i = 0; i <= around; i++) {
+        const a = from + (to - from) * i / around, fade = to - from < 6 ? Math.sin(i / around * Math.PI) : 1;
+        at.push(Math.cos(a) * rim(a) * share, y, -Math.sin(a) * rim(a) * share);
+        colour.push(c[0], c[1], c[2], c[3] * fade);
+      }
+      const wide = around + 1;
+      for (let r = 0; r < rows.length - 1; r++) for (let i = 0; i < around; i++) {
+        const p = first + r * wide + i;
+        face.push(p, p + wide, p + 1, p + 1, p + wide, p + wide + 1);
+      }
+    };
+    strip(48, 0, Math.PI * 2, [[0, .85, .5, .06, .5], [.7, .8, .44, .04, .58], [.93, .5, .23, .01, .78], [1, .4, .17, 0, 0]], 0);
+    strip(12, .5, 1.9, [[.7, 1, .95, .75, 0], [.77, 1, .95, .75, .85], [.83, 1, .95, .75, 0]], .002);
+    strip(10, 3.7, 4.5, [[.5, 1, .95, .75, 0], [.56, 1, .95, .75, .6], [.61, 1, .95, .75, 0]], .002);
+    const shape = geo(new THREE.BufferGeometry());
+    shape.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+    shape.setAttribute('normal', new THREE.Float32BufferAttribute(at.map((_, i) => i % 3 === 1 ? 1 : 0), 3));
+    shape.setAttribute('color', new THREE.Float32BufferAttribute(colour, 4));
+    shape.setIndex(face);
+    const material = mat(new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, depthWrite: false, roughness: .15 })), waiting = new THREE.Mesh(shape, material);
+    // Under the floor, as the wrench.
+    waiting.position.y = -20;
+    group.add(waiting);
+    return { shape, material };
+  })();
 
   /** What update() wants shown; a TV feed (show()) hides further what is not in its rooms. */
   const want = (o: THREE.Object3D, v: boolean) => { o.userData.want = v; o.visible = v; };
@@ -443,11 +473,9 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
         const spilt = thing.thrown && SPILT[thing.kind];
         if (model && spilt) {
           // M-054: tipped over in what came out of it.
-          const pool = new THREE.Mesh(blot, spill(spilt));
-          pool.rotation.x = -Math.PI / 2;
+          const wide = thing.kind === 'ulei', pool = wide ? new THREE.Mesh(oil.shape, oil.material) : new THREE.Mesh(blot, spill(spilt));
+          if (!wide) pool.rotation.x = -Math.PI / 2;
           pool.position.y = -.004;
-          // M-110: the oil runs wide; it has to be seen, to be walked round.
-          if (thing.kind === 'ulei') pool.scale.setScalar(1.9);
           model.rotation.z = Math.PI / 2;
           model.position.set(.05, .05, 0);
           sprite = new THREE.Group().add(pool, model);

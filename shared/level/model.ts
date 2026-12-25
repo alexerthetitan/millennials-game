@@ -450,7 +450,7 @@ function onDoor(shader: THREE.WebGLProgramParametersWithUniforms, door: DoorLigh
     .replace('#include <project_vertex>', '#include <project_vertex>\nvDoorAt = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
   const at = '#include <lights_fragment_end>';
   shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vDoorAt;\n' + (known ? '' : BOUNCE_GLSL) + DOOR_PARS)
-    .replace(at, `irradiance = mix( irradiance${known ? '' : ' + bounced( vDoorAt, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) * PI'}, ${DOOR_NOW} * PI * keyShade, newLook );\n\tiblIrradiance *= 1.0 - newLook;\n${at}`);
+    .replace(at, `irradiance = mix( irradiance${known ? '' : ' + bounced( vDoorAt, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) * PI'}, ${DOOR_NOW} * PI * keyShade, newLook );\n\tirradiance += newLook * PI * beamed( vDoorAt ) * max( 0.0, - dot( transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ), beamTo ) * 0.7 + 0.3 );\n\tiblIrradiance *= 1.0 - newLook;\n${at}`);
 }
 function leafOnly(material: THREE.MeshStandardMaterial, door: DoorLight) {
   material.onBeforeCompile = (shader) => {

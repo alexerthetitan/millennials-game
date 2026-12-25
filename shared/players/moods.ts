@@ -46,7 +46,6 @@ export const WIN_MOODS = { dark: 'scared', party: 'happy' } as const satisfies R
 /** Metres. */
 const NEAR = 4, SLAM = 6;
 const CALM: Feeling = { mood: 'neutral' };
-/** Every part is in. (`done` comes later for most: when it has been used up.) */
 const ROWS = Object.keys(TABLE) as Reason[];
 type Moment = 'slap' | 'freed' | 'startled' | 'success' | 'friend';
 

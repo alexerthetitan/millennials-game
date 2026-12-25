@@ -111,18 +111,23 @@ export interface RoomLight { id: string; curve: { value: number }; tint: { value
 const NIGHT_CAP = 12;
 /** M-033, the cameras in act 3: what the torch in the room lights up lights the room a little: from where, and how much. */
 export const BOUNCE = { at: { value: new THREE.Vector3() }, level: { value: 0 } };
-/** M-110: the beam of the head torch somebody else wears, in the world: from `at` along `to` (a unit), as far as the wall in
- *  front of them (`reach`). Everything baked takes it, on the cameras, a laptop and a phone. */
-export const BEAM = { at: { value: new THREE.Vector3() }, to: { value: new THREE.Vector3(0, 0, -1) }, level: { value: 0 }, reach: { value: 0 } };
-export const beamUniforms = () => ({ beamAt: BEAM.at, beamTo: BEAM.to, beamLevel: BEAM.level, beamReach: BEAM.reach });
+/** M-110: the beam of the head torch somebody else wears, in the world: from `at` along `to` (a unit), as far as the wall or shut door in
+ *  front of them (`reach`). It stays in the part of the flat they stand in (`area`: x and z, from and to), but for `side` metres round its axis: through a door. Everything baked takes it, on the cameras, a laptop and a phone. */
+export const BEAM = { at: { value: new THREE.Vector3() }, to: { value: new THREE.Vector3(0, 0, -1) }, level: { value: 0 }, reach: { value: 0 },
+  area: { value: new THREE.Vector4() }, side: { value: 0 } };
+export const beamUniforms = () => ({ beamAt: BEAM.at, beamTo: BEAM.to, beamLevel: BEAM.level, beamReach: BEAM.reach, beamArea: BEAM.area, beamSide: BEAM.side });
 export const BEAM_GLSL = `uniform vec3 beamAt;
 uniform vec3 beamTo;
 uniform float beamLevel;
 uniform float beamReach;
+uniform vec4 beamArea;
+uniform float beamSide;
 vec3 beamed( const in vec3 at ) {
 	if ( beamLevel <= 0.0 ) return vec3( 0.0 );
 	vec3 to = at - beamAt; float d = length( to ), along = dot( to, beamTo );
-	return vec3( 1.0, 0.95, 0.84 ) * beamLevel * smoothstep( 0.82, 0.95, along / max( d, 1e-3 ) ) * ( 1.0 - smoothstep( beamReach + 0.2, beamReach + 0.6, along ) ) / ( 1.0 + 0.12 * d * d );
+	vec4 inside = step( vec4( beamArea.xy, at.xz ), vec4( at.xz, beamArea.zw ) );
+	float keep = max( inside.x * inside.y * inside.z * inside.w, ( 1.0 - smoothstep( beamSide * 0.6, beamSide + 1e-3, sqrt( max( d * d - along * along, 0.0 ) ) ) ) * step( 1e-3, beamSide ) );
+	return vec3( 1.0, 0.95, 0.84 ) * beamLevel * keep * smoothstep( 0.82, 0.95, along / max( d, 1e-3 ) ) * ( 1.0 - smoothstep( beamReach + 0.2, beamReach + 0.6, along ) ) / ( 1.0 + 0.12 * d * d );
 }
 `;
 export const BOUNCE_GLSL = BEAM_GLSL + `uniform vec3 bounceAt;

@@ -11,7 +11,7 @@ import { heightOn, TOP } from './level/stairs.ts';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { eyesKit, MIRROR } from './level/eyes.ts';
 import { CATCH_SLAP, LURE, SLAP } from './constants.ts';
-import { freeAlong, pieceRoom, RADIUS, spotRoom } from './level/motion.ts';
+import { pieceRoom, RADIUS, spotRoom } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { CAMERA, feeds, feedView } from './level/cameras.ts';
 import { AMBIENT, BEAM, dayFog, eyesNight, fill, setWatching, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setCleanFloor, setLook, setOldLook, setTheme, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
@@ -45,7 +45,7 @@ import { playerLoader } from './players/rig.ts';
 import { createDoors, type Doors } from './doors.ts';
 import { createSill } from './sill.ts';
 import { createReactions } from './reactions.ts';
-import { createTorchlight } from './torchlight.ts';
+import { beamOf, createTorchlight, shines } from './torchlight.ts';
 import { loadAdita, type Adita } from './adita/model.ts';
 import { loadGranny, type Granny } from './granny/model.ts';
 import { liftLine, mouthAt } from './adita/story.ts';
@@ -284,12 +284,15 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   /** M-110: the head torch of somebody else in the world: as far as the wall in front of them. One's own is the beam above. In
    *  act 3 the cameras have the light of whoever is in the room (showRoom). */
   function shine(state: Snapshot, me?: Character) {
-    const it = state.players.find((p) => p.torch && p.character !== me && !p.hidden && !p.ghost && !p.blind && p.connected);
+    const it = state.players.find((p) => shines(p) && p.character !== me);
     if (!it || security && horror || state.phase !== 'playing') { BEAM.level.value = 0; return; }
     const dark = horror || state.dark.includes(roomAt(it));
-    BEAM.at.value.set(it.x, 1.62, it.z);
+    const { reach, area, leaves } = beamOf(it, state.closed);
+    BEAM.at.value.set(it.x, 1.62 + heightOn(it, state.stairs, it.character ?? undefined), it.z);
     BEAM.to.value.set(-Math.sin(it.yaw), -.12, -Math.cos(it.yaw)).normalize();
-    BEAM.reach.value = freeAlong(it, it.yaw, 8, state.closed) + .35;
+    BEAM.reach.value = reach;
+    BEAM.area.value.set(...area);
+    BEAM.side.value = leaves ? .5 : 0;
     BEAM.level.value = (dark ? SHINE.dark : SHINE.lit) * failing;
   }
   function setHorror(on: boolean) {
@@ -610,7 +613,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
       // M-110: the head torch.
-      headlamp.follow(actor.rig, !!player.torch && !player.hidden && !player.ghost && !player.blind);
+      headlamp.follow(actor.rig, shines(player));
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
       if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {
         red.thermostat.position.set(held.x, held.y, held.z);
