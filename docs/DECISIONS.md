@@ -1309,3 +1309,6 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **Held to the end of the script is won.** A full bar does not end it early. Two scripts take turns, nothing by chance.
 - **Sebi is not drawn** behind the door: the gap shows the dark hall.
 - **Sebi's dresser is hidden while the scene lasts**: the second row sits where it stands. Question for Xer.
+- **Heard costs two blows.** The hard one comes at once and the one the quiet would have ended with after it: with one alone, moving on purpose was the quickest way through (bots, 4 players: 15.9 s against 18.8 s).
+- **Phones that drop.** The door waits while no phone at all is there; whoever has dropped keeps their place at it.
+- **How hard** (bots, 200 rounds): held at the first try with 4 taps a second: 82% alone, 100% with four; with 3 a second 36% and 68%; with 2 a second after three or four tries. One tap a second, alone, may never do: his strength falls three times and then no more. Question for Xer.

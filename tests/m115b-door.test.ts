@@ -167,9 +167,9 @@ test('a trembling hand and one knock are nothing, a phone that is moved is heard
   for (let i = 0; i < 60; i++) assert.equal(feel(Math.sin(i) * .8, 12), false);
   assert.equal(feel(5), false);
   for (let i = 0; i < 12; i++) assert.equal(feel(0), false);
-  assert.ok([5, -5, 5, -5].map((x) => feel(x)).includes(true));
+  assert.ok([5, -5, 5, -5, 5, -5, 5].map((x) => feel(x)).includes(true));
   jolts.reset();
-  assert.ok([90, 90, 90].map((spin) => jolts.feel(undefined, spin, now += 50)).includes(true));
+  assert.ok([90, 90, 90, 90, 90].map((spin) => jolts.feel(undefined, spin, now += 50)).includes(true));
 });
 
 test('his blows are heard on every screen, once each, and the quiet has his breath and nothing high', () => {
@@ -186,4 +186,38 @@ test('his blows are heard on every screen, once each, and the quiet has his brea
   assert.equal(heard.filter((name) => name === 'doorShove').length, blows);
   assert.equal(heard.filter((name) => name === 'sebiBreath').length, 1);
   assert.ok(heard.includes('heartbeat'));
+});
+
+test('sixty readings a second: one knock is one jolt, a phone that is carried off is heard', () => {
+  const jolts = createJolts();
+  let now = 0;
+  const feel = (dx: number) => jolts.feel({ x: dx, y: 9.8, z: 0 }, 0, now += 16);
+  for (let i = 0; i < 60; i++) feel(0);
+  assert.ok(![6, -6, 6, -5, 3, 0, 0].map(feel).includes(true));
+  for (let i = 0; i < 60; i++) feel(0);
+  assert.ok(Array.from({ length: 40 }, (_, i) => feel(i % 8 < 4 ? 6 : -6)).includes(true));
+});
+
+test('every phone gone: the door waits; one gone: they keep their place in the next try', () => {
+  const { room } = hung(['alex', 'rada']);
+  for (let i = 0; i < 10; i++) room.tick();
+  room.disconnect('p1');
+  const first = (room.snapshot().moment as MomentView).since;
+  for (let i = 0; i < 20 * HZ && (room.snapshot().moment as MomentView).since === first; i++) room.tick();
+  assert.deepEqual([...(room.snapshot().moment as MomentView).door!.who].sort(), ['alex', 'rada']);
+  room.disconnect('p0');
+  const before = room.snapshot();
+  for (let i = 0; i < 8 * HZ; i++) room.tick();
+  assert.equal(room.snapshot().tick, before.tick);
+});
+
+test('held: the win comes in the tick the moment goes', () => {
+  const { room } = hung(['alex']);
+  for (let i = 0; i < 60 * HZ && room.snapshot().phase === 'playing'; i++) {
+    const it = room.snapshot().moment as MomentView | undefined;
+    assert.ok(it, 'no picture of the flat in between');
+    if (i % 3 === 0 && !listening(it.door!, room.snapshot().tick)) room.tap('p0');
+    room.tick();
+  }
+  assert.equal(room.snapshot().phase, 'won');
 });

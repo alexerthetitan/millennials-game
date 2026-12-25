@@ -18,7 +18,7 @@ export function createJolts() {
         for (const k of ['x', 'y', 'z'] as const) rest[k] += (push[k] - rest[k]) * .05;
       }
       at = at.filter((t) => now - t < STILL.within);
-      if (off > STILL.push || spin > STILL.spin) at.push(now);
+      if ((off > STILL.push || spin > STILL.spin) && now - (at.at(-1) ?? -Infinity) >= STILL.apart) at.push(now);
       if (at.length < STILL.jolts) return false;
       at = [];
       return true;
@@ -37,6 +37,8 @@ export function askMotion() {
 export function watchStill(listening: () => boolean, moved: () => void, signal: AbortSignal, mouse: boolean) {
   const jolts = createJolts();
   let way = 0, since = 0;
+  // A page that was loaded again has never been through the lobby.
+  window.addEventListener('touchend', askMotion, { once: true, signal });
   window.addEventListener('devicemotion', (e) => {
     if (!listening()) { jolts.reset(); return; }
     const a = e.acceleration?.x != null ? e.acceleration : e.accelerationIncludingGravity, r = e.rotationRate;

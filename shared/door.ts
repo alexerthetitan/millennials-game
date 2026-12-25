@@ -1,7 +1,7 @@
 // M-115b: the door at the end. The thermostat hangs again at 23 °C, Sebi's door falls shut, and everybody holds it with their backs and
 // taps while he throws himself against it. Between the blows he goes quiet and listens: whoever touches the screen then, or moves the
 // phone, is heard. The numbers, the order of the blows, who stands where, and the way from the scene to the flat. The rules:
-// server/door.ts; the bodies: shared/players/doorhold.ts. All numbers are starting values, to tune by playing.
+// server/door.ts; the bodies: shared/players/door/holding.ts. All numbers are starting values, to tune by playing.
 import { HZ, type Character } from './constants.ts';
 import { hinges } from './level/swing.ts';
 
@@ -18,7 +18,7 @@ export const DOOR = {
   /** It is quiet: a tap still on its way, or a phone still in motion, is not heard yet. */
   graceTicks: HZ,
   /** Heard: so long after it he strikes, so hard, and so much of the bar is gone besides. */
-  heardTicks: 5, heard: 1.5, heardCosts: .1,
+  heardTicks: 5, heard: 1.5, heardCosts: .12, /** And the blow after that one comes so soon. */ heardNext: .9 * HZ,
   /** How long the picture stays once it is decided. */
   wonTicks: 1.5 * HZ, lostTicks: 1.2 * HZ,
   /** The blow he comes through with. */
@@ -26,8 +26,8 @@ export const DOOR = {
 } as const;
 
 /** What a phone calls moving (client/still.ts): metres a second squared off its own rest, and degrees a second, `jolts` times within
- *  `within` ms. A hand that trembles stays under it. To be tuned on real phones. */
-export const STILL = { push: 2.2, spin: 55, jolts: 3, within: 450, /** Pixels of mouse within that time. */ mouse: 90 } as const;
+ *  `within` ms, `apart` ms between two (a phone reports 60 times a second: one knock is many readings). A hand that trembles stays under it. To be tuned on real phones. */
+export const STILL = { push: 2.2, spin: 55, jolts: 3, apart: 100, within: 600, /** Pixels of mouse within that time. */ mouse: 90 } as const;
 
 /** `blow`: how hard, 1 is a full one, `after` so many ticks. `quiet`: he listens for so long. */
 export type DoorStep = { blow: number; after: number } | { quiet: number };

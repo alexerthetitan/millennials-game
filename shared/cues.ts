@@ -204,7 +204,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (!prior) add('omenSlam', .9, wood);
     if (last && last.tick !== prior?.blows.at(-1)?.tick) { add('doorShove', .55 + .45 * last.hard, wood); add('omenSlam', .45 * last.hard, wood); if (last.hard >= DOOR.heard) add('omenHit', .6, wood); }
     if (heard && heard.tick !== prior?.heard?.tick) add('sebiGrowl', .8, wood);
-    if (hush && hush.to === undefined) {
+    if (hush && hush.to === undefined && !it.end) {
       if (quiet.length !== prior?.quiet.length) add('sebiBreath', .9, wood);
       if (every(HZ * .8, now.tick - hush.from)) add('heartbeat', personal ? .8 : .45);
     }

@@ -1384,9 +1384,13 @@ export class Room {
     }
     // M-115b: and while they hold the door.
     if (this.moment?.kind === 'door') {
+      // Every phone is gone: the door waits for them.
+      if (![...this.sessions.values()].some((s) => s.character && s.socket)) return;
       this.round.elapsed++;
       for (const s of this.sessions.values()) if (s.input) s.ack = s.input.seq;
       this.holding(this.moment);
+      // Held: the win in this very tick, no picture of the flat in between.
+      if (this.round.phase !== 'playing') this.settled();
       return;
     }
     seatVisitors(this.closed);
@@ -1396,12 +1400,7 @@ export class Room {
     this.valves(held.character);
     this.round.tick({ radiators: this.heaters, windows: this.windows.length, away, ...(this.round.act === 3 && this.red.thermostat === 'wall' ? { most: REDROOM.homeMost } : {}), own: this.finale?.warmth(this.red.thermostat === 'carried' && !this.moment) });
     if (this.round.flipTick === this.round.elapsed) this.flip();
-    this.phase = this.round.phase;
-    if (this.phase === 'won') {
-      this.cleared = true;
-      this.sebi?.concede(this.round.elapsed);
-    }
-    if (this.phase !== 'playing') { for (const player of this.sessions.values()) this.rise(player); this.lastWord(); return; }
+    if (this.settled()) return;
     const rooted = !!this.climb && standStill(this.climb.lift, this.round.elapsed);
     const way = this.climb && { floor: this.climb.floor, gate: this.gate, walk: this.walkView(), adita: this.climb.adita.view(this.round.elapsed) };
     for (const player of this.sessions.values()) {
@@ -1762,6 +1761,19 @@ export class Room {
     this.holdDoor();
   }
 
+  /** What the round has come to; true: it is over. */
+  private settled() {
+    this.phase = this.round.phase;
+    if (this.phase === 'won') {
+      this.cleared = true;
+      this.sebi?.concede(this.round.elapsed);
+    }
+    if (this.phase === 'playing') return false;
+    for (const player of this.sessions.values()) this.rise(player);
+    this.lastWord();
+    return true;
+  }
+
   // ── M-115b: the door ──────────────────────────────────────────────────────
   /** Sebi's door falls shut and everybody alive has their back on it, wherever they were. Also where a lost one begins again. */
   private holdDoor(lost = 0) {
@@ -1775,7 +1787,8 @@ export class Room {
     if (!this.closed.includes(DOOR_ID)) this.closed.push(DOOR_ID);
     this.slam = DOOR_ID;
     this.swinging = this.swinging.filter((it) => it.id !== DOOR_ID);
-    const here = this.living(), rows = doorRows(CHARACTERS.filter((who) => here.some((s) => s.character === who)));
+    // Whoever's phone is gone too: they are drawn, so they have a place.
+    const here = [...this.sessions.values()].filter((s) => s.character && !s.ghost && this.participants.has(s.character)), rows = doorRows(CHARACTERS.filter((who) => here.some((s) => s.character === who)));
     for (const { who, x, seated } of rows) {
       const player = here.find((s) => s.character === who)!;
       this.rise(player);

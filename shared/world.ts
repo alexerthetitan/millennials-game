@@ -249,7 +249,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const moment = state.moment?.kind === 'door' ? state.moment : undefined;
     holding?.update(moment, state.tick, roundNow());
     swings.lean(DOOR_ID, holding?.gap ?? 0);
-    if (model && cleared !== !!moment) { cleared = !!moment; for (const node of model.dresser) node.visible = !cleared; }
+    if (model && (cleared || moment)) { cleared = !!moment; for (const node of model.dresser) node.visible = !cleared; }
   }
   /** From behind the camera, low, on the middle of the door. */
   function doorLamp() {

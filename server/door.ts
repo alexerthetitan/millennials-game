@@ -53,9 +53,11 @@ export class Door {
     this.heard = { who, tick: now };
     this.listens!.to = now;
     this.bar -= DOOR.heardCosts * this.his;
-    // In place of the blow the quiet would have ended with.
+    // Before the blow the quiet would have ended with: being heard is never a way to be done sooner and cheaper.
     this.step++;
-    this.steps[this.step] = { blow: DOOR.heard, after: DOOR.heardTicks };
+    const next = this.steps[this.step];
+    this.steps.splice(this.step, 0, { blow: DOOR.heard, after: DOOR.heardTicks });
+    if (next && 'blow' in next) this.steps[this.step + 1] = { blow: next.blow, after: DOOR.heardNext };
     this.due = now + DOOR.heardTicks;
   }
 
@@ -85,6 +87,7 @@ export class Door {
   }
   private decide(won: boolean, now: number) {
     this.bar = Math.max(0, this.bar);
+    if (this.listens) this.listens.to = now;
     this.end = { tick: now, won };
     return true;
   }
