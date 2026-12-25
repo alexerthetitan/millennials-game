@@ -7,7 +7,8 @@ export type Act1Chase = 'bill' | 'slipper' | 'bath';
 export type Act1Word = 'blanket' | 'sit' | 'left' | 'right' | 'turn' | 'run' | 'duck' | 'sing' | 'flush';
 
 /** All three alike. `kills` false: caught is a scolding (his ear walk and the lecture, or the sweater), as any catch before 16 °C. Xer has
- *  not decided that yet (2026-12-25): true makes it a death, nothing else needs to change. */
+ *  not decided that yet (2026-12-25): true makes it a death, but act 1 needs a checkpoint of
+ *  its own first (server/deaths.ts, `place` in room.chase), or nobody can come back from it. */
 const COMIC: Danger = { kills: false, steps: 3, miss: 1, silent: 1, window: 6 };
 export const ACT1_DANGER: Record<Act1Chase, Danger> = { bill: { ...COMIC }, slipper: { ...COMIC }, bath: { ...COMIC } };
 
