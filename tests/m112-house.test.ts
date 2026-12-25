@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import * as THREE from 'three';
 import { HZ } from '../shared/constants.ts';
 import { FRONT_OPEN, frontDoor, onStairs, rooms, roomAt, WALL_HEIGHT, walls } from '../shared/level/apartment.ts';
 import { along, eyesAt, holdAt, HOUSE, LEAF, leafOpen, PACK, packAt, run, WAY_LENGTH, wayAt, type HouseEvent } from '../shared/level/house.ts';
+import { lengthen } from '../shared/sebi/hem.ts';
 import { clearLine } from '../shared/level/plush.ts';
 import { APART, Moments } from '../server/moments.ts';
 import { FIRST, House, type HouseStage } from '../server/house.ts';
@@ -84,4 +86,16 @@ test('M-112: in the minute after the flip only the eyes come, and nothing has to
   run_(house, FIRST + 6, FIRST + 10, { turned: true }); assert.ok(house.view()!.eyes);
   run_(house, FIRST + 11, FIRST + 200, { turned: true, eyes: [looker('eyes', .05)] });
   assert.ok(house.eyes); assert.equal(house.went, undefined);
+});
+
+test('M-112: on the ceiling his shirt is longer at the hem, and only his there', () => {
+  const hips = new THREE.Bone(); hips.name = 'Hips'; hips.position.y = .93;
+  const model = new THREE.Group(), skeleton = new THREE.Skeleton([hips]); model.add(hips); model.updateMatrixWorld(true); skeleton.calculateInverses();
+  const geometry = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, .85, -.1, 0, 1.4, -.1], 3)), shirt = new THREE.SkinnedMesh(geometry, new THREE.MeshBasicMaterial());
+  shirt.name = 'Sebi_Shirt'; model.add(shirt); shirt.bind(skeleton, new THREE.Matrix4());
+  lengthen(model);
+  const now = shirt.geometry.attributes.position;
+  assert.ok(now.getY(0) < .8 && now.getZ(0) < -.1, 'the hem lower and a little out');
+  assert.ok(Math.abs(now.getY(1) - 1.4) < 1e-6, 'the shoulders as they were');
+  assert.ok(Math.abs(geometry.attributes.position.getY(0) - .85) < 1e-6, 'the other Sebi keeps his shirt');
 });

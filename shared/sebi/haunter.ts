@@ -3,6 +3,7 @@
 // lift are the film's; hands and feet are put where they hold on (two bones each), with a longer reach. He touches nothing in the game.
 import * as THREE from 'three';
 import { WALL_HEIGHT } from '../level/apartment.ts';
+import { lengthen } from './hem.ts';
 import { airAt, dropAt, holdAt, roomFor, wayAt } from '../level/house.ts';
 import film from './crawl.json' with { type: 'json' };
 import type { SebiRig } from './rig.ts';
@@ -19,12 +20,12 @@ const CRAWL = { stride: 1, deep: 1.05, hold: .5, lift: .1, low: .85, longer: .2,
 /** Each limb: the middle of its hold in the film (part of a round); and how far in front of his middle that is, how far out (m), and what it
  *  holds on to near a door (level/house.ts `holdAt`). */
 const HOLDS = { LeftHand: .85, RightHand: .4, LeftFoot: .54, RightFoot: .06 };
-const HAND = { front: .52, out: .3, before: .4, after: .48, from: .5 }, FOOT = { front: -.65, out: .32, before: .27, after: .23, from: .51 };
+const HAND = { front: .52, out: .3, before: .4, after: .48, from: .5 }, FOOT = { front: -.65, out: .29, before: .27, after: .23, from: .51 };
 /** Where they hold on while he hangs in his corner, spread like a spider's legs: ahead of his middle, and out (m). */
 const SPRAWL = { LeftHand: [.3, .28], RightHand: [.37, .26], LeftFoot: [-.63, .48], RightFoot: [-.71, .24] };
-/** He is alive there: a breath every so many seconds, how far it moves him (m), and how far his chest and his head turn with it (radians); one
- *  hand finds a new grip every so often, for so long. Then, before he goes, he pulls himself back (m) for so many seconds. `lean`: his chest hangs lower than on the way, so that he can look at whoever comes. */
-const LIFE = { lean: .62, breath: 3.4, sink: .014, chest: .05, nod: .13, grip: 4.3, takes: .8, lift: .05, coil: .09, coils: .2 };
+/** He is alive there: a breath every so many seconds, how far it moves him (m), and how far his chest and his head turn with it (radians); now
+ *  one hand and now the other lets go every so often, for so long, comes down that far and takes hold a little beside; his arms shake (radians). Then, before he goes, he pulls himself back (m) for so many seconds. `lean`: his chest hangs lower than on the way, so that he can look at whoever comes. */
+const LIFE = { lean: .62, breath: 2.6, sink: .035, chest: .17, nod: .22, grip: 1.5, takes: .75, lift: .2, moves: .045, shake: .1, coil: .09, coils: .2 };
 const PLACE = Object.fromEntries(film.joints.map((name, i) => [name, i * 3])) as Record<string, number>;
 
 /** How far (m) the bones of the fingers and the ball of the foot are from what they lie on, how far back and aside a wrist goes, and between what angles a foot is to its shin (radians). */
@@ -71,6 +72,7 @@ export function createHaunter(one: ReturnType<SebiRig['standIn']>, dark = false)
   });
   const rest = new Map(Object.values(bones).map((bone) => [bone, bone.quaternion.clone()] as const));
   root.updateMatrixWorld(true);
+  lengthen(model);
   const v = () => new THREE.Vector3(), q = () => new THREE.Quaternion();
   /** His face's way in the head bone's own axes (he faces +z now). */
   const face = v().set(0, 0, 1).applyQuaternion(bones.Head.getWorldQuaternion(q()).invert());
@@ -265,9 +267,10 @@ export function createHaunter(one: ReturnType<SebiRig['standIn']>, dark = false)
       for (const [bone, was] of rest) bone.quaternion.copy(was);
       const phase = CRAWL.from + walked / CRAWL.stride, still = 1 - smooth(walked / .4), coil = smooth(gone / LIFE.coils) * (1 - smooth(walked / .6));
       lean = CRAWL.tilt + (LIFE.lean - CRAWL.tilt) * (1 - smooth(walked / .8));
-      const breath = Math.sin(t / LIFE.breath * 2 * Math.PI) * still, grip = Math.max(0, t % LIFE.grip - LIFE.grip + LIFE.takes) / LIFE.takes;
+      const breath = Math.sin(t / LIFE.breath * 2 * Math.PI) * (1 - smooth(gone / LIFE.coils)), hung = t - gone;
+      const shake = (n: number) => (Math.sin(t * 43 + n * 2.1) + Math.sin(t * 59 + n * 4.7)) / 2 * still;
       // Hanging: up and down with his breath, and back before he goes. His hands and feet stay where they are.
-      const start = wayAt(walked), shift = v().set(-start.tx * LIFE.coil * coil, -LIFE.sink * breath + .03 * coil, -start.tz * LIFE.coil * coil);
+      const start = wayAt(walked), shift = v().set(-start.tx * LIFE.coil * coil, -LIFE.sink * breath + .03 * coil + .004 * shake(2), -start.tz * LIFE.coil * coil);
       // The body hangs on the film's joints, bent along his way: round the corners and down under the doors like a snake.
       const hip = mid(phase, 'UpperLeg'), waist = seen(phase, 'Waist', walked), chest = mid(phase, 'UpperArm');
       waist.add(shift); waist.y -= CRAWL.hips / 2;
@@ -290,14 +293,20 @@ export function createHaunter(one: ReturnType<SebiRig['standIn']>, dark = false)
         let t = begins ? Math.max(0, (walked - lifts) / (lands - lifts)) : air(round);
         const from = begins ? Math.floor(first) : n, off = v().set(0, -1, 0), { point, ahead } = hold(place(from), place(from + 1), t, CRAWL.lift);
         // A hand that finds a better grip.
-        if (limb === 'RightHand' && grip && !t) { t = Math.sin(grip * Math.PI) * still; point.y -= LIFE.lift * t; }
         const out = v().crossVectors(off, ahead).multiplyScalar(side);
+        if (end === 'Hand' && begins) {
+          const turn = hung / LIFE.grip / 2 + (side + 1) / 4, k = Math.floor(turn), grip = Math.max(0, 1 - (1 - turn + k) * 2 * LIFE.grip / LIFE.takes), up = Math.sin(grip * Math.PI) * still;
+          const spot = (n: number, w: number) => Math.sin(n * 2.4 + w + side), to = smooth(grip), stays = LIFE.moves * (1 - smooth(t * 3));
+          point.addScaledVector(ahead, stays * (spot(k, 0) * (1 - to) + spot(k + 1, 0) * to) + .12 * up).addScaledVector(out, stays * .6 * (spot(k, 2) * (1 - to) + spot(k + 1, 2) * to));
+          point.y -= LIFE.lift * up; t = Math.max(t, up);
+          out.addScaledVector(off, LIFE.shake * shake(side)).normalize();
+        }
         if (end === 'Hand') hand(name, point, ahead.addScaledVector(out, .3).normalize(), off, out, t);
         else foot(name, point, ahead, off, out, hips, begins ? 1 - smooth(t) : 0);
       }
       look(eye, .45, [.77, .7]);
       // The head to one side and the other, slowly.
-      const nod = LIFE.nod * Math.sin(t * .8) * still;
+      const nod = LIFE.nod * Math.sin(t * 1.3) * (1 - smooth(gone / LIFE.coils));
       swing(bones.Head, v().set(0, 1, 0), v().set(Math.sin(nod) * start.tz, Math.cos(nod), -Math.sin(nod) * start.tx));
       one.settle();
     },
