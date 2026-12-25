@@ -90,7 +90,7 @@ test('the glitter: he steps in it and wipes himself for 8 s with I7, once', () =
     assert.deepEqual([does, left], ['throw', 0]);
     t.run(2);
     assert.equal(line(t), 'I7');
-    assert.ok(!t.inside.items.things.some((x) => x.kind === 'sclipici' && !x.in), 'gone');
+    assert.ok(!t.inside.items.things.some((x) => x.kind === 'sclipici' && x.thrownAt !== undefined), 'gone');
     const pose = { x: t.him.pose.x, z: t.him.pose.z }, n = t.run(20 * HZ, () => Math.hypot(t.him.pose.x - pose.x, t.him.pose.z - pose.z) > .01);
     assert.ok(n >= ITEMS.glitterTicks - 3, floor + ': he stood ' + n / HZ + ' s');
   }

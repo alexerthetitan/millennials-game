@@ -124,7 +124,7 @@ test('drop: a long press puts the item on the floor (a noise); someone else can 
   t.place('alex', landmarks.patrol.hall);
   t.use('alex', 'discard', 'cheie', 0);
   assert.deepEqual(alex.items, []);
-  const dropped = t.view().things.find((x) => x.kind === 'cheie' && !x.in)!;
+  const dropped = t.view().things.find((x) => x.kind === 'cheie' && !x.in && x.y < .1)!;
   assert.ok(dropped, 'on the floor');
   assert.ok(t.inside.noises.some((n) => n.kind === 'drop'));
   assert.equal(t.view().drop?.x, dropped.x);
