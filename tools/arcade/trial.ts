@@ -7,7 +7,7 @@ import { Arcade } from '../../shared/arcade/game.ts';
 import { gauges, painter, peopleOf, signs, type Figure } from '../../shared/arcade/draw.ts';
 import { H, middle, piece, W } from '../../shared/arcade/flat.ts';
 import { arcadeSound } from '../../shared/arcade/sound.ts';
-import { drawScare, SCARE } from '../../shared/arcade/scare.ts';
+import { drawHint, drawScare, HINT, SCARE } from '../../shared/arcade/scare.ts';
 
 useLayout(parseLayout(layout));
 const make = () => document.createElement('canvas');
@@ -32,10 +32,11 @@ const cast = (t: number): Figure[] => {
 };
 const DT = 1 / 60;
 Object.assign(window, {
-  SCARE,
+  SCARE, HINT,
   /** Plays on with the bot for so long and shows it; gives back what was heard and when. */
   play(seconds: number) { const heard: [number, string][] = []; for (let i = 0; i < Math.round(seconds / DT); i++) { game.tick(DT, game.bot()); for (const s of game.sounds.splice(0)) heard.push([game.time, s]); } show(); return { heard, time: game.time, degrees: game.degrees, open: game.open.size, under: game.under, mood: game.sebi.mood, level: game.level }; },
   again() { game = new Arcade(); },
+  hint(t: number) { drawHint(ctx, canvas.width, canvas.height, small, t); },
   scare(t: number) { drawScare(ctx, canvas.width, canvas.height, small, paint, t, { people: cast(t), victim: 0 }, t + 40); },
 });
 if (!film) {

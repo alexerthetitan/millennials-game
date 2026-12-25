@@ -35,8 +35,16 @@ export class Haunted {
   view?: HauntedView;
   /** It has been: the PC is broken. */
   over = false;
+  /** The little game was won before 16 °C: the glass has gone once, nobody plays on it any more. The scare still comes, on the same screen. */
+  cracked = false;
   private waited = 0;
   private sat = 0;
+
+  /** Somebody has warmed the little flat to 16°. True: now their glass goes and they see the fingers. */
+  won(ready: boolean) {
+    if (ready || this.cracked || this.over || this.view) return false;
+    return this.cracked = true;
+  }
 
   tick(now: number, { ready, busy, soon, ending, sitter, living }: Around) {
     if (this.view) {

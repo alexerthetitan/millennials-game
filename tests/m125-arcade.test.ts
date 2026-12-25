@@ -75,6 +75,14 @@ test('before the thermostat is torn away, never after', () => {
   assert.ok(it.over);
 });
 
+test('won before 16 °C: the glass goes once, and the scare still comes', () => {
+  const it = new Haunted();
+  assert.ok(it.won(false));
+  assert.ok(!it.won(false), 'once a round');
+  assert.equal(until(it, () => around({ sitter: 'rada' }), 1000), HAUNTED.sitTicks - 1);
+  assert.ok(!new Haunted().won(true), 'not after 16 °C');
+});
+
 test('the fingers are off the picture in well under a second', () => {
   const drawn = (t: number) => { let n = 0; drawFingers(new Proxy({}, { get: (_, key) => key === 'fill' ? () => n++ : () => undefined, set: () => true }) as CanvasRenderingContext2D, 1920, 1080, t); return n; };
   assert.equal(drawn(-.01), 0);

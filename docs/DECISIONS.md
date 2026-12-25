@@ -1164,4 +1164,5 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **Always before the thermostat is torn away, never in the ending**: 20 s after 16 °C, or at once when the thermostat is within reach. A chase, somebody held or in the red room and a film stop the clock; if they last until it is torn away, the scare does not come.
 - **When you turn round: only black fingers, no shape (Xer, after seeing both)**: the room is empty, black fingers grip the edges of that player's own picture with the scream, and let go; off it in .7 s (shared/arcade/fingers.ts).
 - **Whoever sits down at the PC after 16 °C** gets it after 2 s.
+- **A taste before 16 °C (Xer)**: whoever warms the little flat to 16° while the real one is colder sees the glass go .9 s into their win, and in the ordinary room the fingers on their picture. Once a round, only that player, no scream: that is kept for the scare. The PC cannot be played after it; the scare still comes, on the cracked screen coming on by itself.
 - **The game's sounds are Soundspack previews**: private play only, like the others.
