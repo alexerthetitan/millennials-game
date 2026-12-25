@@ -59,10 +59,10 @@ const WIDE: Record<Character, number> = { klax: .27, alex: .27, rada: .275, mari
 export interface DoorPlace { who: Character; /** Metres from the middle of the leaf towards the hinge. */ x: number; seated: boolean }
 /** Who stands at the door and who sits before them: the leaf takes two backs. The side wall is only 15 cm from the hinge: everybody keeps to the handle. */
 export function doorRows(who: readonly Character[]): DoorPlace[] {
-  const [a, b] = who, pair = b ? (WIDE[a] + WIDE[b]) / 2 : 0, seated = who.slice(2);
+  const [a, b] = who, pair = b ? Math.max(.29, (WIDE[a] + WIDE[b]) / 2) : 0, seated = who.slice(2);
   return [
-    ...a ? [{ who: a, x: b ? -pair - .11 : 0, seated: false }] : [], ...b ? [{ who: b, x: pair - .01, seated: false }] : [],
-    ...seated.map((it, i) => ({ who: it, x: seated.length === 1 ? 0 : i ? .235 : -.375, seated: true })),
+    ...a ? [{ who: a, x: b ? -pair - .06 : .12, seated: false }] : [], ...b ? [{ who: b, x: pair - .06, seated: false }] : [],
+    ...seated.map((it, i) => ({ who: it, x: seated.length === 1 ? -.045 : i ? .235 : -.35, seated: true })),
   ];
 }
 /** The hinge, and the side wall, from the middle of the leaf. */

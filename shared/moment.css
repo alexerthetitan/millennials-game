@@ -6,6 +6,7 @@
 .moment .band + .band { top: auto; bottom: 0 }
 .moment .black { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .35s }
 .moment.fall .black { opacity: 1; transition: opacity .3s .5s }
+.moment.fall .bar { opacity: 0; transition: opacity .25s .35s }
 .moment.quiet .bar { opacity: .35; transition: opacity .25s }
 .moment.quiet b { opacity: 0; transition: opacity .12s }
 .moment .pull { position: absolute; left: 50%; bottom: 14cqh; width: min(62cqw, 110cqh); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 3cqh }

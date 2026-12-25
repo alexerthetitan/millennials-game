@@ -18,7 +18,7 @@ import { CAMERA, feeds, feedView } from './level/cameras.ts';
 import { AMBIENT, BEAM, BEAMS, dayFog, eyesNight, fill, setWatching, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setCleanFloor, setLook, setOldLook, setTheme, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
 import { PERSON, STUDIO_ON } from './characters/person.ts';
 import type { Double } from './sebi/double.ts';
-import { createKeyLight } from './level/keylight.ts';
+import { createKeyLight, HOLD } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
 import { createProps } from './props.ts';
 import { createCovers, type Covers } from './covers.ts';
@@ -239,7 +239,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   if (import.meta.env?.DEV) hooks.push(hook('__key', lamp));
   if (import.meta.env?.DEV) hooks.push(hook('__look', (on: boolean) => { setOldLook(on); setHorror(horror); if (last) update(last); }));
   /** M-115b: everybody at the door (players/door/holding.ts), fetched when the ending begins. */
-  let holding: Holding | undefined, asked = false, cleared = false;
+  let holding: Holding | undefined, asked = false, cleared = false, bracing = false;
   function holdDoor(state: Snapshot) {
     if (state.finale && !asked) {
       asked = true;
@@ -248,13 +248,14 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     }
     const moment = state.moment?.kind === 'door' ? state.moment : undefined;
     holding?.update(moment, state.tick, roundNow());
+    if (bracing !== !!moment) { bracing = !!moment; beam(); }
     swings.lean(DOOR_ID, holding?.gap ?? 0);
     if (model && (cleared || moment)) { cleared = !!moment; for (const node of model.dresser) node.visible = !cleared; }
   }
-  /** From behind the camera, low, on the middle of the door. */
+  /** From the side and above their heads: every hand has its shadow on the wood, every shoe on the floor. */
   function doorLamp() {
-    const from = atDoor(.35, 2.9), to = atDoor(0, 0);
-    lamp.hold([from.x, .75, from.z], [to.x, 1.05, to.z]);
+    const from = atDoor(-1.2, 2.5), to = atDoor(.1, .2);
+    lamp.hold([from.x, 1.85, from.z], [to.x, .85, to.z]);
   }
   let darkRooms: readonly string[] = [];
   /** The switched-off rooms the flat's materials show now. */
@@ -301,7 +302,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let ray = { beam: 1, glow: 0 };
   function beam() {
     const on = horror && !security && !spectator;
-    TORCH.value = on ? eyesNight('torch') * failing * ray.beam * dimmed * dimmer : 0;
+    TORCH.value = on ? eyesNight('torch') * failing * ray.beam * dimmed * dimmer * (bracing ? HOLD.eye : 1) : 0;
     AFTERGLOW.value = on ? ray.glow * GLOW : 0;
   }
   /** M-110: the torch in each hand that is drawn, once the bodies stand, and on a player's page what the others' light up, as far
@@ -311,8 +312,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const puzzle = state.stairs?.puzzle;
     for (const it of state.players) {
       const body = bodies.get(it.character), rig = models.get(it.character)?.rig, n = BEAM.count.value;
-      // (M-115a: both hands on the thermostat; its cone would lie over Sebi in the picture.)
-      const on = horror && body && shines(it) && state.moment?.who !== it.character;
+      // (M-115a: both hands on the thermostat, M-115b: or behind them, on the door; its cone would lie over Sebi in the picture.)
+      const on = horror && body && shines(it) && state.moment?.who !== it.character && state.moment?.kind !== 'door';
       if (!on) { if (rig) handlamps.follow(it.character, rig); continue; }
       const at = { x: body.x, z: body.z, yaw: it.character === me ? body.yaw : it.yaw }, { reach, area, leaves } = beamOf(at, state.closed);
       // (Hers go out for whoever is in her room, on the cameras too.)
@@ -577,6 +578,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       sill?.update(state, mine.ghost ? undefined : mine, roundNow());
     }
     if (hers !== undefined) flicker('living', hers);
+    // M-115b: the TV's own night light of his room stays low: the lamp at the door is the picture's.
+    else if (security && state.moment?.kind === 'door') flicker('sebi', HOLD.room);
     else flicker(signs, signs ? flickerLevel(roundNow(), state.calm && STEADY_DIM.room) : 1);
     const drawnAt = (who: Character) => who === me && eyePose || state.players.find((p) => p.character === who);
     if (noCatch && state.phase === 'playing') for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) catchClips.want(who);

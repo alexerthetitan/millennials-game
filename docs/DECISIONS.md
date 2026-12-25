@@ -1307,6 +1307,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **The quiet.** The first second forgives (`DOOR.graceTicks`). Heard: the quiet is over, a harder blow comes at once and takes more of the bar. Nothing on the screen says so: the button goes, the bar steps back.
 - **Lost.** No losing scene and no life: black for a moment, and the door falls shut again, his strength 10% less each time, three times at most.
 - **Held to the end of the script is won.** A full bar does not end it early. Two scripts take turns, nothing by chance.
+- **The bodies** go by two filmed men now (81_08, 77_02; docs/cards/M-115b.md), everybody at a pace of their own. While he listens they breathe and shift their weight, and nobody lifts a foot: only the players must not move.
+- **The one beside the handle** has the outer palm on the wall next to the frame: on the leaf the arm would be behind the back and not to be seen.
 - **Sebi is not drawn** behind the door: the gap shows the dark hall.
 - **Sebi's dresser is hidden while the scene lasts**: the second row sits where it stands. Question for Xer.
 - **Heard costs two blows.** The hard one comes at once and the one the quiet would have ended with after it: with one alone, moving on purpose was the quickest way through (bots, 4 players: 15.9 s against 18.8 s).

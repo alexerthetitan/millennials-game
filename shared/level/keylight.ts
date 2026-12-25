@@ -73,8 +73,9 @@ export const NIGHT_LIGHT = { level: .8, back: 4, up: 1.5, torch: .7 };
 /** M-119: from the living room's window towards its door. `walls`, `candle`: BOUNCE of this level from there, or from her candle. */
 export const MOON = { colour: '#a9c1ee', intensity: .36, angle: 50, from: [11.7, 2.3, 1.9], to: [8.4, .7, 3.6], walls: .3, candle: .11 } as const;
 
-/** M-115b. `walls`: BOUNCE of this level from there. */
-export const HOLD = { colour: '#ffdcae', intensity: 11, angle: 36, reach: 9, decay: 1.6, walls: .3 };
+/** M-115b. `walls`: BOUNCE of this level from there. `eye`: a phone draws the flat by the torch at its camera: so much of it. `room`: of
+ *  the TV's own light over his room. */
+export const HOLD = { colour: '#ffe4c4', intensity: 3, angle: 23, reach: 9, decay: 1.6, walls: .06, eye: .5, room: .15 };
 type Point3 = readonly [number, number, number];
 
 interface Placed { at: THREE.Vector3; colour: THREE.Color; intensity: number; angle: number;
@@ -231,7 +232,7 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
   function hold(from: Point3, to: Point3) {
     held = true;
     light.color.set(HOLD.colour);
-    Object.assign(light, { distance: HOLD.reach, decay: HOLD.decay, penumbra: .7, angle: THREE.MathUtils.degToRad(HOLD.angle), intensity: HOLD.intensity * scale });
+    Object.assign(light, { distance: HOLD.reach, decay: HOLD.decay, penumbra: 1, angle: THREE.MathUtils.degToRad(HOLD.angle), intensity: HOLD.intensity * scale });
     light.shadow.autoUpdate = light.intensity > 0;
     light.shadow.intensity = .7;
     light.position.set(...from);

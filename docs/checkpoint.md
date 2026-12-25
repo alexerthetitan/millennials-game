@@ -1,7 +1,8 @@
 # Run (2026-12-25): M-115b the ending's door · IN PROGRESS, not in main
-Branch card/m-115b (logs/.wt/m-115b), card/m-128 (5e833a6) joined. Not pushed; nothing goes into main before Xer has said yes to the look (clip 2 is with Xer). What is where: docs/cards/M-115b.md. Choices: docs/DECISIONS.md, M-115b. Tests: tests/m115b-door.test.ts.
+Branch card/m-115b (logs/.wt/m-115b), card/m-128 (5e833a6) joined. Not pushed; nothing goes into main before Xer has said yes to the look (the old clip was withdrawn; the new movement passed the check with one, the clip with four comes next). What is where: docs/cards/M-115b.md. Choices: docs/DECISIONS.md, M-115b. Tests: tests/m115b-door.test.ts.
 - DONE: rules, bodies, camera, lamp, bar, sounds, sensor, bots' taps.
-- NEXT: real pages (`FLOW=0 …/logs/slot.py M-115b node logs/m115b/real/door.ts`, WHO=1..4), bots, reviewer, animation checker on the game's own film, report.
+- DONE since: new filmed movement (pushing.ts), the TV's wall no longer burnt out, m-137 (trousers) joined.
+- NEXT: clip with four to the animation checker (logs/m115b/shoot2.mjs), film for Xer, reviewer, report. Real pages (`PORT_SHIFT=36000 …/logs/slot.py M-115b node logs/m115b/real/door.ts`, WHO=1..4), bots, reviewer, animation checker on the game's own film, report.
 
 # Run (2026-12-25): M-128 chases with choices · the machine and the short struggle are built, not in main
 Branch card/m-128 (logs/.wt/m-128), card/m-123 (de8fc99) joined: goes into main right after it. The struggle took the place of `Room.mercy`; after a return it is easier (`returns` in server/chase.ts). Not pushed. What is where, how to add one: docs/cards/M-128-chases.md. Choices: docs/DECISIONS.md, M-128. Plan of all twelve: vault Codex/Notes/Plan - Chases with choices 2026-12-25.
