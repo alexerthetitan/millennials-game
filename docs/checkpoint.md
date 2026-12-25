@@ -1,3 +1,8 @@
+# Run (2026-12-25): M-108 Sebi comes in visits · IN PROGRESS
+Branch card/m-108 (logs/.wt/m-108), base d68d452. Not pushed. Card: vault Handoff/Task 108 - Sebi comes in visits.md. Choices: docs/DECISIONS.md, M-108.
+- Done: the visits (server/visits.ts, `Haunt` in server/sebi.ts, shared/haunt.ts, `HAUNT` in shared/constants.ts), sounds, doors, TV. Tests: tests/m108-visits.test.ts.
+- Bots: `logs/m108/all.sh NAME ROUNDS`; base of the comparison in logs/m108/base. Next: big series, review, pictures, report.
+
 # Run (2026-12-25): M-098 sound and the laptop's screen · DONE, not joined into main
 Branch card/m-098 (logs/.wt/m-098), main 7682b49 (M-101) joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-098. Report: vault Codex/Reports/M-098 - report.md.
 - Where: shared/tv-sound.ts, shared/granny/door.ts (`heardAtDoor`), shared/cues.ts, `onlyMusic()` in shared/sound.ts, `.play.desktop` in client/style.css. Tests: tests/m098-*.test.ts, tests/m092-tv.test.ts.

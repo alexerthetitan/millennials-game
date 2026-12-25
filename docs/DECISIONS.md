@@ -1016,3 +1016,16 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **By distance on players' pages now:** a window opening, a tap turned on, the knock on a radiator, the thermostat hung in another room, the door for Proprietara. Her knocks keep a low floor (.12), so the visit is noticed. The TV page plays her door a little lower.
 - **On a laptop the first hint at an object names the key** ("E îl pune în geantă"), not a tap.
 - **Still heard everywhere, on purpose:** the front door's slam at 16 °C, the front door opening for the stairs, the hunt's warning, scares, what is found on the stair floors.
+
+## M-108 (2026-12-25): Sebi comes in visits
+- From 16 °C, once the thermostat is in the ice, he is out of the flat and comes by (`server/visits.ts` when and by which door, `server/sebi.ts` what he does, `shared/haunt.ts` the ways, `HAUNT` the numbers). A visit is a sweep of M-053 with other rooms and an end by the front door.
+- Before 16 °C, on the climb and at home after it nothing changes: there he still heads for rooms with somebody in them. The end belongs to M-115.
+- Three ways: front door (gaming, Baia 2, kitchen), red door (kitchen, living, his room), pipes of the bathroom (bathroom, his room, living). Not the red door while somebody is behind it, nor the pipes while somebody is in the bathroom or it is barricaded. The way past the noise he heard comes first, else another one than last time.
+- The sign lasts 8 to 10 s and is always true. Somebody who walks into the bathroom during a sign from the pipes holds him up for 10 s at most; then the light there goes out and he comes.
+- He never comes within 45 s of a chase, nor within 45 to 65 s after he left (alone 55 to 75), whatever noise there is. A wrong object in the red room waits for that too: it brought him at once before.
+- What they set up for him (lights, water, radiators, treats) works on a visit; in the old hunt only treats did.
+- Hunting out of the light (M-055) he knows only where he last saw them.
+- He walks out past everybody the first time: they stand at the red door he comes out of (12 s without a catch).
+- The moment on the ceiling and the second voice do not come before the climb any more: both need him walking about the flat.
+- On a visit the cameras show him until he runs after somebody. No new text on any screen.
+- `scripts/sim-run.ts`: `SEARCH=22` makes the bots slower in the red room (people are); `offCameras()` and the announced rooms are what a bot knows.

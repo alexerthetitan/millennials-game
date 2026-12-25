@@ -553,7 +553,7 @@ export class Room {
     this.computer = new Computer(buildsFor(count));
     this.visit = new Visit();
     this.items.hide(this.notebook.begin());
-    this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed, level: this.level });
+    this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed, level: this.level, visits: true });
     this.setPhase('playing');
     return { ok: true };
   }
@@ -809,6 +809,7 @@ export class Room {
     const page = this.items.takePage(Number(id));
     if (!page) return;
     const taken = this.notebook.take(player.character!, page, this.round.elapsed);
+    this.sebi?.stir('quest', page);
     if (player.page) player.nextPage = taken;
     else player.page = taken;
     this.reading();
@@ -830,7 +831,7 @@ export class Room {
       }
       if (busy) player.page.wait = NOTEBOOK.calmTicks;
       else if (player.page.wait) {
-        const safe = !sebi?.target && !held && !sebi?.check && sebi?.cycle?.phase === 'calm' && !ALERT.has(sebi.state) && !this.climb && !player.valve && !player.exiting;
+        const safe = !sebi?.target && !held && !sebi?.check && sebi?.cycle?.phase === 'calm' && (!ALERT.has(sebi.state) || sebi.away && !sebi.sweep) && !this.climb && !player.valve && !player.exiting;
         player.page.wait = safe ? player.page.wait - 1 : NOTEBOOK.calmTicks;
       }
       if (!player.page.wait) player.page.open = true;

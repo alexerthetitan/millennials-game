@@ -227,13 +227,13 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     ctx.stroke();
     ctx.lineCap = 'butt';
     const phase = npc?.cycle?.phase;
-    const urgent = !!state.lockup?.shut || !npc?.shut && (state.tick < flashUntil || npc?.state === 'GoToThermostat' || phase === 'signs' || phase === 'hunt' || !!npc?.sweep);
+    const urgent = !!state.lockup?.shut || !npc?.shut && (state.tick < flashUntil || npc?.state === 'GoToThermostat' || phase === 'signs' || phase === 'hunt' || !!npc?.sweep && !npc.way);
     // Sebi's own line, most pressing first: the alert, the gas-bill safe window, whom he lectures, the next alert.
     // M-032: on the climb only where he is; the objective has its own row (M-090).
     // M-055: somebody is locked in Baia 2: that comes before all of it.
     const locked = state.lockup?.shut ? state.players.filter((p) => p.locked === 'in').map((p) => ro.characters[p.character]) : [];
     const lecture = lectureLine(state);
-    const watch = locked.length ? lockup.told(locked) : npc?.sweep && npc.sweep !== 'warn' ? stairwell.searching : npc?.state === 'Stairs' && !npc.away ? stairwell.sebi
+    const watch = locked.length ? lockup.told(locked) : npc?.sweep && npc.sweep !== 'warn' && !npc.way ? stairwell.searching : npc?.state === 'Stairs' && !npc.away ? stairwell.sebi
       : npc?.shut ? monitor.shutIn(roomNames[npc.shut])
       : state.tick < flashUntil ? monitor.alert
       // M-026: the signs and the hunt beat everything; the tea is a safe window like the gas bill.
@@ -241,7 +241,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       : phase === 'hunt' ? monitor.hunting
       : phase === 'release' && npc?.cycle ? monitor.tea(npc.cycle.left)
       : lecture ? lecture
-      : state.stairs && npc?.away ? monitor.calm
+      : npc?.away ? monitor.calm
       : npc?.state === 'GoToThermostat' ? monitor.approaching
       : npc?.left ? monitor.safe(npc.left)
       : npc?.nextAlert ? monitor.next(npc.nextAlert) : monitor.calm;
