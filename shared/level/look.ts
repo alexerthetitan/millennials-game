@@ -138,9 +138,28 @@ vec3 beamed( const in vec3 at, const in vec3 n, const in float facing ) {
 	return vec3( 1.0, 0.95, 0.84 ) * sum;
 }
 `;
-export const BOUNCE_GLSL = BEAM_GLSL + `uniform vec3 bounceAt;
+/** M-109, the coloured lamp of floor 1 (shared/lamp.ts): where it stands and its colour times its strength; black: there is none. It
+ *  shines in the hall only, and the wall in the middle of the hall keeps it off the floor behind. Numbers: nothing compiles. */
+export const LANTERN = { at: { value: new THREE.Vector3() }, colour: { value: new THREE.Color(0, 0, 0) } };
+/** The hall's two arms (x and z from, x and z to), a hand into its walls; the middle wall's north end: x from and to, z. */
+export const LANTERN_ROOM = { south: [5.2, 4.7, 8.47, 10.3], north: [4.86, 3.64, 6.96, 4.76], wall: [6.55, 7.15, 6.3] } as const;
+export const LANTERN_GLSL = `uniform vec3 lanternAt;
+uniform vec3 lanternColour;
+float lanternIn( const in vec2 p, const in vec4 b ) { vec2 a = step( b.xy, p ) * step( p, b.zw ); return a.x * a.y; }
+vec3 lantern( const in vec3 at, const in vec3 n ) {
+	if ( lanternColour.r + lanternColour.g + lanternColour.b <= 0.0 ) return vec3( 0.0 );
+	float on = max( lanternIn( at.xz, vec4( ${LANTERN_ROOM.south.map((v) => v.toFixed(2)).join(', ')} ) ), lanternIn( at.xz, vec4( ${LANTERN_ROOM.north.map((v) => v.toFixed(2)).join(', ')} ) ) );
+	float past = max( at.z - ${LANTERN_ROOM.wall[2].toFixed(2)}, 0.0 );
+	float across = lanternAt.x + ( at.x - lanternAt.x ) * ( ${LANTERN_ROOM.wall[2].toFixed(2)} - lanternAt.z ) / max( at.z - lanternAt.z, 1e-3 );
+	on *= 1.0 - smoothstep( 0.0, 0.1, past ) * smoothstep( ${(LANTERN_ROOM.wall[0] - .08).toFixed(2)}, ${(LANTERN_ROOM.wall[0] + .08).toFixed(2)}, across ) * ( 1.0 - smoothstep( ${(LANTERN_ROOM.wall[1] - .08).toFixed(2)}, ${(LANTERN_ROOM.wall[1] + .08).toFixed(2)}, across ) );
+	vec3 to = lanternAt - at;
+	float d = dot( to, to );
+	return lanternColour * on * max( 0.0, 0.25 + 0.75 * dot( n, to ) * inversesqrt( max( d, 1e-4 ) ) ) / ( 0.35 + d * 0.3 );
+}`;
+export const BOUNCE_GLSL = BEAM_GLSL + LANTERN_GLSL + `
+uniform vec3 bounceAt;
 uniform float bounceLevel;
-vec3 bounced( const in vec3 at, const in vec3 n ) { vec3 to = bounceAt - at; float d = dot( to, to ); return beamed( at, n, 1.0 ) + vec3( 1.0, 0.95, 0.88 ) * bounceLevel * ( 0.6 + 0.4 * dot( n, to ) * inversesqrt( max( d, 1e-4 ) ) ) / ( 1.0 + d * 0.6 ); }`;
+vec3 bounced( const in vec3 at, const in vec3 n ) { vec3 to = bounceAt - at; float d = dot( to, to ); return beamed( at, n, 1.0 ) + vec3( 1.0, 0.95, 0.88 ) * bounceLevel * ( 0.6 + 0.4 * dot( n, to ) * inversesqrt( max( d, 1e-4 ) ) ) / ( 1.0 + d * 0.6 ) + lantern( at, n ); }`;
 const lights = new Map<RoomId | undefined, RoomLight>([...rooms.map((r) => r.id), undefined].map((id) =>
   [id, { id: id ?? 'none', curve: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) }, cap: { value: 0 } }]));
 export function roomLight(room: RoomId | undefined): RoomLight {

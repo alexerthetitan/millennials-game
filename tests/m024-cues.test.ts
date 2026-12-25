@@ -151,7 +151,7 @@ test('every name cues() can return exists in SOUNDS; the unused ones are listed'
   const code = readFileSync('shared/cues.ts', 'utf8');
   const used = new Set([...code.matchAll(/add\('(\w+)'/g), ...code.matchAll(/'(\w+)' : '(\w+)'/g)].flatMap((m) => m.slice(1)));
   for (const name of used) assert.ok(name in SOUNDS, name);
-  assert.equal(Object.keys(SOUNDS).length, 66, 'what the items do (M-110: eight, and the clank gone), the hammer (M-072), the carton (M-075), 21 of M-024, doors split in two, drawers, cupboards and the valve (M-032b), the climb\'s puzzles (M-042, M-051), his steps on the stairs (M-053), Baia 2 (M-055: five), the plush animals\' feet (M-056), the slap (M-058), the blood and the scares (M-033: five)');
+  assert.equal(Object.keys(SOUNDS).length, 67, 'the lamp of floor 1 (M-109), what the items do (M-110: eight, and the clank gone), the hammer (M-072), the carton (M-075), 21 of M-024, doors split in two, drawers, cupboards and the valve (M-032b), the climb\'s puzzles (M-042, M-051), his steps on the stairs (M-053), Baia 2 (M-055: five), the plush animals\' feet (M-056), the slap (M-058), the blood and the scares (M-033: five)');
   const unused = Object.keys(SOUNDS).filter((name) => !used.has(name));
   // bloodHit by the phone he caught (client/play.ts); the omens by the screen a scare is for (client/omens.ts); plushSteps by the phone whose back they are behind (shared/plush/steps.ts); staticBurst/powerCut are played by the flip sting, radiatorTurn by the phone whose thumb is on the valve; wrongTouch (a wrong USE in the red room) has no trigger yet.
   assert.deepEqual(unused.sort(), ['bloodHit', 'omenBreath', 'omenCreak', 'omenHit', 'omenSlam', 'plushSteps', 'powerCut', 'radiatorTurn', 'staticBurst']);

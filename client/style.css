@@ -229,19 +229,13 @@ body.in-game {
 #corner #other { font-size: 3.1cqh; opacity: .9 }
 @keyframes window-open { 50% { transform: scale(1.05) } }
 .play:has(:is(#poll, .announce):not([hidden])) #corner { visibility: hidden }
-/* M-051: the big line of the climb (shared/announce.ts), clear of the stick and USE; it takes no taps. And the glitter. */
+/* M-051: the big line of the climb (shared/announce.ts), clear of the stick and USE; it takes no taps. */
 .play .announce { position: absolute; left: 50%; top: calc(20cqh + var(--top)); transform: translateX(-50%); z-index: 5; width: max-content; max-width: 62cqw; padding: 2cqh 4cqh; border-radius: 4cqh;
   display: grid; justify-items: center; gap: .6cqh; text-align: center; text-wrap: balance; pointer-events: none; background: var(--pane); color: var(--cream); border: 1px solid var(--line); box-shadow: var(--rim) }
-.play .announce[hidden], #glitter[hidden] { display: none }
+.play .announce[hidden] { display: none }
 .play .announce strong { display: flex; align-items: center; gap: .3em; font-size: 7cqh; line-height: 1.1; font-weight: 900 }
-.play .announce.coloured strong { color: var(--say); font-size: 11cqh }
-.play .announce svg { width: 1em; height: 1em; fill: currentColor; flex-shrink: 0 }
 .play .announce span { font-size: 3.8cqh; font-weight: 800 }
 .play:has(#keypad:not([hidden])) .announce { display: none }
-#glitter { position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: .85; animation: glitter 3s linear forwards;
-  background: radial-gradient(circle, #ff8fd0 0 .5cqh, #0000 .6cqh) 0 0 / 7cqh 9cqh, radial-gradient(circle, #ffd23c 0 .4cqh, #0000 .5cqh) 3cqh 4cqh / 8cqh 7cqh,
-    radial-gradient(circle, #c86bff 0 .6cqh, #0000 .7cqh) 5cqh 2cqh / 11cqh 8cqh, radial-gradient(circle, #fff 0 .3cqh, #0000 .4cqh) 1cqh 6cqh / 6cqh 10cqh, rgb(255 180 230 / .22) }
-@keyframes glitter { 70% { opacity: .8 } to { opacity: 0; background-position: 0 12cqh, 3cqh 18cqh, 5cqh 13cqh, 1cqh 22cqh, 0 0 } }
 /* M-042: the padlock's keypad, on the right where the thumb is; the stick stays free. */
 #keypad { position: absolute; right: calc(var(--edge) + var(--right)); top: 50%; transform: translateY(-50%); z-index: 7; width: 74cqh; max-height: 92cqh; padding: 2.4cqh; display: grid; gap: 1.6cqh;
   border-radius: 4cqh; background: #1a0306f2; color: var(--cream); border: 1px solid #d64848; box-shadow: 0 1cqh 4cqh rgb(0 0 0 / .6); font-family: var(--font) }

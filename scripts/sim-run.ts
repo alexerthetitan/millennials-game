@@ -31,12 +31,13 @@ import type { Scare, Snapshot } from '../shared/protocol.ts';
 import { KINDS } from '../server/scares.ts';
 import { PLAYER_LINES } from '../shared/player-lines.ts';
 import { doorSide, route, sees } from '../server/navigation.ts';
-import { ACTS, CHARACTERS, HZ, ITEMS, LOCKUP, PACE, REDROOM, ROUND, SNATCH, STAIRS } from '../shared/constants.ts';
+import { ACTS, CHARACTERS, HZ, ITEMS, LAMP, LOCKUP, PACE, REDROOM, ROUND, SNATCH, STAIRS } from '../shared/constants.ts';
 import { heaters, inRed, landmarks, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, standSpot, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
 import { containers, frontPoint, itemTargets, type Container, type ItemKind } from '../shared/level/items.ts';
 import { LIFT, LIFT_SCENE } from '../shared/adita/story.ts';
 import { digitSpot, lights } from '../shared/level/digits.ts';
+import { handlePlace, lampFoot, lampSpot } from '../shared/level/lamp.ts';
 import { ANOMALIES, DIGIT_ROOMS, floorOf, HOME, PADLOCK, SEARCHED, TOP } from '../shared/level/stairs.ts';
 import { climbTo as overStairs } from './climb.ts';
 import { clues, redPoints } from '../shared/level/red.ts';
@@ -62,9 +63,8 @@ const SKILL = { wrongClue: .2, searchTicks: +(process.env.SEARCH ?? 7) * HZ, rea
    *  grace ends 1 s after it starts), and how often they do; looking at a digit and saying it; typing a code, and how often a digit is wrong. */
   talkTicks: 4 * HZ, readTicks: 2 * HZ, freezeTicks: [.3 * HZ, .8 * HZ], lateTicks: [1 * HZ, 1.6 * HZ], late: .15, unaware: .5,
   digitTicks: 2.5 * HZ, typeTicks: 3.5 * HZ, wrongCode: .15,
-  /** M-051: how far around it a bot takes in the unicorn's colours, how often it gets a square wrong, how long until it runs
-   *  (and how much longer each next one takes). */
-  colourRange: 4.5, colourSlip: .12, runAfter: [.7 * HZ, .25 * HZ],
+  /** M-109: how long it looks at what a colour of the lamp does before the next one. */
+  lampTicks: 3 * HZ,
   /** M-053: at Sebi's warning they run for the nearest hiding place, after a moment (alone or not); some are too late, one in the bathroom
    *  hears nothing; some let their breath go. */
   hideAfter: [.8 * HZ, 2.5 * HZ], hideLate: .12, lateAfter: [4 * HZ, 7 * HZ], bathroom: .06, bathAfter: [10 * HZ, 16 * HZ], breathSlip: .08,
@@ -190,8 +190,6 @@ interface Bot {
   /** M-032: the piece it is searching or the lookout it is looking around from, how long it still looks, and how
    *  long the anomaly has been in front of it. */
   piece?: string; lookout?: string; odd?: string; look: number; notice: number;
-  /** M-051: the colours it keeps in mind (of the round dealt at tick `dealt`), the square it runs to. */
-  colours?: number[]; dealt?: number; square?: Point;
   /** The TV tick it stops at (`still`) once the warning has sunk in. */
   warned?: number; still: number;
   /** The room it looks for a digit of the padlock in. */
@@ -269,23 +267,35 @@ export function drive(room: Room, sockets: string[], index: number) {
     return walk(bot, pose, to);
   }
 
-  /** M-051, the rainbow floor: it looks at the colours (now and then it gets one wrong), waits in the middle and runs. */
-  function dance(bot: Bot, i: number, puzzle: Extract<NonNullable<NonNullable<Snapshot['stairs']>['puzzle']>, { kind: 'rainbow' }>, pose: Point, tick: number) {
-    const squares = Array.from({ length: puzzle.squares.length / 2 }, (_, n) => ({ x: puzzle.squares[n * 2] / 100, z: puzzle.squares[n * 2 + 1] / 100 }));
-    if (puzzle.phase === 'show' && puzzle.colours && bot.dealt !== puzzle.since) {
-      bot.dealt = puzzle.since;
-      // What it keeps in mind: a few of the squares, those around it best.
-      bot.colours = squares.map((at, n) => far(at, pose) < SKILL.colourRange && random() > SKILL.colourSlip ? puzzle.colours![n] : -1);
+  /** M-109, the coloured lamp: one keeps the lamp and tries its colours; the others follow what comes out. Alone it does it all. */
+  function lamplight(bot: Bot, i: number, puzzle: Extract<NonNullable<NonNullable<Snapshot['stairs']>['puzzle']>, { kind: 'lamp' }>, pose: Point & { yaw: number }, hands: number[], tick: number) {
+    const lamp = lampSpot(), foot = lampFoot(), door = handlePlace(), { handle, colour, need } = puzzle, order = [...hands].sort((a, b) => a - b);
+    const holder = handle.by && CHARACTERS.indexOf(handle.by), keeper = order.find((k) => k !== holder || order.length === 1)!;
+    const stand = { x: door.x - .25, z: door.z + .5 };
+    // Whoever has the handle waits at the door, and holds USE there in the red light.
+    if (holder === i && (colour === 'red' || keeper !== i)) {
+      const intent: ReturnType<typeof walk> & { hold?: boolean } = walk(bot, pose, stand);
+      if (far(pose, stand) < .3) { intent.yaw = face(pose, door); intent.hold = colour === 'red' && ++bot.look > HZ; } else bot.look = 0;
+      return intent;
     }
-    if (puzzle.phase === 'call' && tick - puzzle.since >= SKILL.runAfter[0] + i * SKILL.runAfter[1]) {
-      const known = squares.filter((_, n) => bot.colours?.[n] === puzzle.call).sort((a, b) => far(a, pose) - far(b, pose));
-      // It has forgotten: it follows somebody, or guesses.
-      if (!bot.square) bot.square = known[0] ?? bots.find((b, k) => k !== i && b.square)?.square ?? squares[Math.floor(random() * squares.length)];
-      return walk(bot, pose, bot.square, true);
+    if (keeper === i && (colour === 'plain' || colour !== need)) {
+      const intent = walk(bot, pose, foot);
+      if (far(pose, foot) < .35) {
+        intent.yaw = face(pose, lamp);
+        // It looks at what this colour does before it tries the next.
+        if (++bot.look > (colour === 'plain' ? SKILL.reactTicks : SKILL.lampTicks)) { bot.look = 0; room.use(bot.socket, { kind: 'lamp', yaw: intent.yaw, id: 'lamp' }); }
+      }
+      return intent;
     }
-    if (puzzle.phase === 'call' || puzzle.phase === 'check') return { x: 0, z: 0, yaw: 0 };
-    bot.square = undefined;
-    return walk(bot, pose, squares[[2, 3, 1, 4][i]] ?? squares[0]);
+    if (tick - puzzle.since < SKILL.reactTicks) return { x: 0, z: 0, yaw: pose.yaw };
+    const goer = order.find((k) => k !== keeper) ?? keeper;
+    if (colour === 'yellow' && need === 'yellow' && goer === i) return walk(bot, pose, stand);
+    if (colour === 'blue' && !handle.by && goer === i) {
+      const at = pickStand(handle), intent = walk(bot, pose, at);
+      if (far(pose, handle) <= LAMP.handleReach && far(pose, at) < .35) { intent.yaw = face(pose, handle); room.use(bot.socket, { kind: 'handle', yaw: intent.yaw, id: 'handle' }); }
+      return intent;
+    }
+    return walk(bot, pose, keeper === i ? foot : stairPoints.arrive[i]);
   }
 
   /** M-032: what a living bot does on the climb when nothing is after it. */
@@ -319,7 +329,7 @@ export function drive(room: Room, sockets: string[], index: number) {
       // They read the goal and tell each other what their phones say.
       if (tick - visit.at < (bots.filter((_, k) => able(k)).length > 1 ? SKILL.talkTicks : SKILL.readTicks)) return walk(bot, pose, stairPoints.arrive[i]);
       const hands = bots.map((_, k) => k).filter(able);
-      if (puzzle?.kind === 'rainbow' && !puzzle.open) return dance(bot, i, puzzle, pose, tick);
+      if (puzzle?.kind === 'lamp' && !puzzle.open) return lamplight(bot, i, puzzle, pose, hands, tick);
       if (puzzle?.kind === 'lock' && !puzzle.open) {
         // Nobody knows which rooms: they share them out, and wait with the light on the cockroaches where there are some.
         const done = (r: RoomId) => visit.looked.has(r) || bots.some((b, k) => k !== i && able(k) && b.digit === r);
@@ -613,7 +623,7 @@ export function drive(room: Room, sockets: string[], index: number) {
     const climbing = !!stairs && stairs.floor < HOME;
     if (stairs && stairs.since !== visit.since) {
       visit = { since: stairs.since, searched: new Set(), visited: new Set(), blindTo: new Map(), at: tick, told: new Map(), looked: new Set(), slipped: 0, wrong: random() < SKILL.wrongCode };
-      for (const bot of bots) { bot.piece = bot.lookout = bot.odd = bot.radiator = bot.square = bot.dealt = bot.warned = undefined; bot.notice = 0; bot.path = []; }
+      for (const bot of bots) { bot.piece = bot.lookout = bot.odd = bot.radiator = bot.warned = undefined; bot.notice = 0; bot.path = []; }
       lastSeen = stairPoints.below;
     }
     // The TV names the new room for 2 s: the team catches it or not (then someone has to go and look).

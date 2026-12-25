@@ -9,6 +9,13 @@ type V = [number, number, number];
 interface Bit { g: THREE.BufferGeometry; color: string; fur?: number; shine?: number }
 /** The pieces that move and where each hangs from its body. */
 export interface Pattern { body: Bit[]; head: Bit[]; arm: Bit[]; leg: Bit[] }
+/** How far out of the head the eyes sit. */
+const EYES_AT: Record<PlushKind, number> = { bear: .106, rabbit: .102, cat: .1, lamb: .121 };
+/** The two eyes on the head's piece, in its own metres (M-109: they glow in the red light). */
+export const eyesOf = (kind: PlushKind): V[] => {
+  const far = EYES_AT[kind], other: V = kind === 'rabbit' ? [.062, .03, far + .013] : [.045, .108, far];
+  return ([[-.045, .108, far], other] as V[]).map(([x, y, z]) => [x * K, y * K, z * K]);
+};
 export const JOINTS = { head: [0, .419, 0], arm: [.125, .3625, 0], leg: [.0775, .15, 0] } as const satisfies Record<string, V>;
 
 const LOOK: Record<PlushKind, { main: string; second: string; bow: string; iris: string; fur: number }> = {
@@ -55,7 +62,7 @@ export function pattern(kind: PlushKind, fine: boolean): Pattern {
   }
 
   // Glass eyes: a dark rim, the iris, the pupil, a spark.
-  const far = { bear: .106, rabbit: .102, cat: .1, lamb: .121 }[kind], slit: V = kind === 'cat' ? [.45, 1.5, .62] : [1, 1, .62];
+  const far = EYES_AT[kind], slit: V = kind === 'cat' ? [.45, 1.5, .62] : [1, 1, .62];
   const eye = (x: number, y: number, z: number, turn: number, down = 0, r = .021) => {
     const glass = (g: THREE.BufferGeometry, color: string, shine: number): Bit => ({ g: put(g.rotateX(down).rotateY(turn), x, y, z), color, shine });
     head.push(glass(ball(r * 1.14, [0, 0, 0], [1, 1, .5], 14), DARK, .9), glass(ball(r, [0, 0, 0], [1, 1, .62], 14), iris, 1.25),

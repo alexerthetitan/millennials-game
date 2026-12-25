@@ -3,6 +3,12 @@ Branch card/m-110 (logs/.wt/m-110), main bb5d73c joined. Not pushed, not joined:
 - Rules: shared/level/items.ts, shared/level/picked.ts, `useItem`/`place` in server/room.ts. Seen and heard: shared/reactions.ts, shared/players/handlamp.ts, `BEAM` in shared/level/look.ts, shared/cues.ts. Tests: tests/m110-items.test.ts.
 - Bots: logs/m110/before-*.txt, after-*.txt (`THINGS=0`: nobody uses the wrench and the oil). Pages: `logs/m110/page/run.sh items.ts` (`MODE=phone`, `ONLY=cheie,ulei`), `beams.ts`.
 
+# Run (2026-12-25): M-109 the coloured lamp on floor 1 · DONE, joined into main
+Branch card/m-109 (logs/.wt/m-109), base d68d452. Not pushed. Xer said yes to the merge. Card: vault Handoff/Task 109. Choices: docs/DECISIONS.md, M-109.
+- Rules: `Lamp` in server/puzzles.ts, LAMP in shared/constants.ts, shared/level/lamp.ts (places, ways, marks). Pictures: shared/lamp.ts; its light is LANTERN in shared/level/look.ts (WebGL) and `lantern()` in shared/gpu/kit.ts (WebGPU). Steps of the animals: shared/plush/steps.ts. Bots: `lamplight()` in scripts/sim-run.ts. Tests: tests/m109-lamp.test.ts.
+- Real pages: `logs/m109/run.sh NAME look SECONDS` (ONLY=regex of views), bots: `logs/m109/bots.sh NAME ROUNDS PLAYERS`.
+- Later: M-118's `pieces.man` (shared/story/pieces.ts) shows only in the red light, once M-118 is in main.
+
 # Run (2026-12-25): M-116 horror sound for the whole game · DONE, ready to join into main (main 8a21b04 is in it)
 
 # Run (2026-12-25): M-122 one burger button, sound switch in its menu · DONE, joined into main

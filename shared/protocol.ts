@@ -5,6 +5,7 @@ import type { Layout } from './level/layout.ts';
 import type { RoomId } from './level/apartment.ts';
 import type { ItemKind, TipId } from './level/items.ts';
 import type { PlushPose } from './level/plush.ts';
+import type { LampColour } from './level/lamp.ts';
 import type { AditaPlace, LiftView } from './adita/story.ts';
 import type { WalkView } from './level/stairs.ts';
 import type { AditaSound } from './adita/lines.ts';
@@ -280,11 +281,11 @@ export interface PlushAnimal extends Intent { pose: PlushPose; turn: number; nod
 export interface PlushView { animals: PlushAnimal[]; cut?: { tick: number; rooms: RoomId[] } }
 /** M-042, for every screen: nobody knows more than the others (M-051). */
 export type PuzzleView =
-  /** M-051, the rainbow floor: `squares` x, z, x, z… of their middles, in centimetres. `colours`: which colour (COLOURS in
-   *  shared/rainbow.ts) lies on each, only while they are lit. `call`: the colour to run to; `wrong`: who stood elsewhere;
-   *  `counted`: the round just checked counts. `open`: it is over, the bathroom is open. */
-  { kind: 'rainbow'; phase: 'idle' | 'show' | 'grey' | 'call' | 'check'; since: number; squares: readonly number[]; colours?: number[]; call?: number;
-    wrong?: Character[]; counted?: true; open?: true }
+  /** M-109, the coloured lamp: its colour since tick `since`, and the colour that would help them on (`need`). `way`: x, z, x, z… in
+   *  centimetres, from the lamp to what this colour leads to (shared/level/lamp.ts draws the marks along it). `handle`: the bathroom
+   *  door's handle: where it lies, or who has it. `flicker`: the lamp fails since then, and changes by itself. `open`: it is on the door. */
+  { kind: 'lamp'; colour: LampColour; since: number; need: LampColour; way?: readonly number[]; handle: { room: RoomId; x: number; z: number; by?: Character };
+    flicker?: number; open?: true }
   /** M-049, Bunica's TV: her show, the warning (the advert is on, the lamp fails), or the adverts in the dark; `since`: the
    *  tick it began. `film`: the show or the advert was at second `from` at tick `at`; `breaks`: how many
    *  breaks of adverts there were. `takes`: which neck crack, which
@@ -302,7 +303,7 @@ export type PuzzleView =
 export interface GrannyView { act: 'sit' | 'stand' | 'chase' | 'hold' | 'throw' | 'slam' | 'back' | 'down'; since: number; x: number; z: number; yaw: number; look: number;
   grip?: { who: Character; out: number }; out?: { who: Character; since: number; dark?: true }[] }
 /** `hurry`: it brought Sebi closer. `alone`: he is about, nothing else jumps at them (no rats, M-053). */
-export interface MistakeView { n: number; kind: PuzzleView['kind']; x: number; z: number; tick: number; hurry?: boolean; alone?: boolean }
+export interface MistakeView { n: number; kind: Exclude<PuzzleView['kind'], 'lamp'>; x: number; z: number; tick: number; hurry?: boolean; alone?: boolean }
 export interface AditaView {
   place: AditaPlace;
   /** The tick he came here. */
@@ -401,6 +402,8 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   | 'search' | 'down' | 'front'
   /** M-052: the button of the lift on the last landing. */
   | 'lift'
+  /** M-109: the coloured lamp; the handle on the floor; the handle onto its door (held). */
+  | 'lamp' | 'handle' | 'fit'
   /** M-039: a word with Adiță. */
   | 'adita'
   /** M-042: the padlock: opens the keypad on the phone (the code itself goes through `unlock`). */

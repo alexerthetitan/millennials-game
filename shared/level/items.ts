@@ -252,7 +252,7 @@ export const chainOn = (items: Pick<ItemsView, 'chain'> | undefined, door: strin
 export function canChain(door: string, scene: Pick<Scene, 'act' | 'stairs' | 'items' | 'lockup'>) {
   const floor = scene.stairs?.floor, puzzle = scene.stairs?.puzzle;
   return canBoard(door, scene.act) && !(door === LOCKUP.room && scene.lockup?.shut) && !chainOn(scene.items, door) && floor !== 0 && floor !== TOP
-    && !(door === 'living' && floor !== undefined && floorOf(floor)?.id === 'bunica') && !(door === 'bath' && puzzle?.kind === 'rainbow');
+    && !(door === 'living' && floor !== undefined && floorOf(floor)?.id === 'bunica') && !(door === 'bath' && puzzle?.kind === 'lamp');
 }
 const doorPoint = (id: string): Point => { const { x, z, w, d } = doors.find((o) => o.id === id)!.box; return { x: x + w / 2, z: z + d / 2 }; };
 
