@@ -1,6 +1,20 @@
-# Run (2026-12-25): M-105b cockroaches over the player's own face, a rat's head in the corner · CODE DONE, waits for Xer to see it
-Branch card/m-105b (logs/.wt/m-105), main 313799d joined. Not pushed. When: client/crawl.ts (`CRAWL`), pictures: shared/crawlers.ts, sounds `faceRoach`, `faceRat`. Choices: docs/DECISIONS.md, M-105b.
+# Run (2026-12-25): M-105b cockroaches over the player's own face, a rat's head in the corner · DONE, joined into main
+Branch card/m-105b (logs/.wt/m-105), main 2f840a4 joined. Not pushed. When: client/crawl.ts (`CRAWL`), pictures: shared/crawlers.ts, sounds `faceRoach`, `faceRat`. Choices: docs/DECISIONS.md, M-105b.
 - Real pages: `ONLY=crawl logs/m105/run.sh NAME look 580`; frame times: `WHAT=perf CARVE=1`.
+
+# Run (2026-12-25): M-123 checkpoints instead of the clock · PART 0 DONE, joined into main; the rest WAITS
+Branch card/m-123 (logs/.wt/m-123), main d41aebd (M-110) joined. Not pushed. Plan: vault Codex/Notes/Plan - Checkpoints instead of the clock 2026-12-25.md. Choices: docs/DECISIONS.md, M-123.
+- Done: `host/skip.ts` (hold a key 3 s, only a scene seen before), the losing scene whole every time with "Încearcă din nou", its films. Tests: tests/m123-skip.test.ts, tests/m083-lament.test.ts.
+- Films again: main folder, `logs/m123/all.sh` (captures 17 s to the end), then `logs/m123/encode.sh`.
+- Next: Part A (server/room.ts) only after M-119 and M-115a are in main and the coordinator's word; then Part B.
+
+# Run (2026-12-25): M-110 ten items, one job each; everybody's torch seen by everybody · DONE, joined into main
+Branch card/m-110 (logs/.wt/m-110), main aa11cad joined. Not pushed. Choices: docs/DECISIONS.md, M-110.
+- Rules: shared/level/items.ts, shared/level/picked.ts, `useItem`/`place` in server/room.ts. Seen and heard: shared/reactions.ts, shared/players/handlamp.ts, `BEAM` in shared/level/look.ts, shared/cues.ts. Tests: tests/m110-items.test.ts.
+- Bots: logs/m110/before-*.txt, after-*.txt (`THINGS=0`: nobody uses the wrench and the oil). Pages: `logs/m110/page/run.sh items.ts` (`MODE=phone`, `ONLY=cheie,ulei`), `beams.ts`.
+
+# Run (2026-12-25): M-122b icons instead of "Calorifere" and "Geamuri" · DONE, joined into main
+Branch card/m-122b (logs/.wt/m-122b), main 313799d (M-105) joined. Not pushed. Choices: docs/DECISIONS.md, M-122b. Real pages: logs/m122b/run.sh.
 
 # Run (2026-12-25): M-105 real animals, burning anomalies, floor 23 · DONE, joined into main. Added: floor 3's digits are carved and burnt in (shared/carved.ts), one bathroom place moved off the towel rail.
 Branch card/m-105 (logs/.wt/m-105), main 1b66f21 joined. Not pushed. Card: vault Handoff/Task 105. What is where: docs/cards/M-105.md. Choices: docs/DECISIONS.md, M-105.
@@ -16,6 +30,8 @@ Branch card/m-109 (logs/.wt/m-109), base d68d452. Not pushed. Xer said yes to th
 - Rules: `Lamp` in server/puzzles.ts, LAMP in shared/constants.ts, shared/level/lamp.ts (places, ways, marks). Pictures: shared/lamp.ts; its light is LANTERN in shared/level/look.ts (WebGL) and `lantern()` in shared/gpu/kit.ts (WebGPU). Steps of the animals: shared/plush/steps.ts. Bots: `lamplight()` in scripts/sim-run.ts. Tests: tests/m109-lamp.test.ts.
 - Real pages: `logs/m109/run.sh NAME look SECONDS` (ONLY=regex of views), bots: `logs/m109/bots.sh NAME ROUNDS PLAYERS`.
 - M-118's `pieces.man` (shared/story/pieces.ts) shows only in the red light.
+
+# Run (2026-12-25): M-116 horror sound for the whole game · DONE, ready to join into main (main 8a21b04 is in it)
 
 # Run (2026-12-25): M-122 one burger button, sound switch in its menu · DONE, joined into main
 Branch card/m-122 (logs/.wt/m-122), main a122c3f (M-100) joined. Not pushed. Choices: docs/DECISIONS.md, M-122.

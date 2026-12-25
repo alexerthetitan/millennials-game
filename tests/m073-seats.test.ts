@@ -8,7 +8,7 @@ import { Room } from '../server/room.ts';
 import type { Items } from '../server/items.ts';
 import { EJECT, HZ, PC, type Character } from '../shared/constants.ts';
 import { furniture } from '../shared/level/apartment.ts';
-import type { BuildId, ItemKind } from '../shared/level/items.ts';
+import type { ItemKind, TipId } from '../shared/level/items.ts';
 import { useLayout, type Layout } from '../shared/level/layout.ts';
 import { blocked, RADIUS } from '../shared/level/motion.ts';
 import { PC_SEAT, SEAT, seatBefore, seatById, seatInView, seats, standUp } from '../shared/level/seats.ts';
@@ -184,7 +184,7 @@ test('three hints for the whole team, whoever asks and however fast', () => {
   for (let i = 0; i < 5; i++) use(0, 'hint');
   assert.equal(inside.computer.open.length, 1);
   for (let i = 0; i < 9; i++) for (let p = 0; p < 4; p++) { see(i); use(p, 'hint'); }
-  assert.deepEqual(room.snapshot().pc, { by: 'klax', open: ['barricade', 'jam', 'bleed'], more: false, spent: true });
+  assert.deepEqual(room.snapshot().pc, { by: 'klax', open: ['cheie', 'ulei', 'siguranta'], more: false, spent: true });
   // M-096: his signs put it off, not they: it is still whole, and the next one sees what is open.
   of(0).seat!.pc = false;
   assert.equal(room.snapshot().smashed, undefined);
@@ -222,21 +222,19 @@ test('he comes into the room: the PC is off and stays off while he is there; his
   assert.ok(room.snapshot().pc);
 });
 
-test('which build: the most parts found first, never one that is made or seen', () => {
-  const builds = new Map<BuildId, { n: number; done?: boolean; until?: number }>([['barricade', { n: 0 }], ['bleed', { n: 0 }], ['jam', { n: 0 }], ['trap', { n: 0 }]]);
-  assert.equal(new Computer().next(builds, []), 'barricade');
+test('which tip: what somebody carries first, never what is used up or seen', () => {
+  const spent = new Set<ItemKind>();
+  assert.equal(new Computer().next(spent, []), 'cheie');
   const pc = new Computer();
-  assert.equal(pc.hint(builds, [['ulei'], ['galeata', 'carpa']]), 'bleed');
-  builds.set('jam', { n: 2 });
-  assert.equal(pc.hint(builds, [['ulei']]), 'jam');
-  builds.set('barricade', { n: 3, until: 99 });
-  assert.equal(pc.hint(builds, []), 'trap');
-  assert.equal(pc.next(builds, []), undefined);
+  assert.equal(pc.hint(spent, [['zara'], ['ceai', 'siguranta']]), 'siguranta');
+  spent.add('cheie');
+  assert.equal(pc.hint(spent, []), 'ulei');
+  assert.equal(pc.next(spent, [['siguranta']]), undefined);
   // Nothing useful left spends nothing.
-  const made = new Computer();
-  for (const build of builds.values()) build.done = true;
-  assert.equal(made.hint(builds, []), undefined);
-  assert.equal(made.open.length, 0);
+  const late = new Computer();
+  for (const kind of ['ulei', 'siguranta'] as const) spent.add(kind);
+  assert.equal(late.hint(spent, []), undefined);
+  assert.equal(late.open.length, 0);
 });
 
 test('on every screen the body glides onto its seat and off it; one first seen there sits there', () => {
@@ -253,9 +251,9 @@ test('on every screen the body glides onto its seat and off it; one first seen t
   assert.equal(createSeating().at(sitting, sitting, 0).x, seat.x);
 });
 
-test('the PC shows recipes from the game, one button, and what is left', () => {
-  const rows = pcRows({ open: ['trap'], more: true });
-  assert.deepEqual(rows.map((row) => [row.parts.length, !!row.shut, !!row.next]), [[2, false, false], [3, true, true], [3, true, false]]);
-  assert.ok(!pcRows({ open: ['trap'], more: false }).some((row) => row.next));
-  assert.deepEqual([[], ['jam'], ['jam', 'trap'], ['jam', 'trap', 'bleed']].map((open) => pcLeft({ open: open as BuildId[] })), ['Mai ai 3', 'Mai ai 2', 'Mai ai 1', 'Gata']);
+test('the PC shows tips from the game, one button, and what is left', () => {
+  const rows = pcRows({ open: ['ulei'], more: true });
+  assert.deepEqual(rows.map((row) => [row.parts.length, !!row.shut, !!row.next]), [[2, false, false], [2, true, true], [2, true, false]]);
+  assert.ok(!pcRows({ open: ['ulei'], more: false }).some((row) => row.next));
+  assert.deepEqual([[], ['ulei'], ['ulei', 'cheie'], ['ulei', 'cheie', 'siguranta']].map((open) => pcLeft({ open: open as TipId[] })), ['Mai ai 3', 'Mai ai 2', 'Mai ai 1', 'Gata']);
 });

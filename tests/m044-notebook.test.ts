@@ -9,7 +9,7 @@ import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { HZ, NOTEBOOK } from '../shared/constants.ts';
 import { landmarks, RED, roomAt, type Point } from '../shared/level/apartment.ts';
-import { allTargets, containerById, containers, frontPoint, pagePlaces, shutPoint, SPAWNS, TOOLBOX, type ItemKind } from '../shared/level/items.ts';
+import { allTargets, containerById, containers, frontPoint, pagePlaces, shutPoint, scatter, TOOLBOX, type ItemKind } from '../shared/level/items.ts';
 import { blocked, targetsInView } from '../shared/level/motion.ts';
 import type { PageView } from '../shared/protocol.ts';
 import { notebookPages } from '../shared/strings.ro.ts';
@@ -54,7 +54,7 @@ function setup(characters = ['alex', 'rada', 'marica']) {
 test('two pages a round, in two rooms, in furniture that opens; never in the toolbox or behind the red door', () => {
   const used = new Set<string>();
   for (let i = 0; i < 400; i++) {
-    const items = new Items(seeded(i));
+    const items = new Items(scatter(4, seeded(i)));
     items.hide(NOTEBOOK.perRound, seeded(i + 1000));
     assert.equal(items.pages.length, 2);
     const [a, b] = items.pages.map((p) => containerById(p.in)!);
@@ -66,21 +66,21 @@ test('two pages a round, in two rooms, in furniture that opens; never in the too
 
 test('the items lie exactly where they did without pages', () => {
   for (let i = 0; i < 50; i++) {
-    const plain = new Items(seeded(i)), paged = new Items(seeded(i));
+    const plain = new Items(scatter(4, seeded(i))), paged = new Items(scatter(4, seeded(i)));
     paged.hide(2);
     paged.arrange();
     assert.deepEqual(paged.things, plain.things);
   }
-  const { pages, ...rest } = (() => { const items = new Items(seeded(1)); items.hide(2); return items.view(0); })();
+  const { pages, ...rest } = (() => { const items = new Items(scatter(4, seeded(1))); items.hide(2); return items.view(0); })();
   assert.equal(pages!.length, 2);
-  assert.deepEqual(rest, new Items(seeded(1)).view(0));
+  assert.deepEqual(rest, new Items(scatter(4, seeded(1))).view(0));
 });
 
 test('every page can be taken from in front of its piece, with a full bag too, and the piece still shuts', () => {
   for (const c of pagePlaces()) {
     // The most items that can lie in it at once.
-    const kinds = (Object.entries(SPAWNS) as [ItemKind, readonly string[]][]).filter(([, places]) => places.includes(c.id)).map(([kind]) => kind);
-    const items = new Items(() => 0, Object.fromEntries(kinds.map((kind) => [kind, [c.id]])));
+    const kinds: ItemKind[] = ['zara', 'cheie'];
+    const items = new Items(kinds.map((kind) => [kind, c.id]));
     while (!items.pages.some((p) => p.in === c.id)) items.hide(2);
     const page = items.pages.find((p) => p.in === c.id)!, at = before(c.id);
     assert.ok(!blocked(at, []) && route(landmarks.patrol.hall, at).length, c.id);
@@ -185,9 +185,9 @@ test('two taken in one chase: both are read, in order', () => {
 
 test('a page beside an item never takes its place: every item is picked from where it was, whatever lies with it', () => {
   for (const c of pagePlaces()) {
-    const kinds = (Object.entries(SPAWNS) as [ItemKind, readonly string[]][]).filter(([, places]) => places.includes(c.id)).map(([kind]) => kind);
+    const kinds: ItemKind[] = ['zara', 'cheie'];
     for (let n = 1; n <= kinds.length; n++) {
-      const items = new Items(() => 0, Object.fromEntries(kinds.slice(0, n).map((kind) => [kind, [c.id]])));
+      const items = new Items(kinds.slice(0, n).map((kind) => [kind, c.id]));
       while (!items.pages.some((p) => p.in === c.id)) items.hide(2);
       items.toggle(c.id, 0, false);
       const view = items.view(0), bare = { ...view, pages: undefined }, middle = frontPoint(c);

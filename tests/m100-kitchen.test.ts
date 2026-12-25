@@ -15,10 +15,9 @@ import { blocked } from '../shared/level/motion.ts';
 import { hinges, inSweep, openLeaves } from '../shared/level/swing.ts';
 import { rig } from '../shared/props.ts';
 import { createTurning } from '../shared/players/turning.ts';
-import { itemHints } from '../shared/strings.ro.ts';
 import { facing } from './places.ts';
 
-type Session = { socket: string | null; character: string | null; pose: Point & { yaw: number }; hidden?: string; act?: { do: string; tick: number; yaw?: number }; hints?: { take(): string | undefined } };
+type Session = { socket: string | null; character: string | null; pose: Point & { yaw: number }; hidden?: string; act?: { do: string; tick: number; yaw?: number } };
 type Inside = { sessions: Map<string, Session>; closed: string[]; round: { elapsed: number }; items: { open: Set<string>; slam?: unknown }; sebi: { snapshot(): Point; tick(...a: unknown[]): void } };
 const IN_DOOR = { x: 8.42, z: 6.19 };
 
@@ -92,7 +91,7 @@ test('whoever opens the kitchen door shuts the fridge: a player, and Sebi on his
   }
 });
 
-test('somebody in the doorway is not hit: it waits for them, then opens; if they stay it gives up and says why', () => {
+test('somebody in the doorway is not hit: it waits for them, then opens; if they stay it gives up, and who opened it says so', () => {
   const t = start();
   t.put('rada', IN_DOOR);
   t.press();
@@ -104,8 +103,9 @@ test('somebody in the doorway is not hit: it waits for them, then opens; if they
   u.put('rada', IN_DOOR);
   u.press();
   let said: string | undefined;
-  u.run(HZ * 3, () => { said ??= u.session('alex').hints?.take(); });
-  assert.equal(said, itemHints.doorway);
+  Object.assign(u.inside, { worked: (_: unknown, moment: string) => { said ??= moment; } });
+  u.run(HZ * 3);
+  assert.equal(said, 'fails');
   u.put('rada', { x: 7.6, z: 6.19 });
   u.run(HZ);
   assert.ok(!u.inside.closed.includes('kitchen') && !u.inside.items.open.has('fridge'), 'given up for good');
@@ -254,7 +254,7 @@ test('USE finds a drawer in front of it, not half a room along the furniture', (
     // A metre along the wall from its end, looking straight at the furniture: something else, or nothing.
     for (const way of [-1, 1]) {
       const off = way * (length / 2 + 1), stand = { x: f.x + c.front.x * .5 + (c.front.x ? 0 : off), z: f.z + c.front.z * .5 + (c.front.x ? off : 0) };
-      assert.ok(!allTargets(stand, Math.atan2(c.front.x, c.front.z), { items: { open: [], things: [], builds: [], tv: { living: false } } }).some((t) => t.kind === 'open' && t.id === c.id), c.id);
+      assert.ok(!allTargets(stand, Math.atan2(c.front.x, c.front.z), { items: { open: [], things: [], tv: { living: false } } }).some((t) => t.kind === 'open' && t.id === c.id), c.id);
     }
     for (const n of [1, 2, 3, 4]) for (let i = 0; i < n; i++) {
       const at = slotIn(c, i, n), t = (c.front.x ? at.z - c.box.z : at.x - c.box.x) / length;
@@ -293,7 +293,7 @@ test('every door, flap and drawer of the furniture opens out into the room, the 
     const washer = containerById('washingMachine')!;
     assert.deepEqual(washer.front, { x: -1, z: 0 }, 'it stands turned: its porthole faces west');
     const at = frontPoint(washer), stand = { x: at.x - .5, z: at.z };
-    assert.ok(!blocked(stand, []) && allTargets(stand, facing(stand, at), { items: { open: [], things: [], builds: [], tv: { living: false } } }).some((t) => t.kind === 'open' && t.id === washer.id));
+    assert.ok(!blocked(stand, []) && allTargets(stand, facing(stand, at), { items: { open: [], things: [], tv: { living: false } } }).some((t) => t.kind === 'open' && t.id === washer.id));
     // What lies in the machine hangs clear of its leaf, on the other side.
     for (const n of [1, 2]) for (let i = 0; i < n; i++) assert.ok(slotIn(washer, i, n).z < washer.box.z + washer.box.d / 2, 'away from the hinge');
     const root = flat();
@@ -324,7 +324,7 @@ test('opened from anywhere, the next USE takes what is in the fridge, from where
     const t = start(), c = containerById('fridge')!, me = t.session('alex');
     t.inside.closed.push('kitchen');
     t.put('alex', { x, z });
-    const targets = (yaw: number, open: string[]) => allTargets(me.pose, yaw, { closed: t.inside.closed, items: { open, things: [{ id: 1, kind: 'ceai', in: 'fridge', ...slotIn(c, 0, 1) }], builds: [], tv: { living: false } } });
+    const targets = (yaw: number, open: string[]) => allTargets(me.pose, yaw, { closed: t.inside.closed, items: { open, things: [{ id: 1, kind: 'ceai', in: 'fridge', ...slotIn(c, 0, 1) }], tv: { living: false } } });
     if (targets(me.pose.yaw, [])[0]?.id !== 'fridge') continue;
     t.press(); t.run(HZ / 2);
     assert.ok(t.inside.items.open.has('fridge'));

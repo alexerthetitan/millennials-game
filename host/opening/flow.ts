@@ -5,6 +5,7 @@ import type { Character } from '../../shared/constants.ts';
 import { openingPlan } from '../../shared/opening.ts';
 import type { Connection } from '../../shared/connection.ts';
 import type { Snapshot } from '../../shared/protocol.ts';
+import { holdToSkip, seen } from '../skip.ts';
 import type { startMonitor } from '../monitor.ts';
 import { createVideo, type Playing } from '../win/video.ts';
 
@@ -12,8 +13,6 @@ type Wall = ReturnType<typeof startMonitor>;
 /** READY came before the scene was: the loading screen stays this much longer, ms. */
 const PATIENCE = 8000;
 const EVERYBODY = 4;
-/** Keys that do not skip: the browser's, the computer's. */
-const NOT_A_KEY = /^(F\d+|Shift|Control|Alt|Meta|CapsLock|Tab|Audio.*|Media.*|Brightness.*)$/;
 
 /** `open`: builds a wall in `box`. `onLoss`: the GPU went away under it before the round. */
 export function openingFlow(app: HTMLElement, socket: Connection, open: (box: HTMLElement, state: Snapshot, lost: () => void) => Wall, onLoss: () => void) {
@@ -25,16 +24,10 @@ export function openingFlow(app: HTMLElement, socket: Connection, open: (box: HT
   let begun = false, playing: Playing | undefined, panel: HTMLElement | undefined;
   const name = (who: readonly Character[]) => [...who].sort().join();
 
-  const skip = (event: Event) => {
-    // The flashing-light warning (host/warning.ts) may still cover it: that key or click is the warning's.
-    if (document.querySelector('dialog.safety[open]')) return;
-    if (event instanceof KeyboardEvent && (NOT_A_KEY.test(event.key) || event.metaKey || event.ctrlKey || event.altKey)) return;
-    event.preventDefault();
-    event.stopImmediatePropagation();
-    if (!(event instanceof KeyboardEvent && event.repeat)) socket.emit('opening', 'skip');
-  };
+  let release = () => {};
   function listen(on: boolean) {
-    for (const type of ['keydown', 'pointerdown']) on ? addEventListener(type, skip, true) : removeEventListener(type, skip, true);
+    release();
+    release = on ? holdToSkip('opening', () => socket.emit('opening', 'skip')) : () => {};
   }
   /** The scene and the video are off; the wall stays. */
   function end() {
@@ -55,6 +48,7 @@ export function openingFlow(app: HTMLElement, socket: Connection, open: (box: HT
   async function begin() {
     begun = true;
     const over = () => { if (begun) socket.emit('opening', 'over'); };
+    const whole = () => { if (begun) seen.add('opening'); over(); };
     // M-114: nobody sees this page (an online game, played in another tab): no picture is drawn here, the players' pages show it.
     if (document.hidden) {
       // A moment for another TV page that is seen.
@@ -74,7 +68,7 @@ export function openingFlow(app: HTMLElement, socket: Connection, open: (box: HT
       panel.dataset.ending = 'video';
       app.replaceChildren(panel);
       socket.emit('opening', 'started');
-      playing = video.play(panel, t, over, over);
+      playing = video.play(panel, t, whole, over);
     };
     const mine = wall, ready = await Promise.race([mine.curtain, new Promise<false>((done) => setTimeout(() => done(false), PATIENCE))]);
     if (!begun || wall !== mine && wall) return;
@@ -86,7 +80,7 @@ export function openingFlow(app: HTMLElement, socket: Connection, open: (box: HT
         app.replaceChildren(wings!);
         wings!.classList.remove('wings');
       },
-      onEnd: over, onFail: instead,
+      onEnd: whole, onFail: instead,
     });
   }
   return {

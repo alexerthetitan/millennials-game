@@ -13,7 +13,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { type DoorLight, KEY_SHADE, type ThreeRenderer, type TvKit } from '../level/model.ts';
 import type { ProbeBox } from '../level/probes.ts';
 import { VIEW, VIEW_NIGHT } from '../level/view.ts';
-import { AMBIENT, BOUNCE, eyesNight, fill, LANTERN, LANTERN_ROOM, NIGHT_STUDIO, TONE, type RoomLight } from '../level/look.ts';
+import { AMBIENT, BEAM, BEAMS, BOUNCE, eyesNight, fill, LANTERN, LANTERN_ROOM, NIGHT_STUDIO, TONE, type RoomLight } from '../level/look.ts';
 import { EYES, torchLight } from './torch.ts';
 
 type Builder = { context: Record<string, unknown> };
@@ -118,6 +118,21 @@ function doorIrradiance(door: DoorLight): AnyNode {
   const side: AnyNode = (positionWorld as AnyNode).dot(vec3(door.plane.x, door.plane.y, door.plane.z)).add(door.plane.w);
   return mix(first as AnyNode, second as AnyNode, smoothstep(-.05, .05, side)).mul(Math.PI);
 }
+/** M-110: the others' torches (look.ts BEAM_GLSL), on a surface that looks to them. */
+function beamed(): AnyNode {
+  const four = (of: { value: THREE.Vector4[] }, i: number): AnyNode => uniform(new THREE.Vector4()).onRenderUpdate(() => of.value[i]), here: AnyNode = positionWorld;
+  let sum: AnyNode = float(0);
+  for (let i = 0; i < BEAMS; i++) {
+    const at = four(BEAM.at, i), way = four(BEAM.to, i), area = four(BEAM.area, i), side: AnyNode = uniform(0).onRenderUpdate(() => BEAM.side.value[i]);
+    const level: AnyNode = uniform(0).onRenderUpdate(() => i < BEAM.count.value ? 1 : 0);
+    const to: AnyNode = here.sub(at.xyz), far: AnyNode = to.length(), along: AnyNode = to.dot(way.xyz);
+    const inside: AnyNode = step(area.x, here.x).mul(step(area.y, here.z)).mul(step(here.x, area.z)).mul(step(here.z, area.w));
+    const round: AnyNode = (smoothstep(side.mul(.6), side.add(1e-3), far.mul(far).sub(along.mul(along)).max(0).sqrt()) as AnyNode).oneMinus().mul(step(1e-3, side));
+    sum = sum.add(level.mul(at.w).mul(inside.max(round)).mul(smoothstep(.82, .95, along.div(far.max(1e-3)))).mul((smoothstep(way.w.add(.2), way.w.add(.6), along) as AnyNode).oneMinus())
+      .div(far.mul(far).mul(.12).add(1)).mul((normalWorld as AnyNode).dot(way.xyz).mul(-.7).add(.3).max(0)));
+  }
+  return vec3(1, .95, .84).mul(sum);
+}
 /** The torch's bounce (look.ts BOUNCE_GLSL) as irradiance. */
 /** M-109: the coloured lamp's light (look.ts LANTERN_GLSL). */
 export function lantern(at: AnyNode, n: AnyNode): AnyNode {
@@ -131,7 +146,7 @@ export function lantern(at: AnyNode, n: AnyNode): AnyNode {
 function bounced(): AnyNode {
   const from: AnyNode = uniform(new THREE.Vector3()).onRenderUpdate(() => BOUNCE.at.value), level: AnyNode = uniform(0).onRenderUpdate(() => BOUNCE.level.value);
   const to: AnyNode = from.sub(positionWorld), far: AnyNode = to.dot(to);
-  return vec3(1, .95, .88).mul(level).mul((normalWorld as AnyNode).dot(to).div(far.max(1e-4).sqrt()).mul(.4).add(.6)).div(far.mul(.6).add(1)).add(lantern(positionWorld, normalWorld)).mul(Math.PI);
+  return vec3(1, .95, .88).mul(level).mul((normalWorld as AnyNode).dot(to).div(far.max(1e-4).sqrt()).mul(.4).add(.6)).div(far.mul(.6).add(1)).add(beamed()).add(lantern(positionWorld, normalWorld)).mul(Math.PI);
 }
 class OnDoor extends ShadedByKey {
   door!: DoorLight;
@@ -139,7 +154,7 @@ class OnDoor extends ShadedByKey {
   baked = false;
   indirectDiffuse(builder: AnyNode) {
     const newLook: AnyNode = uniform(0).onRenderUpdate(() => TONE.value), { irradiance, iblIrradiance } = builder.context;
-    irradiance.assign(mix(this.baked ? irradiance : irradiance.add(bounced()), doorIrradiance(this.door), newLook));
+    irradiance.assign(mix(this.baked ? irradiance : irradiance.add(bounced()), doorIrradiance(this.door), newLook).add(beamed().mul(Math.PI).mul(newLook)));
     iblIrradiance.mulAssign(newLook.oneMinus());
     // M-113: a leaf between two dark rooms, on a player's page (`night` is 1 where a lamp is on).
     if (EYES.on && !this.baked) iblIrradiance.mulAssign(uniform(1).onRenderUpdate(() => this.door.night.value < 1 ? eyesNight('doors') : 1));

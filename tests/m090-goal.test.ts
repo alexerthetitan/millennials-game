@@ -2,11 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { cues } from '../shared/cues.ts';
-import { ITEM_KINDS, FINDS, FLOOR_ITEMS } from '../shared/level/items.ts';
 import { HOME, TOP } from '../shared/level/stairs.ts';
 import { heaters } from '../shared/level/apartment.ts';
 import { EARLY, EarlySteps } from '../shared/quest.ts';
-import { itemHints, quest, redDoor, stairwell } from '../shared/strings.ro.ts';
+import { quest, redDoor, stairwell } from '../shared/strings.ro.ts';
 
 type Any = any;
 const stat = (more = {}) => ({ room: 'sebi', on: true, tape: 0, carried: false, ...more });
@@ -74,7 +73,6 @@ test('before 16 °C: a step comes once and stays; what he does to the heating as
 test('no goal gives away what comes later', () => {
   const early = Object.values(quest.early).join(' ') + quest.where;
   assert.doesNotMatch(early, /ușa roșie|16|23|scar|vecin/i);
-  for (const line of Object.values(itemHints.taken)) assert.doesNotMatch(line!, /sufragerie|hol\b|bucătărie/i);
 });
 
 test('a window that opens is said for 3 s, without its room; the count stays; nothing of it on the climb', () => {
@@ -114,6 +112,3 @@ test('a sound as Sebi hangs the thermostat in another room, once', () => {
   assert.equal(cues(now, { ...now, tick: 102 }).filter((c) => c.name === 'thermostatHang').length, 0);
 });
 
-test('every item says what it is for as it is taken', () => {
-  for (const kind of [...ITEM_KINDS, ...FLOOR_ITEMS, ...FINDS]) assert.ok(itemHints.taken[kind], kind);
-});

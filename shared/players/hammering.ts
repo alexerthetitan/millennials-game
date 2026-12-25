@@ -1,4 +1,4 @@
-// M-072: the barricade's last part: whoever nails it hammers for a moment (the clip Hammer), at a crate with a plank on it that is there
+// M-072: whoever has nailed something (ACTS.hammer) hammers for a moment (the clip Hammer), at a crate with a plank on it that is there
 // only as long as the clip plays. The numbers belong to the clips: where each of them holds the hammer, and where it lands.
 import * as THREE from 'three';
 import type { Character } from '../constants.ts';
@@ -38,7 +38,7 @@ export function drawnFrom(place: { yaw: number; back: number }, at: Intent) {
   return { turn, x: Math.sin(turn) * place.back, z: Math.cos(turn) * place.back };
 }
 
-/** One set for the whole flat: there is one barricade. */
+/** One set for the whole flat. */
 export function createHammering() {
   const wood = new THREE.MeshStandardMaterial({ color: '#9a7d58', roughness: .8 }), dark = new THREE.MeshStandardMaterial({ color: '#5f4c36', roughness: .8 });
   const steel = new THREE.MeshStandardMaterial({ color: '#5b6068', roughness: .35, metalness: .7 });
@@ -94,7 +94,7 @@ export function createHammering() {
   }
   return {
     parts: [hammer, bench] as const,
-    /** After a body has moved on. `door`: the one with the boards. */
+    /** After a body has moved on. `door`: the one they nail at, if it is one. */
     follow(who: Character, rig: PlayerRig, at: Intent, nails: boolean, now: number, door: string | undefined, closed: string[]) {
       const weight = rig.hammering;
       if (rig !== holder) {

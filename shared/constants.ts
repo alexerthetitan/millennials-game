@@ -33,11 +33,11 @@ export const EASY = 25, HARD = 15, ROUND_MINUTES = [EASY, 20, HARD] as const;
 
 /** M-026: the radiators. Each open one warms the flat while the thermostat is on and on a wall (n open: n times as
  *  fast). USE held on a closed valve opens it in `valveTicks`; Sebi closes one in `closeTicks`. In acts 2–3 he tapes
- *  the thermostat after moving it: `untapeTicks` of held USE pull the tape off (scissors, M-027: `scissorsTicks`).
+ *  the thermostat after moving it: `untapeTicks` of held USE pull the tape off.
  *  The TV shows the thermostat's new room for `shownTicks`. */
 export const HEAT = {
   /** M-026's single pace (tests, and the default of a bare ThermalRound). A round uses PACE by player count (M-030). */
-  degreeTicks: 150 * HZ, valveTicks: 2.5 * HZ, closeTicks: 2 * HZ, untapeTicks: 6 * HZ, scissorsTicks: HZ,
+  degreeTicks: 150 * HZ, valveTicks: 2.5 * HZ, closeTicks: 2 * HZ, untapeTicks: 6 * HZ,
   shownTicks: 2 * HZ, reach: 1,
   /** An open radiator he has not seen pulls him anyway once it has been open this long (he feels the warmth). */
   noticeTicks: 45 * HZ,
@@ -224,9 +224,8 @@ export const HIDE = { reach: .7, restTicks: 20 * HZ, redFits: 2 } as const;
 /** M-032: the stairwell. Sebi reaches the ground floor `followTicks` after the group (floors 1 to 3: SWEEP; `followSoloTicks` in a round that started
  *  with one player, M-034: a search alone takes about 108 s); the last `stepsTicks` he is on the stairs
  *  (heard, and on the stairwell camera). `clockTicks`: added to the round's clock when the front door opens. The timer
- *  light: on for `lightOn` seconds, off for `lightOff`. `quietTicks`: the slippers. */
-export const STAIRS = { followTicks: 40 * HZ, followSoloTicks: 90 * HZ, stepsTicks: 7 * HZ, clockTicks: 5 * 60 * HZ, reach: 1.5, lightOn: 25, lightOff: 7,
-  quietTicks: 30 * HZ } as const;
+ *  light: on for `lightOn` seconds, off for `lightOff` */
+export const STAIRS = { followTicks: 40 * HZ, followSoloTicks: 90 * HZ, stepsTicks: 7 * HZ, clockTicks: 5 * 60 * HZ, reach: 1.5, lightOn: 25, lightOff: 7 } as const;
 /** M-102, the walk between two floors. Who is not up `waitTicks` after the first of them (`mostTicks` after they set off, if nobody is) is brought
  *  there: their screen is dark after `fadeTicks`. Whoever is on their way is waited for `graceTicks` longer. The clock gets back up to `clockTicks`. */
 export const WALK = { waitTicks: 15 * HZ, mostTicks: 45 * HZ, graceTicks: 8 * HZ, fadeTicks: Math.round(.45 * HZ), clockTicks: 10 * HZ } as const;
@@ -416,11 +415,11 @@ export const SHADES = {
   size: 1.08,
 } as const;
 
-/** M-027: openable furniture, items, the 5-slot inventory and the co-op builds. */
+/** M-027: openable furniture, items, the 5-slot inventory. */
 export const ITEMS = {
   slots: 5,
-  /** Reach to a piece of furniture's front, to an item, to a build spot, to Sebi (tea). */
-  reach: .95, pickReach: 1.1, buildReach: 1.2, giveReach: 1.8,
+  /** Reach to a piece of furniture's front, to an item, to where an item goes, to Sebi (tea). */
+  reach: .95, pickReach: 1.1, placeReach: 1.2, giveReach: 1.8,
   /** How long the doors take to swing (the pages animate it; the server only knows open or shut). */
   swingMs: 280,
   /** M-100: USE on the fridge while the kitchen door is open: the hand goes out for `reach`, the door shuts, and after `after` the
@@ -428,27 +427,24 @@ export const ITEMS = {
   fridge: { reach: HZ * .2, after: HZ * .4, wait: HZ * 2 },
   /** A door shut within this long of opening it, or while running, is a slam (Sebi hears it this far). */
   slamTicks: HZ * .6, slamRange: 10,
-  /** A dropped item, a wrong part at a build spot: heard this far (any act). */
-  dropRange: 6, clankRange: 14,
+  /** A dropped item: heard this far (any act). */
+  dropRange: 6,
   /** What he does with each thrown item (ticks), act 3 in brackets where it differs. */
-  zaraTicks: 8 * HZ, zaraHorrorTicks: 4 * HZ, couponTicks: 12 * HZ, foldTicks: 10 * HZ, foldHorrorTicks: 6 * HZ,
+  zaraTicks: 8 * HZ, zaraHorrorTicks: 4 * HZ, foldTicks: 10 * HZ, foldHorrorTicks: 6 * HZ,
   tvFixTicks: 3 * HZ, teaTicks: 15 * HZ,
   /** The fuse: every light on for `fuseTicks`, Sebi stunned for `stunTicks`. */
   fuseTicks: 10 * HZ, stunTicks: 5 * HZ,
-  /** Builds: a barricaded door holds `barricadeTicks` (`shutInTicks` with Sebi inside; a player in there breaks out in
-   *  `breakTicks` of holding USE), the jammed thermostat `jamTicks`, the bled radiator heats
-   *  `bleed` times as much for the rest of the round, the window trap holds him `slipTicks` (once). */
-  barricadeTicks: 45 * HZ, shutInTicks: 30 * HZ, breakTicks: 6 * HZ, jamTicks: 30 * HZ, bleed: 2, slipTicks: 5 * HZ, trapReach: 1,
-  /** M-054: the same item at the same place gets a new hint (and clanks again) after `hintTicks`; a hint shows for `hintMs`. */
-  hintTicks: 4 * HZ, hintMs: 3500,
+  /** M-110: with the wrench on it a radiator heats `wrench` times as much for the rest of the round; the oil on the floor
+   *  has Sebi down for `slipTicks` (once), from `oilReach`. */
+  wrench: 2, slipTicks: 5 * HZ, oilReach: .8,
+  /** The same item says that it is of no use here at most this often. */
+  failTicks: 4 * HZ,
   /** M-054, the finds of the floors: the glitter stops him within `glitterReach` for `glitterTicks`; the cake and the jam are
    *  lures; hit with the rolling pin he stands for `hitTicks` and leaves that player alone for `hitSpareTicks`; the spray
    *  reaches `sprayReach` (`coughTicks`; on floor 3 it keeps a wall bare for `bareTicks`); the chain holds a door for
    *  `chainTicks` (a tap takes it off only after `chainFresh`), and from inside it is off in `unchainTicks` of holding USE. */
-  glitterReach: 1, glitterTicks: 8 * HZ, cakeTicks: 10 * HZ, jamCleanTicks: 8 * HZ, hitTicks: 4 * HZ, hitSpareTicks: 8 * HZ,
+  glitterReach: 1, glitterTicks: 8 * HZ, hitTicks: 4 * HZ, hitSpareTicks: 8 * HZ,
   sprayReach: 2, coughTicks: 4 * HZ, bareTicks: 10 * HZ, chainTicks: 15 * HZ, chainFresh: HZ, unchainTicks: 3 * HZ,
-  /** The head torch: how much brighter than the phone's own in act 3. */
-  headTorch: 1.7,
 } as const;
 
 /** M-054: shut in a room, he bangs on its door every `bang` seconds; heard this far on a phone, and never silent. */

@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import { celebrate } from '../host/celebration.ts';
 import { afterFailure, createPace, CREDITS_AT, LIGHTS_AT, pickEnding, skipTo, WIN_SECONDS, WAKE_AT } from '../host/win/timeline.ts';
 import { prefetchVideo, videoReady } from '../host/win/video.ts';
+import { HOLD_MS } from '../host/skip.ts';
+import { page as screen } from './screen.ts';
 import type { Connection } from '../shared/connection.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 
@@ -15,7 +17,6 @@ const socket = { emit() {}, on() {}, off() {} } as unknown as Connection;
 
 /** Just enough of a page for celebrate() and a video whose playback the test drives. */
 function page(refuse: 'none' | 'sound' | 'all' = 'none') {
-  const windowKeys = new Set<Any>();
   const videos: Any[] = [];
   const drawing: Any = new Proxy(() => drawing, { get: () => drawing });
   const element = (tag: string) => {
@@ -39,13 +40,15 @@ function page(refuse: 'none' | 'sound' | 'all' = 'none') {
     if (tag === 'video') videos.push(node);
     return node;
   };
+  // The win was seen before: it can be skipped.
+  screen.kept.set('millennials.seen', '["win"]');
+  screen.open((tag: string) => tag === 'p' ? screen.element() : element(tag));
   Object.assign(globalThis, {
-    innerWidth: 1920, innerHeight: 1080, location: { search: '' }, document: { createElement: element, hidden: false },
-    window: { addEventListener: (_n: string, f: Any) => windowKeys.add(f), removeEventListener: (_n: string, f: Any) => windowKeys.delete(f) },
+    innerWidth: 1920, innerHeight: 1080, location: { search: '' },
     requestAnimationFrame: () => 1, cancelAnimationFrame() {},
   });
   const root: Any = element('div');
-  return { root, videos, get panel() { return root.children[0]; }, enter(repeat = false) { for (const f of [...windowKeys]) f({ key: 'Enter', repeat, preventDefault() {} }); } };
+  return { root, videos, get panel() { return root.children[0]; }, hold(t: TestContext, ms = HOLD_MS) { t.mock.timers.enable({ apis: ['setTimeout'] }); screen.fire('keydown'); t.mock.timers.tick(ms); screen.fire('keyup'); t.mock.timers.reset(); } };
 }
 const settle = () => new Promise((done) => setTimeout(done, 5));
 
@@ -68,29 +71,30 @@ test('M-037: a skip lands on the credits, the next one on the recap', () => {
   assert.ok(WIN_SECONDS - CREDITS_AT > 25 && WIN_SECONDS - CREDITS_AT < 28);
 });
 
-test('M-037: Enter in the video jumps to the credits, the next ones to Adiță and out, a held key does nothing', async () => {
+test('M-037: a key held in the video jumps to the credits, the next ones to Adiță and out, a short press or a click does nothing', async (t) => {
   const p = page();
   let ended = 0;
   celebrate(p.root, state, socket, () => ended++, { ending: 'video' });
   const [video] = p.videos;
   video.currentTime = 4;
-  p.enter(true);
+  p.hold(t, HOLD_MS - 1);
+  p.panel.fire('click');
   assert.equal(video.currentTime, 4);
-  p.enter();
+  p.hold(t);
   assert.equal(video.currentTime, CREDITS_AT);
   assert.equal(ended, 0);
-  p.enter();
+  p.hold(t);
   assert.equal(video.currentTime, WAKE_AT, 'M-114: Adiță is in the video too');
   assert.equal(ended, 0);
-  p.panel.fire('click');
+  p.hold(t);
   assert.equal(ended, 1);
-  p.enter();
+  p.hold(t);
   video.fire('ended');
   assert.equal(ended, 1);
   await settle();
 });
 
-test('M-037: the video ends in the recap by itself, and a cancelled one never does', () => {
+test('M-037: the video ends in the recap by itself, and a cancelled one never does', (t) => {
   const p = page();
   let ended = 0;
   celebrate(p.root, state, socket, () => ended++, { ending: 'video' });
@@ -98,7 +102,7 @@ test('M-037: the video ends in the recap by itself, and a cancelled one never do
   assert.equal(ended, 1);
   celebrate(p.root, state, socket, () => ended++, { ending: 'video' })();
   p.videos[1].fire('ended');
-  p.enter();
+  p.hold(t);
   assert.equal(ended, 1);
 });
 
@@ -109,7 +113,7 @@ test('M-037: with the switch against flashing lights the video starts after the 
   assert.deepEqual(p.videos.map((v) => v.currentTime), [LIGHTS_AT, 0]);
 });
 
-test('M-037: refused sound plays muted; a video that cannot play leaves the drawn film', async () => {
+test('M-037: refused sound plays muted; a video that cannot play leaves the drawn film', async (t) => {
   const quiet = page('sound');
   const stop = celebrate(quiet.root, state, socket, () => {}, { ending: 'video' });
   await settle();
@@ -122,7 +126,7 @@ test('M-037: refused sound plays muted; a video that cannot play leaves the draw
   await settle();
   assert.equal(p.panel.dataset.ending, 'drawn');
   assert.equal(p.panel.children[0].tag, 'canvas');
-  p.enter();
+  p.hold(t);
   assert.equal(ended, 1, 'the drawn film has no credits: one skip ends it');
 });
 
@@ -143,7 +147,7 @@ test('M-037: the frame rate guard sees a slow TV, not a hidden page or a slow fi
   assert.ok(run(1000 / 60, 60000, 68000, good).every((fps) => fps > 55), 'back after 51 s hidden');
 });
 
-test('M-037: a scene that breaks at 7 s hands that second to the video; only the drawn film asks for his line', async () => {
+test('M-037: a scene that breaks at 7 s hands that second to the video; only the drawn film asks for his line', async (t) => {
   const fetched = globalThis.fetch;
   globalThis.fetch = (() => Promise.resolve({ ok: true, blob: () => Promise.resolve(new Blob(['x'], { type: 'video/mp4' })) })) as Any;
   try { await prefetchVideo(); } finally { globalThis.fetch = fetched; }
@@ -159,5 +163,5 @@ test('M-037: a scene that breaks at 7 s hands that second to the video; only the
   p.videos[0].fire('error');
   assert.equal(p.panel.dataset.ending, 'drawn');
   assert.deepEqual(asked, [7]);
-  p.enter();
+  p.hold(t);
 });
