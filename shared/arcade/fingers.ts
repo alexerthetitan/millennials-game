@@ -12,8 +12,8 @@ function hand(x: number, y: number, a: number, size: number, side: 1 | -1): Fing
 }
 const HANDS = [...hand(0, .4, .14, 1, 1), ...hand(1, .52, Math.PI - .1, 1.05, -1), ...hand(.66, 0, Math.PI / 2 + .14, .66, 1)];
 
-/** Seconds from the scream: they hold so long, and are off the picture at `end`. */
-export const FINGERS = { hold: .3, slip: .3, end: .7 };
+/** Seconds from the scream: they come over the edge in `come`, hold so long, and are off the picture at `end`. */
+export const FINGERS = { come: .08, hold: .3, slip: .3, end: .7 };
 
 /** `t`: seconds since they are there. Draws nothing before and after. */
 export function drawFingers(ctx: CanvasRenderingContext2D, w: number, h: number, t: number) {
@@ -21,7 +21,7 @@ export function drawFingers(ctx: CanvasRenderingContext2D, w: number, h: number,
   ctx.save();
   ctx.lineJoin = 'round';
   for (const it of HANDS) {
-    const k = Math.min(1, Math.max(0, (t - FINGERS.hold - it.late) / FINGERS.slip)), out = k * k * (3 - 2 * k);
+    const k = Math.min(1, Math.max(0, (t - FINGERS.hold - it.late) / FINGERS.slip)), out = Math.max(k * k * (3 - 2 * k), (1 - Math.min(1, t / FINGERS.come)) ** 2 * .9);
     if (out < 1) finger(ctx, it, w, h, out);
   }
   ctx.restore();

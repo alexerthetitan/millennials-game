@@ -14,7 +14,7 @@ const NEAR = 3;
 export interface Haunted { people: readonly Figure[]; /** Whom it stands behind. */ victim: number; /** The glass went once before (HINT): it comes on behind the old cracks. */ cracked?: boolean }
 const BACK: Record<Way, Way> = { left: 'right', right: 'left', up: 'down', down: 'up' };
 /** Behind somebody, for the way they face. */
-export const behind = ({ x, z, way }: Point & { way: Way }): Point => ({ x: x + (way === 'left' ? .62 : way === 'right' ? -.62 : 0), z: z + (way === 'up' ? .55 : -.34) });
+export const behind = ({ x, z, way }: Point & { way: Way }): Point => ({ x: x + (way === 'left' ? .62 : way === 'right' ? -.62 : 0), z: z + (way === 'up' ? .55 : -.56) });
 
 /** `small`: a 384 x 216 canvas to draw in; `ctx`: the page's, `w` x `h`. */
 export function drawScare(ctx: CanvasRenderingContext2D, w: number, h: number, small: HTMLCanvasElement, paint: ReturnType<typeof painter>, t: number, now: Haunted, clock = t) {
