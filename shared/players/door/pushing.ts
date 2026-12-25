@@ -32,7 +32,7 @@ export function createPusher(body: Bracer, x: number, i: number, hushed: (t: num
   const stood: Partial<Record<Side, { z: number; x: number; slides: boolean }>> = {};
   // The arms hang long, the palms low beside the hips: higher up neither shoulder nor wrist could lay them flat behind the back.
   const inner = Math.abs(x) < .1 ? 0 : x < 0 ? 1 : -1, tall = body.tallest * .64 - .27, tight = SIDE - x < .4, behind = x < -.2;
-  const hand = (out: number, k: number) => out === inner ? { x: out * .2, y: tall - .05, off: 0, turn: .05, poke: -.4 }
+  const hand = (out: number, k: number) => out === inner ? { x: out * .185, y: tall - .05, off: 0, turn: .05, poke: -.4 }
     : out > 0 ? { x: tight ? SIDE - x - .1 : Math.min(.27, .3 - x), y: tall + .02 * own(k), off: 0, turn: tight ? 0 : .3, poke: -.4 }
     : { x: -.27, y: tall - .03 * own(k), off: 0, turn: .3, poke: -.4 };
   let plane: number | undefined, ground: number | undefined;
@@ -59,7 +59,7 @@ export function createPusher(body: Bracer, x: number, i: number, hushed: (t: num
     if (knees) {
       let near = -9;
       for (const k of knees) for (const s of SIDES) { const p = k.at(s + 'LowerLeg'); near = Math.max(near, p.z - Math.max(0, Math.abs(k.x + p.x - x) - .22) * 1.5); }
-      plane = Math.max(near + .05, (plane ?? near + .05) + (near + .05 - (plane ?? near + .05)) * .2);
+      plane = Math.max(near + .065, (plane ?? near + .065) + (near + .065 - (plane ?? near + .065)) * .2);
     }
     // With somebody at their knees the feet stay nearer.
     const [close, reach] = knees ? [.86, .26] : second ? [.4, .3] : [.44, .44];
