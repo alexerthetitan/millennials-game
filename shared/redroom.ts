@@ -476,7 +476,8 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
   // The thermostat itself: dark body, lit display. Not under `shift`: it leaves the red room.
   // M-026: its face is drawn (plastic body, display, dial) so it reads as a thermostat on any wall; the display is lit
   // while it is on. Two textures on one material: switching swaps the map, never the program.
-  const dialFace = (lit: boolean) => canvas(136, 96, (c) => {
+  // M-115a: `cracks`: how often the hammer has hit it; `glow`: what it shines by itself on the TV, where it is lit like everything else.
+  const dialFace = (lit: boolean, cracks = 0, glow = false) => canvas(136, 96, (c) => {
     c.fillStyle = '#ddd7cb';
     c.fillRect(0, 0, 136, 96);
     c.fillStyle = '#b9b2a4';
@@ -496,14 +497,30 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
     c.fill();
     c.fillStyle = '#5d574c';
     for (let k = 0; k < 4; k++) c.fillRect(16 + k * 18, 64, 12, 12);
+    // From where the hammer came down: rays, each broken twice, more of them with every blow.
+    const rays = cracks * 5;
+    for (let k = 0; k < rays; k++) {
+      const way = k * 2.4 + .3, far = (22 + (k * 37 % 23)) * (.7 + cracks * .22);
+      c.strokeStyle = k % 3 ? '#191410' : '#f6f1e6'; c.lineWidth = k % 3 ? 1.6 : .9;
+      c.beginPath(); c.moveTo(60, 36);
+      c.lineTo(60 + Math.cos(way) * far * .45, 36 + Math.sin(way) * far * .45);
+      c.lineTo(60 + Math.cos(way + .28) * far * .75, 36 + Math.sin(way + .28) * far * .75);
+      c.lineTo(60 + Math.cos(way - .1) * far, 36 + Math.sin(way - .1) * far); c.stroke();
+    }
+    if (cracks) { c.fillStyle = '#191410'; c.beginPath(); c.arc(60, 36, 2 + cracks * 1.5, 0, 7); c.fill(); }
+    // All of it at a fifth, but for the display.
+    if (glow) { const screen = c.getImageData(14, 14, 70, 36); c.fillStyle = 'rgba(0, 0, 0, .82)'; c.fillRect(0, 0, 136, 96); if (lit) c.putImageData(screen, 14, 14); }
   });
-  const faces = { on: dialFace(true), off: dialFace(false) };
-  const front = new THREE.MeshBasicMaterial({ map: faces.on });
+  const HITS = 4, pictures = (glow: boolean) => ({ on: Array.from({ length: HITS }, (_, n) => dialFace(true, n, glow)), off: Array.from({ length: HITS + 1 }, (_, n) => dialFace(false, n, glow)) });
+  const faces = pictures(false), glows = phone ? undefined : pictures(true);
+  const plastic = () => phone ? new THREE.MeshBasicMaterial({ color: '#c9c2b4' }) : new THREE.MeshStandardMaterial({ color: '#c9c2b4', roughness: .6, emissive: '#c9c2b4', emissiveIntensity: .06 });
+  const front = phone ? new THREE.MeshBasicMaterial({ map: faces.on[0] }) : new THREE.MeshStandardMaterial({ map: faces.on[0], roughness: .6, emissive: '#ffffff', emissiveMap: glows!.on[0], emissiveIntensity: .8 });
   const thermostat = new THREE.Mesh(new THREE.BoxGeometry(.17, .12, .05), [
-    ...Array.from({ length: 4 }, () => new THREE.MeshBasicMaterial({ color: '#c9c2b4' })),
-    front, new THREE.MeshBasicMaterial({ color: '#c9c2b4' }),
+    ...Array.from({ length: 4 }, plastic),
+    front, plastic(),
   ]);
   thermostat.visible = false;
+  const struck = { hits: 0, at: -1e9 };
   // A ghost's ping: a small mark over one object, for the living.
   const mark = new THREE.Mesh(new THREE.OctahedronGeometry(.07), new THREE.MeshBasicMaterial({ color: '#ffd21f',
     transparent: true, opacity: .9, depthTest: false }));
@@ -545,7 +562,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
   let shown = -1;
   /** `eye`: the phone's own player (their thermostat-in-hand is not drawn, the HUD says it). `time` in ms. */
   function update(state: { act?: number; red?: RedState; sebi?: { x: number; z: number; yaw: number }; heat?: Snapshot['heat']; stairs?: Snapshot['stairs'];
-    finale?: Snapshot['finale']; tick?: number; players: { character: string; x: number; z: number; yaw: number; carrying?: string; ghost?: boolean }[] },
+    finale?: Snapshot['finale']; tick?: number; phase?: string; calm?: boolean; players: { character: string; x: number; z: number; yaw: number; carrying?: string; ghost?: boolean }[] },
   eye: string | undefined, time: number) {
     const red = state.red;
     if (!!red !== painted) {
@@ -577,7 +594,13 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
     const carrier = place === 'carried' ? state.players.find((p) => p.carrying === 'thermostat') : undefined;
     const hand = place === 'sebi' || moving ? state.sebi : carrier;
     thermostat.visible = place === 'ice' || place === 'floor' || place === 'table' || place === 'air' && !!state.finale?.air || elsewhere || !!hand && (place === 'sebi' || moving || carrier?.character !== eye);
-    front.map = stat && !stat.on && onWall ? faces.off : faces.on;
+    // M-115a: each blow leaves a crack and makes the light fail for a moment; the one that ends the round puts it out.
+    const hits = state.finale?.blows ?? 0, broken = state.phase === 'lost' && hits > 0 && place === 'table';
+    if (hits !== struck.hits) { if (hits > struck.hits) struck.at = time; struck.hits = hits; }
+    const since = time - struck.at, fails = place === 'table' && since < 900 && Math.sin(since * .021 + Math.sin(since * .009) * 3) > (state.calm ? 1 : -.1);
+    const out = broken || fails || stat && !stat.on && onWall, n = broken ? HITS : Math.min(HITS - 1, hits), set = out ? 'off' : 'on';
+    front.map = faces[set][n];
+    if (glows) (front as THREE.MeshStandardMaterial).emissiveMap = glows[set][n];
     if (elsewhere) {
       const at = mountPoint(stat.room as RoomId), n = mounts[stat.room as RoomId].normal;
       thermostat.position.set(at.x + n.x * .025, 1.45, at.z + n.z * .025);
@@ -620,8 +643,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
     }
     for (const geometry of cut) geometry.dispose();
     for (const material of soot.values()) material.dispose();
-    faces.on.dispose();
-    faces.off.dispose();
+    for (const all of [faces, glows]) if (all) for (const face of [...all.on, ...all.off]) face.dispose();
     if (painted) model.paintDoor(RED.door);
     for (const shape of shapes.values()) shape.dispose();
   }
