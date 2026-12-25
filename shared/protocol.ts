@@ -10,6 +10,7 @@ import type { AditaSound } from './adita/lines.ts';
 import type { Early } from './quest.ts';
 import type { SlapSide } from './players/slap/table.ts';
 import type { ActKind } from './players/acts.ts';
+import type { Way } from './haunt.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
 export type Strike = { kind: 'scratch' } | ({ kind: 'pull' } & Intent);
@@ -519,6 +520,11 @@ export interface SebiSnapshot extends Intent {
   away?: boolean;
   /** M-053, floors 1 to 3: he is on the stairs on his way here (the warning), in the flat, or on his way off. */
   sweep?: 'warn' | 'here' | 'leave';
+  /** M-108: the same for his visits at home, and by which way he comes, or came. While he warns he is still `away`. `door`: this leaf stands open
+   *  for him now. `far`: heard from outside, now and then, while he is away. */
+  way?: Way;
+  door?: 'front' | 'red';
+  far?: { kind: 'cough' | 'steps'; tick: number };
   /** How loud his steps on the stairs are, 0 to 1 (only then). */
   steps?: number;
   /** M-054: the room he is shut in, and the tick of his latest bang on its door. */
