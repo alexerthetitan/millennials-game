@@ -27,6 +27,11 @@ test('M-137: every character\'s trousers are drawn deeper at the waist and not a
       assert.equal(mesh.geometry.attributes.position, position, at);
       assert.equal(mesh.geometry.index!.count, count, at);
       assert.equal(!!deeper, !!(mesh.material as THREE.Material).userData.deeper, `${at}: the shader reads it only where it is`);
+      // At rest the arms are straight out: nothing out there is a waist (Marica_Rest has scraps of her cuffs and hands).
+      if (deeper) {
+        const v = new THREE.Vector3();
+        for (let i = 0; i < deeper.count; i++) if (deeper.getX(i) > 0) assert.ok(Math.abs(mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).x) < .3, `${at}: an arm`);
+      }
       if (!LEGS.test(mesh.name)) { assert.ok(!deeper || /^Marica_Rest/.test(mesh.name), at); continue; }
       legs++;
       const all = Array.from(deeper.array);

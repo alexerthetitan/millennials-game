@@ -1257,3 +1257,4 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - 7 cm and not more: with 10 cm less comes through, but the inside of the shirt shows and Klax's hem gets teeth from behind.
 - Trousers seen through the shirt, average per pose over all clips (TV models): Alex 87 to 47 cm², Rada 246 to 58, Marică 283 to 180, Klax 121 to 19, Sebi 50 to 25.
 - **Left:** getting up from the back (`GetUpBack`, the end of `SlipFallGetUp`) is still crooked in the lap for all, a scrap of shirt can lie on the trousers there; Marică gains least; her drawstring still hangs loose in a crouch. Those need the cloth's shapes, not the drawing.
+- The floor and a seat also win over the waist by those 7 cm. Looked at lying and sitting on a plain floor and block (Klax, Alex, Rada): no sinking to be seen. Not looked at: the live game's rooms, a real phone, the possessed Sebi's own pictures.

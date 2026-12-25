@@ -47,6 +47,8 @@ export function tuck(model: THREE.Object3D) {
   for (const mesh of under) {
     const { geometry } = mesh, at = points.get(mesh)!, count = at.length / 3, deeper = new Float32Array(count);
     for (let i = 0; i < count; i++) {
+      // (Marica_Rest has scraps of her cuffs and hands too, out at the arms.)
+      if (Math.hypot(at[i * 3] - hips.x, at[i * 3 + 2] - hips.z) > WIDE) continue;
       const above = at[i * 3 + 1] - line[way(at[i * 3], at[i * 3 + 2])];
       deeper[i] = DEEPER.by * THREE.MathUtils.smoothstep(above, -DEEPER.none, -DEEPER.whole);
     }
