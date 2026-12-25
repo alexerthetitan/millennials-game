@@ -3,6 +3,15 @@
 - Step 7: the hall nook lamp (sconce 2) goes 70 → 30 W with its bulb a little further from the wall: its hotspot set the hall's lightmap scale and clipped the nook to white (A7, the only high artifact left after the second hunt); the hall is re-baked alone (`bake.py -- --rooms hall`). The zero-artifact target is not met: 24 left (0 high, 10 medium, 14 low), listed in the report; corner hairlines survived two bake attempts, so they are left for a next card (corner trim or one island per corner) rather than a third try here.
 
 
+## M-113 (2026-12-25): darker for players from 16 °C on, so that the torch matters
+- Xer picked B, the middle of three steps. The numbers are `EYES_NIGHT` in shared/level/look.ts, one for each light that is there without the torch.
+- Only players' pages: the TV keeps what Xer picked in M-078, and a ghost, who has no torch, sees as before.
+- A room whose lamps are on (the fuse) keeps its light.
+- The reflections are taken without it (`setTaking`), or the TV and the ghosts would get darker metal and doors too.
+- `metal`: taps, sinks and frames on phones have no bake and shone grey in the dark; laptops had them dark already.
+- `people` stays at .7: the torch hardly lights Sebi, so with less he went darker inside the beam too.
+- The torch lights Sebi too (`TORCH_ON_HIM`), on phones and laptops: Xer's yes, 02:41.
+
 ## M-102 (2026-12-25): they climb the stairs themselves
 - Xer: leaving the flat put them on floor 1 without their noticing; "let me climb the stairs". So nobody is moved any more: USE on the stairs is gone, the free flight is walked, for all floors and the way down from 23.
 - All floors keep one set of coordinates. The flat becomes the next one when the first of them crosses the middle of the half-landing: both floors look the same from there, and its door is shut.
@@ -1040,4 +1049,25 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **Floor 23 says nothing about where to look**, however long nobody finds anything. A ghost's own help still lights one thing for 6 s, once: a player does that, not the game.
 - **Items say what they do, not where they go.**
 - **Radiators and windows count in our own flat only** (Xer: on floors 1 to 3 they make no sense): elsewhere no USE on a radiator, no count, no message, no tag on the TV's cameras. While our front door stands open it goes by where each player is.
-- **A new ghost reads the one rule**: "Fantomele nu vorbesc! Ajută-i doar cu sunete." (Xer: talking to the living gives the puzzles away). For 10 s, not all the time; nothing enforces it.
+- **A new ghost reads the one rule**: "Fantomele nu vorbesc! Ajută-i doar cu sunete." (Xer: talking to the living gives the puzzles away). For 10 s or until a tap (not in the first second, they were still tapping to live); nothing enforces it.
+
+## M-103 (2026-12-25): bugs from the playtest
+- **The chain goes on a door that stands open too**: one press shuts it and puts the chain on. It works from the hall and from inside the room, on every door USE itself would reach. Within a second of being put on, a second press does not take it off.
+- **The black "curtain" at the hall's mirror was M-024's haze**: eight dark see-through sheets across the passage. They are gone, and with them the rule that kept silhouettes from standing behind them.
+- **The spray at Sebi and the fuse at the fuse box go before a door or a drawer** when the player aims at them better. Thrown things still let a door go first (an earlier rule; asked of the gameplay plan).
+- **Adiță sleeps sitting, not lying**: his walk is M-067's own (unused till now), sitting down is Alex's, turned onto his bones; his standing feet are held in place. The scene stays 20 s long, his voice and the free way to the sofa moved with him.
+- **His legs are solid** from the dark on (`SLEEPER`), when everybody is put out of his way: nobody walks through his feet. The chain does not go on Baia 2 while somebody is locked in it, and the spray leaves the door to USE while Sebi cannot be stopped anyway (review).
+- **Chaining an open door slams it**, and Sebi can hear and see that, as when the boards go on. Left so.
+- **Floor 3's digits hang somewhere else each round** (Xer: whoever played before knows the places). 18 places in the same four rooms, three to six in each (none over the bathtub, whose curtain hides it, none behind an open door's leaf: seen in the pictures): low by the furniture, up under the ceiling, in corners; three rooms and one place in each are drawn. The code was already new each round. No text says anything about it.
+- The places are `DIGIT_SPOTS` in shared/level/digits.ts, measured on the real walls by `tools/decor/digits.ts` (`check` tests the list). The running cockroaches of the kitchen and the bathrooms were laid anew round them (`tools/decor/walks.ts`). Home's stains may cover a place: they are never on floor 3.
+- The bots look round a room without a digit for 3 s instead of 1 s.
+
+## M-106 (2026-12-25): Proprietara's attack
+- **`attack(who?)` begins on the next tick and is no mistake**: it does not count towards the adverts' mistakes. M-119 calls it from outside. If Sebi is about she lets go.
+- **She has them from .62 m, for 2.95 to 5 s**: as long as it takes her to walk them to the door. A longer way stretches the middle of the film, with more strokes of the jaw, never slower ones.
+- **The others in the room are taken out in the dark**: a short black, then the hall. Nobody loses anything by it.
+- **Who hides is still left alone** while she hunts, as before.
+- **In her grip the torch gives next to nothing**: her candle lights her, as in the approved clip. It comes back as they get up.
+- **Calm switch**: no shaking or rolling, no eyelids, only evenly dark. **Scares off**: no sudden loud sound (the hit, the flesh, the slam's boom), the rest at .6.
+- **The chase's music has a place and no file**: put `chase.m4a` in shared/granny/audio. It never plays over Sebi's, dips in the hold, and is cut at the slam.
+- **Steps are the game's common ones** (M-116 makes new ones).

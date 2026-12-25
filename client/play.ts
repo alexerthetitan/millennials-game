@@ -89,6 +89,8 @@ async function landscape() {
 }
 
 /** `quit`: the menu's "Ieși din cameră" (M-030), handled by the page (main.ts). */
+/** M-104: a new ghost's rule cannot be tapped away sooner. */
+const SPIRIT_MS = 1000;
 /** M-098: how long the line with the keys stays (a laptop). */
 const KEYS_MS = 8000;
 export function play(app: HTMLElement, socket: Connection, me: Character, first: Snapshot, kind: Device = 'phone', quit?: () => void, adita?: AditaShow, full = false) {
@@ -337,6 +339,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let ghost = false;
   // A ghost watches the flat through the room cameras, one at a time, and does the ghost jobs from there.
   const haunt = root.querySelector<HTMLElement>('#spirit')!;
+  // M-104: a tap anywhere puts the ghost's rule away (it goes by itself too), but not the taps of the last moment alive.
+  let spiritAt = 0;
+  root.addEventListener('pointerdown', () => { if (!spirit.hidden && performance.now() - spiritAt > SPIRIT_MS) spirit.hidden = true; }, true);
   const knock = haunt.querySelector<HTMLButtonElement>('.knock')!;
   const ping = haunt.querySelector<HTMLButtonElement>('.ping')!;
   const assist = haunt.querySelector<HTMLButtonElement>('.help')!;
@@ -1103,6 +1108,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (ghost !== !!player.ghost) {
       ghost = !!player.ghost;
       spirit.hidden = haunt.hidden = !ghost;
+      spiritAt = performance.now();
       root.classList.toggle('ghost', ghost);
       if (desktop) {
         // A ghost clicks its panel: the mouse is free, and the hints change.
@@ -1172,7 +1178,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const kind = picked === undefined ? undefined : pocket[picked];
     const options = held || ghost || inside || seat ? [] : allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying,
       act: latest.act, red: latest.red, sebi: approachable(latest.sebi) && !latest.players.find((p) => p.character === me)?.talkRest ? latest.sebi : undefined, heat: latest.heat,
-      items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs, closed: latest.closed });
+      items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs, closed: latest.closed, lockup: latest.lockup });
     // M-030 step 2: a held valve stays the target while it is still one in front (the server counts on it the same way).
     // M-091: and so does everything else that was pressed.
     const best = pin ? options.find((o) => nameOf(o) === pin!.top) : options[0];

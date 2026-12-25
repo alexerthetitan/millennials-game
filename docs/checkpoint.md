@@ -1,7 +1,19 @@
-# Run (2026-12-25): M-106 Proprietara's attack · IN PROGRESS
-Branch card/m-106 (logs/.wt/m-106), base main 7f445ea. Not pushed; the merge waits for the coordinator's word.
-- Step 1 DONE: the server (server/granny.ts `attack`, `grab`, `hold`, `thrown`, `clearOut`; `setDown`, `hallSpot`, `pair` in server/room.ts), tests/m106-attack.test.ts.
-- Next: her pose and face and the player's body (shared/granny/attack.ts, ported from the card's put-in/src), the caught player's screen, sound and the chase slot, then real pages (`logs/m106/run.sh`), review, clip for Xer.
+# Run (2026-12-25): M-106 Proprietara's attack · IN PROGRESS, waits for its turn to be joined
+Branch card/m-106 (logs/.wt/m-106), main 096d5e9 joined. Not pushed; the merge waits for the coordinator's word. Choices: docs/DECISIONS.md, M-106.
+- DONE: server (server/granny.ts `attack`, `grab`, `hold`, `thrown`, `clearOut`), pose, face and moments (shared/granny/attack.ts, grapple.ts, head.ts, motion.ts), the caught player's screen (client/throat.ts), sound (beats.ts, sound.ts; chase slot: shared/granny/audio/chase.m4a, no file yet). Tests: tests/m106-attack.test.ts, tests/m106-picture.test.ts.
+- Real pages: main folder, `logs/m106/run.sh NAME SCRIPT SECONDS` from the worktree (look2: phone and laptop caught in turn).
+- Next: review, one perf pass, clip for Xer, report.
+
+# Run (2026-12-25): M-103 bugs from the playtest, then the test sweep · PART 1 DONE, joined into main
+Branch card/m-103 (logs/.wt/m-103), main dca6bf8 (M-113) joined. Not pushed. Card: vault Handoff/Task 103. Choices: docs/DECISIONS.md, M-103.
+- Seen on real pages: the chain, the hall's mirror, Adiță (`tools/adita/sofa.mjs`, after every `tools/moves/pack.mjs adita`), the 13 items that stay, floor 3's digit places (`tools/decor/digits.ts check`, then `tools/decor/walks.ts`).
+- WAITS: part 2, the sweep, once the fixes are in main. It starts from the handover in the card's note.
+
+# Run (2026-12-25): M-113 darker horror for players · DONE, joined into main
+Branch card/m-113 (logs/.wt/m-113), base 5a94d52. Not pushed. Card: vault Handoff/Task 113. Choices: docs/DECISIONS.md, M-113.
+- B, Xer's pick: `EYES_NIGHT` in shared/level/look.ts. Test: tests/m113-dark.test.ts. Reviewed, findings fixed.
+- The torch lights Sebi too (`TORCH_ON_HIM`, shared/characters/person.ts), Xer's yes. Main 7f445ea joined.
+- Pictures: main folder, `logs/m113/run.sh NAME look SECONDS`, `ONLY=` spots, `SET='name:{"room":.5}|…'` tries numbers live.
 
 # Run (2026-12-25): M-104 quest path, lives, no anomaly hints · DONE, joined into main
 Branch card/m-104 (logs/.wt/m-104), base main 5a94d52. Not pushed. What is where: docs/cards/M-104.md. Choices: docs/DECISIONS.md, M-104.

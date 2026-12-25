@@ -204,8 +204,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (tv.phase === 'check' && tv.counted) add('glitter', .9);
   }
   // M-051: the cockroaches on a digit, for whoever is close to one: a rustle, livelier while they run from the light.
-  if (personal && ear && tv?.kind === 'lock') for (const { room, gone } of tv.digits) {
-    const spot = digitSpot(room), run = prev?.kind === 'lock' && gone > (prev.digits.find((d) => d.room === room)?.gone ?? gone);
+  if (personal && ear && tv?.kind === 'lock') for (const { room, spot: place, gone } of tv.digits) {
+    const spot = digitSpot({ room, spot: place }), run = prev?.kind === 'lock' && gone > (prev.digits.find((d) => d.room === room)?.gone ?? gone);
     if (every(run ? HZ / 2 : HZ) && roomAt(ear) === room && !onStairs(ear)) add('skitter', near(ear, spot, 5) * (run ? .8 : .45));
   }
   if (slip?.kind === 'lock' && slip.tick !== before.stairs?.mistake?.tick) { add('torchOut', .8); if (!now.noScares && !slip.alone) add('ratRun', .8); }
