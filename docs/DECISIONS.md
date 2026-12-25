@@ -1311,5 +1311,6 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **Nobody gets the next one after the last** while others are there, for a minute.
 - **From 11 °C the race, from 13 °C the red door** (bots, 20 rounds each: the race in 15 to 19; the red door in 4, 0, 3 and 8 with one to four players). From 15 °C it never came: the flat is at 16 °C within seconds, and the minute of quiet covers them. Few walk into Sebi's room by themselves, so the hall outside his door sets it off too, and the cut has them inside. All in `ACT2.from`.
 - **On the TV a chase's camera also shows who stands in the next room**: it looks through doors, and the TV hid everybody outside its own room, so Sebi was missing behind them.
+- **Only the two of them are in the film**: teammates are not drawn while act 2's chases play (whoever stood in the living room was in the camera's way). Nobody is moved; they are there again afterwards.
 - **Behind the curtain** the camera stands just before the cloth: from behind it there was only cloth to see.
 - **He is taken only from his ordinary round** (`takeable`), never out of a hunt, his tea, a lecture or an errand.

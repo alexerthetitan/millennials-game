@@ -99,7 +99,8 @@ const EYES: Record<Act2Chase, Record<string, () => Eye>> = {
     where: () => ({ feed: 'sebi', at: [4.35, 1.6, 3.75], to: [2.1, .8, 2.75], fov: 65 }),
     under: () => ({ feed: 'sebi', ...under(), fov: 62 }), underHush: () => ({ feed: 'sebi', ...under(), fov: 58 }), underLeaves: () => ({ feed: 'sebi', ...under(), fov: 62 }),
     behind: () => ({ feed: 'sebi', ...behind(), fov: 55 }), behindHush: () => ({ feed: 'sebi', ...behind(), fov: 50 }), behindLeaves: () => ({ feed: 'sebi', ...behind(), fov: 55 }),
-    found: () => ({ feed: 'sebi', at: [4.2, 1.5, 3.3], to: [2.4, .9, 2.8], fov: 60 }),
+    // His face, whichever of the two places he looks into.
+    found: () => ({ feed: 'sebi', at: [1.7, 1.5, 3.75], to: [2.55, 1.35, 2.8], fov: 65 }),
   },
 };
 /** The camera of this part. The same `key`: no cut. */
