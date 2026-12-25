@@ -1167,3 +1167,10 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - The separate speaker button is gone from every screen, films included: a phone has its own volume buttons. M still works on a laptop.
 - Sound still unlocks on the first tap anywhere (shared/sound.ts); the old button had no part in it.
 - The join form, before a room is joined, has no switch: the menu button appears once joined.
+
+## M-112: the house's own events (2026-12-25)
+- Each event comes once a round at a fixed story moment, the same on every page (Xer, 16:25: a story, played once), instead of the plan's one every 40-70 s. Its state is in the round (`House`, server/house.ts) and in `Snapshot.house`.
+- The eyes wait up to 20 s for a place that two players can see, then one is enough. They never appear in the middle of anybody's picture, so nobody sees them pop up.
+- They do not go out in torch light as the plan said: the torch points wherever one looks, so nobody would see them for longer than a glance. They go when somebody is within 3 m.
+- While they are on, no scare and no silhouette comes. When Sebi is on his way they go, and no running feet are heard: his steps are never faked.
+- M-118's first knock moves from 7 to 10 °C, as notebook page 2 tells it (the coordinator's pick). The knocks along the radiators planned for 10 °C are dropped: they would repeat it.

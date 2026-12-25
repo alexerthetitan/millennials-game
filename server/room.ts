@@ -15,6 +15,7 @@ import { Director, watched } from './horror.ts';
 import { Drunk } from './adita.ts';
 import { Scares, type Force, type ScareStage } from './scares.ts';
 import { Shades } from './shades.ts';
+import { House } from './house.ts';
 import { Chatter } from './chatter.ts';
 import { Plushes } from './plush.ts';
 import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
@@ -210,6 +211,8 @@ export class Room {
   force(scare?: Force) { this.scares.force = scare; }
   /** M-033 B: the black silhouette. */
   shades = new Shades();
+  /** M-112. */
+  house = new House();
   private aware = new Set<string>();
   /** Who last opened each radiator, and who switched the living TV on (the vote's truth). */
   private openedBy = new Map<RoomId, Character>();
@@ -570,6 +573,7 @@ export class Room {
     this.startled = 0;
     this.outro = undefined;
     this.shades = new Shades(this.shades);
+    this.house = new House();
     for (const session of this.sessions.values()) {
       session.input = undefined;
       session.ack = undefined;
@@ -1344,9 +1348,12 @@ export class Room {
     }
     if (this.sebi && this.ejects) {
       const stage = this.stage();
-      this.shades.tick(stage, this.scares);
-      // One thing at a time.
-      this.scares.tick(this.shades.on ? { ...stage, calm: false } : stage);
+      // M-112: the house's own event first; one thing at a time.
+      this.house.tick({ now: stage.now, act: stage.act, flipTick: stage.flipTick, dark: this.dark, closed: this.closed, eyes: stage.phones.filter((p) => !inRed(p)),
+        alone: stage.calm && !!stage.out && !this.climb && (this.house.on || !this.shades.on && !this.scares.quiet(stage.now)) });
+      const quiet = this.house.on ? { ...stage, calm: false } : stage;
+      this.shades.tick(quiet, this.scares);
+      this.scares.tick(this.shades.on ? { ...quiet, calm: false } : quiet);
     }
     this.votes();
     this.knocking();
@@ -2709,7 +2716,7 @@ export class Room {
       phase: this.phase, ...this.openingView(), ...this.film?.view(), ...(this.calm ? { calm: true } : {}), ...(this.minutes !== HARD ? { minutes: this.minutes } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
       tick: this.round.elapsed, players, ...(this.phase === 'playing' && Object.keys(this.rests).length ? { rests: { ...this.rests } } : {}), closed: [...this.closed], ...(this.slam ? { slam: this.slam } : {}), dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
-      knock: this.knock, ...(this.firstKnock === undefined ? {} : { firstKnock: this.firstKnock }),
+      knock: this.knock, ...(this.firstKnock === undefined ? {} : { firstKnock: this.firstKnock }), ...(this.phase === 'playing' && this.house.view() ? { house: this.house.view() } : {}),
       ...(this.climb && this.phase === 'playing' ? { stairs: this.stairsView() } : {}), ...(this.round.extra ? { extra: this.round.extra } : {}),
       red: this.round.act === 3 ? { thermostat: this.red.thermostat, at: this.red.at, drawn: [...this.red.drawn], found: [...this.red.found], wrong: this.red.wrong,
         opened: this.red.opened, ping: this.red.ping && this.red.ping.until > this.round.elapsed ? this.red.ping : undefined,

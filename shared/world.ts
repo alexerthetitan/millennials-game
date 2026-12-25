@@ -18,6 +18,7 @@ import { CAMERA, feeds, feedView } from './level/cameras.ts';
 import { AMBIENT, dayFog, eyesNight, fill, setWatching, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setCleanFloor, setLook, setOldLook, setTheme, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
 import { PERSON, STUDIO_ON } from './characters/person.ts';
 import type { Double } from './sebi/double.ts';
+import { createEyes } from './eyes.ts';
 import { createKeyLight } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
 import { createProps } from './props.ts';
@@ -321,6 +322,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   scene.add(heat.group);
   const props = createProps(files);
   scene.add(props.group);
+  // M-112: the house's own events.
+  const eyes = createEyes();
+  scene.add(eyes.object);
   // M-074: the doors of the hiding places, and what is close around the own phone's eye in one.
   let wardrobes: Wardrobes | undefined, curtains: Curtains | undefined, airing: Windows | undefined, den: { id?: string; calm?: boolean; shut?: boolean } | undefined;
   const headAt = new THREE.Vector3();
@@ -484,6 +488,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (model?.chairs?.size) pullChairs(state);
     for (const [id, stream] of streams) stream.mesh.visible = stream.on = state.water.includes(id);
     heat.update(state, roundNow());
+    eyes.update(state.house?.eyes, state.tick, roundNow());
     props.update(state, roundNow(), me ? state.players.find((p) => p.character === me) : undefined, aim);
     tvs.update(state, horror);
     pc.update(state);
@@ -622,6 +627,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-027: the TV screens and every furniture prop (open insides, leaves, lids, boards, puddle, tags, icons).
     tvs.prepare();
     pc.prepare();
+    eyes.object.visible = true;
     props.group.traverse((o) => { o.visible = true; });
     wardrobes?.prepare();
     airing?.prepare();
@@ -1022,6 +1028,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const heap of heaps) heap.dispose();
     tvs.dispose();
     pc.dispose();
+    eyes.dispose();
     red?.dispose();
     stairs?.dispose();
     curtains?.dispose();

@@ -69,6 +69,7 @@ import { cues, draftLevel } from '../shared/cues.ts';
 import { audio, createChase, createDraft, foley, MIX, play as sound, preload, step, upClose } from '../shared/sound.ts';
 import { air } from '../shared/level/air.ts';
 import { createHaunt } from './haunt.ts';
+import { createHouseSound } from './house.ts';
 import { createTread } from './tread.ts';
 import { chaseEdge, chaseLevel } from '../shared/chase.ts';
 import { createStatic } from '../shared/static.ts';
@@ -199,7 +200,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   // M-116: sounds have a place here, walls, an echo.
   upClose((at) => air(at, ear, latest.closed));
-  const eerie = createHaunt();
+  const eerie = createHaunt(), house = createHouseSound();
   /** M-116: where this page's ear is drawn. */
   let ear = { x: 0, z: 0 };
   preload('sebiBreath', 'powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind');
@@ -1328,6 +1329,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const heard = !ghost && !snatch.on && online, spying = latest.sebi?.check, checked = !!hidden && spying?.phase === 'hold' && (spying.spot === hidden || spying.spot === 'red' && hidden.startsWith('red'));
     tread(state, me, player, !held && !hidden && !seat && !see.down, heard, now);
     eerie.frame(night, latest, { x: player.x, z: player.z, yaw }, heard, held || checked || !!chaseEdge(latest, me).strength || dark.on, checked);
+    house.frame(latest, heard ? player : undefined);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
     picture.style.opacity = ghost && darkRooms(state).includes(feeds[feed].id) ? '0' : '';
     // M-081: they wake up facing the door.
@@ -1418,7 +1420,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     blood.dispose();
     gloom.stop();
     snatch.dispose();
-    beating.cancel(); chase.dispose(); breeze.dispose(); eerie.dispose();
+    beating.cancel(); chase.dispose(); breeze.dispose(); eerie.dispose(); house.dispose();
     bunica.dispose();
     hisTv.dispose();
     chatter.dispose();
