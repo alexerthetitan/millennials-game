@@ -1,10 +1,11 @@
 import type { UseKind } from '../protocol.ts';
-import { EYE_HEIGHT, HEAT, HIDE, ITEMS, LECTURE, LURE, REDROOM, ROUND, SEBI_TV, STAIRS } from '../constants.ts';
+import { EYE_HEIGHT, HEAT, HIDE, ITEMS, LAMP, LECTURE, LURE, REDROOM, ROUND, SEBI_TV, STAIRS } from '../constants.ts';
 import { ANOMALIES, TOP, VISITORS } from './stairs.ts';
 import { LIFT, LIFT_SCENE, talkPoint } from '../adita/story.ts';
 import { BALCONY, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, landingWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
 import { inSweep, openLeaves } from './swing.ts';
+import { handlePlace, LAMP_DOOR, lampSpot } from './lamp.ts';
 import { clues, redPoints, redSpots } from './red.ts';
 import type { ItemsView, RedState, StairsView } from '../protocol.ts';
 import { onCamera } from './cameras.ts';
@@ -189,6 +190,8 @@ export interface Scene {
   /** 3 in the horror act: Andrei's door is the red door, and the thermostat is wherever `red` says. */
   act?: number;
   red?: Pick<RedState, 'thermostat' | 'at' | 'found'>;
+  /** Whose view this is. */
+  me?: string;
   /** What this player carries: with clothes in their arms the only action is to throw them down. */
   carrying?: string;
   /** M-026: open radiators (rooms) and the thermostat (on its wall in `room`, unless carried). Without it every
@@ -332,7 +335,7 @@ export function tilted(ranked: { distance: number; off: number; score: number },
 
 export interface Target { kind: UseKind; id: string; distance: number; score: number; off?: number; aside?: number; /** Only to be read. */ idle?: boolean }
 /** M-091: small things, which lose to a door beside them by its size alone. */
-const SMALL: ReadonlySet<UseKind> = new Set(['light', 'pick', 'page', 'thermostat', 'take', 'hang']);
+const SMALL: ReadonlySet<UseKind> = new Set(['light', 'lamp', 'handle', 'pick', 'page', 'thermostat', 'take', 'hang']);
 /** `within`: this near to the middle a small thing goes before a door, unless the door is the one looked at: `times` nearer to the
  *  middle. (Measured over all rooms, logs/m091/measure.ts.) `sure`: with the dot on the small thing itself, always. */
 const SMALL_FIRST = { within: 25 * Math.PI / 180, times: 3, sure: 8 * Math.PI / 180 };
@@ -421,6 +424,12 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   if (drunk && Math.hypot(drunk.x - pos.x, drunk.z - pos.z) <= STAIRS.reach) consider('adita', 'adita', drunk.x, drunk.z, 10);
   for (const odd of ANOMALIES) if (stairs?.odd?.includes(odd.id) && roomAt(pos) === odd.room && Math.hypot(odd.x - pos.x, odd.z - pos.z) <= odd.reach
     && !throughWall(pos, { x: odd.x + odd.normal.x * .1, z: odd.z + odd.normal.z * .1, w: 0, d: 0 })) consider('anomaly', odd.id, odd.x, odd.z);
+  // M-109: the lamp on its shelf, and the handle where it lies.
+  if (stairs?.puzzle?.kind === 'lamp' && !stairs.puzzle.open && !scene.carrying && !onStairs(pos)) {
+    const { handle } = stairs.puzzle, lamp = lampSpot();
+    if (roomAt(pos) === 'hall' && Math.hypot(lamp.x - pos.x, lamp.z - pos.z) <= LAMP.reach) consider('lamp', 'lamp', lamp.x, lamp.z, -.15, undefined, [lamp.y, lamp.y + .4]);
+    if (!handle.by && roomAt(pos) === roomAt(handle) && Math.hypot(handle.x - pos.x, handle.z - pos.z) <= LAMP.handleReach && !throughWall(pos, { x: handle.x, z: handle.z, w: 0, d: 0 })) consider('handle', 'handle', handle.x, handle.z, -.15, undefined, [0, .1]);
+  }
   const near = nearby(pos);
   // The thermostat on its wall (M-026: wherever Sebi last taped it): a target while it is off or taped; the empty
   // mount in Sebi's room for whoever carries it back from the red room.
@@ -446,8 +455,13 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     const red = scene.act === 3 && door.id === RED.door;
     // Shut until he has set the thermostat in the ice and come back out.
     if (red && (!!stairs?.floor || roomAt(pos) !== 'hall' || place === 'wall' || place === 'sebi')) continue;
-    // M-051: once open, floor 1's bathroom stays open: nothing to do there.
-    if (door.id === 'bath' && stairs?.puzzle?.kind === 'rainbow' && stairs.puzzle.open) continue;
+    if (door.id === LAMP_DOOR && stairs?.puzzle?.kind === 'lamp') {
+      const { puzzle } = stairs, at = handlePlace();
+      // M-051: once open, floor 1's bathroom stays open: nothing to do there.
+      if (puzzle.open) continue;
+      // M-109: the handle goes on it, and only the red light shows where.
+      if (puzzle.colour === 'red' && scene.me && puzzle.handle.by === scene.me && !scene.carrying && roomAt(pos) === 'hall' && Math.hypot(at.x - pos.x, at.z - pos.z) <= LAMP.fitReach) { consider('fit', LAMP_DOOR, at.x, at.z, -.2, undefined, [.6, 1.4]); continue; }
+    }
     consider(red ? 'red' : 'door', door.id, door.box.x + door.box.w / 2, door.box.z + door.box.d / 2, 0, undefined, DOOR_BAND);
   }
   // M-091: from the flip the power is out: a switch does nothing (the server's rule too).

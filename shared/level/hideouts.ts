@@ -20,7 +20,8 @@ export function hideout(theme: Floor['id']): Hideout {
   if (theme === 'unicorn') {
     const { box } = doors.find((door) => door.id === 'bath')!, normal = { x: 0, z: 1 }, wall = { x: -1, z: 0 };
     return { room: 'bath', from: 'hall', sign: { x: box.x + box.w / 2, y: 1.02, z: box.z + box.d, w: box.w - .04, h: 2, normal },
-      mark: { x: 6.67, y: 1.5, z: 3.3, normal: wall, ...MARK }, note: { x: 6.67, y: 1.27, z: 3.33, normal: wall, ...NOTE } };
+      // M-109: there an old clock hangs in its place.
+      mark: { x: 6.67, y: 1.52, z: 3.3, normal: wall, w: .3, h: .3 }, note: { x: 6.67, y: 1.26, z: 3.33, normal: wall, ...NOTE } };
   }
   const c = containerById(theme === 'bunica' ? SEARCHED : PADLOCK)!, { front: normal, box } = c, along = normal.x ? box.d : box.w, middle = frontPoint(c, .5);
   const at = (t: number, y: number, size: { w: number; h: number }): Panel => ({ ...frontPoint(c, t), y, normal, ...size });

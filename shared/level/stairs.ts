@@ -38,7 +38,7 @@ export const DIGIT_ROOMS = ['living', 'kitchen', 'bath', 'sebi'] as const satisf
 /** M-051, floor 2: the cabinet by Bunica's TV. It takes a while to go through (SEARCH.holdTicks). */
 export const SEARCHED = 'livingTvUnit';
 /** M-046: where each floor's puzzle is: a ghost's camera opens there. */
-export const PUZZLE_ROOM = { rainbow: 'hall', adverts: 'living', lock: 'hall' } as const satisfies Record<string, RoomId>;
+export const PUZZLE_ROOM = { lamp: 'hall', adverts: 'living', lock: 'hall' } as const satisfies Record<string, RoomId>;
 /** Floor 0 is our flat with its door open; `TOP` is floor 23, which looks like home; `HOME` is the real one, downstairs. */
 export const TOP = FLOORS.length + 1, HOME = TOP + 1;
 /** M-054: the flat's items work here: at home, and in our own flat while its front door already stands open (`floor` 0). */

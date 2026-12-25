@@ -1,3 +1,9 @@
+# Run (2026-12-25): M-109 the coloured lamp on floor 1 · IN PROGRESS
+Branch card/m-109 (logs/.wt/m-109), base d68d452. Not pushed. Merging needs Xer's yes after the pictures. Card: vault Handoff/Task 109. Choices: docs/DECISIONS.md, M-109.
+- Rules: `Lamp` in server/puzzles.ts, LAMP in shared/constants.ts, shared/level/lamp.ts (places, ways, marks). Pictures: shared/lamp.ts; its light is LANTERN in shared/level/look.ts (WebGL) and `lantern()` in shared/gpu/kit.ts (WebGPU). Steps of the animals: shared/plush/steps.ts. Bots: `lamplight()` in scripts/sim-run.ts. Tests: tests/m109-lamp.test.ts.
+- Real pages: `logs/m109/run.sh NAME look SECONDS` (ONLY=regex of views), bots: `logs/m109/bots.sh NAME ROUNDS PLAYERS`.
+- Later: M-118's `pieces.man` (shared/story/pieces.ts) shows only in the red light, once M-118 is in main.
+
 # Run (2026-12-25): M-098 sound and the laptop's screen · DONE, not joined into main
 Branch card/m-098 (logs/.wt/m-098), main 7682b49 (M-101) joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-098. Report: vault Codex/Reports/M-098 - report.md.
 - Where: shared/tv-sound.ts, shared/granny/door.ts (`heardAtDoor`), shared/cues.ts, `onlyMusic()` in shared/sound.ts, `.play.desktop` in client/style.css. Tests: tests/m098-*.test.ts, tests/m092-tv.test.ts.

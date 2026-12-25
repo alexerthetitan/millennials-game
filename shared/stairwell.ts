@@ -342,7 +342,8 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   put(set, plane(.44, .33), new THREE.MeshBasicMaterial({ map: picture(128, 96, oldScreen) }), 0, .31, .205);
 
   // M-042: the floors' puzzles.
-  const puzzles = createPuzzles(phone, decor.texture);
+  const puzzles = createPuzzles(phone, decor.texture, model.leaves.get('bath'));
+  for (const [key, shape] of puzzles.shapes) shapes.set(key, shape);
   group.add(puzzles.group);
   puzzles.parlour.porch(landing);
   textures.push(...puzzles.textures);

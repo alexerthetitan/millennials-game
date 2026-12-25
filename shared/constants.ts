@@ -255,15 +255,13 @@ export const SEARCH = { holdTicks: 6 * HZ, doorTicks: 1 * HZ, clickTicks: 1.5 * 
 export const LAST = { waitTicks: 10 * HZ, hintTicks: 22 * HZ, hintSoloTicks: 15 * HZ, glowTicks: 8 * HZ, helpTicks: 6 * HZ, sayTicks: 3 * HZ, breakTicks: 1.2 * HZ } as const;
 /** A wrong code: every torch out for `darkTicks`, `count` rats. */
 export const RATS = { darkTicks: 4 * HZ, count: 13 } as const;
-/** M-051, floor 1: the colours lie open for `showTicks`, everything is grey for `greyTicks`, then a colour is called and there
- *  are `runTicks` to stand on it; `checkTicks` with the colours back, `restTicks` until the next round. It starts with all the
- *  living in the hall, or `startTicks` after the first one. The bathroom opens after `need` rounds that count or `most` in
- *  all. A square's middle is `reach` at most from whoever stands on it (x and z apart). */
-export const RAINBOW = {
-  startTicks: 8 * HZ, showTicks: 3 * HZ, greyTicks: .7 * HZ, runTicks: 5 * HZ, checkTicks: 2 * HZ, restTicks: .5 * HZ, need: 3, most: 6, reach: .5, glimpseTicks: 1 * HZ,
-  glitterTicks: 3 * HZ,
-  /** M-053: a new round so long after Sebi has left. */
-  backTicks: 2 * HZ,
+/** M-109, floor 1: the coloured lamp. A press counts `pressTicks` after the last one. With nothing new found for `helpTicks`, and no
+ *  press for `quietTicks`, it flickers for `flickerTicks` and stands in the colour that is needed (a ghost can make it do so once).
+ *  The bathroom's door is found from `doorNear` metres; the handle goes on it while USE is held for `fitTicks`. `reach`: of the lamp.
+ *  The marks come out `printEvery` ticks apart, from the lamp on, `prints` at most. */
+export const LAMP = {
+  reach: 1.15, pressTicks: .3 * HZ, helpTicks: 45 * HZ, quietTicks: 8 * HZ, flickerTicks: 1.2 * HZ, doorNear: 1.1, fitTicks: 3 * HZ, handleReach: 1.2, fitReach: 1.15,
+  printEvery: .08 * HZ, prints: 48,
 } as const;
 /** M-056, floor 1: four plush animals that walk only while no living player has them in view. `cone` radians to either side and
  *  `range` metres count as seen (wider than any phone's picture); they stay still until nobody has seen them for `calmTicks`.
@@ -272,13 +270,13 @@ export const RAINBOW = {
  *  It begins with the first player `inside` metres into Sebi's room, or `lateTicks` after the bathroom opened, or once Sebi has
  *  searched the floor. The rabbit is alone until it was seen, or for `aloneTicks`; the others come `gapTicks` apart.
  *  `cutTicks`: the TV's pictures of a place go dark this long before one is suddenly there or gone, and `darkTicks` in all.
- *  `doorway`: metres that stay free to walk in every doorway. While the colours are played they change rooms at most
- *  every `roomTicks`. `rest`: seconds they stay at a place nobody looks at. */
+ *  `doorway`: metres that stay free to walk in every doorway. `rest`: seconds they stay at a place nobody looks at.
+ *  M-109, `red`: under the lamp's red they walk and rest so many times faster, and the next one comes sooner. */
 export const PLUSH = {
   cone: Math.PI / 3, range: 14, calmTicks: .6 * HZ, speed: 1.2, near: [5, 3.5, 2, 1.2], crowd: 2.5, crowdSolo: 4, inside: 1,
-  lateTicks: 20 * HZ, aloneTicks: 15 * HZ, gapTicks: 12 * HZ, cutTicks: .5 * HZ, darkTicks: 1 * HZ, doorway: .7, roomTicks: 25 * HZ, rest: [7, 14],
-  /** The steps behind the nearest phone: once in so long, this far, at this volume. */
-  stepsMs: 20_000, stepsRange: 4,
+  lateTicks: 20 * HZ, aloneTicks: 15 * HZ, gapTicks: 12 * HZ, cutTicks: .5 * HZ, darkTicks: 1 * HZ, doorway: .7, rest: [7, 14], red: 1.7,
+  /** M-109, the steps of one nobody sees: heard this far, louder and quicker with every metre; within `stepsHush` they stop dead. */
+  stepsRange: 6, stepsHush: 1.7,
 } as const;
 /** M-049, Bunica's evening. The first adverts begin `firstTicks` after the first player walks into her living room; later
  *  shows run `show` seconds (min, max). `warnTicks`: the advert is heard, the lamp fails; then `advertTicks` of dark, in

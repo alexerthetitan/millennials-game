@@ -224,7 +224,7 @@ export function shutBy(items: Pick<ItemsView, 'builds' | 'chain'> | undefined, d
 export function canChain(door: string, scene: Pick<Scene, 'act' | 'stairs' | 'closed' | 'items'>) {
   const floor = scene.stairs?.floor, puzzle = scene.stairs?.puzzle;
   return !!scene.closed?.includes(door) && canBoard(door, scene.act) && !shutBy(scene.items, door) && floor !== 0 && floor !== TOP
-    && !(door === 'living' && floor !== undefined && floorOf(floor)?.id === 'bunica') && !(door === 'bath' && puzzle?.kind === 'rainbow' && !puzzle.open);
+    && !(door === 'living' && floor !== undefined && floorOf(floor)?.id === 'bunica') && !(door === 'bath' && puzzle?.kind === 'lamp' && !puzzle.open);
 }
 /** The radiator a bleed works on. */
 export const BLEED_ROOM: RoomId = 'living';

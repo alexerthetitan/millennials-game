@@ -1,12 +1,13 @@
 // M-056: the plush animals on both screens. Everything is made once with the stairwell, under the loading bar, and only moved,
 // shown and hidden after that. A pose follows from the snapshot alone: an animal that does not change there does not move here.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PLUSH_KINDS, PLUSH_SEAT, PLUSH_SIZE } from '../level/plush.ts';
 import { roomAt, type RoomId } from '../level/apartment.ts';
 import type { Intent, PlushAnimal, Snapshot } from '../protocol.ts';
-import { prop } from '../redroom.ts';
+import { canvas, prop } from '../redroom.ts';
 import { createGaze } from './gaze.ts';
-import { furTexture, JOINTS, pattern, sew } from './toys.ts';
+import { eyesOf, furTexture, JOINTS, pattern, sew } from './toys.ts';
 
 /** Radians of its waddle for a metre walked; how low it sits with its seat on the sofa's. */
 const PACE = 12.5, SEATED = .1;
@@ -38,6 +39,14 @@ export function createPlushes(phone: boolean) {
   if (!phone) skin.color.setScalar(TV);
   hair?.color.setScalar(TV);
   const geometries: THREE.BufferGeometry[] = [], under = blob();
+  // M-109: in the lamp's red their eyes burn, through the dark: a hot point in a soft light, seen from the front.
+  const ember = canvas(64, 64, (c) => {
+    const g = c.createRadialGradient(32, 32, 1, 32, 32, 31);
+    for (const [at, colour] of [[0, '#ffe2b8'], [.14, '#ff5a2c'], [.34, 'rgba(255,24,10,.55)'], [1, 'rgba(255,0,0,0)']] as const) g.addColorStop(at, colour);
+    c.fillStyle = g; c.fillRect(0, 0, 64, 64);
+  });
+  const burning = new THREE.MeshBasicMaterial({ map: ember, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+  let red = false;
   const toys = PLUSH_KINDS.map((kind) => {
     const { body, head, arm, leg } = pattern(kind, !phone), root = new THREE.Group(), trunk = new THREE.Group(), coats: THREE.Mesh[] = [];
     root.name = 'plush-' + kind;
@@ -63,8 +72,15 @@ export function createPlushes(phone: boolean) {
     root.add(shadow);
     root.visible = false;
     group.add(root);
+    const crown = hang(sewn.head, JOINTS.head), spots = eyesOf(kind).map(([x, y, z]) => new THREE.PlaneGeometry(.15, .15).translate(x, y, z + .024));
+    const eyes = new THREE.Mesh(mergeGeometries(spots)!, burning);
+    for (const g of spots) g.dispose();
+    geometries.push(eyes.geometry);
+    eyes.userData.noCast = true;
+    eyes.renderOrder = 3;
+    crown.add(eyes);
     const pair = (piece: ReturnType<typeof sew>, [x, y, z]: readonly [number, number, number]) => [-1, 1].map((k) => hang(piece, [k * x, y, z]));
-    return { root, trunk, coats, shadow, head: hang(sewn.head, JOINTS.head), arms: pair(sewn.arm, JOINTS.arm), legs: pair(sewn.leg, JOINTS.leg),
+    return { root, trunk, coats, shadow, head: crown, eyes, arms: pair(sewn.arm, JOINTS.arm), legs: pair(sewn.leg, JOINTS.leg),
       now: undefined as { at: PlushAnimal; stance: Stance } | undefined, room: undefined as RoomId | undefined };
   });
   let last = 0;
@@ -73,6 +89,9 @@ export function createPlushes(phone: boolean) {
   function update(state: Snapshot, eye: (Intent & { pitch?: number }) | undefined, now: number) {
     const animals = gaze.look(state.stairs?.plush?.animals, eye, state.closed, now), dt = Math.min(.1, (now - last) / 1000);
     last = now;
+    const puzzle = state.stairs?.puzzle;
+    red = puzzle?.kind === 'lamp' && puzzle.colour === 'red' && !puzzle.open;
+    burning.color.setScalar(.82 + .18 * Math.sin(now / 340));
     toys.forEach((toy, i) => {
       const at = animals?.[i];
       toy.root.visible = !!at;
@@ -98,16 +117,18 @@ export function createPlushes(phone: boolean) {
   }
   /** `seen`: the rooms in this picture (undefined: a phone, all). `fine`: the TV's large picture: with their hair. */
   function show(seen: ReadonlySet<RoomId> | undefined, fine = false) {
-    for (const { root, coats, room } of toys) {
+    for (const { root, coats, room, eyes } of toys) {
+      eyes.visible = red;
       root.visible = !!room && (!seen || seen.has(room));
       for (const mesh of coats) mesh.visible = fine;
     }
   }
-  return { group, textures: [fur], update, show, /** What this screen shows (tests, the steps behind a player). */ get shown() { return toys.map((toy) => toy.now?.at); },
+  return { group, textures: [fur, ember], update, show, /** What this screen shows (tests, the steps behind a player). */ get shown() { return toys.map((toy) => toy.now?.at); },
     dispose() {
       for (const g of geometries) g.dispose();
       under.geometry.dispose();
       under.material.dispose();
+      burning.dispose();
       skin.dispose();
       hair?.dispose();
     } };

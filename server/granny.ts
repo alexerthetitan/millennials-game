@@ -14,7 +14,7 @@ export interface Parlour {
   closed: readonly string[];
   /** M-053: Sebi is on this floor, or on his way up to it: no new round, no new adverts, and nobody comes out of hiding. */
   hunted: boolean;
-  /** A vote is up: its card covers what the rainbow floor calls. */
+  /** A vote is up: its card covers the screens. */
   voting?: boolean;
   lamp(on: boolean): void;
   /** Her armchair is in the way, or not. */
