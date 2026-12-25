@@ -24,7 +24,8 @@ test('the goal is a step on the path, the same on every screen, and never empty 
     assert.equal(currentGoal(at({ red }), 'rada').text, quest.inside('Alex'));
     assert.equal(currentGoal(at({ red })).text, quest.inside('Alex'), 'the TV keeps the question too');
   }
-  for (const thermostat of ['wall', 'sebi']) assert.equal(currentGoal(at({ red: { thermostat, found: [] } })).text, quest.where);
+  assert.equal(currentGoal(at({ red: { thermostat: 'wall', found: [] } })).text, quest.early.strange, 'before he takes it nothing says so');
+  assert.equal(currentGoal(at({ red: { thermostat: 'sebi', found: [] } })).text, quest.where);
   assert.equal(radiatorCount(at({ red: ice })), `Calorifere 1/${heaters.length - 1}`);
   assert.equal(currentGoal(at({ red: { thermostat: 'hung', found: [] } })).text, quest.most);
   assert.equal(currentGoal(at({ temperature: 23, red: { thermostat: 'hung', found: [] } })).text, quest.hold(15));

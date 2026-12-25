@@ -41,8 +41,6 @@ export interface Player extends Intent {
   cold?: boolean;
   /** M-055: locked in Baia 2, or out of it and not free yet. `flare`: the torch is charged, he runs from it. `blind`: it is dead. */
   locked?: 'in' | 'out';
-  /** M-104, from 16 °C on: so many catches until the last one: `now`, and `left` once they are free of him; `of` at the start. */
-  lives?: { now: number; left: number; of: number };
   flare?: true;
   blind?: true;
   /** Caught for good: a ghost for the rest of the run. Sebi cannot see or catch them any more. */
@@ -158,8 +156,6 @@ export interface Snapshot {
   moment?: MomentView | ChaseView;
   /** M-009: the room plays without full-screen static (the TV lobby's switch). */
   calm?: boolean;
-  /** How long a round lasts in this room, if not HARD. */
-  minutes?: number;
   /** M-045: this room plays without the scares. No player can choose it (Xer, 2026-12-24); only tests and sims do. */
   noScares?: boolean;
   /** M-030 step 11: 'mode' the TV's game-mode screen (no room yet); 'loading' after START until every connected
@@ -184,7 +180,11 @@ export interface Snapshot {
   flipTick?: number;
   holdTicks: number;
   cleared: boolean;
-  /** Lost because every player became a ghost, not because the clock ran out. */
+  /** M-123: how often this game has gone on from a death. Another number: everything a screen remembers of the scene is over. */
+  again?: number;
+  /** Lost: the deaths to go on from, the first one first (`n`: for the `again` message). */
+  choices?: { n: number; who: Character[] }[];
+  /** Lost because every player became a ghost. */
   allOut?: boolean;
   /** M-115a, on a loss: he broke the thermostat. */
   broken?: true;
@@ -216,9 +216,8 @@ export interface Snapshot {
   items?: ItemsView;
   /** M-104: the step of the path before 16 °C. */
   quest?: Early;
-  /** M-032: the climb, and the ticks it added to the round's clock. */
+  /** M-032: the climb. */
   stairs?: StairsView;
-  extra?: number;
   /** M-028: the "Cine a dat drumul la căldură?" vote, while it runs and while its result is shown. */
   vote?: VoteView;
   /** M-028: a lecture's take, for everyone but the lectured player to vote on (only while they pick). */
@@ -440,6 +439,8 @@ export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: n
 export interface Commands {
   probe: (reply: () => void) => void;
   navigate: (target: Destination, reply: (result: Result) => void) => void;
+  /** M-123, the TV after a loss: on from before this death. */
+  again: (n: number, reply: (result: Result) => void) => void;
   restore: () => void;
   /** `hold`: USE is held down (a radiator valve, the thermostat's tape, the red room's door), `on` what (`kind:id`, M-091). `breath`: the thumb rests on the breath circle (hiding check). */
   input: (intent: Intent & { seq: number; hold?: boolean; on?: string; breath?: boolean; pitch?: number }) => void;
@@ -471,8 +472,6 @@ export interface Commands {
   quit: () => void;
   /** M-009 step 0: the TV's switch "no full-screen static", for every screen of the room. */
   calm: (on: boolean) => void;
-  /** The lobby's difficulty: how long a round lasts (ROUND_MINUTES). */
-  minutes: (minutes: number) => void;
   /** M-030 step 11: the TV picked a game mode (it makes the room with it). */
   mode: (id: string, reply: (result: Result) => void) => void;
   /** M-030 step 11: this phone loaded the round and pressed READY. */

@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { menuControls } from '../host/menu.ts';
 import { levelScreen, resultScreen } from '../shared/levels.ts';
 import { Room } from '../server/room.ts';
-import { ROUND } from '../shared/constants.ts';
 import type { Destination } from '../shared/protocol.ts';
 
 // Exercise real handlers with a minimal focusable surface, without requiring a browser.
@@ -62,11 +61,11 @@ for (const mode of ['mouse','keyboard']) test(mode + ' can pick, replay and retu
   assert.equal(room.snapshot().phase, 'select');
   activate(0);
   assert.equal(room.snapshot().phase, 'playing');
-  for (let i = 0; i < ROUND.durationTicks; i++) room.tick();
+  (room as unknown as { round: { fail(): void } }).round.fail(); room.tick();
   show();
   activate(0);
   assert.equal(room.snapshot().phase, 'playing');
-  for (let i = 0; i < ROUND.durationTicks; i++) room.tick();
+  (room as unknown as { round: { fail(): void } }).round.fail(); room.tick();
   show();
   activate(1);
   assert.equal(room.snapshot().phase, 'select');

@@ -549,13 +549,15 @@ export class Adverts implements Puzzle {
     this.act('throw', now);
   }
 
+  /** Whom the dark has moved already: a chase elsewhere stops this for a while, so the very tick may be missed (M-128). */
+  private readonly moved = new WeakSet<object>();
   /** Everybody she has put out, every tick: through the air and on the floor, or moved in the dark; then they are themselves again. */
   private thrown(now: number, flat: Parlour) {
     const g = this.granny;
     if (!g.out) return;
-    for (const { who, since, dark } of g.out) {
-      const into = now - since, flight = this.flights.get(who);
-      if (dark) { if (into === T.dark[0]) flat.out(who); continue; }
+    for (const it of g.out) {
+      const { who, since, dark } = it, into = now - since, flight = this.flights.get(who);
+      if (dark) { if (into >= T.dark[0] && !this.moved.has(it)) { this.moved.add(it); flat.out(who); } continue; }
       if (!flight) continue;
       const k = 1 - (1 - Math.min(1, into / T.flyTicks)) ** 1.6;
       // They look back at the door.

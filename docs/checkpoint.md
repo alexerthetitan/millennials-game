@@ -3,7 +3,7 @@ Branch card/m-131 (logs/.wt/m-131), from card/m-128 5bba456, card/m-115a a3b9275
 - Next: filmed motion and cameras, only after the coordinator says that Xer approved number 6; then the checker (card/m-135, body.ts) and a FOR-CHECKER.md.
 
 # Run (2026-12-25): M-128 chases with choices · the machine and the short struggle are built, not in main
-Branch card/m-128 (logs/.wt/m-128), stands on card/m-115a 74f6394: goes into main after M-115a. Not pushed. What is where, how to add one: docs/cards/M-128-chases.md. Choices: docs/DECISIONS.md, M-128. Plan of all twelve: vault Codex/Notes/Plan - Chases with choices 2026-12-25.
+Branch card/m-128 (logs/.wt/m-128), card/m-123 (b974dae) joined: goes into main right after it. The struggle took the place of `Room.mercy`; after a return it is easier (`returns` in server/chase.ts). Not pushed. What is where, how to add one: docs/cards/M-128-chases.md. Choices: docs/DECISIONS.md, M-128. Plan of all twelve: vault Codex/Notes/Plan - Chases with choices 2026-12-25.
 - Real pages: `WHO=rada TREE=$PWD bash logs/m128/run.sh tussle tussle 400`, pictures in logs/m128/out/tussle.
 - NEXT: a new trial clip of number 6 (Xer: the movement needs work, no high-pitched sound; logs/m128/shot, play.ts). Number 6 goes into the game only after Xer's yes to the clip.
 
@@ -28,11 +28,14 @@ Branch card/m-119 (logs/.wt/m-119), main 4fda60e (M-105b) joined. Not pushed. Ch
 Branch card/m-105b (logs/.wt/m-105), main 2f840a4 joined. Not pushed. When: client/crawl.ts (`CRAWL`), pictures: shared/crawlers.ts, sounds `faceRoach`, `faceRat`. Choices: docs/DECISIONS.md, M-105b.
 - Real pages: `ONLY=crawl logs/m105/run.sh NAME look 580`; frame times: `WHAT=perf CARVE=1`.
 
-# Run (2026-12-25): M-123 checkpoints instead of the clock · PART 0 DONE, joined into main; the rest WAITS
-Branch card/m-123 (logs/.wt/m-123), main d41aebd (M-110) joined. Not pushed. Plan: vault Codex/Notes/Plan - Checkpoints instead of the clock 2026-12-25.md. Choices: docs/DECISIONS.md, M-123.
-- Done: `host/skip.ts` (hold a key 3 s, only a scene seen before), the losing scene whole every time with "Încearcă din nou", its films. Tests: tests/m123-skip.test.ts, tests/m083-lament.test.ts.
-- Films again: main folder, `logs/m123/all.sh` (captures 17 s to the end), then `logs/m123/encode.sh`.
-- Next: Part A (server/room.ts) only after M-119 and M-115a are in main and the coordinator's word; then Part B.
+# Run (2026-12-25): M-123 checkpoints instead of the clock · PART A BUILT, waits for its turn after M-115a
+Branch card/m-123 (logs/.wt/m-123), card/m-115a (a3b9275) joined. Not pushed, Part A not in main. Plan: vault Codex/Notes/Plan - Checkpoints instead of the clock 2026-12-25.md. Choices: docs/DECISIONS.md, M-123.
+- Part 0 (in main): `host/skip.ts`, the losing scene whole every time with "Încearcă din nou". Films again: main folder, `logs/m123/all.sh`, then `encode.sh`.
+- Part A: server/deaths.ts (who died, from where on), `mark()` and `again()` in server/room.ts, `lockup.used`, `LEVELS` by act, server/notebook.ts, the choice on the TV in shared/levels.ts. Tests: tests/m123-story.test.ts. Reviewed, findings fixed.
+- Bots: `scripts/sim-run.ts` returns after a loss from the first death. Logs: logs/m123/p*-*mercy.log.
+- A minute at home after the power cut (9685575): `REDROOM.homeTicks`, `quietTicks`, `homeMost`; `quietTill` in server/sebi.ts. Tests: tests/m123-home.test.ts. Bots: logs/m123/home1.log, home2.log, home4.log. Not tied to M-112's and M-125's moments: whoever joins second does that.
+- Needs M-109b (b93b5e2) in main before it or with it: without it floor 1 sometimes never ends, and there is no clock any more to end the round.
+- Open: the check on real pages. The door of the ending is M-115b.
 
 # Run (2026-12-25): M-110 ten items, one job each; everybody's torch seen by everybody · DONE, joined into main
 Branch card/m-110 (logs/.wt/m-110), main aa11cad joined. Not pushed. Choices: docs/DECISIONS.md, M-110.

@@ -6,9 +6,9 @@ import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { CHASE, CHASES, DANGER, STRUGGLE, type ChaseId, type ChaseScript, type ChaseView, type Danger } from '../shared/chases.ts';
 import { ACTS, HZ, type Character } from '../shared/constants.ts';
-import { landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
+import { landmarks, onStairs, roomAt, rooms, type Point } from '../shared/level/apartment.ts';
 import { blocked } from '../shared/level/motion.ts';
-import { struggleAt, struggleEye, struggling } from '../shared/level/struggle.ts';
+import { struggleAt, struggleEye, struggling, within } from '../shared/level/struggle.ts';
 import { shotOf } from '../shared/moment.ts';
 
 const SCRIPT: ChaseScript = { first: 'pick', caught: 'caught', parts: {
@@ -86,6 +86,30 @@ test('letting go costs, a wrong message does nothing, and the next time the pres
   assert.equal(play(good(), EASY, { nth: 1 }).c.closer, 0);
 });
 
+test('after returns the windows are wider: a ring let go by and an early press for the next are one miss, not two', () => {
+  for (const returns of [0, 1, 2, 3]) for (const nth of [0, 1, 2]) for (const late of [0, 2, 3]) {
+    const c = new Chase('struggle', 'alex', 0, { nth, returns }), wide = DANGER.struggle.window + Math.min(returns, CHASE.eased), marks = c.view().marks!.map((m) => m.at);
+    for (let now = 0; now < 20 * HZ; now++) {
+      for (const at of [marks[1] - wide, marks[2]]) if (now === at + late) c.act({ part: 'held', at }, now);
+      if (c.tick(now, true)) break;
+    }
+    assert.deepEqual([c.end!.won, c.closer], [true, 1], `${returns} ${nth} ${late}`);
+  }
+});
+
+test('M-123, after a return: one mistake more is forgiven, and a press may be further off, up to a limit', () => {
+  const steps = (returns: number, off: number) => { const c = new Chase('struggle', 'alex', 0, { returns });
+    for (let now = 0; now < 20 * HZ; now++) { if (c.view().marks?.some((m) => m.hit === undefined && now === m.at + off)) c.act({ part: 'held', at: now }, now); if (c.tick(now, true)) break; }
+    return [c.end!.won, c.closer, c.view().eased]; };
+  const wide = DANGER.struggle.window;
+  assert.deepEqual(steps(0, wide + 1), [false, 2, undefined]);
+  assert.deepEqual(steps(1, wide + 1), [true, 0, 1]);
+  assert.deepEqual(steps(9, wide + CHASE.eased), [true, 0, CHASE.eased]);
+  const nothing = new Chase('struggle', 'alex', 0, { returns: 1 });
+  for (let now = 0; now < 20 * HZ && !nothing.tick(now, true); now++);
+  assert.deepEqual([nothing.end!.won, nothing.closer], [false, DANGER.struggle.steps + 1], 'who does nothing still dies');
+});
+
 test('their phone goes: it waits, goes on where it stood when they are back, and by itself the safer way when not', () => {
   const back = play(good(), EASY, { there: (now) => now < 30 || now > 100 }), all = play(good());
   assert.equal(back.c.closer, 0);
@@ -114,6 +138,16 @@ test('the struggle finds floor for both and for the camera from anywhere in the 
     const stand = struggleAt(at, closed), { sebi, victim } = struggling(stand), eye = struggleEye(stand);
     for (const p of [sebi, victim, eye]) { assert.equal(blocked(p, closed), false, name); assert.equal(roomAt(p), stand.room, name); }
     assert.ok(stand.far >= 1.4, `${name} ${stand.far}`);
+  }
+});
+
+test('never outside the walls or behind a shut door, wherever they are caught, also on the landing', () => {
+  for (const closed of [[], ['andrei'], ['bath', 'bath2', 'sebi', 'gaming', 'andrei', 'living', 'kitchen']]) for (let x = 1; x < 13; x += .7) for (let z = .6; z < 13; z += .7) {
+    const at = { x, z }, own = roomAt(at), inside = within(at, own);
+    if (blocked(at, closed) || !inside && !onStairs(at)) continue;
+    const stand = struggleAt(at, closed), { sebi, victim } = struggling(stand);
+    for (const p of [sebi, victim, struggleEye(stand)]) assert.ok(rooms.find((r) => r.id === stand.room)!.areas.some((a) => p.x >= a.x && p.x <= a.x + a.w && p.z >= a.z && p.z <= a.z + a.d), `${x} ${z} ${stand.room}`);
+    assert.ok(inside && stand.room === own || !closed.includes(stand.room), `${x} ${z}: shut in ${stand.room}`);
   }
 });
 

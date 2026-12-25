@@ -21,9 +21,12 @@ export class Chase {
   private readonly nth: number;
   private readonly script: ChaseScript;
   private readonly danger: Danger;
-  /** `nth`: how many of this one there were before in the game: another list of presses. */
-  constructor(id: ChaseId, who: Character, now: number, { stand, nth = 0, script = CHASES[id], danger = DANGER[id] }: { stand?: Stand; nth?: number; script?: ChaseScript; danger?: Danger } = {}) {
-    this.id = id; this.who = who; this.since = now; this.stand = stand; this.nth = nth; this.script = script; this.danger = danger;
+  private readonly eased: number;
+  /** `nth`: how many of this one there were before in the game: another list of presses. `returns`: how often they came back from a death
+   *  (M-123): then one miss more is forgiven, and a press may be a little further off each time. */
+  constructor(id: ChaseId, who: Character, now: number, { stand, nth = 0, returns = 0, script = CHASES[id], danger = DANGER[id] }: { stand?: Stand; nth?: number; returns?: number; script?: ChaseScript; danger?: Danger } = {}) {
+    this.id = id; this.who = who; this.since = now; this.stand = stand; this.nth = nth; this.script = script; this.eased = Math.min(returns, CHASE.eased);
+    this.danger = returns ? { ...danger, steps: danger.steps + 1, window: danger.window + this.eased } : danger;
     this.at = now;
     this.part = script.first;
     this.enter(script.first, now);
@@ -50,7 +53,10 @@ export class Chase {
       return;
     }
     // The first press after a ring appeared decides it, too early or too late as well, and never the next one; without a ring it is nothing.
-    const mark = this.marks.find((m) => m.hit === undefined);
+    // A ring gone by, not yet decided because a press for it may still be on its way, does not take the press that fits the next one.
+    const open = this.marks.filter((m) => m.hit === undefined), fits = (m?: { at: number }) => !!m && Math.abs(at - m.at) <= this.danger.window;
+    if (open[1] && !fits(open[0]) && at > open[0].at && fits(open[1])) this.decide(open.shift()!, false, now);
+    const mark = open[0];
     if (mark && at >= mark.at - CHASE.lead) this.decide(mark, Math.abs(at - mark.at) <= this.danger.window, now);
   }
   private decide(mark: { hit?: boolean; said?: number }, hit: boolean, now: number) {
@@ -111,6 +117,6 @@ export class Chase {
   view(): ChaseView {
     return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}),
       ...(this.picked ? { picked: this.picked.way } : {}), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
-      ...(this.held ? { held: true as const } : {}), ...(this.gone ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
+      ...(this.eased ? { eased: this.eased } : {}), ...(this.held ? { held: true as const } : {}), ...(this.gone ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
   }
 }

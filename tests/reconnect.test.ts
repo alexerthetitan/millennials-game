@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bind, type Hub } from '../server/bind.ts';
 import { Room } from '../server/room.ts';
-import { HZ, RESERVE_MS, ROUND } from '../shared/constants.ts';
+import { HZ, RESERVE_MS } from '../shared/constants.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 
 const code = 'ABCD';
@@ -93,7 +93,7 @@ test('results keep absent players; going back to the lobby starts their 60 s the
   const { room, tokens, wait, seat } = setup();
   assert.equal(room.start().ok, true);
   room.disconnect('two');
-  for (let i = 0; i < ROUND.durationTicks; i++) room.tick();
+  (room as unknown as { round: { fail(): void } }).round.fail(); room.tick();
   assert.equal(room.snapshot().phase, 'lost');
   wait(120_000);
   assert.equal(seat('rada')?.reconnect, undefined, 'no timer on the result screen');

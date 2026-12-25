@@ -175,7 +175,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   { attempt = 0, lost, recorder, adita, opening }: MonitorOptions = {}) {
   if (adita) first = adita.filter(first);
   app.innerHTML = `<div class="monitor"><canvas id="feeds" aria-label="${monitor.feeds}"></canvas>
-    <canvas id="overlay" aria-label="${monitor.time}, ${monitor.temperature}, ${monitor.watch}"></canvas></div>`;
+    <canvas id="overlay" aria-label="${monitor.temperature}, ${monitor.watch}"></canvas></div>`;
   let canvas = app.querySelector<HTMLCanvasElement>('#feeds')!;
   const overlay = app.querySelector<HTMLCanvasElement>('#overlay')!;
   const host = app.querySelector<HTMLElement>('.monitor')!;

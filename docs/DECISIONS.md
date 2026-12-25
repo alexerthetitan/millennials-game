@@ -1254,6 +1254,20 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - Xer: no words; the icons of the TV's cameras, side by side. The radiators' chip is always there; the windows' only while one is open.
 - The words stay as the chip's label for screen readers. The TV's own HUD keeps its words.
 
+## M-128 (2026-12-25): chases with choices, the machine and the short struggle
+- Xer: a chase is a scene on all screens; choices and presses decide; a first miss does not kill, he gets closer; after 16 °C, once Baia 2 is used, an ordinary catch is a short struggle, lost means dead.
+- **How deadly each one is stands in one table** (`DANGER`, shared/chases.ts), because Xer judges it after a playtest.
+- **The struggle**: three presses, the second miss is death, torn loose gives 20 s of peace. It is played again at every such catch, with other presses, in a fixed order.
+- **Easier after a return** (Claude's pick, M-123 sends people back to where he catches them again): from the first return on one miss more is forgiven, and a press may be a little further off with each, up to three ticks. So in every chase.
+- **A struggle lost goes back to the last checkpoint**, as any death; a big chase will be its own entry (`chase(…, place)` in server/room.ts), so whoever dies in it comes back together.
+- **It does not wait for the minute of quiet**: it answers a catch. It starts that minute for the others.
+- **A lost connection never kills**: the scene waits up to 10 s, then goes on by the safer way. A page loaded anew counts as back a second after it sends again.
+- **A press too late is one miss**, never also the next ring's; rings stand at least 1.1 s apart so that a missed one is seen before the next.
+- **Where it is played** is always inside the flat's own walls and never behind a shut door; whoever is caught on the landing is put back there afterwards. (Bots found players left outside the walls and in Andrei's shut room.)
+- **If the room they are caught in has no floor for both and the camera**, the picture is taken next door and they are put back afterwards. Time in Baia 2 stands still for a teammate meanwhile.
+- **The scare on the caught player's own screen is left out** when the struggle comes: it lay over the scene.
+- **The people glow less on the TV during a chase** (`LIFT.film`): at the security cameras' strength they looked flat from close by.
+
 ## M-123 (2026-12-25): checkpoints instead of the clock
 Part 0, before the checkpoints themselves: skipping, and the losing scene's words.
 - **Skipping** (Xer): the opening, the win and the losing scene cannot be skipped until that very scene was seen to its end on this computer; then a key held for 3 seconds skips it. One piece for all, `host/skip.ts`; the list is in localStorage (`millennials.seen`), or in the page's memory when storage is refused. No tap or click skips any more.
@@ -1266,21 +1280,24 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **"Încearcă din nou"** is a new title picture in the logo's lettering (Knewave, SIL Open Font License), in the scene and in all its films. The players' `loss-low` and `loss-over` are whole films now.
 - The TV's spare film of the win had "Enter: sari peste" in its picture: painted over with the same corner without it.
 
+Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is marked; the rest is Claude's pick and easy to change.
+- **No round clock, no "easy, medium, hard", no lives and hearts** (Xer). Where the time was, the TV shows the temperature.
+- **One game that gets harder by itself** (Xer: easy, moderate and hard moments): the old easy rules until 10 °C, the old medium ones until 16 °C, from there on as it always was. Both are one table (`LEVELS`). The old hard rules are for tests only (`BARE`).
+- **Baia 2 once per game, for one player** (Xer). After it a catch is a struggle, and lost it is a death (M-128).
+- **The dead stay ghosts** (Xer). All dead, or the thermostat in pieces, is a loss: the losing scene, then the TV asks whose death to go on from (Xer). With one death there is nothing to ask: one button, "Încearcă din nou".
+- **What going on from a death means:** the last checkpoint before it. Who died earlier stays dead, all later deaths have not happened. Only deaths after which somebody who is there would be alive are offered.
+- **Checkpoints:** the power cut at 16 °C, the open front door, every landing (1, 2, 3, 23), home with the thermostat, and once more when his hammer comes out. At each: the flat, what lies where, everybody's bags. Not taken back: Baia 2 used up, pages found, what Sebi has already said, scares already shown.
+- **A big moment is one entry:** whoever dies in it is brought back together (`Deaths.big`, `over`).
+- **Somebody leaves** (Xer: the others must be able to go on): when only ghosts are left at their screens, whoever left has a minute to come back (`RESERVE_MS`; none if they left on purpose), then it is a loss, and the others choose. Is nobody there at all, the game waits.
+- **No recap after a loss:** the story goes on. The recap comes with the win.
+- **Stars:** three with no return and no ghost, two with at most two returns (`STARS.returns`) or a ghost, else one.
+- **The notebook:** all six pages in one game (Xer). Two at home, one on each of the floors 1 to 3, never behind a puzzle; the last one in the open drawer by Sebi's bed when the ending begins. The first five come in the story's order whoever finds them. A page missed is missed: nothing says so.
+- **A minute at home after the power cut** (the coordinator's pick; `REDROOM.homeTicks`, `quietTicks`, `homeMost`): before, he took the thermostat 12 s after it. Now 25 s of quiet, he is only heard in a room away from them and catches nobody; then he searches the flat, room by room, and goes only for whom he sees close by, no hunt; after 60 s, as soon as he is free, he fetches the thermostat. It hangs and heats meanwhile, up to 19 °C. The goal on the screens stays the one of act 2, so nothing says that he will take it.
+
 ## M-136 (2026-12-25): Sebi's screech is gone from the whole game
 - Xer never wants to hear it again. The file and its recipe (tools/sebi/screech.sh) are deleted, so M-055's note on how it was made is history. tests/m136-screech.test.ts fails if the name or one of the old mixes comes back.
 - **It was hidden in other sounds too:** slowed in `omenHit`, and from there in shared/audio/horror/hit.m4a, the losing scene's visit.m4a and lose_cutscene.mp4, and in the 16 mixes of the snatch. `omenHit` is made without it (tools/scares/sounds.sh), the three finished mixes have the old one taken out and the new one put in (tools/sound/unscreech.py, the film's picture untouched), the snatch is mixed again.
 - **In its place** when the light hits him and twice in the snatch: `sebiGrowl`, the cry of U1 slow and low (1 % of it over 1500 Hz, the screech had 34 %). Xer can still say no to it.
-
-## M-128 (2026-12-25): chases with choices, the machine and the short struggle
-- Xer: a chase is a scene on all screens; choices and presses decide; a first miss does not kill, he gets closer; after 16 °C, once Baia 2 is used, an ordinary catch is a short struggle, lost means dead.
-- **How deadly each one is stands in one table** (`DANGER`, shared/chases.ts), because Xer judges it after a playtest.
-- **The struggle**: three presses, the second miss is death, torn loose gives 20 s of peace. It is played again at every such catch, with other presses, in a fixed order.
-- **It does not wait for the minute of quiet**: it answers a catch. It starts that minute for the others.
-- **A lost connection never kills**: the scene waits up to 10 s, then goes on by the safer way. A page loaded anew counts as back a second after it sends again.
-- **A press too late is one miss**, never also the next ring's; rings stand at least 1.1 s apart so that a missed one is seen before the next.
-- **If the room they are caught in has no floor for both and the camera**, the picture is taken next door and they are put back afterwards. Time in Baia 2 stands still for a teammate meanwhile.
-- **The scare on the caught player's own screen is left out** when the struggle comes: it lay over the scene.
-- **The people glow less on the TV during a chase** (`LIFT.film`): at the security cameras' strength they looked flat from close by.
 
 ## M-131 (2026-12-25): act 2's two chases, the race for the radiator and the red door
 - Built first as script, places, rules and tests, with the movements the bodies always have. Cameras are plain ones; no filmed clips until Xer has approved how number 6 is filmed.
@@ -1288,7 +1305,7 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **Both start in the inner hall**, he right behind: that is where everybody passes, and the run needs its length. Whoever is in the inner hall sets it off, not whoever opens a radiator: the run is towards it.
 - **Each way has its own end**: the table, and the living room's radiator is on; the light, and he shuts it, in a dark room.
 - **The red door**: the hiding place stays theirs afterwards, he walks out into the hall. His head follows nobody during it.
-- **Caught before 16 °C** is an ordinary catch (the slap, then the ear or the sweater). `kills` in `DANGER` turns it into death.
+- **Caught before 16 °C** is an ordinary catch (the slap, then the ear or the sweater). `kills` in `DANGER` turns it into death; M-123 has no checkpoint before 16 °C, so nobody could be brought back from it: that place comes first if Xer wants it.
 - **Nobody gets the next one after the last** while others are there, for a minute.
 - **From 11 °C the race, from 13 °C the red door** (bots, 20 rounds each: the race in 15 to 19; the red door in 4, 0, 3 and 8 with one to four players). From 15 °C it never came: the flat is at 16 °C within seconds, and the minute of quiet covers them. Few walk into Sebi's room by themselves, so the hall outside his door sets it off too, and the cut has them inside. All in `ACT2.from`.
 - **He is taken only from his ordinary round** (`takeable`), never out of a hunt, his tea, a lecture or an errand.
