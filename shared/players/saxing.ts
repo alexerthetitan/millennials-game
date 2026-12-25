@@ -1,5 +1,6 @@
-// M-126: whoever plays the saxophone (ACTS.sax) has it at their lips, in both hands. It follows chest, head and lips as it did when the
-// clip was made (tools/sax/play.ts, which prints FIT); while the clip fades in or out it is in the right hand.
+// M-126: whoever has the saxophone wears it on their back, on a strap. To play it (ACTS.sax) the right hand takes hold of it, brings it round
+// the right side to the lips, and puts it back the same way, also when they walk off in the middle. At the lips it follows chest, head and
+// mouth as it did when the clip was made (tools/sax/play.ts, which prints FIT).
 import * as THREE from 'three';
 import type { Character } from '../constants.ts';
 import { saxophone } from '../items/models.ts';
@@ -10,59 +11,225 @@ type V4 = readonly [number, number, number, number];
 /** `chest`, `head`: its turn in those bones; `lips`: the mouthpiece in the head's bone; `at`, `turn`: the whole thing in the right hand's. */
 const chest: V4 = [-.1195, -.8265, -.0547, .5474];
 const FIT: Record<Character, { chest: V4; head: V4; lips: V3; at: V3; turn: V4 }> = {
-  klax: { chest, head: [-.1589, -.8283, .0055, .5373], lips: [.001, -.0109, .139], at: [.0602, .0886, -.1791], turn: [.4816, .0391, .4861, .7282] },
-  alex: { chest, head: [-.1524, -.8283, -.0046, .5392], lips: [.0007, -.0133, .1488], at: [.0918, .1096, -.1579], turn: [.3721, .0151, .5593, .7406] },
-  rada: { chest, head: [-.1589, -.8283, .0055, .5373], lips: [-.0011, .0029, .1705], at: [.1119, .0879, -.1437], turn: [.3119, -.0264, .5794, .7525] },
-  marica: { chest, head: [-.1589, -.8283, .0055, .5373], lips: [.0003, -.0263, .1718], at: [.0787, .1328, -.1632], turn: [.4022, .0215, .6407, .6537] },
+  klax: { chest, head: [-.1589, -.8283, .0055, .5373], lips: [.001, -.0109, .139], at: [.0569, .0994, -.1812], turn: [.4796, .0711, .5188, .7041] },
+  alex: { chest, head: [-.1524, -.8283, -.0046, .5392], lips: [.0007, -.0133, .1488], at: [.1057, .1115, -.1429], turn: [.3034, .0003, .6226, .7214] },
+  rada: { chest, head: [-.1589, -.8283, .0055, .5373], lips: [-.0011, .0029, .1705], at: [.1247, .0646, -.1199], turn: [.2096, -.0505, .5963, .7733] },
+  marica: { chest, head: [-.1589, -.8283, .0055, .5373], lips: [.0003, -.0263, .1718], at: [.1083, .1759, -.0989], turn: [.1778, -.0512, .8242, .5351] },
 };
 /** The mouthpiece's tip in the model, and how much of the head's turn it takes. */
 const TIP = new THREE.Vector3(-.16417, .6547, .07309), HEAD = .15;
-/** Seen from this much of the clip on: the hand is on its way up. On Rada it would be in the belly until later. */
-const SHOWN: Record<Character, number> = { klax: .12, alex: .12, rada: .34, marica: .12 };
+/** Metres from the middle of the body in its rest pose: `back`, `side`: to the clothes; `hips`: how high those are. */
+const BODY: Record<Character, { back: number; side: number; hips: number; shoulder: number }> = {
+  klax: { back: .19, side: .2, hips: .87, shoulder: 1.38 }, alex: { back: .16, side: .19, hips: .93, shoulder: 1.45 },
+  rada: { back: .17, side: .2, hips: .97, shoulder: 1.53 }, marica: { back: .19, side: .245, hips: 1, shoulder: 1.55 },
+};
+/** Seconds: the hand to it, then round the body; together ITEMS.saxLead. `gone`: the hand lets go of it when somebody lays hands on them. */
+const TAKE = .3, SWING = .7, GONE = .12;
+/** On the saxophone: where the strap hooks in, and the wrist of the hand that takes hold at the bell. */
+const RING = new THREE.Vector3(-.034, .4, 0), BELL = new THREE.Vector3(.25, .31, .05);
+const D = Math.PI / 180, mix = THREE.MathUtils.lerp, soft = THREE.MathUtils.smoothstep;
+const STRAP = { points: 44, wide: .013, off: .009 };
+
+type Skin = { mesh: THREE.SkinnedMesh; i: number };
+/** Down from the left shoulder, under the right arm and back up: the outermost skin all the way round. `stands`: from the world to the body as it stands upright. */
+function strapOn(rig: PlayerRig, who: Character, stands: THREE.Matrix4) {
+  const { side, hips, shoulder } = BODY[who], top = new THREE.Vector3(.1, shoulder, 0), low = new THREE.Vector3(-side, hips + .16, 0);
+  const along = low.clone().sub(top).normalize(), across = new THREE.Vector3(-along.y, along.x, 0), middle = top.clone().add(low).multiplyScalar(.5), p = new THREE.Vector3(), of = new THREE.Matrix4();
+  const best: (Skin & { r: number })[] = [];
+  for (const mesh of rig.meshes) {
+    const { position, skinIndex, skinWeight } = mesh.geometry.attributes;
+    of.multiplyMatrices(stands, mesh.matrixWorld);
+    for (let i = 0; i < position.count; i++) {
+      let w = 0, bone = '';
+      for (let k = 0; k < 4; k++) if (skinWeight.getComponent(i, k) > w) { w = skinWeight.getComponent(i, k); bone = mesh.skeleton.bones[skinIndex.getComponent(i, k)].name; }
+      if (!/^(Hips|Spine|Chest|UpperChest|LeftShoulder|RightShoulder)$/.test(bone)) continue;
+      mesh.getVertexPosition(i, p).applyMatrix4(of).sub(middle);
+      if (Math.abs(p.dot(across)) > .014) continue;
+      const u = p.dot(along), r = Math.hypot(u, p.z), n = Math.floor((Math.atan2(p.z, u) / Math.PI / 2 + .5) * STRAP.points) % STRAP.points;
+      if (!best[n] || best[n].r < r) best[n] = { mesh, i, r };
+    }
+  }
+  return { across, skin: best.filter(Boolean) as Skin[] };
+}
 
 /** There is one in the flat, so one here. */
 export function createSaxing() {
-  const horn = new THREE.Group(), to = new THREE.Matrix4(), it = new THREE.Matrix4(), one = new THREE.Vector3();
-  horn.name = 'saxophone';
+  const horn = new THREE.Group(), leather = new THREE.MeshStandardMaterial({ color: '#1d1a18', roughness: .75, side: THREE.DoubleSide });
+  const band = new THREE.BufferGeometry(), rows = STRAP.points + 1, spots = new Float32Array(rows * 6), outs = new Float32Array(rows * 6), index: number[] = [];
+  for (let i = 0; i < STRAP.points; i++) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
+  band.setAttribute('position', new THREE.BufferAttribute(spots, 3));
+  band.setAttribute('normal', new THREE.BufferAttribute(outs, 3));
+  band.setIndex(index);
+  const strap = new THREE.Mesh(band, leather), rope = new THREE.CylinderGeometry(.0035, .0035, 1, 6), cord = new THREE.Mesh(rope, leather);
+  horn.name = 'saxophone'; strap.name = 'saxophone-strap'; cord.name = 'saxophone-cord';
+  strap.frustumCulled = false;
+  for (const it of [strap, cord]) it.userData.noCast = true;
+  const parts = [horn, strap, cord] as const;
+
+  const to = new THREE.Matrix4(), it = new THREE.Matrix4(), body = new THREE.Matrix4(), one = new THREE.Vector3(), basis = new THREE.Matrix4();
   const p = new THREE.Vector3(), q = new THREE.Quaternion(), r = new THREE.Quaternion(), s = new THREE.Quaternion(), tip = new THREE.Vector3();
-  let holder: PlayerRig | undefined;
+  const spot = new THREE.Vector3(), turn = new THREE.Quaternion(), x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3();
+  const shoulder = new THREE.Vector3(), elbow = new THREE.Vector3(), wrist = new THREE.Vector3(), goal = new THREE.Vector3(), pole = new THREE.Vector3(), way = new THREE.Vector3();
+  let holder: PlayerRig | undefined, worn: ReturnType<typeof strapOn> | undefined;
+  /** `hand`: the right hand's hold of it; `round`: from the back (0) to the lips (1); `last`: when it was drawn. */
+  let hand = 0, round = 0, last = 0;
   const fill = () => { if (!horn.children.length) { const model = saxophone(); if (model) horn.add(model); } };
-  function away() { horn.removeFromParent(); holder = undefined; }
+  function away() { for (const part of parts) part.removeFromParent(); holder = undefined; }
+
+  /** On its way round the body, `k` of it, in the rest pose's space: +z their front, +x their left. */
+  function carried(who: Character, k: number) {
+    const { back, side, hips } = BODY[who], a = Math.PI - (Math.PI - 35 * D) * k, sideways = Math.max(0, a - Math.PI / 2);
+    // Flat on the body, the bell ahead; on its way it tips over forwards, below the armpit.
+    z.set(-Math.cos(sideways), 0, -Math.sin(sideways));
+    x.set(-Math.sin(sideways), 0, Math.cos(sideways));
+    const lean = mix(8, 56, Math.sin(Math.min(1, k * 1.45) * Math.PI / 2)) * D;
+    y.set(0, Math.cos(lean), 0).addScaledVector(x, Math.sin(lean));
+    x.crossVectors(y, z);
+    turn.setFromRotationMatrix(basis.makeBasis(x, y, z));
+    spot.set(-Math.sin(a) * (side + .085) - .05 * (1 - k) ** 2, hips + mix(.27, .17, Math.sin(Math.min(1, k * 1.45) * Math.PI / 2)), -.02 + Math.cos(a) * (back + mix(-.005, .06, Math.min(1, k * 2))));
+    spot.sub(tip.copy(RING).setX(0).applyQuaternion(turn));
+  }
+  /** Turns a bone by `by`, a turn of the world. */
+  function twist(bone: THREE.Object3D, by: THREE.Quaternion) {
+    bone.parent!.getWorldQuaternion(r);
+    bone.quaternion.premultiply(s.copy(r).invert().multiply(by).multiply(r));
+    bone.updateWorldMatrix(false, true);
+  }
+  /** The right hand to `goal` (world), the elbow towards `pole` from the shoulder; `share`: how much of the arm is ours, not the clip's. */
+  function reach(rig: PlayerRig, share: number) {
+    const { RightUpperArm: upper, RightLowerArm: lower, RightHand: palm } = rig.bones;
+    const a = shoulder.distanceTo(elbow), b = elbow.distanceTo(wrist), far = Math.min((a + b) * .985, Math.max(Math.abs(a - b) * 1.05, way.copy(goal).sub(shoulder).length()));
+    way.normalize();
+    const cos = (a * a + far * far - b * b) / (2 * a * far);
+    pole.addScaledVector(way, -pole.dot(way)).normalize();
+    x.copy(way).multiplyScalar(cos).addScaledVector(pole, Math.sqrt(Math.max(0, 1 - cos * cos)));
+    twist(upper, turn.setFromUnitVectors(y.copy(elbow).sub(shoulder).normalize(), x));
+    lower.getWorldPosition(elbow);
+    palm.getWorldPosition(wrist);
+    twist(lower, turn.setFromUnitVectors(y.copy(wrist).sub(elbow).normalize(), z.copy(way).multiplyScalar(far).add(shoulder).sub(elbow).normalize()));
+    // The upper arm rolls about its own length until the elbow folds the way an elbow does; forearm and hand stay where they are.
+    x.copy(elbow).sub(shoulder).normalize();
+    y.copy(palm.getWorldPosition(wrist)).sub(elbow).normalize();
+    const bend = Math.acos(THREE.MathUtils.clamp(x.dot(y), -1, 1)) / D;
+    y.transformDirection(it.multiplyMatrices(upper.matrixWorld, rig.stands.arm).invert());
+    const angle = Math.atan2(y.y, y.z) / D, off = angle > 120 ? angle - 360 : angle, limit = mix(20, 8, share);
+    const roll = (THREE.MathUtils.clamp(off, -limit, limit) - off) * soft(bend, 5, 18) * soft(share, 0, .15);
+    if (Math.abs(roll) < .01) return;
+    // (An arm to their right: about its length, up goes to the front.)
+    twist(upper, turn.setFromAxisAngle(x, -roll * D));
+    twist(lower, turn.invert());
+  }
+  /** The strap round the body as it stands, and the cord from it to the saxophone. */
+  function buckle() {
+    if (!worn?.skin.length) return;
+    const { skin, across } = worn, n = skin.length, at = loop;
+    for (let i = 0; i < n; i++) skin[i].mesh.getVertexPosition(skin[i].i, at[i]).applyMatrix4(skin[i].mesh.matrixWorld).applyMatrix4(to);
+    // Taut over the folds.
+    for (let pass = 0; pass < 3; pass++) {
+      const first = p.copy(at[0]), was = x.copy(at[n - 1]);
+      for (let i = 0; i < n; i++) { const next = i === n - 1 ? first : at[i + 1], own = y.copy(at[i]); at[i].multiplyScalar(2).add(was).add(next).multiplyScalar(.25); was.copy(own); }
+    }
+    way.copy(across).transformDirection(body);
+    elbow.set(0, 0, 0);
+    for (let i = 0; i < n; i++) elbow.addScaledVector(at[i], 1 / n);
+    let near = Infinity;
+    tip.copy(RING).applyQuaternion(horn.quaternion).add(horn.position);
+    for (let i = 0; i < rows; i++) {
+      const j = Math.min(i, n) % n;
+      z.crossVectors(x.copy(at[(j + 1) % n]).sub(at[(j + n - 1) % n]), way).normalize();
+      if (z.dot(x.copy(at[j]).sub(elbow)) < 0) z.negate();
+      y.copy(at[j]).addScaledVector(z, STRAP.off);
+      const far = y.distanceTo(tip);
+      if (far < near) { near = far; goal.copy(y); }
+      for (const [k, side] of [[0, -1], [3, 1]] as const) { p.copy(y).addScaledVector(way, side * STRAP.wide).toArray(spots, i * 6 + k); z.toArray(outs, i * 6 + k); }
+    }
+    band.attributes.position.needsUpdate = band.attributes.normal.needsUpdate = true;
+    cord.position.copy(goal).add(tip).multiplyScalar(.5);
+    cord.quaternion.setFromUnitVectors(y.set(0, 1, 0), z.copy(tip).sub(goal).normalize());
+    cord.scale.set(1, Math.max(.001, near), 1);
+  }
+  const loop = Array.from({ length: STRAP.points }, () => new THREE.Vector3());
+
   return {
-    parts: [horn] as const,
+    parts,
     /** The model, once it is in (before the shaders are compiled). */
     fill,
-    /** After a body has moved on. */
-    follow(who: Character, rig: PlayerRig) {
-      const weight = rig.saxing, shown = SHOWN[who];
+    /** After a body has moved on. `has`: it is theirs; `now`: ms. */
+    follow(who: Character, rig: PlayerRig, has: boolean, now: number) {
+      if (!has) { if (rig === holder) away(); return; }
       if (rig !== holder) {
-        if (weight <= shown || holder && holder.saxing > weight) return;
+        away();
         fill();
         holder = rig;
-        rig.meshes[0].parent!.add(horn);
+        rig.root.updateMatrixWorld(true);
+        worn = strapOn(rig, who, body.multiplyMatrices(rig.bones.UpperChest.matrixWorld, rig.stands.chest).invert());
+        for (const part of parts) { part.visible = true; rig.meshes[0].parent!.add(part); }
+        // (Somebody who is seen again in the middle of a tune.)
+        hand = round = rig.saxing > .9 ? 1 : 0;
+        last = now;
       }
-      if (weight <= shown) { away(); return; }
+      const dt = Math.min(.1, Math.max(0, now - last) / 1000), plays = rig.sounding;
+      last = now;
+      if (plays && hand < 1) hand = Math.min(1, hand + dt / TAKE);
+      else if (plays) round = Math.min(1, round + dt / SWING);
+      else {
+        if (round) round = Math.max(0, round - dt / SWING);
+        if (!round || rig.struck) hand = Math.max(0, hand - dt / (rig.struck ? GONE : TAKE));
+      }
+
       const { bones } = rig, fit = FIT[who], parent = horn.parent!;
       parent.updateWorldMatrix(true, false);
       to.copy(parent.matrixWorld).invert();
-      const bone = (name: string, turn: THREE.Quaternion) => { bones[name].updateWorldMatrix(true, false); it.multiplyMatrices(to, bones[name].matrixWorld).decompose(p, turn, one); };
-      bone('UpperChest', q); q.multiply(s.fromArray(fit.chest));
-      bone('Head', r); r.multiply(s.fromArray(fit.head));
-      q.slerp(r, HEAD).normalize();
-      horn.position.fromArray(fit.lips).applyMatrix4(it).sub(tip.copy(TIP).applyQuaternion(q));
-      horn.quaternion.copy(q);
-      if (weight >= .999) return;
-      bone('RightHand', r);
-      const k = THREE.MathUtils.smoothstep(weight, .6, 1);
-      p.fromArray(fit.at).applyMatrix4(it);
-      r.multiply(s.fromArray(fit.turn));
-      horn.position.lerpVectors(p, tip.copy(horn.position), k);
-      horn.quaternion.slerpQuaternions(r, q, k);
+      const bone = (name: string, into: THREE.Quaternion) => { bones[name].updateWorldMatrix(true, false); it.multiplyMatrices(to, bones[name].matrixWorld).decompose(p, into, one); };
+      const k = soft(round, 0, 1), lips = soft(k, .42, 1);
+      bone('UpperChest', q);
+      body.multiplyMatrices(it, rig.stands.chest);
+      if (lips < 1) {
+        carried(who, Math.min(1, k * 1.15));
+        spot.applyMatrix4(body);
+        body.decompose(p, r, one);
+        turn.premultiply(r);
+      }
+      if (lips) {
+        q.multiply(s.fromArray(fit.chest));
+        bone('Head', r);
+        q.slerp(r.multiply(s.fromArray(fit.head)), HEAD).normalize();
+        p.fromArray(fit.lips).applyMatrix4(it).sub(tip.copy(TIP).applyQuaternion(q));
+        if (lips === 1) { spot.copy(p); turn.copy(q); }
+        else { spot.lerp(p, lips); turn.slerp(q, lips); }
+      }
+      horn.position.copy(spot);
+      horn.quaternion.copy(turn);
+      // The arm goes along: at the lips it is the clip's again.
+      const hold = soft(hand, 0, 1);
+      if (hold && round < 1) {
+        const { RightUpperArm: upper, RightLowerArm: lower, RightHand: palm } = bones;
+        for (const each of [upper, lower, palm]) rig.keep(each);
+        upper.updateWorldMatrix(true, true);
+        upper.getWorldPosition(shoulder); lower.getWorldPosition(elbow); palm.getWorldPosition(wrist);
+        // The wrist in the saxophone's own space: at the bell first, then where the clip has it on the keys.
+        q.fromArray(fit.turn).invert();
+        p.fromArray(fit.at).negate().applyQuaternion(q);
+        goal.copy(BELL).lerp(p, soft(k, .3, .9)).applyQuaternion(horn.quaternion).add(horn.position).applyMatrix4(parent.matrixWorld);
+        goal.lerpVectors(wrist, way.copy(goal), hold);
+        const own = hold * (1 - lips);
+        pole.copy(elbow).sub(shoulder).normalize().multiplyScalar(1 - own).addScaledVector(way.set(-1, .1, -.45).transformDirection(body).transformDirection(parent.matrixWorld), own);
+        reach(rig, own);
+        if (lips) {
+          // The palm on the keys: its turn is the saxophone's.
+          parent.getWorldQuaternion(q).multiply(horn.quaternion).multiply(s.fromArray(fit.turn).invert());
+          palm.parent!.getWorldQuaternion(r).invert().multiply(q);
+          palm.quaternion.slerp(r, lips * hold);
+        }
+        rig.settle();
+      }
+      rig.root.updateMatrixWorld(true);
+      buckle();
     },
-    /** Their body is out of the picture: somebody else may have it. */
+    /** Their body is out of the picture. */
     drop(rig?: PlayerRig) { if (rig && rig === holder) away(); },
     away,
-    // (The model's shapes are shared with the flat's items.)
-    dispose: away,
+    // (The saxophone's shapes are shared with the flat's items.)
+    dispose() { away(); band.dispose(); rope.dispose(); leather.dispose(); },
   };
 }

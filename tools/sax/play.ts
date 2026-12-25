@@ -9,18 +9,12 @@ import { load } from '../../tests/model-file.ts';
 import { PLAYER_MODELS } from '../../shared/players/models.ts';
 import { MOVE_FILES } from '../../shared/characters/moves.ts';
 import type { Character } from '../../shared/constants.ts';
+import { AHI, ALO, ASC, dice, FHI, FLO, FN, FSC, limbs, rot, rv, S, SIDES, solve, v3, X, Y, Zn, type N, type Side } from './arms.ts';
 
 const SRC = process.env.SRC ?? 'logs/m126/src', OUT = process.env.OUT ?? 'logs/m126/clips', D = Math.PI / 180;
-/** The clip: 8 beats of the carol. The santa whose sway it is, from this frame on. */
-const SECONDS = 5.2, FPS = 30, FROM = +(process.env.FROM ?? 60), WHO = process.env.SANTA ?? 'slab';
+/** The clip: up to the lips (ITEMS.saxLead), then 8 beats of the carol. The santa whose sway it is, from this frame on. */
+const LEAD = 1, SECONDS = LEAD + 5.2, FPS = 30, FROM = +(process.env.FROM ?? 60), WHO = process.env.SANTA ?? 'slab';
 const santa = JSON.parse(readFileSync(`${SRC}/santa_playing.json`, 'utf8'))[WHO] as { fps: number; n: number; bones: string[]; q: number[] };
-type N = number[];
-const v3 = (x: number, y: number, z: number) => new T.Vector3(x, y, z), X = v3(1, 0, 0), Y = v3(0, 1, 0), Zn = v3(0, 0, -1);
-const rot = (axis: T.Vector3, deg: number) => new T.Quaternion().setFromAxisAngle(axis, deg * D);
-const rv = (a: number, b: number, c: number) => { const v = v3(a, b, c), n = v.length(); return n < 1e-9 ? new T.Quaternion() : new T.Quaternion().setFromAxisAngle(v.divideScalar(n), n); };
-const FN = ['Index', 'Middle', 'Ring', 'Little'], SIDES = ['Left', 'Right'] as const;
-type Side = typeof SIDES[number];
-const S = { Left: 1, Right: -1 };
 
 // ── The horn, in its own file's axes (y up along the body, x away from the player), from sax_pts.npz ───────────────
 const pts = (x: number, y: number, z: number) => v3(x, z, -y).multiplyScalar(.001);
@@ -36,46 +30,13 @@ const HEAD = +(process.env.HEAD ?? .15);
 const TH = +(process.env.THUMB ?? 3), TRIES = +(process.env.TRIES ?? 24);
 const THUMB = { Left: { p: v3(-tube(.438) - .0065, .440, -.004), w: [350, 120, 120].map((x) => x * TH) }, Right: { p: v3(-tube(.2) - .004, .196, .004), w: [300, 60, 90].map((x) => x * TH) } };
 
-/** Levenberg-Marquardt with a numeric Jacobian, inside bounds. */
-function solve(f: (p: N) => N, p0: N, lo: N, hi: N, scale: N, steps: number) {
-  const clamp = (p: N) => p.map((x, i) => Math.min(hi[i], Math.max(lo[i], x))), n = p0.length;
-  let p = clamp(p0), r = f(p), cost = r.reduce((a, x) => a + x * x, 0), mu = 1e-2;
-  for (let k = 0; k < steps; k++) {
-    const J: N[] = [];
-    for (let i = 0; i < n; i++) { const h = 1e-5 * scale[i] * (p[i] + 1e-5 * scale[i] > hi[i] ? -1 : 1), q = p.slice(); q[i] += h; const s = f(q); J.push(s.map((x, j) => (x - r[j]) / h * scale[i])); }
-    const A = J.map((a) => J.map((b) => { let t = 0; for (let j = 0; j < a.length; j++) t += a[j] * b[j]; return t; })), g = J.map((a) => { let t = 0; for (let j = 0; j < a.length; j++) t += a[j] * r[j]; return t; });
-    let better = false;
-    for (let t = 0; t < 8 && !better; t++) {
-      const M = A.map((row, i) => [...row.map((x, j) => i === j ? x + mu * (x + 1e-6) : x), -g[i]]);
-      for (let i = 0; i < n; i++) {
-        let best = i; for (let j = i + 1; j < n; j++) if (Math.abs(M[j][i]) > Math.abs(M[best][i])) best = j;
-        [M[i], M[best]] = [M[best], M[i]];
-        const d = M[i][i] || 1e-12;
-        for (let j = i + 1; j < n; j++) { const c = M[j][i] / d; if (c) for (let q = i; q <= n; q++) M[j][q] -= c * M[i][q]; }
-      }
-      const s: N = Array(n).fill(0); for (let i = n - 1; i >= 0; i--) { let t2 = M[i][n]; for (let j = i + 1; j < n; j++) t2 -= M[i][j] * s[j]; s[i] = t2 / (M[i][i] || 1e-12); }
-      const q = clamp(p.map((x, i) => x + s[i] * scale[i])), rq = f(q), c = rq.reduce((a, x) => a + x * x, 0);
-      if (c < cost) { better = true; const gain = (cost - c) / cost; p = q; r = rq; cost = c; mu = Math.max(1e-7, mu / 4); if (gain < 1e-5) return { p, cost }; } else mu *= 5;
-    }
-    if (!better) break;
-  }
-  return { p, cost };
-}
-/** Steady random numbers. */
-const dice = (seed: number) => () => { seed = seed * 1103515245 + 12345 & 0x7fffffff; return seed / 0x7fffffff; };
 
 mkdirSync(OUT, { recursive: true });
 for (const who of (process.argv.length > 2 ? process.argv.slice(2) : ['klax', 'alex', 'rada', 'marica']) as Character[]) {
   const { scene } = await load(PLAYER_MODELS[who].tv), moves = (await load(MOVE_FILES[who])).animations, klax = (await load(PLAYER_MODELS.klax.phone)).scene;
   scene.updateMatrixWorld(true);
   const bones: Record<string, T.Object3D> = {}; scene.traverse((o) => { if ((o as T.Bone).isBone) bones[o.name] = o; });
-  // The rest pose.
-  const R: Record<string, T.Matrix4> = {}, RQ: Record<string, T.Quaternion> = {}, L: Record<string, { p: T.Vector3; q: T.Quaternion; s: T.Vector3 }> = {}, Ri: Record<string, T.Matrix4> = {};
-  for (const n in bones) { R[n] = bones[n].matrixWorld.clone(); RQ[n] = bones[n].getWorldQuaternion(new T.Quaternion()); Ri[n] = R[n].clone().invert(); L[n] = { p: bones[n].position.clone(), q: bones[n].quaternion.clone(), s: bones[n].scale.clone() }; }
-  const at0 = (n: string) => v3(0, 0, 0).setFromMatrixPosition(R[n]);
-  /** `r`: a turn in the model's axes, from the rest pose, as the bone's own quaternion. */
-  const local = (n: string, r: T.Quaternion) => { const P = RQ[bones[n].parent!.name] ?? new T.Quaternion(); return P.clone().invert().multiply(r).multiply(P).multiply(L[n].q); };
-  const place = (n: string, q: T.Quaternion, parent: T.Matrix4) => parent.clone().multiply(new T.Matrix4().compose(L[n].p, q, L[n].s));
+  const { R, RQ, L, Ri, at0, local, place, fingers, handOf, ARM, arm, chain, joints, strain } = limbs(bones);
 
   // Skin at rest: the finger pads, the lips, the body the elbows and the horn keep out of.
   const skin: { p: T.Vector3; bone: string; w: number; mesh: string }[] = []; const lip = v3(0, 0, 0); let lips = 0;
@@ -109,12 +70,14 @@ for (const who of (process.argv.length > 2 ? process.argv.slice(2) : ['klax', 'a
   const idle = moves.find((c) => c.name === 'Idle01')!, frames = Math.round(SECONDS * FPS) + 1;
   const krest: Record<string, T.Quaternion> = {}; klax.traverse((o) => { krest[o.name] = o.quaternion.clone(); });
   const swayed = (n: string, t: number) => { const f = Math.min(santa.n - 2, FROM + t * santa.fps), a = Math.floor(f), i = santa.bones.indexOf(n) * 4, q = (k: number) => new T.Quaternion().fromArray(santa.q, k * santa.bones.length * 4 + i); return q(a).slerp(q(a + 1), f - a); };
+  /** His neck and head dip and turn this much of the way: seen from the cameras the whole of it hides neck or face. */
+  const CALM: Record<string, number> = { Neck: .5, Head: .45 };
   const TRUNK = ['Spine', 'Chest', 'UpperChest', 'Neck', 'Head'];
   const track = (bone: string, what: string, t: number) => { const it = idle.tracks.find((x) => x.name === `${bone}.${what}`); return it ? Array.from((it as any).createInterpolant().evaluate(t % idle.duration) as N) : undefined; };
   const body = Array.from({ length: frames }, (_, k) => {
     const t = k / FPS, q: Record<string, T.Quaternion> = {}, hips = track('Hips', 'position', t);
     for (const n in bones) { const it = /^(Hips|(Left|Right)(UpperLeg|LowerLeg|Foot|Toes))$/.test(n) ? track(n, 'quaternion', t) : undefined; if (it) q[n] = new T.Quaternion().fromArray(it); }
-    for (const n of TRUNK) q[n] = L[n].q.clone().multiply(krest[n].clone().invert()).multiply(swayed(n, t));
+    for (const n of TRUNK) q[n] = L[n].q.clone().multiply(krest[n].clone().invert()).multiply(krest[n].clone().slerp(swayed(n, t), CALM[n] ?? 1));
     const M: Record<string, T.Matrix4> = {}, root = bones.Hips.parent!.matrixWorld;
     M.Hips = root.clone().multiply(new T.Matrix4().compose(hips ? v3(hips[0], hips[1], hips[2]) : L.Hips.p, q.Hips, L.Hips.s));
     for (const n of TRUNK) M[n] = place(n, q[n], M[bones[n].parent!.name]);
@@ -134,17 +97,6 @@ for (const who of (process.argv.length > 2 ? process.argv.slice(2) : ['klax', 'a
   const fit = { chest: RQ.UpperChest.clone().invert().multiply(C).toArray(), head: RQ.Head.clone().invert().multiply(C).toArray(), lips: lip.clone().applyMatrix4(Ri.Head).toArray(), at: [] as N, turn: [] as N };
 
   // ── Hands ──────────────────────────────────────────────────────────────────────────────────────────────────
-  const fingers = (side: Side, q: N) => {
-    const s = S[side], r: Record<string, T.Quaternion> = {};
-    FN.forEach((f, k) => { const [a, b, c] = q.slice(k * 3, k * 3 + 3); r[`${side}${f}Proximal`] = rot(Y, b).multiply(rot(Zn, s * a)); r[`${side}${f}Intermediate`] = rot(Zn, s * c); r[`${side}${f}Distal`] = rot(Zn, s * c * .55); });
-    const t = q.slice(12); r[side + 'ThumbProximal'] = rv(t[0] * D, 0, -s * t[1] * D); r[side + 'ThumbIntermediate'] = rot(Y, s * t[2]); r[side + 'ThumbDistal'] = rot(Y, s * t[3]);
-    return r;
-  };
-  const handOf = (side: Side, Mh: T.Matrix4, r: Record<string, T.Quaternion>) => {
-    const out: Record<string, T.Matrix4> = { [side + 'Hand']: Mh };
-    for (const f of ['Thumb', ...FN]) for (const g of ['Proximal', 'Intermediate', 'Distal']) { const n = side + f + g; out[n] = place(n, local(n, r[n]), out[bones[n].parent!.name]); }
-    return out;
-  };
   const tmp = v3(0, 0, 0), dir = new T.Quaternion();
   const pad = (P: Record<string, T.Matrix4>, n: string) => PAD[n].clone().applyMatrix4(Ri[n]).applyMatrix4(P[n]);
   const down = (P: Record<string, T.Matrix4>, n: string) => { P[n].decompose(tmp, dir, v3(0, 0, 0)); return v3(0, -1, 0).applyQuaternion(RQ[n].clone().invert()).applyQuaternion(dir); };
@@ -162,7 +114,6 @@ for (const who of (process.argv.length > 2 ? process.argv.slice(2) : ['klax', 'a
     for (let k = 12; k < 16; k++) e.push(q[k] / 30 * .25);
     return e;
   }
-  const FLO = [...Array(4).fill([-4, -16, 4]).flat(), -45, -54, -36, -9], FHI = [...Array(4).fill([87, 16, 96]).flat(), 45, 54, 45, 60], FSC = Array(16).fill(30);
   const F0 = [...Array(4).fill([33, 0, 33]).flat(), 0, 0, 0, 0];
   function grip(side: Side) {
     const s = S[side], el = side === 'Left' ? v3(-.16, .20, -.30) : v3(-.33, .13, .22), fwd = (side === 'Left' ? v3(.8, .05, .5) : v3(.95, .1, -.1)).normalize(), dn = side === 'Left' ? v3(-.5, 0, .85) : v3(.1, 0, -1);
@@ -181,21 +132,6 @@ for (const who of (process.argv.length > 2 ? process.argv.slice(2) : ['klax', 'a
     for (let t = 0; t < TRIES; t++) { const o = solve(res, [...[0, 1, 2].map(() => t ? (rnd() - .5) * .8 : 0), ...w, ...F0], lo, hi, [1, 1, 1, 1, 1, 1, ...FSC], 40); if (!best || o.cost < best.cost) best = o; }
     return { Mh: hand(best!.p), f: best!.p.slice(6), cost: best!.cost };
   }
-  const ARM = ['Shoulder', 'UpperArm', 'LowerArm', 'Hand'];
-  const arm = (side: Side, p: N) => {
-    const s = S[side], ax = at0(side + 'Hand').sub(at0(side + 'LowerArm')).normalize();
-    return { Shoulder: rot(Zn, p[0]).multiply(rot(Y, p[1])), UpperArm: rv(p[2], p[4], -p[3]), LowerArm: rot(ax, p[6] * .5).multiply(rot(Y, -s * p[5])), Hand: rv(p[7], p[9], -p[8]).multiply(rot(ax, p[6] * .5)) } as Record<string, T.Quaternion>;
-  };
-  const chain = (side: Side, U: T.Matrix4, p: N) => { const r = arm(side, p); let M = U; return ARM.map((n) => (M = place(side + n, local(side + n, r[n]), M))); };
-  const ALO = [-16, -24, -2.8, -2.8, -2.8, 5, -92, -1, -.7, -.7], AHI = [16, 24, 2.8, 2.8, 2.8, 140, 92, 1, .7, .7], ASC = [10, 10, 1, 1, 1, 40, 40, 1, 1, 1];
-  /** As the animation checker measures them (M-135): the wrist to the palm and sideways, and which way the elbow folds; degrees. */
-  const palm = Object.fromEntries(SIDES.map((side) => { const inv = RQ[side + 'Hand'].clone().invert(), of = (n: string) => at0(side + n).sub(at0(side + 'Hand')).applyQuaternion(inv), f = of('MiddleProximal').normalize(), a = of('IndexProximal').sub(of('LittleProximal'));
-    a.addScaledVector(f, -a.dot(f)).normalize(); return [side, { f, a, p: (S[side] > 0 ? f.clone().cross(a) : a.clone().cross(f)).normalize() }]; }));
-  const turned = (m: T.Matrix4) => { const q = new T.Quaternion(); m.decompose(v3(0, 0, 0), q, v3(0, 0, 0)); return q; }, spot = (m: T.Matrix4) => v3(0, 0, 0).setFromMatrixPosition(m);
-  const joints = (side: Side, o: T.Matrix4[]) => { const s = S[side], fore = spot(o[3]).sub(spot(o[2])).normalize(), w = fore.clone().applyQuaternion(turned(o[3]).invert()), v = fore.applyQuaternion(turned(o[1]).invert()), { f, a, p } = palm[side];
-    return { bend: Math.atan2(-w.dot(p), w.dot(f)) / D, side: Math.asin(Math.max(-1, Math.min(1, -w.dot(a)))) / D, hinge: Math.atan2(v.z * s, v.x * s) / D }; };
-  const over = (v: number, lo: number, hi: number) => Math.max(0, v - hi) + Math.max(0, lo - v);
-  const strain = (side: Side, o: T.Matrix4[]) => { const j = joints(side, o); return [over(j.bend, -50, 50) * .25, over(j.side, -28, 26) * .25, over(j.hinge, -30, 30) * .15]; };
   const clear = (side: Side, o: T.Matrix4[], C: T.Matrix4) => {
     const Ci = C.clone().invert(), E = v3(0, 0, 0).setFromMatrixPosition(o[2]), H = v3(0, 0, 0).setFromMatrixPosition(o[3]);
     return [[E, .07], [E.clone().lerp(H, .5), .07], [H, .07]].map(([p, need]) => 60 * Math.max(0, (need as number) - outside((p as T.Vector3).clone().applyMatrix4(Ci))));
@@ -245,7 +181,7 @@ for (const who of (process.argv.length > 2 ? process.argv.slice(2) : ['klax', 'a
       for (const n of ARM) all[side + n] = local(side + n, r[n]);
       // The keys go up and down as on the santas Xer approved: their curl at this moment.
       const f = it.f.slice(), base = (n: string) => 2 * Math.acos(Math.min(1, Math.abs(swayed(n, t).dot(swayed(n, 0))))) / D;
-      FN.slice(0, 3).forEach((name, j) => { const lift = Math.min(9, base(`${side}${name}Proximal`)); f[j * 3] -= lift; f[j * 3 + 2] -= lift * .55; });
+      FN.slice(0, 3).forEach((name, j) => { const lift = Math.min(20, base(`${side}${name}Proximal`) * 1.8) * T.MathUtils.smoothstep(t, LEAD - .1, LEAD + .1); f[j * 3] -= lift; f[j * 3 + 2] -= lift * .55; });
       for (const [n, turn] of Object.entries(fingers(side, f))) all[n] = local(n, turn);
     }
     for (const n of names) { const v = all[n].toArray(), was = out[n].slice(-4); out[n].push(...(was.length && was[0] * v[0] + was[1] * v[1] + was[2] * v[2] + was[3] * v[3] < 0 ? v.map((x) => -x) : v).map((x) => +x.toFixed(6))); }

@@ -11,6 +11,7 @@ import { betweenHands, createFingers } from '../characters/fingers.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
 import { dress } from '../characters/person.ts';
 import { groundSpeeds } from '../sebi/body.ts';
+import { HZ, ITEMS } from '../constants.ts';
 import { createDriver } from '../sebi/driver.ts';
 import { turnBone } from '../sebi/talk.ts';
 import { PLAYER_MODELS, prefetchPlayer, type PlayerProfile } from './models.ts';
@@ -41,7 +42,7 @@ export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleHat', 'Idle
  *  small life go sooner. */
 const FADE = .25;
 /** M-126: both hands have a long way up to it, and down. */
-const SAX_FADE = .45;
+const SAX_IN = ITEMS.saxLead / HZ, SAX_OUT = .45;
 const leaving = (clip: string | undefined) => SITTING.has(clip ?? '') ? SIT_FADE : clip === 'FixKneeling' || Object.values(ACTS).some((act) => act.clip === clip) ? .15 : clip === 'Happy' || clip === 'IdleHat' || clip === 'Scared' ? .2 : FADE;
 /** M-073: held at their end. SitDown and SitUp have the arms of their clips, SitIdle its own: a longer way between them. */
 const SITTING = new Set(['SitDown', 'SitIdle', 'SitUp']), SIT_FADE = .3;
@@ -107,6 +108,9 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     mesh.boundingSphere = ball.clone().applyMatrix4(mesh.matrixWorld.clone().invert());
     meshes.push(mesh);
   });
+  /** From the model's own space, as it stands in the rest pose, to a bone's. */
+  const stood = (name: string) => bones[name]?.matrixWorld.clone().invert().multiply(model.matrixWorld) ?? new THREE.Matrix4();
+  const stands = { chest: stood('UpperChest'), arm: stood('RightUpperArm') };
   /** M-040: the light of the spot they stand on. */
   const light = dress(model);
   // A player nobody sees keeps still: the renderer says who was drawn.
@@ -187,7 +191,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const a = new THREE.Vector3(), b = new THREE.Vector3(), facing = new THREE.Quaternion();
 
   const rig = {
-    root, meshes, ground, light, face,
+    root, meshes, ground, light, face, stands,
     /** M-106: whoever poses them from outside puts the bones back before the next update, and has the clothes follow. */
     bones, settle,
     height: PLAYER_MODELS[character].top,
@@ -197,6 +201,11 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     get hammering() { return weights.get('Hammer') ?? 0; },
     /** M-126: and of the saxophone. */
     get saxing() { return weights.get(SAX_CLIP) ?? 0; },
+    /** They are at it, and nobody has hold of them; `struck`: somebody has. */
+    get sounding() { return playing === SAX_CLIP && !slapped; },
+    get struck() { return slapped; },
+    /** Before somebody else turns a bone of theirs this frame: the next update puts it back as the clips left it. */
+    keep(bone: THREE.Object3D) { if (!under.has(bone)) under.set(bone, { q: (rest.get(bone) ?? bone.quaternion).clone(), p: bone.position.clone() }); },
     /** For the test scripts. */
     get state() { return { gait, playing, weights: Object.fromEntries([...weights].filter(([, w]) => w > 0)), carry, reach, twist, ground, steps }; },
     update(dt: number, look: PlayerLook, now: number) {
@@ -234,7 +243,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
           // M-067: a run goes over into a sprint with the same foot in front, and back.
           else if (before && isStep(want) && isStep(playing!)) action.time = before.time / lengths[playing!] * lengths[want];
         }
-        fade = sits ? SIT_FADE : want === SAX_CLIP || playing === SAX_CLIP ? SAX_FADE : leaving(playing);
+        fade = sits ? SIT_FADE : want === SAX_CLIP ? SAX_IN : playing === SAX_CLIP ? SAX_OUT : leaving(playing);
         playing = want;
       }
       // A new act with a clip that still plays, or fades out from last time: from its own first frame again.

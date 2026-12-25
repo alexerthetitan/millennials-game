@@ -35,7 +35,10 @@ function start() {
   const far = (at: Point) => { Object.assign(inside.sebi.pose, at); inside.sebi.path = []; };
   far({ x: living.x + .8, z: living.z });
   const snap = () => room.snapshot(), run = (ticks: number) => { for (let i = 0; i < ticks; i++) room.tick(); };
-  return { room, inside, alex, kitchen, far, snap, run, use: () => room.use('one', { kind: 'item', slot: 0, yaw: 0 } as never) };
+  const use = () => room.use('one', { kind: 'item', slot: 0, yaw: 0 } as never);
+  return { room, inside, alex, kitchen, far, snap, run, press: use,
+    /** Pressed, and up to the first note. */
+    use(just?: () => void) { use(); const at = { ...inside.sebi.pose }; run(ITEMS.saxLead - 1); far(at); if (!just) return run(1); just(); (room as unknown as { saxTick(now: number): void }).saxTick(inside.items.tune!.tick); } };
 }
 
 test('one lies in every flat, and the button gives nothing away', () => {
@@ -134,16 +137,14 @@ test('a step breaks it off: he stops too; at once it does not count, later it do
 test('it saves nobody: not in a hunt, not on his way to somebody, not with a check, a scene or the red room', () => {
   for (const state of ['EjectPlayer', 'Lecture', 'Stare', 'Carry', 'Relocate', 'Ceiling', 'Stairs', 'Visitor', 'LockUp', 'Flee', 'Check', 'RedCheck', 'Leave', 'Tea']) {
     const t = start();
-    t.inside.sebi.state = state;
-    if (state === 'EjectPlayer') t.inside.sebi.target = 'rada';
-    t.use();
+    // Whatever he takes up while it is on its way to the lips.
+    t.use(() => { t.inside.sebi.state = state; if (state === 'EjectPlayer') t.inside.sebi.target = 'rada'; });
     assert.equal(t.snap().sebi!.dance, undefined, state);
     assert.equal(t.inside.sebi.stunned, 0, state);
   }
   for (const cycle of ['signs', 'hunt', 'release']) {
     const t = start();
-    t.inside.sebi.cycle = cycle;
-    t.use();
+    t.use(() => { t.inside.sebi.cycle = cycle; });
     assert.equal(t.snap().sebi!.dance, undefined, cycle);
   }
   const t = start();
@@ -156,7 +157,7 @@ test('the player stands with it for the whole tune, and his dance is drawn from 
   const t = start();
   t.use();
   const state = t.snap(), alex = state.players.find((p) => p.character === 'alex')!;
-  assert.deepEqual([doing(alex, state).act!.clip, ACTS.sax.seconds], ['PlaySax', 5.2]);
+  assert.deepEqual([doing(alex, state).act!.clip, ACTS.sax.seconds], ['PlaySax', 6.2]);
   const clip = [{ bone: 'Hips', what: 'quaternion', at: () => [0, 0, 0, 1] }] as never, update = createCatching((_, name) => name === 'DanceCalus' ? clip : undefined);
   const at = () => undefined;
   update(state, 0, at);
@@ -236,6 +237,26 @@ test('16 °C, a vote and a hand on something else end it at once; not on the sta
   t.far(landing);
   t.use();
   assert.equal(t.snap().sebi!.dance, undefined, 'stairs');
+});
+
+test('nothing is heard and nobody dances until it is at the lips; broken off before that it costs nothing', () => {
+  const t = start(), played: string[] = [], sound = createSaxSound(undefined, ((name: string) => { played.push(name); return () => {}; }) as never);
+  t.press();
+  for (let i = 0; i < ITEMS.saxLead; i++) {
+    assert.equal(t.snap().sebi!.dance, undefined);
+    sound.update(t.snap());
+    assert.deepEqual(played, []);
+    t.run(1);
+  }
+  assert.ok(t.snap().sebi!.dance);
+  sound.update(t.snap());
+  assert.deepEqual(played, ['saxTune1']);
+  const u = start();
+  u.press(); u.run(5);
+  u.room.input('one', { x: 1, z: 0, yaw: 0, seq: 1 } as never);
+  u.run(2);
+  assert.equal(u.snap().items!.tune, undefined);
+  assert.equal((u.room as unknown as { saxPlays: number }).saxPlays, 0);
 });
 
 test('it lies on what is under it, wherever its own middle is', () => {

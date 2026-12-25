@@ -21,8 +21,8 @@ export const ACTS: Record<ActKind, { clip: string; from: number; rate: number; s
   lie: { clip: 'GetUpBack', from: 0, rate: 0, seconds: SNATCH.stillTicks / HZ },
   rise: { clip: 'GetUpBack', from: 0, rate: 1, seconds: 2.66 },
   // M-126: the saxophone; once it is used up, only the beginning of it.
-  sax: { clip: SAX_CLIP, from: 0, rate: 1, seconds: ITEMS.saxTicks / HZ },
-  saxFail: { clip: SAX_CLIP, from: 0, rate: 1, seconds: ITEMS.squawkTicks / HZ },
+  sax: { clip: SAX_CLIP, from: 0, rate: 1, seconds: (ITEMS.saxLead + ITEMS.saxTicks) / HZ },
+  saxFail: { clip: SAX_CLIP, from: 0, rate: 1, seconds: (ITEMS.saxLead + ITEMS.squawkTicks) / HZ },
 };
 /** M-072: when the hammer meets the nail, seconds into its clip, and how hard. */
 export const BLOWS: readonly (readonly [seconds: number, force: number])[] = [[0, .45], [.53, .45], [1.07, 1], [1.77, 1], [2.47, 1], [3.2, .4]];

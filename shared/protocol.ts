@@ -94,7 +94,7 @@ export interface ItemsView {
   /** M-110: the radiator the wrench is on, since `tick`; what has just got Sebi (drawn on him while it lasts). */
   hot?: { room: string; tick: number };
   dazed?: { by: 'fuse' | 'glitter' | 'oil'; tick: number; until: number };
-  /** M-126: `by` plays the saxophone from `tick` to `until`: which tune (0: it only squawks). */
+  /** M-126: `by` plays the saxophone from `tick` to `until`, after they have brought it up: which tune (0: it only squawks). */
   tune?: { by: Character; tick: number; until: number; take: 0 | 1 | 2 };
   /** The fuse is in: every light is on until this tick. */
   fuse?: number;

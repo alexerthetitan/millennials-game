@@ -2437,10 +2437,14 @@ export class Room {
   private saxSpared = false;
   /** It stays in the bag. Near enough, and in the mood, he dances; otherwise he has heard it. */
   private playSax(player: Session) {
-    const now = this.round.elapsed, pose = player.pose, sebi = this.sebi?.snapshot();
+    const now = this.round.elapsed;
     const take = this.saxPlays < ITEMS.saxPlays ? this.saxPlays + 1 as 1 | 2 : 0, ticks = take ? ITEMS.saxTicks : ITEMS.squawkTicks;
-    this.items.tune = { by: player.character!, tick: now, until: now + ticks, take };
+    this.items.tune = { by: player.character!, tick: now + ITEMS.saxLead, until: now + ITEMS.saxLead + ticks, take };
     this.did(player, take ? 'sax' : 'saxFail');
+  }
+  /** The first note. */
+  private hearSax(player: Session) {
+    const { take, tick, until } = this.items.tune!, ticks = until - tick, pose = player.pose, sebi = this.sebi?.snapshot();
     this.danced = !!take && !!sebi && !sebi.away && Math.hypot(sebi.x - pose.x, sebi.z - pose.z) <= ITEMS.saxReach && this.sebi!.dance(ticks, take);
     if (this.danced) this.saxPlays++;
     else this.noises.push({ kind: 'sax', range: ITEMS.saxRange, ...sebi ? this.short(sebi, pose) : { x: pose.x, z: pose.z } });
@@ -2461,7 +2465,8 @@ export class Room {
     const player = [...this.sessions.values()].find((s) => s.character === tune.by), done = now >= tune.until;
     // (USE comes between two ticks: they still have the last one's step.)
     const plays = player && !player.hidden && !player.seat && !player.ghost && !player.carrying && !player.valve && !player.exiting && this.sebi?.frozen() !== tune.by && !this.adverts?.has(tune.by) && !this.snatched
-      && (player.act?.do === 'sax' || player.act?.do === 'saxFail') && !!player.items?.includes('saxofon') && (now - tune.tick < 2 || (player.moved ?? 0) <= .01);
+      && (player.act?.do === 'sax' || player.act?.do === 'saxFail') && !!player.items?.includes('saxofon') && (now - tune.tick < 2 - ITEMS.saxLead || (player.moved ?? 0) <= .01);
+    if (plays && now === tune.tick) this.hearSax(player);
     if (plays && !done) return;
     if (!done) { this.hushSax(); return; }
     this.items.tune = undefined;

@@ -631,7 +631,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         grey: player.connected ? undefined : OFFLINE, feeling: feelings.of(player, state),
         slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
-      saxing.follow(player.character, actor.rig);
+      saxing.follow(player.character, actor.rig, !!player.items?.includes('saxofon'), now);
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
       if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {
         red.thermostat.position.set(held.x, held.y, held.z);

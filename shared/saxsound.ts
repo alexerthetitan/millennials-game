@@ -24,7 +24,7 @@ export function createSaxSound(me?: Character, start: typeof play = play) {
         if (!tune) at = undefined;
         return;
       }
-      if (at === tune.until) return;
+      if (at === tune.until || state.tick < tune.tick) return;
       quiet();
       at = tune.until;
       if (state.tick - tune.tick > LATE) return;
