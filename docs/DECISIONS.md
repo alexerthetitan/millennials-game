@@ -1120,3 +1120,9 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **The next one already**: whoever she threw before still flies, lies and gets up on their own screen and to the others; she lets go of the throw in .25 s.
 - **Whoever stands on the threshold, on the hall side, takes a step back** as the door shuts (before, she waited 5 s and gave up).
 - **The slam is heard when the door really shuts**, not by the film: with somebody still in the room she does not shut it.
+
+## M-122 (2026-12-25): one burger button, the sound switch inside its menu
+- The "?" menu already is the small menu (help tabs), so the switch is one more button in its top row and no new popup was added.
+- The separate speaker button is gone from every screen, films included: a phone has its own volume buttons. M still works on a laptop.
+- Sound still unlocks on the first tap anywhere (shared/sound.ts); the old button had no part in it.
+- The join form, before a room is joined, has no switch: the menu button appears once joined.

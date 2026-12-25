@@ -1,3 +1,8 @@
+# Run (2026-12-25): M-122 one burger button, sound switch in its menu · READY, waits for the merge turn (M-100 first)
+Branch card/m-122 (logs/.wt/m-122), base main 332c18a. Not pushed. Choices: docs/DECISIONS.md, M-122.
+- `helpButton`, `helpSheet` in client/help.ts; `startSound`, `soundSwitch` in client/soundbutton.ts. No `.sound-button` any more.
+- Real pages: logs/m122/run.sh. Next: merge the new main commit here, `npm run check`, join main.
+
 # Run (2026-12-25): M-116 horror sound for the whole game · DONE, ready to join into main (main 8a21b04 is in it)
 Branch card/m-116 (logs/.wt/m-116), base main 7f445ea. Not pushed. What is where: docs/cards/M-116.md. Choices: docs/DECISIONS.md, M-116.
 - Done: Part A, Part C (players, Sebi, live filmed scenes), review, levels on real pages (logs/m116/r4), 1082 tests, recording for Xer (logs/m116/xer). Xer: ok on both recordings.
