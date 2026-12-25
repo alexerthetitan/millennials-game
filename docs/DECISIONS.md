@@ -1160,7 +1160,8 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **The flat in the game is read from `level/apartment.ts`** and the layout file, never drawn by hand.
 - **One stick, no button, no words**: a radiator opens by standing at it, walking into a bed hides under it.
 - **The tune does not change when the figure appears**: nothing announces it (M-116). The only loud thing is the glass.
-- **Nobody at the PC after 16 °C (proposal)**: it waits 45 s for somebody to sit down, then the same moment comes on every screen with the figure behind whoever is furthest from the others. Not during a chase and not with somebody in the red room.
-- **What does not count towards the 45 s**: a chase, somebody held or in the red room, a film, the stairs. If the thermostat is torn away before, the rest of the wait goes on back home; whether that fits the ending is open.
+- **Nobody at the PC after 16 °C (proposal)**: it waits 20 s for somebody to sit down, then the same moment comes on every screen with the figure behind whoever is furthest from the others. Not during a chase and not with somebody in the red room.
+- **Always before the thermostat is torn away, never in the ending**: 20 s after 16 °C, or at once when the thermostat is within reach. A chase, somebody held or in the red room and a film stop the clock; if they last until it is torn away, the scare does not come.
+- **When you turn round it is there (Xer)**: the black shape of M-033 in the real room, the scream, and it is gone in one picture, not faded (half seen through, it showed his face and clothes). Black fingers let go of the edges in the same moment (shared/arcade/fingers.ts, .55 s).
 - **Whoever sits down at the PC after 16 °C** gets it after 2 s.
 - **The game's sounds are Soundspack previews**: private play only, like the others.

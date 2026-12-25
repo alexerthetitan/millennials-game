@@ -1,17 +1,21 @@
 // M-125: when Marică's PC comes on by itself, once a round, and behind whom the figure stands. It waits for somebody to sit down there;
-// after `waitTicks` it comes without them, so that everybody has seen it. The picture is a pure function of `since` (shared/arcade/scare.ts).
+// after `waitTicks`, or as soon as the way to the thermostat is open, it comes without them. Always before the thermostat is torn away, never after it. The picture is a pure function of `since` (shared/arcade/scare.ts).
 import { HZ, type Character } from '../shared/constants.ts';
 import type { Point } from '../shared/level/apartment.ts';
 import { SCARE } from '../shared/arcade/scare.ts';
 
 /** Starting values. `sitTicks`: they have sat there this long. */
-export const HAUNTED = { waitTicks: 45 * HZ, sitTicks: 2 * HZ, showTicks: Math.ceil(SCARE.end * HZ) } as const;
+export const HAUNTED = { waitTicks: 20 * HZ, sitTicks: 2 * HZ, showTicks: Math.ceil(SCARE.end * HZ) } as const;
 export interface HauntedView { since: number; victim: Character }
 export interface Around {
   /** From 16 °C on, in the flat, scares not switched off. */
   ready: boolean;
   /** A chase, somebody held or in the red room, a film: not now, and this time does not count. */
   busy: boolean;
+  /** The thermostat is within reach: no more waiting. */
+  soon?: boolean;
+  /** It has been torn away: from here on it is the ending's. */
+  ending?: boolean;
   /** Who sits at the PC. */
   sitter?: Character;
   living: readonly (Point & { character: Character })[];
@@ -34,16 +38,17 @@ export class Haunted {
   private waited = 0;
   private sat = 0;
 
-  tick(now: number, { ready, busy, sitter, living }: Around) {
+  tick(now: number, { ready, busy, soon, ending, sitter, living }: Around) {
     if (this.view) {
       if (now - this.view.since >= HAUNTED.showTicks) { this.view = undefined; this.over = true; }
       return;
     }
+    if (ending) this.over = true;
     if (this.over || !ready || busy || !living.length) { this.sat = 0; return; }
     this.waited++;
     const there = living.some((it) => it.character === sitter) ? sitter : undefined;
     this.sat = there ? this.sat + 1 : 0;
-    const victim = this.sat >= HAUNTED.sitTicks ? there : this.waited >= HAUNTED.waitTicks ? there ?? loneliest(living) : undefined;
+    const victim = this.sat >= HAUNTED.sitTicks ? there : soon || this.waited >= HAUNTED.waitTicks ? there ?? loneliest(living) : undefined;
     if (victim) this.view = { since: now, victim };
   }
 }

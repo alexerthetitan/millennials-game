@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { HAUNTED, Haunted, loneliest, type Around } from '../server/haunted.ts';
 import { Arcade, RULES } from '../shared/arcade/game.ts';
+import { drawFingers, FINGERS } from '../shared/arcade/fingers.ts';
 import { ground, heaters } from '../shared/arcade/flat.ts';
 import { landmarks } from '../shared/level/apartment.ts';
 import { useLayout, type Layout } from '../shared/level/layout.ts';
@@ -67,6 +68,17 @@ test('not before 16 °C and not while something else goes on; that time does not
   assert.equal(until(new Haunted(), (now) => around({ busy: now < 500 }), 5000), 500 + HAUNTED.waitTicks - 1);
 });
 
-test('the wait goes on after the stairs', () => {
-  assert.equal(until(new Haunted(), (now) => around({ ready: now < 100 || now >= 1000 }), 5000), 900 + HAUNTED.waitTicks - 1);
+test('before the thermostat is torn away, never after', () => {
+  assert.equal(until(new Haunted(), (now) => around({ soon: now >= 100 }), 5000), 100, 'no more waiting');
+  const it = new Haunted();
+  assert.equal(until(it, (now) => around({ busy: now < 100, soon: true, ending: now >= 100, sitter: 'alex' }), 5000), undefined);
+  assert.ok(it.over);
+});
+
+test('the fingers are off the picture in well under a second', () => {
+  const drawn = (t: number) => { let n = 0; drawFingers(new Proxy({}, { get: (_, key) => key === 'fill' ? () => n++ : () => undefined, set: () => true }) as CanvasRenderingContext2D, 1920, 1080, t); return n; };
+  assert.equal(drawn(-.01), 0);
+  assert.equal(drawn(0), 12);
+  assert.equal(drawn(FINGERS.end), 0);
+  assert.ok(FINGERS.end < .7);
 });
