@@ -97,8 +97,6 @@ export interface ItemsView {
   spray?: { x: number; z: number; tick: number; cough?: boolean };
   /** The fuse is in: every light is on until this tick. */
   fuse?: number;
-  /** M-032: the grandmother's TV, playing here (a lure). */
-  oldTv?: { x: number; z: number };
   /** M-044: pages of Sebi's notebook still lying in the furniture. Which page it is, nobody knows before taking it. */
   pages?: PageThing[];
 }

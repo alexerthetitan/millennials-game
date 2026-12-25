@@ -1706,7 +1706,7 @@ export class Room {
       this.windows = [];
       this.open = [];
       this.clothes = [];
-      this.items = new Items(Math.random, theme ? { [theme.item]: theme.spawns, ...this.extras(theme) } : {});
+      this.items = new Items(Math.random, theme ? { ...(theme.item && { [theme.item]: theme.spawns }), ...this.extras(theme) } : {});
       // M-042: Bunica sits in front of her own TV. The flat's stays off: it would call Sebi in there.
       // M-049: and her lamp is on, the only one on the climb.
       if (theme?.id === 'bunica') { this.closed.push(GRANNY.id, GRANNY.set.id); this.lamp(true); }
@@ -1913,7 +1913,6 @@ export class Room {
     // What lies on the landing comes in too, and he forgets whatever he was after out there.
     const inside = { x: 8.0, z: 9.7 };
     for (const thing of [...this.items.things, ...this.clothes]) if (onStairs(thing)) Object.assign(thing, inside);
-    if (this.items.oldTv && onStairs(this.items.oldTv)) Object.assign(this.items.oldTv, inside);
     this.sebi?.shutIn();
     this.sebi?.place(freeNear(this.sebi.snapshot(), this.closed));
     this.climb = undefined;
@@ -2018,7 +2017,6 @@ export class Room {
       if (thing.thrownAt === undefined || thing.kind !== 'zara' && thing.kind !== 'cupon' && thing.kind !== 'tort' && thing.kind !== 'dulceata') continue;
       list.push({ kind: thing.kind, id: String(thing.id), x: thing.x, z: thing.z, since: thing.thrownAt });
     }
-    if (this.items.oldTv) list.push({ kind: 'tv', id: 'old', ...this.items.oldTv });
     if (this.items.tvSince !== undefined) list.push({ kind: 'tv', id: 'living', since: this.items.tvSince, ...tvStand() });
     // M-121: from the flip he does not sit down to it: he comes and switches it off, as the living room's.
     if (this.items.sebiTv) list.push({ kind: this.round.act === 3 ? 'tv' : 'film', id: 'sebi', since: this.items.sebiTv.since, x: landmarks.anime.x, z: landmarks.anime.z });
@@ -2029,7 +2027,6 @@ export class Room {
     if (lure.kind === 'zara' || lure.kind === 'cupon' || lure.kind === 'tort' || lure.kind === 'dulceata') this.items.remove(Number(lure.id));
     // M-092: off again, and no vote about it.
     if (lure.id === 'sebi' && (lure.kind === 'film' || lure.kind === 'tv')) this.items.sebiTv = undefined;
-    else if (lure.kind === 'tv' && lure.id === 'old') this.items.oldTv = undefined;
     else if (lure.kind === 'tv') {
       this.items.tvSince = undefined;
       // A TV that switched itself on (M-029's director) has nobody to blame: no vote (review M-029).
@@ -2310,7 +2307,6 @@ export class Room {
     if (kind === 'papuci') { used(); player.quietUntil = now + STAIRS.quietTicks; return; }
     if (kind === 'boiler') { if (this.round.boost()) { used(); this.sebi?.boiler(); this.worked(player); } else not(notHere.boiler); return; }
     const at = this.ahead(pose, request.yaw);
-    if (kind === 'bunica') { if (!this.items.oldTv) { used(); this.items.oldTv = { ...at, since: now }; this.did(player, 'put'); } else not(notHere.bunica); return; }
     if (kind === 'zara' || kind === 'cupon') { used(); this.items.put(kind, at, now, true); this.did(player, 'put'); this.worked(player, player.character === 'klax' ? 'zara' : 'works'); return; }
     if (kind === 'haine') {
       used();

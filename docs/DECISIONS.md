@@ -10,6 +10,7 @@
 - The thermostat of floor 3 is across from the padlock, where the bloody hands already reached. Its hammer marks are pale plaster: dark holes with cracks looked like spiders beside the real roaches.
 - No text about any of it, and nothing can be done with it.
 - Sebi in act 2 (server/dread.ts): 1.5 times his walk to an open radiator (closing it takes as long as before), a look at the red door after it and in passing (at most every 25 s), and six recorded jokes that stop in a pause of the recording (`BROKEN`), followed by a look. No new voice lines. Only when he is free to look: in a hunt, or at the front door with Proprietara, the same lines stay whole.
+- Proprietara's remote (item `bunica`, the pager in the bag) is out, on Xer's word (2026-12-25): her cabinet on floor 2 holds only the contracts, and her old TV can no longer be switched on at home as a lure. The floor opens as before, by the search.
 - A joke he breaks off by the window takes the place of his look into a hiding spot at that stop.
 
 ## M-113 (2026-12-25): darker for players from 16 °C on, so that the torch matters

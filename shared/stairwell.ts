@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { eyesKit } from './level/eyes.ts';
 import { HZ, STAIRS } from './constants.ts';
-import { frontDoor, FRONT_OPEN, LANDING, onStairs, roomAt, stairPoints, STEP, WALL_HEIGHT, WELL, type RoomId } from './level/apartment.ts';
+import { frontDoor, FRONT_OPEN, LANDING, onStairs, stairPoints, STEP, WALL_HEIGHT, WELL, type RoomId } from './level/apartment.ts';
 import { eyesNight, flickerLevel, setCleanFloor, setTheme, SOAKED_NOW, STEADY_DIM, WET } from './level/look.ts';
 import { dimOwnLight, DOOR_LEVEL, ownLightKey, torchPatch, type ApartmentModel } from './level/model.ts';
 import { ANOMALIES, floorOf, HOME, SOFA, TOP, type Floor } from './level/stairs.ts';
@@ -117,12 +117,6 @@ function oddDoor(c: Ctx) {
   c.strokeStyle = '#3d0b0e'; c.lineWidth = 6; c.strokeRect(26, 34, 76, 130); c.strokeRect(26, 196, 76, 150);
   c.fillStyle = '#d8b04a'; c.beginPath(); c.arc(106, 206, 8, 0, 7); c.fill();
 }
-function oldScreen(c: Ctx) {
-  c.fillStyle = '#9fc7d8'; c.fillRect(0, 0, 128, 96);
-  for (let y = 0; y < 96; y += 3) { c.fillStyle = y % 2 ? 'rgba(255,255,255,.35)' : 'rgba(10,20,40,.3)'; c.fillRect(0, y, 128, 1); }
-  c.fillStyle = '#2b3c56'; c.beginPath(); c.arc(64, 44, 20, 0, 7); c.fill(); c.fillRect(38, 66, 52, 30);
-}
-
 /** `small`: the phones' smaller pictures (redroom.ts). */
 export function createStairwell(model: ApartmentModel, phone: boolean, small = phone) {
   const group = new THREE.Group();
@@ -383,14 +377,6 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   for (const a of ANOMALIES) if (!FLAT.has(a.id)) shapes.set('anomaly:' + a.id, wrong.shape(a));
   shapes.set('down:stairs', new THREE.BoxGeometry(run * 2, .12, flight).translate(east + run, .02, stairPoints.top.z));
   shapes.set('front:front', new THREE.BoxGeometry(frontDoor.w, 2.05, .05).translate(frontDoor.x + frontDoor.w / 2, 1.02, frontDoor.z + frontDoor.d / 2));
-  const set = new THREE.Group();
-  set.visible = false;
-  group.add(set);
-  put(set, solid([{ at: [0, .3, 0], size: [.56, .44, .4], color: '#6b4327' }, { at: [0, .04, 0], size: [.4, .08, .3], color: '#2a1a10' },
-    { at: [.12, .66, 0], size: [.015, .34, .015], color: '#b9b9b9', tilt: -.5 }, { at: [-.12, .66, 0], size: [.015, .34, .015], color: '#b9b9b9', tilt: .5 }]),
-  prop({ vertexColors: true }, phone, .3), 0, 0, 0);
-  put(set, plane(.44, .33), new THREE.MeshBasicMaterial({ map: picture(128, 96, oldScreen) }), 0, .31, .205);
-
   // M-042: the floors' puzzles.
   const puzzles = createPuzzles(phone, decor.texture);
   group.add(puzzles.group);
@@ -408,7 +394,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   textures.push(...pieces.textures);
 
   let wrongNow: readonly string[] | undefined;
-  let floorNow: number | undefined, themeNow: Theme | undefined, setRoom: RoomId | undefined, open = 0, last = 0, lamp = 1, called = false;
+  let floorNow: number | undefined, themeNow: Theme | undefined, open = 0, last = 0, lamp = 1, called = false;
   /** The snapshots' ticks in seconds, made smooth between two of them; 0: nothing has begun. */
   let time = 0;
 
@@ -476,9 +462,6 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     for (const { material, base, by } of lit) material.color.copy(base).multiplyScalar(by.value);
     bulb.color.set('#fff0c0').multiplyScalar(level);
     setTheme(themeNow === 'home' ? undefined : themeNow, themeNow === 'gore' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1);
-    const tv = state.items?.oldTv;
-    setRoom = tv && roomAt(tv);
-    if (tv) set.position.set(tv.x, 0, tv.z);
     decor.update(now, state.items?.things ?? []);
     puzzles.update(state, time);
     plushes.update(state, eye, now);
@@ -494,7 +477,6 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     for (const [id, { mesh, room }] of odd) mesh.visible = !!wrongNow && (wrongNow.includes(id) || wrong.breaking(id)) && (!seen || seen.has(room));
     wrong.show(seen);
     hideouts.show(seen);
-    set.visible = setRoom !== undefined && (!seen || seen.has(setRoom));
     puzzles.show(seen);
     plushes.show(seen, fine);
     pieces.show(seen);
