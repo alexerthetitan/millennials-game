@@ -152,11 +152,10 @@ test('wherever it is thrown, somebody can reach it', () => {
   }
 });
 
-test('he catches the carrier: Baia 2 costs a life, the thermostat goes back under the hammer, the others can take it again', () => {
+test('he catches the carrier: Baia 2 once, the thermostat goes back under the hammer, the others can take it again', () => {
   const t = setup();
   t.table();
   t.take('rada');
-  const lives = t.at().players.find((p) => p.character === 'rada')!.lives!.now;
   t.place('alex', landmarks.patrol.living);
   t.until(() => t.at().players.find((p) => p.character === 'rada')!.held !== undefined, 10);
   assert.equal(t.inside.red.thermostat, 'sebi');
@@ -168,7 +167,7 @@ test('he catches the carrier: Baia 2 costs a life, the thermostat goes back unde
   assert.equal(t.session('alex').carrying, 'thermostat');
   t.place('alex', landmarks.patrol.sebi);
   t.until(() => { t.inside.sebi.pose = { ...t.inside.sebi.pose, ...landmarks.patrol.living }; return !t.inside.sebi.lockup.active; }, 60);
-  assert.ok(t.at().players.find((p) => p.character === 'rada')!.lives!.now < lives);
+  assert.equal(t.inside.sebi.lockup.used, true);
 });
 
 test('a carrier who drops out lets it fall; a barred door gives', () => {

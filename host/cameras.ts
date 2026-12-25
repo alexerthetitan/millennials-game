@@ -1,4 +1,4 @@
-import { HZ, ROUND, type Character } from '../shared/constants.ts';
+import type { Character } from '../shared/constants.ts';
 import { roomAt, type RoomId } from '../shared/level/apartment.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 
@@ -12,9 +12,4 @@ export function roomOccupants(state: Snapshot, id: RoomId): Character[] {
 
 export function two(n: number) {
   return String(n).padStart(2, '0');
-}
-
-export function timer(tick: number, extra = 0): string {
-  const seconds = Math.max(0, Math.ceil((ROUND.durationTicks + extra - tick) / HZ));
-  return two(Math.floor(seconds / 60)) + ':' + two(seconds % 60);
 }

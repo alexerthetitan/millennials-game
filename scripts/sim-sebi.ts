@@ -21,7 +21,7 @@
 import { type HeatControls, type Lure, type Noise, Sebi, type World } from '../server/sebi.ts';
 import type { Stat } from '../server/room.ts';
 import { ThermalRound } from '../server/thermal.ts';
-import { ACTS, CHECK, CYCLE, HEAT, HZ, LOCKUP, REDROOM, ROUND, WALK_SPEED, type Character } from '../shared/constants.ts';
+import { ACTS, CHECK, CYCLE, HEAT, HZ, LOCKUP, REDROOM, WALK_SPEED, type Character } from '../shared/constants.ts';
 import type { Player } from '../shared/protocol.ts';
 import { sebiTakes } from '../shared/data/sebi-questions.ts';
 import { doors, heaters, inRed, landmarks, radiators, RED, roomAt, rooms, taps, type Point, type RoomId } from '../shared/level/apartment.ts';
@@ -129,7 +129,7 @@ function simulate(index: number) {
   let fixedThisTick = false;
   const bots: Bot[] = (['alex', 'rada'] as Character[]).map((character, i) => ({ ghost: false,
     player: { character, connected: true, x: parked.x + i * .5, z: parked.z, yaw: 0 } }));
-  const outcomes = { sitcom: 0, free: 0, chance: 0, ghost: 0 };
+  const outcomes = { sitcom: 0, free: 0, ghost: 0 };
   // M-055: what a bot locked in Baia 2 does: pushes the door from this tick on (or not at all), then stands in the hall with its torch on him until `slip`, and off.
   const locked = new Map<Character, { push: number; slip?: number }>();
   let lockIns = 0, escapes = 0;
@@ -178,7 +178,7 @@ function simulate(index: number) {
   };
   let previous = seb.snapshot();
 
-  for (let tick = 0; tick < ROUND.durationTicks && round.phase === 'playing'; tick++) {
+  for (let tick = 0; tick < 15 * 60 * HZ && round.phase === 'playing'; tick++) {
     if (tick >= nextValve) {
       const shut = heaters.map((h) => h.room).filter((r) => !heat.open.includes(r) && r !== roomAt(previous) && !(round.act === 3 && r === RED.door));
       const room = shut[Math.floor(script() * shut.length)];
@@ -471,7 +471,7 @@ function simulate(index: number) {
         caughtLectures++;
         if (lectureCount.get(key)! > 1) { capBreaks++; events.push(`${seconds(round.elapsed)}s SECOND LECTURE for ${key}`); }
       }
-      if (out.outcome !== 'chance') released++;
+      released++;
       outcomes[out.outcome]++;
       const bot = bots.find((b) => b.player.character === out.character)!;
       if (out.outcome === 'ghost') bot.ghost = true;

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Room } from '../server/room.ts';
-import { HEAT, HZ, ROUND } from '../shared/constants.ts';
+import { ThermalRound } from '../server/thermal.ts';
+import { HZ } from '../shared/constants.ts';
 import { landmarks } from '../shared/level/apartment.ts';
 import { answerLecture, calm, closeWindows, keepRadiatorsOpen, skipErrand, stickToward, walkTo, uncaught } from './places.ts';
 
@@ -20,7 +21,7 @@ function start() {
 test('walk to a radiator, turn the valve, keep the thermostat on, win, return and replay with saved progress', () => {
   const room = start();
   // M-030: two players heat faster (PACE); this round counts his trips at the M-026 pace.
-  (room as unknown as { round: { degreeTicks: number } }).round.degreeTicks = HEAT.degreeTicks;
+  (room as unknown as { round: ThermalRound }).round = new ThermalRound();
   // Step 6: the thermostat stays on the wall (the red-door errand has its own tests).
   skipErrand(room);
   const inside = room as unknown as { open: string[]; stat: { on: boolean } };
@@ -53,7 +54,7 @@ test('walk to a radiator, turn the valve, keep the thermostat on, win, return an
     room.input(socket, { x, z, yaw: 0 });
     return false;
   };
-  for (let i = 0; i < ROUND.durationTicks && room.playing; i++) {
+  for (let i = 0; i < 15 * 60 * HZ && room.playing; i++) {
     const heat = room.snapshot().heat!;
     if (!heat.thermostat.on && back('b', rada, landmarks.thermostat) && room.snapshot().sebi?.state !== 'GoToThermostat') {
       room.interact('b', 'thermostat');
@@ -82,9 +83,10 @@ test('walk to a radiator, turn the valve, keep the thermostat on, win, return an
   assert.deepEqual([state.tick, state.temperature, state.heating, state.cleared], [0,0,false,true]);
 });
 
-test('idle timeout never unlocks a level and allows everyone back to the lobby', () => {
+test('a loss never unlocks a level and allows everyone back to the lobby', () => {
   const room = start();
-  for (let i = 0; i < ROUND.durationTicks; i++) room.tick();
+  (room as unknown as { round: ThermalRound }).round.fail();
+  room.tick();
   assert.equal(room.snapshot().phase, 'lost');
   assert.equal(room.snapshot().cleared, false);
   assert.equal(room.navigate('select').ok, true);

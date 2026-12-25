@@ -1,4 +1,4 @@
-import { DREAD, VISIT, HAUNT, CHARACTERS, ACTS, CATCH_SLAP, CHASE_SPAN, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, REDROOM, SEBI, SEBI_TV, SHUT, SLIP_FAR, STAIRS, STRIKE, STRIKE_OUT, SWEEP, TALK, VOTE, HORROR, HARD, levelOf, type Level, type Act, type Character } from '../shared/constants.ts';
+import { DREAD, VISIT, HAUNT, CHARACTERS, ACTS, CATCH_SLAP, CHASE_SPAN, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, REDROOM, SEBI, SEBI_TV, SHUT, SLIP_FAR, STAIRS, STRIKE, STRIKE_OUT, SWEEP, TALK, VOTE, HORROR, type Level, type Levels, BARE, type Act, type Character } from '../shared/constants.ts';
 import { isPossessed, LINE_SECONDS, lineSeconds } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck } from './lecture.ts';
 import { Lockup } from './lockup.ts';
@@ -161,9 +161,10 @@ export interface World {
   about?: readonly Point[];
   barred?: readonly RoomId[];
   still?: boolean;
-  /** The round started with one player. M-034: their one second chance is still there. */
+  /** The round started with one player. */
   solo?: boolean;
-  chance?: boolean;
+  /** M-123, until the struggle of M-128 is here: whoever he catches once Baia 2 is used up goes in there again. */
+  mercy?: boolean;
   /** M-055: Baia 2 shuts with `who` in it (undefined: with whoever is in there), boards and chain off. Returns everybody inside. */
   lockIn?(who?: Character): Character[];
   unbar?(room: RoomId): void;
@@ -194,8 +195,8 @@ interface Haunt { when: Visits; sign?: { way: Way; red: boolean; since: number; 
 interface Guard { stage: 'put' | 'leave' | 'watch' | 'collect' | 'flee' | 'hunt'; since: number; end: number; way: Point[]; at: RoomId; stand: number;
   trip: RoomId[]; used: Set<string>; heard: number; deaf: boolean; looked: number; quarry?: Character;
   /** M-093: the door gave: he keeps away from it until this tick. */ calm: number }
-/** How a catch ended. `sitcom`: before 16 °C. `free`: away from Baia 2. `chance` (M-034): lost, and forgiven. */
-export type Outcome = 'sitcom' | 'free' | 'chance' | 'ghost';
+/** How a catch ended. `sitcom`: before 16 °C. `free`: away from Baia 2. */
+export type Outcome = 'sitcom' | 'free' | 'ghost';
 export interface Released { character: Character; outcome: Outcome; asked: boolean; perfect: boolean }
 
 /** Does the straight walk from `a` to `b` come within his radius of `box` (a door leaf)? */
@@ -303,14 +304,16 @@ export class Sebi {
   get visiting() { return !!this.haunt; }
   get gone() { return !!this.haunt && this.state === 'Stairs'; }
   /** M-089: how he is before 16 °C. */
-  private readonly level: Level;
+  private readonly levels: Levels;
+  private get level(): Level { return this.levels[this.act < 2 ? 1 : 2]; }
   private readonly random: () => number;
 
   /** `ejects: false` only for flow tests that walk a scripted player into his room. `random`: seeded in sims. `visits`: M-108, from 16 °C on he is away and comes by (the real round); without it he walks about as at home after the climb. */
   constructor(variant = Math.floor(Math.random() * routines.length),
-    { ejects = true, random = Math.random, freeTalk = false, stale, level = levelOf(HARD), visits = false }: { ejects?: boolean; random?: () => number; freeTalk?: boolean; stale?: TakeDeck['used']; level?: Level; visits?: boolean } = {}) {
+    { ejects = true, random = Math.random, freeTalk = false, stale, levels = BARE, visits = false, jailed = false }: { ejects?: boolean; random?: () => number; freeTalk?: boolean; stale?: TakeDeck['used']; levels?: Levels; visits?: boolean; /** M-123: Baia 2 has been used in this game. */ jailed?: boolean } = {}) {
     this.comesBy = visits;
-    this.level = level;
+    this.levels = levels;
+    this.lockup = new Lockup(jailed);
     this.variant = variant;
     this.ejects = ejects;
     this.freeTalk = freeTalk;
@@ -319,7 +322,7 @@ export class Sebi {
     const { x, z, yaw, seconds } = this.destination;
     this.pose = { x, z, yaw };
     this.remaining = seconds * HZ;
-    this.cycleLeft = this.span(this.level.calm[1]);
+    this.cycleLeft = this.span(this.level.calm);
   }
 
   /** M-046: the takes of this round's lectures: last in the next round's. */
@@ -667,7 +670,7 @@ export class Sebi {
       this.release(world);
     } else {
       this.cycle = 'calm';
-      this.cycleLeft = this.span(act === 3 ? CYCLE.calm : this.level.calm[act]);
+      this.cycleLeft = this.span(act === 3 ? CYCLE.calm : this.levels[act].calm);
       this.cycles++;
       if (this.state === 'Tea') this.carryOn(world);
     }
@@ -713,11 +716,10 @@ export class Sebi {
 
   /** "Ia-l la vorbă": a player walked up to him and asked for it. He takes the ear on the spot. */
   talk(player: Player) {
-    if (!this.approachable || this.cut(player) || this.act === 3 && this.lockup.doomed(player.character) || Math.hypot(player.x - this.pose.x, player.z - this.pose.z) > LECTURE.talk) return false;
+    if (!this.approachable || this.cut(player) || this.act === 3 && this.lockup.used || Math.hypot(player.x - this.pose.x, player.z - this.pose.z) > LECTURE.talk) return false;
     if (this.weary(player.character)) return false;
     this.askedAt.set(player.character, this.lastTick);
     this.startChase(player, true);
-    this.forgiven = false;
     this.grab(player);
     this.asked = true;
     // M-053: he was with somebody: no "where are you" on his way out.
@@ -966,7 +968,7 @@ export class Sebi {
     }
     // M-067: from 16 °C on his attack, then the same as ever.
     if (CATCH_SLAP.on && !this.slapless && world.round.act === 3) {
-      const now = world.round.elapsed, doomed = this.lockup.doomed(player.character) && !world.chance;
+      const now = world.round.elapsed, doomed = this.lockup.used && !world.mercy;
       this.pose.yaw = Math.atan2(-(player.x - this.pose.x), -(player.z - this.pose.z));
       this.slap = { player, tick: now, wrap: false, line, ticks: STRIKE.ticks, doomed, world };
       this.smack = { victim: player.character, tick: now, strike: !doomed && this.pullable(player, world.closed) || { kind: 'scratch' } };
@@ -1012,12 +1014,9 @@ export class Sebi {
   private usedCatch = new Set<string>();
   /** What becomes of whom he has. */
   private keep(player: Player, world: World, wrap: boolean) {
-    // M-055: from 16 °C on, Baia 2; for who has had it, the end.
+    // M-055: from 16 °C on, Baia 2; once that is used up, the end.
     if (world.round.act === 3) {
-      const doomed = this.lockup.doomed(player.character);
-      if (doomed && !world.chance) { this.holding = false; this.lose([player.character]); this.resume(world); return; }
-      if (doomed) this.released.push({ character: player.character, outcome: 'chance', asked: false, perfect: false });
-      this.forgiven = doomed;
+      if (this.lockup.used && !world.mercy) { this.holding = false; this.lose([player.character]); this.resume(world); return; }
       this.grab(player);
       return;
     }
@@ -1099,12 +1098,11 @@ export class Sebi {
   private wayBack() {
     return this.act === 3 ? route(this.pose, doorSide(LOCKUP.room).hall) : [...route(this.pose, landmarks.lecture.player), landmarks.lecture.sebi];
   }
-  /** Ticks of this walk so far; it is the second chance of a round played alone. */
+  /** Ticks of this walk so far. */
   private led = 0;
-  private forgiven = false;
 
   // ── M-055: Baia 2 ──────────────────────────────────────────────────────────────────────────────────────────────
-  readonly lockup = new Lockup();
+  readonly lockup: Lockup;
   private guard?: Guard;
   /** M-108: where he last saw whom he hunts after the light. */
   private quarryAt?: Point;
@@ -1148,13 +1146,11 @@ export class Sebi {
   }
 
   /** The door shuts on whoever is in there. */
-  private lockIn(world: World, again = false) {
-    const now = world.round.elapsed, who = again ? this.lockup.inside[0] : this.target ?? undefined;
+  private lockIn(world: World) {
+    const now = world.round.elapsed, who = this.target ?? undefined;
     const inside = world.lockIn?.(who) ?? [...new Set([...who ? [who] : [], ...world.players.filter((p) => !inRed(p) && roomAt(p) === LOCKUP.room).map((p) => p.character)])];
     if (!world.closed.includes(LOCKUP.room)) world.closed.push(LOCKUP.room);
-    this.letGo(this.lockup.close(inside, again || this.forgiven ? undefined : who, now, world.solo ? LOCKUP.limitSoloTicks : LOCKUP.limitTicks));
-    if (this.forgiven) this.lockup.force = 0;
-    this.forgiven = false;
+    this.letGo(this.lockup.close(inside, who, now, world.solo ? LOCKUP.limitSoloTicks : LOCKUP.limitTicks));
     this.target = null;
     this.resumeThermostat = false;
     this.trail = [];
@@ -1297,11 +1293,6 @@ export class Sebi {
       if (at >= 0) world.closed.splice(at, 1);
       jail.shut = false;
       if (since < LOCKUP.collectTicks) return;
-      if (world.chance && jail.inside.length) {
-        this.released.push({ character: jail.inside[0], outcome: 'chance', asked: false, perfect: false });
-        this.lockIn(world, true);
-        return;
-      }
       this.lose(jail.inside);
       this.endGuard(world);
     } else if (guard.stage === 'flee') {
@@ -2471,7 +2462,7 @@ export class Sebi {
             world.heat.off();
             // From act 2 on he takes it with him and tapes it to another room's wall (step 7).
             // Not while he is shut in with it (M-054).
-            // M-089: before 16 °C from the level's own degree on (Ușor: 13), by the alert he came for.
+            // M-089: before 16 °C from the level's own degree on on, by the alert he came for.
             if (round.act >= 2 && !this.pen && (round.act === 3 || this.alerts === 0 || Math.max(this.level.alerts[this.alerts - 1], round.temperature) >= this.level.moves)) { this.relocate(world); break; }
           }
           // From act 2 on he does not just leave: he looks under his own bed first.

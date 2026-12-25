@@ -95,7 +95,7 @@ test('the front door is a wall until the stairwell opens; then hall and landing 
   assert.equal(sees(eye, { x: 7.8, z: 11.5 }, [FRONT_OPEN], []), true);
 });
 
-test('step 1: the thermostat leaves the red room: Sebi takes it, the front door opens, the clock gets its minutes', () => {
+test('step 1: the thermostat leaves the red room: Sebi takes it, the front door opens', () => {
   const t = setup();
   assert.equal(t.view(), undefined);
   t.out();
@@ -103,7 +103,6 @@ test('step 1: the thermostat leaves the red room: Sebi takes it, the front door 
   t.run(SNATCH.stillTicks + 1);
   const state = t.room.snapshot();
   assert.ok(state.closed.includes(FRONT_OPEN) && !state.closed.includes('sebi'));
-  assert.equal(state.extra, STAIRS.clockTicks + SNATCH.stillTicks);
   assert.equal(t.session('alex').carrying, undefined);
   assert.equal(t.room.snapshot().red!.thermostat, 'hidden');
   assert.match(redObjective(t.room.snapshot()), /Urcați pe scară/);
@@ -239,7 +238,7 @@ test('a rematch starts without a stairwell', () => {
   (t.room as unknown as { phase: string }).phase = 'lost';
   assert.equal(t.room.navigate('replay').ok, true);
   const state = t.room.snapshot();
-  assert.deepEqual([state.stairs, state.extra, state.closed.length], [undefined, undefined, 0]);
+  assert.deepEqual([state.stairs, state.closed.length], [undefined, 0]);
 });
 
 test('review: a bag dropped on a floor waits at home, none of it there', () => {
