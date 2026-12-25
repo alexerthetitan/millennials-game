@@ -1011,6 +1011,7 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **"De ce umblă Sebi la căldură?" stays** from his first turned-off radiator (or anything he does to the thermostat) until act 2. It never goes back to an earlier step.
 - **Hearts from 16 °C on only**: before that a catch costs a lecture, not a life. Three; alone four, since one deadly catch is forgiven there (M-034). The rule itself is unchanged.
 - **Locked in Baia 2, or out and not free of him yet, only one heart is full**: the next catch or the clock is the end. The others are pale with a dashed edge and fill again once he has lost them. The last one beats.
+- **They stand where the room's name was** on phones and laptops (Xer: players know where they are); the names stay on the cameras. Before 16 °C that corner is empty.
 - **No words with the hearts**, and no message when one goes: it bursts, and leaves an empty one.
 - **Floor 23 says nothing about where to look**, however long nobody finds anything. A ghost's own help still lights one thing for 6 s, once: a player does that, not the game.
 - **Items say what they do, not where they go.**

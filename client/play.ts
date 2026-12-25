@@ -1,7 +1,7 @@
 import { blurGuard } from './blur.ts';
 import { helpButton, helpSheet } from './help.ts';
 import { Vector3, WebGLRenderer } from 'three';
-import { COLORS, EYE_HEIGHT, ROUND, TICK_MS, type Character } from '../shared/constants.ts';
+import { EYE_HEIGHT, ROUND, TICK_MS, type Character } from '../shared/constants.ts';
 import type { Connection } from '../shared/connection.ts';
 import { metrics } from '../shared/metrics.ts';
 import { createHolds } from './hold.ts';
@@ -113,7 +113,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   app.innerHTML = `<div class="play${desktop ? ' desktop' : ''}">
     <div class="vignette"></div><div id="chased" aria-hidden="true"></div><div id="dot" aria-hidden="true"></div>
-    <div class="location" style="--mine:${COLORS[me]}"><span class="room"></span></div>
     <div id="lives" role="img" hidden></div>
     <div id="look" aria-label="${controls.look}"></div>
     <div id="stick" aria-label="${controls.move}"><i></i><b class="run"></b></div>
@@ -148,7 +147,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     </div>
   </div>`;
   const root = app.querySelector<HTMLElement>('.play')!;
-  const label = root.querySelector('.location .room')!, lives = root.querySelector<HTMLElement>('#lives')!;
+  const lives = root.querySelector<HTMLElement>('#lives')!;
   let livesShown = '';
   const use = root.querySelector<HTMLButtonElement>('#use')!;
   const reading = root.querySelector('.temperature b')!;
@@ -1138,8 +1137,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     return free && target('sit', free.id);
   }
   function updateAim(player: { x: number; z: number }, now: number) {
-    const room = onStairs(player) ? stairwell.room : inRed(player) ? redDoor.room : roomNames[roomAt(player)];
-    if (label.textContent !== room) label.textContent = room;
     // A page or the PC that opened under the thumb ends the press too.
     if (!pressing) pin = undefined;
     aim = pin && !pin.live ? { yaw: pin.yaw, pitch: pin.pitch } : { yaw, pitch };
