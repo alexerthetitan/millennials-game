@@ -1217,6 +1217,7 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **The TV has the whole page for it** from the moment it sits up under the blanket until it is over (`shotOf`, as for the hammer in the kitchen): from the foot of the bed, then from the door as it gets up. Colder and darker than the kitchen's. No beam in the air there: the camera stands inside it, and its cones were stripes over the picture.
 - **Searched places show it:** an open drawer, soil on the floor, a box from under the bed. The curtain hangs as before.
 - **The hammer** is low in the picture until the ice is in reach: whoever sits on the bed is on that side. While it is in the hand the torch hangs on the chest, as with the thermostat.
+- Alex, Rada and Marica rest the left hand on the thigh by the knee while they lean forward; in the lap the belly came down on it. Klax keeps his in the lap, it is free there.
 
 ## M-105b (2026-12-25): cockroaches over the player's own face, a rat's head in the corner
 - **Each once, at a fixed moment of floor 3, for every player** (Xer: the game is a story that is played once). Nothing at random but the side and the paths.

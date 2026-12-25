@@ -1,12 +1,16 @@
 """M-117: hands and forearms out of the own thighs and belly, for each body after its motion was fitted to it. pack.py calls free().
-What is inside is found on the skin itself (skin.mjs), frame by frame; the wrist is pushed out of the thighs towards their front and out of the
+What is inside is found on the clothes as the game draws them (worn.mjs), frame by frame; the wrist is pushed out of the thighs towards their front and out of the
 belly forwards, the elbow outwards, as much as the worst point needs, spread over the pictures around it; the hand keeps to what a wrist can do."""
-import json
+import json, os
 import numpy as np
 from g import *
 
-GIVE = .012     # metres that stay inside: cloth gives
-PASSES = 24
+GIVE = .012     # metres of a forearm that stay inside: cloth gives
+LIFT = .006     # a hand lies on the cloth, this far clear of it: a palm is only 3 cm thick, and in the cloth it is loose fingers
+PASSES = int(os.environ.get('PASSES', 24))
+# Leaning forward, the belly comes down on the left hand in the lap: with these it goes to the thigh by the knee meanwhile, where it
+# pushes off afterwards. Film seconds: goes, is there, goes back into the motion, is back; how far down the thigh, how far off its bone.
+KNEE, ON_KNEE, DOWN, OFF = ('alex', 'rada', 'marica'), (14.9, 16.0, 17.6, 18.7), .66, .095
 
 class Skin:
     def __init__(s, base, g):
@@ -51,7 +55,8 @@ def free(who, names, q, hips, skins, fps, start, say=lambda x: print(x, flush=Tr
     base = r.copy(); frames = np.arange(f0, n)
     hard = np.flatnonzero(np.isin(skin.part, ['LeftThigh', 'RightThigh', 'Trunk'])); inner = np.full(len(skin.v), -1); inner[hard] = np.arange(len(hard))
     tri = skin.tri[(inner[skin.tri] >= 0).all(1)]; tri = inner[tri]; one = skin.one[hard]
-    Hx = skin.at(R[f0:], P[f0:], hard); N = np.zeros_like(Hx)
+    # The clothes as the game shapes them (worn.mjs), up to 18 cm from the plain skin.
+    Hx = np.fromfile(f'{skins}/worn-{who}.bin', np.float32).reshape(-1, len(skin.v), 3)[-len(frames):, hard].astype(float); N = np.zeros_like(Hx)
     fn = np.cross(Hx[:, tri[:, 1]] - Hx[:, tri[:, 0]], Hx[:, tri[:, 2]] - Hx[:, tri[:, 0]])
     for k in range(len(frames)):
         acc = np.zeros((one.max() + 1, 3))
@@ -72,8 +77,12 @@ def free(who, names, q, hips, skins, fps, start, say=lambda x: print(x, flush=Tr
         # Out of the thigh on the side where the arm came in, rather to its front.
         hip, knee = W0P[:, u[side + 'UpperLeg']], W0P[:, u[side + 'LowerLeg']]; bone = unit(knee - hip); low = .5 * W0P[:, b] + .5 * W0P[:, c] - hip
         way = unit(low - (low * bone).sum(1, keepdims=True) * bone); way = np.stack([blur(way[:, i], 2.5) for i in range(3)], 1)
+        sec = np.arange(n) / fps; sm = lambda x: np.clip(x, 0, 1) ** 2 * (3 - 2 * np.clip(x, 0, 1)); a0, a1, a2, a3 = ON_KNEE
+        rest = sm((sec - a0) / (a1 - a0)) * (1 - sm((sec - a2) / (a3 - a2))) if side == 'Left' and who in KNEE else np.zeros(n)
+        way = unit(way * (1 - rest)[:, None] + front * rest[:, None])
+        lap = hip + (knee - hip) * DOWN + front * OFF + out * .02; C0 = W0P[:, c] * (1 - rest)[:, None] + lap * rest[:, None] + front * (.05 * np.sin(np.pi * rest))[:, None]
         dl = unit(way + .3 * front + .15 * out); de = unit(out + .25 * ahead)
-        mine = {k: (lambda m: m[np.linspace(0, len(m) - 1, min(len(m), 160)).astype(int)])(np.flatnonzero(skin.part == side + k)) for k in ('Hand', 'Forearm')}
+        mine = {k: (lambda m: m[np.linspace(0, len(m) - 1, min(len(m), 260 if k == 'Hand' else 160)).astype(int)])(np.flatnonzero(skin.part == side + k)) for k in ('Hand', 'Forearm')}
         pts = np.concatenate([mine['Hand'], mine['Forearm']]); isHand = np.arange(len(pts)) < len(mine['Hand'])
         # How far along the forearm a point is: what is near the elbow moves the elbow.
         ax = unit(P0[c] - P0[b]); along = np.clip(((skin.rest[pts] - P0[b]) @ ax) / l2, 0, 1)
@@ -83,22 +92,22 @@ def free(who, names, q, hips, skins, fps, start, say=lambda x: print(x, flush=Tr
         for step in range(PASSES + 1):
             s_leg, s_belly, s_elbow = spread(leg), spread(belly), spread(elbow)
             for s in (s_leg, s_belly, s_elbow): s[:f0] = 0; s[f0:] *= np.clip(np.arange(n - f0) / (.4 * fps), 0, 1)
-            A = W0P[:, a]; E0 = W0P[:, b]; C = W0P[:, c] + dl * s_leg[:, None] + ahead * s_belly[:, None]; E = E0 + de * s_elbow[:, None] + dl * (.5 * s_leg)[:, None]
+            A = W0P[:, a]; E0 = W0P[:, b] + (out * .10 - ahead * .06) * rest[:, None]; C = C0 + dl * s_leg[:, None] + ahead * s_belly[:, None]; E = E0 + de * s_elbow[:, None] + dl * (.5 * s_leg)[:, None]
             v = C - A; d = np.linalg.norm(v, axis=1); dd = np.minimum(d, (l1 + l2) * .995); v = v / d[:, None]; C = A + v * dd[:, None]
             pl = E - A; pl = unit(pl - (pl * v).sum(1, keepdims=True) * v); x = (l1 * l1 - l2 * l2 + dd * dd) / (2 * dd); h = np.sqrt(np.maximum(l1 * l1 - x * x, 1e-8)); B = A + v * x[:, None] + pl * h[:, None]
             q1 = qbetween(W0P[:, b] - A, B - A); Ra = qm(q1, W0R[:, a]); q2 = qbetween(qr(q1, W0P[:, c] - W0P[:, b]), C - B); Rb = qm(q2, qm(q1, W0R[:, b]))
             # The hand: half of the forearm's turn, then sideways no further than a wrist goes.
-            whole = qm(q2, q1); one_ = np.tile([0, 0, 0, 1.], (n, 1)); Rc = qm(qslerp(one_, whole, np.full(n, .5)), W0R[:, c])
-            moved = np.clip((s_leg + s_belly + s_elbow) / .02, 0, 1)
+            whole = qm(q2, q1); one_ = np.tile([0, 0, 0, 1.], (n, 1)); Rc = qm(qslerp(one_, whole, np.minimum(1, .5 + .5 * rest)), W0R[:, c])
+            moved = np.clip((s_leg + s_belly + s_elbow + rest) / .02, 0, 1)
             rel = qm(qm(Rc, qi(R0[c])[None]), one_); fing = qr(rel, unit(P0[mid[1]] - P0[c])); thumb = qr(rel, unit(P0[mid[0]] - P0[mid[2]])); thumb = unit(thumb - (thumb * fing).sum(1, keepdims=True) * fing); palm = np.cross(fing, thumb)
             fore = unit(C - B); sidew = np.arctan2(-(fore * thumb).sum(1), (fore * fing).sum(1)); over = sidew - np.clip(sidew, -np.radians(32), np.radians(32))
             sgn = 1 if True else -1; Rc = qm(qaa(palm, -over * sgn * moved), Rc)
             r = base.copy(); r[:, a] = qm(qi(R[:, g.par[a]]), Ra); r[:, b] = qm(qi(Ra), Rb); r[:, c] = qm(qi(Rb), Rc)
-            on = np.clip((s_leg + s_belly + s_elbow) / .004, 0, 1); r = np.where((on > 0)[:, None, None], qslerp(base, r, np.repeat(on[:, None], r.shape[1], 1)), base)
+            on = np.clip((s_leg + s_belly + s_elbow + rest) / .004, 0, 1); r = np.where((on > 0)[:, None, None], qslerp(base, r, np.repeat(on[:, None], r.shape[1], 1)), base)
             Rn, Pn = g.fk(r[f0:], t[f0:]); X = skin.at(Rn, Pn, pts); deep = np.zeros((len(frames), len(pts))); inT = np.zeros_like(deep, bool)
             for k in range(len(frames)):
                 Y = X[k].astype(np.float32); D = Hs[k][None] - 2 * Y @ Hx[k].T; near = D.argmin(1); d2 = np.linalg.norm(Y - Hx[k][near], axis=1); s_ = -((X[k] - Hx[k][near]) * N[k][near]).sum(1)
-                maybe = np.flatnonzero((s_ > GIVE) & (d2 < .13) & (isHand | (along >= .3)))
+                maybe = np.flatnonzero((s_ > np.where(isHand, 0, GIVE)) & (d2 < .13) & (isHand | (along >= .3)))
                 if len(maybe): s_[maybe[~inside(k, X[k][maybe])]] = 0
                 deep[k] = np.where((s_ > 0) & (d2 < .13), s_, 0); inT[k] = trunk[near]
             deep[:, ~isHand & (along < .3)] = 0; hand, arm = deep[:, isHand].max(1), deep[:, ~isHand].max(1)
@@ -106,9 +115,9 @@ def free(who, names, q, hips, skins, fps, start, say=lambda x: print(x, flush=Tr
             if step == PASSES:
                 for nm, x in (('hand', hand), ('forearm', arm)): say('   ' + nm + ' ' + ' '.join(f'{(f0 + k) / fps:.1f}:{x[k] * 100:.0f}' for k in range(0, len(x), 4)))
                 break
-            need = np.maximum(deep - GIVE, 0); w = np.where(isHand, 1, along)
+            need = np.where(isHand, np.where(deep > 0, deep + LIFT, 0), np.maximum(deep - GIVE, 0)); w = np.where(isHand, 1, along)
             need[:, ~isHand & (along < .3)] = 0   # there it is in the sleeve
             leg[f0:] += .5 * (need * w * ~inT).max(1); belly[f0:] += .4 * (need * w * inT).max(1); elbow[f0:] += .5 * (need * (1 - np.where(isHand, 1, along))).max(1)
-            for x, most in ((leg, .3), (belly, .12), (elbow, .14)): np.minimum(x, most, out=x)
+            for x, most in ((leg, .36), (belly, .2), (elbow, .14)): np.minimum(x, most, out=x)
         base = r
     return base[:, J]

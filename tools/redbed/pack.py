@@ -2,6 +2,7 @@
 # python3 pack.py DIR OUT: DIR has bl.bin, bl.json (tools/redbed/blanket.py) and m-<who>.json (who.py), skin/ what skin.mjs writes. Needs numpy.
 # Run it in this folder.
 import json, struct, sys
+from multiprocessing import get_context
 import numpy as np
 from hands import free
 D, OUT = sys.argv[1].rstrip('/') + '/', sys.argv[2]
@@ -28,10 +29,9 @@ print(f'blanket {nx}x{nz}, {len(F)} pictures, off by {off.mean():.1f} mm, 99% un
 def mix(q0, q1, w):
     q1 = np.where((q0 * q1).sum(-1, keepdims=True) < 0, -q1, q1); q = q0 * (1 - w) + q1 * w
     return q / np.linalg.norm(q, axis=-1, keepdims=True)
-body, names = [], None
-for who in WHO:
+def one(who):
     m = json.load(open(D + f'm-{who}.json')); Q, H = np.array(m['q'], float), np.array(m['hips'], float)
-    names = names or m['bones']; assert names == m['bones']
+    names = m['bones']
     def at(s):
         f = np.clip(s * m['fps'], 0, len(Q) - 1); a = f.astype(int); b = np.minimum(a + 1, len(Q) - 1); w = f - a
         return mix(Q[a], Q[b], w[:, None, None]), H[a] * (1 - w)[:, None] + H[b] * w[:, None]
@@ -39,7 +39,10 @@ for who in WHO:
     q, h = mix(q0, q1, k[:, None, None]), h0 * (1 - k)[:, None] + h1 * k[:, None]
     q = free(who, names, q, h, D + 'skin', FPS, 10.6)
     for i in range(1, len(q)): q[i] = np.where((q[i] * q[i - 1]).sum(-1, keepdims=True) < 0, -q[i], q[i])
-    body.append((np.round(q * 32767).astype(np.int16), h.astype(np.float32)))
+    return names, np.round(q * 32767).astype(np.int16), h.astype(np.float32)
+with get_context('fork').Pool(len(WHO)) as pool: made = pool.map(one, WHO)
+names = made[0][0]; assert all(m[0] == names for m in made)
+body = [m[1:] for m in made]
 
 head = json.dumps({'fps': FPS, 'frames': len(t), 'nx': nx, 'nz': nz, 'shapes': SHAPES, 'bones': names, 'who': WHO}, separators=(',', ':')).encode()
 head += b' ' * (-len(head) % 4)
