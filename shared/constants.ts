@@ -265,6 +265,9 @@ export const ROACHES = { reach: 2.5, angle: Math.PI / 9, clearTicks: 3 * HZ, bac
 /** M-095: Sebi tears the thermostat out of their hands: the film (`filmTicks`), then dark until their eyes are open (`stillTicks` in all: until
  *  then the round stands still, the clock too). Nobody is caught before `truceTicks`. The screens say it from `sayTicks` on, for `bannerTicks`. */
 export const SNATCH = { filmTicks: Math.round(8.333 * HZ), stillTicks: Math.round(10.55 * HZ), truceTicks: 19 * HZ, sayTicks: Math.round(11.2 * HZ), bannerTicks: 5 * HZ } as const;
+/** M-127: the Santas at the building's door: the film (`seconds`; its first `openSeconds` show who opened the door). Sebi has eaten: he is on
+ *  floor 1 with no sign of him in the first `restTicks` after the film (Xer: a minute to breathe after every scene). */
+export const SANTAS = { seconds: 50.375, filmTicks: Math.ceil(50.375 * HZ), openSeconds: 5, restTicks: 60 * HZ, reach: 1.15 } as const;
 /** M-051, the hiding places: `holdTicks` of USE for the key in the cabinet of floor 2 (M-119: once it is out of her lap); the doors of floors 2 and 3 open after
  *  `doorTicks`; a click every `clickTicks`, heard `clickRange` metres away; the TV looks at the open place for `lookTicks`, the
  *  screens read Sebi's note for `noteTicks` and say `goOnTicks` long to go on; steps overhead from `noteTicks` on. */
