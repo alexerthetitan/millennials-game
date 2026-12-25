@@ -129,7 +129,7 @@ export const controls = {
 export const caught = {
   ghost: 'Ești fantomă',
   lives: (n: number) => 'Vieți: ' + n,
-  ghostDetail: 'Sebi nu te mai vede. Ajută-i pe ceilalți.',
+  ghostDetail: 'Fantomele nu vorbesc! Ajută-i doar cu sunete.',
   ghostSebi: (room: string) => 'Sebi: ' + room,
   knock: 'Bate în calorifer',
   noRadiator: 'Aici nu e calorifer',
