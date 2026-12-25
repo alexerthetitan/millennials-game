@@ -17,8 +17,8 @@ const FIT: Record<Character, { chest: V4; head: V4; lips: V3; at: V3; turn: V4 }
 };
 /** The mouthpiece's tip in the model, and how much of the head's turn it takes. */
 const TIP = new THREE.Vector3(-.16417, .6547, .07309), HEAD = .15;
-/** Seen from this much of the clip on: the hand is on its way up. */
-const SHOWN = .12;
+/** Seen from this much of the clip on: the hand is on its way up. On Rada it would be in the belly until later. */
+const SHOWN: Record<Character, number> = { klax: .12, alex: .12, rada: .34, marica: .12 };
 
 /** There is one in the flat, so one here. */
 export function createSaxing() {
@@ -34,14 +34,14 @@ export function createSaxing() {
     fill,
     /** After a body has moved on. */
     follow(who: Character, rig: PlayerRig) {
-      const weight = rig.saxing;
+      const weight = rig.saxing, shown = SHOWN[who];
       if (rig !== holder) {
-        if (weight <= SHOWN || holder && holder.saxing > weight) return;
+        if (weight <= shown || holder && holder.saxing > weight) return;
         fill();
         holder = rig;
         rig.meshes[0].parent!.add(horn);
       }
-      if (weight <= SHOWN) { away(); return; }
+      if (weight <= shown) { away(); return; }
       const { bones } = rig, fit = FIT[who], parent = horn.parent!;
       parent.updateWorldMatrix(true, false);
       to.copy(parent.matrixWorld).invert();
