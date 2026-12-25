@@ -19,7 +19,7 @@ import { seats } from './seats.ts';
 import { hinges } from './swing.ts';
 import { containerById, containers } from './items.ts';
 import { loadView, NIGHT_PICTURE, VIEW_NIGHT, viewMaterial, viewSheets } from './view.ts';
-import { BOUNCE, BOUNCE_GLSL, WET, DETAIL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, eyesNight, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, TONE, type RoomLight, TORCH_TINT } from './look.ts';
+import { BOUNCE, BOUNCE_GLSL, WET, DETAIL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, eyesNight, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, setTaking, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { doorLight } from '../characters/light.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 import { CURTAINS, DOORED } from './hiding.ts';
@@ -1300,6 +1300,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     TORCH.value = AFTERGLOW.value = 0;
     // Nor is the cameras' night light (M-078): the win scene's dark reflects these too.
     const watching = setCameras(false);
+    // Nor a player's darker night (M-113).
+    setTaking(true);
     const view = sheets?.visible ?? false, late = VIEW_NIGHT.value > 0, plain = oldLook();
     const stage = (state: ProbeState, all: readonly string[], byNight = false) => {
       const dark = state === 'off' ? all : [];
@@ -1329,6 +1331,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
         for (const entry of phoneGlossy) {
           if (mirrorLike(entry.source) && entry.material.combine === THREE.MixOperation) entry.base.copy(entry.source.color);
         }
+        setTaking(false);
         setOldLook(plain);
         setLook(look.horror, look.dark, look.night);
         setDark(keep);
@@ -1352,10 +1355,12 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
           if (isStandard(material)) { material.envMapIntensity = 1; material.needsUpdate = true; }
         }
       }
+      setTaking(false);
       setOldLook(plain);
       setLook(look.horror, look.dark, look.night);
       setDark(keep);
     } finally {
+      setTaking(false);
       setCameras(watching);
       setOldLook(plain);
       setLook(look.horror, look.dark, look.night);

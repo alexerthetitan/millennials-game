@@ -178,6 +178,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   sun.position.set(3, 5, 2);
   const sky = new THREE.HemisphereLight('#fff6e3', '#debfbe', AMBIENT.sky);
   setCameras(security);
+  // Whoever ended the last round as a ghost is alive again.
+  setWatching(false);
   setLook(false, []);
   /** The fill light for what is not baked, for this act (look.ts). A TV's flat brings its own environment instead. */
   let studio = false;

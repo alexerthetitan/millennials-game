@@ -119,11 +119,13 @@ export function roomLight(room: RoomId | undefined): RoomLight {
   return lights.get(room)!;
 }
 
-/** M-113: a ghost watches, without a torch: nothing gets darker for it. */
-let watching = false;
+/** M-113: a ghost watches, without a torch: nothing gets darker for it. Nor for the reflections while they are taken (model.ts
+ *  useProbes): they are drawn into rooms that are dark enough by themselves, on the TV too. */
+let watching = false, taking = false;
 export function setWatching(on: boolean) { watching = on; }
+export function setTaking(on: boolean) { taking = on; }
 /** What is left of `what` now: 1 on the TV, for a ghost, in acts 1-2 and in the reflections. */
-export const eyesNight = (what: keyof typeof EYES_NIGHT) => SOAKED_NOW.value && !cameras && !watching ? EYES_NIGHT[what] : 1;
+export const eyesNight = (what: keyof typeof EYES_NIGHT) => horrorLook && nightLook && !old && !cameras && !watching && !taking ? EYES_NIGHT[what] : 1;
 let horrorLook = false;
 let darkLook: readonly string[] = [];
 /** M-033: the night look is wanted (not by the win scene, nor by the reflections of acts 1-2's dark rooms), and not on this floor. */

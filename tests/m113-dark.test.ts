@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EYES_NIGHT, eyesNight, roomLight, setCameras, setLook, setWatching } from '../shared/level/look.ts';
+import { EYES_NIGHT, eyesNight, roomLight, SOAKED_NOW, setCameras, setLook, setTaking, setWatching } from '../shared/level/look.ts';
 
 const DARK = ['living', 'hall'], gain = (id: 'living' | 'kitchen') => roomLight(id).tint.value.r;
 /** The living room's light with `room` left of it, for whoever looks. */
@@ -25,7 +25,13 @@ test('M-113: only a player in act 3 gets less light without the torch', () => {
     setCameras(false);
     setWatching(true);
     assert.equal(light(.5, true), light(1, true), 'not a ghost');
+    setWatching(false);
+    setTaking(true);
+    assert.equal(light(.5, true), light(1, true), 'not the reflections');
+    setTaking(false);
+    SOAKED_NOW.value = 0;
+    assert.equal(eyesNight('props'), EYES_NIGHT.props, 'the mirror takes the wet off Sebi, not the night off the props');
   } finally {
-    setCameras(false); setWatching(false); Object.assign(EYES_NIGHT, was); setLook(false, []);
+    setCameras(false); setWatching(false); setTaking(false); Object.assign(EYES_NIGHT, was); setLook(false, []);
   }
 });
