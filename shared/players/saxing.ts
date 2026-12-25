@@ -69,7 +69,7 @@ function holdOf(bones: Record<string, THREE.Object3D>) {
 
 /** There is one in the flat, so one here. */
 export function createSaxing() {
-  const horn = new THREE.Group(), leather = new THREE.MeshStandardMaterial({ color: '#1d1a18', roughness: .75, side: THREE.DoubleSide });
+  const horn = new THREE.Group(), leather = new THREE.MeshStandardMaterial({ color: '#6b4426', roughness: .7, side: THREE.DoubleSide });
   const band = new THREE.BufferGeometry(), rows = STRAP.points + 1, spots = new Float32Array(rows * 6), outs = new Float32Array(rows * 6), index: number[] = [];
   for (let i = 0; i < STRAP.points; i++) index.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3);
   band.setAttribute('position', new THREE.BufferAttribute(spots, 3));
