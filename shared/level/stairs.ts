@@ -4,6 +4,7 @@ import type { ItemKind } from './items.ts';
 import type { Character } from '../constants.ts';
 import type { AditaView } from '../protocol.ts';
 import type { LiftView } from '../adita/story.ts';
+import { downstairs } from '../santas/story.ts';
 import { FRONT_OPEN, LANE, onStairs, WELL, type Point, type RoomId } from './apartment.ts';
 
 /** `finds`: M-054, what lies in the floor's other cupboards. */
@@ -26,6 +27,8 @@ export const GRANNY = {
   stand: { x: CHAIR.x + look.x / far * REACH, z: CHAIR.z + look.z / far * REACH },
   /** Turned between her and the door: the picture is seen on the way in too. `y`: the top of its stand. */
   set: { id: 'bunica:tv', ...SET, yaw: Math.atan2(.5, .86), y: .5, box: { x: 8.82, z: 1.82, w: .76, d: .66 } },
+  /** M-119: where the string leaves her lap, over the left arm of the chair, and where USE finds it; the lock it runs to. */
+  aerial: 'set', string: { id: 'key', lap: { x: 10.42, y: .66, z: 2.98 }, arm: { x: 10.2, y: .63, z: 3.24 }, lock: { x: 10.06, y: .36, z: 4.27 } },
   /** In front of the living room's door, facing it. */
   post: { x: 8, z: 3.98, yaw: 0 },
   /** M-106: where she has whoever she throws; where she stands while the leaf swings (into the room); then at its glass: neither her
@@ -43,7 +46,7 @@ export const VISITORS = [GRANNY, GRANNY.set, SOFA, SLEEPER] as const;
  *  get longer). */
 export const PADLOCK = 'shoeCabinet2';
 export const DIGIT_ROOMS = ['living', 'kitchen', 'bath', 'sebi'] as const satisfies readonly RoomId[];
-/** M-051, floor 2: the cabinet by Bunica's TV. It takes a while to go through (SEARCH.holdTicks). */
+/** M-051, floor 2: the cabinet by Bunica's TV. M-119: its key is in her lap. */
 export const SEARCHED = 'livingTvUnit';
 /** M-046: where each floor's puzzle is: a ghost's camera opens there. */
 export const PUZZLE_ROOM = { lamp: 'hall', adverts: 'living', lock: 'hall' } as const satisfies Record<string, RoomId>;
@@ -54,12 +57,16 @@ export interface WalkView { way: 'up' | 'down'; since: number; turned?: true; un
   adita?: AditaView; lift?: LiftView }
 /** Adiță at the foot of the flight up: while they walk past him he is solid. */
 export const DRUNKARD = { id: 'adita:foot', box: { x: 9.95, z: 10.5, w: 1.75, d: .46 } } as const;
+/** M-127: the grating between the building's door and the cellar's steps: solid for whoever is down there. */
+export const CELLAR = { id: 'cellar:shut', box: { x: WELL.x + WELL.run, z: WELL.middle - .03, w: WELL.half, d: .06 } } as const;
 /** `unseen`: he lies there, but this screen has no picture of him (adita/show.ts). */
-type Climbing = { floor: number; gate: boolean; walk?: WalkView; adita?: Pick<AditaView, 'place'>; unseen?: { now?: AditaView; before?: AditaView } };
+type Climbing = { floor: number; gate: boolean; walk?: WalkView; santas?: unknown; adita?: Pick<AditaView, 'place'>; unseen?: { now?: AditaView; before?: AditaView } };
 /** The lane of a walk they set off on. */
 const firstLane = (way: WalkView['way']) => way === 'up' ? 'north' as const : 'south' as const;
 /** The doors as `who` meets them: the round's `closed`, and the lane of the stairs that is free for them. */
 export function lanes(closed: string[], stairs: Climbing | undefined, who: Character | null): string[] {
+  // M-127: down to the building's door, and no further.
+  if (downstairs(stairs)) closed = [...closed, LANE.south, CELLAR.id];
   if (!stairs || !stairs.gate && !stairs.walk) return closed;
   const { walk } = stairs, way = walk?.way ?? (stairs.floor === TOP ? 'down' : 'up'), near = !walk || !who || walk.under.includes(who);
   const first = firstLane(way), adita = near && walk?.turned ? walk.adita ?? stairs.unseen?.before : stairs.adita ?? stairs.unseen?.now;

@@ -225,7 +225,7 @@ export const HIDE = { reach: .7, restTicks: 20 * HZ, redFits: 2 } as const;
  *  with one player, M-034: a search alone takes about 108 s); the last `stepsTicks` he is on the stairs
  *  (heard, and on the stairwell camera). `clockTicks`: added to the round's clock when the front door opens. The timer
  *  light: on for `lightOn` seconds, off for `lightOff` */
-export const STAIRS = { followTicks: 40 * HZ, followSoloTicks: 90 * HZ, stepsTicks: 7 * HZ, clockTicks: 5 * 60 * HZ, reach: 1.5, lightOn: 25, lightOff: 7 } as const;
+export const STAIRS = { followTicks: 40 * HZ, followSoloTicks: 90 * HZ, stepsTicks: 7 * HZ, clockTicks: 7 * 60 * HZ, reach: 1.5, lightOn: 25, lightOff: 7 } as const;
 /** M-102, the walk between two floors. Who is not up `waitTicks` after the first of them (`mostTicks` after they set off, if nobody is) is brought
  *  there: their screen is dark after `fadeTicks`. Whoever is on their way is waited for `graceTicks` longer. The clock gets back up to `clockTicks`. */
 export const WALK = { waitTicks: 15 * HZ, mostTicks: 45 * HZ, graceTicks: 8 * HZ, fadeTicks: Math.round(.45 * HZ), clockTicks: 10 * HZ } as const;
@@ -265,10 +265,13 @@ export const ROACHES = { reach: 2.5, angle: Math.PI / 9, clearTicks: 3 * HZ, bac
 /** M-095: Sebi tears the thermostat out of their hands: the film (`filmTicks`), then dark until their eyes are open (`stillTicks` in all: until
  *  then the round stands still, the clock too). Nobody is caught before `truceTicks`. The screens say it from `sayTicks` on, for `bannerTicks`. */
 export const SNATCH = { filmTicks: Math.round(8.333 * HZ), stillTicks: Math.round(10.55 * HZ), truceTicks: 19 * HZ, sayTicks: Math.round(11.2 * HZ), bannerTicks: 5 * HZ } as const;
-/** M-051, the hiding places: `holdTicks` of USE in all for the cabinet on floor 2; the doors of floors 2 and 3 open after
+/** M-127: the Santas at the building's door: the film (`seconds`; its first `openSeconds` show who opened the door). Sebi has eaten: he is on
+ *  floor 1 with no sign of him in the first `restTicks` after the film (Xer: a minute to breathe after every scene). */
+export const SANTAS = { seconds: 50.375, filmTicks: Math.ceil(50.375 * HZ), openSeconds: 5, restTicks: 60 * HZ, reach: 1.15 } as const;
+/** M-051, the hiding places: `holdTicks` of USE for the key in the cabinet of floor 2 (M-119: once it is out of her lap); the doors of floors 2 and 3 open after
  *  `doorTicks`; a click every `clickTicks`, heard `clickRange` metres away; the TV looks at the open place for `lookTicks`, the
  *  screens read Sebi's note for `noteTicks` and say `goOnTicks` long to go on; steps overhead from `noteTicks` on. */
-export const SEARCH = { holdTicks: 6 * HZ, doorTicks: 1 * HZ, clickTicks: 1.5 * HZ, clickRange: 3, lookTicks: 3.5 * HZ, noteTicks: 3.5 * HZ, goOnTicks: 3.5 * HZ } as const;
+export const SEARCH = { holdTicks: 1 * HZ, doorTicks: 1 * HZ, clickTicks: 1.5 * HZ, clickRange: 3, lookTicks: 3.5 * HZ, noteTicks: 3.5 * HZ, goOnTicks: 3.5 * HZ } as const;
 /** M-051, floor 23: the door slams `waitTicks` after the first one is in, at the latest. No hint says
  *  where a thing is (M-104). A ghost's help: one glows for `helpTicks`. */
 export const LAST = { waitTicks: 10 * HZ, helpTicks: 6 * HZ, sayTicks: 3 * HZ, breakTicks: 2.3 * HZ } as const;
@@ -299,8 +302,26 @@ export const PLUSH = {
   /** M-109, the steps of one nobody sees: heard this far, louder and quicker with every metre; within `stepsHush` they stop dead. */
   stepsRange: 6, stepsHush: 1.7,
 } as const;
-/** M-049, Bunica's evening. The first adverts begin `firstTicks` after the first player walks into her living room; later
- *  shows run `show` seconds (min, max). `warnTicks`: the advert is heard, the lamp fails; then `advertTicks` of dark, in
+/** M-119, the aerial on her TV. It and the clear place are at -1 to 1; the picture is whole within `clear` of it and gone at `gone`. Whoever holds
+ *  it turns it by turning: `swing` radians from the middle to one end. Let go, the clear place stays `stillTicks` (`manyTicks` with more than one in her room), then
+ *  leaves at `drift` a second, at most `far` away; held, it wanders at `wander`. Below `dead` for `deadTicks` the picture dies. After it her show
+ *  comes back `off` beside the clear place and stays `backTicks` longer. `reach`: metres from the set. */
+export const AERIAL = {
+  clear: .12, gone: .6, swing: 35 * Math.PI / 180, stillTicks: 12 * HZ, manyTicks: 2.5 * HZ, drift: .12, far: .75, wander: .045, wanderTicks: [3 * HZ, 6 * HZ],
+  dead: .15, deadTicks: 4 * HZ, off: .35, backTicks: 3 * HZ, reach: .6,
+} as const;
+/** M-119, the key on its string in her lap. She laughs for `laughTicks`, `gap` ticks (min, max) after the last time, only with a picture of at least
+ *  `picture`. USE held for `pullTicks` in a laugh (or `lateTicks` after it) gets the string one of `need` steps on; one step a laugh. Held for `quietTicks` while
+ *  she is quiet: the first time her head turns for `glanceTicks`, the second time she gets up. `runTicks`: the key's way along the string. */
+export const KEY = {
+  need: 3, laughTicks: 2.6 * HZ, firstTicks: 1 * HZ, gap: [3.4 * HZ, 6.4 * HZ], picture: .6, pullTicks: .9 * HZ, lateTicks: .5 * HZ, quietTicks: .4 * HZ,
+  glanceTicks: 2.2 * HZ, runTicks: .8 * HZ, reach: .75,
+} as const;
+/** M-119, the end of her evening: `waitTicks` after the cabinet opened the TV goes off; `moveTicks` into the dark she is not in her chair any more.
+ *  She stands where nobody looks, `near` metres away at least, until somebody has her in view (`cone` radians to a side) for `seenTicks` or somebody walks, `lurk` ticks (min, max).
+ *  Then every torch fails for `blackTicks`, and she has everybody by the throat, each on their own screen. The door is shut from the TV's end to the throw. */
+export const EVENING = { waitTicks: 2.5 * HZ, moveTicks: .5 * HZ, near: 1.25, away: 1.15, cone: .6, seenTicks: .25 * HZ, lurk: [1.6 * HZ, 3.2 * HZ], blackTicks: .25 * HZ } as const;
+/** M-049, Bunica's evening. M-119: the adverts come when the picture dies or she is woken. `warnTicks`: the advert is heard, the lamp fails; then `advertTicks` of dark, in
  *  which moving counts after `graceTicks`. She stands up (`standTicks`), runs at `speed` m/s after whoever is nearest,
  *  takes them by the throat at `catch` metres, and gives up after `chaseTicks`. With the room empty she has
  *  `doorTicks` to get the door shut: `slamAt` into the slam (`slamTicks` long); it stays shut `boltTicks`.
@@ -308,10 +329,10 @@ export const PLUSH = {
  *  `throwTicks` of hers and `flyTicks` of theirs, and they are themselves again after `upTicks`. `dark`: who is put out otherwise is
  *  moved so many ticks after their picture began to go black, and sees again after so many. */
 export const GRANNY_TIMES = {
-  firstTicks: 5 * HZ, show: [8, 14], warnTicks: 1.2 * HZ, advertTicks: 6 * HZ, graceTicks: .4 * HZ,
+  warnTicks: 1.2 * HZ, advertTicks: 6 * HZ, graceTicks: .4 * HZ,
   standTicks: 1.2 * HZ, speed: Math.min(2.6, WALK_SPEED * .9), catch: .62, chaseTicks: 10 * HZ, doorTicks: 5 * HZ,
   hold: [59, 5 * HZ], drag: 1.4, throwTicks: 6, flyTicks: 13, upTicks: 58, dark: [10, 22],
-  slamAt: .5 * HZ, slamTicks: 2.8 * HZ, backTicks: 5 * HZ, downTicks: 1.5 * HZ, boltTicks: 6 * HZ, afterTicks: 4 * HZ,
+  slamAt: .5 * HZ, slamTicks: 2.8 * HZ, backTicks: 5 * HZ, downTicks: 1.5 * HZ, boltTicks: 6 * HZ,
 } as const;
 /** Her films, seconds. `ads`: where each break of adverts begins, one after the other. */
 export const GRANNY_FILMS = { show: 141.5, ad: 20, ads: [0, 6.2, 17] } as const;

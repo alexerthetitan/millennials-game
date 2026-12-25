@@ -226,7 +226,7 @@ export const SOUNDS = {
     }
   } },
   /** M-055, locked in Baia 2: a shoulder against the door, once a second; the bolt; his breath through the wood; what he does in the
-   *  light (made from his own K1, see tools/sebi/screech.sh); a torch that dies: a click, and a hum running down. */
+   *  light (a low growl, tools/scares/sounds.sh; Xer never wants the old screech back, M-136); a torch that dies: a click, and a hum running down. */
   doorShove: { mix: 'events', synth(ctx, out, at) {
     thump(ctx, out, at, 115, 46, .2, .85);
     grit(ctx, out, at + .01, .08, 380, .35);
@@ -248,7 +248,7 @@ export const SOUNDS = {
       source.start(at + t);
     }
   } },
-  sebiScreech: { mix: 'events', file: sfx('sebiScreech'), synth(ctx, out, at) { sweep(ctx, out, at, 1500, 620, .9, .3, 'sawtooth'); } },
+  sebiGrowl: { mix: 'events', file: sfx('sebiGrowl'), synth(ctx, out, at) { sweep(ctx, out, at, 190, 95, .9, .3, 'sawtooth'); } },
   torchDies: { mix: 'events', synth(ctx, out, at) {
     grit(ctx, out, at, .02, 3600, .5);
     thump(ctx, out, at, 700, 300, .03, .3);
@@ -292,6 +292,17 @@ export const SOUNDS = {
       grit(ctx, out, at + t, .13, 900, .5 * k);
       sweep(ctx, out, at + t, 210, 120, .12, .3 * k, 'sawtooth');
     }
+  } },
+  /** M-119: the key on its string slips a little further. */
+  keySlip: { mix: 'events', synth: (ctx, out, at) => {
+    for (const [after, f, peak] of [[0, 3140, .1], [.045, 4270, .08], [.12, 3620, .07], [.2, 5130, .04]] as const) ring(ctx, out, at + after, f, .16, peak);
+    grit(ctx, out, at, .16, 1500, .05);
+  } },
+  /** M-119: her TV goes off by itself: the switch, and the whine falling away. */
+  tvOff: { mix: 'events', synth: (ctx, out, at) => {
+    grit(ctx, out, at, .03, 2600, .5);
+    thump(ctx, out, at, 210, 50, .12, .5);
+    sweep(ctx, out, at + .02, 7200, 900, .45, .035, 'sine');
   } },
   /** M-110: the wrench on a radiator: the valve gives, steam shoots out; then a low hiss while it heats. */
   steamBurst: { mix: 'events', synth(ctx, out, at) { ring(ctx, out, at, 720, .2, .45); ring(ctx, out, at + .13, 560, .2, .4); grit(ctx, out, at + .22, 1.9, 4600, .5); grit(ctx, out, at + .22, .7, 1500, .35); } },
