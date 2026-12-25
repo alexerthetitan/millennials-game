@@ -27,7 +27,7 @@ const TABLE = {
   /** The lights go out where they are, a door slams close by, the flat turns at 16 °C. */
   startled: [{ mood: 'surprised', seconds: .8 }, { mood: 'scared', seconds: 1.5 }],
   /** M-129: the rat has just jumped out at whoever opened the washing machine. */
-  rat: [{ mood: 'surprised', seconds: .2 }, { mood: 'scared' }],
+  rat: [{ mood: 'surprised', seconds: .25 }, { mood: 'gasp' }],
   /** He runs after them; from 16 °C on also: he sees them, or hunts close by. */
   chased: [{ mood: 'scared' }],
   /** Their own dance after a success. */

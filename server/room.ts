@@ -846,7 +846,8 @@ export class Room {
   private pranked(player: Session, act: () => void) {
     const before = this.signature();
     act();
-    if (this.signature() !== before) {
+    // M-129: what the washing machine's film has begun with is no prank.
+    if (this.signature() !== before && !this.vermin.film) {
       const me = this.players().find((p) => p.character === player.character);
       if (me) this.sebi?.prank(me);
     }
@@ -2541,6 +2542,7 @@ export class Room {
       // He lets them brush in peace.
       if (came === 'roaches') this.vermin.way = backWay(player.pose, this.closed);
       if (came === 'roaches') this.sebi?.spare([player.character!], now + VERMIN.climbTicks + BRUSH.ticks + VERMIN.spareTicks);
+      if (came === 'film') this.sebi?.spare([player.character!], now + VERMIN.filmTicks + VERMIN.spareTicks);
       if (came) return;
       if (how === 'open' && c?.style !== 'drawer') this.did(player, 'open');
       if (how === 'slam' && c) {
@@ -2821,9 +2823,10 @@ export class Room {
   private knocking() {
     const { act, temperature, elapsed } = this.round;
     if (this.firstKnock !== undefined || act === 3 || temperature < FIRST_KNOCK || !this.sebi || this.climb) return;
-    if (this.sebi.hunting || this.sebi.talking || this.sebi.lecture || this.visit.view || this.scares.quiet(elapsed)) return;
+    if (this.sebi.hunting || this.sebi.talking || this.sebi.lecture || this.visit.view || this.scares.quiet(elapsed) || this.vermin.view()) return;
     if (this.sebi.room === RED.door || this.living().some((s) => roomAt(s.pose) === RED.door)) return;
     this.firstKnock = elapsed;
+    this.moments.note(elapsed, 'knock');
   }
 
   /** The poll's clock, and the group vote's take. */

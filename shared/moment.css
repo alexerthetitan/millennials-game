@@ -6,6 +6,9 @@
 .moment .band + .band { top: auto; bottom: 0 }
 /* M-129: one player's own, over the normal picture. */
 .moment.own .band { display: none }
+/* They can look round meanwhile: only the button takes the touch. */
+.moment.own { pointer-events: none }
+.moment.own b { pointer-events: auto }
 /* Its button and its bar are where the others are. */
 .play:has(> .moment.own:not([hidden])) :is(#use, #throw, #bag, #carry) { visibility: hidden }
 .moment.own .bar { background: rgb(22 36 53 / .75) }

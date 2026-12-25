@@ -13,7 +13,7 @@ import { CUTS, runAt, SQUAT, VERMIN } from '../vermin.ts';
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (x: number) => { const u = clamp(x); return u * u * (3 - 2 * u); };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k, ramp = (t: number, a: number, b: number) => smooth((t - a) / (b - a)), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-const DEG = Math.PI / 180, RAT = 1.2, ROACH = 1.7;
+const DEG = Math.PI / 180, RAT = 1.2, RUNNER = 1.7, ROACH = 1.7;
 
 /** Where the washing machine's rat is, `t` seconds into the film. `head`: 0 is +z, in degrees. */
 interface Beast { x: number; y?: number; z: number; head: number; pitch?: number; gait?: Gait; moving: boolean; gone: number; time?: number }
@@ -60,13 +60,14 @@ export function createCritters(phone: boolean, real: Real) {
   let bugs: Bug[] = [], brush: { who: Character; since: number; ended?: number } | undefined, room: RoomId | undefined, bugRoom: RoomId | undefined, film = false;
   const matrix = new THREE.Matrix4(), right = new THREE.Vector3(), tall = new THREE.Vector3(), ahead = new THREE.Vector3(), up = new THREE.Vector3(), at = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), na = new THREE.Vector3(), nb = new THREE.Vector3();
 
-  function stand(it: Beast | undefined) {
+  function stand(it: Beast | undefined, size = RAT) {
     rat.visible = under.visible = !!it;
     room = it && roomAt(it);
     if (!it) return;
-    rat.geometry = gaits[it.gait ?? 'walk'][poseAt('rat', { moving: it.moving, gone: it.gone / RAT, time: it.time ?? 0 }, it.gait ?? 'walk')];
+    rat.geometry = gaits[it.gait ?? 'walk'][poseAt('rat', { moving: it.moving, gone: it.gone / size, time: it.time ?? 0 }, it.gait ?? 'walk')];
     rat.rotation.set(-(it.pitch ?? 0) * DEG, it.head * DEG, 0, 'YXZ');
-    rat.scale.setScalar(RAT);
+    rat.scale.setScalar(size);
+    under.scale.set(.09 * size / RAT, 1, .16 * size / RAT);
     rat.position.set(it.x, it.y ?? 0, it.z);
     under.position.set(it.x, .006, it.z);
     under.rotation.y = it.head * DEG;
@@ -115,7 +116,7 @@ export function createCritters(phone: boolean, real: Real) {
       if (it?.film) stand(filmRat((state.tick - it.film.since) / HZ));
       else if (it?.run) {
         const place = runAt((state.tick - it.run.since) / HZ, state.players.filter((p) => !p.ghost && !p.hidden));
-        stand(place && { x: place.x, z: place.z, head: place.yaw / DEG, gait: place.moving ? 'run' : 'walk', moving: place.moving, gone: place.gone, time: now / 1000 });
+        stand(place && { x: place.x, z: place.z, head: place.yaw / DEG, gait: place.moving ? 'run' : 'walk', moving: place.moving, gone: place.gone, time: now / 1000 }, RUNNER);
       } else stand(undefined);
       if (!ways && !asked && typeof document !== 'undefined' && typeof Image !== 'undefined') {
         asked = true;

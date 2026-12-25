@@ -141,3 +141,19 @@ test('a minute after another scare, never from 16 °C on, and a lost round does 
   t.open('rada', VERMIN.washer);
   assert.equal(t.at().vermin?.film, undefined);
 });
+
+test('what the film begins with is no prank, and at the flip the cockroaches and the rat are gone', () => {
+  const film = setup();
+  const sebi = (film.room as unknown as { sebi: { prank(p: unknown): void } }).sebi;
+  let pranks = 0;
+  sebi.prank = () => { pranks++; };
+  film.open('alex', VERMIN.washer);
+  assert.ok(film.at().vermin?.film);
+  assert.equal(pranks, 0);
+  const flip = setup();
+  flip.open('alex', VERMIN.drawer);
+  assert.ok(flip.at().vermin?.brush);
+  const { vermin, critters } = flip.room as unknown as { vermin: { tick(w: unknown): void; view(): unknown }; critters(): object };
+  vermin.tick({ ...critters.call(flip.room), act: 3 });
+  assert.equal(vermin.view(), undefined);
+});

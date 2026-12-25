@@ -12,7 +12,7 @@ export const VERMIN = {
   /** The washing machine's film. */
   filmTicks: 9 * HZ,
   /** Where it leaves whoever opened the machine. */
-  after: { x: 5.2, z: 4.12, yaw: -2.06 },
+  after: { x: 5.2, z: 4.12, yaw: -2.3 },
   /** After the drawer: they climb up, the player steps back, and from here on taps count. */
   climbTicks: 2 * HZ,
   /** That step back, as filmed: metres, and from when to when (seconds). */

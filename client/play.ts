@@ -886,7 +886,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       // M-115a: every E is a tap while the moment lasts.
-      if (latest.moment || latest.vermin?.film || latest.vermin?.brush && brushing()) { if (e.code === 'KeyE') moment.hit(); return; }
+      if (latest.moment || latest.vermin?.film || brushing() && !e.code.startsWith('Digit')) { if (e.code === 'KeyE') moment.hit(); return; }
       if (blind() && !(e.code === 'KeyE' && swing())) return;
       const letters = performance.now() - sheetAt > 600;
       // M-028: a vote card up (and no lecture sheet of your own): the digits vote.
@@ -994,6 +994,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if ((snatch.on || carol.on) && !filmed) { reset(); voice.hush(); if (!desktop) sheet.close(); pad.close(); pc.close(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
     // M-115a: every screen goes to the film camera: whatever was held or open is let go.
     if (state.moment && !latest.moment || state.vermin?.film && !latest.vermin?.film || state.vermin?.brush?.who === me && !brushing()) { reset(); if (!desktop) sheet.close(); pad.close(); pc.close(); tip.hidden = true; }
+    if (state.vermin?.film && !latest.vermin?.film) voice.hush();
+    // M-129: they look after the rat, as the film leaves them.
+    if (latest.vermin?.film?.who === me && !state.vermin?.film) { yaw = VERMIN.after.yaw; pitch = 0; }
     // M-081. (His face may come before the blood.)
     if (!last) dark.update(state, me, roundNow(), { held: grab.held, at: seen ? roundNow() + (omens.bloody ? HIT.grab * 1000 : 0) : undefined, calm: !!state.calm || !!state.noScares, late: late / 1000 });
     const mine = state.players.find((p) => p.character === me)!;

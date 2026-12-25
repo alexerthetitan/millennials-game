@@ -74,6 +74,8 @@ export class Vermin {
   /** Every tick but the film's own. */
   tick(world: VerminWorld) {
     const { now, players } = world;
+    // The flip is no place for them.
+    if (world.act === 3) this.brush = this.run = undefined;
     if (this.brush) {
       // Caught, gone or off their phone: they are gone with it.
       if (!players.some((p) => p.who === this.brush!.who)) this.brush = undefined;
