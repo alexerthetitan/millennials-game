@@ -1090,6 +1090,24 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - `scripts/sim-run.ts`: `SEARCH=22` makes the bots slower in the red room (people are); `offCameras()` and the announced rooms are what a bot knows.
 - The oil works on a chasing Sebi too (asked for by M-110): he falls and loses whom he ran after, at every temperature. Not with somebody by the ear.
 
+## M-116 (2026-12-25): horror sound for the whole game
+- **Nothing announces a scare.** At the build-up a page does nothing at all: no quiet, no dimming, no creak, no breath. The quiet of the flat drains at random moments on every page's own dice, mostly for nothing.
+- **Chase music only for whoever he has really seen**, on phones and laptops. A hunt that comes to your room unseen is heard by his steps. The TV keeps its music.
+- **He stops at your hiding place: his steps end, then his breath**, once, when the check begins.
+- **His teeth now and then**, not every third second: a clock can be learnt.
+- **A friend's shoes**: Rada leather, Klax boots, Alex and Marică sneakers (nobody had said; easy to change in `SHOES`). Your own steps are always sneakers, as in the clip.
+- **Trainers on tiles use the stone recording**, everybody else's shoes the tile one. The balcony is stone.
+- **A ghost hears none of it**: no steps, no bed, nothing at random.
+- **"Sperieturi: oprite"**: no hits, and none of the sudden small things near you (creak behind, bare step, gasp, half a laugh). Far ones stay.
+- **The three low sounds** (power cut, blood hit, red door's hum) have overtones on phones and laptops, so that a small speaker carries them.
+- **The plush steps are M-109's** (shared/plush/steps.ts), with cloth and bare feet and now and then a chuckle after they stop dead.
+- **Films**: steps on the feet's contacts, each in their own shoes; the fallback videos and the players' films have them too (`tools/sound/ending.py`, `fallback.py`).
+- **Adiță in the lift**: gone before his face: the landing's light going out, the lamp's flickers, the silence, his breath, the second in which nobody could walk, and the game getting quieter from the landing on. New: he looks up, smiles a little and says A03, cut off by the hit. A03 is no longer said on the ground floor.
+- **On the landing with the lift** everything has one loudness, that of the approved clip; his line is the loudest thing before the hit, at least 12 dB under it.
+- **After the credits** his face comes with the second step: the clip jumps from frame 445 to 495 and everything after it comes 1.67 s earlier. The same quiet background lies under the scene from his waking up to The End.
+- **Players' page with flashes off**: the film goes black with his face, not half a second before it.
+- **In the videos** everything after the credits but the hit is 2.6 dB softer: a file cannot be louder than full, and the hit has to stay 12 dB over it.
+
 ## M-106 (2026-12-25): Proprietara's attack
 - **`attack(who?)` begins on the next tick and is no mistake**: it does not count towards the adverts' mistakes. M-119 calls it from outside. If Sebi is about she lets go.
 - **She has them from .62 m, for 2.95 to 5 s**: as long as it takes her to walk them to the door. A longer way stretches the middle of the film, with more strokes of the jaw, never slower ones.
@@ -1098,7 +1116,7 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **In her grip the torch gives next to nothing**: her candle lights her, as in the approved clip. It comes back as they get up.
 - **Calm switch**: no shaking or rolling, no eyelids, only evenly dark. **Scares off**: no sudden loud sound (the hit, the flesh, the slam's boom), the rest at .6.
 - **The chase's music has a place and no file**: put `chase.m4a` in shared/granny/audio. It never plays over Sebi's, dips in the hold, and is cut at the slam.
-- **Steps are the game's common ones** (M-116 makes new ones).
+- **Steps**: hard soles on the floor under her, from the way she really goes (`client/tread.ts`, M-116); on players' pages only, like everybody's.
 - **The next one already**: whoever she threw before still flies, lies and gets up on their own screen and to the others; she lets go of the throw in .25 s.
 - **Whoever stands on the threshold, on the hall side, takes a step back** as the door shuts (before, she waited 5 s and gave up).
 - **The slam is heard when the door really shuts**, not by the film: with somebody still in the room she does not shut it.

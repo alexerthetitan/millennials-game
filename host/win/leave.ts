@@ -1,6 +1,7 @@
 // M-045: who leaves the room while the credits roll, when, and along which way. Pure: everything follows from the clock.
 import type { Character } from '../../shared/constants.ts';
-import { DOOR } from './places.ts';
+import { DOOR, LINE, walkOrder } from './places.ts';
+import { SHOTS } from './timeline.ts';
 
 export type Leaver = Character | 'sebi';
 type Point = readonly [x: number, z: number];
@@ -57,6 +58,23 @@ export function footfalls(exit: Exit) {
   const times: number[] = [];
   for (let way = STRIDE[exit.who] / 6; way < exit.length; way += STRIDE[exit.who] / 3) times.push(exit.start + RAMP / 2 + way / SPEED);
   return times;
+}
+/** M-116, shot 8: how far each one is on the way to the door (0 to 1), where they stop, and their clip's second. */
+export const toDoor = (place: number, u: number) => ({ walked: Math.min(1, Math.max(0, (u + 1 - place * .55) / 2.2)), stopAt: place === LINE.length - 1 ? .36 : .95 - place * .19 });
+export const doorClip = (i: number, t: number) => (t - 3.2) * .8 + i;
+/** When their feet come down there, in the scene's seconds: the clip's do at a quarter and three quarters of its 2/3 s. */
+export function doorfalls(cast: readonly Character[]) {
+  const order = walkOrder(cast), falls: { who: Character; at: number }[] = [];
+  LINE.forEach((who, i) => {
+    const place = order.get(who);
+    if (place === undefined) return;
+    for (let n = Math.ceil((doorClip(i, SHOTS.door) - 1 / 6) * 3); ; n++) {
+      const at = 3.2 + (1 / 6 + n / 3 - i) / .8, { walked, stopAt } = toDoor(place, at - SHOTS.door);
+      if (walked > stopAt) break;
+      if (walked > 0) falls.push({ who, at });
+    }
+  });
+  return falls;
 }
 function on(path: readonly Point[], way: number): Point {
   let left = Math.max(0, way);

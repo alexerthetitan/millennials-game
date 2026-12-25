@@ -55,7 +55,7 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
   let scared = false;
   const film = runFilm(screen, {
     name: 'win', from, seconds,
-    sound: (at) => playScore(at, wakes ? { cast: who, spared } : undefined),
+    sound: (at) => playScore(at, who, wakes ? { spared } : undefined),
     next: (t) => wakes && spared ? spare(t) : t,
     // Once he is up nothing better could take over.
     watched: (t) => t < WAKE_AT,

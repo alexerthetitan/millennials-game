@@ -19,7 +19,7 @@ import { plushCloth } from './decor/pictures.ts';
 import { plushSofa } from './decor/shapes.ts';
 import { canvas, prop } from './redroom.ts';
 import type { Intent, Snapshot } from './protocol.ts';
-import { cabinLamp, LIFT, liftDoors, liftLight, liftShake } from './adita/story.ts';
+import { LIFT, liftDoors, liftLight, liftShake } from './adita/story.ts';
 import { stairwell as text } from './strings.ro.ts';
 
 type Ctx = CanvasRenderingContext2D;
@@ -454,7 +454,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
       leaf.position.x = at(s?.lift ? doors : 0) + shake * (i ? 1 : .6);
       twin.get(leaf)!.position.x = at(far === TOP ? doors : 0);
     });
-    CABIN.value = lift ? cabinLamp(t, !!state.calm) : 0;
+    CABIN.value = lift ? 1 : 0;
     tube.color.set('#d8ffe6').multiplyScalar(CABIN.value * (phone ? 1 : .8));
     wrongNow = s?.floor === TOP ? s.odd : undefined;
     wrong.update(state, time);

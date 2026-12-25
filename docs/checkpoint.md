@@ -1,3 +1,9 @@
+# Run (2026-12-25): M-116 horror sound for the whole game · DONE, ready to join into main (main 8a21b04 is in it)
+Branch card/m-116 (logs/.wt/m-116), base main 7f445ea. Not pushed. What is where: docs/cards/M-116.md. Choices: docs/DECISIONS.md, M-116.
+- Done: Part A, Part C (players, Sebi, live filmed scenes), review, levels on real pages (logs/m116/r4), 1082 tests, recording for Xer (logs/m116/xer). Xer: ok on both recordings.
+- Main 8a21b04 (M-108, M-114, M-106) joined; Proprietara has steps. Part B and all the films are built, reviewed and recorded (logs/m116/demo_b.py makes the clip for Xer).
+- M-105, M-110 and M-109 join onto this one: steps go through `step(shoeOn(shoe, point), db, spot)`, the plushes' own are shared/plush/steps.ts.
+
 # Run (2026-12-25): M-106 Proprietara's attack · DONE, joined into main
 Branch card/m-106 (logs/.wt/m-106), main 8bdee1a (M-108, M-114) joined. Not pushed. Choices: docs/DECISIONS.md, M-106.
 - DONE: server (server/granny.ts `attack`, `grab`, `hold`, `thrown`, `clearOut`), pose, face and moments (shared/granny/attack.ts, grapple.ts, head.ts, motion.ts), the caught player's screen (client/throat.ts), sound (beats.ts, sound.ts; chase slot: shared/granny/audio/chase.m4a, no file yet). Tests: tests/m106-attack.test.ts, tests/m106-picture.test.ts.

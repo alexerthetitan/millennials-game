@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import type { Character } from '../../shared/constants.ts';
 import { after } from './after.ts';
+import { doorClip, toDoor } from './leave.ts';
 import { DOOR, LINE, OPENING, partyPlaces, SEBI, splitPlaces, walkOrder } from './places.ts';
 import { WIDTH } from './bill.ts';
 import grip from './grip.json' with { type: 'json' };
@@ -12,7 +13,7 @@ import { V, type Puppet } from './puppet.ts';
 import type { Wake } from './wake.ts';
 import { AFTER, CREDITS_AT, LIGHTS_AT, LINES_AT, SHOTS } from './timeline.ts';
 
-const { clamp, lerp } = THREE.MathUtils;
+const { lerp } = THREE.MathUtils;
 const PI = Math.PI;
 /** A hand at the sheet's edge, solved on his skin: where the hand is from there, and its fingers. */
 const GRIP = grip as unknown as Record<'Left' | 'Right', { hand: number[]; fingers: Record<string, number[]> }>;
@@ -278,12 +279,12 @@ function leaving(s: Stage, t: number) {
   const order = walkOrder(s.cast);
   everyone(s, (c, i, who) => {
     const place = order.get(who)!, last = place === LINE.length - 1;
-    const walked = clamp((u + 1 - place * .55) / 2.2, 0, 1), stopAt = last ? .36 : .95 - place * .19;
+    const { walked, stopAt } = toDoor(place, u);
     const moving = walked > 0 && walked <= stopAt;
     const at = mix(V(8 + place * .06, 0, 2), V(DOOR.x, 0, DOOR.z), Math.min(walked, stopAt));
     // The last one stops and turns to what lies on the floor.
     c.place(at.x, at.z, last && !moving ? 1 : 0);
-    c.clip(moving ? 'Walk' : 'Idle01', (t - 3.2) * .8 + i);
+    c.clip(moving ? 'Walk' : 'Idle01', doorClip(i, t));
     if (moving) {
       c.turn('Spine', 12);
       c.reach('Left', [.2, 1.25, .28], [.6, .8, 0]);

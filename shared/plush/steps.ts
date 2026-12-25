@@ -1,34 +1,41 @@
-// M-056: the only sound of the plush animals: soft fabric feet behind a player's back, on the phone of the one nearest to it,
-// seldom, and gone the moment they turn.
+// M-109 (M-056): the plush animals are heard before they are seen: soft feet of the nearest one that walks where this phone does not
+// look, from its real side, louder and quicker with every metre. Far off they die away when it stops; close by they stop dead.
 import { PLUSH } from '../constants.ts';
 import { clearLine, inPicture } from '../level/plush.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
 
-/** Radians a player may look about before it counts as turning round. */
-const TURNED = .3;
-export function createSteps(play: (spot: { x: number; z: number }, volume: number) => () => void) {
-  let last = -Infinity, playing: { stop: () => void; of: number; yaw: number; until: number } | undefined;
-  const end = () => { playing?.stop(); playing = undefined; };
+/** Milliseconds between two feet, close by and at the edge of hearing; how many more after it has stopped far off. */
+const PACE = [210, 470] as const, TAIL = 2;
+/** How loud a foot is `far` metres away, and how long until the next. */
+export function footfall(far: number, clear: boolean) {
+  const near = Math.max(0, 1 - far / PLUSH.stepsRange);
+  return { volume: (.1 + .75 * near ** 1.4) * (clear ? 1 : .55), wait: PACE[1] + (PACE[0] - PACE[1]) * near };
+}
+/** `stopped` (M-116): the one there has just stopped dead, close by. */
+export function createSteps(play: (spot: { x: number; z: number }, volume: number) => () => void, stopped?: (spot: { x: number; z: number }) => void) {
+  let next = 0, tail = 0, foot: { stop: () => void; until: number } | undefined, last: { x: number; z: number; volume: number; who: number } | undefined;
+  const dead = () => { if (foot) foot.stop(); foot = undefined; last = undefined; tail = 0; };
   /** `eye`: this phone's player, awake and not hidden; undefined: nobody who could hear them. */
-  return (state: Snapshot, me: string | null, eye: (Intent & { pitch?: number }) | undefined, now: number) => {
+  return (state: Snapshot, eye: (Intent & { pitch?: number }) | undefined, now: number) => {
     const animals = state.stairs?.plush?.animals;
-    if (!animals || !eye || state.paused) { end(); return; }
-    if (playing) {
-      const a = animals[playing.of], turned = eye.yaw - playing.yaw;
-      if (now > playing.until) playing = undefined;
-      else if (a?.pose !== 'walk' || Math.abs(Math.atan2(Math.sin(turned), Math.cos(turned))) > TURNED || inPicture(eye, a, state.closed)) end();
-      return;
+    if (!animals || !eye || state.paused) { dead(); return; }
+    if (foot && now > foot.until) foot = undefined;
+    const all = animals.map((a, who) => ({ a, who, far: Math.hypot(a.x - eye.x, a.z - eye.z) })).sort((p, q) => p.far - q.far);
+    // One right behind them, walking or not: nothing at all is heard.
+    if (all.some(({ a, far }) => a.pose !== 'sit' && far <= PLUSH.stepsHush && clearLine(eye, a, state.closed))) { if (last) stopped?.({ x: last.x, z: last.z }); dead(); return; }
+    const it = all.find(({ a, far }) => a.pose === 'walk' && far < PLUSH.stepsRange && !inPicture(eye, a, state.closed));
+    if (now < next) return;
+    const step = (x: number, z: number, volume: number, wait: number) => { next = now + wait; foot = { stop: play({ x, z }, volume), until: now + 300 }; };
+    if (it) {
+      const { volume, wait } = footfall(it.far, clearLine(eye, it.a, state.closed));
+      last = { x: it.a.x, z: it.a.z, volume, who: it.who };
+      tail = TAIL;
+      step(it.a.x, it.a.z, volume, wait);
+    } else if (last && tail > 0) {
+      // Seen at last: it stands as if it had never moved.
+      if (animals[last.who] && inPicture(eye, animals[last.who], state.closed)) { dead(); return; }
+      step(last.x, last.z, last.volume * (tail === 2 ? .5 : .22), PACE[1] + (TAIL - tail) * 140);
+      if (!--tail) last = undefined;
     }
-    if (now - last < PLUSH.stepsMs) return;
-    const of = animals.findIndex((a) => {
-      const far = Math.hypot(a.x - eye.x, a.z - eye.z);
-      return a.pose === 'walk' && far < PLUSH.stepsRange && -Math.sin(eye.yaw) * (a.x - eye.x) - Math.cos(eye.yaw) * (a.z - eye.z) < 0
-        && !inPicture(eye, a, state.closed) && clearLine(eye, a, state.closed)
-        && !state.players.some((p) => p.character !== me && p.connected && !p.ghost && Math.hypot(a.x - p.x, a.z - p.z) < far);
-    });
-    if (of < 0) return;
-    last = now;
-    const { x, z } = animals[of];
-    playing = { of, yaw: eye.yaw, until: now + 1600, stop: play({ x, z }, .3 * (1 - .5 * Math.hypot(x - eye.x, z - eye.z) / PLUSH.stepsRange)) };
   };
 }

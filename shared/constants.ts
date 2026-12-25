@@ -291,8 +291,8 @@ export const RAINBOW = {
 export const PLUSH = {
   cone: Math.PI / 3, range: 14, calmTicks: .6 * HZ, speed: 1.2, near: [5, 3.5, 2, 1.2], crowd: 2.5, crowdSolo: 4, inside: 1,
   lateTicks: 20 * HZ, aloneTicks: 15 * HZ, gapTicks: 12 * HZ, cutTicks: .5 * HZ, darkTicks: 1 * HZ, doorway: .7, roomTicks: 25 * HZ, rest: [7, 14],
-  /** The steps behind the nearest phone: once in so long, this far, at this volume. */
-  stepsMs: 20_000, stepsRange: 4,
+  /** M-109, the steps of one nobody sees: heard this far, louder and quicker with every metre; within `stepsHush` they stop dead. */
+  stepsRange: 6, stepsHush: 1.7,
 } as const;
 /** M-119, the aerial on her TV. It and the clear place are at -1 to 1; the picture is whole within `clear` of it and gone at `gone`. Whoever holds
  *  it turns it by turning: `swing` radians from the middle to one end. Let go, the clear place stays `stillTicks` (`manyTicks` with more than one in her room), then

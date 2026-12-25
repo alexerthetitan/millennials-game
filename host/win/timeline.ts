@@ -19,11 +19,11 @@ export const KNEES_AT = 14.72;
  *  `wake`: everybody has left, the music is over, and Adiță's clip starts (wake/data.ts counts from here). `spared`: with
  *  the scares switched off it cuts from here to `black`; `words`: "The End". */
 export const AFTER = { cut: 2, title: [1.85, 2], slide: [2.6, 3.4], scroll: [3.4, 24], away: [25.2, 25.9], wake: 26.5,
-  spared: 42.5, black: 50.5, words: 51, end: 54.7 } as const;
+  spared: 40.8, black: 48.833, words: 49.333, end: 53.033 } as const;
 /** M-114: when he starts to wake up, in the whole scene; the fallback video has all of it, to the end. */
 export const WAKE_AT = CREDITS_AT + AFTER.wake;
 /** His face: seconds after CREDITS_AT. */
-export const SCARE_AT = { from: AFTER.wake + WAKE.scare[0] / WAKE.fps, to: AFTER.wake + WAKE.scare[1] / WAKE.fps } as const;
+export const SCARE_AT = { from: AFTER.wake + WAKE.cut.at / WAKE.fps, to: AFTER.wake + (WAKE.cut.at + WAKE.scare[1] - WAKE.scare[0]) / WAKE.fps } as const;
 /** The switch against flashing lights: his face comes out of the black in this many seconds. */
 export const CALM_FACE = .15;
 
@@ -82,7 +82,7 @@ export const CREDITS_SONG: readonly (readonly [number, number])[] = [[CREDITS_AT
   [WIN_SECONDS - 3, .6], [WIN_SECONDS, 0]];
 /** M-045: the same song, over before Adiță wakes up; its first bars again under "The End". */
 export const LEAVING_SONG: typeof CREDITS_SONG = [[CREDITS_AT, 0], [CREDITS_AT + .1, .6], [CREDITS_AT + 22.5, .6], [CREDITS_AT + 25.8, 0]];
-const END_SONG_AT = CREDITS_AT + AFTER.wake + 24.3;
+const END_SONG_AT = CREDITS_AT + AFTER.wake + 22.633;
 export const END_SONG: typeof CREDITS_SONG = [[END_SONG_AT, 0], [END_SONG_AT + .05, .5], [END_SONG_AT + 2.6, .5], [END_SONG_AT + 3.6, 0]];
 export function levelAt(curve: readonly (readonly [number, number])[], t: number) {
   if (t <= curve[0][0]) return curve[0][1];
