@@ -1065,6 +1065,23 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **On a laptop the first hint at an object names the key** ("E îl pune în geantă"), not a tap.
 - **Still heard everywhere, on purpose:** the front door's slam at 16 °C, the front door opening for the stairs, the hunt's warning, scares, what is found on the stair floors.
 
+## M-109 (2026-12-25): the coloured lamp on floor 1, for the rainbow floor
+- The lamp stands on the hall's cube shelf, seen from the front door. It is one small warm light until somebody presses USE, then yellow, blue, red, round and round. No wrong move and no mistakes: a colour that does not help only shows its own marks.
+- The three signs differ in shape too: hooves on the floor, long-fingered hands on walls and floor, an eye round the handle's place.
+- The way in yellow and blue is the server's own route, in the snapshot (a few corners in centimetres); every screen lays the same marks along it. They come out one after the other from under the lamp.
+- The handle is held by the puzzle, not by the bag: a full bag never blocks it. Who is caught or gone leaves it where they last stood, and blue leads there.
+- It lies in Sebi's room, the living room, the kitchen or the gaming room, never twice running in the same one. Not in Baia 2: its door sweeps over all of its free floor.
+- Whoever has the handle and does not move for 40 s lays it down when others are there: a phone put on the table must not stop them.
+- The frost on the door (M-087) is off on this floor: only the clock tells what is behind the door.
+- 45 s without anything new (nobody hunted): the lamp fails for 1.2 s and stands in the colour that helps. A ghost can do that at once.
+- Red: the animals walk 1.7 times as fast, wait less, and begin by themselves; their eyes burn. They leave 0.7 m free before the lamp. Every rule of M-056 stands: never seen moving, never touching anybody.
+- Their steps are heard from 6 m, one foot at a time, louder and quicker with every metre, and stop dead at 1.7 m. How they sound is M-116's.
+- The lamp's light is a term in the shaders of the baked rooms (two uniforms, nothing compiles in a round), for the hall only: it does not go through doors, and people and Sebi are not coloured by it.
+- Behind the door an old wall clock hangs where the thermostat's mark was; it ticks through the door, and the note under it still says "Rece."
+- In front of the front door the animals leave in up to three goes when Sebi comes, about 6 s in all instead of 5 (he warns 10 s before).
+- **How long it takes** (16 rounds each, four bots, the same rounds on main bb5d73c and with the lamp): floor 1 median 163 s with the lamp, 190 s with the rainbow floor; every round won on both. The floor was not made shorter.
+- Gone with the rainbow floor: its squares and calls, `glitter`, `buzzer`, `toySqueak`.
+
 ## M-121 · Both TVs with USE, no remote (2026-12-25)
 - **USE turns the living room's TV on and off**, as Sebi's; the item `telecomanda` is gone. Its model stays in items.glb and the two remotes that are part of the furniture stay as decor.
 - **Both work from 16 °C on** (Xer: the clips everywhere), though the power is out: they show the horror montage. At the change itself Sebi's film goes out. From then on he only comes and switches his TV off (lure kind `tv`, as the living room's, with its shared rest), so server/sebi.ts is unchanged.

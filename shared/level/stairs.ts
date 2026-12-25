@@ -46,7 +46,7 @@ export const DIGIT_ROOMS = ['living', 'kitchen', 'bath', 'sebi'] as const satisf
 /** M-051, floor 2: the cabinet by Bunica's TV. It takes a while to go through (SEARCH.holdTicks). */
 export const SEARCHED = 'livingTvUnit';
 /** M-046: where each floor's puzzle is: a ghost's camera opens there. */
-export const PUZZLE_ROOM = { rainbow: 'hall', adverts: 'living', lock: 'hall' } as const satisfies Record<string, RoomId>;
+export const PUZZLE_ROOM = { lamp: 'hall', adverts: 'living', lock: 'hall' } as const satisfies Record<string, RoomId>;
 /** M-102: the walk between two floors. `way`: up, or down from floor 23. `turned`: the first of them is past the half-landing: `floor` is the
  *  one they walk to. `under`: who is still on the near side of it. `fetched`: who stayed behind, and the tick at which their screen goes dark. */
 export interface WalkView { way: 'up' | 'down'; since: number; turned?: true; under: Character[]; fetched?: Partial<Record<Character, number>>;

@@ -22,7 +22,7 @@ export function busy(state: Snapshot, horror: boolean) {
   return state.flipTick !== undefined && tick - state.flipTick < ACTS.stareTicks || !!state.sebi?.ceiling
     || !!stairs?.taken && tick - stairs.taken.tick < SNATCH.truceTicks || !!stairs?.lift && !stairs.lift.open
     || slip?.kind === 'lock' && tick - slip.tick < RATS.darkTicks
-    || puzzle?.kind === 'rainbow' && !puzzle.open && puzzle.phase !== 'idle' || puzzle?.kind === 'adverts' && puzzle.tv !== 'show';
+    || puzzle?.kind === 'adverts' && puzzle.tv !== 'show';
 }
 /** Out of the game for a slap, on either end of it. */
 export const barred = (p: Player) => !p.connected || !!p.hidden || !!p.seat || !!p.ghost || !!p.held || p.locked === 'in' || !!p.sweater

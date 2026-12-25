@@ -391,7 +391,8 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   put(set, plane(.44, .33), new THREE.MeshBasicMaterial({ map: picture(128, 96, oldScreen) }), 0, .31, .205);
 
   // M-042: the floors' puzzles.
-  const puzzles = createPuzzles(phone, decor.texture);
+  const puzzles = createPuzzles(phone, decor.texture, model.leaves.get('bath'));
+  for (const [key, shape] of puzzles.shapes) shapes.set(key, shape);
   group.add(puzzles.group);
   puzzles.parlour.porch(landing);
   textures.push(...puzzles.textures);
@@ -492,7 +493,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     plushes.show(seen, fine);
   }
   /** world.prepare(): everything on, to compile and upload. */
-  function prepare() { group.traverse((o) => { o.visible = true; }); decor.prepare(); }
+  function prepare() { group.traverse((o) => { o.visible = true; }); decor.prepare(); puzzles.prepare(); }
 
   /** After prepare(), which uploads every picture: a screen that comes back when the climb is over needs none of the floors'. */
   function rest() { if (floorNow === HOME) decor.release(); }

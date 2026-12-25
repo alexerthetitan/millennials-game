@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
-import { Lock, type Rainbow } from '../server/puzzles.ts';
+import { Lock, type Lamp } from '../server/puzzles.ts';
 import type { Adverts } from '../server/granny.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, PUZZLE } from '../shared/constants.ts';
@@ -12,7 +12,7 @@ import { DIGIT_ROOMS, PADLOCK } from '../shared/level/stairs.ts';
 import { redPoints } from '../shared/level/red.ts';
 
 type Session = { socket: string | null; character: string | null; pose: Point & { yaw: number }; ghost?: boolean; carrying?: string; items?: string[] };
-type Inside = { sessions: Map<string, Session>; round: ThermalRound; climb?: { floor: number; puzzle?: Rainbow | Adverts | Lock; hurried: number }; arrive(floor: number): void;
+type Inside = { sessions: Map<string, Session>; round: ThermalRound; climb?: { floor: number; puzzle?: Lamp | Adverts | Lock; hurried: number }; arrive(floor: number): void;
   red: { thermostat: string; found: string[] }; leave(s: Session, creak: boolean): void; sebi: { state: string; coming: number }; noises: { kind: string }[] };
 
 /** A group on `floor`; Sebi on the stairs, `coming` ticks away. */
