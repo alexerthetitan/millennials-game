@@ -1,7 +1,7 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
-import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, windows, type RoomId } from './level/apartment.ts';
+import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, STEP, taps, WELL, windows, type RoomId } from './level/apartment.ts';
 import { digitSpot } from './level/digits.ts';
 import { hideout } from './level/hideouts.ts';
 import { PC_SEAT, seatById } from './level/seats.ts';
@@ -62,7 +62,13 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     add('radiatorKnock', personal && at ? near(ear, middle(at), 9) : .9);
   }
   // M-032: up a flight is another flat: its doors and furniture did not just move.
-  const arrived = !!now.stairs?.floor && now.stairs.since !== before.stairs?.since;
+  // M-102: it becomes the next one while they are on the stairs; the door that opens for them up there is heard.
+  const arrived = !!now.stairs?.floor && now.stairs.floor !== before.stairs?.floor;
+  // Their own steps on the flight.
+  if (ear && now.stairs) {
+    const was = before.players.find((p) => p.character === me), step = (at: { x: number }) => Math.floor(Math.max(0, Math.min(WELL.run, at.x - WELL.x)) / (2 * STEP.run));
+    if (was && onStairs(ear) && step(ear) !== step(was)) add('stairStep', .4);
+  }
   if (!arrived) for (const id of new Set([...now.closed, ...before.closed])) {
     const shut = now.closed.includes(id), at = doorAt.get(id);
     if (shut === before.closed.includes(id) || !at) continue;
@@ -166,7 +172,6 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   }
 
   // M-032: up a flight.
-  if (arrived) add('doorOpen', 1);
   const stairs = now.stairs, climbed = before.stairs, tick = now.tick;
   if (stairs && !arrived && stairs.floor) {
     // The hiding place clicks like a thermostat for whoever is near; open, somebody walks about overhead.

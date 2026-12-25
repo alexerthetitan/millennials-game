@@ -12,7 +12,7 @@ type State = Pick<Snapshot, 'red' | 'players' | 'windows' | 'heating' | 'tempera
 /** The windows that open (AIRING in windows.ts, which would bring all of three.js in here). */
 const PANES = 2, WINDOW_TICKS = 3 * HZ;
 /** On another floor, or on the way there: the flat's radiators and thermostat are no business of theirs now. */
-const climbing = (state: Pick<State, 'stairs'>) => !!state.stairs && state.stairs.floor < HOME;
+const climbing = (state: Pick<State, 'stairs'>) => !!state.stairs && (state.stairs.floor < HOME || !!state.stairs.walk);
 /** From 16 °C until it hangs on its wall again, the thermostat has a story of its own (redObjective). */
 const astray = (state: Pick<State, 'red'>) => !!state.red && state.red.thermostat !== 'hung';
 
