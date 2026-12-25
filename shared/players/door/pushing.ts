@@ -30,10 +30,11 @@ export function createPusher(body: Bracer, x: number, i: number, hushed: (t: num
   const own = (k: number) => { const s = Math.sin((i + 1) * 91.7 + k * 311.7) * 43758.5; return s - Math.floor(s); }, phase = i * 2.1 + own(1) * 3, leg = body.leg, beat = 5.2 + 1.6 * own(2);
   let u = i + .5 + .3 * own(3), strained = 0;
   const stood: Partial<Record<Side, { z: number; x: number; slides: boolean }>> = {};
-  // The arms hang long, the palms low beside the hips: higher up neither shoulder nor wrist could lay them flat behind the back.
+  // The arms hang long, the palms low beside the hips: higher up neither shoulder nor wrist could lay them flat behind the back,
+  // lowest on the side wall (Marica's shoulder turned too far there at a blow).
   const inner = Math.abs(x) < .1 ? 0 : x < 0 ? 1 : -1, tall = body.tallest * .64 - .27, tight = SIDE - x < .4, behind = x < -.2;
   const hand = (out: number, k: number) => out === inner ? { x: out * .185, y: tall - .05, off: 0, turn: .05, poke: -.4 }
-    : out > 0 ? { x: tight ? SIDE - x - .1 : Math.min(.27, .26 - x), y: tall + .02 * own(k), off: 0, turn: tight ? 0 : .12 + .4 * own(k + 2), poke: -.4 }
+    : out > 0 ? { x: tight ? SIDE - x - .1 : Math.min(.27, .26 - x), y: tall + .02 * own(k) - (tight ? .05 : 0), off: 0, turn: tight ? 0 : .12 + .4 * own(k + 2), poke: -.4 }
     : { x: -.27, y: tall - .03 * own(k), off: 0, turn: .12 + .4 * own(k + 2), poke: -.4 };
   let plane: number | undefined, ground: number | undefined;
   return (t: number, it: Beat) => {
