@@ -159,7 +159,7 @@ function webglBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof create
     // frames); straight to the screen only for the blockout.
     keeps: (q, model) => model && (q.post || q.stride > 1),
     calls: () => renderer.info.render.calls,
-    dispose() { post.dispose(); renderer.dispose(); },
+    dispose() { post.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 }
 
@@ -199,9 +199,11 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   let filming = false;
   let filmLost: ((reason: unknown) => void) | undefined;
   let drunkTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Adiță and Bunica, if they are not in yet. */
+  let guests = () => {};
   let latest = first;
   // M-076: the scene before the round. `curtain`: it can play (false: it will not). `onAir`: the round has begun.
-  let show: OpeningScene | undefined, live = !opening, rehearsed = false, resume = () => {};
+  let show: OpeningScene | undefined, live = !opening, rehearsed = false, resume = () => {}, idling = false, lamenting = false;
   let raised = (_ready: boolean) => {}, startRound = () => {};
   const curtain = new Promise<boolean>((done) => { raised = done; });
   const onAir = new Promise<void>((done) => { startRound = done; });
@@ -233,7 +235,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   /** M-052: the landing over the whole screen, while Adiță comes out of its lift: the picture it is taken from. */
   let shot: Shot | undefined, solo = -1;
   /** M-119: the end of Proprietara's evening, in her living room. */
-  const story = createStory();
+  let story = createStory();
   let wasOffscreen = false;
   let captured = false;
 
@@ -325,10 +327,15 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
         world.useCatches(() => socket.emit('slapless'));
         // M-058: four small files, one after the other.
         world.useSlaps();
-        drunkTimer = setTimeout(() => void (async () => {
-          if (!disposed && !filming) await adita?.load(transcoder, () => world.useAdita(chosen.renderer, transcoder));
-          if (!disposed && !filming) await world.useGranny(chosen.renderer, transcoder);
-        })().catch((error) => console.warn('granny: not on this screen, her chair stays empty', error)), ADITA_AFTER);
+        let met = false;
+        guests = () => {
+          clearTimeout(drunkTimer);
+          drunkTimer = setTimeout(() => void (async () => {
+            if (!disposed && !filming && !met) { met = true; await adita?.load(transcoder, () => world.useAdita(chosen.renderer, transcoder)); }
+            if (!disposed && !filming) await world.useGranny(chosen.renderer, transcoder);
+          })().catch((error) => console.warn('granny: not on this screen, her chair stays empty', error)), ADITA_AFTER);
+        };
+        guests();
       });
     let frames = 0;
     // Step 6: the feed with the heavy effects (Sebi's room first; it starts on the first feed).
@@ -338,6 +345,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     const window_: number[] = [];
     let cpuSum = 0;
     const loop = (now: number) => {
+      if (idling) return;
       const begin = performance.now();
       stats?.frame(now);
       // Auto preset: 3 s windows of frame times; two slow or hitchy windows in a row (shouldStepDown) step down
@@ -485,7 +493,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   heard(id: string, horror: boolean, seconds: number) { world.sebi?.heard(id, horror, seconds); },
   /** M-037: the win scene can play now, with everybody in `who`. */
   filmReady(who: readonly Character[]) { return !gone && !disposed && !!backend && !!world.model && !!world.sebi?.ready && !!cast?.ready(who); },
-  film, /** M-083: a lost round, with the same people as film(). */ lament, dispose, /** M-076: true once the opening scene can play, false when it will not. */ curtain, playOpening, begin };
+  film, /** M-083: a lost round, with the same people as film(). */ lament, dispose,
+  /** M-123, a lost round: nothing is drawn until begin(); `usable`: it can go on here. */ idle, get usable() { return !gone && !disposed && !!backend; }, element: host, /** M-076: true once the opening scene can play, false when it will not. */ curtain, playOpening, begin };
 
   /** One picture from the living room's camera over the whole screen, wherever a scene has put it. */
   function screenful(chosen: Backend) {
@@ -543,7 +552,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     filmLost = undefined;
     dropScore();
   }
-  /** The round begins on this wall. */
+  /** The round begins on this wall, or goes on (M-123). */
   function begin(state: Snapshot, drunk?: AditaShow) {
     adita = drunk;
     if (adita) state = adita.filter(state);
@@ -553,8 +562,24 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     closeOpening();
     banner.update(state);
     host.classList.toggle('horror', horror = state.act === 3);
+    // M-123: after a losing scene, which took it.
+    if (canvas.parentElement !== host) host.prepend(canvas);
+    story = createStory();
+    idling = false;
     resume();
     startRound();
+    guests();
+  }
+
+  /** M-123: the round is lost: nothing is drawn or heard here until begin(), also when the wall is still loading. */
+  function idle() {
+    idling = true;
+    world.hush();
+    omens.clear();
+    shades.clear();
+    inset.clear();
+    // M-128: no frame comes any more that would take it away.
+    chase.frame(undefined, 0);
   }
 
   /** The film camera of the ending lets go of the screen. */
@@ -576,9 +601,43 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   function film(panel: HTMLElement, who: readonly Character[], options: SceneOptions, onEnd: () => void, onFail: (t: number) => void) {
     return over((screen, people) => playScene(panel, screen, people.take(), who, options, onEnd, onFail));
   }
-  /** M-083: the round is lost: the same, for the losing scene. */
+  /** M-083: the round is lost: the same, for the losing scene. M-123: this wall stays; begin() goes on with the round on it. */
   function lament(panel: HTMLElement, who: readonly Character[], options: LossOptions, onEnd: () => void, onFail: (t: number) => void) {
-    return over((screen, people) => playLoss(panel, screen, people.mourn(), who, options, onEnd, onFail));
+    const chosen = backend!;
+    chosen.renderer.setAnimationLoop(null);
+    idle();
+    const set = cast && world.lend();
+    if (!set || !cast) throw new Error('the scene is not ready');
+    const people = cast.mourn();
+    filming = true;
+    calm();
+    resize();
+    let lent = lamenting = true;
+    const giveBackAll = () => {
+      if (!lent) return;
+      lent = lamenting = false;
+      chosen.renderer.setAnimationLoop(null);
+      people.back();
+      set.back();
+      filming = false;
+      filmLost = undefined;
+      // The film's colours (losing/look.ts).
+      canvas.style.removeProperty('filter');
+      if (!disposed && !gone) resize();
+    };
+    try {
+      return playLoss(panel, { canvas, scene: world.scene, camera: cameras[LIVING], set, lost(callback) { filmLost = callback; }, dispose: giveBackAll,
+        start(frame) {
+          chosen.renderer.setAnimationLoop((now: number) => {
+            frame(now);
+            if (!lent || disposed) return;
+            try { screenful(chosen); } catch (error) { filmLost?.(error); }
+          });
+        } }, people, who, options, onEnd, onFail);
+    } catch (error) {
+      giveBackAll();
+      throw error;
+    }
   }
   function over(play: (screen: Screen, people: Cast) => Playing): Playing {
     const chosen = backend!, camera = cameras[LIVING], draw = () => screenful(chosen);
@@ -616,6 +675,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     if (disposed) return;
     disposed = true;
     clearTimeout(drunkTimer);
+    // The losing scene ends with its wall, or the result would never come. (The win scene lets go of the wall itself.)
+    if (lamenting) filmLost?.('the wall is gone');
     raised(false);
     if (opening && !live) closeOpening();
     cast?.dispose();

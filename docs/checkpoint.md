@@ -24,14 +24,15 @@ Branch card/m-119 (logs/.wt/m-119), main 4fda60e (M-105b) joined. Not pushed. Ch
 Branch card/m-105b (logs/.wt/m-105), main 2f840a4 joined. Not pushed. When: client/crawl.ts (`CRAWL`), pictures: shared/crawlers.ts, sounds `faceRoach`, `faceRat`. Choices: docs/DECISIONS.md, M-105b.
 - Real pages: `ONLY=crawl logs/m105/run.sh NAME look 580`; frame times: `WHAT=perf CARVE=1`.
 
-# Run (2026-12-25): M-123 checkpoints instead of the clock · PART A BUILT, waits for its turn after M-115a
+# Run (2026-12-25): M-123 checkpoints instead of the clock · BUILT AND CHECKED, waits for its turn after M-115a
 Branch card/m-123 (logs/.wt/m-123), card/m-115a (a3b9275) joined. Not pushed, Part A not in main. Plan: vault Codex/Notes/Plan - Checkpoints instead of the clock 2026-12-25.md. Choices: docs/DECISIONS.md, M-123.
 - Part 0 (in main): `host/skip.ts`, the losing scene whole every time with "Încearcă din nou". Films again: main folder, `logs/m123/all.sh`, then `encode.sh`.
 - Part A: server/deaths.ts (who died, from where on), `mark()` and `again()` in server/room.ts, `lockup.used`, `LEVELS` by act, server/notebook.ts, the choice on the TV in shared/levels.ts. Tests: tests/m123-story.test.ts. Reviewed, findings fixed.
 - Bots: `scripts/sim-run.ts` returns after a loss from the first death. Logs: logs/m123/p*-*mercy.log.
 - A minute at home after the power cut (9685575): `REDROOM.homeTicks`, `quietTicks`, `homeMost`; `quietTill` in server/sebi.ts. Tests: tests/m123-home.test.ts. Bots: logs/m123/home1.log, home2.log, home4.log. Not tied to M-112's and M-125's moments: whoever joins second does that.
 - Needs M-109b (b93b5e2) in main before it or with it: without it floor 1 sometimes never ends, and there is no clock any more to end the round.
-- Open: the check on real pages. The door of the ending is M-115b.
+- Real pages checked (TV and two phones). The TV keeps its wall over a loss; a disposed round leaves nothing in the phone's memory.
+- Open: a real phone. The door of the ending is M-115b.
 
 # Run (2026-12-25): M-110 ten items, one job each; everybody's torch seen by everybody · DONE, joined into main
 Branch card/m-110 (logs/.wt/m-110), main aa11cad joined. Not pushed. Choices: docs/DECISIONS.md, M-110.

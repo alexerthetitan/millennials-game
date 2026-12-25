@@ -56,6 +56,19 @@ test('he fetches the thermostat after a minute, not before; the goal gives nothi
   }
 });
 
+test('an alert on the way up does not send him to the thermostat before the minute is over', () => {
+  for (let n = 0; n < 8; n++) {
+    const t = cut(['alex', 'rada']);
+    while (t.since() < REDROOM.homeTicks - 1) {
+      t.hold();
+      if (t.since() > REDROOM.quietTicks) t.inside.round.temperature = REDROOM.homeMost;
+      t.room.tick();
+      assert.notEqual(t.room.snapshot().sebi!.state, 'GoToThermostat', `after ${t.since() / HZ} s`);
+      assert.equal(t.room.snapshot().red!.thermostat, 'wall');
+    }
+  }
+});
+
 test('it goes on heating, up to the limit', () => {
   const t = cut();
   for (let i = 0; i < REDROOM.homeTicks - HZ; i++) {

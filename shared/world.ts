@@ -36,6 +36,7 @@ import { createCatchClips, createSlapClips } from './players/slaps.ts';
 import { createCatching, over } from './players/catching.ts';
 import { after, createEarWalk } from './players/earwalk.ts';
 import { nailing } from './players/moves.ts';
+import { dropShades } from './players/parts.ts';
 import { createHammering } from './players/hammering.ts';
 import { createWrestling } from './players/wrestling.ts';
 import { createStruggling } from './players/struggling.ts';
@@ -875,8 +876,28 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
    *  Only numbers change: the lights are the round's own, so nothing compiles. */
   function strike() {
     const sebi = model && sebiModel?.release();
+    return model && sebi ? { sebi, ...clear(model) } : undefined;
+  }
+  /** M-123: the same for the losing scene, but the round's own things only wait: `back()`, and the next update() draws the round again. */
+  function lend() {
+    const sebi = model && sebiModel?.lend();
     if (!model || !sebi) return undefined;
-    const flat = model, living = SEEN_FROM.get('living')!;
+    const shown = new Map(scene.children.map((child) => [child, child.visible])), colour = sun.color.clone(), from = sun.position.clone();
+    const { distance, decay, penumbra } = lamp.light;
+    return { possess: sebi.possess, ...clear(model), back() {
+      sebi.back();
+      for (const [child, visible] of shown) child.visible = visible;
+      sun.color.copy(colour);
+      sun.position.copy(from);
+      sun.updateMatrixWorld();
+      Object.assign(lamp.light, { distance, decay, penumbra });
+      // The look of the rooms, their lamps and the light through the windows: all set again.
+      setHorror(horror);
+    } };
+  }
+  /** Everything but the flat and its lights is put away. */
+  function clear(flat: ApartmentModel) {
+    const living = SEEN_FROM.get('living')!;
     const stay = new Set<THREE.Object3D>([flat.root, lamp.light, lamp.light.target, sun, sky]);
     for (const child of scene.children) if (!stay.has(child)) child.visible = false;
     for (const [room, nodes] of flat.byRoom) for (const node of nodes) node.visible = living.has(room);
@@ -900,7 +921,6 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const all = rooms.map((room) => room.id);
     let was: boolean | undefined;
     return {
-      sebi,
       door(shut: boolean) { swings.set('living', shut ? 0 : 1); },
       /** M-083, the losing scene: how far that door stands open, 0 to 1. */
       swing(share: number) { swings.set('living', share); },
@@ -1003,11 +1023,12 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     coming = him;
     await draw(him, him.meshes, () => { him.root.visible = false; drunk = him; stairs!.landing.add(drunkAt); drunkAt.add(him.root); }, renderer, camera);
   }
-  let coming: Adita | undefined, granny: Granny | undefined;
+  let coming: Adita | undefined, granny: Granny | undefined, fetching = false;
   /** M-049: the same for Bunica, into her armchair. */
   async function useGranny(renderer: ThreeRenderer, transcoder: string, camera?: THREE.Camera) {
-    if (disposed || granny || !stairs) return;
-    const her = granny = await loadGranny(files, renderer, transcoder);
+    if (disposed || granny || fetching || !stairs) return;
+    fetching = true;
+    const her = granny = await loadGranny(files, renderer, transcoder).finally(() => { fetching = false; });
     if (disposed) { her.dispose(); return; }
     // Both of them: whichever comes first, nothing is new then.
     for (const possessed of [true, false]) { her.pose([{ clip: 'SitIdle', time: 0, weight: 1 }], 0); her.face(possessed, 1, 0); }
@@ -1078,6 +1099,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     airing?.dispose();
     for (const { free } of mirrors) free();
     TORCH.value = AFTERGLOW.value = BEAM.count.value = 0;
+    dropShades();
     model?.dispose();
     scene.environment?.dispose();
     scene.traverse((node) => {
@@ -1099,7 +1121,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     useSlaps() { slaps = SLAP.on; }, slapReady: slapClips.ready,
     /** M-061: and those of Sebi's; `failed`: they are not coming. */
     useCatches(failed: () => void) { if (CATCH_SLAP.on) noCatch = failed; },
-    scene, hide, nook: (id: string) => wardrobes?.nook(id) ?? nookOf(id), update, showRoom, strike, borrow, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
+    scene, hide, nook: (id: string) => wardrobes?.nook(id) ?? nookOf(id), update, showRoom, strike, lend, /** M-123: the TVs in the flat off, until the next update(). */ hush() { tvs.stop(); }, borrow, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
     /** M-106: her head, in the flat. */
     grannyHead(to: THREE.Vector3) { return granny?.bones.Head.getWorldPosition(to); },
     useAdita, useGranny, warm, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, get plush() { return stairs?.plush; }, get crawlers() { return stairs?.crawlers; }, useSebi, get sebi() { return sebiModel; }, usePlayers, useClothes,
