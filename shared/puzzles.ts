@@ -13,12 +13,13 @@ import { NIGHT_TV } from './lowpoly.ts';
 import type { PuzzleView, Snapshot } from './protocol.ts';
 import { canvas, prop } from './redroom.ts';
 import { createRainbow } from './rainbow-floor.ts';
+import type { Real } from './real/models.ts';
 import { createPatches, createRats, torchAfter } from './roaches.ts';
 
 export { DIGIT, digitSpot } from './level/digits.ts';
 
 /** `picture`: the floors' pictures (decor.ts). */
-export function createPuzzles(phone: boolean, picture: (id: PictureId) => THREE.Texture) {
+export function createPuzzles(phone: boolean, picture: (id: PictureId) => THREE.Texture, real: Real) {
   const group = new THREE.Group();
   group.name = 'puzzles';
   const textures: THREE.Texture[] = [];
@@ -87,7 +88,7 @@ export function createPuzzles(phone: boolean, picture: (id: PictureId) => THREE.
   }
 
   // ── The cockroaches on them, and the rats (M-051) ─────────────────────────────────────────────────────────────
-  const patches = createPatches(phone), rats = createRats(phone);
+  const patches = createPatches(phone, real), rats = createRats(phone, real);
   group.add(patches.group, rats.group);
 
   let puzzle: PuzzleView | undefined, torch = 1;

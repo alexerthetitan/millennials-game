@@ -33,15 +33,7 @@ export function build(parts: readonly Part[]) {
   return mergeGeometries(flat)!;
 }
 
-const WHITE = '#f6f1f4', HORN = '#ffc83c', RAINBOW = ['#ff7aa8', '#ffb566', '#ffe07a', '#8fdca8', '#86c5ff', '#b99aff'];
-/** Sits like a guest, facing +z; its seat is y 0. */
-export const plushUnicorn = (): Part[] => [
-  { g: ball(.19, [0, .2, 0], [1, 1.1, .95]), color: WHITE }, { g: ball(.13, [0, .5, .03], [1, 1, 1.05]), color: WHITE }, { g: ball(.075, [0, .46, .15], [1.05, .8, 1]), color: '#ffd5e6' },
-  { g: cone(.03, .17, [0, 0, 0]).rotateX(.25).translate(0, .69, .07), color: HORN },
-  ...[-1, 1].flatMap((k): Part[] => [{ g: ball(.065, [k * .13, .07, .2], [1, 1, 1.9]), color: WHITE }, { g: ball(.05, [k * .2, .24, .08], [1, 2, 1]), color: WHITE },
-    { g: ball(.016, [k * .055, .53, .15], undefined, 8), color: '#1c1420' }, { g: cone(.035, .09, [k * .085, .64, 0], 8), color: WHITE }]),
-  ...RAINBOW.map((color, i) => ({ g: ball(.05, [0, .62 - i * .075, -.1 - Math.sin(i) * .02], [1.1, 1, 1], 12), color })),
-];
+const HORN = '#ffc83c';
 export const horn = (size: number, at: P): Part => ({ g: cone(size * .2, size, [0, 0, 0], 10).translate(...at), color: HORN });
 
 /** Little flags on strings from wall to wall: `strings` places along z, `from` and `to` in x. */

@@ -5,7 +5,8 @@ import { furniture, type Point, type RoomId } from '../level/apartment.ts';
 import { unicornSpot } from '../level/plush.ts';
 import type { Dresser, GorePiece, Hands, Lamp } from './dresser.ts';
 import { crochet, oilcloth, throwCloth, type PictureId, type StainId } from './pictures.ts';
-import { basin, bunting, horn, jar, laundry, pillows, plushUnicorn, sewingMachine, yarn, type Part } from './shapes.ts';
+import type { Real } from '../real/models.ts';
+import { basin, bunting, horn, jar, laundry, pillows, sewingMachine, yarn, type Part } from './shapes.ts';
 import { cropped, loose, tiled, type V } from './surface.ts';
 
 const UP: V = [0, 1, 0], EAST: V = [1, 0, 0], WEST: V = [-1, 0, 0], SOUTH: V = [0, 0, 1];
@@ -29,7 +30,7 @@ function onTop(f: Hands, room: RoomId, at: V, on: RegExp): { at: V; from: Lamp }
 const water = (color: string, y: number): Part[] => { const tub = piece('bathtub'); return [{ g: new THREE.PlaneGeometry(tub.w - .22, tub.d - .16).rotateX(-Math.PI / 2).translate(0, y, 0), color, look: 'shiny' }]; };
 const TUB = /^bath_enamel$/;
 
-export function unicorns(dresser: Dresser, texture: (id: PictureId) => THREE.Texture) {
+export function unicorns(dresser: Dresser, texture: (id: PictureId) => THREE.Texture, real: Real) {
   const f = dresser.floor('unicorn'), tub = piece('bathtub');
   // Living room: his sofa, rug, accent wall and painting; one guest.
   f.paper('living', RUG, 'fur', { color: '#ffa6d2' }, 1, OPEN_FLOOR);
@@ -38,7 +39,7 @@ export function unicorns(dresser: Dresser, texture: (id: PictureId) => THREE.Tex
   f.swap('living', /^liv_leaf_painting$/, { picture: 'poster' }, (mesh) => cropped(mesh, [0, 0, 1, 1]));
   // M-056: the sofa belongs to four smaller ones now; it sits on the floor beside it.
   const guest = unicornSpot();
-  f.put('living', [guest.x, 0, guest.z], plushUnicorn(), { turn: .5, from: { at: [guest.x, .5, guest.z] }, gain: 1.6 });
+  f.stand('living', [guest.x, 0, guest.z], (lit) => real.piece('unicorn', 'all', [0, .3, 0, .2, .3, .2, '#d9c9d0'], lit), { turn: .5, from: { at: [guest.x, .5, guest.z] }, gain: 1.35 });
   // Kitchen: the same fronts and fridge.
   f.swap('kitchen', FRONTS, { map: null, color: '#f58fbd' });
   f.swap('kitchen', /^kit_lamp_shade$/, { map: null, color: '#ffb3d6' });

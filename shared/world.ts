@@ -706,7 +706,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     stairs?.rest();
     prepared = true;
   }
-  /** `eye`: nobody who stands right in front of it is in its picture (M-052). `fine`: the wall's best picture (M-056). */
+  /** `eye`: nobody who stands right in front of it is in its picture (M-052). `fine`: the wall's best picture (M-056): its torch casts. */
   function showRoom(id: RoomId, eye?: { x: number; z: number }, fine = false) {
     // From the flip on, Andrei's camera is the red room's: nothing of the flat is in its picture.
     const behind = horror && id === RED.door, out = behind && !!stairs?.climbing;
@@ -736,7 +736,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
     props.show(seen);
     swings.show(seen);
-    stairs?.show(seen, out || id === 'hall', fine);
+    stairs?.show(seen, out || id === 'hall');
   }
   /** M-074: the own phone's hiding place (client/hideaway.ts): `cover` 0…1 is how much is drawn around the eye, `shut`: the crack is slammed. */
   function hide(nook: Nook | undefined, cover = 0, more: { spot?: string; calm?: boolean; shut?: boolean } = {}) {
