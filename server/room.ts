@@ -1186,7 +1186,7 @@ export class Room {
     const sebi = this.sebi!, now = this.round.elapsed, floor = this.climb?.floor ?? 0, living = this.living(), frozen = sebi.frozen();
     return {
       now, act: this.round.act, flipTick: this.round.flipTick, sebi: sebi.at, out: sebi.gone, stays: sebi.stays, bound: sebi.bound, staring: sebi.aloft, check: sebi.spot, closed: this.closed,
-      ...(this.ejects ? { story: { eyes: this.house.eyes, red: this.red.opened } } : {}), spaced: this.moments.by === 'scare' || this.moments.free(now),
+      ...(this.ejects ? { story: { eyes: this.house.eyes, red: this.red.opened } } : {}), spaced: this.moments.by === 'scare' || this.moments.by === 'flip' || this.moments.free(now),
       calm: sebi.easy && (floor === 0 || floor > TOP) && !this.lockup?.active && now >= sebi.lockup.over + LOCKUP.quietTicks,
       late: floor === 2 && this.climb!.done !== undefined || floor > 2 && floor <= TOP,
       phones: living.map((s) => ({ who: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw, hidden: s.hidden, held: s.character === frozen || !!this.adverts?.has(s.character),
@@ -1361,11 +1361,11 @@ export class Room {
       const stage = this.stage();
       // M-112: the house's own event first; one thing at a time, and a minute between two.
       const { now } = stage;
-      for (const last of [this.scares.clock.at(-1), this.scares.falses.at(-1)]) if (last) this.moments.note(last.tick, 'scare');
+      for (const last of [this.scares.clock.at(-1), this.scares.falses.at(-1)]) if (last) this.moments.note(last.tick, 'by' in last && last.by === 'flip' ? 'flip' : 'scare');
       if (this.shades.on) this.moments.note(now, 'shade');
       this.house.tick({ now, act: stage.act, temperature: this.round.temperature, flipTick: stage.flipTick, dark: this.dark, closed: this.closed, eyes: stage.phones.filter((p) => !inRed(p)),
         home: this.climb?.floor === HOME || this.stairs && this.red.thermostat === 'hung',
-        calm: stage.calm && (!this.climb || this.climb.floor === HOME) && (this.house.on(now) || !this.shades.on && !this.scares.quiet(now) && this.moments.free(now)), out: !!stage.out, sebi: stage.sebi });
+        calm: stage.calm && (!this.climb || this.climb.floor === HOME) && (this.house.on(now) || !this.shades.on && !this.scares.quiet(now) && (this.moments.free(now) || this.moments.by === 'flip')), turned: !this.moments.free(now), out: !!stage.out, sebi: stage.sebi });
       if (this.house.went === now) this.moments.note(now, 'house');
       const quiet = { ...stage, calm: stage.calm && !this.house.on(now) };
       this.shades.tick({ ...quiet, spaced: this.moments.free(now) }, this.scares);

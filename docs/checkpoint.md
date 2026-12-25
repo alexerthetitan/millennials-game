@@ -1,5 +1,5 @@
 # Run (2026-12-25): M-112 the house's own events · BUILT AND REVIEWED, waits for Xer and the merge turn
-Branch card/m-112 (logs/.wt/m-112), main 4fda60e joined. Not pushed. No merge before M-115a, M-119, M-110 and M-123's first part, and only on the coordinator's turn. Choices: docs/DECISIONS.md, M-112. Moments: vault Codex/Notes/M-112 - The house's own events 2026-12-25.
+Branch card/m-112 (logs/.wt/m-112), main 4fda60e joined. Not pushed. Merges after M-115a and before M-125, on the coordinator's turn (main is c434868 now). The drawers open in server/room.ts `snatch`, in `items.open`. Choices: docs/DECISIONS.md, M-112. Moments: vault Codex/Notes/M-112 - The house's own events 2026-12-25.
 - DONE: the shape at the frame, the eyes, Sebi on the ceiling (server/house.ts, shared/level/house.ts, shared/house.ts, shared/sebi/haunter.ts, client/house.ts, tests/m112-house.test.ts), a minute between moments (server/moments.ts), the first knock at 10 °C.
 - DONE too: the scares and silhouettes at fixed moments (server/scares.ts, server/shades.ts), the drawers (room.ts `snatch`), the eyes of the last act (`PACK`), sim-run prints the house's events.
 - NEXT: Xer's word on the clip, the TV's full page (M-115a's shared/moment.ts, once in main), then the merge on the coordinator's turn.

@@ -62,3 +62,9 @@ test('M-112: back home he hangs there the first time Sebi is out, with no eyes b
   const house = new House(); run_(house, FIRST, FIRST + 9, { home: true, eyes: [looker('crawl', 1.4)] });
   assert.deepEqual(Object.keys(house.view()!), ['crawl']);
 });
+test('M-112: in the minute after the flip only the eyes come, and nothing has to wait for them', () => {
+  const house = new House(); run_(house, FIRST, FIRST + 5, { turned: true, home: true }); assert.equal(house.view(), undefined);
+  run_(house, FIRST + 6, FIRST + 10, { turned: true }); assert.ok(house.view()!.eyes);
+  run_(house, FIRST + 11, FIRST + 200, { turned: true, eyes: [looker('eyes', .05)] });
+  assert.ok(house.eyes); assert.equal(house.went, undefined);
+});

@@ -1,7 +1,7 @@
 // M-112: the house's own events. The game is a story, played once (Xer, 2026-12-25): each event has its own moment, comes once a round,
 // and every page shows the same one. Nothing announces it, it changes nothing in the game, and it lives in the round's own state.
 // - `peek`, act 2 from 13 °C: somebody looks round the living room's door frame, with Sebi elsewhere in the flat.
-// - `eyes`, after 16 °C, a minute after the flip, with Sebi out or in another room: somebody stands far back in the dark living room.
+// - `eyes`, 20 s after the flip, with Sebi out or in another room: somebody stands far back in the dark living room.
 // - `crawl`, the next time he is out, or back home from floor 23: he hangs in the corner of its ceiling, and is off over it into the hall
 //   once he is seen. At home it is enough that the real one is in no room near by.
 import { HZ } from '../shared/constants.ts';
@@ -17,6 +17,8 @@ export interface HouseStage {
   flipTick?: number;
   /** At home, nobody hunted, and no scare or silhouette is on. */
   calm: boolean;
+  /** Less than a minute after the flip: only the eyes may come. */
+  turned?: boolean;
   /** Back home from floor 23. */
   home?: boolean;
   /** Sebi has left the flat. */
@@ -44,7 +46,7 @@ export class House {
   private was = false;
   /** The outing the eyes were seen in. */
   private after = Infinity;
-  /** The tick the last one went, seen; and the tick the eyes did. */
+  /** The tick the last one went, seen, for the minute after it; and the tick the eyes did: a quiet sight, nothing has to wait for it. */
   went?: number;
   eyes?: number;
 
@@ -62,7 +64,7 @@ export class House {
   }
   private moment(id: HouseEvent, stage: HouseStage) {
     const elsewhere = stage.out || !['living', 'hall'].includes(roomAt(stage.sebi) ?? '');
-    if (!stage.calm || !elsewhere) return false;
+    if (!stage.calm || !elsewhere || stage.turned && id !== 'eyes' && !this.on(stage.now)) return false;
     if (id === 'peek') return stage.act === 2 && stage.temperature >= PEEK_FROM && !stage.out;
     if (stage.act !== 3 || stage.flipTick === undefined || stage.now < stage.flipTick + FIRST) return false;
     // In the last act they stand in every doorway as it is (`packAt`).
@@ -98,7 +100,7 @@ export class House {
         // It always goes the way it goes: a camera of the TV may show it.
         it.out = now;
         if (it.seen < GLIMPSE) it.missed = true;
-        else { this.went = now; if (id === 'eyes') { this.after = this.outing; this.eyes = now; } }
+        else if (id === 'eyes') { this.after = this.outing; this.eyes = now; } else this.went = now;
       }
       return;
     }
