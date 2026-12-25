@@ -679,3 +679,5 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 ## Next
 - M-025 (lighting and atmosphere) by one subagent, brief in `logs/m025/brief.md`: steps 0, 1, 3, 4, 5, 6;
   step 2 (lightmap re-bake) waits for Xer to arrange the furniture with the F2 editor.
+
+- M-129 cockroaches, round 3: return to standing blended over .45 s, one last roach on the left sleeve. Movement film gandacii-12 is from the trial page. NEXT: the M-129 session packs `logs/m129/motion/*-Brush*.baked.json`, then the whole scene is filmed on the real host and player pages.

@@ -59,3 +59,9 @@ and a SMALL one, the forearms passing through each other at 7.1 s: the left arm 
 ## Before joining
 - `npm run check`: 1214 pass, 1 fails: M-067, the size of the packed .glb (622 to 638 KB, limit 550), already so at f96d6bb.
 - M-137 (trousers) is only patched into the trial copy `logs/m129/shot`: joining `card/m-137` conflicted in client/play.ts and docs because it brings main along. It has to come in when M-129 joins main. Klax's hem looks clean with it, in his own view and from outside.
+
+## Round 3 (film gandacii-12, 12.6 s, 378 pictures at 30/1, none repeated)
+**Which page:** the TRIAL page (`logs/m129/film.ts`), not the game's host or player page. It shows the movement only; do not judge faces, materials or light by it. The game's pages cannot show this movement yet: `shared/players/moves/*.glb` still hold the clips from before (f96d6bb). First M-129 packs the `.baked.json` files, then the whole scene is filmed on the real host page (TV) and player page (phone).
+- **Tail, 11.1 to 12.6 s:** the return to standing takes .45 s, in the game too (`pose()` in `shared/vermin/scene.ts`), then a second of standing. Head at most 61 degrees/s during the return and 85 after it. In the game the standing clip (Idle01) goes on from wherever it happens to be, so what follows the return differs each time; that clip has quick head turns of its own elsewhere (up to about 380 degrees/s), which are not part of this work.
+- **Shoulder, 9.1 to 10.2 s:** a roach on the left sleeve, taken at 9.83 s with the palm 6 cm from it; the last camera stands further to his left. The roach is in the game too; there it goes when the palm is within 8 cm, or by itself .75 s after the end.
+- Unchanged: Alex's finger 39 degrees, Marica's 5.7 cm (both judged fine in round 2).

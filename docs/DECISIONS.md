@@ -1292,3 +1292,5 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **Legs:** a cockroach on a leg that is due leaves under a palm or at that foot's next stamp in `Brush` (8.34 s right, 8.60 s left, again every 6 s), never by itself; the end of the brushing still sends all of them off.
 - **Calming down:** a row of the moods table can have a `pace`; only `rid` does (3 per second: about a second from panic to worried). The eyes' own turns keep their rate.
 - **Packed clips:** shared/players/moves/*.glb still hold the old Brush and BrushEnd; the M-129 session packs them again from logs/m129/motion.
+
+- M-129 cockroaches: one roach comes last (bar at .75), climbs from the left hand to the sleeve and is taken by the strokes after the end, so that those strokes have something to brush off.

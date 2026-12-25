@@ -41,12 +41,14 @@ const REACH: Record<string, [number, number]> = { Left: [2.62, 3.85], Neck: [4.1
 const STAMP: Record<string, number> = { RightLeg: 8.34, LeftLeg: 8.6 };
 /** One that is due waits for a hand to pass over it (metres), but not longer than this (seconds), or on a leg until the next stamp: the hands take them off, not the air. */
 const PALM = .11, WAIT = .5;
+/** One comes last: with the bar this full it runs from the left hand up to the sleeve (seconds), where the last strokes, after the end, take it: a palm this near, or by itself after so long. */
+const LAST = { bar: .75, run: .9, palm: .08, wait: .75 };
 /** Seconds after the drawer: the first stroke lands. */
 const BRUSHING = REACH.Left[0];
 const AGAIN = { from: 2.6, to: 8.6, fade: .4 }, END_FADE = .28;
 /** How often that foot has come down, `t` seconds after the drawer. */
 const stamps = (limb: string, t: number) => t < STAMP[limb] ? 0 : 1 + Math.floor((t - STAMP[limb]) / (AGAIN.to - AGAIN.from));
-interface Bug { way: Way['way']; limb: string; on: number; share: number; speed: number; phase: number; toss: [number, number, number]; spin: number; run: number; due?: number; gone?: { t: number; p: THREE.Vector3; n: THREE.Vector3 } }
+interface Bug { way: Way['way']; limb: string; on: number; share: number; speed: number; phase: number; toss: [number, number, number]; spin: number; run: number; due?: number; last?: true; gone?: { t: number; p: THREE.Vector3; n: THREE.Vector3 } }
 
 export type Critters = ReturnType<typeof createCritters>;
 export function createCritters(phone: boolean, real: Real) {
@@ -101,10 +103,14 @@ export function createCritters(phone: boolean, real: Real) {
       return { way, limb: on, on: .75 + (/Leg/.test(on) ? .5 : /Trunk|Neck/.test(on) ? .9 : .1) + random() * .75, share: clamp((when - 2.7) / 6.6, .02, .98), speed: .07 + random() * .06, phase: random() * 9,
         toss: [(random() - .5) * 1.7, .5 + random() * 1.1, (random() - .5) * 1.7], spin: (random() - .5) * 30, run: random() * Math.PI * 2 };
     });
+    const top = highest(all);
+    if (top) bugs.push({ way: top.way, limb: 'Left', on: Infinity, share: 1, speed: 0, phase: 3, toss: [.5, 1, .7], spin: 14, run: 1, last: true });
   }
+  /** Of those on the left arm, the one that gets highest: its way for the last one. */
+  const highest = (all: Way[]) => { const high = (w: Way) => { const [bone, , y] = w.way[w.way.length - 1]; return bone.startsWith('LeftUpperArm') ? y : Infinity; }; return all.filter((w) => w.on === 'Left').sort((p, q) => high(p) - high(q))[0]; };
   /** Where a cockroach is on the body `t` seconds after the drawer: into `at`, `up` and `ahead`. False: that body has no such bone. */
   function crawl(bug: Bug, t: number, bones: Readonly<Record<string, THREE.Object3D>>) {
-    const long = bug.way.length - 1, far = clamp((t - bug.on) * 1.1, 0, .45 + bug.phase / 30) + Math.max(0, t - bug.on - .6) * bug.speed * 2.2, back = far % 2 > 1;
+    const long = bug.way.length - 1, climb = (t - bug.on) / LAST.run, far = bug.last ? Math.min(.97, climb * .97) : clamp((t - bug.on) * 1.1, 0, .45 + bug.phase / 30) + Math.max(0, t - bug.on - .6) * bug.speed * 2.2, back = far % 2 > 1;
     const x = (1 - Math.abs(1 - far % 2)) * long, i = Math.min(long - 1, Math.floor(x)), k = x - i, [p, q] = [bug.way[i], bug.way[i + 1]], bp = bones[p[0]], bq = bones[q[0]];
     if (!bp || !bq) return false;
     a.set(p[1], p[2], p[3]).applyMatrix4(bp.matrixWorld); b.set(q[1], q[2], q[3]).applyMatrix4(bq.matrixWorld);
@@ -115,8 +121,8 @@ export function createCritters(phone: boolean, real: Real) {
   }
 
   /** Whether a palm is over the cockroach just worked out (`at`); on an arm only the other hand's counts, its own is always near. */
-  function underHand(limb: string, bones: Readonly<Record<string, THREE.Object3D>>) {
-    return ['Left', 'Right'].some((side) => { if (side === limb) return false; const wrist = bones[side + 'Hand'], knuckle = bones[side + 'MiddleProximal']; return !!wrist && !!knuckle && a.setFromMatrixPosition(wrist.matrixWorld).lerp(b.setFromMatrixPosition(knuckle.matrixWorld), .8).distanceTo(at) < PALM; });
+  function underHand(limb: string, bones: Readonly<Record<string, THREE.Object3D>>, near = PALM) {
+    return ['Left', 'Right'].some((side) => { if (side === limb) return false; const wrist = bones[side + 'Hand'], knuckle = bones[side + 'MiddleProximal']; return !!wrist && !!knuckle && a.setFromMatrixPosition(wrist.matrixWorld).lerp(b.setFromMatrixPosition(knuckle.matrixWorld), .8).distanceTo(at) < near; });
   }
 
   return {
@@ -156,7 +162,7 @@ export function createCritters(phone: boolean, real: Real) {
         return k < 1 ? lay(own, AGAIN.to + u, 1, lay(own, AGAIN.from + u, k)) : lay(own, AGAIN.from + u, 1);
       };
       if (brush.ended === undefined || !last) return { who, pose: round(t) };
-      const s = t - brush.ended, out = 1 - smooth((s - 1.8) / .4);
+      const s = t - brush.ended, out = 1 - smooth((s - 1.75) / .45);
       return { who, pose: s < END_FADE ? { ...round(t), over: lay(last, s, smooth(s / END_FADE)) } : lay(last, s, out) };
     },
     /** After the bodies are posed: the cockroaches on this one (its bones). Without `bones`: that body is not in this picture. */
@@ -168,9 +174,11 @@ export function createCritters(phone: boolean, real: Real) {
         if (!bugs.length && ways) hatch(brush.who);
         const t = (state.tick - brush.since) / HZ;
         for (const bug of bugs) {
+          if (bug.last && bug.on === Infinity && (it.bar >= LAST.bar || it.end)) bug.on = it.end ? t - LAST.run : t;
           if (t < bug.on) continue;
           // Tapped off as the bar fills, or at the end by themselves.
-          if (!bug.gone && (it.bar >= bug.share || it.end)) { bug.due ??= Math.max(t, BRUSHING); if (crawl(bug, t, bones) !== false && (it.end || (bug.limb in STAMP ? stamps(bug.limb, t) > stamps(bug.limb, bug.due) : t - bug.due > WAIT) || underHand(bug.limb, bones))) bug.gone = { t: t + (it.end ? bug.share * .5 : 0), p: at.clone(), n: up.clone() }; }
+          if (bug.last) { if (!bug.gone && brush.ended !== undefined && crawl(bug, t, bones) !== false && (t - brush.ended > LAST.wait || underHand(bug.limb, bones, LAST.palm))) bug.gone = { t, p: at.clone(), n: up.clone() }; }
+          else if (!bug.gone && (it.bar >= bug.share || it.end)) { bug.due ??= Math.max(t, BRUSHING); if (crawl(bug, t, bones) !== false && (it.end || (bug.limb in STAMP ? stamps(bug.limb, t) > stamps(bug.limb, bug.due) : t - bug.due > WAIT) || underHand(bug.limb, bones))) bug.gone = { t: t + (it.end ? bug.share * .5 : 0), p: at.clone(), n: up.clone() }; }
           const off = bug.gone;
           if (!off || t < off.t) { const far = crawl(bug, t, bones); if (far !== false) add({ moving: true, gone: far, time: t + bug.phase }); continue; }
           const s = t - off.t, vx = bug.toss[0] + off.n.x * .9, vz = bug.toss[2] + off.n.z * .9, vy = bug.toss[1], land = (vy + Math.sqrt(vy ** 2 + 19.6 * Math.max(0, off.p.y - .01))) / 9.8, f = Math.min(s, land);
