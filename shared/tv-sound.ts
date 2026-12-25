@@ -1,9 +1,10 @@
 // M-092: the sound of Sebi's own TV, from files of its own (never from the video element: an iPhone does not let a page set a
-// video's volume, and a video with sound may be refused; the picture stays muted and plays either way). The TV's page
-// plays it evenly, a phone only while its player is in his room. Everybody hears the same moment of the same clip.
+// video's volume, and a video with sound may be refused; the picture stays muted and plays either way). M-098: heard in his
+// room, dull from the hall within a few steps of his door, nowhere else; never on the TV's page, which is in no room.
+// Everybody hears the same moment of the same clip.
 import { HZ, SEBI_TV } from './constants.ts';
 import { tickClock } from './granny/act.ts';
-import { inRed, onStairs, roomAt, type Point } from './level/apartment.ts';
+import { doors, inRed, onStairs, roomAt, type Point } from './level/apartment.ts';
 import { roundNow } from './pause.ts';
 import type { SebiTvView, Snapshot } from './protocol.ts';
 import { audio, MIX, sounding } from './sound.ts';
@@ -30,14 +31,24 @@ export function filmOf(tv: SebiTvView, s: number) {
   return { clip, at };
 }
 
-/** Heard on this page? `ear`: the player of this phone. */
-export const hearsTv = (phone: boolean, ear?: Point) => !phone || !!ear && !inRed(ear) && !onStairs(ear) && roomAt(ear) === 'sebi';
+const leaf = doors.find((door) => door.id === 'sebi')!.box, DOOR = { x: leaf.x + leaf.w / 2, z: leaf.z + leaf.d / 2 };
+/** From his door this far into the hall (m) it can still be heard. */
+const REACH = 3;
+/** How loud (0 to 1) it is for a player at `ear`, and what comes through (Hz). `shut`: his door. */
+export function hearsTv(ear: Point, shut: boolean): { level: number; top: number } {
+  if (!inRed(ear) && !onStairs(ear)) {
+    if (roomAt(ear) === 'sebi') return { level: 1, top: 18000 };
+    const near = roomAt(ear) === 'hall' ? 1 - Math.hypot(ear.x - DOOR.x, ear.z - DOOR.z) / REACH : 0;
+    if (near > 0) return shut ? { level: near * .25, top: 560 } : { level: near * .6, top: 1300 };
+  }
+  return { level: 0, top: 560 };
+}
 
-export function createTvSound({ phone }: { phone: boolean }) {
-  const clock = tickClock(), level = phone ? MIX.hisTvPhone : MIX.hisTv;
+export function createTvSound() {
+  const clock = tickClock();
   /** One clip at a time: they are long. `buffer` is not there while it loads, or when it could not be loaded. */
   let loaded: { clip: number; buffer?: AudioBuffer } | undefined;
-  let playing: { clip: number; source: AudioBufferSourceNode; gain: GainNode; /** Where it is in the clip, as of `at` on the audio clock, and how fast it runs. */ pos: number; at: number; rate: number } | undefined;
+  let playing: { clip: number; source: AudioBufferSourceNode; gain: GainNode; filter: BiquadFilterNode; /** Where it is in the clip, as of `at` on the audio clock, and how fast it runs. */ pos: number; at: number; rate: number } | undefined;
 
   function load(clip: number) {
     const mine: typeof loaded = loaded = { clip };
@@ -62,11 +73,12 @@ export function createTvSound({ phone }: { phone: boolean }) {
     playing = undefined;
   }
   return {
-    /** With every snapshot. */
-    update(state: Snapshot, ear?: Point) {
+    /** With every snapshot. `ear`: the player of this page. */
+    update(state: Snapshot, ear: Point) {
       const tv = state.phase === 'playing' && state.act < 3 ? state.items?.tv.sebi : undefined, s = clock(state.tick, roundNow());
       if (!tv) { quiet(); loaded = undefined; return; }
-      if (!hearsTv(phone, ear)) { quiet(); return; }
+      const { level, top } = hearsTv(ear, state.closed.includes('sebi'));
+      if (!level) { quiet(); return; }
       const { clip, at } = filmOf(tv, s);
       if (loaded?.clip !== clip) load(clip);
       if (!loaded?.buffer || !sounding()) { if (playing?.clip !== clip) quiet(); return; }
@@ -77,17 +89,19 @@ export function createTvSound({ phone }: { phone: boolean }) {
         const behind = at - playing.pos;
         if (playing.clip === clip && Math.abs(behind) < DRIFT) {
           playing.rate = playing.source.playbackRate.value = catchUp(behind);
+          playing.gain.gain.setTargetAtTime(level * MIX.hisTv, ctx.currentTime, .1);
+          playing.filter.frequency.setTargetAtTime(top, ctx.currentTime, .1);
           return;
         }
         quiet();
       }
-      const source = new AudioBufferSourceNode(ctx, { buffer: loaded.buffer }), gain = new GainNode(ctx, { gain: 0 });
-      gain.gain.setTargetAtTime(level, ctx.currentTime, .05);
-      source.connect(gain).connect(out);
+      const source = new AudioBufferSourceNode(ctx, { buffer: loaded.buffer }), gain = new GainNode(ctx, { gain: 0 }), filter = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: top, Q: .5 });
+      gain.gain.setTargetAtTime(level * MIX.hisTv, ctx.currentTime, .05);
+      source.connect(filter).connect(gain).connect(out);
       if (import.meta.env?.DEV) (globalThis as { __hisTv?: GainNode }).__hisTv = gain;
       source.start(0, at);
       if (import.meta.env?.DEV) (globalThis as { __hisTvStarts?: number }).__hisTvStarts = ((globalThis as { __hisTvStarts?: number }).__hisTvStarts ?? 0) + 1;
-      playing = { clip, source, gain, pos: at, at: ctx.currentTime, rate: 1 };
+      playing = { clip, source, gain, filter, pos: at, at: ctx.currentTime, rate: 1 };
     },
     dispose() { quiet(); loaded = undefined; },
   };

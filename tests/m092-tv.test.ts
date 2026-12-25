@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
 import { EASY, HARD, HZ, SEBI_TV } from '../shared/constants.ts';
-import { landmarks, roomAt, SEBI_SCREEN } from '../shared/level/apartment.ts';
+import { doors, landmarks, roomAt, rooms, SEBI_SCREEN } from '../shared/level/apartment.ts';
 import { allTargets } from '../shared/level/items.ts';
 import { filmOf, hearsTv } from '../shared/tv-sound.ts';
 import { facing } from './places.ts';
@@ -133,13 +133,19 @@ test('M-092: at 16 °C the power is gone, his TV too', () => {
   assert.equal(t.on(), undefined);
 });
 
-test('M-092: everybody is at the same second of the same clip; phones hear it in his room only', () => {
+test('M-092: everybody is at the same second of the same clip; heard in his room, dull by his door (M-098)', () => {
   const [a, b] = SEBI_TV.clips, tv = { since: 10 * HZ, clip: 0 };
   assert.deepEqual(filmOf(tv, 12), { clip: 0, at: 2 });
   assert.equal(filmOf(tv, 10 + a + 3).clip, 1);
   assert.ok(Math.abs(filmOf(tv, 10 + a + 3).at - 3) < 1e-6);
   assert.equal(filmOf(tv, 10 + a + b + 1).clip, 2);
   assert.equal(filmOf({ since: 0, clip: 4 }, SEBI_TV.clips[4] + 1).clip, 0, 'and round again');
-  assert.ok(hearsTv(false) && hearsTv(true, before));
-  assert.ok(!hearsTv(true, far) && !hearsTv(true) && !hearsTv(true, landmarks.patrol.hall));
+  assert.equal(hearsTv(before, true).level, 1);
+  assert.equal(hearsTv(far, false).level, 0);
+  const leaf = doors.find((door) => door.id === 'sebi')!.box, byDoor = [[-1, 0], [1, 0], [0, -1], [0, 1]]
+    .map(([dx, dz]) => ({ x: leaf.x + leaf.w / 2 + dx * .7, z: leaf.z + leaf.d / 2 + dz * .7 })).find((at) => roomAt(at) === 'hall')!;
+  const open = hearsTv(byDoor, false), shut = hearsTv(byDoor, true);
+  assert.ok(open.level > shut.level && shut.level > 0 && open.level < .6 && open.top < 2000);
+  for (const room of ['living', 'kitchen', 'andrei', 'gaming', 'bath', 'bath2'] as const) for (const { x, z, w, d } of rooms.find((r) => r.id === room)!.areas)
+    assert.equal(hearsTv({ x: x + w / 2, z: z + d / 2 }, false).level, 0, room);
 });

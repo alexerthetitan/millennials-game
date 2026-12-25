@@ -1,4 +1,5 @@
 import { prefetchPlayer } from '../shared/players/models.ts';
+import { onTrouble } from '../shared/fetch-model.ts';
 import { prefetchSebi } from '../shared/sebi/rig.ts';
 import { celebrate } from './celebration.ts';
 import { prefetchVideo, videoReady } from './win/video.ts';
@@ -21,10 +22,9 @@ import { lasting, ro, safety } from '../shared/strings.ro.ts';
 import { pausePanel } from './pause.ts';
 import { createWarning } from './warning.ts';
 import { playIntro } from './intro.ts';
-import { audio, MIX, createAmbience, createChase, createDraft, play as sound, preload, standStill } from '../shared/sound.ts';
+import { audio, onlyMusic, isOnlyMusic, MIX, createAmbience, createChase, createDraft, play as sound, preload, standStill } from '../shared/sound.ts';
 import { chaseLevel } from '../shared/chase.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
-import { createTvSound } from '../shared/tv-sound.ts';
 import { createSnatchFilm } from '../shared/snatch/film.ts';
 import { snatching } from '../shared/snatch/story.ts';
 import { createLids } from './lids.ts';
@@ -102,7 +102,7 @@ connect((socket) => {
   preload('powerCut', 'staticBurst', 'sebiScreech', 'omenHit');
   let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
-  const bunica = createGrannySound({ positional: false }), hisTv = createTvSound({ phone: false });
+  const bunica = createGrannySound({ positional: false });
   const voice = createVoice({ positional: false, volume: .7,
     onStart: (id, horror, seconds) => receive?.heard(id, horror, seconds) });
   // M-085: the players' own voices, from the rooms on the wall.
@@ -206,6 +206,18 @@ connect((socket) => {
     { attempt: losses, recorder, opening: state.opening?.cast, lost }), () => { losses++; });
   let loader: ReturnType<typeof loadingScreen> | undefined;
   let seated = '';
+  // M-101: the server was started again under this page (`npm run online`, then `npm run dev`): the files of the old build are gone, so
+  // models would be missing. The new server has no round yet, nothing is lost.
+  let run: string | undefined;
+  socket.on('run', (id) => {
+    if (run && run !== id) void (async () => {
+      // The game answers before the server of the pages does: a reload would end on the browser's own error page.
+      while (!await fetch(location.href, { cache: 'no-store' }).then((r) => r.ok, () => false)) await new Promise((next) => setTimeout(next, 500));
+      location.reload();
+    })();
+    run = id;
+  });
+  onTrouble((text) => socket.emit('trouble', text));
   socket.on('welcome', (code, url, qr) => {
     if (saved.restore()) socket.emit('restore');
     if (saved.calm()) socket.emit('calm', true);
@@ -216,6 +228,10 @@ connect((socket) => {
   });
   socket.on('state', (state) => {
     seen = state.phase;
+    // M-098: npm run online built this page: the players are not in this room.
+    // The round is over: what went on unheard is cut, not let out half-way.
+    if (isOnlyMusic() && state.phase !== 'playing') { chase.set(0, .05); voice.hush(); chatter.quiet(); }
+    onlyMusic(!!import.meta.env?.VITE_ONLINE && state.phase === 'playing');
     standStill(!!state.paused && state.phase === 'playing');
     pause(state.paused === 'menu', state.act === 3);
     if (state.phase === 'playing' || state.phase === 'intro') intro.end();
@@ -268,7 +284,6 @@ connect((socket) => {
     if (state.phase !== 'won' && state.phase !== 'lost') { clearTimeout(lastWord); chatter.quiet(); }
     if (phase === 'playing') adita?.update(state, { late });
     bunica.update(state);
-    hisTv.update(state);
     chase.set(chaseLevel(state));
     breeze.set(draftLevel(state));
     // Screens of other phases are built afresh next time (a round or the level list may have replaced them).

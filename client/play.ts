@@ -87,6 +87,8 @@ async function landscape() {
 }
 
 /** `quit`: the menu's "Ieși din cameră" (M-030), handled by the page (main.ts). */
+/** M-098: how long the line with the keys stays (a laptop). */
+const KEYS_MS = 8000;
 export function play(app: HTMLElement, socket: Connection, me: Character, first: Snapshot, kind: Device = 'phone', quit?: () => void, adita?: AditaShow, full = false) {
   // M-062: `full`: the TV's files and lit materials (graphics.ts), seen by a player: torch, mirrors, outlines.
   const files = full ? 'tv' : 'phone';
@@ -129,7 +131,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="corner"><div id="count" hidden></div><div id="panes" hidden></div><div id="alarm" role="alert" hidden></div>
       <div id="quest" role="status" hidden></div><div id="other" hidden></div></div>
     <div id="glitter" aria-hidden="true" hidden></div>
-    <div id="keys" ${desktop ? '' : 'hidden'}>${keyboard.hints}</div>
+    <div id="keys" hidden></div>
     <div id="lock" hidden>${keyboard.click}</div>
     <div id="menu" hidden><h2>${keyboard.paused}</h2><span class="help-slot"></span>
       <label>${keyboard.sensitivity}<input type="range" min="0.2" max="3" step="0.1"></label>
@@ -171,7 +173,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const ballot = pollCard(root, socket, me);
   let pollOpen = false;
   // Sebi's voice comes from where he stands; in your own lecture he talks straight at you.
-  const bunica = createGrannySound({ positional: true }), hisTv = createTvSound({ phone: true });
+  const bunica = createGrannySound({ positional: true }), hisTv = createTvSound();
   const voice = createVoice({ positional: true, volume: 1,
     onStart: (id, horror, seconds) => world.sebi?.heard(id, horror, seconds) });
   // M-085: the players' own voices, from where they stand.
@@ -814,6 +816,16 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   // ── Laptop and PC (M-023): mouse look under pointer lock, E = USE (held where the phone holds), 1/2 or A/B answer
   // the lecture, Esc frees the mouse and opens a small menu. The round never pauses.
   const lockHint = root.querySelector<HTMLElement>('#lock')!;
+  // M-098: the keys are said for a moment, never all the time: to who has not finished a round here yet, and to a new ghost. Esc has them.
+  const keyLine = root.querySelector<HTMLElement>('#keys')!;
+  let keyTimer: ReturnType<typeof setTimeout> | undefined;
+  function hideKeys() { clearTimeout(keyTimer); keyLine.hidden = true; }
+  function showKeys(text: string) {
+    hideKeys();
+    keyLine.textContent = text;
+    keyLine.hidden = false;
+    keyTimer = setTimeout(hideKeys, KEYS_MS);
+  }
   if (desktop) {
     use.dataset.key = keyboard.key;
     const slider = menu.querySelector<HTMLInputElement>('input[type=range]')!;
@@ -832,6 +844,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       lockHint.hidden = locked || ghost;
       // Esc (or anything else that frees the mouse): keys up, menu open. Nothing in the round changes.
       if (!locked && !ghost && started) { reset(); pc.close(); menu.hidden = false; }
+      if (locked && !started && firstRound) showKeys(keyboard.hints);
       if (locked) { started = true; menu.hidden = true; }
     }, { signal: controller.signal });
     document.addEventListener('mousemove', (e) => {
@@ -1092,7 +1105,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
         // A ghost clicks its panel: the mouse is free, and the hints change.
         if (ghost && document.pointerLockElement) document.exitPointerLock();
         menu.hidden = true;
-        root.querySelector('#keys')!.textContent = ghost ? keyboard.ghostHints : keyboard.hints;
+        if (ghost) showKeys(keyboard.ghostHints); else hideKeys();
       }
       world.setSpectator(ghost);
       if (ghost) { omens.clear(); shades.clear(); }
@@ -1156,7 +1169,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (!closedOne && selected?.kind === 'radiator' && pressing && pin?.live) stuck = -Infinity;
     if (closedOne && !pressing) { stuck += Math.min(250, looked - stuckAt); if (stuck > STUCK_MS) hint('radiator'); }
     stuckAt = looked;
-    if (selected?.kind === 'pick') hint('item');
+    if (selected?.kind === 'pick') hint(desktop ? 'itemKey' : 'item');
     // M-030 step 5: a full bag in front of an item says so (it used to be a grey "USE").
     const full = !selected && !held && !ghost && !hidden && !seat && pocket.length >= ITEMS.slots
       && allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying, act: latest.act, red: latest.red, heat: latest.heat,
@@ -1354,6 +1367,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     omens.dispose();
     clearTimeout(waiting);
     clearTimeout(steady);
+    clearTimeout(keyTimer);
     snow.dispose();
     socket.off('lecture', sermon.show);
     socket.off('page', read);
