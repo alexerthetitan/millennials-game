@@ -7,9 +7,9 @@ const CUT = 22.9, SCREAM = 1.42, GONE = 1.72, LONG = 4.2;
 const sounds = [
   // The pixel game's own track, its last glass still falling.
   { f: clip, at: 0, cut: `atrim=0:${CUT + .6},afade=t=out:st=${CUT}:d=0.6,`, db: 0 },
-  // The scream breaks off once there is nothing to scream at.
+  // The scream breaks off as the fingers let go.
   { f: H + 'Shout/human-shout-scream-male-pain-01.mp3', at: CUT + SCREAM, cut: 'atrim=0.09:1.1,asetpts=PTS-STARTPTS,afade=t=out:st=0.78:d=0.22,', db: 9 },
-  { f: repo + 'shared/audio/horror/hit.m4a', at: CUT + SCREAM - .12, cut: '', db: -6 },
+  { f: repo + 'shared/audio/horror/hit.m4a', at: CUT + SCREAM - .02, cut: '', db: -6 },
   { f: H + 'Breath/human-breath-male-constricted-01.mp3', at: CUT + GONE + 1, cut: 'atrim=0:1.4,afade=t=out:st=1:d=0.4,', db: -2 },
 ];
 const filter = `[0:v]trim=0:${CUT},setpts=PTS-STARTPTS,format=yuv420p,setsar=1[v0];[1:v]format=yuv420p,setsar=1,setpts=PTS-STARTPTS[v1];[v0][v1]concat=n=2:v=1:a=0[v];`

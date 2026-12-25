@@ -2,7 +2,7 @@
 Branch card/m-125 (logs/.wt/m-125), base main 922a0ae. Not pushed, not joined. Nothing in the game uses it yet. Choices: docs/DECISIONS.md, M-125.
 - Built: shared/arcade (flat.ts map and ways, sprites.ts, game.ts rules, draw.ts picture, scare.ts the moment as a pure picture of its time). Trial page and clip: tools/arcade (`look.mjs OUT`, then `film.mjs OUT`), output logs/m125/t2.
 - Also built, on its own: its sound (shared/arcade/sound.ts, files by tools/arcade/sounds.sh), when the scare comes (server/haunted.ts), tests/m125-arcade.test.ts. No reviewer yet: with the wiring.
-- New ending (Xer, 14:47): the turn from the broken PC, filmed in the real game: `logs/m125/run.sh NAME turn 500 31000`, joined on by `node tools/arcade/join.mjs OUT CLIP FRAMES`. In the game the shape comes with `world.shade('seen')` as the scare ends and goes when they look at it.
+- New ending (Xer, 14:47): the turn from the broken PC, filmed in the real game: `logs/m125/run.sh NAME turn 500 31000`, joined on by `node tools/arcade/join.mjs OUT CLIP FRAMES`. Fingers only, no shape (Xer): `drawFingers` over the victim's own page as they turn round.
 - WAITS for the coordinator's turn (M-110 and M-115a in main first). Then: into client/pc.ts, shared/pc.ts and server/pc.ts instead of the tips (M-110 changes those), on every page full screen with M-115a's moment (shared/moment.ts); state in the Room.
 
 # Run (2026-12-25): M-109 the coloured lamp on floor 1 · DONE, joined into main

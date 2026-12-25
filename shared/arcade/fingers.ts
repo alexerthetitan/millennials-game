@@ -13,7 +13,7 @@ function hand(x: number, y: number, a: number, size: number, side: 1 | -1): Fing
 const HANDS = [...hand(0, .4, .14, 1, 1), ...hand(1, .52, Math.PI - .1, 1.05, -1), ...hand(.66, 0, Math.PI / 2 + .14, .66, 1)];
 
 /** Seconds from the scream: they hold so long, and are off the picture at `end`. */
-export const FINGERS = { hold: .16, slip: .3, end: .55 };
+export const FINGERS = { hold: .3, slip: .3, end: .7 };
 
 /** `t`: seconds since they are there. Draws nothing before and after. */
 export function drawFingers(ctx: CanvasRenderingContext2D, w: number, h: number, t: number) {

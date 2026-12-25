@@ -80,5 +80,5 @@ test('the fingers are off the picture in well under a second', () => {
   assert.equal(drawn(-.01), 0);
   assert.equal(drawn(0), 12);
   assert.equal(drawn(FINGERS.end), 0);
-  assert.ok(FINGERS.end < .7);
+  assert.ok(FINGERS.end < .8);
 });
