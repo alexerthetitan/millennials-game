@@ -193,6 +193,7 @@ const heaterStands = new Map(heaters.map((h) => [h.room, standAt(h.box, h.room a
 const AERIAL_STAND = { x: 9.75, z: 1.42 }, STRING_STAND = { x: 9.95, z: 3.72 };
 
 interface Bot {
+  was?: Point; stood?: number;
   socket: string; role: 'heater' | 'helper' | 'lurer'; path: Point[]; goal?: Point; wait: number; seq: number;
   /** The red-room object it is looking for, and how long it still searches. */
   clue?: string; search: number; away: number;
@@ -255,6 +256,10 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
   let lectureSeen = '', asked = { key: '', at: 0 };
 
   function walk(bot: Bot, pose: Point, to: Point, run = false) {
+    // M-128: put somewhere else (he had them, a chase), or no step nearer for a second: the old way no longer fits.
+    if (bot.was && far(bot.was, pose) > .6) bot.goal = undefined;
+    if (!bot.was || far(bot.was, pose) > .01) bot.stood = 0; else if (++bot.stood! > HZ) { bot.goal = undefined; bot.stood = 0; }
+    bot.was = { x: pose.x, z: pose.z };
     if (!bot.goal || far(bot.goal, to) > .05 || !bot.path.length) {
       bot.goal = to;
       bot.path = route(pose, to);

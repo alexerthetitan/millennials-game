@@ -1263,6 +1263,7 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **It does not wait for the minute of quiet**: it answers a catch. It starts that minute for the others.
 - **A lost connection never kills**: the scene waits up to 10 s, then goes on by the safer way. A page loaded anew counts as back a second after it sends again.
 - **A press too late is one miss**, never also the next ring's; rings stand at least 1.1 s apart so that a missed one is seen before the next.
+- **Where it is played** is always inside the flat's own walls and never behind a shut door; whoever is caught on the landing is put back there afterwards. (Bots found players left outside the walls and in Andrei's shut room.)
 - **If the room they are caught in has no floor for both and the camera**, the picture is taken next door and they are put back afterwards. Time in Baia 2 stands still for a teammate meanwhile.
 - **The scare on the caught player's own screen is left out** when the struggle comes: it lay over the scene.
 - **The people glow less on the TV during a chase** (`LIFT.film`): at the security cameras' strength they looked flat from close by.
@@ -1282,7 +1283,7 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is marked; the rest is Claude's pick and easy to change.
 - **No round clock, no "easy, medium, hard", no lives and hearts** (Xer). Where the time was, the TV shows the temperature.
 - **One game that gets harder by itself** (Xer: easy, moderate and hard moments): the old easy rules until 10 °C, the old medium ones until 16 °C, from there on as it always was. Both are one table (`LEVELS`). The old hard rules are for tests only (`BARE`).
-- **Baia 2 once per game, for one player** (Xer). After it a catch is a struggle, and lost it is a death (M-128). Until that card is in, `Room.mercy` locks them in as before instead of killing.
+- **Baia 2 once per game, for one player** (Xer). After it a catch is a struggle, and lost it is a death (M-128).
 - **The dead stay ghosts** (Xer). All dead, or the thermostat in pieces, is a loss: the losing scene, then the TV asks whose death to go on from (Xer). With one death there is nothing to ask: one button, "Încearcă din nou".
 - **What going on from a death means:** the last checkpoint before it. Who died earlier stays dead, all later deaths have not happened. Only deaths after which somebody who is there would be alive are offered.
 - **Checkpoints:** the power cut at 16 °C, the open front door, every landing (1, 2, 3, 23), home with the thermostat, and once more when his hammer comes out. At each: the flat, what lies where, everybody's bags. Not taken back: Baia 2 used up, pages found, what Sebi has already said, scares already shown.

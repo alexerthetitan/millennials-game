@@ -792,7 +792,7 @@ export class Sebi {
   }
   /** The rolling pin, by whoever he has by the ear: he lets go and stands there, dizzy. */
   hit(who: Character | null) {
-    if (!who || this.state !== 'EjectPlayer' || !this.holding || this.slap || this.target !== who) return false;
+    if (!who || this.state !== 'EjectPlayer' || !this.holding || this.slap || this.grip || this.target !== who) return false;
     this.shake(ITEMS.hitSpareTicks);
     this.stunned = ITEMS.hitTicks;
     this.seen = [];

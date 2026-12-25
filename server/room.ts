@@ -8,7 +8,7 @@ import { ANVIL, FINALE, GRIP } from '../shared/finale.ts';
 import { Moment } from './moment.ts';
 import { Moments } from './moments.ts';
 import { Chase } from './chase.ts';
-import { struggleAt, struggling } from '../shared/level/struggle.ts';
+import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
 import { MOMENT } from '../shared/moment.ts';
 import { catcher } from '../shared/level/throw.ts';
@@ -1652,6 +1652,8 @@ export class Room {
     const nth = this.chased.get(id) ?? 0;
     this.chased.set(id, nth + 1);
     this.rise(player);
+    this.back = undefined;
+    this.drawing = 0;
     this.moment = new Chase(id, player.character, this.round.elapsed, { stand, nth, returns: this.returns });
     // M-123: whoever dies in it comes back together. A struggle is one catch of one player: the last checkpoint.
     if (place !== undefined) this.deaths.big(this.mark(place));
@@ -1686,7 +1688,7 @@ export class Room {
     player.pose = { ...victim };
     this.sebi.stand(sebi, victim);
     // Only the picture is in the next room: afterwards they are where he caught them.
-    this.back = stand.room === roomAt(was.theirs) ? undefined : { his: { x: was.his.x, z: was.his.z, yaw: was.his.yaw }, theirs: was.theirs };
+    this.back = stand.room === roomAt(was.theirs) && within(was.theirs, stand.room) ? undefined : { his: { x: was.his.x, z: was.his.z, yaw: was.his.yaw }, theirs: was.theirs };
     return true;
   }
 

@@ -53,7 +53,10 @@ export class Chase {
       return;
     }
     // The first press after a ring appeared decides it, too early or too late as well, and never the next one; without a ring it is nothing.
-    const mark = this.marks.find((m) => m.hit === undefined);
+    // A ring gone by, not yet decided because a press for it may still be on its way, does not take the press that fits the next one.
+    const open = this.marks.filter((m) => m.hit === undefined), fits = (m?: { at: number }) => !!m && Math.abs(at - m.at) <= this.danger.window;
+    if (open[1] && !fits(open[0]) && at > open[0].at && fits(open[1])) this.decide(open.shift()!, false, now);
+    const mark = open[0];
     if (mark && at >= mark.at - CHASE.lead) this.decide(mark, Math.abs(at - mark.at) <= this.danger.window, now);
   }
   private decide(mark: { hit?: boolean; said?: number }, hit: boolean, now: number) {
