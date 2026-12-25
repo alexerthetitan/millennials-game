@@ -1071,3 +1071,6 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **Calm switch**: no shaking or rolling, no eyelids, only evenly dark. **Scares off**: no sudden loud sound (the hit, the flesh, the slam's boom), the rest at .6.
 - **The chase's music has a place and no file**: put `chase.m4a` in shared/granny/audio. It never plays over Sebi's, dips in the hold, and is cut at the slam.
 - **Steps are the game's common ones** (M-116 makes new ones).
+- **The next one already**: whoever she threw before still flies, lies and gets up on their own screen and to the others; she lets go of the throw in .25 s.
+- **Whoever stands on the threshold, on the hall side, takes a step back** as the door shuts (before, she waited 5 s and gave up).
+- **The slam is heard when the door really shuts**, not by the film: with somebody still in the room she does not shut it.
