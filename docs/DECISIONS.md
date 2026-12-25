@@ -1082,3 +1082,4 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **The balcony's curtain stands out over the two feet**, with the same movement as over a hider, and falls back when they are found. Somebody can still hide there meanwhile; from outside it looks the same.
 - **Chair, cake and feet moved a little** (`ANOMALIES`): the chair to the free ceiling before the desk, the cake off the edge, the feet 2 cm to the wall.
 - The plushes' own motion (M-056) is as it was, only the bodies are new.
+- **The mirrors draw no outlines on phones**: what USE would act on was a yellow lump in them (an old fault, seen behind the cake).

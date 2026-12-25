@@ -141,7 +141,7 @@ export function createWrong(model: ApartmentModel, phone: boolean, real: Real, p
     /** The USE outline around each. */
     shape({ id, x, y, z, w, h, normal }: Anomaly) {
       if (id === 'chair') return new THREE.BoxGeometry(.6, 1.05, .6).rotateY(.7).translate(x, WALL_HEIGHT - .525, z);
-      if (id === 'tub') return new THREE.BoxGeometry(1.62, .03, .66).translate(x, .48, z - .27);
+      if (id === 'tub') return new THREE.BoxGeometry(1.62, .05, .6).translate(x, .535, z - .275);
       if (id === 'feet') return new THREE.BoxGeometry(.19, .09, .3).translate(x - .07, .045, z);
       if (id === 'cake') return new THREE.CylinderGeometry(.19, .19, .28, 16).translate(x, y, z);
       return new THREE.BoxGeometry(w, h, .05).rotateY(Math.atan2(normal.x, normal.z)).translate(x + normal.x * .03, y, z + normal.z * .03);

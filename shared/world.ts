@@ -112,6 +112,9 @@ function webglMirror(shape: THREE.BufferGeometry, size: number, reflect: (draw: 
   // The picture is the whole mirrored view sampled by projection, so it takes the screen's shape (long side `size`),
   // not the glass's.
   const draw = glass.onBeforeRender, target = glass.getRenderTarget(), screen = new THREE.Vector2();
+  // Its camera is a copy of the eye's, with all its layers: the outlines' layer is not for the mirror (client/outline.ts).
+  const eyeIn = glass.getReflectionCamera as (camera: THREE.Camera) => THREE.Camera;
+  glass.getReflectionCamera = ((camera: THREE.Camera) => { const own = eyeIn.call(glass, camera); own.layers.set(0); return own; }) as typeof glass.getReflectionCamera;
   glass.onBeforeRender = function (...args) {
     args[0].getDrawingBufferSize(screen);
     const long = Math.max(screen.x, screen.y, 1);
