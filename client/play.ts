@@ -164,11 +164,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const sermon = lectureScreen(root, socket);
   // Laptop: when the lecture sheet came up (the letter keys wait a moment, A is also "walk left").
   let sheetAt = 0, sheetOpen = false;
-  socket.on('lecture', (view) => {
+  const preach = (view: Parameters<typeof sermon.show>[0]) => {
     if (view && !sheetOpen) sheetAt = performance.now();
     sheetOpen = !!view;
     sermon.show(view);
-  });
+  };
+  socket.on('lecture', preach);
   const pad = keypad(root, socket);
   const announcer = createAnnouncer(root);
   // M-044: a page of Sebi's notebook, on its finder's phone only. The player stands still while reading.
@@ -1440,7 +1441,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     clearTimeout(steady);
     clearTimeout(keyTimer);
     snow.dispose();
-    socket.off('lecture', sermon.show);
+    socket.off('lecture', preach);
     socket.off('page', read);
     sermon.dispose();
     ballot.dispose();
@@ -1470,6 +1471,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     world.dispose();
     if (eyes) { dropStage(); closeGpu(); }
     renderer.dispose();
+    // M-123: every try has a renderer of its own; the browser keeps only so many contexts.
+    renderer.forceContextLoss();
     unhook?.();
     leave();
   } };
