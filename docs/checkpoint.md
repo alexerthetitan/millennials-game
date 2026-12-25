@@ -1,3 +1,10 @@
+# Run (2026-12-25): M-129 the cockroaches once more · IN PROGRESS
+Branch card/m-129b (logs/.wt/m-129b), from card/m-129 f96d6bb. Not pushed, not joined. Choices: docs/DECISIONS.md, "M-129, the cockroaches once more".
+- DONE: the motion, solved and measured without a browser (logs/m129/node: `brush.ts` the scene, `chk.ts WHO 3` the numbers, `bake.ts WHO...` the clips), REACH and the palm rule (shared/vermin/scene.ts), the scared face (shared/players/moods.ts).
+- DONE: the trial film logs/m129/out/gandacii-7.mp4, FOR-CHECKER.md.
+- Check round 1: FAIL, but close (legs, left hand on right forearm, ending). All three redone, film gandacii-9.mp4; npm run check 1214 pass, 1 fail (M-067, size of the packed .glb, as before).
+- NOW: round 2 of the animation check (M-135); then the M-129 session packs the .glb. Xer sees the clip only after the check.
+
 # Run (2026-12-25): M-129 three small animal moments · IN PROGRESS
 Branch card/m-129 (logs/.wt/m-129), on top of card/m-115a (34ddfa2) and main 0a52f66: M-115a joins main first. Not pushed; no joining into main before the coordinator's word. Choices: docs/DECISIONS.md, M-129.
 - DONE: rules (shared/vermin.ts, server/vermin.ts, server/moments.ts), the bar, bots, pictures (shared/vermin/scene.ts, washer.ts), sounds and cues. Tests: tests/m129-vermin.test.ts.
@@ -682,3 +689,5 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 ## Next
 - M-025 (lighting and atmosphere) by one subagent, brief in `logs/m025/brief.md`: steps 0, 1, 3, 4, 5, 6;
   step 2 (lightmap re-bake) waits for Xer to arrange the furniture with the F2 editor.
+
+- M-129 cockroaches, round 3: return to standing blended over .45 s, one last roach on the left sleeve. Movement film gandacii-12 is from the trial page. NEXT: the M-129 session packs `logs/m129/motion/*-Brush*.baked.json`, then the whole scene is filmed on the real host and player pages.

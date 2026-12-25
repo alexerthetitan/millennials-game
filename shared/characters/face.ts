@@ -13,12 +13,14 @@ export type Viseme = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'X';
 
 /** `lids`: how far they stay shut between blinks. `blink`: how often, against the usual (0 never). `eyes`: 0 keeps them still. */
 interface Look { s: Partial<Record<Shape, number>>; lids?: number; blink?: number; eyes?: number }
-export type Mood = 'neutral' | 'happy' | 'amused' | 'scared' | 'worried' | 'angry' | 'surprised' | 'gasp' | 'sad' | 'pain' | 'suspicious' | 'asleep';
+export type Mood = 'neutral' | 'happy' | 'amused' | 'scared' | 'panic' | 'worried' | 'angry' | 'surprised' | 'gasp' | 'sad' | 'pain' | 'suspicious' | 'asleep';
 export const MOODS: Record<Mood, Look> = {
   neutral: { s: {} },
   happy: { s: { smile_big: .95, brows_up: .25 }, lids: .12 },
   amused: { s: { smile_calm: 1, brows_up: .2 }, lids: .08 },
   scared: { s: { brows_scared: 1.35, eyes_wide: 1.15, scared_mouth: 1.05, viseme_D: .2 }, blink: .35 },
+  /** Something crawls on them: the mouth open, its corners down. */
+  panic: { s: { brows_scared: 1.6, brows_up: 1.4, eyes_wide: 1.15, frown_mouth: 1.6, scared_mouth: .4, viseme_D: 1 }, blink: .35 },
   worried: { s: { brows_scared: .8, eyes_wide: .35, frown_mouth: .5 }, blink: 1.4 },
   angry: { s: { brows_angry: 2, snarl: 1.2, frown_mouth: .6, viseme_B: .3 }, lids: .04, blink: .6 },
   surprised: { s: { brows_up: 1.15, eyes_wide: .9, viseme_C: .7 }, blink: .5 },
@@ -53,11 +55,14 @@ export function createFace(model: THREE.Object3D, seed: number) {
   const random = () => { state = (state * 9301 + 49297) % 233280; return state / 233280; };
   let time = 0, mood: Look = MOODS.neutral, strength = 1, back: { mood: Look; strength: number; at: number } | undefined;
   let viseme: Shape | undefined, talk = 0, talkUntil = 0, lids = 0, blinkAt = 1 + random() * 4, blinking = -1;
+  /** Set: every shape but the eyes' own turns follows this fast (per second), not at its own rate. */
+  let slow: number | undefined;
   let gazeX = 0, gazeY = 0, dartX = 0, dartY = 0, dartAt = 1, clock: number | undefined, still = true;
 
   const face = {
     /** With `seconds` it goes back by itself to the mood before. */
-    setMood(name: Mood, how = 1, seconds = 0) {
+    setMood(name: Mood, how = 1, seconds = 0, pace?: number) {
+      slow = pace;
       back = seconds > 0 ? { ...back ?? { mood, strength }, at: time + seconds } : undefined;
       mood = MOODS[name];
       strength = how;
@@ -89,7 +94,7 @@ export function createFace(model: THREE.Object3D, seed: number) {
       }
       const x = eyes * (gazeX + dartX), y = eyes * (gazeY + dartY);
       goal.look_L = Math.max(0, -x); goal.look_R = Math.max(0, x); goal.look_U = Math.max(0, y); goal.look_D = Math.max(0, -y);
-      for (const { name, rate } of EASED) value[name] += (goal[name] - value[name]) * (1 - Math.exp(-dt * rate));
+      for (const { name, rate } of EASED) value[name] += (goal[name] - value[name]) * (1 - Math.exp(-dt * (name.startsWith('look') ? rate : slow ?? rate)));
       // A blink: .07 s down, .15 s up, sometimes twice.
       lids += (shut * strength - lids) * (1 - Math.exp(-dt * 9));
       if (often > 0 && blinking < 0 && time > blinkAt) blinking = 0;

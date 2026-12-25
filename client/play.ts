@@ -886,7 +886,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       // M-115a: every E is a tap while the moment lasts.
-      if (latest.moment || latest.vermin?.film || brushing() && !e.code.startsWith('Digit')) { if (e.code === 'KeyE') moment.hit(); return; }
+      if (latest.moment || latest.vermin?.film || latest.vermin?.brush && brushing() && !e.code.startsWith('Digit')) { if (e.code === 'KeyE') moment.hit(); return; }
       if (blind() && !(e.code === 'KeyE' && swing())) return;
       const letters = performance.now() - sheetAt > 600;
       // M-028: a vote card up (and no lecture sheet of your own): the digits vote.

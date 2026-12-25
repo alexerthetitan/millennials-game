@@ -8,8 +8,9 @@ import type { Player, Snapshot } from '../protocol.ts';
 import { CUTS } from '../vermin.ts';
 import { doing } from './moves.ts';
 
-/** `strength` 1 unless it says so. `seconds`: how long, then the next one of its row; without it as long as it goes on. */
-export interface Feeling { mood: Mood; strength?: number; seconds?: number }
+/** `strength` 1 unless it says so. `seconds`: how long, then the next one of its row; without it as long as it goes on. `pace`: how fast the face
+ * gets there (per second), instead of its own quick rates. */
+export interface Feeling { mood: Mood; strength?: number; seconds?: number; pace?: number }
 const TABLE = {
   /** The round is lost. */
   lost: [{ mood: 'sad' }],
@@ -22,6 +23,10 @@ const TABLE = {
   lecture: [{ mood: 'suspicious' }],
   /** A hand has just met their face: a friend's or his. */
   slap: [{ mood: 'pain', seconds: .6 }, { mood: 'angry', seconds: 2 }],
+  /** Cockroaches run up them, and they brush them off. */
+  roaches: [{ mood: 'panic' }],
+  /** They are off, and they look their hands over; the fright leaves the face over a second. */
+  rid: [{ mood: 'worried', pace: 3 }],
   /** The lecture is behind them. */
   freed: [{ mood: 'amused', seconds: 2 }],
   /** The lights go out where they are, a door slams close by, the flat turns at 16 °C. */
@@ -48,6 +53,10 @@ export const WIN_MOODS = { dark: 'scared', party: 'happy' } as const satisfies R
 
 /** Metres. */
 const NEAR = 4, SLAM = 6;
+/** Seconds after the drawer: the first cockroach is on them. */
+const CLIMB = .9;
+/** Seconds after the last one is off: the last strokes are done. */
+const RID = .85;
 const CALM: Feeling = { mood: 'neutral' };
 const ROWS = Object.keys(TABLE) as Reason[];
 type Moment = 'slap' | 'freed' | 'startled' | 'success' | 'friend';
@@ -93,6 +102,7 @@ export function createFeelings() {
   function since(why: Reason, player: Player, state: Snapshot): number | undefined {
     const { sebi } = state, on = (yes: boolean | undefined) => yes ? 0 : undefined;
     const from = (tick: number | undefined) => tick === undefined ? undefined : (state.tick - tick) / HZ;
+    const rid = (it: { end?: { tick: number } } | undefined) => from(it?.end?.tick) ?? -1;
     const here = sebi && !sebi.away ? sebi : undefined, far = here ? Math.hypot(here.x - player.x, here.z - player.z) : Infinity;
     switch (why) {
       case 'lost': return on(state.phase === 'lost');
@@ -100,6 +110,8 @@ export function createFeelings() {
       case 'attack': if (player.held === 'granny') { const g = state.stairs?.puzzle?.kind === 'adverts' ? state.stairs.puzzle.granny : undefined; return g?.grip?.who === player.character ? from(g.since) : undefined; }
         return player.held === 'slap' && sebi?.slap?.strike && sebi.slap.victim === player.character ? from(sebi.slap.tick) : undefined;
       case 'ear': return on(player.held === 'ear');
+      case 'roaches': { const it = state.vermin?.brush, t = it?.who === player.character ? from(it.since) : undefined; return t !== undefined && t >= CLIMB && !(rid(it) >= RID) ? t - CLIMB : undefined; }
+      case 'rid': { const it = state.vermin?.brush; return it?.who === player.character && rid(it) >= RID ? rid(it) - RID : undefined; }
       case 'lecture': return on(player.held === 'lecture');
       case 'chased': { const { chased, scared } = doing(player, state); return on(chased || scared || state.act === 3 && !!here?.seen.includes(player.character)); }
       case 'rat': { const film = state.vermin?.film, t = film?.who === player.character ? from(film.since)! - CUTS.hall : -1; return t >= 0 ? t : undefined; }

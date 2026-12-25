@@ -1303,3 +1303,15 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - Trousers seen through the shirt, average per pose over all clips (TV models): Alex 87 to 47 cm², Rada 246 to 58, Marică 283 to 180, Klax 121 to 19, Sebi 50 to 25.
 - **Left:** getting up from the back (`GetUpBack`, the end of `SlipFallGetUp`) is still crooked in the lap for all, a scrap of shirt can lie on the trousers there; Marică gains least; her drawstring still hangs loose in a crouch. Those need the cloth's shapes, not the drawing.
 - The floor and a seat also win over the waist by those 7 cm. Looked at lying and sitting on a plain floor and block (Klax, Alex, Rada): no sinking to be seen. Not looked at: the live game's rooms, a real phone, the possessed Sebi's own pictures.
+
+- **The clips' files** grow from about 500 to 640 KB a player, so their limit is 680 KB (tests/m067-moves.test.ts). Leaving keys out was tried: only the needed ones packs worse (654 KB), every second one saves 3 to 7 % and is up to 14 degrees off at a hand that brushes.
+
+## M-129, the cockroaches once more (2026-12-25, branch card/m-129b)
+- **Why:** the first brushing failed the stricter animation check: hands in the air beside the legs, a stiff claw, a calm face, planted feet, a look into an empty shirt.
+- **Motion:** the feet are filmed small steps (CMU 15_05, 76_11; 15_04 twisted both shoes on the floor), and a shoe on the floor is held where it stands. The strokes are worked out on each body's own skin, after free footage of people brushing themselves (Pexels licence, videos 8377756, 7663684, 8371167, 8458660, watched for rhythm, fingers and fear; nothing of them is in the game). Order: left arm, left shoulder, chest, right arm, both thighs, the shoulder again, a shudder, a look at himself.
+- **A cockroach leaves under a hand:** one that is due waits up to .5 s for the other hand's palm within 11 cm (`PALM`, `WAIT` in shared/vermin/scene.ts), then falls by itself.
+- **Face:** a new mood `panic` (shared/characters/face.ts: the mouth open, corners down; the usual `scared` looked like a smirk from the side) and a new row `roaches` in shared/players/moods.ts, from .9 s after the drawer opens; .85 s after the last one is off the row `rid` (worried) takes over. The models are untouched.
+- **Legs:** a cockroach on a leg that is due leaves under a palm or at that foot's next stamp in `Brush` (8.34 s right, 8.60 s left, again every 6 s), never by itself; the end of the brushing still sends all of them off.
+- **Calming down:** a row of the moods table can have a `pace`; only `rid` does (3 per second: about a second from panic to worried). The eyes' own turns keep their rate.
+
+- M-129 cockroaches: one roach comes last (bar at .75), climbs from the left hand to the sleeve and is taken by the strokes after the end, so that those strokes have something to brush off.
