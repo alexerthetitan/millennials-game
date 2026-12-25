@@ -57,10 +57,11 @@ export class Haunted {
       return;
     }
     if (ending && !this.over) this.over = this.missed = true;
-    if (this.over || !ready || busy || now - last < HAUNTED.apartTicks || !living.length) { this.sat = 0; return; }
+    if (this.over || !ready || busy || !living.length) { this.sat = 0; return; }
     this.waited++;
     const there = living.some((it) => it.character === sitter) ? sitter : undefined;
     this.sat = there ? this.sat + 1 : 0;
+    if (now - last < HAUNTED.apartTicks) return;
     const victim = this.sat >= HAUNTED.sitTicks ? there : soon || this.waited >= HAUNTED.waitTicks ? there ?? loneliest(living) : undefined;
     if (victim) this.view = { since: now, victim, ...(this.cracked ? { cracked: true } : {}) };
   }

@@ -61,7 +61,9 @@ export function pcScreen(root: HTMLElement, socket: Connection, desktop: boolean
     if (import.meta.env?.DEV) (globalThis as { __arcade?: Arcade }).__arcade = game;
     play = { game, frame: requestAnimationFrame(frame), last: roundNow() };
   }
-  function end() { if (play) cancelAnimationFrame(play.frame); play = undefined; sound.stop(); }
+  /** A push that still lasts when the game goes off is not a step in the room. */
+  let pushed = false;
+  function end() { if (play) { cancelAnimationFrame(play.frame); pushed = true; } play = undefined; sound.stop(); }
   function frame() {
     if (!play) return;
     play.frame = requestAnimationFrame(frame);
@@ -122,8 +124,8 @@ export function pcScreen(root: HTMLElement, socket: Connection, desktop: boolean
   panel.querySelector<HTMLButtonElement>('.shut')!.onclick = close;
   return {
     get open() { return !panel.hidden; },
-    /** M-125: the stick is the little game's. */
-    get playing() { return !!play; },
+    /** M-125: the stick is the little game's, until it has been let go of. */
+    get playing() { if (!play && pushed) { const { x, y } = stick(); pushed = !!x || !!y; } return !!play || pushed; },
     hint: send,
     close,
     /** Something else takes the whole page. */

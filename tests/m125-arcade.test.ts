@@ -103,7 +103,7 @@ test('a minute after anything else that happened to them, whatever it was', () =
   assert.equal(scares.lastMoment, 100);
   scares.moment(400);
   assert.equal(scares.lastMoment, 400);
-  assert.equal(until(new Haunted(), () => around({ sitter: 'alex', last: scares.lastMoment }), 5000), 400 + HAUNTED.apartTicks + HAUNTED.sitTicks - 1);
+  assert.equal(until(new Haunted(), () => around({ sitter: 'alex', last: scares.lastMoment }), 5000), 400 + HAUNTED.apartTicks);
 });
 
 type Inside = { sessions: Map<string, { character: string; pose: Intent; seat?: { id: string; pc?: boolean } }>; closed: string[]; round: { act: number; elapsed: number; extra: number; temperature: number };

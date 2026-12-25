@@ -1369,7 +1369,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (guest) world.scene.add(guest);
     omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden, den.nook?.kind);
     if (!ghost) shades.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest.closed, !held && !hidden && latest.phase === 'playing' && latest.sebi?.cycle?.phase !== 'hunt');
-    if (ghost || held || blind()) fingers.clear(); else fingers.frame(roundNow(), yaw, !hidden && !pc.open && !snatched() && !leaf.open && !latest.paused);
+    if (ghost || held || blind()) fingers.clear(); else fingers.frame(roundNow(), yaw, !hidden && !pc.open && !snatched() && !leaf.open && !latest.paused && latest.sebi?.target !== me);
     tone(renderer);
     // M-105: over their own face, on floor 3.
     const taken = blind() || snatched() || pollOpen || pad.open || sheetOpen || leaf.open || pc.open || held || !!hidden || announcer.open;

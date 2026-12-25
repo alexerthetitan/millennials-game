@@ -2,6 +2,7 @@
 // stands still meanwhile, so everybody is where the snapshot has them. And after it, on the screen of whom it stood behind: the
 // fingers, when they turn round to look.
 import { HZ, type Character } from '../constants.ts';
+import { inRed } from '../level/apartment.ts';
 import { roundNow } from '../pause.ts';
 import type { Snapshot } from '../protocol.ts';
 import { painter, type Figure } from './draw.ts';
@@ -19,9 +20,9 @@ export function wayOf(yaw: number): Way {
   const x = -Math.sin(yaw), z = -Math.cos(yaw);
   return Math.abs(x) > Math.abs(z) ? x > 0 ? 'right' : 'left' : z > 0 ? 'down' : 'up';
 }
-/** Everybody who is still in it, where they really stand. */
+/** Everybody who is still in it, where they really stand; who is in the red room is not in this flat. */
 export function castOf(state: Pick<Snapshot, 'players'>, victim: Character) {
-  const there = state.players.filter((p) => p.connected && !p.ghost || p.character === victim);
+  const there = state.players.filter((p) => p.connected && !p.ghost && !inRed(p) || p.character === victim);
   return { people: there.map((p): Figure => ({ who: p.character, x: p.x, z: p.z, way: wayOf(p.yaw), sits: !!p.seat })), victim: Math.max(0, there.findIndex((p) => p.character === victim)) };
 }
 
@@ -42,8 +43,10 @@ export function createHauntedFilm(host: () => HTMLElement, { volume }: { volume:
   const small = Object.assign(make(), { width: W, height: H }), sound = arcadeSound(volume);
   let paint: ReturnType<typeof painter> | undefined, on: number | undefined, zero = 0, frame = 0, cast: ReturnType<typeof castOf> & { cracked?: boolean } = { people: [], victim: 0 }, tuned = false, broke = false, loaded = false;
   function draw() {
-    frame = requestAnimationFrame(draw);
     const t = Math.max(0, (roundNow() - zero) / 1000);
+    // The server has not said so yet, or cannot.
+    if (t >= SCARE.end) { canvas.remove(); return; }
+    frame = requestAnimationFrame(draw);
     if (!tuned && t >= SCARE.on && t < SCARE.crack) { tuned = true; void sound.tune(t - SCARE.on); }
     if (!broke && t >= SCARE.crack) { broke = true; sound.stop(); if (t < SCARE.dead) void sound.hear('glass'); }
     // The picture is 16:9, whatever the page is: black beside it.
@@ -75,15 +78,16 @@ export function createHauntedFilm(host: () => HTMLElement, { volume }: { volume:
         tuned = broke = false;
         host().append(canvas);
         draw();
-      } else if (canvas.parentNode !== host()) host().append(canvas);
+      } else if (canvas.parentNode !== host() && (roundNow() - zero) / 1000 < SCARE.end) host().append(canvas);
     },
     get on() { return on !== undefined; },
     dispose: stop,
   };
 }
 
-/** After the big one: turned so far round from how they stood (radians), or so long after it at the latest, ms; not before `rest`. */
-export const BEHIND = { turn: 1.9, rest: 900, latest: 15_000 } as const;
+/** After the big one: turned so far round from how they stood (radians), or so long after it at the latest, ms; not before `rest`, and
+ *  not at all after `lost`: hidden or hunted until then, they have other things on their mind. */
+export const BEHIND = { turn: 1.9, rest: 900, latest: 15_000, lost: 25_000 } as const;
 
 /** M-125: the black fingers over this player's own picture. `scream`: with their own voice. */
 export function createFingers(host: HTMLElement, me: Character, { volume }: { volume: number }) {
@@ -98,6 +102,7 @@ export function createFingers(host: HTMLElement, me: Character, { volume }: { vo
     behind(yaw: number, now: number) { waits = { yaw, since: now }; },
     /** Every frame. `free`: they see the room, and nothing else has them. */
     frame(now: number, yaw: number, free: boolean) {
+      if (waits && now - waits.since > BEHIND.lost) waits = undefined;
       if (waits && free && now - waits.since >= BEHIND.rest) {
         const turned = Math.abs(Math.atan2(Math.sin(yaw - waits.yaw), Math.cos(yaw - waits.yaw)));
         if (turned >= BEHIND.turn || now - waits.since >= BEHIND.latest) { waits = undefined; at = now; screams = true; }

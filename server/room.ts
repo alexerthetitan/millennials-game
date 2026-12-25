@@ -1400,8 +1400,9 @@ export class Room {
     const now = this.round.elapsed, living = this.living(), was = this.haunted.view;
     this.haunted.tick(now, {
       ready: this.round.act === 3 && this.scares.on, ending: !!this.climb, soon: !!this.red.opened, last: this.scares.lastMoment,
-      busy: !stage?.calm || this.scares.quiet(now) || this.shades.on || living.some((s) => inRed(s.pose) || !!s.page?.open || !!s.valve || s.carrying === 'thermostat'),
-      sitter: living.find((s) => s.seat?.id === PC_SEAT)?.character ?? undefined, living: living.map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z })),
+      busy: !stage?.calm || this.scares.quiet(now) || this.shades.on || living.some((s) => !!s.page?.open || !!s.valve || s.carrying === 'thermostat'),
+      sitter: living.find((s) => s.seat?.id === PC_SEAT)?.character ?? undefined, // Some may be looking for the thermostat already: they see it too, it is not about them.
+      living: living.filter((s) => !inRed(s.pose)).map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z })),
     });
     if (was || !this.haunted.view) return;
     this.scares.record('pc', now, this.haunted.view.victim);
