@@ -1,5 +1,5 @@
-// M-033 B: a phone's side of the scare director (server/scares.ts): the build-up's cues (they end the same whether it hits or not), and
-// the hits: Sebi in the mirror, his face while he has you by the ear, what waits outside a hiding place. All of it is this phone's own:
+// M-033 B: a phone's side of the scare director (server/scares.ts): the hits. M-116: a build-up neither shows nor sounds: nothing tells
+// that one is coming. The hits: Sebi in the mirror, his face while he has you by the ear, what waits outside a hiding place. All of it is this phone's own:
 // a picture and a sound for under a second, no flash, and nothing in the game changes. He is the world's second Sebi (shared/sebi/
 // double.ts), drawn with the flat, so there is nothing to load or to compile here.
 import { MathUtils, type PerspectiveCamera } from 'three';
@@ -10,14 +10,12 @@ import { facing, MIRRORS, type Mirror } from '../shared/level/mirrors.ts';
 import { clearLine } from '../shared/level/plush.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { roundNow } from '../shared/pause.ts';
-import type { Omen, OmenCue, ScareVariant } from '../shared/protocol.ts';
+import type { Omen, ScareVariant } from '../shared/protocol.ts';
 import type { Double } from '../shared/sebi/double.ts';
-import { duck, play as sound } from '../shared/sound.ts';
+import { play as sound } from '../shared/sound.ts';
 
 /** Seconds. `grab`: his face, then the blood; `ghost`: the blood closes in for `close`, then the face, then the ghost screen. */
 export const HIT = { mirror: .9, grab: .35, close: .8, ghost: .55, face: .6, eye: .75, hand: .6 } as const;
-/** The room goes quiet: what is left of every sound; the torch, dimmed. */
-const QUIET = .28, DIM = .42;
 
 interface World {
   setDim(level: number): void;
@@ -52,24 +50,20 @@ export function reflected(eye: Point & { yaw: number }, mirror: Mirror, variant:
   return { ...at, yaw: Math.atan2(way.x, way.z) };
 }
 
-export function createOmens(root: HTMLElement, world: World, camera: PerspectiveCamera, blood: Blood, gloom: { scare(now: number, hit?: () => void): void }) {
+export function createOmens(root: HTMLElement, world: World, camera: PerspectiveCamera, blood: Blood, gloom: { scare(now: number, hit?: () => void): void }, struck: (now: number) => void = () => {}) {
   const sheet = document.createElement('div');
   sheet.id = 'omen';
   sheet.setAttribute('aria-hidden', 'true');
   sheet.innerHTML = '<i class="narrow"></i>';
   root.querySelector('.vignette')!.after(sheet);
-  let n = -1, cues: { kind: OmenCue; at: number }[] = [], dim = 1, dimTo = 1, quiet = false, muted = false, since = 0, last = 0;
+  let n = -1, muted = false, since = 0;
   let hit: { variant: ScareVariant; at: number; seconds: number; mirror?: Mirror; roll: number; side: number } | undefined;
   let blink = 0, holding = 0, steps: { at: number; volume: number }[] = [], eye: Point & { yaw: number } = { x: 0, z: 0, yaw: 0 }, closed: readonly string[] = [], calm = false;
   /** `far` metres behind the player. */
   const behind = (far: number) => ({ x: eye.x + Math.sin(eye.yaw) * far, z: eye.z + Math.cos(eye.yaw) * far });
-  const hush = (on: boolean, seconds: number) => { if (on !== quiet) { quiet = on; duck(on ? QUIET : 1, seconds); } };
   /** Every cue goes, in its own time. */
   function calmDown() {
-    cues = [];
     steps = [];
-    dimTo = 1;
-    hush(false, 1.4);
     muted = false;
     sheet.classList.remove('narrowed');
   }
@@ -85,12 +79,10 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
   function scare(omen: Omen, now: number) {
     // M-081: on the walk to Baia 2 there is only sound.
     if (omen.variant === 'walk') {
-      hush(false, .05);
       gloom.scare(now, calm ? undefined : () => loud('walk'));
       return;
     }
     const variant = omen.variant as ScareVariant, him = world.double(omen.scare === 'mirror' ? 'mirror' : 'seen');
-    hush(false, .05);
     // No model on this phone: the sound alone, never a capsule.
     const seconds = variant === 'grab' ? HIT.grab : variant === 'ghost' ? HIT.ghost : variant === 'face' ? HIT.face : variant === 'eye' ? HIT.eye : variant === 'hand' ? HIT.hand : HIT.mirror;
     const at = variant === 'ghost' ? now + HIT.close * 1000 : now, side = Math.random() < .5 ? -1 : 1;
@@ -103,8 +95,8 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
       const place = reflected(eye, hit.mirror, variant, closed);
       him?.pose('stand');
       him?.stand(place.x, 0, place.z, place.yaw, variant === 'doorway' ? 1.04 : 1);
-      dimTo = 1;
-      sound('omenHit', .8, behind(.6));
+      struck(now);
+      sound('omenHit');
       navigator.vibrate?.(60);
       return;
     }
@@ -114,7 +106,8 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
   }
   let said = false, slammed = false;
   const loud = (variant: ScareVariant) => {
-    sound(variant === 'hand' ? 'omenSlam' : 'omenHit');
+    struck(roundNow());
+    sound('omenHit');
     navigator.vibrate?.(variant === 'hand' ? 140 : 90);
   };
   return {
@@ -126,14 +119,10 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
         calmDown();
         n = omen.n;
         said = false;
-        if (omen.scare === 'caught') { muted = true; since = now; sheet.classList.add('narrowed'); }
-        // His steps go first; then nothing.
-        else if (omen.scare === 'hiding') cues = [{ kind: 'quiet', at: now + 2200 }];
-        else cues = (omen.cues ?? []).map((kind, i) => ({ kind, at: now + 150 + i * (900 + Math.random() * 1600) }));
         return;
       }
       if (omen.n !== n) return;
-      if (omen.step === 'hit') { const narrowed = muted; calmDown(); if (narrowed && omen.variant !== 'ghost') { muted = true; sheet.classList.add('narrowed'); } scare(omen, now); return; }
+      if (omen.step === 'hit') { calmDown(); if (omen.scare === 'caught' && omen.variant !== 'ghost') { muted = true; since = now; sheet.classList.add('narrowed'); } scare(omen, now); return; }
       // The silent walk goes on until he lets go (`free`).
       if (omen.scare === 'caught' && omen.step === 'fade') return;
       calmDown();
@@ -154,15 +143,11 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
       eye = me;
       closed = state.closed;
       calm = !!state.calm;
-      const dt = Math.min(.1, Math.max(0, (now - last) / 1000));
-      last = now;
       // (The snapshot that says he has them comes right after.)
       if (muted && !held && !hit && now - since > 700) calmDown();
-      for (const cue of cues.splice(0).filter((c) => { if (c.at > now) return true; give(c.kind); return false; })) cues.push(cue);
       for (const step of steps.splice(0).filter((s) => { if (s.at > now) return true; sound('footstep', s.volume, behind(1.5)); return false; })) steps.push(step);
-      dim += MathUtils.clamp(dimTo - dim, -dt / 1.6, dt / .9);
       // He goes as the torch blinks, once.
-      world.setDim(now - blink < 110 && !calm ? .05 : dim);
+      world.setDim(now - blink < 110 && !calm ? .05 : 1);
       if (!hit) return;
       const t = (now - hit.at) / 1000;
       if (t < 0) return;
@@ -186,20 +171,7 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
       } else him.before(camera, 'face', MathUtils.lerp(.4, .19, land), shake(97), shake(71), hit.roll, .5);
     },
     /** Another round, no connection, a ghost: nothing of it stays. */
-    clear() { gone(0); calmDown(); blink = holding = 0; dim = dimTo = 1; world.setDim(1); },
+    clear() { gone(0); calmDown(); blink = holding = 0; world.setDim(1); },
     dispose() { this.clear(); sheet.remove(); },
   };
-  function give(kind: OmenCue) {
-    // What is not ducked with the rest has to come through it.
-    const volume = quiet ? 1 / QUIET : 1;
-    if (kind === 'quiet') hush(true, 1.2);
-    else if (kind === 'dim') dimTo = DIM;
-    else if (kind === 'creak') sound('omenCreak', .9 * volume, behind(1.4));
-    else if (kind === 'breath') sound('omenBreath', .8 * volume, behind(.35));
-    else {
-      // The nearest door that is not before them.
-      const door = doors.map(({ box }) => ({ x: box.x + box.w / 2, z: box.z + box.d / 2 })).map((at) => ({ ...at, far: Math.hypot(at.x - eye.x, at.z - eye.z) })).filter((d) => d.far > .8).sort((a, b) => a.far - b.far)[0];
-      sound('redDoorCreak', .3 * volume, door ?? behind(2));
-    }
-  }
 }

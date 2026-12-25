@@ -64,7 +64,10 @@ import { closeGpu, failed, gpu, tooSlow } from './graphics.ts';
 import type { ThreeRenderer } from '../shared/level/model.ts';
 import { hook } from '../shared/hooks.ts';
 import { cues, draftLevel } from '../shared/cues.ts';
-import { audio, createChase, createDraft, MIX, play as sound, preload } from '../shared/sound.ts';
+import { audio, createChase, createDraft, foley, MIX, play as sound, preload, step, upClose } from '../shared/sound.ts';
+import { air } from '../shared/level/air.ts';
+import { createHaunt } from './haunt.ts';
+import { createTread } from './tread.ts';
 import { chaseEdge, chaseLevel } from '../shared/chase.ts';
 import { createStatic } from '../shared/static.ts';
 import { DAYLIGHT, NIGHT } from '../shared/world.ts';
@@ -192,7 +195,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (beating.playState !== 'running') beating.play();
     beating.updatePlaybackRate(beat);
   }
-  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind');
+  // M-116: sounds have a place here, walls, an echo.
+  upClose((at) => air(at, ear, latest.closed));
+  const eerie = createHaunt();
+  /** M-116: where this page's ear is drawn. */
+  let ear = { x: 0, z: 0 };
+  preload('sebiBreath', 'powerCut', 'staticBurst', 'radiatorTurn', 'sebiScreech', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
@@ -407,7 +415,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const stage = eyes && (takeStage(eyes) ?? createStage(eyes, first, me)), look3d = stage?.look;
   const world = stage?.world ?? createWorld(false, first.players.map((p) => p.character), full), camera = stage?.camera ?? createCamera();
   /** M-033 B: the scares and false alarms that are for this phone alone. */
-  const omens = createOmens(root, world, camera, blood, gloom);
+  const omens = createOmens(root, world, camera, blood, gloom, (now) => eerie.struck(now, !dark.on));
   const omen = (it: Omen) => { if (online && !ghost) omens.tell(it); };
   socket.on('omen', omen);
   const shades = createShades(world), shade = (it: Shade) => { if (online && !ghost) shades.tell(it); };
@@ -1286,7 +1294,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   receive(first);
   const guardBlur = blurGuard(root);
-  const fabric = createSteps((spot, volume) => sound('plushSteps', volume, spot));
+  const fabric = createSteps((spot, volume) => sound('plushSteps', volume, spot), (spot) => { if (Math.random() < .35) eerie.chuckle(spot); });
+  const tread = createTread({
+    step: (kind, db, spot) => step(kind, db, spot),
+    // Through the dark walk's own ears too, like any cue of his.
+    sebi(db, spot) { const cue = { name: 'footstep' as const, volume: 10 ** ((db + 20.9) / 20) / MIX.steps, spot }; if (!gloom.cue(cue, roundNow())) sound(cue.name, cue.volume, spot); },
+    creak: (db, spot) => foley('creak', db, spot),
+  });
   /** M-062: the clear canvas over the flat shows only while something is drawn on it. */
   let drawn = 0, shows = true;
   if (eyes) { const render = renderer.render; renderer.render = (...what) => { drawn++; render.apply(renderer, what); }; }
@@ -1305,7 +1319,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const mine = seat && latest.players.find((p) => p.character === me);
     const player = mine ? local.pin(mine, now) : local.frame(wish, ghost ? outdoors(latest) : lanes(latest.closed, latest.stairs, me), now,
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
-    fabric(state, me, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
+    fabric(state, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
+    ear = player;
+    const heard = !ghost && !snatch.on && online, spying = latest.sebi?.check, checked = !!hidden && spying?.phase === 'hold' && (spying.spot === hidden || spying.spot === 'red' && hidden.startsWith('red'));
+    tread(state, me, player, !held && !hidden && !seat && !see.down, heard, now);
+    eerie.frame(night, latest, { x: player.x, z: player.z, yaw }, heard, held || checked || !!chaseEdge(latest, me).strength || dark.on, checked);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
     picture.style.opacity = ghost && darkRooms(state).includes(feeds[feed].id) ? '0' : '';
     // M-081: they wake up facing the door.
@@ -1395,7 +1413,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     blood.dispose();
     gloom.stop();
     snatch.dispose();
-    beating.cancel(); chase.dispose(); breeze.dispose();
+    beating.cancel(); chase.dispose(); breeze.dispose(); eerie.dispose();
     bunica.dispose();
     hisTv.dispose();
     chatter.dispose();
