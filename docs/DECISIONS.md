@@ -1089,3 +1089,16 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - On a visit the cameras show him until he runs after somebody. No new text on any screen.
 - `scripts/sim-run.ts`: `SEARCH=22` makes the bots slower in the red room (people are); `offCameras()` and the announced rooms are what a bot knows.
 - The oil works on a chasing Sebi too (asked for by M-110): he falls and loses whom he ran after, at every temperature. Not with somebody by the ear.
+
+## M-106 (2026-12-25): Proprietara's attack
+- **`attack(who?)` begins on the next tick and is no mistake**: it does not count towards the adverts' mistakes. M-119 calls it from outside. If Sebi is about she lets go.
+- **She has them from .62 m, for 2.95 to 5 s**: as long as it takes her to walk them to the door. A longer way stretches the middle of the film, with more strokes of the jaw, never slower ones.
+- **The others in the room are taken out in the dark**: a short black, then the hall. Nobody loses anything by it.
+- **Who hides is still left alone** while she hunts, as before.
+- **In her grip the torch gives next to nothing**: her candle lights her, as in the approved clip. It comes back as they get up.
+- **Calm switch**: no shaking or rolling, no eyelids, only evenly dark. **Scares off**: no sudden loud sound (the hit, the flesh, the slam's boom), the rest at .6.
+- **The chase's music has a place and no file**: put `chase.m4a` in shared/granny/audio. It never plays over Sebi's, dips in the hold, and is cut at the slam.
+- **Steps are the game's common ones** (M-116 makes new ones).
+- **The next one already**: whoever she threw before still flies, lies and gets up on their own screen and to the others; she lets go of the throw in .25 s.
+- **Whoever stands on the threshold, on the hall side, takes a step back** as the door shuts (before, she waited 5 s and gave up).
+- **The slam is heard when the door really shuts**, not by the film: with somebody still in the room she does not shut it.
