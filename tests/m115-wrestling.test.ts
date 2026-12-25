@@ -54,7 +54,7 @@ test('an arm bends to the point and stops where it ends', () => {
 
 for (const breaks of [false, true]) test(`kept from them, the hammer is up while they pull and comes down with the blow${breaks ? ', the last one too' : ''}`, () => {
   const wrestle = createWrestling(() => []), end = 100, blow = end + FINALE.strikeTicks;
-  assert.ok(FINALE.strikeTicks < MOMENT.afterTicks);
+  assert.ok(FINALE.strikeTicks < MOMENT.lostTicks);
   let before = 0, at = 0;
   for (let tick = 0; tick <= blow + 4; tick++) for (let part = 0; part < 3; part++) {
     const now = 1e6 + (tick + part / 3) * TICK_MS, broken = breaks && tick >= blow;

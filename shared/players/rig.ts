@@ -297,7 +297,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       // hands a thermostat apart.
       // M-067: the walk that carries has its own arms.
       // M-115a: and as far as another pose has them, they are not the carry's to bend.
-      const free = busy ? 1 - busy.weight : 1, arm = carry * (1 - (weights.get('WalkCarry') ?? 0)) * free;
+      const free = busy ? 1 - busy.weight * (busy.work!.hands.Right?.held ?? 1) : 1, arm = carry * (1 - (weights.get('WalkCarry') ?? 0)) * free;
       // Standing, the arms are that walk's too, with both feet down: the idle's own arms may be at a face or a hip.
       if (arm > .01 && laden) for (const { bone: name, at } of laden) {
         const bone = bones[name], v = at(LADEN + Math.sin(now / 1000 * 1.7) * .02);

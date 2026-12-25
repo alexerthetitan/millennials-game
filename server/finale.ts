@@ -8,6 +8,8 @@ export class Finale {
   air?: Flight;
   next?: number;
   blows = 0;
+  /** The blow that broke it. */
+  broke?: number;
   /** How often he kept it from whoever grabbed it. */
   kept = 0;
   /** The only one left: they carry it at a full walk. */

@@ -595,7 +595,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
     const hand = place === 'sebi' || moving ? state.sebi : carrier;
     thermostat.visible = place === 'ice' || place === 'floor' || place === 'table' || place === 'air' && !!state.finale?.air || elsewhere || !!hand && (place === 'sebi' || moving || carrier?.character !== eye);
     // M-115a: each blow leaves a crack and makes the light fail for a moment; the one that ends the round puts it out.
-    const hits = state.finale?.blows ?? 0, broken = state.phase === 'lost' && hits > 0 && place === 'table';
+    const hits = state.finale?.blows ?? 0, broken = place === 'table' && !!red?.broken;
     if (hits !== struck.hits) { if (hits > struck.hits) struck.at = time; struck.hits = hits; }
     const since = time - struck.at, fails = place === 'table' && since < 900 && Math.sin(since * .021 + Math.sin(since * .009) * 3) > (state.calm ? 1 : -.1);
     const out = broken || fails || stat && !stat.on && onWall, n = broken ? HITS : Math.min(HITS - 1, hits), set = out ? 'off' : 'on';

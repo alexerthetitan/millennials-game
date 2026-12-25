@@ -1,6 +1,7 @@
-// M-115a: the pull at the thermostat: two people filmed while one drags the other by the hand and the other resists (CMU 18_03 and 19_03,
-// free to use; the files: github.com/una-dinosauria/cmu-mocap, data/018 and data/019). Adds `Tug` (the one who pulls, by the right hand)
-// to every player's moves and `Resist` (mirrored: held by the left hand) to Sebi's; run it again after pack.mjs.
+// M-115a: the pull at the thermostat: people filmed while one drags the other and the other resists (CMU 18_06 with 19_06, 19_03 with
+// 18_03; free to use, the files: github.com/una-dinosauria/cmu-mocap, data/018 and data/019). Adds `Tug` (the one who pulls, facing the
+// other, both hands on it, the seat back over bent knees) to every player's moves and `Resist` (mirrored: held by the left hand) to
+// Sebi's. And `Reel` (76_11, data/076: quick steps backwards): what the pull leaves them with once it is won. Run it again after pack.mjs.
 // In both the line between them is the model's x: laid at yaw 0 they stand as in the film, the hips at 0 in the middle of it.
 // Run: CMU=<folder with the two .bvh> node tools/moves/tug.mjs   (needs `npm install` in tools/gltf)
 import { readFileSync } from 'node:fs';
@@ -18,7 +19,7 @@ const { MeshoptDecoder, MeshoptEncoder } = require('meshoptimizer');
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 /** Seconds of the film, and the moment that stands at 0; the film's units are inches of another size. */
-const FROM = 1.95, TO = 2.95, MIDDLE = 2.1, FPS = 30, UNIT = .056444;
+const FPS = 30, UNIT = .056444;
 const BONES = { Hips: 'Hips', LowerBack: 'Spine', Spine: 'Chest', Spine1: 'UpperChest', Neck: 'Neck', Head: 'Head',
   ...Object.fromEntries(['Left', 'Right'].flatMap((s) => [['Shoulder', 'Shoulder'], ['Arm', 'UpperArm'], ['ForeArm', 'LowerArm'], ['Hand', 'Hand'], ['UpLeg', 'UpperLeg'], ['Leg', 'LowerLeg'], ['Foot', 'Foot'], ['ToeBase', 'Toes']].map(([a, b]) => [s + a, s + b]))) };
 
@@ -32,9 +33,18 @@ function film(name) {
   return { bones, rest, to, tall: at(bones.Hips).y, at: (key) => at(bones[key]) };
 }
 const at = (bone) => bone.getWorldPosition(new THREE.Vector3());
-const pulls = film('18_03'), resists = film('19_03');
-pulls.to(MIDDLE); resists.to(MIDDLE);
-const line = Math.atan2(...[resists.at('Hips').sub(pulls.at('Hips'))].flatMap((d) => [-d.z, d.x]));
+/** The way from one's hips to the other's at that moment. */
+function toward(actor, other, middle) {
+  actor.to(middle); other.to(middle);
+  const d = other.at('Hips').sub(actor.at('Hips'));
+  return Math.atan2(-d.z, d.x);
+}
+/** The way the chest looks. */
+function ahead(actor, middle) {
+  actor.to(middle);
+  const d = actor.at('LeftArm').sub(actor.at('RightArm')).cross(new THREE.Vector3(0, 1, 0));
+  return Math.atan2(-d.z, d.x);
+}
 
 async function skeleton(file) {
   const doc = await io.read(join(repo, file)), bones = {}, root = new THREE.Object3D();
@@ -51,14 +61,16 @@ async function skeleton(file) {
   return { root, bones, rest: Object.fromEntries(Object.entries(bones).map(([name, bone]) => [name, bone.getWorldQuaternion(new THREE.Quaternion())])), tall: at(bones.Hips).y };
 }
 
-/** `mirror`: left for right, and the other way round the line. */
-async function lay(actor, model, file, name, mirror) {
-  const it = await skeleton(model), y = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion().setFromAxisAngle(y, -line + (mirror ? 0 : Math.PI)), scale = it.tall / actor.tall;
+/** `line`: the way to the other, in the film. `mirror`: left for right, and the other way round the line. */
+async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false }) {
+  const it = await skeleton(model), y = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion().setFromAxisAngle(y, -line + Math.PI), scale = it.tall / actor.tall;
   const from = Object.fromEntries(Object.entries(BONES).map(([a, b]) => [mirror ? b.replace(/^(Left|Right)/, (s) => s === 'Left' ? 'Right' : 'Left') : b, a]));
   const order = []; it.root.traverse((bone) => { if (it.bones[bone.name] === bone && from[bone.name]) order.push(bone); });
   actor.to(MIDDLE);
   const middle = actor.at('Hips').setY(0), count = Math.round((TO - FROM) * FPS) + 1, times = new Float32Array(count), way = new Float32Array(count * 3), turns = new Map(order.map((bone) => [bone.name, new Float32Array(count * 4)]));
-  const q = new THREE.Quaternion(), up = new THREE.Quaternion(), hands = [], lows = [], soles = ['Left', 'Right'].flatMap((side) => ['Foot', 'Toes'].map((part) => [it.bones[side + part], at(it.bones[side + part]).y]));
+  const q = new THREE.Quaternion(), up = new THREE.Quaternion(), hands = [], lows = [], 
+    // The heel behind the ankle and the tip of the shoe, on the floor as the model stands.
+    soles = ['Left', 'Right'].flatMap((side) => [['Foot', -.06], ['Toes', .07]].map(([part, on]) => { const bone = it.bones[side + part]; return [bone, bone.worldToLocal(at(bone).add(new THREE.Vector3(0, 0, on)).setY(0))]; }));
   for (let i = 0; i < count; i++) {
     times[i] = i / FPS;
     actor.to(FROM + times[i]);
@@ -76,12 +88,12 @@ async function lay(actor, model, file, name, mirror) {
       bone.quaternion.toArray(all, i * 4);
       bone.updateMatrixWorld(true);
     }
-    lows.push(Math.min(...soles.map(([bone, y]) => at(bone).y - y)));
+    lows.push(Math.min(...soles.map(([bone, sole]) => bone.localToWorld(sole.clone()).y)));
     hands.push(at(it.bones[mirror ? 'LeftHand' : 'RightHand']));
   }
   // The film's floor is not the model's: down (or up) by as much as the lower foot stands off it, evened out over a few frames.
   const size = it.bones.Hips.parent.getWorldScale(new THREE.Vector3()).y;
-  for (let i = 0; i < count; i++) { const near = lows.slice(Math.max(0, i - 2), i + 3); way[i * 3 + 1] -= near.reduce((a, b) => a + b) / near.length / size; }
+  for (let i = 0; i < count; i++) { const near = lows.map((_, k) => Math.min(...lows.slice(Math.max(0, k - 2), k + 3))).slice(Math.max(0, i - 2), i + 3); way[i * 3 + 1] -= near.reduce((a, b) => a + b) / near.length / size; }
   const doc = await io.read(join(repo, file)), root = doc.getRoot(), buffer = root.listBuffers()[0];
   for (const old of root.listAnimations()) if (old.getName() === name) { for (const x of [...old.listChannels(), ...old.listSamplers()]) x.dispose(); old.dispose(); }
   const made = doc.createAnimation(name), input = doc.createAccessor().setType('SCALAR').setArray(times).setBuffer(buffer);
@@ -100,6 +112,8 @@ async function lay(actor, model, file, name, mirror) {
   // In the game a body at yaw 0 looks along -z: its x and z are the model's, turned round.
   console.log(`${name} in ${file}: ${order.length} bones, ${count} frames, scale ${scale.toFixed(3)}, feet off the floor ${Math.min(...lows).toFixed(3)} to ${Math.max(...lows).toFixed(3)}; wrist, world, every fifth frame:`, hands.filter((_, i) => i % 5 === 0).map((h) => [-h.x, h.y, -h.z].map((v) => v.toFixed(2)).join(' ')).join(' | '));
 }
-await lay(resists, 'shared/sebi/phone/sebi.glb', 'shared/sebi/moves.glb', 'Resist', true);
-for (const who of ['alex', 'rada', 'marica', 'klax']) await lay(pulls, `shared/players/phone/${who}.glb`, `shared/players/moves/${who}.glb`, 'Tug', false);
-console.log('hips apart in the film', pulls.at('Hips').distanceTo(resists.at('Hips')).toFixed(2));
+const resists = film('19_03'), pulls = film('18_06'), steps = film('76_11');
+const RESIST = { FROM: 1.95, TO: 2.95, MIDDLE: 2.1 }, PULL = { FROM: 1.75, TO: 2.65, MIDDLE: 2.1 }, REEL = { FROM: 2.5, TO: 3.6, MIDDLE: 2.45 };
+const resist = { ...RESIST, line: toward(resists, film('18_03'), RESIST.MIDDLE), mirror: true }, pull = { ...PULL, line: toward(pulls, film('19_06'), PULL.MIDDLE) }, reel = { ...REEL, line: ahead(steps, REEL.MIDDLE) };
+if (!process.env.PLAYERS) await lay(resists, 'shared/sebi/phone/sebi.glb', 'shared/sebi/moves.glb', 'Resist', resist);
+for (const who of ['alex', 'rada', 'marica', 'klax']) for (const [actor, name, how] of [[pulls, 'Tug', pull], [steps, 'Reel', reel]]) await lay(actor, `shared/players/phone/${who}.glb`, `shared/players/moves/${who}.glb`, name, how);

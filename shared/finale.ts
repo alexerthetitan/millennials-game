@@ -13,7 +13,9 @@ export const FINALE = {
   /** One blow every so often, the first after `firstTicks`; each costs a degree, and one at `breaksAt` breaks it. */
   blowTicks: 6 * HZ, firstTicks: 4 * HZ, breaksAt: 16,
   /** Kept from them, he strikes: so long the hammer is on its way down. */
-  strikeTicks: 7,
+  strikeTicks: 17,
+  /** In pieces: so long it is seen like that before the round is lost. */
+  brokenTicks: 1.4 * HZ,
   /** A hand glows from `glowTicks` on and lets go at `burnTicks`; empty, it cools as fast as it warmed. */
   glowTicks: 8 * HZ, burnTicks: 12 * HZ,
   /** Snatched from under his hammer: he catches nobody for so long. */
@@ -38,6 +40,8 @@ export const ANVIL = { x: 0, y: .75, z: 0 }, SMITH = { x: 0, z: 0, yaw: 0 };
 export const GRIP = { x: 0, z: 0 };
 /** Where it is while they pull, in the air over that corner; `ux`, `uz`: the way from whoever grabs it. */
 export const TUG = { x: 0, y: 1.04, z: 0, ux: 1, uz: 0 };
+/** Metres whoever pulled stumbles back from GRIP: with it, or without (players/wrestling.ts plays the steps). */
+export const STUMBLE = { won: .6, lost: .3 } as const;
 const onTable = () => {
   const { x, z, d } = furniture.find((f) => f.id === 'kitchenTable')!.box;
   Object.assign(SMITH, { x: x + .24, z: z + d + .29 });

@@ -1,4 +1,6 @@
 # Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · DONE, waits for its turn to join main
+**Round 3 of the repairs (26 Dec).** The checker's round 2 said FAIL (the pull, both endings, the TV's light). Done since 2b35c2b: a filmed pull with both hands (CMU 18_06) in heaves, filmed steps back (76_11, clip `Reel`) after a win and one after a loss, a visible loss (he drags it back, the camera follows, the blow comes 17 ticks later, the picture stays 1.5 s), one real light for every film picture on the TV (`lamp.film`), cracks and a flicker with each blow, Sebi off the cupboard (`STAND`).
+Next: stills to the checker, then the numbers and films for all four players. The join with main d448034 is at refs/join/m-115a (made on 2b35c2b): do it again on the final commit.
 Branch card/m-115a (logs/.wt/m-115a), main 0a52f66 (M-136) joined. Not pushed, not in main yet: round 2 of the animation checker (logs/m115/pose/FOR-CHECKER.md), then Xer on the new clip, then the coordinator gives the turn. Choices: docs/DECISIONS.md, M-115a.
 - DONE: rules (shared/finale.ts, server/finale.ts, `ending()` in server/room.ts and server/sebi.ts, shared/level/throw.ts), phone, TV, sounds, texts, bots (`finale()` in scripts/sim-run.ts). Tests: tests/m115-finale.test.ts. Bots, the ending only: `node logs/m115/end.mjs ROUNDS PLAYERS`.
 - The hammer is a full-screen moment with taps (shared/moment.ts, server/moment.ts, shared/momentbar.ts): docs/cards/M-115-moment.md. Real pages and clips of it: `logs/m115/look3.sh`. The filmed pull: tools/moves/tug.mjs (again after pack.mjs).
@@ -393,6 +395,7 @@ Nothing to resume. Waiting for Xer's review; do not start another card.
 STATUS: DONE. Nothing to resume. M-030 committed (last d09c96a), M-031 committed (3 commits, see git log),
 reports in the vault: Codex/Reports/M-030 - report.md and Codex/Reports/M-031.md; Codex/PROGRESS.md updated.
 Waiting for Xer's review; do not start another card.
+
 
 ## Working notes from the run (history, not a to-do)
 
