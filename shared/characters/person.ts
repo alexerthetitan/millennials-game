@@ -149,7 +149,7 @@ float frostNoise( const in vec3 at ) {
 
 /** M-113, act 3, a player's own torch on Sebi: times his own colours, softer than on a wall (as on Bunica, granny/light.ts), and it
  *  reaches a little round his edge. A uniform: nothing compiles when it changes. */
-export const TORCH_ON_HIM = { value: .8 };
+export const TORCH_ON_HIM = { value: 1.2 };
 /** The layer on top of personShader()'s result. */
 export function soakedShader(fragment: string, { channel, skin, eyes }: SoakedPart) {
   let out = put(fragment, '#include <common>', `\nuniform float torch;\nuniform float torchOnHim;\nuniform vec3 torchTint;\nuniform sampler2D bloodMap;\nuniform float unlit;\n${TORCH_SHINE}`);
