@@ -50,7 +50,7 @@ import { createSill } from './sill.ts';
 import { createReactions } from './reactions.ts';
 import { beamOf, createTorchlight, shines } from './torchlight.ts';
 import { loadAdita, type Adita } from './adita/model.ts';
-import { VERMIN } from './vermin.ts';
+import { CUTS, VERMIN } from './vermin.ts';
 import { createCritters, type Critters } from './vermin/scene.ts';
 import { createWasher } from './vermin/washer.ts';
 import { unseen } from './granny/attack.ts';
@@ -617,7 +617,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // A ghost is out of the picture: Sebi and the cameras no longer see them.
       group.visible = !!player && id !== me && !player.hidden && !player.ghost && !away.includes(id) && (player.connected || state.phase === 'playing');
       // M-129: nobody but them is in that film, and they are, on their own phone too.
-      if (film) group.visible = id === film.who;
+      // (While the picture is inside the drum they squat where its camera is.)
+      if (film) { const t = (state.tick - film.since) / HZ; group.visible = id === film.who && (t < CUTS.drum || t >= CUTS.hall); }
       // Never drawn for its own phone, but the bathroom mirror shows it: keep it where the player stands.
       if (player && id === me) {
         const at = eyePose ?? player;

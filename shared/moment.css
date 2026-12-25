@@ -6,6 +6,8 @@
 .moment .band + .band { top: auto; bottom: 0 }
 /* M-129: one player's own, over the normal picture. */
 .moment.own .band { display: none }
+/* Its button and its bar are where the others are. */
+.play:has(> .moment.own:not([hidden])) :is(#use, #throw, #bag, #carry) { visibility: hidden }
 .moment.own .bar { background: rgb(22 36 53 / .75) }
 .moment .pull { position: absolute; left: 50%; bottom: 14cqh; width: min(62cqw, 110cqh); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 3cqh }
 .moment .bar { order: 2; width: 100%; height: 3.6cqh; border-radius: 2cqh; overflow: hidden; background: #a3121c; box-shadow: 0 0 0 .5cqh rgb(0 0 0 / .65) }
