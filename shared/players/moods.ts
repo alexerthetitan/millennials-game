@@ -7,8 +7,9 @@ import { CATCH_HIT_TICKS, HIT_TICKS } from '../level/slap.ts';
 import type { Player, Snapshot } from '../protocol.ts';
 import { doing } from './moves.ts';
 
-/** `strength` 1 unless it says so. `seconds`: how long, then the next one of its row; without it as long as it goes on. */
-export interface Feeling { mood: Mood; strength?: number; seconds?: number }
+/** `strength` 1 unless it says so. `seconds`: how long, then the next one of its row; without it as long as it goes on. `pace`: how fast the face
+ * gets there (per second), instead of its own quick rates. */
+export interface Feeling { mood: Mood; strength?: number; seconds?: number; pace?: number }
 const TABLE = {
   /** The round is lost. */
   lost: [{ mood: 'sad' }],
@@ -23,8 +24,8 @@ const TABLE = {
   slap: [{ mood: 'pain', seconds: .6 }, { mood: 'angry', seconds: 2 }],
   /** Cockroaches run up them, and they brush them off. */
   roaches: [{ mood: 'panic' }],
-  /** They are off, and they look their hands over. */
-  rid: [{ mood: 'worried' }],
+  /** They are off, and they look their hands over; the fright leaves the face over a second. */
+  rid: [{ mood: 'worried', pace: 3 }],
   /** The lecture is behind them. */
   freed: [{ mood: 'amused', seconds: 2 }],
   /** The lights go out where they are, a door slams close by, the flat turns at 16 °C. */

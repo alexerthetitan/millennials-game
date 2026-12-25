@@ -36,12 +36,16 @@ export function filmRat(t: number): Beast | undefined {
 type Way = { on: string; way: [bone: string, x: number, y: number, z: number, nx: number, ny: number, nz: number][] };
 const WAYS = new URL('./ways.json', import.meta.url).href;
 /** Seconds since the drawer: when the filmed hands get to each part, the first time; and the stretch of `Brush` that goes round again. */
-const REACH: Record<string, [number, number]> = { Left: [2.62, 3.85], Neck: [4.1, 4.95], Trunk: [5.3, 6.1], Right: [6.3, 7.1], RightLeg: [7.45, 8.9], LeftLeg: [7.35, 8.9] };
-/** One that is due waits for a hand to pass over it (metres), but not longer than this (seconds): the hands take them off, not the air. */
+const REACH: Record<string, [number, number]> = { Left: [2.62, 3.85], Neck: [4.1, 4.95], Trunk: [5.3, 6.1], Right: [6.3, 7.1], RightLeg: [7.4, 8.2], LeftLeg: [7.3, 8.1] };
+/** When his feet come down hard in `Brush`: what is still on that leg, below the hands, drops off. */
+const STAMP: Record<string, number> = { RightLeg: 8.34, LeftLeg: 8.6 };
+/** One that is due waits for a hand to pass over it (metres), but not longer than this (seconds), or on a leg until the next stamp: the hands take them off, not the air. */
 const PALM = .11, WAIT = .5;
 /** Seconds after the drawer: the first stroke lands. */
 const BRUSHING = REACH.Left[0];
 const AGAIN = { from: 2.6, to: 8.6, fade: .4 }, END_FADE = .28;
+/** How often that foot has come down, `t` seconds after the drawer. */
+const stamps = (limb: string, t: number) => t < STAMP[limb] ? 0 : 1 + Math.floor((t - STAMP[limb]) / (AGAIN.to - AGAIN.from));
 interface Bug { way: Way['way']; limb: string; on: number; share: number; speed: number; phase: number; toss: [number, number, number]; spin: number; run: number; due?: number; gone?: { t: number; p: THREE.Vector3; n: THREE.Vector3 } }
 
 export type Critters = ReturnType<typeof createCritters>;
@@ -166,7 +170,7 @@ export function createCritters(phone: boolean, real: Real) {
         for (const bug of bugs) {
           if (t < bug.on) continue;
           // Tapped off as the bar fills, or at the end by themselves.
-          if (!bug.gone && (it.bar >= bug.share || it.end)) { bug.due ??= Math.max(t, BRUSHING); if (crawl(bug, t, bones) !== false && (it.end || t - bug.due > WAIT || underHand(bug.limb, bones))) bug.gone = { t: t + (it.end ? bug.share * .5 : 0), p: at.clone(), n: up.clone() }; }
+          if (!bug.gone && (it.bar >= bug.share || it.end)) { bug.due ??= Math.max(t, BRUSHING); if (crawl(bug, t, bones) !== false && (it.end || (bug.limb in STAMP ? stamps(bug.limb, t) > stamps(bug.limb, bug.due) : t - bug.due > WAIT) || underHand(bug.limb, bones))) bug.gone = { t: t + (it.end ? bug.share * .5 : 0), p: at.clone(), n: up.clone() }; }
           const off = bug.gone;
           if (!off || t < off.t) { const far = crawl(bug, t, bones); if (far !== false) add({ moving: true, gone: far, time: t + bug.phase }); continue; }
           const s = t - off.t, vx = bug.toss[0] + off.n.x * .9, vz = bug.toss[2] + off.n.z * .9, vy = bug.toss[1], land = (vy + Math.sqrt(vy ** 2 + 19.6 * Math.max(0, off.p.y - .01))) / 9.8, f = Math.min(s, land);
