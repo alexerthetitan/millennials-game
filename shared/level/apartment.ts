@@ -77,6 +77,20 @@ export const landingWalls: Rect[] = [
 ];
 /** On the landing or its flights. */
 export const onStairs = (at: Point) => at.z >= LANDING.z - .02 && at.x >= LANDING.x && at.x < RED.dx - 1;
+/** M-102: the well beside the landing, `x` its near end: two lanes of ten steps (north: up, south: down), a half-landing behind them, where
+ *  one turns. `rise`: from a landing to a half-landing; `storey`: from floor to floor. */
+export const WELL = { x: LANDING.x + LANDING.w, run: 2.8, half: 1.2, middle: LANDING.z + LANDING.d / 2, rise: 1.7, storey: 3.4 } as const;
+/** In the list of shut doors somebody walks with: this lane of the stairs is free (server and phones add it for each player: lanes()). */
+export const LANE = { north: 'lane:north', south: 'lane:south' } as const;
+/** The well's own walls, solid for players only: outer walls, the railing between the lanes. */
+export const wellWalls: Rect[] = [
+  { x: WELL.x - .1, z: 10.242, w: WELL.run + WELL.half + .18, d: .076 }, { x: WELL.x, z: LANDING.z + LANDING.d, w: WELL.run + WELL.half + .08, d: .08 },
+  { x: WELL.x + WELL.run + WELL.half, z: LANDING.z, w: .08, d: LANDING.d }, { x: WELL.x, z: WELL.middle - .03, w: WELL.run, d: .06 },
+];
+/** What shuts a lane at its foot. */
+export const laneGates = [
+  { id: LANE.north, box: { x: WELL.x, z: LANDING.z, w: .08, d: LANDING.d / 2 } }, { id: LANE.south, box: { x: WELL.x, z: WELL.middle, w: .08, d: LANDING.d / 2 } },
+] as const;
 /** Height of the flights at `at` (Sebi on them): the one down is the southern half of the well, the one up the northern. */
 export const stairHeight = (at: Point) => onStairs(at) ? (at.z < LANDING.z + LANDING.d / 2 ? 1 : -1) * Math.max(0, at.x - LANDING.x - LANDING.w) * .62 : 0;
 /** The flights' steps (drawn in stairwell.ts). */
@@ -289,6 +303,8 @@ export const taps = furniture.filter((piece) => ['bathSink', 'bathtub', 'bath2Si
 export const CLOTHES_FROM = 'sebiDresser';
 /** M-092: the middle of his TV's screen (tools/rooms/sebi/build.py: on that dresser). */
 export const SEBI_SCREEN = { x: 2.74, z: 4.71 } as const;
+/** M-121: the middle of the living room's, on its unit, wherever the layout has that. */
+export const livingScreen = (): Point => { const { box } = furniture.find((piece) => piece.id === 'livingTvUnit')!; return { x: box.x + box.w / 2 - .05, z: box.z + .1 }; };
 
 // Four players stand on the green rug between the folded sofa and the coffee table, facing the TV.
 export const spawns = [650, 690, 730, 770].map((x) => ({ ...p(x, 160), yaw: Math.PI }));

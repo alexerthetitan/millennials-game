@@ -1,4 +1,5 @@
-import { controls, redDoor, roomNames, stairwell } from './strings.ro.ts';
+import { onStairs } from './level/apartment.ts';
+import { controls, redDoor, stairwell } from './strings.ro.ts';
 import { HOME, TOP } from './level/stairs.ts';
 import { seatById } from './level/seats.ts';
 import { placeShut } from './level/places.ts';
@@ -20,7 +21,7 @@ export function outlineState(kind: UseKind | 'item' | 'hide', id: string,
   if (kind === 'light') return state.dark.includes(id as never) ? 'off' : 'on';
   // Only an open window is a target, and open is the bad state.
   if (kind === 'window') return 'off';
-  if (kind === 'tv') return state.items?.tv.sebi ? 'on' : 'off';
+  if (kind === 'tv') return (id === 'living' ? state.items?.tv.living : state.items?.tv.sebi) ? 'on' : 'off';
   if (kind === 'tap') return state.water?.includes(id) ? 'on' : 'off';
   if (kind === 'hide' && state.players && placeShut(id, state.players, state.rests, state.tick ?? 0)) return 'shut';
   return 'neutral';
@@ -76,19 +77,23 @@ export function lockedDoor(state: Pick<Snapshot, 'stairs'>, id: string) {
 }
 
 /** Act 3's one-line objective: where the thermostat is and what to do about it. `me`: the phone's own player. */
-export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<Pick<Snapshot, 'heat' | 'stairs'>>, me?: string) {
+export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<Pick<Snapshot, 'heat' | 'stairs' | 'sebi'>>, me?: string) {
   const red = state.red;
   if (!red) return '';
   // M-032: the climb, except while the thermostat lies on the floor; at home the usual lines are right again.
   const stairs = state.stairs;
+  // M-102: on the way to another floor; up there they wait for the rest.
+  if (stairs?.walk) return stairs.here ? stairwell.wait(stairs.here, stairs.all) : stairs.walk.way === 'up' ? stairwell.climb : stairwell.descend;
   // M-052: whatever is in the lift comes first, and while it comes out there is nothing to do.
   if (stairs?.lift && !stairs.lift.open) return stairs.lift.from === undefined ? stairwell.inLift : '';
   if (stairs && stairs.floor < HOME && red.thermostat !== 'floor') {
     const { floor, here, all } = stairs;
     // M-051: nobody carries it up: what they look for is the thermostat, and what is in the way they see for themselves.
-    if (floor === TOP) return stairs.odd?.length !== 0 ? stairs.hint ? stairwell.hint(roomNames[stairs.hint.room]) : stairwell.goal
+    if (floor === TOP) return stairs.odd?.length !== 0 ? stairwell.goal
       : stairs.gate ? stairwell.down : red.thermostat !== 'carried' ? stairwell.onWall : here ? stairwell.wait(here, all) : stairwell.carryDown;
     if (stairs.gate) return stairwell.up;
+    // M-102: they have everything, but he is on the steps.
+    if (stairs.done !== undefined && here === all && state.sebi && !state.sebi.away && onStairs(state.sebi)) return stairwell.blocked;
     if (floor && stairs.done === undefined || stairs.taken && stairs.shut) return stairwell.goal;
     return here ? stairwell.wait(here, all) : floor ? stairwell.back : stairwell.climb;
   }

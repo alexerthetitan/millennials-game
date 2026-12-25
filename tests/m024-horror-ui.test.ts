@@ -84,7 +84,7 @@ test('step 8: joystick and USE keep their shape and place in the horror act (col
 // (#quest 204 -> 166 px wide, 23.8 -> 27.3 px high). Transforms (the slight tilt of paper) are allowed here.
 test('step 8: no horror rule changes the size of a phone HUD element (temperature pill, objective line)', () => {
   const geometry = /(?:^|[;\s])(?:width|height|margin[\w-]*|padding[\w-]*|font-size|font-family|font|content)\s*:/;
-  const hud = /\.play\.horror\s+(?:\.temperature|\.location|#quest|#carry|#draft|#sweater|#hiding|#caught|#breath)\b/;
+  const hud = /\.play\.horror\s+(?:\.temperature|#quest|#carry|#draft|#sweater|#hiding|#caught|#breath)\b/;
   const offenders = horrorRules()
     .flatMap((r) => r.selector.split(',').map((s) => ({ selector: s.trim(), body: r.body })))
     // Decorations that take no room (absolutely placed ::before / ::after, like the pill's two icons) are allowed.

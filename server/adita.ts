@@ -89,6 +89,6 @@ export class Drunk {
   view(now: number): AditaView | undefined {
     if (!this.place) return undefined;
     const { line } = this;
-    return { place: this.place, ...(line ? { line: { id: line.id, n: line.n, tick: line.tick } } : {}), ...(this.free(now) ? { free: true } : {}) };
+    return { place: this.place, since: this.since, ...(line ? { line: { id: line.id, n: line.n, tick: line.tick } } : {}), ...(this.free(now) ? { free: true } : {}) };
   }
 }

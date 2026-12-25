@@ -19,7 +19,7 @@ import { seats } from './seats.ts';
 import { hinges } from './swing.ts';
 import { containerById, containers } from './items.ts';
 import { loadView, NIGHT_PICTURE, VIEW_NIGHT, viewMaterial, viewSheets } from './view.ts';
-import { BOUNCE, BOUNCE_GLSL, WET, DETAIL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, TONE, type RoomLight, TORCH_TINT } from './look.ts';
+import { BOUNCE, BOUNCE_GLSL, WET, DETAIL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, eyesNight, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, setTaking, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { doorLight } from '../characters/light.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 import { CURTAINS, DOORED } from './hiding.ts';
@@ -983,7 +983,10 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (gloss && material instanceof THREE.MeshBasicMaterial) {
       const box = probeBox(lightRoom!);
       // The torch first: phoneReflect rewrites the envmap chunk the torch term sits in front of.
-      material.onBeforeCompile = (shader) => { torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial)); phoneReflect(shader, box, gloss.blur, gloss.fresnel, phoneMetal(sourceMaterial)); };
+      material.onBeforeCompile = (shader) => { torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial));
+        // M-113: what has no bake stood in the dark as bright as its own colour. Door leaves have their own number (lightDoors).
+        dimOwnLight(shader, { get value() { return between || door || (material as THREE.MeshBasicMaterial).lightMap || !darkNow.includes(lightRoom!) ? 1 : eyesNight('metal'); } });
+        phoneReflect(shader, box, gloss.blur, gloss.fresnel, phoneMetal(sourceMaterial)); };
       material.customProgramCacheKey = () => 'phone-torch-probe' + (between ? '-door' : '');
       material.combine = gloss.combine;
       material.reflectivity = gloss.reflectivity;
@@ -1202,7 +1205,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       // Act 3 on a phone (M-033): dark until the torch finds it; it stood there as bright as by day. On the climb's clean floors too,
       // where WET is 0 (M-086).
       const own = doorLights.get(door);
-      if (own) own.night.value = SOAKED_NOW.value && !lit ? door === RED.door ? DOOR_LEVEL.red : DOOR_LEVEL.night : 1;
+      if (own) own.night.value = SOAKED_NOW.value && !lit ? (door === RED.door ? DOOR_LEVEL.red : DOOR_LEVEL.night) * eyesNight('doors') : 1;
       for (const { material, base } of entries) material.color.copy(base).multiplyScalar(level);
     }
   }
@@ -1300,6 +1303,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     TORCH.value = AFTERGLOW.value = 0;
     // Nor is the cameras' night light (M-078): the win scene's dark reflects these too.
     const watching = setCameras(false);
+    // Nor a player's darker night (M-113).
+    setTaking(true);
     const view = sheets?.visible ?? false, late = VIEW_NIGHT.value > 0, plain = oldLook();
     const stage = (state: ProbeState, all: readonly string[], byNight = false) => {
       const dark = state === 'off' ? all : [];
@@ -1329,6 +1334,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
         for (const entry of phoneGlossy) {
           if (mirrorLike(entry.source) && entry.material.combine === THREE.MixOperation) entry.base.copy(entry.source.color);
         }
+        setTaking(false);
         setOldLook(plain);
         setLook(look.horror, look.dark, look.night);
         setDark(keep);
@@ -1352,10 +1358,12 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
           if (isStandard(material)) { material.envMapIntensity = 1; material.needsUpdate = true; }
         }
       }
+      setTaking(false);
       setOldLook(plain);
       setLook(look.horror, look.dark, look.night);
       setDark(keep);
     } finally {
+      setTaking(false);
       setCameras(watching);
       setOldLook(plain);
       setLook(look.horror, look.dark, look.night);
