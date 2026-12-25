@@ -176,14 +176,14 @@ test('M-069: a degree more makes everybody glad once, not when it falls and come
   for (const row of Object.values(MOOD_TABLE)) for (const { mood } of row) assert.ok(mood in MOODS);
 });
 
-test('M-069: something built makes everybody glad when it is ready, not when it is used up', () => {
-  const r = round(), items = (n: number, more: object = {}) => ({ items: { builds: [{ id: 'trap', n, total: 3, ...more }] } });
-  r.next(items(2));
+test('M-110: the wrench on a radiator makes everybody glad, once', () => {
+  const r = round(), items = (more: object = {}) => ({ items: { things: [], open: [], tv: { living: false }, ...more } });
+  r.next(items());
   assert.equal(r.mood(), 'neutral');
-  r.next(items(3, { until: 1e9 }));
+  r.next(items({ hot: { room: 'bath', tick: 1 } }));
   assert.equal(r.mood(), 'happy');
-  r.next(items(3, { until: 1e9 }), 3 * HZ);
-  r.next(items(3, { done: true }));
+  r.next(items({ hot: { room: 'bath', tick: 1 } }), 3 * HZ);
+  r.next(items({ hot: { room: 'bath', tick: 1 } }));
   assert.equal(r.mood(), 'neutral');
 });
 

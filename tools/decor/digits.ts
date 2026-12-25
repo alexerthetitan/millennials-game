@@ -11,7 +11,7 @@ import { MARKS } from '../../shared/decor/floors.ts';
 import { STAINS } from '../../shared/decor/pictures.ts';
 import { readWalks } from '../../shared/decor/walks.ts';
 import { HERDS } from '../../shared/decor/walks-data.ts';
-import { doors, onStairs, roomAt, rooms, stairPoints, windows, type Point, type RoomId } from '../../shared/level/apartment.ts';
+import { doors, heaters, onStairs, roomAt, rooms, stairPoints, windows, type Point, type RoomId } from '../../shared/level/apartment.ts';
 import { DIGIT, DIGIT_SPOTS } from '../../shared/level/digits.ts';
 import { blocked } from '../../shared/level/motion.ts';
 import { hinges, openLeaves } from '../../shared/level/swing.ts';
@@ -72,6 +72,8 @@ function why(room: RoomId, s: Spot): string | undefined {
     const dx = Math.max(box.x - s.x, 0, s.x - box.x - box.w), dz = Math.max(box.z - s.z, 0, s.z - box.z - box.d);
     if (Math.hypot(dx, dz) < DIGIT.w / 2 + .15) return 'window or door';
   }
+  // The towel rails and the hall's panel are not in the packed flat (shared/heaters.ts draws them).
+  for (const { box, normal, shell } of heaters) if (!shell && normal.x === s.normal.x && normal.z === s.normal.z && before(box.x + box.w / 2, box.z + box.d / 2) < .3 && beside(box.x + box.w / 2, box.z + box.d / 2) < (Math.max(box.w, box.d) + DIGIT.w) / 2 + .03 && s.y - DIGIT.h / 2 < 1.28) return 'radiator';
   // An open door's whole leaf between the digit and who stands straight before it: they would have to look round it.
   for (const { id } of doors) {
     const h = hinges.get(id)!, tip = { x: h.x + h.out.x * h.length, z: h.z + h.out.z * h.length };

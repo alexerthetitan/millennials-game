@@ -286,10 +286,31 @@ export const SOUNDS = {
   sebiAuHorror: { mix: 'events', file: sfx('sebiAuHorror'), synth(ctx, out, at) { sweep(ctx, out, at + .06, 130, 70, .5, .35, 'sawtooth'); } },
   /** The cockroach spray, and Sebi coughing in it. */
   sprayHiss: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .7, 5200, .35); } },
+  glitter: { mix: 'events', synth(ctx, out, at) { [1320, 1660, 1980, 2640].forEach((f, i) => ring(ctx, out, at + i * .07, f, .35, .16)); } },
   cough: { mix: 'events', synth(ctx, out, at) {
     for (const [t, k] of [[0, 1], [.32, .7], [.85, .9], [1.1, .6]]) {
       grit(ctx, out, at + t, .13, 900, .5 * k);
       sweep(ctx, out, at + t, 210, 120, .12, .3 * k, 'sawtooth');
+    }
+  } },
+  /** M-110: the wrench on a radiator: the valve gives, steam shoots out; then a low hiss while it heats. */
+  steamBurst: { mix: 'events', synth(ctx, out, at) { ring(ctx, out, at, 720, .2, .45); ring(ctx, out, at + .13, 560, .2, .4); grit(ctx, out, at + .22, 1.9, 4600, .5); grit(ctx, out, at + .22, .7, 1500, .35); } },
+  steamHiss: { mix: 'house', synth(ctx, out, at) { grit(ctx, out, at, 1.9, 5200, .2); } },
+  /** The oil on the floor, glug by glug; Sebi flat on his back in it. */
+  oilPour: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 5; i++) sweep(ctx, out, at + i * .16, 190 + i * 22, 330 + i * 30, .11, .4, 'sine'); grit(ctx, out, at + .1, .8, 900, .18); } },
+  slipThud: { mix: 'events', synth(ctx, out, at) { sweep(ctx, out, at, 380, 1250, .28, .3, 'sine'); thump(ctx, out, at + .36, 120, 34, .35, 1); grit(ctx, out, at + .36, .16, 420, .5); } },
+  /** The fuse goes in: it crackles and hums up. */
+  fuseZap: { mix: 'events', synth(ctx, out, at) { for (const [t, k] of [[0, 1], [.09, .6], [.2, .9], [.43, .5]]) grit(ctx, out, at + t, .06, 3800, .7 * k); sweep(ctx, out, at + .05, 60, 122, .9, .35, 'sawtooth'); } },
+  /** What he does with the magazine and the tea. */
+  pageRustle: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .16, 3000, .3); grit(ctx, out, at + .13, .22, 4300, .22); } },
+  teaSip: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .38, 2300, .22); sweep(ctx, out, at + .5, 230, 120, .12, .25, 'sine'); } },
+  /** M-118: something behind the wall: three slow blows, heavy and far down, the last one late. */
+  wallKnock: { mix: 'events', synth(ctx, out, at) {
+    for (const [t, k] of [[0, .85], [.68, 1], [1.62, .8]]) {
+      thump(ctx, out, at + t, 96, 38, .34, .95 * k);
+      thump(ctx, out, at + t, 190, 90, .09, .4 * k);
+      grit(ctx, out, at + t, .06, 260, .35 * k);
+      grit(ctx, out, at + t + .06, .3, 140, .16 * k);
     }
   } },
   /** A ghost knocking on a radiator: two metallic knocks. */

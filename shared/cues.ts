@@ -13,7 +13,7 @@ import { BLOWS } from './players/acts.ts';
 import { nailing } from './players/moves.ts';
 import type { Snapshot } from './protocol.ts';
 import { filmOn } from './snatch/story.ts';
-import { CARTON, containerById } from './level/items.ts';
+import { CARTON, containerById, fusePoint, inHands } from './level/items.ts';
 import type { SoundName, Spot } from './sound.ts';
 
 export interface Cue { name: SoundName; volume: number; /** M-055: where from. */ spot?: Spot }
@@ -32,6 +32,7 @@ const chance = (tick: number) => { const x = Math.sin(tick * 12.9898) * 43758.54
 const nearest = <T extends { x: number; z: number }>(ear: { x: number; z: number } | undefined, points: T[]): T | undefined =>
   ear ? [...points].sort((a, b) => Math.hypot(a.x - ear.x, a.z - ear.z) - Math.hypot(b.x - ear.x, b.z - ear.z))[0] : points[0];
 const middle = (box: { x: number; z: number; w: number; d: number }) => ({ x: box.x + box.w / 2, z: box.z + box.d / 2 });
+const radiatorAt = new Map(heaters.map((h) => [h.room as string, middle(h.box)]));
 doorAt.set(FRONT_OPEN, { x: frontDoor.x + frontDoor.w / 2, z: frontDoor.z });
 
 /** M-094: how loud the wind blows in through an open window: louder nearer it, even and low on the TV. */
@@ -70,6 +71,11 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     // M-098: what belongs to a place is heard near it; the TV has it even.
     const at = heaters.find((h) => h.room === now.knock!.room)?.box;
     add('radiatorKnock', personal && at ? near(ear, middle(at), 9) : .9, at && from(middle(at)));
+  }
+  // M-118: from behind a door, dull; everybody hears it, wherever they are.
+  if (now.firstKnock !== undefined && now.firstKnock !== before.firstKnock) {
+    const at = doorAt.get(RED.door)!;
+    add('wallKnock', personal ? Math.max(.4, near(ear, at, 14)) : .6, personal ? { ...at, dull: true } : undefined);
   }
   // M-032: up a flight is another flat: its doors and furniture did not just move.
   // M-102: it becomes the next one while they are on the stairs; the door that opens for them up there is heard.
@@ -129,7 +135,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   const caught = smacked(before, now), him = caught && now.players.find((p) => p.character === caught);
   if (him) add('slap', caught === me ? 1 : ear ? near(ear, him, 10) : .8);
 
-  // M-027: furniture opened or shut (a slam is loud), a wrong part's clank, an item dropped on the floor.
+  // M-027: furniture opened or shut (a slam is loud), an item dropped on the floor.
   const items = now.items, prior = before.items;
   if (items && prior && !arrived) {
     for (const id of [...items.open.filter((c) => !prior.open.includes(c)), ...prior.open.filter((c) => !items.open.includes(c))]) {
@@ -144,7 +150,6 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
       const piece = containerById(items.slam.id);
       if (piece) add('dropThud', near(ear, middle(piece.box), 12), from(middle(piece.box)));
     }
-    if (items.clank && items.clank.tick !== prior.clank?.tick) add('wrongTouch', near(ear, items.clank, 14), from(items.clank));
     // M-054: the finds: the chain on or off, the rolling pin, the spray, the jar.
     if (items.chain?.door !== prior.chain?.door) { const at = doorAt.get((items.chain ?? prior.chain)!.door); if (at) add('lockRattle', near(ear, at, 9), from(at)); }
     if (items.hit && items.hit.tick !== prior.hit?.tick) {
@@ -156,7 +161,21 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
       add('sprayHiss', near(ear, items.spray, 9));
       if (items.spray.cough) add('cough', Math.max(.35, near(ear, items.spray, 14)));
     }
-    for (const thing of items.things) if (thing.kind === 'dulceata' && thing.thrown && !prior.things.some((t) => t.id === thing.id)) add('iceBreak', Math.max(.35, near(ear, thing, 14)));
+    // M-110: what the items do is heard: the radiator's steam (and a low hiss as long as it heats), the oil poured, him on his back
+    // in it, the glitter, the fuse; the pages he turns, the tea he drinks.
+    if (items.hot && items.hot.tick !== prior.hot?.tick) add('steamBurst', Math.max(.35, near(ear, radiatorAt.get(items.hot.room)!, 12)), from(radiatorAt.get(items.hot.room)!));
+    else if (items.hot && now.heat?.open.includes(items.hot.room) && every(2 * HZ)) add('steamHiss', personal ? near(ear, radiatorAt.get(items.hot.room)!, 5) * .6 : .1, from(radiatorAt.get(items.hot.room)!));
+    for (const thing of items.things) if (thing.kind === 'ulei' && thing.thrown && !prior.things.some((t) => t.id === thing.id)) add('oilPour', near(ear, thing, 8), from(thing));
+    if (items.fuse !== undefined && prior.fuse === undefined) add('fuseZap', Math.max(.35, near(ear, fusePoint(), 14)), from(fusePoint()));
+    const { sebi } = now, him = sebi && !sebi.away ? sebi : undefined;
+    if (him && items.dazed && items.dazed.tick !== prior.dazed?.tick) {
+      const volume = Math.max(.35, near(ear, him, 14));
+      if (items.dazed.by === 'glitter') add('glitter', volume, from(him));
+      if (items.dazed.by === 'oil') { add('slipThud', volume, from(him)); add(now.act === 3 ? 'sebiAuHorror' : 'sebiAu', volume, from(him)); }
+    }
+    const has = inHands(him, before.sebi && him ? Math.hypot(him.x - before.sebi.x, him.z - before.sebi.z) * HZ : 0);
+    if (has === 'zara' && every(1.5 * HZ)) add('pageRustle', near(ear, him!, 8), from(him!));
+    if (has === 'ceai' && every(3 * HZ)) add('teaSip', near(ear, him!, 8), from(him!));
     if (items.drop && items.drop.tick !== prior.drop?.tick) add('dropThud', near(ear, items.drop, 8) * .6, from(items.drop));
   }
 

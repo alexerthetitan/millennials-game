@@ -11,6 +11,7 @@ import { onCamera } from '../shared/level/cameras.ts';
 import { checkSpot, nookOf, toNook } from '../shared/level/hiding.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { blocked, canHide, distanceTo, exitSpot, hideSpots, RADIUS, spotRoom, standSpot, targetsInView } from '../shared/level/motion.ts';
+import { TOP } from '../shared/level/stairs.ts';
 import { placeShut } from '../shared/level/places.ts';
 
 const CURTAINS = ['bathCurtain', 'sebiCurtain'] as const, box = (id: string) => hideSpots.find((s) => s.id === id)!.box;
@@ -159,6 +160,25 @@ test('draws the shower curtain from its east edge, pushes the other out, and put
   // Found: torn back at once.
   curtains.update(state(undefined, 'ear'), 2050);
   curtains.update(state(undefined, 'ear'), 2200);
+  near(width(sebi, 'x').max, .04);
+});
+
+// M-105: floor 23's two feet.
+test('stands out over the two feet of floor 23 until they are found, whoever hides there meanwhile', () => {
+  const { root, sebi } = flat(), curtains = createCurtains(root), on = (floor: number, odd: string[], hidden?: string) => ({ ...state(hidden) as object, stairs: { floor, odd } }) as never;
+  const out = () => width(sebi, 'x').max > .2;
+  curtains.update(on(3, ['feet']), 0);
+  assert.ok(!out(), 'no other floor');
+  curtains.update(on(TOP, ['feet', 'cake']), 100);
+  assert.ok(out());
+  curtains.update(on(TOP, ['feet'], 'sebiCurtain'), 200);
+  curtains.update(on(TOP, ['feet'], 'sebiCurtain'), 1000);
+  assert.ok(out());
+  curtains.update(on(TOP, ['feet']), 1100);
+  curtains.update(on(TOP, ['feet']), 1900);
+  assert.ok(out());
+  curtains.update(on(TOP, []), 2000);
+  curtains.update(on(TOP, []), 2900);
   near(width(sebi, 'x').max, .04);
 });
 

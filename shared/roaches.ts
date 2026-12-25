@@ -2,11 +2,12 @@
 // server/puzzles.ts (Lock); here everything follows from the snapshot and its tick, so every screen shows the same.
 import * as THREE from 'three';
 import { HZ, RATS } from './constants.ts';
-import { rat, roach } from './decor/critters.ts';
+import { darken, underneath } from './decor/critters.ts';
 import { onStairs, roomAt, type Point, type RoomId } from './level/apartment.ts';
 import { digitSpot } from './level/digits.ts';
 import { throughWall } from './level/motion.ts';
 import type { MistakeView, Player } from './protocol.ts';
+import { poseAt, type AnimalKind, type Gait, type Real } from './real/models.ts';
 import { prop } from './redroom.ts';
 
 const COUNT = 64, SIZE = 3, GOLDEN = 2.39996;
@@ -14,26 +15,32 @@ const COUNT = 64, SIZE = 3, GOLDEN = 2.39996;
 const WIDE = .27, HIGH = .34, FLEE = .75;
 const matrix = new THREE.Matrix4(), right = new THREE.Vector3(), up = new THREE.Vector3(), tall = new THREE.Vector3(), ahead = new THREE.Vector3(), at = new THREE.Vector3();
 
-function animals(shape: (pose: 0 | 1) => THREE.BufferGeometry, count: number, material: THREE.Material) {
-  return ([0, 1] as const).map((pose) => {
-    const mesh = new THREE.InstancedMesh(shape(pose), material, count);
+/** One mesh for each pose (poseAt()), and last the dark under them all. */
+function animals(real: Real, kind: AnimalKind, gait: Gait, count: number, material: THREE.Material, dark: THREE.Material) {
+  return [...real.animal(kind, gait), underneath(kind)].map((geometry, i, all) => {
+    const mesh = new THREE.InstancedMesh(geometry, i < all.length - 1 ? material : dark, count);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.count = 0;
     return mesh;
   });
 }
-function add(mesh: THREE.InstancedMesh, size: number) {
+function add(meshes: readonly THREE.InstancedMesh[], pose: number, size: number) {
   right.crossVectors(up, ahead).normalize();
   matrix.makeBasis(right.multiplyScalar(size), tall.copy(up).multiplyScalar(size), ahead.multiplyScalar(size)).setPosition(at);
-  mesh.setMatrixAt(mesh.count++, matrix);
+  for (const mesh of [meshes[pose], meshes[meshes.length - 1]]) mesh.setMatrixAt(mesh.count++, matrix);
 }
 
+/** After the last add(): a pose nobody wears costs no draw call. */
+const sent = (meshes: readonly THREE.InstancedMesh[]) => { for (const mesh of meshes) { mesh.visible = mesh.count > 0; mesh.instanceMatrix.needsUpdate = mesh.visible; } };
+
 /** The crawling patches: one for each digit. */
-export function createPatches(phone: boolean) {
-  const group = new THREE.Group(), material = prop({ vertexColors: true }, phone, .5);
-  material.color.multiplyScalar(phone ? 1.3 : 1.1);
+export function createPatches(phone: boolean, real: Real) {
+  const group = new THREE.Group(), material = prop({ vertexColors: true }, phone, .5), dark = darken();
+  material.color.multiplyScalar(phone ? .85 : .9);
   const patches = [0, 1, 2].map(() => {
-    const own = new THREE.Group(), meshes = animals(roach, COUNT, material);
+    const own = new THREE.Group(), meshes = animals(real, 'roach', 'walk', COUNT, material, dark);
+    // Over the digit's own paint.
+    meshes[meshes.length - 1].renderOrder = 2;
     let drawn = true;
     for (const mesh of meshes) {
       mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1.2);
@@ -61,9 +68,8 @@ export function createPatches(phone: boolean) {
         if (!now) return;
         patch.gone += (now.gone - patch.gone) * Math.min(1, dt * 6);
         // Only a patch that a camera drew since the last time is worth moving (an empty one is not drawn at all).
-        const [a, b] = patch.meshes;
-        if (!patch.seen() && a.count + b.count) return;
-        a.count = b.count = 0;
+        if (!patch.seen() && patch.meshes.some((mesh) => mesh.count)) return;
+        for (const mesh of patch.meshes) mesh.count = 0;
         for (let i = 0; i < COUNT; i++) {
           const out = Math.sqrt((i + .5) / COUNT), turn = i * GOLDEN + k, pace = .55 + (i % 7) * .13, phase = t * pace + i * 1.7;
           // The outer ones run first; at the end they are in the cracks.
@@ -76,13 +82,15 @@ export function createPatches(phone: boolean) {
           else ahead.set(-Math.sin(phase), Math.cos(phase * 1.3 + i) * 1.3, 0);
           if (ahead.lengthSq() < 1e-4) ahead.set(0, 1, 0);
           ahead.normalize();
-          add((Math.floor(t * (6 + run * 14) + i) % 2 ? a : b), SIZE * (1 - run * .5));
+          // They crawl a little, stop, crawl on; the ones that flee run.
+          const flees = run > .04, moving = flees || Math.sin(t * .7 + i * 2.1) > .1;
+          add(patch.meshes, poseAt('roach', { moving, gone: t * (flees ? .5 : .1) + i * .037, time: t + i * .9 }), SIZE * (1 - run * .5));
         }
-        for (const mesh of patch.meshes) mesh.instanceMatrix.needsUpdate = true;
+        sent(patch.meshes);
       });
     },
     show(on: boolean, seen: ReadonlySet<RoomId> | undefined) { for (const { own, room } of patches) own.visible = on && !!room && (!seen || seen.has(room)); },
-    dispose() { for (const { meshes } of patches) for (const mesh of meshes) { mesh.geometry.dispose(); mesh.dispose(); } material.dispose(); },
+    dispose() { for (const { meshes } of patches) for (const mesh of meshes) { mesh.geometry.dispose(); mesh.dispose(); } material.dispose(); dark.dispose(); },
   };
 }
 
@@ -119,10 +127,11 @@ export function ratRuns(n: number, at: readonly Point[]): Run[] {
 }
 
 /** The rats of a wrong code. */
-export function createRats(phone: boolean) {
-  const group = new THREE.Group(), material = prop({ vertexColors: true }, phone, .5), eyes = new THREE.MeshBasicMaterial({ color: phone ? '#ff5a3c' : '#a02a1c' });
+export function createRats(phone: boolean, real: Real) {
+  // Xer: with the light out they are as dark as the room, only the eyes show.
+  const group = new THREE.Group(), material = prop({ vertexColors: true }, phone, .035), dark = darken(), eyes = new THREE.MeshBasicMaterial({ color: phone ? '#ff5a3c' : '#a02a1c' });
   material.color.multiplyScalar(phone ? 2.2 : 2);
-  const meshes = animals(rat, RATS.count, material), glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(.036, .009).translate(0, .056, .09), eyes, RATS.count);
+  const meshes = animals(real, 'rat', 'run', RATS.count, material, dark), glow = new THREE.InstancedMesh(new THREE.PlaneGeometry(.036, .009).translate(0, .056, .09), eyes, RATS.count);
   glow.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   for (const mesh of [...meshes, glow]) { mesh.frustumCulled = false; group.add(mesh); }
   group.visible = false;
@@ -141,15 +150,14 @@ export function createRats(phone: boolean) {
         if (gone <= 0 || gone >= first + second) continue;
         const [a, b, k] = gone < first ? [from, by, gone / first] : [by, to, (gone - first) / (second || 1)];
         const sway = Math.sin(gone * 5 + i) * .03, dx = b.x - a.x, dz = b.z - a.z, far = Math.hypot(dx, dz) || 1;
-        at.set(a.x + dx * k - dz / far * sway, .002 + Math.abs(Math.sin(gone * 9)) * .02, a.z + dz * k + dx / far * sway);
+        at.set(a.x + dx * k - dz / far * sway, .002, a.z + dz * k + dx / far * sway);
         ahead.set(dx / far, 0, dz / far);
-        const mesh = meshes[Math.floor(gone * 7 + i) % 2];
-        add(mesh, 1.35);
+        add(meshes, poseAt('rat', { moving: true, gone: gone + i * .1, time: 0 }, 'run'), 1.35);
         glow.setMatrixAt(glow.count++, matrix);
       }
-      for (const mesh of [...meshes, glow]) mesh.instanceMatrix.needsUpdate = true;
+      sent([...meshes, glow]);
     },
     show(seen: ReadonlySet<RoomId> | undefined) { group.visible = on && (!seen || runs.some((run) => seen.has(run.room))); },
-    dispose() { for (const mesh of [...meshes, glow]) { mesh.geometry.dispose(); mesh.dispose(); } material.dispose(); eyes.dispose(); },
+    dispose() { for (const mesh of [...meshes, glow]) { mesh.geometry.dispose(); mesh.dispose(); } material.dispose(); dark.dispose(); eyes.dispose(); },
   };
 }

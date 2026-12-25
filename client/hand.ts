@@ -110,7 +110,7 @@ export function createHand(buttons: () => Button[] = () => []) {
     /** Compiles the hand's shader behind the loading (one item stands in for all: same kind of
      *  material; the clothes have their own). */
     compile(renderer: THREE.WebGLRenderer) {
-      const samples = [...(['moneda', 'haine'] as const).map((kind) => itemModel(kind)).filter((model) => !!model), clanta.model];
+      const samples = [...(['cheie', 'haine'] as const).map((kind) => itemModel(kind)).filter((model) => !!model), clanta.model];
       samples.forEach((model) => { if (model !== clanta.model) own(model); });
       holder.add(...samples);
       renderer.compile(scene, camera);
