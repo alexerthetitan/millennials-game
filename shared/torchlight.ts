@@ -2,8 +2,8 @@
 // (the only clue what it is good for); once he ran from it, it dies for a while and only an outline of what is near is left.
 // Pure: shared/world.ts puts the two numbers into the shader.
 import type { Player, Snapshot } from './protocol.ts';
-import { doors, fromRed, inRed, RED, rooms, type Point } from './level/apartment.ts';
-import { crosses, distanceTo, throughWall } from './level/motion.ts';
+import { doors, fromRed, inRed, RED, rooms, walls, type Point } from './level/apartment.ts';
+import { crosses, distanceTo, entry, throughWall } from './level/motion.ts';
 
 export const TORCHLIGHT = {
   /** How much brighter it burns with him in view: within `range` metres and `angle` radians of where the phone looks. */
@@ -44,6 +44,20 @@ export function beamOf(at: Point & { yaw: number }, closed: readonly string[], m
   const area = own.length ? [Math.min(...own.map((a) => a.x)) - .06, Math.min(...own.map((a) => a.z)) - .06, Math.max(...own.map((a) => a.x + a.w)) + .06, Math.max(...own.map((a) => a.z + a.d)) + .06] as const
     : [-1e3, -1e3, 1e3, 1e3] as const;
   return { reach, area, leaves: end.x < area[0] || end.z < area[1] || end.x > area[2] || end.z > area[3] };
+}
+
+/** The beam in the air, from the lamp in the hand (`at`; the body is at `body`): how far it goes, `far` at most, and how wide it
+ *  gets to its left and its right for each metre, `wide` at most, so that no part of it comes out behind a wall or a shut door. */
+export function airOf(body: Point, at: Point & { yaw: number }, closed: readonly string[], far: number, wide: number): { reach: number; left: number; right: number } {
+  if (inRed(body)) return airOf(fromRed(body), fromRed(at), doors.map((door) => door.id), far, wide);
+  const solid = [...walls, ...doors.filter((door) => closed.includes(door.id)).map((door) => door.box)];
+  const first = (a: Point, b: Point) => solid.reduce((least, box) => Math.min(least, entry(a, b, box)), 1);
+  // The hand itself is in the wall, or past it.
+  if (first(body, at) < 1) return { reach: 0, left: wide, right: wide };
+  const sin = Math.sin(at.yaw), cos = Math.cos(at.yaw), to = (d: number, side: number) => ({ x: at.x - sin * d + cos * side, z: at.z - cos * d - sin * side });
+  const reach = far * first(at, to(far, 0));
+  const edge = (way: number) => Math.min(...[.5, 1].map((part) => { const k = first(at, to(reach, way * wide * part * reach)); return k < 1 ? wide * part * k : wide; }));
+  return { reach, left: edge(-1), right: edge(1) };
 }
 
 export function createTorchlight() {

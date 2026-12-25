@@ -12,7 +12,7 @@ import { atHome, TOP } from './stairs.ts';
 /** A hiding place, a thing to pick up… go before the item in the hand. A radiator, a switch or a tap does not:
  *  "the magazine can be thrown by the radiator". M-110: a door or a drawer only when the player looks straight at it. */
 const FIRST: ReadonlySet<UseKind> = new Set(['pick', 'page', 'hide', 'red', 'exit', 'rummage', 'ice', 'take', 'hang', 'lock', 'search', 'aerial', 'string',
-  'up', 'down', 'lift', 'front', 'anomaly', 'clothes', 'drop', 'tv', 'lamp', 'handle', 'fit']);
+  'up', 'down', 'lift', 'front', 'anomaly', 'clothes', 'drop', 'tv', 'lamp', 'handle', 'fit', 'entrance']);
 /** M-103: the spray does nothing to him then (`halt()` in server/sebi.ts): the door goes first. */
 const DEAF: ReadonlySet<string> = new Set(['Lecture', 'Stare', 'Carry', 'Relocate', 'Ceiling', 'Stairs', 'Visitor', 'LockUp', 'Flee']);
 type State = Partial<Pick<Snapshot, 'stairs' | 'items' | 'sebi'>>;

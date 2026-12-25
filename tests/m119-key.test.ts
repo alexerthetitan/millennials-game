@@ -444,3 +444,24 @@ test('the picture: she laughs only when the server says so, nobody sees her leav
   assert.equal(last, 1);
   assert.ok(T.advertTicks > 0);
 });
+
+test('on the way up, before her evening is there, the tricks of the dark open nothing that is shut, on any floor', () => {
+  for (const floor of [1, 2, 3]) {
+    const t = setup(), inside = t.inside as unknown as { climb: { puzzle?: Adverts }; closed: string[]; clothes: unknown[]; changes(): void; director: { waiting: boolean; nextAt: number; log: { kind: string }[] } };
+    if (floor !== 2) t.inside.arrive(floor);
+    inside.climb.puzzle = undefined;
+    for (const c of ['alex', 'rada']) t.session(c).pose = { x: 13, z: 12, yaw: 0 };
+    const shut = [...inside.closed].sort();
+    if (floor === 2) assert.ok(shut.includes(GRANNY.id) && shut.includes(GRANNY.set.id) && !shut.includes('living'), 'her chair and her set, her door open');
+    let done = 0;
+    for (let i = 0; i < 60; i++) {
+      inside.clothes = [];
+      Object.assign(inside.director, { waiting: false, nextAt: 0 });
+      const before = inside.director.log.length;
+      inside.changes();
+      done += inside.director.log.length - before;
+    }
+    assert.ok(done > 30, 'the tricks did run on floor ' + floor + ': ' + done);
+    assert.deepEqual([...inside.closed].sort(), shut, 'floor ' + floor);
+  }
+});
