@@ -153,26 +153,32 @@ export function smashedFace(c: Ctx) {
     }
   }
 }
-/** The wall round it: the pale patch where it hung with its two holes, and beside it the round dent of a hammer. */
+/** The wall round it: the pale patch where it hung with its two holes, and beside it what the hammer knocked off. */
 export function struckWall(c: Ctx) {
   const next = seeded(53);
   c.clearRect(0, 0, 512, 384);
   c.fillStyle = 'rgba(30,22,16,.35)'; c.fillRect(66, 92, 176, 132);
-  c.fillStyle = '#d8cfba'; c.fillRect(74, 100, 160, 116);
+  c.fillStyle = '#b9ae99'; c.fillRect(74, 100, 160, 116);
   for (const x of [104, 204]) { c.fillStyle = '#17110d'; c.beginPath(); c.arc(x, 120, 7, 0, 7); c.fill(); }
-  const blow = (x: number, y: number, r: number) => {
-    // Plaster broken away in a ragged patch, the round face of the hammer pressed into it, cracks outwards.
-    c.fillStyle = '#c9bfae'; c.beginPath();
-    for (let i = 0; i < 22; i++) { const a = i / 22 * Math.PI * 2, d = r * (1.35 + next() * .75); if (i) c.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); else c.moveTo(x + d, y); }
+  /** Plaster knocked off in a ragged patch, the brick-grey under it, a shallow hollow; two or three hairline cracks from its edge
+   *  (dark holes with cracks all round them looked like spiders). */
+  const ragged = (x: number, y: number, r: number, fill: string) => {
+    c.fillStyle = fill; c.beginPath();
+    for (let i = 0; i < 17; i++) { const a = i / 17 * Math.PI * 2, d = r * (.72 + next() * .5); if (i) c.lineTo(x + Math.cos(a) * d * 1.15, y + Math.sin(a) * d); else c.moveTo(x + d, y); }
     c.closePath(); c.fill();
-    for (let i = 0; i < 9; i++) {
-      let px = x, py = y; const a = i / 9 * Math.PI * 2 + next() * .5;
-      c.strokeStyle = '#1c1511'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(px, py);
-      for (let k = 0; k < 6; k++) { const b = a + (next() - .5) * 1; px += Math.cos(b) * r * .5; py += Math.sin(b) * r * .5; c.lineTo(px, py); }
-      c.stroke();
-    }
-    for (let k = 0; k < 7; k++) { c.fillStyle = `rgba(20,14,10,${.22 + k * .1})`; c.beginPath(); c.arc(x - k * .7, y - k * .9, r - k * r * .07, 0, 7); c.fill(); }
-    c.strokeStyle = 'rgba(245,238,222,.7)'; c.lineWidth = 4; c.beginPath(); c.arc(x, y, r, .3, 1.9); c.stroke();
   };
-  blow(368, 146, 34); blow(318, 262, 21);
+  const blow = (x: number, y: number, r: number, cracks: readonly number[]) => {
+    for (const a of cracks) {
+      let px = x + Math.cos(a) * r * .9, py = y + Math.sin(a) * r * .8;
+      for (let k = 0; k < 5; k++) {
+        c.strokeStyle = 'rgba(52,42,35,.8)'; c.lineWidth = 2.2 - k * .4; c.beginPath(); c.moveTo(px, py);
+        const b = a + (next() - .5) * 1.5; px += Math.cos(b) * r * .32; py += Math.sin(b) * r * .32; c.lineTo(px, py); c.stroke();
+      }
+    }
+    ragged(x + 2, y + 3, r * 1.12, 'rgba(38,30,25,.75)');
+    ragged(x, y, r * 1.06, '#b3a896');
+    ragged(x + 1, y + 1, r * .78, '#857a6c');
+    for (let k = 0; k < 14; k++) { c.fillStyle = 'rgba(56,47,40,.11)'; c.beginPath(); c.arc(x - k * r * .008, y - k * r * .01, r * (.56 - k * .03), 0, 7); c.fill(); }
+  };
+  blow(352, 128, 58, [-.7, .5]); blow(292, 268, 40, [1.1, 2.7]); blow(424, 262, 26, [.3]);
 }

@@ -19,9 +19,9 @@ export const PIECES = {
 } as const;
 /** The old contracts, the oldest at the bottom; the newest one is the players' own. */
 const OLD = [{ year: '1984', faces: 1 }, { year: '1997', faces: 2 }, { year: '2011', faces: 3 }] as const, NEW = '2026';
-/** One sheet, metres (a little over A4: it is read from standing height), and how the four lie: along the unit's front from
+/** One sheet, metres (A4 and a little: as deep as the open drawer), and how the four lie: along the unit's front from
  *  `frontPoint(.3)`, and turned. The unit has a stack of drawers at each end (.58 m wide) and nothing between: two sheets on each. */
-const SHEET = { w: .25, h: .354 }, LIE = [{ along: -1.26, turn: .08 }, { along: -1, turn: -.06 }, { along: -.05, turn: .07 }, { along: .21, turn: -.05 }] as const;
+const SHEET = { w: .22, h: .312 }, LIE = [{ along: -1.26, turn: .08 }, { along: -1, turn: -.06 }, { along: -.05, turn: .07 }, { along: .21, turn: -.05 }] as const;
 
 /** A drawer that is open: how far out its things have ridden, and the height they lie at. */
 export interface Drawer { x: number; z: number; top: number; open: number }
@@ -117,7 +117,7 @@ export function createPieces(phone: boolean) {
       // From the left of whoever stands before it; its writing upright for them.
       papers.holder.position.set(at.x + drawer.x, drawer.top, at.z + drawer.z);
       papers.holder.rotation.y = Math.atan2(n.x, n.z);
-      sheets.forEach((mesh, i) => { mesh.position.set(LIE[i].along, .012 + i * .004, -.13); mesh.rotation.y = LIE[i].turn; });
+      sheets.forEach((mesh, i) => { mesh.position.set(LIE[i].along, .012 + i * .004, -.115); mesh.rotation.y = LIE[i].turn; });
     },
     show(seen: ReadonlySet<RoomId> | undefined) {
       for (const { id, holder, room } of all) holder.visible = id === floor && (id !== 'bunica' || !!drawer) && (!seen || !!room && seen.has(room));
