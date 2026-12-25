@@ -19,7 +19,8 @@ import { Plushes } from './plush.ts';
 import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
 import { castOf, snatching } from '../shared/snatch/story.ts';
 import { lineSeconds } from '../shared/voice-lines.ts';
-import { OPENING_SPARE_MS, openingPlan } from '../shared/opening.ts';
+import { createFilmClock, FILM_AGAIN_MS } from '../shared/film.ts';
+import { OPENING_ALONE_MS, OPENING_SPARE_MS, openingPlan } from '../shared/opening.ts';
 import { EarlySteps } from '../shared/quest.ts';
 import { itemHints } from '../shared/strings.ro.ts';
 import { actTicks, type ActKind } from '../shared/players/acts.ts';
@@ -225,7 +226,7 @@ export class Room {
   /** M-076: the opening scene is still to come in this room (only the real server; once per room). While the phase is `intro`:
    *  who is in it, when it ends at the latest, since when the TV plays it, and which TV that is. */
   private opens: boolean;
-  private opening?: { cast: Character[]; until: number; since?: number; by?: string; done?: boolean };
+  private opening?: { alone: number; cast: Character[]; until: number; since?: number; by?: string; done?: boolean };
   constructor(code: string, now: () => number = Date.now, { ejects = true, freeTalk = false, flow = false, stairs = true, opening = false, minutes = HARD as number } = {}) {
     this.minutes = minutes;
     this.opens = flow && opening;
@@ -243,7 +244,16 @@ export class Room {
   /** The seats wait for their players: the loading screen, and the opening scene after it. */
   private get loading() { return this.phase === 'loading' || this.phase === 'intro'; }
 
+  /** M-114: the winning or losing film of the round that has just ended. */
+  private film?: ReturnType<typeof createFilmClock>;
+  private films = 0;
+  /** How often the time of the scene that is on has been said again. */
+  private again = 0;
+  /** M-114: TV pages that are here (server/bind.ts). */
+  screens = 0;
   private setPhase(next: Snapshot['phase']) {
+    this.film = undefined;
+    this.again = 0;
     const was = this.waiting;
     this.phase = next;
     if (this.waiting && !was) {
@@ -262,7 +272,7 @@ export class Room {
 
   /** Frees characters whose time ran out. True when the TV needs a fresh snapshot. */
   sweep() {
-    if (!this.waiting) return false;
+    if (!this.waiting) return this.sayAgain();
     let changed = false;
     for (const [token, session] of this.sessions) {
       if (session.droppedAt === undefined) continue;
@@ -277,7 +287,14 @@ export class Room {
       session.shown = seconds;
     }
     // Loading: the READY still missing may be one nobody waits for any longer.
-    return this.launch() || this.curtain() || changed;
+    return this.launch() || this.curtain() || this.sayAgain() || changed;
+  }
+
+  private sayAgain() {
+    const at = this.film?.view().film?.at ?? this.openingView().opening?.at;
+    if (at === undefined || !(at >= FILM_AGAIN_MS[this.again])) return false;
+    this.again++;
+    return true;
   }
 
   private find(socket: string) {
@@ -459,7 +476,7 @@ export class Room {
   private cast() { return this.players().map((p) => p.character); }
   private curtainUp() {
     const cast = this.cast();
-    this.opening = { cast, until: this.now() + openingPlan(cast).seconds * 1000 + OPENING_SPARE_MS };
+    this.opening = { cast, alone: this.now() + OPENING_ALONE_MS, until: this.now() + openingPlan(cast).seconds * 1000 + OPENING_SPARE_MS };
     this.setPhase('intro');
     return true;
   }
@@ -475,6 +492,7 @@ export class Room {
   }
   /** That TV's page is gone: another that has nothing to play ends it, now if it has said so already (a page loaded again before its old connection dropped). */
   unopened(tv: string) {
+    this.film?.gone(tv);
     if (this.opening?.by !== tv) return;
     this.opening.by = undefined;
     if (this.phase === 'intro' && this.opening.done) this.curtainDown();
@@ -483,7 +501,15 @@ export class Room {
   private curtain() {
     if (this.phase !== 'intro') return false;
     if (!this.cast().length) { this.setPhase('lobby'); return true; }
-    return this.now() >= this.opening!.until && this.curtainDown();
+    const opening = this.opening!;
+    // M-114: no TV has begun it: the players' pages show it all the same.
+    if (opening.since === undefined && !this.screens && this.now() >= opening.alone) {
+      this.opens = false;
+      opening.since = this.now();
+      opening.until = this.now() + openingPlan(opening.cast).seconds * 1000;
+      return true;
+    }
+    return this.now() >= opening.until && this.curtainDown();
   }
   /** On to the round. With nobody connected back to the loading screen, which waits for them as launch() says. */
   private curtainDown() {
@@ -495,7 +521,7 @@ export class Room {
   }
   /** For the snapshot: who is in it (from the loading screen on, for the TV to prepare it) and how long it has played, ms. */
   private openingView() {
-    if (this.phase === 'loading' && this.opens) return { opening: { cast: this.cast() } };
+    if (['lobby', 'select', 'loading'].includes(this.phase) && this.opens) return { opening: { cast: this.cast() } };
     if (this.phase !== 'intro' || !this.opening) return {};
     const { cast, since } = this.opening;
     return { opening: { cast, ...(since === undefined ? {} : { at: this.now() - since }) } };
@@ -560,7 +586,7 @@ export class Room {
     this.computer = new Computer(buildsFor(count));
     this.visit = new Visit();
     this.items.hide(this.notebook.begin());
-    this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed, level: this.level });
+    this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed, level: this.level, visits: true });
     this.setPhase('playing');
     return { ok: true };
   }
@@ -816,6 +842,7 @@ export class Room {
     const page = this.items.takePage(Number(id));
     if (!page) return;
     const taken = this.notebook.take(player.character!, page, this.round.elapsed);
+    this.sebi?.stir('quest', page);
     if (player.page) player.nextPage = taken;
     else player.page = taken;
     this.reading();
@@ -837,7 +864,7 @@ export class Room {
       }
       if (busy) player.page.wait = NOTEBOOK.calmTicks;
       else if (player.page.wait) {
-        const safe = !sebi?.target && !held && !sebi?.check && sebi?.cycle?.phase === 'calm' && !ALERT.has(sebi.state) && !this.climb && !player.valve && !player.exiting;
+        const safe = !sebi?.target && !held && !sebi?.check && sebi?.cycle?.phase === 'calm' && (!ALERT.has(sebi.state) || sebi.away && !sebi.sweep) && !this.climb && !player.valve && !player.exiting;
         player.page.wait = safe ? player.page.wait - 1 : NOTEBOOK.calmTicks;
       }
       if (!player.page.wait) player.page.open = true;
@@ -1097,7 +1124,7 @@ export class Room {
   private stage(): ScareStage {
     const sebi = this.sebi!, now = this.round.elapsed, floor = this.climb?.floor ?? 0, living = this.living(), frozen = sebi.frozen();
     return {
-      now, act: this.round.act, flipTick: this.round.flipTick, sebi: sebi.at, stays: sebi.stays, bound: sebi.bound, staring: sebi.aloft, check: sebi.spot, closed: this.closed,
+      now, act: this.round.act, flipTick: this.round.flipTick, sebi: sebi.at, out: sebi.gone, stays: sebi.stays, bound: sebi.bound, staring: sebi.aloft, check: sebi.spot, closed: this.closed,
       calm: sebi.easy && (floor === 0 || floor > TOP) && !this.lockup?.active && now >= sebi.lockup.over + LOCKUP.quietTicks,
       late: floor === 2 && this.climb!.done !== undefined || floor > 2 && floor <= TOP,
       phones: living.map((s) => ({ who: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw, hidden: s.hidden, held: s.character === frozen || !!this.adverts?.has(s.character),
@@ -1243,7 +1270,7 @@ export class Room {
         }, place: () => { this.red.thermostat = 'ice'; } },
       heat: this.heatControls() });
     this.swing();
-    if (this.sebi?.snapshot().state === 'RedCheck' || this.red.thermostat !== 'ice' && !this.redOccupied()) this.red.alarm = false;
+    if (this.sebi?.snapshot().state === 'RedCheck' || (this.red.thermostat !== 'ice' || this.sebi?.visiting) && !this.redOccupied()) this.red.alarm = false;
     this.noises = [];
     this.changes();
     // After the reset: the creak of a forced red door is heard on his next tick.
@@ -1337,6 +1364,7 @@ export class Room {
     });
   }
   private lastWord() {
+    if (this.phase === 'won' || this.phase === 'lost') this.film = createFilmClock(this.phase, this.now, ++this.films);
     this.outro = this.chatter.outro(this.phase === 'won', [...this.sessions.values()].filter((s) => s.character && s.socket && this.participants.has(s.character))
       .map((s) => ({ who: s.character!, ghost: !!s.ghost })));
   }
@@ -1560,6 +1588,8 @@ export class Room {
   /** M-061: a screen could not load Sebi's slap. */
   slapless() { if (this.sebi) this.sebi.slapless = true; }
 
+  /** M-114: a TV says where its film is. True when it is news. */
+  filmed(tv: string, step: unknown) { return this.film?.step(tv, step) ?? false; }
   /** M-045: the TV's scene after the credits has just scared them. */
   scaredAfter() {
     if (this.phase !== 'won' || this.scares.hits.some(({ id }) => id === 'adita-post')) return;
@@ -1739,8 +1769,8 @@ export class Room {
   private get hers() { const p = this.climb?.puzzle; return p instanceof Adverts && (p.up || p.bolted); }
   /** What he needs to know for it. */
   private search() {
-    if (!this.searching) return {};
     const living = this.living();
+    if (!this.searching) return this.sebi?.visiting ? { about: living.map((s) => s.pose) } : {};
     return { about: living.map((s) => s.pose), barred: this.hers ? ['living' as RoomId] : [], still: living.every((s) => onStairs(s.pose)) || this.hers };
   }
   /** They stand before the shut door of 23: something is in the lift, or he is on his way to the sofa. */
@@ -2601,7 +2631,7 @@ export class Room {
       heat: { open: [...this.open], degreeSeconds: this.round.degreeTicks / HZ, thermostat: { room: this.stat.room, on: this.stat.on,
         ...(this.stat.tape ? { tape: this.stat.tape / HEAT.untapeTicks } : {}), ...(this.stat.carried ? { carried: true } : {}),
         ...(this.stat.shown && this.stat.shown > this.round.elapsed ? { shown: this.stat.shown } : {}) } },
-      phase: this.phase, ...this.openingView(), ...(this.calm ? { calm: true } : {}), ...(this.minutes !== HARD ? { minutes: this.minutes } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
+      phase: this.phase, ...this.openingView(), ...this.film?.view(), ...(this.calm ? { calm: true } : {}), ...(this.minutes !== HARD ? { minutes: this.minutes } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
       tick: this.round.elapsed, players, ...(this.phase === 'playing' && Object.keys(this.rests).length ? { rests: { ...this.rests } } : {}), closed: [...this.closed], ...(this.slam ? { slam: this.slam } : {}), dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       knock: this.knock,

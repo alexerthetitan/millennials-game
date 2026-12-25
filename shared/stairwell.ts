@@ -419,9 +419,9 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     if (floorNow !== undefined && state.stairs && state.stairs.floor !== floorNow) open = state.closed.includes(FRONT_OPEN) ? 1 : 0;
     // M-051: the door of 23 slams behind them.
     const slam = s?.floor === TOP && s.shut && s.hello !== undefined || state.visit?.phase === 'slam';
-    // M-096: open for Proprietara: a picture only, nobody walks out past her.
-    called = !!state.visit && state.visit.phase !== 'knock' || !s && called && open > .01;
-    open = Math.max(0, Math.min(1, open + (state.closed.includes(FRONT_OPEN) || state.visit?.phase === 'talk' ? dt / .9 : -dt / (slam ? .16 : .9))));
+    // M-096: open for Proprietara, M-108: and for Sebi: a picture only, nobody walks out past them.
+    called = !!state.visit && state.visit.phase !== 'knock' || !s && (state.sebi?.door === 'front' || called && open > .01);
+    open = Math.max(0, Math.min(1, open + (state.closed.includes(FRONT_OPEN) || state.visit?.phase === 'talk' || state.sebi?.door === 'front' ? dt / .9 : -dt / (slam ? .16 : .9))));
     pivot.rotation.y = -open * open * (3 - 2 * open) * 1.62;
     if (s?.floor !== floorNow) {
       floorNow = s?.floor;

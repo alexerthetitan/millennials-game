@@ -233,6 +233,17 @@ export const SWEEP = {
   firstTicks: [45 * HZ, 50 * HZ, 28 * HZ], firstSoloTicks: [50 * HZ, 60 * HZ, 38 * HZ], warnTicks: 10 * HZ, quietTicks: 60 * HZ, quietSoloTicks: 80 * HZ,
   searchTicks: 26 * HZ, lookTicks: 2 * HZ, spots: 2, third: .3, flightTicks: 4 * HZ, goneTicks: 4 * HZ, spareTicks: 13 * HZ,
 } as const;
+/** M-108, from 16 °C until the thermostat is torn away: Sebi is out of the flat for `awayTicks`, the sign that he comes included (a round
+ *  alone: `…SoloTicks`). A noise that carries `loud` metres, or a step of the quest, brings him after `stirTicks`, but not before
+ *  `leastTicks` without him (the sign comes on top), and nothing within `restTicks` of a chase. The sign lasts `signTicks`, and `holdTicks` longer when somebody sees
+ *  where he comes out of the pipes: then the front door's sign begins and he comes that way; his line comes `lineTicks` into it. In the flat for `searchTicks` at most, then he leaves. He turns to
+ *  what he heard for `heedTicks`. A torch in his face for `glareTicks`, within `glareReach` metres and `glareAngle` radians, brings him to
+ *  whoever holds it. Whoever goes behind the red door has `redTicks` before his first look in there; when one is due a visit begins with it at odds of `redOdds`. `leafTicks`: a door opens for him this long before he is in it. */
+export const HAUNT = {
+  awayTicks: [60 * HZ, 100 * HZ], awaySoloTicks: [70 * HZ, 110 * HZ], stirTicks: [2 * HZ, 5 * HZ], leastTicks: [45 * HZ, 65 * HZ], leastSoloTicks: [55 * HZ, 75 * HZ], restTicks: 45 * HZ,
+  loud: 6, waterTicks: 8 * HZ, signTicks: [8 * HZ, 10 * HZ], holdTicks: 3 * HZ, lineTicks: 2 * HZ, searchTicks: 36 * HZ, heedTicks: .8 * HZ,
+  glareTicks: .7 * HZ, glareReach: 5, glareAngle: Math.PI / 18, redTicks: 25 * HZ, redOdds: .5, leafTicks: HZ, pastTicks: 12 * HZ,
+} as const;
 /** M-042: one puzzle per floor of the climb. A mistake is a loud noise and brings Sebi `hurryTicks` closer, at most
  *  `hurries` times per floor (never past his last flight of steps).
  *  Adverts (M-049): GRANNY_TIMES below. `lockTicks`: the padlock's rest after a wrong code. */

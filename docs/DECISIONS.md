@@ -1073,6 +1073,23 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - The places are `DIGIT_SPOTS` in shared/level/digits.ts, measured on the real walls by `tools/decor/digits.ts` (`check` tests the list). The running cockroaches of the kitchen and the bathrooms were laid anew round them (`tools/decor/walks.ts`). Home's stains may cover a place: they are never on floor 3.
 - The bots look round a room without a digit for 3 s instead of 1 s.
 
+## M-108 (2026-12-25): Sebi comes in visits
+- From 16 °C, once the thermostat is in the ice, he is out of the flat and comes by (`server/visits.ts` when and by which door, `server/sebi.ts` what he does, `shared/haunt.ts` the ways, `HAUNT` the numbers). A visit is a sweep of M-053 with other rooms and an end by the front door.
+- Before 16 °C, on the climb and at home after it nothing changes: there he still heads for rooms with somebody in them. The end belongs to M-115.
+- Three ways: front door (gaming, Baia 2, kitchen), red door (kitchen, living, his room), pipes of the bathroom (bathroom, his room, living). Not the red door while somebody is behind it, nor the pipes while somebody is in the bathroom or it is barricaded. The way past the noise he heard comes first, else another one than last time.
+- The sign lasts 8 to 10 s and is always true. He never appears before somebody's eyes: when somebody is in the bathroom or looks into it as the knocking ends, he waits 3 s, then the front door's sign begins and he comes that way.
+- He never comes within 45 s of a chase, nor within 45 to 65 s after he left (alone 55 to 75), whatever noise there is. A wrong object in the red room waits for that too: it brought him at once before.
+- What they set up for him (lights, water, radiators, treats) works on a visit; in the old hunt only treats did.
+- Hunting out of the light (M-055) he knows only where he last saw them.
+- He walks out past everybody the first time: they stand at the red door he comes out of (12 s without a catch).
+- After the review: a lure (light, water, TV, radiator, clothes) calls him only in the rooms of his door or in the hall; cake and jam from anywhere. He looks behind the red door without knowing whether somebody is there: when a look is due a visit begins with one at odds of a half, then the rooms. A wrong object in there is a noise he heard.
+- A vote (M-028) during a visit still tells him where the one they named is: they told him themselves.
+- The TV scare (M-033) does not come between the ice and the climb: no camera has him while he is away, and on a visit he hunts.
+- The moment on the ceiling and the second voice do not come before the climb any more: both need him walking about the flat.
+- On a visit the cameras show him until he runs after somebody. No new text on any screen.
+- `scripts/sim-run.ts`: `SEARCH=22` makes the bots slower in the red room (people are); `offCameras()` and the announced rooms are what a bot knows.
+- The oil works on a chasing Sebi too (asked for by M-110): he falls and loses whom he ran after, at every temperature. Not with somebody by the ear.
+
 ## M-106 (2026-12-25): Proprietara's attack
 - **`attack(who?)` begins on the next tick and is no mistake**: it does not count towards the adverts' mistakes. M-119 calls it from outside. If Sebi is about she lets go.
 - **She has them from .62 m, for 2.95 to 5 s**: as long as it takes her to walk them to the door. A longer way stretches the middle of the film, with more strokes of the jaw, never slower ones.

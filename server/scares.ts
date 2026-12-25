@@ -41,6 +41,8 @@ export interface ScareStage {
   /** On the climb: the director hits nobody from the end of floor 2 on, so nothing comes in the 90 s before Adiță. */
   late: boolean;
   sebi: Point;
+  /** M-108: he is out of the flat: no camera shows him. */
+  out?: boolean;
   /** Ticks he will stand still for: the TV shows him only where he is, for as long as it takes. */
   stays: number;
   /** Where his way ends. */
@@ -271,6 +273,7 @@ export class Scares {
   }
   /** The room Sebi is alone in and nobody looks into: its feed. */
   private lens(stage: ScareStage) {
+    if (stage.out) return;
     const room = roomAt(stage.sebi);
     if ([...stage.phones, ...stage.away].some((p) => roomAt(p) === room)) return;
     return watched(room, stage.phones.filter((p) => !p.hidden), stage.closed) ? undefined : room;
