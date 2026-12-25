@@ -281,6 +281,5 @@ export function drawVictory(c: Pen, players: readonly Character[], t: number, fa
     c.restore();
   }
   title(c,t);
-  text(c,ro.skip,23,cream,800,863,6);
   c.restore();
 }

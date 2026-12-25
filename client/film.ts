@@ -8,14 +8,12 @@ import { audio, MIX } from '../shared/sound.ts';
 import { dropScore, loadScore, playScore } from '../host/opening/score.ts';
 import { dropScore as dropLoss, loadScore as loadLoss, playScore as playLoss } from '../host/losing/score.ts';
 import { AFTER, CREDITS_AT, LIGHTS_AT, SCARE_AT, spare } from '../host/win/timeline.ts';
-import { SHORT_FROM } from '../host/losing/timeline.ts';
 import { fetchGently, lossPart, openingFrame } from './reels.ts';
 
 const FILES = {
   open: new URL('./film/open.mp4', import.meta.url).href,
   won: new URL('./film/win.mp4', import.meta.url).href, wonSound: new URL('./film/win.m4a', import.meta.url).href,
   side: new URL('./film/loss-side.mp4', import.meta.url).href,
-  // From SHORT_FROM on: an evening's first loss is always the whole one, which ends with the first way.
   low: new URL('./film/loss-low.mp4', import.meta.url).href, over: new URL('./film/loss-over.mp4', import.meta.url).href,
 } as const;
 type Name = keyof typeof FILES;
@@ -185,7 +183,7 @@ export function createFilms() {
       // Without scares straight over his face, as on the TV. With only the flashes switched off he comes slowly there: the video cannot, it goes black with the hit, not before it.
       black: (t) => calm && (t < LIGHTS_AT || t >= CREDITS_AT + SCARE_AT.from - .05 && t < CREDITS_AT + SCARE_AT.to + .1), next: (t) => spared ? spare(t) : t };
     const part = lossPart(calm || spared);
-    return { key: `lost ${id} ${visit}`, seconds: part?.to ?? FILM_SECONDS.lost, file: visit, frame: (t) => visit === 'side' ? t : t - SHORT_FROM,
+    return { key: `lost ${id} ${visit}`, seconds: part?.to ?? FILM_SECONDS.lost, file: visit, frame: (t) => t,
       load: loadLoss, play: (t) => playLoss(t, { visit, spared: calm || spared }), from: part?.from, black: (t) => t < (part?.from ?? 0) };
   }
 

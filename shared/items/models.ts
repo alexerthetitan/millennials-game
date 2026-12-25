@@ -1,4 +1,4 @@
-// M-030 step 10: the 25 low-poly items (shared/items/items.glb, one root node per item id, resting on y = 0, front
+// M-030 step 10: the low-poly items (the GLB still has the 25 of M-030, M-110 uses twelve and Bunica's) (shared/items/items.glb, one root node per item id, resting on y = 0, front
 // toward +z; built by tools/items/build.py). The same models lie in the flat, ride in your hand and, rendered once
 // per page, are the bag's icons. Until the GLB is in (or if it fails) the emoji stay: every caller handles undefined.
 import * as THREE from 'three';

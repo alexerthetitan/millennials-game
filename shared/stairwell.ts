@@ -10,6 +10,7 @@ import { eyesNight, flickerLevel, setCleanFloor, setTheme, SOAKED_NOW, STEADY_DI
 import { dimOwnLight, DOOR_LEVEL, ownLightKey, torchPatch, type ApartmentModel } from './level/model.ts';
 import { ANOMALIES, floorOf, HOME, SOFA, TOP, type Floor } from './level/stairs.ts';
 import { NIGHT_TV, solid } from './lowpoly.ts';
+import { createCrawlers } from './crawlers.ts';
 import { createPuzzles } from './puzzles.ts';
 import { createHideouts } from './hideouts.ts';
 import { createWrong } from './wrong.ts';
@@ -359,11 +360,14 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   for (const [key, shape] of puzzles.shapes) shapes.set(key, shape);
   group.add(puzzles.group);
   puzzles.parlour.porch(landing);
+  for (const [key, shape] of puzzles.parlour.shapes()) shapes.set(key, shape);
   textures.push(...puzzles.textures);
 
   // M-056: the plush animals of floor 1.
   const plushes = createPlushes(phone, real);
   group.add(plushes.group);
+  // Before a player's own eyes. The world's camera moves them, so they are not in this group.
+  const crawlers = phone ? createCrawlers(real) : undefined;
   textures.push(...plushes.textures);
   loading.push(...real.loaded);
 
@@ -458,7 +462,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     pieces.show(seen);
   }
   /** world.prepare(): everything on, to compile and upload. */
-  function prepare() { group.traverse((o) => { o.visible = true; }); decor.prepare(); puzzles.prepare(); wrong.bare(); }
+  function prepare() { group.traverse((o) => { o.visible = true; }); decor.prepare(); puzzles.prepare(); wrong.bare(); crawlers?.prepare(); }
 
   /** After prepare(), which uploads every picture: a screen that comes back when the climb is over needs none of the floors'. */
   function rest() { if (floorNow === HOME) { decor.release(); pieces.release(); } }
@@ -470,6 +474,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     setCleanFloor(false);
     real.dispose();
     puzzles.dispose();
+    crawlers?.dispose();
     plushes.dispose();
     decor.dispose();
     wrong.dispose();
@@ -480,5 +485,5 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     for (const texture of textures) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }
-  return { group, /** M-033: the red room's blood and what lies in it. */ redDecor: decor.red, landing, shapes, pictures: Promise.all(loading), parlour: puzzles.parlour, pieces, get plush() { return plushes.shown; }, /** Before and after a mirror's picture. */ reflect: (on: boolean) => { plushes.group.visible = on; }, get torch() { return puzzles.torch; }, textures, get lamp() { return lamp; }, /** M-095: how far the front door stands open, 0 to 1, until the next update(). */ swing(share: number) { pivot.rotation.y = -share * 1.62; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
+  return { group, crawlers, /** M-033: the red room's blood and what lies in it. */ redDecor: decor.red, landing, shapes, pictures: Promise.all(loading), parlour: puzzles.parlour, pieces, get plush() { return plushes.shown; }, /** Before and after a mirror's picture. */ reflect: (on: boolean) => { plushes.group.visible = on; }, get torch() { return puzzles.torch; }, textures, get lamp() { return lamp; }, /** M-095: how far the front door stands open, 0 to 1, until the next update(). */ swing(share: number) { pivot.rotation.y = -share * 1.62; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
 }

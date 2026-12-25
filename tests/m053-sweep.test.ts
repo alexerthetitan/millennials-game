@@ -180,11 +180,12 @@ test('floor 1: the bathroom he cannot open is on no list, and he is never left b
 });
 
 test('floor 2: no advert starts while he is about, he stays out of her room while she is up, and nobody hidden is put before him', () => {
-  const t = setup(2), g = t.inside.climb!.puzzle as Adverts, any = g as unknown as { until: number; granny: { act: string; since: number; x: number; z: number }; patience: number };
+  const t = setup(2), g = t.inside.climb!.puzzle as Adverts, any = g as unknown as { angle: number; best: number; signal: number; weak: number; granny: { act: string; since: number; x: number; z: number }; patience: number };
   t.hide('alex', 'livingWardrobe');
   t.hide('rada', 'builtInWardrobe');
   t.tick();
-  any.until = t.at().tick + 11 * HZ;
+  // M-119: her picture is gone: four seconds more, and the adverts come.
+  Object.assign(any, { angle: -.9, best: .9, signal: 0, weak: 0 });
   t.inside.sebi.coming = SWEEP.warnTicks;
   t.until(() => t.sweep() === 'warn', 3);
   t.until(() => { assert.equal(g.tv, 'show'); return !!t.at().sebi!.away; }, 2 * minutes);
