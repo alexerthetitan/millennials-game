@@ -1131,5 +1131,5 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **Who runs out at once gets away**: she is slower than they are, as before. She is not put between them and the door.
 - **Sebi**: she counts as up from the moment the TV goes off, so he does not set out. If he comes while she stands in the dark she goes back to her chair.
 - **The climb's clock: 5 to 7 minutes** (bots: alone the floor takes 126 s instead of 37). The third star's limit moves with it, "sub 18 minute".
-- **Laugh and grumble are placeholders** cut from her own approved lines (`scripts/granny-laugh.ts`).
+- **Her laughs and grumbles** are Xer's approved takes (2026-12-25, 80 Magnific credits), all eight: six laughs in turn, four grumbles. Cut so that a laugh is over inside its 2.6 s, because it says when the string may be pulled (`scripts/granny-laugh.ts`).
 - **No remote on floor 2.** Its code stays until M-110 is in.

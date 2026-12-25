@@ -2,7 +2,7 @@
 Branch card/m-119 (logs/.wt/m-119), main 332c18a (M-116) joined. Not pushed. Choices: docs/DECISIONS.md, M-119.
 - Server: `Adverts` in server/granny.ts (`aerial`, `pull`, `open`, `watch`, `vanish`, act `lurk`), holds in server/room.ts. Numbers: `AERIAL`, `KEY`, `FINALE`. Picture and sound: shared/granny (act, parlour, furniture, sound). Tests: tests/m119-key.test.ts.
 - Real pages: main folder, `logs/m119/run.sh game game 420 27000` (perf: `MEASURE=1 … perf perf 200`). Bots: `scripts/sim-run.ts`, line "Bunica per round".
-- WAITS: card/m-118 (joins with small conflicts: server/room.ts, shared/sound.ts, m024), then M-110 (more of them); the remote (`bunica`) is removed by card/m-118, not here: expect conflicts there. A recorded laugh, if Xer wants one.
+- WAITS: card/m-118 (joins with small conflicts: server/room.ts, shared/sound.ts, m024), then M-110 (more of them); the remote (`bunica`) is removed by card/m-118, not here: expect conflicts there.
 
 # Run (2026-12-25): M-116 horror sound for the whole game · DONE, ready to join into main (main 8a21b04 is in it)
 Branch card/m-116 (logs/.wt/m-116), base main 7f445ea. Not pushed. What is where: docs/cards/M-116.md. Choices: docs/DECISIONS.md, M-116.

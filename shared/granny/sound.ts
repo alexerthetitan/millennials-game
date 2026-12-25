@@ -231,10 +231,10 @@ export function createGrannySound({ positional }: { positional: boolean }) {
       if (was && p.key.pull > was.key.pull) play('keySlip', .7 * level, positional ? GRANNY.string.arm : undefined);
       if (slips) { if (!done.has('lock') && s - p.key.out! / HZ < 2) play('keySlip', level, positional ? GRANNY.string.lock : undefined); done.add('lock'); }
       if (p.tv === 'show' && g.act === 'sit') {
-        if (p.laugh) once('giggle' + p.laugh.since, `giggle-${(p.laugh.n - 1) % 3 + 1}`, LEVEL.giggle, s - p.laugh.since / HZ, her, true);
+        if (p.laugh) once('giggle' + p.laugh.since, `giggle-${(p.laugh.n - 1) % 6 + 1}`, LEVEL.giggle, s - p.laugh.since / HZ, her, true);
         // A poor picture: she grumbles at it, and again.
         if (p.signal >= KEY.picture) poorAt = 0;
-        else if (!poorAt || s - poorAt > 4.5) { poorAt = s; once('grumble' + s, `grumble-${1 + Math.floor(s) % 2}`, LEVEL.grumble, 0, her, true); }
+        else if (!poorAt || s - poorAt > 4.5) { poorAt = s; once('grumble' + s, `grumble-${1 + Math.floor(s) % 4}`, LEVEL.grumble, 0, her, true); }
       }
       was = p;
       if (p.tv === 'adverts' && g.act === 'sit') {
