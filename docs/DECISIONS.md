@@ -17,6 +17,7 @@
 - M-100's "Stă cineva în ușă." at the fridge is a voice line now, as every press of no use.
 - Once they are home from the climb, a wrench nobody found is taken out of the flat: in the ending only the carried thermostat heats. One in a bag stays.
 - The coupon, cake and jam lures are out of server/sebi.ts and `LureKind`: nothing makes them any more. So on a floor, and in a hunt, no lure draws him; the oil and the glitter still work.
+- **The beam in the air stays on its side of the wall** (Xer saw a dark arch in his torch's circle): it starts at the hand, not at the body, and got wide through the walls beside it. `airOf` measures from the hand and to both sides. On the laptop's and the TV's WebGPU picture, what is nearly invisible (under a tenth) no longer writes its normals over the wall behind it: the ambient occlusion made the dark patch from those.
 
 ## M-118 (2026-12-25): the story pieces
 - The first knock comes at 7 °C (`FIRST_KNOCK`), once a round: early enough to be forgotten, before unease at 10. Three slow blows, dull, from Andrei's door, only while nobody (nor Sebi) is in that room, in a quiet moment. It is part of the story, so it also comes with "no scares" on.
@@ -1234,6 +1235,17 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **The losing scene is whole every time** (22 s); before, only its last 5 s came from the second loss on. The three endings still change.
 - **"Încearcă din nou"** is a new title picture in the logo's lettering (Knewave, SIL Open Font License), in the scene and in all its films. The players' `loss-low` and `loss-over` are whole films now.
 - The TV's spare film of the win had "Enter: sari peste" in its picture: painted over with the same corner without it.
+
+## M-127 (2026-12-25): the film of the Santas at the building's door
+- **The game had no building door.** It is now half a floor under the flat, down the flight that was already drawn there; a grating shuts the cellar's steps. A whole entrance hall was not built.
+- **The flight down is free only on floor 0, until the film has been on.** The way up waits for whoever is down there. Before the film the door shows the night and snow, no Santas, no sound: nothing gives it away. So the shout "Aho, aho" of the vault's task note is left out.
+- **Nobody has to open it**: who goes straight up never sees the film in that game.
+- **Everybody stands on the landing afterwards**, facing the flight up; what lay on the steps down lies there too. The round's clock gets the film's time back. On floor 1 there is no sign of Sebi until 60 s after the film (Xer: a minute to breathe after every scene; `SANTAS.restTicks`).
+- **No flashing lights** (whole room, as elsewhere): black 31.75 to 32.6 s and 35.95 to 46.6 s, sound as it is. **Scares off**: black from 31.75 s to the end, the sound goes on at 35 % from 36 s.
+- **Skipping**: host/skip.ts, scene `santas`. Unlike in the opening, Esc pauses: 50 s is long.
+- **Loading**: fetched in act 3, on phones in small pieces; a phone that has not got it all plays it as it comes. The sound (19 MB decoded) is on a phone only while the film is on, and nothing is kept after it.
+- **The film's second version**: in the shadows three figures jumped to another pose within one frame (film 36.5, 38.2, 39.1 s). Made again from 36 to 43 s by the film's thread, checked frame by frame; sound and openings are the same.
+- Not done: bodies, blood and Sebi eating on the landing after the film (needs models).
 
 ## M-136 (2026-12-25): Sebi's screech is gone from the whole game
 - Xer never wants to hear it again. The file and its recipe (tools/sebi/screech.sh) are deleted, so M-055's note on how it was made is history. tests/m136-screech.test.ts fails if the name or one of the old mixes comes back.
