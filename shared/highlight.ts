@@ -20,7 +20,7 @@ export function outlineState(kind: UseKind | 'item' | 'hide', id: string,
   if (kind === 'light') return state.dark.includes(id as never) ? 'off' : 'on';
   // Only an open window is a target, and open is the bad state.
   if (kind === 'window') return 'off';
-  if (kind === 'tv') return state.items?.tv.sebi ? 'on' : 'off';
+  if (kind === 'tv') return (id === 'living' ? state.items?.tv.living : state.items?.tv.sebi) ? 'on' : 'off';
   if (kind === 'tap') return state.water?.includes(id) ? 'on' : 'off';
   if (kind === 'hide' && state.players && placeShut(id, state.players, state.rests, state.tick ?? 0)) return 'shut';
   return 'neutral';

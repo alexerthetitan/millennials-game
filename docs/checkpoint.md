@@ -1,3 +1,7 @@
+# Run (2026-12-25): M-121 both TVs with USE, no remote · DONE, not joined into main
+Branch card/m-121 (logs/.wt/m-121), base d68d452. Not pushed. Choices: docs/DECISIONS.md, M-121. Vault: Handoff/Task 121.
+- `tvs()` in shared/level/motion.ts, `livingScreen()` in shared/level/apartment.ts, USE kind `tv` in server/room.ts, shared/tvs.ts. Tests: tests/m092-tv.test.ts. Browser: `logs/m121/run.sh NAME SCRIPT` (after.ts, slow.ts). Nothing to resume.
+
 # Run (2026-12-25): M-098 sound and the laptop's screen · DONE, not joined into main
 Branch card/m-098 (logs/.wt/m-098), main 7682b49 (M-101) joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-098. Report: vault Codex/Reports/M-098 - report.md.
 - Where: shared/tv-sound.ts, shared/granny/door.ts (`heardAtDoor`), shared/cues.ts, `onlyMusic()` in shared/sound.ts, `.play.desktop` in client/style.css. Tests: tests/m098-*.test.ts, tests/m092-tv.test.ts.
