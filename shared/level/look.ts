@@ -84,6 +84,13 @@ export const HORROR_LOOK: RoomLook = { curve: 1.1, gain: 1, tint: '#ffffff' };
  *  laptop screen too. A curve under 1 lifts the darkest corners most and the windows least (NIGHT_CAP holds those). */
 export const CAMERA_LOOK: RoomLook = { curve: .75, gain: .9, tint: '#e2eaff' };
 
+/** M-113, act 3 on a player's page (phone or laptop, not a ghost's): how much is left of the light that is there without the
+ *  torch, so that the torch decides what one sees. `room`: the dark rooms' bake, `doors`: their leaves, `stairs`: the landing's
+ *  lamp, `props`: the glow of what lies about, `people`: the fill on people and things, `metal`: the
+ *  phones' flat grey of taps, sinks and frames, which have no bake. `torch`: times the torch itself.
+ *  Xer picked these (B) from three steps, 2026-12-25; the others are in the card. */
+export const EYES_NIGHT = { room: .25, doors: .5, stairs: .13, props: .5, people: .7, metal: .05, torch: 1.05 };
+
 /** Fill light for what is not baked (actors, door leaves): phones' hemisphere + sun, the TV's studio environment.
  *  Before M-025: hemisphere 1.95, sun 1.65, environment 1. */
 export const AMBIENT = { sky: .8, sun: 1.25, environment: .7, horrorEnvironment: .1 } as const;
@@ -132,6 +139,13 @@ export function roomLight(room: RoomId | undefined): RoomLight {
   return lights.get(room)!;
 }
 
+/** M-113: a ghost watches, without a torch: nothing gets darker for it. Nor for the reflections while they are taken (model.ts
+ *  useProbes): they are drawn into rooms that are dark enough by themselves, on the TV too. */
+let watching = false, taking = false;
+export function setWatching(on: boolean) { watching = on; }
+export function setTaking(on: boolean) { taking = on; }
+/** What is left of `what` now: 1 on the TV, for a ghost, in acts 1-2 and in the reflections. */
+export const eyesNight = (what: keyof typeof EYES_NIGHT) => horrorLook && nightLook && !old && !cameras && !watching && !taking ? EYES_NIGHT[what] : 1;
 let horrorLook = false;
 let darkLook: readonly string[] = [];
 /** M-033: the night look is wanted (not by the win scene, nor by the reflections of acts 1-2's dark rooms), and not on this floor. */
@@ -190,10 +204,12 @@ export function setLook(horror: boolean, dark: readonly string[] = darkLook, nig
     light.curve.value = look.curve;
     // A floor of the climb has a gain of its own over its lightmaps, for the dark (the TV's cameras do without it).
     light.cap.value = watched(id) || WET.value && !theme && dark.includes(id) ? NIGHT_CAP : 0;
-    light.tint.value.set(look.tint).multiplyScalar(look.gain);
+    light.tint.value.set(look.tint).multiplyScalar(look.gain * left(id));
     themed(light);
   }
 }
+/** M-113: of a dark room's bake; a room whose lamps are on (the fuse) keeps its light. */
+const left = (id: RoomId) => darkLook.includes(id) ? eyesNight('room') : 1;
 /** The room's look now. */
 function lookOf(id: RoomId) {
   return TONE.value ? AS_BAKED : watched(id) ? CAMERA_LOOK : horrorLook || darkLook.includes(id) ? HORROR_LOOK : LOOK[id];
@@ -219,7 +235,7 @@ export function flicker(room: RoomId | undefined, level: number) {
 }
 function tintAt(room: RoomId, level: number) {
   const look = lookOf(room);
-  lights.get(room)!.tint.value.set(look.tint).multiplyScalar(look.gain * level);
+  lights.get(room)!.tint.value.set(look.tint).multiplyScalar(look.gain * level * left(room));
   themed(lights.get(room)!);
 }
 /** M-036, the lobby's switch against flashing: a dim, perfectly still light instead. `room` is the hunt's warning, so it

@@ -1,16 +1,17 @@
 // M-051: no secrets on the floors, a ghost's one help per floor, the cockroaches over the code.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { climb } from '../scripts/climb.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import type { Lamp, Lock, Puzzle } from '../server/puzzles.ts';
+import { Lock, type Lamp, type Puzzle } from '../server/puzzles.ts';
 import { route } from '../server/navigation.ts';
 import { announce, playing } from '../shared/announce.ts';
 import { blocked, targetsInView } from '../shared/level/motion.ts';
 import { ACTS, GHOST, HZ, LAST, PUZZLE, RATS, ROACHES, SEARCH, SNATCH, STAIRS } from '../shared/constants.ts';
 import { ratRuns, torchAfter } from '../shared/roaches.ts';
 import { redObjective } from '../shared/highlight.ts';
-import { digitSpot, lights } from '../shared/level/digits.ts';
+import { DIGIT, DIGIT_SPOTS, digitSpot, lights } from '../shared/level/digits.ts';
 import { containerById, frontPoint } from '../shared/level/items.ts';
 import { onCamera } from '../shared/level/cameras.ts';
 import { ANOMALIES, DIGIT_ROOMS, HOME, PADLOCK, SEARCHED, TOP } from '../shared/level/stairs.ts';
@@ -62,9 +63,10 @@ test('a ghost at Bunica\'s: one knock on this floor makes Sebi 5 s later, not on
 
 // Step 2, the rainbow floor, is gone: tests/m109-lamp.test.ts.
 
-/** In front of the digit of `room`, `off` radians beside it, `d` metres away. */
-const before = (room: RoomId, d = 1.2, off = 0) => {
-  const s = digitSpot(room), x = s.x + s.normal.x * d, z = s.z + s.normal.z * d;
+/** In front of this digit, `off` radians beside it, `d` metres away. */
+type Place = { room: RoomId; spot: number };
+const before = (digit: Place, d = 1.2, off = 0) => {
+  const s = digitSpot(digit), x = s.x + s.normal.x * d, z = s.z + s.normal.z * d;
   return { x, z, yaw: Math.atan2(-(s.x - x), -(s.z - z)) + off };
 };
 const patches = (t: ReturnType<typeof setup>) => { const p = t.view().puzzle!; assert.ok(p.kind === 'lock'); return p.digits; };
@@ -72,20 +74,23 @@ const patches = (t: ReturnType<typeof setup>) => { const p = t.view().puzzle!; a
 test('cockroaches: 3 s of light bares a digit, two lights take half, and they come back over it', () => {
   const t = setup(3), lock = t.inside.climb!.puzzle as Lock, [a, b] = lock.digits;
   assert.doesNotMatch(JSON.stringify(t.view().puzzle), /"digit":|"place":/, 'nobody is told what is under them');
-  for (const room of DIGIT_ROOMS) assert.ok(lights(before(room), room) && !lights(before(room, 1.2, .5), room) && !lights(before(room, 2.6), room), room);
-  t.session('alex').pose = before(a.room);
+  for (const room of DIGIT_ROOMS) DIGIT_SPOTS[room].forEach((_, spot) => {
+    const it = { room, spot };
+    assert.ok(lights(before(it), it) && !lights(before(it, 1.2, .5), it) && !lights(before(it, 2.6), it), room + spot);
+  });
+  t.session('alex').pose = before(a);
   t.run(ROACHES.clearTicks - 2);
   assert.equal(patches(t).find((d) => d.room === a.room)!.digit, undefined);
   t.run(3);
   assert.deepEqual(patches(t).filter((d) => d.digit !== undefined).map((d) => [d.room, d.place, d.digit]), [[a.room, 1, a.digit]]);
   // He looks away: still readable for a moment, gone after 4 s.
-  t.session('alex').pose = before(a.room, 1.2, Math.PI);
+  t.session('alex').pose = before(a, 1.2, Math.PI);
   t.run(ROACHES.backTicks / 2);
   assert.equal(patches(t).find((d) => d.room === a.room)!.digit, a.digit);
   t.run(ROACHES.backTicks / 2 + 1);
   assert.deepEqual(patches(t).map((d) => [d.gone, d.digit]), [[0, undefined], [0, undefined], [0, undefined]]);
   // Two of them, and a third does not make it faster still.
-  for (const [i, c] of ['alex', 'rada', 'marica'].entries()) t.session(c).pose = before(b.room, 1 + i * .5);
+  for (const [i, c] of ['alex', 'rada', 'marica'].entries()) t.session(c).pose = before(b, 1 + i * .25);
   t.run(ROACHES.clearTicks / 2 + 1);
   assert.equal(patches(t).find((d) => d.room === b.room)!.place, 2);
   // Whoever hides holds no light.
@@ -109,7 +114,7 @@ test('cockroaches: a ghost bares one digit for 4 s; a wrong code puts the torche
   t.room.unlock('p0', lock.code === '000' ? '111' : '000');
   assert.equal(t.room.scares.hits.at(-1)!.id, 'rats');
   const lit = t.session('rada'), digit = lock.digits[0];
-  lit.pose = before(digit.room);
+  lit.pose = before(digit);
   t.run(RATS.darkTicks - 2);
   assert.equal(digit.gone, 0, 'no light, no fleeing');
   assert.ok(t.room.scares.mayHit('tv') && t.room.scares.hits.filter((h) => h.id === 'tv').length === 0, 'none of the three places');
@@ -119,7 +124,7 @@ test('cockroaches: a ghost bares one digit for 4 s; a wrong code puts the torche
     assert.equal(torchAfter(RATS.darkTicks / HZ, calm), 1);
     if (calm) assert.ok(levels.every((v, i) => !i || Math.abs(v - levels[i - 1]) < .1), 'a plain fade');
   }
-  const here = [t.session('alex').pose, before('living')], runs = ratRuns(1, here);
+  const here = [t.session('alex').pose, before({ room: 'living', spot: 3 })], runs = ratRuns(1, here);
   assert.equal(runs.length, RATS.count);
   assert.deepEqual(runs, ratRuns(1, here), 'the same on every screen');
   assert.ok(runs.every((r, i) => Math.hypot(r.by.x - here[i % 2].x, r.by.z - here[i % 2].z) < .4 && Math.hypot(r.from.x - here[i % 2].x, r.from.z - here[i % 2].z) > .5));
@@ -129,11 +134,8 @@ test('cockroaches: a ghost bares one digit for 4 s; a wrong code puts the torche
 // ── Step 4: Sebi takes the thermostat, the hiding places ─────────────────────────────────────────────────────────
 type Game = ReturnType<typeof setup>;
 const land = (t: Game, who = ['alex', 'rada', 'marica']) => who.forEach((c, i) => { t.session(c).pose = { ...stairPoints.arrive[i], yaw: 0 }; });
-const press = (t: Game, who = 'alex', kind: 'up' | 'down' = 'up') => {
-  const at = kind === 'up' ? stairPoints.up : stairPoints.top;
-  t.session(who).pose = { x: at.x - .65, z: kind === 'up' ? at.z : 12.1, yaw: 0 };
-  t.room.use(t.socket(who), { kind, id: 'stairs', yaw: Math.atan2(-.65, -(at.z - t.session(who).pose.z)) });
-};
+/** M-102: they walk, if the way is free. */
+const press = (t: Game) => { climb(t.room, t.room.snapshot().players.map(({ character }) => ({ socket: t.socket(character), character }))); };
 /** Stands in front of a wrong thing and faces it. */
 const facing = (id: string) => {
   const odd = ANOMALIES.find((a) => a.id === id)!;
@@ -289,25 +291,17 @@ test('floor 23: seven finds in any order, the thermostat holds until the last, t
   t.room.use('p2', { kind: 'take', id: 'thermostat', yaw: Math.PI / 2 });
   assert.equal(t.session('marica').carrying, 'thermostat');
   assert.equal(t.view().gate, true);
-  press(t, 'alex', 'down');
+  press(t);
   assert.equal(t.view().floor, HOME);
   assert.equal(t.session('marica').carrying, 'thermostat');
 });
 
-test('floor 23: a room is named after a silence, then the thing glows; a find starts it again; sooner alone', () => {
-  for (const [who, wait] of [[['alex', 'rada'], LAST.hintTicks], [['alex'], LAST.hintSoloTicks]] as const) {
-    const t = top([...who]);
-    t.run(wait - 2);
-    assert.equal(t.view().hint, undefined);
-    t.run(3);
-    const room = t.view().hint!.room;
-    assert.ok(ANOMALIES.some((a) => a.room === room));
+test('floor 23: however long nobody finds anything, nothing says where to look (M-104)', () => {
+  for (const who of [['alex', 'rada'], ['alex']]) {
+    const t = top(who);
+    t.run(120 * HZ);
     assert.equal(t.view().glow, undefined);
-    t.run(LAST.glowTicks);
-    const glowing = t.view().glow!.id;
-    assert.equal(ANOMALIES.find((a) => a.id === glowing)!.room, room);
-    find(t, glowing);
-    assert.deepEqual([t.view().hint, t.view().glow], [undefined, undefined]);
+    assert.equal('hint' in t.view(), false);
   }
 });
 
@@ -375,4 +369,24 @@ test('floor 23: walking in with the stick, nobody is caught in the shut doorway,
   t.session('rada').pose = { ...stairPoints.arriveTop[0], yaw: 0 };
   t.run(1);
   assert.equal(roomAt(t.session('rada').pose), 'hall');
+});
+
+test('M-103: the digits hang somewhere else each round, and two players can stand before every place and light it', () => {
+  const seen = new Set<string>(), codes = new Set<string>();
+  for (let i = 0; i < 400; i++) {
+    const lock = new Lock();
+    codes.add(lock.code);
+    for (const { room, spot } of lock.digits) seen.add(room + spot);
+  }
+  assert.equal(seen.size, DIGIT_ROOMS.reduce((n, room) => n + DIGIT_SPOTS[room].length, 0), 'every place comes up');
+  assert.ok(codes.size > 200, 'and the code is new');
+  for (const room of DIGIT_ROOMS) DIGIT_SPOTS[room].forEach((at, spot) => {
+    assert.ok(at.y - DIGIT.h / 2 > .4 && at.y + DIGIT.h / 2 < 2.45, 'on the wall');
+    const stands: Point[] = [];
+    for (let x = at.x - 2.2; x <= at.x + 2.2; x += .15) for (let z = at.z - 2.2; z <= at.z + 2.2; z += .15) {
+      const front = (x - at.x) * at.normal.x + (z - at.z) * at.normal.z, pose = { x, z, yaw: Math.atan2(-(at.x - x), -(at.z - z)) };
+      if (front > Math.hypot(x - at.x, z - at.z) * .6 && !blocked(pose, [FRONT_OPEN]) && lights(pose, { room, spot }) && route(stairPoints.middle, pose).length) stands.push(pose);
+    }
+    assert.ok(stands.some((a) => stands.some((b) => Math.hypot(a.x - b.x, a.z - b.z) >= .5)), `${room} ${spot}`);
+  });
 });

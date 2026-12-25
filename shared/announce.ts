@@ -2,7 +2,7 @@
 // phones agree and a page that comes back shows only what is still going on. The box takes no taps.
 import { HZ, LAST, PUZZLE, SEARCH, SNATCH } from './constants.ts';
 import { floorOf, TOP } from './level/stairs.ts';
-import { ro, roomNames, stairwell } from './strings.ro.ts';
+import { ro, stairwell } from './strings.ro.ts';
 import type { Snapshot } from './protocol.ts';
 
 export interface Announcement { key: string; big: string; small?: string }
@@ -13,11 +13,10 @@ export const playing = (stairs: Snapshot['stairs']) => !!stairs && stairs.hello 
 export function announce(state: Snapshot): Announcement | undefined {
   const stairs = state.stairs;
   if (state.phase !== 'playing' || !stairs) return;
-  const { taken, find, hint, done } = stairs, now = state.tick;
+  const { taken, find, done } = stairs, now = state.tick;
   if (taken && now >= taken.tick + SNATCH.sayTicks && now < taken.tick + SNATCH.sayTicks + SNATCH.bannerTicks) return { key: 'taken', big: stairwell.taken };
-  // Floor 23: who found something; then a room, when nobody has found anything for a while.
+  // Floor 23: who found something. Where the rest is nobody says (Xer, M-104).
   if (find && now < find.tick + LAST.sayTicks) return { key: 'find' + find.tick, big: stairwell.foundOdd(ro.characters[find.by]), small: stairwell.more(find.n) };
-  if (hint && now < hint.tick + LAST.sayTicks) return { key: 'hint' + hint.tick, big: stairwell.hint(roomNames[hint.room]) };
   // Sebi's note in the hiding place, then where to go.
   const theme = floorOf(stairs.floor)?.id;
   if (theme && done !== undefined && now < done + SEARCH.noteTicks + SEARCH.goOnTicks) {

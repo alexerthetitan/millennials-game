@@ -1,9 +1,10 @@
 // M-039: Adiță on the stairs. He is never in anyone's way (the gate, Sebi, the USE order). His scene in the lift: M-052.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { climb as walkUp } from '../scripts/climb.ts';
 import { Room } from '../server/room.ts';
 import { DRUNK, Drunk } from '../server/adita.ts';
-import { ACTS, HZ, SEARCH, SNATCH } from '../shared/constants.ts';
+import { ACTS, HZ, SEARCH, SNATCH, WALK } from '../shared/constants.ts';
 import { stairPoints, type Point } from '../shared/level/apartment.ts';
 import { allTargets } from '../shared/level/items.ts';
 import { HOME, TOP } from '../shared/level/stairs.ts';
@@ -54,7 +55,7 @@ function climb(floor: number, { ready = true, characters = ['alex', 'rada'] } = 
       session('alex').carrying = 'thermostat';
     }
   };
-  const up = () => { place('alex', { x: 9.6, z: stairPoints.up.z }, -Math.PI / 2); room.use('p0', { kind: 'up', yaw: -Math.PI / 2, id: 'stairs' }); };
+  const up = () => { walkUp(room, [...inside.sessions.values()].flatMap((s, i) => s.character ? [{ socket: 'p' + i, character: s.character }] : [])); };
   out();
   for (let i = 0; i <= SNATCH.stillTicks; i++) room.tick();
   park();
@@ -64,11 +65,11 @@ function climb(floor: number, { ready = true, characters = ['alex', 'rada'] } = 
 }
 test('the last flight goes straight home: no scare on it, and he is not on the landing there', () => {
   const t = climb(TOP), extra = t.inside.round.extra;
-  t.place('alex', { x: 9.4, z: stairPoints.top.z }, -Math.PI / 2);
-  t.room.use('p0', { kind: 'down', yaw: -Math.PI / 2, id: 'stairs' });
+  t.up();
   assert.equal(t.view()!.floor, HOME);
   assert.equal(t.view()!.adita, undefined);
-  assert.equal(t.inside.round.extra, extra);
+  // M-102: only the walk itself is given back.
+  assert.ok(t.inside.round.extra - extra <= WALK.clockTicks);
   assert.equal(t.room.scares.hits.length, 0);
 });
 
@@ -79,8 +80,8 @@ test('he is in nobody\'s way: the gate, the walls and the order of USE do not kn
     assert.equal(t.view()!.gate, true);
     const point = talkPoint(t.view()!.adita!.place)!;
     const stairs = { floor, adita: t.view()!.adita };
-    // Wherever both are in reach, he never comes before the stairs, a door or an item; alone he can be talked to.
-    let both = 0, alone = 0;
+    // Wherever both are in reach, he never comes before a door or an item; alone he can be talked to.
+    let alone = 0;
     for (const gate of [true, false]) for (let x = 8.2; x < 10; x += .1) for (let z = 10.6; z < 12.4; z += .1) {
       if (blocked({ x, z }, t.inside.closed)) continue;
       const yaw = Math.atan2(-(point.x - x), -(point.z - z));
@@ -88,10 +89,9 @@ test('he is in nobody\'s way: the gate, the walls and the order of USE do not kn
       const list = allTargets({ x, z }, yaw, scene as never).map((o) => o.kind as string);
       const at = list.indexOf('adita');
       if (at === 0 && !gate) alone++;
-      for (const kind of [...gate ? ['up'] : [], 'door', 'pick', 'open']) if (at >= 0 && list.includes(kind)) { both++; assert.ok(list.indexOf(kind) < at, `${kind} before him at ${x},${z}`); }
+      for (const kind of ['door', 'pick', 'open']) if (at >= 0 && list.includes(kind)) { assert.ok(list.indexOf(kind) < at, `${kind} before him at ${x},${z}`); }
     }
     assert.ok(alone > 0, `floor ${floor}: he can be talked to`);
-    if (floor < 2) assert.ok(both > 0, `floor ${floor}: he is by the stairs`);
     t.up();
     assert.equal(t.view()!.floor, floor + 1);
   }

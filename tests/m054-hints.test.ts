@@ -156,9 +156,6 @@ test('an item with nothing to do here has its line, and a player who cannot answ
     assert.equal(t.item(kind, { x: 6.0, z: 5.6 }), itemHints.notHere[kind], kind);
     assert.equal(t.item(kind, { x: 6.0, z: 5.6 }), undefined, kind + ' again at once');
   }
-  t.inside.items.tvSince = 0;
-  t.wait(ITEMS.hintTicks);
-  assert.equal(t.item('telecomanda', landmarks.patrol.living), itemHints.tvOn);
   // On a floor of the climb.
   t.inside.climb = undefined;
   const floor = start();

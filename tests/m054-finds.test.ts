@@ -209,8 +209,11 @@ test('the spray on floor 3 keeps one wall bare for 10 s', () => {
   const t = start(3), lock = t.inside.climb!.puzzle as Lock;
   assert.ok(lock instanceof Lock);
   t.sebi(middle('bath2'));
-  const { room, place } = lock.digits[0], spot = digitSpot(room);
-  t.put('alex', near(spot, 1.2, (p) => roomAt(p) === room), { x: 2 * middle(room).x - spot.x, z: 2 * middle(room).z - spot.z });
+  const { room, place } = lock.digits[0], spot = digitSpot(lock.digits[0]);
+  // One place in Sebi's room has furniture all round at 1.2 m (M-121: the test failed whenever it was drawn).
+  const there = [1.2, 1, .8, 1.4].flatMap((d) => { try { return [near(spot, d, (p) => roomAt(p) === room)]; } catch { return []; } })[0];
+  assert.ok(there, `floor by ${room}'s digit`);
+  t.put('alex', there, { x: 2 * middle(room).x - spot.x, z: 2 * middle(room).z - spot.z });
   assert.equal(t.use('spray').left, 0);
   t.room.tick();
   const shown = () => { const p = t.snap().stairs!.puzzle!; return p.kind === 'lock' && p.digits.some((d) => d.place === place); };
@@ -237,7 +240,7 @@ function chain(t: Game, door: string) {
 }
 const shutAll = (t: Game) => { t.inside.closed = [...new Set([...t.inside.closed, ...doors.map((d) => d.id as string)])]; };
 
-test('the chain: any shut door at home, 15 s, Sebi neither in nor out, no line; an open one not', () => {
+test('the chain: any door at home, 15 s, Sebi neither in nor out, no line; M-103: one that stands open shuts first', () => {
   for (const { id } of doors) {
     if (id === BALCONY) continue;
     const t = start();
@@ -245,9 +248,8 @@ test('the chain: any shut door at home, 15 s, Sebi neither in nor out, no line; 
     t.inside.closed = [];
     t.run(1);
     t.sebi(middle(id as RoomId));
-    assert.equal(chain(t, id), false, id + ' open');
-    shutAll(t);
     assert.equal(chain(t, id), true, id);
+    assert.ok(t.inside.closed.includes(id), id + ' was open');
     assert.equal(t.room.takeHint('one'), itemHints.shutIn);
     const lines = t.snap().sebi!.say?.id, n = t.run(20 * HZ, () => !t.inside.items.chain);
     assert.ok(Math.abs(n - ITEMS.chainTicks) <= 2, id + ' ' + n / HZ);
@@ -290,6 +292,11 @@ test('the chain never keeps a player: 3 s of USE from inside, a tap from outside
   assert.ok(!t.inside.closed.includes('kitchen'), 'and it is open');
   shutAll(t);
   assert.ok(chain(t, 'kitchen'));
+  t.room.use('one', { kind: 'door', yaw: t.session('alex').pose.yaw, id: 'kitchen' });
+  assert.ok(t.inside.items.chain, 'M-103: the second of two quick taps does not throw it away');
+  const { pose } = t.session('alex');
+  t.run(ITEMS.chainFresh, () => { t.sebi(middle('living')); });
+  t.put('alex', pose, at);
   t.room.use('one', { kind: 'door', yaw: t.session('alex').pose.yaw, id: 'kitchen' });
   assert.equal(t.inside.items.chain, undefined);
   assert.ok(t.inside.closed.includes('kitchen'), 'still shut');

@@ -73,7 +73,7 @@ export function createFeelings() {
     const degrees = Math.floor(state.temperature), warmer = degrees > top;
     top = top === Infinity ? degrees : Math.max(top, degrees);
     // What follows is a change since the last picture; after a gap, or on another floor, it is old news.
-    if (!was || was.phase !== 'playing' || tick === was.tick || tick - was.tick > HZ || was.stairs?.since !== state.stairs?.since) return;
+    if (!was || was.phase !== 'playing' || tick === was.tick || tick - was.tick > HZ || was.stairs?.since !== state.stairs?.since || was.stairs?.floor !== state.stairs?.floor) return;
     const everybody = (what: Moment, but?: Character) => { for (const { character } of state.players) if (character !== but) mark(character, what, tick); };
     if (act < 3) {
       const built = state.items?.builds.some((b) => whole(b) && !whole(was.items?.builds.find((o) => o.id === b.id)));

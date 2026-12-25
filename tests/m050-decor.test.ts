@@ -17,7 +17,7 @@ import { STAINS } from '../shared/decor/pictures.ts';
 import { cling, lit, loose, tiled } from '../shared/decor/surface.ts';
 import { HERDS } from '../shared/decor/walks-data.ts';
 import { newStep, readWalks, walk } from '../shared/decor/walks.ts';
-import { DIGIT, digitSpot } from '../shared/puzzles.ts';
+import { DIGIT, DIGIT_SPOTS } from '../shared/level/digits.ts';
 
 /** A 4 x 3 m floor made of two triangles, its lightmap from 0 to 1 across it. */
 function slab() {
@@ -61,10 +61,11 @@ test('M-050: a packed thing (the rubber duck) can be copied to its place in the 
 test('M-050: no stain of floor 3 covers a digit of the code', () => {
   for (const { room, id, at, normal, size } of MARKS()) {
     if (Math.abs(normal[1]) > .5 || !(DIGIT_ROOMS as readonly string[]).includes(room)) continue;
-    const spot = digitSpot(room);
-    if (spot.normal.x * normal[0] + spot.normal.z * normal[2] < .5) continue;
-    const { wide, high } = STAINS[id], along = Math.abs(normal[0]) ? Math.abs(at[2] - spot.z) : Math.abs(at[0] - spot.x);
-    assert.ok(along > (wide * size + DIGIT.w) / 2 || Math.abs(at[1] - spot.y) > (high * size + DIGIT.h) / 2, `${id} in ${room}`);
+    for (const spot of DIGIT_SPOTS[room as typeof DIGIT_ROOMS[number]]) {
+      if (spot.normal.x * normal[0] + spot.normal.z * normal[2] < .5) continue;
+      const { wide, high } = STAINS[id], along = Math.abs(normal[0]) ? Math.abs(at[2] - spot.z) : Math.abs(at[0] - spot.x);
+      assert.ok(along > (wide * size + DIGIT.w) / 2 || Math.abs(at[1] - spot.y) > (high * size + DIGIT.h) / 2, `${id} in ${room}`);
+    }
   }
 });
 
@@ -103,8 +104,7 @@ test('M-050: rats and cockroaches run, stop and run on without a jump, off the p
       assert.ok(Math.abs(ahead.length() - 1) < 1e-3 && Math.abs(ahead.dot(one.normal)) < .02);
       if (herd.room === 'hall') assert.ok(Math.hypot(at.x - lock.x, at.z - lock.z) > .35);
       if (one.normal.y < .5 && (DIGIT_ROOMS as readonly string[]).includes(herd.room)) {
-        const spot = digitSpot(herd.room);
-        assert.ok(Math.hypot(at.x - spot.x, at.y - spot.y, at.z - spot.z) > .3, `on the digit in ${herd.room}`);
+        for (const spot of DIGIT_SPOTS[herd.room as typeof DIGIT_ROOMS[number]]) assert.ok(Math.hypot(at.x - spot.x, at.y - spot.y, at.z - spot.z) > .3, `on the digit in ${herd.room}`);
       }
     }
     assert.ok(still > 30 && still < 580, 'it stops, and it runs');

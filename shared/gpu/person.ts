@@ -1,10 +1,10 @@
 // The WebGPU wall's side of shared/characters/person.ts (M-040 B2): the same light, skin, cloth and hair as node material.
 import * as THREE from 'three/webgpu';
 import { cameraWorldMatrix, diffuseColor, dot, float, floor, Fn, fract, If, materialEmissive, materialRoughness, mix, normalView, normalWorld, positionViewDirection, positionWorld, property, smoothstep, texture, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
-import { FROST, PERSON, RIME, rimeOf, SOAKED, type PersonKit } from '../characters/person.ts';
+import { FROST, PERSON, RIME, rimeOf, SOAKED, TORCH_ON_HIM, type PersonKit } from '../characters/person.ts';
 import type { Light, Standing } from '../characters/light.ts';
 import { TONE, SOAKED_NOW } from '../level/look.ts';
-import { EYES, torchOnWet } from './torch.ts';
+import { EYES, torchOnGranny, torchOnWet } from './torch.ts';
 
 type AnyNode = any;
 const look = (): AnyNode => uniform(0).onRenderUpdate(() => TONE.value);
@@ -104,7 +104,10 @@ class PersonMaterial extends THREE.MeshStandardNodeMaterial {
   soaked?: AnyNode;
   setupLighting(builder: THREE.NodeBuilder) {
     const light: AnyNode = super.setupLighting(builder);
-    return this.soaked ? light.add(torchOnWet(this.soaked)) : light;
+    if (!this.soaked) return light;
+    // M-113: and his own colours in the beam (person.ts TORCH_ON_HIM).
+    const him = torchOnGranny(normalView, wet().mul(uniform(0).onRenderUpdate(() => TORCH_ON_HIM.value))).mul(diffuseColor.rgb);
+    return light.add(torchOnWet(this.soaked)).add(him);
   }
   /** Its light and its picture are in its nodes: two people never share a build. */
   customProgramCacheKey() { return super.customProgramCacheKey() + '|person:' + this.uuid; }

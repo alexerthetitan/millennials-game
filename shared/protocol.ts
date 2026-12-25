@@ -6,7 +6,9 @@ import type { BuildId, ItemKind } from './level/items.ts';
 import type { PlushPose } from './level/plush.ts';
 import type { LampColour } from './level/lamp.ts';
 import type { AditaPlace, LiftView } from './adita/story.ts';
+import type { WalkView } from './level/stairs.ts';
 import type { AditaSound } from './adita/lines.ts';
+import type { Early } from './quest.ts';
 import type { SlapSide } from './players/slap/table.ts';
 import type { ActKind } from './players/acts.ts';
 
@@ -33,6 +35,8 @@ export interface Player extends Intent {
   cold?: boolean;
   /** M-055: locked in Baia 2, or out of it and not free yet. `flare`: the torch is charged, he runs from it. `blind`: it is dead. */
   locked?: 'in' | 'out';
+  /** M-104, from 16 °C on: so many catches until the last one: `now`, and `left` once they are free of him; `of` at the start. */
+  lives?: { now: number; left: number; of: number };
   flare?: true;
   blind?: true;
   /** Caught for good: a ghost for the rest of the run. Sebi cannot see or catch them any more. */
@@ -198,6 +202,8 @@ export interface Snapshot {
   paused?: boolean | 'menu';
   /** M-027: furniture, items and builds. */
   items?: ItemsView;
+  /** M-104: the step of the path before 16 °C. */
+  quest?: Early;
   /** M-032: the climb, and the ticks it added to the round's clock. */
   stairs?: StairsView;
   extra?: number;
@@ -252,10 +258,13 @@ export interface StairsView {
    *  thing that glows (`until` a tick, or until it is found). */
   odd?: string[];
   find?: { n: number; id: string; by: Character; tick: number };
-  hint?: { room: RoomId; tick: number };
   glow?: { id: string; until?: number };
+  /** M-102: they are on the stairs between two floors. */
+  walk?: WalkView;
   /** M-039: Adiță on this landing. */
   adita?: AditaView;
+  /** M-102, never sent: Adiță on a screen that has no picture of him; he is as solid there (adita/show.ts filter()). */
+  unseen?: { now?: AditaView; before?: AditaView };
   /** M-052, on the last landing: something is in the lift, and what became of it. */
   lift?: LiftView;
   /** M-042: this floor's puzzle, and the last mistake made on it. Every screen gets the same facts (M-051). */
@@ -285,7 +294,7 @@ export type PuzzleView =
   /** The padlock: open for good once the code was right; after a wrong one it takes no code until tick `wait`. `digits`: on
    *  the wall of `room`, under cockroaches (M-051): `gone` 0 to 1; which digit it is and its `place`, 1 to 3 in the code, only
    *  while it can be read. */
-  | { kind: 'lock'; open: boolean; wait?: number; digits: { room: RoomId; gone: number; place?: number; digit?: number }[] };
+  | { kind: 'lock'; open: boolean; wait?: number; digits: { room: RoomId; spot: number; gone: number; place?: number; digit?: number }[] };
 /** Where Bunica stands and what she does since tick `since`. `yaw`: atan2(dx, dz) of the way she faces. `look`: how far to
  *  her left her head turns in these adverts (radians). */
 export interface GrannyView { act: 'sit' | 'stand' | 'chase' | 'slam' | 'back' | 'down'; since: number; x: number; z: number; yaw: number; look: number }
@@ -293,6 +302,8 @@ export interface GrannyView { act: 'sit' | 'stand' | 'chase' | 'slam' | 'back' |
 export interface MistakeView { n: number; kind: Exclude<PuzzleView['kind'], 'lamp'>; x: number; z: number; tick: number; hurry?: boolean; alone?: boolean }
 export interface AditaView {
   place: AditaPlace;
+  /** The tick he came here. */
+  since: number;
   /** What he is saying, since `tick`; `n` counts his lines. */
   line?: { id: AditaSound; n: number; tick: number };
   /** USE on him would get an answer now. */
