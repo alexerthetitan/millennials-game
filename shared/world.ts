@@ -150,7 +150,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   npc.group.visible = false;
   scene.add(npc.group);
   let npcRoom: RoomId | undefined;
-  let sebiModel: SebiActor | undefined;
+  let sebiModel: SebiActor | undefined, prepared = false;
   // M-038: the players' models, each in its own capsule's group once it has loaded.
   const models = new Map<Character, PlayerActor>();
   // M-058: the slaps, their clips once useSlaps() was called.
@@ -729,6 +729,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     outside(scene.background as THREE.Color, horror);
     if (last) update(last);
     stairs?.rest();
+    prepared = true;
   }
   /** `eye`: nobody who stands right in front of it is in its picture (M-052). `fine`: the wall's best picture (M-056). */
   function showRoom(id: RoomId, eye?: { x: number; z: number }, fine = false) {
@@ -791,20 +792,20 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const { room, glass, ends } of mirrors) glass.visible = room === eyeRoom && !onStairs(eye) && !covers?.hides(eye, ...ends);
     fogFor(eyeRoom, inRed(eye));
   }
-  /** M-031: load Sebi's final model into his group (the world keeps the capsule until it is in, or if it fails). */
+  /** M-031: load Sebi's final model into his group (the world keeps the capsule until it is in). */
   function useSebi(profile: 'tv' | 'phone', renderer: ThreeRenderer, transcoder: string) {
     // A world left while its flat was loading (back to the lobby, a replay) gets no model (it would never be freed).
     if (disposed) return Promise.resolve();
     if (sebiModel) return sebiModel.loaded;
     // The camera wall lifts him a little out of dim rooms (M-031 image review); the phones see him as lit.
-    sebiModel = createSebiActor(npc.group, npc.parts, profile, transcoder, renderer, { lift: security ? .16 : 0 });
-    // The key light's caster list was made from the capsule's meshes.
-    void sebiModel.loaded.then(() => {
+    sebiModel = createSebiActor(npc.group, npc.parts, profile, transcoder, renderer, { lift: security ? .16 : 0, came() {
+      // The key light's caster list was made from the capsule's meshes.
       lamp.recast(npc.group);
-      if (disposed) return;
       double ??= sebiModel!.double();
       shade ??= sebiModel!.double(black);
-    });
+      // Came after prepare() (M-101): the possessed look's pictures go up now, not at the flip.
+      if (prepared) for (const texture of sebiModel!.textures) renderer.initTexture(texture);
+    } });
     return sebiModel.loaded;
   }
   /** M-059: the heaps instead of the coloured boxes; the boxes stay if a file fails. */
@@ -819,7 +820,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (last) update(last);
   }
   /** M-038: load the players' models into their groups. Settles once everybody of the cast has theirs or keeps the
-   *  capsule for good. */
+   *  capsule for now. */
   function usePlayers(profile: 'tv' | 'phone', renderer: ThreeRenderer, transcoder: string) {
     if (disposed) return Promise.resolve();
     if (!enlist) {
@@ -827,7 +828,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       enlist = (who) => {
         if (disposed || models.has(who)) return;
         const { group, parts } = characters.get(who)!;
-        models.set(who, createPlayerActor(who, group, parts, loader.load(who), () => {
+        models.set(who, createPlayerActor(who, group, parts, () => loader.load(who), () => {
           // The key light's caster list was made from the capsule's meshes.
           lamp.recast(group);
           onModel?.(who, group);
@@ -1057,5 +1058,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     /** M-038: a player's model came in (perhaps after prepare(), on a slow connection). */
     set onModel(f: (who: Character, group: THREE.Group) => void) { onModel = f; },
     /** M-038: the meshes that show a player now: the model's, or the capsule. */
-    bodyOf(who: Character): readonly THREE.Mesh[] { return models.get(who)?.rig?.meshes ?? characters.get(who)!.body; }, heatShapes: heat.shapes, propShapes: props.shapes, setTorch, setDim, double: showDouble, setShadeDim, shade: showShade, keyLight: lamp.light };
+    bodyOf(who: Character): readonly THREE.Mesh[] { return models.get(who)?.rig?.meshes ?? characters.get(who)!.body; }, heatShapes: heat.shapes, propShapes: props.shapes,
+    /** M-100: an open drawer's outline is out with it. */
+    outlineOf(key: string, open?: boolean) { return open && props.shapes.has(key + ':out') ? key + ':out' : key; }, setTorch, setDim, double: showDouble, setShadeDim, shade: showShade, keyLight: lamp.light };
 }

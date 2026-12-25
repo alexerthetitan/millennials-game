@@ -1,8 +1,9 @@
 // M-038: a player's model inside the world's group for them, in place of the capsule. The world keeps placing the
 // group (floor, yaw); this reads the snapshot for what the body should do. If the model does not load, the capsule
-// stays, and the other players still get theirs.
+// stays, the others still get theirs, and it is asked for again (M-101).
 import * as THREE from 'three';
 import type { Character } from '../constants.ts';
+import { keepTrying } from '../fetch-model.ts';
 import { roomAt } from '../level/apartment.ts';
 import { TONE } from '../level/look.ts';
 import type { Player, Snapshot } from '../protocol.ts';
@@ -34,18 +35,18 @@ export interface PlayerSight {
 }
 
 export type PlayerActor = ReturnType<typeof createPlayerActor>;
-/** `capsule`: the meshes the model replaces. `came`: the model is in (or not, `false`). */
-export function createPlayerActor(character: Character, group: THREE.Group, capsule: THREE.Object3D[], load: Promise<PlayerRig>,
-  came: (rig: PlayerRig) => void) {
+/** `capsule`: the meshes the model replaces. `came`: the model is in. `loaded` settles after the first try. */
+export function createPlayerActor(character: Character, group: THREE.Group, capsule: THREE.Object3D[], load: () => Promise<PlayerRig>,
+  came: (rig: PlayerRig) => void, waits?: readonly number[]) {
   let rig: PlayerRig | undefined, body: THREE.Object3D | undefined, shadow: ReturnType<typeof contactShadow> | undefined, gone = false;
-  const loaded = load.then((it) => {
+  const loaded = keepTrying(character, load, (it) => {
     if (gone) { it.dispose(); return; }
     rig = it;
     shadow = contactShadow();
     group.add(rig.root, shadow);
     for (const part of capsule) part.visible = false;
     came(rig);
-  }).catch((error: unknown) => console.warn(`${character}: model failed to load, the capsule stays`, error));
+  }, () => gone, waits);
 
   let last: { x: number; z: number; yaw: number; at: number } | undefined;
   let vx = 0, vz = 0, turn = 0, back = false, since = 0, fresh = true;

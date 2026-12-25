@@ -1,6 +1,7 @@
 // M-096: what is said at the front door, and when: the same on the server and on every page.
 import { HZ, VISIT } from '../constants.ts';
-import { frontDoor } from '../level/apartment.ts';
+import { frontDoor, inRed, onStairs, roomAt, type Point } from '../level/apartment.ts';
+import type { Snapshot } from '../protocol.ts';
 import { LINE_SECONDS } from '../voice-lines.ts';
 
 /** Her lines: seconds, and how loud each tenth of a second is (0 to 9), for her mouth. */
@@ -23,5 +24,20 @@ export function talkTicks(n: number) {
 }
 /** Where she stands on the landing. */
 export const DOORSTEP = { x: frontDoor.x + frontDoor.w / 2 - VISIT.herSide, z: frontDoor.z + frontDoor.d / 2 + VISIT.herStep } as const;
+/** M-098: how loud (0 to 1) the two of them at the front door are for a player at `ear`, and what comes through (Hz): clear in the hall
+ *  and lower along it, dull from the rooms beside it, nothing from far. */
+export function heardAtDoor(ear: Point): { level: number; top: number } {
+  const far = Math.hypot(ear.x - DOORSTEP.x, ear.z - DOORSTEP.z);
+  if (inRed(ear)) return { level: 0, top: 900 };
+  if (onStairs(ear)) return { level: 1, top: 18000 };
+  if (roomAt(ear) === 'hall') return { level: Math.max(.3, Math.min(1, 1 - (far - 1.5) / 5)), top: 18000 };
+  return { level: Math.max(0, .45 * (1 - far / 7)), top: 900 };
+}
+/** The same for a page: a player's from where they are; the TV's, lower, as the player nearest to the door hears it. */
+export function doorHeard(state: Snapshot, ear?: Point) {
+  if (ear) return heardAtDoor(ear);
+  const best = state.players.filter((p) => !p.ghost).map((p) => heardAtDoor(p)).sort((a, b) => b.level - a.level)[0];
+  return best ? { level: best.level * .5, top: best.top } : { level: 0, top: 900 };
+}
 /** 0 to 1, `t` seconds into her line. */
 export const loudAt = (id: string, t: number) => Number(HER_LINES[id]?.loud[Math.floor(t * 10)] ?? 0) / 9;

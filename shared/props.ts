@@ -721,6 +721,10 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
         });
       }
     }
+    for (const { c, slide } of openings.values()) {
+      const shut = shapes.get(`open:${c.id}`);
+      if (c.piece && slide && shut) shapes.set(`open:${c.id}:out`, geo(shut.clone().translate(slide.x, slide.y, slide.z)));
+    }
   }
 
   return { group, update, show, shapes, dispose, attach };

@@ -71,7 +71,7 @@ const minutes = (n: number) => n + (n % 100 >= 20 || n % 100 === 0 ? ' de minute
 /** The TV lobby's difficulty: how long a round lasts (ROUND_MINUTES). */
 export const lasting = { label: 'Dificultate', levels: { 25: 'Ușor', 20: 'Mediu', 15: 'Greu' }, minutes };
 export const safety = {
-  warning: 'Atenție: jocul are lumini intermitente, sunete bruște și scene horror.',
+  warning: 'Atenție, jocul are lumini intermitente și sunete bruște.',
   ok: 'Am înțeles',
   calm: 'Fără paraziți și lumini care pâlpâie',
 };
@@ -118,7 +118,7 @@ export const controls = {
   unchain: 'Ține apăsat ca să scoți lanțul', chainOff: 'Scoate lanțul', hit: 'HIT', hitAria: 'Dă-i cu făcălețul', slap: 'SLAP', slapAria: (name: string) => 'Dă-i o palmă lui ' + name, spray: 'SPRAY', sprayAria: 'Dă cu sprayul', putCake: 'Pune tortul jos',
   // M-030 step 6: a player's first round only, each once when it first matters.
   firstHints: { radiator: 'Ține butonul apăsat până se deschide robinetul', flicker: 'Luminile pâlpâie: ascunde-te!', dim: 'Lumina scade: ascunde-te!',
-    item: 'Atinge USE ca să-l iei în geantă' },
+    item: 'Atinge USE ca să-l iei în geantă', itemKey: 'E îl pune în geantă' },
   earHeld: 'Sebi te ține de ureche', lectureHeld: 'Predică',
   // M-030 step 3: the thermostat on and untaped answers with a read-only label.
   // M-030 step 5: the drop button by the bag, and a full bag in front of an item.
