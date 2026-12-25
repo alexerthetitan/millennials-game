@@ -129,7 +129,8 @@ export const controls = {
 
 export const caught = {
   ghost: 'Ești fantomă',
-  ghostDetail: 'Sebi nu te mai vede. Ajută-i pe ceilalți.',
+  lives: (n: number) => 'Vieți: ' + n,
+  ghostDetail: 'Fantomele nu vorbesc! Ajută-i doar cu sunete.',
   ghostSebi: (room: string) => 'Sebi: ' + room,
   knock: 'Bate în calorifer',
   noRadiator: 'Aici nu e calorifer',
@@ -180,18 +181,18 @@ export const stairwell = {
   climb: 'Urcați pe scară',
   back: 'Nu e aici · înapoi pe scară',
   wait: (here: number, all: number) => 'Toți pe scară · ' + here + '/' + all,
-  up: 'Toți sunt aici · USE pe scară, în sus',
-  down: 'Toți sunt aici · USE pe scară, în jos',
+  up: 'Toți sunt aici · urcați pe scară', blocked: 'Sebi e pe scară · așteptați să treacă',
+  down: 'Toți sunt aici · coborâți pe scară', descend: 'Coborâți pe scară',
   onWall: 'Luați termostatul din Camera lui Sebi', carryDown: 'Cu termostatul, jos pe scară',
   /** M-051: USE on the flight up before its time, on that phone only. */
   notYet: (n: number) => 'Sus e încuiat · terminați întâi etajul\u00a0' + n, waitAll: (here: number, all: number) => 'Așteptați-i pe toți · ' + here + '/' + all,
   withoutIt: 'Luați întâi termostatul',
   /** Sebi's notes in the three hiding places, and what the screens say after them. */
   notes: { unicorn: 'Rece.', bunica: 'Tot rece.', gore: 'Căldicel. Nu vă bucurați.' }, noteBy: 'Sebi', notHere: 'Nu e aici', goOn: 'căutați mai sus',
-  /** Floor 23: a find (never how many are left), a hint, the thermostat before the last find. */
+  /** Floor 23: a find (never how many are left), the thermostat before the last find. */
   foundOdd: (name: string) => name + ' a găsit o anomalie',
   more: (n: number) => n <= 3 ? 'Mai aveți câteva...' : n <= 5 ? 'Încă puțin...' : n === 6 ? 'Încă una și scăpați!' : '',
-  hint: (room: string) => 'Ceva nu e bine în ' + room, holds: 'Încă nu. Ceva nu e la locul lui.',
+  holds: 'Încă nu. Ceva nu e la locul lui.',
   sebi: 'Sebi vine pe scări!',
   /** M-053: until his steps are gone again. */
   searching: 'Sebi e pe etaj!',
@@ -334,20 +335,28 @@ export const monitor = {
   feeds: 'Camere de supraveghere',
 };
 
-/** M-090: the goal line of every screen (shared/goal.ts), one step at a time. No text gives a puzzle's trick away. */
-export const goals = {
-  radiators: 'Deschideți caloriferele',
-  thermostat: 'Porniți termostatul', untape: 'Dezlipiți banda de pe termostat',
-  toTheDoor: 'Deschideți cât mai multe calorifere. La 16 °C apare ușa roșie.',
-  // What is in there is the players' to find out (Xer, 2026-12-24): only the one who is in the room gets instructions.
+/** M-104: the path through the round (shared/quest.ts says when each comes). A goal or a question, never the how. */
+export const quest = {
+  early: {
+    cold: 'Casa e un frigider. Dați căldura!',
+    secret: 'Încălziți casa. Sebi nu trebuie să afle!',
+    watched: 'De ce umblă Sebi la căldură?',
+    strange: 'Sebi nu mai e în apele lui…',
+  },
+  where: 'Unde duce Sebi termostatul?',
   redDoor: 'Ce se află după ușa roșie???',
-  look: 'Ceva e altfel în camera asta…',
-  take: 'Ia termostatul!', out: 'Ieși cu termostatul din cameră!',
-  inside: (name: string) => name + ' a intrat pe ușa roșie. Aveți grijă de Sebi!',
-  /** From the flip until Sebi has it behind the red door. */
-  wait: 'Sebi a luat termostatul! Feriți-vă!',
-  toTheEnd: 'Termostatul e la loc. Deschideți caloriferele până la 23 °C.',
-  hold: (s: number) => 'Țineți 23 °C încă ' + s + ' s',
+  look: 'Ceva e altfel în camera asta…', take: 'Ia termostatul!',
+  inside: (name: string) => name + ' a intrat pe ușa roșie…',
+  /** Small, under "Găsiți termostatul" (stairwell.goal), on the neighbours' floors. */
+  neighbours: 'Cine mai stă pe scara asta?',
+  copy: 'Parcă ați ajuns acasă…',
+  home: 'Duceți termostatul acasă', back: 'Puneți termostatul la loc',
+  most: 'Dați căldura la maximum!',
+  hold: (s: number) => 'Mai rezistați ' + s + ' s',
+};
+
+/** M-090: short lines beside the goal (shared/goal.ts). */
+export const goals = {
   /** For a moment, as one opens (Xer: short, and never which one). */
   window: (n: number) => n > 1 ? 'Geamurile sunt deschise' : 'Geamul este deschis',
   lecture: (name: string, s?: number) => name + ' e la predică' + (s === undefined ? '' : ' · ' + s + ' s'),
@@ -706,15 +715,15 @@ export const itemHints = {
   /** Nothing to do with it here. */
   notHere: {
     scandura: 'Asta ar ține o ușă închisă.', cuie: 'Aici n-am ce prinde.', ciocan: 'Aici n-am ce bate.',
-    cheie: 'Caut un calorifer. Cel din sufragerie pare încăpățânat.', galeata: 'Goală. Ca frigiderul lui Sebi.', carpa: 'Deocamdată n-am ce șterge.',
+    cheie: 'Caut un calorifer. Unul pare încăpățânat.', galeata: 'Goală. Ca frigiderul lui Sebi.', carpa: 'Deocamdată n-am ce șterge.',
     moneda: 'Ce buton ar înțepeni un bănuț?', guma: 'Bună de lipit ceva mic.', banda: 'Ar ține ceva apăsat. De exemplu un buton.',
     ciorapi: 'Dacă i-ar călca Sebi, la geam...', ulei: 'Pe jos ar fi periculos. Perfect.',
-    siguranta: 'Undeva pe hol e un tablou electric.', ceai: 'E pentru Sebi. Trebuie dat din mână în mână.',
+    siguranta: 'Undeva e un tablou electric.', ceai: 'E pentru Sebi. Trebuie dat din mână în mână.',
     lanterna: 'Luminează singură, din geantă.', foarfeca: 'Bună la bandă. A lui, nu a noastră.',
     bunica: 'Merge deja serialul.', boiler: 'E deja 23. Nu forțăm.',
     // The finds of the floors.
     sclipici: 'De aruncat unde calcă Sebi.', tort: 'Cui îi place dulcele în casa asta?', dulceata: 'Un borcan spart se aude departe.',
-    facalet: 'Proprietara știe cum se folosește. Când te ține cineva de ureche...', spray: 'Pentru gândaci. Sau pentru cine mai bate la cap.', lant: 'Pe o ușă închisă ar sta perfect.',
+    facalet: 'Proprietara știe cum se folosește. Când te ține cineva de ureche...', spray: 'Pentru gândaci. Sau pentru cine mai bate la cap.', lant: 'Pe o ușă ar sta perfect.',
   } as Partial<Record<string, string>>,
   busy: 'Acum n-are chef de ceai.',
   /** On the stairs and the other floors: the floors' own items, and everything else from the flat. */
@@ -725,15 +734,15 @@ export const itemHints = {
   /** M-090: said as it is picked up: in one line, what it is for. */
   taken: {
     zara: 'Las-o pe jos: Sebi se oprește s-o răsfoiască.', cupon: 'Lasă-l pe jos: Sebi pierde timpul cu el.', haine: 'Aruncă-le departe: Sebi se duce să le strângă.',
-    siguranta: 'Pentru tabloul din hol: aprinde tot și îl amețește pe Sebi.',
+    siguranta: 'Pentru un tablou electric: aprinde tot și îl amețește pe Sebi.',
     lanterna: 'Luminează singură când se ia lumina.', ceai: 'Dă-i-l lui Sebi în mână: stă liniștit o vreme.',
     scandura: 'Ține o ușă închisă, ca să nu mai treacă Sebi.', cuie: 'Prind ceva de o ușă, ca să nu mai treacă Sebi.', ciocan: 'De bătut ceva într-o ușă, ca să nu mai treacă Sebi.',
-    cheie: 'Pentru caloriferul din sufragerie: poate încălzi dublu.', galeata: 'Strânge apa de la caloriferul din sufragerie.', carpa: 'Șterge apa de la caloriferul din sufragerie.',
+    cheie: 'Pentru un calorifer: poate încălzi dublu.', galeata: 'Strânge apa care curge dintr-un calorifer.', carpa: 'Șterge apa care curge dintr-un calorifer.',
     moneda: 'Înțepenește butonul termostatului, să nu-l mai oprească Sebi.', guma: 'Lipește ceva mic pe butonul termostatului.', banda: 'Lipită peste butonul termostatului, îl ține apăsat.',
     ciorapi: 'Pentru o capcană la geam: Sebi alunecă.', ulei: 'Pentru o capcană la geam: podeaua alunecă.', foarfeca: 'Din geantă: dezlipești mai repede banda de pe termostat.',
     papuci: 'Acasă, pune-i în picioare: Sebi nu te mai aude 30 s.', bunica: 'Acasă, pornește un televizor vechi: îl atrage pe Sebi.', boiler: 'Acasă, pornește boilerul: +1 °C.',
     sclipici: 'Aruncă-l unde calcă Sebi: îl oprește din drum.', tort: 'Pune-l jos: Sebi se oprește la el.', dulceata: 'Aruncă borcanul: Sebi aude și se duce acolo.',
-    facalet: 'Când te ține Sebi de ureche, lovește-l și scapi.', spray: 'Dă cu el în Sebi: tușește și stă pe loc.', lant: 'Pe o ușă închisă: Sebi nu mai trece.',
+    facalet: 'Când te ține Sebi de ureche, lovește-l și scapi.', spray: 'Dă cu el în Sebi: tușește și stă pe loc.', lant: 'Pe o ușă: Sebi nu mai trece.',
   } as Partial<Record<string, string>>,
 };
 

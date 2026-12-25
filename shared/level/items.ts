@@ -1,10 +1,10 @@
 // M-027: openable furniture, the items in it, and the co-op build spots (design "Fun pass" §6–§7, Task 27).
 // Pure data and geometry, shared by the server (what is where), the pages (what to draw, what USE does) and tests.
-import { ITEMS, NOTEBOOK } from '../constants.ts';
+import { ITEMS, LOCKUP, NOTEBOOK } from '../constants.ts';
 import type { ItemsView, UseKind } from '../protocol.ts';
 import { BALCONY, doors, furniture, heaters, inRed, landmarks, mountPoint, onStairs, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { onLayout } from './layout.ts';
-import { blocked, distanceTo, pastBalcony, pieceRoom, bestFirst, rank, targetsInView, throughWall, tilted, type Band, type Scene, type Target } from './motion.ts';
+import { blocked, distanceTo, pastBalcony, pieceRoom, bestFirst, doorsInReach, rank, targetsInView, throughWall, tilted, type Band, type Scene, type Target } from './motion.ts';
 import { floorOf, HOME, PADLOCK, SEARCHED, TOP } from './stairs.ts';
 
 export const ITEM_KINDS = ['zara', 'cupon', 'haine', 'siguranta', 'lanterna', 'ceai',
@@ -218,12 +218,12 @@ export function shutBy(items: Pick<ItemsView, 'builds' | 'chain'> | undefined, d
   if (items?.chain?.door === door) return 'chain';
   return items?.builds.some((b) => b.id === 'barricade' && b.door === door && b.until !== undefined && !b.done) ? 'boards' : undefined;
 }
-/** The bicycle chain: on any door that is shut, from the hall. On the climb only on floors 1 to 3; not on the red door, nor on
+/** The bicycle chain: on any door, from the hall or from its room (M-103: one that stands open shuts first). On the climb only on floors 1 to 3; not on the red door, nor on
  *  Bunica's, which has a lock of its own, nor on a bathroom the unicorn keeps locked. */
-export function canChain(door: string, scene: Pick<Scene, 'act' | 'stairs' | 'closed' | 'items'>) {
+export function canChain(door: string, scene: Pick<Scene, 'act' | 'stairs' | 'items' | 'lockup'>) {
   const floor = scene.stairs?.floor, puzzle = scene.stairs?.puzzle;
-  return !!scene.closed?.includes(door) && canBoard(door, scene.act) && !shutBy(scene.items, door) && floor !== 0 && floor !== TOP
-    && !(door === 'living' && floor !== undefined && floorOf(floor)?.id === 'bunica') && !(door === 'bath' && puzzle?.kind === 'rainbow' && !puzzle.open);
+  return canBoard(door, scene.act) && !(door === LOCKUP.room && scene.lockup?.shut) && !shutBy(scene.items, door) && floor !== 0 && floor !== TOP
+    && !(door === 'living' && floor !== undefined && floorOf(floor)?.id === 'bunica') && !(door === 'bath' && puzzle?.kind === 'rainbow');
 }
 /** The radiator a bleed works on. */
 export const BLEED_ROOM: RoomId = 'living';
@@ -318,10 +318,9 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
     const mine = placed.filter((p) => p.mine);
     out.push(...(mine.length ? mine : placed).map((p) => p.target));
   }
-  if (part === 'lant' && room === 'hall' && !onStairs(pos)) for (const { id } of doors) {
-    const at = buildPoint('barricade', undefined, undefined, id);
-    if (!canChain(id, scene) || Math.hypot(at.x - pos.x, at.z - pos.z) > ITEMS.buildReach || throughWall(pos, { x: at.x, z: at.z, w: 0, d: 0 })) continue;
-    consider('place', 'chain:' + id, at, -1);
+  // M-103: wherever USE would reach the door itself: with the chain in the hand it never just opens or shuts it.
+  if (part === 'lant' && !onStairs(pos)) for (const { id } of doorsInReach(pos)) {
+    if (canChain(id, scene)) consider('place', 'chain:' + id, buildPoint('barricade', undefined, undefined, id), -1);
   }
   return out;
 }
@@ -329,7 +328,7 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
 /** Every USE target in front, best first: the flat's own (motion.ts) and M-027's. */
 export function allTargets(pos: Point, yaw: number, scene: Scene = {}) {
   const base = targetsInView(pos, yaw, scene);
-  if (scene.carrying === 'clothes') return base;
+  if (scene.carrying === 'clothes' || scene.stairs?.walk) return base;
   return bestFirst([...base, ...itemTargets(pos, yaw, scene)], scene);
 }
 export const targetWithItems = (pos: Point, yaw: number, scene: Scene = {}) => allTargets(pos, yaw, scene)[0];

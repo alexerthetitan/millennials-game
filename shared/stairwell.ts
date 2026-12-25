@@ -5,8 +5,8 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { eyesKit } from './level/eyes.ts';
 import { HZ, STAIRS } from './constants.ts';
-import { frontDoor, FRONT_OPEN, LANDING, onStairs, roomAt, stairPoints, STEP, WALL_HEIGHT, type RoomId } from './level/apartment.ts';
-import { flickerLevel, setCleanFloor, setTheme, SOAKED_NOW, STEADY_DIM, WET } from './level/look.ts';
+import { frontDoor, FRONT_OPEN, LANDING, onStairs, roomAt, stairPoints, STEP, WALL_HEIGHT, WELL, type RoomId } from './level/apartment.ts';
+import { eyesNight, flickerLevel, setCleanFloor, setTheme, SOAKED_NOW, STEADY_DIM, WET } from './level/look.ts';
 import { dimOwnLight, DOOR_LEVEL, ownLightKey, torchPatch, type ApartmentModel } from './level/model.ts';
 import { ANOMALIES, floorOf, HOME, SOFA, TOP, type Floor } from './level/stairs.ts';
 import { NIGHT_TV, solid } from './lowpoly.ts';
@@ -171,7 +171,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     }));
     return texture;
   };
-  const { x: X, z: Z, w: W, d: D } = LANDING, H = WALL_HEIGHT, east = X + W, south = Z + D, far = east + 2.9;
+  const { x: X, z: Z, w: W, d: D } = LANDING, H = WALL_HEIGHT, east = X + W, south = Z + D, far = east + WELL.run + WELL.half;
   const wall = hallMaterial({ map: photo(WALL_PICTURE, '#7f8a6c') });
   const floor = hallMaterial({ map: photo(FLOOR_PICTURE, '#8d867b') });
   const door0 = frontDoor.x, door1 = frontDoor.x + frontDoor.w, lintel = 2.13;
@@ -194,22 +194,54 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   put(landing, plane(W, H, W / WALL_WIDE), wall, X + W / 2, H / 2, south, Math.PI);
   put(landing, plane(W, D, W / FLOOR_WIDE, D / FLOOR_WIDE), floor, X + W / 2, .004, Z + D / 2, 0, -Math.PI / 2);
   put(landing, plane(W, D), hallMaterial({ color: '#8d8875' }), X + W / 2, H, Z + D / 2, 0, Math.PI / 2);
-  // The well around the two flights: plain, darker, open upwards and downwards.
-  const well = hallMaterial({ color: '#6b6a58' });
-  put(landing, plane(2.9, 6), well, east + 1.45, 1, north);
-  put(landing, plane(2.9, 6), well, east + 1.45, 1, south, Math.PI);
-  put(landing, plane(D, 6), hallMaterial({ color: '#4a4a3e' }), far, 1, Z + D / 2, -Math.PI / 2);
+  // The well around the two flights. M-102: two storeys of it each way, so that the walk between two floors looks the same from both: the
+  // picture moves by one storey on the half-landing, and nothing in it changes. The landing's paint goes up along the steps.
+  const { storey, rise: half } = WELL, shaft = new THREE.Group();
+  landing.add(shaft);
+  const paint: number[] = [], paintAt: number[] = [];
+  /** A strip of wall between two points, whose foot follows the steps (`y0` to `y1`), up to the foot of the next one. */
+  const strip = (x0: number, z0: number, y0: number, x1: number, z1: number, y1: number, along: number) => {
+    const wide = Math.hypot(x1 - x0, z1 - z0) / WALL_WIDE;
+    for (const [low, high, v0, v1] of [[-.2, 0, .01, .01], [0, H, .01, .99], [H, storey - .2, .9, .99]]) {
+      const corners = [[x0, y0 + low, z0, along, v0], [x1, y1 + low, z1, along + wide, v0], [x1, y1 + high, z1, along + wide, v1], [x0, y0 + high, z0, along, v1]];
+      for (const k of [0, 1, 2, 0, 2, 3]) { const [x, y, z, u, v] = corners[k]; paint.push(x, y, z); paintAt.push(u, v); }
+    }
+  };
+  const bend = east + WELL.run;
+  for (let base = -3 * storey; base < 3 * storey; base += storey) {
+    strip(east, north, base, bend, north, base + half, 0);
+    strip(bend, north, base + half, far, north, base + half, WELL.run / WALL_WIDE);
+    strip(far, north, base + half, far, south, base + half, .3);
+    strip(far, south, base + half, bend, south, base + half, .1);
+    strip(bend, south, base + half, east, south, base + storey, .1 + WELL.half / WALL_WIDE);
+  }
+  const shell = new THREE.BufferGeometry();
+  shell.setAttribute('position', new THREE.Float32BufferAttribute(paint, 3));
+  shell.setAttribute('uv', new THREE.Float32BufferAttribute(paintAt, 2));
+  shell.computeVertexNormals();
+  put(shaft, shell, wall, 0, 0, 0);
   // Flights, railing, lift frame, the lamp's base: one merged mesh.
   const parts: Parameters<typeof solid>[0] = [];
   const { run, rise } = STEP, flight = D / 2 - .08, upZ = Z + flight / 2, downZ = south - flight / 2;
-  for (let i = 0; i < STEP.count; i++) {
-    parts.push({ at: [east + run * (i + .5), rise * (i + 1) / 2, upZ], size: [run, rise * (i + 1), flight], color: i ? '#a39c8a' : '#c2b48c' });
-    parts.push({ at: [east + run * (i + .5), -rise * (i + 1) - .1, downZ], size: [run, .2, flight], color: '#8b8576' });
+  const slope = Math.atan2(rise, run), middle = Z + D / 2, turn = far - east - WELL.run;
+  for (const base of [-2, -1, 0, 1].map((k) => k * storey)) {
+    // From the floor at `base` up to its half-landing on the north side, and from there up to the next floor on the south side.
+    for (let i = 0; i < STEP.count; i++) {
+      const x = east + run * (i + .5), color = i ? '#a39c8a' : '#c2b48c';
+      parts.push({ at: [x, base + rise * (i + 1) - .1, upZ], size: [run, .2, flight], color });
+      parts.push({ at: [x, base + storey - rise * (i + 1) - .1, downZ], size: [run, .2, flight], color: '#8b8576' });
+    }
+    parts.push({ at: [far - turn / 2, base + half - .1, middle], size: [turn, .2, D], color: '#8d867b' });
+    // The edge of the floor above, between its ceiling and its own floor.
+    parts.push({ at: [east + .02, base + (storey + H) / 2 + .003, middle], size: [.04, storey - H - .004, D], color: '#7f7a68' });
+    // The railings of both flights.
+    for (const [z, foot, way] of [[middle - .035, base, 1], [middle + .035, base + storey, -1]] as const) {
+      parts.push({ at: [east + WELL.run / 2, foot + .95 + way * half / 2, z], size: [Math.hypot(WELL.run, half), .05, .05], color: '#7a3b22', tilt: way * slope });
+      for (let i = 0; i < 9; i++) parts.push({ at: [east + .15 + i * .3, foot + .45 + way * (.15 + i * .3) * rise / run, z], size: [.025, .9, .025], color: '#2f3b36' });
+    }
+    parts.push({ at: [east + WELL.run + .02, base + half + .5, middle], size: [.07, 1, .07], color: '#7a3b22' }, { at: [east - .02, base + .5, middle], size: [.07, 1, .07], color: '#7a3b22' });
   }
-  const slope = Math.atan2(rise, run), middle = Z + D / 2;
-  parts.push({ at: [east + 1.4, .95 + 1.4 * rise / run, middle], size: [3.3, .05, .06], color: '#7a3b22', tilt: slope });
-  parts.push({ at: [east - .02, .5, middle], size: [.07, 1, .07], color: '#7a3b22' });
-  for (let i = 0; i < 9; i++) parts.push({ at: [east + .15 + i * .3, .45 + (.15 + i * .3) * rise / run, middle], size: [.025, .9, .025], color: '#2f3b36' });
+  put(shaft, solid(parts.splice(0)), hallMaterial({ vertexColors: true, side: THREE.FrontSide }), 0, 0, 0);
   parts.push({ at: [liftX, 2.07, north + .03], size: [1.0, .1, .08], color: '#2f3335' }, { at: [liftX - .48, 1, north + .03], size: [.07, 2.05, .08], color: '#2f3335' },
     { at: [liftX + .48, 1, north + .03], size: [.07, 2.05, .08], color: '#2f3335' }, { at: [liftX + .6, 1.1, north + .02], size: [.1, .17, .04], color: '#20262a' });
   put(landing, solid(parts), hallMaterial({ vertexColors: true, side: THREE.FrontSide }), 0, 0, 0);
@@ -243,7 +275,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   const call = put(landing, plane(.045, .045), button, liftX + .6, 1.12, north + .042);
   const signs = ['P', '1', '2', '3', '23', 'P'].map((label) => picture(160, 160, number(label)));
   const sign = hallMaterial({ map: signs[0] });
-  put(landing, plane(.4, .4), sign, 8.53, 1.75, north + .015);
+  const plate = put(landing, plane(.4, .4), sign, 8.53, 1.75, north + .015);
   const bulb = new THREE.MeshBasicMaterial({ color: '#fff0c0' });
   put(landing, new THREE.CylinderGeometry(.16, .13, .08, 16), bulb, X + W / 2, H - .04, Z + D / 2);
 
@@ -303,6 +335,23 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     put(landing, new THREE.BoxGeometry(.32, WALL_HEIGHT, .06).translate(door1 + .24, WALL_HEIGHT / 2, Z - .035), hallMaterial({ color: '#17131a' }, FRONT), 0, 0, 0);
     for (const g of boards) g.dispose();
   }
+
+  // ── M-102: the landing at the other end of the flight, for a player's own eyes: the next one up, or the one they are leaving ──
+  const other = new THREE.Group(), kept = [shaft, cabin, sofa, call, plate] as THREE.Object3D[];
+  other.visible = false;
+  const twin = new Map(landing.children.filter((o) => !kept.includes(o)).map((o) => [o, o.clone()] as const));
+  const otherSign = hallMaterial({ map: signs[1] }), otherLeaf = pivot.clone(), otherDoors = hallMaterial({ map: liftArt });
+  other.add(...twin.values(), otherLeaf);
+  put(other, plate.geometry, otherSign, plate.position.x, plate.position.y, plate.position.z);
+  for (const o of leaves) (twin.get(o) as THREE.Mesh).material = otherDoors;
+  // Behind its lift's doors, where they stand open.
+  put(other, plane(.92, 2.04), new THREE.MeshBasicMaterial({ color: '#050606' }), liftX, 1.02, north - .03);
+  if (phone) {
+    const nights = worn.map(({ night }) => night);
+    let n = 0;
+    otherLeaf.traverse((o) => { if (o instanceof THREE.Mesh) o.material = nights[n++]; });
+  }
+  group.add(other);
 
   // ── The floors' looks (M-050) ──────────────────────────────────────────────────────────────────────────────────
   const decor = createDecor(model, phone, ({ files, plain, data }) => photo(files, plain, data), (t) => { textures.push(t); return t; }, small);
@@ -382,15 +431,28 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     // M-033: at home in act 3 the flat is as it was left. Floor 23 stays clean: its wrong things must be the only ones.
     setCleanFloor(floorNow !== undefined && floorNow !== HOME && floorOf(floorNow)?.id !== 'gore');
     themeNow = floorNow === undefined || floorNow === HOME ? WET.value ? 'home' : undefined : floorOf(floorNow)?.id;
-    sofa.visible = s?.floor === TOP;
+    // M-102: what is at the other end of the flight. Up there already while they wait at its foot; behind them after the half-landing.
+    const walk = s?.walk, down = (walk?.way ?? (s?.floor === TOP ? 'down' : 'up')) === 'down';
+    const far = s ? s.floor + (walk?.turned ? -1 : 1) : undefined, away = (down ? -1 : 1) * (walk?.turned ? -1 : 1) * WELL.storey;
+    other.visible = !!eye && onStairs(eye) && far !== undefined && far <= HOME;
+    if (other.visible && far !== undefined) { other.position.y = away; otherSign.map = signs[far]; }
+    /** Where the last landing is drawn, if it is. */
+    const top = s?.floor === TOP ? 0 : other.visible && far === TOP ? away : undefined;
+    sofa.visible = top !== undefined;
+    sofa.position.y = cabin.position.y = top ?? 0;
     // M-052: the lift: its doors, its cabin, and the landing's light while he comes out of it.
-    const lift = s?.lift, from = lift?.from, t = from === undefined ? undefined : time - from / HZ, doors = liftDoors(t);
-    const shake = lift && t === undefined ? liftShake(s.since, time - s.since / HZ) : 0;
-    cabin.visible = !!lift;
-    call.visible = !!lift;
+    const lift = s?.lift ?? walk?.lift, from = lift?.from, t = from === undefined ? undefined : time - from / HZ, doors = liftDoors(t);
+    const shake = lift && t === undefined ? liftShake(s!.since, time - s!.since / HZ) : 0;
+    cabin.visible = !!lift && top !== undefined;
+    call.visible = !!s?.lift;
     button.color.set(t !== undefined && t < LIFT.doorsTo ? '#ffc59a' : '#ff5a22').multiplyScalar(phone ? 1 : .7);
-    if (doorsLook.map !== (lift ? tornArt : liftArt)) doorsLook.map = lift ? tornArt : liftArt;
-    leaves.forEach((leaf, i) => { const side = i ? 1 : -1; leaf.position.x = liftX + side * (.235 + .425 * doors) + shake * (i ? 1 : .6); });
+    if (doorsLook.map !== (s?.lift ? tornArt : liftArt)) doorsLook.map = s?.lift ? tornArt : liftArt;
+    if (other.visible) otherDoors.map = far === TOP ? tornArt : liftArt;
+    leaves.forEach((leaf, i) => {
+      const side = i ? 1 : -1, at = (share: number) => liftX + side * (.235 + .425 * share);
+      leaf.position.x = at(s?.lift ? doors : 0) + shake * (i ? 1 : .6);
+      twin.get(leaf)!.position.x = at(far === TOP ? doors : 0);
+    });
     CABIN.value = lift ? cabinLamp(t, !!state.calm) : 0;
     tube.color.set('#d8ffe6').multiplyScalar(CABIN.value * (phone ? 1 : .8));
     wrongNow = s?.floor === TOP ? s.odd : undefined;
@@ -398,11 +460,12 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     hideouts.update(state, time);
     // The timer starts again when he is out.
     const scripted = t === undefined ? undefined : liftLight(t, !!state.calm);
-    const level = !s ? state.visit?.phase === 'slam' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1 : scripted ?? timerLight(state.tick, Math.max(s.since, from === undefined ? 0 : from + LIFT.light * HZ));
+    const level = !s ? state.visit?.phase === 'slam' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1 : scripted ?? timerLight(state.tick, Math.max(s.since, walk?.since ?? 0, from === undefined ? 0 : from + LIFT.light * HZ));
     lamp = level;
-    LAMP.value = level;
+    // M-113: for a player the lamp is weaker than it was painted.
+    LAMP.value = phone ? level * eyesNight('stairs') : level;
     // Outside, the lamp; inside, the dark hall's level, as every other door (model.ts lightDoors); by day its own colour.
-    FRONT.value = s && !(eye && !onStairs(eye)) ? level : (SOAKED_NOW.value && state.dark.includes('hall') ? DOOR_LEVEL.night : 1) / HALL_PHONE;
+    FRONT.value = s && !(eye && !onStairs(eye)) ? LAMP.value : (SOAKED_NOW.value && state.dark.includes('hall') ? DOOR_LEVEL.night * eyesNight('doors') : 1) / HALL_PHONE;
     for (const { mesh, day, night } of worn) mesh.material = s || SOAKED_NOW.value ? night : day;
     for (const { material, base, by } of lit) material.color.copy(base).multiplyScalar(by.value);
     bulb.color.set('#fff0c0').multiplyScalar(level);

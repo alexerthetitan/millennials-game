@@ -237,13 +237,13 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
       root.rotation.y = 0;
       eyes(t >= LIFT.eyes ? 'closed' : 'open');
       pose([[scene, Math.max(0, Math.min(length, t)), 1]]);
-      // Asleep: his chest rises, slowly. He lies along the wall, on his back.
+      // Asleep: his chest rises, slowly. He sits with his back to the wall (M-103).
       const k = t > LIFT.eyes ? Math.min(1, (t - LIFT.eyes) / 2) * 1.3 * (1 - Math.cos((t - LIFT.eyes) * Math.PI * 2 / 5.2)) : 0;
       if (k) {
-        turnBone(model, bones.Spine, 0, 0, k * .5);
-        turnBone(model, bones.Chest, 0, 0, k);
-        turnBone(model, bones.UpperChest, 0, 0, k * .5);
-        turnBone(model, bones.Head, 0, 0, -k * 1.6);
+        turnBone(model, bones.Spine, k * .5, 0, 0);
+        turnBone(model, bones.Chest, k, 0, 0);
+        turnBone(model, bones.UpperChest, k * .5, 0, 0);
+        turnBone(model, bones.Head, -k * 1.6, 0, 0);
       }
       settle();
       if (t < LIFT.eyes) speak(t, mouth); else face.rest();

@@ -1,5 +1,5 @@
 import { SEBI } from '../shared/constants.ts';
-import { BALCONY, doors, FRONT_OPEN, fromRed, furniture, heaters, inRed, landingWalls, landmarks, RED, roomAt, toRed, walls, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { BALCONY, doors, FRONT_OPEN, onStairs, WELL, fromRed, furniture, heaters, inRed, landingWalls, landmarks, RED, roomAt, toRed, walls, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, crosses, RADIUS, solids } from '../shared/level/motion.ts';
 import { fromHinge, hinges } from '../shared/level/swing.ts';
 import { VISITORS } from '../shared/level/stairs.ts';
@@ -14,7 +14,7 @@ const height = Math.ceil(Math.max(...[...walls, ...landingWalls].map((r) => r.z 
 const point = (index: number) => ({ x: index % width * step, z: Math.floor(index / width) * step });
 const walkable = new Uint8Array(width * height);
 let visiting = '';
-const fillWalkable = () => { const closed = [FRONT_OPEN, ...visiting.split(',')]; for (let i = 0; i < walkable.length; i++) walkable[i] = Number(!blocked(point(i), closed)); };
+const fillWalkable = () => { const closed = [FRONT_OPEN, ...visiting.split(',')]; for (let i = 0; i < walkable.length; i++) walkable[i] = Number(!blocked(point(i), closed) && !(onStairs(point(i)) && point(i).x > WELL.x)); };
 fillWalkable();
 /** M-042: Bunica's armchair and her TV, M-050: the last landing's sofa, while they are in the round's `closed` list. A Room
  *  says so at the start of each of its ticks: every path of that tick goes round them. */
