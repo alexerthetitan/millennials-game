@@ -591,7 +591,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     chosen.renderer.setAnimationLoop(null);
     filming = true;
     resize();
-    for (const it of [snow, banner, inset, bar, omens, shades, sign, announcer]) it.dispose();
+    for (const it of [snow, banner, inset, bar, chase, omens, shades, sign, announcer]) it.dispose();
     const { createTaken } = await import('../tools/snatch/scene.ts');
     const stage = createTaken({ scene: world.scene, camera: cameras[LIVING], loan, light: world.keyLight, people: cast.mourn() });
     return { stage, canvas, draw: () => screenful(chosen) };
@@ -651,6 +651,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       banner.dispose();
       inset.dispose();
       bar.dispose();
+      chase.dispose();
       omens.dispose();
       shades.dispose();
       sign.dispose();
@@ -684,6 +685,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     banner.dispose();
     inset.dispose();
     bar.dispose();
+    chase.dispose();
     omens.dispose();
     shades.dispose();
     sign.dispose();
