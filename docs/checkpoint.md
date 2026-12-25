@@ -13,6 +13,13 @@ Branch card/m-110 (logs/.wt/m-110), main aa11cad joined. Not pushed. Choices: do
 - Rules: shared/level/items.ts, shared/level/picked.ts, `useItem`/`place` in server/room.ts. Seen and heard: shared/reactions.ts, shared/players/handlamp.ts, `BEAM` in shared/level/look.ts, shared/cues.ts. Tests: tests/m110-items.test.ts.
 - Bots: logs/m110/before-*.txt, after-*.txt (`THINGS=0`: nobody uses the wrench and the oil). Pages: `logs/m110/page/run.sh items.ts` (`MODE=phone`, `ONLY=cheie,ulei`), `beams.ts`.
 
+# Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · DONE, waits for its turn to join main
+Branch card/m-115a (logs/.wt/m-115a), main aa11cad (M-105, M-122b) joined. Not pushed, not in main yet: waits for Xer's yes. Choices: docs/DECISIONS.md, M-115a.
+- DONE: rules (shared/finale.ts, server/finale.ts, `ending()` in server/room.ts and server/sebi.ts, shared/level/throw.ts), phone, TV, sounds, texts, bots (`finale()` in scripts/sim-run.ts). Tests: tests/m115-finale.test.ts. Bots, the ending only: `node logs/m115/end.mjs ROUNDS PLAYERS`.
+- The hammer is a full-screen moment with taps (shared/moment.ts, server/moment.ts, shared/momentbar.ts): docs/cards/M-115-moment.md. Real pages and clips of it: `logs/m115/look3.sh`.
+- Reviewed, findings fixed. Pictures: `logs/m115/look.sh` (its copy of the game: logs/m115/shot; `fit.sh` fits the blow). Report: vault Codex/Reports/M-115a - report.md.
+- NEXT, M-115b: the door goes into `home()` in server/room.ts, as a second moment.
+
 # Run (2026-12-25): M-122b icons instead of "Calorifere" and "Geamuri" · DONE, joined into main
 Branch card/m-122b (logs/.wt/m-122b), main 313799d (M-105) joined. Not pushed. Choices: docs/DECISIONS.md, M-122b. Real pages: logs/m122b/run.sh.
 

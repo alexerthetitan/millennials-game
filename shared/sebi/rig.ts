@@ -42,6 +42,8 @@ export interface SebiLook {
   ear: boolean;
   /** M-055: running from a light, an arm over his face; an ear to a door. */
   cower?: boolean;
+  /** M-115a: the hammer in his right hand: 0 on the table, 1 over his head. */
+  smash?: number;
   listen?: boolean;
   /** Upside down on the ceiling (M-029): his face turns up to the lens. */
   ceiling: boolean;
@@ -62,6 +64,8 @@ type LineSync = { phase: string; pool?: string; d: number; c: Cue[]; f: number; 
 
 /** M-040: how much of the camera wall's lift is left in a dark room of acts 1-2. */
 const DARK_LIFT = .15;
+/** M-115a: over the kitchen table with the hammer the camera has to show him. */
+const SMASH_LIFT = 1.6;
 /** The camera wall's lift of his skin through its colour, per unit of `lift` (≈ the clothes' emissive lift at mid light). */
 const SKIN_LIFT = 5;
 /** M-070: every material of the model by its name. `map`: its possessed picture. `skin`: the camera wall lifts it through
@@ -283,6 +287,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   let possessed = false;
   let mood: SebiLook['mood'] = 'calm';
   let carryW = 0, ceilingW = 0, cowerW = 0, listenW = 0;
+  /** M-115a. */
+  let smashW = 0, smashUp = 0;
   /** Every bone a procedural turn touches, with its pose as the clips left it this frame. */
   const rest = new Map(['UpperChest', 'Neck', 'Head', 'LeftUpperArm', 'LeftLowerArm', 'RightUpperArm', 'RightLowerArm']
     .filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
@@ -427,6 +433,19 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
         turnBone(model, bones.RightUpperArm, -124 * cowerW, 0, 22 * cowerW);
         turnBone(model, bones.RightLowerArm, -28 * cowerW, 78 * cowerW, 0);
       }
+      // M-115a: over the table with the hammer: the left hand towards it, the right one goes up and comes down.
+      smashW += (Number(look.smash !== undefined) - smashW) * Math.min(1, dt * 8);
+      if (look.smash !== undefined) smashUp += (look.smash - smashUp) * Math.min(1, dt * (look.smash < smashUp ? 40 : 7));
+      if (smashW > .01) {
+        const up = smashUp * smashW, down = (1 - smashUp) * smashW;
+        // Down: fitted on the page, the head of the hammer on the thermostat (ANVIL).
+        turnBone(model, bones.UpperChest, 18 * down - 10 * up, 0, 0);
+        turnBone(model, bones.RightUpperArm, 4 * down - 150 * up, -27 * down, 24 * down + 10 * up);
+        turnBone(model, bones.RightLowerArm, -44 * down - 58 * up, -12 * down, 0);
+        turnBone(model, bones.RightHand, -30 * down, 0, 0);
+        turnBone(model, bones.LeftUpperArm, -38 * smashW, 0, -8 * smashW);
+        turnBone(model, bones.LeftLowerArm, -22 * smashW, 0, 0);
+      }
       // An ear to the door.
       if (listenW > .01) {
         turnBone(model, bones.UpperChest, 13 * listenW, 0, 0);
@@ -444,7 +463,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // The clothes and the forearms, to the pose as it is now.
       settle();
       // M-066: what his hands hold: the thermostat. (The slap, the ear walk and the hammering bring their own fingers.)
-      fingers.lay(dt, look.slap ? {} : look.carry ? { Left: 'Grip', Right: 'Grip' } : {});
+      fingers.lay(dt, look.slap ? {} : look.carry ? { Left: 'Grip', Right: 'Grip' } : look.smash !== undefined ? { Right: 'Grip' } : {});
       // Mouth: the cue at this moment; a line with no cues opens and closes on a rough syllable rhythm.
       let shape = 'X';
       if (cues && now < lineEnd) {
@@ -478,7 +497,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // Near the key light (decay 2, tuned for the capsule's middle) his face took 4–50× the light: scaled back
       // (steps of .05: a repaint is only colours, but not every frame).
       const fresh = TONE.value > 0, want = fresh ? 1 : Math.round((look.dark ? .45 : 1) * look.near * 20) / 20;
-      const up = !fresh ? lift : look.dark ? lift * DARK_LIFT : 0;
+      const up = look.smash !== undefined ? lift * SMASH_LIFT : !fresh ? lift : look.dark ? lift * DARK_LIFT : 0;
       if (want !== level || up !== raise) {
         level = want;
         raise = up;
@@ -525,6 +544,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     double: (material) => createDouble(root, standing, clips.find((clip) => clip.name === 'Idle01'), material),
     standIn() {
       const copy = clone(model), skeletons = new Set<THREE.Skeleton>();
+      // M-115a: not with his hammer.
+      copy.getObjectByName('hammer')?.removeFromParent();
       // Not only rotation.y: read back from a quaternion the half turn may be in the other two.
       copy.quaternion.identity();
       // The materials are shared, so the light is too (a copy of userData is only numbers).

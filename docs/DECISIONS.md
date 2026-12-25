@@ -18,6 +18,25 @@
 - Once they are home from the climb, a wrench nobody found is taken out of the flat: in the ending only the carried thermostat heats. One in a bag stays.
 - The coupon, cake and jam lures are out of server/sebi.ts and `LureKind`: nothing makes them any more. So on a floor, and in a hunt, no lure draws him; the oil and the glitter still work.
 
+## M-115a: the ending, first half (2026-12-25)
+- It begins when the thermostat hangs at home after the climb (`beginEnding()` in server/room.ts). At that moment everybody still on the stairs is brought in and the front door shuts; Sebi is gone until 20 °C.
+- 16 to 20 °C: 20 s, whatever is open. Then the lights drop and Sebi appears in the nearest room nobody sees, and takes the thermostat to the kitchen table.
+- In the ending only the hand heats: radiators, windows and the 15 s hold do not count. The round's clock runs on.
+- He is after the thermostat only. No visits, votes, scares or shades during the ending.
+- A caught player costs a life and sits in Baia 2 as always, but Sebi does not stand guard: he goes back to his hammer. When the time is up the door opens by itself.
+- THROW is a button of its own (laptop: G), on the screen only with the thermostat in hand, so that USE keeps working on doors.
+- A hot hand cools as fast as it warmed. With nobody to throw it to it does not burn.
+- Numbers against the plan, from the bots: after a snatch he waits 4 s before he runs. Alone: 10 s of holding a degree (team: 20), a blow every 16 s (team: 6), he runs 1.4 m/s (team: 1.9).
+- He stands south of the kitchen table (`SMITH`): on the west side a chair is between him and the thermostat. The downstroke is fitted on the real page in the horror act, where he stoops.
+- The boiler key does nothing in the ending; radiator and window counts are off the screens; no TALK on him.
+- The goal "take it or he breaks it" comes with his first blow, not as the lights drop: nothing says beforehand that he is there (the coordinator's choice, Xer told).
+- On the TV he is a little brighter while he hammers (`SMASH_LIFT`). The lamp over the table still covers part of him on the kitchen's camera: it is merged into the room's mesh.
+- INTERIM: hanging it at 23 °C wins at once (`home()` in server/room.ts). M-115b puts the door and its scene there.
+- The hammer as one full-screen moment (Xer's idea, 2026-12-25): TAKE at the table seizes the thermostat, and until it is decided every screen shows the same film camera and everybody taps, wherever they are, ghosts and whoever is locked up too. Nobody can be caught meanwhile. How it is built and how the door uses it: docs/cards/M-115-moment.md.
+- A tap counts for 1 / (how many have tapped): four players do not win four times as fast. At most 10 taps a second each. Lost: the hammer falls once more, and the next try is 15 % easier (`MOMENT.easier`).
+- The TV already has the film camera from his first blow until the thermostat leaves the table; it shows the picture in colour, without anything of the security cameras (Xer).
+- Taps instead of holding cost a lone player time, so alone he strikes every 16 s and runs 1.4 m/s (before: 12 s, 1.5).
+
 ## M-118 (2026-12-25): the story pieces
 - The first knock comes at 7 °C (`FIRST_KNOCK`), once a round: early enough to be forgotten, before unease at 10. Three slow blows, dull, from Andrei's door, only while nobody (nor Sebi) is in that room, in a quiet moment. It is part of the story, so it also comes with "no scares" on.
 - The child's drawing hangs in the hall of floor 1 at a child's height, by the front door. The tall man is a layer of his own (`pieces.man`), so that M-109's lamp can be the only thing that shows him.

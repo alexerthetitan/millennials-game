@@ -31,14 +31,16 @@ import type { Scare, Snapshot } from '../shared/protocol.ts';
 import { KINDS } from '../server/scares.ts';
 import { PLAYER_LINES } from '../shared/player-lines.ts';
 import { doorSide, route, sees } from '../server/navigation.ts';
-import { ACTS, CHARACTERS, HZ, ITEMS, LAMP, LOCKUP, PACE, REDROOM, ROUND, SNATCH, STAIRS } from '../shared/constants.ts';
-import { heaters, inRed, landmarks, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { ACTS, CHARACTERS, EJECT, HZ, ITEMS, LAMP, LOCKUP, PACE, REDROOM, ROUND, SNATCH, STAIRS, WALK_SPEED } from '../shared/constants.ts';
+import { heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, standSpot, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
 import { containers, frontPoint, itemTargets, type Container, type ItemKind } from '../shared/level/items.ts';
 import { LIFT, LIFT_SCENE } from '../shared/adita/story.ts';
 import { digitSpot, lights } from '../shared/level/digits.ts';
 import { handlePlace, lampFoot, lampSpot } from '../shared/level/lamp.ts';
 import { ANOMALIES, DIGIT_ROOMS, floorOf, HOME, PADLOCK, SEARCHED, TOP } from '../shared/level/stairs.ts';
+import { ANVIL, FINALE } from '../shared/finale.ts';
+import { clearLine } from '../shared/level/plush.ts';
 import { climbTo as overStairs } from './climb.ts';
 import { clues, redPoints } from '../shared/level/red.ts';
 
@@ -50,7 +52,10 @@ const players = Math.min(4, Math.max(1, Number(process.argv[3]) || 3));
 if (process.env.PACE) (PACE as unknown as number[])[players - 1] = Number(process.env.PACE);
 /** How often a bot touches a wrong object, and how good it is at everything else. */
 /** M-108: SEARCH=20: seconds at each clue of the red room; people take longer than a bot's 7. */
-const SKILL = { wrongClue: .2, searchTicks: +(process.env.SEARCH ?? 7) * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
+const SKILL = {
+  /** M-115a: how long until it throws, how far off (radians, both sides together), how long until it takes it. */
+  tapRate: +(process.env.TAPS ?? 4.5), throwTicks: .7 * HZ, throwOff: .5, grabTicks: .4 * HZ,
+  wrongClue: .2, searchTicks: +(process.env.SEARCH ?? 7) * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
   /** How often the team catches the TV naming the thermostat's new room in its 2 s. */
   catchShown: .6,
   /** Act 3 hunts: the cameras lose him; a bot still hears/sees him this close. */
@@ -198,6 +203,8 @@ interface Bot {
   plan?: { from: number; spot?: string; lets: boolean };
   /** M-044: how long the page has been up. */
   read: number;
+  /** M-115a: where it runs with the thermostat, and till when it wants to go there. */
+  flee?: Point; fleeAt?: number;
 }
 
 /** M-030: the bots, attachable to any Room with a round running: `sockets[i]` plays CHARACTERS[i]. Each server tick:
@@ -589,6 +596,87 @@ export function drive(room: Room, sockets: string[], index: number) {
     return go;
   }
 
+  /** M-115a: the floor it can run to, a point every 90 cm. */
+  const dodges: Point[] = [];
+  for (let x = .5; x < 13; x += .9) for (let z = .5; z < 12; z += .9) { const p = { x, z }; if (rooms.some((r) => r.id !== RED.door && r.areas.some((a) => distanceTo(p, a) <= 0)) && !blocked(p, []) && !inRed(p) && !onStairs(p) && far(route(landmarks.patrol.hall, p).at(-1) ?? { x: 99, z: 99 }, p) < .3) dodges.push(p); }
+
+  /** M-115a: the ending as people play it: snatch it off the table, run, throw it before it burns, and put it back at 23 °C. */
+  function finale(bot: Bot, i: number, state: Snapshot, me: Snapshot['players'][number], pose: Point & { yaw: number }, tick: number): { x: number; z: number; yaw: number; there?: boolean } {
+    const f = state.finale!, red = state.red!, him = state.sebi!;
+    const free = (k: number) => { const p = state.players.find((q) => q.character === CHARACTERS[k]); return !!p && p.connected && !p.ghost && !p.held && !p.locked && !p.hidden; };
+    const others = bots.map((_, k) => k).filter((k) => k !== i && free(k));
+    if (f.phase === 'rush') return walk(bot, pose, landmarks.patrol[(['kitchen', 'living', 'hall', 'living'] as const)[i]]);
+    if (me.carrying === 'thermostat') {
+      if (state.temperature >= ROUND.target) {
+        const go = walk(bot, pose, landmarks.thermostat, true);
+        if (go.there) room.use(bot.socket, { kind: 'hang', yaw: face(pose, mountPoint('sebi')), id: 'sebi' });
+        return go;
+      }
+      // Too hot, or he is close: to somebody in sight who is further from him.
+      const near = far(him, pose);
+      if ((me.hot ?? 0) > .55 || near < 2.2) {
+        const to = others.map((k) => sessions[k].pose).filter((p) => far(p, pose) < FINALE.reach && far(p, him) > (near < 2.2 ? near + .5 : 1) && clearLine(pose, p, state.closed)).sort((a, b) => far(b, him) - far(a, him))[0];
+        if (to && --bot.look <= 0) { bot.look = SKILL.throwTicks; room.use(bot.socket, { kind: 'throw', yaw: face(pose, to) + (random() - .5) * SKILL.throwOff }); }
+      }
+      // Away from him, by a way that does not lead past him.
+      if (!bot.flee || tick >= bot.fleeAt! || far(pose, bot.flee) < .4) {
+        // It looks ahead: he comes straight at it, or along its own way; how near does he get, and how far is he from it in the end?
+        const mine = WALK_SPEED * (f.alone ? 1 : REDROOM.carrySlow), his = f.alone ? FINALE.soloChase : FINALE.chase;
+        const chase = route(him, pose);
+        // In a team: nowhere on the way may he be first, and the longer his own way there, the better.
+        const long = (from: Point, way: Point[]) => way.reduce((sum, q, n) => sum + far(n ? way[n - 1] : from, q), 0);
+        const quick = (p: Point) => {
+          let gone = 0, last: Point = pose, gap = 9;
+          for (const q of route(pose, p)) { gone += far(last, q); last = q; gap = Math.min(gap, far(q, him) - gone * his / mine); }
+          return 4 * Math.min(0, gap - EJECT.grab - .3) + Math.min(9, long(him, route(him, p)) - .5 * gone) + .25 * dodges.filter((q) => far(p, q) < 2.2).length;
+        };
+        const ahead = (p: Point) => {
+          const way = route(pose, p), trail = [...chase];
+          let me: Point = pose, he: Point = him, gap = 9;
+          for (let t = 0; t < 30 && way.length; t++) {
+            let left = mine * .2;
+            while (left > 0 && way.length) { const d = far(me, way[0]), go = Math.min(d, left); left -= go; if (go >= d) { me = way.shift()!; trail.push(me); } else me = { x: me.x + (way[0].x - me.x) * go / d, z: me.z + (way[0].z - me.z) * go / d }; }
+            left = his * .2;
+            if (roomAt(he) === roomAt(me)) { const d = far(he, me) || 1; he = { x: he.x + (me.x - he.x) * Math.min(1, left / d), z: he.z + (me.z - he.z) * Math.min(1, left / d) }; trail.length = 0; }
+            else while (left > 0 && trail.length) { const d = far(he, trail[0]), go = Math.min(d, left); left -= go; if (go >= d) he = trail.shift()!; else he = { x: he.x + (trail[0].x - he.x) * go / d, z: he.z + (trail[0].z - he.z) * go / d }; }
+            gap = Math.min(gap, far(me, he));
+          }
+          return 6 * Math.min(0, gap - EJECT.grab - .35) + Math.min(7, far(me, he) + (roomAt(he) === roomAt(me) ? 0 : 2)) + .2 * dodges.filter((q) => far(p, q) < 2.2).length;
+        };
+        const worth = f.alone ? ahead : quick;
+        const scored = dodges.filter((p) => far(p, pose) > .8).map((p) => ({ p, w: worth(p) }));
+        bot.flee = scored.sort((a, b) => b.w - a.w)[0].p;
+        bot.fleeAt = tick + .4 * HZ;
+      }
+      return walk(bot, pose, bot.flee, true);
+    }
+    const lies = red.thermostat === 'table' ? ANVIL : red.thermostat === 'floor' ? red.at : undefined;
+    if (lies) {
+      const cool = [i, ...others].filter((k) => !((state.players.find((q) => q.character === CHARACTERS[k])!.hot ?? 0) > .5));
+      const first = (cool.length ? cool : [i, ...others]).sort((a, b) => far(sessions[a].pose, lies) - far(sessions[b].pose, lies))[0];
+      if (first === i) {
+        const go = walk(bot, pose, red.thermostat === 'table' ? { x: ANVIL.x, z: ANVIL.z + .6 } : lies, true);
+        if (far(pose, lies) < 1.1 && --bot.search <= -SKILL.grabTicks) { bot.search = 0; room.use(bot.socket, { kind: 'take', yaw: face(pose, lies), id: 'thermostat' }); }
+        return go;
+      }
+    }
+    // Near whoever has it, but not on his heels.
+    const bearer = bots.findIndex((_, k) => state.players.find((q) => q.character === CHARACTERS[k])?.carrying === 'thermostat');
+    if (bearer >= 0) {
+      // Where it can be thrown to, away from him and from each other.
+      const at = sessions[bearer].pose;
+      if (!bot.flee || tick >= bot.fleeAt!) {
+        const mates = others.filter((k) => k !== bearer).map((k) => sessions[k].pose);
+        const spots = dodges.filter((p) => far(p, at) > 1.8 && far(p, at) < FINALE.reach - 1 && clearLine(at, p, state.closed));
+        const worth = (p: Point) => Math.min(6, far(p, him)) - .35 * far(p, pose) + .3 * Math.min(3, ...mates.map((m) => far(m, p)));
+        bot.flee = spots.length ? spots.sort((a, b) => worth(b) - worth(a))[0] : at;
+        bot.fleeAt = tick + .8 * HZ;
+      }
+      return far(pose, bot.flee) < .3 ? { x: 0, z: 0, yaw: face(pose, at) } : walk(bot, pose, bot.flee, true);
+    }
+    return walk(bot, pose, landmarks.patrol[i % 2 ? 'living' : 'kitchen']);
+  }
+
   function before(tick: number) {
     // A page that reloads rejoins its seat under a new socket: the bot follows the seat.
     bots.forEach((bot, i) => { bot.socket = sessions[i].socket ?? bot.socket; });
@@ -639,6 +727,8 @@ export function drive(room: Room, sockets: string[], index: number) {
       const pose = sessions[i].pose;
       let intent: { x: number; z: number; yaw: number; there?: boolean } = { x: 0, z: 0, yaw: pose.yaw }, hold = false, breath = false;
       const send = () => room.input(bot.socket, { ...intent, seq: ++bot.seq, hold, breath });
+      // M-115a: everybody taps, `tapRate` times a second, ghosts and whoever is locked up too.
+      if (state.moment) { if (!state.moment.end && random() < SKILL.tapRate / HZ) room.tap(bot.socket); send(); return; }
       if (me.ghost) { send(); return; }
       // A lecture: answer after a second of thought.
       const lecture = room.lectureView(bot.socket);
@@ -682,12 +772,19 @@ export function drive(room: Room, sockets: string[], index: number) {
       if (me.hidden) {
         breath = !!sebi.check && !(me.locked ? plans.get(i)?.lets : bot.plan?.lets);
         if (me.locked) { send(); return; }
+        if (state.finale) { room.hide(bot.socket, null); send(); return; }
         if (!sebi.check && !steps && !(climbing && sebi.sweep) && (sebiNear > 6 || inRed(him) !== inRed(pose) || roomAt(him) !== roomAt(pose) && sebiNear > 3.5) && --bot.away <= 0) room.hide(bot.socket, null);
         send();
         return;
       }
       // M-055: locked in Baia 2, or out of it and not free yet; or off to let somebody out.
       if (me.locked) { intent = escape(bot, i, state, me, pose, tick); hold = !!(intent as { hold?: boolean }).hold; send(); return; }
+      if (state.finale) {
+        for (const door of doorsInReach(pose)) if (state.closed.includes(door.id) && door.id !== 'andrei' && bot.path.length && far(middle(door.box), bot.path[0]) < 1.2) room.use(bot.socket, { kind: 'door', yaw: face(pose, middle(door.box)), id: door.id });
+        intent = finale(bot, i, state, me, pose, tick);
+        send();
+        return;
+      }
       const help = !me.carrying && !inRed(pose) && !onStairs(pose) && rescue(bot, i, state, pose, tick);
       if (help) { intent = help; hold = !!help.hold; send(); return; }
       const hideHere = () => {

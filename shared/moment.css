@@ -1,0 +1,17 @@
+/* M-115a: a moment: a film camera on every screen (shared/momentbar.ts). */
+.moment { position: absolute; inset: 0; z-index: 30; pointer-events: none; container-type: size; overflow: hidden }
+.moment[hidden], .moment .pull[hidden] { display: none }
+.moment.mine { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none }
+.moment .band { position: absolute; left: 0; right: 0; top: 0; height: 9cqh; background: #000 }
+.moment .band + .band { top: auto; bottom: 0 }
+.moment .pull { position: absolute; left: 50%; bottom: 14cqh; width: min(62cqw, 110cqh); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 3cqh }
+.moment .bar { order: 2; width: 100%; height: 3.6cqh; border-radius: 2cqh; overflow: hidden; background: #a3121c; box-shadow: 0 0 0 .5cqh rgb(0 0 0 / .65) }
+.moment .bar i { display: block; height: 100%; background: #fff3cf; transform-origin: left; transform: scaleX(.4); transition: transform .06s linear }
+.moment.won .bar i { background: #ffb545 }
+.moment.lost .bar { background: #5a0a10 }
+.moment b { display: grid; place-items: center; width: 24cqh; height: 24cqh; border-radius: 50%; font-size: 6cqh; font-weight: 950; color: #162435; background: #fff3cf; border: .7cqh solid #fff; box-shadow: 0 1cqh 3cqh rgb(0 0 0 / .6);
+  /* Under the right thumb, off the middle: what they fight for is there. */
+  position: absolute; left: calc(50% + 27cqw); bottom: 6cqh }
+.moment b[data-key]::after { content: attr(data-key); position: absolute; right: -2cqh; top: -1cqh; display: grid; place-items: center; width: 7cqh; height: 7cqh; border-radius: 1.4cqh; background: #162435; color: #fff8df; font-size: 4cqh }
+.moment.won b, .moment.lost b { opacity: 0; transition: opacity .15s }
+.play.in-moment > :not(.moment, canvas, .view, .snatch-film) { visibility: hidden }

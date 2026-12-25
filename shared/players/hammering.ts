@@ -38,6 +38,24 @@ export function drawnFrom(place: { yaw: number; back: number }, at: Intent) {
   return { turn, x: Math.sin(turn) * place.back, z: Math.cos(turn) * place.back };
 }
 
+/** M-115a: the same hammer in Sebi's right hand. */
+export function heldHammer(root: THREE.Object3D) {
+  const hand = root.getObjectByName('RightHand');
+  if (!hand) return undefined;
+  const hammer = new THREE.Group();
+  hammer.name = 'hammer';
+  const wood = new THREE.MeshStandardMaterial({ color: '#9a7d58', roughness: .8 }), steel = new THREE.MeshStandardMaterial({ color: '#5b6068', roughness: .35, metalness: .7 });
+  const add = (geometry: THREE.BufferGeometry, material: THREE.Material, y: number, z = 0) => { const it = new THREE.Mesh(geometry, material); it.position.set(0, y, z); it.userData.noCast = true; hammer.add(it); return it; };
+  add(new THREE.CylinderGeometry(.0165, .019, .34, 12), wood, .1);
+  add(new THREE.CylinderGeometry(.022, .022, .13, 12), steel, .26, .01).rotation.x = Math.PI / 2;
+  const { axis, centre, face } = HAMMER.alex, y = new THREE.Vector3(...axis).normalize(), z = new THREE.Vector3(...face);
+  z.addScaledVector(y, -z.dot(y)).normalize();
+  hammer.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z));
+  hammer.position.set(...centre);
+  hand.add(hammer);
+  return hammer;
+}
+
 /** One set for the whole flat. */
 export function createHammering() {
   const wood = new THREE.MeshStandardMaterial({ color: '#9a7d58', roughness: .8 }), dark = new THREE.MeshStandardMaterial({ color: '#5f4c36', roughness: .8 });

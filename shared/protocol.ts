@@ -1,5 +1,7 @@
 import type { FilmStep, FilmView } from './film.ts';
 import type { ThermostatPlace } from './level/red.ts';
+import type { FinaleView } from './finale.ts';
+import type { MomentView } from './moment.ts';
 import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
 import type { RoomId } from './level/apartment.ts';
@@ -51,6 +53,8 @@ export interface Player extends Intent {
   helped?: boolean;
   /** What they carry in their arms: Sebi's clothes, to throw on the floor as a lure. */
   carrying?: 'clothes' | 'thermostat';
+  /** M-115a: how hot the thermostat has made their hand: at 1 it lets go. */
+  hot?: number;
   /** Holding USE on the red room's door: 0..1 of the three seconds it takes to slip out. */
   exiting?: number;
   /** M-026: holding USE on a radiator's valve (or on the thermostat's tape): 0..1 of the way there. */
@@ -147,6 +151,10 @@ export type ScareVariant = 'behind' | 'doorway' | 'second' | 'grab' | 'walk' | '
 export type FalseVariant = 'nobody' | 'silent' | 'back' | 'normal' | 'frozen' | 'door';
 
 export interface Snapshot {
+  /** M-115a: the ending, from the moment the thermostat hangs at home again. */
+  finale?: FinaleView;
+  /** M-115a: every screen shows one film camera, and everybody taps. */
+  moment?: MomentView;
   /** M-009: the room plays without full-screen static (the TV lobby's switch). */
   calm?: boolean;
   /** How long a round lasts in this room, if not HARD. */
@@ -177,6 +185,8 @@ export interface Snapshot {
   cleared: boolean;
   /** Lost because every player became a ghost, not because the clock ran out. */
   allOut?: boolean;
+  /** M-115a, on a loss: he broke the thermostat. */
+  broken?: true;
   tick: number;
   players: Player[];
   /** M-074: the tick at which each resting hiding place is free again. Who is in one: `players[].hidden`. */
@@ -374,6 +384,8 @@ export interface RedState {
   ping?: { id: string; until: number };
   /** M-029: the living player in the red room (it lets in one at a time). */
   inside?: Character;
+  /** M-115a, the ending: it does not go back on its wall yet, or it does (23 °C). */
+  end?: 'low' | 'ready';
 }
 
 /** `host`: the TV's own browser tried to join as a player (M-023: the host never plays). */
@@ -389,6 +401,8 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   /** The red door from the hall, a red-room object, the door back out (held), the thermostat (out of the broken
    *  ice or off the floor), and its mount on Sebi's wall. */
   | 'red' | 'clue' | 'exit' | 'take' | 'hang'
+  /** M-115a: the thermostat out of the hand, to whoever is looked at. */
+  | 'throw'
   /** M-027: open or shut a piece of furniture; pick an item up; put the selected item into a build spot; use the
    *  selected item; drop it (a long press on its slot). */
   | 'open' | 'pick' | 'place' | 'item' | 'discard'
@@ -422,6 +436,8 @@ export interface Commands {
   /** `hold`: USE is held down (a radiator valve, the thermostat's tape, the red room's door), `on` what (`kind:id`, M-091). `breath`: the thumb rests on the breath circle (hiding check). */
   input: (intent: Intent & { seq: number; hold?: boolean; on?: string; breath?: boolean; pitch?: number }) => void;
   interact: (request: UseRequest) => void;
+  /** M-115a: one tap of a moment (shared/moment.ts). */
+  tap: () => void;
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;
   answer: (choice: number) => void;
@@ -515,7 +531,9 @@ export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
   /** M-096: opens the front door to Proprietara and talks to her. */
   | 'Visitor'
   /** M-055: puts somebody into Baia 2 and locks it; goes from door to door while they are in there; runs from the light. */
-  | 'LockUp' | 'Watch' | 'Flee';
+  | 'LockUp' | 'Watch' | 'Flee'
+  /** M-115a: at the kitchen table, with the hammer. */
+  | 'Smash';
 /** M-026: where Sebi is in his rhythm (see CYCLE). */
 export type CyclePhase = 'calm' | 'signs' | 'hunt' | 'release';
 export interface SebiSnapshot extends Intent {

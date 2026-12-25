@@ -33,6 +33,8 @@ export const ro = {
   euro: '€',
   lose: 'A expirat timpul!',
   loseGhosts: 'Sebi v-a prins pe toți!',
+  /** M-115a: his hammer had the last word. */
+  loseBroken: 'Sebi a făcut praf termostatul!',
   start: 'Start',
   replay: 'Joacă din nou',
   startedRound: 'Runda a început!',
@@ -93,6 +95,8 @@ export const controls = {
   sebiTvOn: 'Pornește televizorul lui Sebi', sebiTvOff: 'Oprește televizorul lui Sebi',
   livingTvOn: 'Pornește televizorul din sufragerie', livingTvOff: 'Oprește televizorul din sufragerie',
   talk: 'TALK', talkTo: 'Ia-l la vorbă pe Sebi', talkAdita: 'Vorbește cu Adiță',
+  throw: 'THROW', throwKey: 'G', throwAria: 'Ține apăsat, uită-te la cineva și dă drumul ca să-i arunci termostatul',
+  pull: 'PULL',
   hang: 'PLACE', hangUp: 'Pune termostatul la loc pe perete', takeThermostat: 'Ia termostatul',
   redDoor: 'Intră pe ușa roșie', leave: 'Ține apăsat ca să ieși', touch: 'Atinge obiectul',
   // M-029: the red room takes one living player at a time.
@@ -321,7 +325,7 @@ export const monitor = {
     Check: 'Verifică ascunzătorile', Hunt: 'Vânează',
     Carry: 'Duce termostatul', RedCheck: 'Verifică ușa roșie', Signs: 'Se uită după voi', Tea: 'Își face ceai', Ceiling: 'Pe tavan',
     Relocate: 'Mută termostatul', Stairs: 'Urcă pe scară', Leave: 'Pleacă', Locked: 'Bate în ușă',
-    LockUp: 'Încuie Baia 2', Watch: 'Ascultă la uși', Visitor: 'La ușă', Flee: 'Fuge',
+    LockUp: 'Încuie Baia 2', Watch: 'Ascultă la uși', Visitor: 'La ușă', Flee: 'Fuge', Smash: 'Dă cu ciocanul',
   },
   visible: 'Vede',
   knock: 'TOC! TOC!',
@@ -353,6 +357,8 @@ export const quest = {
   home: 'Duceți termostatul acasă', back: 'Puneți termostatul la loc',
   most: 'Dați căldura la maximum!',
   hold: (s: number) => 'Mai rezistați ' + s + ' s',
+  /** M-115a: each for a moment. */
+  smash: 'Luați termostatul, altfel îl sparge!', wall: 'Puneți termostatul la loc pe perete!',
 };
 
 /** M-090: short lines beside the goal (shared/goal.ts). */
@@ -835,7 +841,7 @@ export const loading = {
    *  `numbered`: the controls, numbered as in the drawing. Not the first-round hints' words: those come later, in the
    *  flat. The longer version is in the burger menu (help). */
   pages: [
-    { title: 'Scopul: 23 °C', lines: ['Încălziți apartamentul lui Sebi la 23 °C.', 'Țineți căldura acolo 15 secunde.', 'Aveți {minutes} și până la trei stele.'] },
+    { title: 'Scopul: 23 °C', lines: ['Încălziți apartamentul lui Sebi la 23 °C.', 'Aveți {minutes} și până la trei stele.'] },
     { title: 'Caloriferele', lines: ['Ține apăsat USE 2,5 s ca să deschizi robinetul.', 'Mai multe deschise, căldură mai repede.', 'Termostatul trebuie să fie pornit.'] },
     { title: 'Sebi', lines: ['Pâlpâie luminile? Ascunde-te sub pat sau în dulap.', 'Sub pat, ține degetul nemișcat pe cerc.', 'Te-a prins? Ghicește ce ar zice el la predică.'],
       calm: ['Scade lumina într-o cameră? Ascunde-te sub pat sau în dulap.', 'Sub pat, ține degetul nemișcat pe cerc.', 'Te-a prins? Ghicește ce ar zice el la predică.'] },
