@@ -170,7 +170,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const rest = new Map(POSED.filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
   // M-058: the slap over it. `under`: the bones it has turned, as the clips left them; `legs`, `arms`: its share of those.
   const under = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
-  let slapped = false, legs = 1, arms = 1;
+  let torn = 0, slapped = false, legs = 1, arms = 1;
   const goal = new THREE.Quaternion(), shift = new THREE.Vector3();
   function overlay({ clip, t, weight, reach = 1, rise = 0 }: SlapPose) {
     for (const { bone: name, what, at } of clip) {
@@ -275,8 +275,10 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       // The legs keep walking, the arms keep what they carry. From the first frame of a slap on, eased only within it.
       const { slap } = look, quick = slap && slapped ? 8 : 1e6;
       slapped = !!slap;
+      torn = slap?.work?.hands.Right?.held ?? 0;
       legs = slap?.whole ? 1 : ease(legs, gait === 'Idle', quick);
-      arms = ease(arms, !doing.carry, quick);
+      // (M-115a: with the hands put somewhere the pose keeps its arms until it is gone.)
+      arms = ease(arms, !doing.carry || !!slap?.work, quick);
       for (let it = slap; it; it = it.over) overlay(it);
       // M-061: what he makes them drop leaves the arms as fast as his clip comes in.
       carry = ease(carry, doing.carry, slap?.whole ? 20 : 6);
@@ -341,7 +343,11 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     speak(shape: Viseme | null) { mouth = shape; },
     /** Where the hands meet, world space (a carried thermostat sits there). */
     holdPoint(out: THREE.Vector3) {
-      return carry < .3 ? undefined : betweenHands(bones, out);
+      // M-115a: torn out of his hand it is in the right one first, and comes between both as that arm comes in.
+      const right = torn > 0 ? bones.RightMiddleIntermediate ?? bones.RightHand : undefined;
+      if (carry < .3 && !right) return undefined;
+      const point = betweenHands(bones, out);
+      return point && right ? point.lerp(right.getWorldPosition(b), torn) : point;
     },
     /** Their colours times `level` (a dark room, a lamp close by), `glow` of them as self-light (the camera wall), and
      *  `grey`: a dropped phone. */

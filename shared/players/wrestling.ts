@@ -78,9 +78,9 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
     // Torn out of his hand he gives way, off to his right.
     reel = step(reel, Number(taken), .35);
     // Whoever loses lets go.
-    hold = step(hold, over ? 0 : 1, .35);
+    hold = step(hold, over ? 0 : 1, over ? .5 : .35);
     // His left hand is on it as long as it is his: it goes there and lets go in its own time.
-    grip = step(grip, Number(!won && (!!pull && !pull.end || tug > 0)), .4);
+    grip = step(grip, Number(!won && !!pull && !pull.end), .4);
     if (!sebi || weight <= 0) { falls = undefined; taken = false; return undefined; }
     if (finale?.next !== undefined && falls?.next !== finale.next) falls = { next: finale.next, at: clock(finale.next) };
     if (finale?.next === undefined) falls = undefined;

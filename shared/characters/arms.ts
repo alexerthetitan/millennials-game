@@ -32,7 +32,7 @@ export function createArms(model: THREE.Object3D, bones: Record<string, THREE.Ob
     const palm = side === 'Left' ? fingers.clone().cross(across).normalize() : across.clone().cross(fingers).normalize();
     const own = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(fingers, palm, fingers.clone().cross(palm))).invert();
     // (Made before any clip plays: the rest pose.)
-    return [{ side, upper, lower, hand, own, reach: middle.position.length(), rest: lower.quaternion.clone() }];
+    return [{ side, upper, lower, hand, own, reach: middle.position.length(), rest: [upper.quaternion.clone(), lower.quaternion.clone()] }];
   });
   const s = new THREE.Vector3(), e = new THREE.Vector3(), w = new THREE.Vector3(), to = new THREE.Vector3(), bent = new THREE.Vector3(), way = new THREE.Vector3(), pole = new THREE.Vector3();
   const f = new THREE.Vector3(), p = new THREE.Vector3(), side3 = new THREE.Vector3(), basis = new THREE.Matrix4();
@@ -85,6 +85,8 @@ export function createArms(model: THREE.Object3D, bones: Record<string, THREE.Ob
       pole.copy(e).sub(s).normalize();
       if (it.grasp?.elbow) pole.lerp(side3.set(...it.grasp.elbow).normalize(), held);
       pole.addScaledVector(way, -pole.dot(way)).normalize();
+      // On the way to a grasp the arm loses the turns the clip gave it about its own length.
+      if (held) { upper.quaternion.slerp(rest[0], held); lower.quaternion.slerp(rest[1], held); upper.updateWorldMatrix(false, true); lower.getWorldPosition(e); }
       bent.copy(s).addScaledVector(way, along).addScaledVector(pole, out);
       twist(upper, q.setFromUnitVectors(e.sub(s).normalize(), way.copy(bent).sub(s).normalize()));
       lower.getWorldPosition(e); hand.getWorldPosition(w);
@@ -92,16 +94,13 @@ export function createArms(model: THREE.Object3D, bones: Record<string, THREE.Ob
       if (end.length() > d) end.setLength(d);
       end.add(s);
       const aim = () => { lower.getWorldPosition(e); hand.getWorldPosition(w); twist(lower, q.setFromUnitVectors(w.sub(e).normalize(), way.copy(end).sub(e).normalize())); };
-      // On the way to a grasp the arm loses the turns the clip gave it about its own length.
-      if (held) { lower.quaternion.slerp(rest, held); lower.updateWorldMatrix(false, true); }
       aim();
-      // An elbow is a hinge: the upper arm rolls until the forearm lies where it folds to (rest pose: the bone's own x, outward).
-      upper.getWorldPosition(s); lower.getWorldPosition(e); hand.getWorldPosition(w);
-      const bone = e.clone().sub(s).normalize(), fore = w.sub(e).normalize(), bend = bone.angleTo(fore);
-      const folds = new THREE.Vector3(side === 'Left' ? 1 : -1, 0, 0).applyQuaternion(upper.getWorldQuaternion(up));
-      const off = Math.atan2(side3.crossVectors(folds, fore).dot(bone), folds.dot(fore) - folds.dot(bone) * fore.dot(bone));
-      const roll = off * THREE.MathUtils.smoothstep(bend, .25, .7) * held;
-      if (Math.abs(roll) > .001) { twist(upper, q.setFromAxisAngle(bone, roll)); aim(); }
+      // An elbow is a hinge: the upper arm rolls until the forearm, away from the pole, lies where it folds to (rest pose: the bone's own x, outward).
+      if (held) {
+        const bone = bent.sub(s).normalize(), folds = p.set(side === 'Left' ? 1 : -1, 0, 0).applyQuaternion(upper.getWorldQuaternion(up));
+        const off = Math.atan2(-side3.crossVectors(folds, pole).dot(bone), folds.dot(bone) * pole.dot(bone) - folds.dot(pole));
+        twist(upper, q.setFromAxisAngle(bone, off * held)); aim();
+      }
       lower.getWorldQuaternion(up);
       if (it.loose) turn.slerp(q.copy(up).multiply(clips[i].arm.clone().invert()).multiply(clips[i].turn), it.loose);
       hand.quaternion.copy(up.invert().multiply(turn));
