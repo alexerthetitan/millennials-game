@@ -71,7 +71,7 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
   /** M-055: he is behind a shut door. */
   let muffled = false;
   /** M-098: at the front door with Proprietara he is heard near it only. */
-  let air = { level: 1, top: 20000 };
+  let air = { level: 1, top: 20000 }, talking = false;
   let disposed = false;
   /** The breath after his last line (M-029), cut by the next line. */
   let breathing: AudioBufferSourceNode | undefined;
@@ -136,7 +136,7 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
     if (positional && !centred && state.sebi) {
       // M-053: called up the stairs, his warning is heard in every room: it falls to about half, no further.
       const far = state.sebi.say?.id === id && state.sebi.sweep === 'warn';
-      panner = new PannerNode(ctx, { panningModel: 'equalpower', distanceModel: far ? 'linear' : 'inverse', refDistance: 2.2, rolloffFactor: far ? .8 : 1.4,
+      panner = new PannerNode(ctx, { panningModel: 'equalpower', distanceModel: far ? 'linear' : 'inverse', refDistance: 2.2, rolloffFactor: far ? .8 : talking ? 0 : 1.4,
         maxDistance: 30 });
       place(panner, state.sebi.say?.id === id && state.sebi.say.from || state.sebi);
       door = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: muffled ? DULL * 1.5 : air.top, Q: .4 });
@@ -179,7 +179,10 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
           listener.setOrientation(fx, 0, fz, 0, 1, 0);
         }
       }
-      const next = state.phase === 'playing' && state.visit?.phase === 'talk' ? doorHeard(state, positional ? ear : undefined) : { level: 1, top: OPEN };
+      // The door slams (16 °C): his line ends with hers.
+      if (talking && state.visit?.phase === 'slam') { asked++; try { current?.source.stop(); } catch { /* Already ended. */ } }
+      talking = state.phase === 'playing' && state.visit?.phase === 'talk';
+      const next = talking ? doorHeard(state, positional ? ear : undefined) : { level: 1, top: OPEN };
       if (next.level !== air.level || next.top !== air.top) {
         air = next;
         current?.gain.gain.setTargetAtTime(current.base * air.level, audio().context.currentTime, .1);

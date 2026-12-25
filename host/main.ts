@@ -1,4 +1,5 @@
 import { prefetchPlayer } from '../shared/players/models.ts';
+import { onTrouble } from '../shared/fetch-model.ts';
 import { prefetchSebi } from '../shared/sebi/rig.ts';
 import { celebrate } from './celebration.ts';
 import { prefetchVideo } from './win/video.ts';
@@ -21,7 +22,7 @@ import { lasting, ro, safety } from '../shared/strings.ro.ts';
 import { pausePanel } from './pause.ts';
 import { createWarning } from './warning.ts';
 import { playIntro } from './intro.ts';
-import { audio, onlyMusic, MIX, createAmbience, createChase, createDraft, play as sound, preload, standStill } from '../shared/sound.ts';
+import { audio, onlyMusic, isOnlyMusic, MIX, createAmbience, createChase, createDraft, play as sound, preload, standStill } from '../shared/sound.ts';
 import { chaseLevel } from '../shared/chase.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
 import { createSnatchFilm } from '../shared/snatch/film.ts';
@@ -207,6 +208,18 @@ connect((socket) => {
     { attempt: losses, recorder, opening: state.opening?.cast, lost }), () => { losses++; });
   let loader: ReturnType<typeof loadingScreen> | undefined;
   let seated = '';
+  // M-101: the server was started again under this page (`npm run online`, then `npm run dev`): the files of the old build are gone, so
+  // models would be missing. The new server has no round yet, nothing is lost.
+  let run: string | undefined;
+  socket.on('run', (id) => {
+    if (run && run !== id) void (async () => {
+      // The game answers before the server of the pages does: a reload would end on the browser's own error page.
+      while (!await fetch(location.href, { cache: 'no-store' }).then((r) => r.ok, () => false)) await new Promise((next) => setTimeout(next, 500));
+      location.reload();
+    })();
+    run = id;
+  });
+  onTrouble((text) => socket.emit('trouble', text));
   socket.on('welcome', (code, url, qr) => {
     if (saved.restore()) socket.emit('restore');
     if (saved.calm()) socket.emit('calm', true);
@@ -220,6 +233,8 @@ connect((socket) => {
     // M-098: npm run online built this page: the players are not in this room. M-114: they hear the scenes on their own pages too.
     const over = state.phase === 'won' || state.phase === 'lost';
     if (!over) recapped = false;
+    // The round is over: what went on unheard is cut, not let out half-way.
+    if (isOnlyMusic() && state.phase !== 'playing') { chase.set(0, .05); voice.hush(); chatter.quiet(); }
     onlyMusic(!!import.meta.env?.VITE_ONLINE && (state.phase === 'playing' || state.phase === 'intro' || over && !recapped));
     standStill(!!state.paused && state.phase === 'playing');
     pause(state.paused === 'menu', state.act === 3);

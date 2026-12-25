@@ -120,7 +120,7 @@ test('M-038: a model that does not load leaves that player the capsule', async (
   try {
     const group = new THREE.Group(), capsule = new THREE.Mesh();
     group.add(capsule);
-    const actor = createPlayerActor('klax', group, [capsule], Promise.reject(new Error('404')), () => assert.fail('no model'));
+    const actor = createPlayerActor('klax', group, [capsule], () => Promise.reject(new Error('404')), () => assert.fail('no model'), []);
     await actor.loaded;
     actor.update(player(), { phase: 'playing' } as Snapshot, { at: player(), dark: false, near: 1, glow: 0 }, 16);
     assert.equal(actor.rig, undefined);
@@ -129,7 +129,7 @@ test('M-038: a model that does not load leaves that player the capsule', async (
     actor.dispose();
     // A round left while the model was loading: it is freed, not shown.
     let freed = 0;
-    const late = createPlayerActor('rada', group, [capsule], Promise.resolve({ dispose() { freed++; } } as unknown as PlayerRig), () => assert.fail('the round is over'));
+    const late = createPlayerActor('rada', group, [capsule], () => Promise.resolve({ dispose() { freed++; } } as unknown as PlayerRig), () => assert.fail('the round is over'));
     late.dispose();
     await late.loaded;
     assert.equal(freed, 1);
@@ -148,8 +148,8 @@ test('M-038: a model that loads replaces its capsule, whatever happened to the o
     let freed = 0, came = 0, painted: unknown[] = [];
     const rig = { root: new THREE.Group(), drawn: true, update() {}, light: { at() {} }, paint(...how: unknown[]) { painted = how; }, dispose() { freed++; } } as unknown as PlayerRig;
     const one = parts(), two = parts();
-    const missing = createPlayerActor('klax', one.group, [one.capsule], Promise.reject(new Error('404')), () => assert.fail('no model'));
-    const there = createPlayerActor('rada', two.group, [two.capsule], Promise.resolve(rig), () => { came++; });
+    const missing = createPlayerActor('klax', one.group, [one.capsule], () => Promise.reject(new Error('404')), () => assert.fail('no model'), []);
+    const there = createPlayerActor('rada', two.group, [two.capsule], () => Promise.resolve(rig), () => { came++; });
     await Promise.all([missing.loaded, there.loaded]);
     assert.deepEqual([one.capsule.visible, two.capsule.visible, came, warned.length], [true, false, 1, 1]);
     assert.ok(two.group.children.includes(rig.root) && two.group.children.length === 3, 'the model and its contact shadow');

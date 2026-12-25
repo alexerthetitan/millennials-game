@@ -1,7 +1,7 @@
-# Run (2026-12-25): M-098 sound and the laptop's screen · IN PROGRESS
-Branch card/m-098 (logs/.wt/m-098), base 5a94d52. Not pushed, not joined. Choices: docs/DECISIONS.md, M-098.
-- Built: Sebi's TV by room, periodic cues once per tick, laptop HUD, warning text, only music on the TV page in online rounds, Proprietara and other place-bound sounds by distance. HUD sketch without the game: `node logs/m098/hud.mjs`.
-- Left: once Xer's LAN game is over: `npm run check`, one real round on a laptop page (Sonnet), pictures before/after. Then tell the coordinator, for the merge turn.
+# Run (2026-12-25): M-098 sound and the laptop's screen · DONE, not joined into main
+Branch card/m-098 (logs/.wt/m-098), main 7682b49 (M-101) joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-098. Report: vault Codex/Reports/M-098 - report.md.
+- Where: shared/tv-sound.ts, shared/granny/door.ts (`heardAtDoor`), shared/cues.ts, `onlyMusic()` in shared/sound.ts, `.play.desktop` in client/style.css. Tests: tests/m098-*.test.ts, tests/m092-tv.test.ts.
+- Real pages again: `logs/m098/run.sh`. Nothing to resume.
 
 # Run (2026-12-24): M-095 Sebi snatches the thermostat · DONE, not joined into main
 Branch card/m-095 (logs/.wt/m-095), main 4ad2179 joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-095. Report: vault Codex/Reports/M-095 - report.md.
