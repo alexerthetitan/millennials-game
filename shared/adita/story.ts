@@ -107,6 +107,13 @@ export const LIFT_SCENE = { x: 9.35, z: 10.33 } as const;
 /** His face comes this many seconds after the press; never in a room with the scares switched off. */
 export const hitAt = (state: { noScares?: boolean }) => state.noScares ? undefined : LIFT.hit;
 
+/** The hit cuts everything else off. `t` seconds after the press: the seconds from then to that silence's beginning and end, or undefined
+ *  when it is over. It never begins before the hit. */
+export function liftSilence(t: number): readonly [from: number, to: number] | undefined {
+  const back = LIFT.hit + SCARE.hit + SCARE.quietAfter;
+  return t < back ? [Math.max(0, LIFT.hit - t), back - t] : undefined;
+}
+
 /** Nobody walks: from the hit until the light is back. */
 export function standStill(lift: LiftView | undefined, tick: number) {
   const t = lift?.from === undefined ? -1 : (tick - lift.from) / HZ;

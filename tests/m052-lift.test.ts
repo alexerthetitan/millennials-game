@@ -13,7 +13,7 @@ import { redPoints } from '../shared/level/red.ts';
 import { SLEEPER, SOFA, TOP } from '../shared/level/stairs.ts';
 import { redObjective, useLabel } from '../shared/highlight.ts';
 import { ADITA_SOUNDS } from '../shared/adita/lines.ts';
-import { hitAt, LIFT, LIFT_CLEAR, LIFT_SCENE, liftDoors, liftLight, liftLine, liftShake, liftShot, lookUp, offWay, POOLS, SCARE, standStill, thuds, thudsBetween, type LiftView, UP } from '../shared/adita/story.ts';
+import { hitAt, LIFT, LIFT_CLEAR, LIFT_SCENE, liftDoors, liftLight, liftLine, liftShake, liftShot, liftSilence, lookUp, offWay, POOLS, SCARE, standStill, thuds, thudsBetween, type LiftView, UP } from '../shared/adita/story.ts';
 import { adita as text, stairwell } from '../shared/strings.ro.ts';
 
 type Session = { character: string | null; socket: string | null; pose: Point & { yaw: number }; ghost?: boolean; carrying?: string; items?: string[] };
@@ -240,7 +240,14 @@ test('M-116: nothing tells that the hit comes: the light stays, everybody can wa
   assert.ok(lookUp(UP.from) === 0 && lookUp(UP.up) === 1 && lookUp(LIFT.hit) === 1 && lookUp(UP.to) === 0);
   assert.ok(Object.values(POOLS).every((lines) => !lines.includes('A03')), 'new in the lift');
   const code = readFileSync(new URL('../shared/adita/sound.ts', import.meta.url), 'utf8');
-  assert.ok(!code.includes('setMaster'), 'the game does not get quieter before it');
+  assert.ok(!/hush\(true|duck\(|setMaster/.test(code), 'the game does not get quieter before it');
+  // The silence begins with the hit, whenever a page looks at the clock, and is over at the same moment for everybody.
+  const back = LIFT.hit + SCARE.hit + SCARE.quietAfter;
+  for (let t = 0; t < back; t += .05) {
+    const [from, to] = liftSilence(t)!;
+    assert.ok(t + from >= LIFT.hit - 1e-9 && Math.abs(t + to - back) < 1e-9);
+  }
+  assert.ok(liftSilence(back) === undefined && liftSilence(10) === undefined, 'a phone that wakes up later loses nothing');
 });
 
 test('the timetable holds together: doors, lines, pictures, and the clip is as long as the scene', () => {

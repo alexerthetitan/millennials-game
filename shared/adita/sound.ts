@@ -1,10 +1,10 @@
 // M-039: Adiță's sounds: the humming (harmless while it lasts), his lines from where he is, and the lift's. The hit is
 // the loudest sound of the whole game: S01 plays at gain 1 straight into the destination, past MIX and the master. Never
 // level it, normalise it or turn it down (tools/sound/adita.py); if the difference is too small, the rest comes down (LIFT_MIX).
-import { roundTimeout } from '../pause.ts';
+import { roundNow, roundTimeout } from '../pause.ts';
 import { audio, hush, isOnlyMusic, silence, sounding } from '../sound.ts';
 import { ADITA_SOUNDS, type AditaSound } from './lines.ts';
-import { LIFT, SCARE, voicePoint, type AditaPlace, type Thud } from './story.ts';
+import { LIFT, liftSilence, voicePoint, type AditaPlace, type Thud } from './story.ts';
 
 /** M-052, the lift's own sounds, before the master. M-116: as loud as in the approved clip, and the same from their coming to the hit: the
  *  game used to get quieter here. The loudest before the hit is his own line, 14 dB under it. */
@@ -154,10 +154,16 @@ export function createAditaSound({ positional, volume }: { positional: boolean; 
       stopHum(calm ? .2 : .03);
       play('L03', BUTTON, LIFT_MIX.press, -t);
       play('L04', DOORS, LIFT_MIX.doors, LIFT.doorsFrom - t);
-      const { hit } = LIFT, back = hit + SCARE.hit + SCARE.quietAfter, ahead = Math.max(0, Math.min(.4, hit - t));
-      if (!hits || t > back) return;
       // M-116: nothing goes quiet before it. The hit cuts everything off, his line too, on the audio clock.
-      later(hit - ahead - t, () => { const at = audio().context.currentTime + ahead; silence(at, at + back - Math.max(hit, t)); });
+      if (!hits || !liftSilence(t)) return;
+      const pressed = roundNow() - t * 1000;
+      later(LIFT.hit - .4 - t, () => {
+        // By the clock, not by the timer: a locked phone wakes up late, and must not go silent in the middle of what comes after.
+        const cut = liftSilence((roundNow() - pressed) / 1000);
+        if (!cut || !running()) return;
+        const { currentTime } = audio().context;
+        silence(currentTime + cut[0], currentTime + cut[1]);
+      });
     },
     /** The scream of the hit, `at` seconds from now; a screen without his face only hears the others'. */
     scream(at: number) { direct('S01', at); },

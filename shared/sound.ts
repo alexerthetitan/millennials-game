@@ -10,7 +10,7 @@ import { FOLEY, STEPS } from './sprites.ts';
 
 let context: AudioContext | undefined;
 let master: GainNode | undefined;
-/** M-039: after the master, everything the game plays goes through here: shut for the silence before a scare. */
+/** M-039: after the master, everything the game plays goes through here: shut while a scare is on. */
 let house: GainNode | undefined;
 /** M-098: before the master: all but the music. Shut on the TV page during an online round. */
 let room: GainNode | undefined;
@@ -74,11 +74,6 @@ function glide(param: AudioParam, to: number, seconds: number, at: number) {
   param.cancelScheduledValues(at);
   param.setValueAtTime(param.value, at);
   param.linearRampToValueAtTime(to, at + Math.max(.01, seconds));
-}
-/** M-039: the master to `to` over `seconds` (MASTER is home). */
-export function setMaster(to: number, seconds: number) {
-  const { context: ctx } = audio();
-  glide(master!.gain, to, seconds, ctx.currentTime);
 }
 /** M-039: everything out within `seconds` (or back). */
 export function hush(on: boolean, seconds = .1) {
