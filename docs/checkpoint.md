@@ -1,3 +1,8 @@
+# Run (2026-12-25): M-117 the red room, the hammer and the body in the bed · IN PROGRESS
+Branch card/m-117 (logs/.wt/m-117), main 4fda60e and card/m-115a 8b328f3 joined. Not pushed; into main only on the coordinator's word. Card: vault Handoff/Task 117. Choices: docs/DECISIONS.md, M-117.
+- DONE, step 1, the rules: shared/possessed.ts, shared/level/red.ts, server/bed.ts, `visiting()`/`caughtInRed()` in server/room.ts, bots. Tests: tests/m117-redroom.test.ts.
+- NEXT, step 2: the body and the blanket on every screen (trial: main folder, logs/m117: film5.ts, bl.bin, m-*.json; packed: 31x43 points, 64 shapes, 249 KB). Step 3: the TV's full page (`shotOf`), the black, sounds. Step 4: real pages, bots, review.
+
 # Run (2026-12-25): M-105b cockroaches over the player's own face, a rat's head in the corner · DONE, joined into main
 Branch card/m-105b (logs/.wt/m-105), main 2f840a4 joined. Not pushed. When: client/crawl.ts (`CRAWL`), pictures: shared/crawlers.ts, sounds `faceRoach`, `faceRat`. Choices: docs/DECISIONS.md, M-105b.
 - Real pages: `ONLY=crawl logs/m105/run.sh NAME look 580`; frame times: `WHAT=perf CARVE=1`.

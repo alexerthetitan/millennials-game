@@ -14,24 +14,24 @@ const at = (more: Any = {}): Any => ({ phase: 'playing', tick: 100, windows: [],
 
 test('the goal is a step on the path, the same on every screen, and never empty in the flat', () => {
   for (const step of EARLY) assert.equal(currentGoal(at({ quest: step })).text, quest.early[step]);
-  const ice = { thermostat: 'ice', found: [] as string[] };
+  const ice = { thermostat: 'ice', hits: 0 };
   assert.equal(currentGoal(at({ red: ice })).text, quest.redDoor);
-  assert.equal(currentGoal(at({ red: { ...ice, found: ['a', 'b', 'c'] } })).text, quest.redDoor);
+  assert.equal(currentGoal(at({ red: { ...ice, hits: 4 } })).text, quest.redDoor);
   const inside = { ...ice, inside: 'alex' };
-  for (const [red, text] of [[inside, quest.look], [{ ...inside, found: ['a', 'b', 'c'] }, quest.take],
+  for (const [red, text] of [[inside, quest.ice], [{ ...inside, hits: 4 }, quest.take],
     [{ ...inside, thermostat: 'floor' }, redDoor.floor], [{ ...inside, thermostat: 'carried' }, quest.home]] as const) {
     assert.equal(currentGoal(at({ red }), 'alex').text, text);
     assert.equal(currentGoal(at({ red }), 'rada').text, quest.inside('Alex'));
     assert.equal(currentGoal(at({ red })).text, quest.inside('Alex'), 'the TV keeps the question too');
   }
-  for (const thermostat of ['wall', 'sebi']) assert.equal(currentGoal(at({ red: { thermostat, found: [] } })).text, quest.where);
+  for (const thermostat of ['wall', 'sebi']) assert.equal(currentGoal(at({ red: { thermostat, hits: 0 } })).text, quest.where);
   assert.equal(radiatorCount(at({ red: ice })), `Calorifere 1/${heaters.length - 1}`);
-  assert.equal(currentGoal(at({ red: { thermostat: 'hung', found: [] } })).text, quest.most);
-  assert.equal(currentGoal(at({ temperature: 23, red: { thermostat: 'hung', found: [] } })).text, quest.hold(15));
+  assert.equal(currentGoal(at({ red: { thermostat: 'hung', hits: 0 } })).text, quest.most);
+  assert.equal(currentGoal(at({ temperature: 23, red: { thermostat: 'hung', hits: 0 } })).text, quest.hold(15));
 });
 
 test('the path on the stairs: find it, what the stairs ask for in small, the flat like ours, then home', () => {
-  const red = { thermostat: 'hidden', found: [] }, stairs = (more: Any) => currentGoal(at({ red, ...more, stairs: { all: 2, odd: [], ...more.stairs } }));
+  const red = { thermostat: 'hidden', hits: 0 }, stairs = (more: Any) => currentGoal(at({ red, ...more, stairs: { all: 2, odd: [], ...more.stairs } }));
   assert.deepEqual(stairs({ stairs: { floor: 2 } }), { text: stairwell.goal, also: quest.neighbours });
   assert.deepEqual(stairs({ stairs: { floor: 2, here: 1, done: 5 } }), { text: stairwell.goal, also: stairwell.wait(1, 2) });
   assert.equal(stairs({ stairs: { floor: TOP, odd: ['a'] } }).text, stairwell.goal, 'nobody is in there yet');
@@ -86,7 +86,7 @@ test('a window that opens is said for 3 s, without its room; the count stays; no
   assert.equal(says(300, ['living']), 'Geamul este deschis', 'and again the next time');
   for (const [windows, text] of [[[], '0/2'], [['kitchen'], '1/2'], [['kitchen', 'living'], '2/2']] as const) assert.equal(windowCount(at({ windows })), 'Geamuri ' + text);
   assert.equal(currentGoal(at({ windows: ['kitchen'] })).text, quest.early.cold, 'the goal stays the goal');
-  const climb = { red: { thermostat: 'sebi', found: [] }, stairs: { floor: 0, here: 0, all: 2 } };
+  const climb = { red: { thermostat: 'sebi', hits: 0 }, stairs: { floor: 0, here: 0, all: 2 } };
   assert.deepEqual(currentGoal(at({ ...climb, windows: ['living'] })), { text: stairwell.goal, also: stairwell.climb });
   assert.equal(radiatorCount(at(climb)) + windowCount(at(climb)) + createWindowNews()(at({ ...climb, windows: ['living'] })), '');
 });
@@ -94,8 +94,8 @@ test('a window that opens is said for 3 s, without its room; the count stays; no
 test('the thermostat warning lasts as long as it is off, and never says where it is', () => {
   assert.equal(thermostatWarning(at()), '');
   assert.equal(thermostatWarning(at({ heat: { open: [], thermostat: stat({ on: false, room: 'living' }) } })), 'Termostat oprit');
-  assert.equal(thermostatWarning(at({ heat: { open: [], thermostat: stat({ on: false }) }, red: { thermostat: 'ice', found: [] } })), '', 'behind the red door it is the goal');
-  assert.equal(thermostatWarning(at({ heat: { open: [], thermostat: stat({ on: false }) }, red: { thermostat: 'hung', found: [] }, stairs: { floor: HOME } })), 'Termostat oprit');
+  assert.equal(thermostatWarning(at({ heat: { open: [], thermostat: stat({ on: false }) }, red: { thermostat: 'ice', hits: 0 } })), '', 'behind the red door it is the goal');
+  assert.equal(thermostatWarning(at({ heat: { open: [], thermostat: stat({ on: false }) }, red: { thermostat: 'hung', hits: 0 }, stairs: { floor: HOME } })), 'Termostat oprit');
   assert.equal(radiatorCount(at()), `Calorifere 1/${heaters.length}`);
 });
 

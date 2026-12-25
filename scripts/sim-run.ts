@@ -42,7 +42,7 @@ import { ANOMALIES, DIGIT_ROOMS, floorOf, HOME, PADLOCK, SEARCHED, TOP } from '.
 import { ANVIL, FINALE } from '../shared/finale.ts';
 import { clearLine } from '../shared/level/plush.ts';
 import { climbTo as overStairs } from './climb.ts';
-import { clues, redPoints } from '../shared/level/red.ts';
+import { nooks, redPoints, type NookId } from '../shared/level/red.ts';
 
 const rounds = Number(process.argv[2]) || 20;
 // FROM=<n>: start at round n (the same seeds as in one long series), to split a series over several processes.
@@ -55,7 +55,7 @@ if (process.env.PACE) (PACE as unknown as number[])[players - 1] = Number(proces
 const SKILL = {
   /** M-115a: how long until it throws, how far off (radians, both sides together), how long until it takes it. */
   tapRate: +(process.env.TAPS ?? 4.5), throwTicks: .7 * HZ, throwOff: .5, grabTicks: .4 * HZ,
-  wrongClue: .2, searchTicks: +(process.env.SEARCH ?? 7) * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
+  searchTicks: +(process.env.SEARCH ?? 7) * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
   /** How often the team catches the TV naming the thermostat's new room in its 2 s. */
   catchShown: .6,
   /** Act 3 hunts: the cameras lose him; a bot still hears/sees him this close. */
@@ -684,7 +684,7 @@ export function drive(room: Room, sockets: string[], index: number) {
     const sebi = state.sebi!;
     const red = state.red;
     const hunting = sebi.state === 'GoToThermostat' || sebi.state === 'EjectPlayer';
-    const iceBroken = (red?.found.length ?? 0) >= REDROOM.need;
+    const iceBroken = (red?.hits ?? 0) >= REDROOM.blows;
     if (state.temperature >= 10 && !stats.ten) stats.ten = tick;
     if (state.act === 3 && !stats.flip) stats.flip = tick;
     if (red?.thermostat === 'ice' && !stats.ice) stats.ice = tick;
@@ -790,10 +790,10 @@ export function drive(room: Room, sockets: string[], index: number) {
       const hideHere = () => {
         if (onStairs(pose)) return false;
         const here = inRed(pose) ? 'red' : roomAt(pose);
-        const spots = hideSpots.filter((s) => inRed(pose) ? s.id.startsWith('red') : !s.id.startsWith('red') && spotRoom.get(s.id) === here);
+        const spots = hideSpots.filter((s) => spotRoom.get(s.id) === here);
         const spot = spots.filter((s) => !room.placeShut(s.id)).sort((a, b) => far(middle(a.box), pose) - far(middle(b.box), pose))[0];
         if (!spot) return false;
-        const at = inRed(pose) ? { x: middle(spot.box).x, z: middle(spot.box).z + (spot.id === 'redBed' ? 1.3 : 0) } : approach(spot.box, here as never);
+        const at = approach(spot.box, here as never);
         intent = walk(bot, pose, at, true);
         room.hide(bot.socket, spot.id);
         bot.away = 2 * HZ;
@@ -802,7 +802,6 @@ export function drive(room: Room, sockets: string[], index: number) {
 
       // ── Inside the red room ──
       if (inRed(pose)) {
-        if (sebi.state === 'RedCheck' || sebi.check?.spot === 'red') { hideHere(); send(); return; }
         // M-055: whoever carried it was caught in here: it lies where they stood.
         if (red?.thermostat === 'floor' && red.at && inRed(red.at) && !me.carrying) {
           intent = walk(bot, pose, red.at);
@@ -815,21 +814,21 @@ export function drive(room: Room, sockets: string[], index: number) {
           intent = walk(bot, pose, redPoints.stand);
           if (far(pose, redPoints.stand) < .35) room.use(bot.socket, { kind: 'take', yaw: face(pose, redPoints.ice), id: 'thermostat' });
         } else {
-          if (!bot.clue || red!.found.includes(bot.clue)) {
-            const wrong = random() < SKILL.wrongClue;
-            const left = clues.filter((c) => red!.drawn.includes(c.id) !== wrong && !red!.found.includes(c.id));
-            bot.clue = left[Math.floor(random() * left.length)]?.id;
+          // M-117: one place after the other until the hammer turns up, then the ice.
+          if (red!.hammer) bot.clue = undefined;
+          else if (!bot.clue || red!.searched.includes(bot.clue as NookId)) {
+            const left = nooks.filter((nook) => !red!.searched.includes(nook.id));
+            bot.clue = (left.find((nook) => nook.id === red!.glint) ?? left[Math.floor(random() * left.length)])?.id;
             bot.search = SKILL.searchTicks;
           }
-          const clue = clues.find((c) => c.id === bot.clue);
-          if (clue && --bot.search <= 0) {
-            const stand = standBy(clue);
+          const nook = nooks.find((n) => n.id === bot.clue);
+          if (red!.hammer) {
+            intent = walk(bot, pose, redPoints.stand);
+            if (far(pose, redPoints.stand) < .35) room.use(bot.socket, { kind: 'ice', yaw: face(pose, redPoints.ice), id: 'ice' });
+          } else if (nook && --bot.search <= 0) {
+            const stand = standBy(nook);
             intent = walk(bot, pose, stand);
-            if (far(pose, stand) < .3) {
-              room.use(bot.socket, { kind: 'clue', yaw: face(pose, clue), id: clue.id });
-              if (!red!.drawn.includes(clue.id)) stats.wrong++;
-              bot.clue = undefined;
-            }
+            if (far(pose, stand) < .3) { intent = { ...intent, x: 0, z: 0, yaw: face(pose, nook) }; hold = true; }
           }
         }
         send();

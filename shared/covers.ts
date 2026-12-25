@@ -123,7 +123,7 @@ export interface Covers {
 export function createCovers(): Covers {
   const group = new THREE.Group(), coats = gapOf(...COATS), purple = gapOf(...PURPLE), roof = new THREE.Group();
   const shape: Silhouette = { him: new THREE.Vector3(0, 1.8, 0), way: new THREE.Vector2(0, 1), strength: 0, soft: .05 };
-  const bath = drape([1, .95, .87], shape), velvet = drape([.36, .13, .24]), drapes = { redCurtain: purple, bathCurtain: bath, sebiCurtain: velvet } as Record<string, { group: THREE.Group; part(apart: number): void }>;
+  const bath = drape([1, .95, .87], shape), velvet = drape([.36, .13, .24]), drapes = { bathCurtain: bath, sebiCurtain: velvet } as Record<string, { group: THREE.Group; part(apart: number): void }>;
   group.name = 'hiding-covers';
   const slats = canvas(512, 512, (c) => {
     c.fillStyle = '#0a0705';

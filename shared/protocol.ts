@@ -15,6 +15,7 @@ import type { Early } from './quest.ts';
 import type { SlapSide } from './players/slap/table.ts';
 import type { ActKind } from './players/acts.ts';
 import type { Way } from './haunt.ts';
+import type { RedVisit } from './possessed.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
 export type Strike = { kind: 'scratch' } | ({ kind: 'pull' } & Intent);
@@ -368,20 +369,14 @@ export interface RecapView {
   /** M-085: the last word (a line in PLAYER_LINES), said by the TV on the recap. */
   outro?: string;
 }
-export interface RedState {
+export interface RedState extends RedVisit {
   thermostat: ThermostatPlace;
   /** Where it lies, when it was dropped on the floor. */
   at?: { x: number; z: number };
-  /** M-043: this round's five wrong objects (ids from shared/level/red.ts). */
-  drawn: string[];
-  /** Differences found so far (ids from shared/level/red.ts); the ice breaks at REDROOM.need. */
-  found: string[];
-  /** Wrong touches in the red room so far (each one makes a noise). */
-  wrong?: number;
   /** Someone has been through the red door. */
   opened: boolean;
-  /** A ghost's ping: this difference glows for the living until tick `until`. */
-  ping?: { id: string; until: number };
+  /** M-117: who was caught in there last, and when: black, and back at the red door. */
+  caught?: { who: Character; tick: number };
   /** M-029: the living player in the red room (it lets in one at a time). */
   inside?: Character;
   /** M-115a, the ending: it does not go back on its wall yet, or it does (23 °C). */
@@ -398,9 +393,11 @@ export type Destination = 'select' | 'lobby' | 'replay' | 1;
 /** `radiator`: hold USE on a closed radiator's valve to open it (M-026). `thermostat`: tap to switch the heating
  *  back on, hold to pull Sebi's tape off. */
 export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clothes' | 'drop' | 'tap' | 'talk' | 'radiator'
-  /** The red door from the hall, a red-room object, the door back out (held), the thermostat (out of the broken
+  /** The red door from the hall, the door back out (held), the thermostat (out of the broken
    *  ice or off the floor), and its mount on Sebi's wall. */
-  | 'red' | 'clue' | 'exit' | 'take' | 'hang'
+  | 'red' | 'exit' | 'take' | 'hang'
+  /** M-117, in the red room: search a place (held), hit the ice. */
+  | 'rummage' | 'ice'
   /** M-115a: the thermostat out of the hand, to whoever is looked at. */
   | 'throw'
   /** M-027: open or shut a piece of furniture; pick an item up; put the selected item into a build spot; use the

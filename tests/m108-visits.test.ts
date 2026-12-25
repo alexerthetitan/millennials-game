@@ -17,7 +17,7 @@ import type { Snapshot } from '../shared/protocol.ts';
 type Session = { character: string; pose: Point & { yaw: number }; hidden?: string };
 type Haunt = { when: Pick<Visits, 'why'> & { due: number; where?: RoomId }; sign?: { way: Way; until: number } };
 type Him = Omit<Sebi, 'pose'> & { state: string; haunt?: Haunt; sweep?: { rooms: RoomId[] }; pose: Point & { yaw: number }; redAt: number; follow(ticks?: number): void };
-type Inside = { sessions: Map<string, Session>; round: ThermalRound; sebi: Him; closed: string[]; dark: string[]; red: { thermostat: string; alarm: boolean };
+type Inside = { sessions: Map<string, Session>; round: ThermalRound; sebi: Him; closed: string[]; dark: string[]; red: { thermostat: string };
   noises: ({ kind: string; range?: number; loud?: boolean } & Point)[] };
 const seeded = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 
@@ -131,28 +131,6 @@ test('the bathroom is watched as the knocking ends: the front door gets its own 
   const sign = t.until(() => !t.him().away, 15);
   assert.ok(sign >= HAUNT.signTicks[0] - 2, `${sign / HZ} s`);
   assert.ok(t.him().x > 7);
-});
-
-test('he looks into the red room only after a sign, too', () => {
-  const t = setup(7);
-  t.place('alex', redPoints.stand);
-  t.tick();
-  t.inside.red.alarm = true;
-  t.until(() => signed(t), 110);
-  t.until(() => !t.him().away, 25);
-  t.until(() => t.him().state === 'RedCheck', 5);
-});
-
-test('an empty red room forgets the wrong object', () => {
-  const t = setup(7);
-  t.place('alex', redPoints.stand);
-  t.tick();
-  t.inside.red.alarm = true;
-  t.tick();
-  assert.equal(t.inside.red.alarm, true);
-  t.place('alex', { x: 5.6, z: 2.2 });
-  t.tick(); t.tick();
-  assert.equal(t.inside.red.alarm, false);
 });
 
 test('a hot radiator off his way does not call him there', () => {

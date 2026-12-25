@@ -369,8 +369,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function hauntPanel(player: Snapshot['players'][number], state: Snapshot) {
     const room = feeds[feed].id;
     const radiator = radiators.includes(room as never) && !(state.act === 3 && room === RED.door);
-    // A clue can be shown only while the thermostat sits in its ice and something is still unfound.
-    const pingable = state.red?.thermostat === 'ice' && state.red.found.length < REDROOM.need;
+    // M-117: the hammer's place can be shown only to somebody who is in there and has not found it.
+    const pingable = !!state.red?.bed && !state.red.hammer;
     const knockText = !radiator ? caught.noRadiator : player.knockIn ? caught.wait(caught.knock, player.knockIn) : caught.knock;
     const pingText = !pingable ? caught.pingIdle : player.pingIn ? caught.wait(caught.ping, player.pingIn) : caught.ping;
     // M-032: on the climb Andrei's camera is the stairwell's, and Sebi may be a floor below (nowhere to show).
@@ -690,7 +690,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     hinted.add(key);
     toast(controls.firstHints[key], 4000);
   }
-  const holding = () => pressing && !held && !hidden && !blind() && (selected?.kind === 'radiator' || prying || selected?.kind === 'exit' || selected?.kind === 'search' || selected?.kind === 'fit'
+  const holding = () => pressing && !held && !hidden && !blind() && (selected?.kind === 'radiator' || prying || selected?.kind === 'exit' || selected?.kind === 'search' || selected?.kind === 'rummage' || selected?.kind === 'fit'
     || selected?.kind === 'thermostat' && !!latest.heat?.thermostat.tape);
   function send() {
     if (!online) return;
@@ -813,6 +813,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (selected?.kind === 'take' && latest.red?.thermostat === 'hidden' && climb?.odd?.length) { toast(stairwell.holds, 2500); return; }
     if (selected?.kind === 'fit') { if (performance.now() - pressAt < 600) toast(stairwell.fitHandle); return; }
     if (selected?.kind === 'search') { if (performance.now() - pressAt < 600) toast(stairwell.search); return; }
+    if (selected?.kind === 'rummage') { if (performance.now() - pressAt < 600) toast(controls.rummage); return; }
     // M-090: what the water is for, the first time this phone turns a tap on.
     if (selected?.kind === 'tap' && !watered && !(latest.stairs && latest.stairs.floor < HOME && latest.stairs.floor > 0) && !latest.water.includes(selected.id)) { watered = true; toast(goals.water, 4000); }
     if (selected && selected.kind !== 'radiator') socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
@@ -1019,7 +1020,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (hidden !== player.hidden) {
       hidden = player.hidden;
       shelter.hidden = !hidden;
-      shelter.querySelector('strong')!.textContent = hidden === 'redCurtain' ? redDoor.curtain : hidden === 'bathCurtain' || hidden === 'sebiCurtain' ? hiding[hidden]
+      shelter.querySelector('strong')!.textContent = hidden === 'bathCurtain' || hidden === 'sebiCurtain' ? hiding[hidden]
         : hideSpots.find((s) => s.id === hidden)?.kind === 'wardrobe' ? hiding.wardrobe : hiding.bed;
       inside = hidden ? { kind: 'hide', id: hidden, distance: 0, score: 0 } : undefined;
       root.classList.toggle('hiding', !!hidden);
@@ -1036,7 +1037,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (at && !pc.open) release();
     pc.show(at, state.smashed);
     const looking = state.sebi?.check;
-    const check = hidden && looking && looking.phase !== 'coming' && (looking.spot === hidden || looking.spot === 'red' && hidden.startsWith('red'))
+    const check = hidden && looking && looking.phase !== 'coming' && looking.spot === hidden
       ? looking.phase : undefined;
     if (lungs.hidden === !!check) {
       lungs.hidden = !check;
@@ -1109,7 +1110,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     paged = find?.tick;
     // The ice counter: only inside the red room. To the others that room is a question (Xer, 2026-12-24).
     const cracks = state.red?.thermostat === 'ice' && inRed(player)
-      ? redDoor.ice(Math.min(state.red.found.length, REDROOM.need), REDROOM.need) : '';
+      ? redDoor.ice(Math.min(state.red.hits, REDROOM.blows), REDROOM.blows) : '';
     if (ice.textContent !== cracks) {
       ice.textContent = cracks;
       ice.hidden = !cracks;
@@ -1291,7 +1292,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'tv' ? selected.id === 'living' ? state === 'on' ? controls.livingTvOff : controls.livingTvOn : state === 'on' ? controls.sebiTvOff : controls.sebiTvOn
       : selected.kind === 'red' ? controls.redDoor : selected.kind === 'exit' ? controls.leave
       : selected.kind === 'take' ? controls.takeThermostat : selected.kind === 'hang' ? controls.hangUp
-      : selected.kind === 'clue' ? controls.touch
+      : selected.kind === 'rummage' ? controls.rummage : selected.kind === 'ice' ? controls.hitIce
       : selected.kind === 'sit' ? controls.sitHere : selected.kind === 'stand' ? controls.standUp : selected.kind === 'pc' ? controls.pcOn
       : selected.kind === 'lift' ? stairwell.openLift : selected.kind === 'up' ? stairwell.goUp : selected.kind === 'down' ? stairwell.goDown
       : selected.kind === 'lamp' ? stairwell.lamp : selected.kind === 'handle' ? stairwell.takeHandle : selected.kind === 'fit' ? stairwell.fitHandle
@@ -1351,7 +1352,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' && !latest.finale?.alone ? REDROOM.carrySlow : 1));
     fabric(state, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
     ear = player;
-    const heard = !ghost && !snatch.on && online, spying = latest.sebi?.check, checked = !!hidden && spying?.phase === 'hold' && (spying.spot === hidden || spying.spot === 'red' && hidden.startsWith('red'));
+    const heard = !ghost && !snatch.on && online, spying = latest.sebi?.check, checked = !!hidden && spying?.phase === 'hold' && spying.spot === hidden;
     tread(state, me, player, !held && !hidden && !seat && !see.down, heard, now);
     eerie.frame(night, latest, { x: player.x, z: player.z, yaw }, heard, held || checked || !!chaseEdge(latest, me).strength || dark.on, checked);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
@@ -1368,7 +1369,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     const own = { x: gaze.atX, y: EYE_HEIGHT + (SEAT.eyes - EYE_HEIGHT) * lowness(now), z: gaze.atZ, yaw, pitch };
     // His check of this very place: the head follows his to the crack.
-    const at = latest.sebi?.check, near = hidden && at && at.phase !== 'coming' && (at.spot === hidden || at.spot === 'red' && hidden.startsWith('red')) ? state.sebi : undefined;
+    const at = latest.sebi?.check, near = hidden && at && at.phase !== 'coming' && at.spot === hidden ? state.sebi : undefined;
     const den = away.frame(roundNow(), ghost ? undefined : hidden, world.nook, own,
       { calm: !!latest.calm, held, gone: ghost, sebi: near && (world.sebi?.headPoint(hisHead) ?? { x: near.x, z: near.z }), steady: omens.atCrack, pinned: latest.act === 3 && held && !gripped && !black });
     world.hide(den.nook, den.cover, { spot: hidden, calm: !!latest.calm, shut: omens.slammed });

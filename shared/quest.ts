@@ -52,5 +52,5 @@ export function questStep(state: State, climbing: boolean, me?: Character): Step
   const inside = state.red!.inside;
   if (!inside) return { text: quest.redDoor };
   if (inside !== me) return { text: quest.inside(ro.characters[inside]) };
-  return { text: where === 'carried' ? quest.home : where === 'floor' ? redDoor.floor : state.red!.found.length >= REDROOM.need ? quest.take : quest.look };
+  return { text: where === 'carried' ? quest.home : where === 'floor' ? redDoor.floor : state.red!.hits >= REDROOM.blows ? quest.take : quest.ice };
 }

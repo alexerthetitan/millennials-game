@@ -316,12 +316,18 @@ export const GRANNY_TIMES = {
 /** Her films, seconds. `ads`: where each break of adverts begins, one after the other. */
 export const GRANNY_FILMS = { show: 141.5, ad: 20, ads: [0, 6.2, 17] } as const;
 export const REDROOM = {
-  need: 3, checkTicks: 40 * HZ, checkStep: 6 * HZ, exitTicks: 3 * HZ, carrySlow: .7, ripTicks: 1.5 * HZ, reach: 1.1,
+  checkTicks: 40 * HZ, exitTicks: 3 * HZ, carrySlow: .7, ripTicks: 1.5 * HZ, reach: 1.1,
+  /** M-117: holding USE at a place where the hammer may be; from then on it glints; a ghost shows it for so long. */
+  searchTicks: 1.2 * HZ, glintTicks: 45 * HZ, showTicks: 6 * HZ,
+  /** Blows that break the ice, from one to the next at least, and from the press to the ice. */
+  blows: 4, blowTicks: 1.1 * HZ, landTicks: 6,
+  /** Caught in there: so long nothing but black, then they stand at the red door again. */
+  blackTicks: 1.6 * HZ,
 } as const;
 
-/** Ghosts keep playing: a radiator knock (a loud lure) and a ping on a red-room difference, each with its own rest. */
+/** Ghosts keep playing: a radiator knock (a loud lure) and a glint where the red room's hammer is, each with its own rest. */
 /** `gapTicks`: no radiator knock within this long of the last one, whoever knocked (three ghosts must not pin him). */
-export const GHOST = { cooldownTicks: 20 * HZ, gapTicks: 10 * HZ, speed: .7, pingTicks: 6 * HZ,
+export const GHOST = { cooldownTicks: 20 * HZ, gapTicks: 10 * HZ, speed: .7,
   /** M-051, the help per floor: how much later Sebi comes to Bunica's. */
   delayTicks: 5 * HZ } as const;
 

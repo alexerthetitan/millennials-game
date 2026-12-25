@@ -1,6 +1,7 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
+import { FILM } from './possessed.ts';
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
 import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
@@ -126,8 +127,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     // M-054: the sweater goes over a head: wool over the ears for the one in it.
     if (player.sweater && was && !was.sweater) add('clothesDrop', player.character === me ? 1 : near(ear, player, 8) * .6);
     if (player.ghost && !was?.ghost) add('ghostTurn', player.character === me ? 1 : .5);
-    // Out of the red room before the ice broke: the door was forced.
-    if (was && !player.ghost && inRed(was) && !inRed(player) && !player.held && (now.red?.found.length ?? 0) < REDROOM.need) add('redDoorCreak', .9);
+    // Out of the red room before the ice broke: the door was forced. Not whoever was caught in there (M-117).
+    if (was && !player.ghost && inRed(was) && !inRed(player) && !player.held && (before.red?.hits ?? 0) < REDROOM.blows && now.red?.caught?.tick === before.red?.caught?.tick) add('redDoorCreak', .9);
   }
 
   // M-058: a slap that met its cheek. Sebi hears nothing of it.
@@ -200,14 +201,24 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   const red = now.red, old = before.red;
   if (red) {
     const inside = ear ? inRed(ear) : true;
-    if (red.found.length > (old?.found.length ?? 0)) add(red.found.length >= REDROOM.need ? 'iceBreak' : 'iceCrack', inside ? 1 : .35);
-    if ((red.wrong ?? 0) > (old?.wrong ?? 0)) add('wrongTouch', inside ? 1 : .3);
+    // M-117: a blow on the ice, a bare hand on it, and the one in the bed.
+    if (red.hits > (old?.hits ?? 0)) { add('hammerBlow', inside ? 1 : .35); add(red.hits >= REDROOM.blows ? 'iceBreak' : 'iceCrack', inside ? 1 : .35); }
+    if (red.knocks > (old?.knocks ?? 0)) add('dropThud', inside ? .5 : .15);
+    const t = red.bed?.t ?? 0, was = old?.bed?.t ?? 0;
+    if (inside && red.bed && old?.bed) {
+      if (was <= 0 && t > 0) add('clothesDrop', .5);
+      if (was < FILM.out && t >= FILM.out) add('omenBreath', .8);
+      if (was < FILM.sat && t >= FILM.sat) add('omenCreak', .8);
+      if (was <= FILM.lean && t > FILM.lean) add('omenBreath', 1);
+      if (red.bed.up && !old.bed.up) add('omenCreak', 1);
+    }
+    if (red.caught && red.caught.tick !== old?.caught?.tick) add('doorShove', me && red.caught.who !== me ? .4 : 1);
     if (red.thermostat !== old?.thermostat) {
       if (red.thermostat === 'sebi') add('thermostatRip', .8);
       if (red.thermostat === 'hung') add('thermostatHang', 1);
       if (red.thermostat === 'floor') add('dropThud', .9);
     }
-    if (red.ping && red.ping.until !== old?.ping?.until) { if (inside) add('ghostPing', .7); }
+    if (red.glint && !old?.glint && inside) add('ghostPing', .5);
     // The red door hums for anyone standing near it in the hall.
     const door = doorAt.get(RED.door);
     if (ear && door && !inside && every(2 * HZ)) add('redDoorHum', near(ear, door, 4.5), from(door));
@@ -274,7 +285,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     // (His steps in the flat: M-116, client/tread.ts.) From the flip on his teeth too, now and then: every second may be it.
     if (now.act === 3 && every(HZ) && chance(now.tick) < .24) add('teethGrind', near(ear, sebi, 7), from(sebi));
   }
-  if (personal && mine?.hidden && sebi?.check?.phase === 'hold' && (sebi.check.spot === mine.hidden || sebi.check.spot === 'red' && mine.hidden.startsWith('red'))) {
+  if (personal && mine?.hidden && sebi?.check?.phase === 'hold' && (sebi.check.spot === mine.hidden)) {
     if (every(HZ)) add('heartbeat', 1);
     // M-116: he stands there: no step, and then his breath.
     if (was?.check?.phase === 'warn') add('sebiBreath', 1, from(sebi));

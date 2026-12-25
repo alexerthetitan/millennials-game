@@ -148,7 +148,7 @@ test('wherever it is thrown, somebody can reach it', () => {
     const at = t.inside.red.at!, pose = { ...freeNear(at, t.inside.closed) };
     assert.ok(!blocked(at, t.inside.closed) && roomAt(at) !== 'andrei', `${id} ${i}`);
     const by = freeNear({ x: at.x + .5, z: at.z }, t.inside.closed);
-    assert.ok([by, pose].some((p) => allTargets(p, face(p, at), { red: { thermostat: 'floor', at, found: [] }, act: 3 }).some((o) => o.kind === 'take')), `${id} ${i} is out of reach`);
+    assert.ok([by, pose].some((p) => allTargets(p, face(p, at), { red: { thermostat: 'floor', at, hits: 0, searched: [] }, act: 3 }).some((o) => o.kind === 'take')), `${id} ${i} is out of reach`);
   }
 });
 

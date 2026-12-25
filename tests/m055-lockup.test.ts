@@ -8,7 +8,7 @@ import { doorSide } from '../server/navigation.ts';
 import { Room } from '../server/room.ts';
 import { Sebi } from '../server/sebi.ts';
 import { HZ, LOCKUP, SEBI, SWEEP } from '../shared/constants.ts';
-import { BALCONY, doors, inRed, landmarks, onStairs, RED, roomAt, stairPoints, type Point } from '../shared/level/apartment.ts';
+import { BALCONY, doors, landmarks, onStairs, RED, roomAt, stairPoints, type Point } from '../shared/level/apartment.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { center, door, facing, skipErrand, stickToward } from './places.ts';
@@ -494,7 +494,7 @@ test('drop and come back in every state', () => {
   assert.ok(u.run(50, () => !!u.seat('alex').ghost));
 });
 
-test('with the thermostat: it falls in the hall before the door, within reach; the red room keeps it where they were caught', () => {
+test('with the thermostat: it falls in the hall before the door, within reach; in the red room it is back in the ice', () => {
   const t = setup();
   t.inside.red = { ...t.inside.red, thermostat: 'carried', found: ['a', 'b', 'c'] };
   t.session('alex').carrying = 'thermostat';
@@ -513,8 +513,7 @@ test('with the thermostat: it falls in the hall before the door, within reach; t
   Object.assign(red.inner, { state: 'RedCheck', path: [], pose: { ...redPoints.entry, yaw: facing(redPoints.entry, redPoints.stand) }, cycle: 'hunt', cycleLeft: 400, errand: 1 });
   assert.ok(red.run(8, () => red.seat('alex').held === 'ear'), 'caught in the red room');
   assert.ok(red.run(20, () => red.seat('alex').locked === 'in'));
-  assert.equal(red.inside.red.thermostat, 'floor');
-  assert.ok(inRed(red.inside.red.at!));
+  assert.equal(red.inside.red.thermostat, 'ice', 'M-117: back in the ice');
 });
 
 test('a chain on Baia 2 goes first', () => {

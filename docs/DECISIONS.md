@@ -1202,6 +1202,18 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - Sound still unlocks on the first tap anywhere (shared/sound.ts); the old button had no part in it.
 - The join form, before a room is joined, has no switch: the menu button appears once joined.
 
+## M-117 (2026-12-25): the red room: a hammer, the ice, and somebody in the bed
+- **No more differences** (Xer: nobody got them, and explaining them in words is a cheat). Rummage for a hammer (hold USE 1.2 s, five places), break the ice (4 blows), take the thermostat, run.
+- **In the bed lies one of the other characters**, drawn anew each visit, never the one who goes in. It may be somebody nobody plays, or a friend who is watching the TV: it is only a trick.
+- **It wakes by the clock** (`BED.stages`), 7 s sooner with each blow, 3 s with a bare hand on the ice. The server says where in its one film (`FILM`) it is; the film never jumps.
+- **From the last blow, or after 100 s, it gets up:** 4 s, then it has whoever is still in there.
+- **Caught: nobody dies.** 1.6 s of black, then at the red door again. The rule is in one place: `caughtInRed()` in server/room.ts.
+- **A visit is whole or nothing:** out without the thermostat, caught, or a phone that is gone, and the next visit finds the ice whole, the hammer in another place and somebody else in the bed. A thermostat dropped in there is back in the ice.
+- **A phone that is gone leaves the red room** at once, so the next one can go in.
+- **Sebi leaves whoever is in there alone;** he still looks in every 40 s while it is empty. So the two hiding places in there are gone, and with them the alarm of a wrong object.
+- **After 45 s the hammer's place glints**, or for 6 s when a ghost uses its hint.
+- The smileys on the three scrolls stay; the other nine wrong objects are gone.
+
 ## M-105b (2026-12-25): cockroaches over the player's own face, a rat's head in the corner
 - **Each once, at a fixed moment of floor 3, for every player** (Xer: the game is a story that is played once). Nothing at random but the side and the paths.
 - **The cockroaches** (three) run over whoever drove them off a digit, 1.7 s after it is bare, so the digit is seen burning in first. Whoever drove off none gets them when the padlock opens.

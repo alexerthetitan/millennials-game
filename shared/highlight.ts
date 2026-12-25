@@ -3,7 +3,7 @@ import { controls, redDoor, stairwell } from './strings.ro.ts';
 import { HOME, TOP } from './level/stairs.ts';
 import { seatById } from './level/seats.ts';
 import { placeShut } from './level/places.ts';
-import { CHARACTERS } from './constants.ts';
+import { CHARACTERS, REDROOM } from './constants.ts';
 import { ro } from './strings.ro.ts';
 import type { PuzzleView, Snapshot, UseKind } from './protocol.ts';
 
@@ -63,7 +63,8 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
   if (target?.kind === 'hang') return controls.hang;
   if (target?.kind === 'exit') return controls.exit;
   if (target?.kind === 'lift') return controls.openUp;
-  if (target?.kind === 'search' || target?.kind === 'fit') return controls.hold;
+  if (target?.kind === 'search' || target?.kind === 'rummage' || target?.kind === 'fit') return controls.hold;
+  if (target?.kind === 'ice') return controls.hit;
   if (target?.kind === 'sit') return controls.sit;
   if (target?.kind === 'stand') return controls.stand;
   if (target?.kind === 'pc') return controls.pc;
@@ -98,7 +99,7 @@ export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<
     return here ? stairwell.wait(here, all) : floor ? stairwell.back : stairwell.climb;
   }
   if (red.thermostat === 'wall' || red.thermostat === 'sebi') return redDoor.taken;
-  if (red.thermostat === 'ice') return red.found.length >= 3 ? redDoor.broken : redDoor.taken;
+  if (red.thermostat === 'ice') return red.hits >= REDROOM.blows ? redDoor.broken : redDoor.taken;
   if (red.thermostat === 'floor') return redDoor.floor;
   // Hung back: the red-door part is over. Once Sebi has switched it off, moved or taped it again, the screens show
   // that like in acts 1–2 (M-026), not "back in place".
