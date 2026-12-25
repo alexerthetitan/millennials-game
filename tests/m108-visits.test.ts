@@ -64,7 +64,7 @@ test('he walks out through the front door, is away 55 to 100 s, and every visit 
       const sign = t.until(() => !t.him().away, 25), away = (quiet + sign) / HZ;
       assert.ok(sign >= HAUNT.signTicks[0] - 2 && sign <= HAUNT.signTicks[1] + 2, `a sign of ${sign / HZ} s`);
       assert.ok(away >= HAUNT.leastTicks[0] / HZ + 7 && away <= HAUNT.awayTicks[1] / HZ + 1, `away for ${away} s`);
-      const rooms = [t.him().heading!, ...t.inside.sebi.sweep!.rooms];
+      const rooms = [...t.him().heading ? [t.him().heading!] : [], ...t.inside.sebi.sweep!.rooms];
       assert.deepEqual(rooms, [...WAYS[way].rooms]);
       assert.ok(Math.hypot(t.him().x - WAYS[way].at.x, t.him().z - WAYS[way].at.z) < (way === 'front' ? 3.5 : 2), 'he comes in where it was heard: ' + way);
       t.until(() => t.him().away === true, 100);
@@ -112,10 +112,10 @@ test('on a visit a noise turns him first, then he comes', () => {
   t.until(() => t.him().state === 'Investigate', 2);
 });
 
-test('somebody in the bathroom: he does not come out of the pipes; behind the red door: not through it', () => {
+test('somebody in the bathroom, hidden or not: he does not come out of the pipes; behind the red door: not through it', () => {
   for (let seed = 1; seed < 12; seed++) {
     const t = setup(seed);
-    t.place('rada', landmarks.patrol.bath);
+    if (seed % 2) t.place('rada', landmarks.patrol.bath); else { t.place('rada', { x: 5.6, z: 2.2 }); t.hide('rada', 'bathCurtain'); }
     t.place('alex', redPoints.stand);
     t.until(() => signed(t), 110);
     assert.equal(t.him().way, 'front');
@@ -130,6 +130,31 @@ test('he looks into the red room only after a sign, too', () => {
   t.until(() => signed(t), 110);
   t.until(() => !t.him().away, 25);
   t.until(() => t.him().state === 'RedCheck', 5);
+});
+
+test('an empty red room forgets the wrong object', () => {
+  const t = setup(7);
+  t.place('alex', redPoints.stand);
+  t.tick();
+  t.inside.red.alarm = true;
+  t.tick();
+  assert.equal(t.inside.red.alarm, true);
+  t.place('alex', { x: 5.6, z: 2.2 });
+  t.tick(); t.tick();
+  assert.equal(t.inside.red.alarm, false);
+});
+
+test('a hot radiator off his way does not call him there', () => {
+  for (const seed of [2, 5, 9]) {
+    const t = setup(seed), sebi = t.inside.sebi as unknown as { haunt: { when: { way(): Way } }; lure?: { kind: string } };
+    const lure = { kind: 'radiator', id: 'gaming', ...landmarks.patrol.gaming, since: -1e6 };
+    (t.room as unknown as { lures(): unknown[] }).lures = () => [lure];
+    sebi.haunt.when.way = () => 'pipes';
+    t.until(() => !t.him().away, 130);
+    t.until(() => { assert.equal(sebi.lure, undefined); return t.him().away === true; }, 100);
+    sebi.haunt.when.way = () => 'front';
+    t.until(() => t.him().lure?.id === 'gaming', 200);
+  }
 });
 
 test('it is over when the climb begins', () => {

@@ -1083,7 +1083,7 @@ export class Room {
   private stage(): ScareStage {
     const sebi = this.sebi!, now = this.round.elapsed, floor = this.climb?.floor ?? 0, living = this.living(), frozen = sebi.frozen();
     return {
-      now, act: this.round.act, flipTick: this.round.flipTick, sebi: sebi.at, stays: sebi.stays, bound: sebi.bound, staring: sebi.aloft, check: sebi.spot, closed: this.closed,
+      now, act: this.round.act, flipTick: this.round.flipTick, sebi: sebi.at, out: sebi.gone, stays: sebi.stays, bound: sebi.bound, staring: sebi.aloft, check: sebi.spot, closed: this.closed,
       calm: sebi.easy && (floor === 0 || floor > TOP) && !this.lockup?.active && now >= sebi.lockup.over + LOCKUP.quietTicks,
       late: floor === 2 && this.climb!.done !== undefined || floor > 2 && floor <= TOP,
       phones: living.map((s) => ({ who: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw, hidden: s.hidden, held: s.character === frozen,
@@ -1224,7 +1224,7 @@ export class Room {
         }, place: () => { this.red.thermostat = 'ice'; } },
       heat: this.heatControls() });
     this.swing();
-    if (this.sebi?.snapshot().state === 'RedCheck' || this.red.thermostat !== 'ice' && !this.redOccupied()) this.red.alarm = false;
+    if (this.sebi?.snapshot().state === 'RedCheck' || (this.red.thermostat !== 'ice' || this.sebi?.visiting) && !this.redOccupied()) this.red.alarm = false;
     this.noises = [];
     this.changes();
     // After the reset: the creak of a forced red door is heard on his next tick.
@@ -1626,8 +1626,8 @@ export class Room {
   private get hers() { const p = this.climb?.puzzle; return p instanceof Adverts && (p.up || p.bolted); }
   /** What he needs to know for it. */
   private search() {
-    if (!this.searching) return {};
     const living = this.living();
+    if (!this.searching) return this.sebi?.visiting ? { about: living.map((s) => s.pose) } : {};
     return { about: living.map((s) => s.pose), barred: this.hers ? ['living' as RoomId] : [], still: living.every((s) => onStairs(s.pose)) || this.hers };
   }
   /** They stand before the shut door of 23: something is in the lift, or he is on his way to the sofa. */
