@@ -1037,3 +1037,16 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - **By distance on players' pages now:** a window opening, a tap turned on, the knock on a radiator, the thermostat hung in another room, the door for Proprietara. Her knocks keep a low floor (.12), so the visit is noticed. The TV page plays her door a little lower.
 - **On a laptop the first hint at an object names the key** ("E îl pune în geantă"), not a tap.
 - **Still heard everywhere, on purpose:** the front door's slam at 16 °C, the front door opening for the stairs, the hunt's warning, scares, what is found on the stair floors.
+
+## M-104 (2026-12-25): one path through the round, lives, no hints for the anomalies
+- **A goal is a goal or a question, never the how**, and the path has one owner: shared/quest.ts says when, `quest` in strings.ro.ts says what. Before 16 °C the server keeps the step, so that a phone that joins late shows the same as the TV.
+- **"De ce umblă Sebi la căldură?" stays** from his first turned-off radiator (or anything he does to the thermostat) until act 2. It never goes back to an earlier step.
+- **Hearts from 16 °C on only**: before that a catch costs a lecture, not a life. Three; alone four, since one deadly catch is forgiven there (M-034). The rule itself is unchanged.
+- **Locked in Baia 2, or out and not free of him yet, only one heart is full**: the next catch or the clock is the end. The others are pale with a dashed edge and fill again once he has lost them. The last one beats.
+- **The TV has no hearts** (Xer): a player's face turns grey from the top, a third for each life, with no line. Out for good, it is gone from the cameras. Alone it goes in quarters, since there are four lives.
+- **They stand where the room's name was** on phones and laptops (Xer: players know where they are); the names stay on the cameras. Before 16 °C that corner is empty.
+- **No words with the hearts**, and no message when one goes: it bursts, and leaves an empty one.
+- **Floor 23 says nothing about where to look**, however long nobody finds anything. A ghost's own help still lights one thing for 6 s, once: a player does that, not the game.
+- **Items say what they do, not where they go.**
+- **Radiators and windows count in our own flat only** (Xer: on floors 1 to 3 they make no sense): elsewhere no USE on a radiator, no count, no message, no tag on the TV's cameras. While our front door stands open it goes by where each player is.
+- **A new ghost reads the one rule**: "Fantomele nu vorbesc! Ajută-i doar cu sunete." (Xer: talking to the living gives the puzzles away). For 10 s, not all the time; nothing enforces it.

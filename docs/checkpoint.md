@@ -1,7 +1,11 @@
-# Run (2026-12-25): M-100 kitchen switch, fridge and door, drawers · DONE, not joined into main
-Branch card/m-100 (logs/.wt/m-100), main e600923 (M-102) joined. Not pushed. Choices: docs/DECISIONS.md, M-100.
+# Run (2026-12-25): M-100 kitchen switch, fridge and door, drawers · DONE, joined into main
+Branch card/m-100 (logs/.wt/m-100), main 7f445ea (M-104) joined. Not pushed. Choices: docs/DECISIONS.md, M-100.
 - Built: shared/level/kitchen.ts, shared/drawer.ts, shared/players/turning.ts, `fridgeAndDoor()` in server/room.ts, `piece`/`cut` in shared/level/items.ts. Tests: tests/m100-kitchen.test.ts.
-- Report: vault Codex/Reports/M-100 - report.md. Real pages again: `logs/m100/run.sh NAME shots 540`. Left: joining into main.
+- Report: vault Codex/Reports/M-100 - report.md. Real pages again: `logs/m100/run.sh NAME shots 540`. Nothing to resume.
+
+# Run (2026-12-25): M-104 quest path, lives, no anomaly hints · DONE, joined into main
+Branch card/m-104 (logs/.wt/m-104), base main 5a94d52. Not pushed. What is where: docs/cards/M-104.md. Choices: docs/DECISIONS.md, M-104.
+- Seen with staged lives on phone, laptop and TV (`logs/m104/run.sh NAME lives 420 24000`). Main e600923 (M-098, M-101, M-102) joined. Nothing to resume; M-115 changes the end of the path (`questStep`).
 
 # Run (2026-12-25): M-102 climb the stairs yourself · DONE, joined into main
 Branch card/m-102 (logs/.wt/m-102), main d68d452 (M-098) joined. Not pushed. Choices: docs/DECISIONS.md, M-102. Report: vault Codex/Reports/M-102 - report.md.

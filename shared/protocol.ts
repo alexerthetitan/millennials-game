@@ -7,6 +7,7 @@ import type { PlushPose } from './level/plush.ts';
 import type { AditaPlace, LiftView } from './adita/story.ts';
 import type { WalkView } from './level/stairs.ts';
 import type { AditaSound } from './adita/lines.ts';
+import type { Early } from './quest.ts';
 import type { SlapSide } from './players/slap/table.ts';
 import type { ActKind } from './players/acts.ts';
 
@@ -33,6 +34,8 @@ export interface Player extends Intent {
   cold?: boolean;
   /** M-055: locked in Baia 2, or out of it and not free yet. `flare`: the torch is charged, he runs from it. `blind`: it is dead. */
   locked?: 'in' | 'out';
+  /** M-104, from 16 °C on: so many catches until the last one: `now`, and `left` once they are free of him; `of` at the start. */
+  lives?: { now: number; left: number; of: number };
   flare?: true;
   blind?: true;
   /** Caught for good: a ghost for the rest of the run. Sebi cannot see or catch them any more. */
@@ -198,6 +201,8 @@ export interface Snapshot {
   paused?: boolean | 'menu';
   /** M-027: furniture, items and builds. */
   items?: ItemsView;
+  /** M-104: the step of the path before 16 °C. */
+  quest?: Early;
   /** M-032: the climb, and the ticks it added to the round's clock. */
   stairs?: StairsView;
   extra?: number;
@@ -252,7 +257,6 @@ export interface StairsView {
    *  thing that glows (`until` a tick, or until it is found). */
   odd?: string[];
   find?: { n: number; id: string; by: Character; tick: number };
-  hint?: { room: RoomId; tick: number };
   glow?: { id: string; until?: number };
   /** M-102: they are on the stairs between two floors. */
   walk?: WalkView;

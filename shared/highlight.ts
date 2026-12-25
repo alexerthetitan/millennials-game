@@ -1,5 +1,5 @@
 import { onStairs } from './level/apartment.ts';
-import { controls, redDoor, roomNames, stairwell } from './strings.ro.ts';
+import { controls, redDoor, stairwell } from './strings.ro.ts';
 import { HOME, TOP } from './level/stairs.ts';
 import { seatById } from './level/seats.ts';
 import { placeShut } from './level/places.ts';
@@ -89,7 +89,7 @@ export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<
   if (stairs && stairs.floor < HOME && red.thermostat !== 'floor') {
     const { floor, here, all } = stairs;
     // M-051: nobody carries it up: what they look for is the thermostat, and what is in the way they see for themselves.
-    if (floor === TOP) return stairs.odd?.length !== 0 ? stairs.hint ? stairwell.hint(roomNames[stairs.hint.room]) : stairwell.goal
+    if (floor === TOP) return stairs.odd?.length !== 0 ? stairwell.goal
       : stairs.gate ? stairwell.down : red.thermostat !== 'carried' ? stairwell.onWall : here ? stairwell.wait(here, all) : stairwell.carryDown;
     if (stairs.gate) return stairwell.up;
     // M-102: they have everything, but he is on the steps.
