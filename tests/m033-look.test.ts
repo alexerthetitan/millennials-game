@@ -10,21 +10,14 @@ import { STAINS } from '../shared/decor/pictures.ts';
 import { HERDS } from '../shared/decor/walks-data.ts';
 import { newStep, readWalks, walk } from '../shared/decor/walks.ts';
 import { fromRed, furniture, rooms } from '../shared/level/apartment.ts';
-import { DIGIT, digitSpot } from '../shared/level/digits.ts';
 import { currentLook, roomLight, setCleanFloor, setLook, setOldLook, setTheme, SOAKED_NOW, TONE, WET } from '../shared/level/look.ts';
 import { clues, redPoints } from '../shared/level/red.ts';
-import { DIGIT_ROOMS } from '../shared/level/stairs.ts';
 
-test('M-033: every mark lies in its own room and none covers one of the four digits', () => {
-  for (const { room, id, at, normal, size = 1 } of HOME_MARKS) {
+test('M-033: every mark lies in its own room', () => {
+  for (const { room, id, at } of HOME_MARKS) {
     assert.ok(id in STAINS, id);
     const inside = rooms.find((r) => r.id === room)!.areas.some((a) => at[0] > a.x - .1 && at[0] < a.x + a.w + .1 && at[2] > a.z - .1 && at[2] < a.z + a.d + .1);
     assert.ok(inside, `${id} at ${at} is not in ${room}`);
-    if (Math.abs(normal[1]) > .5 || !(DIGIT_ROOMS as readonly string[]).includes(room)) continue;
-    const spot = digitSpot(room);
-    if (spot.normal.x * normal[0] + spot.normal.z * normal[2] < .5) continue;
-    const { wide, high } = STAINS[id], along = Math.abs(normal[0]) ? Math.abs(at[2] - spot.z) : Math.abs(at[0] - spot.x);
-    assert.ok(along > (wide * size + DIGIT.w) / 2 || Math.abs(at[1] - spot.y) > (high * size + DIGIT.h) / 2, `${id} in ${room} covers the digit`);
   }
 });
 

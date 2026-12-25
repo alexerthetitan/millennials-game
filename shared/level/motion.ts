@@ -1,8 +1,8 @@
 import type { UseKind } from '../protocol.ts';
 import { EYE_HEIGHT, HEAT, HIDE, ITEMS, LECTURE, LURE, REDROOM, ROUND, SEBI_TV, STAIRS } from '../constants.ts';
-import { ANOMALIES, TOP, VISITORS } from './stairs.ts';
+import { ANOMALIES, atHome, DRUNKARD, TOP, VISITORS } from './stairs.ts';
 import { LIFT, LIFT_SCENE, talkPoint } from '../adita/story.ts';
-import { BALCONY, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, landingWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, taps, toRed, walls, windows,
+import { BALCONY, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, laneGates, landingWalls, wellWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, livingScreen, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
 import { inSweep, openLeaves } from './swing.ts';
 import { clues, redPoints, redSpots } from './red.ts';
@@ -15,7 +15,7 @@ const thermostat = furniture.find((piece) => piece.kind === 'thermostat')!.box;
 // Rebuilt in place when a furniture layout is applied (the boxes are the furniture's own objects, so a moved piece
 // is already where it stands; a hidden one leaves the list).
 export const solids: Rect[] = [];
-const fillSolids = () => solids.splice(0, solids.length, ...walls.filter((wall) => wall !== frontDoor), ...landingWalls, ...furniture.filter((piece) => piece.solid && !piece.hidden).map((piece) => piece.box));
+const fillSolids = () => solids.splice(0, solids.length, ...walls.filter((wall) => wall !== frontDoor), ...landingWalls.slice(0, 3), ...wellWalls, ...furniture.filter((piece) => piece.solid && !piece.hidden).map((piece) => piece.box));
 fillSolids();
 const clamp = (n: number, a: number, b: number) => Math.min(Math.max(a, n), b);
 export function distanceTo({ x, z }: Point, r: Rect) {
@@ -30,7 +30,8 @@ export function blocked(at: Point, closed: string[]): boolean {
   if (inRed(at)) return roomAt(fromRed(at)) !== 'sebi' || blocked(fromRed(at), RED_DOORS);
   return solids.some((box) => distanceTo(at, box) < RADIUS - 1e-8)
     || !closed.includes(FRONT_OPEN) && distanceTo(at, frontDoor) < RADIUS - 1e-8
-    || VISITORS.some(({ id, box }) => closed.includes(id) && distanceTo(at, box) < RADIUS - 1e-8)
+    || laneGates.some(({ id, box }) => !closed.includes(id) && distanceTo(at, box) < RADIUS - 1e-8)
+    || [...VISITORS, DRUNKARD].some(({ id, box }) => closed.includes(id) && distanceTo(at, box) < RADIUS - 1e-8)
     || !closed.includes(NO_DOORS) && doors.some((door) => solidLeaf(door.id, closed) && distanceTo(at, leafBox(door, closed)) < RADIUS - 1e-8);
 }
 const solidLeaf = (id: string, closed: readonly string[]) => id !== BALCONY || !closed.includes(NO_BALCONY);
@@ -102,7 +103,8 @@ function walk(pos: Point, dx: number, dz: number, closed: string[]): Point {
     for (let pass = 0; pass < 3; pass++) {
       for (const box of solids) slide(next, box);
       if (!closed.includes(FRONT_OPEN)) slide(next, frontDoor);
-      for (const { id, box } of VISITORS) if (closed.includes(id)) slide(next, box);
+      for (const { id, box } of laneGates) if (!closed.includes(id)) slide(next, box);
+      for (const { id, box } of [...VISITORS, DRUNKARD]) if (closed.includes(id)) slide(next, box);
       if (!closed.includes(NO_DOORS)) for (const door of doors) if (solidLeaf(door.id, closed)) slide(next, leafBox(door, closed));
     }
     if (!blocked(next, closed)) current = next;
@@ -184,8 +186,10 @@ export interface Scene {
   windows?: readonly string[];
   /** Where Sebi stands, when a player may walk up and talk to him ("Ia-l la vorbă"). */
   sebi?: Point;
-  /** M-054: the doors that are shut (a chain goes on no other). */
+  /** The doors that are shut. */
   closed?: readonly string[];
+  /** M-055: Baia 2 is somebody's prison: no chain on it (M-103). */
+  lockup?: { shut?: true };
   /** 3 in the horror act: Andrei's door is the red door, and the thermostat is wherever `red` says. */
   act?: number;
   red?: Pick<RedState, 'thermostat' | 'at' | 'found'>;
@@ -200,7 +204,7 @@ export interface Scene {
   /** M-027: the bag is full (no pick targets). */
   full?: boolean;
   /** M-032: the climb, from the front door opening until the thermostat hangs at home. */
-  stairs?: Pick<StairsView, 'floor' | 'gate'> & Partial<Pick<StairsView, 'odd' | 'shut' | 'done' | 'adita' | 'puzzle' | 'lift'>>;
+  stairs?: Pick<StairsView, 'floor' | 'gate'> & Partial<Pick<StairsView, 'odd' | 'shut' | 'done' | 'adita' | 'puzzle' | 'lift' | 'walk'>>;
   selected?: string;
   /** M-091: how far up the phone looks (radians); without it the resting tilt. */
   pitch?: number;
@@ -250,7 +254,7 @@ export function fixturesInReach(pos: Point) {
 // The kitchen's window is behind the table and the corner bench: 1.75 m from the nearest free floor.
 const WINDOW_REACH = 2.3;
 /** Sebi's dresser, under his TV. */
-const dresser = furniture.find((piece) => piece.id === CLOTHES_FROM)!;
+const dresser = furniture.find((piece) => piece.id === CLOTHES_FROM)!, tvUnit = furniture.find((piece) => piece.id === 'livingTvUnit')!;
 
 /** The open window of this room within reach (furniture stands under most windows, so the reach is generous). */
 export function windowInReach(pos: Point, open: readonly string[] = []) {
@@ -367,8 +371,11 @@ export function personInView<P extends Point>(pos: Point, yaw: number, people: r
 
 /** The heights of what hangs in the same place everywhere. */
 const SWITCH_BAND: Band = [1.16, 1.24], ON_WALL: Band = [1.3, 1.53], DOOR_BAND: Band = [0, 2.05], RADIATOR_BAND: Band = [.1, .8];
-/** M-092: Sebi's TV on his dresser. */
-const TV_BAND: Band = [.87, 1.6];
+/** M-092, M-121: Sebi's TV on his dresser, the living room's on its unit; `behind`: its handicap for who stands right at the piece `under` it. */
+const tvs = () => [
+  { id: 'sebi', at: SEBI_SCREEN, band: [.87, 1.6] as Band, under: dresser, behind: .35 },
+  { id: 'living', at: livingScreen(), band: [.55, 1.1] as Band, under: tvUnit, behind: .2 },
+];
 
 // The USE target: the nearest usable object in front of the character, within reach and on this side of the
 // walls, ranked by how straight ahead it is, then by distance. The tilt (M-091) only changes the order, never what is in
@@ -379,6 +386,8 @@ export function targetInView(pos: Point, yaw: number, scene: Scene = {}) {
 
 /** Every usable object in front, best first (see targetInView). */
 export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
+  // M-102: between two floors there is nothing to do but walk.
+  if (scene.stairs?.walk) return [];
   const candidates: Target[] = [];
   if (scene.carrying === 'clothes') return [{ kind: 'drop' as UseKind, id: 'clothes', distance: 0, score: 0 }];
   const place = scene.red?.thermostat ?? 'wall';
@@ -402,11 +411,12 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   }
   const stairs = scene.stairs;
   // M-051: always there on floors 0 to 3; what is still missing, the phone says. From floor 23 it goes down, once all is found.
-  if (stairs && stairs.floor < TOP && onStairs(pos) && Math.hypot(stairPoints.up.x - pos.x, stairPoints.up.z - pos.z) <= STAIRS.reach) {
+  // M-102: free, there is nothing to press: they walk up.
+  if (stairs && !stairs.gate && stairs.floor < TOP && onStairs(pos) && Math.hypot(stairPoints.up.x - pos.x, stairPoints.up.z - pos.z) <= STAIRS.reach) {
     // Not free yet: it only tells what is missing, and comes after everything else here, Adiță too.
-    consider('up', 'stairs', stairPoints.up.x, stairPoints.up.z, stairs.gate ? 0 : 20);
+    consider('up', 'stairs', stairPoints.up.x, stairPoints.up.z, 20);
   }
-  if (stairs?.floor === TOP && !stairs.shut && !stairs.odd?.length && onStairs(pos) && Math.hypot(stairPoints.top.x - pos.x, stairPoints.top.z - pos.z) <= STAIRS.reach) {
+  if (stairs?.floor === TOP && !stairs.gate && !stairs.shut && !stairs.odd?.length && onStairs(pos) && Math.hypot(stairPoints.top.x - pos.x, stairPoints.top.z - pos.z) <= STAIRS.reach) {
     consider('down', 'stairs', stairPoints.top.x, stairPoints.top.z);
   }
   if (stairs?.floor === TOP && stairs.shut && distanceTo(pos, frontDoor) <= .8) {
@@ -461,10 +471,11 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     const at = piece === tub ? onTub(AIM.tap) : { x: clamp(pos.x, b.x, b.x + b.w), z: clamp(pos.z, b.z, b.z + b.d) };
     consider(piece.id === CLOTHES_FROM ? 'clothes' : 'tap', piece.id, at.x, at.z, 0, undefined, [Math.min(.5, piece.height), piece.height + .3]);
   }
-  // M-092: his TV, while there is power. From a step back: at the dresser itself its drawer and the clothes come first,
-  // unless the phone is tilted to the screen (M-091).
-  if ((scene.act ?? 1) < 3 && !stairs && !scene.carrying && roomAt(pos) === 'sebi' && Math.hypot(SEBI_SCREEN.x - pos.x, SEBI_SCREEN.z - pos.z) <= SEBI_TV.reach) {
-    consider('tv', 'sebi', SEBI_SCREEN.x, SEBI_SCREEN.z, distanceTo(pos, dresser.box) <= ITEMS.reach ? .35 : 0, undefined, TV_BAND);
+  // M-092, M-121: the flat's two TVs, at home, in every act. From a step back: right at the furniture its drawers and the
+  // clothes come first, unless the phone is tilted to the screen (M-091).
+  if (atHome(stairs?.floor, pos) && !inRed(pos) && !scene.carrying) for (const { id, at, band, under, behind } of tvs()) {
+    if (roomAt(pos) !== id || Math.hypot(at.x - pos.x, at.z - pos.z) > SEBI_TV.reach) continue;
+    consider('tv', id, at.x, at.z, distanceTo(pos, under.box) <= ITEMS.reach ? behind : 0, undefined, band);
   }
   if (scene.sebi && Math.hypot(scene.sebi.x - pos.x, scene.sebi.z - pos.z) <= LECTURE.talk && !throughWall(pos, { ...scene.sebi, w: 0, d: 0 })) {
     // Only when looking straight at him, and anything else in front wins: nobody asks for a lecture by accident
@@ -472,7 +483,8 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     consider('talk', 'sebi', scene.sebi.x, scene.sebi.z, .6, Math.PI * .12);
   }
   const open = windowInReach(pos, scene.windows);
-  const heater = heaterInReach(pos);
+  // M-104: only our own flat's radiators count; on the neighbours' floors they are furniture.
+  const heater = atHome(stairs?.floor, pos) ? heaterInReach(pos) : undefined;
   if (heater && !scene.carrying && !scene.heat?.open.includes(heater.room)) {
     const b = heater.box;
     // An open window wins over the radiator under it (they share the wall, so their scores tie, and a tap on a

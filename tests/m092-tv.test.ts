@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
 import { EASY, HARD, HZ, SEBI_TV } from '../shared/constants.ts';
-import { doors, landmarks, roomAt, rooms, SEBI_SCREEN } from '../shared/level/apartment.ts';
+import { doors, landmarks, roomAt, rooms, SEBI_SCREEN, livingScreen } from '../shared/level/apartment.ts';
 import { allTargets } from '../shared/level/items.ts';
+import { pickedUse } from '../shared/level/picked.ts';
 import { filmOf, hearsTv } from '../shared/tv-sound.ts';
 import { facing } from './places.ts';
 
@@ -47,7 +48,6 @@ test('M-092: off at the start; USE from a step back turns it on and off; at the 
   // M-091: the tilt decides at the dresser, and never takes the TV away from a step back.
   for (const [pitch, kind] of [[-.13, 'open'], [-.8, 'open'], [.15, 'tv']] as const) assert.equal(allTargets({ x: 2.7, z: 3.9 }, Math.PI, { act: 1, items, pitch })[0]?.kind, kind);
   for (const pitch of [-.8, -.13, .3]) assert.equal(allTargets(before, before.yaw, { act: 1, items, pitch })[0]?.kind, 'tv');
-  assert.ok(!allTargets(before, before.yaw, { act: 3 }).some((o) => o.kind === 'tv'), 'no power from the flip on');
   t.press();
   const first = t.on()!;
   assert.ok(first);
@@ -122,15 +122,50 @@ test('M-092: turned off during the film it rests the whole 2 minutes from then',
   assert.ok(again >= SEBI_TV.restTicks - 4, `${again / HZ} s`);
 });
 
-test('M-092: at 16 °C the power is gone, his TV too', () => {
+test('M-121: at 16 °C his film goes out; USE turns it on again, he comes, switches it off, and nobody votes', () => {
   const t = start(EASY);
   t.put(before); t.press();
   assert.ok(t.on());
   t.inside.round.temperature = 16; t.tick(3);
   assert.equal(t.inside.round.act, 3);
   assert.equal(t.on(), undefined);
-  t.press(); t.tick();
+  assert.equal(allTargets(before, before.yaw, { act: 3 })[0]?.kind, 'tv');
+  t.press(); t.tick(5);
+  assert.ok(t.on(), 'it stays on');
+  const inner = t.room as unknown as { lures(): { kind: string; id: string }[]; fix(lure: object): void };
+  const lure = inner.lures().find((l) => l.id === 'sebi')!;
+  assert.equal(lure.kind, 'tv');
+  t.inside.round.elapsed++;
+  inner.fix(lure);
   assert.equal(t.on(), undefined);
+  assert.equal(t.inside.ballot.held, 0);
+});
+
+test('M-121: the living room\'s TV: USE at it turns it on and off, in every act, home only, whatever is in the hand', () => {
+  const t = start(EASY), at = { x: 9.5, z: 2.9 }, near = { ...at, yaw: facing(at, livingScreen()) };
+  const living = () => t.room.snapshot().items!.tv.living, press = () => t.room.use('s0', { kind: 'tv', id: 'living', yaw: near.yaw });
+  t.put({ ...landmarks.patrol.hall, yaw: 0 }); press();
+  assert.equal(living(), false, 'not from the hall');
+  t.put(near); press();
+  assert.equal(living(), true);
+  assert.equal(t.on(), undefined, 'one TV at a time');
+  press();
+  assert.equal(living(), false);
+  t.inside.round.temperature = 16; t.tick(3); t.put(near); press();
+  assert.equal(living(), true, 'from 16 °C on');
+  const items = t.room.snapshot().items;
+  const kinds = (scene: object, pose: Pose = near) => allTargets(pose, pose.yaw, { act: 3, items, ...scene }).map((o) => o.kind + ':' + o.id);
+  for (const floor of [1, 2, 3, 4]) assert.ok(!kinds({ stairs: { floor } }).some((k) => k.startsWith('tv')), `floor ${floor}`);
+  for (const floor of [0, 5]) assert.ok(kinds({ stairs: { floor } }).includes('tv:living'), `floor ${floor}`);
+  // Right at the unit: looking down at the screen it is the TV, lower down the drawer.
+  const close = { x: 9.5, z: 3.7, yaw: near.yaw };
+  assert.equal(kinds({ pitch: -.65 }, close)[0], 'tv:living');
+  assert.ok(kinds({ pitch: -1.1 }, close)[0].startsWith('open:'));
+  assert.equal(pickedUse('zara', { kind: 'tv' }, near, near.yaw, { temperature: 10 }), undefined, 'USE is the TV\'s, not the magazine\'s');
+  const spray = (x: number, state = 'Hunt') => pickedUse('spray', { kind: 'tv' }, near, near.yaw, { temperature: 17, sebi: { ...t.room.snapshot().sebi!, state, x, z: near.z + 1 } as never });
+  assert.equal(spray(near.x), 'spray', 'Sebi stands at it');
+  assert.equal(spray(near.x - 6), undefined);
+  assert.equal(spray(near.x, 'Stare'), undefined, 'the spray does nothing to him then');
 });
 
 test('M-092: everybody is at the same second of the same clip; heard in his room, dull by his door (M-098)', () => {

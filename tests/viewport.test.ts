@@ -19,7 +19,7 @@ for (const [w, h, notch, bottom] of [[932, 430, 59, 21], [844, 390, 47, 21], [66
     assert.match(rule('.play canvas'), /width: 100%; height: 100%/);
     assert.match(play, /renderer.setSize\(w, h, false\);\s*camera.aspect = w \/ h/);
     for (const [selector, side, vertical] of [
-      ['.location','left','top'], ['#stick','left','bottom'], ['#use','right','bottom'],
+      ['#lives','left','top'], ['#stick','left','bottom'], ['#use','right','bottom'],
     ]) {
       const block = rule(selector);
       for (const key of [side, vertical]) {

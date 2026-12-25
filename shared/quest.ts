@@ -1,0 +1,54 @@
+// M-104: the one lead through the round, as a path: every step is a goal or a question, never the how. When a step comes is decided
+// here and nowhere else; the words are `quest` in strings.ro.ts, and goal.ts puts both on the screens.
+import { HZ, REDROOM, ROUND, type Character } from './constants.ts';
+import { redObjective } from './highlight.ts';
+import { HOME, TOP } from './level/stairs.ts';
+import type { Snapshot } from './protocol.ts';
+import { quest, redDoor, ro, stairwell } from './strings.ro.ts';
+
+/** Before 16 °C, in this order. A step that has come stays until the next one: the server keeps it, so every screen agrees. */
+export const EARLY = ['cold', 'secret', 'watched', 'strange'] as const;
+export type Early = (typeof EARLY)[number];
+interface Flat { act: number; /** Open radiators. */ open: number; thermostat: { room: string; on: boolean; tape?: number; carried?: boolean } }
+
+export class EarlySteps {
+  step: Early = 'cold';
+  private open = 0;
+  tick({ act, open, thermostat: t }: Flat) {
+    // He has shut a radiator, or done something to the thermostat: nobody else does either.
+    const meddled = open < this.open || !t.on || !!t.tape || !!t.carried || t.room !== 'sebi';
+    if (act >= 2) this.step = 'strange';
+    else if (this.step === 'secret' && meddled) this.step = 'watched';
+    else if (this.step === 'cold' && open) this.step = 'secret';
+    this.open = open;
+  }
+}
+
+type State = Pick<Snapshot, 'red' | 'players' | 'heating' | 'temperature' | 'holdTicks'> & Partial<Pick<Snapshot, 'heat' | 'stairs' | 'quest'>>;
+export interface Step { text: string; /** In small under it: what the stairs ask for just now. */ also?: string }
+
+/** Where they are on the path. `climbing`: away from the flat; `me`: the phone's own player. */
+export function questStep(state: State, climbing: boolean, me?: Character): Step {
+  const where = state.red?.thermostat, stairs = state.stairs;
+  if (climbing) {
+    const now = redObjective(state, me);
+    if (where === 'floor') return { text: now };
+    if (where === 'carried') return { text: quest.home, also: now === stairwell.carryDown ? '' : now };
+    // M-102: on the steps between two floors.
+    if (stairs!.walk) return { text: stairwell.goal, also: now };
+    // M-052: whatever is in the lift comes first.
+    if (stairs!.lift && !stairs!.lift.open) return { text: now };
+    // Home again, it seems: only once the door has slammed behind them.
+    if (stairs!.floor === TOP) return { text: stairs!.hello !== undefined && stairs!.odd?.length ? quest.copy : stairwell.goal };
+    return { text: stairwell.goal, also: now !== stairwell.goal ? now : stairs!.floor ? quest.neighbours : '' };
+  }
+  if (!where) return { text: quest.early[state.quest ?? 'cold'] };
+  if (where === 'wall' || where === 'sebi') return { text: quest.where };
+  if (where === 'hung') return { text: state.heating && state.temperature >= ROUND.target ? quest.hold(Math.ceil((ROUND.holdTicks - state.holdTicks) / HZ)) : quest.most };
+  if (stairs?.floor === HOME) return { text: where === 'carried' ? quest.back : redDoor.floor };
+  // Behind the red door. One living player at a time goes in; to the others and on the TV the room stays a question.
+  const inside = state.red!.inside;
+  if (!inside) return { text: quest.redDoor };
+  if (inside !== me) return { text: quest.inside(ro.characters[inside]) };
+  return { text: where === 'carried' ? quest.home : where === 'floor' ? redDoor.floor : state.red!.found.length >= REDROOM.need ? quest.take : quest.look };
+}

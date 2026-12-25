@@ -13,6 +13,7 @@ import { containerById, allTargets, isTop } from '../shared/level/items.ts';
 import { ANOMALIES, FLOORS, HOME, TOP } from '../shared/level/stairs.ts';
 import { blocked, move } from '../shared/level/motion.ts';
 import { insetFor } from '../host/inset.ts';
+import { climb } from '../scripts/climb.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { approachable, redObjective } from '../shared/highlight.ts';
 import { redPoints } from '../shared/level/red.ts';
@@ -42,7 +43,8 @@ function setup(characters = ['alex', 'rada']) {
   };
   const place = (c: string, at: Point, yaw = 0) => { session(c).pose = { x: at.x, z: at.z, yaw }; };
   const landing = () => characters.forEach((c, i) => place(c, stairPoints.arrive[i]));
-  const up = () => { place('alex', { x: 9.6, z: stairPoints.up.z }, -Math.PI / 2); room.use(socket('alex'), { kind: 'up', yaw: -Math.PI / 2, id: 'stairs' }); };
+  /** M-102: on foot. Nothing if the way is not free. */
+  const up = () => { climb(room, characters.map((character) => ({ socket: socket(character), character }))); };
   const run = (ticks: number) => { for (let i = 0; i < ticks; i++) room.tick(); };
   /** This floor is finished: its hiding place is open; on floor 23 every wrong thing is found and alex has the thermostat. */
   const finish = () => {
@@ -55,7 +57,7 @@ function setup(characters = ['alex', 'rada']) {
     inside.red.thermostat = 'carried';
     session('alex').carrying = 'thermostat';
   };
-  const down = () => { place('alex', { x: 9.4, z: stairPoints.top.z }, -Math.PI / 2); room.use(socket('alex'), { kind: 'down', yaw: -Math.PI / 2, id: 'stairs' }); };
+  const down = up;
   const view = () => room.snapshot().stairs;
   return { room, inside, session, socket, out, place, landing, up, down, finish, run, view, calm };
 }
@@ -200,8 +202,6 @@ test('step 6: floor 23: everything wrong has to go, then the thermostat comes of
   take();
   assert.equal(t.session('alex').carrying, 'thermostat');
   t.landing();
-  t.up();
-  assert.equal(t.view()!.floor, TOP, 'there is no way up');
   t.down();
   assert.equal(t.view()!.floor, HOME);
 });
@@ -259,10 +259,12 @@ test('the floors\' items work at home only: slippers, the grandmother\'s remote,
   assert.ok(t.room.snapshot().items!.oldTv);
   use('papuci');
   assert.equal(t.session('alex').items!.length, 0);
+  // Nobody walks any more.
+  t.run(HZ);
   const seen: string[] = [];
   const noises = t.inside.noises;
   noises.push = (...n) => { seen.push(...n.map((x) => x.kind)); return 0; };
-  t.room.input('p0', { x: 0, z: 1, yaw: 0, seq: 1 });
+  t.room.input('p0', { x: 0, z: 1, yaw: 0, seq: 1e9 });
   t.room.tick();
   assert.ok(!seen.includes('run'), 'silent');
   t.inside.round.temperature = ROUND.target;
