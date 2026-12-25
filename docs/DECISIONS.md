@@ -3,6 +3,18 @@
 - Step 7: the hall nook lamp (sconce 2) goes 70 → 30 W with its bulb a little further from the wall: its hotspot set the hall's lightmap scale and clipped the nook to white (A7, the only high artifact left after the second hunt); the hall is re-baked alone (`bake.py -- --rooms hall`). The zero-artifact target is not met: 24 left (0 high, 10 medium, 14 low), listed in the report; corner hairlines survived two bake attempts, so they are left for a next card (corner trim or one island per corner) rather than a third try here.
 
 
+## M-102 (2026-12-25): they climb the stairs themselves
+- Xer: leaving the flat put them on floor 1 without their noticing; "let me climb the stairs". So nobody is moved any more: USE on the stairs is gone, the free flight is walked, for all floors and the way down from 23.
+- All floors keep one set of coordinates. The flat becomes the next one when the first of them crosses the middle of the half-landing: both floors look the same from there, and its door is shut.
+- The door of a flat shuts as the first of them sets off (nobody can go back in), the next one opens when all of them are up. Before the way is free, and for the other flight, an unseen wall stops them.
+- Whoever stays behind: 15 s after the first is up (45 s after they set off, if nobody is), 8 s more while they move on the steps; then their own screen goes dark for .45 s and they stand up there. The coordinator's pick, not Xer's word yet.
+- A walk costs no time: up to 10 s of the round's clock are given back for each. Sebi does not move meanwhile, and while he is seen on the stairs the way is not free.
+- The neighbour lies nearer the wall, so that they get past him; he is solid during the walk. Each phone sees him where he was until its player has turned on the half-landing.
+- The TV's stair camera changes to the next floor's with the flat.
+- After the review: what a dropped phone lets fall on the steps lies on the landing once they are up; a phone that dropped inside the flat waits on the landing, not in the next flat; the neighbour is as solid on a screen without his picture; while Sebi blocks the steps the goal says so ("Sebi e pe scară · așteptați să treacă", words not from Xer).
+- Not changed, only seen: floor 23's slam and home's shutting door still put whoever is on the wrong side of it into the hall.
+
+
 ## M-035 (2026-12-22): menus, tutorial, glass HUD
 - The phone shows the Millennials logo until it is in a room, then Dă Căldura!'s.
 - The intro reads "Divine Integrity Studio", as in the still of Xer's intro; Xer called it "Games" (a question for Xer).

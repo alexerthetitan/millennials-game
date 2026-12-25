@@ -221,6 +221,9 @@ export const HIDE = { reach: .7, restTicks: 20 * HZ, redFits: 2 } as const;
  *  light: on for `lightOn` seconds, off for `lightOff`. `quietTicks`: the slippers. */
 export const STAIRS = { followTicks: 40 * HZ, followSoloTicks: 90 * HZ, stepsTicks: 7 * HZ, clockTicks: 5 * 60 * HZ, reach: 1.5, lightOn: 25, lightOff: 7,
   quietTicks: 30 * HZ } as const;
+/** M-102, the walk between two floors. Who is not up `waitTicks` after the first of them (`mostTicks` after they set off, if nobody is) is brought
+ *  there: their screen is dark after `fadeTicks`. Whoever is on their way is waited for `graceTicks` longer. The clock gets back up to `clockTicks`. */
+export const WALK = { waitTicks: 15 * HZ, mostTicks: 45 * HZ, graceTicks: 8 * HZ, fadeTicks: Math.round(.45 * HZ), clockTicks: 10 * HZ } as const;
 /** M-053, floors 1 to 3: Sebi comes by, searches two or three rooms and leaves. `firstTicks` after the first of them walked in he is at
  *  the door, by floor (alone: `firstSoloTicks`; the card's 75 and 100 s came after every floor was done), the last `warnTicks` of them are the warning: steps on the stairs, one line. He searches for
  *  `searchTicks` at most (a look round of `lookTicks` and one hiding place in each room, `spots` places in all) and walks out; after

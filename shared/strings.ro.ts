@@ -179,8 +179,8 @@ export const stairwell = {
   climb: 'Urcați pe scară',
   back: 'Nu e aici · înapoi pe scară',
   wait: (here: number, all: number) => 'Toți pe scară · ' + here + '/' + all,
-  up: 'Toți sunt aici · USE pe scară, în sus',
-  down: 'Toți sunt aici · USE pe scară, în jos',
+  up: 'Toți sunt aici · urcați pe scară', blocked: 'Sebi e pe scară · așteptați să treacă',
+  down: 'Toți sunt aici · coborâți pe scară', descend: 'Coborâți pe scară',
   onWall: 'Luați termostatul din Camera lui Sebi', carryDown: 'Cu termostatul, jos pe scară',
   /** M-051: USE on the flight up before its time, on that phone only. */
   notYet: (n: number) => 'Sus e încuiat · terminați întâi etajul\u00a0' + n, waitAll: (here: number, all: number) => 'Așteptați-i pe toți · ' + here + '/' + all,

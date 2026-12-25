@@ -1,15 +1,20 @@
 # Run (2026-12-25): M-100 kitchen switch, fridge and door, drawers · DONE, not joined into main
-Branch card/m-100 (logs/.wt/m-100), main d68d452 (M-098) joined. Not pushed. Choices: docs/DECISIONS.md, M-100.
+Branch card/m-100 (logs/.wt/m-100), main e600923 (M-102) joined. Not pushed. Choices: docs/DECISIONS.md, M-100.
 - Built: shared/level/kitchen.ts, shared/drawer.ts, shared/players/turning.ts, `fridgeAndDoor()` in server/room.ts, `piece`/`cut` in shared/level/items.ts. Tests: tests/m100-kitchen.test.ts.
 - Report: vault Codex/Reports/M-100 - report.md. Real pages again: `logs/m100/run.sh NAME shots 540`. Left: joining into main.
 
+# Run (2026-12-25): M-102 climb the stairs yourself · DONE, joined into main
+Branch card/m-102 (logs/.wt/m-102), main d68d452 (M-098) joined. Not pushed. Choices: docs/DECISIONS.md, M-102. Report: vault Codex/Reports/M-102 - report.md.
+- Done: rules (server/room.ts `setOff`, `walking`, `land`, `enter`; shared/level/stairs.ts `lanes`, `heightOn`), stairwell (shared/stairwell.ts `shaft`, `other`), bots (scripts/climb.ts), tests/m102-climb.test.ts.
+- Checked: review, bots (logs/m102/base-*.txt before, sim-4.txt and sim2-*.txt after), real phone and TV pages (`logs/m102/run.sh NAME`, `FLOOR=0..4`, `STILL=1`: one stays behind), draw calls. Not done: a real phone.
+
 # Run (2026-12-25): M-098 sound and the laptop's screen · DONE, joined into main (d68d452)
-Branch card/m-098 (logs/.wt/m-098), main 7682b49 (M-101) joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-098. Report: vault Codex/Reports/M-098 - report.md.
+Branch card/m-098 (logs/.wt/m-098), main 7682b49 (M-101) joined. Not pushed. Choices: docs/DECISIONS.md, M-098. Report: vault Codex/Reports/M-098 - report.md.
 - Where: shared/tv-sound.ts, shared/granny/door.ts (`heardAtDoor`), shared/cues.ts, `onlyMusic()` in shared/sound.ts, `.play.desktop` in client/style.css. Tests: tests/m098-*.test.ts, tests/m092-tv.test.ts.
 - Real pages again: `logs/m098/run.sh`. Nothing to resume.
 
-# Run (2026-12-24): M-095 Sebi snatches the thermostat · DONE, not joined into main
-Branch card/m-095 (logs/.wt/m-095), main 4ad2179 joined. Not pushed. Merging needs Xer's yes. Choices: docs/DECISIONS.md, M-095. Report: vault Codex/Reports/M-095 - report.md.
+# Run (2026-12-24): M-095 Sebi snatches the thermostat · DONE, joined into main (fecc877)
+Branch card/m-095 (logs/.wt/m-095), main 4ad2179 joined. Not pushed. Choices: docs/DECISIONS.md, M-095. Report: vault Codex/Reports/M-095 - report.md.
 - Game: `snatch()`, `snatched` in server/room.ts; shared/snatch/story.ts (who, when), film.ts (player); client/dark.ts (`fell`), host/lids.ts. Tests: tests/m095-snatch.test.ts.
 - Films again: tools/snatch (scene.ts on a dev TV page, `__takenStage`), sound: tools/snatch/sound.py. Local scripts: `logs/m095/up.sh`, `render.py`. A real round, recorded: `logs/m095/round.sh NAME`, then `sheet.sh NAME seconds…`.
 
