@@ -57,6 +57,8 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
     const slip = h.tuck * (smooth(angle, 0, .07) - smooth(angle, .42, .7)), c = Math.cos(turned) * slip, s = Math.sin(turned) * slip;
     d.pivot.position.set(h.x - h.along.x * c - h.out.x * s, 0, h.z - h.along.z * c - h.out.z * s);
   };
+  /** M-115b: pushed in from behind by so many radians, though it is shut. */
+  let leant: { id: string; by: number } | undefined;
   const eased = (d: Door) => d.slam ? 1 - (1 - d.t) ** 2 : d.t * d.t * (3 - 2 * d.t);
 
   /** `now`: the round's clock (it stands still in a pause). */
@@ -87,6 +89,7 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
         if (!d.t && d.slam) Object.assign(d, { rattle: now, shove: false });
       } else if (shoved && d.id === LOCKUP.room && !open) Object.assign(d, { rattle: now, shove: true });
       const shake = d.rattle && now - d.rattle < RATTLE_MS ? 1 - (now - d.rattle) / RATTLE_MS : 0;
+      if (leant?.id === d.id && leant.by) { pose(d, 0); d.pivot.rotation.y = Math.sign(d.turn) * leant.by; continue; }
       pose(d, eased(d) + (shake ? (d.shove ? SHOVE : RATTLE) * shake * Math.abs(Math.sin((now - d.rattle) / 28)) : 0));
     }
   }
@@ -100,6 +103,8 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
 
   return {
     update,
+    /** Before `update`: it gives by so much, or no longer. */
+    lean(id: string, by: number) { leant = by ? { id, by } : undefined; },
     /** Stand still at once: 0 shut, 1 open. */
     set(id: string, t: number) { for (const d of list) if (d.id === id) { d.t = t; d.open = t > .5; pose(d, t); } },
     /** A TV feed draws only the doors of the rooms in its picture. */

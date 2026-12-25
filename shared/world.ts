@@ -43,6 +43,8 @@ import { createStruggling } from './players/struggling.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
 import { createFeelings } from './players/moods.ts';
 import { createSlapping } from './players/slapping.ts';
+import { atDoor, DOOR_ID, doorYaw } from './door.ts';
+import type { Holding } from './players/door/holding.ts';
 import { seatById } from './level/seats.ts';
 import { createSeating } from './players/seating.ts';
 import { createTurning } from './players/turning.ts';
@@ -236,6 +238,24 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // Dev test hook: the key light of this page (TV or phone).
   if (import.meta.env?.DEV) hooks.push(hook('__key', lamp));
   if (import.meta.env?.DEV) hooks.push(hook('__look', (on: boolean) => { setOldLook(on); setHorror(horror); if (last) update(last); }));
+  /** M-115b: everybody at the door (players/door/holding.ts), fetched when the ending begins. */
+  let holding: Holding | undefined, asked = false, cleared = false;
+  function holdDoor(state: Snapshot) {
+    if (state.finale && !asked) {
+      asked = true;
+      import('./players/door/holding.ts').then(({ createHolding }) => { holding = createHolding((who) => models.get(who)?.rig); })
+        .catch((error: unknown) => { asked = false; console.warn('the door: no motions', error); });
+    }
+    const moment = state.moment?.kind === 'door' ? state.moment : undefined;
+    holding?.update(moment, state.tick, roundNow());
+    swings.lean(DOOR_ID, holding?.gap ?? 0);
+    if (model && cleared !== !!moment) { cleared = !!moment; for (const node of model.dresser) node.visible = !cleared; }
+  }
+  /** From behind the camera, low, on the middle of the door. */
+  function doorLamp() {
+    const from = atDoor(.35, 2.9), to = atDoor(0, 0);
+    lamp.hold([from.x, .75, from.z], [to.x, 1.05, to.z]);
+  }
   let darkRooms: readonly string[] = [];
   /** The switched-off rooms the flat's materials show now. */
   let darkKey: string | undefined;
@@ -504,6 +524,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         surface.material.color.set(state.dark.includes(id) ? '#526588' : '#ffffff');
       }
     }
+    holdDoor(state);
     swings.update(state, roundNow());
     wardrobes?.update(state, roundNow(), den, security ? undefined : me);
     if (inside) wardrobes?.inside(inside);
@@ -539,7 +560,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     npcRoom = sebi && !sebi.away && !lostOnCameras ? roomAt(sebi) : undefined;
     // M-081: right behind the locked door of Baia 2 his head came through the leaf: whoever wakes up in there faces it.
     const boxed = !!alive && !!state.lockup?.shut && state.closed.includes(LOCKUP.room) && roomAt(alive) === LOCKUP.room && npcRoom !== LOCKUP.room;
-    npc.group.visible = !!sebi && !sebi.away && !lostOnCameras && !boxed;
+    npc.group.visible = !!sebi && !sebi.away && !lostOnCameras && !boxed && state.moment?.kind !== 'door';
     // M-026: the signs of a hunt: the lights of the room he stands in flicker (or go dim, M-036).
     const signs = sebi?.cycle?.phase === 'signs' ? sebi.way ? SIGN_ROOMS[sebi.way] : roomAt(sebi) : undefined;
     // M-049: Bunica's lamp fails: for that second it goes before his signs.
@@ -617,8 +638,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       if (!player || !group.visible) { if (group !== self) models.get(id)?.rest(); seating.drop(id); turning.drop(id); continue; }
       locations.set(id, roomAt(player));
       const spot = { ...seating.at(player, player, now) };
+      const held = holding?.place(id);
+      if (held) Object.assign(spot, atDoor(held.x, held.seated ? .55 : .2), { yaw: doorYaw(), still: true });
       group.position.set(spot.x, heightOn(spot, state.stairs, id), spot.z);
-      spot.yaw += turning.at(player, spot.yaw, now);
+      if (!held) spot.yaw += turning.at(player, spot.yaw, now);
       group.rotation.y = spot.yaw;
       material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
       material.emissive.set(COLORS[id]).multiplyScalar(horror && (security || spectator) ? .22 : 0);
@@ -634,10 +657,12 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const actor = models.get(player.character);
       if (!actor?.rig) return;
       const room = roomAt(at), dark = state.dark.includes(room);
+      const door = holding?.place(player.character), wood = door && atDoor(door.x, 0);
+      if (door) holding!.gaze(player.character);
       actor.update(player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
-        glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? LIFT.ghost : 0,
-        grey: player.connected ? undefined : OFFLINE, feeling: feelings.of(player, state),
-        slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
+        glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' || door ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? LIFT.ghost : 0,
+        grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
+        slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
       if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {
@@ -774,11 +799,13 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // The red room is lit as Sebi's, whose copy it is.
     if (security && !out && watched(behind ? 'sebi' : id)) lamp.watch(feedView(feedOf.get(id)!, 3), CAMERA.height, steadiness(behind ? 'sebi' : id));
     if (bearer) lamp.torch(bearer, failing, fine);
+    if (last?.moment?.kind === 'door' && eye && id === 'sebi') doorLamp();
     if (security && eye && id === 'living' && stairs) lamp.night(stairs.parlour.torch, stairs.parlour.candle.at, stairs.parlour.candle.level);
     // Only what stands in the lit room casts (walls do not stop the key light).
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === id));
     if (red) lamp.caster(red.thermostat, propRoom === id);
     if (model) for (const [room, nodes] of model.byRoom) for (const node of nodes) node.visible = seen.has(room);
+    if (model && cleared) for (const node of model.dresser) node.visible = false;
     if (red) {
       red.holder.visible = behind && !out;
       if (wallGone) for (const mesh of model!.thermostat) mesh.visible = false;
@@ -817,6 +844,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (red) red.holder.visible = horror && inRed(eye);
     eyeRoom = roomAt(eye);
     lamp.aim(inRed(eye) ? undefined : eyeRoom, !horror && !!eyeRoom && !darkRooms.includes(eyeRoom));
+    if (last?.moment?.kind === 'door' && eyeRoom === 'sebi') doorLamp();
     // Only what stands in the lit room casts (walls do not stop the key light).
     for (const [character, { group }] of characters) lamp.caster(group, locations.get(character) === eyeRoom || group === self);
     lamp.caster(npc.group, npcRoom === eyeRoom);
@@ -1120,6 +1148,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       it.quaternion.copy(camera.quaternion);
     },
     /** M-058: fetch the slaps' clips now (behind the round); may this one slap that one on this screen? */
+    /** M-115b: where the scene at the door is, between two ticks: its camera goes by it. */
+    get reel() { return holding?.tick; },
     useSlaps() { slaps = SLAP.on; }, slapReady: slapClips.ready,
     /** M-061: and those of Sebi's; `failed`: they are not coming. */
     useCatches(failed: () => void) { if (CATCH_SLAP.on) noCatch = failed; },

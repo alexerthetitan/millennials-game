@@ -102,7 +102,7 @@ connect((socket) => {
   const wallBox = () => app.querySelector<HTMLElement>('.monitor') ?? app;
   const snatch = createSnatchFilm(wallBox, { volume: MIX.film }), lids = createLids();
   let filming = false;
-  preload('powerCut', 'staticBurst', 'sebiGrowl', 'omenHit');
+  preload('powerCut', 'staticBurst', 'sebiGrowl', 'omenHit', 'omenSlam', 'sebiBreath', 'heartbeat');
   let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
   const bunica = createGrannySound({ positional: false });

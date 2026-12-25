@@ -1,13 +1,15 @@
 // M-115b: the thermostat hangs at 23 °C, the door falls shut, everybody holds it; whoever is not still while he listens is heard.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createJolts } from '../client/still.ts';
 import { Door } from '../server/door.ts';
 import { Room } from '../server/room.ts';
+import { cues } from '../shared/cues.ts';
 import { CHARACTERS, HZ, ROUND, type Character } from '../shared/constants.ts';
 import { DOOR, DOOR_ID, doorGap, doorRows, listening, SCRIPTS, SIDE } from '../shared/door.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
 import { blocked } from '../shared/level/motion.ts';
-import { shotOf } from '../shared/moment.ts';
+import { shotOf, type MomentView } from '../shared/moment.ts';
 
 /** They tap `rate` times a second each and are still while he listens. Returns the bar at the end and how long it took. */
 function play(rate: number, who: Character[], { lost = 0, loud = false } = {}) {
@@ -156,4 +158,32 @@ test('its camera stands in the room, off the walls, and leaves with the scene', 
     }
     assert.equal(shotOf({ ...state, moment: undefined }, state.tick, true), undefined);
   }
+});
+
+test('a trembling hand and one knock are nothing, a phone that is moved is heard', () => {
+  const jolts = createJolts(), g = { x: 0, y: 9.8, z: 0 };
+  let now = 0;
+  const feel = (dx: number, spin = 0) => jolts.feel({ ...g, x: dx }, spin, now += 50);
+  for (let i = 0; i < 60; i++) assert.equal(feel(Math.sin(i) * .8, 12), false);
+  assert.equal(feel(5), false);
+  for (let i = 0; i < 12; i++) assert.equal(feel(0), false);
+  assert.ok([5, -5, 5, -5].map((x) => feel(x)).includes(true));
+  jolts.reset();
+  assert.ok([90, 90, 90].map((spin) => jolts.feel(undefined, spin, now += 50)).includes(true));
+});
+
+test('his blows are heard on every screen, once each, and the quiet has his breath and nothing high', () => {
+  const { room } = hung(['alex', 'rada']), heard: string[] = [];
+  let before = room.snapshot();
+  for (let i = 0; i < 9 * HZ; i++) {
+    if (i % 4 === 0 && !listening((before.moment as MomentView).door!, before.tick)) { room.tap('p0'); room.tap('p1'); }
+    room.tick();
+    const now = room.snapshot();
+    heard.push(...cues(before, now).map((cue) => cue.name));
+    before = now;
+  }
+  const blows = (before.moment as MomentView).door!.blows.length;
+  assert.equal(heard.filter((name) => name === 'doorShove').length, blows);
+  assert.equal(heard.filter((name) => name === 'sebiBreath').length, 1);
+  assert.ok(heard.includes('heartbeat'));
 });

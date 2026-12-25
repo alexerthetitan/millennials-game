@@ -1300,3 +1300,12 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Xer never wants to hear it again. The file and its recipe (tools/sebi/screech.sh) are deleted, so M-055's note on how it was made is history. tests/m136-screech.test.ts fails if the name or one of the old mixes comes back.
 - **It was hidden in other sounds too:** slowed in `omenHit`, and from there in shared/audio/horror/hit.m4a, the losing scene's visit.m4a and lose_cutscene.mp4, and in the 16 mixes of the snatch. `omenHit` is made without it (tools/scares/sounds.sh), the three finished mixes have the old one taken out and the new one put in (tools/sound/unscreech.py, the film's picture untouched), the snatch is mixed again.
 - **In its place** when the light hits him and twice in the snatch: `sebiGrowl`, the cry of U1 slow and low (1 % of it over 1500 Hz, the screech had 34 %). Xer can still say no to it.
+
+## M-115b: the door (2026-12-25)
+
+- **Timed presses and the wrong tap.** As in a chase (M-128), a tap counts for the tick its phone's picture showed, at most `CHASE.late` back. The wrong tap here is one while Sebi listens. A tap sent before the quiet reached that phone is neither heard nor counted.
+- **The quiet.** The first second forgives (`DOOR.graceTicks`). Heard: the quiet is over, a harder blow comes at once and takes more of the bar. Nothing on the screen says so: the button goes, the bar steps back.
+- **Lost.** No losing scene and no life: black for a moment, and the door falls shut again, his strength 10% less each time, three times at most.
+- **Held to the end of the script is won.** A full bar does not end it early. Two scripts take turns, nothing by chance.
+- **Sebi is not drawn** behind the door: the gap shows the dark hall.
+- **Sebi's dresser is hidden while the scene lasts**: the second row sits where it stands. Question for Xer.

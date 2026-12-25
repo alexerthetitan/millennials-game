@@ -107,6 +107,13 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     mesh.boundingSphere = ball.clone().applyMatrix4(mesh.matrixWorld.clone().invert());
     meshes.push(mesh);
   });
+  /** M-115b: the bones as they came, in the model's space; `root`: from there into the space the hips hang in (`rootQ`: that one's turn). */
+  const inModel = model.matrixWorld.clone().invert(), hung = inModel.clone().multiply(bones.Hips?.parent?.matrixWorld ?? model.matrixWorld);
+  const born = {
+    bones: new Map(Object.entries(bones).map(([name, bone]) => [name, inModel.clone().multiply(bone.matrixWorld)])),
+    parents: new Map(Object.entries(bones).map(([name, bone]) => [name, bone.parent && bones[bone.parent.name] === bone.parent ? bone.parent.name : undefined])),
+    root: hung.clone().invert(), rootQ: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(hung)),
+  };
   /** M-040: the light of the spot they stand on. */
   const light = dress(model);
   // A player nobody sees keeps still: the renderer says who was drawn.
@@ -189,7 +196,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const rig = {
     root, meshes, ground, light, face,
     /** M-106: whoever poses them from outside puts the bones back before the next update, and has the clothes follow. */
-    bones, settle,
+    bones, settle, born,
     height: PLAYER_MODELS[character].top,
     /** Somebody drew them since the last update. */
     get drawn() { return drawn; },
