@@ -955,9 +955,10 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
       if (red && !thermostatHere) {
         // The thermostat is behind the red door: heater and helper go in once the ice has set.
         if (bot.role !== 'lurer' && (red.thermostat === 'ice' || red.thermostat === 'floor' && red.at && inRed(red.at))) {
-          intent = walk(bot, pose, redPoints.hall);
-          // (VISIT: they look for the way in for a minute first, as people do, and he finds them in the flat.)
-          if (intent.there && (!process.env.VISIT || tick - stats.ice > 60 * HZ)) room.use(bot.socket, { kind: 'red', yaw: face(pose, { x: 5.26, z: 6.19 }), id: 'andrei' });
+          const early = !!process.env.VISIT && tick - stats.ice <= 60 * HZ;
+          intent = walk(bot, pose, early && i ? landmarks.patrol[(['kitchen', 'living', 'bath2'] as const)[i % 3]] : redPoints.hall);
+          // (VISIT: they look for the way in for a minute first, as people do, not all in one place, and he finds them in the flat.)
+          if (intent.there && !early) room.use(bot.socket, { kind: 'red', yaw: face(pose, { x: 5.26, z: 6.19 }), id: 'andrei' });
         } else if (red.thermostat === 'floor' && red.at
           && (bot.role !== 'lurer' || bots.every((b, k) => b.role === 'lurer' || state.players[k].ghost))) {
           intent = walk(bot, pose, red.at);

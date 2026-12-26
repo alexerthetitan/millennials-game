@@ -10,6 +10,8 @@ const { Document, NodeIO } = require('@gltf-transform/core'), { ALL_EXTENSIONS, 
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder }), FPS = 30, WHO = ['alex', 'rada', 'marica', 'klax'].filter((who) => existsSync(join(from, who + '.json')));
 const got = Object.fromEntries(WHO.map((who) => [who, JSON.parse(readFileSync(join(from, who + '.json'), 'utf8'))]));
+// Nobody through the floor and nobody in the air: a body laid on wrongly showed itself only here.
+for (const who of WHO) for (const [body, clips] of [[who, got[who].K], ['sebi', got[who].S]]) for (const [name, { hips }] of Object.entries(clips)) for (const [, y] of hips) if (!(y > .15 && y < 1.15)) throw new Error(`${who}.json: ${body} in ${name}: hips at ${y} m`);
 /** `clips`: [name, { hips, q }]. */
 async function write(file, clips) {
   const doc = new Document(), buffer = doc.createBuffer(), scene = doc.createScene(), nodes = new Map(), times = new Map();
