@@ -60,11 +60,11 @@ export function pulling({ x, y, z }: Place): Record<'Left' | 'Right', Grasp> {
   const hand = (side: 1 | -1): Grasp => ({ at: [x + ux * near - uz * half * side, y, z + uz * near + ux * half * side], fingers: [ux, .1, uz], palm: [uz * side, 0, -ux * side], elbow: [-uz * side * .5, -1, ux * side * .5] });
   return { Right: hand(1), Left: hand(-1) };
 }
-/** Sebi's left hand: from above over the far end. */
+/** Sebi's left hand: from above over the far end, the thumb down its end face. */
 export function keeping({ x, y, z }: Place): Grasp {
-  const { ux, uz } = TUG, far = .03;
+  const { ux, uz } = TUG, far = .015;
   // Away from him and a little to whoever pulls: his forearm stays clear of theirs.
-  return { at: [x + ux * far, y + .036, z + uz * far], fingers: [uz - .5 * ux, -.12, -ux - .5 * uz], palm: [0, -1, 0], elbow: [-.35, -1, .4] };
+  return { at: [x + ux * far, y + .022, z + uz * far], fingers: [uz - .5 * ux, .1, -ux - .5 * uz], palm: [0, -1, 0], elbow: [-.35, -1, .4] };
 }
 
 export interface Wrestling extends Catching { place?: Place; still: true }
@@ -88,6 +88,8 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
     flow = fresh ? state.tick : flowing(flow, dt * HZ, state.tick);
     const running = (tick: number) => now - (flow - tick) * TICK_MS;
     if (pull && !tug) { who = pull.who; give = 0; drag = (DRAG.his + DRAG.theirs) / 2; }
+    // The picture cuts to it as it begins (moment.ts, shotOf): they have got hold of it by then. From the table it would fly to their hands.
+    if (pull && !pull.end && !tug) tug = hold = grip = 1;
     if (pull?.who) who = pull.who;
     const won = taken, over = !pull || pull.end && !won;
     // Kept from them, it is back on the table before the hammer is.
@@ -140,10 +142,11 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
     // (Gone with him, if he goes in the middle of it.)
     const holds = smooth(hold) * w, off = smooth(back / (won ? AWAY : SLIP)), keeps = holds * (1 - off), bar = (drag - DRAG.his) / (DRAG.theirs - DRAG.his);
     const theirsAt = Math.max(0, mix(HEAVE.his, HEAVE.theirs, bar) + HEAVE.by * heaves - .05 * jerk);
-    const away = FROM[who ?? 'alex'] + HEAVE.sway * heaves;
+    // Lost, their eyes go down to it, on the table under his hammer.
+    const eyes = won || !over ? 0 : smooth(back / SLIP), away = FROM[who ?? 'alex'] + HEAVE.sway * heaves;
     const caught = you && theirs && holds > 0 ? {
       ...standing(theirs, theirsAt, holds, { x: TUG.x - TUG.ux * away, z: TUG.z - TUG.uz * away, yaw: Math.atan2(-TUG.uz, TUG.ux) }, you),
-      rise: halfway(holds) + (won ? 0 : halfway(off)), work: { upright: 6 * heaves * (1 - off), look: { at: [sebi.x, 1.6, sebi.z] as const, share: .3 }, holds: off > .5 && !won ? {} : { Left: 'Grip', Right: 'Grip' } as const,
+      rise: halfway(holds) + (won ? 0 : halfway(off)), work: { upright: 6 * heaves * (1 - off), look: { at: [mix(sebi.x, ANVIL.x, eyes), mix(1.6, ANVIL.y, eyes), mix(sebi.z, ANVIL.z, eyes)] as const, share: mix(.3, 1, eyes) }, holds: off > .5 && !won ? {} : { Left: 'Grip', Right: 'Grip' } as const,
         // The goal goes there and back, not the arm's turns: those would swing the elbow round.
         hands: Object.fromEntries((['Left', 'Right'] as const).map((side) => [side, { share: 1 / holds, grasp: pulling(place)[side], held: keeps }])) },
       ...reels && off > 0 ? { over: { clip: reels, t: won ? back : Math.min(back, STEP) + more, weight: holds * off, x: 0, z: 0, turn: 0 } } : {}

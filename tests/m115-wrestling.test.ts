@@ -69,6 +69,14 @@ for (const breaks of [false, true]) test(`kept from them, the hammer is up while
   assert.ok(Math.abs(at - BLOW.hit) < .03, `down: ${at}`);
 });
 
+test('in the first picture of the pull they have hold of it already: it does not fly there from the table', () => {
+  const wrestle = createWrestling(() => []), middle = between(1, 0, 0);
+  const state = (tick: number) => ({ phase: 'playing', tick, players: [], sebi: { ...SMITH, state: 'Smash' }, red: { thermostat: 'table' }, finale: { phase: 'chase', since: 0, blows: 1, next: 1000 }, ...tick < 20 ? {} : { moment: { kind: 'hammer', since: 20, bar: .5 } } });
+  for (let tick = 0; tick < 20; tick++) assert.equal(wrestle(state(tick) as never, 1e6 + tick * TICK_MS, () => undefined)?.place, undefined);
+  const place = wrestle(state(20) as never, 1e6 + 20 * TICK_MS, () => undefined)!.place!;
+  assert.ok(Math.hypot(place.x - middle.x, place.y - middle.y, place.z - middle.z) < .04);
+});
+
 test('a heave moves in every picture, not only with the server\'s ticks', () => {
   const wrestle = createWrestling(() => []), drags: number[] = [];
   for (let tick = 0; tick < 60; tick++) for (let part = 0; part < 3; part++) {

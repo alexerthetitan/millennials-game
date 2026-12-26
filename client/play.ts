@@ -1362,7 +1362,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
     flow = flowing(flow, span * HZ, state.tick);
-    const shot = shotOf(latest, flow, false);
+    // (Of the picture's own state, not the latest: the cut and the bodies come together.)
+    const shot = shotOf(state, flow, false);
     world.clearStools(!!shot?.key.startsWith('hammer'));
     moment.frame(latest.moment, !!shot);
     if (shot ? lens === undefined : lens !== undefined) {
