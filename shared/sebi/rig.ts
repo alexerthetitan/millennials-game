@@ -5,6 +5,7 @@
 // clothes and forearms follow the pose (driver.ts).
 // The world keeps the capsule until this is in, and for good if it fails to load.
 import * as THREE from 'three';
+import { createCuff } from './cuff.ts';
 import { createArms, WORKED } from '../characters/arms.ts';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
 import { sampleLike } from '../characters/looks.ts';
@@ -47,6 +48,8 @@ export interface SebiLook {
   smash?: boolean;
   /** M-115a: in a film camera's picture, with its own light: no lift. */
   filmed?: boolean;
+  /** M-140: the film of the ear in his hand (cuff.ts). */
+  strip?: boolean;
   listen?: boolean;
   /** Upside down on the ceiling (M-029): his face turns up to the lens. */
   ceiling: boolean;
@@ -177,7 +180,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   const root = new THREE.Group();
   root.name = 'sebi-model';
   // In the rest pose still.
-  const settle = createDriver(model), standing = new Map<string, THREE.Quaternion>();
+  const settle = createDriver(model), cuff = createCuff(model), standing = new Map<string, THREE.Quaternion>();
   const spots = new Map<string, THREE.Vector3>();
   model.traverse((o) => { if ((o as THREE.Bone).isBone) { standing.set(o.name, o.quaternion.clone()); spots.set(o.name, o.position.clone()); } });
   // glTF faces +z; the game's actors face -z.
@@ -493,6 +496,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // (steps of .05: a repaint is only colours, but not every frame).
       const fresh = TONE.value > 0, want = fresh ? 1 : Math.round((look.dark ? .45 : 1) * look.near * 20) / 20;
       const up = look.filmed ? 0 : look.smash ? lift * SMASH_LIFT : !fresh ? lift : look.dark ? lift * DARK_LIFT : 0;
+      cuff(!!look.strip);
       if (want !== level || up !== raise || filmed !== !!look.filmed) {
         filmed = !!look.filmed;
         level = want;
@@ -558,6 +562,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       lift = raise = 0;
       // The losing scene can follow straight on a film picture, with no frame between that takes its light back.
       filmed = false;
+      cuff(false);
       level = 1;
       for (const m of materials) {
         m.color.copy(m.userData.base as THREE.Color);

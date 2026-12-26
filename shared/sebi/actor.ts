@@ -168,7 +168,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         mood: horror && (s === 'Hunt' || s === 'Stare' || s === 'Ceiling' || s === 'Watch' || s === 'LockUp' || up) ? 'stare'
           : s === 'Lecture' || s === 'Debate' || s === 'EjectPlayer' ? 'annoyed' : 'calm',
         dark, near, carry: carry || !!has, ear: s === 'EjectPlayer' || s === 'LockUp' && leads, ceiling: up,
-        cower: s === 'Flee' || zapped, smash: armed, filmed, listen: s === 'Watch' && speed < .2, slap,
+        cower: s === 'Flee' || zapped, smash: armed, filmed, strip: filmed && !!state.sebi?.grab?.film, listen: s === 'Watch' && speed < .2, slap,
         possessed: horror, search: dark && LOOKING.has(s),
         target: player && target, jumped, limp: wholeBody(slap),
       }, now);

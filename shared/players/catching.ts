@@ -21,7 +21,7 @@ export const placed = (t: number) => t < OVER ? smooth(t / Math.min(PLACED, hit)
 
 /** M-140: a door's open leaf stands clear of his feet, not of his shoulders: drawn this far from it (metres), if there is floor. */
 const SHOULDER = .3, EASE = .06;
-function offLeaves(at: Intent, closed: string[]) {
+export function offLeaves(at: Intent, closed: string[]) {
   let { x, z } = at;
   for (const [id, box] of openLeaves) {
     if (closed.includes(id)) continue;
@@ -40,7 +40,20 @@ export function lineUpCatch(victim: Character, sebi: Intent, at: Intent, closed:
   return { x: to.x - sebi.x, z: to.z - sebi.z, yaw: moved ? Math.atan2(-(at.x - to.x), -(at.z - to.z)) : yaw };
 }
 
-export interface Catching { victim?: Character; sebi: SlapPose; caught?: SlapPose }
+/** `free`: how much of the place he walks at is still in it (0 to 1; else what `sebi.weight` leaves). */
+export interface Catching { victim?: Character; sebi: SlapPose; caught?: SlapPose; free?: number }
+/** M-140: he walks past an open leaf the same way, or its edge stood in his shoulder. `update`: metres from where he stands, `poses`: what has him, each leaves him so much of it. */
+export function createAside() {
+  let was: { x: number; z: number; at: Intent; now: number } | undefined;
+  return function update(sebi: Intent, closed: string[], poses: readonly (Catching | undefined)[], now: number) {
+    const to = offLeaves(sebi, closed), x = to.x - sebi.x, z = to.z - sebi.z;
+    // (He is somewhere else altogether: there at once.)
+    const k = was && Math.hypot(sebi.x - was.at.x, sebi.z - was.at.z) < .5 ? 1 - Math.exp(-Math.max(0, now - was.now) / 1000 / EASE) : 1;
+    was = { x: (was?.x ?? 0) + (x - (was?.x ?? 0)) * k, z: (was?.z ?? 0) + (z - (was?.z ?? 0)) * k, at: { ...sebi }, now };
+    const free = poses.reduce((left, it) => it ? left * (it.free ?? 1 - Math.min(1, it.sebi.weight)) : left, 1);
+    return { x: was.x * free, z: was.z * free };
+  };
+}
 
 /** M-067: the arm pull: this part of the pair of clips (his hand is on the arm from 1 s to 1.7), then it stays there and fades. */
 const PULL = { from: .6, to: 1.7, in: .3, out: .3 } as const;
@@ -58,7 +71,7 @@ function standing(clip: SlapClip, t: number, weight: number, on: Intent, at: Int
 export function strikePoses(strike: Strike, victim: Character, t: number, left: number, sebi: Intent, you: Intent | undefined, clip: (who: Catcher, name: string) => SlapClip | undefined): Catching | undefined {
   if (strike.kind === 'scratch') {
     const his = clip('sebi', SCRATCH_CLIP), weight = fades(t, SCRATCH.in, HOLD - .1, SCRATCH.out) * left;
-    return his && weight > 0 ? { victim, sebi: { clip: his, t: t * SCRATCH.rate, weight, x: 0, z: 0, turn: 0, whole: true } } : undefined;
+    return his && weight > 0 ? { victim, free: 1, sebi: { clip: his, t: t * SCRATCH.rate, weight, x: 0, z: 0, turn: 0, whole: true } } : undefined;
   }
   const his = clip('sebi', pullClip(victim)), theirs = clip(victim, PULLED_CLIP), weight = fades(t, PULL.in, PULL.to - PULL.from, PULL.out) * left;
   if (!his || !theirs || !you || weight <= 0) return undefined;
@@ -103,7 +116,7 @@ export function createCatching(clip: (who: Catcher, name: string) => SlapClip | 
     it.theirs = round(it.theirs, it.line.yaw, you.yaw);
     const weight = Math.min(1, t / FADE_IN, (end - t) / (end - OVER)) * left, k = placed(t) * left;
     return {
-      victim: it.victim,
+      victim: it.victim, free: 1 - k,
       sebi: { clip: give, t, weight, x: it.line.x * k, z: it.line.z * k, turn: it.his * k, whole: true },
       caught: { clip: take, t, weight, x: 0, z: 0, turn: it.theirs * k, whole: true },
     };

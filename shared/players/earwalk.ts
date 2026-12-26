@@ -29,6 +29,8 @@ const REACH = GRAB.reach / HZ, TUG = { far: .12, rate: 7, in: .4 } as const;
  *  and the neck stays within reach. `ear`: where it is then, metres from him: to his right, up, before him; `MOVES`: with a second of the clip. */
 const LIFT: Record<Character, { back: number; ear: readonly [number, number, number] }> = { alex: { back: 35, ear: [.654, 1.393, -.238] },
   rada: { back: 25, ear: [.65, 1.43, -.2] }, marica: { back: 35, ear: [.66, 1.43, -.2] }, klax: { back: 30, ear: [.655, 1.36, -.245] } };
+/** How far before him his elbow points while he pulls (1: as far as down). Marica's jacket is thick: over its sleeve, or it goes into it. */
+const ELBOW: Record<Character, number> = { alex: .7, rada: .7, marica: 1.5, klax: .7 };
 const LIFTED = RESTS[0], MOVES = [-.08, -.05, -.046] as const, PINCH = .04;
 /** With each pull the back comes up a little more (degrees), and the ear by so much a degree. */
 const HEAVE = 5, HEAVES = [0, .0065, -.0056] as const;
@@ -117,7 +119,7 @@ export function createEarWalk(clip: (who: Catcher, name: string) => SlapClip | u
       const fingers = way(.85, .42, -.32), at = way(right, up, before);
       // Thumb and finger on the ear, from the side, the elbow under it and a little before it (further back his skin shows through the rolled sleeve).
       lead = { upright: 0, neck: 0, bare: true, holds: { Right: 'Pinch' }, hands: { Right: { share: 1, held: lift, grasp: {
-        at: [sebi.x + x + at[0] - fingers[0] * PINCH, at[1] - fingers[1] * PINCH, sebi.z + z + at[2] - fingers[2] * PINCH], fingers, palm: way(.42, -.88, .2), elbow: way(0, -1, .7) } } } };
+        at: [sebi.x + x + at[0] - fingers[0] * PINCH, at[1] - fingers[1] * PINCH, sebi.z + z + at[2] - fingers[2] * PINCH], fingers, palm: way(.42, -.88, .2), elbow: way(0, -1, ELBOW[it.who]) } } } };
     }
     // Their body goes the straight way to his hand, however far they turn round meanwhile: the clip has it a metre from the origin.
     const to = hips(it.who, { x: sebi.x + x, z: sebi.z + z }, yaw, 1), body = hips(it.who, { x: 0, z: 0 }, you.yaw + turn + (theirPart < 1 ? from!.caught!.turn : 0), 1);
