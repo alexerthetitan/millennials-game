@@ -395,14 +395,14 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       if (one < .02 && !pulled) torn = false;
       return point.lerp(b, one);
     },
-    /** Their colours times `level` (a dark room, a lamp close by), `glow` of them as self-light (the camera wall), and
-     *  `grey`: a dropped phone. */
-    paint(level: number, glow: number, grey?: THREE.Color) {
+    /** Their colours times `level` (a dark room, a lamp close by), `glow` of them as self-light (the camera wall),
+     *  `grey`: a dropped phone, and `fill`: a little more on the face (a film picture, M-115a). */
+    paint(level: number, glow: number, grey?: THREE.Color, fill = 0) {
       for (const m of materials) {
         m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
         if (grey) m.color.multiply(grey);
         // Not greyed: a dropped player in a dark room still has to be found on the cameras.
-        m.emissive.copy(m.userData.glow as THREE.Color).multiplyScalar(glow);
+        m.emissive.copy(m.userData.glow as THREE.Color).multiplyScalar(glow + (/_(Face|Eye)/.test(m.name) ? fill : 0));
       }
     },
     dispose() {
