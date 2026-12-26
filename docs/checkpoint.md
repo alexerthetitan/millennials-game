@@ -1,9 +1,9 @@
 # Run (2026-12-26): M-145 the bookcase's chase (number 6) · IN PROGRESS, not in main
 Branch card/m-145 (logs/.wt/m-145), card/m-131 a015751 joined: goes into main only after it, and only once Xer has said yes to the clip. Not pushed. Choices: docs/DECISIONS.md, M-145.
 - Step 1 DONE (75b2bc5): rules, script, places, cameras on the server; tests/m145-bookcase.test.ts.
-- Step 2 written (272c776), not seen yet: bodies and film clock shared/act3/bookcase.ts, the falling case case.ts, sounds sounds.ts. shared/act3/tracks.ts is a placeholder and shared/act3/moves/*.glb are missing until the bake is packed.
-- The bake: `logs/m145/bakeall.sh` (four players, browser, queue) writes logs/m145/bake/<who>.json; then `GLTF=<main folder>/tools/gltf node tools/moves/bookcase/pack.mjs logs/m145/bake`.
-- NEXT: pack, pictures (`ONLY=shelf WHO=klax logs/m145/run.sh NAME film 1100`), repairs, films of every way for the checker (logs/m145/FOR-CHECKER.md).
+- Step 2 DONE: the picture (what is where: docs/cards/M-145-bookcase.md), reviewed (7 findings, repaired), all four players' movement extracted and packed.
+- Step 3 DONE: bots with 1, 2 and 4 players. They showed that the scene could never begin by itself (a visit's own plan, `sweep`, ruled it out); repaired, tested on a real visit. `VISIT=5 node scripts/sim-run.ts 10 2` meets it.
+- NEXT: control pictures `logs/m145/look4.sh` (out/look4-<who>), then every way at 30 a second with sound and logs/m145/FOR-CHECKER.md.
 
 # Run (2026-12-25): M-131 the chases of act 2 · IN PROGRESS
 Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66) joined. Not pushed, not in main. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.
