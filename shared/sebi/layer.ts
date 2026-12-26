@@ -18,6 +18,12 @@ export interface LayerInput {
   /** False: on the ceiling, held by physics, in a scene that poses him. The layer eases out. */
   look: boolean;
   feet: boolean;
+  /** M-138: his feet are being set (characters/setoff.ts): only the floor's height is this layer's. */
+  steps?: boolean;
+  /** M-138: how far his head was turned this frame, below this layer (rad); without it, as far as his body. */
+  turned?: number;
+  /** M-138: how far his head, below this layer, still is from where he goes (rad). */
+  lag?: number;
   /** He was put somewhere else this frame: nothing carries over. */
   jumped?: boolean;
 }
@@ -136,14 +142,15 @@ export function createSebiLayer(model: THREE.Object3D, bones: Record<string, THR
     foot.ankle.updateWorldMatrix(false, true);
   }
 
-  function stand(dt: number, speed: number, base: number) {
+  function stand(dt: number, speed: number, base: number, set = false) {
     const moving = speed > .25;
     const ahead = speed * .18, dx = Math.sin(facing) * ahead, dz = Math.cos(facing) * ahead;
     let low = Infinity, high = -Infinity;
     for (const foot of feet) {
       foot.toe.getWorldPosition(p);
       const lift = p.y - base - foot.sole;
-      if (moving && lift < (foot.held ? .035 : .02)) {
+      if (set) { foot.held = false; foot.off.set(0, 0, 0); }
+      else if (moving && lift < (foot.held ? .035 : .02)) {
         if (!foot.held) { foot.held = true; foot.lock.copy(p).add(foot.off); }
         foot.off.subVectors(foot.lock, p).setY(0);
         if (foot.off.length() > HOLD) { foot.off.setLength(HOLD); foot.lock.copy(p).add(foot.off); }
@@ -183,9 +190,10 @@ export function createSebiLayer(model: THREE.Object3D, bones: Record<string, THR
     newFeet = false;
   }
 
-  function gaze(dt: number, target: THREE.Vector3 | undefined, attention: number) {
+  function gaze(dt: number, target: THREE.Vector3 | undefined, attention: number, lag: number) {
     u.copy(face).applyQuaternion(bones.Head.getWorldQuaternion(q));
-    const own = wrap(Math.atan2(u.x, u.z) - facing);
+    // (M-138: his own pose's turn, not what he still has to turn: that comes round by itself.)
+    const own = wrap(Math.atan2(u.x, u.z) - facing - lag);
     const right = Math.min(0, -SHOULDER - own) / LOOK_SUM, left = Math.max(0, SHOULDER - own) / LOOK_SUM;
     let yaw = 0, pitch = 0;
     if (target) {
@@ -235,16 +243,16 @@ export function createSebiLayer(model: THREE.Object3D, bones: Record<string, THR
       model.updateWorldMatrix(true, true);
       const m = model.matrixWorld.elements, now = Math.atan2(m[8], m[10]);
       // His body snaps to a new direction (the server's yaw): the head and eyes stay on what they looked at.
-      const turned = wrap(now - facing), snapped = newLook ? 0 : turned;
+      const turned = wrap(now - facing), snapped = newLook ? 0 : input.turned ?? turned;
       facing = now;
       side.set(Math.cos(facing), 0, -Math.sin(facing));
       // And his held feet go round with him: a foot left behind would fold the knee.
       if (!newFeet && Math.abs(turned) > SNAP) for (const foot of feet) { foot.held = false; foot.off.applyAxisAngle(UP, turned); }
-      if (feetW) stand(dt, input.speed, m[13] - home);
+      if (feetW) stand(dt, input.speed, m[13] - home, input.steps);
       if (lookW) {
         headYaw.x = clamp(headYaw.x - snapped, -1.2, 1.2);
         eyeYaw = clamp(eyeYaw - snapped, -1.35, 1.35);
-        gaze(dt, look ? input.target : undefined, input.attention);
+        gaze(dt, look ? input.target : undefined, input.attention, input.lag ?? 0);
       }
     },
     /** The model goes to a scene that poses it (rig.ts puppet): height and bones as the clips have them. */

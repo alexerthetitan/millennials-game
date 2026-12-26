@@ -6,6 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { Character } from '../constants.ts';
 import { fetchGlb, trouble } from '../fetch-model.ts';
+import { armsDown } from './standing.ts';
 
 /** Not Bunica: her model's own clips are the new ones (M-066). */
 export type Mover = Character | 'sebi' | 'adita';
@@ -32,7 +33,7 @@ export function moveClips(who: Mover): Promise<THREE.AnimationClip[]> {
       return ask(waits.slice(1));
     });
     got = ask([1000, 3000])
-      .then((bytes) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, '')).then((gltf) => gltf.animations)
+      .then((bytes) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, '')).then((gltf) => gltf.animations.map((clip) => armsDown(who, clip)))
       .catch((error: unknown) => { trouble(`${who}: no new moves, the old ones stay`, error); files.delete(who); return []; });
     files.set(who, got);
   }

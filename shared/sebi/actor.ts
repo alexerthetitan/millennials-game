@@ -73,8 +73,6 @@ export interface SebiActor {
   lend(): { possess(on: boolean): void; back(): void } | undefined;
   /** M-033 B: a second one of him (rig.ts); undefined while the model is not in. */
   double(material?: THREE.Material): Double | undefined;
-  /** M-112: one more of him to pose freely (rig.ts). */
-  standIn(): ReturnType<SebiRig['standIn']> | undefined;
   /** M-076: one more of him to pose freely (rig.ts); undefined while the model is not in. */
   standIn(): ReturnType<SebiRig['standIn']> | undefined;
   /** Textures to upload ahead (the possessed look). */
