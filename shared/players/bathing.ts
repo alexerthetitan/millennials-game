@@ -106,7 +106,7 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
     }
     if (part === 'dark') {
       // A hand to the knob, bent over the tub; then over to the switch, pressed as the light goes; and still, but for a start when they let go.
-      const lamp = rooms.find((r) => r.id === it.stand!.room)!.switch!, s = t * HZ, tap = swell(s - 5, 5, TAP - 7, 5), at = { x: you.x, z: you.z }, press = swell(s - LIGHT + 8, 6, 6, 8), down = smooth((s - LIGHT + 2) / 2);
+      const lamp = rooms.find((r) => r.id === it.stand!.room)!.switch!, s = t * HZ, tap = swell(s - 5, 5, TAP - 7, 5), at = { x: you.x, z: you.z }, press = swell(s - LIGHT + 14, 8, 10, 8), down = smooth((s - LIGHT + 2) / 2);
       const way = { x: lamp.x - you.x, z: lamp.z - you.z }, far = Math.hypot(way.x, way.z) || 1, off = t - slip;
       return [{ clip: clip(who, 'Bathe'), t: .55 - .15 * tap, weight: tap, on: { ...at, yaw: you.yaw }, work: { upright: 0, holds: { Left: 'Grip' }, hands: { Left: { share: smooth(tap * 1.4 - .4), grasp: { at: [KNOB.x + .03, KNOB.y + .05, KNOB.z + .04], fingers: [-.35, -.5, -.8], palm: [0, -1, .3] } } } } },
         ...(press > 0 ? [{ clip: clip(who, 'Flush'), t: .05, weight: press, top: true as const, work: { upright: 0, look: { at: [lamp.x, SWITCH + .1, lamp.z] as [number, number, number], share: .5 }, holds: { Left: 'Press' as const },

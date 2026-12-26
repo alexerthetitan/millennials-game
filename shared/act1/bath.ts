@@ -17,7 +17,7 @@ export const OPENS = 9;
 export const STORM = 40;
 
 /** Ticks into `dark`: they shut the water; the light goes out, and he stops to listen. */
-export const TAP = 13, LIGHT = 35;
+export const TAP = 13, LIGHT = 41;
 /** How high the light switch is, metres. */
 export const SWITCH = 1.2;
 /** The recording they sing with (showerAria in shared/sound.ts): it begins `from` ticks into `song`, the presses are its long high note, the
