@@ -11,7 +11,7 @@ export const VERMIN = {
    *  from `runAnyway` on it no longer waits for a look. */
   drawer: 'kitchenCounter', washer: 'washingMachine', runFrom: 13, runAnyway: 14.5,
   /** The washing machine's film. */
-  filmTicks: 9 * HZ,
+  filmTicks: Math.round(11.3 * HZ),
   /** Where it leaves whoever opened the machine. */
   after: { x: 5.2, z: 4.12, yaw: -2.3 },
   /** After the drawer: they climb up, the player steps back, and from here on taps count. */
@@ -99,8 +99,11 @@ export function seesRun(who: Point & { yaw: number }): boolean {
   return seen >= .8;
 }
 
-/** The washing machine's film: seconds at which one picture cuts to the next: the player opens it, into the drum, the leap, the hall. */
-export const CUTS = { drum: 3.6, leap: 6.2, hall: 6.55 } as const;
+/** The washing machine's film: seconds at which one picture cuts to the next: the player opens it, a look into the drum, a hand among the laundry
+ *  (an ordinary moment: nothing announces the rat, no sound, no light, no camera), the leap, the hall. */
+export const CUTS = { drum: 3.6, search: 5, leap: 8.5, hall: 8.85 } as const;
+/** Whether whoever opened it is in the picture: inside the drum they would squat where the camera is. */
+export const filmBody = (t: number) => t < CUTS.drum || t >= CUTS.search && t < CUTS.leap || t >= CUTS.hall;
 const smooth = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
 type Lens = readonly [x: number, y: number, z: number, tx: number, ty: number, tz: number, fov: number];
 /** Its camera at `t` seconds. `calm`: it does not shake. */
@@ -110,16 +113,18 @@ export function filmShot(t: number, calm = false): Shot {
     return { feed: 'hall', key: 'washer:' + key, x: x + n(19, 1), y: y + n(23, 2), z: z + n(17, 3), tx: tx + 1.4 * n(21, 4), ty: ty + 1.4 * n(27, 5), tz, fov };
   };
   if (t < CUTS.drum) return shot('opens', [6.02, .95, 3.2, 5.82, .71, 4.2, 63], [6.05, .86, 3.3, 5.88, .76, 4.15, 63], smooth((t - .2) / 3.2), .002);
-  if (t < CUTS.leap) return shot('drum', [5.5, .6, 4.13, 6.4, .43, 4.1, 46], [5.93, .46, 4.105, 6.5, .42, 4.1, 40], smooth((t - CUTS.drum) / 2.6), .002);
+  const still = (key: string, lens: Lens) => shot(key, lens, lens, 0, .002);
+  if (t < CUTS.search) return still('drum', [5.62, .62, 4.12, 6.4, .42, 4.1, 46]);
+  if (t < CUTS.leap) return still('search', [5.98, .9, 3.24, 5.98, .62, 4.2, 58]);
   if (t < CUTS.hall) { const u = (t - CUTS.leap) / (CUTS.hall - CUTS.leap); return shot('leap', [5.93, .46, 4.105, 6.5, .42, 4.1, 44], [5.82, .47, 4.12, 6.4, .44, 4.1, 58], u, .02 * u); }
   const s = t - CUTS.hall;
   return shot('hall', [6.3, .36, 6.5, 5.68, .86, 4.4, 54], [6.28, .3, 6.55, 5.72, .68, 4.5, 52], smooth((s - .3) / 3.2), .02 * Math.exp(-s * 4) + .002);
 }
-/** The first picture is taken from this room's doorway: its door stands open for the film. */
+/** The first picture and the search are taken from this room's doorway: its door stands open for the film. */
 export const FILM_DOOR = 'bath';
 /** The film's picture has these lamps on, whatever the switches say: in a dark hall there would be nothing to see. Only the picture: the round's stay as they are. */
 export const filmLit = <S extends Pick<Snapshot, 'vermin' | 'dark'>>(state: S): S =>
   state.vermin?.film && (state.dark.includes('hall') || state.dark.includes(FILM_DOOR)) ? { ...state, dark: state.dark.filter((room) => room !== 'hall' && room !== FILM_DOOR) } : state;
 /** How far the porthole is open in it (radians): the hand pulls, lets go at 2.1 s, and it swings on by itself; wide open once the picture has cut.
  *  The rat knocks it further round: standing out from the machine it would look like a shut one from the hall. */
-export const portholeAt = (t: number) => (t < CUTS.drum ? 74 * smooth((t - 1.75) / 1.3) : 95 + 60 * smooth((t - CUTS.leap - .1) / .45)) * Math.PI / 180;
+export const portholeAt = (t: number) => (t < CUTS.drum || t >= CUTS.search && t < CUTS.leap ? 74 * smooth((t - 1.75) / 1.3) : 95 + 60 * smooth((t - CUTS.leap - .1) / .45)) * Math.PI / 180;

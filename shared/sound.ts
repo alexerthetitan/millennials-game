@@ -434,7 +434,9 @@ export const SOUNDS = {
   bugRustle: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 22; i++) grit(ctx, out, at + i * .045 + Math.random() * .03, .018, 600 + Math.random() * 900, .1 + .12 * Math.random()); } },
   brushOff: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .13, 480 + Math.random() * 160, .5); for (let i = 0; i < 2; i++) grit(ctx, out, at + .3 + Math.random() * .2, .025, 700, .2); } },
   ratPatter: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 9; i++) grit(ctx, out, at + i * .055 + Math.random() * .015, .03, 420 + Math.random() * 500, .22 + .1 * Math.random()); } },
-  ratLeap: { mix: 'events', file: horror('hit'), synth(ctx, out, at) { thump(ctx, out, at, 120, 30, .6, 1); grit(ctx, out, at, .25, 420, .6); } },
+  /** Both from tools/sound/washer.py: nothing over 2.5 kHz (Xer: never a high sound here). */
+  laundry: { mix: 'house', file: horror('laundry'), synth(ctx, out, at) { for (let i = 0; i < 8; i++) grit(ctx, out, at + 1.4 + i * .4, .22, 380 + 90 * (i % 3), .2); } },
+  ratLeap: { mix: 'events', file: horror('ratLeap'), synth(ctx, out, at) { thump(ctx, out, at, 120, 30, .6, 1); grit(ctx, out, at, .25, 420, .6); } },
   ratRun: { mix: 'events', synth(ctx, out, at) {
     for (let i = 0; i < 44; i++) grit(ctx, out, at + .4 + i * .055 + Math.random() * .04, .03, 1500 + Math.random() * 1400, .1 + .16 * Math.sin(i / 44 * Math.PI));
     for (let i = 0; i < 6; i++) sweep(ctx, out, at + .6 + i * .42 + Math.random() * .15, 2900 + Math.random() * 900, 2300, .09, .06, 'triangle');

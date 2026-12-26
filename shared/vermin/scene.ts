@@ -9,6 +9,7 @@ import { poseAt, type Gait, type Real } from '../real/models.ts';
 import { prop } from '../redroom.ts';
 import type { SlapClip } from '../players/slaps.ts';
 import type { SlapPose } from '../players/slapping.ts';
+import { preload } from '../sound.ts';
 import { CUTS, flowTick, runAt, SQUAT, VERMIN } from '../vermin.ts';
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (x: number) => { const u = clamp(x); return u * u * (3 - 2 * u); };
@@ -138,6 +139,7 @@ export function createCritters(phone: boolean, real: Real) {
     update(state: Snapshot, now: number) {
       const it = state.vermin;
       flow = flowTick(state.tick, now);
+      if (it?.film && !film) preload('clothesDrop', 'cupboardOpen', 'laundry', 'ratLeap', 'footstep', 'dropThud');
       film = !!it?.film;
       if (it?.film) stand(filmRat((flow - it.film.since) / HZ));
       else if (it?.run) {
@@ -156,9 +158,9 @@ export function createCritters(phone: boolean, real: Real) {
     pose(state: Snapshot, clip: (who: Character, name: string) => SlapClip | undefined, at: (who: Character) => Intent | undefined): { who: Character; pose: SlapPose } | undefined {
       const it = state.vermin;
       if (it?.film) {
-        const { who } = it.film, t = (flow - it.film.since) / HZ, you = at(who), opens = t < CUTS.hall, own = clip(who, opens ? 'WasherOpen' : 'WasherBack');
+        const { who } = it.film, t = (flow - it.film.since) / HZ, you = at(who), [name, from] = t < CUTS.search ? ['WasherOpen', 0] as const : t < CUTS.hall ? ['WasherSearch', CUTS.search] as const : ['WasherBack', CUTS.hall] as const, own = clip(who, name);
         if (!you || !own) return undefined;
-        return { who, pose: { clip: own, t: opens ? t : t - CUTS.hall, weight: 1, x: SQUAT.x - you.x, z: SQUAT.z - you.z, turn: wrap(SQUAT.yaw - you.yaw), whole: true } };
+        return { who, pose: { clip: own, t: t - from, weight: 1, x: SQUAT.x - you.x, z: SQUAT.z - you.z, turn: wrap(SQUAT.yaw - you.yaw), whole: true } };
       }
       if (!it?.brush || !brush) return undefined;
       const { who } = it.brush, own = clip(who, 'Brush'), last = clip(who, 'BrushEnd'), t = (flow - brush.since) / HZ;

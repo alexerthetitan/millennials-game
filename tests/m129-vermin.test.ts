@@ -1,5 +1,6 @@
 // M-129: the cockroaches of the kitchen drawer, the rat in the washing machine, the rat that runs through the hall.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
 import { APART } from '../server/moments.ts';
@@ -7,7 +8,9 @@ import { HZ } from '../shared/constants.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
 import { containerById, frontPoint } from '../shared/level/items.ts';
 import { blocked, freeNear } from '../shared/level/motion.ts';
+import { MORE } from '../shared/players/slaps.ts';
 import { shotOf } from '../shared/moment.ts';
+import { cues } from '../shared/cues.ts';
 import { BRUSH, CUTS, FILM_DOOR, filmLit, filmShot, flowing, RUN_LENGTH, runAt, VERMIN } from '../shared/vermin.ts';
 
 type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; carrying?: string };
@@ -85,8 +88,8 @@ test('the washing machine: a film on every screen, nobody moves, and the clock g
   assert.equal(blocked(t.session('rada').pose, t.at().closed), false);
 });
 
-test('its camera stays in the hall, but for the first picture, from the doorway of the bathroom', () => {
-  for (let s = 0; s < VERMIN.filmTicks / HZ; s += .05) { const shot = filmShot(s); assert.equal(roomAt(shot), s < CUTS.drum ? FILM_DOOR : 'hall', `${s}`); assert.ok(shot.y > .2 && shot.y < 2.4); }
+test('its camera stays in the hall, but for the first picture and the search, from the doorway of the bathroom', () => {
+  for (let s = 0; s < VERMIN.filmTicks / HZ; s += .05) { const shot = filmShot(s); assert.equal(roomAt(shot), s < CUTS.drum || s >= CUTS.search && s < CUTS.leap ? FILM_DOOR : 'hall', `${s}`); assert.ok(shot.y > .2 && shot.y < 2.4); }
 });
 
 test('the rat runs once, when somebody in the hall looks along its way and it is warm enough, and round whoever stands in its way', () => {
@@ -177,4 +180,20 @@ test('the washing machine is lit in its film and only there: the switches stay a
   assert.deepEqual(state.dark, ['hall', 'living']);
   const after = { dark, vermin: undefined };
   assert.equal(filmLit(after), after);
+});
+
+test('nothing in the film announces the rat: only the door and the laundry before the leap', () => {
+  const was = { ...setup().at(), vermin: undefined }, heard: [number, string][] = [];
+  for (let i = 0; i < VERMIN.filmTicks; i++) {
+    const view = (tick: number) => ({ ...was, tick, vermin: { film: { who: 'klax' as const, since: 1000 } } });
+    for (const { name } of cues(view(999 + i), view(1000 + i), 'klax')) heard.push([i / HZ, name]);
+  }
+  assert.deepEqual(new Set(heard.filter(([s]) => s < CUTS.leap).map(([, name]) => name)), new Set(['clothesDrop', 'cupboardOpen', 'laundry']));
+  assert.ok(heard.some(([s, name]) => name === 'ratLeap' && Math.abs(s - CUTS.leap) < .06));
+});
+
+test('every clip the three moments ask for is one the game loads', () => {
+  const asked = [...readFileSync('shared/vermin/scene.ts', 'utf8').matchAll(/'((?:Washer|Brush)[A-Za-z]*)'/g)].map((m) => m[1]);
+  assert.deepEqual(new Set(asked), new Set(['WasherOpen', 'WasherSearch', 'WasherBack', 'Brush', 'BrushEnd']));
+  for (const name of asked) assert.ok(MORE.test(name), name);
 });

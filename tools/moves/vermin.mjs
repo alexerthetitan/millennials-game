@@ -1,5 +1,5 @@
-// M-129: the players' clips for the washing machine (WasherOpen, WasherBack) and the cockroaches (Brush, BrushEnd), into
-// shared/players/moves/<who>.glb. Filmed motion (washing machine: CMU 23_03, 76_03, 79_73; cockroaches: 15_05, 76_11), already fitted to each body, hands on the surface, by the
+// M-129: the players' clips for the washing machine (WasherOpen, WasherSearch, WasherBack) and the cockroaches (Brush, BrushEnd), into
+// shared/players/moves/<who>.glb. Filmed motion (washing machine: CMU 23_03, 77_06, 76_03, 79_73; cockroaches: 15_05, 76_11), already fitted to each body, hands on the surface, by the
 // card's trial (logs/m129, MODE=bake), which leaves <who>-<clip>.baked.json: { fps, f: [{ q: { bone: [x, y, z, w] }, hips: [x, y, z] }] }.
 // The cockroaches' ways over each body (<who>-ways.baked.json) go together into shared/vermin/ways.json.
 // Run after pack.mjs and tug.mjs: SRC=<folder with the .baked.json> node tools/moves/vermin.mjs [who ...]   (needs `npm install` in tools/gltf)
@@ -20,7 +20,7 @@ const SRC = process.env.SRC ?? join(repo, 'logs/m129/motion'), asked = process.a
 
 for (const who of asked.length ? asked : ['alex', 'rada', 'marica', 'klax']) {
   const file = join(repo, `shared/players/moves/${who}.glb`), doc = await io.read(file), root = doc.getRoot(), buffer = root.listBuffers()[0], said = [];
-  for (const name of ['WasherOpen', 'WasherBack', 'Brush', 'BrushEnd']) {
+  for (const name of ['WasherOpen', 'WasherSearch', 'WasherBack', 'Brush', 'BrushEnd']) {
     const from = join(SRC, `${who}-${name}.baked.json`);
     if (!existsSync(from)) throw new Error(`no ${from}`);
     const { fps, f } = JSON.parse(readFileSync(from, 'utf8'));

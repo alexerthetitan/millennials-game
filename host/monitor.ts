@@ -51,7 +51,7 @@ const ADITA_AFTER = 6000;
 const LIVING = feeds.findIndex((feed) => feed.id === 'living');
 
 /** M-129: seconds of the washing machine's film, a first and a last picture of each of its views. */
-const FILM_VIEWS = [0, CUTS.drum - .1, CUTS.drum, CUTS.leap - .1, CUTS.hall, CUTS.hall + 2] as const;
+const FILM_VIEWS = [0, CUTS.drum - .1, CUTS.drum, CUTS.search, CUTS.leap - .1, CUTS.hall, CUTS.hall + 2] as const;
 
 type Region = { x: number; y: number; w: number; h: number };
 
