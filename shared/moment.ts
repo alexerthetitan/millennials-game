@@ -70,8 +70,9 @@ const choice = (near: number, shake: number, lost: number): Shot => {
 /** Pushed: from low over the counter, close at their side: the hands on him, the way back and the fall go across one picture. It leans
  *  over the edge after him; under the cooker's hood. */
 const falls = (u: number, shake: number): Shot => {
-  const goes = smooth((u - .12) / .5), on = (a: number, b: number) => a + (b - a) * goes;
-  return { feed: 'kitchen', key: 'hammer:fall', x: SMITH.x + on(-.28, -.24), y: on(1.3, 1.42) + shake, z: SMITH.z + on(.6, .32), tx: SMITH.x + on(-.06, .56), ty: on(1.32, .42) + shake, tz: SMITH.z + on(-.1, -.12), fov: 64, light: .65 };
+  // The eye goes down after the shoulders do: his face stays in the picture from the touch to the floor.
+  const goes = smooth((u - .12) / .5), sinks = smooth((u - .2) / .5), on = (a: number, b: number) => a + (b - a) * goes;
+  return { feed: 'kitchen', key: 'hammer:fall', x: SMITH.x + on(-.28, -.24), y: on(1.36, 1.42) + shake, z: SMITH.z + on(.62, .32), tx: SMITH.x + on(-.06, .56), ty: 1.5 - 1.08 * sinks + shake, tz: SMITH.z + on(-.1, -.12), fov: on(74, 64), light: .65 };
 };
 /** On the floor: from where they stand, down at him; it creeps in on his face. */
 const hate = (near: number): Shot => ({ feed: 'kitchen', key: 'hammer:hate', x: SMITH.x - .42 + .2 * near, y: 1.3 - .1 * near, z: SMITH.z + .06, tx: SMITH.x + .55, ty: .74, tz: SMITH.z - .16, fov: 44 - 8 * near, light: .42 });
