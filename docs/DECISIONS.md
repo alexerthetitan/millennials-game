@@ -1334,4 +1334,5 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **A missed HUSH is lived through**: he looks right at them, then gives up; it costs a step. Letting go of HOLD is being caught.
 - **The curtain is seen from the side**: both faces in one picture, the cloth .2 m further into the room for that shot only, and the hidden player drawn there and nowhere else.
 - **The hands are held at the mouth** (each player's own height): the filmed man was smaller and his hands stopped at the chin.
+- **His feet come down to the floor in this chase** (`close` in shared/sebi/layer.ts): his Walk leaves both up to 5 cm in the air at every step, and from under the bed one sees it. Only here; the rest of the game walks as before. Question for Xer: everywhere?
 - **A thigh and a wrist are not believed past what a joint does** (`joints` in tools/moves/filmed.mjs): deep down the filmed suit slides.

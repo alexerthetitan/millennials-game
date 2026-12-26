@@ -18,6 +18,8 @@ export interface LayerInput {
   /** False: on the ceiling, held by physics, in a scene that poses him. The layer eases out. */
   look: boolean;
   feet: boolean;
+  /** M-131: his feet are looked at from the floor: his Walk leaves both up to 5 cm in the air at every step, and here he comes down by it. */
+  close?: boolean;
   /** He was put somewhere else this frame: nothing carries over. */
   jumped?: boolean;
 }
@@ -60,6 +62,8 @@ interface Foot {
   hip: THREE.Bone; knee: THREE.Bone; ankle: THREE.Bone; toe: THREE.Bone;
   /** The toe bone's height above the floor when he stands (m). */
   sole: number;
+  /** Where he touches the floor, in the ankle's and the toes' own axes: the back of the heel, the ball and the tip. */
+  touch: (readonly [THREE.Bone, THREE.Vector3])[];
   held: boolean;
   lock: THREE.Vector3;
   off: THREE.Vector3;
@@ -84,7 +88,11 @@ export function createSebiLayer(model: THREE.Object3D, bones: Record<string, THR
     const hip = bones[s + 'UpperLeg'], knee = bones[s + 'LowerLeg'], ankle = bones[s + 'Foot'], toe = bones[s + 'Toes'];
     if (hip && knee && ankle && toe) {
       feet.push({ hip, knee, ankle, toe, sole: toe.getWorldPosition(p).y, held: false, lock: new THREE.Vector3(),
-        off: new THREE.Vector3(), floor: new Spring(), goal: new THREE.Vector3() });
+        off: new THREE.Vector3(), floor: new Spring(), goal: new THREE.Vector3(),
+        touch: ([[ankle, -.06], [toe, 0], [toe, .06]] as const).map(([bone, front]) => {
+          bone.getWorldPosition(p).addScaledVector(u.setFromMatrixColumn(model.matrixWorld, 2).setY(0).normalize(), front).setY(0);
+          return [bone, bone.worldToLocal(p.clone())] as const;
+        }) });
     }
   }
   /** His front as the head bone has it. */
@@ -97,7 +105,7 @@ export function createSebiLayer(model: THREE.Object3D, bones: Record<string, THR
 
   const headYaw = new Spring(), headPitch = new Spring();
   const body = new Spring();
-  let eyeYaw = 0, eyePitch = 0, facing = 0, sink = 0, lookW = 0, feetW = 0, newFeet = true;
+  let eyeYaw = 0, eyePitch = 0, facing = 0, sink = 0, drop = 0, lookW = 0, feetW = 0, newFeet = true;
 
   /** Turns a bone about a world axis, and brings its children along. */
   function turn(bone: THREE.Object3D, by: THREE.Quaternion) {
@@ -175,7 +183,7 @@ export function createSebiLayer(model: THREE.Object3D, bones: Record<string, THR
       short = Math.max(short, a.distanceTo(foot.goal) - Math.max(own, leg * .995));
     }
     sink = ease(sink, clamp(short, 0, SINK), 18, dt);
-    model.position.y = home + (body.x - base - sink) * feetW;
+    model.position.y = home + (body.x - base - sink) * feetW - drop;
     model.updateWorldMatrix(false, true);
     // On a flat floor, standing: the clip's own pose is right already.
     const flat = Math.abs(body.x - base) + sink < .001;
@@ -220,7 +228,7 @@ export function createSebiLayer(model: THREE.Object3D, bones: Record<string, THR
       // Put somewhere else, or back after a pause: nothing of the old place is carried over.
       if (input.jumped || !feetW) {
         newFeet = true;
-        sink = 0;
+        sink = drop = 0;
         // Up to the ceiling or into a scene in the same frame: no easing out there.
         if (!onFeet) feetW = 0;
         for (const foot of feet) { foot.held = false; foot.off.set(0, 0, 0); }
@@ -240,7 +248,13 @@ export function createSebiLayer(model: THREE.Object3D, bones: Record<string, THR
       side.set(Math.cos(facing), 0, -Math.sin(facing));
       // And his held feet go round with him: a foot left behind would fold the knee.
       if (!newFeet && Math.abs(turned) > SNAP) for (const foot of feet) { foot.held = false; foot.off.applyAxisAngle(UP, turned); }
-      if (feetW) stand(dt, input.speed, m[13] - home);
+      const base = m[13] - home;
+      if (feetW) {
+        const gap = input.close ? Math.min(...feet.flatMap((f) => f.touch.map(([bone, at]) => bone.localToWorld(p.copy(at)).y))) - base : 0;
+        drop = ease(drop, clamp(gap, 0, .06) * feetW, 40, dt);
+        if (drop > 1e-4) { model.position.y = home - drop; model.updateWorldMatrix(false, true); }
+        stand(dt, input.speed, base);
+      }
       if (lookW) {
         headYaw.x = clamp(headYaw.x - snapped, -1.2, 1.2);
         eyeYaw = clamp(eyeYaw - snapped, -1.35, 1.35);

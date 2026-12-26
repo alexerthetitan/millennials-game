@@ -59,6 +59,8 @@ export interface SebiLook {
   target?: THREE.Vector3;
   /** M-068: he was put somewhere else this frame (a teleport, a reset). */
   jumped?: boolean;
+  /** M-131: his feet are seen from close by (layer.ts). */
+  close?: boolean;
   /** A whole-body clip has him (`slap.whole`): no look, no feet. */
   limp?: boolean;
 }
@@ -464,7 +466,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       const upright = !look.ceiling && ceilingW < .05 && !look.limp;
       const free = !look.slap && !look.ear && !look.cower && !look.listen && gait !== 'Search' && gait !== 'IdleWatch';
       layer.update(dt, { speed: look.speed, target: look.target, attention: state || look.carry ? .6 : 1,
-        look: upright && free, feet: upright, jumped: look.jumped });
+        look: upright && free, feet: upright, close: look.close, jumped: look.jumped });
       // The clothes and the forearms, to the pose as it is now.
       if (look.slap?.work) {
         for (const name of WORKED) { const bone = bones[name]; if (bone && !rest.has(bone) && !under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() }); }

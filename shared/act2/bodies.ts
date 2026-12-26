@@ -14,7 +14,7 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Seconds of DoorBend: halfway down, right down with a hand in front, halfway again on the way up, and upright. */
 const BEND = { hush: 1.24, low: 1.95, up: 2.35, end: 3.35 } as const;
 /** Down there he goes on moving, slowly. */
-const lower = (t: number) => Math.max(0, t < BEND.low - .3 ? t : Math.min(BEND.low + .1, BEND.low - .3 + (t - BEND.low + .3) * .25));
+const lower = (t: number) => Math.max(0, t < BEND.low - .3 ? t : Math.min(BEND.low + .2, BEND.low - .3 + (t - BEND.low + .3) * .4));
 /** Seconds of DoorLook (his): towards the cloth, nearest to it, and once he has looked past it. */
 const LOOK = { from: 2.7, near: 3.3, end: 4.8 } as const;
 /** DoorHush: the second they are highest, how slowly it goes on there, and where their mouth is then (they look along +x). */
@@ -22,7 +22,7 @@ const HANDS = { up: .7, slow: .06, mouth: { x: 1.28, z: 2.63 } } as const;
 /** How high their mouth is in that clip (metres). */
 const MOUTH: Record<Character, number> = { alex: 1.49, rada: 1.57, marica: 1.58, klax: 1.41 };
 /** Seconds he goes on looking after a miss. */
-const STARE = .85;
+const STARE = .55;
 const NONE: SlapPose = { clip: [], t: 0, weight: 0, x: 0, z: 0, turn: 0 };
 
 export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip | undefined) {
@@ -83,7 +83,7 @@ export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip 
     const s = (now - hush) / 1000, off = gone === undefined ? 0 : (now - gone) / 1000;
     if (hush && name.startsWith('under')) {
       // Down until then, or right down, with his face before theirs; and up again.
-      const down = lower(BEND.hush + (s - 1.1) * (s < 1.1 ? 1.3 : 1)), up = said?.hit ? BEND.up : BEND.low + .1;
+      const down = lower(BEND.hush + (s - 1.1) * (s < 1.1 ? 1.3 : 1)), up = said?.hit ? BEND.up : BEND.low + .2;
       const when = off ? up + off : down, weight = smooth((s - .15) / .3) * (1 - smooth((when - BEND.end + .4) / .4));
       his = over(pose('sebi', DOOR.bend, down, weight), pose('sebi', DOOR.bend, when, weight), smooth(off / .3));
     } else if (name === 'behind') his = pose('sebi', DOOR.look, (t - 3.1) * .9, smooth((t - 3.1) / .4));
@@ -95,7 +95,7 @@ export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip 
       const spot = FOUND[name];
       if (Math.hypot(spot.x - sebi.x, spot.z - sebi.z) < spot.far + .1) there ??= now;
       const g = there === undefined ? -1 : (now - there) / 1000;
-      if (g >= 0) his = name === 'foundUnder' ? pose('sebi', DOOR.bend, lower(.2 + g * 1.5), smooth(g / .3)) : pose('sebi', DOOR.grab, g < .8 ? g * 1.1 : .88 + (g - .8) * .3, smooth(g / .25));
+      if (g >= 0) his = name === 'foundUnder' ? pose('sebi', DOOR.bend, lower(.2 + g * 1.5), smooth(g / .3)) : pose('sebi', DOOR.grab, g < .8 ? g * 1.1 : .88 + (g - .8) * .7, smooth(g / .25));
     }
     return { victim: it.who, sebi: his ?? NONE, caught: theirs };
   };
