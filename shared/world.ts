@@ -51,7 +51,7 @@ import { createSill } from './sill.ts';
 import { createReactions } from './reactions.ts';
 import { airOf, beamOf, createTorchlight, shines } from './torchlight.ts';
 import { loadAdita, type Adita } from './adita/model.ts';
-import { filmBody, filmLit, flowTick, VERMIN } from './vermin.ts';
+import { filmBody, filmLit, flowTick, SQUAT, VERMIN } from './vermin.ts';
 import { createCritters, type Critters } from './vermin/scene.ts';
 import { createWasher } from './vermin/washer.ts';
 import { unseen } from './granny/attack.ts';
@@ -182,7 +182,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let onModel: ((who: Character, group: THREE.Group) => void) | undefined;
   const held = new THREE.Vector3();
   /** M-115a: the TV shows a film camera's picture (moment.ts): everybody is lit by its light alone, without the camera wall's lift. */
-  let filmed = false;
+  let filmed = false, starring: Character | undefined;
   const heaps = Array.from({ length: LURE.piles }, createPile), piles = heaps.map(({ group }) => group);
   const pileRooms: (RoomId | undefined)[] = [];
   let dimCloth: THREE.MeshStandardMaterial | undefined;
@@ -576,6 +576,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-129: the washing machine's film, and whoever brushes the cockroaches off.
     critters?.update(state, roundNow());
     const itch = critters?.pose(state, catchClips.clip, drawnAt), film = state.vermin?.film;
+    starring = film?.who;
     // M-115a: between their hands while they pull.
     if (wrestle?.place && state.red?.thermostat === 'table' && red) {
       red.thermostat.position.set(wrestle.place.x, wrestle.place.y, wrestle.place.z);
@@ -814,7 +815,11 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     npc.group.visible = npcRoom === id && doubled !== id;
     if (double && doubled) double.root.visible = doubled === id;
     if (shade && shaded) shade.root.visible = shaded === id;
-    for (const [character, { group }] of characters) group.visible = locations.get(character) === id && !(eye && Math.hypot(group.position.x - eye.x, group.position.z - eye.z) < .75);
+    for (const [character, { group }] of characters) {
+      // (M-129: in the washing machine's film they are drawn at the machine, not where they stood when they opened it.)
+      const at = character === starring ? SQUAT : group.position;
+      group.visible = locations.get(character) === id && !(eye && Math.hypot(at.x - eye.x, at.z - eye.z) < .75);
+    }
     piles.forEach((pile, i) => { pile.visible = pileRooms[i] !== undefined && seen.has(pileRooms[i]!); });
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
     props.show(seen);

@@ -11,7 +11,7 @@ import { blocked, freeNear } from '../shared/level/motion.ts';
 import { MORE } from '../shared/players/slaps.ts';
 import { shotOf } from '../shared/moment.ts';
 import { cues } from '../shared/cues.ts';
-import { BRUSH, CUTS, FILM_DOOR, filmLit, filmShot, flowing, RUN_LENGTH, runAt, VERMIN } from '../shared/vermin.ts';
+import { BRUSH, CUTS, FILM_DOOR, filmLit, filmShot, flowing, RUN_LENGTH, runAt, SQUAT, VERMIN } from '../shared/vermin.ts';
 
 type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; carrying?: string };
 type Inside = { sessions: Map<string, Session>; round: { temperature: number; elapsed: number }; closed: string[]; moments: { note(now: number, by: string): void }; items: { open: Set<string> }; phase: string };
@@ -196,4 +196,11 @@ test('every clip the three moments ask for is one the game loads', () => {
   const asked = [...readFileSync('shared/vermin/scene.ts', 'utf8').matchAll(/'((?:Washer|Brush)[A-Za-z]*)'/g)].map((m) => m[1]);
   assert.deepEqual(new Set(asked), new Set(['WasherOpen', 'WasherSearch', 'WasherBack', 'Brush', 'BrushEnd']));
   for (const name of asked) assert.ok(MORE.test(name), name);
+});
+
+test('the film\'s cameras stand clear of the body where it is drawn, and right on it where it is hidden', () => {
+  // showRoom (shared/world.ts) leaves out whoever is within .75 m of a film's camera.
+  const near = (t: number) => { const shot = filmShot(t); return Math.hypot(shot.x - SQUAT.x, shot.z - SQUAT.z); };
+  for (const t of [.05, 2, CUTS.drum - .05, CUTS.search + .05, 7, CUTS.leap - .05]) assert.ok(near(t) > .75, `${t} s`);
+  assert.ok(near(CUTS.search - .05) < .75);
 });
