@@ -43,3 +43,17 @@ test('M-138: nobody else and no other clip is touched', async () => {
   const walk = new THREE.AnimationClip('Walk', 1, []);
   assert.equal(armsDown('sebi', walk), walk);
 });
+
+test('M-138: the hand to the hat starts from hanging arms and still gets there', async () => {
+  const { scene } = await load(PLAYER_MODELS.rada.phone), raw = (await load(MOVE_FILES.rada)).animations.find((it) => it.name === 'IdleHat')!;
+  const hands = (clip: THREE.AnimationClip, t: number) => {
+    const mixer = new THREE.AnimationMixer(scene);
+    mixer.clipAction(clip).play();
+    mixer.setTime(t);
+    scene.updateMatrixWorld(true);
+    return ['LeftHand', 'RightHand'].map((name) => scene.getObjectByName(name)!.getWorldPosition(new THREE.Vector3()).y);
+  };
+  const clip = armsDown('rada', raw);
+  for (const t of [0, .3, clip.duration - .01]) hands(clip, t).forEach((y, side) => assert.ok(y < .97, `hand ${side} at ${t}: ${y}`));
+  assert.ok(Math.abs(hands(clip, 2)[1] - hands(raw, 2)[1]) < .001, 'at the hat it is the film');
+});

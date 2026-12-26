@@ -3,7 +3,11 @@
 // the breathing and the shifting of the footage stay. The turns (in the parent bone's axes) are solved by tools/moves/hang.ts.
 import * as THREE from 'three';
 
-const CLIP = 'Idle01';
+/** The clips of that footage. Rada's hand to his hat begins and ends in the same stance: the arm that goes up has the turn until it
+ *  does, and again when it is down (seconds: goes, is gone, comes, is back). The other arm has it all along. */
+const CLIPS: Record<string, { Left?: Times; Right?: Times }> = { Idle01: {}, IdleHat: { Right: [.4, 1.15, 3.5, 3.85] } };
+type Times = readonly [number, number, number, number];
+const { smoothstep } = THREE.MathUtils;
 type Turn = readonly [number, number, number, number];
 const TURNS: Partial<Record<string, Record<string, Turn>>> = { // made
   sebi: {
@@ -30,16 +34,21 @@ const TURNS: Partial<Record<string, Record<string, Turn>>> = { // made
 
 /** The clip with the arms down; the clip itself when it is another one or somebody else's. */
 export function armsDown(who: string, clip: THREE.AnimationClip) {
-  const turns = clip.name === CLIP ? TURNS[who] : undefined;
+  const when = CLIPS[clip.name], turns = when && TURNS[who];
   if (!turns) return clip;
-  const copy = clip.clone(), by = new THREE.Quaternion(), q = new THREE.Quaternion();
+  const copy = clip.clone(), full = new THREE.Quaternion(), by = new THREE.Quaternion(), q = new THREE.Quaternion();
   for (const track of copy.tracks) {
     const [bone, what] = track.name.split('.'), turn = turns[bone];
     if (!turn || what !== 'quaternion') continue;
     // (A packed clip's numbers may be short integers.)
     const values = Float32Array.from(track.values);
-    by.fromArray(turn).normalize();
-    for (let i = 0; i < values.length; i += 4) q.fromArray(values, i).normalize().premultiply(by).toArray(values, i);
+    full.fromArray(turn).normalize();
+    const up = when[bone.startsWith('Left') ? 'Left' : 'Right'];
+    for (let i = 0; i < values.length; i += 4) {
+      const t = track.times[i / 4];
+      by.identity().slerp(full, up ? 1 - smoothstep(t, up[0], up[1]) + smoothstep(t, up[2], up[3]) : 1);
+      q.fromArray(values, i).normalize().premultiply(by).toArray(values, i);
+    }
     track.values = values;
   }
   return copy;

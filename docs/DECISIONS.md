@@ -1264,5 +1264,6 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 ## M-138 (2026-12-26): standing with the arms down
 - Sebi's and Rada's standing clip (`Idle01` of M-067) held the elbows out (Sebi 45 degrees, bent 66) and the hands in the air beside the hips. The film is right, the arms came over wrong from the filmed person's build. So the film stays and its arms are turned back by a fixed amount when the clip is read: shared/characters/standing.ts, called from `moveClips`. Everything that moves in the film still moves.
 - The amounts are worked out, not typed: `node tools/moves/hang.ts` (its `HANG`: how far from the body, how much bend). Run it again if a new `Idle01` is packed. The packed files are not touched: other cards are changing them.
-- Looked at and left alone: Klax, Alex and Marica, the second idles, the look at the watch, possessed Sebi. The win scene plays the models' own old clip.
+- Rada's hand to his hat (`IdleHat`) begins and ends in the same stance and hovered the same way: the same turns, on the arm that goes up only until it goes and after it is back.
+- Looked at and left alone: crossed arms, happy, scared, the look at the watch (its arms hang), the turns, Klax, Alex and Marica, the second idles, possessed Sebi. The win scene plays the models' own old clip.
 - Sebi closer than 10 degrees: his forearm goes into the shirt.
