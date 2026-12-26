@@ -57,6 +57,12 @@ for (const [who, { out, fwd, turn, flex, palm }] of Object.entries(HANG)) {
   }
   rows.push(`  ${who}: {\n${turns.join('\n')}\n  },`);
 }
+// Whose arms hang already: the body only.
+for (const who of ['klax', 'marica'] as const) {
+  const [{ scene }, { animations }] = await Promise.all([`../../shared/players/phone/${who}.glb`, `../../shared/players/moves/${who}.glb`].map((path) => load(new URL(path, import.meta.url).href)));
+  scene.updateMatrixWorld(true);
+  bodies.push(solveUpright(who, scene, animations.find((it) => it.name === 'Idle01')!)!.row);
+}
 const text = readFileSync(TABLE, 'utf8');
 const put = (all: string, mark: string, lines: string[]) => all.replace(new RegExp(`(= \\{ // ${mark}\\n)[^]*?(\\};)`), (_, head: string, tail: string) => head + lines.join('\n') + '\n' + tail);
 writeFileSync(TABLE, put(put(text, 'made', rows), 'solved', bodies));

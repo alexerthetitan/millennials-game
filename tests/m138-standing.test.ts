@@ -38,8 +38,8 @@ test('M-138: standing, the arms of Sebi and Rada hang down', async () => {
 });
 
 test('M-138: nobody else and no other clip is touched', async () => {
-  const { raw } = await arms('klax', false);
-  assert.equal(armsDown('klax', raw), raw);
+  const { raw } = await arms('alex', false);
+  assert.equal(armsDown('alex', raw), raw);
   const walk = new THREE.AnimationClip('Walk', 1, []);
   assert.equal(armsDown('sebi', walk), walk);
 });
@@ -58,8 +58,8 @@ test('M-138: the hand to the hat starts from hanging arms and still gets there',
   assert.ok(Math.abs(hands(clip, 2)[1] - hands(raw, 2)[1]) < .001, 'at the hat it is the film');
 });
 
-test('M-138: Rada stands upright, on the feet of the footage', async () => {
-  const { scene } = await load(PLAYER_MODELS.rada.phone), raw = (await load(MOVE_FILES.rada)).animations.find((it) => it.name === 'Idle01')!;
+for (const who of ['rada', 'klax', 'marica'] as const) test(`M-138: ${who} stands upright, on the feet of the footage`, async () => {
+  const { scene } = await load(PLAYER_MODELS[who].phone), raw = (await load(MOVE_FILES[who])).animations.find((it) => it.name === 'Idle01')!;
   const measure = (clip: THREE.AnimationClip) => {
     const mixer = new THREE.AnimationMixer(scene), at = (name: string) => scene.getObjectByName(name)!.getWorldPosition(new THREE.Vector3()), feet: THREE.Vector3[] = [];
     mixer.clipAction(clip).play();
@@ -74,8 +74,9 @@ test('M-138: Rada stands upright, on the feet of the footage', async () => {
     mixer.stopAllAction();
     return { feet, ahead: Math.abs(ahead), knees };
   };
-  const was = measure(raw), now = measure(armsDown('rada', raw));
+  const was = measure(raw), now = measure(armsDown(who, raw));
   assert.ok(was.ahead > .1 && was.knees > 23, `the footage leans (${was.ahead}, ${was.knees})`);
   assert.ok(now.ahead < .06 && now.knees < 18, `${now.ahead} ${now.knees}`);
-  now.feet.forEach((p, i) => assert.ok(p.distanceTo(was.feet[i]) < .015, `foot ${i}: ${p.distanceTo(was.feet[i])}`));
+  // (Marica's stride of a stance is half as long: each foot 8 cm nearer, and just as still.)
+  now.feet.forEach((p, i) => { p.z += who === 'marica' ? (i % 2 ? -.08 : .08) : 0; assert.ok(p.distanceTo(was.feet[i]) < .015, `foot ${i}: ${p.distanceTo(was.feet[i])}`); });
 });

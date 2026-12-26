@@ -1,9 +1,15 @@
 // M-138: a filmed stance brought upright: the average pose of Idle01 gets the trunk, the hips and the knees asked for, on the same
-// ankles, and what each bone is turned by for that is one constant for the whole clip. For hang.ts.
+// ankles, and what each bone is turned by for that is one constant for the whole clip (stand() then puts the feet back exactly). For hang.ts.
 import * as THREE from 'three';
+import { stand } from '../../shared/characters/standing.ts';
 
-/** Degrees the trunk goes back (half of it in the hips) and the head up on top; metres the hips go back; the knees' bend. */
-const STAND: Record<string, { trunk: number; head: number; back: number; knees: number }> = { rada: { trunk: 6, head: 3, back: .035, knees: 9 } };
+/** Degrees the trunk goes back (half of it in the hips) and the head up on top; metres the hips go back; the knees' bend. `closer`: metres
+ *  each foot of a stance in stride goes towards the other. `arms`: they hang as they did (Rada's are hang.ts's). */
+const STAND: Record<string, { trunk: number; head: number; back: number; knees: number; closer?: number; arms?: boolean }> = {
+  rada: { trunk: 6, head: 3, back: .035, knees: 9 },
+  klax: { trunk: 7, head: 4, back: .04, knees: 9, arms: true },
+  marica: { trunk: 7, head: 3, back: .025, knees: 8, closer: .08, arms: true },
+};
 const STEPS = 40;
 
 export function solveUpright(who: string, scene: THREE.Object3D, raw: THREE.AnimationClip) {
@@ -39,6 +45,9 @@ export function solveUpright(who: string, scene: THREE.Object3D, raw: THREE.Anim
   const legs = ['Left', 'Right'].map((s) => ({ s, ankle: at(bones[s + 'Foot']), sole: facing(bones[s + 'Foot']) }));
   const bend = (s: string) => at(bones[s + 'LowerLeg']).sub(at(bones[s + 'UpperLeg'])).angleTo(at(bones[s + 'Foot']).sub(at(bones[s + 'LowerLeg']))) * 180 / Math.PI;
   turn('Hips', lean(want.trunk / 2)); turn('Spine', lean(want.trunk / 2)); turn('Head', lean(want.head));
+  if (want.arms) for (const s of ['Left', 'Right']) turn(s + 'UpperArm', lean(-want.trunk));
+  const [l, r] = legs, front = Math.sign(l.ankle.clone().sub(r.ankle).dot(ahead));
+  l.ankle.addScaledVector(ahead, -front * (want.closer ?? 0)); r.ankle.addScaledVector(ahead, front * (want.closer ?? 0));
   // The hips up until the knees have the bend, then each leg from there to its ankle.
   const from = at(bones.Hips), reach = legs.map(({ s }) => {
     const a = at(bones[s + 'UpperLeg']).distanceTo(at(bones[s + 'LowerLeg'])), b = at(bones[s + 'LowerLeg']).distanceTo(at(bones[s + 'Foot']));
@@ -64,16 +73,13 @@ export function solveUpright(who: string, scene: THREE.Object3D, raw: THREE.Anim
   const hips = bones.Hips.position.clone().sub(was).toArray().map((x) => +x.toFixed(4));
   for (const [name, q] of moved) { if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); turns[name] = q.toArray().map((x) => +x.toFixed(4)); }
   console.log(who, 'knees', bend('Left').toFixed(1), bend('Right').toFixed(1), 'hips up', (up * 100).toFixed(1), 'cm');
-  const clip = raw.clone(), q = new THREE.Quaternion();
-  for (const track of clip.tracks) {
-    const [bone, what] = track.name.split('.'), by = moved.get(bone);
-    if (bone === 'Hips' && what === 'position') track.values = Float32Array.from(track.values, (x, i) => x + hips[i % 3]);
-    if (!by || what !== 'quaternion') continue;
-    const values = Float32Array.from(track.values);
-    for (let i = 0; i < values.length; i += 4) q.fromArray(values, i).normalize().premultiply(by).toArray(values, i);
-    track.values = values;
-  }
+  // The same in the axes of the hips' parent.
+  const flat = (p: THREE.Vector3) => p.toArray().map((x) => +x.toFixed(5)) as unknown as readonly [number, number, number];
+  const closer = flat(ahead.clone().multiplyScalar(-front * (want.closer ?? 0)).applyQuaternion(facing(bones.Hips.parent!).invert()).divide(bones.Hips.parent!.getWorldScale(new THREE.Vector3())));
+  const leg = (s: string) => ['UpperLeg', 'LowerLeg', 'Foot'].map((part) => flat(rest.get(bones[s + part])![0])) as unknown as Parameters<typeof stand>[1]['legs']['Left'];
+  const by = { hips: hips as unknown as typeof closer, closer, turns: turns as unknown as Parameters<typeof stand>[1]['turns'], legs: { Left: leg('Left'), Right: leg('Right') } };
+  const clip = stand(raw, by);
   for (const [o, [p, r]] of rest) { o.position.copy(p); o.quaternion.copy(r); }
   scene.updateMatrixWorld(true);
-  return { clip, row: `  ${who}: { hips: [${hips.join(', ')}], turns: {\n${Object.entries(turns).map(([name, t]) => `    ${name}: [${t.join(', ')}],`).join('\n')}\n  } },` };
+  return { clip, row: `  ${who}: { hips: ${JSON.stringify(hips)}, closer: ${JSON.stringify(closer)}, legs: ${JSON.stringify(by.legs)}, turns: {\n${Object.entries(turns).map(([name, t]) => `    ${name}: [${t.join(', ')}],`).join('\n')}\n  } },` };
 }

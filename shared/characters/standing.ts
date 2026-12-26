@@ -22,20 +22,24 @@ const TURNS: Partial<Record<string, Record<string, Turn>>> = { // made
   },
   rada: {
     LeftShoulder: [0, 0, 0, 1],
-    LeftUpperArm: [-0.1502, -0.3679, 0.2538, 0.8818],
+    LeftUpperArm: [-0.1501, -0.3679, 0.2538, 0.8819],
     LeftLowerArm: [-0.0701, 0.0702, 0.4051, 0.9089],
     LeftHand: [-0.0051, -0.0089, -0.0026, 0.9999],
     RightShoulder: [0, 0, 0, 1],
-    RightUpperArm: [-0.1744, 0.4409, -0.2399, 0.8471],
+    RightUpperArm: [-0.1745, 0.4409, -0.24, 0.8471],
     RightLowerArm: [-0.0756, -0.0654, -0.4493, 0.8877],
     RightHand: [-0.0058, 0.1088, 0.0023, 0.994],
   },
 };
 
-/** Rada's Idle01 stands bent forward with bent knees, like somebody about to sit down. One turn for each of these bones and one move of
- *  the hips (in their parent's units) over the whole clip bring him upright; the feet stay where the footage has them. */
-const UPRIGHT: Partial<Record<string, { hips: readonly [number, number, number]; turns: Record<string, Turn> }>> = { // solved
-  rada: { hips: [-0.0001, 0.0138, -0.035], turns: {
+/** Idle01 of Rada, Klax and Marica stands bent forward with bent knees, like somebody about to sit down. One turn for each of these
+ *  bones and one move of the hips (in their parent's units) over the whole clip bring them upright. The legs then go, key by key, to
+ *  where the footage has the feet; Marica's stand `closer` than in it (his is a stride of 31 cm). `legs`: hip, knee and ankle, each from
+ *  the bone above. */
+type Spot = readonly [number, number, number];
+interface Upright { hips: Spot; closer: Spot; turns: Record<string, Turn>; legs: Record<'Left' | 'Right', readonly [Spot, Spot, Spot]> }
+const UPRIGHT: Partial<Record<string, Upright>> = { // solved
+  rada: { hips: [-0.0001,0.0138,-0.035], closer: [0,0,0], legs: {"Left":[[0.09658,-0.02033,0.00305],[0,0.4374,0],[0,0.40936,0]],"Right":[[-0.09658,-0.02033,0.00305],[0,0.43735,0],[0,0.40911,0]]}, turns: {
     Hips: [-0.0262, 0, 0, 0.9997],
     Spine: [-0.0261, -0.0017, 0.0001, 0.9997],
     Head: [-0.0262, -0.0008, -0.0008, 0.9997],
@@ -46,13 +50,43 @@ const UPRIGHT: Partial<Record<string, { hips: readonly [number, number, number];
     RightLowerLeg: [-0.1079, 0.0001, 0.0094, 0.9941],
     RightFoot: [0.0766, -0.0006, -0.0063, 0.997],
   } },
+  klax: { hips: [-0.0002,0.0247,-0.04], closer: [0,0,0], legs: {"Left":[[0.08708,-0.01833,-0.00458],[0,0.39561,0],[0,0.36896,0]],"Right":[[-0.08708,-0.01833,-0.00458],[0,0.39515,0],[0,0.36933,0]]}, turns: {
+    Hips: [-0.0305, 0, 0.0002, 0.9995],
+    Spine: [-0.0305, -0.001, 0.0001, 0.9995],
+    Head: [-0.0341, 0.0027, -0.007, 0.9994],
+    LeftUpperArm: [0.0114, 0.0598, 0.0048, 0.9981],
+    RightUpperArm: [0.0016, -0.0587, -0.0166, 0.9981],
+    LeftUpperLeg: [0.0721, 0.0009, 0.005, 0.9974],
+    LeftLowerLeg: [-0.1408, 0.0001, -0.0093, 0.99],
+    LeftFoot: [0.0992, -0.0003, 0.0086, 0.995],
+    RightUpperLeg: [0.0869, 0.0106, 0.0008, 0.9962],
+    RightLowerLeg: [-0.1727, -0.0004, 0.0168, 0.9848],
+    RightFoot: [0.1164, 0.0026, -0.0111, 0.9931],
+  } },
+  marica: { hips: [-0.0005,0.0287,-0.025], closer: [-0.00168,0,-0.07998], legs: {"Left":[[0.09975,-0.021,0.00315],[0,0.45204,0],[0,0.42239,0]],"Right":[[-0.09975,-0.021,0.00315],[0,0.45246,0],[0,0.42184,0]]}, turns: {
+    Hips: [-0.0305, 0, 0.0006, 0.9995],
+    Spine: [-0.0305, -0.0006, 0.0001, 0.9995],
+    Head: [-0.0253, -0.0003, -0.0067, 0.9997],
+    LeftUpperArm: [0.0185, 0.0534, 0.023, 0.9981],
+    RightUpperArm: [-0.0063, -0.0529, -0.0299, 0.9981],
+    LeftUpperLeg: [0.1254, 0.0004, 0.0014, 0.9921],
+    LeftLowerLeg: [-0.1255, -0.0003, -0.0087, 0.9921],
+    LeftFoot: [0.0309, -0.0006, 0.0019, 0.9995],
+    RightUpperLeg: [0.0209, 0.002, 0.0008, 0.9998],
+    RightLowerLeg: [-0.1082, 0.0002, 0.007, 0.9941],
+    RightFoot: [0.1176, 0.0025, -0.0066, 0.993],
+  } },
 };
 
-/** Rada's standing clip upright; any other as it is. */
+/** Their standing clip upright; any other as it is. */
 export function upright(who: string, clip: THREE.AnimationClip) {
   const by = clip.name === 'Idle01' ? UPRIGHT[who] : undefined;
-  if (!by) return clip;
-  const copy = clip.clone(), full = new THREE.Quaternion(), q = new THREE.Quaternion();
+  return by ? stand(clip, by) : clip;
+}
+
+export function stand(clip: THREE.AnimationClip, by: Upright) {
+  const copy = clip.clone(), find = (it: THREE.AnimationClip, name: string) => it.tracks.find((track) => track.name === name)!;
+  const full = new THREE.Quaternion(), q = new THREE.Quaternion();
   for (const track of copy.tracks) {
     const [bone, what] = track.name.split('.'), turn = by.turns[bone];
     if (bone === 'Hips' && what === 'position') track.values = Float32Array.from(track.values, (x, i) => x + by.hips[i % 3]);
@@ -62,13 +96,50 @@ export function upright(who: string, clip: THREE.AnimationClip) {
     for (let i = 0; i < values.length; i += 4) q.fromArray(values, i).normalize().premultiply(full).toArray(values, i);
     track.values = values;
   }
+  const times = Float32Array.from(find(clip, 'Hips.quaternion').times), v = () => new THREE.Vector3();
+  const reader = (it: THREE.AnimationClip, name: string) => (find(it, name) as unknown as { createInterpolant(): THREE.Interpolant }).createInterpolant();
+  for (const [side, away] of [['Left', 1], ['Right', -1]] as const) {
+    const names = ['UpperLeg', 'LowerLeg', 'Foot'].map((part) => `${side}${part}.quaternion`), at = by.legs[side].map((spot) => new THREE.Vector3(...spot));
+    const out = names.map(() => new Float32Array(times.length * 4));
+    /** Hip, knee and ankle, and how the hips and these three are turned, in the axes of the hips' parent. */
+    const chain = (it: THREE.AnimationClip) => {
+      const place = reader(it, 'Hips.position'), read = ['Hips.quaternion', ...names].map((name) => reader(it, name));
+      return (t: number) => {
+        const p = v().fromArray(place.evaluate(t)), turns: THREE.Quaternion[] = [], points: THREE.Vector3[] = [];
+        for (const [i, one] of read.entries()) {
+          const own = new THREE.Quaternion().fromArray(one.evaluate(t)).normalize();
+          if (i) points.push(p.add(at[i - 1].clone().applyQuaternion(turns[i - 1])).clone());
+          turns.push(i ? turns[i - 1].clone().multiply(own) : own);
+        }
+        return { turns, points };
+      };
+    };
+    const film = chain(clip), now = chain(copy), swing = new THREE.Quaternion();
+    for (const [i, t] of times.entries()) {
+      const { turns: filmed, points: [, , foot] } = film(t), { turns: [hips, upper, lower], points: [hip, knee, ankle] } = now(t);
+      foot.addScaledVector(v().fromArray(by.closer), away);
+      const a = knee.distanceTo(hip), b = ankle.distanceTo(knee), line = foot.clone().sub(hip), d = Math.min(line.length(), a + b - 1e-4);
+      line.normalize();
+      const bend = knee.clone().sub(hip), cos = (a * a + d * d - b * b) / (2 * a * d);
+      bend.addScaledVector(line, -bend.dot(line)).normalize();
+      const goal = hip.clone().addScaledVector(line, a * cos).addScaledVector(bend, a * Math.sqrt(Math.max(0, 1 - cos * cos)));
+      swing.setFromUnitVectors(knee.clone().sub(hip).normalize(), goal.clone().sub(hip).normalize());
+      upper.premultiply(swing); lower.premultiply(swing);
+      const shin = ankle.clone().sub(knee).applyQuaternion(swing).normalize();
+      lower.premultiply(swing.setFromUnitVectors(shin, foot.clone().sub(goal).normalize()));
+      [hips, upper, lower, filmed[3]].forEach((turn, k, all) => { if (k) all[k - 1].clone().invert().multiply(turn).toArray(out[k - 1], i * 4); });
+    }
+    names.forEach((name, k) => {
+      copy.tracks[copy.tracks.indexOf(find(copy, name))] = new THREE.QuaternionKeyframeTrack(name, times as unknown as number[], out[k] as unknown as number[]);
+    });
+  }
   return copy;
 }
 
 /** The clip with the arms down; the clip itself when it is another one or somebody else's. */
 export function armsDown(who: string, clip: THREE.AnimationClip) {
   const when = CLIPS[clip.name], turns = when && TURNS[who];
-  if (!turns) return clip;
+  if (!turns) return upright(who, clip);
   const copy = upright(who, clip).clone(), full = new THREE.Quaternion(), by = new THREE.Quaternion(), q = new THREE.Quaternion();
   for (const track of copy.tracks) {
     const [bone, what] = track.name.split('.'), turn = turns[bone];
