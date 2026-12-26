@@ -86,7 +86,7 @@ function strapOn(rig: PlayerRig, who: Character, stands: THREE.Matrix4) {
 
 /** Past the right arm: a little lower, further out and behind it (`by`), nearly upright (`lean`, degrees), the elbow away from it (from `rest` to `elbow`); from `lips` of the way on to the mouth.
  *  Tried out in numbers: on the short way it went 7 cm deep through the elbow. */
-const PASS = { from: .05, to: .72, by: new THREE.Vector3(-.02, -.135, -.012), lean: 37, lips: .302, rest: new THREE.Vector3(-1, .1, -.45), elbow: new THREE.Vector3(-1, -.6, -.409) };
+const PASS = { from: .05, to: .72, by: new THREE.Vector3(-.025, -.14, .05), lean: 39, lips: .573, rest: new THREE.Vector3(-1, .1, -.45), elbow: new THREE.Vector3(-1, -.509, -.8) };
 const passing = (k: number) => Math.sin(Math.PI * THREE.MathUtils.clamp((k - PASS.from) / (PASS.to - PASS.from), 0, 1)) ** 2;
 const CURLED = ['Index', 'Middle', 'Ring', 'Little'].flatMap((finger) => ['Proximal', 'Intermediate'].map((part) => `Right${finger}${part}`));
 /** The right hand's own axes, turned to: across, along the fingers, out of the palm. */
@@ -97,9 +97,8 @@ function holdOf(bones: Record<string, THREE.Object3D>) {
 }
 
 /** There is one in the flat, so one here. */
-/** On its way round he holds it by the tube, high up, and no arm is left inside the bell: where, in the saxophone's own space, from when to when, and how far his wrist turns for it (degrees). */
-const TUBE = { at: new THREE.Vector3(-.019, .5, .108), from: [-.13, .375], to: [.549, .96], wrist: 53 };
-const ONTO = new THREE.Vector3(.06, TUBE.at.y, 0).sub(TUBE.at).normalize();
+/** On its way round he holds it by the tube, high up, and no arm is left inside the bell: where his wrist is and the way his palm looks, in the saxophone's own space, from when to when, and how far his wrist turns for it (degrees). */
+const TUBE = { at: new THREE.Vector3(.002, .56, .067), palm: new THREE.Vector3(-.442, .069, -.241).normalize(), from: [-.151, .269], to: [.44, .967], wrist: 116 };
 const held = new THREE.Vector3(), into = new THREE.Vector3();
 export function createSaxing() {
   const horn = new THREE.Group(), leather = new THREE.MeshStandardMaterial({ color: '#6b4426', roughness: .7, side: THREE.DoubleSide });
@@ -314,7 +313,7 @@ export function createSaxing() {
         p.fromArray(fit.at).negate().applyQuaternion(q);
         const tube = soft(k, TUBE.from[0], TUBE.from[1]) * (1 - soft(k, TUBE.to[0], TUBE.to[1]));
         held.copy(BELL).lerp(p, soft(k, .3, .9)).lerp(TUBE.at, tube);
-        into.copy(INTO).lerp(ONTO, tube).normalize();
+        into.copy(INTO).lerp(TUBE.palm, tube).normalize();
         goal.copy(held).applyQuaternion(horn.quaternion).add(horn.position).applyMatrix4(parent.matrixWorld);
         goal.lerpVectors(wrist, way.copy(goal), hold);
         const own = hold * (1 - lips);
