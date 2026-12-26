@@ -6,7 +6,7 @@ import test from 'node:test';
 import type { Items } from '../server/items.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { HZ, ITEMS } from '../shared/constants.ts';
+import { ACTS as ACTS_OF_HEAT, HZ, ITEMS } from '../shared/constants.ts';
 import { landmarks, stairPoints, toRed, type Point } from '../shared/level/apartment.ts';
 import { ITEM_KINDS, itemsFor, type ItemKind } from '../shared/level/items.ts';
 import { pickedUse } from '../shared/level/picked.ts';
@@ -288,5 +288,32 @@ test('a slap breaks it off, whoever gives it', () => {
     t.room.use(gives === 'alex' ? 'one' : 'two', { kind: 'slap', id: gives === 'alex' ? 'rada' : 'alex', yaw: 0 } as never);
     assert.equal(t.snap().items!.tune, undefined, gives);
     assert.equal(t.snap().sebi!.dance, undefined, gives);
+  }
+});
+
+test('from 16 °C on he neither dances nor stops: it is a loud noise that brings him from anywhere in the flat, and it costs nothing', () => {
+  const { living, sebi: own } = landmarks.patrol;
+  for (const from of [{ x: living.x + 1.6, z: living.z - .7 }, own]) {
+    const t = start(), off = () => Math.hypot(t.inside.sebi.pose.x - t.alex.pose.x, t.inside.sebi.pose.z - t.alex.pose.z);
+    // (Until the first note he is out of sight: near by he would have them before it.)
+    t.far(own);
+    t.inside.round.temperature = ACTS_OF_HEAT.horror;
+    t.inside.round.act = 3;
+    t.press();
+    t.run(ITEMS.saxLead - 1);
+    Object.assign(t.inside.sebi, { state: 'Routine', cycle: 'calm', stunned: 0 });
+    t.far(from);
+    assert.ok(t.inside.items.tune, 'still at it');
+    (t.room as unknown as { saxTick(now: number): void }).saxTick(t.inside.items.tune!.tick);
+    const heard = t.inside.noises.find((n) => n.kind === 'sax') as { loud?: boolean } | undefined, before = off();
+    assert.equal(heard?.loud, true);
+    let near = before;
+    for (let i = 0; i < 6 * HZ; i++) {
+      t.run(1);
+      assert.equal(t.snap().sebi!.dance, undefined);
+      near = Math.min(near, off());
+    }
+    assert.ok(near < before - .5, `he comes: ${before.toFixed(2)} to ${near.toFixed(2)}`);
+    assert.equal((t.room as unknown as { saxPlays: number }).saxPlays, 0);
   }
 });

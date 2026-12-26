@@ -2481,7 +2481,7 @@ export class Room {
   private saxPlays = 0;
   /** One that broke off at once has been given back: only the first is. */
   private saxSpared = false;
-  /** It stays in the bag. Near enough, and in the mood, he dances; otherwise he has heard it. */
+  /** It stays in the bag. Near enough, and in the mood, he dances (before 16 °C); otherwise he has heard it. */
   private playSax(player: Session) {
     const now = this.round.elapsed;
     const take = this.saxPlays < ITEMS.saxPlays ? this.saxPlays + 1 as 1 | 2 : 0, ticks = take ? ITEMS.saxTicks : ITEMS.squawkTicks;
@@ -2492,9 +2492,11 @@ export class Room {
   /** The first note. */
   private hearSax(player: Session) {
     const { take, tick, until } = this.items.tune!, ticks = until - tick, pose = player.pose, sebi = this.sebi?.snapshot();
-    this.danced = !!take && !!sebi && !sebi.away && Math.hypot(sebi.x - pose.x, sebi.z - pose.z) <= ITEMS.saxReach && this.sebi!.dance(ticks, take);
+    // From 16 °C on it is a loud noise and nothing else: nobody dances, and it costs none of the two.
+    const possessed = this.round.act === 3;
+    this.danced = !possessed && !!take && !!sebi && !sebi.away && Math.hypot(sebi.x - pose.x, sebi.z - pose.z) <= ITEMS.saxReach && this.sebi!.dance(ticks, take);
     if (this.danced) this.saxPlays++;
-    else this.noises.push({ kind: 'sax', range: ITEMS.saxRange, ...sebi ? this.short(sebi, pose) : { x: pose.x, z: pose.z } });
+    else this.noises.push({ kind: 'sax', ...possessed ? { loud: true } : { range: ITEMS.saxRange }, ...sebi && !sebi.away ? this.short(sebi, pose) : { x: pose.x, z: pose.z } });
   }
   private danced = false;
   /** Where he stops on his way from `from`: on his own route, a step before whoever stands there playing; in the doorway if they stand just inside. */
