@@ -47,9 +47,8 @@
 /* Held: the line goes all round. */
 .g-press u { inset: -2.6cqh; opacity: 0; background: conic-gradient(var(--lit) calc(var(--done, 0) * 1turn), var(--rest) 0) }
 .g-press.hold.hit u { opacity: 1 }
-/* Missed: the glass is cracked. */
-.g-press svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 1.2px; opacity: 0; clip-path: circle(50%) }
-.g-press.miss svg { opacity: .9 }
+/* Missed: the glass is cracked (press.ts lets it fade, over the next ring too). */
+.g-press svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 1.2px; opacity: 0; border-radius: 50%; box-shadow: inset 0 0 0 .5cqh var(--late); clip-path: circle(50%) }
 .g-press.miss b { border-color: var(--late) }
 .g-press.miss b::after { opacity: 0 }
 .g-press.miss span { opacity: .45 }
@@ -59,10 +58,10 @@
 .g-tube div, .g-tube i { display: block; height: 100% }
 .g-tube i { background: var(--lit); border-radius: 9em; transform: translateX(calc((var(--full, .4) - 1) * 100%)); transition: transform .06s linear }
 
-/* Only watching: the TV, and the pages of whoever is not in it: smaller, nearer the middle, no keys. */
+/* Only watching: the TV, and the pages of whoever is not in it: smaller, the button in the middle, no keys. The two words stay out at the sides, off what the picture is about. */
 .watch .g-ways b { font-size: 4.6cqh; bottom: 13cqh; gap: 2.8cqh }
-.watch .g-ways b:first-child { left: calc(34cqw - 20cqh) }
-.watch .g-ways b:last-child { right: calc(34cqw - 20cqh) }
+.watch .g-ways b:first-child { left: calc(15.5cqw - 20cqh) }
+.watch .g-ways b:last-child { right: calc(15.5cqw - 20cqh) }
 .watch .g-ways i { width: 8.4cqh; height: 8.4cqh }
 .watch .g-ways i::before { inset: -1.6cqh }
 .watch .g-press { left: 50%; margin-left: -7cqh; bottom: 26cqh; width: 14cqh; height: 14cqh }

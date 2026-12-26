@@ -12,11 +12,15 @@ export interface PressLook {
   open?: number;
   /** Lit (for `hold`: held right now), or the glass is cracked. */
   hit?: boolean; miss?: boolean;
+  /** The latest one missed (its tick): a new one cracks the glass, and that fades by itself, also while the next ring closes. */
+  missed?: number;
   /** `hold`: how much of it is done, 0 to 1. */
   done?: number;
 }
 /** From here on the time of a choice is red. */
 const LATE = .3;
+/** How long the crack is seen, in ms, the last part of it fading. */
+const CRACKED = 500;
 const CRACK = '<svg viewBox="0 0 100 100"><path vector-effect="non-scaling-stroke" d="M58 44 40 30 34 2M40 30 4 22M58 44 78 28 84 2M78 28 100 36M58 44 62 70 46 100M62 70 94 90M58 44 30 58 6 86M30 58 0 54"/></svg>';
 
 const text = (at: Element, what: string) => { if (at.textContent !== what) at.textContent = what; };
@@ -51,7 +55,8 @@ export function createWays(host: HTMLElement, keys?: readonly [string, string]) 
 
 /** The button. `key`: a laptop's. */
 export function createPress(host: HTMLElement, key?: string) {
-  const el = add(host, 'g-press', `<u></u><i></i><i></i><b></b><span></span>${CRACK}`), button = el.querySelector('b')!, word = el.querySelector('span')!, ring = el.querySelector('i')!;
+  const el = add(host, 'g-press', `<u></u><i></i><i></i><b></b><span></span>${CRACK}`), button = el.querySelector('b')!, word = el.querySelector('span')!, ring = el.querySelector('i')!, crack = el.querySelector('svg')!;
+  let cracked: number | undefined;
   if (key) button.dataset.key = key;
   return {
     /** Every frame. */
@@ -63,6 +68,10 @@ export function createPress(host: HTMLElement, key?: string) {
       el.classList.toggle('ring', it.kind !== 'tap');
       el.classList.toggle('hit', !!it.hit);
       el.classList.toggle('miss', !!it.miss && !it.hit);
+      if (it.missed !== undefined && it.missed !== cracked) {
+        cracked = it.missed;
+        crack.animate([{ opacity: .95 }, { opacity: .95, offset: .55 }, { opacity: 0 }], CRACKED);
+      }
       ring.style.transform = it.kind === 'tap' ? '' : `scale(${1 + .9 * (it.open ?? 0)})`;
       if (it.kind === 'hold') el.style.setProperty('--done', String(it.done ?? 0));
     },

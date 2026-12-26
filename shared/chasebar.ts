@@ -61,6 +61,7 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
         kind: holds ? 'hold' : 'ring', word: words[part.word],
         hit: holds ? !!it.held : mark?.hit === true,
         miss: mark?.hit === false || !!mark && mark.hit === undefined && tick > mark.at + slack && pressed !== mark.at,
+        missed: it.marks?.findLast((m) => m.hit === false || m.hit === undefined && tick > m.at + slack && pressed !== m.at)?.at,
         // It closes on the button: there, now.
         open: mark ? Math.max(0, (mark.at - tick) / CHASE.lead) : holds ? Math.max(0, 1 - t / part.ticks) : 0,
         done: part.do === 'hold' ? Math.min(1, Math.max(0, (t - part.from) / (part.ticks - part.from))) : 0,
