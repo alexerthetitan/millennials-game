@@ -2107,7 +2107,7 @@ export class Room {
     const out = this.house.view()?.crawl?.out, open = this.closed.includes(FRONT_OPEN);
     if (!open && this.sebi && this.sebi.due <= STAIRS.stepsTicks) this.closed.push(FRONT_OPEN);
     if (!open || out === undefined || this.round.elapsed !== out + Math.round(LEAF.shut * HZ)) return;
-    if ([...this.sessions.values()].some((s) => s.character && (onStairs(s.pose) || s.pose.z > frontDoor.z - .8 && s.pose.x > 7))) return;
+    if ([...this.sessions.values()].some((s) => s.character && (onStairs(s.pose) || s.pose.z > frontDoor.z - RADIUS - .15 && s.pose.x > 7))) return;
     this.closed = this.closed.filter((id) => id !== FRONT_OPEN);
   }
 
