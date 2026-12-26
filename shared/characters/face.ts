@@ -93,7 +93,7 @@ export function createFace(model: THREE.Object3D, seed: number) {
       }
       const x = eyes * (gazeX + dartX), y = eyes * (gazeY + dartY);
       goal.look_L = Math.max(0, -x); goal.look_R = Math.max(0, x); goal.look_U = Math.max(0, y); goal.look_D = Math.max(0, -y);
-      for (const { name, rate } of EASED) value[name] += (goal[name] - value[name]) * (1 - Math.exp(-dt * (name.startsWith('look') ? rate : slow ?? rate)));
+      for (const { name, rate } of EASED) value[name] += (goal[name] - value[name]) * (slow === Infinity && !name.startsWith('look') ? 1 : 1 - Math.exp(-dt * (name.startsWith('look') ? rate : slow ?? rate)));
       // A blink: .07 s down, .15 s up, sometimes twice.
       lids += (shut * strength - lids) * (1 - Math.exp(-dt * 9));
       if (often > 0 && blinking < 0 && time > blinkAt) blinking = 0;

@@ -51,9 +51,9 @@ export const backAt = (t: number) => VERMIN.back * smooth((t - VERMIN.backFrom) 
 /** Where whoever opened the washing machine squats in the film, facing it. */
 export const SQUAT = { x: 5.62, z: 4.2, yaw: -Math.PI / 2 } as const;
 
-/** From under the shoe cabinet to behind the washing machine, along the hall. */
-export const RUN: readonly Point[] = [{ x: 7.2, z: 8.75 }, { x: 6.75, z: 8.4 }, { x: 6.2, z: 7.3 }, { x: 5.85, z: 6.1 }, { x: 5.95, z: 5.2 }, { x: 6.05, z: 4.62 }, { x: 6.4, z: 4.56 }];
-const RUN_SPEED = 2.1, HALT = { at: 1.35, seconds: .7 }, AROUND = .42;
+/** From behind the wardrobe at the far end of the hall to behind the washing machine: never out of a wall, and by no door that may be shut. */
+export const RUN: readonly Point[] = [{ x: 6.44, z: 10.13 }, { x: 6.02, z: 10.06 }, { x: 5.92, z: 9.4 }, { x: 6.15, z: 7.9 }, { x: 5.85, z: 6.3 }, { x: 5.95, z: 5.2 }, { x: 6.05, z: 4.62 }, { x: 6.4, z: 4.56 }];
+const RUN_SPEED = 2.1, HALT = { at: 2.5, seconds: .7 }, AROUND = .42;
 const legs = RUN.slice(1).map((b, i) => Math.hypot(b.x - RUN[i].x, b.z - RUN[i].z));
 export const RUN_LENGTH = legs.reduce((a, b) => a + b);
 
