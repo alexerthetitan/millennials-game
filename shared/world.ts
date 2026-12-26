@@ -816,7 +816,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // The red room is lit as Sebi's, whose copy it is.
     if (security && !out && watched(behind ? 'sebi' : id)) lamp.watch(feedView(feedOf.get(id)!, 3), CAMERA.height, steadiness(behind ? 'sebi' : id));
     // (M-115a: a film camera has its own light, whoever has a torch: his would be in nobody's face.)
-    if (shot) lamp.film(shot, failing); else if (bearer) lamp.torch(bearer, failing, fine);
+      // And only once it is night: before the flip the room's own lamp lights the picture (film() gives nothing then, and would put it out).
+    if (shot && WET.value) lamp.film(shot, failing); else if (bearer) lamp.torch(bearer, failing, fine);
     // M-115b: a ghost's phone at the door has no film light: a lamp of its own.
     if (!shot && last?.moment?.kind === 'door' && eye && id === 'sebi') doorLamp();
     if (security && eye && id === 'living' && stairs) lamp.night(stairs.parlour.torch, stairs.parlour.candle.at, stairs.parlour.candle.level);

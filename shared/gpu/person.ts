@@ -137,6 +137,11 @@ export const personKit: PersonKit = (source, light, soaked, frost) => {
   material.deeper = source.userData.deeper as Deeper | undefined;
   // M-115a: the wall's lamp has shadow texels as wide as an eye: a lid's shadow made the whole eyeball black, and the teeth.
   if (!EYES.on && /_(Eye|Mouth)\b/.test(source.name)) material.userData = { ...material.userData, unshaded: true };
+  // And a film picture's fill is for the front of a face (person.ts fronts): behind it there is only what everything of them has.
+  if (!EYES.on && !soaked && /_Face\b/.test(source.name)) {
+    material.userData = { ...material.userData, fills: true, bare: 1 };
+    material.emissiveNode = (materialEmissive as AnyNode).mul(mix(uniform(1).onRenderUpdate(() => material.userData.bare as number), float(1), (attribute as AnyNode)('front', 'float')));
+  }
   // The material's own map and colour every time it is drawn: Sebi's changes to the possessed one at the flip, and a
   // room's darkness and a caught player's grey are colours (rig.ts paint). Both held
   // here: the shadow pass draws these nodes with a stand-in material that has neither.
