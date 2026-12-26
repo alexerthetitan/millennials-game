@@ -8,7 +8,12 @@ Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66
 - Step 2, part 4 DONE (26 Dec): round 4 of the red door: his fist stays on the edge of the cloth until the cut with a straight wrist, the cloth keeps its bulge while he tears; a hidden player keeps both hands at their mouth to the end; Sebi does not talk with his hands in a chase of act 2 (`handsBusy`). Tool: film30.ts stops the pages before it holds the server (else everybody stutters for seconds). The film is made by logs/m131/xer19.sh; waits for the checker (logs/m131/FOR-CHECKER.md). Round 5: the checker failed only the getting up after "bed, not found" (his arm through his knee): he is .22 s further up when he turns (`AHEAD`, bodies.ts); film logs/m131/out/x/19 Usa rosie 5.mp4. NEXT: the race the same way (begun: shared/act2/racing.ts, tools/moves/race.mjs).
 - The red door PASSED (round 5). The race: round 2 failed on two short moments (his hand through the living room door, a fist at the catch); both repaired, and his knee on the rug.
 - 26 Dec: main 350ea6d (M-142's new look) joined.
-- NEXT: "24 Cursa.mp4" whole with the new look, the short film for the checker (logs/m131/FOR-CHECKER.md); into main on the coordinator's word.
+- After the join the player turned round in one picture where a scene's pose takes over from the run: repaired (SlapPose.eased, setoff.ts `fades`); the red door filmed again, as good as before. Then main 87286ed (M-142b, M-144) joined.
+- PAUSED 26 Dec, 21:40 (Xer moves the laptop). Filming of round 3 was stopped halfway: v18 (Alex) and v18klax are there, Marica, Rada, the joins and the fault list are not.
+- NEXT, after Xer's resume: `logs/m131/v18.sh` again into new folders (copy it as v19/race7), look at the pictures and the faults, FOR-CHECKER.md round 3, send "24 Cursa.mp4" and the short film to the coordinator; into main on its word.
+
+# Run (2026-12-26): M-144 the TV's loading, 33 s to 9 s · DONE
+Branch card/m-144 (logs/.wt/m-139) from 350ea6d. Repairs 1 and 2 of docs/tv-loading.md, numbers there; `shared/gpu/wall.ts`, `host/monitor.ts`. Opus reviewer read it: warm-up's pictures and matrices repaired after it.
 
 # Run (2026-12-25): M-117 the red room, the hammer and the body in the bed · IN PROGRESS
 Branch card/m-117 (logs/.wt/m-117), main d448034 and card/m-128 5e833a6 (with M-123, M-115a a3b9275) joined. Not pushed; into main only on the coordinator's word. Card: vault Handoff/Task 117. Choices: docs/DECISIONS.md, M-117.

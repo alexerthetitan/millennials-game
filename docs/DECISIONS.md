@@ -1506,3 +1506,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - One press in time shows a closing ring, fast tapping two beating echoes, HOLD fills all round: the kind is seen, the word only names it. TAP where it is really tapped fast (Xer's yes).
 - In act 3 the time is light and turns red when it runs out (it was red from the start and said nothing).
 - Later the same day (Xer): choices in English too, not Romanian, and a more minimal look after Until Dawn: the boxes of look A are gone. The ring starts nearer the button (1.9 instead of 2.5 times its size) so it clears the word; its time is the same.
+
+## M-144 (2026-12-26)
+- The TV's loading: all cameras and the warm-up share one `sceneOutputs()`, and the warm-up has the feeds' own pictures; both are part of how three finds a finished material again.
+- On WebGPU a wall behind the loading screen does not draw before it is prepared. A wall rebuilt in the middle of a round and WebGL draw from the start, as before.
+- Preparing the wall in the lobby (repair 3) is not done: numbers and reasons in `docs/tv-loading.md`.
