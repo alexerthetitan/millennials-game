@@ -1,3 +1,5 @@
+# Run (2026-12-27): M-115c the kitchen chair stays fallen · branch card/m-115c from main f8eaa25; built, checked, bots 18/18, pictures looked at; NEXT the coordinator's turn. Joins with card/m-145 (same `closed` list, same line in `Room.again`)
+
 # Run (2026-12-26): M-140 the ear catch · DONE, checker's PASS in round 6, waits for Xer's yes
 Branch card/m-140 (logs/.wt/m-140), local main 87286ed joined. Not pushed, not in main. Choices: docs/DECISIONS.md, M-140.
 - What is where, tests, how to film it: docs/cards/M-140-ear.md. NEXT: into main on the coordinator's word, after Xer's yes to film 23.

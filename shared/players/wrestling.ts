@@ -117,6 +117,12 @@ export function chairAt(u: number | undefined) {
   return { x: mix(.16, .5, k), z: mix(.3, -.22, k), turn: mix(.25, .9, k), tip: Math.PI / 2 * smooth((u === undefined ? 0 : u - MEETS - .22) / .38) };
 }
 
+/** Down already when the scene is played again: where he needs the floor it is out of his way, deep under the table. */
+export const CHAIR_FELL = chairAt(99);
+/** As it lies ever after (CHAIR_DOWN in the snapshot): its legs out at the table's edge, where the TV and whoever comes in see it, and
+ *  still short of where anybody walks. */
+export const CHAIR_LIES: typeof CHAIR_FELL = { x: .22, z: .16, turn: 1.25, tip: Math.PI / 2 };
+
 /** Both palms flat on his chest, from the front; `on`: metres he has gone back with them, `low`: and down. */
 export function pushing(on = 0, low = 0, right = on): Record<'Left' | 'Right', Grasp> {
   const hand = (side: 1 | -1, y: number): Grasp => ({ at: [SMITH.x + CHEST + (side < 0 ? on : right) - .025 * side, y - low, SMITH.z - .03 + .1 * side], fingers: [.1, 1, -.15 * side], palm: [1, -.1, 0], elbow: [-.4, -1, .5 * side] });
