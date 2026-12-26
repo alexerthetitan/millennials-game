@@ -3,6 +3,8 @@ import { roundTime } from './pause.ts';
 import type { Intent, PlushAnimal, Snapshot } from './protocol.ts';
 
 const delay = 100;
+/** Over this many ms late a snapshot comes when the one before it has all but run out. */
+const LATE = 45;
 function interpolate<T extends Intent>(from: T | undefined, to: T, t: number): T {
   if (!from || Math.hypot(to.x - from.x, to.z - from.z) > 1) return to;
   const angle = to.yaw - from.yaw;
@@ -29,6 +31,8 @@ export function timeline(first: Snapshot, now = performance.now()) {
   let cursor = first.tick;
   /** How much longer than TICK_MS a tick of this server takes, learned. */
   let drift = 0;
+  /** So many snapshots in a row came too late to be drawn between, and by how much the least late of them. */
+  let late = 0, least = Infinity;
   function push(state: Snapshot, at = performance.now()) {
     const latest = queue.at(-1)!;
     if (state.tick < latest.tick) return;
@@ -45,6 +49,9 @@ export function timeline(first: Snapshot, now = performance.now()) {
       drift = Math.max(-5, Math.min(5, drift + nudge * .015));
       epoch += nudge + drift;
     }
+    // The server stood still for a moment: once back to `delay` behind it, not seconds of catching up. One late packet has early ones after it.
+    if (error > LATE) { late++; least = Math.min(least, error); } else { late = 0; least = Infinity; }
+    if (late === 8) { epoch += least; late = 0; least = Infinity; }
     queue.push(state);
     if (queue.length > 12) queue.shift();
   }
