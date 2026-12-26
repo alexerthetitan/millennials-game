@@ -20,7 +20,7 @@ const READS = 2.8, SNIFF = .5;
 /** Metres the hands are lower than in the film: the radiator is lower than what that person was at. */
 const LOWER = -.2, PATTED = -.42;
 /** How fast they sit down; degrees he bends over the paper: the film's hips do, his walk. */
-const SITS = .9, STOOPED = -14;
+const SITS = .9, STOOPED = -14, /** Metres his hands are further from him than in the film. */ OFF = .09;
 
 export function createBilling(clip: (who: Catcher, name: string) => SlapClip | undefined) {
   /** `slip`: when the last thing went wrong, in ticks of the scene (`since` waits with it when a phone is gone). */
@@ -28,10 +28,13 @@ export function createBilling(clip: (who: Catcher, name: string) => SlapClip | u
 
   function his(t: number, it: ChaseView, you: Intent, sebi: Intent, tick: number): Act[] {
     const fume = clip('sebi', 'Fume'), lift = clip('sebi', 'Lift'), ahead = (d: number, y: number): [number, number, number] => [sebi.x - Math.sin(sebi.yaw) * d, y, sebi.z - Math.cos(sebi.yaw) * d];
-    if (it.part === 'caught') return [{ clip: clip('sebi', catchClip(it.who)), t: Math.max(0, t - .5) * .7, weight: smooth((t - .4) / .3), top: true }];
+    // At them, shaking it; the film ends before he has them, and the game's own catch follows.
+    if (it.part === 'caught') return [{ clip: fume, t: Math.min(1.96, t + .15), weight: smooth(t / .25), top: true, work: { upright: 0, look: { at: [you.x, 1.6, you.z], share: .8 }, hands: {}, holds: { Right: 'Grip' } } }];
     // The paper up before his eyes, his hand never quite still; every few lines a look at them.
     const since = (tick - it.since) / HZ, peek = it.part === 'comes' ? 0 : swell((since + 1.2) % 2.6, .3, .8, .3);
-    const reads: Act = { clip: lift, t: READS + .1 * Math.sin(since * 1.7), weight: 1, top: true, work: { upright: STOOPED, look: peek > .5 ? { at: [you.x, 1.5, you.z], share: .7 * (peek * 2 - 1) } : { at: ahead(.5, 1.1), share: .7 * (1 - peek * 2) }, hands: {}, holds: { Right: 'Grip' } } };
+    // (The film's hands are so near the chest that his forearms would be in it.)
+    const off: [number, number, number] = [-Math.sin(sebi.yaw) * OFF, -.05, -Math.cos(sebi.yaw) * OFF];
+    const reads: Act = { clip: lift, t: READS + .1 * Math.sin(since * 1.7), weight: 1, top: true, work: { upright: STOOPED, look: peek > .5 ? { at: [you.x, 1.5, you.z], share: .7 * (peek * 2 - 1) } : { at: ahead(.5, 1.1), share: .7 * (1 - peek * 2) }, hands: { Left: { share: 1, shift: off }, Right: { share: 1, shift: off } }, holds: { Right: 'Grip' } } };
     const s = (tick - it.since - slip) / HZ, angry = it.part === 'sniffs' ? 0 : swell(s, .25, 1.3, .4);
     const shakes: Act = { clip: fume, t: Math.max(0, Math.min(1.96, s)), weight: angry, top: true, work: { upright: 16, look: { at: [you.x, 1.5, you.z], share: .7 }, hands: {}, holds: { Right: 'Grip' } } };
     if (it.part !== 'sniffs') return [reads, shakes];
@@ -61,7 +64,7 @@ export function createBilling(clip: (who: Catcher, name: string) => SlapClip | u
       const sits = seconds - (PERCH.down - PERCH.from) / SITS, k = .5 - .5 * Math.cos(sits * (2 + .5 * sits));
       return { clip: clip(who, 'Perch'), t: sits < 0 ? PERCH.from + seconds * SITS : mix(PERCH.down, PERCH.to, k), weight, on: seated(1), work: at };
     };
-    const jumps = (seconds: number, weight: number, on: number): Act => ({ clip: clip(who, 'Reel'), t: Math.max(0, Math.min(1.05, seconds)), weight, on: seated(on), work: at });
+    const jumps = (seconds: number, weight: number, on: number): Act => ({ clip: clip(who, 'Reel'), t: Math.max(0, Math.min(1.05, seconds)), weight, on: seated(on), work: { ...at, upright: -12, look: { at: [sebi.x, 1.6, sebi.z], share: 1 } } });
     if (it.part === 'sit') { const off = (tick - it.since - slip) / HZ; return [perch(t, smooth(t / .35)), ...(off < t ? [jumps(off, swell(off, .18, .45, .4), .3)] : [])]; }
     if (it.part === 'sniffs' && chose === 'sit') {
       // Until he looks away; then up like a shot.
@@ -85,6 +88,9 @@ export function createBilling(clip: (who: Catcher, name: string) => SlapClip | u
     was = { t, it };
     const left = before ? 1 - smooth(t / .3) : 0, under = (acts: Act[] | undefined, over: Act[]) => {
       if (!(left > 0) || !acts) return over;
+      // He reads on: the same film before and after is not faded through itself (its hands would let go of the bill's place and jump back).
+      if (acts[0]?.clip && acts[0].clip === over[0]?.clip && acts[0].weight === 1 && over[0].weight === 1 && Math.abs(acts[0].t - over[0].t) < .2)
+        return [over[0], ...acts.slice(1).map((act) => ({ ...act, weight: act.weight * left })), ...over.slice(1).map((act) => ({ ...act, weight: act.weight * (1 - left) }))];
       const whole = Math.max(0, ...over.map((act) => act.top ? 0 : act.weight)), stays = left + (1 - left) * whole ** 3;
       return [...acts.map((act) => ({ ...act, weight: act.weight * stays })), ...over.map((act) => ({ ...act, weight: act.weight * (1 - left) }))];
     };

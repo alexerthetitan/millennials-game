@@ -1379,3 +1379,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **The bathroom after the checker's first round**: the face in the dark follows M-131's rule (M-115a's hair and fill, shared/gpu/person.ts and rig.ts), and no extra face light in any dark chase picture (shared/world.ts; M-131's line names only its race, this one takes in all chases). A dark room can keep a share of its own light on the people in it (`leak`): the hall's under the door, more once it is flung open; no extra lamp, those glared on tiles and toilet.
 - **Steam near the lens fades** and thickens by at most three ticks a picture (shared/act1/steam.ts): a puff that passed through the lens turned the whole picture grey at once.
 - **Caught in the dark**: the bathroom's light stays off in the film, the hall's falls in through the door; the lamp is on again when the game takes over (`finds`, server/staging.ts).
+- **The steam fills the bathroom** (Xer asked for hot water and steam): thick over the tap, thinner clouds in the whole room, thin before the face and never where it would cut through the head; it drifts by the pictures' own time, three ticks at most a picture. Almost none in the dark.
+- **A door's face belongs to the room it looks into** (shared/gpu/kit.ts, shared/level/model.ts): a third of the hall's light was on the inside of every shut door, so the bathroom's was bright in the dark. Whole game, acts 1 and 2.
+- **The film ends as he reaches them** (`caught`, 11 to 14 ticks): no grab in it, the game's own catch follows.
+- **No hammer in Sebi's hand in a chase**, whatever his hands do (shared/sebi/actor.ts).
+- **The thrown slipper flies on at its speed** past them and ends inside the walls; the blanket is one soft bundle until it is thrown.

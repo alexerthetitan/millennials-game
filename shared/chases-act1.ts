@@ -30,7 +30,8 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     // Hot: let go and they jump up.
     sit: { do: 'hold', ticks: 90, word: 'hold', from: 10, next: 'sniffs' },
     sniffs: { do: 'watch', ticks: 56, next: 'away' },
-    caught: { do: 'watch', ticks: 24, next: 'away' },
+    // (Over as he reaches them.)
+    caught: { do: 'watch', ticks: 14, next: 'away' },
   } },
   // He picks a slipper up by the door. (Nobody gets round the table in this kitchen: right is a feint, left the plain run for the door.) When
   // his arm comes down and when it flies: shared/act1/slipper.ts; a throw is over before its part is.
@@ -41,9 +42,10 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     low: { do: 'press', ticks: 45, word: 'duck', marks: [[20]], next: 'over', lands: LANDED_ON },
     over: { do: 'watch', ticks: 46, next: 'away' },
     round: { do: 'press', ticks: 58, word: 'run', marks: [[22, 46], [26, 48]], next: 'door' },
-    door: { do: 'press', ticks: 50, word: 'duck', marks: [[22]], next: 'thud', lands: LANDED_ON },
+    door: { do: 'press', ticks: 56, word: 'duck', marks: [[28]], next: 'thud', lands: LANDED_ON },
     thud: { do: 'watch', ticks: 36, next: 'away' },
-    caught: { do: 'watch', ticks: 24, next: 'away' },
+    // (Over as he reaches them.)
+    caught: { do: 'watch', ticks: 11, next: 'away' },
   } },
   // Hot water runs; he comes to the door and wants to know who uses it up.
   bath: { first: 'handle', caught: 'caught', parts: {

@@ -14,7 +14,7 @@ export const SWAT = 13, REACH = 16;
 export const GRASP = 8;
 /** Ticks it is in the air to their head, and from there to the floor. */
 export const FLIES = 8, LANDS = 7;
-/** The step in his throw, metres; and the tick of `low` at which he stands again after it (two later in `door`). */
+/** The step in his throw, metres; and the tick of `low` at which he stands again after it (eight later in `door`). */
 export const TOSSES = { on: .39, left: .32 }, LANDED = 50;
 /** Where he stands to pick it up, inside the kitchen's door, and where the pair lies: before him, to his right. */
 export function pair(): { stands: Point; lies: Point } {

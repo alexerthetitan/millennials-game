@@ -2,7 +2,7 @@
 // and then over it, the slipper in his hand and through the air. Made once, in code; nothing loads and nothing compiles mid-round.
 import * as THREE from 'three';
 import type { ChaseView } from '../chases.ts';
-import type { Point, RoomId } from '../level/apartment.ts';
+import { roomAt, type Point, type RoomId } from '../level/apartment.ts';
 import { HZ } from '../constants.ts';
 import type { Snapshot } from '../protocol.ts';
 import { createBathAir } from './steam.ts';
@@ -13,7 +13,9 @@ import { foldedAt, FOLDED, HUNG, radiatorAt } from './blanket.ts';
 /** How high it passes: over somebody who ducks. */
 const OVER = 1.42, HEAD = 1.58;
 /** Metres it goes on past them; and how far it springs back from a head. */
-const PAST = 1.3, BACK = .45;
+const PAST = 2.6, BACK = .45, /** This far from a wall it stops. */ WALL = .2;
+/** Ticks until nothing is left of the bundle in the air. */
+const LOOSE = 3;
 const EDGE = .02, UP = new THREE.Vector3(0, 1, 0);
 
 /** The gas bill: red head, lines, the sum in a box. (No canvas: the node tests have none.) */
@@ -50,22 +52,30 @@ function wool() {
   map.needsUpdate = true;
   return new THREE.MeshStandardMaterial({ map, roughness: 1, side: THREE.DoubleSide });
 }
-/** Three layers, each a rounded slab, not quite one on the other. */
+/** One soft bundle, its layers seen as creases at the sides; between two hands its ends hang down (`sag`, 0 on the floor to 1). */
 function folded(cloth: THREE.Material) {
-  const group = new THREE.Group(), high = FOLDED.h / 3;
-  for (let i = 0; i < 3; i++) {
-    const slab = new THREE.BoxGeometry(FOLDED.w - i * .012, high, FOLDED.d - i * .01, 10, 4, 8), at = slab.attributes.position;
-    for (let k = 0; k < at.count; k++) {
-      const x = at.getX(k) / FOLDED.w * 2, z = at.getZ(k) / FOLDED.d * 2, edge = Math.max(Math.abs(x) ** 6, Math.abs(z) ** 6);
-      at.setY(k, at.getY(k) * (1 - .55 * edge) + .006 * Math.sin(x * 5 + i * 2) * Math.cos(z * 4));
-    }
-    slab.computeVertexNormals();
-    const layer = new THREE.Mesh(slab, cloth);
-    layer.position.set(.008 * (i - 1), high * (i + .5), .006 * (1 - i));
-    layer.rotation.y = .05 * (i - 1);
-    group.add(layer);
+  const { w, h, d } = FOLDED, form = new THREE.BoxGeometry(w, h, d, 18, 18, 14), at = form.attributes.position, uv = form.attributes.uv, spot = new THREE.Vector3(), rest: number[] = [];
+  for (let k = 0; k < at.count; k++) {
+    spot.fromBufferAttribute(at, k);
+    const x = spot.x / w * 2, y = spot.y / h * 2, z = spot.z / d * 2, side = Math.max(Math.abs(x), Math.abs(z)) ** 8, lid = Math.abs(y) ** 4;
+    // Rounded all round, drawn in where two layers meet, plump in the middle.
+    const crease = .012 * side * Math.abs(Math.cos((y + 1) * Math.PI * 1.5)) ** 6, round = .02 * lid;
+    spot.x -= Math.sign(x) * Math.abs(x) ** 8 * (crease + round); spot.z -= Math.sign(z) * Math.abs(z) ** 8 * (crease + round);
+    spot.y = spot.y * (1 - .28 * side) + .005 * Math.sin(x * 4 + 1) * Math.cos(z * 3) + h / 2;
+    if (Math.abs(y) > .999) uv.setXY(k, (x + 1) * .37, (z + 1) * .27); else uv.setXY(k, (Math.abs(x) > .999 ? z * d : x * w) * 1.6, spot.y * 4.8);
+    rest.push(spot.x, Math.max(0, spot.y), spot.z);
   }
-  return group;
+  const mesh = new THREE.Mesh(form, cloth);
+  let now = -1;
+  function hang(sag: number) {
+    if (sag === now) return;
+    now = sag;
+    for (let k = 0; k < at.count; k++) { const x = rest[k * 3] / w * 2, z = rest[k * 3 + 2] / d * 2; at.setXYZ(k, rest[k * 3] * (1 - .05 * sag), rest[k * 3 + 1] - sag * (.055 * x * x + .03 * Math.max(0, -z) ** 2), rest[k * 3 + 2]); }
+    at.needsUpdate = true;
+    form.computeVertexNormals();
+  }
+  hang(0);
+  return { mesh, hang };
 }
 /** Over the radiator: up its back, over the top, down the front in soft folds, the hem not straight. Its origin: the floor under the front. */
 function hung(cloth: THREE.Material) {
@@ -75,7 +85,7 @@ function hung(cloth: THREE.Material) {
   const mesh = new THREE.Mesh(sheet, cloth);
   let last = '';
   /** Between -1 and 1 and back, `folds` times over 0 to 1: how it lies folded. */
-  const fold = (k: number, folds: number) => { const v = k * folds % 2; return 1 - 2 * Math.abs(1 - v); };
+  const fold = (k: number, folds: number) => -Math.cos(k * folds * Math.PI);
   /** `lop`: 0 straight, 1 half off it, one corner on the floor. `fly`: 0 folded at `from` (in the mesh's own room, turned by `yaw`), 1 there. */
   function lay(lop: number, fly = 1, from?: THREE.Vector3, yaw = 0) {
     const now = from && fly < 1 ? '' : lop.toFixed(3);
@@ -90,7 +100,8 @@ function hung(cloth: THREE.Material) {
         const u = Math.max(0, Math.min(1, fly * 1.5 - .5 * (1 - v))), k = u * u * (3 - 2 * u);
         turn.set(fold(x / w + .5, 2) * FOLDED.w / 2, v * FOLDED.h, fold(v, 3) * FOLDED.d / 2).applyAxisAngle(up, yaw).add(from);
         spot.lerpVectors(turn, spot, k);
-        spot.y += .16 * Math.sin(Math.PI * k);
+        // Cloth, not a board: its edges trail, and it ripples.
+        spot.y += Math.sin(Math.PI * k) * (.16 - .34 * (x / w) ** 2 + .035 * Math.sin(x * 11 + v * 7 + fly * 5));
       }
       at.setXYZ(i, spot.x, spot.y, spot.z);
     }
@@ -123,7 +134,7 @@ function slipper() {
 }
 
 export function createAct1Props() {
-  const group = new THREE.Group(), cloth = wool(), bill = paper(), pile = folded(cloth), sheet = hung(cloth), spread = sheet.mesh, shoe = slipper(), other = slipper(), air = createBathAir();
+  const group = new THREE.Group(), cloth = wool(), bill = paper(), bundle = folded(cloth), pile = bundle.mesh, sheet = hung(cloth), spread = sheet.mesh, shoe = slipper(), other = slipper(), air = createBathAir();
   group.name = 'act1';
   group.add(air.group);
   for (const it of [bill, pile, spread, shoe, other]) { it.visible = false; group.add(it); }
@@ -134,7 +145,7 @@ export function createAct1Props() {
   const to = { x: 0, z: 0 };
   /** The blanket between their hands: where it is, how it lay in the end. */
   const held = new THREE.Vector3(), right = new THREE.Vector3(), left = new THREE.Vector3();
-  let lop: number | undefined, aimed = false;
+  let lop: number | undefined, aimed = false, over = 0;
 
   /** `hand`: his right one, if he is drawn; `feet` too; `beat`: the tick with the part between two; `theirs`: both hands of the one who is chased, if they are drawn. */
   function update(state: Snapshot, hand?: THREE.Object3D, feet: readonly THREE.Object3D[] = [], beat = state.tick, theirs?: readonly THREE.Object3D[], head?: THREE.Object3D) {
@@ -165,12 +176,16 @@ export function createAct1Props() {
         if (it.part === 'cover' && flew < FLIGHT) {
           if (flew < 1 || !aimed) { aimed = true; left.copy(held).sub(spread.position).applyAxisAngle(UP, -hot.yaw); }
           sheet.lay(lop!, flew / FLIGHT, left, you.yaw - hot.yaw);
+          // The bundle comes apart in the first moments.
+          if (flew < LOOSE) { pile.visible = true; pile.position.copy(left).applyAxisAngle(UP, hot.yaw).add(spread.position); pile.scale.setScalar(1 - .5 * flew / LOOSE); pile.scale.y = Math.max(.05, 1 - flew / LOOSE); }
         } else sheet.lay(lop ?? 0);
         return;
       }
       const k = covers ? Math.max(0, Math.min(1, (since - TAKES) / 6)) : 0, taken = k * k * (3 - 2 * k);
       pile.visible = true;
+      pile.scale.setScalar(1);
       pile.position.set(lies.x, 0, lies.z).lerp(held, taken);
+      bundle.hang(taken);
       pile.rotation.y = lies.yaw + Math.atan2(Math.sin(you.yaw - lies.yaw), Math.cos(you.yaw - lies.yaw)) * taken;
       return;
     }
@@ -185,9 +200,12 @@ export function createAct1Props() {
         // Where their head will be: out in the hall they run on.
         const on = it.part === 'door' ? 2.2 * FLIES / HZ : 0;
         to.x = you.x - Math.sin(you.yaw) * on; to.z = you.z - Math.cos(you.yaw) * on;
+        // As fast as it came, until something stops it.
+        const l = Math.hypot(to.x - thrown.x, to.z - thrown.z) || 1, dx = (to.x - thrown.x) / l, dz = (to.z - thrown.z) / l, there = roomAt(to);
+        for (over = 0; over < PAST && roomAt({ x: to.x + dx * (over + WALL), z: to.z + dz * (over + WALL) }) === there;) over += .1;
       }
       const far = Math.hypot(to.x - thrown.x, to.z - thrown.z) || 1, x = (to.x - thrown.x) / far, z = (to.z - thrown.z) / far, bonk = mark.hit === false, high = bonk ? HEAD : OVER, short = bonk ? .12 : 0, k = Math.min(1, age / FLIES), after = Math.min(1, Math.max(0, age - FLIES) / LANDS);
-      const gone = (far - short) * k + (bonk ? -BACK : it.part === 'door' ? PAST * .75 : PAST) * after, y = after > 0 ? Math.max(.016, high + (bonk ? .12 * Math.sin(Math.PI * Math.min(1, after * 2)) : 0) - high * after * after) : thrown.y + (high - thrown.y) * k + .1 * Math.sin(Math.PI * k);
+      const gone = (far - short) * k + (bonk ? -BACK : over) * after, y = after > 0 ? Math.max(.016, high + (bonk ? .12 * Math.sin(Math.PI * Math.min(1, after * 2)) : 0) - high * after * after) : thrown.y + (high - thrown.y) * k + .1 * Math.sin(Math.PI * k);
       shoe.visible = true;
       shoe.position.set(thrown.x + x * gone, y, thrown.z + z * gone);
       shoe.rotation.set(after < 1 ? Math.min(age, FLIES + LANDS) * .9 : 0, Math.atan2(x, z) + (after < 1 ? 0 : .7), 0, 'YXZ');

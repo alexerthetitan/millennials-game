@@ -115,7 +115,9 @@ class ShadedByKey extends THREE.PhysicalLightingModel {
 /** M-040, acts 1-2: what falls on a door leaf or its jamb, each side its own room's measured light (model.ts). */
 function doorIrradiance(door: DoorLight): AnyNode {
   const first = uniform(new THREE.Vector3()).onRenderUpdate(() => door.first.value), second = uniform(new THREE.Vector3()).onRenderUpdate(() => door.second.value);
-  const side: AnyNode = (positionWorld as AnyNode).dot(vec3(door.plane.x, door.plane.y, door.plane.z)).add(door.plane.w);
+  const side: AnyNode = (positionWorld as AnyNode).dot(vec3(door.plane.x, door.plane.y, door.plane.z)).add(door.plane.w)
+    // M-130: a face belongs to the room it looks into: a third of the hall's light was on the inside of a shut door.
+    .add((normalWorld as AnyNode).dot(vec3(door.plane.x, door.plane.y, door.plane.z)).mul(.06));
   return mix(first as AnyNode, second as AnyNode, smoothstep(-.05, .05, side)).mul(Math.PI);
 }
 /** M-110: the others' torches (look.ts BEAM_GLSL), on a surface that looks to them. */

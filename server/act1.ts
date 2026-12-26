@@ -99,7 +99,7 @@ const NEAR = 1.25;
 /** The kitchen's radiator is behind the table: nobody gets a blanket over it. Baia 2 has no floor for two and a camera, Baia's is a ladder to the ceiling nobody sits on (and it has a chase of its own), in the hall no camera sees the radiator and him. */
 const REACHED = new Set<RoomId>(heaters.filter((h) => !('reach' in h) && h.room !== 'bath2' && h.room !== 'bath' && h.room !== 'hall').map((h) => h.room));
 const RUN = PACE.run;
-const caught: Cue = { who: 'sebi', at: 0, to: 'you', short: .65, pace: RUN, look: 'you' };
+const caught: Cue = { who: 'sebi', at: 0, to: 'you', short: .8, pace: RUN, look: 'you' };
 const you = (at: number, to?: string, look = 'sebi', pace?: number): Cue => ({ who: 'you', at, to, look, pace });
 const he = (at: number, to?: string, look = 'you', pace?: number, short?: number): Cue => ({ who: 'sebi', at, to, look, pace, short });
 
@@ -143,7 +143,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       cover: [you(0, undefined, 'pile'), you(TURNS, 'over', 'hot'), { ...he(0, small ? 'door' : 'you', 'you', undefined, NEAR), over: long('bill', 'cover') }],
       sit: [{ ...you(0, 'seat', 'away'), back: true }, { ...he(0, small ? 'door' : 'you', 'you', undefined, NEAR), over: long('bill', 'sit') }],
       // A step nearer, his nose in the air, and off.
-      sniffs: [you(0), { ...he(0, small ? 'door' : 'you', 'you', undefined, .95), over: 22 }, he(26, 'far', 'far')],
+      sniffs: [you(0), { ...he(0, small ? 'door' : 'you', 'you', undefined, 1.1), over: 22 }, he(26, 'far', 'far')],
       caught: [caught],
     }, takes: {
       comes: [shot('both', both, { to: nearer(both, .25), ticks: long('bill', 'comes') + long('bill', 'pick') })],
@@ -186,15 +186,16 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       // He falls for it and runs into the bay; behind his back they run, stop short as he turns, and run again.
       round: [you(0, 'feint', 'sebi', RUN), he(0, 'bay', 'feint', RUN), { ...you(0, 'middle', 'sebi', RUN), on: 0 }, { ...he(12, 'nearer', 'you'), over: 24, on: 0 }, { ...you(0, 'corner', 'door', RUN), on: 1 }],
       // Out into the hall, he after them as far as the door.
-      door: [{ ...you(0, 'flees', 'out'), over: 40 }, he(13, 'sill', 'you', RUN)],
-      thud: [{ ...he(LANDED + 2 - long('slipper', 'door'), 'thrown'), back: true, over: 6 }, he(20, 'shoe', 'shoe')],
-      caught: [caught],
+      door: [{ ...you(0, 'flees', 'out'), over: 44 }, he(15, 'sill', 'you', RUN)],
+      thud: [{ ...he(LANDED + 8 - long('slipper', 'door'), 'thrown'), back: true, over: 6 }, he(20, 'shoe', 'shoe')],
+      // (So near already: his fist first, then he.)
+      caught: [{ who: 'sebi', at: 2, to: 'you', over: 9, short: .8, look: 'you' }],
     }, takes: {
       aims: [shot('both', both, { to: nearer(both, .2), ticks: hops })],
       cut: [shot('stop', stop)],
       low: [shot('low', low)],
       round: [shot('run', run)],
-      door: [shot('flight', flight, { at: 6, room: 'hall' })],
+      door: [shot('flight', flight, { at: 16, room: 'hall' })],
     } };
   },
   // One picture from over the tub for all of it: their face before the camera, and he behind them in the frosted glass, coming, banging,

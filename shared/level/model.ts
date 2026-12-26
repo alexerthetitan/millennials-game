@@ -54,7 +54,8 @@ export interface TvKit {
 }
 
 /** M-040, acts 1-2: a door stands between two rooms, so each of its sides has its own light (the measured one,
- *  shared/characters/light.ts). `plane`: above 0 on the side of the second room. */
+ *  shared/characters/light.ts). `plane`: above 0 on the side of the second room.
+ *  A face belongs to the room it looks into (M-130: a third of the hall's light was on the inside of a shut door). */
 export interface DoorLight { first: { value: THREE.Vector3 }; second: { value: THREE.Vector3 }; plane: THREE.Vector4;
   /** Phones, act 3: how much of its own colour a leaf shows without the torch. */
   night: { value: number } }
@@ -64,7 +65,7 @@ function doorSides(shader: THREE.WebGLProgramParametersWithUniforms, door: DoorL
   Object.assign(shader.uniforms, { doorFirst: door.first, doorSecond: door.second, doorPlane: { value: door.plane } });
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nuniform vec4 doorPlane;\nvarying float vDoorSide;')
-    .replace('#include <project_vertex>', '#include <project_vertex>\nvDoorSide = dot( doorPlane, modelMatrix * vec4( transformed, 1.0 ) );');
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvDoorSide = dot( doorPlane, modelMatrix * vec4( transformed, 1.0 ) ) + 0.06 * dot( doorPlane.xyz, normalize( mat3( modelMatrix ) * normal ) );');
 }
 
 /** MeshStandardMaterial or a TV kit's node material with the same properties. */
