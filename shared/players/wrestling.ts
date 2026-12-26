@@ -28,8 +28,8 @@ export const heave = (t: number) => { const u = t / HEAVE.every - Math.floor(t /
  *  place at the table (metres, radians). */
 const FROM: Record<Character, number> = { alex: .58, rada: .61, marica: .63, klax: .53 };
 export const STAND = { x: .12, z: -.1, yaw: .12 };
-/** Metres (and radians) he gives way when he loses it. */
-const RECOIL = .14;
+/** Metres (and radians) he gives way when he loses it, and in how many seconds: any faster and his whole body seems to jump. */
+const RECOIL = .14, GIVES = .6;
 const FADE = .3, LIFT = .35;
 /** Seconds from the pull into the steps back. */
 const AWAY = .25;
@@ -91,7 +91,7 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
     // Kept from them, it is back on the table before the hammer is.
     tug = step(tug, over ? 0 : 1, over ? BACK : LIFT);
     // Torn out of his hand he gives way, off to his right.
-    reel = step(reel, Number(taken), .35);
+    reel = step(reel, Number(taken), GIVES);
     // Won, they go back with it: seconds of that film.
     back = hold > 0 && pull?.end || taken && hold > 0 || over && back > 0 ? back + dt : 0;
     // Whoever loses lets go.
