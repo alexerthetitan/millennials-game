@@ -1355,3 +1355,6 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **Corners of the flat** (shared/level/corners.ts): in the model many walls end 2 to 10 mm before the next one, in every room; the slits are closed when the flat is loaded, not in the model's file (large, and other cards change it).
 - **A door in a staged chase** flies open without waiting for whoever stands at its edge (`SLIM`, shared/doors.ts); outside a chase it waits as before.
 - **The grab by the ear** is not this card's: M-140 does it once for the whole game. The bathroom ends on Sebi storming in, his arm already up.
+- **The slipper** (Xer decides nothing here yet): Sebi picks it up from the pair on the floor by the kitchen's door, because his model keeps its shoes on; the escape goes out into the hall, where they duck as it passes over them.
+- **What is in the air lands first** (`lands` in shared/chases.ts): a miss that ends the chase waits until the slipper has hit them and lies on the floor.
+- **A press at its last moment** still gets them away: his arm and the slipper arrive 13 and 16 ticks after the mark (shared/act1/slipper.ts).

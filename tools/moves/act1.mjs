@@ -1,7 +1,8 @@
 // M-130: the filmed movements of act 1's chases (CMU, free to use; the files: github.com/una-dinosauria/cmu-mocap), laid on Sebi and the four
 // players like tug.mjs lays the pull. The bathroom: `Knock` (82_16: on tiptoe, both fists on the door, right and left in turn), `Croon` (120_04)
 // and `Sing` (26_04: somebody singing "I'm a little teapot" with all its gestures), `Fume` (his own MxAngryPoint: narrow enough for a doorway, from his model's file: the layer reads only this one), `Bathe` (02_10: bent over the water, up at the knock), `Flush`
-// (111_17: down to it with the right hand).
+// (111_17: down to it with the right hand). The slipper: `Lift` (111_17: up from the floor with something in the right hand), `Toss` (111_33:
+// a step and an overhand throw), `Duck` (77_09: down in a crouch, hands up), `DuckRun` (127_37: running, bent low under something).
 // In each the body looks along its front at MIDDLE, the hips over the floor's 0 there. Run it again after pack.mjs.
 // Run: CMU=<folder with the .bvh files> GLTF=<tools/gltf with node_modules> node tools/moves/act1.mjs
 import { join } from 'node:path';
@@ -13,9 +14,13 @@ const takes = {
   Knock: { of: '82_16', FROM: 3.4, TO: 8, MIDDLE: 5, spread: .36 },
   Croon: { of: '120_04', FROM: 2.2, TO: 9.2, MIDDLE: 5.9, spread: .22 },
   Sing: { of: '26_04', FROM: 1, TO: 8, MIDDLE: 3, fps: 20, roll: true, left: .15 },
-  Bathe: { of: '02_10', FROM: 4.2, TO: 5.4, MIDDLE: 5.2 },
-  Flush: { of: '111_17', FROM: .4, TO: 1, MIDDLE: 3.4 },
-}, HIS = ['Knock', 'Croon'];
+  Bathe: { of: '02_10', FROM: 4.2, TO: 5.4, MIDDLE: 5.2, fps: 20 },
+  Flush: { of: '111_17', FROM: .4, TO: 1, MIDDLE: 3.4, fps: 20 },
+  Lift: { of: '111_17', FROM: .2, TO: 3.2, MIDDLE: 3.4 },
+  Toss: { of: '111_33', FROM: 1, TO: 3, MIDDLE: 1.2 },
+  Duck: { of: '77_09', FROM: 1.5, TO: 3.66, MIDDLE: 1.5, fps: 15 },
+  DuckRun: { of: '127_37', FROM: 1.3, TO: 2.75, MIDDLE: 1.4, spot: true, fps: 20 },
+}, HIS = ['Knock', 'Croon', 'Lift', 'Toss'];
 for (const [name, { of, ...how }] of Object.entries(takes)) {
   const actor = film(of), way = { ...how, line: front(actor, how.MIDDLE) };
   if (HIS.includes(name)) await lay(actor, 'shared/sebi/phone/sebi.glb', 'shared/sebi/moves.glb', name, way);

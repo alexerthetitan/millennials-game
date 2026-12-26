@@ -1,0 +1,44 @@
+// M-130: the slipper's chase, tick by tick: when he has it up from the floor, when his arm comes down, when it flies and where it lies. For the
+// bodies (shared/players/slippers.ts), the slipper itself (props.ts), the sound, and who walks where (server/act1.ts).
+import type { Mood } from '../characters/face.ts';
+import type { ChaseView } from '../chases.ts';
+import { doors, type Point } from '../level/apartment.ts';
+
+type At = Pick<ChaseView, 'part' | 'marks' | 'at'>;
+/** Ticks into `aims`: he bends for it; his hand is at it; he is up again. */
+export const BENDS = 9, GRABS = 36, UP = 58;
+/** Ticks after a mark at which his arm comes down where they stood, and at which the slipper is at their head: a press at its last moment, from
+ *  a slow phone, still has them away in time. */
+export const SWAT = 13, REACH = 16;
+/** The same as they run past him: they are gone already. */
+export const GRASP = 8;
+/** Ticks it is in the air to their head, and from there to the floor. */
+export const FLIES = 8, LANDS = 7;
+/** The step in his throw, metres; and the tick of `low` at which he stands again after it (two later in `door`). */
+export const TOSSES = { on: .39, left: .32 }, LANDED = 50;
+/** Where he stands to pick it up, inside the kitchen's door, and where the pair lies: before him, to his right. */
+export function pair(): { stands: Point; lies: Point } {
+  const { x, z, w, d } = doors.find((door) => door.id === 'kitchen')!.box;
+  return { stands: { x: x + w + .24, z: z + d * .42 }, lies: { x: x + w + .66, z: z + d * .42 + .36 } };
+}
+/** The parts he throws in. */
+export const throws = (part: string) => part === 'low' || part === 'door';
+/** Ticks into the part at which it is at their head. */
+export const reaches = (it: At) => throws(it.part) && it.marks?.[0] ? it.marks[0].at - it.at + REACH : undefined;
+/** Ticks into the part at which something is heard: it hits them, or the floor. */
+export function heard(it: At): number | undefined {
+  const at = reaches(it);
+  return at === undefined ? undefined : it.marks![0].hit ? at + LANDS : at;
+}
+
+/** Their face, so many ticks into a part. */
+export function faceIn(it: At, tick: number): { mood: Mood; strength?: number } | undefined {
+  const t = tick - it.at;
+  switch (it.part) {
+    case 'aims': return t < 16 ? undefined : { mood: 'surprised' };
+    case 'pick': case 'round': return { mood: 'worried', strength: 1.2 };
+    case 'cut': case 'low': case 'door': return (it.marks ?? []).some((mark) => mark.hit) ? { mood: 'worried' } : { mood: 'scared' };
+    case 'over': case 'thud': return t < 16 ? { mood: 'worried' } : { mood: 'amused' };
+    case 'caught': return { mood: 'scared' };
+  }
+}

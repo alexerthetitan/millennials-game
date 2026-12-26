@@ -4,9 +4,10 @@
 import { AGAIN, KNOCK, knockAt, LOOP, OPENS, STORM } from '../act1/bath.ts';
 import type { ChaseView } from '../chases.ts';
 import { HZ, type Character } from '../constants.ts';
-import { doors, furniture, type Point } from '../level/apartment.ts';
+import { doors, furniture } from '../level/apartment.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
 import type { Catching } from './catching.ts';
+import { facing, missed, mix, pose, smooth, swell, type Act } from './layers.ts';
 import { catchClip, type Catcher, type SlapClip } from './slaps.ts';
 import type { SlapPose } from './slapping.ts';
 
@@ -40,35 +41,6 @@ const SHRUGS = .95, STORMS = 2.05, TURNS = .35;
 const la = (s: number) => s < 0 ? s > -.3 ? 'C' : 'A' : s < .19 ? 'D' : s < .24 ? 'B' : s < .43 ? 'D' : s < .48 ? 'B' : s < .8 ? 'D' : s < 1.02 ? 'E' : 'A';
 /** Fists, for the banging: the take has them, the fingers have a layer of their own. */
 const FIST: SlapPose['work'] = { upright: 0, hands: {}, holds: { Left: 'Fist', Right: 'Fist' } };
-const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
-const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-const facing = (from: Point, to: Point) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
-const mix = (a: number, b: number, k: number) => a + (b - a) * k;
-
-/** One clip for a body: where in the world it stands and looks (without: where the server has it), how much of it. */
-interface Act { clip?: SlapClip; t: number; weight: number; on?: Point & { yaw: number }; work?: SlapPose['work']; mouth?: SlapPose['mouth']; /** Chest, arms and head only: the legs walk. */ top?: true }
-const upper = new WeakMap<SlapClip, SlapClip>();
-function halved(clip: SlapClip) {
-  let half = upper.get(clip);
-  if (!half) upper.set(clip, half = clip.filter(({ bone }) => !/^Hips$|Leg$|Foot$|Toes$/.test(bone)));
-  return half;
-}
-/** Several on top of each other, the last one uppermost. */
-function pose(acts: Act[], body: Intent): SlapPose | undefined {
-  let out: SlapPose | undefined, x = 0, z = 0, turn = 0;
-  for (const act of acts) if (act.weight > .001) {
-    x = mix(x, act.on ? act.on.x - body.x : 0, act.weight); z = mix(z, act.on ? act.on.z - body.z : 0, act.weight);
-    turn += wrap((act.on ? wrap(act.on.yaw - body.yaw) : 0) - turn) * act.weight;
-  }
-  for (const act of [...acts].reverse()) if (act.clip && act.weight > .001) out = { clip: act.top ? halved(act.clip) : act.clip, t: act.t, weight: act.weight, x, z, turn, ...(act.top ? {} : { whole: true as const }), ...(act.work ? { work: act.work } : {}), ...(act.mouth ?? out?.mouth ? { mouth: act.mouth ?? out?.mouth } : {}), ...(out ? { over: out } : {}) };
-  return out;
-}
-
-/** Seconds since each press that went wrong. */
-const missed = (it: ChaseView, t: number) => (it.marks ?? []).flatMap((mark) => { const s = t - ((mark.said ?? mark.at) - it.at) / HZ; return mark.hit === false && s >= 0 ? [s] : []; });
-/** In within `into` seconds, out again over `out` from `until` on. */
-const swell = (s: number, into: number, until: number, out: number) => smooth(s / into) * (1 - smooth((s - until) / out));
-
 export function createBathing(clip: (who: Catcher, name: string) => SlapClip | undefined) {
   /** What the part before this one ended in, so that nothing jumps. */
   let key = '', before: { his: Act[]; theirs: Act[]; t: number } | undefined, was: { part: string; t: number; song: number; it: ChaseView } | undefined, press = 0, lastT = 0;

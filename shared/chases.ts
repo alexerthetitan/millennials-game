@@ -38,7 +38,7 @@ export type Part =
   /** Two words, left and right. No answer in time: `silent` (0 left, 1 right). */
   | { do: 'choose'; ticks: number; ways: readonly [Way, Way]; silent: 0 | 1 }
   /** Presses at `marks` ticks into the part; several lists: the next time round another one, never by chance. */
-  | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string }
+  | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** M-130: so many ticks after a missed mark until it has hit them: caught waits for that. */ lands?: number }
   /** Hold from `from` to the end and do not let go. */
   | { do: 'hold'; ticks: number; word: ChaseWord; from: number; next: string };
 export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; parts: Readonly<Record<string, Part>> }

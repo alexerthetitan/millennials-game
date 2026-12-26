@@ -1,0 +1,108 @@
+// M-130: the slipper's chase on both bodies: he takes it up from the floor and shakes it at them, strikes and throws; they start back, duck, and
+// run bent under it. Filmed people (tools/moves/act1.mjs), worked out by every screen for itself from the snapshot; who walks where is the
+// server's (server/act1.ts), and when what happens is in shared/act1/slipper.ts.
+import { BENDS, FLIES, GRASP, REACH, reaches, SWAT, throws, UP } from '../act1/slipper.ts';
+import type { ChaseView } from '../chases.ts';
+import { HZ, type Character } from '../constants.ts';
+import type { Intent, Snapshot } from '../protocol.ts';
+import { missed, mix, pose, smooth, swell, type Act } from './layers.ts';
+import type { Catching } from './catching.ts';
+import { SLAP_CLIP } from './slap/table.ts';
+import { CAUGHT_CLIP, catchClip, type Catcher, type SlapClip } from './slaps.ts';
+import type { SlapPose } from './slapping.ts';
+
+/** Seconds of `Lift`: his hand is at the floor at 1.65, up again at the end; of `Toss`: it leaves his hand. */
+const LIFT = { from: .3, to: 2.75 }, LETS = .86, WINDS = .38, TOSSED = 1.95;
+/** Seconds of `Duck`: standing, down, still down, up again; of `DuckRun`: upright, lowest, upright. */
+const DUCK = { from: .22, down: .62, up: 1.6, to: 2.15 }, BENT = { from: .12, low: .74, to: 1.42 };
+/** Seconds into the last part. */
+const SHRUGS = 1.05;
+/** `DuckRun` covers 2.9 m a second, the server moves them at 2.1 or a little more. */
+const PACED = .76;
+const GRIP: SlapPose['work'] = { upright: 0, hands: {}, holds: { Right: 'Grip' } };
+
+export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | undefined) {
+  /** What the part before this one ended in, so that nothing jumps; `ducked`: since which tick they are down, `threw`: the tick he let go. */
+  let key = '', before: { his: Act[]; theirs: Act[] } | undefined, was: { t: number; it: ChaseView } | undefined, ducked: number | undefined, threw: number | undefined, since = 0;
+  /** The tick, without those they waited in this part for a phone that was gone: `ducked` and `threw` may lie before it. */
+  const clock = (it: ChaseView, t: number) => t * HZ + (it.part === 'over' || it.part === 'thud' ? since : it.at);
+  const looks = (at: Intent, share: number): SlapPose['work'] => ({ upright: 0, look: { at: [at.x, 1.55, at.z], share }, hands: {}, holds: { Right: 'Grip' } });
+
+  function his(t: number, it: ChaseView, you: Intent): Act[] {
+    const mark = it.marks?.[it.part === 'round' ? 1 : 0], fume = clip('sebi', 'Fume'), at = clock(it, t);
+    // Shaken at them while he comes: from the moment he is up.
+    const shakes = (s: number, weight: number): Act => ({ clip: fume, t: Math.max(0, Math.min(1.96, s)), weight, top: true, work: looks(you, .7) });
+    if (it.part === 'aims' || it.part === 'pick') {
+      const s = (it.part === 'pick' ? t + 36 / HZ : t) - BENDS / HZ, up = (UP - BENDS) / HZ;
+      return [{ clip: clip('sebi', 'Lift'), t: mix(LIFT.from, LIFT.to, Math.max(0, Math.min(1, s / up))), weight: smooth((s + .1) / .3) * (1 - smooth((s - up + .15) / .35)), work: GRIP }, shakes(s - up, smooth((s - up) / .35) * (1 - smooth((s - up - 1.7) / .3)))];
+    }
+    // The flat of it, from the side, at where they stood.
+    if (it.part === 'cut' && mark) {
+      const s = t - (mark.at - it.at + SWAT) / HZ, { start, hit, end } = SLAP_CLIP;
+      return [{ clip: clip('sebi', catchClip(it.who)), t: Math.max(start, Math.min(end, hit + s)), weight: smooth((s + hit - start) / .3) * (1 - smooth((s - .35) / .4)), top: true, work: GRIP }];
+    }
+    // From above, after them, as they run past: the door's leaf is beside him.
+    if (it.part === 'round' && mark) { const s = t - (mark.at - it.at + GRASP) / HZ; return [{ clip: clip('sebi', 'Toss'), t: Math.max(0, Math.min(TOSSED, LETS + s)), weight: smooth((s + LETS - WINDS) / .25) * (1 - smooth((s - .5) / .3)), top: true, work: looks(you, .7) }]; }
+    if (throws(it.part) && mark) {
+      const s = t - (mark.at - it.at + REACH - FLIES) / HZ;
+      return [...(it.part === 'low' ? [shakes(t + .2, smooth(t / .25))] : []), { clip: clip('sebi', 'Toss'), t: Math.max(0, Math.min(TOSSED, LETS + s)), weight: smooth((s + LETS - WINDS) / .25) * (1 - smooth((s - TOSSED + LETS) / .3)), work: looks(you, .6) }];
+    }
+    // It missed: his empty hand after it.
+    if (it.part === 'over' || it.part === 'thud') { const s = threw === undefined ? t : (at - threw) / HZ - 1.1; return [shakes(s, smooth((t - .05) / .3) * (1 - smooth((t - 1.1) / .4)))]; }
+    // As he comes at them his arm goes up already, as in the slap that follows.
+    if (it.part === 'caught') return [{ clip: clip('sebi', catchClip(it.who)), t: Math.max(0, t - .5) * .7, weight: smooth((t - .4) / .3), top: true }];
+    return [];
+  }
+  /** He has gone: a shrug after him. */
+  const shrugs = (who: Character, t: number): Act => ({ clip: clip(who, 'MxShrug'), t: Math.max(0, t - SHRUGS), weight: smooth((t - SHRUGS) / .3) * (1 - smooth((t - SHRUGS - 1.2) / .3)), top: true });
+  function theirs(who: Character, t: number, it: ChaseView, sebi: Intent): Act[] {
+    const scared = clip(who, 'Scared'), struck = clip(who, CAUGHT_CLIP), at = clock(it, t), mark = it.marks?.[it.part === 'round' ? 1 : 0], flinch = (s: number, weight: number, long = .7): Act => ({ clip: scared, t: .25 + Math.max(0, Math.min(1.4, s)), weight: weight * swell(s, .18, long, .4), top: true, work: { upright: 0, look: { at: [sebi.x, 1.6, sebi.z], share: .6 }, hands: {}, holds: {} } });
+    const wrong = missed(it, t);
+    // The head goes with the blow, a hand up to it, then the look at him.
+    const blow = (s: number): Act => ({ clip: struck, t: Math.max(SLAP_CLIP.start, Math.min(SLAP_CLIP.end, SLAP_CLIP.hit + s)), weight: smooth((s + .06) / .1) * (1 - smooth((s - .8) / .4)), top: true });
+    if (it.part === 'cut') {
+      // A start back from his arm, hands up; too late: it has them on the shoulder.
+      const mine = mark?.hit && mark.said !== undefined ? t - (mark.said - it.at) / HZ : -1;
+      return [...(mine >= 0 ? [{ clip: clip(who, 'Reel'), t: Math.min(1.05, mine), weight: swell(mine, .15, .75, .4), top: true as const }] : []), ...(wrong.length ? [blow(t - ((mark!.at - it.at) + SWAT) / HZ)].map((act) => ({ ...act, weight: act.weight * smooth((wrong[0] + .02) / .12) })) : [])];
+    }
+    if (it.part === 'round') return wrong.map((s) => flinch(s, .8, .45));
+    const hits = reaches(it);
+    if (it.part === 'door' && mark && hits !== undefined) {
+      if (mark.hit && mark.said !== undefined) {
+        // Lowest as it passes; one who was late goes down faster.
+        const lands = hits / HZ, need = (BENT.low - BENT.from) / PACED, from = Math.max((mark.said - it.at) / HZ, lands - need), rate = (BENT.low - BENT.from) / Math.max(.1, lands - from);
+        const s = t < lands ? BENT.from + Math.max(0, t - from) * rate : BENT.low + (t - lands) * PACED;
+        return [{ clip: clip(who, 'DuckRun'), t: Math.min(BENT.to, s), weight: smooth((t - from + .02) / .14) * (1 - smooth((s - BENT.to + .14) / .14)) }];
+      }
+      return wrong.length ? [blow(t - hits / HZ)] : [];
+    }
+    if (it.part === 'low' && wrong.length && hits !== undefined) return [blow(t - hits / HZ)];
+    if ((it.part === 'low' || it.part === 'over') && ducked !== undefined) {
+      const s = (at - ducked) / HZ + DUCK.from;
+      return [...(it.part === 'over' ? [shrugs(who, t)] : []), { clip: clip(who, 'Duck'), t: Math.min(DUCK.to, s), weight: smooth((s - DUCK.from) / .15) * (1 - smooth((s - DUCK.to + .3) / .3)), work: { upright: 0, look: { at: [sebi.x, 1.5, sebi.z], share: .6 * smooth((s - 1.3) / .4) }, hands: {}, holds: {} } }];
+    }
+    if (it.part === 'over' || it.part === 'thud') return [shrugs(who, t)];
+    return [];
+  }
+
+  /** `at`: where somebody is drawn, undefined when they are not. `beat`: the tick with the part between two (the timeline's `at`). */
+  return function update(state: Snapshot, at: (who: Character) => Intent | undefined, beat = state.tick): Catching | undefined {
+    const it = state.phase === 'playing' && state.moment?.kind === 'chase' && state.moment.id === 'slipper' ? state.moment : undefined, { sebi } = state, you = it && at(it.who);
+    if (!it?.stand || !sebi || !you || !['Lift', 'Toss', 'Fume', catchClip(it.who)].every((name) => clip('sebi', name)) || !['Duck', 'DuckRun', 'Reel', 'Scared', 'MxShrug', CAUGHT_CLIP].every((name) => clip(it.who, name))) { key = ''; was = before = undefined; ducked = threw = undefined; return undefined; }
+    const t = Math.max(0, (beat - it.at) / HZ), hits = reaches(it);
+    if (it.part !== key) { before = was && { his: his(was.t, was.it, you), theirs: theirs(it.who, was.t, was.it, sebi) }; key = it.part; since = it.at; }
+    if (hits !== undefined) { threw = it.at + hits - FLIES; ducked = it.part === 'low' && it.marks![0].hit ? it.marks![0].said : undefined; }
+    else if (it.part !== 'over' && it.part !== 'thud') threw = ducked = undefined;
+    was = { t, it };
+    const left = before ? 1 - smooth(t / .3) : 0, under = (acts: Act[] | undefined, over: Act[]) => {
+      if (!(left > 0) || !acts) return over;
+      // Under a whole body it stays; under arms alone, or nothing, it goes with the time.
+      const whole = Math.max(0, ...over.map((act) => act.top ? 0 : act.weight)), stays = left + (1 - left) * whole ** 3;
+      return [...acts.map((act) => ({ ...act, weight: act.weight * stays })), ...over.map((act) => ({ ...act, weight: act.weight * (1 - left) }))];
+    };
+    const mine = pose(under(before?.his, his(t, it, you)), sebi), caught = pose(under(before?.theirs, theirs(it.who, t, it, sebi)), you);
+    if (!mine && !caught) return undefined;
+    const idle = (who: Catcher): SlapPose => ({ clip: clip(who, who === 'sebi' ? 'Lift' : 'Duck')!, t: 0, weight: 0, x: 0, z: 0, turn: 0 });
+    return { victim: it.who, sebi: mine ?? idle('sebi'), caught: caught ?? idle(it.who) };
+  };
+}

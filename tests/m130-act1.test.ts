@@ -10,6 +10,7 @@ import { PACE, Staging, type Stage } from '../server/staging.ts';
 import { blocks, hidden } from '../server/takes.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACT1, ACT1_CHASES, ACT1_DANGER, type Act1Chase } from '../shared/chases-act1.ts';
+import { UP } from '../shared/act1/slipper.ts';
 import type { ChaseView } from '../shared/chases.ts';
 import { HZ, type Character } from '../shared/constants.ts';
 import { doors, landmarks, radiators, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
@@ -71,8 +72,8 @@ for (const [name, lay] of plans) test(`${name}: every way through each: on free 
         seen.forEach((s, i) => {
           for (const who of ['sebi', 'you'] as const) {
             assert.equal(blocked(s[who], s.shut), false, `${label} ${s.part} ${who} ${s[who].x} ${s[who].z}`);
-            // He is on his way, or he has them: never a second on one spot before he has turned away.
-            if (who === 'sebi' && i >= HZ && ['comes', 'pick', 'cover', 'aims'].includes(s.part) && seen[i - HZ].part === s.part && s.sebi.x === seen[i - HZ].sebi.x && s.sebi.z === seen[i - HZ].sebi.z) assert.equal(id, 'bath', `${label} ${s.part}: he waits`);
+            // He is on his way, or he has them, or he takes up the slipper: never a second on one spot before he has turned away.
+            if (who === 'sebi' && i >= HZ && ['comes', 'pick', 'cover', 'aims'].includes(s.part) && seen[i - HZ].part === s.part && s.sebi.x === seen[i - HZ].sebi.x && s.sebi.z === seen[i - HZ].sebi.z && !(id === 'slipper' && i <= UP + 1)) assert.equal(id, 'bath', `${label} ${s.part}: he waits`);
             if (i) assert.ok(Math.hypot(s[who].x - seen[i - 1][who].x, s[who].z - seen[i - 1][who].z) <= PACE.run / HZ + 1e-6, `${label} ${s.part} ${who} jumps`);
           }
           if (roomAt(s.sebi) === roomAt(s.you)) assert.ok(Math.hypot(s.sebi.x - s.you.x, s.sebi.z - s.you.z) >= .45, `${label} ${s.part}: into each other, ${Math.hypot(s.sebi.x - s.you.x, s.sebi.z - s.you.z)}`);

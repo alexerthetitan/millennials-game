@@ -3,7 +3,9 @@ Branch card/m-130 (logs/.wt/m-130), stands on card/m-128 62db1c5. Not pushed. Ch
 - Tests: tests/m130-act1.test.ts. Bots: `scripts/sim-run.ts`, line "act 1 chases". Real pages: logs/m130/look.sh, which waits in the numbered queue (logs/slot.py).
 - Step 3, the bathroom's filmed movements and misses: built, reviewed. Real pages: `WHO=alex MEASURE=1 logs/m130/film.sh miss` (song, miss, caught, flush, flushmiss; a third argument 1: the sound). Packing: `CMU=$PWD/logs/m130/mocap GLTF=$PWD/../../../tools/gltf node tools/moves/act1.mjs`.
 - The grab by the ear is M-140's (whole game). What was tried here is ef45034 on card/m-130-ear, not in this branch.
-- NEXT: slipper and bill in filmed movement, the same way as the bathroom, one FOR-CHECKER.md for both. Then delete logs/m130/out. When main joins: its tests/m056-plush.test.ts mends the one that fails by chance here.
+- The slipper in filmed movement: built and reviewed (`logs/m130/film.sh cut`, cutmiss, cutcaught, round, roundmiss, roundcaught), not yet seen by a fresh viewer.
+- The bathroom again (Xer, 26 Dec): its door is solid wood in the whole game (`woodDoor`, shared/level/model.ts); hot water, STINGE LUMINA instead of TRAGE APA, opera: in work.
+- NEXT: the bill in filmed movement, one FOR-CHECKER.md for slipper and bill. Then delete logs/m130/out. When main joins: its tests/m056-plush.test.ts mends the one that fails by chance here.
 
 # Run (2026-12-25): M-128 chases with choices · the machine and the short struggle are built, not in main
 Branch card/m-128 (logs/.wt/m-128), card/m-123 (de8fc99) joined: goes into main right after it. The struggle took the place of `Room.mercy`; after a return it is easier (`returns` in server/chase.ts). Not pushed. What is where, how to add one: docs/cards/M-128-chases.md. Choices: docs/DECISIONS.md, M-128. Plan of all twelve: vault Codex/Notes/Plan - Chases with choices 2026-12-25.

@@ -61,7 +61,7 @@ export const pullClip = (who: Character) => `Pull_${who[0].toUpperCase()}${who.s
 export const earClip = (who: Character) => `Ear_${who[0].toUpperCase()}${who.slice(1)}`, EARWALK_CLIP = 'EarWalk';
 /** M-115a: his hammer; and the two who pull at the thermostat, filmed together (tools/moves/tug.mjs), and the steps back of whoever has won it. */
 export const SMASH_CLIP = 'Smash', RESIST_CLIP = 'Resist', PULLER_CLIP = 'Tug', REEL_CLIP = 'Reel';
-const MORE = /^(Pull|Scratch$|SlipFallGetUp$|Ear|Smash$|Resist$|Tug$|Reel$|Knock$|Croon$|Fume$|Sing$|Bathe$|Flush$|MxShrug$|Scared$)/;
+const MORE = /^(Pull|Scratch$|SlipFallGetUp$|Ear|Smash$|Resist$|Tug$|Reel$|Knock$|Croon$|Fume$|Sing$|Bathe$|Flush$|MxShrug$|Scared$|Lift$|Toss$|Duck$|DuckRun$)/;
 const catches = async (who: Catcher): Promise<SlapClips> => {
   const [slap, moves] = await Promise.all([fetchClips(CATCH_FILES[who]), moveClips(who)]);
   // His attacks hold them both for a second: without them nothing would show.

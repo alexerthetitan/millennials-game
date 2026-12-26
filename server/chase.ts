@@ -95,6 +95,8 @@ export class Chase {
       this.slack = this.held ? 0 : this.slack + 1;
       if (this.slack >= CHASE.slack) { this.slack = 0; this.closer += this.danger.miss; }
     }
+    // What is in the air already lands first.
+    if (this.closer >= this.danger.steps && it.do === 'press' && this.marks.some((mark) => mark.hit === false && now < mark.at + (it.lands ?? 0))) return false;
     if (this.closer >= this.danger.steps && !last) {
       // A choice still parts ways first: they see what they chose.
       if (!this.picked || now >= this.picked.tick + CHASE.cut) { this.enter(this.script.caught, now); this.end = { tick: now, won: false }; }

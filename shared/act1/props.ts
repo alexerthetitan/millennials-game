@@ -2,14 +2,16 @@
 // and then over it, the slipper in his hand and through the air. Made once, in code; nothing loads and nothing compiles mid-round.
 import * as THREE from 'three';
 import type { ChaseView } from '../chases.ts';
-import type { RoomId } from '../level/apartment.ts';
+import type { Point, RoomId } from '../level/apartment.ts';
+import { HZ } from '../constants.ts';
 import type { Snapshot } from '../protocol.ts';
+import { FLIES, GRABS, LANDS, pair, reaches } from './slipper.ts';
 import { foldedAt, FOLDED, HUNG, radiatorAt } from './blanket.ts';
 
-/** Ticks before its mark that the slipper leaves his hand, and after it that it lies. */
-const FLIES = 7, LANDS = 7;
 /** How high it passes: over somebody who ducks. */
-const OVER = 1.42;
+const OVER = 1.42, HEAD = 1.58;
+/** Metres it goes on past them; and how far it springs back from a head. */
+const PAST = 1.3, BACK = .45;
 const EDGE = .02;
 
 /** The gas bill: red head, lines, the sum in a box. (No canvas: the node tests have none.) */
@@ -89,24 +91,28 @@ function slipper() {
   const upper = new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2);
   upper.scale(.054, .062, .1);
   upper.translate(0, 0, .044);
-  const group = new THREE.Group();
-  group.add(new THREE.Mesh(sole, new THREE.MeshStandardMaterial({ color: '#4a3527', roughness: 1 })), new THREE.Mesh(upper, new THREE.MeshStandardMaterial({ color: '#8c2f39', roughness: 1 })));
+  const group = new THREE.Group(), felt = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 1 }), rim = new THREE.TorusGeometry(.043, .013, 8, 20);
+  // A woolly rim round the opening, leaning back over it.
+  rim.rotateX(-.5);
+  rim.translate(0, .022, -.022);
+  group.add(new THREE.Mesh(sole, felt('#c9b48c')), new THREE.Mesh(upper, felt('#8c2f39')), new THREE.Mesh(rim, felt('#e9e0cc')));
   return group;
 }
 
 export function createAct1Props() {
-  const group = new THREE.Group(), cloth = wool(), bill = paper(), pile = folded(cloth), spread = hung(cloth), shoe = slipper();
+  const group = new THREE.Group(), cloth = wool(), bill = paper(), pile = folded(cloth), spread = hung(cloth), shoe = slipper(), other = slipper();
   group.name = 'act1';
-  for (const it of [bill, pile, spread, shoe]) { it.visible = false; group.add(it); }
+  for (const it of [bill, pile, spread, shoe, other]) { it.visible = false; group.add(it); }
   let where: RoomId | undefined;
   const palm = new THREE.Vector3(), turn = new THREE.Quaternion(), thrown = new THREE.Vector3();
-  /** The mark of the last throw. */
-  let threw: number | undefined;
+  /** The mark of the last throw, and where it flies to. */
+  let threw: string | undefined;
+  const to = { x: 0, z: 0 };
 
   /** `hand`: his right one, if he is drawn. */
   function update(state: Snapshot, hand?: THREE.Object3D) {
     const it = state.phase === 'playing' && state.moment?.kind === 'chase' ? state.moment as ChaseView : undefined, you = it && state.players.find((p) => p.character === it.who), room = it?.stand?.room;
-    for (const one of [bill, pile, spread, shoe]) one.visible = false;
+    for (const one of [bill, pile, spread, shoe, other]) one.visible = false;
     where = room;
     if (!it || !you || !room || it.id !== 'bill' && it.id !== 'slipper') { threw = undefined; return; }
     if (hand) { hand.getWorldPosition(palm); hand.getWorldQuaternion(turn); }
@@ -123,18 +129,27 @@ export function createAct1Props() {
       shown.rotation.y = lie.yaw;
       return;
     }
-    const mark = it.part === 'low' || it.part === 'door' ? it.marks?.[0]?.at : undefined, age = mark === undefined ? -Infinity : state.tick - (mark - FLIES);
-    if (mark !== undefined && age >= 0) {
-      if (threw !== mark) { threw = mark; thrown.copy(palm); }
-      const k = age / FLIES, far = Math.hypot(you.x - thrown.x, you.z - thrown.z) || 1, x = (you.x - thrown.x) / far, z = (you.z - thrown.z) / far;
-      // Straight at their head, a little over it; then on, and down.
-      const beyond = Math.max(0, k - 1), gone = Math.min(k * far, far + .9), y = k <= 1 ? thrown.y + (OVER - thrown.y) * k + .1 * Math.sin(Math.PI * k) : Math.max(.03, OVER - 1.4 * (beyond * FLIES / LANDS) ** 2);
+    const { lies } = pair(), hits = reaches(it), t = state.tick - it.at, age = hits === undefined ? -1 : t - (hits - FLIES), flat = (one: THREE.Object3D, at: Point, yaw: number) => { one.visible = true; one.position.set(at.x, .016, at.z); one.rotation.set(0, yaw, 0); };
+    // The pair by the door, toes to the room; one of them stays.
+    flat(other, { x: lies.x + .03, z: lies.z - .13 }, 1.75);
+    if (hits !== undefined && age >= 0) {
+      const mark = it.marks![0], one = it.part + (mark.at - it.at);
+      if (threw !== one) {
+        threw = one;
+        thrown.copy(palm);
+        // Where their head will be: out in the hall they run on.
+        const on = it.part === 'door' ? 2.2 * FLIES / HZ : 0;
+        to.x = you.x - Math.sin(you.yaw) * on; to.z = you.z - Math.cos(you.yaw) * on;
+      }
+      const far = Math.hypot(to.x - thrown.x, to.z - thrown.z) || 1, x = (to.x - thrown.x) / far, z = (to.z - thrown.z) / far, bonk = mark.hit === false, high = bonk ? HEAD : OVER, short = bonk ? .12 : 0, k = Math.min(1, age / FLIES), after = Math.min(1, Math.max(0, age - FLIES) / LANDS);
+      const gone = (far - short) * k + (bonk ? -BACK : it.part === 'door' ? PAST * .75 : PAST) * after, y = after > 0 ? Math.max(.016, high + (bonk ? .12 * Math.sin(Math.PI * Math.min(1, after * 2)) : 0) - high * after * after) : thrown.y + (high - thrown.y) * k + .1 * Math.sin(Math.PI * k);
       shoe.visible = true;
       shoe.position.set(thrown.x + x * gone, y, thrown.z + z * gone);
-      const rolls = Math.min(age, FLIES + LANDS);
-      shoe.rotation.set(y > .04 ? rolls * .9 : 0, Math.atan2(x, z), 0, 'YXZ');
-    } else if (it.part === 'over' || it.part === 'thud') shoe.visible = threw !== undefined;
-    else if (hand && it.part !== 'caught') {
+      shoe.rotation.set(after < 1 ? Math.min(age, FLIES + LANDS) * .9 : 0, Math.atan2(x, z) + (after < 1 ? 0 : .7), 0, 'YXZ');
+    } else if (threw !== undefined && (it.part === 'over' || it.part === 'thud' || it.part === 'caught')) shoe.visible = true;
+    else if (it.part === 'aims' && t < GRABS) flat(shoe, lies, 1.5);
+    else if (hand) {
+      threw = undefined;
       shoe.visible = true;
       shoe.position.copy(palm);
       shoe.position.y += .03;
@@ -145,7 +160,7 @@ export function createAct1Props() {
     group, update,
     show(seen: ReadonlySet<RoomId>) { group.visible = where !== undefined && seen.has(where); },
     /** Everything drawn once, before the round. */
-    prepare() { group.visible = true; for (const one of [bill, pile, spread, shoe]) one.visible = true; },
+    prepare() { group.visible = true; for (const one of [bill, pile, spread, shoe, other]) one.visible = true; },
     /** (The world frees geometries and materials.) */
     dispose() { bill.material.map!.dispose(); cloth.map!.dispose(); },
   };

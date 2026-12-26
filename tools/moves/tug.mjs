@@ -62,12 +62,15 @@ async function skeleton(file) {
 }
 
 /** `spread`: both whole arms turned outwards (radians), for shoulders narrower than the person's; or `left`, `right`. `fps`: pictures of the film kept a second. `line`: the way to the other, in the film. `mirror`: left for right, and the other way round the line. */
-export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, fps = FPS, spread = 0, left = spread, right = spread, roll = false }) {
+export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, fps = FPS, spread = 0, left = spread, right = spread, roll = false, spot = false }) {
   const it = await skeleton(model), y = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion().setFromAxisAngle(y, -line + Math.PI), scale = it.tall / actor.tall;
   const from = Object.fromEntries(Object.entries(BONES).map(([a, b]) => [mirror ? b.replace(/^(Left|Right)/, (s) => s === 'Left' ? 'Right' : 'Left') : b, a]));
   const order = []; it.root.traverse((bone) => { if (it.bones[bone.name] === bone && from[bone.name]) order.push(bone); });
   actor.to(MIDDLE);
   const middle = actor.at('Hips').setY(0), count = Math.round((TO - FROM) * fps) + 1, times = new Float32Array(count), way = new Float32Array(count * 3), turns = new Map(order.map((bone) => [bone.name, new Float32Array(count * 4)]));
+  // `spot`: a run on the spot: the film's even way forward is taken out (the server moves the body), only the sway stays.
+  const gone = new THREE.Vector3();
+  if (spot) { actor.to(TO); gone.copy(actor.at('Hips')); actor.to(FROM); gone.sub(actor.at('Hips')).setY(0); }
   const q = new THREE.Quaternion(), out = new THREE.Quaternion(), up = new THREE.Quaternion(), hands = [], lows = [], 
     // The heel behind the ankle and the tip of the shoe, on the floor as the model stands.
     soles = ['Left', 'Right'].flatMap((side) => [['Foot', -.06], ['Toes', .07]].map(([part, on]) => { const bone = it.bones[side + part]; return [bone, bone.worldToLocal(at(bone).add(new THREE.Vector3(0, 0, on)).setY(0))]; }));
@@ -85,7 +88,7 @@ export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mi
   for (let i = 0; i < count; i++) {
     times[i] = i / fps;
     actor.to(FROM + times[i]);
-    const p = actor.at('Hips').sub(middle).applyQuaternion(turn).multiplyScalar(scale);
+    const p = actor.at('Hips').addScaledVector(gone, -(FROM + times[i] - MIDDLE) / (TO - FROM)).sub(middle).applyQuaternion(turn).multiplyScalar(scale);
     if (mirror) p.x *= -1;
     if (roll) for (const side of ['Left', 'Right']) measure(side, !i);
     it.bones.Hips.position.copy(it.bones.Hips.parent.worldToLocal(p));
@@ -125,7 +128,7 @@ export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mi
   doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
   await io.write(join(repo, file), doc);
   // In the game a body at yaw 0 looks along -z: its x and z are the model's, turned round.
-  console.log(`${name} in ${file}: ${order.length} bones, ${count} frames, scale ${scale.toFixed(3)}, feet off the floor ${Math.min(...lows).toFixed(3)} to ${Math.max(...lows).toFixed(3)}; wrist, world, every fifth frame:`, hands.filter((_, i) => i % 5 === 0).map((h) => [-h.x, h.y, -h.z].map((v) => v.toFixed(2)).join(' ')).join(' | '));
+  console.log(`${name} in ${file}: ${order.length} bones, ${count} frames, scale ${scale.toFixed(3)}, ${spot ? `${(gone.length() * scale / (TO - FROM)).toFixed(2)} m/s, ` : ''}feet off the floor ${Math.min(...lows).toFixed(3)} to ${Math.max(...lows).toFixed(3)}; wrist, world, every fifth frame:`, hands.filter((_, i) => i % 5 === 0).map((h) => [-h.x, h.y, -h.z].map((v) => v.toFixed(2)).join(' ')).join(' | '));
 }
 // (tools/moves/act1.mjs lays its own takes with the same three.)
 if (import.meta.main) {

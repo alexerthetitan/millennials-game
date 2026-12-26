@@ -1,0 +1,36 @@
+// M-130: filmed clips laid over each other on a body during a chase (bathing.ts, slippers.ts).
+import type { ChaseView } from '../chases.ts';
+import { HZ } from '../constants.ts';
+import type { Point } from '../level/apartment.ts';
+import type { Intent } from '../protocol.ts';
+import type { SlapClip } from './slaps.ts';
+import type { SlapPose } from './slapping.ts';
+
+export const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
+export const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+export const facing = (from: Point, to: Point) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
+export const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+
+/** One clip for a body: where in the world it stands and looks (without: where the server has it), how much of it. */
+export interface Act { clip?: SlapClip; t: number; weight: number; on?: Point & { yaw: number }; work?: SlapPose['work']; mouth?: SlapPose['mouth']; /** Chest, arms and head only: the legs walk. */ top?: true }
+const upper = new WeakMap<SlapClip, SlapClip>();
+function halved(clip: SlapClip) {
+  let half = upper.get(clip);
+  if (!half) upper.set(clip, half = clip.filter(({ bone }) => !/^Hips$|Leg$|Foot$|Toes$/.test(bone)));
+  return half;
+}
+/** Several on top of each other, the last one uppermost. */
+export function pose(acts: Act[], body: Intent): SlapPose | undefined {
+  let out: SlapPose | undefined, x = 0, z = 0, turn = 0;
+  for (const act of acts) if (act.weight > .001) {
+    x = mix(x, act.on ? act.on.x - body.x : 0, act.weight); z = mix(z, act.on ? act.on.z - body.z : 0, act.weight);
+    turn += wrap((act.on ? wrap(act.on.yaw - body.yaw) : 0) - turn) * act.weight;
+  }
+  for (const act of [...acts].reverse()) if (act.clip && act.weight > .001) out = { clip: act.top ? halved(act.clip) : act.clip, t: act.t, weight: act.weight, x, z, turn, ...(act.top ? {} : { whole: true as const }), ...(act.work ? { work: act.work } : {}), ...(act.mouth ?? out?.mouth ? { mouth: act.mouth ?? out?.mouth } : {}), ...(out ? { over: out } : {}) };
+  return out;
+}
+
+/** Seconds since each press that went wrong. */
+export const missed = (it: ChaseView, t: number) => (it.marks ?? []).flatMap((mark) => { const s = t - ((mark.said ?? mark.at) - it.at) / HZ; return mark.hit === false && s >= 0 ? [s] : []; });
+/** In within `into` seconds, out again over `out` from `until` on. */
+export const swell = (s: number, into: number, until: number, out: number) => smooth(s / into) * (1 - smooth((s - until) / out));

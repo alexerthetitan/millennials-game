@@ -1,6 +1,7 @@
 // M-130: the chases of act 1, the comedy: he is angry like a flatmate, and nobody dies. Data only: scripts and danger; where they stand
 // and walk is in server/act1.ts, when each one begins too.
 import { STORM } from './act1/bath.ts';
+import { LANDS, REACH } from './act1/slipper.ts';
 import type { ChaseScript, Danger } from './chases.ts';
 import { HZ } from './constants.ts';
 
@@ -16,6 +17,9 @@ export const ACT1_DANGER: Record<Act1Chase, Danger> = { bill: { ...COMIC }, slip
 /** When: the bill not in the first seconds of a round, the other two from this temperature on, until 16 °C; and how long one waits for somebody else when the same player had the last one. */
 export const ACT1 = { bill: 45 * HZ, slipper: 4, bath: 7, /** The first knock (M-118) lets the slipper go first until then, °C. */ knock: 12, /** Metres from the door of the kitchen or a bathroom, in the hall. */ near: 2, turnTicks: 60 * HZ, /** After an ordinary catch. */ breath: 20 * HZ } as const;
 
+/** Until it lies on the floor. */
+const LANDED_ON = REACH + LANDS + 1;
+
 export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
   // He comes in with the gas bill; the radiator behind them is hot.
   bill: { first: 'comes', caught: 'caught', parts: {
@@ -28,15 +32,16 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     sniffs: { do: 'watch', ticks: 56, next: 'away' },
     caught: { do: 'watch', ticks: 24, next: 'away' },
   } },
-  // The slipper comes off his foot. (Nobody gets round the table in this kitchen: right is a feint, left the plain run for the door.)
+  // He picks a slipper up by the door. (Nobody gets round the table in this kitchen: right is a feint, left the plain run for the door.) When
+  // his arm comes down and when it flies: shared/act1/slipper.ts; a throw is over before its part is.
   slipper: { first: 'aims', caught: 'caught', parts: {
     aims: { do: 'watch', ticks: 36, next: 'pick' },
     pick: { do: 'choose', ticks: 60, ways: [{ word: 'left', to: 'cut', costs: 1 }, { word: 'right', to: 'round' }], silent: 0 },
-    cut: { do: 'press', ticks: 54, word: 'turn', marks: [[24], [28]], next: 'low' },
-    low: { do: 'press', ticks: 40, word: 'duck', marks: [[24], [20]], next: 'over' },
-    over: { do: 'watch', ticks: 44, next: 'away' },
-    round: { do: 'press', ticks: 62, word: 'run', marks: [[22, 46], [26, 48]], next: 'door' },
-    door: { do: 'press', ticks: 40, word: 'duck', marks: [[22], [26]], next: 'thud' },
+    cut: { do: 'press', ticks: 45, word: 'turn', marks: [[24], [28]], next: 'low' },
+    low: { do: 'press', ticks: 45, word: 'duck', marks: [[20]], next: 'over', lands: LANDED_ON },
+    over: { do: 'watch', ticks: 46, next: 'away' },
+    round: { do: 'press', ticks: 58, word: 'run', marks: [[22, 46], [26, 48]], next: 'door' },
+    door: { do: 'press', ticks: 50, word: 'duck', marks: [[22]], next: 'thud', lands: LANDED_ON },
     thud: { do: 'watch', ticks: 36, next: 'away' },
     caught: { do: 'watch', ticks: 24, next: 'away' },
   } },
