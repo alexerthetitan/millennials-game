@@ -46,8 +46,8 @@ const UNDER_WAY = .8;
 const STEEP = 1.15;
 /** The hips go down at most so far for a leg that stands far out, and no faster (m, m/s). */
 const LOWER = .05, SINKS = .25;
-/** Higher than this a foot is in mid-step (m). */
-const HIGH = .09;
+/** At a stop the feet go with the clips, unless the hips still have this far to go (rad); what they were from the clip goes this soon (1/s). */
+const GLIDES = .4, GLIDE = 12;
 /** So long after the last step the standing clip says where the feet stand (s). */
 const STOOD = .4;
 /** Slower than this they stand, whatever the clip still does (m/s). */
@@ -134,7 +134,7 @@ export function createSetOff(model: THREE.Object3D, bones: Record<string, THREE.
     return out.makeBasis(x, along, goalZ.crossVectors(x, along));
   }
   const root = model.parent!, place = new THREE.Vector3(), placeWas = new THREE.Vector3();
-  let pace = 0, low = 0, lag = 0, stood = 1, homed = false;
+  let pace = 0, low = 0, lag = 0, stood = 1, homed = false, gliding = false;
   const sat = new THREE.Vector3();
   const spot = new THREE.Vector3(), aim = new THREE.Vector3(), gap = new THREE.Vector3(), goalZ = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), hinge = new THREE.Vector3();
   function lay(bone: THREE.Object3D, was: THREE.Vector3, now: THREE.Vector3, own: THREE.Vector3, next: THREE.Vector3) {
@@ -217,14 +217,13 @@ export function createSetOff(model: THREE.Object3D, bones: Record<string, THREE.
       const far0 = ready && !jumped && dt > 0 ? Math.hypot(place.x - placeWas.x, place.z - placeWas.z) / dt : 0;
       pace += (far0 - pace) * (1 - Math.exp(-dt * 30));
       placeWas.copy(place);
-      const floorY = place.y;
       stood = steppingClip ? 0 : stood + dt;
       const walks = steppingClip && pace > STILL, steps = walks || !steppingClip && stepping;
       const legs = yaw + (steppingClip ? aside : 0), middle = yaw + (steppingClip ? aside * ASIDE : 0);
       // (Far away at once, after a pause: put there too.)
       if (!ready || jumped || far0 * dt > AWAY) {
         head.set(yaw); chest.set(middle); hips.set(legs);
-        busy = turning = false; ready = true; walked = walks; was = legs;
+        busy = turning = gliding = false; ready = true; walked = walks; was = legs;
       }
       // Standing: the look goes round first; past a limit, or after a while, the feet follow.
       const off = Math.abs(wrap(legs - hips.x));
@@ -245,18 +244,10 @@ export function createSetOff(model: THREE.Object3D, bones: Record<string, THREE.
       const starts = walks && !walked, stops = !walks && walked;
       walked = walks;
       let begins = false;
-      // They stop: the foot in front comes down where it is, unless it is high up; the other steps up to it.
-      if (stops && busy) {
-        const ahead = (foot: Foot) => -foot.lock.x * Math.sin(legs) - foot.lock.z * Math.cos(legs);
-        let stays = ahead(feet[0]) > ahead(feet[1]) ? feet[0] : feet[1];
-        if (stays.lock.y + stays.arc - floorY - stays.sole > HIGH) stays = stays === feet[0] ? feet[1] : feet[0];
-        // Near enough to where it stands already: no step more, only down.
-        for (const foot of feet) if (!foot.down) {
-          const near = gap.copy(foot.home).applyAxisAngle(UP, hips.x).add(place).sub(foot.lock).setY(0).length() < STEP.near;
-          if (foot === stays || near) { foot.down = true; foot.u = 1; } else lift(foot, STEP.next);
-        }
-      }
-      if (free && !jumped && !busy && (starts || stops || Math.abs(d) > .12)) {
+      // They stop: no step of ours. The walk goes over into the stance as the clips do, and what the feet still were from it fades.
+      if (stops) { gliding = busy && Math.abs(d) < GLIDES; if (gliding) for (const foot of feet) { foot.down = true; foot.u = 1; foot.arc = 0; } }
+      if (starts || !free) { if (gliding) busy = false; gliding = false; }
+      if (free && !jumped && !busy && (starts || Math.abs(d) > (steppingClip || stood < STOOD ? GLIDES : .12))) {
         busy = begins = true;
         busyFor = 0;
         // The bones' matrices still have the last picture.
@@ -311,7 +302,14 @@ export function createSetOff(model: THREE.Object3D, bones: Record<string, THREE.
       }
       // The foot on the side they turn to goes first.
       const order = d <= 0 ? feet : [feet[1], feet[0]];
-      for (const foot of order) {
+      if (gliding) for (const foot of feet) {
+        const less = Math.exp(-dt * GLIDE);
+        foot.off.multiplyScalar(less);
+        foot.spin *= less;
+        foot.lock.copy(foot.at).add(foot.off);
+        foot.faces = front + foot.spin;
+        if (foot.off.length() > .006 || Math.abs(foot.spin) > .02) still = false;
+      } else for (const foot of order) {
         const other = foot === feet[0] ? feet[1] : feet[0], { height } = foot;
         // From the clip's place to where it should come down.
         const to = aim.set(0, 0, 0);
@@ -371,7 +369,7 @@ export function createSetOff(model: THREE.Object3D, bones: Record<string, THREE.
         bones.Hips.updateWorldMatrix(false, true);
       }
       for (const foot of feet) reach(foot, hips.x);
-      if (still && low < .004 && busyFor > SOON && Math.abs(d) < .02 && feet.every((foot) => foot.down || foot.u >= 1)) busy = false;
+      if (still && low < .004 && busyFor > SOON && Math.abs(d) < .02 && feet.every((foot) => foot.down || foot.u >= 1)) busy = gliding = false;
     },
     /** How far the head went round this frame, world. */
     get turned() { return went; },
