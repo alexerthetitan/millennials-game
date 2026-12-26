@@ -48,9 +48,11 @@ const STANCES: Partial<Record<string, How>> = { Idle02: 'body', IdleF01: 'body',
 export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleArms', 'FixKneeling', 'SitDown', 'SitIdle', 'SitUp', ...Object.values(ACTS).map((act) => act.clip)];
 /** Seconds a clip takes to come in or go out: a gesture is gone this soon after the first step. M-067: the hands' work and the
  *  small life go sooner. */
+const FADE = .25;
+/** A film picture's fill is for the dark: in a room as bright as `to` (characters/light.ts) only so much of it is left. */
+const FILL = { from: .03, to: .16, lit: .25 } as const, LUMA = new THREE.Vector3(.2126, .7152, .0722);
 /** Of the film picture's fill, what the eyes take of it. */
 const EYE_FILL = 1.7;
-const FADE = .25;
 const leaving = (clip: string | undefined) => SITTING.has(clip ?? '') ? SIT_FADE : clip === 'FixKneeling' || Object.values(ACTS).some((act) => act.clip === clip) ? .15 : clip === 'Happy' || clip === 'Scared' ? .2 : FADE;
 /** M-073: held at their end. SitDown and SitUp have the arms of their clips, SitIdle its own: a longer way between them. */
 const SITTING = new Set(['SitDown', 'SitIdle', 'SitUp']), SIT_FADE = .3;
@@ -438,6 +440,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     /** Their colours times `level` (a dark room, a lamp close by), `glow` of them as self-light (the camera wall),
      *  `grey`: a dropped phone, and `fill`: a little more on the face (a film picture, M-115a). */
     paint(level: number, glow: number, grey?: THREE.Color, fill = 0) {
+      if (fill) { const { rest, lamp } = light, on = LUMA.dot(rest[0]) + LUMA.dot(lamp[0]); fill *= 1 - (1 - FILL.lit) * THREE.MathUtils.smoothstep(on, FILL.from, FILL.to); }
       for (const m of materials) {
         m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
         if (grey) m.color.multiply(grey);

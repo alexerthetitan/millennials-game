@@ -19,7 +19,7 @@ import { approachable, helpOf, helpReady, lockedDoor, outlineState, shapeKey, us
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
-import { aim as aimFilm, blackOut, flowing, shotOf } from '../shared/moment.ts';
+import { aim as aimFilm, blackOut, chaseOf, flowing, shotOf } from '../shared/moment.ts';
 import { hammerOf } from '../shared/players/moves.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { listening } from '../shared/door.ts';
@@ -1402,7 +1402,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const shot = shotOf(state, world.reel ?? flow, false);
     world.clearStools(!!shot?.key.startsWith('hammer'));
     moment.frame(latest.moment, !!shot);
-    choices.frame(latest.moment?.kind === 'chase' ? latest.moment : undefined, state.tick, latest.moment?.kind === 'chase' && latest.moment.who === me);
+    choices.frame(chaseOf(latest.moment), state.tick, latest.moment?.who === me);
     if (shot ? lens === undefined : lens !== undefined) {
       root.classList.toggle('in-moment', !!shot);
       if (shot) lens = camera.fov; else { camera.fov = lens!; lens = undefined; camera.updateProjectionMatrix(); }

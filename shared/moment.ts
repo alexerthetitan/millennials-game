@@ -2,12 +2,12 @@
 // (M-115a); the door of the ending (M-115b) takes the same one: docs/cards/M-115-moment.md says how. The rules are in
 // server/moment.ts, the bar and the full-screen page part in shared/momentbar.ts.
 import type { PerspectiveCamera } from 'three';
+import type { ChaseView } from './chases.ts';
 import { HZ, REDROOM, type Character } from './constants.ts';
-import { ANVIL, FINALE, TUG } from './finale.ts';
+import { ANVIL, FINALE, SMITH } from './finale.ts';
 import { RED, type RoomId } from './level/apartment.ts';
 import { FILM, type BedView } from './possessed.ts';
 import { struggleEye } from './level/struggle.ts';
-import type { ChaseView } from './chases.ts';
 import { atDoor, type DoorView } from './door.ts';
 import type { Snapshot } from './protocol.ts';
 
@@ -43,29 +43,47 @@ export interface MomentView {
   thrust?: number;
   /** Decided at this tick. */
   end?: { tick: number; won: boolean };
+  /** M-115a, the hammer: the choice and the push, only for `who`; no bar. */
+  chase?: ChaseView;
+  /** The hammer, lost: a hand on it, a push at the wrong moment, or nothing at all. */
+  how?: 'take' | 'missed' | 'late';
   /** M-115b: who holds the door, his blows and when he listens. */
   door?: DoorView;
 }
 
-/** A film camera: its room's feed shows it. `key`: another one is a cut. */
-export interface Shot { feed: RoomId; key: string; x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number }
+/** The choices and presses on the screens now: a chase's, or the hammer's. */
+export const chaseOf = (it?: MomentView | ChaseView) => it?.kind === 'chase' ? it : it?.chase;
+
+/** A film camera: its room's feed shows it. `key`: another one is a cut. `light`: of the TV's film lamp, for this picture. */
+export interface Shot { feed: RoomId; key: string; x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number; light?: number }
 
 /** His blows: low over the table, from the bench: the thermostat, his face and the hammer over it. */
 const blows = (): Shot => ({ feed: 'kitchen', key: 'hammer', x: ANVIL.x + .5, y: 1.12, z: ANVIL.z - .85, tx: ANVIL.x - .14, ty: 1.13, tz: ANVIL.z + .55, fov: 62 });
 /** In pieces: close over the table, his hands and the hammer behind it. */
 const pieces = (): Shot => ({ feed: 'kitchen', key: 'hammer:pieces', x: ANVIL.x - .02, y: ANVIL.y + .62, z: ANVIL.z - .5, tx: ANVIL.x + .08, ty: ANVIL.y + .06, tz: ANVIL.z + .06, fov: 52 });
-/** The pull: from the wall beside the bench, both of them from head to knee with the thermostat in the middle. It creeps in (`near`, 0 to 1);
- *  `lost`: it follows the thermostat back under the hammer. */
-const hold = (near: number, shake: number, lost: number): Shot => {
-  const to = { x: TUG.x - .25, y: 1.2, z: TUG.z }, on = (a: number, b: number) => a + (b - a) * lost;
-  return { feed: 'kitchen', key: 'hammer:hold', x: TUG.x - .3, y: 1.4 + .15 * lost + shake, z: TUG.z - 1.16 + .12 * near - .12 * lost, tx: on(to.x, ANVIL.x - .3), ty: on(to.y, 1.12) + shake * .6, tz: on(to.z, ANVIL.z + .25), fov: 69 - 3 * near + 6 * lost };
+/** The choice: from the wall beside the bench, both of them from head to knee. It creeps in (`near`, 0 to 1); `lost`: it goes down to the hand
+ *  under the hammer, and after the blow up again to their faces. */
+const choice = (near: number, shake: number, lost: number): Shot => {
+  const on = (a: number, b: number) => a + (b - a) * lost;
+  return { feed: 'kitchen', key: 'hammer:choice', x: on(SMITH.x - .55, ANVIL.x - .35), y: 1.42 + .1 * lost + shake, z: ANVIL.z - .85 + .1 * near, tx: on(SMITH.x - .5, ANVIL.x - .22), ty: on(1.2, .98) + shake * .6, tz: on(SMITH.z - .1, ANVIL.z + .2), fov: 74 - 3 * near - 8 * lost };
 };
+/** Pushed: from low over the counter, close at their side: the hands on him, the way back and the fall go across one picture. It leans
+ *  over the edge after him; under the wall cupboards (their edge is 1.45 up, .35 out): so it starts low, looking up. */
+const falls = (u: number, shake: number): Shot => {
+  // The eye goes down after the shoulders do: his face stays in the picture from the touch to the floor.
+  const goes = smooth((u - .12) / .5), sinks = smooth((u - .2) / .5), on = (a: number, b: number) => a + (b - a) * goes;
+  return { feed: 'kitchen', key: 'hammer:fall', x: SMITH.x + on(-.28, -.24), y: on(1.18, 1.42) + shake, z: SMITH.z + on(.62, .32), tx: SMITH.x + on(-.06, .56), ty: 1.5 - 1.08 * sinks - shake, tz: SMITH.z + on(-.1, -.12), fov: on(74, 64), light: .65 };
+};
+/** On the floor: from where they stand, down at him; it creeps in on his face. */
+const hate = (near: number): Shot => ({ feed: 'kitchen', key: 'hammer:hate', x: SMITH.x - .42 + .2 * near, y: 1.3 - .1 * near, z: SMITH.z + .06, tx: SMITH.x + .55, ty: .74, tz: SMITH.z - .16, fov: 44 - 8 * near, light: .42 });
 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 /** A clock that runs on between two of the server's ticks, `by` ticks further than before: the pictures come oftener than
  *  the ticks, and what moves by the whole tick stands still in two of three. It never leaves the tick it is in. */
 export const flowing = (was: number, by: number, tick: number) => Math.max(tick, Math.min(tick + 1, was + Math.max(0, by)));
 
+/** Seconds after the push: the cut to his fall, he hits the floor, the cut to his face. */
+const CUTS = { fall: .24, lands: .88, hate: 1.95 } as const;
 
 /** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and stays on them when he drags them off. */
 function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined {
@@ -107,7 +125,12 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi
   if (state.red?.broken) return pieces();
   // A short jolt after each thrust; none in a calm room.
   const jolt = (at?: number, size = .02) => { const t = at === undefined || state.calm ? 1 : (tick - at) / HZ; return t < 0 || t > .35 ? 0 : Math.sin(t * 60) * size * (1 - t / .35); };
-  if (it?.kind === 'hammer') return hold(Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), it.end && !it.end.won ? jolt(it.end.tick + FINALE.strikeTicks, .03) : jolt(it.thrust), it.end && !it.end.won ? smooth((tick - it.end.tick) / (.6 * HZ)) : 0);
+  if (it?.kind === 'hammer') {
+    const u = it.end ? (tick - it.end.tick) / HZ : 0, lost = it.end && !it.end.won;
+    // Cut just before their hands land on him; and once more when he has sat up.
+    if (it.end?.won && u >= CUTS.fall) return u < CUTS.hate ? falls(u - CUTS.fall, jolt(it.end.tick + CUTS.lands * HZ, .04)) : hate(smooth((u - CUTS.hate) / 3));
+    return choice(Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), lost ? jolt(it.end!.tick + FINALE.strikeTicks, .03) : 0, lost ? smooth(u / .6) * (1 - .85 * smooth((u - FINALE.strikeTicks / HZ - .15) / .5)) : 0);
+  }
   if (it?.kind === 'door' && it.door) return door(it.door, tick, !!state.calm);
   if (it?.kind === 'chase') return struggle(it, tick, jolt([...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said));
   const f = state.finale;

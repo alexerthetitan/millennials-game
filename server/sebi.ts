@@ -1797,6 +1797,8 @@ export class Sebi {
   private going = '';
   private blowAt = 0;
   private grace = 0;
+  /** Pushed over: on the floor up to this tick. */
+  private floored = -1;
   private barring = 0;
   /** Nobody in his hands: oil, glitter and the rest work on him. */
   private get loose() { return this.ends && !this.holding && !this.slap && !this.grip && !this.guard; }
@@ -1817,12 +1819,16 @@ export class Sebi {
     this.path = [];
     this.going = '';
     this.fixing = this.stunned = this.grace = this.blowAt = 0;
+    this.floored = -1;
   }
   /** Somebody took it from his table. */
   /** M-115a: somebody has a hand on it: the hammer stays up; `kept`: he won, and it comes down. */
-  wrestle(now: number, kept = false) { this.blowAt = now + (kept ? FINALE.strikeTicks : HZ); }
-  robbed() { this.grace = this.lastTick + FINALE.graceTicks; this.going = ''; }
+  /** At the hammer with one of them: no blow but the one he keeps it with. (Whatever had stunned him, that brings him round.) */
+  wrestle(now: number, kept = false) { this.stunned = 0; this.blowAt = now + (kept ? FINALE.strikeTicks : HZ); }
+  /** Every tick he lies there. */
+  robbed() { this.grace = this.lastTick + FINALE.graceTicks; this.floored = this.lastTick + 2; this.going = ''; }
 
+  private face(to: Point) { this.pose.yaw = Math.atan2(-(to.x - this.pose.x), -(to.z - this.pose.z)); }
   private head(state: SebiState, to: Point, pace: number, key: string) {
     this.pace = pace;
     // Who or what moves is looked for again and again.
@@ -1867,7 +1873,7 @@ export class Sebi {
       if (mine || !world.lures.some((l) => l.kind === this.lure?.kind && l.id === this.lure.id)) { this.lure = undefined; this.lureFree = now + LURE.gapTicks; this.carryOn(world); }
       else { this.pace = FINALE.chase; this.walk(world.closed, true); if (!this.path.length) this.fixLure(world); this.unbar(world); return; }
     }
-    if (!mine && now >= this.lureFree) {
+    if (!mine && now >= this.lureFree && now >= this.grace) {
       // Only what was set up for him since it began, and nothing that has stood there all round.
       const lure = world.lures.find((l) => l.kind !== 'radiator' && l.kind !== 'light' && l.kind !== 'film' && l.since >= it.since && now - l.since >= LURE.delayTicks
         && Math.hypot(l.x - this.pose.x, l.z - this.pose.z) <= FINALE.lure && !this.cut(l));
@@ -1890,18 +1896,18 @@ export class Sebi {
     } else if (it.holder) {
       const player = world.players.find((p) => p.character === it.holder);
       if (!player) return;
-      if (this.going !== it.holder) this.sayFrom(this.pools.chase, now);
+      if (this.going !== it.holder && now > this.floored) this.sayFrom(this.pools.chase, now);
       this.target = it.holder;
       this.holding = false;
       this.trail = [];
       this.head('EjectPlayer', player, it.alone ? FINALE.soloChase : FINALE.chase, it.holder);
-      if (now < this.grace) return;
+      if (now < this.grace) { this.face(player); return; }
       if (Math.hypot(player.x - this.pose.x, player.z - this.pose.z) <= EJECT.grab && !this.cut(player)) { this.led = 0; this.catch(player, world); return; }
       this.walk(world.closed, true);
     } else if (it.at) {
       this.target = null;
       this.head('Hunt', it.at, FINALE.chase, place);
-      if (now < this.grace) return;
+      if (now < this.grace) { this.face(it.at); return; }
       this.walk(world.closed, true);
       if (place === 'floor' && Math.hypot(it.at.x - this.pose.x, it.at.z - this.pose.z) <= EJECT.grab && !this.cut(it.at)) it.seize();
     }

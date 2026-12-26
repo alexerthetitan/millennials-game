@@ -6,14 +6,13 @@ import { Lockup } from './lockup.ts';
 import { Bed } from './bed.ts';
 import { HAUNTED, Haunted } from './haunted.ts';
 import { Finale } from './finale.ts';
-import { ANVIL, FINALE, GRIP, STUMBLE, TUG } from '../shared/finale.ts';
-import { Moment } from './moment.ts';
+import { ANVIL, FINALE, GRIP, STUMBLE } from '../shared/finale.ts';
+import { Hammer } from './hammer.ts';
 import { Moments } from './moments.ts';
 import { Chase } from './chase.ts';
 import { Door } from './door.ts';
 import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
-import { MOMENT } from '../shared/moment.ts';
 import { atDoor, DOOR_ID, doorRows, doorYaw } from '../shared/door.ts';
 import { catcher } from '../shared/level/throw.ts';
 import { Visit } from './visit.ts';
@@ -165,7 +164,7 @@ export class Room {
   calm = false;
   /** M-115a: the ending, once the thermostat hangs at home again. */
   private finale?: Finale;
-  private moment?: Moment | Chase | Door;
+  private moment?: Hammer | Chase | Door;
   /** M-128: which chases there were this game, and whose the last one was. */
   private readonly chased = new Map<ChaseId, number>();
   private participants = new Set<Character>();
@@ -746,12 +745,11 @@ export class Room {
     if (this.phase !== 'playing' || !who || !this.participants.has(who)) return;
     // M-115b: at the door it matters when it was, and a phone that moved counts.
     if (this.moment?.kind === 'door') this.moment.tap(who, this.round.elapsed, at, moved);
-    else if (this.moment?.kind !== 'chase' && !moved) this.moment?.tap(who, this.round.elapsed);
   }
-  /** M-128: a choice, a press, a finger down or up: from the chased player only. */
+  /** M-128: a choice, a press, a finger down or up: from the player it is about only. M-115a: at the hammer too. */
   chaseAct(socket: string, what: ChaseAct) {
     const who = this.find(socket)?.[1].character;
-    if (this.phase === 'playing' && this.moment?.kind === 'chase' && who === this.moment.who) this.moment.act(what, this.round.elapsed);
+    if (this.phase === 'playing' && (this.moment?.kind === 'chase' || this.moment?.kind === 'hammer') && who === this.moment.who) this.moment.act(what, this.round.elapsed);
   }
 
   use(socket: string, request: UseRequest) {
@@ -1715,7 +1713,7 @@ export class Room {
     }
     f.alone = this.living().length < 2;
     const holder = [...this.sessions.values()].find((s) => s.carrying === 'thermostat');
-    // While they pull at it the hammer hangs over it.
+    // While they choose the hammer hangs over it.
     f.next = this.red.thermostat !== 'table' ? undefined : this.moment && !this.moment.end ? now + HZ / 2 : this.sebi?.nextBlow;
     // With nobody to throw it to it does not burn.
     if (!this.moment && f.heat(holder?.character ?? undefined, this.hands().length > 1)) this.letFall(holder!, freeNear(holder!.pose, this.closed));
@@ -1776,10 +1774,12 @@ export class Room {
     this.rise(player);
     player.pose = { ...freeNear(GRIP, this.closed), yaw: 0 };
     player.pose.yaw = Math.atan2(player.pose.x - ANVIL.x, player.pose.z - ANVIL.z);
-    this.moment = new Moment('hammer', this.round.elapsed, player.character!, MOMENT.easier ** this.finale.kept);
+    // Nobody sits on the chair he may go over.
+    for (const s of this.sessions.values()) if (s.seat?.id === 'kitchenStoolSouth') this.rise(s);
+    this.moment = new Hammer(this.round.elapsed, player.character!, this.finale.kept);
   }
 
-  /** Every tick of it: theirs, and it is in that hand; his, and the hammer falls. */
+  /** Every tick of it: pushed over, he lets them have it; anything else, and the hammer falls. */
   private wrestling(f: Finale) {
     const m = this.moment, now = this.round.elapsed;
     if (m?.kind !== 'hammer') return;
@@ -1787,22 +1787,28 @@ export class Room {
     if (!m.end && (!player?.socket || player.ghost || this.red.thermostat !== 'table')) { this.moment = undefined; return; }
     if (!m.end) this.sebi?.wrestle(now);
     if (m.tick(now)) {
-      // Back, with it or without, as far as there is floor.
-      const back = STUMBLE[m.end!.won ? 'won' : 'lost'];
-      player!.pose = { ...player!.pose, ...freeNear({ x: GRIP.x - TUG.ux * back, z: GRIP.z - TUG.uz * back }, this.closed) };
-      if (m.end!.won) {
-        // His clothes fall out of their arms.
-        if (player!.carrying === 'clothes') this.clothes.push({ id: ++this.piles, x: player!.pose.x, z: player!.pose.z, since: now });
-        player!.carrying = 'thermostat';
-        this.red.thermostat = 'carried';
-        this.red.at = undefined;
-        f.kept = 0;
-      } else { f.kept++; this.sebi?.wrestle(now, true); }
+      if (m.end!.won) { f.kept = 0; f.fell = now; } else {
+        f.kept++;
+        this.sebi?.wrestle(now, true);
+        // Back from the hammer, as far as there is floor.
+        player!.pose = { ...player!.pose, ...freeNear({ x: player!.pose.x - STUMBLE, z: player!.pose.z }, this.closed) };
+      }
     }
-    // He stands there as long as the picture does.
-    if (m.end?.won) this.sebi?.robbed();
+    // He is on the floor: it is picked up from the table.
+    if (m.end?.won && this.red.thermostat === 'table' && now >= m.end.tick + FINALE.snatchTicks) {
+      // His clothes fall out of their arms.
+      if (player!.carrying === 'clothes') this.clothes.push({ id: ++this.piles, x: player!.pose.x, z: player!.pose.z, since: now });
+      player!.carrying = 'thermostat';
+      this.red.thermostat = 'carried';
+      this.red.at = undefined;
+      // Their phone went away meanwhile: it lies there for the others.
+      if (!player!.socket) this.letFall(player!, freeNear(player!.pose, this.closed));
+    }
+    if (m.end?.won && now === m.end.tick + FINALE.awayTicks) player!.pose = { ...player!.pose, ...freeNear({ x: player!.pose.x - STUMBLE, z: player!.pose.z }, this.closed) };
+    // He lies there as long as the picture does; then he gets up.
+    if (m.end?.won) { this.sebi?.wrestle(now); this.sebi?.robbed(); }
     // The picture stays on the pieces.
-    if (m.over(now) && f.broke === undefined) this.moment = undefined;
+    if (m.over() && f.broke === undefined) this.moment = undefined;
   }
 
   /** THROW, let go: to whoever is nearest to the middle of their picture, or a few steps on. */
