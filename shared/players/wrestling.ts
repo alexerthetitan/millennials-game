@@ -17,8 +17,8 @@ export const BLOW = { from: 2.47, top: 2.86, hit: 3.2, look: [3.28, 3.48] } as c
 const RISE = 1.7, HELD = .5, STRIKE = BLOW.hit - BLOW.top;
 /** The clip's plank is so much higher than the kitchen table, and its nail so far from where the thermostat lies (metres; his right, down, back). */
 export const LOWER = { x: 0, y: -.1, z: .06 };
-/** The push, seconds of its film: the hands drawn in, on him, right out, and down again. */
-const SHOVE = { ready: .1, meets: .42, out: .55, down: .9 } as const;
+/** The push, seconds of its film: the hands drawn in, on him, right out, and (before they would fold over each other) no further. */
+const SHOVE = { ready: .1, meets: .42, out: .55, down: .64 } as const;
 /** Seconds from the press until the hands are on him: the film runs from `ready` to `meets`. */
 export const MEETS = SHOVE.meets - SHOVE.ready;
 /** Pushed over, seconds since the press: what he does, and the second of which film it is. He sits up slowly, bent toward them as long as the
@@ -73,7 +73,7 @@ export function chairAt(u: number | undefined) {
 
 /** Both hands on his shoulder and his ribs, from his left side. */
 export function pushing(short = 0): Record<'Left' | 'Right', Grasp> {
-  const hand = (side: 1 | -1, y: number): Grasp => ({ at: [SMITH.x - .35 - short, y, SMITH.z + .09 * side], fingers: [1, 1, 0], palm: [1, -1, 0], elbow: [-.5, -1, .5 * side] });
+  const hand = (side: 1 | -1, y: number): Grasp => ({ at: [SMITH.x - .35 - short, y, SMITH.z + .11 * side], fingers: [1, 1, 0], palm: [1, -1, 0], elbow: [-.5, -1, .5 * side] });
   return { Left: hand(-1, 1.36), Right: hand(1, 1.28) };
 }
 /** The right hand flat on the thermostat, from the corner of the table. */
@@ -152,8 +152,10 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
       const eyes = (at: readonly [number, number, number], share: number) => ({ at, share });
       if (pushes) {
         // In with the hands at the chest; pressed, out with them. Then to the thermostat, while he goes down.
-        const goes = smooth(since(chase?.part === 'shove' ? chase.at : (decided?.at ?? flow) - HZ) / .6), film = decided ? Math.min(SHOVE.down, SHOVE.ready + u) : SHOVE.ready + .03 * Math.sin(t * 2.4);
-        const on = decided ? smooth((u - MEETS + .16) / .16) * (1 - smooth((u - MEETS - .1) / .15)) : 0, grabs = decided?.won ? smooth((u - .85) / .45) : 0;
+        const goes = smooth(since(chase?.part === 'shove' ? chase.at : (decided?.at ?? flow) - HZ) / .6), film = decided ? SHOVE.ready + Math.min(u, SHOVE.out - SHOVE.ready) + (SHOVE.down - SHOVE.out) * smooth((u - SHOVE.out + SHOVE.ready) / .5) : SHOVE.ready + .03 * Math.sin(t * 2.4);
+        const grabs = decided?.won ? smooth((u - .85) / .45) : 0;
+        // (Half of it stays until they reach for the table: short arms would fold over each other.)
+        const on = decided ? smooth((u - MEETS + .16) / .16) * (1 - (decided.won ? .5 : 1) * smooth((u - MEETS - .1) / .15)) * (1 - smooth(grabs * 2)) : 0;
         // Missed: he gives nothing, and they do not go through him.
         const short = decided && !decided.won ? .1 * smooth(u / .25) : 0;
         const from = { x: SMITH.x + PUSH.x + ARMS[who] - short, z: SMITH.z + PUSH.z }, to = { x: ANVIL.x + TAKE.x + ARMS[who], z: ANVIL.z + TAKE.z }, ends2 = decided?.won ? 1 - smooth((u - 1.45) / .3) : ends;
