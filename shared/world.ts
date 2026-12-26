@@ -398,7 +398,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let toppled: THREE.Object3D | undefined;
   const chairBox = new THREE.Box3(), chairSize = new THREE.Vector3(), chairMid = new THREE.Vector3();
   function topple(spot?: { x: number; z: number; turn: number; tip: number }) {
-    if (!spot) { if (toppled) { toppled.matrix.copy(toppled.userData.home as THREE.Matrix4); toppled.updateMatrixWorld(true); toppled = undefined; } return; }
+    if (!spot) { if (toppled) { toppled.matrix.copy(toppled.userData.home as THREE.Matrix4); toppled.updateMatrixWorld(true); pulls.delete('kitchenStoolSouth'); toppled = undefined; } return; }
     const chair = toppled ?? model?.chairs.get('kitchenStoolSouth');
     if (!chair) return;
     const home = chair.userData.home as THREE.Matrix4;

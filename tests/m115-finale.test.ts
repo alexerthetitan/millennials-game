@@ -311,6 +311,59 @@ for (const [how, pick, off] of [['take', 1, 0], ['missed', 0, -9], ['late', unde
   assert.equal(t.session('rada').carrying, 'thermostat');
 });
 
+/** Up to the tick he is pushed on. */
+function push(t: ReturnType<typeof setup>, c: string, p: string) {
+  t.grab(c);
+  for (let it = t.at().moment!; !it.end; it = t.at().moment!) {
+    const now = t.at().tick, chase = it.chase!;
+    if (chase.part === 'choose' && chase.picked === undefined) t.room.chaseAct(p, { part: 'choose', at: now, pick: 0 });
+    for (const m of chase.marks ?? []) if (now === m.at) t.room.chaseAct(p, { part: chase.part, at: now });
+    t.tick();
+  }
+  assert.ok(t.at().moment!.end!.won);
+}
+
+test('the second tap of a double TAKE chooses nothing, and no answer is no hand on it', () => {
+  const t = setup();
+  t.table(); t.grab('rada');
+  t.room.chaseAct('p1', { part: 'choose', at: t.at().tick, pick: 1 });
+  t.tick(4);
+  assert.equal(t.at().moment!.chase!.picked, undefined);
+  while (!t.at().moment!.end) { t.tick(); assert.equal(t.at().moment!.chase!.picked, undefined); }
+  assert.equal(t.at().moment!.how, 'late');
+});
+
+test('on the floor he follows no lure and says nothing; a phone that goes away meanwhile leaves it on the floor', () => {
+  const t = setup();
+  t.table();
+  const { clothes } = t.room as unknown as { clothes: { id: number; x: number; z: number; since: number }[] };
+  clothes.push({ id: 99, x: ANVIL.x - 3, z: ANVIL.z + 1.4, since: t.at().finale!.since + 1 });
+  push(t, 'rada', 'p1');
+  const said = t.at().sebi!.say?.n, stood = t.at().sebi!;
+  t.tick(FINALE.snatchTicks / 2);
+  t.room.disconnect('p1');
+  while (t.at().moment) {
+    t.tick();
+    const { sebi, tick } = t.at();
+    if (t.at().moment) assert.ok(Math.hypot(sebi!.x - stood.x, sebi!.z - stood.z) < .01, `${tick}: ${sebi!.x} ${sebi!.z} ${sebi!.state}`);
+    if (t.at().moment) assert.equal(sebi!.say?.n, said);
+  }
+  assert.equal(t.session('rada').carrying, undefined);
+  assert.equal(t.inside.red.thermostat, 'floor');
+});
+
+test('stunned, he still strikes when somebody has a hand on it; whoever sits on his chair gets up', () => {
+  const t = setup();
+  t.table();
+  (t.inside.sebi as unknown as { stunned: number }).stunned = 100;
+  const alex = t.session('alex') as Session & { seat?: unknown };
+  alex.seat = { ...seats.find((s) => s.id === 'kitchenStoolSouth')!, from: { ...alex.pose } };
+  t.grab('rada');
+  assert.equal(alex.seat, undefined);
+  t.choose(1);
+  assert.equal(t.at().finale!.blows, 1);
+});
+
 test('whoever is dead or not chosen cannot answer for them', () => {
   const t = setup(['alex', 'rada']);
   t.session('rada').ghost = true;

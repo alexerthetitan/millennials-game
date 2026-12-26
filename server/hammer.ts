@@ -5,6 +5,9 @@ import { CHASE, DANGER, type ChaseAct } from '../shared/chases.ts';
 import type { MomentView } from '../shared/moment.ts';
 import { Chase } from './chase.ts';
 
+/** Ticks before a choice counts. */
+const SETTLES = 8;
+
 export class Hammer {
   readonly kind = 'hammer';
   readonly who: Character;
@@ -26,6 +29,8 @@ export class Hammer {
   /** (Everybody's taps are for the moments with a bar.) */
   tap() {}
   act(what: ChaseAct, now: number) {
+    // The second tap of a double TAKE chooses nothing.
+    if (now - this.since < SETTLES || this.chase.view().picked !== undefined && this.chase.view().part === 'choose') return;
     this.chase.act(what, now);
     this.chose = this.chase.view().picked ?? this.chose;
   }
@@ -43,7 +48,9 @@ export class Hammer {
   over() { return this.done; }
 
   view(): MomentView {
-    return { kind: this.kind, since: this.since, who: this.who, bar: 0, chase: { ...this.chase.view(), ...(this.eased ? { eased: this.eased } : {}) },
+    const { picked, ...chase } = this.chase.view();
+    // Nothing chosen is not a hand on it: they stand there.
+    return { kind: this.kind, since: this.since, who: this.who, bar: 0, chase: { ...chase, ...(picked !== undefined && this.chose !== undefined ? { picked } : {}), ...(this.eased ? { eased: this.eased } : {}) },
       ...(this.how ? { how: this.how } : {}), ...(this.end ? { end: this.end } : {}) };
   }
 }

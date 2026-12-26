@@ -1643,6 +1643,8 @@ export class Room {
     this.rise(player);
     player.pose = { ...freeNear(GRIP, this.closed), yaw: 0 };
     player.pose.yaw = Math.atan2(player.pose.x - ANVIL.x, player.pose.z - ANVIL.z);
+    // Nobody sits on the chair he may go over.
+    for (const s of this.sessions.values()) if (s.seat?.id === 'kitchenStoolSouth') this.rise(s);
     this.moment = new Hammer(this.round.elapsed, player.character!, this.finale.kept);
   }
 
@@ -1669,6 +1671,8 @@ export class Room {
       player!.carrying = 'thermostat';
       this.red.thermostat = 'carried';
       this.red.at = undefined;
+      // Their phone went away meanwhile: it lies there for the others.
+      if (!player!.socket) this.letFall(player!, freeNear(player!.pose, this.closed));
     }
     // He lies there as long as the picture does; then he gets up.
     if (m.end?.won) { this.sebi?.wrestle(now); this.sebi?.robbed(); }
