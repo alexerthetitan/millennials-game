@@ -327,7 +327,7 @@ export function createSetOff(model: THREE.Object3D, bones: Record<string, THREE.
           const leaves = steps && foot.at.y - foot.lock.y > UP_FROM && can;
           // (A clip that is still going out does not say where to stand.)
           if (walks ? foot.side === first || !starts && (leaves || can && (far > STEP.behind * .6 || Math.abs(bent) > STEP.turn) || far > STEP.behind || Math.abs(bent) > STEP.most)
-            : leaves || busyFor > SOON && !steppingClip && can && (far > (turning ? STEP.near / 2 : STEP.near) || Math.abs(wrap(foot.faces - front - lands)) > STEP.turn)) {
+            : leaves || busyFor > SOON && can && (far > (turning ? STEP.near / 2 : STEP.near) || Math.abs(wrap(foot.faces - front - lands)) > STEP.turn)) {
             lift(foot, !walks ? STEP.stand : foot.side === first ? STEP.first : STEP.next);
           } else if (!walks && !turning && far < .03) foot.lock.addScaledVector(gap, -Math.min(1, dt * 1.5));
         }
