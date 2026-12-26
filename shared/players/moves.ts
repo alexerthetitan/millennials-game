@@ -62,12 +62,13 @@ export type Mood = 'still' | 'calm' | 'vote' | 'lecture';
 interface Pool { clips: readonly string[]; /** seconds between two */ gap: readonly [number, number]; /** seconds before the first */ first: readonly [number, number] }
 export const POOLS: Record<Exclude<Mood, 'still'>, Pool> = {
   calm: { clips: ['Idle02', 'IdleF01'], gap: [5, 13], first: [2, 10] },
-  vote: { clips: ['MxPoint1', 'MxArgue1', 'MxNo', 'MxShrug', 'IdleArms'], gap: [.3, 1.3], first: [.1, .9] },
+  // M-138: not MxArgue1 (he tips over sideways like a plank) nor MxNo (the forearm goes into the clothes).
+  vote: { clips: ['MxPoint1', 'MxShrug', 'IdleArms'], gap: [.3, 1.3], first: [.1, .9] },
   lecture: { clips: ['MxDisappointed', 'MxShrug', 'IdleArms'], gap: [2.5, 6], first: [1, 3] },
 };
 /** M-138: seconds the arms take to fold or unfold: sooner, and one hand snaps through the other. */
 export const FOLD = .55;
-/** The long argument is played a piece at a time; the idles (2.2 s loops) twice. */
+/** A longer gesture is played a piece at a time; the idles (2.2 s loops) twice. */
 const PIECE = 4;
 
 export interface Move { clip: string; /** where in the clip it starts, seconds */ from: number; start: number; end: number }

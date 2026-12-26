@@ -45,7 +45,7 @@ for (const who of ['klax', 'alex', 'rada', 'marica'] as const) test(`M-138: ${wh
   scene.updateMatrixWorld(true);
   scene.traverse((o) => { bones[o.name] = o; });
   const at = (name: string) => bones[name].getWorldPosition(new THREE.Vector3());
-  const gestures = ['MxPoint1', 'MxNo', 'MxShrug', 'MxDisappointed'].map((name) => clips.find((clip) => clip.name === name)!), made = gestures.map((raw) => likeIdle(bones, idle, raw, 'feet'));
+  const gestures = ['MxPoint1', 'MxShrug', 'MxDisappointed'].map((name) => clips.find((clip) => clip.name === name)!), made = gestures.map((raw) => likeIdle(bones, idle, raw, 'feet'));
   const run = (clip: THREE.AnimationClip) => {
     const mixer = new THREE.AnimationMixer(scene), out: { feet: THREE.Vector3[]; knees: number[]; chest: THREE.Quaternion; hand: THREE.Vector3 }[] = [];
     mixer.clipAction(clip).play();

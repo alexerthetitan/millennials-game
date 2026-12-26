@@ -204,3 +204,7 @@ test('M-138: the arms fold and unfold inside the clip, which does not start over
     assert.ok(move.end - move.start > 2 * FOLD, 'and they stay folded for a while');
   }
 });
+
+test('M-138: the players neither argue like a plank nor put an arm into their clothes', () => {
+  for (const [mood, { clips }] of Object.entries(POOLS)) for (const clip of ['MxArgue1', 'MxNo']) assert.ok(!clips.includes(clip), `${mood}: ${clip}`);
+});
