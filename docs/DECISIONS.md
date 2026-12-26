@@ -1464,3 +1464,14 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - It is the room, not who is in it: people are not in the game's TV mirror. In the films it is a real mirror (`mirror()`, tools/snatch/scene.ts), and Sebi is left out of it when he runs out of the kitchen (`unseen`): it has no edge there, and he read as two (the animation checker).
 - Films at crf 26 (25 before), so that the 32 together do not grow.
 - Not repaired: the coloured patches on the phone's hall walls in the dark. Another cause: the strong compression of the very dark light map `hall-off-lite.ktx2`. UASTC for the `-off` files would likely cure it; not tried.
+
+## M-142 (2026-12-26)
+- Look A for choices and presses (Xer): clear glass, the time a hairline. One shared part (`shared/press.ts`), see `docs/cards/M-142-presses.md`.
+- One press in time shows a closing ring, fast tapping two beating echoes, HOLD fills all round: the kind is seen, the word only names it. TAP where it is really tapped fast (Xer's yes).
+- In act 3 the time is light and turns red when it runs out (it was red from the start and said nothing).
+- Later the same day (Xer): choices in English too, not Romanian, and a more minimal look after Until Dawn: the boxes of look A are gone. The ring starts nearer the button (1.9 instead of 2.5 times its size) so it clears the word; its time is the same.
+
+## M-144 (2026-12-26)
+- The TV's loading: all cameras and the warm-up share one `sceneOutputs()`, and the warm-up has the feeds' own pictures; both are part of how three finds a finished material again.
+- On WebGPU a wall behind the loading screen does not draw before it is prepared. A wall rebuilt in the middle of a round and WebGL draw from the start, as before.
+- Preparing the wall in the lobby (repair 3) is not done: numbers and reasons in `docs/tv-loading.md`.

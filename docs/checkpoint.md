@@ -3,6 +3,9 @@ Branch card/m-143 (logs/.wt/m-143), main dcfde1a joined. Not pushed, not in main
 - DONE: causes; other films looked through (clean); the hall's mirror on the cameras (GLASS_NIGHT); one film, alex-rada-marica-klax, sent to Xer and the checker.
 - WAITING: Xer's yes. Only then the other 31: logs/m143/film.sh with one job per cast (variants.py), encoding as in render.py but crf 26, into shared/snatch/film. The sound is card/m-141's, not here.
 
+# Run (2026-12-26): M-144 the TV's loading, 33 s to 9 s · DONE
+Branch card/m-144 (logs/.wt/m-139) from 350ea6d. Repairs 1 and 2 of docs/tv-loading.md, numbers there; `shared/gpu/wall.ts`, `host/monitor.ts`. Opus reviewer read it: warm-up's pictures and matrices repaired after it.
+
 
 # Run (2026-12-25): M-117 the red room, the hammer and the body in the bed · IN PROGRESS
 Branch card/m-117 (logs/.wt/m-117), main d448034 and card/m-128 5e833a6 (with M-123, M-115a a3b9275) joined. Not pushed; into main only on the coordinator's word. Card: vault Handoff/Task 117. Choices: docs/DECISIONS.md, M-117.
@@ -758,3 +761,11 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 ## Next
 - M-025 (lighting and atmosphere) by one subagent, brief in `logs/m025/brief.md`: steps 0, 1, 3, 4, 5, 6;
   step 2 (lightmap re-bake) waits for Xer to arrange the furniture with the F2 editor.
+
+## M-142 (choices and presses in glass): minimal look, Xer's yes (2026-12-26, 15:51); ready to merge
+- DONE: shared/press.ts + press.css, used by chasebar.ts and momentbar.ts; docs/cards/M-142-presses.md says how another card takes it over.
+- Checked on the real pages with the minimal look: phone, laptop, TV, bright (act 1) and dark (act 3): choice, chosen, ring, hit, HOLD, the door's TAP, the old hammer's TAP; the laptop's picture squeezed to 350 kbit/s stays readable. No page errors, no word over the picture before the cut.
+- A miss was reached on the real page (its state was there), but no still caught the cracked glass in this look; its picture is from the look page.
+- Frame time, emulated phone, a choice up: 3.70 ms with blur, 3.55 without, 3.55 with nothing. No real phone yet.
+- Bots, 6 rounds each with 1, 2, 4 players: none lost. (Nothing on the server changed.)
+- Not in main, not pushed.
