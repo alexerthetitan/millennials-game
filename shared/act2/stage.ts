@@ -103,14 +103,13 @@ export const hisEyes = (it: ChaseView) => it.id === 'redDoor' && it.part === 'wh
 /** Going in under or behind it, a tick before they are hidden: the camera is already where they are. */
 export const goesIn = (it: ChaseView) => it.id === 'redDoor' && (it.part === 'under' || it.part === 'behind');
 export const seenHiding = (it: ChaseView) => it.id === 'redDoor' && ['behindHush', 'behindStare', 'behindLeaves'].includes(it.part);
-/** He has torn the curtain aside. */
-export const torn = (it: ChaseView) => it.id === 'redDoor' && it.part === 'foundBehind';
 /** The edge of the cloth nearest to him in the shots from behind it; and how it goes aside in his hands, so many seconds after he is there. */
-export const EDGE = { x: 1.42, z: 2.56 }, TEAR = { from: .5, over: .45 } as const;
+export const EDGE = { x: 1.42, z: 2.56 } as const;
+const TEAR = { from: .5, over: .45 } as const;
 export const tears = (t: number) => {
   const part = (from: number, over: number) => { const u = Math.max(0, Math.min(1, (t - from) / over)); return u * u * (3 - 2 * u); };
-  // It comes to his hands a little as they shut on it, then goes.
-  return { x: 0, z: .1 * part(.34, .16) - .72 * part(TEAR.from, TEAR.over) };
+  // It comes to his hand a little as that shuts on it, then goes as far as the arm does: he keeps hold of it.
+  return { x: 0, z: .1 * part(.34, .16) - .32 * part(TEAR.from, TEAR.over) };
 };
 /** Where the cloth hangs for a camera that sees somebody behind it: metres from its own place, and turned (about its middle). From behind,
  *  its edge is in the picture; from the side it stands a little open to the camera, or it would be a post. `t`: seconds he has been at it. */

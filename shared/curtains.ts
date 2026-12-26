@@ -56,7 +56,6 @@ export function createCurtains(root: THREE.Object3D) {
       if (!(node instanceof THREE.Mesh) || !(CURTAINS[id].test(node.name) || CURTAINS[id].test(node.parent?.name ?? '') && !(node.parent instanceof THREE.Mesh))) return;
       // The rod itself stays: only its rings go with the cloth.
       if (/curtain_rail/.test(node.name + node.parent?.name) && !/plastic/.test((node.material as THREE.Material).name)) return;
-      // M-131: the cloth is a shell with two sides nearly touching: with both of each drawn they fight for the picture of a camera close behind it.
       // M-131: the cloth is a shell, its two sides nearly touching: with the inside drawn too they fight for the picture of a camera close by.
       if (id === 'sebiCurtain') (node.material as THREE.Material).side = THREE.FrontSide;
       meshes.push(node);
@@ -169,17 +168,17 @@ export function createCurtains(root: THREE.Object3D) {
   const stood = (state: Pick<Snapshot, 'stairs'>) => state.stairs?.floor === TOP && state.stairs.odd?.includes('feet') ? 'feet' : undefined;
   let last: number | undefined, floor: number | undefined, eye: string | undefined;
   return {
-    /** `now`: the round's clock, ms. `aside`: where the south one hangs, for a picture from behind it. `torn`: he has torn the south one off somebody. `mine`: the hiding place of this phone's own player, whose curtain never moves through their eye. */
-    update(state: Pick<Snapshot, 'players' | 'stairs'>, now: number, mine?: string, aside?: { x: number; z: number; turn: number }, torn = false) {
+    /** `now`: the round's clock, ms. `aside`: where the south one hangs, for a picture from behind it. `mine`: the hiding place of this phone's own player, whose curtain never moves through their eye. */
+    update(state: Pick<Snapshot, 'players' | 'stairs'>, now: number, mine?: string, aside?: { x: number; z: number; turn: number }) {
       stand(aside);
       const dt = last === undefined ? 0 : (now - last) / 1000, jump = last === undefined || dt > 1 || dt < 0 || state.stairs?.floor !== floor;
       last = now;
       floor = state.stairs?.floor;
       for (const c of list) {
-        const who = torn && c.id === 'sebiCurtain' ? undefined : whoIsIn(state.players, c.id, c.who) ?? (c.id === 'sebiCurtain' ? stood(state) : undefined);
+        const who = whoIsIn(state.players, c.id, c.who) ?? (c.id === 'sebiCurtain' ? stood(state) : undefined);
         if (who !== c.who || jump) {
           const before = c.who;
-          Object.assign(c, { from: c.v, since: jump ? -Infinity : now, mode: who ? 'in' : torn || state.players.find((p) => p.character === before)?.held ? 'found' : 'out' });
+          Object.assign(c, { from: c.v, since: jump ? -Infinity : now, mode: who ? 'in' : state.players.find((p) => p.character === before)?.held ? 'found' : 'out' });
           c.who = who;
         }
         c.v = c.id === mine ? 0 : THREE.MathUtils.lerp(c.from, who ? 1 : 0, smooth((now - c.since) / 1000, 0, PULL[c.mode]));
