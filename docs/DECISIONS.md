@@ -1334,5 +1334,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **A missed HUSH is lived through**: he looks right at them, then gives up; it costs a step. Letting go of HOLD is being caught.
 - **The curtain is seen from the side**: both faces in one picture, the cloth .2 m further into the room for that shot only, and the hidden player drawn there and nowhere else.
 - **The hands are held at the mouth** (each player's own height): the filmed man was smaller and his hands stopped at the chin.
-- **His feet come down to the floor in this chase** (`close` in shared/sebi/layer.ts): his Walk leaves both up to 5 cm in the air at every step, and from under the bed one sees it. Only here; the rest of the game walks as before. Question for Xer: everywhere?
+- **His feet**: his Walk leaves both up to 5 cm in the air at every step, and from under the bed one sees it. M-138 repaired the walk itself, for the whole game (shared/characters/grounded.ts, taken from its branch); `close`, which lowered the whole body in this chase, is out again. His turns come down the same way here until M-138's own way of planting them is in.
 - **A thigh and a wrist are not believed past what a joint does** (`joints` in tools/moves/filmed.mjs): deep down the filmed suit slides.
+- **A missed HUSH is heard and seen** (round 2): a low gasp escapes the player, his face snaps to them and he stays about a second and a half; answered in time he goes on feeling about, looks past them and leaves.
+- **His hand under the bed lies on the floor** (put there over the filmed body, 77_08) and he bends 26 degrees lower than the filmed man, who had no bed before him.
+- **Found under the bed**: his hand comes to the camera, opens and shuts, and the camera is pulled 20 cm towards him; then the cut to the game's ordinary catch.
+- **From behind the curtain its edge is in the picture** (this replaces "the camera stands just before the cloth"), and it goes aside in his shut hands.

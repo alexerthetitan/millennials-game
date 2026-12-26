@@ -200,7 +200,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-128: how a press went; and torn loose.
   if (it?.kind === 'chase') {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
-    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : 'dropThud', .9, spot);
+    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
     // M-131: over the coffee table.
     if (it.part === 'falls' && prior?.part === 'table' && now.sebi) add('slipThud', .9, from(now.sebi));

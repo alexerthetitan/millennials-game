@@ -111,18 +111,18 @@ export function createCurtains(root: THREE.Object3D) {
       if (restN && fullN) mix(geometry.getAttribute('normal') as THREE.BufferAttribute, restN, fullN);
     }
   }
-  /** M-131: metres further into the room, for a camera that sees them behind the cloth: a whole person with their hands up. The rod is
-   *  out of that picture. */
-  const ASIDE = .2, places = new Map<THREE.Object3D, THREE.Vector3>();
+  /** M-131: hung somewhere else, for a camera that sees them behind the cloth (act2/stage.ts clothAt). The rod is out of that picture. */
+  const places = new Map<THREE.Mesh, THREE.Matrix4>();
   let out = false;
-  function stand(on: boolean) {
-    if (on === out) return;
-    out = on;
+  function stand(to: { x: number; z: number; turn: number } | undefined) {
+    if (!to && !out) return;
+    out = !!to;
+    const nook = nookOf('sebiCurtain')!, by = new THREE.Matrix4();
+    if (to) by.makeTranslation(nook.x + to.x, 0, nook.z + to.z).multiply(new THREE.Matrix4().makeRotationY(to.turn)).multiply(new THREE.Matrix4().makeTranslation(-nook.x, 0, -nook.z));
     for (const c of list) if (c.id === 'sebiCurtain') for (const mesh of c.meshes) {
-      const at = places.get(mesh) ?? mesh.position.clone(), by = new THREE.Vector3(on ? ASIDE : 0, 0, 0);
+      const at = places.get(mesh) ?? mesh.matrix.clone(), up = mesh.parent?.matrixWorld ?? new THREE.Matrix4();
       places.set(mesh, at);
-      if (mesh.parent) by.applyMatrix3(new THREE.Matrix3().setFromMatrix4(mesh.parent.matrixWorld).invert());
-      mesh.position.copy(at).add(by);
+      mesh.matrix.copy(up).invert().multiply(by).multiply(up).multiply(at).decompose(mesh.position, mesh.quaternion, mesh.scale);
       mesh.updateMatrix();
       mesh.updateMatrixWorld(true);
     }
@@ -132,8 +132,8 @@ export function createCurtains(root: THREE.Object3D) {
   const stood = (state: Pick<Snapshot, 'stairs'>) => state.stairs?.floor === TOP && state.stairs.odd?.includes('feet') ? 'feet' : undefined;
   let last: number | undefined, floor: number | undefined, eye: string | undefined;
   return {
-    /** `now`: the round's clock, ms. `aside`: the picture is from behind the cloth. `torn`: he has torn the south one off somebody. `mine`: the hiding place of this phone's own player, whose curtain never moves through their eye. */
-    update(state: Pick<Snapshot, 'players' | 'stairs'>, now: number, mine?: string, aside = false, torn = false) {
+    /** `now`: the round's clock, ms. `aside`: where the south one hangs, for a picture from behind it. `torn`: he has torn the south one off somebody. `mine`: the hiding place of this phone's own player, whose curtain never moves through their eye. */
+    update(state: Pick<Snapshot, 'players' | 'stairs'>, now: number, mine?: string, aside?: { x: number; z: number; turn: number }, torn = false) {
       stand(aside);
       const dt = last === undefined ? 0 : (now - last) / 1000, jump = last === undefined || dt > 1 || dt < 0 || state.stairs?.floor !== floor;
       last = now;
@@ -156,7 +156,7 @@ export function createCurtains(root: THREE.Object3D) {
       for (const c of list) for (const mesh of c.meshes) if (!/curtain_rail/.test(mesh.name + mesh.parent?.name)) mesh.visible = c.id !== id;
     },
     /** As they hang with nobody there (the win scene). */
-    still() { this.inside(undefined); stand(false); for (const c of list) { c.v = 0; c.who = undefined; hang(c); } },
+    still() { this.inside(undefined); stand(undefined); for (const c of list) { c.v = 0; c.who = undefined; hang(c); } },
     dispose() { for (const geometry of made) geometry.dispose(); },
   };
 }

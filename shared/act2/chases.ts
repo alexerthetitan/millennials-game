@@ -45,14 +45,14 @@ export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
     under: { do: 'hold', ticks: 124, word: 'hold', from: 40, next: 'underHush' },
     underHush: { do: 'press', ticks: 46, word: 'hush', marks: [[22], [26]], next: 'underLeaves', missed: 'underStare' },
     // Missed: he goes on looking, right into their face.
-    underStare: { do: 'watch', ticks: 40, next: 'underLeaves' },
-    underLeaves: { do: 'watch', ticks: 52, next: 'away' },
+    underStare: { do: 'watch', ticks: 34, next: 'underLeaves' },
+    underLeaves: { do: 'watch', ticks: 60, next: 'away' },
     behind: { do: 'hold', ticks: 124, word: 'hold', from: 40, next: 'behindHush' },
     behindHush: { do: 'press', ticks: 46, word: 'hush', marks: [[22], [26]], next: 'behindLeaves', missed: 'behindStare' },
-    behindStare: { do: 'watch', ticks: 36, next: 'behindLeaves' },
+    behindStare: { do: 'watch', ticks: 56, next: 'behindLeaves' },
     behindLeaves: { do: 'watch', ticks: 48, next: 'away' },
     // He comes, looks, and both hands reach in.
-    foundUnder: { do: 'watch', ticks: 36, next: 'away' },
-    foundBehind: { do: 'watch', ticks: 24, next: 'away' },
+    foundUnder: { do: 'watch', ticks: 40, next: 'away' },
+    foundBehind: { do: 'watch', ticks: 36, next: 'away' },
   } },
 };

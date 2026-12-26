@@ -7,14 +7,14 @@ import type { Intent, Snapshot } from '../protocol.ts';
 import type { Catching } from '../players/catching.ts';
 import { DOOR, type Catcher, type SlapClip } from '../players/slaps.ts';
 import type { SlapPose } from '../players/slapping.ts';
-import { FOUND, POCKET, SCENES } from './stage.ts';
+import { EDGE, FOUND, POCKET, SCENES, TEAR, tears } from './stage.ts';
 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-/** Seconds of DoorBend: halfway down, right down with a hand in front, halfway again on the way up, and upright. */
-const BEND = { hush: 1.24, low: 1.95, up: 2.35, end: 3.35 } as const;
+/** Seconds of DoorBend: his hand on the floor, both down there and his face lowest, on his way up, and upright. */
+const BEND = { feels: .95, low: 1.95, last: 2.35, up: 2.9, end: 3.4 } as const;
 /** Down there he goes on moving, slowly. */
-const lower = (t: number) => Math.max(0, t < BEND.low - .3 ? t : Math.min(BEND.low + .2, BEND.low - .3 + (t - BEND.low + .3) * .4));
+const lower = (t: number) => Math.max(0, t < BEND.low ? t : Math.min(BEND.last, BEND.low + (t - BEND.low) * .2));
 /** Seconds of DoorLook (his): towards the cloth, nearest to it, and once he has looked past it. */
 const LOOK = { from: 2.7, near: 3.3, end: 4.8 } as const;
 /** DoorHush: the second they are highest, how slowly it goes on there, and where their mouth is then (they look along +x). */
@@ -22,7 +22,15 @@ const HANDS = { up: .7, slow: .06, mouth: { x: 1.28, z: 2.63 } } as const;
 /** How high their mouth is in that clip (metres). */
 const MOUTH: Record<Character, number> = { alex: 1.49, rada: 1.57, marica: 1.58, klax: 1.41 };
 /** Seconds he goes on looking after a miss. */
-const STARE = .55;
+const STARE = 1.5;
+/** Where the camera under the bed is: they look out of it. */
+const EYE = [2.894, .13, 2.61] as const;
+/** Degrees he bends lower than the filmed man, who had no bed before him. */
+const DEEPER = 26;
+/** His left hand on the floor. */
+const LEANS = [2.55, .05, 3.42] as const;
+/** Seconds after he is there: his hand comes, for so long, and shuts. */
+const TAKES = { from: .75, over: .45, shut: 1.3 } as const;
 const NONE: SlapPose = { clip: [], t: 0, weight: 0, x: 0, z: 0, turn: 0 };
 
 export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip | undefined) {
@@ -31,7 +39,8 @@ export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip 
   /** The press of this scene: when it was known (ms) and how it went; when he was within reach. */
   let said: { at: number; hit: boolean } | undefined, there: number | undefined, gone: number | undefined, hush = 0;
   /** `now`: ms on the round's clock. `at`: where somebody is drawn. */
-  return function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): Catching | undefined {
+  let at0 = 0;
+  return Object.assign(function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): Catching | undefined {
     const it: ChaseView | undefined = state.phase === 'playing' && state.moment?.kind === 'chase' && state.moment.id === 'redDoor' ? state.moment : undefined;
     const { sebi } = state;
     if (!it || !sebi) { part = ''; return undefined; }
@@ -39,7 +48,7 @@ export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip 
     if (!part) { said = gone = undefined; hush = 0; }
     const long = (what: string) => (CHASES.redDoor.parts[what] as { ticks: number }).ticks * TICK_MS;
     if (part !== it.part) {
-      part = it.part; from = it.at; since = ago(it.at); start = ago(it.since); there = undefined; late = now - since > 300;
+      part = it.part; from = it.at; since = ago(it.at); start = ago(it.since); there = undefined; at0 = 0; late = now - since > 300;
       const missed = part.endsWith('Stare'), leaves = part.endsWith('Leaves');
       if (part.endsWith('Hush')) { hush = since; said = gone = undefined; }
       // A page that comes in only now: as if they had been quiet in time, or missed it, just before.
@@ -61,8 +70,6 @@ export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip 
       const mine = clip(who, what);
       return mine && weight > 0 ? { clip: mine, t: Math.max(0, when), weight, x: on && body ? on.x - body.x : 0, z: on && body ? on.z - body.z : 0, turn: on && body ? wrap(on.yaw - body.yaw) : 0, whole: true } : undefined;
     };
-    /** From one moment of a clip to another, `k` 0 to 1. */
-    const over = (a: SlapPose | undefined, b: SlapPose | undefined, k: number): SlapPose | undefined => k <= 0 || !b ? a : k >= 1 || !a ? b : { ...a, over: { ...b, weight: b.weight * k } };
     let his: SlapPose | undefined, theirs: SlapPose | undefined;
     if (name === 'steps' || name === 'where') theirs = pose(it.who, DOOR.look, (now - start) / 1000 * .85);
     else if (name === 'dive') theirs = pose(it.who, DOOR.dive, t * .76, 1, { ...SCENES.redDoor.you, yaw: 0 }, you);
@@ -82,10 +89,16 @@ export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip 
     if (gone === undefined && (said?.hit || name.endsWith('Stare') && t >= STARE)) gone = said?.hit ? said.at : since + STARE * 1000;
     const s = (now - hush) / 1000, off = gone === undefined ? 0 : (now - gone) / 1000;
     if (hush && name.startsWith('under')) {
-      // Down until then, or right down, with his face before theirs; and up again.
-      const down = lower(BEND.hush + (s - 1.1) * (s < 1.1 ? 1.3 : 1)), up = said?.hit ? BEND.up : BEND.low + .2;
-      const when = off ? up + off : down, weight = smooth((s - .15) / .3) * (1 - smooth((when - BEND.end + .4) / .4));
-      his = over(pose('sebi', DOOR.bend, down, weight), pose('sebi', DOOR.bend, when, weight), smooth(off / .3));
+      // Down, his hand about on the floor, his eyes where it goes; and up. Heard, he turns his face to them and stays.
+      const when = said?.hit ? s : gone === undefined ? lower(s) : lower((gone - hush) / 1000) + off, heard = said && !said.hit ? smooth((now - said.at) / 160) * (1 - smooth(off / .4)) : 0;
+      his = pose('sebi', DOOR.bend, when, smooth((s - .05) / .3) * (1 - smooth((when - BEND.up) / (BEND.end - BEND.up))));
+      if (his) {
+        // Palm down on the floor under the edge of the bed, to and fro; the other hand holds him up when he goes lower.
+        const down = 1 - smooth((when - BEND.last) / .35), sweep = (s - .9) * 3.2, nears = said ? heard * smooth((now - said.at - 300) / 1500) : 0;
+        his.work = { bare: true, upright: -DEEPER * smooth((when - .4) / .6) * down, holds: {}, look: { at: EYE, share: heard }, hands: {
+          Right: { share: 1, held: smooth((when - .5) / .45) * down, loose: .3, grasp: { at: [3.06 + .12 * Math.sin(sweep), .05, 3.28 - .12 * smooth((when - .9) / 1.2) - .16 * nears], fingers: [.25 * Math.cos(sweep), -.12, -1], palm: [0, -1, -.1], elbow: [.8, .5, .3] } },
+          Left: { share: 1, held: smooth((when - 1.35) / .5) * down, loose: .3, grasp: { at: LEANS, fingers: [-.3, -.1, -1], palm: [0, -1, 0], elbow: [-.8, .5, .3] } } } };
+      }
     } else if (name === 'behind') his = pose('sebi', DOOR.look, (t - 3.1) * .9, smooth((t - 3.1) / .4));
     else if (hush && name.startsWith('behind')) {
       // With his face at the cloth, and past it when there is nobody.
@@ -95,8 +108,25 @@ export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip 
       const spot = FOUND[name];
       if (Math.hypot(spot.x - sebi.x, spot.z - sebi.z) < spot.far + .1) there ??= now;
       const g = there === undefined ? -1 : (now - there) / 1000;
-      if (g >= 0) his = name === 'foundUnder' ? pose('sebi', DOOR.bend, lower(.2 + g * 1.5), smooth(g / .3)) : pose('sebi', DOOR.grab, g < .8 ? g * 1.1 : .88 + (g - .8) * .7, smooth(g / .25));
+      at0 = Math.max(0, g);
+      if (g >= 0 && name === 'foundUnder') {
+        // Down (or from where he is already), his eyes on them, and his hand comes at them, opens and closes.
+        const bent = hush ? Math.max(.2, Math.min(BEND.low, lower((since - hush) / 1000))) : .2, comes = smooth((g - TAKES.from) / TAKES.over);
+        his = pose('sebi', DOOR.bend, lower(bent + g * 1.4), smooth(g / .3));
+        if (his) his.work = { bare: true, upright: -DEEPER * smooth((bent + g * 1.4 - .4) / .6), look: { at: EYE, share: smooth((g - .3) / .2) }, holds: { Right: g < TAKES.shut ? 'Open' : 'Fist' },
+          hands: {
+          Right: { share: 1, held: comes, grasp: { at: [EYE[0] + .04, EYE[1] + .05, EYE[2] + .5 - .3 * comes], fingers: [-.05, .1, -1], palm: [0, -1, -.35], elbow: [.7, .6, .2] } },
+          Left: { share: 1, held: smooth((g - .5) / .5), loose: .3, grasp: { at: LEANS, fingers: [-.3, -.1, -1], palm: [0, -1, 0], elbow: [-.8, .5, .3] } } } };
+      } else if (g >= 0) {
+        // Both hands close on the edge of the cloth, it goes aside with them, and the left one comes on at them.
+        const holds = smooth(g / .35), done = TEAR.from + TEAR.over, on = smooth((g - done) / .4), z = EDGE.z + tears(g).z, mix = (a: number, b: number) => a + (b - a) * on;
+        his = pose('sebi', DOOR.grab, g < .8 ? g * 1.1 : .88 + (g - .8) * .25, smooth(g / .25));
+        if (his) his.work = { bare: true, upright: 0, look: { at: [1.12, 1.45, 2.63], share: smooth((g - .1) / .2) },
+          holds: { Left: g < .27 || g > done && g < done + .5 ? 'Open' : 'Fist', Right: g < .27 ? 'Open' : 'Fist' }, hands: {
+          Left: { share: 1, held: holds, grasp: { at: [mix(EDGE.x + .06, 1.38), mix(1.42, 1.44), mix(z - .06, 2.66)], fingers: [-1, .1, mix(-.35, -.05)], palm: [-.2, -.6 * on, mix(-1, -.6)], elbow: [.2, -1, .5] } },
+          Right: { share: 1, held: holds * (1 - on), grasp: { at: [EDGE.x + .1, 1.24, z - .2], fingers: [-.6, .5, -.4], palm: [-1, 0, -.1], elbow: [.2, -1, -.6] } } } };
+      }
     }
     return { victim: it.who, sebi: his ?? NONE, caught: theirs };
-  };
+  }, { /** Seconds he has been at the curtain, tearing it aside. */ tearing: () => at0 });
 }

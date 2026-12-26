@@ -8,6 +8,8 @@ type V3 = readonly [number, number, number];
  *  goes to (else as the clip has it). */
 export interface Grasp { at: V3; fingers: V3; palm: V3; elbow?: V3 }
 export interface Handwork {
+  /** Nothing in his hand (Sebi's is his hammer's, else). */
+  bare?: true;
   /** Degrees the back is taken up from the clip's own bend. */
   upright: number;
   /** Where the face turns to, and how much of the way. */

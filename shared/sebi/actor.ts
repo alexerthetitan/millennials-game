@@ -152,7 +152,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         }
         early = undefined;
       }
-      const s = sebi.state, armed = s === 'Smash' || !!slap?.work;
+      const s = sebi.state, armed = s === 'Smash' || !!slap?.work && !slap.work.bare;
       const stat = state.heat?.thermostat;
       const carry = s === 'Carry' || state.red?.thermostat === 'sebi'
         || !!stat?.carried && !state.players.some((p) => p.carrying === 'thermostat');
@@ -173,7 +173,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         dark, near, carry: carry || !!has, ear: s === 'EjectPlayer' || s === 'LockUp' && leads, ceiling: up,
         cower: s === 'Flee' || zapped, smash: armed, filmed, listen: s === 'Watch' && speed < .2, slap,
         possessed: horror, search: dark && LOOKING.has(s),
-        target: player && target, jumped, close: state.moment?.kind === 'chase' && state.moment.id === 'redDoor', limp: wholeBody(slap),
+        target: player && target, jumped, limp: wholeBody(slap),
       }, now);
       // M-115a: his hammer.
       if (armed && !hammer) hammer = heldHammer(rig.root);

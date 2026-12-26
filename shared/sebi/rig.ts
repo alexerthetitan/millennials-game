@@ -5,6 +5,7 @@
 // clothes and forearms follow the pose (driver.ts).
 // The world keeps the capsule until this is in, and for good if it fails to load.
 import * as THREE from 'three';
+import { onFloor, STANDS as TREADS, undersides } from '../characters/grounded.ts';
 import { createArms, WORKED } from '../characters/arms.ts';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
 import { sampleLike } from '../characters/looks.ts';
@@ -59,8 +60,6 @@ export interface SebiLook {
   target?: THREE.Vector3;
   /** M-068: he was put somewhere else this frame (a teleport, a reset). */
   jumped?: boolean;
-  /** M-131: his feet are seen from close by (layer.ts). */
-  close?: boolean;
   /** A whole-body clip has him (`slap.whole`): no look, no feet. */
   limp?: boolean;
 }
@@ -223,14 +222,20 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   model.updateMatrixWorld(true);
   model.position.y -= new THREE.Box3().setFromObject(model).min.y;
 
+  // M-138: in the rest pose still.
+  const soles = undersides(model);
+  // Until M-138's setoff.ts, which plants his feet as he turns, is in: his turns come down as clips too. That join drops this line.
+  Object.assign(TREADS, { TurnLeft: { Left: [.9, 1.4], Right: [.45, 1] }, TurnRight: { Left: [.42, 1], Right: [.77, 1.32] } });
   relaxHands(bones, fresh);
   const mixer = new THREE.AnimationMixer(model);
   // `clips`: his own, for his talk, the win scene and the double of the scares. M-067: the new ones move him in the round.
   const clips = gltf.animations, moving = withMoves(clips, fresh), fingers = createFingers(bones, clips), arms = createArms(model, bones);
   const actions = new Map<Gait, THREE.AnimationAction>();
   for (const name of LOCOMOTION) {
-    const clip = moving.find((c) => c.name === name);
-    if (!clip) continue;
+    const found = moving.find((c) => c.name === name);
+    if (!found) continue;
+    // M-138: his own walk comes down to the floor.
+    const clip = onFloor(bones, soles, found);
     // Only rotations below the hips (the hips' height bob stays; no root travel: he moves by the server's pose).
     const action = mixer.clipAction(clip);
     action.setEffectiveWeight(0).play();
@@ -466,7 +471,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       const upright = !look.ceiling && ceilingW < .05 && !look.limp;
       const free = !look.slap && !look.ear && !look.cower && !look.listen && gait !== 'Search' && gait !== 'IdleWatch';
       layer.update(dt, { speed: look.speed, target: look.target, attention: state || look.carry ? .6 : 1,
-        look: upright && free, feet: upright, close: look.close, jumped: look.jumped });
+        look: upright && free, feet: upright, jumped: look.jumped });
       // The clothes and the forearms, to the pose as it is now.
       if (look.slap?.work) {
         for (const name of WORKED) { const bone = bones[name]; if (bone && !rest.has(bone) && !under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() }); }
