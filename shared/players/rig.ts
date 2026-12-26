@@ -18,7 +18,7 @@ import { isMouth, outfit } from './parts.ts';
 import type { Feeling } from './moods.ts';
 import type { SlapPose } from './slapping.ts';
 import { ACTS } from './acts.ts';
-import { CARRY_MAX, chooseGait, createHabit, createMoves, isStep, pace, SCALE, type Doing, type Gait, type StepGait, type Strides } from './moves.ts';
+import { CARRY_MAX, chooseGait, createMoves, isStep, pace, SCALE, type Doing, type Gait, type StepGait, type Strides } from './moves.ts';
 
 export interface PlayerLook {
   /** Metres per second over the floor, radians per second on the spot. */
@@ -36,11 +36,11 @@ export interface PlayerLook {
 
 /** The clips of the model files it plays (they hold the hands' too). M-067: the new ones come over them (characters/moves.ts). */
 export const CLIPS = ['Idle01', 'Walk', 'Run', 'TurnLeft', 'TurnRight', 'Idle02', 'IdleF01', 'MxPoint1', 'MxArgue1', 'MxNo', 'MxShrug', 'MxDisappointed'];
-export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleHat', 'IdleArms', 'FixKneeling', 'SitDown', 'SitIdle', 'SitUp', ...Object.values(ACTS).map((act) => act.clip)];
+export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleArms', 'FixKneeling', 'SitDown', 'SitIdle', 'SitUp', ...Object.values(ACTS).map((act) => act.clip)];
 /** Seconds a clip takes to come in or go out: a gesture is gone this soon after the first step. M-067: the hands' work and the
  *  small life go sooner. */
 const FADE = .25;
-const leaving = (clip: string | undefined) => SITTING.has(clip ?? '') ? SIT_FADE : clip === 'FixKneeling' || Object.values(ACTS).some((act) => act.clip === clip) ? .15 : clip === 'Happy' || clip === 'IdleHat' || clip === 'Scared' ? .2 : FADE;
+const leaving = (clip: string | undefined) => SITTING.has(clip ?? '') ? SIT_FADE : clip === 'FixKneeling' || Object.values(ACTS).some((act) => act.clip === clip) ? .15 : clip === 'Happy' || clip === 'Scared' ? .2 : FADE;
 /** M-073: held at their end. SitDown and SitUp have the arms of their clips, SitIdle its own: a longer way between them. */
 const SITTING = new Set(['SitDown', 'SitIdle', 'SitUp']), SIT_FADE = .3;
 /** M-073: the clip's hips end where its root is: a body gets onto a seat, and off it, at the spot the server has it on. */
@@ -153,7 +153,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     for (const action of measured) action.stop();
   }
 
-  const moves = createMoves(lengths), habit = lengths.IdleHat ? createHabit(lengths.IdleHat) : undefined;
+  const moves = createMoves(lengths);
   /** M-067: what the hands are at; one that a step has ended does not come back. */
   let doingNow = '', ended = '', fade = FADE;
   /** M-073: getting onto a seat, on it, or up from it, for `sitFor` seconds. `seen`: when they were last drawn. */
@@ -218,9 +218,9 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       else if (sits === 'SitDown' && sitFor > lengths.SitDown - SIT_FADE) sits = 'SitIdle';
       // Up, or something else takes over: a step, somebody's hand.
       if (sits === 'SitUp' && (sitFor > lengths.SitUp - FADE || gait !== 'Idle' || act || look.slap || doing.ear || doing.carry)) sits = undefined;
-      const still = gait === 'Idle' && !act && !sits, hat = !!habit?.(now / 1000, still && doing.mood === 'calm');
-      const move = moves.update(now / 1000, doing.mood, still && !hat);
-      const want = sits ?? (act ? act.clip : gait !== 'Idle' ? gait : hat ? 'IdleHat' : doing.scared && actions.has('Scared') ? 'Scared' : move?.clip ?? doing.base);
+      const still = gait === 'Idle' && !act && !sits;
+      const move = moves.update(now / 1000, doing.mood, still);
+      const want = sits ?? (act ? act.clip : gait !== 'Idle' ? gait : doing.scared && actions.has('Scared') ? 'Scared' : move?.clip ?? doing.base);
       if (want !== playing) {
         const action = actions.get(want), before = playing && actions.get(playing);
         // From its first frame, unless it is still fading out from last time.
