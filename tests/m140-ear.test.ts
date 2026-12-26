@@ -12,6 +12,8 @@ import { GRAB, hips } from '../shared/level/ear.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { blocked, distanceTo } from '../shared/level/motion.ts';
 import { shotOf } from '../shared/moment.ts';
+import * as THREE from 'three';
+import { createSides } from '../shared/sebi/sides.ts';
 import type { SlapPose } from '../shared/players/slapping.ts';
 import { createEarHold } from '../shared/players/earhold.ts';
 import type { Catching } from '../shared/players/catching.ts';
@@ -153,7 +155,7 @@ test('M-140: their view goes with him as he sets off, also on a page whose clock
       const state = { phase: 'playing', tick: real - late, players: [{ character: 'alex', ...(real < gone || !fades ? { held: 'ear' } : {}) }], sebi: { x: .5, z: -.9, yaw: 2, ...(real < gone ? { grab } : {}) } } as unknown as Snapshot;
       const pull = hold.update(state, 5000 + ms, 'alex', eye, ms < 300 ? { victim: 'alex', sebi: pose } as unknown as Catching : undefined, led), got = pull ?? hold.lower(state, 5000 + ms, 'alex', eye, led);
       if (pull) hold.lower(state, 5000 + ms, 'alex', eye, led);
-      if (!fades && after > .5) { const { work } = got!.sebi, hand = work!.hands.Right!; low &&= work!.bare === true && work!.holds.Right === 'Pinch' && hand.held! > .99 && hand.grasp!.at[1] < eye.y - .6; }
+      if (!fades && after > .5) { const { work } = got!.sebi, hand = work!.hands.Right!; low &&= work!.bare === true && work!.holds.Right === 'Pinch' && hand.held! > .99 && hand.grasp!.at[1] < eye.y - .6 && !!work!.mirrored && !work!.mirrored().hands.Right?.held && work!.mirrored().holds.Right === 'Pinch'; }
       follows = Math.max(follows, hold.now?.led ?? 0);
       // All the way round with him, and then the view is theirs again.
       if (!fades && after > .5 && after < .9) low &&= hold.now!.led > .99 && hold.now!.pull === 0;
@@ -176,12 +178,47 @@ test('M-140: his arm stays back to them where the pair has no room for its clip,
   for (let i = 0; i < 180; i++) {
     const weight = i < 60 ? 1 : i < 90 ? 0 : 1, state = { phase: 'playing', tick: i, players: [{ character: 'alex', held: 'ear' }], sebi: { x: .5, z: -.9, yaw: 2, state: i < 140 ? 'Lecture' : 'LockUp' } } as unknown as Snapshot;
     const { sebi } = hold.lower(state, 1000 + i * 1000 / 60, 'alex', eye, { victim: 'alex', sebi: { clip: [], t: .5, weight, x: 0, z: 0, turn: 0, whole: true } } as unknown as Catching)!, right = sebi.work?.hands.Right;
-    const held = (right?.held ?? 0) * Math.min(1, (right?.share ?? 0) * sebi.weight);
+    const held = (right?.held ?? 0) * Math.min(1, (right?.share ?? 0) * sebi.weight), glass = sebi.work?.mirrored?.().hands.Right;
+    if (i > 40 && i < 140) assert.ok(weight ? !glass!.held : glass!.held! > .99 && Math.hypot(glass!.grasp!.at[0], glass!.grasp!.at[2]) < .16 && glass!.grasp!.at[1] > 1.4, 'in a mirror: the clip, or on the ear');
     if (i > 40 && i < 140) least = Math.min(least, held);
     if (i) most = Math.max(most, Math.abs(held - was));
     was = held;
   }
   assert.ok(least > .99 && most < .12 && was === 0, `${least} ${most} ${was}`);
+});
+
+test('M-140: in a mirror his hand keeps the ear as he sets off, and nothing jumps into the walk, with room for its clip or without', () => {
+  const since = 100, eye = { x: 0, y: 1.53, z: 0, yaw: 0 }, grab = { who: 'alex', since, hand: since + GRAB.reach, until: since + GRAB.reach + GRAB.holds, x: .5, z: -.9, yaw: 2 };
+  const pose = { clip: [], t: .8, weight: 1, x: 0, z: 0, turn: 0, whole: true };
+  for (const weight of [0, .3, 1]) {
+    const hold = createEarHold(() => []); let was: { held: number; at: readonly number[] } | undefined, jump = 0, ear = true;
+    for (let ms = 0; ms < 4000; ms += 1000 / 60) {
+      const tick = since + Math.floor(ms / 50), state = { phase: 'playing', tick, players: [{ character: 'alex', held: 'ear' }], sebi: { x: .5, z: -.9, yaw: 2, ...(tick < grab.until ? { grab } : {}) } } as unknown as Snapshot;
+      const led = { victim: 'alex', sebi: { ...pose, weight } } as unknown as Catching;
+      const got = hold.update(state, 5000 + ms, 'alex', eye, ms < 300 ? { victim: 'alex', sebi: pose } as unknown as Catching : undefined, led) ?? hold.lower(state, 5000 + ms, 'alex', eye, led)!;
+      let it: SlapPose | undefined = got.sebi; while (it && !it.work) it = it.over;
+      const hand = (it!.work!.mirrored?.() ?? it!.work!).hands.Right, held = hand?.held ?? 0, at = hand?.grasp?.at ?? was!.at;
+      if (was) jump = Math.max(jump, Math.abs(held - was.held), Math.hypot(...at.map((v, i) => v - was!.at[i])));
+      if (tick >= grab.until && held) ear &&= at[1] > 1.45 && Math.hypot(at[0], at[2]) < .2;
+      if (ms > 3800) ear &&= Math.abs(held - (weight === 1 ? 0 : 1)) < .01;
+      was = { held, at };
+    }
+    assert.ok(ear && jump < .2, `${weight}: ${ear} ${jump}`);
+  }
+});
+
+test('M-140: a mirror gets his arm as everybody has it, and the picture around it his own again', () => {
+  const model = new THREE.Group(), arm = new THREE.Bone(), hand = new THREE.Bone(); arm.name = 'RightUpperArm'; hand.name = 'RightHand'; hand.position.y = 1; arm.add(hand); model.add(arm);
+  const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial()); model.add(mesh); model.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton([arm, hand]));
+  const sides = createSides(model), turn = (a: number) => arm.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), a), at = () => +mesh.skeleton.boneMatrices![1].toFixed(3);
+  assert.equal(sides.show(), undefined);
+  sides.pose(() => { turn(1); }); assert.ok(arm.quaternion.angleTo(new THREE.Quaternion()) < 1e-6, 'his own arm is not touched');
+  turn(-.5); const back = sides.show()!;
+  assert.equal(at(), +Math.sin(1).toFixed(3)); back(); assert.equal(at(), +Math.sin(-.5).toFixed(3)); assert.ok(Math.abs(arm.rotation.z + .5) < 1e-6);
+  // Where the bones were a frame ago (WebGPU's smoothing asks): this eye's pose, not the mirror's.
+  const moving = mesh.skeleton as unknown as { previousBoneMatrices: Float32Array }, before = +mesh.skeleton.boneMatrices![1].toFixed(3); moving.previousBoneMatrices = new Float32Array(32);
+  turn(-.4); const again = sides.show()!; assert.equal(sides.show(), undefined); again(); assert.equal(+moving.previousBoneMatrices[1].toFixed(3), before); assert.equal(at(), +Math.sin(-.4).toFixed(3));
+  sides.pose(); assert.equal(sides.show(), undefined);
 });
 
 test('M-140: his line comes after theirs at every catch; with no phone there is no cry, and he finishes his sentence', () => {

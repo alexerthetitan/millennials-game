@@ -60,6 +60,8 @@ export interface SebiActor {
   /** `near`: 0–1, his colour kept near the room's key light (1 away from it). */
   /** `slap`: M-061, over all of it (the world has moved and turned his group already). */
   update(state: Snapshot, dark: boolean, now: number, near?: number, slap?: SlapPose, filmed?: boolean): void;
+  /** M-140: as a mirror shows him, for one drawing (rig.ts). */
+  mirrored(): (() => void) | undefined;
   /** The page's voice started a line now: the mouth follows the sound exactly (otherwise it follows the snapshot). */
   heard(id: string, horror: boolean, seconds: number): void;
   /** Where his hands meet, world space (a carried thermostat sits there). */
@@ -193,6 +195,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       }
       else early = { id, at, seconds };
     },
+    mirrored() { return rig?.mirrored(); },
     holdPoint(out) { return rig?.holdPoint(out, leads); },
     release() {
       const own = rig;

@@ -26,6 +26,7 @@ import { createHabit } from '../players/moves.ts';
 import type { SlapPose } from '../players/slapping.ts';
 import { groundSpeeds } from './body.ts';
 import { createDriver, type SebiDriver } from './driver.ts';
+import { createSides } from './sides.ts';
 import { createSebiLayer, SEBI_LAYER } from './layer.ts';
 import { stepHeight } from '../level/apartment.ts';
 import { createDouble, type Double } from './double.ts';
@@ -154,6 +155,8 @@ export interface SebiRig {
   holdPoint(out: THREE.Vector3, ear?: boolean): THREE.Vector3 | undefined;
   headPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
   update(dt: number, look: SebiLook, now: number): void;
+  /** M-140: as a mirror shows him (Handwork `mirrored`), until what it returns is called; undefined: as he is. */
+  mirrored(): (() => void) | undefined;
   /** A line starts at `start` (performance.now() ms); `duration` seconds for a line with no cues. */
   say(id: string, variant: 'normal' | 'horror', start: number, duration?: number): void;
   hush(): void;
@@ -187,7 +190,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   const root = new THREE.Group();
   root.name = 'sebi-model';
   // In the rest pose still.
-  const settle = createDriver(model), cuff = createCuff(model), standing = new Map<string, THREE.Quaternion>();
+  const settle = createDriver(model), sides = createSides(model), cuff = createCuff(model), standing = new Map<string, THREE.Quaternion>();
   const spots = new Map<string, THREE.Vector3>();
   model.traverse((o) => { if ((o as THREE.Bone).isBone) { standing.set(o.name, o.quaternion.clone()); spots.set(o.name, o.position.clone()); } });
   // glTF faces +z; the game's actors face -z.
@@ -500,8 +503,10 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // The clothes and the forearms, to the pose as it is now.
       if (look.slap?.work) {
         for (const name of WORKED) { const bone = bones[name]; if (bone && !rest.has(bone) && !under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() }); }
-        arms(look.slap.work, look.slap.weight);
-      }
+        const { mirrored } = look.slap.work, { weight } = look.slap;
+        sides.pose(mirrored && (() => arms(mirrored(), weight)));
+        arms(look.slap.work, weight);
+      } else sides.pose();
       settle();
       // M-066: what his hands hold: the thermostat. (The slap, the ear walk and the hammering bring their own fingers.)
       fingers.lay(dt, look.slap ? look.slap.work?.holds : look.carry ? { Left: 'Grip', Right: 'Grip' } : look.smash ? { Right: 'Grip' } : {});
@@ -548,6 +553,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
         paint();
       }
     },
+    mirrored: sides.show,
     say(id, variant, start, duration) {
       starts.push(start);
       // The same line again (re-timed to its sound): the same gestures, only shifted.
@@ -611,6 +617,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // The losing scene can follow straight on a film picture, with no frame between that takes its light back.
       filmed = false;
       cuff(false);
+      sides.pose();
       plain();
       setoff.restore();
       layer.release();

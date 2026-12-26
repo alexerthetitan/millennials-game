@@ -1,8 +1,8 @@
-# Run (2026-12-26): M-140 the ear catch · round 5 DONE (one point: the leading hand on the phone), waits for the animation checker
+# Run (2026-12-26): M-140 the ear catch · round 6 DONE (one point: his arm in the mirrors of the caught phone), waits for the animation checker
 Branch card/m-140 (logs/.wt/m-140), local main 350ea6d joined. Not pushed, not in main. Choices: docs/DECISIONS.md, M-140.
 - Server: places and camera server/grab.ts, timing `reach`, `pulling` in server/sebi.ts, `GRAB` in shared/level/ear.ts. The entrance (`startChase`, `catch`) is as it was. server/takes.ts is M-130's, one import differs.
-- Phone: shared/players/earhold.ts, `drag` in client/play.ts. TV: `shotOf` in shared/moment.ts. Tests: tests/m140-ear.test.ts.
-- Real pages: `SPOT=living|kitchen|hall|bath WHO=alex logs/m140/film.sh` (`SOUND=1`, `MEASURE=1`). Notes for the checker: logs/m140/FOR-CHECKER-5.md. NEXT: the PASS, then into main on the coordinator's word.
+- Phone: shared/players/earhold.ts, `drag` in client/play.ts; in mirrors shared/sebi/sides.ts. TV: `shotOf` in shared/moment.ts. Tests: tests/m140-ear.test.ts.
+- Real pages: `SPOT=living|kitchen|hall|bath WHO=alex logs/m140/film.sh` (`SOUND=1`, `MEASURE=1`). Notes for the checker: logs/m140/FOR-CHECKER-6.md. NEXT: the PASS, then into main on the coordinator's word.
 
 # Run (2026-12-25): M-117 the red room, the hammer and the body in the bed · IN PROGRESS
 Branch card/m-117 (logs/.wt/m-117), main d448034 and card/m-128 5e833a6 (with M-123, M-115a a3b9275) joined. Not pushed; into main only on the coordinator's word. Card: vault Handoff/Task 117. Choices: docs/DECISIONS.md, M-117.

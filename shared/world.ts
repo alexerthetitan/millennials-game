@@ -371,7 +371,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // Phones: the bathroom mirrors really reflect (each only while the eye is in its bathroom).
   const mirrors: { room: RoomId; glass: THREE.Mesh; ends: [THREE.Vector3, THREE.Vector3]; /** WebGL only. */ target?: THREE.WebGLRenderTarget; free(): void }[] = [];
   let eyeRoom: RoomId | undefined;
-  let self: THREE.Object3D | undefined;
+  let self: THREE.Object3D | undefined, lobe: readonly [number, number, number] | undefined;
+  const ear = new THREE.Vector3();
   /** Where this phone's own player stands and looks right now (predicted, not the snapshot). */
   let eyePose: { x: number; y: number; z: number; yaw: number; pitch?: number } | undefined;
   // Dev test hook: where the glass of this phone's mirrors is.
@@ -500,7 +501,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
           // As small as he is in there, the torch on his damp face is a white blot: his eyes have to show.
           if (him) { him.root.visible = true; SOAKED_NOW.value = 0; }
           if (shade && shaded === 'mirror') shade.root.visible = true;
+          // M-140: his arm as everybody else sees it, not as it is put for this eye.
+          const back = npc.group.visible ? sebiModel?.mirrored() : undefined;
           draw();
+          back?.();
           if (shade && shaded === 'mirror') shade.root.visible = false;
           if (him) { him.root.visible = false; SOAKED_NOW.value = wet; }
           stairs?.reflect(true);
@@ -511,6 +515,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         glass.position.copy(centre);
         glass.position[alongX ? 'x' : 'z'] += inward * .012;
         glass.rotation.y = alongX ? inward * Math.PI / 2 : inward > 0 ? 0 : Math.PI;
+        // First of all in the picture: whoever is drawn after it has their own bones again (`mirrored`).
+        glass.renderOrder = -1;
         glass.visible = false;
         const end = (s: number) => centre.clone().setComponent(alongX ? 2 : 0, centre.getComponent(alongX ? 2 : 0) + s * w / 2);
         mirrors.push({ room, glass, ends: [end(-1), end(1)], target, free });
@@ -633,8 +639,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const wrestle = wrestling(state, roundNow(), drawnAt), struggle = struggling(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
     // M-140: past an open leaf he keeps to one side.
     const off = sebi && !sebi.ceiling && !onStairs(sebi) ? aside(sebi, state.closed, roundNow()) : undefined, share = off ? freeOf(had) : 0;
-    const grips = me && !security && !spectator ? earHold.update(state, roundNow(), me, eyePose, attack, led, off && { x: off.x * share, z: off.z * share }) : undefined;
-    const leads = me && !security && !spectator ? earHold.lower(state, roundNow(), me, eyePose, led) : led;
+    const grips = me && !security && !spectator ? earHold.update(state, roundNow(), me, eyePose, attack, led, off && { x: off.x * share, z: off.z * share }, () => lobe) : undefined;
+    const leads = me && !security && !spectator ? earHold.lower(state, roundNow(), me, eyePose, led, () => lobe) : led;
     const smack = struggle ?? grips ?? (attack && leads ? after(leads, attack) : attack ?? leads ?? wrestle);
     // M-115a: between their hands while they pull.
     if (wrestle?.place && state.red?.thermostat === 'table' && red) {
@@ -690,6 +696,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         group.rotation.y = at.yaw;
         material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
         if (group === self) { embody(player, at); bodies.set(id, at); }
+        // M-140: their left ear as the mirrors have it: his hand there goes to it.
+        const head = group === self && smack?.victim === id ? models.get(id)?.rig?.root.getObjectByName('Head') : undefined;
+        if (head) { head.updateWorldMatrix(true, false); head.localToWorld(ear.set(.08, .07, .01)); }
+        lobe = head ? [ear.x, ear.y, ear.z] : undefined;
       }
       if (!player || !group.visible) { if (group !== self) models.get(id)?.rest(); seating.drop(id); turning.drop(id); continue; }
       locations.set(id, roomAt(player));
@@ -924,8 +934,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     lamp.caster(npc.group, npcRoom === eyeRoom);
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === eyeRoom));
     if (red) lamp.caster(red.thermostat, propRoom === eyeRoom);
-    // M-080: behind the cloths around the eye nobody sees one, and it draws the whole scene again.
-    for (const { room, glass, ends } of mirrors) glass.visible = room === eyeRoom && !onStairs(eye) && !covers?.hides(eye, ...ends);
+    // M-080: behind the cloths around the eye nobody sees one, and it draws the whole scene again. Nor from behind it (the hall goes on there).
+    const before = ({ position: at, rotation }: THREE.Object3D) => Math.sin(rotation.y) * (eye.x - at.x) + Math.cos(rotation.y) * (eye.z - at.z) > 0;
+    for (const { room, glass, ends } of mirrors) glass.visible = room === eyeRoom && before(glass) && !onStairs(eye) && !covers?.hides(eye, ...ends);
     fogFor(eyeRoom, inRed(eye));
   }
   /** M-031: load Sebi's final model into his group (the world keeps the capsule until it is in). */

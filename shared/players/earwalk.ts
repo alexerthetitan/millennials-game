@@ -31,7 +31,9 @@ const LIFT: Record<Character, { back: number; ear: readonly [number, number, num
   rada: { back: 25, ear: [.65, 1.43, -.2] }, marica: { back: 35, ear: [.69, 1.43, -.2] }, klax: { back: 30, ear: [.655, 1.36, -.245] } };
 /** How far before him his elbow points while he pulls (1: as far as down). Marica's jacket is thick: over its sleeve, or it goes into it. */
 const ELBOW: Record<Character, number> = { alex: .7, rada: .7, marica: 1.5, klax: .7 };
-const LIFTED = RESTS[0], MOVES = [-.08, -.05, -.046] as const, PINCH = .04;
+const LIFTED = RESTS[0], MOVES = [-.08, -.05, -.046] as const;
+/** From his hand's point to what thumb and finger close on (metres). */
+export const PINCH = .04;
 /** With each pull the back comes up a little more (degrees), and the ear by so much a degree. */
 const HEAVE = 5, HEAVES = [0, .0065, -.0056] as const;
 const THERE: Space = { share: 1, aside: 0, twist: 0 };

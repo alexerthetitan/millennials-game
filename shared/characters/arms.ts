@@ -20,6 +20,8 @@ export interface Handwork {
   bare?: true;
   /** What the fingers do, where the clip does not know. */
   holds: Holds;
+  /** M-140: what a mirror shows of them instead: they are put there for one pair of eyes, and a mirror looks from the side. Asked for as the mirror is drawn. */
+  mirrored?: () => Handwork;
 }
 /** All it may turn: a body puts them back before the next frame. */
 export const WORKED = ['Spine', 'Chest', 'UpperChest', 'Neck', 'Head', ...['Left', 'Right'].flatMap((side) => ['UpperArm', 'LowerArm', 'Hand'].map((part) => side + part))];
