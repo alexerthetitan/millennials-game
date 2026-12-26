@@ -598,10 +598,10 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       return { model: copy, clips: moving, settle: createDriver(copy), dispose: () => { for (const skeleton of skeletons) skeleton.dispose(); } };
     },
     lend() {
-      const was = { lift, raise, level };
+      const was = { lift, raise, level, filmed };
       plain();
       setoff.restore();
-      return () => { ({ lift, raise, level } = was); paint(); };
+      return () => { ({ lift, raise, level, filmed } = was); paint(); };
     },
     puppet() {
       // The losing scene can follow straight on a film picture, with no frame between that takes its light back.

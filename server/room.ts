@@ -10,9 +10,11 @@ import { ANVIL, FINALE, GRIP, STUMBLE, TUG } from '../shared/finale.ts';
 import { Moment } from './moment.ts';
 import { Moments } from './moments.ts';
 import { Chase } from './chase.ts';
+import { Door } from './door.ts';
 import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
 import { MOMENT } from '../shared/moment.ts';
+import { atDoor, DOOR_ID, doorRows, doorYaw } from '../shared/door.ts';
 import { catcher } from '../shared/level/throw.ts';
 import { Visit } from './visit.ts';
 import { LAMP_DOOR, lampFoot } from '../shared/level/lamp.ts';
@@ -163,7 +165,7 @@ export class Room {
   calm = false;
   /** M-115a: the ending, once the thermostat hangs at home again. */
   private finale?: Finale;
-  private moment?: Moment | Chase;
+  private moment?: Moment | Chase | Door;
   /** M-128: which chases there were this game, and whose the last one was. */
   private readonly chased = new Map<ChaseId, number>();
   private participants = new Set<Character>();
@@ -739,9 +741,12 @@ export class Room {
   }
 
   /** M-115a: a tap of the moment, from anybody in the round: a ghost and whoever is locked up too. */
-  tap(socket: string) {
+  tap(socket: string, at?: number, moved = false) {
     const who = this.find(socket)?.[1].character;
-    if (this.phase === 'playing' && who && this.participants.has(who) && this.moment?.kind !== 'chase') this.moment?.tap(who, this.round.elapsed);
+    if (this.phase !== 'playing' || !who || !this.participants.has(who)) return;
+    // M-115b: at the door it matters when it was, and a phone that moved counts.
+    if (this.moment?.kind === 'door') this.moment.tap(who, this.round.elapsed, at, moved);
+    else if (this.moment?.kind !== 'chase' && !moved) this.moment?.tap(who, this.round.elapsed);
   }
   /** M-128: a choice, a press, a finger down or up: from the chased player only. */
   chaseAct(socket: string, what: ChaseAct) {
@@ -1409,6 +1414,17 @@ export class Room {
       this.moments.note(this.round.elapsed, 'pc');
       return;
     }
+    // M-115b: and while they hold the door.
+    if (this.moment?.kind === 'door') {
+      // Every phone is gone: the door waits for them.
+      if (![...this.sessions.values()].some((s) => s.character && s.socket)) return;
+      this.round.elapsed++;
+      for (const s of this.sessions.values()) if (s.input) s.ack = s.input.seq;
+      this.holding(this.moment);
+      // Held: the win in this very tick, no picture of the flat in between.
+      if (this.round.phase !== 'playing') this.settled();
+      return;
+    }
     seatVisitors(this.closed);
     const held = { character: this.sebi?.frozen() };
     // From the flip until the thermostat hangs on Sebi's wall again nothing heats, and the flat slowly cools.
@@ -1416,12 +1432,7 @@ export class Room {
     this.valves(held.character);
     this.round.tick({ radiators: this.heaters, windows: this.windows.length, away, ...(this.round.act === 3 && this.red.thermostat === 'wall' ? { most: REDROOM.homeMost } : {}), own: this.finale?.warmth(this.red.thermostat === 'carried' && !this.moment) });
     if (this.round.flipTick === this.round.elapsed) this.flip();
-    this.phase = this.round.phase;
-    if (this.phase === 'won') {
-      this.cleared = true;
-      this.sebi?.concede(this.round.elapsed);
-    }
-    if (this.phase !== 'playing') { for (const player of this.sessions.values()) this.rise(player); this.lastWord(); return; }
+    if (this.settled()) return;
     const rooted = !!this.climb && standStill(this.climb.lift, this.round.elapsed);
     const way = this.climb && { floor: this.climb.floor, gate: this.gate, santas: this.santas, walk: this.walkView(), adita: this.climb.adita.view(this.round.elapsed) };
     for (const player of this.sessions.values()) {
@@ -1810,13 +1821,63 @@ export class Room {
     this.did(player, 'use');
   }
 
-  /** On its wall at 23 °C. M-115b puts the door and its scene in here; until then that is the win. */
+  /** On its wall at 23 °C: the door falls shut, and once they have held it that is the win. */
   private home(player: Session) {
     player.carrying = undefined;
     this.red.thermostat = 'hung';
     this.stat = { ...this.stat, room: 'sebi', on: true, tape: 0, carried: false };
     this.worked(player);
-    this.round.win();
+    this.holdDoor();
+  }
+
+  /** What the round has come to; true: it is over. */
+  private settled() {
+    this.phase = this.round.phase;
+    if (this.phase === 'won') {
+      this.cleared = true;
+      this.sebi?.concede(this.round.elapsed);
+    }
+    if (this.phase === 'playing') return false;
+    for (const player of this.sessions.values()) this.rise(player);
+    this.lastWord();
+    return true;
+  }
+
+  // ── M-115b: the door ──────────────────────────────────────────────────────
+  /** Sebi's door falls shut and everybody alive has their back on it, wherever they were. Also where a lost one begins again. */
+  private holdDoor(lost = 0) {
+    const now = this.round.elapsed;
+    // Whoever he has, or had put away, is let go.
+    this.sebi?.snatch(now);
+    this.ballot.drop();
+    this.chatter.hush();
+    this.scares.cease(now);
+    this.deaths.big(this.mark('home'));
+    if (!this.closed.includes(DOOR_ID)) this.closed.push(DOOR_ID);
+    this.slam = DOOR_ID;
+    this.swinging = this.swinging.filter((it) => it.id !== DOOR_ID);
+    // Whoever's phone is gone too: they are drawn, so they have a place.
+    const here = [...this.sessions.values()].filter((s) => s.character && !s.ghost && this.participants.has(s.character)), rows = doorRows(CHARACTERS.filter((who) => here.some((s) => s.character === who)));
+    for (const { who, x, seated } of rows) {
+      const player = here.find((s) => s.character === who)!;
+      this.rise(player);
+      this.letFall(player);
+      player.hidden = undefined;
+      player.pose = { ...atDoor(x, seated ? .55 : .2), yaw: doorYaw() };
+    }
+    this.moment = new Door(rows.map(({ who }) => who), now, lost);
+    this.lostDoor = lost;
+    this.sebi?.stand({ ...atDoor(0, -.6), yaw: doorYaw() }, atDoor(0, .2) as Point & { yaw: number });
+  }
+  private lostDoor = 0;
+  /** Every tick of it: held, and the flat is theirs; lost, and it falls shut again, a little easier. Nobody dies of it. */
+  private holding(door: Door) {
+    const now = this.round.elapsed;
+    door.tick(now);
+    if (!door.over(now)) return;
+    this.moment = undefined;
+    this.deaths.over();
+    if (door.end!.won) this.round.win(); else this.holdDoor(this.lostDoor + 1);
   }
 
   /** His last blow: the thermostat is in pieces, and the round is lost. */
@@ -1997,8 +2058,8 @@ export class Room {
     this.sebi?.snatch(now);
     this.sebi?.spare(CHARACTERS, now + SNATCH.truceTicks);
   }
-  /** The game stands still: only the scene runs (M-095, M-125: a film on every page; M-128: a chase). */
-  private get stopped() { return this.snatched || !!this.haunted.view || this.moment?.kind === 'chase'; }
+  /** The game stands still: only the scene runs (M-095, M-125: a film on every page; M-128: a chase; M-115b: the door). */
+  private get stopped() { return this.snatched || !!this.haunted.view || this.moment?.kind === 'chase' || this.moment?.kind === 'door'; }
   /** M-095: the film, or the dark after it. M-127: or the film of the Santas. */
   private get snatched() { return snatching(this.climb?.taken, this.round.elapsed) || carolOn(this.santas, this.round.elapsed); }
 

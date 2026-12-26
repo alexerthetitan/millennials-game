@@ -5,6 +5,7 @@ import { FILM } from './possessed.ts';
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
 import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
+import { DOOR, DOOR_ID } from './door.ts';
 import { ANVIL, FINALE } from './finale.ts';
 import { hideout } from './level/hideouts.ts';
 import { lampSpot } from './level/lamp.ts';
@@ -200,6 +201,18 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (it?.kind === 'hammer') {
     if (it.thrust !== undefined && it.thrust !== was2?.thrust) add('dropThud', .7, from(ANVIL));
     if (it.end?.won && !was2?.end) add('catchIt', 1, from(ANVIL));
+  }
+
+  // M-115b: his shoulder against the door; then nothing but his breath and their hearts, until he has heard somebody.
+  if (it?.kind === 'door') {
+    const prior = was2?.kind === 'door' && was2.since === it.since ? was2.door : undefined, { blows, quiet, heard } = it.door!, wood = from(doorAt.get(DOOR_ID)!), last = blows.at(-1), hush = quiet.at(-1);
+    if (!prior) add('omenSlam', .9, wood);
+    if (last && last.tick !== prior?.blows.at(-1)?.tick) { add('doorShove', .55 + .45 * last.hard, wood); add('omenSlam', .45 * last.hard, wood); if (last.hard >= DOOR.heard) add('omenHit', .6, wood); }
+    if (heard && heard.tick !== prior?.heard?.tick) add('sebiGrowl', .8, wood);
+    if (hush && hush.to === undefined && !it.end) {
+      if (quiet.length !== prior?.quiet.length) add('sebiBreath', .9, wood);
+      if (every(HZ * .8, now.tick - hush.from)) add('heartbeat', personal ? .8 : .45);
+    }
   }
 
   // M-128: how a press went; and torn loose.

@@ -22,6 +22,8 @@ import { FINALE } from '../shared/finale.ts';
 import { aim as aimFilm, blackOut, flowing, shotOf } from '../shared/moment.ts';
 import { hammerOf } from '../shared/players/moves.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
+import { listening } from '../shared/door.ts';
+import { watchStill } from './still.ts';
 import { createChaseBar } from '../shared/chasebar.ts';
 import { catcher } from '../shared/level/throw.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
@@ -986,7 +988,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     },
   });
   /** M-115a: the film camera and its bar; the whole page is the button. */
-  const moment = createMomentBar(root, { words: { hammer: controls.pull }, ...(desktop ? { key: 'E' } : {}), tap() { if (online) { socket.emit('tap'); navigator.vibrate?.(12); } return online; } });
+  const moment = createMomentBar(root, { words: { hammer: controls.pull, door: controls.push }, ...(desktop ? { key: 'E' } : {}), tap() { if (online) { socket.emit('tap', drawnTick); navigator.vibrate?.(12); } return online; } });
+  /** The tick of the picture in front of them. */
+  let drawnTick = 0;
+  /** M-115b: he listens: whoever moves is heard, whoever touches the page too (the moment's own tap). */
+  const listens = () => latest.moment?.kind === 'door' && !latest.moment.end && listening(latest.moment.door!, latest.tick);
+  watchStill(listens, () => { if (online) socket.emit('tap', drawnTick, true); }, controller.signal, desktop);
   /** M-128: the choices and presses of a chase: this page's when its player is the one chased. */
   const choices = createChaseBar(root, chaseWords, { keys: desktop, send(what) { if (online) { socket.emit('chase', what); if (what.hold !== false) navigator.vibrate?.(12); } return online; } });
   const interval = setInterval(send, TICK_MS);
@@ -1021,6 +1028,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (!last) dark.update(state, me, roundNow(), { held: grab.held, at: seen ? roundNow() + (omens.bloody ? HIT.grab * 1000 : 0) : undefined, calm: !!state.calm || !!state.noScares, late: late / 1000 });
     const mine = state.players.find((p) => p.character === me)!;
     // Old news makes no sound.
+    // M-115b: his shoulder, through the wood into their backs.
+    const blow = state.moment?.kind === 'door' && state.moment.door!.blows.at(-1);
+    if (blow && late < 500 && blow.tick > latest.tick) navigator.vibrate?.(Math.round(90 * blow.hard));
     if (late < 500) gloom.update(state, me, { x: mine.x, z: mine.z, yaw }); else gloom.stop();
     if (late < 500) for (const cue of cues(latest, state, me)) {
       if (cue.wait) roundTimeout(() => { if (!disposed && online) sound(cue.name, cue.volume, cue.spot); }, cue.wait * 1000);
@@ -1374,6 +1384,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-062: nor do a laptop's first seconds, when every page of the room starts at once.
     if (flatShown && (!full || now - shownAt > LIGHTER.grace)) lighter.frame(now);
     const state = clock.sample(now);
+    drawnTick = state.tick;
     // M-119: the stick and the keys turn whoever holds the aerial.
     const span = Math.min(.1, (now - turnedAt) / 1000);
     turnedAt = now;
@@ -1391,7 +1402,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const mine = seat && latest.players.find((p) => p.character === me);
     flow = flowing(flow, span * HZ, state.tick);
     // (Of the picture's own state, not the latest: the cut and the bodies come together.)
-    const shot = shotOf(state, flow, false);
+    const shot = shotOf(state, world.reel ?? flow, false);
     world.clearStools(!!shot?.key.startsWith('hammer'));
     moment.frame(latest.moment, !!shot);
     choices.frame(latest.moment?.kind === 'chase' ? latest.moment : undefined, state.tick, latest.moment?.kind === 'chase' && latest.moment.who === me);
