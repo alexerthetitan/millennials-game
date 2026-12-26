@@ -17,6 +17,8 @@ import type { ThreeRenderer, TvKit } from '../shared/level/model.ts';
 import { usePersonKit } from '../shared/characters/person.ts';
 import { useGrannyKit } from '../shared/granny/light.ts';
 import { ACTS } from '../shared/constants.ts';
+import { roundNow } from '../shared/pause.ts';
+import { flowTick } from '../shared/vermin.ts';
 import { createStatic } from '../shared/static.ts';
 import { nextFocus, type Focus } from './focus.ts';
 import { createBanner } from './votes.ts';
@@ -361,7 +363,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       previous = now;
       const state = clock.sample(now);
       // One feed has the whole screen, from a film camera. M-052: the lift, M-115a: a moment, M-119: the end of her evening.
-      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(state, state.tick, true) ?? story(state);
+      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(state, flowTick(state.tick, roundNow()), true) ?? story(state);
       const next: Shot | undefined = lift ? { ...lift, feed: RED.door, key: 'lift' + lift.fov } : film;
       const cut = next?.key !== shot?.key, one = next ? feeds.findIndex((f) => f.id === next.feed) : -1, wide = one !== solo;
       shot = next;

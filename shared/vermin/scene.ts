@@ -1,7 +1,7 @@
 // M-129: what every screen sees of the three animal moments (shared/vermin.ts): the rat of the washing machine and the one in the hall,
 // the cockroaches on whoever opened the drawer, and what that player's body does. Everything follows from the snapshot and its clock.
 import * as THREE from 'three';
-import { HZ, TICK_MS, type Character } from '../constants.ts';
+import { HZ, type Character } from '../constants.ts';
 import { roomAt, type RoomId } from '../level/apartment.ts';
 import { keepTrying } from '../fetch-model.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
@@ -9,7 +9,7 @@ import { poseAt, type Gait, type Real } from '../real/models.ts';
 import { prop } from '../redroom.ts';
 import type { SlapClip } from '../players/slaps.ts';
 import type { SlapPose } from '../players/slapping.ts';
-import { CUTS, flowing, runAt, SQUAT, VERMIN } from '../vermin.ts';
+import { CUTS, flowTick, runAt, SQUAT, VERMIN } from '../vermin.ts';
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (x: number) => { const u = clamp(x); return u * u * (3 - 2 * u); };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k, ramp = (t: number, a: number, b: number) => smooth((t - a) / (b - a)), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -126,19 +126,18 @@ export function createCritters(phone: boolean, real: Real) {
     return ['Left', 'Right'].some((side) => { if (side === limb) return false; const wrist = bones[side + 'Hand'], knuckle = bones[side + 'MiddleProximal']; return !!wrist && !!knuckle && a.setFromMatrixPosition(wrist.matrixWorld).lerp(b.setFromMatrixPosition(knuckle.matrixWorld), .8).distanceTo(at) < near; });
   }
 
-  /** The brushing's own clock, in ticks; when the last picture was (the round's milliseconds). */
-  let flow = 0, seen: number | undefined;
+  /** This picture's time, in ticks. */
+  let flow = 0;
   return {
     group,
     /** Milliseconds of the round's clock. The rat, for this picture. */
     update(state: Snapshot, now: number) {
       const it = state.vermin;
-      flow = seen === undefined ? state.tick : flowing(flow, (now - seen) / TICK_MS, state.tick);
-      seen = now;
+      flow = flowTick(state.tick, now);
       film = !!it?.film;
-      if (it?.film) stand(filmRat((state.tick - it.film.since) / HZ));
+      if (it?.film) stand(filmRat((flow - it.film.since) / HZ));
       else if (it?.run) {
-        const place = runAt((state.tick - it.run.since) / HZ, state.players.filter((p) => !p.ghost && !p.hidden));
+        const place = runAt((flow - it.run.since) / HZ, state.players.filter((p) => !p.ghost && !p.hidden));
         stand(place && { x: place.x, z: place.z, head: place.yaw / DEG, gait: place.moving ? 'run' : 'walk', moving: place.moving, gone: place.gone, time: now / 1000 }, RUNNER);
       } else stand(undefined);
       if (!ways && !asked && typeof document !== 'undefined' && typeof Image !== 'undefined') {
@@ -153,7 +152,7 @@ export function createCritters(phone: boolean, real: Real) {
     pose(state: Snapshot, clip: (who: Character, name: string) => SlapClip | undefined, at: (who: Character) => Intent | undefined): { who: Character; pose: SlapPose } | undefined {
       const it = state.vermin;
       if (it?.film) {
-        const { who } = it.film, t = (state.tick - it.film.since) / HZ, you = at(who), opens = t < CUTS.hall, own = clip(who, opens ? 'WasherOpen' : 'WasherBack');
+        const { who } = it.film, t = (flow - it.film.since) / HZ, you = at(who), opens = t < CUTS.hall, own = clip(who, opens ? 'WasherOpen' : 'WasherBack');
         if (!you || !own) return undefined;
         return { who, pose: { clip: own, t: opens ? t : t - CUTS.hall, weight: 1, x: SQUAT.x - you.x, z: SQUAT.z - you.z, turn: wrap(SQUAT.yaw - you.yaw), whole: true } };
       }

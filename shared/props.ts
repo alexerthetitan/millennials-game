@@ -1,7 +1,7 @@
 // M-027: what the players open and carry, drawn over the baked flat: a door leaf that swings, a drawer that slides
 // out, a lid that lifts (the baked piece stays as it is, a dark opening covers its front while it is open); the items
 // as small icons (in an open piece, or lying loose); the toolbox and the fuse box.
-import { portholeAt, VERMIN } from './vermin.ts';
+import { flowTick, portholeAt, VERMIN } from './vermin.ts';
 import { roundNow } from './pause.ts';
 import * as THREE from 'three';
 import { HZ, ITEMS, NOTEBOOK } from './constants.ts';
@@ -454,7 +454,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
       const k = ease(o.t);
       // M-129: in the washing machine's film the porthole follows the hand that pulls it.
       const film = o.c.id === VERMIN.washer ? state.vermin?.film : undefined;
-      if (film) { o.t = 1; for (const part of o.parts) if (part.axis) part.pivot.quaternion.setFromAxisAngle(part.axis, Math.sign(part.angle!) * portholeAt((state.tick - film.since) / HZ)); continue; }
+      if (film) { o.t = 1; for (const part of o.parts) if (part.axis) part.pivot.quaternion.setFromAxisAngle(part.axis, Math.sign(part.angle!) * portholeAt((flowTick(state.tick, now) - film.since) / HZ)); continue; }
       for (const part of o.parts) {
         if (part.offset) part.pivot.position.copy(part.offset).multiplyScalar(k);
         else part.pivot.quaternion.setFromAxisAngle(part.axis!, part.angle! * k);
@@ -540,7 +540,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     const lying = new Set<number>();
     for (const page of view?.pages ?? []) {
       const o = openings.get(page.in);
-      if (!o || !o.carton && o.t < .5) continue;
+      if (!o || !o.carton && o.t < .5 || state.vermin?.film && page.in === VERMIN.washer) continue;
       lying.add(page.id);
       let leaf = pages.get(page.id);
       if (!leaf) {

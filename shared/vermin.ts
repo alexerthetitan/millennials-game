@@ -1,7 +1,7 @@
 // M-129: three small animals before 16 °C, each once in a story: cockroaches out of the kitchen drawer climb on whoever opens it (they tap
 // them off), a rat jumps out of the washing machine (a short film on every screen), a rat runs through the hall. Nobody dies, nothing is
 // lost. When they come: server/vermin.ts.
-import { HZ, type Character } from './constants.ts';
+import { HZ, TICK_MS, type Character } from './constants.ts';
 import type { Point } from './level/apartment.ts';
 import type { MomentView, Shot } from './moment.ts';
 
@@ -36,6 +36,14 @@ export interface VerminView {
 /** A clock that runs on between two of the server's ticks, `by` ticks further than before: the pictures come oftener than the ticks, and a body
  *  posed by the whole tick stands still in every third one. It never leaves the tick it is in. */
 export const flowing = (was: number, by: number, tick: number) => Math.max(tick, Math.min(tick + 1, was + Math.max(0, by)));
+let flow = 0, seen: number | undefined;
+/** That clock for this page, asked for as often as needed: everything of one picture (the body, the porthole, the rat, the camera) goes by it.
+ *  `now`: the round's clock, in milliseconds. */
+export function flowTick(tick: number, now: number) {
+  flow = flowing(flow, seen === undefined ? 0 : (now - seen) / TICK_MS, tick);
+  seen = now;
+  return flow;
+}
 
 /** How far back they have stepped `t` seconds after the drawer. */
 export const backAt = (t: number) => VERMIN.back * smooth((t - VERMIN.backFrom) / (VERMIN.backTo - VERMIN.backFrom));

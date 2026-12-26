@@ -22,7 +22,7 @@ import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
 import { aim as aimFilm, shotOf } from '../shared/moment.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
-import { VERMIN } from '../shared/vermin.ts';
+import { flowTick, VERMIN } from '../shared/vermin.ts';
 import { catcher } from '../shared/level/throw.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { createTilt } from './hits.ts';
@@ -1374,7 +1374,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
-    const shot = shotOf(latest, state.tick, false);
+    const shot = shotOf(latest, flowTick(state.tick, roundNow()), false);
     const brush = brushing();
     moment.frame(latest.moment ?? (brush && state.tick >= brush.since + VERMIN.climbTicks ? brush : undefined), !!shot);
     if (shot ? lens === undefined : lens !== undefined) {
