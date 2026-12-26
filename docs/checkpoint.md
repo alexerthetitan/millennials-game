@@ -1,4 +1,5 @@
-# Run (2026-12-26): M-115a the hammer scene again: push him or take it · round 2 for the animation checker: 8 points repaired on 938c7ab, review and bots done; films, then the checker's PASS, Xer, join main
+# Run (2026-12-26): M-115a the hammer scene again: push him or take it · round 3 for the animation checker, on a787f11 (main dcfde1a joined): push redone, review and bots done, everything filmed; NEXT the checker's PASS, Xer's yes, the merge on the coordinator's turn
+Films and note of round 3: logs/m115/send/up, logs/m115/pose/FOR-CHECKER.md. Filming: logs/m115/film4.sh through slot.py, then cut17b.py and cutchk.py.
 Main dcfde1a (red room, PC, door) joined on 26 Dec: the hammer keeps its own `moment` with a `chase` in it (`chaseOf` in shared/moment.ts gives either); PULL as card/m-128 9e0028c. Waits for the checker's PASS, Xer, and the coordinator's turn.
 
 The scene before this one is commit ccf5ec1 (complete; can go to main by itself). New: server/hammer.ts, shared/chases.ts + chase.ts + chasebar.ts + chase.css (copied from card/m-128, `hammer` added), shared/players/wrestling.ts, tools/moves/shove.mjs. How: docs/cards/M-115-moment.md. Next: checker's PASS, Xer's yes, then main on the coordinator's turn.
