@@ -1,6 +1,6 @@
   // M-145: his catch, anew (Xer, 26 Dec, on clip 18: "the way he takes the hand is odd"). One hand from the reach to the end, it closes before
   // he pulls; his face on theirs; wrist and neck come into their limits before the hand is on the arm, not after: that had turned it off again.
-  const GRAB = { along: .74, near: .55, aside: .6, yaw: -55, twist: 30, round: -10, over: 1, straight: .7, reach: [.88, .95] };
+  const GRAB = { along: .74, near: .55, aside: 1, yaw: -50, twist: 30, round: -10, over: 1, straight: .7, reach: [.88, .95], past: .045, slant: 50 };
   const pair = (m: number, g0: number, mixK?: [Any, number], mixS?: [Any, number]) => {
     const [x, z, hd] = PX, h = hd * Math.PI / 180, f = V(Math.sin(h), 0, Math.cos(h)), u = m - 4 / 30, G = { ...GRAB, ...g.__grab };
     K.reset(); K.play('PairB', u, 1, undefined, false); K.at(x, z, hd); if (mixK) K.from(...mixK); sole(K); K.light(3, 9.9); K.done();
@@ -16,7 +16,7 @@
     if (g0 > 0) {
       const limb = ['Shoulder', 'UpperArm', 'LowerArm', 'Hand'].map((b) => S.bones['Right' + b]), q0 = limb.map((b: Any) => b.quaternion.clone()), f0 = S.clasp.turned('Right').map((b: Any) => b.quaternion.clone());
       const arm = K.bones.RightHand.getWorldPosition(V()).sub(K.bones.RightLowerArm.getWorldPosition(V())).normalize(), palm = V(0, -1, 0).applyAxisAngle(arm, G.round * Math.PI / 180), over = arm.clone().cross(palm).multiplyScalar(G.over).toArray();
-      const grab = () => { limb.forEach((b: Any, n: number) => b.quaternion.copy(q0[n])); S.clasp.turned('Right').forEach((b: Any, n: number) => b.quaternion.copy(f0[n])); if (!g.__keep) S.clasp.loose(); S.holder.updateMatrixWorld(true); return S.clasp.hold('Right', { bones: K.bones, meshes: K.meshes, side: 'Right' }, { closed: g0, palm: palm.toArray(), over, along: G.along }); };
+      const grab = () => { limb.forEach((b: Any, n: number) => b.quaternion.copy(q0[n])); S.clasp.turned('Right').forEach((b: Any, n: number) => b.quaternion.copy(f0[n])); if (!g.__keep) S.clasp.loose(); S.holder.updateMatrixWorld(true); return S.clasp.hold('Right', { bones: K.bones, meshes: K.meshes, side: 'Right' }, { closed: g0, palm: palm.toArray(), over, along: G.along, past: G.past, slant: G.slant * Math.PI / 180 }); };
       let far = grab();
       // He stands where the arm that pulls is nearly straight (`reach`: parts of its length): closer his elbow folds and there is no weight in it, further it is too short.
       { const at = (b: string) => S.bones['Right' + b].getWorldPosition(V()), long = at('UpperArm').distanceTo(at('LowerArm')) + at('LowerArm').distanceTo(at('Hand'));
