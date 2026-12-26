@@ -10,6 +10,8 @@ import { landmarks, onStairs, roomAt, rooms, type Point } from '../shared/level/
 import { blocked } from '../shared/level/motion.ts';
 import { struggleAt, struggleEye, struggling, within } from '../shared/level/struggle.ts';
 import { shotOf } from '../shared/moment.ts';
+import { timeline } from '../shared/interpolation.ts';
+import type { Snapshot } from '../shared/protocol.ts';
 
 const SCRIPT: ChaseScript = { first: 'pick', caught: 'caught', parts: {
   pick: { do: 'choose', ticks: 60, ways: [{ word: 'pull', to: 'press' }, { word: 'pull', to: 'press', costs: 1 }], silent: 1 },
@@ -218,4 +220,34 @@ test('a page loaded anew in the middle of it: the rings wait until it is drawn',
   t.run(true);
   t.tick(2);
   assert.equal(t.me.ghost, undefined, 'then it goes on, and can be won');
+});
+
+test('M-117: a press right when the picture shows the ring closed counts, whatever the pages\' clock and the network do', (t) => {
+  // The server's real ticks (51.5 ms), a way there and back with jitter, and now and then a stop on it; the press is judged by the tick on the picture.
+  for (const [name, trip] of [['at home', (i: number) => 8 + i * 7 % 25], ['poor Wi-Fi', (i: number) => 30 + i * 37 % 90], ['a stop of .2 s', (i: number) => 15 + (i % 60 < 4 ? 200 - i % 60 * 51.5 : 0)]] as const) for (const off of [0, -3, 3]) {
+    const state = (tick: number) => ({ tick, players: [] }) as unknown as Snapshot, late: number[] = [], done = new Set<number>();
+    const c = new Chase('struggle', 'alex', 200, { script: SCRIPT, danger: DANGER.struggle });
+    const clock = timeline(state(0), trip(0)), down: { at: number; tick: number; view: ChaseView }[] = [], up: { at: number; what: Parameters<Chase['act']>[0] }[] = [];
+    let tick = 0, view: ChaseView | undefined, picked = false, held = false, hits = 0;
+    for (let ms = 1; ms < 40e3 && !c.end; ms++) {
+      if (ms >= (tick + 1) * 51.5) {
+        tick++;
+        up.sort((a, b) => a.at - b.at);
+        while (up.length && up[0].at <= ms) { const { what } = up.shift()!; if (what!.at !== undefined) late.push(tick - what!.at!); c.act(what, tick); }
+        if (tick >= 200) c.tick(tick, true);
+        // One connection: nothing overtakes.
+        down.push({ at: Math.max(ms + trip(tick), down.at(-1)?.at ?? 0), tick, view: structuredClone(c.view()) });
+        hits = Math.max(hits, (c.view().marks ?? []).filter((m) => m.hit).length);
+      }
+      while (down.length && down[0].at <= ms) { const it = down.shift()!; clock.push(state(it.tick), it.at); view = it.view; }
+      if (ms % 17 || !view || tick < 200) continue;
+      const shown = clock.sample(ms).tick, tell = (what: object) => up.push({ at: ms + trip(ms % 97), what: { part: view!.part, at: shown, ...what } });
+      if (view.part === 'pick' && !picked && shown > view.at + 20) { picked = true; tell({ pick: 0 }); }
+      for (const m of view.marks ?? []) if (m.hit === undefined && !done.has(m.at) && shown >= m.at + off) { done.add(m.at); tell({}); }
+      if (view.part === 'hold' && !held && shown >= view.at) { held = true; tell({ hold: true }); }
+    }
+    t.diagnostic(`${name}, ${off} ticks off: ${hits} of 2, a press reaches the server at most ${Math.max(...late).toFixed(1)} ticks after its picture (${CHASE.late} allowed)`);
+    assert.equal(hits, 2, `${name}, ${off} ticks off`);
+    assert.deepEqual([c.end?.won, c.closer], [true, 0], name);
+  }
 });
