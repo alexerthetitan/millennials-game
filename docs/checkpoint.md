@@ -4,7 +4,8 @@ Xer refused the first clip (neck, anatomy); repaired: head and back in shared/be
 - DONE, step 1, the rules: shared/possessed.ts, shared/level/red.ts, server/bed.ts, `visiting()`/`caughtInRed()` in server/room.ts, bots. Tests: tests/m117-redroom.test.ts.
 - DONE, steps 2 and 3, the pictures: shared/redbed.ts (tools/redbed), `possessed()` in shared/moment.ts, the black (`blackOut`), `hammerModel`/`carry` in shared/players/hammering.ts, client/hand.ts. Tests: tests/m117-redbed.test.ts. Real pages: main folder, `logs/m117/run.sh NAME room|live|perf SECONDS 23900` (`WHO=`, `LAP=1`, `FLEE=1`, `BODY=1`).
 - DONE, step 4, checks: Opus review (9 findings, all fixed), bots 20 rounds each with 1 to 4 players (no round stuck; in and out with the thermostat in 35 s, 55 s at worst; sim-run's own walk to the bed place repaired).
-- NEXT: the checker's answer on round 6, the clips to Xer, report; then join M-115a's last commit; into main on the coordinator's word.
+- Checker's round 7: PASS (all of it). The pages' clock repaired for the whole game (`timeline()` in shared/interpolation.ts); an ordinary walk filmed with it (main folder, `logs/m117/run.sh NAME walk 400 24900`), bots 120/120 and 20/20.
+- NEXT: the coordinator looks at the clips; then join M-115a's last commit, into main on the coordinator's word; report.
 
 # Run (2026-12-25): M-128 chases with choices · the machine and the short struggle are built, not in main
 Branch card/m-128 (logs/.wt/m-128), card/m-123 (de8fc99) joined: goes into main right after it. The struggle took the place of `Room.mercy`; after a return it is easier (`returns` in server/chase.ts). Not pushed. What is where, how to add one: docs/cards/M-128-chases.md. Choices: docs/DECISIONS.md, M-128. Plan of all twelve: vault Codex/Notes/Plan - Chases with choices 2026-12-25.
