@@ -1,7 +1,8 @@
-// M-138: Sebi's own walk and his turns on the spot were filmed in other shoes: both feet are up to 5 cm above the floor through every
-// step, his knees bent for it. (The players' have been set on the floor when they were packed.) Here each foot comes down by what it is
-// off the floor while it stands, and through its swing from the one step's to the next's; the leg does it, with the knee. The hips, the
-// way the feet go and when they land stay the film's: M-131's way, the whole body down, bobbed 4 cm with every step.
+// M-138: Sebi's own walk has both feet up to 5 cm above the floor through every step, his knees bent for it. (The players' were set on
+// the floor when they were packed.) Here each foot comes down by what it is off the floor while it stands, and through its swing from
+// the one step's to the next's; the leg does it, with the knee. The hips, the way the feet go and when they land stay the film's:
+// M-131's way, the whole body down, moved the hips 5 cm up and down with every step instead of 2.
+// (His turns on the spot are as high in their clips, but setoff.ts plants those feet itself: nothing to repair in the game.)
 import * as THREE from 'three';
 import { bendTo } from './standing.ts';
 import { film } from './stances.ts';
@@ -9,8 +10,6 @@ import { film } from './stances.ts';
 /** When each foot stands, as parts of the clip; past 1 it goes on in the next round. */
 export const STANDS: Record<string, { Left: readonly [number, number]; Right: readonly [number, number] }> = {
   Walk: { Left: [.16, .6], Right: [.66, 1.07] },
-  TurnLeft: { Left: [.9, 1.4], Right: [.45, 1] },
-  TurnRight: { Left: [.42, 1], Right: [.77, 1.32] },
 };
 /** The straightest a knee gets (rad from straight), and from how much of that length on it comes there softly. */
 const STRAIGHT = .08, SOFT = .99;

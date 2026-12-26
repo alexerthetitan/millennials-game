@@ -75,14 +75,14 @@ for (const who of ['klax', 'alex', 'rada', 'marica'] as const) test(`M-138: ${wh
   }
 });
 
-test('M-138: Sebi walks and turns with a foot on the floor, his hips and his pace as they were filmed', async () => {
+test('M-138: Sebi walks with a foot on the floor, his hips and his pace as they were filmed', async () => {
   const { scene, animations } = await load(SEBI), bones: Record<string, THREE.Object3D> = {}, meshes: THREE.SkinnedMesh[] = [];
   scene.updateMatrixWorld(true);
   scene.traverse((o) => { bones[o.name] = o; if ((o as THREE.SkinnedMesh).isSkinnedMesh) meshes.push(o as THREE.SkinnedMesh); });
   const rest = Object.values(bones).map((bone) => [bone, bone.position.clone(), bone.quaternion.clone()] as const), under = undersides(scene), p = new THREE.Vector3();
   const again = () => { for (const [bone, at, turn] of rest) { bone.position.copy(at); bone.quaternion.copy(turn); } scene.updateMatrixWorld(true); };
   assert.equal(new Set(under.map(([bone]) => bone.name)).size, 4);
-  for (const name of ['Walk', 'TurnLeft', 'TurnRight']) {
+  for (const name of ['Walk']) {
     again();
     const raw = animations.find((clip) => clip.name === name)!, clip = onFloor(bones, under, raw);
     assert.notEqual(clip, raw);
@@ -113,6 +113,5 @@ test('M-138: Sebi walks and turns with a foot on the floor, his hips and his pac
     // No knee that snaps straight (degrees in a picture of the clip, at 60 to a step and a step).
     assert.ok(Math.max(...now.out.slice(1).flatMap((it, i) => it.knees.map((bend, k) => Math.abs(bend - now.out[i].knees[k])))) < 11, `${name}: knee`);
   }
-  const run = animations.find((clip) => clip.name === 'Run')!;
-  assert.equal(onFloor(bones, under, run), run, 'a run leaves the floor');
+  for (const name of ['Run', 'TurnLeft', 'TurnRight']) { const clip = animations.find((it) => it.name === name)!; assert.equal(onFloor(bones, under, clip), clip, name); }
 });
