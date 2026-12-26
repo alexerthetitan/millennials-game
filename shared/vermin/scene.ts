@@ -50,10 +50,13 @@ const AGAIN = { from: 2.6, to: 8.6, fade: .4 }, END_FADE = .28;
 const stamps = (limb: string, t: number) => t < STAMP[limb] ? 0 : 1 + Math.floor((t - STAMP[limb]) / (AGAIN.to - AGAIN.from));
 interface Bug { way: Way['way']; limb: string; on: number; share: number; speed: number; phase: number; toss: [number, number, number]; spin: number; run: number; due?: number; last?: true; gone?: { t: number; p: THREE.Vector3; n: THREE.Vector3 } }
 
+/** Its fur's own brightness, and what a hall with its lamp off leaves of it: whole, it shone over a black floor. */
+const FUR = 1.5, UNLIT = .4;
+
 export type Critters = ReturnType<typeof createCritters>;
 export function createCritters(phone: boolean, real: Real) {
   const group = new THREE.Group(), fur = prop({ vertexColors: true }, phone, .4), skin = prop({ vertexColors: true }, phone, .55);
-  fur.color.multiplyScalar(1.5);
+  fur.color.multiplyScalar(FUR);
   skin.color.multiplyScalar(1.25);
   group.name = 'vermin';
   const gaits = { walk: real.animal('rat', 'walk'), run: real.animal('rat', 'run') }, rat = new THREE.Mesh(gaits.walk[0], fur);
@@ -70,7 +73,8 @@ export function createCritters(phone: boolean, real: Real) {
   let bugs: Bug[] = [], brush: { who: Character; since: number; ended?: number } | undefined, room: RoomId | undefined, bugRoom: RoomId | undefined, film = false;
   const matrix = new THREE.Matrix4(), right = new THREE.Vector3(), tall = new THREE.Vector3(), ahead = new THREE.Vector3(), up = new THREE.Vector3(), at = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), na = new THREE.Vector3(), nb = new THREE.Vector3();
 
-  function stand(it: Beast | undefined, size = RAT) {
+  function stand(it: Beast | undefined, size = RAT, lit = 1) {
+    fur.color.setScalar(FUR * lit);
     rat.visible = under.visible = !!it;
     room = it && roomAt(it);
     if (!it) return;
@@ -138,7 +142,7 @@ export function createCritters(phone: boolean, real: Real) {
       if (it?.film) stand(filmRat((flow - it.film.since) / HZ));
       else if (it?.run) {
         const place = runAt((flow - it.run.since) / HZ, state.players.filter((p) => !p.ghost && !p.hidden));
-        stand(place && { x: place.x, z: place.z, head: place.yaw / DEG, gait: place.moving ? 'run' : 'walk', moving: place.moving, gone: place.gone, time: now / 1000 }, RUNNER);
+        stand(place && { x: place.x, z: place.z, head: place.yaw / DEG, gait: place.moving ? 'run' : 'walk', moving: place.moving, gone: place.gone, time: now / 1000 }, RUNNER, state.dark.includes('hall') ? UNLIT : 1);
       } else stand(undefined);
       if (!ways && !asked && typeof document !== 'undefined' && typeof Image !== 'undefined') {
         asked = true;

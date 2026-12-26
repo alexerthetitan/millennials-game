@@ -113,7 +113,7 @@ export function filmShot(t: number, calm = false): Shot {
   if (t < CUTS.leap) return shot('drum', [5.5, .6, 4.13, 6.4, .43, 4.1, 46], [5.93, .46, 4.105, 6.5, .42, 4.1, 40], smooth((t - CUTS.drum) / 2.6), .002);
   if (t < CUTS.hall) { const u = (t - CUTS.leap) / (CUTS.hall - CUTS.leap); return shot('leap', [5.93, .46, 4.105, 6.5, .42, 4.1, 44], [5.82, .47, 4.12, 6.4, .44, 4.1, 58], u, .02 * u); }
   const s = t - CUTS.hall;
-  return shot('hall', [6.3, .36, 6.5, 5.68, .8, 4.4, 54], [6.28, .3, 6.55, 5.72, .68, 4.5, 52], smooth((s - .3) / 3.2), .02 * Math.exp(-s * 4) + .002);
+  return shot('hall', [6.3, .36, 6.5, 5.68, .86, 4.4, 54], [6.28, .3, 6.55, 5.72, .68, 4.5, 52], smooth((s - .3) / 3.2), .02 * Math.exp(-s * 4) + .002);
 }
 /** The first picture is taken from this room's doorway: its door stands open for the film. */
 export const FILM_DOOR = 'bath';
