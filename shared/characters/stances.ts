@@ -104,7 +104,7 @@ const bow = (hip: THREE.Vector3, knee: THREE.Vector3, ankle: THREE.Vector3) => k
 const at3 = (at: { place(name: string): THREE.Vector3 }, names: string[]) => names.map((name) => at.place(name)) as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
 
 /** A clip read without a mixer, in the axes of the hips' parent. */
-function film(bones: Record<string, THREE.Object3D>, clip: THREE.AnimationClip) {
+export function film(bones: Record<string, THREE.Object3D>, clip: THREE.AnimationClip) {
   const read = new Map(clip.tracks.map((track) => [track.name, (track as unknown as { createInterpolant(): THREE.Interpolant }).createInterpolant()]));
   return (t: number) => {
     const own = (name: string) => { const at = read.get(name + '.quaternion'); return at ? new THREE.Quaternion().fromArray(at.evaluate(t)).normalize() : bones[name].quaternion.clone(); };

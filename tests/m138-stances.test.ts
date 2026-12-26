@@ -5,8 +5,10 @@ import * as THREE from 'three';
 import { load } from './model-file.ts';
 import { MOVE_FILES, withMoves } from '../shared/characters/moves.ts';
 import { armsDown } from '../shared/characters/standing.ts';
+import { onFloor, undersides } from '../shared/characters/grounded.ts';
 import { likeIdle } from '../shared/characters/stances.ts';
 import { PLAYER_MODELS } from '../shared/players/models.ts';
+import { groundSpeeds } from '../shared/sebi/body.ts';
 
 const SEBI = new URL('../shared/sebi/phone/sebi.glb', import.meta.url).href;
 for (const who of ['klax', 'alex', 'rada', 'marica', 'sebi'] as const) test(`M-138: ${who} keeps the feet where they are when the stance changes`, async () => {
@@ -71,4 +73,46 @@ for (const who of ['klax', 'alex', 'rada', 'marica'] as const) test(`M-138: ${wh
       assert.ok(one.chest.angleTo(was[i].chest) < .01 && one.hand.distanceTo(was[i].hand) < .005, `${name}: the gesture itself is as it was`);
     }
   }
+});
+
+test('M-138: Sebi walks and turns with a foot on the floor, his hips and his pace as they were filmed', async () => {
+  const { scene, animations } = await load(SEBI), bones: Record<string, THREE.Object3D> = {}, meshes: THREE.SkinnedMesh[] = [];
+  scene.updateMatrixWorld(true);
+  scene.traverse((o) => { bones[o.name] = o; if ((o as THREE.SkinnedMesh).isSkinnedMesh) meshes.push(o as THREE.SkinnedMesh); });
+  const rest = Object.values(bones).map((bone) => [bone, bone.position.clone(), bone.quaternion.clone()] as const), under = undersides(scene), p = new THREE.Vector3();
+  const again = () => { for (const [bone, at, turn] of rest) { bone.position.copy(at); bone.quaternion.copy(turn); } scene.updateMatrixWorld(true); };
+  assert.equal(new Set(under.map(([bone]) => bone.name)).size, 4);
+  for (const name of ['Walk', 'TurnLeft', 'TurnRight']) {
+    again();
+    const raw = animations.find((clip) => clip.name === name)!, clip = onFloor(bones, under, raw);
+    assert.notEqual(clip, raw);
+    assert.equal(onFloor(bones, under, raw), clip, 'made once');
+    const run = (it: THREE.AnimationClip) => {
+      again();
+      const mixer = new THREE.AnimationMixer(scene), action = mixer.clipAction(it).play(), out: { low: number; hips: THREE.Vector3; toes: number[]; knees: number[] }[] = [];
+      for (let i = 0; i <= 60; i++) {
+        action.time = it.duration * (i % 60) / 60;
+        mixer.update(0);
+        scene.updateMatrixWorld(true);
+        const at = (bone: string) => bones[bone].getWorldPosition(new THREE.Vector3());
+        out.push({ low: Math.min(...under.map(([bone, q]) => bone.localToWorld(p.copy(q)).y)), hips: at('Hips'), toes: ['Left', 'Right'].map((side) => at(side + 'Toes').z),
+          knees: ['Left', 'Right'].map((side) => at(side + 'LowerLeg').sub(at(side + 'UpperLeg')).angleTo(at(side + 'Foot').sub(at(side + 'LowerLeg'))) * 180 / Math.PI) });
+      }
+      const speed = groundSpeeds(scene, mixer, bones, [['it', action]], [action]).get('it')!;
+      mixer.stopAllAction();
+      mixer.uncacheRoot(scene);
+      return { out, speed };
+    };
+    const was = run(raw), now = run(clip), lows = now.out.map((it) => it.low);
+    assert.ok(Math.max(...was.out.map((it) => it.low)) > .04, 'the clip as it is packed: in the air');
+    assert.ok(Math.max(...lows) < .022 && lows.filter((low) => low > .012).length <= 8, `${name}: ${Math.max(...lows)}`);
+    assert.ok(Math.min(...lows) > -.012, `${name} through the floor: ${Math.min(...lows)}`);
+    // Where the hips are, how far ahead and behind a foot goes, and how fast that carries him: the film's.
+    assert.ok(now.out.every((it, i) => it.hips.distanceTo(was.out[i].hips) < 1e-4 && it.toes.every((z, k) => Math.abs(z - was.out[i].toes[k]) < .03)), name);
+    assert.ok(Math.abs(now.speed - was.speed) < .05, `${name}: ${was.speed} ${now.speed}`);
+    // No knee that snaps straight (degrees in a picture of the clip, at 60 to a step and a step).
+    assert.ok(Math.max(...now.out.slice(1).flatMap((it, i) => it.knees.map((bend, k) => Math.abs(bend - now.out[i].knees[k])))) < 11, `${name}: knee`);
+  }
+  const run = animations.find((clip) => clip.name === 'Run')!;
+  assert.equal(onFloor(bones, under, run), run, 'a run leaves the floor');
 });

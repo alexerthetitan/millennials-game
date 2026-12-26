@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
 import { sampleLike } from '../characters/looks.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
+import { onFloor, undersides } from '../characters/grounded.ts';
 import { likeIdle } from '../characters/stances.ts';
 import { dress, type SoakedPart } from '../characters/person.ts';
 import { createSetOff } from '../characters/setoff.ts';
@@ -215,7 +216,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   model.position.y -= new THREE.Box3().setFromObject(model).min.y;
 
   // M-138: in the rest pose still.
-  const setoff = createSetOff(model, bones);
+  const setoff = createSetOff(model, bones), soles = undersides(model);
   relaxHands(bones, fresh);
   const mixer = new THREE.AnimationMixer(model);
   // `clips`: his own, for his talk, the win scene and the double of the scares. M-067: the new ones move him in the round.
@@ -224,8 +225,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   for (const name of LOCOMOTION) {
     const found = moving.find((c) => c.name === name);
     if (!found) continue;
-    // M-138: he looks at his watch on the feet he stands on.
-    const clip = name === 'IdleWatch' ? likeIdle(bones, moving.find((c) => c.name === 'Idle01'), found, 'whole') : found;
+    // M-138: he looks at his watch on the feet he stands on, and his own walk and turns come down to the floor.
+    const clip = name === 'IdleWatch' ? likeIdle(bones, moving.find((c) => c.name === 'Idle01'), found, 'whole') : onFloor(bones, soles, found);
     // Only rotations below the hips (the hips' height bob stays; no root travel: he moves by the server's pose).
     const action = mixer.clipAction(clip);
     action.setEffectiveWeight(0).play();
