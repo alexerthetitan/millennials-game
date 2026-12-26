@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { CHARACTERS, COLORS, HZ, LOCKUP, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { AFTERGLOW, TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
-import { DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
+import { CURTAIN_TORN, DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
 import { createRedRoom } from './redroom.ts';
 import { createStairwell } from './stairwell.ts';
 import { heightOn, SEARCHED, TOP } from './level/stairs.ts';
@@ -695,7 +695,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const leads = me && !security && !spectator ? earHold.lower(state, roundNow(), me, eyePose, led, () => lobe) : led;
     const smack = struggle ?? grips ?? (attack && leads ? after(leads, attack) : attack ?? leads ?? wrestle);
     // After the bodies: he has the cloth in his hand.
-    curtains?.update(state, roundNow(), den?.id, chase && clothAt(chase, doorBodies.tearing()));
+    curtains?.update(state, roundNow(), den?.id, chase && clothAt(chase, doorBodies.tearing()), state.closed.includes(CURTAIN_TORN));
     topple(shotOf(state, state.tick, security)?.key.startsWith('hammer') ? wrestle?.chair : undefined);
     jump(wrestle?.knock);
     // M-115a: on the table until it is in their hands.

@@ -25,6 +25,8 @@ const angle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const facing = (from: Point, to: Point) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
 
 export class Act2 {
+  private readonly plays: readonly Act2Chase[];
+  constructor(plays = ACT2.plays) { this.plays = plays; }
   private last?: Character;
   private since = new Map<Act2Chase, number>();
   private readonly done = new Set<Act2Chase>();
@@ -32,7 +34,7 @@ export class Act2 {
   /** Whom which one would be for now, if anybody. */
   wanted(flat: Flat): { id: Act2Chase; who: Character } | undefined {
     if (flat.act !== 2 || !flat.idle) return undefined;
-    for (const id of ['race', 'redDoor'] as const) {
+    for (const id of this.plays) {
       if (this.done.has(id) || flat.temperature < ACT2.from[id] || !this.ready(id, flat)) continue;
       const able = flat.living.filter((p) => p.connected && !p.busy && this.there(id, p.pose) && !flat.living.some((o) => o !== p && this.inTheWay(id, o)));
       if (!able.length) continue;

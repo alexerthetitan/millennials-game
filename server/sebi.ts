@@ -16,7 +16,7 @@ import { redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { feeds } from '../shared/level/cameras.ts';
 import { checkSpot, gapSpot } from '../shared/level/hiding.ts';
 import { STRUGGLE } from '../shared/chases.ts';
-import { distanceTo, freeAlong, freeNear, hideSpots, mountStand, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
+import { covers, distanceTo, freeAlong, freeNear, hideSpots, mountStand, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
 import type { GrabView, Intent, Player, SebiSnapshot, SebiState, Strike } from '../shared/protocol.ts';
 import { CATCH_CLIP_TICKS } from '../shared/level/slap.ts';
 import { doorSide, reachableNear, route, sees } from './navigation.ts';
@@ -2304,7 +2304,7 @@ export class Sebi {
       const spot = standSpot(id, this.pose);
       return Math.hypot(spot.x - this.pose.x, spot.z - this.pose.z);
     };
-    const spots = hideSpots.filter((spot) => spotRoom.get(spot.id) === room && !spot.id.startsWith('red')).map((spot) => spot.id)
+    const spots = hideSpots.filter((spot) => spotRoom.get(spot.id) === room && !spot.id.startsWith('red') && covers(spot.id, world.closed)).map((spot) => spot.id)
       .sort((a, b) => Number(world.burned.includes(b)) - Number(world.burned.includes(a)) || near(a) - near(b));
     if (!spots.length) return false;
     // M-053: a sweep has time for one here, any of them (else the second one of a room would always be safe).

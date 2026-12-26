@@ -9,6 +9,8 @@ export type Act2Word = 'run' | 'table' | 'light' | 'push' | 'bed' | 'curtain' | 
 
 /** When each may begin: from this many degrees on (before 16), once in a game. */
 export const ACT2 = {
+  /** Which of them the game plays: one that waits for the animation checker or for Xer is left out here (now: the race). */
+  plays: ['redDoor'] as readonly Act2Chase[],
   from: { race: 11, redDoor: 13 } satisfies Record<Act2Chase, number>,
   /** Who had the last one leaves the next to somebody else, for so long. */
   yieldTicks: 60 * HZ,
