@@ -1270,6 +1270,8 @@ export class Room {
     this.round.tick({ radiators: this.heaters, windows: this.windows.length, away, own: this.finale?.warmth(this.red.thermostat === 'carried' && !this.moment) });
     if (this.round.flipTick === this.round.elapsed) this.flip();
     this.phase = this.round.phase;
+    // The clock can run out while its pieces are being looked at: it is still the hammer that lost the round.
+    if (this.phase === 'lost' && this.finale?.broke !== undefined) this.round.broken = true;
     if (this.phase === 'won') {
       this.cleared = true;
       this.sebi?.concede(this.round.elapsed);

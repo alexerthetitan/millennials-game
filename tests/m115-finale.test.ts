@@ -82,6 +82,16 @@ test('nobody comes: four blows from 20 °C, a degree each, the fifth breaks it a
   assert.equal(t.at().allOut, undefined);
 });
 
+test('the clock runs out while its pieces are being looked at: it is still the hammer that lost the round', () => {
+  const t = setup();
+  t.table();
+  t.until(() => !!t.at().red?.broken, 60);
+  t.inside.round.extra = t.inside.round.elapsed + 5 - ROUND.durationTicks;
+  const n = t.until(() => t.at().phase === 'lost', 5);
+  assert.ok(n < FINALE.brokenTicks, `the clock, not the pause: ${n}`);
+  assert.equal(t.at().broken, true);
+});
+
 test('taken from his table: he waits a moment, then he is after that one only; it heats in the hand', () => {
   const t = setup();
   t.table();

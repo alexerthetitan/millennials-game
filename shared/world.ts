@@ -732,7 +732,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // (frustum culling off), so the first player, pile or thermostat under a lamp mid-round compiles nothing.
     // The WebGPU wall draws a feed (`draw`); WebGL renders into the feeds' target.
     if (renderer.shadowMap) {
-      const casters = [...[...characters.values()].map(({ group }) => group), npc.group, ...piles, ...red ? [red.thermostat] : []];
+      const casters = [...[...characters.values()].map(({ group }) => group), npc.group, ...piles, ...red ? [red.thermostat, red.wreck] : []];
       const culled: THREE.Object3D[] = [];
       for (const caster of casters) lamp.caster(caster);
       // Again: update() ran while the shaders compiled and hid this phone's own player, whose maps the mirror needs.
