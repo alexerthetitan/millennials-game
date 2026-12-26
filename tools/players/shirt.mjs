@@ -1,6 +1,6 @@
-// M-129: the grey patch behind Klax's left shoulder. The shirt's normals are right with the arms held out, as it was modelled; with the arm
+// M-129: the grey patches under Klax's arms. The shirt's normals are right with the arms held out, as it was modelled; with the arm
 // down (every pose of the game) the cloth at the armpit folds over and about a thousand of them face the wrong way and catch the lamp.
-// klax-shirt.json holds, for the points round that armpit, normals fitted over 35 poses of the game: { at: place, was, normal }.
+// klax-shirt.json holds, for the points round both armpits, normals fitted over 35 poses of the game: { at: place, was, normal }.
 // Only the shirt's normals in shared/players/{tv,phone}/klax.glb change: every other byte of the data stays.
 // Run after pack.mjs: node tools/players/shirt.mjs [tv|phone]   (needs `npm install` in tools/gltf). A second run changes nothing more.
 import { createRequire } from 'node:module';
