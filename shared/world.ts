@@ -141,6 +141,9 @@ function webglMirror(shape: THREE.BufferGeometry, size: number, reflect: (draw: 
   return { glass, target, free: () => glass.dispose() };
 }
 
+/** M-115a: how high they jump (metres), and for how long (seconds). */
+const JUMP = { bowls: .03, plates: .014, for: .16 };
+
 /** `security`: the camera wall (muted footage, one room a feed, no torch of one's own). `cast`: who plays, so their models load
  *  with the flat (whoever comes later loads when they appear). `detailed` (M-062): the TV's files and lit materials; a laptop
  *  player has them too, seen as a phone sees: with a torch, mirrors and the phones' fog. */
@@ -445,6 +448,18 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       .multiply(shift.makeRotationZ(-spot.tip)).multiply(shift.makeTranslation(-chairMid.x, 0, -chairMid.z));
     chair.updateMatrixWorld(true);
   }
+  /** M-115a: the bowls and the plates jump once as he hits the floor: seconds since then. */
+  let jumping = false;
+  function jump(since?: number) {
+    const on = since !== undefined && since < JUMP.for;
+    if (!on && !jumping) return;
+    jumping = on;
+    model?.jumpers.forEach((it, i) => {
+      const k = on ? since / JUMP.for : 0, high = 4 * k * (1 - k) * (i ? JUMP.plates : JUMP.bowls);
+      it.matrix.copy(it.userData.home as THREE.Matrix4).multiply(shift.makeTranslation(0, high, 0));
+      it.updateMatrixWorld(true);
+    });
+  }
   /** M-125: the back of the gaming chair, not in the picture of who sits on it. */
   let seatBack: ReturnType<typeof createSeatBack> | undefined;
   let wallGone = false;
@@ -651,6 +666,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
     const wrestle = wrestling(state, roundNow(), drawnAt), smack = struggling(state, roundNow(), drawnAt) ?? (attack && led ? after(led, attack) : attack ?? led ?? wrestle);
     topple(shotOf(state, state.tick, security)?.key.startsWith('hammer') ? wrestle?.chair : undefined);
+    jump(wrestle?.knock);
     // M-115a: on the table until it is in their hands.
     if (wrestle?.place && state.red?.thermostat === 'table' && red) {
       red.thermostat.position.set(wrestle.place.x, wrestle.place.y, wrestle.place.z);

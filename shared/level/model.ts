@@ -106,6 +106,8 @@ export interface ApartmentModel {
   thermostat: THREE.Mesh[];
   /** M-073: the chairs that come out from under a table for who sits on them, by seat id. */
   chairs: Map<string, THREE.Object3D>;
+  /** M-115a: the bowls on the kitchen's table and the plates in its rack, which jump as Sebi hits the floor. */
+  jumpers: THREE.Object3D[];
   /** M-115b: Sebi's dresser and what stands on it. */
   dresser: THREE.Object3D[];
   /** M-030 step 7: the moving parts of the pieces that open (by container id), and the skin of a piece without any. */
@@ -1126,6 +1128,21 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     node.traverse((it) => { it.userData.loose = true; });
     chairs.set(seat.id, chair);
   }
+  // M-115a: what jumps as Sebi hits the kitchen's floor, each in the flat's own axes and inside its piece (it is hidden with the room).
+  const jumpers: THREE.Object3D[] = [];
+  for (const [name, material] of [['kitchen__decor__table_bowls', /./], ['kitchen__decor__counter_things', /^kit_(plate|steel)/]] as const) {
+    const node = root.getObjectByName(name), meshes: THREE.Mesh[] = [];
+    node?.traverse((it) => { if (it instanceof THREE.Mesh && material.test((it.material as THREE.Material).name)) meshes.push(it); });
+    if (!node || !meshes.length) continue;
+    const jumper = new THREE.Group();
+    jumper.matrixAutoUpdate = false;
+    node.add(jumper);
+    jumper.matrix.copy(node.matrixWorld).invert();
+    jumper.updateMatrixWorld(true);
+    for (const mesh of meshes) { jumper.attach(mesh); mesh.updateMatrix(); mesh.userData.loose = true; }
+    jumper.userData.home = jumper.matrix.clone();
+    jumpers.push(jumper);
+  }
   // M-115b: where the second row sits at the door stands Sebi's dresser: out of the picture as long as they hold it.
   const dresser: THREE.Object3D[] = [];
   const stand = defaultBox('sebiDresser'), spot = new THREE.Vector3();
@@ -1507,6 +1524,6 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (sheets) sheets.visible = on;
     return !!sheets && (!dark || !!night);
   }
-  return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, chairs, dresser, mirrors, lightmaps: [...textures.values()], setDark, showView, views: [picture, night].filter((t) => !!t), useProbes, paintDoor,
+  return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, chairs, jumpers, dresser, mirrors, lightmaps: [...textures.values()], setDark, showView, views: [picture, night].filter((t) => !!t), useProbes, paintDoor,
     dispose, movables: editable ? movables : [], openParts, skins, surfaces, coat, relight };
 }

@@ -114,6 +114,8 @@ export const taking = (up = 0): Grasp => ({ at: [ANVIL.x - .02 - .16 * up, ANVIL
 export interface Wrestling extends Catching { place?: { x: number; y: number; z: number; turn: number }; still: true;
   /** The chair behind him, moved from its place, as long as the film camera is there. */
   chair?: ReturnType<typeof chairAt>;
+  /** Seconds since he hit the floor: what stands about jumps. */
+  knock?: number;
   /** Seconds since the hammer left his hand. */
   dropped?: number;
   /** Their right hand has closed on the thermostat: it goes where the hand goes. */
@@ -178,7 +180,7 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
       staggers && into > 0 && over2 < 1 ? { clip: staggers, t: wind(STAGGER, lies!), weight: into * w } : undefined, over && over2 > 0 && sits < 1 ? { clip: over, t: wind(FALL, lies!), weight: over2 * w } : undefined, rises && sits > 0 ? { clip: rises, t: wind(SITS, lies!), weight: sits * w } : undefined,
       rests > 0 ? { clip: his, t: a + (b - a) * (.5 - .5 * Math.cos(t * 1.3)), weight: rests * w } : undefined) };
     const place = it && state.red?.thermostat === 'table' ? { x: ANVIL.x, y: ANVIL.y + .03, z: ANVIL.z, turn: -Math.PI / 2 } : undefined;
-    return { victim: undefined, caught: undefined, still: true, place, sebi: smithy, ...(it ? { chair: chairAt(lies) } : {}), ...(lies !== undefined && lies > LETS_GO ? { dropped: lies - LETS_GO } : {}), ...them(you) };
+    return { victim: undefined, caught: undefined, still: true, place, sebi: smithy, ...(it ? { chair: chairAt(lies) } : {}), ...(lies !== undefined && lies >= MEETS + LANDS ? { knock: lies - MEETS - LANDS } : {}), ...(lies !== undefined && lies > LETS_GO ? { dropped: lies - LETS_GO } : {}), ...them(you) };
 
     /** Whoever came for it. */
     function them(you: Intent | undefined) {

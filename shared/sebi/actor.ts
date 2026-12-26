@@ -51,7 +51,7 @@ export function wholeBody(pose?: SlapPose) {
 }
 
 /** M-115a: seconds the hammer falls, and how it lies. */
-const DROPS = .34, BOUNCE = { for: .17, high: .05 }, LYING = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 1.35, Math.PI / 2));
+const DROPS = .36, BOUNCE = { for: .28, high: .1 }, LYING = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 1.35, Math.PI / 2));
 /** Where it ends up: on the table, past the bowls; from where he stands to it. */
 const ON_TOP = { x: .68, y: .775, z: -.62 };
 
@@ -193,10 +193,10 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
             flung = { it, from: it.position.clone(), turn: it.quaternion.clone() };
           }
           if (flung) {
-            // It falls as things do, strikes the table and jumps once.
-            const t = Math.min(1, dropped / DROPS), b = Math.max(0, Math.min(1, (dropped - DROPS) / BOUNCE.for)), slid = .88 * t + .12 * b, { it, from, turn } = flung;
-            it.position.set(from.x + (SMITH.x + ON_TOP.x - from.x) * slid, from.y + (ON_TOP.y - from.y) * t * t + .12 * t * (1 - t) + 4 * BOUNCE.high * b * (1 - b), from.z + (SMITH.z + ON_TOP.z - from.z) * slid);
-            it.quaternion.copy(turn).slerp(LYING, .9 * t + .1 * b);
+            // Out to the side first, over the table and clear of his face; it falls as things do, strikes the table and jumps once.
+            const t = Math.min(1, dropped / DROPS), b = Math.max(0, Math.min(1, (dropped - DROPS) / BOUNCE.for)), slid = .7 * t + .3 * b, out = .94 * (1 - (1 - t) ** 2.4) + .06 * b, { it, from, turn } = flung;
+            it.position.set(from.x + (SMITH.x + ON_TOP.x - from.x) * slid, from.y + (ON_TOP.y - from.y) * t * t + .1 * t * (1 - t) + 4 * BOUNCE.high * b * (1 - b), from.z + (SMITH.z + ON_TOP.z - from.z) * out);
+            it.quaternion.copy(turn).slerp(LYING, .75 * t + .25 * b);
           }
         }
       }
