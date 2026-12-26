@@ -9,7 +9,7 @@ import { ANVIL, FINALE, GRIP, SMITH } from '../shared/finale.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { CHASES } from '../shared/chases.ts';
-import { BLOW, chairAt, createWrestling, DOWN, down, MEETS, raised } from '../shared/players/wrestling.ts';
+import { BLOW, chairAt, chairSettles, createWrestling, DOWN, down, MEETS, raised } from '../shared/players/wrestling.ts';
 
 // The flat as it is played.
 useLayout(readLayout());
@@ -84,4 +84,12 @@ test('pushed, he goes down in one move, without a jump, and the hammer and the c
   assert.equal(down(MEETS - .1).way, 0);
   assert.equal(chairAt(0).tip, 0);
   assert.ok(Math.abs(chairAt(3).tip - Math.PI / 2) < .01);
+});
+
+test('M-115d: the fallen chair goes to its last place only when he is away from it and nobody looks', () => {
+  const sits = { x: 11, z: 6.4 }, away = { x: 8, z: 6 }, at = { x: 9.7, z: 6.2 };
+  assert.ok(!chairSettles(sits) && !chairSettles(sits, { ...at, yaw: Math.PI / 2 }), 'he sits there');
+  assert.ok(chairSettles(away) && chairSettles(undefined), 'the TV, and a page that has just come in');
+  assert.ok(!chairSettles(away, { ...at, yaw: -Math.PI / 2 }), 'they look at it');
+  assert.ok(chairSettles(away, { ...at, yaw: Math.PI / 2 }), 'their back is to it');
 });

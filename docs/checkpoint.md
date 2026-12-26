@@ -5,9 +5,10 @@ Branch card/m-145 (logs/.wt/m-145), card/m-131 a015751 joined: goes into main on
 - Step 3 DONE: bots with 1, 2 and 4 players. They showed that the scene could never begin by itself (a visit's own plan, `sweep`, ruled it out); repaired, tested on a real visit. `VISIT=5 node scripts/sim-run.ts 10 2` meets it.
 - Control pictures seen, all four players; elbows of the three others repaired; main 87286ed and card/m-128 970291c joined (6828b23), check green.
 - Xer said yes to the clip, with two changes: (a) his catch by the hand looks odd, (b) what falls stays fallen all game.
-- (b) DONE on the server and in the pictures' code, 17 tests; still to be seen in pictures.
-- (a) IN PROGRESS: tools/moves/bookcase/catch.ts.txt; preview `WHO=klax bash logs/m145/run.sh prev preview 500` (out/prev-klax). Then bake all four and Sebi, pack, look.
-- THEN: bots (1, 2, 4), Opus reviewer, films (`logs/m145/final.sh`; all ways that show the catch or the room afterwards again), logs/m145/FOR-CHECKER.md, its path to the coordinator, report in the vault's Codex/Reports.
+- (b) DONE: `CASE_DOWN` in the snapshot's `closed` list, seen on the TV and a phone, walked over.
+- (a) DONE: tools/moves/bookcase/catch.ts.txt with M-128's clasp.ts (bad6fb07); baked and packed for all four, seen in the game.
+- 27 Dec: card/m-131 2835ed3 and main 1667d57 (the saxophone, the chair that stays down) joined.
+- THEN: films (`logs/m145/final.sh`), logs/m145/FOR-CHECKER.md, its path to the coordinator, report in the vault's Codex/Reports.
 
 # Run (2026-12-25): M-131 the chases of act 2 · IN PROGRESS
 Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66) joined. Not pushed, not in main. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.
@@ -23,6 +24,14 @@ Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66
 - 27 Dec: "24 Cursa.mp4" and the short film (839eb3f, logs/m131/out/race7) with the checker, FOR-CHECKER.md round 3.
 - 27 Dec: main f8eaa25 (hammer, ear, stopping) joined. tools/moves/filmed.mjs is the one library (tug.mjs hands it on); after pack.mjs: shove, fall, door, race. The moves files are main's with this card's eight clips laid on again, the same to the last number; their limit in tests/m067-moves.test.ts is 610 KB (Rada's: 600).
 - NEXT: look at the red door and the race once in the joined game; the torn curtain and the shoved table stay so (as M-145's bookcase: an id in `closed`); a head with only the red door for main.
+
+# Run (2026-12-27): M-115c the kitchen chair stays fallen, and M-115d it no longer jumps to its last place · DONE, in local main (27 Dec), Xer's own wish of 26 Dec
+Branches card/m-115c (from main f8eaa25) and card/m-115d (from a7f8192f). Not pushed. Choices: docs/DECISIONS.md, M-115c. `CHAIR_DOWN` in the snapshot's `closed` list. Joins with card/m-145 (same list, same line in `Room.again`).
+
+# Run (2026-12-27): M-143 the snatch films without dark bands · DONE, in local main (27 Dec), Xer's yes on 26 Dec ("top")
+Branch card/m-143 (logs/.wt/m-143). Not pushed. Tools and pictures: logs/m143 (not in git); all.py makes every film again.
+- DONE: causes; the hall's mirror on the cameras (GLASS_NIGHT); one film with the checker's PASS and Xer's yes ("top", 26 Dec); then all 32 made from main f8eaa25 and each looked at, 24 pictures a film. Main 61bb1ea joined after that.
+- The films are silent videos, as before; the game plays shared/snatch/sound with them. card/m-141 (not in main yet) brings softer versions of those 16 sounds.
 
 # Run (2026-12-25): M-126 the saxophone as an item · DONE, in local main (27 Dec), Xer: Ok. From 16 °C on it is only a loud noise; any moment (chase, hammer, door, PC) ends the tune and the dance
 Branch card/m-126 (logs/.wt/m-126), main d448034 joined. Not pushed. Choices: docs/DECISIONS.md, M-126.

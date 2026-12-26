@@ -45,10 +45,10 @@ import { actTicks, type ActKind } from '../shared/players/acts.ts';
 import { barred, busy, CLIP_TICKS, HIT_TICKS, maySlap, slapSide } from '../shared/level/slap.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
-import { canSit, maySit, PC_SEAT, PCS, SEAT, seatById, standUp, type Seat } from '../shared/level/seats.ts';
+import { canSit, maySit, PC_SEAT, PCS, SEAT, seatById, standUp, takenSeats, TOPPLES, type Seat } from '../shared/level/seats.ts';
 import { AERIAL_ID, allTargets, atAerial, canChain, containerById, containers, FRIDGE, FRIDGE_DOOR, fusePoint, placeOf, scatter, type ItemKind } from '../shared/level/items.ts';
 import { FIRST_KNOCK, CHARACTERS, CHATTER, CHECK, paceFor, BARE, type Level, type Levels, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, KEY, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, RUN, SANTAS, SEARCH, SLAP, SNATCH, LAMP, LAST, STAIRS, STARS, WALK_SPEED, type Character, WALK } from '../shared/constants.ts';
-import { CASE_DOWN, frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { CASE_DOWN, CHAIR_DOWN, frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, freeAlong, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, pastBalcony, RADIUS, stepAside, targetsInView, throughWall,
   windowInReach, besideCase, onCase, type Scene, type Target } from '../shared/level/motion.ts';
@@ -270,6 +270,8 @@ export class Room {
   private caseDeath?: number;
   /** It lies there: for the rest of the game, unless that death is taken back. */
   private caseDown = false;
+  /** M-115c: Sebi went over the kitchen's chair: it lies there for the rest of the game, whatever is taken back. */
+  private chairDown = false;
 
   private readonly now: () => number;
   private readonly ejects: boolean;
@@ -613,6 +615,7 @@ export class Room {
     this.deaths = new Deaths();
     this.caseDeath = undefined;
     this.caseDown = false;
+    this.chairDown = false;
     this.slaps = [];
     this.climb = this.santas = undefined;
     this.freshPlaces();
@@ -679,6 +682,7 @@ export class Room {
     Object.assign(this, { closed: kept.closed, windows: kept.windows, open: kept.open, items: kept.items, clothes: kept.clothes, stat: { ...stat }, burned: [...burned] });
     // What fell stays where it fell, also for a checkpoint from before it.
     this.closed = [...this.closed.filter((id) => id !== CASE_DOWN), ...this.caseDown ? [CASE_DOWN] : []];
+    this.closed = [...this.closed.filter((id) => id !== CHAIR_DOWN), ...this.chairDown ? [CHAIR_DOWN] : []];
     this.openedAt = new Map(kept.openedAt.map(([room]) => [room, now]));
     this.openedBy = new Map(kept.openedBy);
     this.items.tune = undefined;
@@ -851,7 +855,7 @@ export class Room {
   /** On a free seat in front of them (the phone offers it when there is nothing else to do). Not a hiding place: he sees, hears
    *  and catches them as ever. */
   private sit(player: Session, request: UseRequest) {
-    const seat = seatById(request.id), sitting = [...this.sessions.values()].map((s) => s.seat?.id);
+    const seat = seatById(request.id), sitting = takenSeats([...this.sessions.values()].map((s) => ({ seat: s.seat?.id })), this.closed);
     if (this.phase !== 'playing' || !seat || player.valve || player.exiting || this.sebi?.frozen() === player.character
       || !maySit(this.climb?.floor, player.carrying) || !canSit(player.pose, seat) || sitting.includes(seat.id)) return;
     player.seat = { ...seat, from: { x: player.pose.x, z: player.pose.z } };
@@ -1876,7 +1880,7 @@ export class Room {
     player.pose = { ...freeNear(GRIP, this.closed), yaw: 0 };
     player.pose.yaw = Math.atan2(player.pose.x - ANVIL.x, player.pose.z - ANVIL.z);
     // Nobody sits on the chair he may go over.
-    for (const s of this.sessions.values()) if (s.seat?.id === 'kitchenStoolSouth') this.rise(s);
+    for (const s of this.sessions.values()) if (s.seat?.id === TOPPLES) this.rise(s);
     this.hushSax();
     this.moment = new Hammer(this.round.elapsed, player.character!, this.finale.kept);
   }
@@ -1889,7 +1893,7 @@ export class Room {
     if (!m.end && (!player?.socket || player.ghost || this.red.thermostat !== 'table')) { this.moment = undefined; return; }
     if (!m.end) this.sebi?.wrestle(now);
     if (m.tick(now)) {
-      if (m.end!.won) { f.kept = 0; f.fell = now; } else {
+      if (m.end!.won) { f.kept = 0; f.fell = now; this.chairDown = true; } else {
         f.kept++;
         this.sebi?.wrestle(now, true);
         // Back from the hammer, as far as there is floor.
@@ -1909,6 +1913,8 @@ export class Room {
     if (m.end?.won && now === m.end.tick + FINALE.awayTicks) player!.pose = { ...player!.pose, ...freeNear({ x: player!.pose.x - STUMBLE, z: player!.pose.z }, this.closed) };
     // He lies there as long as the picture does; then he gets up.
     if (m.end?.won) { this.sebi?.wrestle(now); this.sebi?.robbed(); }
+    // Until here the scene moves it; played again, it lies there from the start.
+    if (m.over() && this.chairDown && !this.closed.includes(CHAIR_DOWN)) this.closed = [...this.closed, CHAIR_DOWN];
     // The picture stays on the pieces.
     if (m.over() && f.broke === undefined) this.moment = undefined;
   }
