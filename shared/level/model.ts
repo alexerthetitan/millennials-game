@@ -20,7 +20,7 @@ import { hinges } from './swing.ts';
 import { containers } from './items.ts';
 import { fitKitchen } from './kitchen.ts';
 import { loadView, NIGHT_PICTURE, VIEW_NIGHT, viewMaterial, viewSheets } from './view.ts';
-import { GLASS_NIGHT, BEAM, BEAM_GLSL, beamUniforms, BOUNCE, BOUNCE_GLSL, WET, DETAIL, LANTERN, LANTERN_GLSL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, eyesNight, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, setTaking, TONE, type RoomLight, TORCH_TINT } from './look.ts';
+import { AMBIENT, CAMERA_LIT, GLASS_NIGHT, BEAM, BEAM_GLSL, beamUniforms, BOUNCE, BOUNCE_GLSL, WET, DETAIL, LANTERN, LANTERN_GLSL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, eyesNight, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, setTaking, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { doorLight } from '../characters/light.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 import { CURTAINS, DOORED } from './hiding.ts';
@@ -442,10 +442,11 @@ function bakedOnly(material: THREE.MeshStandardMaterial, room: RoomId, door?: Do
       .replace('#include <lights_fragment_end>', `radiance *= mix( 1.0, ${ROUGH_SHARE}, newLook * smoothstep( 0.4, 0.7, material.roughness ) );\n#include <lights_fragment_end>`);
     // M-021: reflections come from the room's own probe, box-projected onto its walls (probes.ts).
     boxProject(shader, box);
+    // M-143: three takes the material's own reflection strength (1) here, and the scene's on WebGPU: hence the scene's in the numbers.
     if (box.glass) {
       shader.uniforms.glassDark = box.glass;
       shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float glassDark;')
-        .replace('#include <lights_fragment_end>', `radiance *= glassDark > 1.5 ? ${GLASS_NIGHT.lit.toFixed(3)} : glassDark > .5 ? ${GLASS_NIGHT.dark.toFixed(3)} * bounceLevel : 1.0;\n#include <lights_fragment_end>`);
+        .replace('#include <lights_fragment_end>', `radiance *= glassDark > 1.5 ? ${(GLASS_NIGHT.lit * CAMERA_LIT.people).toFixed(3)} : glassDark > .5 ? ${(GLASS_NIGHT.dark * AMBIENT.horrorEnvironment).toFixed(3)} * bounceLevel : 1.0;\n#include <lights_fragment_end>`);
     }
     if (door) onDoor(shader, door);
   };
@@ -1065,7 +1066,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     // Leaves, and the jambs they shut against: their light in acts 1-2.
     const jamb = !door ? /^shell__[a-z0-9]+__jamb_([a-z0-9]+)_/i.exec(named.name)?.[1] : undefined;
     const between = lightOf(door ?? jamb);
-    const glass = profile === 'tv' && room && named.name === `${room}__decor__mirror` ? mirrorBox(room) : undefined;
+    const glass = profile === 'tv' && !eyes && room && named.name === `${room}__decor__mirror` ? mirrorBox(room) : undefined;
     const id = `${sourceMaterial.uuid}:${room ?? '-'}:${door ?? '-'}:${lightRoom ?? '-'}:${jamb ?? '-'}${glass ? ':glass' : ''}`;
     if (!clones.has(id)) clones.set(id, build(sourceMaterial, room, door, lightRoom, between, glass));
     sources_.set(sourceMaterial.uuid, sourceMaterial);
