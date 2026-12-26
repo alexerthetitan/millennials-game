@@ -41,7 +41,8 @@ export interface PlayerLook {
 /** The clips of the model files it plays (they hold the hands' too). M-067: the new ones come over them (characters/moves.ts). */
 export const CLIPS = ['Idle01', 'Walk', 'Run', 'TurnLeft', 'TurnRight', 'Idle02', 'IdleF01', 'MxPoint1', 'MxArgue1', 'MxNo', 'MxShrug', 'MxDisappointed'];
 const STANCES: Partial<Record<string, How>> = { Idle02: 'body', IdleF01: 'body', IdleArms: 'whole',
-  MxPoint1: 'feet', MxArgue1: 'feet', MxNo: 'feet', MxShrug: 'feet', MxDisappointed: 'feet' };
+  // (Not MxArgue1: he leans so far that the legs open the trousers at the waist.)
+  MxPoint1: 'feet', MxNo: 'feet', MxShrug: 'feet', MxDisappointed: 'feet' };
 export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleArms', 'FixKneeling', 'SitDown', 'SitIdle', 'SitUp', ...Object.values(ACTS).map((act) => act.clip)];
 /** Seconds a clip takes to come in or go out: a gesture is gone this soon after the first step. M-067: the hands' work and the
  *  small life go sooner. */
