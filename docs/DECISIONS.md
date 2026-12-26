@@ -1307,6 +1307,11 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **The film in a dark hall** was nearly black on the real pages: its picture has the hall's and the bathroom's lamps on (`filmLit`, shared/vermin.ts); the round's switches stay as they are. Before the flip the TV's film light (M-115a) is off anyway, so the lamp's own light stays on in the picture. A notebook page lying in the washing machine shows after the film.
 - **The clips' files** grow from about 500 to 640 KB a player, so their limit is 680 KB (tests/m067-moves.test.ts). Leaving keys out was tried: only the needed ones packs worse (654 KB), every second one saves 3 to 7 % and is up to 14 degrees off at a hand that brushes.
 
+- **The running rat's way:** it starts behind the wardrobe at the far end of the hall and comes round its corner; before, it came out of a wall. It stops for a moment in plain sight. For somebody at the bathroom end its last stretch is under the item bar, whichever line it takes: the bar is as wide as the hall there.
+- **The rat's fur follows the lamp:** in a hall with its lamp off it is drawn at .4 of its light, so that it does not shine over a black floor.
+- **Faces in the washing machine's film:** calm while they open it, panic from the first picture after the cut, at once (`pace: Infinity`); the film is too short to ease into it.
+- **The hand lets go of the porthole at 2.1 s** and goes straight down beside the knee. Later (2.3 s) the elbow folded to 100 degrees behind the back and the forearm cut through the sleeve.
+
 ## M-129, the cockroaches once more (2026-12-25, branch card/m-129b)
 - **Why:** the first brushing failed the stricter animation check: hands in the air beside the legs, a stiff claw, a calm face, planted feet, a look into an empty shirt.
 - **Motion:** the feet are filmed small steps (CMU 15_05, 76_11; 15_04 twisted both shoes on the floor), and a shoe on the floor is held where it stands. The strokes are worked out on each body's own skin, after free footage of people brushing themselves (Pexels licence, videos 8377756, 7663684, 8371167, 8458660, watched for rhythm, fingers and fear; nothing of them is in the game). Order: left arm, left shoulder, chest, right arm, both thighs, the shoulder again, a shudder, a look at himself.
