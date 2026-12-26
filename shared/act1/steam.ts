@@ -48,8 +48,8 @@ export function createBathAir() {
   const out = strip(1), into = strip(-1);
   let hot = 0, last = 0;
 
-  /** `tick`: with the part between two. `feet`: his, where they stand. */
-  function update({ on, tick, water, lit, hall, shut, feet }: { on: boolean; tick: number; water: boolean; lit: boolean; hall: boolean; shut: boolean; feet: readonly Point[] }) {
+  /** `tick`: with the part between two. `feet`: his, where they stand. `head`: of the one in there. */
+  function update({ on, tick, water, lit, hall, shut, feet, head }: { on: boolean; tick: number; water: boolean; lit: boolean; hall: boolean; shut: boolean; feet: readonly Point[]; head?: THREE.Vector3 }) {
     group.visible = on;
     if (!on) { last = 0; return; }
     // It is hot already as the picture comes; shut off, it hangs in the air for a while.
@@ -62,6 +62,8 @@ export function createBathAir() {
       it.position.set(tub.x + .1 + some(i, 2) * .5 + sway, .4 + t * 1.5, tub.z + .12 + some(i, 3) * (tub.d - .1) + t * .22);
       it.scale.setScalar(.22 + t * .45);
       it.material.opacity = Math.sin(Math.PI * t) * .12 * hot * (lit ? 1 : .15);
+      // (It is flat: near a head one would see it cut through the hair.)
+      if (head) it.material.opacity *= THREE.MathUtils.smoothstep(it.position.distanceTo(head) - it.scale.x / 2, .08, .4);
       it.visible = it.material.opacity > .005;
     }
     const near = feet.filter((foot) => Math.abs(foot.z - middle) < 1.1);

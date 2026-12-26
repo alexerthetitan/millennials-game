@@ -128,7 +128,7 @@ export function createAct1Props() {
   group.add(air.group);
   for (const it of [bill, pile, spread, shoe, other]) { it.visible = false; group.add(it); }
   let where: RoomId | undefined;
-  const step = new THREE.Vector3(), palm = new THREE.Vector3(), turn = new THREE.Quaternion(), thrown = new THREE.Vector3();
+  const step = new THREE.Vector3(), skull = new THREE.Vector3(), palm = new THREE.Vector3(), turn = new THREE.Quaternion(), thrown = new THREE.Vector3();
   /** The mark of the last throw, and where it flies to. */
   let threw: string | undefined;
   const to = { x: 0, z: 0 };
@@ -137,12 +137,12 @@ export function createAct1Props() {
   let lop: number | undefined, aimed = false;
 
   /** `hand`: his right one, if he is drawn; `feet` too; `beat`: the tick with the part between two; `theirs`: both hands of the one who is chased, if they are drawn. */
-  function update(state: Snapshot, hand?: THREE.Object3D, feet: readonly THREE.Object3D[] = [], beat = state.tick, theirs?: readonly THREE.Object3D[]) {
+  function update(state: Snapshot, hand?: THREE.Object3D, feet: readonly THREE.Object3D[] = [], beat = state.tick, theirs?: readonly THREE.Object3D[], head?: THREE.Object3D) {
     const it = state.phase === 'playing' && state.moment?.kind === 'chase' ? state.moment as ChaseView : undefined, you = it && state.players.find((p) => p.character === it.who), room = it?.stand?.room;
     for (const one of [bill, pile, spread, shoe, other]) one.visible = false;
     where = room;
     const bath = it?.id === 'bath' && !!room;
-    air.update({ on: bath, tick: beat, water: state.water.includes('bathtub'), lit: !state.dark.includes('bath'), hall: !state.dark.includes('hall'), shut: state.closed.includes('bath'), feet: bath ? feet.map((foot) => { foot.getWorldPosition(step); return { x: step.x, z: step.z }; }) : [] });
+    air.update({ on: bath, tick: beat, water: state.water.includes('bathtub'), lit: !state.dark.includes('bath'), hall: !state.dark.includes('hall'), shut: state.closed.includes('bath'), head: head?.getWorldPosition(skull), feet: bath ? feet.map((foot) => { foot.getWorldPosition(step); return { x: step.x, z: step.z }; }) : [] });
     if (!it || !you || !room || it.id !== 'bill' && it.id !== 'slipper') { threw = undefined; return; }
     if (hand) { hand.getWorldPosition(palm); hand.getWorldQuaternion(turn); }
     if (it.id === 'bill') {

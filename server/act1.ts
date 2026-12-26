@@ -215,7 +215,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     const run = find({ ...all, who: [theirs], y: 1.35, of: tap, near: 1.6, far: 2.1, hangs: .48, wish: { x: theirs.x + .95, z: theirs.z + .5 }, way: [theirs], apart: [tap, bends], see: [dot(tap, .7, 3), dot(tap, .3, 2), dot(tap, 1.2), dot(bends, 1.35, 3)] });
     // From the hall: his face at the door from the side; and from low, his feet and the light under it.
     const out = { room: 'hall' as const, closed }, nose = between(outside, leaf, .35), slit = { x: leaf.x - .12, z: leaf.z + .16 };
-    const front = find({ ...out, who: [outside], y: 1.68, of: outside, near: 1.15, far: 1.6, wish: { x: outside.x - 1.25, z: outside.z + .12 }, see: [dot(outside, HEAD, 3), dot(nose, HEAD, 3), dot(outside, 1.2, 2), dot(leaf, 1.5, 2)] });
+    const front = find({ ...out, who: [outside], y: 1.68, of: outside, near: 1.15, far: 1.6, wish: { x: outside.x - 1.25, z: outside.z + .25 }, not: { x: outside.x + 1, z: outside.z }, see: [dot(outside, HEAD, 3), dot(outside, 2), dot(nose, HEAD, 3), dot(outside, 1.2, 2), dot(leaf, 1.5, 2)] });
     // He sings to the hall, not to the door.
     const sings = { x: outside.x, z: outside.z + .24 }, choir = find({ ...out, who: [sings], y: 1.45, of: sings, near: 1.3, far: 1.9, face: { x: sings.x + .5, z: sings.z + 1.5 }, way: [sings, along(outside, landmarks.patrol.hall, 1)], see: [dot(sings, HEAD, 3), dot(sings, 1.05, 3), dot(sings, 1.95), dot({ x: leaf.x, z: leaf.z + .1 }, 1.4)] });
     const feet = find({ ...out, who: [], y: .4, of: slit, near: .9, far: 1.5, wish: { x: outside.x - .9, z: outside.z + .1 }, see: [dot({ x: leaf.x - .4, z: slit.z }, .02, 3), dot({ x: leaf.x + .2, z: slit.z }, .02, 3), dot(outside, .05, 3), dot(outside, .5)] });
@@ -244,7 +244,9 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       handle: [shot('run', run, { to: nearer(run, .08), ticks: 24 }), shot('front', front, { at: 20, room: 'hall' }), shot('back', both, { at: 46, to: close, ticks: 18 + long('bath', 'pick') + 60 })],
       // His nose at the door while the long note is over: he sings along.
       song: [shot('back', close), shot('choir', choir, { at: 90, room: 'hall', to: nearer(choir, .12), ticks: 60 })],
-      dark: [shot('back', close), shot('click', click, { at: 20 }), shot('feet', feet, { at: LIGHT - 4, room: 'hall' }), shot('front2', front, { at: LIGHT + 9, room: 'hall', to: nearer(front, .1), ticks: 26 }), shot('under', under, { at: LIGHT + 28, to: nearer(under, .1), ticks: 46 }), shot('still', still, { at: LIGHT + 77, to: nearer(still, .1), ticks: 72 })],
+      dark: [shot('back', close), shot('click', click, { at: 20 }), shot('feet', feet, { at: LIGHT - 4, room: 'hall' }), shot('front2', front, { at: LIGHT + 9, room: 'hall', to: nearer(front, .1), ticks: 26 }), shot('under', under, { at: LIGHT + 28, to: nearer(under, .1), ticks: 64 })],
+      // The shadows leave the light; only then their face.
+      'goes:dark': [shot('under', nearer(under, .1)), shot('still', still, { at: 18, to: nearer(still, .06), ticks: 40 })],
       'goes:song': [shot('choir', choir, { room: 'hall' }), shot('last', close, { at: 24 })],
       caught: [shot('opens', close)],
     } };
