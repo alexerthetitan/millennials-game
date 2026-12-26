@@ -33,6 +33,7 @@ Branch card/m-123 (logs/.wt/m-123), card/m-115a (a3b9275) joined. Not pushed, Pa
 - `Room.mercy` (true) stands in for the struggle of M-128: with it hardly anybody dies. M-128 takes it out.
 - A minute at home after the power cut (9685575): `REDROOM.homeTicks`, `quietTicks`, `homeMost`; `quietTill` in server/sebi.ts. Tests: tests/m123-home.test.ts. Bots: logs/m123/home1.log, home2.log, home4.log. Not tied to M-112's and M-125's moments: whoever joins second does that.
 - NEXT: when the coordinator sends M-115a's last commit (the hammer passed, Xer's yes): join it, `npm run check`, bots, then the merge turn. Never before M-115a: this branch brings its ending along.
+- After the trial join (M-139): phones stay dark on going on until the flat and the bodies are in (`waking`, client/play.ts); the Santas test checks that nothing moves during the film. At the real merge also take logs/.wt/m-139/logs/m139/again.patch (`again()` left the thermostat broken after a hammer loss).
 - Bots on the join: logs/m123/join*-mercy.log, join*-deaths12.log.
 - Real pages checked (TV and two phones). The TV keeps its wall over a loss; a disposed round leaves nothing in the phone's memory.
 - Open: a real phone. The door of the ending is M-115b.

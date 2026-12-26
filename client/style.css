@@ -74,6 +74,9 @@ body.in-game {
   --edge: 4.5cqh;
 }
 .play canvas { display: block; width: 100%; height: 100% }
+/* M-123 (play.ts): dark until the round that goes on is built. */
+.play > .waking { position: absolute; inset: 0; background: #000; pointer-events: none; transition: opacity .3s }
+.play > .waking.over { opacity: 0 }
 /* M-062, a laptop: the hand's clear canvas over the flat's. */
 .play.two > canvas { position: absolute; inset: 0 }
 .play button { font: inherit; background: #142438dc; border: 2px solid #fff9; box-shadow: none; border-radius: 2em; padding: .8em 1em }

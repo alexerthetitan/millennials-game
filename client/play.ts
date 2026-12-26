@@ -518,6 +518,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   };
   if (stage) prepared = true;
   if (stage && !stage.done) root.append(stage.cover);
+  // M-123: going on from a death builds this screen anew in the middle of the story: dark over the picture (not over the buttons) until the
+  // flat and everybody's body are in, or the bare flat and the capsules are seen for half a second.
+  const waking = first.again ? document.createElement('div') : undefined;
+  if (waking) { waking.className = 'waking'; root.querySelector('.vignette')!.before(waking); }
+  const awake = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+    waking?.classList.add('over');
+    setTimeout(() => waking?.remove(), 400);
+  }));
   void (stage ? overlay().then(() => stage.ready) : startApartment(files, renderer, world, root, undefined,
     async () => {
       await overlay();
@@ -550,7 +558,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // The detailed flat came and would not go up: the light one, in the same seat.
     console.warn('apartment: the round could not be built', error);
     if (stage && !disposed) giveUp();
-  });
+  }).finally(awake);
   /** The realistic flat is drawn: the loading before it does not count as slow. */
   let flatShown = false, shownAt = 0;
   // M-040: slow for three seconds: the grain goes, then the shine, then pixels. Every round starts whole.
