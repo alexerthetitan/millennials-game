@@ -526,7 +526,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // A lecture's loud syllables: his lip goes up a little.
       setTarget('snarl', !stare && mood === 'annoyed' && state ? SNARL * THREE.MathUtils.smoothstep(state.loud, .55, .9) : 0);
       // M-115a: his hate from the floor: brows down, the lips off the teeth, and the jaw grinds: it stands, then slips.
-      const rage = look.slap?.fury ?? 0;
+      const rage = look.slap?.fury ?? 0, shock = look.slap?.shock ?? 0;
+      if (shock > 0) { setTarget('horror_stare', 1 - shock); setTarget('eyes_wide', .4 + .6 * shock); setTarget('viseme_D', shock); }
       if (rage > 0) {
         const slip = look.slap?.jaw ?? 0;
         setTarget('horror_stare', 1 - .7 * rage);

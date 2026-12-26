@@ -67,8 +67,12 @@ const choice = (near: number, shake: number, lost: number): Shot => {
   const on = (a: number, b: number) => a + (b - a) * lost;
   return { feed: 'kitchen', key: 'hammer:choice', x: on(SMITH.x - .55, ANVIL.x - .35), y: 1.42 + .1 * lost + shake, z: ANVIL.z - .85 + .1 * near, tx: on(SMITH.x - .5, ANVIL.x - .22), ty: on(1.2, .98) + shake * .6, tz: on(SMITH.z - .1, ANVIL.z + .2), fov: 74 - 3 * near - 8 * lost };
 };
-/** Pushed: over the counter, along the way he falls; just past the end of the cooker's hood. */
-const falls = (u: number, shake: number): Shot => ({ feed: 'kitchen', key: 'hammer:fall', x: SMITH.x - .7, y: 1.66 + shake, z: SMITH.z + .32, tx: SMITH.x + .42, ty: 1.25 - .75 * smooth((u - .2) / .45) + shake, tz: SMITH.z - .02, fov: 62, light: .65 });
+/** Pushed: from low over the counter, close at their side: the hands on him, the way back and the fall go across one picture. It leans
+ *  over the edge after him; under the cooker's hood. */
+const falls = (u: number, shake: number): Shot => {
+  const goes = smooth((u - .12) / .5), on = (a: number, b: number) => a + (b - a) * goes;
+  return { feed: 'kitchen', key: 'hammer:fall', x: SMITH.x + on(-.28, -.24), y: on(1.3, 1.42) + shake, z: SMITH.z + on(.6, .32), tx: SMITH.x + on(-.06, .56), ty: on(1.32, .42) + shake, tz: SMITH.z + on(-.1, -.12), fov: 64, light: .65 };
+};
 /** On the floor: from where they stand, down at him; it creeps in on his face. */
 const hate = (near: number): Shot => ({ feed: 'kitchen', key: 'hammer:hate', x: SMITH.x - .42 + .2 * near, y: 1.3 - .1 * near, z: SMITH.z + .06, tx: SMITH.x + .55, ty: .74, tz: SMITH.z - .16, fov: 44 - 8 * near, light: .42 });
 
@@ -78,7 +82,7 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 export const flowing = (was: number, by: number, tick: number) => Math.max(tick, Math.min(tick + 1, was + Math.max(0, by)));
 
 /** Seconds after the push: the cut to his fall, he hits the floor, the cut to his face. */
-const CUTS = { fall: .46, lands: 1, hate: 2.1 } as const;
+const CUTS = { fall: .24, lands: .88, hate: 2.1 } as const;
 
 /** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and stays on them when he drags them off. */
 function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined {

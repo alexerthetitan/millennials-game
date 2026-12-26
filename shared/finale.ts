@@ -26,8 +26,8 @@ export const FINALE = {
   awayTicks: 48,
   /** And so long he is on the floor: the two last parts of the scene (shared/chases.ts). */
   lieTicks: 106,
-  /** Ticks after the push: the hands are on him; the chair goes; he hits the floor; and his teeth slip on each other, at uneven times. */
-  meetsTicks: 6, chairTicks: 11, landsTicks: 20, grindTicks: [48, 57, 63, 76, 82, 95, 101],
+  /** Ticks after the push: the hands are on him; the chair goes; the hammer is on the table; he hits the floor; and his teeth slip on each other, at uneven times. */
+  meetsTicks: 6, chairTicks: 10, knockTicks: 16, landsTicks: 17, grindTicks: [48, 57, 63, 76, 82, 95, 101],
   /** Metres a second: to fetch it, with it in his hand, and after whoever has it. */
   fetch: 2.4, carry: 1.7, chase: 1.9,
   /** A throw: within `aim` radians of the middle, `reach` metres at most; at nobody it lands `far` metres on. */

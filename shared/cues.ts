@@ -198,9 +198,11 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     const { end } = it, at = (tick: number) => !!end && now.tick >= end.tick + tick && before.tick < end.tick + tick;
     // Pushed: the hands on him, the chair, the floor; picked up; and from down there his teeth, each time the jaw slips (sebi/rig.ts).
     if (end?.won) {
-      if (at(FINALE.meetsTicks)) add('shoveHit', 1, from(ANVIL));
-      if (at(FINALE.chairTicks)) add('chairFall', .9, from(ANVIL));
-      if (at(FINALE.landsTicks)) add('bodyFall', 1, from(ANVIL));
+      if (at(FINALE.meetsTicks)) add('shoveHit', .82, from(ANVIL));
+      if (at(FINALE.chairTicks)) add('chairFall', .72, from(ANVIL));
+      // His hammer strikes the table on its way down.
+      if (at(FINALE.knockTicks)) add('hammerSmash', .25, from(ANVIL));
+      if (at(FINALE.landsTicks)) add('bodyFall', .82, from(ANVIL));
       if (at(FINALE.snatchTicks)) add('catchIt', .8, from(ANVIL));
       if (at(FINALE.grindTicks[0] - 4)) add('sebiGrowl', now.noScares ? .3 : .7, from(ANVIL));
       if (FINALE.grindTicks.some(at)) add('teethSlip', 1, from(ANVIL));
