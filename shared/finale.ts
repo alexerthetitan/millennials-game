@@ -20,6 +20,14 @@ export const FINALE = {
   glowTicks: 8 * HZ, burnTicks: 12 * HZ,
   /** Snatched from under his hammer: he catches nobody for so long. */
   graceTicks: 4 * HZ,
+  /** Pushed over: so long after it the thermostat is in their hand. */
+  snatchTicks: 32,
+  /** They have stepped back with it by then (the picture is on his face): he needs the room to get up. */
+  awayTicks: 48,
+  /** And so long he is on the floor: the two last parts of the scene (shared/chases.ts). */
+  lieTicks: 106,
+  /** Ticks after the push: the hands are on him; the chair goes; the hammer is on the table; he hits the floor; and his teeth slip on each other, at uneven times. */
+  meetsTicks: 6, chairTicks: 10, knockTicks: 16, landsTicks: 17, grindTicks: [48, 57, 63, 76, 82, 95, 101],
   /** Metres a second: to fetch it, with it in his hand, and after whoever has it. */
   fetch: 2.4, carry: 1.7, chase: 1.9,
   /** A throw: within `aim` radians of the middle, `reach` metres at most; at nobody it lands `far` metres on. */
@@ -38,18 +46,14 @@ export const FINALE = {
 export const ANVIL = { x: 0, y: .75, z: 0 }, SMITH = { x: 0, z: 0, yaw: 0 };
 /** Where whoever grabs it stands: past the corner of the table, to his left. */
 export const GRIP = { x: 0, z: 0 };
-/** Where it is while they pull, in the air over that corner; `ux`, `uz`: the way from whoever grabs it. */
-export const TUG = { x: 0, y: 1.04, z: 0, ux: 1, uz: 0 };
-/** Metres whoever pulled stumbles back from GRIP: with it, or without (players/wrestling.ts plays the steps). */
-export const STUMBLE = { won: .6, lost: .6 } as const;
+/** Metres they stumble back from GRIP, along the counter, when the hammer has come down (players/wrestling.ts plays the steps). */
+export const STUMBLE = .6;
 const onTable = () => {
   const { x, z, d } = furniture.find((f) => f.id === 'kitchenTable')!.box;
   Object.assign(SMITH, { x: x + .24, z: z + d + .29 });
   // As far from him as the hammer of his clip comes down (players/wrestling.ts).
   Object.assign(ANVIL, { x: SMITH.x - .04, z: SMITH.z - .64 });
   Object.assign(GRIP, { x: x - .53, z: z + d + .08 });
-  const tx = SMITH.x - .35, tz = SMITH.z - .34, far = Math.hypot(tx - GRIP.x, tz - GRIP.z);
-  Object.assign(TUG, { x: tx, z: tz, ux: (tx - GRIP.x) / far, uz: (tz - GRIP.z) / far });
 };
 onTable();
 onLayout(onTable);
@@ -66,6 +70,8 @@ export interface FinaleView {
   blows: number;
   /** One is left: no slow walk with it. */
   alone?: true;
+  /** He was pushed over at this tick; he gets up once the picture is gone. */
+  fell?: number;
   air?: Flight;
 }
 

@@ -10,12 +10,18 @@ export interface Grasp { at: V3; fingers: V3; palm: V3; elbow?: V3 }
 export interface Handwork {
   /** Degrees the back is taken up from the clip's own bend. */
   upright: number;
+  /** M-140, 0 to 1: how much of what is too far for a neck is taken back (else all of it). */
+  neck?: number;
   /** Where the face turns to, and how much of the way. */
   look?: { at: V3; share: number };
   /** `share` 0 to 1 (over 1: whole before the pose is). Without a `grasp`: the clip's own hand, moved by `shift` metres (as if the back had not been taken up). */
   hands: Partial<Record<Side, { share: number; shift?: V3; /** 0 to 1: how far the hand turns along with the forearm. */ loose?: number; grasp?: Grasp; /** 0 to 1: how far it has gone from the clip's own to the `grasp` (all the way, unless said). */ held?: number }>>;
+  /** M-140: no hammer in his hand. */
+  bare?: true;
   /** What the fingers do, where the clip does not know. */
   holds: Holds;
+  /** M-140: what a mirror shows of them instead: they are put there for one pair of eyes, and a mirror looks from the side. Asked for as the mirror is drawn. */
+  mirrored?: () => Handwork;
 }
 /** All it may turn: a body puts them back before the next frame. */
 export const WORKED = ['Spine', 'Chest', 'UpperChest', 'Neck', 'Head', ...['Left', 'Right'].flatMap((side) => ['UpperArm', 'LowerArm', 'Hand'].map((part) => side + part))];
@@ -82,7 +88,7 @@ export function createArms(model: THREE.Object3D, bones: Record<string, THREE.Ob
     head.quaternion.copy(neck.getWorldQuaternion(up).invert().multiply(face));
     head.updateWorldMatrix(false, true);
   }
-  return function work({ upright, look, hands }: Handwork, weight: number) {
+  return function work({ upright, look, hands, neck = 1 }: Handwork, weight: number) {
     if (weight < .001) return;
     model.updateWorldMatrix(true, true);
     sides.forEach(({ lower, hand }, i) => { lower.getWorldQuaternion(clips[i].arm); hand.getWorldPosition(clips[i].at); hand.getWorldQuaternion(clips[i].turn); });
@@ -102,8 +108,8 @@ export function createArms(model: THREE.Object3D, bones: Record<string, THREE.Ob
         twist(bone, q.setFromAxisAngle(p.crossVectors(e, way).normalize(), Math.min(.9, angle) * part * look.share * weight));
       }
     }
-    reachable(weight);
-    unkink(weight);
+    reachable(weight * neck);
+    unkink(weight * neck);
     sides.forEach(({ side, upper, lower, hand, own, palm, thumb, reach, rest }, i) => {
       const it = hands[side];
       if (!it || it.share < .001) return;

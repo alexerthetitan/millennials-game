@@ -174,6 +174,8 @@ type Synth = (ctx: AudioContext, out: AudioNode, at: number) => void;
 interface Sound { synth: Synth; mix: 'doors' | 'furniture' | 'steps' | 'house' | 'events';
   file?: string; files?: readonly string[];
   /** M-116: what a player's page (upClose) plays in its place; `db`: how loud a volume is there (loudest 100 ms, dBFS). */
+  /** M-126: a tune, never a little faster or slower. */
+  steady?: true;
   close?: { file: string; takes?: (at?: Spot) => Takes; db?: (volume: number) => number } }
 type Takes = readonly (readonly [number, number])[];
 
@@ -276,14 +278,18 @@ export const SOUNDS = {
   /** His hammer on the thermostat: the same iron, a table under it, plastic and a spring in between. */
   hammerSmash: { mix: 'events', synth(ctx, out, at) {
     grit(ctx, out, at, .04, 3000, .8);
-    ring(ctx, out, at, 1980, .16, .22);
-    ring(ctx, out, at, 3140, .09, .12);
     thump(ctx, out, at, 170, 46, .3, 1);
+    thump(ctx, out, at, 420, 190, .07, .4);
     grit(ctx, out, at + .02, .22, 1500, .5);
-    ring(ctx, out, at + .06, 5200, .3, .05);
   } },
   /** It flies; it lands in a hand; it sizzles in one. */
   throwWhoosh: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .32, 1100, .5); sweep(ctx, out, at, 260, 520, .28, .06, 'sine'); } },
+  /** The push and his fall: two hands on a shirt, a wooden chair going over, a heavy man on the tiles. All of it low. */
+  shoveHit: { mix: 'events', synth(ctx, out, at) { thump(ctx, out, at, 130, 52, .16, .65); grit(ctx, out, at, .06, 600, .4); } },
+  chairFall: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .14, 420, .3); for (const [t, k] of [[.12, 1], [.21, .55], [.3, .3]]) { thump(ctx, out, at + t, 190, 88, .09, .45 * k); grit(ctx, out, at + t, .04, 750, .35 * k); } } },
+  bodyFall: { mix: 'events', synth(ctx, out, at) { thump(ctx, out, at, 96, 34, .34, .7); grit(ctx, out, at, .1, 330, .4); thump(ctx, out, at + .13, 120, 50, .16, .3); } },
+  /** One slip of his teeth on each other (M-106's strokes). */
+  teethSlip: { mix: 'events', files: Array.from({ length: 6 }, (_, i) => new URL(`./granny/audio/teeth-${i + 1}.m4a`, import.meta.url).href), synth(ctx, out, at) { grit(ctx, out, at, .09, 900, .4); } },
   catchIt: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .05, 1400, .6); thump(ctx, out, at, 210, 110, .08, .5); } },
   handSizzle: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .55, 6200, .28); grit(ctx, out, at + .1, .4, 4100, .14); } },
   /** M-058: a flat hand on a cheek: a dry crack, the skin under it, hardly any body. */
@@ -454,6 +460,10 @@ export const SOUNDS = {
   /** M-116: he stands still in front of a hiding place: his breath, and nothing else. */
   sebiBreath: { mix: 'events', close: { file: horror('foley'), takes: () => FOLEY.breath }, synth(ctx, out, at) { grit(ctx, out, at, 1.2, 700, .1); grit(ctx, out, at + 1.5, 1.4, 480, .1); } },
   omenSlam: { mix: 'events', file: sfx('omenSlam'), synth(ctx, out, at) { thump(ctx, out, at, 150, 50, .25, .9); grit(ctx, out, at, .08, 900, .5); } },
+  /** M-126, the saxophone (shared/saxsound.ts): the two tunes Sebi dances to, and what is left after them. */
+  saxTune1: { mix: 'events', steady: true, file: sfx('saxTune1'), synth(ctx, out, at) { [294, 330, 349, 330, 294, 262, 294].forEach((f, i) => sweep(ctx, out, at + i * .65, f, f, .6, .12, 'triangle')); } },
+  saxTune2: { mix: 'events', steady: true, file: sfx('saxTune2'), synth(ctx, out, at) { [349, 330, 294, 330, 349, 392, 349].forEach((f, i) => sweep(ctx, out, at + i * .65, f, f, .6, .12, 'triangle')); } },
+  saxSquawk: { mix: 'events', steady: true, file: sfx('saxSquawk'), synth(ctx, out, at) { sweep(ctx, out, at, 262, 180, .7, .14, 'triangle'); sweep(ctx, out, at + .9, 220, 130, 1.2, .14, 'triangle'); } },
   /** A ghost's ping on a red-room object. */
   ghostPing: { mix: 'events', file: sfx('ghostPing'), synth(ctx, out, at) { ring(ctx, out, at, 1760, .5, .25); } },
 } satisfies Record<string, Sound>;
@@ -530,14 +540,14 @@ export function upClose(air: (at: Spot) => Air) {
   } catch { /* No audio on this page. */ }
 }
 
-interface Voice { name: string; file?: string; takes?: Takes; synth?: Synth; gain: number; spot?: Spot; /** A little faster or slower, louder or softer each time. */ vary?: boolean; rate?: number }
-function emit({ name, file, takes, synth, gain: loud, spot, vary, rate = 1 }: Voice): () => void {
+interface Voice { name: string; file?: string; takes?: Takes; synth?: Synth; gain: number; spot?: Spot; /** A little faster or slower, louder or softer each time. */ vary?: boolean; steady?: boolean; rate?: number }
+function emit({ name, file, takes, synth, gain: loud, spot, vary, steady, rate = 1 }: Voice): () => void {
   try {
     const { context: ctx, out } = audio();
     // No tap or key yet on this page: the sound is dropped, not queued (they would all play at once at the first tap).
     if (ctx.state !== 'running') return () => {};
     const gain = ctx.createGain(), air = spot && through ? spot.air ?? through(spot) : undefined;
-    vary = through && (vary || !!air);
+    vary = through && !steady && (vary || !!air);
     gain.gain.value = loud * (vary ? 10 ** ((Math.random() * 3 - 1.5) / 20) : 1);
     if (spot && air) {
       let last: AudioNode = gain;
@@ -582,7 +592,7 @@ function emit({ name, file, takes, synth, gain: loud, spot, vary, rate = 1 }: Vo
 export function play(name: SoundName, volume = 1, spot?: Spot): () => void {
   const sound: Sound = SOUNDS[name], near = through && sound.close, gain = volume * MIX[sound.mix];
   if (near) return emit({ name, file: near.file, takes: near.takes?.(spot), synth: sound.synth, gain: near.db ? level(near.db(volume)) : gain, spot, vary: !!near.takes });
-  return emit({ name, file: pick(name, sound), synth: sound.synth, gain, spot });
+  return emit({ name, file: pick(name, sound), synth: sound.synth, gain, spot, steady: sound.steady });
 }
 /** M-116, a player's page only: one step of a shoe, one take of a thing in the flat, `db` loud (level()). */
 export const step = (kind: keyof typeof STEPS, db: number, spot?: Spot) => through ? emit({ name: kind, file: horror('steps'), takes: STEPS[kind], gain: level(db), spot, vary: true }) : () => {};

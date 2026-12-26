@@ -28,7 +28,8 @@ export function createMomentBar(host: HTMLElement, tap?: { words: Record<MomentK
     /** Every frame. `film`: the film camera is on. */
     frame(any: MomentView | ChaseView | undefined, film: boolean) {
       // M-128: a chase has a picture and bands too, and its own buttons (chasebar.ts).
-      const it = any?.kind === 'chase' ? undefined : any;
+      // (So has the hammer's choice.)
+      const it = any?.kind === 'chase' || any?.chase ? undefined : any;
       if (box.hidden === film) box.hidden = !film;
       open = !!it && !it.end;
       if (pull.hidden === !!it) pull.hidden = !it;

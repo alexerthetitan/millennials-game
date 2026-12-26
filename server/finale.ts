@@ -12,6 +12,8 @@ export class Finale {
   broke?: number;
   /** How often he kept it from whoever grabbed it. */
   kept = 0;
+  /** When he was pushed over. */
+  fell?: number;
   /** The only one left: they carry it at a full walk. */
   alone = false;
   ask?: FinaleView['ask'];
@@ -33,7 +35,7 @@ export class Finale {
   hot(who: Character) { return (this.hands.get(who) ?? 0) / FINALE.burnTicks; }
 
   view(now: number): FinaleView {
-    return { phase: this.phase, since: this.since, blows: this.blows, ...(this.alone ? { alone: true as const } : {}), ...(this.next !== undefined ? { next: this.next } : {}),
+    return { phase: this.phase, since: this.since, blows: this.blows, ...(this.alone ? { alone: true as const } : {}), ...(this.next !== undefined ? { next: this.next } : {}), ...(this.fell !== undefined ? { fell: this.fell } : {}),
       ...(this.ask && now - this.ask.tick < FINALE.askTicks ? { ask: this.ask } : {}), ...(this.air ? { air: this.air } : {}) };
   }
 }

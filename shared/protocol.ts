@@ -2,7 +2,7 @@ import type { HouseView } from './level/house.ts';
 import type { FilmStep, FilmView } from './film.ts';
 import type { ThermostatPlace } from './level/red.ts';
 import type { FinaleView } from './finale.ts';
-import type { MomentView } from './moment.ts';
+import type { Frame, MomentView } from './moment.ts';
 import type { ChaseAct, ChaseView } from './chases.ts';
 import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
@@ -99,6 +99,8 @@ export interface ItemsView {
   /** M-110: the radiator the wrench is on, since `tick`; what has just got Sebi (drawn on him while it lasts). */
   hot?: { room: string; tick: number };
   dazed?: { by: 'fuse' | 'glitter' | 'oil'; tick: number; until: number };
+  /** M-126: `by` plays the saxophone from `tick` to `until`, after they have brought it up: which tune (0: it only squawks). */
+  tune?: { by: Character; tick: number; until: number; take: 0 | 1 | 2 };
   /** The fuse is in: every light is on until this tick. */
   fuse?: number;
   /** M-044: pages of Sebi's notebook still lying in the furniture. Which page it is, nobody knows before taking it. */
@@ -557,6 +559,10 @@ export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
   | 'Smash';
 /** M-026: where Sebi is in his rhythm (see CYCLE). */
 export type CyclePhase = 'calm' | 'signs' | 'hunt' | 'release';
+/** M-140: he takes `who` by the ear: from `since` on he goes to `x`, `z`, `yaw`, at `hand` he has it, and at `until` he walks off with them.
+ *  `film`: the TV shows it on its whole page. (Ticks.) */
+export interface GrabView extends Intent { who: Character; since: number; hand: number; until: number;
+  film?: { room: RoomId; since: number; until: number; from: Frame; to: Frame } }
 export interface SebiSnapshot extends Intent {
   state: SebiState;
   /** M-029 step 4: he is on the ceiling of `room`, staring at its camera; `zoom` while the TV fills the screen with it. */
@@ -586,12 +592,15 @@ export interface SebiSnapshot extends Intent {
   speed: number;
   moving: boolean;
   seen: Character[];
+  grab?: GrabView;
   /** M-061: he slaps `victim`, whom he caught at `tick`: until both clips have ended (`held` goes on to the ear before that). */
   slap?: { victim: Character; tick: number;
     /** M-067: from 16 °C on: he scratches, or pulls them by the arm: `x`, `z`, `yaw`: where both clips stand, and the way out. */
     strike?: Strike };
   /** M-067: he slipped on the oil at `tick`, standing there; getting up takes him `far` metres on. For the picture only. */
   slip?: { tick: number; x: number; z: number; yaw: number; far: number };
+  /** M-126: he dances to the saxophone since `tick`, standing there, for `ticks` at most: which of his two dances. */
+  dance?: { tick: number; x: number; z: number; yaw: number; take: 1 | 2; ticks: number };
   /** The hiding spot he is walking to or checking: `warn` is the second before everyone inside must hold their breath. */
   check?: { spot: string; phase: 'coming' | 'warn' | 'hold' };
   /** His latest voice line (id from the voice manifest) and its running number, so each is played once. */
@@ -600,7 +609,8 @@ export interface SebiSnapshot extends Intent {
   /** `from`: M-029's fake voice, said from another room than his (the voice plays there; the TV shows where he is). */
   /** `horror`: heard in its possessed take (M-057: settled when he starts it, so the flip to 16 °C does not change it). */
   /** `cut`: M-118: he breaks off after this many seconds. */
-  say?: { id: string; n: number; tick: number; cut?: number; horror?: boolean; soft?: boolean; from?: { x: number; z: number } };
+  /** `off`: the tick somebody cried out over it (M-140). */
+  say?: { id: string; n: number; tick: number; cut?: number; off?: number; horror?: boolean; soft?: boolean; from?: { x: number; z: number } };
   /** The lure he is walking to or fixing. */
   lure?: { kind: LureKind; id: string };
   /** Seconds left of the gas bill: the safe window the TV announces. */

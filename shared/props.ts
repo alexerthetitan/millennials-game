@@ -329,6 +329,9 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     if (!spanner) return;
     spanner.position.set(0, -20, 0);
     group.add(spanner);
+    // M-126: the saxophone's own kind of material (colours on its points).
+    const horn = itemModel('saxofon');
+    if (horn) { horn.position.set(0, -20, 0); group.add(horn); }
   });
 
   // ── M-044: a page of Sebi's notebook ── one leaf of squared paper, the same for every page; which one it is shows
