@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Character } from '../../shared/constants.ts';
 import type { Body } from '../../host/opening/body.ts';
-import type { Stage } from './scene.ts';
+import { unseen, type Stage } from './scene.ts';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const { sin, cos, PI, min, max, abs, exp } = Math, RAD = PI / 180;
@@ -349,6 +349,7 @@ export function pose(s: Stage, t: number, eye?: { a: P3; b: P3; fov: number }) {
   // He is looked at by them, and they by him: him first, then the box, then them.
   if (t >= T.sense) sebi(s, t);
   else s.sebi.root.visible = false;
+  unseen(s, shotAt(t) === 'stare');
   for (const [who, body] of s.bodies) {
     body.root.visible = who === CARRIER || PLACES.includes(who);
     if (!body.root.visible) continue;
