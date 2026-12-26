@@ -183,6 +183,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // M-115a: how it lay between them in the pull; whoever wins it has it from there.
   /** M-115a: the TV shows a film camera's picture (moment.ts): everybody is lit by its light alone, without the camera wall's lift. */
   let filmed = false;
+  /** M-117: that camera. */
+  let filming: Shot | undefined;
   const wrestled = { at: -1e9, won: -1e9, off: new THREE.Vector3(), turn: new THREE.Quaternion() };
   const heaps = Array.from({ length: LURE.piles }, createPile), piles = heaps.map(({ group }) => group);
   const pileRooms: (RoomId | undefined)[] = [];
@@ -332,8 +334,6 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   }
   let model: ApartmentModel | undefined;
   let last: Snapshot | undefined;
-  /** M-117: where the TV's film camera is, while there is one. */
-  let filmEye: { x: number; y: number; z: number } | undefined;
   /** The leaves that swing: the blockout's until the flat has loaded. */
   let swings: Doors = createDoors(leaves, scene);
   // Behind the red door (built from the loaded apartment; the blockout has no red room).
@@ -568,7 +568,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const drawnAt = (who: Character) => who === me && eyePose || state.players.find((p) => p.character === who);
     if (noCatch && state.phase === 'playing') for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) catchClips.want(who);
     // M-072: by the ear, and whatever led to it over that until it has faded.
-    filmed = security && !!shotOf(state, state.tick, true);
+    filming = security ? shotOf(state, state.tick, true) : undefined;
+    filmed = !!filming;
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
     const wrestle = wrestling(state, roundNow(), drawnAt), smack = struggling(state, roundNow(), drawnAt) ?? (attack && led ? after(led, attack) : attack ?? led ?? wrestle);
     // M-115a: between their hands while they pull.
@@ -778,7 +779,6 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   }
   /** `eye`: nobody who stands right in front of it is in its picture (M-052). `fine`: the wall's best picture (M-056): its torch casts. */
   function showRoom(id: RoomId, eye?: { x: number; y: number; z: number }, fine = false) {
-    if (id === RED.door || eye) filmEye = eye;
     const shot = filmed && eye && 'tx' in eye ? eye as Shot : undefined;
     // From the flip on, Andrei's camera is the red room's: nothing of the flat is in its picture.
     const behind = horror && id === RED.door, out = behind && !!stairs?.climbing;
@@ -810,6 +810,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (double && doubled) double.root.visible = doubled === id;
     if (shade && shaded) shade.root.visible = shaded === id;
     for (const [character, { group }] of characters) group.visible = near(locations.get(character)) && !(eye && Math.hypot(group.position.x - eye.x, group.position.z - eye.z) < .75);
+    // M-117: the camera at the foot of the bed creeps past whoever is in there: their shadow lay on the wall until they stood too near to be drawn.
+    if (security && horror) for (const { group } of characters.values()) lamp.caster(group, shot?.key !== 'red:sits');
     piles.forEach((pile, i) => { pile.visible = pileRooms[i] !== undefined && seen.has(pileRooms[i]!); });
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
     props.show(seen);
@@ -906,9 +908,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   function layBed(state: Snapshot, me: Character | undefined, now: number) {
     if (!red || !state.red || state.phase !== 'playing') return;
     bedding?.();
-    // The camera: the phone's own eye, the TV's film camera, else Andrei's camera, which is the red room's.
+    // The camera: the phone's own eye, the TV's film camera (this picture's, not the last one's: the blanket is shaped for it, and jumped at
+    // each cut), else Andrei's camera, which is the red room's.
     const watching = security || spectator;
-    const at = watching ? filmEye ?? { ...feedView(feedOf.get(RED.door)!, 3), y: CAMERA.height } : eyePose && { ...eyePose, y: 1.6 };
+    const at = watching ? (filming?.feed === RED.door ? filming : undefined) ?? { ...feedView(feedOf.get(RED.door)!, 3), y: CAMERA.height } : eyePose && { ...eyePose, y: 1.6 };
     const guest = state.red.inside && state.players.find((p) => p.character === state.red!.inside), own = !security && guest && guest.character === me ? eyePose : undefined;
     if (at) bedEye.set(at.x - RED.dx, at.y, at.z);
     if (guest) bedGuest.set((own ?? guest).x - RED.dx, 1.6, (own ?? guest).z);

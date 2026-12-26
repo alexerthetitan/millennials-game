@@ -8,7 +8,7 @@ import { AGAIN_MS } from './fetch-model.ts';
 import { prefetchPlayer, type PlayerProfile } from './players/models.ts';
 import type { PlayerRig } from './players/rig.ts';
 import { prop } from './redroom.ts';
-import { createLook } from './bedlook.ts';
+import { createFingers, createLook } from './bedlook.ts';
 import { createDriver } from './sebi/driver.ts';
 
 const FILE = new URL('./redbed/film.bin', import.meta.url).href;
@@ -37,6 +37,8 @@ const NEARER = .06;
 /** While it is still all under it, until these seconds of the film: more of that, and the body sunk this far into the mattress, so that no
  *  hem and no elbow comes through a fold. */
 const UNDER = { more: .08, sunk: .08, whole: 8.8, gone: 10 } as const;
+/** The hands leave the thighs, and hang: seconds of the film. */
+const HANDS = { off: 18, down: 18.9 } as const;
 /** Behind the server's clock by this rate (per second): its steps are smoothed away. */
 const FOLLOW = 5;
 
@@ -47,7 +49,7 @@ export function createRedBed(phone: boolean) {
   let film: RedFilm | undefined, asked = false, disposed = false;
   let load: ((who: Character) => Promise<PlayerRig>) | undefined, texture: ((it: THREE.Texture) => void) | undefined;
   /** The body that lies there, and the one on its way. */
-  let body: { who: Character; rig: PlayerRig; frame: THREE.Object3D; bones: Record<string, THREE.Object3D>; settle: () => void; look: ReturnType<typeof createLook>; trousers: [number[], number][]; later: THREE.Texture[] } | undefined;
+  let body: { who: Character; rig: PlayerRig; frame: THREE.Object3D; bones: Record<string, THREE.Object3D>; settle: () => void; look: ReturnType<typeof createLook>; curl: (much: number) => void; trousers: [number[], number][]; later: THREE.Texture[] } | undefined;
   let coming: Character | undefined, again = 0, tries = 0;
   const cloth = prop({ color: CLOTH, vertexColors: true, side: THREE.DoubleSide }, phone), eyes = prop({ color: phone ? WHITE : '#ffffff' }, phone);
   let sheet: THREE.Mesh<THREE.BufferGeometry, THREE.Material> | undefined, still = new Float32Array(0);
@@ -114,7 +116,7 @@ export function createRedBed(phone: boolean) {
         if (/Eye/.test(material.name)) mesh.material = eyes;
         else for (const map of [material.map, material.normalMap, material.roughnessMap]) if (map && !later.includes(map)) later.push(map);
       });
-      body = { who, rig, frame, bones, settle, look: createLook(bones), trousers, later };
+      body = { who, rig, frame, bones, settle, look: createLook(bones), curl: createFingers(bones), trousers, later };
       drawn = -1;
       tries = again = 0;
     } catch {
@@ -138,6 +140,8 @@ export function createRedBed(phone: boolean) {
     body.bones.Hips.position.set(hips[h] * (1 - w) + hips[h + 3] * w, hips[h + 1] * (1 - w) + hips[h + 4] * w, hips[h + 2] * (1 - w) + hips[h + 5] * w);
     const free = THREE.MathUtils.smoothstep(t, UNDER.whole, UNDER.gone);
     body.bones.Hips.position.y -= UNDER.sunk * (1 - free);
+    // Flat only while they lie on the thighs.
+    body.curl(1 - THREE.MathUtils.smoothstep(t, FILM.sat - .4, FILM.sat + .4) * (1 - THREE.MathUtils.smoothstep(t, HANDS.off, HANDS.down)));
     body.frame.updateMatrixWorld(true);
     body.look.turn(gaze, share, dt);
     body.settle();

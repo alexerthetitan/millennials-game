@@ -112,3 +112,32 @@ export function createLook(bones: Bones) {
     held(out = new THREE.Euler()) { return able ? out.setFromQuaternion(moved(chest, 0, trunk).invert().multiply(moved(head, 2, way)), 'YXZ') : out; },
   };
 }
+
+/** How far each joint of a finger closes when the hand hangs with nothing to do, degrees, from the hand out; the little finger more than
+ *  the index; and how much of their spread is left. */
+const CURL = { joints: [12, 20, 12], more: { Index: .85, Middle: .95, Ring: 1.05, Little: 1.15, Thumb: .4 }, spread: .4 } as const;
+/** The film has no fingers: they stay as the model's file has them, nearly straight and spread, its palms down. `bones` as for createLook(). */
+export function createFingers(bones: Bones) {
+  const joints: { bone: THREE.Object3D; from: THREE.Quaternion; to: THREE.Quaternion }[] = [], down = new THREE.Vector3(0, -1, 0);
+  const place = (it: THREE.Object3D) => it.getWorldPosition(new THREE.Vector3());
+  for (const side of ['Left', 'Right']) {
+    const middle = bones[`${side}MiddleProximal`], after = bones[`${side}MiddleIntermediate`];
+    if (!middle || !after) continue;
+    const ahead = place(after).sub(place(middle)).setY(0).normalize();
+    for (const [finger, more] of Object.entries(CURL.more)) {
+      const chain = ['Proximal', 'Intermediate', 'Distal'].map((part) => bones[side + finger + part]);
+      if (!chain.every((it) => it)) continue;
+      const way = place(chain[1]).sub(place(chain[0])).setY(0).normalize(), axis = way.clone().cross(down).normalize();
+      chain.forEach((bone, i) => {
+        const inside = bone.getWorldQuaternion(new THREE.Quaternion()).invert(), from = bone.quaternion.clone();
+        const to = from.clone();
+        // Beside each other first, round the way down; the thumb stays where it is.
+        if (!i && finger !== 'Thumb') to.multiply(new THREE.Quaternion().setFromAxisAngle(down.clone().applyQuaternion(inside), Math.atan2(way.clone().cross(ahead).dot(down), way.dot(ahead)) * (1 - CURL.spread)));
+        to.multiply(new THREE.Quaternion().setFromAxisAngle(axis.clone().applyQuaternion(inside), CURL.joints[i] * more * DEG));
+        joints.push({ bone, from, to });
+      });
+    }
+  }
+  /** `much`: 0 as the file has them, 1 at rest. */
+  return (much: number) => { for (const { bone, from, to } of joints) bone.quaternion.slerpQuaternions(from, to, much); };
+}

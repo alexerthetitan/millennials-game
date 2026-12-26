@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
 import { blow } from '../client/hand.ts';
-import { createLook, NECK } from '../shared/bedlook.ts';
+import { createFingers, createLook, NECK } from '../shared/bedlook.ts';
 import { CHARACTERS, HZ, REDROOM } from '../shared/constants.ts';
 import { blackOut, shotOf } from '../shared/moment.ts';
 import { doing, hammerOf } from '../shared/players/moves.ts';
@@ -107,6 +107,11 @@ test('the head of the one in the bed: never further than a neck goes, no jump wh
           const side = Math.asin(v.set(1, 0, 0).applyQuaternion(b.copy(now.head).multiply(level)).y) * 180 / Math.PI;
           assert.ok(Math.abs(side) < 28, `the head lies on its side by ${side.toFixed(0)}: ${here}`);
         }
+        // By the ice and by the door: when it has them it looks at them, not past them.
+        if (n < 2 && t > FILM.up - .3 && t <= FILM.up) {
+          const face = new THREE.Vector3(0, 0, 1).applyQuaternion(b.copy(now.head).multiply(level)), off = face.angleTo(gaze) * 180 / Math.PI;
+          assert.ok(off < 8, `it looks ${off.toFixed(0)} degrees past them: ${here}`);
+        }
         if (!first) {
           const film = bare.angleTo(before.bare);
           assert.ok(now.chest.angleTo(before.chest) < film + .03, `the back jumps: ${here}: ${now.chest.angleTo(before.chest).toFixed(3)}`);
@@ -132,5 +137,22 @@ test('it gets up all the way: at the end the hips are nearly a leg’s length ab
     bones.Hips.position.fromArray(film.hips[k], f * 3);
     root.updateMatrixWorld(true);
     assert.ok(y('LeftUpperLeg') - y('LeftFoot') > leg * .9, `${who}: ${((y('LeftUpperLeg') - y('LeftFoot')) / leg).toFixed(2)}`);
+  }
+});
+
+test('hands that hang: every finger closes a little towards the palm, and is as the file has it again after', () => {
+  for (const who of film.who) for (const side of ['Left', 'Right']) {
+    const { root, bones } = skeleton(who), curl = createFingers(bones), at = (name: string) => { root.updateMatrixWorld(true); return bones[side + name].getWorldPosition(new THREE.Vector3()); };
+    const names = ['Index', 'Middle', 'Ring', 'Little'], tips = () => names.map((name) => at(`${name}Distal`));
+    const flat = tips(), first = bones[`${side}IndexIntermediate`].quaternion.clone();
+    curl(1);
+    const closed = tips();
+    const wrist = at('Hand');
+    closed.forEach((tip, i) => {
+      const by = flat[i].distanceTo(tip), nearer = flat[i].distanceTo(wrist) - tip.distanceTo(wrist);
+      assert.ok(by > .008 && by < .03 && tip.y < flat[i].y && nearer > .003, `${who} ${side}${names[i]}: ${by.toFixed(3)}, ${nearer.toFixed(3)} nearer`);
+    });
+    curl(0);
+    assert.ok(bones[`${side}IndexIntermediate`].quaternion.angleTo(first) < 1e-6);
   }
 });

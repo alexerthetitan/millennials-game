@@ -92,6 +92,20 @@ for s in SIDES:
     tgt[s]=smooth(q,1.2)
 kk=np.arange(n);lay=ss(kL,kL+45,kk)*(1-ss(nS,nS+nW*.5,kk));R=R.copy();R[:,u['LeftFoot']]=qslerp(R[:,u['LeftFoot']],np.repeat(RL[:,u['LeftFoot']],n,0),lay)
 r2=legik(T,r,h,tgt,R,P);m=ss(kL-12,kL,np.arange(n));r=qslerp(r,r2,np.repeat(m[:,None],r.shape[1],1))
+# Getting up he turns to whoever is by the ice or the door: hips and back over feet that stay, or the head cannot reach them (a neck goes 50 degrees).
+# Then the arms hang straight down beside it, whatever is left of the lean.
+tw=np.zeros(n);tw[nS+nW+nQ:]=ss(.45,.95,U);wr=np.zeros(n);wr[nS+nW+nQ:]=wa;R0_,P0_=fkT(T,r,h);r1=r.copy()
+for nm,deg in(('Hips',26),('Spine',7),('Chest',7),('UpperChest',6)):
+    R,P=fkT(T,r1,h);i=u[nm];W_=qm(qaa(np.broadcast_to([0,1.,0],(n,3)),np.radians(-deg*tw)),R[:,i]);r1=r1.copy();r1[:,i]=qm(qi(R[:,g.par[i]]),W_) if g.par[i]>=0 else W_
+R,P=fkT(T,r1,h);R=R.copy()
+for s in SIDES:
+    for x in('Foot','Toes'): R[:,u[s+x]]=R0_[:,u[s+x]]
+r2=legik(T,r1,h,{s:P0_[:,u[s+'Foot']] for s in SIDES},R,P);r=qslerp(r,r2,np.repeat((tw>0)[:,None].astype(float),r.shape[1],1))
+for s in SIDES:
+    o=np.sign(T.P0[u[s+'UpperArm'],0]-T.P0[H,0])
+    for x,y_,way in(('UpperArm','LowerArm',[.14*o,-1,-.06]),('LowerArm','Hand',[.03*o,-1,.10])):
+        R,P=fkT(T,r,h);f=qr(qm(R[:,u['UpperChest']],qi(T.R0[u['UpperChest']])[None]),[0,0,1.]);to=qr(qaa(np.broadcast_to([0,1.,0],(n,3)),np.arctan2(f[:,0],f[:,2])),np.array(way)/np.linalg.norm(way))
+        i=u[s+x];now=P[:,u[s+y_]]-P[:,i];now/=np.linalg.norm(now,axis=1,keepdims=True);q=qslerp(np.tile([0,0,0,1.],(n,1)),qbetween(now,to),wr);r=r.copy();r[:,i]=qm(qi(R[:,g.par[i]]),qm(q,R[:,i]))
 nI=int(3*FPS);ri,hi=np.repeat(r[-1:],nI,0),np.repeat(h[-1:],nI,0)
 r=np.concatenate([r,ri]);h=np.concatenate([h,hi]);n=len(r);n0n=n;r=smq(r,1.2);h=smooth(h,1.2)
 R,P=fkT(T,r,h);k=np.arange(n);low=(ss(n0+60,nS,k)*(1-ss(nS+nW+nQ,nS+nW+nQ+nL,k)))*28
