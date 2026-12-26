@@ -1349,6 +1349,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Baia has no bill any more: its radiator is a ladder nobody sits on, and it has a chase of its own.
 - The players' motion files may be 610 kB (580 before): two more takes, 79_30 and 13_01.
 
+- The choices are English now, like the presses (Xer, 2026-12-26: Romanian ones take too much room): COVER IT, SIT ON IT, LEFT, RIGHT, SING, LIGHTS OFF, all in `chaseWords` (shared/strings.ro.ts). These exact words Xer has not seen yet. Spoken lines and subtitles stay Romanian.
 - Seen in the bathroom's films and mended: steam (a square with a soft picture on it) wiped out the wall's reflections behind the whole square on the TV. What is as good as air says so (`material.userData.air`, shared/gpu/wall.ts) and leaves them alone; nothing else changes. The towel rails and the hall's panel go dark with their room's lamp (shared/heaters.ts). In the dark the camera looks down at the light under the door and his feet in it, no longer at a back without a head.
 
 ## M-130 (2026-12-26): the bathroom's chase is filmed, the first of the three
