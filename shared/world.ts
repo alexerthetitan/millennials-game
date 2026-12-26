@@ -40,7 +40,8 @@ import { dropShades } from './players/parts.ts';
 import { createHammering } from './players/hammering.ts';
 import { createWrestling } from './players/wrestling.ts';
 import { createStruggling } from './players/struggling.ts';
-import { act2, COFFEE_TABLE, hisEyes, tableAt } from './act2/stage.ts';
+import { createDoorBodies } from './act2/bodies.ts';
+import { act2, COFFEE_TABLE, goesIn, hisEyes, seenHiding, tableAt, torn } from './act2/stage.ts';
 import { shotOf, type Shot } from './moment.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
 import { createFeelings } from './players/moods.ts';
@@ -175,7 +176,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const feelings = createFeelings();
   // M-061: and Sebi's, once useCatches() was called.
   let noCatch: (() => void) | undefined;
-  const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), earWalk = createEarWalk(catchClips.clip), wrestling = createWrestling(catchClips.clip), struggling = createStruggling(catchClips.clip);
+  const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), earWalk = createEarWalk(catchClips.clip), wrestling = createWrestling(catchClips.clip), struggling = createStruggling(catchClips.clip), doorBodies = createDoorBodies(catchClips.clip);
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
   const hammering = createHammering(), handlamps = createHandlamps(CHARACTERS);
   let enlist: ((who: Character) => void) | undefined;
@@ -523,7 +524,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     swings.update(state, roundNow());
     wardrobes?.update(state, roundNow(), den, security ? undefined : me);
     if (inside) wardrobes?.inside(inside);
-    curtains?.update(state, roundNow(), den?.id);
+    const chase = state.moment?.kind === 'chase' ? state.moment : undefined;
+    curtains?.update(state, roundNow(), den?.id, chase && seenHiding(chase), chase && torn(chase));
     airing?.update(state, roundNow(), me && !security && !spectator && eyePose ? { character: me, x: eyePose.x, z: eyePose.z } : undefined);
     dimCloth?.color.setScalar(HEAP_DIM[security ? 'tv' : 'phone'][state.act === 3 ? 'horror' : 'off']);
     heaps.forEach((heap, i) => {
@@ -579,7 +581,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-072: by the ear, and whatever led to it over that until it has faded.
     filmed = security && !!shotOf(state, state.tick, true);
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
-    const wrestle = wrestling(state, roundNow(), drawnAt), smack = struggling(state, roundNow(), drawnAt) ?? (attack && led ? after(led, attack) : attack ?? led ?? wrestle);
+    const wrestle = wrestling(state, roundNow(), drawnAt), smack = struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? (attack && led ? after(led, attack) : attack ?? led ?? wrestle);
     // M-115a: between their hands while they pull.
     if (wrestle?.place && state.red?.thermostat === 'table' && red) {
       red.thermostat.position.set(wrestle.place.x, wrestle.place.y, wrestle.place.z);
@@ -626,7 +628,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // vanishes from the cameras. Only hiding takes a character out of the picture.
       // A ghost is out of the picture: Sebi and the cameras no longer see them.
       // M-131: act 2's chases are filmed with the two of them only: whoever stands around would be in the camera's way.
-      group.visible = !!player && id !== me && !player.hidden && !player.ghost && !away.includes(id) && (player.connected || state.phase === 'playing') && !(duo && duo.who !== id);
+      group.visible = !!player && id !== me && (!player.hidden || !!duo && seenHiding(duo)) && !player.ghost && !away.includes(id) && (player.connected || state.phase === 'playing') && !(duo && (duo.who !== id || goesIn(duo)));
       // Never drawn for its own phone, but the bathroom mirror shows it: keep it where the player stands.
       if (player && id === me) {
         const at = eyePose ?? player;

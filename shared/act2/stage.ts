@@ -13,6 +13,8 @@ export interface Way {
   legs?: readonly Leg[];
   /** What they turn to once they are there (`from`, seconds: not before). */
   look?: Point & { from?: number };
+  /** Sebi: a mistake here he hears: he turns to this. */
+  hears?: Point;
   /** Sebi: the mistakes bring him nearer here. */
   nearer?: true;
 }
@@ -26,8 +28,14 @@ const VALVE = { x: 11.45, z: 2.6 }, GLASS = { x: 11.82, z: 2.4 };
 const BEHIND = { x: 9.95, z: 1.33 };
 /** Flat against the wall beside the living room's switch, and what they look at from there. */
 const WALL = { x: 8.68, z: 4.42 };
-/** Where he stands in front of the bed, and in front of the curtain. */
-const BED = { x: 2.95, z: 2.95 }, NIGH = { x: 2.95, z: 3.25 }, CURTAIN = { x: 1.95, z: 2.68 };
+/** Where he stands in front of the bed (first a little further off), in front of the curtain, and with his face at the cloth. */
+const BED = { x: 2.9, z: 3.72 }, NIGH = { x: 2.95, z: 3.88 }, CURTAIN = { x: 2.4, z: 2.96 }, CLOTH = { x: 2.08, z: 2.94 };
+/** Behind the curtain, between it and the wall. */
+export const POCKET = { x: 1.1, z: 2.65 };
+/** Where they lie under the bed; he bends down to it a little sideways, so that his face comes to the middle. */
+const LAIR = { x: 2.9, z: 2.5 }, ASKEW = { x: 2.15, z: 3.06 };
+/** Found there, he stops so far from it: his hands reach the rest. */
+export const FOUND: Readonly<Record<string, Point & { far: number; look: Point }>> = { foundUnder: { ...LAIR, far: 1.22, look: ASKEW }, foundBehind: { ...POCKET, far: 1.31, look: POCKET } };
 /** His way out again, from his room into the hall. */
 const OUT = [4.35, 4.3] as const, HALL = [5.45, 4.35] as const;
 
@@ -45,17 +53,23 @@ export const SCENES: Record<Act2Chase, Scene> = {
     past: { him: { legs: [[.9, 10.9, 2.75], [1.3, VALVE.x, VALVE.z]], look: { x: 7.9, z: 4.7, from: 2 } } },
     taken: {},
   } },
-  redDoor: { room: 'sebi', you: { x: 2.7, z: 3.35, yaw: -Math.PI / 2 }, him: { x: 5.9, z: 5.3, yaw: 0 }, parts: {
-    steps: { you: { look: { x: 4.8, z: 4.3 } }, him: { legs: [[.9, 5.85, 4.5], [2, 5.6, 4.35]] } },
+  redDoor: { room: 'sebi', you: { x: 2.9, z: 4.1, yaw: -Math.PI / 2 }, him: { x: 5.9, z: 5.6, yaw: 0 }, parts: {
+    steps: { you: { look: { x: 4.8, z: 4.3 } }, him: { legs: [[1.3, 5.85, 4.55], [2, 5.6, 4.36]] } },
     where: { you: { look: { x: 4.8, z: 4.3 } }, him: { legs: [[3, 5.02, 4.33]], nearer: true } },
-    under: { you: { legs: [[.35, 2.9, 2.85]] }, hides: { spot: 'sebiBed', at: .55 }, him: { legs: [[.7, 5.02, 4.33], [1.4, OUT[0], OUT[1]], [2.7, 3.3, 3.35], [3, NIGH.x, NIGH.z], [5.2, NIGH.x, NIGH.z], [6, BED.x, BED.z]], look: { ...redDoor, from: 3.2 } } },
+    dive: { you: { legs: [[.55, 2.9, 3.1]] }, him: { legs: [[.8, 5.02, 4.33]] } },
+    // Hidden a tick after the cut: the picture before it still has them.
+    under: { hides: { spot: 'sebiBed', at: .05 }, him: { legs: [[.7, 5.02, 4.33], [1.4, OUT[0], OUT[1]], [2.7, 3.35, 3.8], [3, NIGH.x, NIGH.z], [5.2, NIGH.x, NIGH.z], [6, BED.x, BED.z]], look: { ...redDoor, from: 3.2 }, hears: LAIR } },
     // He turns round to where they are.
-    underHush: { him: { look: { x: 2.9, z: 1.5 } } },
-    underLeaves: { him: { legs: [[.9, BED.x, BED.z], [2, ...OUT], [2.6, ...HALL]], look: redDoor } },
-    behind: { you: { legs: [[.5, 1.65, 2.9]] }, hides: { spot: 'sebiCurtain', at: .55 }, him: { legs: [[.7, 5.02, 4.33], [1.3, OUT[0], OUT[1]], [2.8, 2.3, 2.95], [3, CURTAIN.x, CURTAIN.z]], look: { ...redDoor, from: 4 } } },
-    behindHush: { him: { look: { x: 1.1, z: 2.65 } } },
-    behindLeaves: { him: { legs: [[.8, CURTAIN.x, CURTAIN.z], [2.2, ...OUT], [2.9, ...HALL]], look: redDoor } },
-    found: {},
+    underHush: { him: { look: ASKEW } },
+    underStare: { him: { look: ASKEW } },
+    underLeaves: { him: { legs: [[.35, BED.x, BED.z], [1.75, ...OUT], [2.5, ...HALL]], look: redDoor } },
+    slip: { you: { legs: [[.9, 1.6, 2.75]] }, him: { legs: [[.9, 5.02, 4.33]] } },
+    behind: { hides: { spot: 'sebiCurtain', at: .05 }, him: { legs: [[.7, 5.02, 4.33], [1.3, OUT[0], OUT[1]], [2.8, 2.65, 3.08], [3.1, CURTAIN.x, CURTAIN.z]], look: POCKET } },
+    // A step nearer.
+    behindHush: { him: { legs: [[.45, CLOTH.x, CLOTH.z]], look: POCKET } },
+    behindStare: { him: { look: POCKET } },
+    behindLeaves: { him: { legs: [[.35, CLOTH.x, CLOTH.z], [1.95, ...OUT], [2.6, ...HALL]], look: redDoor } },
+    foundUnder: {}, foundBehind: {},
   } },
 };
 
@@ -81,15 +95,23 @@ export function tableAt(it: ChaseView, tick: number): Point {
 }
 
 /** He runs past them, or stands before them, and does not see them: his head follows nobody. */
-export const unseeing = (it: ChaseView) => it.id === 'race' && (it.part === 'dark' || it.part === 'past') || it.id === 'redDoor' && it.part !== 'found';
+export const unseeing = (it: ChaseView) => it.id === 'race' && (it.part === 'dark' || it.part === 'past') || it.id === 'redDoor' && !it.part.startsWith('found');
 
 /** The picture is what he sees: he himself is not in it. */
 export const hisEyes = (it: ChaseView) => it.id === 'redDoor' && it.part === 'where';
+/** Whoever hides is in the picture all the same. */
+/** Going in under or behind it, a tick before they are hidden: the camera is already where they are. */
+export const goesIn = (it: ChaseView) => it.id === 'redDoor' && (it.part === 'under' || it.part === 'behind');
+export const seenHiding = (it: ChaseView) => it.id === 'redDoor' && ['behindHush', 'behindStare', 'behindLeaves'].includes(it.part);
+/** He has torn the curtain aside. */
+export const torn = (it: ChaseView) => it.id === 'redDoor' && it.part === 'foundBehind';
 
 /** A camera, and where it is after `over` seconds of the part. */
 type Spot = readonly [x: number, y: number, z: number];
 interface Eye { feed: RoomId; at: Spot; to: Spot; fov: number; end?: { after?: number; over: number; at?: Spot; to?: Spot; fov?: number } }
 const under = () => { const nook = nookOf('sebiBed')!, at = fromNook(nook, 0, nook.out + .25); return { at: [at.x, .13, at.z] as const, to: [at.x, .16, at.z + 1.5] as const }; };
+const ALONG = (): Eye => ({ feed: 'sebi', at: [1.45, 1.54, 3.7], to: [1.52, 1.45, 2.65], fov: 54 });
+const LOW = (): Eye => ({ feed: 'sebi', ...under(), fov: 62 }), HIGH = (): Spot => { const [x, , z] = under().at; return [x, .62, z + .9]; };
 /** Through the gap of the curtain: before the cloth, or it would be all there is to see. */
 const behind = () => { const nook = nookOf('sebiCurtain')!, at = fromNook(nook, nook.side, nook.out + .32), out = fromNook(nook, nook.side, nook.out + 1.3); return { at: [at.x, 1.52, at.z] as const, to: [out.x, 1.58, out.z] as const }; };
 const CORRIDOR: Eye = { feed: 'hall', at: [5.45, 1.5, 4.95], to: [5.95, 1.1, 8.5], fov: 50 };
@@ -109,13 +131,20 @@ const EYES: Record<Act2Chase, Record<string, () => Eye>> = {
     taken: () => ({ feed: 'living', at: [11.5, 1.45, 1.5], to: [8.9, 1.05, 3.9], fov: 58 }),
   },
   redDoor: {
-    steps: () => ({ feed: 'sebi', at: [1.7, 1.6, 3.75], to: [4.6, 1.15, 4.1], fov: 50 }),
+    steps: () => ({ feed: 'sebi', at: [1.9, 1.6, 3], to: [4.6, 1.15, 4.2], fov: 50 }),
     // What he sees as he comes to the door: them, the curtain on the left and the bed on the right.
-    where: () => ({ feed: 'hall', at: [5.62, 1.68, 4.45], to: [2.4, .95, 2.9], fov: 52, end: { over: 3, at: [5.02, 1.68, 4.33] } }),
-    under: () => ({ feed: 'sebi', ...under(), fov: 62 }), underHush: () => ({ feed: 'sebi', ...under(), fov: 58 }), underLeaves: () => ({ feed: 'sebi', ...under(), fov: 62 }),
-    behind: () => ({ feed: 'sebi', ...behind(), fov: 55 }), behindHush: () => ({ feed: 'sebi', ...behind(), fov: 50 }), behindLeaves: () => ({ feed: 'sebi', ...behind(), fov: 55 }),
-    // His face, whichever of the two places he looks into.
-    found: () => ({ feed: 'sebi', at: [1.7, 1.5, 3.75], to: [2.55, 1.35, 2.8], fov: 65 }),
+    where: () => ({ feed: 'hall', at: [5.3, 1.68, 4.42], to: [2.45, .95, 2.85], fov: 54, end: { over: 3, at: [5.02, 1.68, 4.33] } }),
+    // From the other end of the bed, low: they go down towards it, and he is on his way in the door behind.
+    dive: () => ({ feed: 'sebi', at: [1.3, .95, 3.3], to: [3.4, .62, 3.15], fov: 62 }),
+    // It looks up as he comes down to it.
+    under: () => LOW(), underHush: () => ({ ...LOW(), end: { after: .5, over: .7, to: HIGH() } }), underStare: () => ({ ...LOW(), to: HIGH() }), underLeaves: () => ({ ...LOW(), to: HIGH(), end: { after: .3, over: .9, to: LOW().to } }),
+    foundUnder: () => ({ ...LOW(), end: { after: .5, over: .6, to: HIGH() } }),
+    slip: () => ({ feed: 'sebi', at: [3.3, 1.45, 1.9], to: [1.7, 1.05, 3.1], fov: 58 }),
+    behind: () => ({ feed: 'sebi', ...behind(), fov: 55 }),
+    // Along the curtain: the cloth between the two faces.
+    behindHush: ALONG, behindStare: ALONG, behindLeaves: ALONG,
+    // Back against the wall, as his hands come in.
+    foundBehind: () => { const { at, to } = behind(); return { feed: 'sebi', at, to, fov: 55, end: { after: .1, over: .5, at: [1.25, 1.42, at[2]], to: [to[0], 1.24, to[2]], fov: 62 } }; },
   },
 };
 /** The camera of this part. The same `key`: no cut. */

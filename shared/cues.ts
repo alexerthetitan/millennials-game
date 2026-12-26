@@ -204,6 +204,14 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
     // M-131: over the coffee table.
     if (it.part === 'falls' && prior?.part === 'table' && now.sebi) add('slipThud', .9, from(now.sebi));
+    // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
+    if (it.id === 'redDoor') {
+      const begins = prior?.part !== it.part;
+      if (begins && /^(dive|slip)$/.test(it.part)) add('clothesDrop', .8);
+      if (begins && /Stare$|^found/.test(it.part)) add('sebiGrowl', it.part.startsWith('found') ? 1 : .7);
+      if (begins && it.part === 'foundBehind') add('clothesDrop', 1);
+      if (/^(under|behind)(Hush|Stare)?$/.test(it.part) && every(HZ)) add('heartbeat', .8);
+    }
   }
 
   const red = now.red, old = before.red;

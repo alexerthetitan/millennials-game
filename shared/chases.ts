@@ -41,10 +41,10 @@ export type Part =
   /** Two words, left and right. No answer in time: `silent` (0 left, 1 right). */
   | { do: 'choose'; ticks: number; ways: readonly [Way, Way]; silent: 0 | 1 }
   /** Presses at `marks` ticks into the part; several lists: the next time round another one, never by chance. */
-  | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string }
+  | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** Another way on when one was missed. */ missed?: string }
   /** Hold from `from` to the end and do not let go. */
   | { do: 'hold'; ticks: number; word: ChaseWord; from: number; next: string };
-export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; parts: Readonly<Record<string, Part>> }
+export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; /** Another one, by the part they were caught in. */ caughtIn?: Readonly<Record<string, string>>; parts: Readonly<Record<string, Part>> }
 
 export const CHASES: Record<ChaseId, ChaseScript> = {
   // He has them by the arm. A few seconds only: it may come several times in a game.

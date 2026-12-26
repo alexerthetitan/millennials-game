@@ -1329,3 +1329,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **Shorter**: the race with the table was 6.5 s of him lying and getting up, now 4; the two exits lost 1.5 s each.
 - **Behind the curtain** the camera stands just before the cloth: from behind it there was only cloth to see.
 - **He is taken only from his ordinary round** (`takeable`), never out of a hunt, his tea, a lecture or an errand.
+- **The red door is filmed first** (26 Dec), before the race: both hiding places, both ways of failing.
+- **HUSH is the English word on the button** (it was TACI): presses are English, choices Romanian.
+- **A missed HUSH is lived through**: he looks right at them, then gives up; it costs a step. Letting go of HOLD is being caught.
+- **The curtain is seen from the side**: both faces in one picture, the cloth .2 m further into the room for that shot only, and the hidden player drawn there and nowhere else.
+- **The hands are held at the mouth** (each player's own height): the filmed man was smaller and his hands stopped at the chin.
+- **A thigh and a wrist are not believed past what a joint does** (`joints` in tools/moves/filmed.mjs): deep down the filmed suit slides.

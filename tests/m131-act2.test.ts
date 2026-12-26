@@ -8,7 +8,9 @@ import { APART as QUIET } from '../server/moments.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACT2, type Act2Chase } from '../shared/act2/chases.ts';
-import { act2Eye, APART, SCENES, tableAt } from '../shared/act2/stage.ts';
+import type { Snapshot } from '../shared/protocol.ts';
+import { createDoorBodies } from '../shared/act2/bodies.ts';
+import { act2Eye, APART, SCENES, seenHiding, tableAt } from '../shared/act2/stage.ts';
 import { HZ, type Character } from '../shared/constants.ts';
 import { furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
 import { useLayout } from '../shared/level/layout.ts';
@@ -155,9 +157,9 @@ test('his room: under the bed or behind the curtain he stops in front of them fo
     const w = watched(t, 'redDoor'), { parts } = t.run({ way }, (it) => {
       w.each(it);
       const { x, z } = t.inside.sebi.pose, at = way ? { x: 2.9, z: 2.36 } : { x: 1.15, z: 2.65 };
-      if (it.part !== 'steps' && Math.hypot(x - at.x, z - at.z) < 1) still++;
+      if (it.part !== 'steps' && Math.hypot(x - at.x, z - at.z) < 1.65) still++;
     });
-    assert.equal(parts.length, 5);
+    assert.deepEqual(parts.slice(2), way ? ['dive', 'under', 'underHush', 'underLeaves'] : ['slip', 'behind', 'behindHush', 'behindLeaves']);
     assert.ok(still >= 5 * HZ, `${still / HZ} s`);
     assert.equal(t.session('alex').hidden, way ? 'sebiBed' : 'sebiCurtain', 'still in there');
     assert.equal(roomAt(t.inside.sebi.pose), 'hall');
@@ -256,5 +258,41 @@ test('the cameras: inside their room and the flat, off the furniture except in t
     assert.equal(roomAt(eye), eye.feed, `${id} ${part}`);
     if (!/^(under|behind)/.test(part)) assert.ok(!furniture.some((f) => f.solid && !f.hidden && f.height > eye.y && eye.x > f.box.x && eye.x < f.box.x + f.box.w && eye.z > f.box.z && eye.z < f.box.z + f.box.d), `${id} ${part}`);
     assert.ok(eye.y > .1 && eye.y < 2.4);
+  }
+});
+
+test('the picture shows somebody who hides only behind the curtain, once he is there; a missed HUSH is not the end but has its own part', () => {
+  const at = (id: Act2Chase, part: string) => ({ id, part }) as ChaseView;
+  for (const id of ['race', 'redDoor'] as const) for (const part of Object.keys(CHASES[id].parts)) assert.equal(seenHiding(at(id, part)), id === 'redDoor' && /^behind(Hush|Stare|Leaves)$/.test(part), part);
+  for (const [way, name] of [[0, 'behind'], [1, 'under']] as const) {
+    const t = setup('redDoor');
+    t.begin();
+    const { parts, last } = t.run({ way, press: false });
+    assert.deepEqual(parts.slice(-3), [name + 'Hush', name + 'Stare', name + 'Leaves']);
+    assert.deepEqual([last.closer, last.end], [1, undefined]);
+    const s = setup('redDoor');
+    s.begin();
+    // Never holding: found, and in the place where they are.
+    assert.equal(s.run({ way, hold: false }).parts.at(-1), way ? 'foundUnder' : 'foundBehind');
+  }
+});
+
+test('the filmed bodies: a page that comes in late shows what the others show, and a scene that waits holds them still', () => {
+  const clip = (_: unknown, name: string) => ({ name }) as never, tick = 2000, HUSH = 46;
+  const at = (part: string, begun: number, now: number, hit?: boolean) => ({ tick: now, phase: 'playing', sebi: { x: 2.1, z: 2.9, yaw: 1 }, players: [{ character: 'alex', x: 1.1, z: 2.65, yaw: 0 }],
+    moment: { kind: 'chase', id: 'redDoor', who: 'alex', part, at: begun, since: 1900, marks: hit === undefined ? [] : [{ at: begun + 26, hit, said: begun + 26 }] } }) as unknown as Snapshot;
+  const shown = (bodies: ReturnType<typeof createDoorBodies>, s: Snapshot) => bodies(s, s.tick * 50, () => undefined)!;
+  for (const way of ['under', 'behind']) {
+    const all = createDoorBodies(clip);
+    for (let k = 0; k < HUSH; k++) shown(all, at(way + 'Hush', tick, tick + k, k > 27 ? false : undefined));
+    for (let k = 0; k <= 10; k++) shown(all, at(way + 'Stare', tick + HUSH, tick + HUSH + k));
+    const here = shown(all, at(way + 'Stare', tick + HUSH, tick + HUSH + 11)), late = shown(createDoorBodies(clip), at(way + 'Stare', tick + HUSH, tick + HUSH + 11));
+    assert.ok(Math.abs(here.sebi.t - late.sebi.t) < .1 && here.sebi.weight === late.sebi.weight, way);
+    assert.equal(!!here.caught, !!late.caught);
+    // Two seconds of waiting: the part begins later and later, and nobody moves.
+    const before = here.sebi.t;
+    let still = here;
+    for (let k = 1; k <= 40; k++) still = shown(all, at(way + 'Stare', tick + HUSH + k, tick + HUSH + 11 + k));
+    assert.ok(Math.abs(still.sebi.t - before) < 1e-6, way);
   }
 });

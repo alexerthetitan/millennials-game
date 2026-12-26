@@ -3,7 +3,7 @@
 import { HZ, type Character } from '../shared/constants.ts';
 import type { ChaseView } from '../shared/chases.ts';
 import { ACT2, type Act2Chase } from '../shared/act2/chases.ts';
-import { APART, NEARER, REACH, SCENES, type Way } from '../shared/act2/stage.ts';
+import { APART, FOUND, NEARER, REACH, SCENES, type Way } from '../shared/act2/stage.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
 import { route } from './navigation.ts';
 
@@ -20,7 +20,7 @@ export interface Flat {
 
 /** Ways may cross somebody who stands there: not within this. */
 const CLEAR = .5;
-const TURN = .35;
+const TURN = .24;
 const angle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const facing = (from: Point, to: Point) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
 
@@ -73,6 +73,9 @@ export class Act2 {
   private to?: Way;
   /** How much nearer he is than his way says. */
   private lead = 0;
+  /** How close he was when the part began, and since when he has heard them. */
+  private closer = 0;
+  private heard?: number;
 
   /** Where the two are at `now`. */
   place(it: ChaseView, now: number, you: Pose, him: Pose): { you: Pose; him: Pose; hides?: string } {
@@ -82,10 +85,14 @@ export class Act2 {
       // Taken out of the lead he has: it is laid over his way again below.
       this.from = { you: { ...you }, him: { ...him } };
       this.lead = 0;
-      this.to = it.end && !it.end.won ? reaching(him, you) : part.him;
+      this.closer = it.closer;
+      this.heard = undefined;
+      this.to = it.end && !it.end.won ? FOUND[it.part] ? { ...reaching(him, FOUND[it.part], FOUND[it.part].far), look: FOUND[it.part].look } : reaching(him, you) : past(part.him, him);
     }
     const t = (now - it.at) / HZ, mine = step(this.from.you, you, part.you, t);
-    const next = step(this.from.him, him, this.to, t);
+    if (it.closer > this.closer) { this.closer = it.closer; this.heard = now; }
+    const listens = this.to?.hears && this.heard !== undefined && now - this.heard < 1.4 * HZ ? { ...this.to, look: this.to.hears } : this.to;
+    const next = step(this.from.him, him, listens, t);
     // Every mistake brings him nearer, never into them.
     if (this.to?.nearer) {
       const d = Math.hypot(mine.x - next.x, mine.z - next.z), want = Math.max(0, Math.min(it.closer * NEARER, d - APART));
@@ -96,20 +103,25 @@ export class Act2 {
   }
 }
 
+/** In at the door already (his mistakes brought him nearer): not back to it first. */
+function past(way: Way | undefined, him: Point): Way | undefined {
+  const [first, ...rest] = way?.legs ?? [], door = SCENES.redDoor.parts.dive.him!.legs![0];
+  return first && first[1] === door[1] && first[2] === door[2] && him.x < door[1] ? { ...way, legs: rest } : way;
+}
 /** Straight up to them, round the furniture, and a hand's reach before them he stops. */
-function reaching(him: Point, you: Point): Way {
+function reaching(him: Point, you: Point, reach = REACH): Way {
   const legs: [number, number, number][] = [], far = (p: Point) => Math.hypot(p.x - you.x, p.z - you.z);
   let at: Point = him, t = 0;
-  for (const p of far(him) <= REACH ? [] : [...route(him, you).slice(1, -1), you]) {
+  for (const p of far(him) <= reach ? [] : [...route(him, you).slice(1, -1), you]) {
     const d = Math.hypot(p.x - at.x, p.z - at.z), steps = Math.ceil(d / .02);
     // Along the way until he is within reach, wherever on it that is.
     let k = 1;
-    for (let i = 1; i <= steps; i++) if (far({ x: at.x + (p.x - at.x) * i / steps, z: at.z + (p.z - at.z) * i / steps }) <= REACH) { k = i / steps; break; }
+    for (let i = 1; i <= steps; i++) if (far({ x: at.x + (p.x - at.x) * i / steps, z: at.z + (p.z - at.z) * i / steps }) <= reach) { k = i / steps; break; }
     const to = { x: at.x + (p.x - at.x) * k, z: at.z + (p.z - at.z) * k };
     t += d * k;
     legs.push([t, to.x, to.z]);
     at = to;
-    if (far(at) <= REACH) break;
+    if (far(at) <= reach) break;
   }
   // There in a second, however far.
   const k = Math.min(1 / 2.6, 1 / Math.max(t, .01));
@@ -132,7 +144,7 @@ function step(from: Pose, was: Pose, way: Way | undefined, t: number): Pose {
   }
   if (!going && way?.look && t >= (way.look.from ?? 0)) to = facing(at, way.look);
   const turn = angle(to - was.yaw);
-  return { x: at.x, z: at.z, yaw: angle(was.yaw + Math.max(-TURN, Math.min(TURN, turn))) };
+  return { x: at.x, z: at.z, yaw: angle(was.yaw + Math.max(-TURN, Math.min(TURN, turn * .5))) };
 }
 function between(p: Point, a: Point, b: Point) {
   const dx = b.x - a.x, dz = b.z - a.z, l = dx * dx + dz * dz, k = l ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / l)) : 0;

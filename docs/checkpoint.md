@@ -2,6 +2,8 @@
 Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66) joined. Not pushed, not in main. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.
 - Step 1 DONE: scripts, places, rules, tests, reviewed, bots, seen on the TV and a phone (logs/m131/out).
 - Step 2, part 1 DONE: cameras, words, rhythm by number 6's rules; the filmed motions are chosen (table in docs/cards/M-131-act2.md), not built in.
+- Step 2, part 2 DONE (26 Dec): the red door with filmed motion, both misses, sounds; card/m-128 daa948f joined. Films: `logs/m131/film30.sh NAME SCENES WHO` (30 a second, TV and phone, CHECK=1 with M-135's body.ts), sound `mix.py`. Waits for the checker (logs/m131/FOR-CHECKER.md).
+- NEXT: the race the same way, after the check; the falling table waits for M-128's falling case.
 - Next: build the motions in and film every miss, only after the coordinator says that Xer likes number 6; then the checker (card/m-135, body.ts) and a FOR-CHECKER.md.
 
 # Run (2026-12-25): M-128 chases with choices · the machine and the short struggle are built, not in main

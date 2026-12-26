@@ -111,21 +111,38 @@ export function createCurtains(root: THREE.Object3D) {
       if (restN && fullN) mix(geometry.getAttribute('normal') as THREE.BufferAttribute, restN, fullN);
     }
   }
+  /** M-131: metres further into the room, for a camera that sees them behind the cloth: a whole person with their hands up. The rod is
+   *  out of that picture. */
+  const ASIDE = .2, places = new Map<THREE.Object3D, THREE.Vector3>();
+  let out = false;
+  function stand(on: boolean) {
+    if (on === out) return;
+    out = on;
+    for (const c of list) if (c.id === 'sebiCurtain') for (const mesh of c.meshes) {
+      const at = places.get(mesh) ?? mesh.position.clone(), by = new THREE.Vector3(on ? ASIDE : 0, 0, 0);
+      places.set(mesh, at);
+      if (mesh.parent) by.applyMatrix3(new THREE.Matrix3().setFromMatrix4(mesh.parent.matrixWorld).invert());
+      mesh.position.copy(at).add(by);
+      mesh.updateMatrix();
+      mesh.updateMatrixWorld(true);
+    }
+  }
   /** M-105, floor 23: two feet under the south one push it out like a hider, until they are found. A real hider there changes nothing
    *  to see from outside. */
   const stood = (state: Pick<Snapshot, 'stairs'>) => state.stairs?.floor === TOP && state.stairs.odd?.includes('feet') ? 'feet' : undefined;
   let last: number | undefined, floor: number | undefined, eye: string | undefined;
   return {
-    /** `now`: the round's clock, ms. `mine`: the hiding place of this phone's own player, whose curtain never moves through their eye. */
-    update(state: Pick<Snapshot, 'players' | 'stairs'>, now: number, mine?: string) {
+    /** `now`: the round's clock, ms. `aside`: the picture is from behind the cloth. `torn`: he has torn the south one off somebody. `mine`: the hiding place of this phone's own player, whose curtain never moves through their eye. */
+    update(state: Pick<Snapshot, 'players' | 'stairs'>, now: number, mine?: string, aside = false, torn = false) {
+      stand(aside);
       const dt = last === undefined ? 0 : (now - last) / 1000, jump = last === undefined || dt > 1 || dt < 0 || state.stairs?.floor !== floor;
       last = now;
       floor = state.stairs?.floor;
       for (const c of list) {
-        const who = whoIsIn(state.players, c.id, c.who) ?? (c.id === 'sebiCurtain' ? stood(state) : undefined);
+        const who = torn && c.id === 'sebiCurtain' ? undefined : whoIsIn(state.players, c.id, c.who) ?? (c.id === 'sebiCurtain' ? stood(state) : undefined);
         if (who !== c.who || jump) {
           const before = c.who;
-          Object.assign(c, { from: c.v, since: jump ? -Infinity : now, mode: who ? 'in' : state.players.find((p) => p.character === before)?.held ? 'found' : 'out' });
+          Object.assign(c, { from: c.v, since: jump ? -Infinity : now, mode: who ? 'in' : torn || state.players.find((p) => p.character === before)?.held ? 'found' : 'out' });
           c.who = who;
         }
         c.v = c.id === mine ? 0 : THREE.MathUtils.lerp(c.from, who ? 1 : 0, smooth((now - c.since) / 1000, 0, PULL[c.mode]));
@@ -139,7 +156,7 @@ export function createCurtains(root: THREE.Object3D) {
       for (const c of list) for (const mesh of c.meshes) if (!/curtain_rail/.test(mesh.name + mesh.parent?.name)) mesh.visible = c.id !== id;
     },
     /** As they hang with nobody there (the win scene). */
-    still() { this.inside(undefined); for (const c of list) { c.v = 0; c.who = undefined; hang(c); } },
+    still() { this.inside(undefined); stand(false); for (const c of list) { c.v = 0; c.who = undefined; hang(c); } },
     dispose() { for (const geometry of made) geometry.dispose(); },
   };
 }
