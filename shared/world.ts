@@ -794,7 +794,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-117: from inside a beam its cones are stripes over the whole picture.
     if (eye && behind && !out) handlamps.clear();
     // (M-115a: a film camera has its own light, whoever has a torch: his would be in nobody's face.)
-    if (shot) lamp.film(shot, failing); else if (bearer) lamp.torch(bearer, failing, fine);
+    // And only once it is night: before the flip the room's own lamp lights the picture (film() gives nothing then, and would put it out).
+    if (shot && WET.value) lamp.film(shot, failing); else if (bearer) lamp.torch(bearer, failing, fine);
     if (security && eye && id === 'living' && stairs) lamp.night(stairs.parlour.torch, stairs.parlour.candle.at, stairs.parlour.candle.level);
     // Only what stands in the lit room casts (walls do not stop the key light).
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === id));
