@@ -7,7 +7,9 @@ import { picture, some } from '../reactions.ts';
 
 const TAP = 12, /** And in the rest of the room. */ CLOUDS = 20, PUFFS = TAP + CLOUDS, /** Metres the light reaches over the floor. */ REACH = .5, COLUMNS = 48, ROWS = 8, /** Ticks of steam a picture may add. */ STEP = 3;
 /** How thick a cloud is. */
-const CLOUD = .32, OVER_TAP = .2;
+const CLOUD = .4, OVER_TAP = .2;
+/** Through a phone's tone curve plain white is the tiles' own grey, and it is laid over the finished picture: it takes more to be seen. */
+const ON_PHONE = { bright: 3, thick: 2.4 } as const;
 /** Half a foot across, metres; so much wider for every metre into the room. */
 const FOOT = .055, SPREAD = .09;
 const LAMP = new THREE.Color('#ffe2b0');
@@ -51,8 +53,13 @@ export function createBathAir() {
   const out = strip(1), into = strip(-1);
   // A puff the camera goes through would fill the whole picture from one frame to the next: near the eye there is none. Every picture has
   // its own camera, so this is asked as it is drawn. And between the eye and their face it is thin.
+  // Over the door too: whitened from edge to edge its wood looked like frosted glass.
+  const wood = new THREE.Vector3(d.x + d.w / 2, 1, middle), leaf = new THREE.Vector3();
   const seen = new THREE.Vector3(), face = new THREE.Vector3(), thick = new Float32Array(PUFFS);
-  for (const [i, it] of puffs.entries()) it.onBeforeRender = (_renderer, _scene, camera) => {
+  for (const [i, it] of puffs.entries()) it.onBeforeRender = (renderer, _scene, camera) => {
+    // (Not in its mirror, which has its own picture before the curve.)
+    const phone = !('isWebGPURenderer' in renderer) && !renderer.getRenderTarget();
+    it.material.color.setScalar(phone ? ON_PHONE.bright : 1);
     const far = -seen.setFromMatrixPosition(it.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z;
     let clear = 1;
     if (masked) {
@@ -62,7 +69,9 @@ export function createBathAir() {
       // (It is flat: at their depth one would see it cut through the hair.)
       clear *= Math.max(aside, THREE.MathUtils.smoothstep(Math.abs(far + on.z), .15, .4));
     }
-    it.material.opacity = thick[i] * clear * THREE.MathUtils.smoothstep(far, .3, .8);
+    const door = leaf.copy(wood).applyMatrix4(camera.matrixWorldInverse), share = far / -door.z;
+    if (door.z < 0 && share < 1.05) clear *= .3 + .7 * THREE.MathUtils.smoothstep(Math.abs(seen.x - door.x * share) - it.scale.x / 2 - d.w / 2 * share, -.15, .2);
+    it.material.opacity = Math.min(.8, thick[i] * (phone ? ON_PHONE.thick : 1)) * clear * THREE.MathUtils.smoothstep(far, .3, .8);
   };
   const skull = new THREE.Vector3();
   let hot = 0, last = 0, drift = 0, masked = false;
