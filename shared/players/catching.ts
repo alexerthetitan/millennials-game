@@ -42,18 +42,29 @@ export function lineUpCatch(victim: Character, sebi: Intent, at: Intent, closed:
 
 /** `free`: how much of the place he walks at is still in it (0 to 1; else what `sebi.weight` leaves). */
 export interface Catching { victim?: Character; sebi: SlapPose; caught?: SlapPose; free?: number }
-/** M-140: he walks past an open leaf the same way, or its edge stood in his shoulder. `update`: metres from where he stands, `poses`: what has him, each leaves him so much of it. */
-export function createAside() {
-  let was: { x: number; z: number; at: Intent; now: number } | undefined;
-  return function update(sebi: Intent, closed: string[], poses: readonly (Catching | undefined)[], now: number) {
-    const to = offLeaves(sebi, closed), x = to.x - sebi.x, z = to.z - sebi.z;
-    // (He is somewhere else altogether: there at once.)
-    const k = was && Math.hypot(sebi.x - was.at.x, sebi.z - was.at.z) < .5 ? 1 - Math.exp(-Math.max(0, now - was.now) / 1000 / EASE) : 1;
-    was = { x: (was?.x ?? 0) + (x - (was?.x ?? 0)) * k, z: (was?.z ?? 0) + (z - (was?.z ?? 0)) * k, at: { ...sebi }, now };
-    const free = poses.reduce((left, it) => it ? left * (it.free ?? 1 - Math.min(1, it.sebi.weight)) : left, 1);
-    return { x: was.x * free, z: was.z * free };
+/** M-140: metres beside his place, gently off and gently there (`rate`: how quickly, 1/s). */
+export function createEase(rate: number) {
+  let was: { x: number; z: number; vx: number; vz: number; now: number } | undefined;
+  return (x: number, z: number, now: number, /** There at once. */ jump = false) => {
+    if (!was || jump) was = { x, z, vx: 0, vz: 0, now };
+    const dt = Math.max(0, now - was.now) / 1000, e = Math.exp(-rate * dt), on = (off: number, v: number) => { const k = v + rate * off; return [(off + k * dt) * e, (v - rate * k * dt) * e] as const; };
+    const [dx, vx] = on(was.x - x, was.vx), [dz, vz] = on(was.z - z, was.vz);
+    was = { x: x + dx, z: z + dz, vx, vz, now };
+    return { x: was.x, z: was.z };
   };
 }
+/** He walks past an open leaf the way he stands beside one, or its edge stood in his shoulder: metres from where he stands. */
+export function createAside() {
+  const ease = createEase(16);
+  let was: Intent | undefined;
+  return function update(sebi: Intent, closed: string[], now: number) {
+    const to = offLeaves(sebi, closed), far = !was || Math.hypot(sebi.x - was.x, sebi.z - was.z) >= .5;
+    was = { ...sebi };
+    return ease(to.x - sebi.x, to.z - sebi.z, now, far);
+  };
+}
+/** How much of that what has him leaves. */
+export const freeOf = (poses: readonly (Catching | undefined)[]) => poses.reduce((left, it) => it ? left * (it.free ?? 1 - Math.min(1, it.sebi.weight)) : left, 1);
 
 /** M-067: the arm pull: this part of the pair of clips (his hand is on the arm from 1 s to 1.7), then it stays there and fades. */
 const PULL = { from: .6, to: 1.7, in: .3, out: .3 } as const;

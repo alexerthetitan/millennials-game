@@ -33,7 +33,7 @@ import { createPc } from './pc.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
 import { createCatchClips, createSlapClips } from './players/slaps.ts';
-import { createAside, createCatching, over } from './players/catching.ts';
+import { createAside, freeOf, createCatching, over } from './players/catching.ts';
 import { createEarHold } from './players/earhold.ts';
 import { after, createEarWalk } from './players/earwalk.ts';
 import { nailing } from './players/moves.ts';
@@ -580,7 +580,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-072: by the ear, and whatever led to it over that until it has faded.
     filmed = security && !!shotOf(state, state.tick, true);
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
-    const wrestle = wrestling(state, roundNow(), drawnAt), grips = me && !security && !spectator ? earHold.update(state, roundNow(), me, eyePose, attack, led) : undefined;
+    const wrestle = wrestling(state, roundNow(), drawnAt), had = [attack, led, wrestle];
+    // M-140: past an open leaf he keeps to one side.
+    const off = sebi && !sebi.ceiling && !onStairs(sebi) ? aside(sebi, state.closed, roundNow()) : undefined, share = off ? freeOf(had) : 0;
+    const grips = me && !security && !spectator ? earHold.update(state, roundNow(), me, eyePose, attack, led, off && { x: off.x * share, z: off.z * share }) : undefined;
     const smack = grips ?? (attack && led ? after(led, attack) : attack ?? led ?? wrestle);
     // M-115a: between their hands while they pull.
     if (wrestle?.place && state.red?.thermostat === 'table' && red) {
@@ -593,7 +596,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const up = !!sebi.ceiling;
       npc.group.position.set(sebi.x, up ? WALL_HEIGHT - .02 : stairHeight(sebi), sebi.z);
       npc.group.rotation.set(up ? Math.PI : 0, up ? sebi.yaw + Math.PI : sebi.yaw, up ? .05 * Math.sin(roundNow() / 700) : 0, 'YXZ');
-      if (!up && !onStairs(sebi) && state.phase === 'playing') { const by = aside(sebi, state.closed, [attack, led, wrestle], roundNow()); npc.group.position.x += by.x; npc.group.position.z += by.z; }
+      const free = off ? freeOf(grips ? [grips] : had) : 0;
+      if (off) { npc.group.position.x += off.x * free; npc.group.position.z += off.z * free; }
       if (smack) { npc.group.position.x += smack.sebi.x; npc.group.position.z += smack.sebi.z; npc.group.rotation.y += smack.sebi.turn; }
       npc.material.color.set(palette.sebi).multiplyScalar(state.dark.includes(npcRoom!) ? .4 : 1);
       npc.material.emissive.set(palette.sebi).multiplyScalar(horror && (security || spectator) ? .3 : 0);

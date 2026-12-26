@@ -2,6 +2,7 @@
 // the server, which turns him so that the ear is in his hand (server/grab.ts).
 import { HZ, type Character } from '../constants.ts';
 import type { Intent } from '../protocol.ts';
+import { furniture, walls } from './apartment.ts';
 import { blocked } from './motion.ts';
 
 /** M-140, ticks: he steps and turns to where the ear is in his hand; he stands and pulls at it, on the whole TV page and else; the TV cuts to it as the hand is there (before that their body still slides); and he says his own after theirs, at the soonest then. */
@@ -48,6 +49,30 @@ export function room(who: Character, sebi: Intent, you: { x: number; z: number }
     if (share > 0 && worth(it) > worth(best) + .001) best = it;
   }
   return best;
+}
+
+/** M-140: his arm to their ear as he walks: elbow, middle of the forearm, hand (metres to his right and behind him), and round each of them. */
+const ARM = [[.29, .165], [.41, .15], [.53, .13]] as const, ROUND = .08, OFF = .3;
+/** How far he has to keep off a wall or a cupboard with that arm, `share` of it up (metres). Between two walls: only as far as there is room. */
+export function offWall(at: { x: number; z: number }, yaw: number, share: number, closed: string[]) {
+  const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  let x = 0, z = 0;
+  const solid = (b: { x: number; z: number; w: number; d: number }) => {
+    // From which side of it he comes: along that he goes back.
+    const sx = at.x < b.x ? -1 : at.x > b.x + b.w ? 1 : 0, sz = at.z < b.z ? -1 : at.z > b.z + b.d ? 1 : 0;
+    if (!sx && !sz) return;
+    for (const [right, back] of ARM) {
+      const px = at.x + (rx * right - rz * back) * share, pz = at.z + (rz * right + rx * back) * share;
+      if (px <= b.x - ROUND || px >= b.x + b.w + ROUND || pz <= b.z - ROUND || pz >= b.z + b.d + ROUND) continue;
+      const dx = !sx ? Infinity : sx < 0 ? px - b.x + ROUND : b.x + b.w + ROUND - px, dz = !sz ? Infinity : sz < 0 ? pz - b.z + ROUND : b.z + b.d + ROUND - pz;
+      if (dx <= dz) x = Math.abs(dx) > Math.abs(x) ? sx * dx : x; else z = Math.abs(dz) > Math.abs(z) ? sz * dz : z;
+    }
+  };
+  walls.forEach(solid);
+  for (const f of furniture) if (!f.hidden && f.height > 1) solid(f.box);
+  const far = Math.hypot(x, z), most = Math.min(1, OFF / (far || 1));
+  for (let k = 1; far && k > 0; k -= .25) { const to = { x: x * most * k, z: z * most * k }; if (!blocked({ x: at.x + to.x, z: at.z + to.z }, closed)) return to; }
+  return { x: 0, z: 0 };
 }
 
 /** Where their hips are drawn, with the pair at `at` turned to `yaw`. */

@@ -12,6 +12,7 @@ import { GRAB, hips } from '../shared/level/ear.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { blocked, distanceTo } from '../shared/level/motion.ts';
 import { shotOf } from '../shared/moment.ts';
+import type { SlapPose } from '../shared/players/slapping.ts';
 import { createEarHold } from '../shared/players/earhold.ts';
 import type { Catching } from '../shared/players/catching.ts';
 import type { Intent, Snapshot } from '../shared/protocol.ts';
@@ -138,6 +139,29 @@ test('M-140: before their own eyes he stays where the slap has him, and the hand
   assert.ok(most < .05, `${most}`);
   assert.equal(hold.now, undefined, 'let go of');
   assert.ok(CATCH_SLAP.ticks);
+});
+
+test('M-140: their view goes with him as he sets off, also on a page whose clock is a tick behind; after the rolling pin it does not, and the hand never jumps', () => {
+  const since = 100, eye = { x: 0, y: 1.53, z: 0, yaw: 0 }, grab = { who: 'alex', since, hand: since + GRAB.reach, until: since + GRAB.reach + GRAB.holds, x: .5, z: -.9, yaw: 2 };
+  const pose = { clip: [], t: .8, weight: 1, x: 0, z: 0, turn: 0, whole: true };
+  const run = (gone: number, late: number, fades = false) => {
+    const hold = createEarHold(() => []);
+    let follows = 0, jump = 0, was: number | undefined;
+    for (let ms = 0; ms < 4000; ms += 1000 / 60) {
+      const real = since + Math.floor(ms / 50), after = (ms / 50 - (gone - since)) / 20;
+      const led = fades && after > .3 ? undefined : { victim: 'alex', sebi: { ...pose, weight: fades ? 1 - Math.max(0, after / .3) : 1 } } as unknown as Catching;
+      const got = hold.update({ phase: 'playing', tick: real - late, sebi: { x: .5, z: -.9, yaw: 2, ...(real < gone ? { grab } : {}) } } as unknown as Snapshot, 5000 + ms, 'alex', eye, ms < 300 ? { victim: 'alex', sebi: pose } as unknown as Catching : undefined, led);
+      follows = Math.max(follows, hold.now?.led ?? 0);
+      let it = got?.sebi as SlapPose | undefined; while (it && !it.work) it = it.over;
+      const held = (it?.work?.hands.Right?.held ?? 0) * (it?.weight ?? 0);
+      if (was !== undefined) jump = Math.max(jump, Math.abs(held - was));
+      was = held;
+    }
+    return { follows, jump };
+  };
+  for (const late of [0, 1, 2]) { const { follows, jump } = run(grab.until, late); assert.ok(follows > .9 && jump < .2, `${late}: ${follows} ${jump}`); }
+  const pin = run(grab.hand + 6, 0, true);
+  assert.ok(pin.follows === 0 && pin.jump < .25, `${pin.follows} ${pin.jump}`);
 });
 
 test('M-140: his line comes after theirs at every catch; with no phone there is no cry, and he finishes his sentence', () => {

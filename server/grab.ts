@@ -3,7 +3,7 @@
 // both faces; the game goes on for everybody else.
 import type { Character } from '../shared/constants.ts';
 import type { Frame } from '../shared/moment.ts';
-import { inRed, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { DOOR_ROOMS, inRed, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { feeds } from '../shared/level/cameras.ts';
 import { GRAB, hips } from '../shared/level/ear.ts';
 import { blocked } from '../shared/level/motion.ts';
@@ -76,13 +76,18 @@ export function takeEar(who: Character, his: Point & { yaw: number }, theirs: Po
   const at = roomAt(theirs), shown = film && !inRed(theirs) && !inRed(his) && feeds.some((feed) => feed.id === at);
   const ways = places(who, his, theirs, closed, shown ? TRIES : 1);
   if (!ways.length) return undefined;
-  let good: { place: Place; from: Frame; cost: number } | undefined;
+  let good: { place: Place; room: RoomId; from: Frame; cost: number } | undefined;
   if (shown) for (const place of ways) {
-    const seen = picture(place, place.yaw, closed, at);
-    if (seen.cost <= POOR && (!good || place.cost + seen.cost < good.place.cost + good.cost)) good = { place, ...seen };
+    // From their room, or, when he stands in the doorway of a small one, from the room behind him (one the TV sees theirs from, through the door).
+    const his = roomAt(place), views = [at, ...his !== at && feeds.some((feed) => feed.id === his) && [...DOOR_ROOMS.values()].some((two) => two.includes(his) && two.includes(at)) ? [his] : []];
+    for (const room of views) {
+      const seen = picture(place, place.yaw, closed, room);
+      if (seen.cost <= POOR && (!good || place.cost + seen.cost < good.place.cost + good.cost)) good = { place, room, ...seen };
+      if (seen.cost <= GOOD) break;
+    }
     if (good && good.cost <= GOOD) break;
   }
   const place = good?.place ?? ways[0], hand = since + GRAB.reach;
   return { place, view: { who, since, hand, until: hand + (good ? GRAB.stand : GRAB.holds), x: place.x, z: place.z, yaw: place.yaw,
-    ...good ? { film: { room: at, since: since + GRAB.cut, until: hand + GRAB.stand, from: good.from, to: nearer(good.from, .12) } } : {} } };
+    ...good ? { film: { room: good.room, since: since + GRAB.cut, until: hand + GRAB.stand, from: good.from, to: nearer(good.from, .12) } } : {} } };
 }

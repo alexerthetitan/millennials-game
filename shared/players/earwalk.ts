@@ -2,11 +2,11 @@
 // origin, worked out by every screen for itself from the snapshot. The clips hold the distance: whoever he holds is drawn at his right
 // hand, not on the server's place for them behind him. Nobody really moves.
 import { EJECT, HZ, SEBI, type Character } from '../constants.ts';
-import { ASIDE, GRAB, hips, room, TWIST, worth, type Space } from '../level/ear.ts';
+import { ASIDE, GRAB, hips, offWall, room, TWIST, worth, type Space } from '../level/ear.ts';
 import { blocked } from '../level/motion.ts';
 import type { Handwork } from '../characters/arms.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
-import { over, type Catching } from './catching.ts';
+import { createEase, over, type Catching } from './catching.ts';
 import { EARWALK_CLIP, earClip, type Catcher, type SlapClip } from './slaps.ts';
 
 /** Seconds the clips last, and how long they take to come in, to go, and to give way to a wall. */
@@ -28,7 +28,7 @@ const REACH = GRAB.reach / HZ, TUG = { far: .12, rate: 7, in: .4 } as const;
 /** The clip bends them down flat with the face up, further than a neck goes. While he pulls, their back is taken up so many degrees (`back`)
  *  and the neck stays within reach. `ear`: where it is then, metres from him: to his right, up, before him; `MOVES`: with a second of the clip. */
 const LIFT: Record<Character, { back: number; ear: readonly [number, number, number] }> = { alex: { back: 35, ear: [.654, 1.393, -.238] },
-  rada: { back: 25, ear: [.65, 1.43, -.2] }, marica: { back: 35, ear: [.66, 1.43, -.2] }, klax: { back: 30, ear: [.655, 1.36, -.245] } };
+  rada: { back: 25, ear: [.65, 1.43, -.2] }, marica: { back: 35, ear: [.69, 1.43, -.2] }, klax: { back: 30, ear: [.655, 1.36, -.245] } };
 /** How far before him his elbow points while he pulls (1: as far as down). Marica's jacket is thick: over its sleeve, or it goes into it. */
 const ELBOW: Record<Character, number> = { alex: .7, rada: .7, marica: 1.5, klax: .7 };
 const LIFTED = RESTS[0], MOVES = [-.08, -.05, -.046] as const, PINCH = .04;
@@ -40,13 +40,13 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 const toward = (from: number, to: number, step: number) => from + Math.max(-step, Math.min(step, to - from));
 
 export function createEarWalk(clip: (who: Catcher, name: string) => SlapClip | undefined) {
-  let it: { who: Character; t: number; yaw: number; in: number; share: number; aside: number; twist: number; aim?: Space; space?: Space; tick?: number; tight: number; speed: number; x: number; z: number; last: number; off: boolean; waited: number; tug: number; lift: number; calm: number; phase: number; his?: number; theirs?: number } | undefined;
+  let it: { who: Character; keep: ReturnType<typeof createEase>; t: number; yaw: number; in: number; share: number; aside: number; twist: number; aim?: Space; space?: Space; tick?: number; tight: number; speed: number; x: number; z: number; last: number; off: boolean; waited: number; tug: number; lift: number; calm: number; phase: number; his?: number; theirs?: number } | undefined;
   /** The turn to `want`, on round the same side while they themselves turn round to him; once there, the short way. */
   const round = (was: number | undefined, want: number, real: number) => was === undefined || it!.in >= 1 ? wrap(want - real) : was + wrap(want - real - was);
   /** `now`: ms on the round's clock. `at`: where somebody is drawn, undefined when they are not. `from`: the attack that leads to it. */
   return function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined, from?: Catching): Catching | undefined {
     const { sebi } = state, held = state.phase === 'playing' && sebi ? state.players.find((player) => player.held === 'ear') : undefined;
-    if (held && it?.who !== held.character) it = { who: held.character, t: RESTS[0], yaw: sebi!.yaw, in: 0, share: 0, aside: 0, twist: 0, tight: 0, speed: 0, x: sebi!.x, z: sebi!.z, last: now, off: false, waited: 0, tug: 0, lift: 0, calm: 0, phase: 0, his: from?.sebi.turn, theirs: from?.caught?.turn };
+    if (held && it?.who !== held.character) it = { who: held.character, keep: createEase(10), t: RESTS[0], yaw: sebi!.yaw, in: 0, share: 0, aside: 0, twist: 0, tight: 0, speed: 0, x: sebi!.x, z: sebi!.z, last: now, off: false, waited: 0, tug: 0, lift: 0, calm: 0, phase: 0, his: from?.sebi.turn, theirs: from?.caught?.turn };
     const you = it && at(it.who), his = it && clip('sebi', earClip(it.who)), theirs = it && clip(it.who, EARWALK_CLIP);
     if (!it || !sebi || !you || !his || !theirs) return it = undefined;
     const far = Math.hypot(you.x - sebi.x, you.z - sebi.z), dt = Math.max(0, Math.min(.1, (now - it.last) / 1000));
@@ -103,8 +103,10 @@ export function createEarWalk(clip: (who: Catcher, name: string) => SlapClip | u
       if (!held) it = undefined;
       return undefined;
     }
-    const weight = smooth(it.in) * it.share, x = -Math.cos(it.yaw) * it.aside * weight, z = Math.sin(it.yaw) * it.aside * weight;
-    const yaw = it.yaw - it.twist * it.share;
+    const weight = smooth(it.in) * it.share, yaw = it.yaw - it.twist * it.share, wide = { x: -Math.cos(it.yaw) * it.aside * weight, z: Math.sin(it.yaw) * it.aside * weight };
+    // M-140: and his arm not in the wall he walks along (he walks closer to it than the arm is long). Where he pulls there is room (server/grab.ts).
+    const need = grab ? { x: 0, z: 0 } : offWall({ x: sebi.x + wide.x, z: sebi.z + wide.z }, yaw, weight, state.closed), off = it.keep(need.x, need.z, now, step > .5);
+    const x = wide.x + off.x * smooth(it.in), z = wide.z + off.z * smooth(it.in);
     it.his = round(it.his, yaw, sebi.yaw);
     it.theirs = round(it.theirs, yaw, you.yaw);
     const pose = { t: it.t + TUG.far * Math.sin(it.phase) * smooth(it.tug), weight, whole: true as const };

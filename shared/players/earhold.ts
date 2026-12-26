@@ -21,46 +21,50 @@ const REACH = GRAB.reach / HZ, LEAVE = .45, FOLLOW = 1.4, BREAK = .3;
 const TUG = { rate: 7, in: .4 } as const;
 /** Where his palm is, from the eye: metres to its left, before it and below. A little before the real ear: there nobody would see it. */
 const PALM = { left: .14, before: .04, below: .03 } as const;
+/** As he sets off the hand goes there first, down at their side, in so many seconds: as he turned it came through the picture, cut by the camera. */
+const DOWN = { left: .34, before: -.12, below: .42, in: .2 } as const;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 
 export function createEarHold(clip: (who: Catcher, name: string) => SlapClip | undefined) {
-  let it: { who: Character; since: number; tick: number; x: number; z: number; yaw: number; from: number; left?: number; broken?: number; pull: Pull } | undefined;
+  let it: { who: Character; since: number; tick: number; until: number; x: number; z: number; yaw: number; from: number; left?: number; broken?: number; pull: Pull } | undefined;
   return {
     get now(): Pull | undefined { return it?.pull; },
     /** `now`: ms on the round's clock. `attack`: the slap; `led`: the walk. What of Sebi is drawn instead of them. */
-    update(state: Snapshot, now: number, me: Character, eye: Eye | undefined, attack: Catching | undefined, led: Catching | undefined): Catching | undefined {
+    update(state: Snapshot, now: number, me: Character, eye: Eye | undefined, attack: Catching | undefined, led: Catching | undefined, /** Metres he is drawn beside his place (an open leaf). */ by = { x: 0, z: 0 }): Catching | undefined {
       const { sebi } = state, grab = state.phase === 'playing' && sebi?.grab?.who === me ? sebi.grab : undefined, his = clip('sebi', catchClip(me));
       if (!sebi || !eye || !his) return it = undefined;
       if (grab && it?.tick !== grab.since) {
         // (A page that comes in the middle of it has not seen him come: only the walk.)
         if (attack?.victim !== me) return undefined;
-        const t = attack.sebi.t, x = sebi.x + attack.sebi.x, z = sebi.z + attack.sebi.z;
-        it = { who: me, tick: grab.since, since: now - (state.tick - grab.since) * TICK_MS, x, z, yaw: sebi.yaw + attack.sebi.turn, from: t, pull: { turn: 0, pull: 0, tug: 0, led: 0, at: { x, z } } };
+        const t = attack.sebi.t, x = sebi.x + attack.sebi.x + by.x, z = sebi.z + attack.sebi.z + by.z;
+        it = { who: me, tick: grab.since, until: grab.until, since: now - (state.tick - grab.since) * TICK_MS, x, z, yaw: sebi.yaw + attack.sebi.turn, from: t, pull: { turn: 0, pull: 0, tug: 0, led: 0, at: { x, z } } };
       }
       if (!it) return undefined;
-      if (!grab || state.tick >= grab.until) { it.left ??= now; if (!led) it.broken ??= now; }
+      // Ended well before its time (the rolling pin): the hand only lets go. (A page is a tick or two behind.)
+      if (grab) it.until = grab.until;
+      if (!grab || state.tick >= grab.until) { it.left ??= now; if (it.left === now && (!led || state.tick < it.until - 3)) it.broken = now; }
       const t = Math.max(0, (now - it.since) / 1000), gone = it.left === undefined ? 0 : smooth((now - it.left) / 1000 / (it.broken === undefined ? LEAVE : BREAK));
       const after = it.left === undefined ? 0 : (now - it.left) / 1000;
-      if (gone >= 1 && (it.broken !== undefined || after >= FOLLOW)) return it = undefined;
+      if (gone >= 1 && (it.broken !== undefined || !led || after >= FOLLOW)) return it = undefined;
       it.pull.led = it.broken === undefined && after > 0 ? smooth(after / .3) * smooth((FOLLOW - after) / .4) : 0;
       if (after) it.pull.at = { x: sebi.x, z: sebi.z };
       if (gone >= 1) { Object.assign(it.pull, { pull: 0, tug: 0 }); return undefined; }
       const has = smooth((t - .06) / (REACH - .06)), tug = Math.sin(Math.max(0, t - REACH) * TUG.rate) * smooth((t - REACH) / TUG.in) * (state.calm ? .35 : 1);
       Object.assign(it.pull, { turn: smooth(t / (REACH + .1)), pull: has * (1 - gone), tug: tug * (1 - gone) });
       // His right, looking at them: the eye's own left.
-      const fx = -Math.sin(eye.yaw), fz = -Math.cos(eye.yaw), rx = -fz, rz = fx, left = PALM.left, before = PALM.before;
-      const at = [eye.x - rx * left + fx * before, eye.y - PALM.below, eye.z - rz * left + fz * before] as const;
+      const fx = -Math.sin(eye.yaw), fz = -Math.cos(eye.yaw), rx = -fz, rz = fx, down = it.broken === undefined ? smooth(after / DOWN.in) : 0, left = mix(PALM.left, DOWN.left, down), before = mix(PALM.before, DOWN.before, down);
+      const at = [eye.x - rx * left + fx * before, eye.y - mix(PALM.below, DOWN.below, down), eye.z - rz * left + fz * before] as const;
       const pose: SlapPose = { clip: his, t: mix(it.from, UP, smooth(t / REACH)) + SWAY * (1 - tug) * .5 * has, weight: 1, whole: true, x: 0, z: 0, turn: 0,
         work: { upright: 0, bare: true, look: { at: [eye.x, eye.y - .04, eye.z], share: .8 * (1 - gone) }, holds: has > .3 && gone < .4 ? { Right: 'Pinch' } : {},
           // The fingers past the cheek to the ear, the palm to the head, the elbow down and out.
-          hands: { Right: { share: 1, held: has * (1 - gone), grasp: { at, fingers: [-fx + rx * .35, .12, -fz + rz * .35], palm: [rx, 0, rz], elbow: [-rx, -.7, -rz] } } } } };
+          hands: { Right: { share: 1, held: has * (1 - (it.broken === undefined ? smooth((gone - .2) / .6) : gone)), grasp: { at, fingers: [-fx + rx * .35, .12, -fz + rz * .35], palm: [rx, 0, rz], elbow: [-rx, -.7, -rz] } } } } };
       const to = led?.sebi, x = it.x - sebi.x, z = it.z - sebi.z, turn = wrap(it.yaw - sebi.yaw);
-      if (!to) { const left = 1 - gone; return { victim: me, sebi: { ...pose, weight: left, x: x * left, z: z * left, turn: turn * left } }; }
+      if (!to) { const left = 1 - gone; return { victim: me, free: gone, sebi: { ...pose, weight: left, x: x * left, z: z * left, turn: turn * left } }; }
       // `over` adds the places up: the walk's own one is in it already.
       const goes = turn + wrap(to.turn - turn) * gone;
-      return { ...led, victim: me, sebi: over({ ...pose, x: mix(x, to.x, gone), z: mix(z, to.z, gone), turn: goes }, { ...to, weight: to.weight * gone, x: 0, z: 0, turn: 0 }) };
+      return { ...led, victim: me, free: gone * (1 - Math.min(1, to.weight)), sebi: over({ ...pose, x: mix(x, to.x, gone), z: mix(z, to.z, gone), turn: goes }, { ...to, weight: to.weight * gone, x: 0, z: 0, turn: 0 }) };
     },
   };
 }
