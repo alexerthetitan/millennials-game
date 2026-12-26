@@ -54,6 +54,14 @@ export function likeIdle(bones: Record<string, THREE.Object3D>, idle: THREE.Anim
     }
     return foot;
   });
+  // On feet that stand closer than its own did a gesture sways less far to the sides, or the weight would go out past the foot.
+  if (how === 'feet') {
+    const stood = SIDES.map((side) => moves(0).place(side + 'Foot').projectOnPlane(up)), line = plants[0].place('LeftFoot').sub(plants[1].place('RightFoot')).projectOnPlane(up);
+    const less = Math.min(1, line.length() / stood[0].distanceTo(stood[1])) - 1, track = copy.tracks.find((it) => it.name === 'Hips.position');
+    const middle = plants[0].place('LeftFoot').add(plants[1].place('RightFoot')).multiplyScalar(.5);
+    line.normalize();
+    if (track && less < 0) for (let i = 0; i < track.values.length; i += 3) { p.fromArray(track.values, i); p.addScaledVector(line, p.clone().sub(middle).dot(line) * less).toArray(track.values, i); }
+  }
   // A gesture's hips come down as far as the longest reach of a leg needs, or its knee would snap straight there.
   let drop = 0;
   if (how === 'feet') {
