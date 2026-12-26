@@ -40,6 +40,7 @@ import { after, createEarWalk } from './players/earwalk.ts';
 import { hammerOf, nailing } from './players/moves.ts';
 import { dropShades } from './players/parts.ts';
 import { createHammering } from './players/hammering.ts';
+import { createSaxing } from './players/saxing.ts';
 import { createWrestling } from './players/wrestling.ts';
 import { createStruggling } from './players/struggling.ts';
 import { shotOf, type Shot } from './moment.ts';
@@ -184,7 +185,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let noCatch: (() => void) | undefined;
   const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), aside = createAside(), earWalk = createEarWalk(catchClips.clip), earHold = createEarHold(catchClips.clip), wrestling = createWrestling(catchClips.clip), struggling = createStruggling(catchClips.clip);
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
-  const hammering = createHammering(), handlamps = createHandlamps(CHARACTERS);
+  const hammering = createHammering(), saxing = createSaxing(), handlamps = createHandlamps(CHARACTERS);
   let enlist: ((who: Character) => void) | undefined;
   let onModel: ((who: Character, group: THREE.Group) => void) | undefined;
   const held = new THREE.Vector3();
@@ -334,7 +335,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const at = { x: body.x, z: body.z, yaw: it.character === me ? body.yaw : it.yaw }, { reach, area, leaves } = beamOf(at, state.closed);
       // (Hers go out for whoever is in her room, on the cameras too.)
       const level = Math.min(blackout, roomAt(at) === 'living' ? stairs?.parlour.torch ?? 1 : 1) * (stairs?.parlour.dropped(it.character) ?? 1);
-      if (rig) handlamps.follow(it.character, rig, { turn: at.yaw - body.yaw, air: ({ x, z }, far, wide) => airOf(body, { x, z, yaw: at.yaw }, state.closed, far, wide), level, busy: !!it.carrying || rig.hammering > 0 || hammerOf(state.red) === it.character || puzzle?.kind === 'adverts' && puzzle.aerial.by === it.character });
+      if (rig) handlamps.follow(it.character, rig, { turn: at.yaw - body.yaw, air: ({ x, z }, far, wide) => airOf(body, { x, z, yaw: at.yaw }, state.closed, far, wide), level, busy: !!it.carrying || rig.hammering > 0 || rig.saxing > 0 || hammerOf(state.red) === it.character || puzzle?.kind === 'adverts' && puzzle.aerial.by === it.character });
       if (security || state.phase !== 'playing' || n === BEAMS || it.character === me) continue;
       BEAM.at.value[n].set(at.x, SHINE.high + heightOn(at, state.stairs, it.character), at.z, SHINE.level * level);
       BEAM.to.value[n].set(-Math.sin(at.yaw) * Math.cos(TORCH_DOWN), -Math.sin(TORCH_DOWN), -Math.cos(at.yaw) * Math.cos(TORCH_DOWN), reach);
@@ -738,7 +739,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         if (head) { head.updateWorldMatrix(true, false); head.localToWorld(ear.set(.08, .07, .01)); }
         lobe = head ? [ear.x, ear.y, ear.z] : undefined;
       }
-      if (!player || !group.visible) { if (group !== self) models.get(id)?.rest(); seating.drop(id); turning.drop(id); continue; }
+      if (!player || !group.visible) { if (group !== self) { models.get(id)?.rest(); saxing.drop(models.get(id)?.rig); } seating.drop(id); turning.drop(id); continue; }
       locations.set(id, roomAt(player));
       const spot = { ...seating.at(player, player, now) };
       const held = holding?.place(id);
@@ -769,6 +770,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         ...(filmed ? { fill: LIFT.face } : {}), grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
         slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
+      saxing.follow(player.character, actor.rig, !!player.items?.includes('saxofon'), now);
       // M-115a: from the table it goes where the hand goes that has closed on it, and only then between both.
       // A page that was not there when it closed, or a player who has let go of it: as it is carried or lies.
       const lay = state.red?.thermostat === 'table', hand = red && (wrestle?.grips && wrestle.victim === player.character && (lay || wrestled.grips && player.carrying === 'thermostat') || wrestled.grips && player.carrying === 'thermostat') && player.character !== me ? actor.rig.root.getObjectByName('RightHand') : undefined;
@@ -816,7 +818,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     stairs?.prepare();
     for (const texture of [...stairs?.textures ?? [], ...red?.textures ?? []]) renderer.initTexture(texture);
     // M-072: they hang in nobody's hand yet.
-    for (const part of [...hammering.parts, ...handlamps.parts]) { part.visible = true; scene.add(part); }
+    saxing.fill();
+    for (const part of [...hammering.parts, ...saxing.parts, ...handlamps.parts]) { part.visible = true; scene.add(part); }
     reactions.prepare();
     if (sill) sill.group.visible = true;
     for (const { glass } of mirrors) glass.visible = true;
@@ -891,6 +894,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     showDouble();
     showShade();
     hammering.away();
+    saxing.away();
     handlamps.away();
     for (const [leaf, shown] of leavesShown) leaf.visible = shown;
     if (red) red.holder.visible = red.thermostat.visible = red.wreck.visible = false;
@@ -1268,6 +1272,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const it of late.splice(0)) it.done();
     sebiModel?.dispose();
     hammering.dispose();
+    saxing.dispose();
     handlamps.dispose();
     reactions.dispose();
     for (const actor of models.values()) actor.dispose();
