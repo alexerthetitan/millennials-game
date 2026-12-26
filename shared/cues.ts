@@ -24,7 +24,7 @@ import type { SoundName, Spot } from './sound.ts';
 export interface Cue { name: SoundName; volume: number; /** M-055: where from. */ spot?: Spot }
 
 /** How loud something at `at` is for a listener at `ear` (full volume within a metre, silent at `range`). */
-function near(ear: { x: number; z: number } | undefined, at: { x: number; z: number }, range: number) {
+export function near(ear: { x: number; z: number } | undefined, at: { x: number; z: number }, range: number) {
   if (!ear) return .5;
   return Math.max(0, Math.min(1, 1 - (Math.hypot(at.x - ear.x, at.z - ear.z) - 1) / (range - 1)));
 }

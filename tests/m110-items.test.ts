@@ -58,8 +58,8 @@ function wrench(t: ReturnType<typeof start>, room: RoomId) {
   t.room.use('one', { kind: 'place', yaw: pose.yaw, id: target.id, slot: 0, item: 'cheie' });
 }
 
-test('ten items, each with a name', () => {
-  assert.deepEqual([...ITEM_KINDS, ...FINDS].length, 10);
+test('eleven items (M-126: the saxophone), each with a name', () => {
+  assert.deepEqual([...ITEM_KINDS, ...FINDS].length, 11);
   assert.deepEqual(Object.keys(itemNames).sort(), [...ITEM_KINDS, ...FINDS].sort());
 });
 
