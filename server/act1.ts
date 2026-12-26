@@ -219,16 +219,15 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     // He sings to the hall, not to the door.
     const sings = { x: outside.x, z: outside.z + .24 }, choir = find({ ...out, who: [sings], y: 1.45, of: sings, near: 1.3, far: 1.9, face: { x: sings.x + .5, z: sings.z + 1.5 }, way: [sings, along(outside, landmarks.patrol.hall, 1)], see: [dot(sings, HEAD, 3), dot(sings, 1.05, 3), dot(sings, 1.95), dot({ x: leaf.x, z: leaf.z + .1 }, 1.4)] });
     const feet = find({ ...out, who: [], y: .4, of: slit, near: .9, far: 1.5, wish: { x: outside.x - .9, z: outside.z + .1 }, see: [dot({ x: leaf.x - .4, z: slit.z }, .02, 3), dot({ x: leaf.x + .2, z: slit.z }, .02, 3), dot(outside, .05, 3), dot(outside, .5)] });
-    // Beside the tub: their face, turned to the door. And over their shoulder: the light under the door, and his feet in it.
-    const strip = [-.3, .35].map((x) => dot({ x: leaf.x + x, z: leaf.z - .25 }, .02, 3));
-    const under = find({ ...all, who: [], y: 1.3, of: { x: leaf.x, z: leaf.z - .25 }, near: .95, far: 1.4, hangs: .48, wish: { x: leaf.x + .4, z: leaf.z - 1.25 }, way: [back], see: [...strip, dot({ x: leaf.x, z: leaf.z - .1 }, .4), dot({ x: leaf.x, z: leaf.z - .6 }, .02)] });
+    // Beside the tub: their face, turned to the door. And past them, an arm of theirs at the edge: the light under the door, and his feet in it.
+    const strip = [-.3, .2].map((x) => dot({ x: leaf.x + x, z: leaf.z - .25 }, .02, 3));
+    const under = find({ ...all, who: [], y: 1, of: { x: leaf.x, z: leaf.z - .25 }, near: 1.1, far: 1.5, hangs: .48, wish: { x: leaf.x + .3, z: leaf.z - 1.5 }, /** (Nor from behind them.) */ way: [back, { x: back.x - .2, z: back.z - .9 }], see: [...strip, dot({ x: leaf.x, z: leaf.z - .1 }, .4), dot({ x: back.x + .2, z: back.z + .12 }, .9)] });
     const still = find({ ...all, who: [back], y: 1.5, of: back, near: .8, far: 1.4, face: { x: leaf.x, z: leaf.z + 1 }, way: [back], see: [dot(back, HEAD, 3), dot(back, HEAD + .16, 3), dot(back, 1.2, 2)] });
     const close = nearer(both, .14), here = { x: back.x - .24, z: back.z - .22 };
-    return { room, opens: { part: 'caught', at: OPENS, door: room }, turns: [
+    return { room, opens: { part: 'caught', at: OPENS, door: room }, finds: room, turns: [
       { part: 'handle', at: 0, what: 'light', id: room, on: true }, { part: 'handle', at: 0, what: 'water', id: tub.id, on: true },
       { part: 'dark', at: TAP, what: 'water', id: tub.id, on: false }, { part: 'dark', at: LIGHT, what: 'light', id: room, on: false },
-      // He finds the switch as he comes in.
-      { part: 'caught', at: OPENS + 3, what: 'light', id: room, on: true },
+      // (The hall's light falls in at the open door; the switch he finds after the film: server/room.ts.)
       { part: 'goes', at: 50, what: 'water', id: tub.id, on: false }, { part: 'caught', at: STORM, what: 'water', id: tub.id, on: false },
     ], marks: { you: theirs, back, plate, start: here, outside, aside, hall: far, sill, at: { x: theirs.x + .6, z: theirs.z + .46 } }, sights: { front: { x: back.x + .7, z: back.z - 1.3 }, leaf, water, lamp, beside: { x: back.x + 1, z: back.z + .3 } }, start: { sebi: 'hall', you: 'you' }, faces: 'water', parts: {
       // Bent over the water; his fists bring them up.

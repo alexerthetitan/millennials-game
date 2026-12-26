@@ -20,6 +20,8 @@ export interface Stage {
   marks: Readonly<Record<string, Point>>;
   /** A door that flies open in the middle of a part (server/room.ts opens it). */
   opens?: { part: string; at: number; door: RoomId };
+  /** Lost: the lamp he puts on once the film is over. */
+  finds?: string;
   /** Lamps and taps that go on or off by the scene (server/room.ts turns them). */
   turns?: readonly { part: string; at: number; what: 'light' | 'water'; id: string; on: boolean }[];
   /** What they only look at. */

@@ -606,7 +606,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // M-031: the final model, once loaded (the capsule meanwhile, and for good if it fails).
       // The key light (acts 1–2, a lit room) is a physical spot at the ceiling lamp: his head passes 0.3–0.7 m from
       // it. Inverse square from 1.4 m in, so up close he keeps the brightness he has at 1.4 m (never under .2).
-      const dark = state.dark.includes(npcRoom!);
+      // (M-130: in the bathroom's open door the hall's light is on him.)
+      const dark = state.dark.includes(npcRoom!) && !(leak(state, npcRoom) && !state.closed.includes('bath'));
       const near = npcRoom ? nearLamp(sebi, up ? WALL_HEIGHT - .45 : 1.6, npcRoom, dark) : 1;
       sebiModel?.update(state, dark, roundNow(), near, smack?.sebi, filmed);
       // The thermostat he carries sits in the model's hands (the red room's code puts it in front of the capsule).
@@ -665,9 +666,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const actor = models.get(player.character);
       if (!actor?.rig) return;
       const room = roomAt(at), dark = state.dark.includes(room);
-      actor.update(player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
+      actor.update(player, state, { at, dark, leak: dark ? leak(state, room) : 0, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? LIFT.ghost : 0,
-        ...(filmed ? { fill: LIFT.face * (dark && !horror ? .2 : 1) } : {}), grey: player.connected ? undefined : OFFLINE, feeling: feelings.of(player, state),
+        ...(filmed ? { fill: LIFT.face * (dark && state.moment?.kind === 'chase' ? 0 : 1) } : {}), grey: player.connected ? undefined : OFFLINE, feeling: feelings.of(player, state),
         slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
@@ -795,6 +796,12 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (last) update(last);
     stairs?.rest();
     prepared = true;
+  }
+  /** M-130: the dark bathroom in its chase: how much of its light somebody in there still has: the hall's, under the door, and more once that
+   *  is flung open. */
+  function leak(state: Snapshot, room: RoomId | undefined) {
+    if (room !== 'bath' || horror || state.moment?.kind !== 'chase' || state.moment.id !== 'bath' || state.dark.includes('hall')) return 0;
+    return state.closed.includes(room) ? .16 : .45;
   }
   /** `eye`: nobody who stands right in front of it is in its picture (M-052). `fine`: the wall's best picture (M-056): its torch casts. */
   function showRoom(id: RoomId, eye?: { x: number; z: number }, fine = false) {

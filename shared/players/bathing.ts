@@ -110,7 +110,7 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
       const way = { x: lamp.x - you.x, z: lamp.z - you.z }, far = Math.hypot(way.x, way.z) || 1, off = t - slip;
       return [{ clip: clip(who, 'Bathe'), t: .55 - .15 * tap, weight: tap, on: { ...at, yaw: you.yaw }, work: { upright: 0, holds: { Left: 'Grip' }, hands: { Left: { share: smooth(tap * 1.4 - .4), grasp: { at: [KNOB.x + .03, KNOB.y + .05, KNOB.z + .04], fingers: [-.35, -.5, -.8], palm: [0, -1, .3] } } } } },
         ...(press > 0 ? [{ clip: clip(who, 'Flush'), t: .05, weight: press, top: true as const, work: { upright: 0, look: { at: [lamp.x, SWITCH + .1, lamp.z] as [number, number, number], share: .5 }, holds: { Left: 'Press' as const },
-          hands: { Left: { share: press, grasp: { at: [lamp.x - way.x / far * (.1 - .02 * down), SWITCH - .02, lamp.z - way.z / far * (.1 - .02 * down)] as [number, number, number], fingers: [way.x / far, .1, way.z / far] as [number, number, number], palm: [0, -1, 0] as [number, number, number] } } } } }] : []),
+          hands: { Left: { share: press, grasp: { at: [lamp.x - way.x / far * (.07 - .03 * down), SWITCH + .02, lamp.z - way.z / far * (.07 - .03 * down)] as [number, number, number], fingers: [way.x / far, .9, way.z / far] as [number, number, number], palm: [way.x / far * .9, -1, way.z / far * .9] as [number, number, number] } } } } }] : []),
         ...(off >= 0 && off < 1.6 ? [{ clip: clip(who, 'Scared'), t: .25 + Math.min(off, 1.2), weight: .8 * swell(off, .18, .6, .6), top: true as const }] : [])];
     }
     // The last line, gone flat, and an arm for it; out of the dark, or after it, a shrug at the door.

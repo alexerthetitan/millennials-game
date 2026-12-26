@@ -1693,6 +1693,8 @@ export class Room {
     if (this.staging) {
       // (Whoever left the room in the middle of it does not leave its tap running.)
       for (const turn of this.staging.stage.turns ?? []) if (turn.what === 'water') this.water.delete(turn.id);
+      const { finds } = this.staging.stage;
+      if (finds && it.end && !it.end.won) this.dark = this.dark.filter((id) => id !== finds);
       this.sebi?.relayout(this.closed);
       // A leaf that was pushing them aside before it looks anew from where they stand now.
       if (player) for (const swing of this.swinging) swing.to.delete(player);

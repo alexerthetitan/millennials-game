@@ -31,6 +31,8 @@ export interface PlayerSight {
   glow: number;
   /** M-115a, a film picture on the TV: so much more of it on the face. */
   fill?: number;
+  /** In a dark room: how much of its light they have all the same (M-130). */
+  leak?: number;
   grey?: THREE.Color;
   slap?: SlapPose;
   feeling?: Feeling;
@@ -95,9 +97,9 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       const { slap } = sight, c = Math.cos(at.yaw), s = Math.sin(at.yaw);
       if (shadow && (slap?.whole || rig.hammering)) shadowUnder(shadow, body ??= rig.root.getObjectByName('Hips'));
       else if (shadow) { shadow.position.x = slap ? slap.x * c - slap.z * s : 0; shadow.position.z = slap ? slap.x * s + slap.z * c : 0; }
-      rig.light.at(roomAt(at), at.x, at.z, sight.dark, step);
+      rig.light.at(roomAt(at), at.x, at.z, sight.dark, step, sight.leak);
       if (TONE.value) rig.paint(1, sight.glow && sight.dark ? DARK_LIFT : 0, sight.grey, ...sight.fill ? [sight.fill] : []);
-      else rig.paint((sight.dark ? DARK : 1) * sight.near, sight.glow, sight.grey, ...sight.fill ? [sight.fill] : []);
+      else rig.paint((sight.dark ? DARK + (1 - DARK) * (sight.leak ?? 0) : 1) * sight.near, sight.glow, sight.grey, ...sight.fill ? [sight.fill] : []);
     },
     dispose() {
       gone = true;
