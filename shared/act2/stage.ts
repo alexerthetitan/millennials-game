@@ -164,7 +164,8 @@ const EYES: Record<Act2Chase, Record<string, () => Eye>> = {
     // Their hand on the radiator, and him on the floor behind.
     valve: () => ({ feed: 'living', at: [11.45, 1.1, 4.2], to: [11.15, .93, 2.5], fov: 58 }),
     dark: () => ({ feed: 'living', at: [8.05, 1.4, 2.6], to: [8.35, 1.2, 4.6], fov: 55 }),
-    past: () => ({ feed: 'living', at: [10.5, 1.2, 4.15], to: [11.5, .85, 2.95], fov: 52 }),
+    // From the window side, before him: he comes on with his hands out, and it goes down with him to the knob.
+    past: () => ({ feed: 'living', at: [11.6, 1.35, 4.15], to: [10.4, 1.25, 3.1], fov: 52, end: { after: .5, over: 1.3, to: [11.3, .92, 2.95] } }),
     taken: () => HAS.wall,
   },
   redDoor: {
