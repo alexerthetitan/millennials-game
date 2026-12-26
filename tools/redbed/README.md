@@ -16,3 +16,5 @@ further than a neck goes; `neck.mjs FILM` prints how far each of the four turns,
    blanket goes to 31 x 43 points and 64 shapes (2.4 mm off on average), all of it into one file of 570 KB.
 
 Steps 1 and 2 ran in `logs/m117/src` of the main folder, where their inputs still are; their paths are of that place.
+
+Getting up (`motion.py`): hips and back turn towards the ice and the door over feet that stay, and the arms are set to hang straight down. The film has no fingers: `createFingers` in `shared/bedlook.ts` closes them live.

@@ -531,6 +531,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     stairs?.pieces.ride(props.drawer(SEARCHED));
     stairs?.update(state, roundNow(), alive);
     drunkUpdate(state, alive ? me : undefined);
+    // Before the bed: its blanket is shaped for this picture's camera.
+    filming = security ? shotOf(state, state.tick, true) : undefined;
+    filmed = !!filming;
     if (red) {
       const at = red.update(state, me, roundNow());
       propRoom = at && roomAt(at);
@@ -568,8 +571,6 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const drawnAt = (who: Character) => who === me && eyePose || state.players.find((p) => p.character === who);
     if (noCatch && state.phase === 'playing') for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) catchClips.want(who);
     // M-072: by the ear, and whatever led to it over that until it has faded.
-    filming = security ? shotOf(state, state.tick, true) : undefined;
-    filmed = !!filming;
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
     const wrestle = wrestling(state, roundNow(), drawnAt), smack = struggling(state, roundNow(), drawnAt) ?? (attack && led ? after(led, attack) : attack ?? led ?? wrestle);
     // M-115a: between their hands while they pull.
