@@ -54,8 +54,11 @@ const THUMBS: Record<Character, number> = { alex: .014, rada: .002, marica: .004
 const PUSH = { x: -.86, z: -.14 }, TAKE = { x: -.5, z: .2 };
 /** The reach, seconds of its film, which runs the other way round: from standing to bent over it. */
 const REACH = { stands: 1, there: .15 } as const;
-/** Seconds: from the choice to the hand on it; off it again after the blow; back and standing. */
-const GOES = .75, OFF = .12, BACK = 1;
+/** Seconds: from the choice to the hand on it; back and standing after the blow. */
+const GOES = .75, BACK = 1;
+/** After the blow the hand comes straight back to their own chest, clear of him (seconds since the blow; metres from the thermostat, and height).
+ *  Only out there does the arm swing as filmed: in the film nobody stands beside them. */
+const DRAWS = [[0, -.02, .805, .01], [.07, -.12, .88, -.02], [.17, -.36, 1, .06], [.3, -.52, 1.02, .22], [.45, -.64, 1.02, .4], [.7, -.78, 1.02, .6]] as const, SWINGS = { from: .32, for: .38 } as const;
 /** Pushed, and their hand closes on it. */
 const GRABS = 1.38;
 /** Seconds in which a body straightens up from under the hammer: the hand is gone before it. */
@@ -121,6 +124,9 @@ export function pushing(on = 0, low = 0, right = on): Record<'Left' | 'Right', G
 }
 /** The right hand on the thermostat, from the corner of the table; `up`, 0 to 1: it comes away with it. */
 export const taking = (up = 0): Grasp => ({ at: [ANVIL.x - .02 - .16 * up, ANVIL.y + .055 + .2 * up, ANVIL.z + .01 + .06 * up], fingers: [1, 0, -.35], palm: [0, -1, 0], elbow: [-.1, -.7, 1] });
+/** The same hand `hit` seconds after the blow: drawn back, the elbow at their side. */
+export const drawing = (hit: number, arm = 0): Grasp => { const to = (i: 1 | 2 | 3) => wind(DRAWS.map((it) => [it[0], it[i]] as const), hit), k = smooth(hit / .2);
+  return { at: [ANVIL.x + to(1) + arm * k, to(2), ANVIL.z + to(3)], fingers: [1, .3 * k, -.35], palm: [0, -1, 0], elbow: [-.1 - .6 * k, -.7 - .3 * k, 1 - .8 * k] }; };
 /** After the push: in one reach low over the table's corner (`far`, 1 to 0), the fingers, loose as they are, over its far edge (a grip would make a fist on the display), and away with it (`up`). */
 export const snatching = (far: number, up = 0, thumb = 0): Grasp => ({ at: [ANVIL.x + .068 - .21 * far - .3 * up, ANVIL.y + .043 + thumb + .05 * far + .2 * far * (1 - far) + .2 * up, ANVIL.z + .025 + .545 * far + .1 * up], fingers: [1, -.12, -.35 - .5 * far], palm: [0, -1, 0], elbow: [-.1, -.7, 1] });
 
@@ -229,10 +235,10 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
       // Nothing chosen: they stand where they stood (the server has them back already), and jump as it comes down.
       if (!hands) return { victim: who, caught: { ...standing(reach, wait.t, ends, { x: GRIP.x, z: GRIP.z, yaw: waits }, you), work: { upright: 0, look: eyes([SMITH.x, 1.5, SMITH.z], .7), holds: {}, hands: {} },
         ...(reels ? { over: { ...reels, weight: reels.weight * ends, x: 0, z: 0, turn: 0 } } : {}) } satisfies SlapPose };
-      const goes = smooth(since(chosen ?? decided!.at) / GOES), k = ends, off = hit >= 0 ? smooth(hit / OFF) : 0;
+      const goes = smooth(since(chosen ?? decided!.at) / GOES), k = ends, swings = smooth((hit - SWINGS.from) / SWINGS.for);
       const spot = { x: ANVIL.x + TAKE.x + ARMS[who], z: ANVIL.z + TAKE.z };
       return { victim: who, caught: { ...standing(reach, mix(REACH.stands, REACH.there, goes), k, { x: mix(GRIP.x, spot.x, goes), z: mix(GRIP.z, spot.z, goes), yaw: mix(waits, Math.atan2(-(ANVIL.x - spot.x), -(ANVIL.z - spot.z)), goes) }, you),
-        work: { upright: 0, look: eyes([ANVIL.x, ANVIL.y, ANVIL.z], .7 * goes), holds: {}, hands: { Right: { share: 1, grasp: taking(), held: goes * (1 - off) } } },
+        work: { upright: 0, look: eyes([ANVIL.x, ANVIL.y, ANVIL.z], .7 * goes), holds: {}, hands: { Right: { share: 1, grasp: hit > 0 ? drawing(hit, ARMS[who]) : taking(), held: goes * (1 - swings) } } },
         ...(reels ? { over: { ...reels, weight: reels.weight * k, x: 0, z: 0, turn: 0 } } : {}) } satisfies SlapPose };
     }
   };
