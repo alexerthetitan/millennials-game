@@ -190,7 +190,7 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
         const short = decided && !decided.won ? .1 * smooth(u / .25) : 0;
         // On his chest, with him for as long as their arms reach, and off: the arms come down as he goes over.
         const on = decided ? smooth((u - MEETS + .16) / .16) * (1 - smooth((u - MEETS - .12) / .14)) : 0, rests = decided ? smooth((u - MEETS - .16) / .3) : 0;
-        const from = { x: SMITH.x + PUSH.x + ARMS[who] - LUNGE.back * (1 - smooth(u / MEETS)) + LUNGE.on * smooth((u - MEETS + .04) / .16) - short, z: SMITH.z + PUSH.z - .14 * smooth(hit / .3) }, to = { x: ANVIL.x + TAKE.x + ARMS[who], z: ANVIL.z + TAKE.z }, ends2 = decided?.won ? 1 - smooth((u - 1.8) / .4) : ends;
+        const from = { x: SMITH.x + PUSH.x + ARMS[who] - LUNGE.back * (1 - smooth(u / MEETS)) + LUNGE.on * smooth((u - MEETS + .04) / .16) - short, z: SMITH.z + PUSH.z - .33 * smooth(hit / .35) }, to = { x: ANVIL.x + TAKE.x + ARMS[who], z: ANVIL.z + TAKE.z }, ends2 = decided?.won ? 1 - smooth((u - 1.8) / .4) : ends;
         const x = mix(from.x, to.x, grabs), z = mix(from.z, to.z, grabs), k = goes * ends2, both = pushing(decided?.won ? .145 * smooth((u - MEETS + .02) / .1) : -short * .6);
         const facing = Math.atan2(-(SMITH.x - from.x), -(SMITH.z - from.z)), table = Math.atan2(-(ANVIL.x - to.x), -(ANVIL.z - to.z));
         return { ...(decided?.won && u >= GRABS ? { grips: true as const } : {}), victim: who, caught: { ...standing(shove, film, k, { x, z, yaw: facing + wrap(table - facing) * grabs }, you),
