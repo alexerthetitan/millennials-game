@@ -17,6 +17,8 @@ export const VERMIN = {
   climbTicks: 2 * HZ,
   /** That step back, as filmed: metres, and from when to when (seconds). */
   back: .49, backFrom: 1.3, backTo: 2.5,
+  /** Their body turns along with it, and back again after the end (seconds): see `faces` and server/vermin.ts. */
+  turnFrom: .6, turnTo: 1.6, returnFrom: 1, returnTo: 2.2,
   /** Sebi leaves whoever brushes alone this much longer. */
   spareTicks: 5 * HZ,
   /** How long the running rat is on its way at most. */
@@ -28,7 +30,7 @@ export const BRUSH = { start: 0, tap: .055, ticks: 12 * HZ, afterTicks: 2.2 * HZ
 /** The three, as every screen gets them. */
 export interface VerminView {
   /** On whom, since when, and how far they are off (`bar`). */
-  brush?: MomentView & { who: Character };
+  brush?: MomentView & { who: Character; /** How their body stands meanwhile, wherever they look. */ faces: number };
   film?: { who: Character; since: number };
   run?: { since: number };
 }
@@ -105,6 +107,17 @@ export function filmShot(t: number, calm = false): Shot {
   if (t < CUTS.hall) { const u = (t - CUTS.leap) / (CUTS.hall - CUTS.leap); return shot('leap', [5.93, .46, 4.105, 6.5, .42, 4.1, 44], [5.82, .47, 4.12, 6.4, .44, 4.1, 58], u, .02 * u); }
   const s = t - CUTS.hall;
   return shot('hall', [6.3, .36, 6.5, 5.68, .8, 4.4, 54], [6.28, .3, 6.55, 5.72, .68, 4.5, 52], smooth((s - .3) / 3.2), .02 * Math.exp(-s * 4) + .002);
+}
+/** The TV while somebody brushes: from the window's end of the kitchen, between the table and the counter, on whoever has them on, from
+ *  head to knee; nearer to it, still at the drawer, from the head down as far as it goes. It turns with them as they step back. */
+export function brushShot(who: Point): Shot {
+  const x = 11.5, z = 6.36, near = Math.max(0, Math.min(1, (1.8 - Math.hypot(who.x - x, who.z - z)) / .8));
+  return { feed: 'kitchen', key: 'brush', x, y: 1.5, z, tx: who.x, ty: 1.04 + .24 * near, tz: who.z, fov: 52 + 8 * near };
+}
+/** Whether somebody there stands between a camera and what it looks at, or right beside it. */
+export function inWay(at: Point, { x, z, tx, tz }: Pick<Shot, 'x' | 'z' | 'tx' | 'tz'>, room = .45) {
+  const dx = tx - x, dz = tz - z, k = Math.max(0, Math.min(1, ((at.x - x) * dx + (at.z - z) * dz) / (dx * dx + dz * dz || 1)));
+  return Math.hypot(at.x - x - dx * k, at.z - z - dz * k) < room;
 }
 /** The first picture is taken from this room's doorway: its door stands open for the film. */
 export const FILM_DOOR = 'bath';

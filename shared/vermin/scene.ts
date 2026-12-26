@@ -67,7 +67,7 @@ export function createCritters(phone: boolean, real: Real) {
   const steps = real.animal('roach').map((geometry) => { const mesh = new THREE.InstancedMesh(geometry, skin, 48); mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; group.add(mesh); return mesh; });
   rat.frustumCulled = under.frustumCulled = false;
   let ways: Record<string, Way[]> | undefined, asked = false, gone = false;
-  let bugs: Bug[] = [], brush: { who: Character; since: number; ended?: number } | undefined, room: RoomId | undefined, bugRoom: RoomId | undefined, film = false;
+  let bugs: Bug[] = [], brush: { who: Character; since: number; ended?: number; /** How far their body is turned from where they look, not wrapped: looking round past half a turn must not swing it round. */ off?: number } | undefined, room: RoomId | undefined, bugRoom: RoomId | undefined, film = false;
   const matrix = new THREE.Matrix4(), right = new THREE.Vector3(), tall = new THREE.Vector3(), ahead = new THREE.Vector3(), up = new THREE.Vector3(), at = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), na = new THREE.Vector3(), nb = new THREE.Vector3();
 
   function stand(it: Beast | undefined, size = RAT) {
@@ -160,7 +160,10 @@ export function createCritters(phone: boolean, real: Real) {
       if (!it?.brush || !brush) return undefined;
       const { who } = it.brush, own = clip(who, 'Brush'), last = clip(who, 'BrushEnd'), t = (flow - brush.since) / HZ;
       if (!own) return undefined;
-      const lay = (clip: SlapClip, t: number, weight: number, over?: SlapPose): SlapPose => ({ clip, t, weight, x: 0, z: 0, turn: 0, whole: true, ...over ? { over } : {} });
+      const you = at(who), ended = brush.ended === undefined ? -1 : t - brush.ended;
+      if (you) brush.off = (brush.off ?? 0) + wrap(it.brush.faces - you.yaw - (brush.off ?? 0));
+      const turn = you ? brush.off! * ramp(t, VERMIN.turnFrom, VERMIN.turnTo) * (1 - ramp(ended, VERMIN.returnFrom, VERMIN.returnTo)) : 0;
+      const lay = (clip: SlapClip, t: number, weight: number, over?: SlapPose): SlapPose => ({ clip, t, weight, x: 0, z: 0, turn, whole: true, ...over ? { over } : {} });
       const round = (t: number): SlapPose => {
         if (t < AGAIN.to) return lay(own, t, smooth(t / .2));
         const long = AGAIN.to - AGAIN.from, u = (t - AGAIN.to) % long, k = smooth(u / AGAIN.fade);

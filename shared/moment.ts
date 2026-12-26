@@ -6,7 +6,7 @@ import { HZ, type Character } from './constants.ts';
 import { ANVIL, TUG } from './finale.ts';
 import type { RoomId } from './level/apartment.ts';
 import type { Snapshot } from './protocol.ts';
-import { filmShot } from './vermin.ts';
+import { brushShot, filmShot } from './vermin.ts';
 
 /** All of them are starting values. The bar runs from 0 (his) to 1 (theirs). */
 export const MOMENT = {
@@ -49,8 +49,11 @@ const blows = (): Shot => ({ feed: 'kitchen', key: 'hammer', x: ANVIL.x + .5, y:
 /** The pull: from the wall beside the bench, both of them from head to knee with the thermostat in the middle. It creeps in (`near`, 0 to 1). */
 const hold = (near: number, shake: number): Shot => ({ feed: 'kitchen', key: 'hammer:hold', x: TUG.x - .3, y: 1.4 + shake, z: TUG.z - 1.16 + .12 * near, tx: TUG.x - .25, ty: 1.14 + shake * .6, tz: TUG.z, fov: 66 - 3 * near });
 
+const HUNTS: ReadonlySet<string | undefined> = new Set(['Hunt', 'EjectPlayer', 'Carry', 'LockUp', 'Lecture']);
+/** Sebi is after somebody, or about to be: the TV is needed for its cameras and its warning. */
+const hunting = (sebi: Snapshot['sebi']) => HUNTS.has(sebi?.state) || sebi?.cycle?.phase === 'signs' || sebi?.cycle?.phase === 'hunt';
 /** The film camera of this tick, if any. `wall`: the TV: it goes there with his first blow already, while the phones still run to him. */
-export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'red' | 'sebi' | 'phase' | 'calm'>, tick: number, wall: boolean): Shot | undefined {
+export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'red' | 'sebi' | 'phase' | 'calm' | 'players'>, tick: number, wall: boolean): Shot | undefined {
   if (state.phase !== 'playing') return undefined;
   const it = state.moment;
   // A short jolt after each thrust; none in a calm room.
@@ -59,6 +62,9 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
   if (it?.kind === 'hammer') return hold(Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), jolt(it.thrust));
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return blows();
+  // M-129: the cockroaches, on the TV only: the game goes on for everybody else, so once Sebi is after somebody the cameras are back.
+  const brush = state.vermin?.brush, on = wall && brush && !hunting(state.sebi) ? state.players.find((p) => p.character === brush.who) : undefined;
+  if (on) return brushShot(on);
   return undefined;
 }
 

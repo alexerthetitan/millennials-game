@@ -2540,7 +2540,7 @@ export class Room {
       const how = this.items.toggle(id, now, running);
       const came = how === 'open' && !player.carrying && !player.seat ? this.vermin.opened(id, player.character!, this.critters()) : undefined;
       // He lets them brush in peace.
-      if (came === 'roaches') this.vermin.way = backWay(player.pose, this.closed);
+      if (came === 'roaches') Object.assign(this.vermin, backWay(player.pose, this.closed));
       if (came === 'roaches') this.sebi?.spare([player.character!], now + VERMIN.climbTicks + BRUSH.ticks + VERMIN.spareTicks);
       if (came === 'film') this.sebi?.spare([player.character!], now + VERMIN.filmTicks + VERMIN.spareTicks);
       if (came) return;

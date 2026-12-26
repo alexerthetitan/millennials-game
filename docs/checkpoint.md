@@ -5,7 +5,8 @@ Branch card/m-129b (logs/.wt/m-129b), from card/m-129 f96d6bb. Not pushed, not j
 - Check round 1: FAIL, but close (legs, left hand on right forearm, ending). All three redone, film gandacii-9.mp4; npm run check 1214 pass, 1 fail (M-067, size of the packed .glb, as before).
 - NOW: round 2 of the animation check (M-135); then the M-129 session packs the .glb. Xer sees the clip only after the check.
 - DONE: 1c5efe8 (packed clips) joined; filmed on the real host and player pages (`logs/m129/page/film.sh`, `cut.py`), film "13 Gandacii in joc.mp4"; brushing no longer stutters between ticks. npm run check passes.
-- NOW: round 4 of the animation check, FOR-CHECKER.md. Open: the rat and the washing machine film still go by the whole tick (M-129).
+- Check round 4: FAIL by two small things (arm through the chair, last roach vanishes on his own phone). Both redone; the TV shows the brushing full screen (card/m-115a 6b34f6b joined for its light).
+- NOW: film for round 5: Alex, Rada and Marica briefly; the TV part last, once M-115a's repair for dark eyes is joined. Open: the rat and the washing machine film still go by the whole tick (M-129).
 
 # Run (2026-12-25): M-129 three small animal moments · IN PROGRESS
 Branch card/m-129 (logs/.wt/m-129), on top of card/m-115a (34ddfa2) and main 0a52f66: M-115a joins main first. Not pushed; no joining into main before the coordinator's word. Choices: docs/DECISIONS.md, M-129.

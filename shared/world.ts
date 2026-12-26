@@ -51,7 +51,7 @@ import { createSill } from './sill.ts';
 import { createReactions } from './reactions.ts';
 import { airOf, beamOf, createTorchlight, shines } from './torchlight.ts';
 import { loadAdita, type Adita } from './adita/model.ts';
-import { CUTS, VERMIN } from './vermin.ts';
+import { CUTS, VERMIN, inWay } from './vermin.ts';
 import { createCritters, type Critters } from './vermin/scene.ts';
 import { createWasher } from './vermin/washer.ts';
 import { unseen } from './granny/attack.ts';
@@ -615,7 +615,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (slaps && state.players.length > 1) for (const { character } of state.players) slapClips.want(character);
     const hands = slapping.update(state, now, drawnAt);
     feelings.update(state);
-    const away = unseen(state, me, security), tale = security && (filmed || !!telling(state));
+    // M-129: whoever stands before the lens while another brushes is left out of the picture.
+    const lens = filmed && !film && state.vermin?.brush ? shotOf(state, state.tick, true) : undefined;
+    const away = [...unseen(state, me, security), ...lens?.key === 'brush' ? state.players.filter((p) => p.character !== state.vermin!.brush!.who && inWay(p, lens)).map((p) => p.character) : []], tale = security && (filmed || !!telling(state));
     for (const [id, { group, material }] of characters) {
       const player = state.players.find((p) => p.character === id);
       if (player) enlist?.(id);
@@ -818,7 +820,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     npc.group.visible = npcRoom === id && doubled !== id;
     if (double && doubled) double.root.visible = doubled === id;
     if (shade && shaded) shade.root.visible = shaded === id;
-    for (const [character, { group }] of characters) group.visible = locations.get(character) === id && !(eye && Math.hypot(group.position.x - eye.x, group.position.z - eye.z) < .75);
+    for (const [character, { group }] of characters) group.visible = locations.get(character) === id && !(eye && Math.hypot(group.position.x - eye.x, group.position.z - eye.z) < .75 && !(shot?.key === 'brush' && character === last?.vermin?.brush?.who));
     piles.forEach((pile, i) => { pile.visible = pileRooms[i] !== undefined && seen.has(pileRooms[i]!); });
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
     props.show(seen);

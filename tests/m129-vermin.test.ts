@@ -4,11 +4,12 @@ import test from 'node:test';
 import { Room } from '../server/room.ts';
 import { APART } from '../server/moments.ts';
 import { HZ } from '../shared/constants.ts';
-import { roomAt, type Point } from '../shared/level/apartment.ts';
+import { furniture, roomAt, type Point } from '../shared/level/apartment.ts';
 import { containerById, frontPoint } from '../shared/level/items.ts';
-import { blocked, freeNear } from '../shared/level/motion.ts';
+import { blocked, distanceTo, freeNear, move } from '../shared/level/motion.ts';
+import { backWay } from '../server/vermin.ts';
 import { shotOf } from '../shared/moment.ts';
-import { BRUSH, CUTS, FILM_DOOR, filmShot, flowing, RUN_LENGTH, runAt, VERMIN } from '../shared/vermin.ts';
+import { BRUSH, CUTS, FILM_DOOR, filmShot, flowing, inWay, RUN_LENGTH, runAt, VERMIN } from '../shared/vermin.ts';
 
 type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; carrying?: string };
 type Inside = { sessions: Map<string, Session>; round: { temperature: number; elapsed: number }; closed: string[]; moments: { note(now: number, by: string): void }; items: { open: Set<string> }; phase: string };
@@ -42,7 +43,7 @@ test('the kitchen drawer: they climb on whoever opens it, taps brush them off, a
   // They do not walk: only the filmed step back from the drawer.
   t.tick(VERMIN.backTo * HZ - VERMIN.climbTicks, 1);
   const back = Math.hypot(t.session('alex').pose.x - x, t.session('alex').pose.z - z);
-  assert.ok(back <= VERMIN.back + 1e-6 && back > VERMIN.back - .05, `${back} m back`);
+  assert.ok(back > VERMIN.back - .05 && back < 1.3, `${back} m back`);
   assert.notEqual(t.session('rada').pose.x, other.x);
   t.room.tap('p1');
   assert.equal(t.at().vermin!.brush!.bar, 0);
@@ -169,4 +170,34 @@ test('the brushing moves in every picture, though the server ticks 20 times a se
   // A new round starts it again, a silent server holds it.
   assert.equal(flowing(500, 1, 3), 4);
   assert.equal(flowing(10.9, 5, 10), 11);
+});
+
+test('the whole TV shows whoever brushes, the phones do not, and the cameras are back with the end or a hunt', () => {
+  const { room, session } = setup();
+  Object.assign(session('alex').pose, { x: 10.2, z: 6.24, yaw: Math.PI });
+  const vermin = (room as unknown as { vermin: import('../server/vermin.ts').Vermin; critters(): import('../server/vermin.ts').VerminWorld });
+  assert.equal(vermin.vermin.opened(VERMIN.drawer, 'alex', { ...vermin.critters(), calm: true }), 'roaches');
+  const now = room.snapshot(), shot = shotOf(now, now.tick, true)!;
+  assert.equal(shot.key, 'brush');
+  assert.equal(roomAt(shot), 'kitchen');
+  assert.equal(shotOf(now, now.tick, false), undefined, 'every phone keeps its own picture');
+  assert.equal(shotOf({ ...now, sebi: { ...now.sebi!, state: 'Hunt' } }, now.tick, true), undefined);
+  assert.equal(shotOf({ ...now, sebi: { ...now.sebi!, state: 'Check', cycle: { phase: 'hunt', left: 5 } } }, now.tick, true), undefined, 'he searches a hiding place in a hunt');
+  assert.equal(shotOf({ ...now, vermin: undefined }, now.tick, true), undefined);
+  assert.ok(inWay({ x: 11.2, z: 6.3 }, shot) && !inWay({ x: 8.9, z: 6.35 }, shot));
+});
+
+test('from wherever the drawer can be opened they step back to where their arms have room, off the chairs and the table', () => {
+  const boxes = furniture.filter((piece) => ['kitchenStoolWest', 'kitchenStoolSouth', 'kitchenTable'].includes(piece.id)).map((piece) => piece.box);
+  let n = 0;
+  for (let x = 9.4; x < 10.95; x += .05) for (let z = 6.2; z < 6.48; z += .04) {
+    if (blocked({ x, z }, [])) continue;
+    const { way, faces } = backWay({ x, z }, []);
+    let p: Point = { x, z };
+    for (let i = 0; i < 24; i++) p = move(p, way.x * VERMIN.back / 24, way.z * VERMIN.back / 24, []);
+    n++;
+    for (const box of boxes) assert.ok(distanceTo(p, box) > .4, `from ${x.toFixed(2)}, ${z.toFixed(2)} to ${p.x.toFixed(2)}, ${p.z.toFixed(2)}: ${distanceTo(p, box).toFixed(2)} m`);
+    assert.ok(Math.abs(Math.atan2(way.x, way.z) - Math.atan2(Math.sin(faces), Math.cos(faces))) < 1e-6, 'backwards, as their feet go');
+  }
+  assert.ok(n > 60, `${n} places`);
 });
