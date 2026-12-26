@@ -8,16 +8,16 @@ import { centreOf, currentLayout, defaultBox, onLayout, pending, placedBox } fro
 import { blocked, distanceTo, pastBalcony, pieceRoom, bestFirst, doorsInReach, heaterInReach, rank, targetsInView, throughWall, tilted, type Band, type Scene, type Target } from './motion.ts';
 import { atHome, floorOf, GRANNY, PADLOCK, SEARCHED, TOP } from './stairs.ts';
 
-/** M-110: ten items with one job each: one item, one effect, seen at once where a player
+/** M-110: ten items (M-126: and the saxophone) with one job each: one item, one effect, seen at once where a player
  *  would try it. No recipes. These lie in the flat. */
-export const ITEM_KINDS = ['zara', 'haine', 'siguranta', 'ceai', 'cheie', 'ulei'] as const;
+export const ITEM_KINDS = ['zara', 'haine', 'siguranta', 'ceai', 'cheie', 'ulei', 'saxofon'] as const;
 /** M-054: what lies in the cupboards of floors 1 to 3 (stairs.ts): of use there and at home, once. */
 export const FINDS = ['sclipici', 'facalet', 'spray', 'lant'] as const;
 export type ItemKind = typeof ITEM_KINDS[number] | typeof FINDS[number];
 
 /** The small icon on the bottom bar and over the item in the flat. */
 export const ICONS: Record<ItemKind, string> = {
-  zara: '📰', haine: '👕', siguranta: '🔌', ceai: '🍵', cheie: '🔧', ulei: '🫗',
+  zara: '📰', haine: '👕', siguranta: '🔌', ceai: '🍵', cheie: '🔧', ulei: '🫗', saxofon: '🎷',
   sclipici: '✨', facalet: '🥖', spray: '🧴', lant: '⛓️',
 };
 
@@ -208,7 +208,8 @@ const ON_TOP: Record<string, { piece: string; y: number }> = {
 };
 
 /** M-110: what lies in the flat (Xer, 25 Dec: 20 for four players, a bag's five for each; random places). Alone: one of each of
- *  the flat's own. From two on the floors' finds too. The wrench stays one: it heats twice for the whole round. */
+ *  the flat's own. From two on the floors' finds too. The wrench stays one: it heats twice for the whole round.
+ *  M-126: the one saxophone comes on top. */
 export function itemsFor(players: number): Partial<Record<ItemKind, number>> {
   const one = Object.fromEntries([...ITEM_KINDS, ...(players > 1 ? FINDS : [])].map((kind) => [kind, 1]));
   return players > 3 ? { ...one, zara: 3, ceai: 3, ulei: 3, haine: 2, siguranta: 2, sclipici: 2, spray: 2 }

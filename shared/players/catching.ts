@@ -5,7 +5,7 @@ import { move } from '../level/motion.ts';
 import { openLeaves } from '../level/swing.ts';
 import type { Intent, Snapshot, Strike } from '../protocol.ts';
 import { CATCH_CLIP } from './catch/table.ts';
-import { CAUGHT_CLIP, catchClip, PULLED_CLIP, pullClip, SCRATCH_CLIP, SLIP_CLIP, type Catcher, type SlapClip } from './slaps.ts';
+import { CAUGHT_CLIP, catchClip, DANCE_CLIPS, PULLED_CLIP, pullClip, SCRATCH_CLIP, SLIP_CLIP, type Catcher, type SlapClip } from './slaps.ts';
 import type { SlapPose } from './slapping.ts';
 
 const { hit, end, distance } = CATCH_CLIP;
@@ -71,6 +71,8 @@ const PULL = { from: .6, to: 1.7, in: .3, out: .3 } as const;
 /** His scratch: sooner over than recorded. */
 const SCRATCH = { rate: 1.5, in: .12, out: .25 } as const;
 const SLIP = { rate: 5.2 / (ITEMS.slipTicks / HZ), in: .12, out: .3 } as const;
+/** M-126: the dance; broken off, it goes out as softly. */
+const DANCE = { in: .4, out: .45 } as const;
 const HOLD = STRIKE.ticks / HZ;
 /** In, full, and out from `until` seconds on. */
 const fades = (t: number, into: number, until: number, out: number) => Math.min(smooth(t / into), 1 - smooth((t - until) / out));
@@ -92,6 +94,7 @@ export function strikePoses(strike: Strike, victim: Character, t: number, left: 
 export function createCatching(clip: (who: Catcher, name: string) => SlapClip | undefined) {
   let it: { victim: Character; tick: number; since: number; cut?: number; strike?: Strike; line?: ReturnType<typeof lineUpCatch>; at?: number; his?: number; theirs?: number } | undefined;
   let fell: { tick: number; since: number } | undefined;
+  let jig: (NonNullable<NonNullable<Snapshot['sebi']>['dance']> & { since: number; cut?: number }) | undefined;
   /** The turn to `want`, the shortest way at first and then on round the same side, whichever way they really turn meanwhile. */
   const round = (was: number | undefined, want: number, real: number) => was === undefined ? wrap(want - real) : was + wrap(want - real - was);
   /** `now`: ms on the round's clock. `at`: where somebody is drawn, undefined when they are not. */
@@ -106,6 +109,16 @@ export function createCatching(clip: (who: Catcher, name: string) => SlapClip | 
       const t = Math.max(0, (now - fell!.since) / 1000), clips = clip('sebi', SLIP_CLIP), until = ITEMS.slipTicks / HZ, weight = fades(t, SLIP.in, until, SLIP.out);
       return clips && weight > 0 ? { sebi: { ...standing(clips, Math.min(5.2, t * SLIP.rate), weight, slip, sebi), reach: slip.far / SLIP_FAR } } : undefined;
     }
+    // M-126: to the saxophone, on the spot he stands on.
+    const dance = state.phase === 'playing' ? sebi?.dance : undefined;
+    if (dance && jig?.tick !== dance.tick) jig = { ...dance, since: now - (state.tick - dance.tick) * TICK_MS };
+    if (jig && !slap && sebi) {
+      if (!dance) jig.cut ??= now;
+      const t = Math.max(0, (now - jig.since) / 1000), until = jig.ticks / HZ, clips = clip('sebi', DANCE_CLIPS[jig.take]);
+      const weight = fades(t, DANCE.in, until - DANCE.out, DANCE.out) * (jig.cut === undefined ? 1 : 1 - smooth((now - jig.cut) / 1000 / DANCE.out));
+      if (clips && weight > 0) return { sebi: standing(clips, Math.min(until, t), weight, jig, sebi) };
+      if (!dance) jig = undefined;
+    } else if (!dance) jig = undefined;
     if (!it) return undefined;
     if (!slap) it.cut ??= now;
     const t = Math.max(0, (now - it.since) / 1000), left = it.cut === undefined ? 1 : 1 - (now - it.cut) / 1000 / BREAK, you = at(it.victim);

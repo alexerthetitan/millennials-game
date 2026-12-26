@@ -1,16 +1,21 @@
 # Run (2026-12-27): M-143 the snatch films without dark bands · DONE, waits for its turn into main
 Branch card/m-143 (logs/.wt/m-143). Not pushed, not in main. Tools and pictures: logs/m143 (not in git); all.py makes every film again.
-- DONE: causes; the hall's mirror on the cameras (GLASS_NIGHT); one film with the checker's PASS and Xer's yes ("top", 26 Dec); then all 32 made from main f8eaa25 and each looked at, 24 pictures a film.
+- DONE: causes; the hall's mirror on the cameras (GLASS_NIGHT); one film with the checker's PASS and Xer's yes ("top", 26 Dec); then all 32 made from main f8eaa25 and each looked at, 24 pictures a film. Main 61bb1ea joined after that.
 - NEXT: into main on the coordinator's word. The sound is card/m-141's, not here.
 
-# Run (2026-12-26): M-140 the ear catch · DONE, checker's PASS in round 6, waits for Xer's yes
-Branch card/m-140 (logs/.wt/m-140), local main 87286ed joined. Not pushed, not in main. Choices: docs/DECISIONS.md, M-140.
-- What is where, tests, how to film it: docs/cards/M-140-ear.md. NEXT: into main on the coordinator's word, after Xer's yes to film 23.
+# Run (2026-12-25): M-126 the saxophone as an item · DONE, in local main (27 Dec), Xer: Ok. From 16 °C on it is only a loud noise; any moment (chase, hammer, door, PC) ends the tune and the dance
+Branch card/m-126 (logs/.wt/m-126), main d448034 joined. Not pushed. Choices: docs/DECISIONS.md, M-126.
+- Rules: `playSax`, `saxTick` in server/room.ts, `dance` in server/sebi.ts, `ITEMS.sax*`. Picture: shared/players/saxing.ts, catching.ts, client/hand.ts. Sound: shared/saxsound.ts. Tests: tests/m126-sax.test.ts.
+- Clips: `tools/sax/play.ts` (players), `tools/sax/dance.ts` (Sebi) → `tools/sax/pack.mjs`; sources in logs/m126/src (project files design/santa-cutscene/sax-item). Checker without a browser: logs/m126/nodecheck.ts. Joining: main's move files first, then `node tools/sax/pack.mjs logs/m126/clips`. Without a browser: logs/m126/sim.ts (the rig and saxing.ts, pictures and M-135's numbers). Film in the real game: `logs/m126/film.sh WHO film 600`.
+- Before publishing: replace the carol recording (CREDITS.md).
+# Run (2026-12-26): M-140 the ear catch · DONE, in local main (4af2e29), Xer's yes on 26 Dec
+Branch card/m-140 (logs/.wt/m-140), local main 87286ed joined. Choices: docs/DECISIONS.md, M-140.
+- What is where, tests, how to film it: docs/cards/M-140-ear.md.
 
 # Run (2026-12-26): M-144 the TV's loading, 33 s to 9 s · DONE
 Branch card/m-144 (logs/.wt/m-139) from 350ea6d. Repairs 1 and 2 of docs/tv-loading.md, numbers there; `shared/gpu/wall.ts`, `host/monitor.ts`. Opus reviewer read it: warm-up's pictures and matrices repaired after it.
 
-# Run (2026-12-26): M-115a the hammer scene again: push him or take it · 5dbdc2d: main 350ea6d (M-142, the new look) joined, movement passed by the animation checker; clip 17 filmed in the new look; NEXT Xer's yes, then the merge on the coordinator's turn
+# Run (2026-12-26): M-115a the hammer scene again: push him or take it · 5dbdc2d: main 350ea6d (M-142, the new look) joined, movement passed by the animation checker; DONE, in local main (9359ef9), Xer's yes to clip 17 on 26 Dec
 Films and note of round 5: logs/m115/send/up, logs/m115/pose/FOR-CHECKER.md. Filming: logs/m115/film17.sh through slot.py, then cut17b.py.
 Main dcfde1a (red room, PC, door) joined on 26 Dec: the hammer keeps its own `moment` with a `chase` in it (`chaseOf` in shared/moment.ts gives either); PULL as card/m-128 9e0028c. Waits for the checker's PASS, Xer, and the coordinator's turn.
 
