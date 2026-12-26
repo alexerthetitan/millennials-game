@@ -18,6 +18,7 @@ import type { SlapSide } from './players/slap/table.ts';
 import type { ActKind } from './players/acts.ts';
 import type { Way } from './haunt.ts';
 import type { RedVisit } from './possessed.ts';
+import type { Left } from './act1/left.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
 export type Strike = { kind: 'scratch' } | ({ kind: 'pull' } & Intent);
@@ -244,6 +245,8 @@ export interface Snapshot {
   laptop?: PcView;
   /** M-096: whose screens are broken for the rest of the round. */
   smashed?: ('marica' | 'andrei')[];
+  /** M-130: what act 1's chases left lying about, for the rest of the game. */
+  left?: Left;
   haunted?: HauntedView;
   visit?: VisitView;
   /** M-085: what players are saying, each line as long as it lasts (gone before that: cut off). */

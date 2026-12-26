@@ -2,18 +2,17 @@
 // and then over it, the slipper in his hand and through the air. Made once, in code; nothing loads and nothing compiles mid-round.
 import * as THREE from 'three';
 import type { ChaseView } from '../chases.ts';
-import { roomAt, type Point, type RoomId } from '../level/apartment.ts';
+import { roomAt, type RoomId } from '../level/apartment.ts';
 import { HZ } from '../constants.ts';
 import type { Snapshot } from '../protocol.ts';
 import { createBathAir } from './steam.ts';
-import { FLIES, GRABS, LANDS, pair, reaches } from './slipper.ts';
+import { FLIES, GRABS, LANDS, reaches } from './slipper.ts';
+import { fellow, lands, waits } from './left.ts';
 import { crooked, FLIGHT, TAKES, released } from './bill.ts';
-import { foldedAt, FOLDED, HUNG, radiatorAt } from './blanket.ts';
+import { foldedAt, FOLDED, HUNG, radiatorAt, type Lie } from './blanket.ts';
 
 /** How high it passes: over somebody who ducks. */
 const OVER = 1.42, HEAD = 1.58;
-/** Metres it goes on past them; and how far it springs back from a head. */
-const PAST = 2.6, BACK = .45, /** This far from a wall it stops. */ WALL = .2;
 /** Ticks until nothing is left of the bundle in the air. */
 const LOOSE = 3;
 const EDGE = .02, UP = new THREE.Vector3(0, 1, 0);
@@ -145,16 +144,37 @@ export function createAct1Props() {
   const to = { x: 0, z: 0 };
   /** The blanket between their hands: where it is, how it lay in the end. */
   const held = new THREE.Vector3(), right = new THREE.Vector3(), left = new THREE.Vector3();
-  let lop: number | undefined, aimed = false, over = 0;
+  let lop: number | undefined, aimed = false;
+  const flat = (one: THREE.Object3D, at: Lie) => { one.visible = true; one.position.set(at.x, .016, at.z); one.rotation.set(0, at.yaw, 0); };
+  const colours = [cloth, ...[shoe, other].flatMap((one) => one.children.map((part) => (part as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>).material))].map((material) => ({ material, own: material.color.clone() }));
+  /** The rooms of what lies about after a chase; `dims`: how bright it is in a room without light. */
+  let rests: RoomId[] = [];
+  function remains(state: Snapshot, dims: number) {
+    const { shoe: one, blanket } = state.phase === 'playing' ? state.left ?? {} : {}, dark = (at?: Lie) => !!at && (state.act === 3 || state.dark.includes(roomAt(at)!));
+    rests = [];
+    if (one) { const two = fellow(); flat(shoe, one); flat(other, two); rests.push(roomAt(one)!, roomAt(two)!); }
+    if (blanket) {
+      rests.push(roomAt({ x: blanket.x + Math.sin(blanket.yaw) * .2, z: blanket.z + Math.cos(blanket.yaw) * .2 })!);
+      const thing = blanket.lop === undefined ? pile : spread;
+      thing.visible = true;
+      thing.position.set(blanket.x, 0, blanket.z);
+      thing.rotation.y = blanket.yaw;
+      if (thing === pile) { pile.scale.setScalar(1); bundle.hang(0); } else sheet.lay(blanket.lop!);
+    }
+    const ofBlanket = dark(blanket && { ...blanket, x: blanket.x + Math.sin(blanket.yaw) * .2, z: blanket.z + Math.cos(blanket.yaw) * .2 }), ofShoe = dark(one), ofOther = !!one && dark(fellow());
+    colours.forEach(({ material, own }, i) => material.color.copy(own).multiplyScalar((i ? i > 3 ? ofOther : ofShoe : ofBlanket) ? dims : 1));
+  }
 
   /** `hand`: his right one, if he is drawn; `feet` too; `beat`: the tick with the part between two; `theirs`: both hands of the one who is chased, if they are drawn. */
-  function update(state: Snapshot, hand?: THREE.Object3D, feet: readonly THREE.Object3D[] = [], beat = state.tick, theirs?: readonly THREE.Object3D[], head?: THREE.Object3D) {
+  function update(state: Snapshot, hand?: THREE.Object3D, feet: readonly THREE.Object3D[] = [], beat = state.tick, theirs?: readonly THREE.Object3D[], head?: THREE.Object3D, dims = 1) {
     const it = state.phase === 'playing' && state.moment?.kind === 'chase' ? state.moment as ChaseView : undefined, you = it && state.players.find((p) => p.character === it.who), room = it?.stand?.room;
     for (const one of [bill, pile, spread, shoe, other]) one.visible = false;
     where = room;
     const bath = it?.id === 'bath' && !!room;
     air.update({ on: bath, tick: beat, water: state.water.includes('bathtub'), lit: !state.dark.includes('bath'), hall: !state.dark.includes('hall'), shut: state.closed.includes('bath'), head: head?.getWorldPosition(skull), feet: bath ? feet.map((foot) => { foot.getWorldPosition(step); return { x: step.x, z: step.z }; }) : [] });
-    if (!it || !you || !room || it.id !== 'bill' && it.id !== 'slipper') { threw = undefined; return; }
+    rests = [];
+    if (!it || !you || !room || it.id !== 'bill' && it.id !== 'slipper') { threw = undefined; remains(state, dims); return; }
+    for (const { material, own } of colours) material.color.copy(own);
     if (hand) { hand.getWorldPosition(palm); hand.getWorldQuaternion(turn); }
     if (it.id === 'bill') {
       bill.visible = !!hand;
@@ -178,7 +198,7 @@ export function createAct1Props() {
           sheet.lay(lop!, flew / FLIGHT, left, you.yaw - hot.yaw);
           // The bundle comes apart in the first moments.
           if (flew < LOOSE) { pile.visible = true; pile.position.copy(left).applyAxisAngle(UP, hot.yaw).add(spread.position); pile.scale.setScalar(1 - .5 * flew / LOOSE); pile.scale.y = Math.max(.05, 1 - flew / LOOSE); }
-        } else sheet.lay(lop ?? 0);
+        } else sheet.lay(lop ?? state.left?.blanket?.lop ?? 0);
         return;
       }
       const k = covers ? Math.max(0, Math.min(1, (since - TAKES) / 6)) : 0, taken = k * k * (3 - 2 * k);
@@ -189,9 +209,9 @@ export function createAct1Props() {
       pile.rotation.y = lies.yaw + Math.atan2(Math.sin(you.yaw - lies.yaw), Math.cos(you.yaw - lies.yaw)) * taken;
       return;
     }
-    const { lies } = pair(), hits = reaches(it), t = state.tick - it.at, age = hits === undefined ? -1 : t - (hits - FLIES), flat = (one: THREE.Object3D, at: Point, yaw: number) => { one.visible = true; one.position.set(at.x, .016, at.z); one.rotation.set(0, yaw, 0); };
+    const hits = reaches(it), t = state.tick - it.at, age = hits === undefined ? -1 : t - (hits - FLIES);
     // The pair by the door, toes to the room; one of them stays.
-    flat(other, { x: lies.x + .03, z: lies.z - .13 }, 1.75);
+    flat(other, fellow());
     if (hits !== undefined && age >= 0) {
       const mark = it.marks![0], one = it.part + (mark.at - it.at);
       if (threw !== one) {
@@ -200,17 +220,15 @@ export function createAct1Props() {
         // Where their head will be: out in the hall they run on.
         const on = it.part === 'door' ? 2.2 * FLIES / HZ : 0;
         to.x = you.x - Math.sin(you.yaw) * on; to.z = you.z - Math.cos(you.yaw) * on;
-        // As fast as it came, until something stops it.
-        const l = Math.hypot(to.x - thrown.x, to.z - thrown.z) || 1, dx = (to.x - thrown.x) / l, dz = (to.z - thrown.z) / l, there = roomAt(to);
-        for (over = 0; over < PAST && roomAt({ x: to.x + dx * (over + WALL), z: to.z + dz * (over + WALL) }) === there;) over += .1;
       }
       const far = Math.hypot(to.x - thrown.x, to.z - thrown.z) || 1, x = (to.x - thrown.x) / far, z = (to.z - thrown.z) / far, bonk = mark.hit === false, high = bonk ? HEAD : OVER, short = bonk ? .12 : 0, k = Math.min(1, age / FLIES), after = Math.min(1, Math.max(0, age - FLIES) / LANDS);
-      const gone = (far - short) * k + (bonk ? -BACK : over) * after, y = after > 0 ? Math.max(.016, high + (bonk ? .12 * Math.sin(Math.PI * Math.min(1, after * 2)) : 0) - high * after * after) : thrown.y + (high - thrown.y) * k + .1 * Math.sin(Math.PI * k);
+      // To their head, and from there to where the server has it lie.
+      const gone = (far - short) * k, end = state.left?.shoe ?? lands(thrown, to, bonk), px = thrown.x + x * gone, pz = thrown.z + z * gone, y = after > 0 ? Math.max(.016, high + (bonk ? .12 * Math.sin(Math.PI * Math.min(1, after * 2)) : 0) - high * after * after) : thrown.y + (high - thrown.y) * k + .1 * Math.sin(Math.PI * k);
       shoe.visible = true;
-      shoe.position.set(thrown.x + x * gone, y, thrown.z + z * gone);
-      shoe.rotation.set(after < 1 ? Math.min(age, FLIES + LANDS) * .9 : 0, Math.atan2(x, z) + (after < 1 ? 0 : .7), 0, 'YXZ');
-    } else if (threw !== undefined && (it.part === 'over' || it.part === 'thud' || it.part === 'caught')) shoe.visible = true;
-    else if (it.part === 'aims' && t < GRABS) flat(shoe, lies, 1.5);
+      shoe.position.set(px + (end.x - px) * after, y, pz + (end.z - pz) * after);
+      shoe.rotation.set(after < 1 ? Math.min(age, FLIES + LANDS) * .9 : 0, after < 1 ? Math.atan2(x, z) : end.yaw, 0, 'YXZ');
+    } else if (it.part === 'over' || it.part === 'thud' || it.part === 'caught' && threw !== undefined) { if (state.left?.shoe) flat(shoe, state.left.shoe); else shoe.visible = true; }
+    else if (it.part === 'aims' && t < GRABS) flat(shoe, waits());
     else if (hand) {
       threw = undefined;
       shoe.visible = true;
@@ -221,7 +239,7 @@ export function createAct1Props() {
   }
   return {
     group, update,
-    show(seen: ReadonlySet<RoomId>) { group.visible = where !== undefined && (seen.has(where) || where === 'bath' && seen.has('hall')); },
+    show(seen: ReadonlySet<RoomId>) { group.visible = where !== undefined && (seen.has(where) || where === 'bath' && seen.has('hall')) || rests.some((room) => seen.has(room)); },
     /** Everything drawn once, before the round. */
     prepare() { group.visible = true; air.prepare(); for (const one of [bill, pile, spread, shoe, other]) one.visible = true; },
     /** (The world frees geometries and materials.) */

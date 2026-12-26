@@ -1442,6 +1442,13 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Seen in the bathroom's films and mended: steam (a square with a soft picture on it) wiped out the wall's reflections behind the whole square on the TV. What is as good as air says so (`material.userData.air`, shared/gpu/wall.ts) and leaves them alone; nothing else changes. The towel rails and the hall's panel go dark with their room's lamp (shared/heaters.ts). In the dark the camera looks down at the light under the door and his feet in it, no longer at a back without a head; their face comes only after the shadows have left.
 - After a fresh viewer (told nothing; understood all six ways): in the dark a film lights the face a fifth as much as in the light (it looked like a mask; whole game, acts 1 and 2), steam keeps away from their head (it cut through the hair), and Sebi at the door is filmed wider.
 
+## M-130 (2026-12-27): what the chases knock about stays there
+- **The blanket and the slippers lie where the scene left them for the rest of the game** (Xer: what has come down stays so). shared/act1/left.ts works it out on the server, tick by tick; the Room keeps it outside of what a checkpoint puts back; `left` in the snapshot, so also for a phone that comes later. A new game is tidy.
+- Not in `closed` as M-145's bookcase: that list says yes or no, these need a place. They lie flat, nobody has to go round them.
+- **The slipper ends where the server says**: past them until a wall or furniture, or back off the head. The page flies it there from its own picture of his hand. Never into a cupboard.
+- Broken off in the middle: the blanket as it lay, the slipper beside him.
+- **Main 61bb1ea joined**: my clips are laid with M-131's tools/moves/filmed.mjs (`spot` added: a run on the spot). M-128's clasp.ts is not needed here: nobody grabs anybody in these three.
+
 ## M-130 (2026-12-26): the bathroom's chase is filmed, the first of the three
 - **One bathroom.** The scene is only in Baie. Baia 2 has a wooden door (no Sebi to see through it), no button to press and one place for a camera.
 - **Takes** (CMU mocap, free, and Sebi's own clips): Sebi bangs on the glass 82_16, sings along 120_04, flings the door open and points `MxAngryPoint`; the player bends over the water 02_10, sings with gestures 26_04 (at 1.4 times its speed: in a hurry), presses the button 111_17, shrugs `MxShrug`, flinches `Scared`. Packed by tools/moves/act1.mjs. `spread` turns whole arms outwards: on narrower shoulders than the actor's the wrists crossed before the face.

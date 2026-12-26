@@ -777,7 +777,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     }
     // M-130: once both bodies stand, for what they hold.
     const chased = state.moment?.kind === 'chase' && state.phase === 'playing' ? state.moment.who : undefined;
-    comedy.update(state, drawn ? palm ??= npc.group.getObjectByName('RightMiddleIntermediate') ?? npc.group.getObjectByName('RightHand') : undefined, drawn ? soles ??= ['LeftFoot', 'RightFoot'].flatMap((name) => npc.group.getObjectByName(name) ?? []) : [], beat, chased && characters.get(chased)!.group.visible ? handsOf(chased) : undefined, chased && state.moment?.kind === 'chase' && state.moment.id === 'bath' ? characters.get(chased)!.group.getObjectByName('Head') : undefined);
+    comedy.update(state, drawn ? palm ??= npc.group.getObjectByName('RightMiddleIntermediate') ?? npc.group.getObjectByName('RightHand') : undefined, drawn ? soles ??= ['LeftFoot', 'RightFoot'].flatMap((name) => npc.group.getObjectByName(name) ?? []) : [], beat, chased && characters.get(chased)!.group.visible ? handsOf(chased) : undefined, chased && state.moment?.kind === 'chase' && state.moment.id === 'bath' ? characters.get(chased)!.group.getObjectByName('Head') : undefined, HEAP_DIM[security ? 'tv' : 'phone'][state.act === 3 ? 'horror' : 'off']);
     const smith = hammerOf(state.red);
     hammering.carry(smith, smith && smith !== me ? models.get(smith)?.rig : undefined);
     // M-106: her hand on somebody's throat, once both bodies stand.

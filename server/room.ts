@@ -15,6 +15,7 @@ import { Chase } from './chase.ts';
 import { Door } from './door.ts';
 import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
 import { ACT1 } from '../shared/chases-act1.ts';
+import { Leaving } from '../shared/act1/left.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
 import { atDoor, DOOR_ID, doorRows, doorYaw } from '../shared/door.ts';
 import { catcher } from '../shared/level/throw.ts';
@@ -171,6 +172,8 @@ export class Room {
   /** M-130. */
   private act1 = new Act1();
   private staging?: Staging;
+  /** What its chases left lying about: for the whole game, whichever checkpoint it goes on from. */
+  private litter = new Leaving();
   /** M-128: which chases there were this game, and whose the last one was. */
   private readonly chased = new Map<ChaseId, number>();
   private participants = new Set<Character>();
@@ -590,6 +593,7 @@ export class Room {
     this.finale = undefined;
     this.moment = undefined;
     this.act1 = new Act1();
+    this.litter = new Leaving();
     this.staging = undefined;
     this.chased.clear();
     this.red = { thermostat: 'wall', opened: false };
@@ -1812,6 +1816,7 @@ export class Room {
     const { poses: { sebi, you }, eye, chose } = this.staging;
     if (it.stand && (it.stand.eye !== eye || it.stand.chose !== chose)) it.stand = { ...it.stand, eye, ...(chose ? { chose } : {}) };
     player.pose = { ...you };
+    this.litter.tick(view, now, sebi, you, this.closed);
     this.sebi?.play(now, sebi, linesAt(view, now, !wet(roomAt(you), [...this.water.keys()])));
   }
   /** M-130: act 1's three chases, once a round each, in a quiet minute while he is about his own business; two of them in act 2 as well. */
@@ -3389,6 +3394,7 @@ export class Room {
       ...(this.phase === 'playing' ? { items: this.items.view(this.round.elapsed) } : {}),
       ...(pc ? { pc } : {}), ...(laptop ? { laptop } : {}),
       ...(this.phase === 'playing' && this.smashed.length ? { smashed: this.smashed } : {}), ...(this.phase === 'playing' && this.haunted.view ? { haunted: this.haunted.view } : {}),
+      ...(this.phase === 'playing' && Object.keys(this.litter.left).length ? { left: this.litter.left } : {}),
       ...(this.phase === 'playing' && this.visit.view ? { visit: this.visit.view } : {}),
       ...(this.phase === 'playing' && this.ballot.busy ? { vote: this.ballot.view(this.round.elapsed) } : {}),
       ...(this.phase === 'playing' ? { advice: this.adviceView(), ...(this.lockup?.active ? { lockup: this.lockup.view() } : {}) } : {}),

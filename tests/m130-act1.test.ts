@@ -10,12 +10,13 @@ import { PACE, Staging, type Stage } from '../server/staging.ts';
 import { blocks, hidden } from '../server/takes.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACT1, ACT1_CHASES, ACT1_DANGER, type Act1Chase } from '../shared/chases-act1.ts';
+import { fellow } from '../shared/act1/left.ts';
 import { UP } from '../shared/act1/slipper.ts';
 import type { ChaseView } from '../shared/chases.ts';
 import { HZ, type Character } from '../shared/constants.ts';
-import { doors, landmarks, radiators, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { doors, furniture, landmarks, radiators, roomAt, walls, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { useLayout } from '../shared/level/layout.ts';
-import { blocked, heaterInReach } from '../shared/level/motion.ts';
+import { blocked, distanceTo, heaterInReach } from '../shared/level/motion.ts';
 import { leftOut, shotOf } from '../shared/moment.ts';
 import { chaseWords } from '../shared/strings.ro.ts';
 import { doorSide, radiatorStand } from '../server/navigation.ts';
@@ -337,4 +338,46 @@ test('the first knock lets the slipper go first in act 2, but not for ever', () 
   assert.equal(knocked(ACT1.knock - .1, ['bill', 'bath']), false);
   assert.equal(knocked(ACT1.knock - .1, ['bill', 'bath', 'slipper']), true);
   assert.equal(knocked(ACT1.knock, ['bill']), true);
+});
+
+test('the blanket and the slippers stay where they came to lie: at the next checkpoint too, not in a new game', () => {
+  const lying = (id: 'bill' | 'slipper', good: boolean, way: 0 | 1 = 0) => {
+    const g = game(['alex', 'rada']);
+    if (id === 'bill') { g.put('alex', radiatorStand('living')); g.inside.open.push('living'); }
+    else { g.inside.round.temperature = ACT1.slipper; g.put('alex', landmarks.patrol.kitchen); }
+    assert.equal(g.room.snapshot().left, undefined, 'a new game is tidy');
+    g.tick();
+    assert.equal(g.view()?.id, id);
+    let last = g.room.snapshot().left;
+    g.run(good, way);
+    last = structuredClone(g.room.snapshot().left);
+    g.tick(5 * HZ);
+    assert.deepEqual(g.room.snapshot().left, last, 'and nothing moves it');
+    return { g, left: last! };
+  };
+  const covered = lying('bill', true), sat = lying('bill', true, 1), slow = lying('bill', false);
+  assert.ok(covered.left.blanket!.lop! < .1, 'patted straight');
+  for (const { left } of [sat, slow]) assert.ok(left.blanket, 'folded, or over it crooked');
+  assert.equal(sat.left.blanket!.lop, undefined);
+  for (const [good, way] of [[true, 0], [true, 1], [false, 0]] as const) {
+    const { left } = lying('slipper', good, way), shoe = left.shoe!;
+    assert.ok(walls.every((w) => distanceTo(shoe, w) > .13), `clear of the walls: ${JSON.stringify(shoe)}`);
+    assert.ok(Math.hypot(shoe.x - fellow().x, shoe.z - fellow().z) > .2, `not on the other one: ${JSON.stringify(shoe)}`);
+    assert.ok(!furniture.some((f) => !f.hidden && f.height > .05 && shoe.x > f.box.x && shoe.x < f.box.x + f.box.w && shoe.z > f.box.z && shoe.z < f.box.z + f.box.d), 'not in the furniture');
+  }
+  // Death and on from a checkpoint: the same list of what the flat goes back to does not have it.
+  const { g, left } = covered, room = g.room as unknown as { phase: string; again(n: unknown): { ok: boolean }; deaths: { back(n: number): unknown }; choices(): { n: number }[]; lose(who: unknown): void };
+  g.inside.round.temperature = 16;
+  g.tick();
+  assert.equal(g.room.snapshot().act, 3);
+  for (const s of g.inside.sessions.values()) room.lose(s);
+  g.tick(12 * HZ);
+  assert.equal(room.phase, 'lost');
+  assert.ok(room.again(room.choices()[0].n).ok);
+  g.tick();
+  assert.deepEqual(g.room.snapshot().left, left);
+  // (What a new game begins with.)
+  (g.room as unknown as { phase: string }).phase = 'lobby';
+  assert.ok(g.room.start().ok);
+  assert.equal(g.room.snapshot().left, undefined);
 });
