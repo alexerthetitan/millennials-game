@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { progress } from '../host/progress.ts';
-import { HZ, ROUND } from '../shared/constants.ts';
+import { HZ } from '../shared/constants.ts';
 import { bind, type Hub } from '../server/bind.ts';
 import { Room } from '../server/room.ts';
 import type { Commands, Events, JoinResult, Result, Snapshot } from '../shared/protocol.ts';
@@ -200,7 +200,7 @@ test('both phones and TV get the final result once, then a new room restores the
     const [x, z] = stickToward(me(), landmarks.thermostat);
     phone.listeners.input!({ x, z, yaw: 0, seq });
   };
-  for (let i = 0; i < ROUND.durationTicks && tv.snapshot()?.phase === 'playing'; i++) {
+  for (let i = 0; i < 15 * 60 * HZ && tv.snapshot()?.phase === 'playing'; i++) {
     send(first, alex, aim.yaw);
     send(second, rada, facing(rada(), dial));
     // Step 4: caught players are lectured in the kitchen; both answer Sebi's way so nobody turns ghost.
@@ -234,9 +234,9 @@ test('both phones and TV get the final result once, then a new room restores the
   assert.ok(privateMode.restore());
 });
 
-test('only the TV can replay a solo timeout and navigate back to the lobby', () => {
-  const hub = new TestHub();
-  const tick = bind(hub, new Room(code), joinUrl, qr);
+test('only the TV can replay a lost round and navigate back to the lobby', () => {
+  const hub = new TestHub(), room = new Room(code);
+  const tick = bind(hub, room, joinUrl, qr);
   const tv = hub.connect('tv', hostOrigin);
   const phone = hub.connect('phone');
   const go = (peer: TestSocket, target: Parameters<Commands['navigate']>[0]) =>
@@ -247,7 +247,9 @@ test('only the TV can replay a solo timeout and navigate back to the lobby', () 
   assert.equal(go(tv, 'select'), true);
   assert.equal(go(phone, 1), false);
   assert.equal(go(tv, 1), true);
-  for (let i = 0; i < 15 * 60 * HZ; i++) tick();
+  tick();
+  (room as unknown as { round: { fail(): void } }).round.fail();
+  tick();
   assert.equal(tv.snapshot()?.phase, 'lost');
   for (const action of ['select','lobby','replay',1] as const) assert.equal(go(phone, action), false);
   assert.equal(go(tv, 'replay'), true);

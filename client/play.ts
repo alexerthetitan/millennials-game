@@ -16,7 +16,6 @@ import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
 import { landing, maySlap, smacked } from '../shared/level/slap.ts';
 import { approachable, helpOf, helpReady, lockedDoor, outlineState, shapeKey, useLabel } from '../shared/highlight.ts';
-import { HEART, heartsOf } from '../shared/lives.ts';
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
@@ -131,7 +130,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   app.innerHTML = `<div class="play${desktop ? ' desktop' : ''}">
     <div class="vignette"></div><div id="chased" aria-hidden="true"></div><div id="hot" aria-hidden="true"></div><div id="dot" aria-hidden="true"></div>
-    <div id="lives" role="img" hidden></div>
     <div id="look" aria-label="${controls.look}"></div>
     <div id="stick" aria-label="${controls.move}"><i></i><b class="run"></b></div>
     <div id="runhint" role="status" hidden>${goals.run}</div>
@@ -165,18 +163,17 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     </div>
   </div>`;
   const root = app.querySelector<HTMLElement>('.play')!;
-  const lives = root.querySelector<HTMLElement>('#lives')!;
-  let livesShown = '';
   const use = root.querySelector<HTMLButtonElement>('#use')!;
   const reading = root.querySelector('.temperature b')!;
   const sermon = lectureScreen(root, socket);
   // Laptop: when the lecture sheet came up (the letter keys wait a moment, A is also "walk left").
   let sheetAt = 0, sheetOpen = false;
-  socket.on('lecture', (view) => {
+  const preach = (view: Parameters<typeof sermon.show>[0]) => {
     if (view && !sheetOpen) sheetAt = performance.now();
     sheetOpen = !!view;
     sermon.show(view);
-  });
+  };
+  socket.on('lecture', preach);
   const pad = keypad(root, socket);
   const announcer = createAnnouncer(root);
   // M-044: a page of Sebi's notebook, on its finder's phone only. The player stands still while reading.
@@ -522,6 +519,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   };
   if (stage) prepared = true;
   if (stage && !stage.done) root.append(stage.cover);
+  // M-123: going on from a death builds this screen anew in the middle of the story: dark over the picture (not over the buttons) until the
+  // flat and everybody's body are in, or the bare flat and the capsules are seen for half a second.
+  const waking = first.again ? document.createElement('div') : undefined;
+  if (waking) { waking.className = 'waking'; root.querySelector('.vignette')!.before(waking); }
+  const awake = () => requestAnimationFrame(() => requestAnimationFrame(() => {
+    waking?.classList.add('over');
+    setTimeout(() => waking?.remove(), 400);
+  }));
   void (stage ? overlay().then(() => stage.ready) : startApartment(files, renderer, world, root, undefined,
     async () => {
       await overlay();
@@ -554,7 +559,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // The detailed flat came and would not go up: the light one, in the same seat.
     console.warn('apartment: the round could not be built', error);
     if (stage && !disposed) giveUp();
-  });
+  }).finally(awake);
   /** The realistic flat is drawn: the loading before it does not count as slow. */
   let flatShown = false, shownAt = 0;
   // M-040: slow for three seconds: the grain goes, then the shine, then pixels. Every round starts whole.
@@ -1169,19 +1174,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (root.classList.contains('horror') !== (state.act === 3)) root.classList.toggle('horror', state.act === 3);
     if (root.classList.contains('heating') !== state.heating) root.classList.toggle('heating', state.heating);
     if (ghost) hauntPanel(player, state);
-    // M-104: one heart goes, and it is seen going: the others are not drawn anew.
-    const hearts = heartsOf(player);
-    if (livesShown !== hearts.join()) {
-      livesShown = hearts.join();
-      if (lives.children.length !== hearts.length) lives.innerHTML = `<svg viewBox="0 0 24 24"><path d="${HEART}"/></svg>`.repeat(hearts.length);
-      hearts.forEach((heart, i) => {
-        const was = lives.children[i].getAttribute('class');
-        lives.children[i].setAttribute('class', heart === 'lost' && was ? was.startsWith('lost') ? was : 'lost gone' : heart);
-      });
-      lives.classList.toggle('last', player.lives?.now === 1);
-      lives.hidden = !hearts.length;
-      lives.setAttribute('aria-label', caught.lives(player.lives?.now ?? 0));
-    }
     if (!seat) local.reconcile(player, ghost ? outdoors(state) : lanes(state.closed, state.stairs, me), performance.now());
     const degrees = monitor.degrees(state.temperature);
     if (reading.textContent !== degrees) {
@@ -1480,7 +1472,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     clearTimeout(steady);
     clearTimeout(keyTimer);
     snow.dispose();
-    socket.off('lecture', sermon.show);
+    socket.off('lecture', preach);
     socket.off('page', read);
     sermon.dispose();
     ballot.dispose();
@@ -1512,6 +1504,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     world.dispose();
     if (eyes) { dropStage(); closeGpu(); }
     renderer.dispose();
+    // M-123: every try has a renderer of its own; the browser keeps only so many contexts.
+    renderer.forceContextLoss();
     unhook?.();
     leave();
   } };

@@ -32,11 +32,11 @@ import { KINDS } from '../server/scares.ts';
 import { partOf, type ChaseView } from '../shared/chases.ts';
 import { PLAYER_LINES } from '../shared/player-lines.ts';
 import { doorSide, route, sees } from '../server/navigation.ts';
-import { ACTS, CHARACTERS, EJECT, HZ, ITEMS, LAMP, LOCKUP, PACE, REDROOM, ROUND, SNATCH, STAIRS, WALK_SPEED, KEY } from '../shared/constants.ts';
+import { ACTS, CHARACTERS, EJECT, HZ, ITEMS, LAMP, LOCKUP, PACE, REDROOM, ROUND, WALK_SPEED, KEY } from '../shared/constants.ts';
 import { heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, standSpot, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
 import { containers, frontPoint, itemTargets, type Container, type ItemKind } from '../shared/level/items.ts';
-import { LIFT, LIFT_SCENE } from '../shared/adita/story.ts';
+import { LIFT_SCENE } from '../shared/adita/story.ts';
 import { digitSpot, lights } from '../shared/level/digits.ts';
 import { handlePlace, lampFoot, lampSpot } from '../shared/level/lamp.ts';
 import { ANOMALIES, DIGIT_ROOMS, floorOf, HOME, PADLOCK, SEARCHED, TOP, GRANNY } from '../shared/level/stairs.ts';
@@ -215,10 +215,21 @@ interface Bot {
   flee?: Point; fleeAt?: number;
 }
 
+const freshStats = () => ({ /** M-123: deaths, and the ticks from each checkpoint to the loss that was played again. */ deaths: 0, again: [] as { place: string; ticks: number }[], ten: 0, flip: 0, ice: 0, broken: 0, hung: 0, end: 0, lectures: 0, captures: [] as Capture[], ghosts: 0, wrong: 0, windows: 0, lures: 0,
+  opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', scares: undefined as Room['scares'] | undefined, shades: undefined as Room['shades'] | undefined, chatter: undefined as Room['chatter'] | undefined, sebiLines: [] as string[], result: 'clock' as string,
+  // M-032: the tick the climb first showed each floor (0 = the front door opens), when it ended (the door shuts),
+  // whether the top floor sent them back, the last floor reached, and why a lost round was lost.
+  pages: 0, slips: [0, 0, 0], /** M-119: her evening: adverts, looks, attacks at the end, throws. */ hers: { breaks: 0, glances: 0, ends: 0, grips: 0 }, floorAt: [] as number[], climbEnd: 0, slam: 0, all: 0, floor: -1, lost: '',
+  // M-053: warnings and visits per floor, lectures that came of them.
+  warned: [0, 0, 0], visits: [0, 0, 0], caught: 0, sweep: undefined as string | undefined,
+  /** M-110: since when the wrench is on; oil poured, and how often he slipped on it. */
+  wrench: 0, oil: 0, fell: 0, dazed: 0 });
+type Stats = ReturnType<typeof freshStats>;
+
 /** M-030: the bots, attachable to any Room with a round running: `sockets[i]` plays CHARACTERS[i]. Each server tick:
  *  before() (they read the snapshot and send input and USE like phones), room.tick(), after() (stats; false once the
  *  round ended). logs/m030 uses it to play a round through the real server while the phone pages are joined. */
-export function drive(room: Room, sockets: string[], index: number) {
+export function drive(room: Room, sockets: string[], index: number, going?: Stats) {
   const random = seeded(4000 + index);
   const bots: Bot[] = (['heater', 'helper', 'lurer', 'helper'] as const).slice(0, sockets.length).map((role, i) =>
     ({ socket: sockets[i], role, path: [], wait: 0, seq: 1e6, search: 0, away: 0, look: 0, notice: 0, still: 0, read: 0 }));
@@ -235,15 +246,7 @@ export function drive(room: Room, sockets: string[], index: number) {
   }
   const all = (room as unknown as { sessions: Map<string, { socket: string | null; pose: Point & { yaw: number } }> }).sessions;
   const sessions = sockets.map((socket) => [...all.values()].find((session) => session.socket === socket)!);
-  const stats = { chanceUsed: false, ten: 0, flip: 0, ice: 0, broken: 0, hung: 0, end: 0, lectures: 0, captures: [] as Capture[], ghosts: 0, wrong: 0, windows: 0, lures: 0,
-    opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', scares: undefined as Room['scares'] | undefined, shades: undefined as Room['shades'] | undefined, chatter: undefined as Room['chatter'] | undefined, sebiLines: [] as string[], result: 'clock' as string,
-    // M-032: the tick the climb first showed each floor (0 = the front door opens), when it ended (the door shuts),
-    // whether the top floor sent them back, the last floor reached, and why a lost round was lost.
-    pages: 0, slips: [0, 0, 0], /** M-119: her evening: adverts, looks, attacks at the end, throws. */ hers: { breaks: 0, glances: 0, ends: 0, grips: 0 }, floorAt: [] as number[], climbEnd: 0, slam: 0, all: 0, floor: -1, lost: '',
-    // M-053: warnings and visits per floor, lectures that came of them.
-    warned: [0, 0, 0], visits: [0, 0, 0], caught: 0, sweep: undefined as string | undefined,
-    /** M-110: since when the wrench is on; oil poured, and how often he slipped on it. */
-    wrench: 0, oil: 0, fell: 0, dazed: 0 };
+  const stats = going ?? freshStats();
   // M-032: what the team knows about the flight it is on (forgotten on every arrival).
   let visit = { since: -1, searched: new Set<string>(), visited: new Set<string>(), blindTo: new Map<string, boolean>(), at: 0, told: new Map<number, number>(), looked: new Set<RoomId>(), slipped: 0, wrong: false };
   let lastPoll = 0;
@@ -1045,9 +1048,8 @@ export function drive(room: Room, sockets: string[], index: number) {
     if (after.sebi && after.sebi.lectures > before) stats.lectures++;
     // M-055: every capture of the horror act and how it ended.
     after.players.forEach((p, i) => {
-      const open = stats.captures.findLast((c) => c.who === i && !c.end), jail = (room as unknown as { sebi: { lockup: { locks(who: string): number } } }).sebi?.lockup;
-      const locks = p.character && jail ? jail.locks(p.character) : 0;
-      if (p.locked === 'in' && (!open || open.n !== locks)) { if (open) open.end = 'again'; stats.captures.push({ who: i, n: locks, at: tick, way: '' }); return; }
+      const open = stats.captures.findLast((c) => c.who === i && !c.end), jail = (room as unknown as { sebi: { lockup: { since: number } } }).sebi?.lockup;
+      if (p.locked === 'in' && (!open || open.out)) { if (open) open.end = 'again'; stats.captures.push({ who: i, n: stats.captures.filter((c) => c.who === i).length + 1, at: jail?.since ?? tick, way: '' }); return; }
       if (!open) return;
       if (p.locked === 'out' && !open.out) open.out = tick;
       if (p.blind && !open.way) open.way = 'light';
@@ -1082,12 +1084,10 @@ export function drive(room: Room, sockets: string[], index: number) {
     stats.changes = (room as unknown as { director: { log: { kind: string }[] } }).director.log.map((c) => c.kind[0]).join('');
     const npc = (room as unknown as { sebi?: { ceilings: number; fakes: number } }).sebi;
     stats.changes += ' ^' + (npc?.ceilings ?? 0) + ' ~' + (npc?.fakes ?? 0);
-    // M-034: a solo round whose one second chance is gone.
-    stats.chanceUsed = players === 1 && !(room as unknown as { chance: boolean }).chance;
     stats.result = after.phase === 'playing' ? 'clock' : after.phase;
     if (after.phase !== 'playing') {
       // The snapshot of an ended round no longer says who is a ghost: ask the seats.
-      if (after.phase === 'lost') stats.lost = sessions.every((s) => (s as { ghost?: boolean }).ghost) ? 'ghosts' : 'time';
+      if (after.phase === 'lost') stats.lost = sessions.every((s) => (s as { ghost?: boolean }).ghost) ? 'ghosts' : after.broken ? 'hammer' : 'gone';
       stats.result += ' ' + after.temperature + '°';
       stats.stars = after.recap?.stars;
       return false;
@@ -1106,16 +1106,31 @@ function simulate(index: number) {
   room.navigate('select');
   room.navigate(1);
   if (process.env.LIFT !== '0') room.prepared('tv', true);
-  const bots = drive(room, sockets, index);
+  // M-123: MERCY=1: whoever he catches after Baia 2 has been used goes in there again, as before M-128's struggle.
+  room.mercy = process.env.MERCY === '1';
+  let bots = drive(room, sockets, index);
+  const story = room as unknown as { deaths: { safe?: { place: unknown } } };
+  let place: unknown, since = 0;
   const said: string[] = [];
   let count = 0;
-  // M-032: the climb adds its own minutes to the clock.
-  for (let tick = 0; tick < ROUND.durationTicks + STAIRS.clockTicks + SNATCH.stillTicks + (LIFT.alone + LIFT.open + 10) * HZ && room.playing; tick++) {
+  for (let tick = 0; tick < 90 * 60 * HZ && room.playing; tick++) {
     const state = bots.before(tick);
     room.tick();
     const say = room.snapshot().sebi?.say;
     if (say && say.n !== count) { count = say.n; said.push(say.id); }
-    if (!bots.after(tick, state)) break;
+    const safe = story.deaths.safe;
+    if (safe && safe !== place) { place = safe; since = tick; }
+    if (!bots.after(tick, state)) {
+      // On from the first death, as the TV offers it.
+      const choice = room.snapshot().choices?.[0];
+      if (!choice) break;
+      bots.stats.deaths += room.snapshot().choices!.reduce((n, c) => n + c.who.length, 0);
+      bots.stats.again.push({ place: String(safe?.place), ticks: tick - since });
+      if (!room.again(choice.n).ok) break;
+      bots = drive(room, sockets, index + 1000 * bots.stats.again.length, bots.stats);
+      place = story.deaths.safe;
+      since = tick;
+    }
   }
   Math.random = real;
   bots.stats.scares = room.scares;
@@ -1164,7 +1179,10 @@ console.log('per floor, s: ' + [0, 1, 2, 3, TOP, HOME].map((f) => (f === HOME ? 
 const climbed = results.filter((r) => r.floorAt[TOP]);
 console.log('floor 23, s: to the slam ' + spread(climbed.filter((r) => r.slam).map((r) => (r.slam - r.floorAt[TOP]) / HZ)) + ' · slam to the last find ' + spread(climbed.filter((r) => r.all).map((r) => (r.all - r.slam) / HZ))
   + ' · then down ' + spread(climbed.filter((r) => r.floorAt[HOME]).map((r) => (r.floorAt[HOME] - r.all) / HZ)));
-if (players === 1) console.log('second chance used: ' + results.filter((r) => r.chanceUsed).length + '/' + rounds + ' rounds, ' + wins.filter((r) => r.chanceUsed).length + ' of them won');
+// M-123.
+const again = results.flatMap((r) => r.again), byPlace = [...new Set(again.map((a) => a.place))].sort();
+console.log('returns per round ' + (again.length / rounds).toFixed(2) + ' (' + [0, 1, 2, 3].map((n) => n + (n > 2 ? '+' : '') + '×' + results.filter((r) => n > 2 ? r.again.length >= n : r.again.length === n).length).join(' ') + ') · deaths undone ' + results.reduce((a, r) => a + r.deaths, 0)
+  + ' · played again, s: ' + spread(again.map((a) => a.ticks / HZ)) + ' · from ' + byPlace.map((p) => p + ' ' + again.filter((a) => a.place === p).length).join(', '));
 console.log('puzzle mistakes per round, floors 1 2 3: ' + [0, 1, 2].map((f) => (results.reduce((a, r) => a + r.slips[f], 0) / rounds).toFixed(2)).join(' '));
 const climbs = results.filter((r) => r.floorAt[1]);
 console.log('Bunica per round: ' + (['breaks', 'glances', 'ends', 'grips'] as const).map((k) => k + ' ' + (climbs.reduce((a, r) => a + r.hers[k], 0) / Math.max(1, climbs.length)).toFixed(2)).join(' · '));
@@ -1174,7 +1192,7 @@ console.log('Sebi on floors 1 2 3, warnings per round: ' + [0, 1, 2].map((f) => 
   + ' · caught in a visit: ' + results.reduce((a, r) => a + r.caught, 0));
 const hot = results.filter((r) => r.wrench);
 console.log('the wrench: in ' + hot.length + '/' + rounds + ' rounds, at minute ' + avg(hot.map((r) => r.wrench)) + ' · oil poured ' + results.reduce((a, r) => a + r.oil, 0) + ', slipped on ' + results.reduce((a, r) => a + r.fell, 0));
-console.log('notebook pages per round: ' + (results.reduce((a, r) => a + r.pages, 0) / rounds).toFixed(2) + ', both found in ' + results.filter((r) => r.pages === 2).length + '/' + rounds);
+console.log('notebook pages per round: ' + (results.reduce((a, r) => a + r.pages, 0) / rounds).toFixed(2) + ', all six found in ' + results.filter((r) => r.pages === 6).length + '/' + rounds);
 // M-055: a player's first capture, second and later, by how it ended.
 const all = results.flatMap((r) => r.captures), kinds = ['free', 'caught', 'clock', 'again', 'round'] as const;
 const tally = (list: Capture[]) => list.length + ': ' + kinds.map((k) => k + ' ' + list.filter((c) => (c.end ?? 'round') === k).length).join(', ');

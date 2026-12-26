@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { ACTS, HEAT, HZ, ROUND } from '../shared/constants.ts';
+import { ACTS, HEAT, HZ } from '../shared/constants.ts';
 import { landmarks, roomAt, rooms } from '../shared/level/apartment.ts';
 import { feeds } from '../shared/level/cameras.ts';
 import { nearby } from '../shared/level/motion.ts';
@@ -109,7 +109,8 @@ test('a replay resets the act, the darkness and the stings', () => {
   heatAll(inside);
   for (let i = 0; i < HEAT.degreeTicks + 1 && room.snapshot().act < 3; i++) { heatAll(inside); room.tick(); }
   assert.equal(room.snapshot().act, 3);
-  for (let i = 0; i < ROUND.durationTicks && room.playing; i++) room.tick();
+  (inside.round as unknown as { fail(): void }).fail();
+  room.tick();
   assert.equal(room.snapshot().phase, 'lost');
   assert.equal(room.navigate('replay').ok, true);
   const fresh = room.snapshot();

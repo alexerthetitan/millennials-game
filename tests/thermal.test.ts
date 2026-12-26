@@ -25,12 +25,11 @@ function ticksPerDegree(radiators: number) {
 }
 
 // M-026 step 9 (pacing): 150 s a degree for one radiator (was 90 s: bots that play well won at minute 8.9).
-test('the constants match the design: 150 s a degree for one radiator, 2.5 s valve, 6 s tape, 15 s finale, 15 min round', () => {
+test('the constants match the design: 150 s a degree for one radiator, 2.5 s valve, 6 s tape, 15 s finale', () => {
   assert.equal(HEAT.degreeTicks, 150 * HZ);
   assert.equal(HEAT.valveTicks, 2.5 * HZ);
   assert.equal(HEAT.untapeTicks, 6 * HZ);
   assert.equal(ROUND.holdTicks, holdDuration);
-  assert.equal(ROUND.durationTicks, roundDuration);
   assert.equal(ACTS.unease, 10);
   assert.equal(ACTS.horror, 16);
   assert.equal(ACTS.stareTicks, 4 * HZ);
@@ -140,12 +139,14 @@ test('at 23 °C the finale counts only while heated, drains at the same speed wi
   assert.equal(round.phase, 'won', 'the result is frozen');
 });
 
-test('an unfinished round loses at 15 minutes and freezes the result', () => {
+test('M-123: no clock loses a round; on from a death at the temperature it had, the ticks going on', () => {
   const round = new ThermalRound();
-  advance(round, roundDuration - 1);
+  advance(round, 4 * roundDuration);
   assert.equal(round.phase, 'playing');
-  round.tick(held());
-  assert.equal(round.phase, 'lost');
-  advance(round, degree * 5, held());
-  assert.equal(round.elapsed, roundDuration);
+  round.fail();
+  advance(round, 5);
+  assert.deepEqual([round.phase, round.allOut, round.elapsed], ['lost', true, 4 * roundDuration]);
+  round.resume(18);
+  round.tick(none);
+  assert.deepEqual([round.phase, round.allOut, round.act, round.temperature, round.elapsed], ['playing', false, 3, 18, 4 * roundDuration + 1]);
 });

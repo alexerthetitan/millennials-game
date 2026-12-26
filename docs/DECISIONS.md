@@ -1277,6 +1277,22 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **"Încearcă din nou"** is a new title picture in the logo's lettering (Knewave, SIL Open Font License), in the scene and in all its films. The players' `loss-low` and `loss-over` are whole films now.
 - The TV's spare film of the win had "Enter: sari peste" in its picture: painted over with the same corner without it.
 
+Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is marked; the rest is Claude's pick and easy to change.
+- **No round clock, no "easy, medium, hard", no lives and hearts** (Xer). Where the time was, the TV shows the temperature.
+- **One game that gets harder by itself** (Xer: easy, moderate and hard moments): the old easy rules until 10 °C, the old medium ones until 16 °C, from there on as it always was. Both are one table (`LEVELS`). The old hard rules are for tests only (`BARE`).
+- **Baia 2 once per game, for one player** (Xer). After it a catch is a struggle, and lost it is a death (M-128). Until that card is in, `Room.mercy` locks them in as before instead of killing.
+- **The dead stay ghosts** (Xer). All dead, or the thermostat in pieces, is a loss: the losing scene, then the TV asks whose death to go on from (Xer). With one death there is nothing to ask: one button, "Încearcă din nou".
+- **What going on from a death means:** the last checkpoint before it. Who died earlier stays dead, all later deaths have not happened. Only deaths after which somebody who is there would be alive are offered.
+- **Checkpoints:** the power cut at 16 °C, the open front door, every landing (1, 2, 3, 23), home with the thermostat, and once more when his hammer comes out. At each: the flat, what lies where, everybody's bags. Not taken back: Baia 2 used up, pages found, what Sebi has already said, scares already shown.
+- **A big moment is one entry:** whoever dies in it is brought back together (`Deaths.big`, `over`).
+- **Somebody leaves** (Xer: the others must be able to go on): when only ghosts are left at their screens, whoever left has a minute to come back (`RESERVE_MS`; none if they left on purpose), then it is a loss, and the others choose. Is nobody there at all, the game waits.
+- **No recap after a loss:** the story goes on. The recap comes with the win.
+- **Stars:** three with no return and no ghost, two with at most two returns (`STARS.returns`) or a ghost, else one.
+- **The notebook:** all six pages in one game (Xer). Two at home, one on each of the floors 1 to 3, never behind a puzzle; the last one in the open drawer by Sebi's bed when the ending begins. The first five come in the story's order whoever finds them. A page missed is missed: nothing says so.
+- **A minute at home after the power cut** (the coordinator's pick; `REDROOM.homeTicks`, `quietTicks`, `homeMost`): before, he took the thermostat 12 s after it. Now 25 s of quiet, he is only heard in a room away from them and catches nobody; then he searches the flat, room by room, and goes only for whom he sees close by, no hunt; after 60 s, as soon as he is free, he fetches the thermostat. It hangs and heats meanwhile, up to 19 °C. The goal on the screens stays the one of act 2, so nothing says that he will take it.
+- After a loss the TV keeps its camera wall and goes on with it (a new one took about 34 s to compile): `lament()`, `idle()` and `begin()` in host/monitor.ts, `lend()` in shared/world.ts. A lost graphics card or a changed layout still builds a new one.
+- An alert degree reached during the minute at home is counted, but does not send him to the thermostat before the minute is over.
+
 ## M-127 (2026-12-25): the film of the Santas at the building's door
 - **The game had no building door.** It is now half a floor under the flat, down the flight that was already drawn there; a grating shuts the cellar's steps. A whole entrance hall was not built.
 - **The flight down is free only on floor 0, until the film has been on.** The way up waits for whoever is down there. Before the film the door shows the night and snow, no Santas, no sound: nothing gives it away. So the shout "Aho, aho" of the vault's task note is left out.

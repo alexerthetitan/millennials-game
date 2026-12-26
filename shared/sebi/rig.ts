@@ -152,6 +152,8 @@ export interface SebiRig {
   say(id: string, variant: 'normal' | 'horror', start: number, duration?: number): void;
   hush(): void;
   possess(on: boolean): void;
+  /** M-123: his own colours with no camera lift for a scene of standIn()s; what it returns puts the round's back. */
+  lend(): () => void;
   /** M-037: hands the model to the win scene, which poses it itself from then on: clips stopped, face at rest, his own
    *  colours with no camera lift. Only possess() and dispose() may be used after it. `settle`:
    *  once he is posed, every frame (driver.ts). */
@@ -324,6 +326,18 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   let level = 1;
   /** The camera wall's lift now: in the new picture he is lit like the room, so only a dark room needs a little. */
   let raise = TONE.value ? 0 : lift, filmed = false, fury = 0;
+  /** His own colours, with no camera lift. The losing scene can follow straight on a film picture, with no frame between that takes its light back. */
+  function plain() {
+    filmed = false;
+    fury = 0;
+    lift = raise = 0;
+    level = 1;
+    for (const m of materials) {
+      m.color.copy(m.userData.base as THREE.Color);
+      if (looks.has(m) && m.name !== EYES) m.emissive.setScalar(0);
+    }
+    paint();
+  }
   /** Maps and self-light for the current look and room light. Every swap keeps the same shader: a material that ever
    *  has an emissive map has one from the start (the head's glow, or its own colours when lifted). */
   function paint() {
@@ -572,16 +586,13 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       });
       return { model: copy, clips: moving, settle: createDriver(copy), dispose: () => { for (const skeleton of skeletons) skeleton.dispose(); } };
     },
+    lend() {
+      const was = { lift, raise, level };
+      plain();
+      return () => { ({ lift, raise, level } = was); paint(); };
+    },
     puppet() {
-      lift = raise = 0;
-      // The losing scene can follow straight on a film picture, with no frame between that takes its light back.
-      filmed = false;
-      level = 1;
-      for (const m of materials) {
-        m.color.copy(m.userData.base as THREE.Color);
-        if (looks.has(m) && m.name !== EYES) m.emissive.setScalar(0);
-      }
-      paint();
+      plain();
       layer.release();
       mixer.stopAllAction();
       for (const mesh of morphs) mesh.morphTargetInfluences!.fill(0);

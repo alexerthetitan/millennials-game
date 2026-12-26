@@ -4,17 +4,18 @@ import test from 'node:test';
 import { Room } from '../server/room.ts';
 import type { Sebi } from '../server/sebi.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { ACTS, CHARACTERS, CHASE_SPAN, EASY, HABIT, HARD, HEAT, HZ, LECTURE, LEVELS, PACE, ROUND_MINUTES, SEBI, type Character } from '../shared/constants.ts';
+import { ACTS, CHARACTERS, CHASE_SPAN, BARE, HABIT, HEAT, HZ, LECTURE, LEVELS, PACE, SEBI, type Character, type Level } from '../shared/constants.ts';
 import { itemsFor } from '../shared/level/items.ts';
 import { landmarks } from '../shared/level/apartment.ts';
 
-const [, MEDIUM] = ROUND_MINUTES;
+// M-123: one game: the first level until 10 °C, the second until 16 °C. BARE is only for tests.
+const EASY = LEVELS[1], MEDIUM = LEVELS[2], HARD = BARE[1], ALL = [EASY, MEDIUM, HARD];
 type Inner = Pick<Sebi, 'keen' | 'prank' | 'talk' | 'flip'> & { outings: number[]; spared: Map<string, number>; pose: { x: number; z: number; yaw: number }; path: unknown[]; lureAt: { radiator?: number } };
 type Inside = { sebi: Inner; round: ThermalRound; items: { things: { kind: string; in?: string; place?: string }[] };
   sessions: Map<string, { character: Character; pose: { x: number; z: number; yaw: number }; sweaterUntil?: number }>;
   fix(lure: unknown): void; dress(player: unknown, ticks: number): void };
-function start(minutes: number, players = 2) {
-  const room = new Room('LVL', () => 0, { minutes });
+function start(level: Level, players = 2) {
+  const room = new Room('LVL', () => 0, { levels: { 1: level, 2: level } });
   for (let i = 0; i < players; i++) { room.join('s' + i, 'LVL'); room.pick('s' + i, CHARACTERS[i]); }
   assert.equal(room.start().ok, true);
   const inside = room as unknown as Inside;
@@ -30,18 +31,18 @@ function inSight(t: ReturnType<typeof start>, i = 0) {
 const set = (sebi: Inside['sebi'], values: Record<string, unknown>) => Object.assign(sebi, values);
 
 test('harder from level to level, and nothing of it from 16 °C on', () => {
-  const [easy, medium, hard] = ROUND_MINUTES.map((m) => LEVELS[m]);
+  const [easy, medium, hard] = ALL;
   assert.ok(easy.chases < medium.chases && medium.chases < hard.chases);
-  assert.ok(easy.chases <= 3, 'Xer: at most 3 times in 10 minutes');
-  for (const act of [1, 2] as const) assert.ok(easy.calm[act][0] > medium.calm[act][0] && medium.calm[act][0] > hard.calm[act][0]);
+  assert.ok(easy.chases <= 3, 'Xer: at most 3 times in 10 level');
+  assert.ok(easy.calm[0] > BARE[1].calm[0] && medium.calm[0] > BARE[2].calm[0]);
   for (let i = 0; i < 4; i++) assert.ok(easy.pace[i] < medium.pace[i] && medium.pace[i] < hard.pace[i]);
   for (const level of [easy, medium, hard]) {
     assert.deepEqual(level.votes.slice(0, 2), [0, 0], 'no vote with two');
     assert.deepEqual(level.alerts.filter((at) => at >= ACTS.horror), SEBI.alerts.filter((at) => at >= ACTS.horror));
   }
-  for (const minutes of ROUND_MINUTES) {
-    const { round } = start(minutes, 3).inside;
-    assert.equal(round.degreeTicks, LEVELS[minutes].pace[2] * HZ);
+  for (const level of ALL) {
+    const { round } = start(level, 3).inside;
+    assert.equal(round.degreeTicks, level.pace[2] * HZ);
     round.temperature = ACTS.horror;
     round.tick();
     assert.equal(round.act, 3);
@@ -49,8 +50,8 @@ test('harder from level to level, and nothing of it from 16 °C on', () => {
   }
 });
 
-test('Ușor: nobody is caught in the quiet start; never more than three outings in ten minutes, then again', () => {
-  const t = start(EASY), level = LEVELS[EASY];
+test('Ușor: nobody is caught in the quiet start; never more than three outings in ten level, then again', () => {
+  const t = start(EASY), level = EASY;
   t.room.tick();
   assert.equal(t.sebi.keen, false);
   set(t.sebi, { lastTick: level.quietTicks });
@@ -63,20 +64,20 @@ test('Ușor: nobody is caught in the quiet start; never more than three outings 
 });
 
 test('seen using something: a word on Ușor, the ear on Mediu and Greu', () => {
-  for (const minutes of ROUND_MINUTES) {
-    const t = start(minutes);
+  for (const level of ALL) {
+    const t = start(level);
     t.inside.round.elapsed = 200 * HZ;
     // In the hall: his own room is another matter.
     set(t.sebi, { pose: { ...landmarks.patrol.hall, yaw: 0 }, path: [], arrived: true, habitDone: true, remaining: 1e4 });
     t.room.tick();
     const me = inSight(t);
     assert.ok(t.room.snapshot().sebi!.seen.includes(me.character), 'in his sight');
-    assert.equal(t.sebi.prank(me), minutes !== EASY);
-    assert.equal(t.room.snapshot().sebi!.target, minutes === EASY ? null : me.character);
+    assert.equal(t.sebi.prank(me), level !== EASY);
+    assert.equal(t.room.snapshot().sebi!.target, level === EASY ? null : me.character);
   }
 });
 
-test('asked for a lecture: once per player in four minutes; it is no outing of his', () => {
+test('asked for a lecture: once per player in four level; it is no outing of his', () => {
   const t = start(EASY);
   t.room.tick();
   const { x, z } = t.room.snapshot().sebi!;
@@ -93,8 +94,8 @@ test('asked for a lecture: once per player in four minutes; it is no outing of h
 });
 
 test('polls: none on Ușor, one a round on Mediu, three on Greu, none for two players', () => {
-  for (const [minutes, most] of [[EASY, 0], [MEDIUM, 1], [HARD, 3]] as const) for (const players of [2, 3]) {
-    const t = start(minutes, players);
+  for (const [level, most] of [[EASY, 0], [MEDIUM, 1], [HARD, 3]] as const) for (const players of [2, 3]) {
+    const t = start(level, players);
     let polls = 0, last = 0;
     for (let n = 0; n < 5; n++) {
       t.inside.fix({ kind: 'radiator', id: 'living', x: 0, z: 0, since: 0 });
@@ -102,13 +103,13 @@ test('polls: none on Ușor, one a round on Mediu, three on Greu, none for two pl
       if (vote && vote.id !== last) { polls++; last = vote.id; }
       (t.inside as unknown as { ballot: { drop(): void } }).ballot.drop();
     }
-    assert.equal(polls, players > 2 ? most : 0, `${minutes} minutes, ${players} players`);
+    assert.equal(polls, players > 2 ? most : 0, `${level.chases} chases, ${players} players`);
   }
 });
 
 test('the sweater slows nobody on Ușor, everyone once on Mediu', () => {
-  for (const [minutes, most] of [[EASY, 0], [MEDIUM, 1], [HARD, 3]] as const) {
-    const t = start(minutes), seat = t.seat(0);
+  for (const [level, most] of [[EASY, 0], [MEDIUM, 1], [HARD, 3]] as const) {
+    const t = start(level), seat = t.seat(0);
     let times = 0;
     for (let n = 0; n < 3; n++) { seat.sweaterUntil = undefined; t.inside.dress(seat, HABIT.sweaterTicks); if (seat.sweaterUntil) times++; }
     assert.equal(times, most);
@@ -140,8 +141,8 @@ test('M-110: 20 things for four players, five a bag, each round in other places'
 });
 
 test('in play: they stand in front of him all the time, and he still keeps to the level', () => {
-  for (const minutes of ROUND_MINUTES) {
-    const t = start(minutes), level = LEVELS[minutes], outings: number[] = [];
+  for (const level of ALL) {
+    const t = start(level), outings: number[] = [];
     let before = '';
     for (let tick = 1; tick <= 12 * 60 * HZ; tick++) {
       if (tick % HZ === 0) for (const i of [0, 1]) {
@@ -153,9 +154,9 @@ test('in play: they stand in front of him all the time, and he still keeps to th
       if (state === 'EjectPlayer' && before !== state) outings.push(tick);
       before = state;
     }
-    assert.ok(outings.length >= 2, `${minutes}: he does come (${outings.length})`);
+    assert.ok(outings.length >= 2, `${level.chases}: he does come (${outings.length})`);
     assert.ok(outings[0] >= level.quietTicks);
-    for (const at of outings) assert.ok(outings.filter((other) => other >= at && other < at + CHASE_SPAN).length <= level.chases, `${minutes}: ${outings}`);
+    for (const at of outings) assert.ok(outings.filter((other) => other >= at && other < at + CHASE_SPAN).length <= level.chases, `${level.chases}: ${outings}`);
   }
 });
 
@@ -172,9 +173,9 @@ test('from 16 °C on he can be asked again at once, and radiators pull him as so
   assert.equal(t.room.snapshot().players[0].talkRest, undefined);
 });
 
-test('Ușor: the thermostat is switched off at 10 °C where it hangs, and moved at 13 °C; Mediu moves it at both', () => {
-  for (const minutes of [EASY, MEDIUM]) for (const degrees of [10, 13]) {
-    const t = start(minutes);
+test('M-123: at 10 and at 13 °C he switches the thermostat off and moves it', () => {
+  for (const level of [MEDIUM]) for (const degrees of [10, 13]) {
+    const t = start(level);
     t.seat(0).pose = { ...landmarks.patrol.living, yaw: 0 };
     t.seat(1).pose = { ...landmarks.patrol.living, yaw: 0 };
     t.inside.round.temperature = degrees;
@@ -182,6 +183,6 @@ test('Ușor: the thermostat is switched off at 10 °C where it hangs, and moved 
     let moved = false;
     for (let i = 0; i < 60 * HZ; i++) { t.room.tick(); moved ||= !!stat().carried || stat().room !== from; }
     assert.equal(stat().on, false);
-    assert.equal(moved, minutes === MEDIUM || degrees === 13, `${minutes} minutes, ${degrees} °C`);
+    assert.equal(moved, true, `${level.chases} chases, ${degrees} °C`);
   }
 });
