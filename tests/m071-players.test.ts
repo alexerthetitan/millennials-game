@@ -21,7 +21,8 @@ test('M-071: the packed players are whole: every triangle and shape, the clips t
   for (const who of CHARACTERS) for (const profile of ['tv', 'phone'] as const) {
     const { json } = file(PLAYER_MODELS[who][profile]), at = `${who} ${profile}`;
     assert.equal(json.meshes.flatMap((m) => m.primitives).reduce((sum, p) => sum + json.accessors[p.indices].count / 3, 0), TRIANGLES[who][profile], at);
-    assert.deepEqual(json.animations.map((a) => a.name).sort(), [...CLIPS, ...HANDS].sort(), at);
+    // (M-138: the last two are in the files and no longer played.)
+    assert.deepEqual(json.animations.map((a) => a.name).sort(), [...CLIPS, ...HANDS, 'MxArgue1', 'MxNo'].sort(), at);
     for (const mesh of json.meshes) for (const p of mesh.primitives) assert.equal(p.targets?.length ?? 0, mesh.extras?.targetNames?.length ?? 0, at);
     const names = new Set(json.meshes.flatMap((m) => m.extras?.targetNames ?? []));
     for (const name of ['viseme_A', 'viseme_H', 'blink_L', 'blink_R', 'up_L', 'sh_R6', 'el_L2', 'hip_R4', 'knee_L0', 'sp_tr']) assert.ok(names.has(name), `${at} ${name}`);

@@ -15,7 +15,7 @@ import { carolOn, isBelow, loudness, STREET, veil } from '../shared/santas/story
 
 const EAST = -Math.PI / 2;
 interface Seat { character: Character; pose: { x: number; z: number; yaw: number }; carrying?: string; hidden?: string; ghost?: boolean; items?: string[] }
-interface Inside { round: { temperature: number; elapsed: number; extra: number }; sessions: Map<string, Seat>; red: Record<string, unknown>;
+interface Inside { round: { temperature: number; elapsed: number }; sessions: Map<string, Seat>; red: Record<string, unknown>;
   sebi: { coming: number }; items: { things: { kind: string; x: number; z: number; in?: string }[] }; leave(s: Seat, creak: boolean): void }
 /** Floor 0, the snatch is over. */
 function start(who: readonly Character[] = CHARACTERS) {
@@ -89,11 +89,12 @@ test('the way up waits for whoever is down there', () => {
   assert.ok(g.view().gate, 'back up: it is free again');
 });
 
-test('USE plays it for all: the one at the door is in it, nothing moves, the clock gets its time back', () => {
+test('USE plays it for all: the one at the door is in it, nothing moves or changes while it is on', () => {
   const g = start(), { t } = g;
   g.seat('klax').ghost = true;
   g.seat('alex').hidden = 'sebiCurtain';
-  const left = t.round.extra - t.round.elapsed;
+  // Below 16 °C it never cools.
+  t.round.temperature = 19;
   g.open('marica');
   const first = g.room.snapshot();
   assert.equal(first.stairs!.santas!.by, 'marica');
@@ -102,19 +103,27 @@ test('USE plays it for all: the one at the door is in it, nothing moves, the clo
     const { pose, hidden } = g.seat(c);
     assert.ok(onStairs(pose) && !isBelow(pose) && !hidden, c + ' stands on the landing');
   }
-  const places = first.players.map((p) => [p.x, p.z]);
+  // What goes on by itself: Sebi, who has a way to go, a door that swings, a thing in the air, the heat.
+  const still = () => { const { players, sebi, closed, items } = g.room.snapshot(); return { places: players.map((p) => [p.x, p.z]), sebi: [sebi!.x, sebi!.z, sebi!.state], closed, degrees: t.round.temperature, things: items?.things }; };
+  const before = still(), since = t.round.elapsed;
   g.room.input('p0', { seq: 9000, x: 1, z: 0, yaw: 1 });
   g.run(SANTAS.filmTicks - 1);
   const last = g.room.snapshot();
   assert.ok(carolOn(last.stairs!.santas, last.tick));
-  assert.deepEqual(last.players.map((p) => [p.x, p.z]), places);
+  assert.deepEqual(still(), before);
+  assert.equal(t.round.elapsed - since, SANTAS.filmTicks - 1, 'only the time goes on');
   assert.deepEqual(cues(first, { ...last, tick: first.tick + 1 }, 'rada'), []);
   g.run(1);
   const after = g.room.snapshot();
   assert.ok(!carolOn(after.stairs!.santas, after.tick));
-  assert.equal(t.round.extra - t.round.elapsed, left);
   g.run(1);
   assert.ok(g.view().gate, 'the way up is free');
+  // The flat cools while they are away: by as much as the film is long, had it not stood still.
+  g.run(SANTAS.filmTicks);
+  assert.ok(t.round.temperature < before.degrees);
+  // M-112: nothing big for a minute after it.
+  const { moments } = g.room as unknown as { moments: { free(now: number): boolean } }, end = first.stairs!.santas!.end;
+  assert.ok(!moments.free(end + 59 * HZ) && moments.free(end + 60 * HZ));
 });
 
 test('a door still swinging takes nobody off the landing', () => {

@@ -1,3 +1,4 @@
+import { askMotion } from './still.ts';
 import { createAditaShow, type AditaShow } from '../shared/adita/show.ts';
 import { prefetchPlayer } from '../shared/players/models.ts';
 import { prefetchSebi } from '../shared/sebi/rig.ts';
@@ -64,6 +65,8 @@ connect((socket) => {
   let code = saved.room();
   let me: Character | null = null;
   let receive: ReturnType<typeof play> | undefined;
+  /** Which try the screen shows (snapshot.again). */
+  let tries: number | undefined;
   let relabel = () => {};
   // What the player really uses decides the layout, until the round starts.
   watchInput(() => { relabel(); if (code) socket.emit('device', device()); });
@@ -148,6 +151,7 @@ connect((socket) => {
     enter.onclick = () => {
       const key = wish;
       if (!key) return;
+      askMotion();
       socket.emit('pick', key, (result) => {
         if (result.ok) me = key;
         error.textContent = result.ok ? '' : ro.errors[result.error];
@@ -180,7 +184,7 @@ connect((socket) => {
     let button = panel.querySelector<HTMLButtonElement>('.loading-phone .ready');
     if (!button) {
       pager?.dispose();
-      pager = howTo('phone', { laptop: device() === 'desktop', calm: !!state.calm, minutes: state.minutes });
+      pager = howTo('phone', { laptop: device() === 'desktop', calm: !!state.calm });
       panel.innerHTML = `<div class="loading-phone"></div>`;
       const box = panel.querySelector('.loading-phone')!;
       box.append(pager.element);
@@ -348,6 +352,10 @@ connect((socket) => {
     setCalm(!!state.calm);
     if (me) films.ahead(state);
     if (state.phase === 'playing') {
+      afterHelp?.close();
+      // M-123: asleep through the whole losing screen: what this page still shows is another try.
+      if (receive && state.again !== tries) { receive.dispose(); receive = undefined; }
+      tries = state.again;
       films.update(state);
       if (!me) { app.innerHTML = `<h1>${ro.errors.started}</h1>`; return; }
       if (!receive) {

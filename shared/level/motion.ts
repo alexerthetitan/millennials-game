@@ -8,7 +8,7 @@ import { BALCONY, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DO
   type Point, type Rect, type RoomId } from './apartment.ts';
 import { inSweep, openLeaves } from './swing.ts';
 import { handlePlace, LAMP_DOOR, lampSpot } from './lamp.ts';
-import { clues, redPoints, redSpots } from './red.ts';
+import { nooks, redPoints } from './red.ts';
 import type { ItemsView, RedState, StairsView } from '../protocol.ts';
 import { onCamera } from './cameras.ts';
 import { centreOf, currentLayout, onLayout } from './layout.ts';
@@ -124,7 +124,7 @@ const curtains = [
 /** Beds you can crawl under, wardrobes you can climb into, curtains you can stand behind. */
 const hideable = () => [...furniture.filter((piece) => (piece.kind === 'bed' || piece.kind === 'wardrobe') && !piece.hidden),
   ...curtains.filter((spot) => spot.id !== 'bathCurtain' || !tub.hidden)];
-export const hideSpots = [...hideable(), ...redSpots];
+export const hideSpots = [...hideable()];
 
 /** Where to aim at the tub: at its taps for the water, at the curtain's half to hide (metres along it from its middle). */
 const AIM = { tap: -.75, curtain: .3 } as const;
@@ -142,7 +142,7 @@ const fillSpotRooms = () => {
 fillSpotRooms();
 onLayout(() => {
   fillSolids();
-  hideSpots.splice(0, hideSpots.length, ...hideable(), ...redSpots);
+  hideSpots.splice(0, hideSpots.length, ...hideable());
   fillSpotRooms();
 });
 
@@ -195,7 +195,7 @@ export interface Scene {
   lockup?: { shut?: true };
   /** 3 in the horror act: Andrei's door is the red door, and the thermostat is wherever `red` says. */
   act?: number;
-  red?: Pick<RedState, 'thermostat' | 'at' | 'found' | 'end' | 'broken'>;
+  red?: Pick<RedState, 'thermostat' | 'at' | 'hits' | 'searched' | 'hammer' | 'end' | 'broken'>;
   /** Whose view this is. */
   me?: string;
   /** What this player carries: with clothes in their arms the only action is to throw them down. */
@@ -399,17 +399,15 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   if (scene.carrying === 'clothes') return [{ kind: 'drop' as UseKind, id: 'clothes', distance: 0, score: 0 }];
   const place = scene.red?.thermostat ?? 'wall';
   if (inRed(pos)) {
-    // Inside the red room: its objects, the ice, the two hiding spots and the door back out.
-    if (!scene.carrying) {
-      for (const clue of clues) {
-        // A difference already found is done: no target.
-        if (scene.red?.found.includes(clue.id)) continue;
-        if (Math.hypot(clue.x - pos.x, clue.z - pos.z) <= clue.reach) consider('clue', clue.id, clue.x, clue.z);
+    // M-117. Inside the red room: the places where the hammer may be, the ice and the door back out.
+    if (!scene.carrying && place === 'ice') {
+      if (!scene.red?.hammer) for (const nook of nooks) {
+        if (!scene.red?.searched.includes(nook.id) && Math.hypot(nook.x - pos.x, nook.z - pos.z) <= nook.reach) consider('rummage', nook.id, nook.x, nook.z);
       }
-    }
-    const broken = (scene.red?.found.length ?? 0) >= REDROOM.need;
-    if (place === 'ice' && broken && Math.hypot(redPoints.ice.x - pos.x, redPoints.ice.z - pos.z) <= REDROOM.reach) {
-      consider('take', 'thermostat', redPoints.ice.x, redPoints.ice.z);
+      if (Math.hypot(redPoints.ice.x - pos.x, redPoints.ice.z - pos.z) <= REDROOM.reach) {
+        if ((scene.red?.hits ?? 0) >= REDROOM.blows) consider('take', 'thermostat', redPoints.ice.x, redPoints.ice.z);
+        else consider('ice', 'ice', redPoints.ice.x, redPoints.ice.z);
+      }
     }
     if (Math.hypot(redPoints.exit.x - pos.x, redPoints.exit.z - pos.z) <= REDROOM.reach) consider('exit', 'red', redPoints.exit.x, redPoints.exit.z);
   }
@@ -451,7 +449,7 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   // The thermostat on its wall (M-026: wherever Sebi last taped it): a target while it is off or taped; the empty
   // mount in Sebi's room for whoever carries it back from the red room.
   const stat = scene.heat?.thermostat ?? { room: 'sebi', on: true };
-  const mounted = (place === 'wall' && (scene.act ?? 1) < 3 || place === 'hung') && !stat.carried;
+  const mounted = (place === 'wall' || place === 'hung') && !stat.carried;
   const statBox = mounts[stat.room as RoomId]?.box;
   // M-030 step 3: on and untaped it is still a target (a read-only label, ranked behind anything usable next to it, Sebi's "talk" (.6) too).
   if (mounted && statBox && mountInReach(pos, stat.room)) {

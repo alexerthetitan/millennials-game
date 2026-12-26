@@ -47,11 +47,11 @@ test('the spots: two or more in every room and four in the hall, on free floor, 
   }), spot.id + ' can be seen');
 });
 
-test('200 rounds: 2 to 4 sightings, far apart, only in his calm phase, never near him, never two at once, some of them before a scare', () => {
-  const random = dice(77), count: Record<string, number> = {}, sizes = [0, 0, 0, 0, 0];
-  let before: Shades | undefined, earlier: Scares | undefined, tv = 0, all = 0, hits = 0, marked = 0, omens = 0, repeated = 0, late = 0;
+test('200 rounds (M-112): two sightings at the most, a minute apart, only in his calm phase, never near him, never two at once', () => {
+  const random = dice(77), count: Record<string, number> = {}, sizes = [0, 0, 0];
+  let before: Shades | undefined, earlier: Scares | undefined, tv = 0, all = 0;
   for (let n = 0; n < 200; n++) {
-    const shades: Shades = new Shades(before, random), scares: Scares = new Scares(earlier, random), old = before?.seen.map((s) => s.spot) ?? [];
+    const shades: Shades = new Shades(before), scares: Scares = new Scares(earlier, random);
     before = shades; earlier = scares;
     const flip = 5000, span = (lo: number, hi: number) => Math.round((lo + random() * (hi - lo)) * HZ), ids: Character[] = ['alex', 'rada', 'marica', 'klax'];
     const people = ids.map((who): Phone & { until: number } => ({ who, ...P.living, yaw: 0, busy: false, until: 0 }));
@@ -65,16 +65,16 @@ test('200 rounds: 2 to 4 sightings, far apart, only in his calm phase, never nea
       }
       if (now >= moves) { sebi = { ...P[HOME[Math.floor(random() * HOME.length)]] }; moves = now + span(8, 25); closed = ['bath', 'kitchen', 'sebi', 'living'].filter(() => random() < .25); }
       if (now >= until) { cycle = cycle === 'calm' ? 'hunt' : 'calm'; until = now + (cycle === 'calm' ? span(35, 60) : span(20, 35)); }
-      const stage: ScareStage = { now, act: 3, flipTick: flip, calm: cycle === 'calm', late: false, sebi, bound: sebi, stays: moves - now, staring: false, phones: people, away: [], closed, open: () => true };
+      const stage: ScareStage = { now, act: 3, flipTick: flip, calm: cycle === 'calm', late: false, sebi, bound: sebi, stays: moves - now, staring: false, phones: people, story: { eyes: now > flip + 40 * HZ ? flip + 40 * HZ : undefined, red: now > flip + 200 * HZ }, away: [], closed, open: () => true };
       shades.tick(stage, scares);
       for (const { to, shade } of shades.take()) {
         if (shade.spot === undefined) { assert.equal(open?.n, shade.n); assert.equal(open?.to, to); open = undefined; continue; }
         assert.equal(open, undefined, 'beside another one');
         open = { n: shade.n, to };
         const spot = shadeSpot(shade.spot)!, me = people.find((p) => p.who === to);
-        assert.ok(cycle === 'calm' && !scares.quiet(now) && now >= flip + SHADES.gap[0]);
+        assert.ok(cycle === 'calm' && !scares.quiet(now) && now >= flip + 40 * HZ);
         assert.ok(apart(sebi, spot.room, shadeAt(spot)) && roomAt(sebi) !== spot.room);
-        if (!to) { tv++; assert.ok(shade.ticks! >= SHADES.shown[0] && shade.ticks! <= SHADES.shown[1] && spot.tv && !people.some((p) => roomAt(p) === spot.room)); }
+        if (!to) { tv++; assert.ok(shade.ticks === SHADES.shown && spot.tv && !people.some((p) => roomAt(p) === spot.room)); }
         else {
           assert.ok(me && !me.busy && !me.hidden && !clearLine(me, sebi, closed), 'they do not see him');
           if (spot.mirror) assert.ok(facing(me, MIRRORS.find((m) => m.room === spot.room)!, SCARES.reach, SCARES.cone));
@@ -84,32 +84,25 @@ test('200 rounds: 2 to 4 sightings, far apart, only in his calm phase, never nea
           }
         }
         count[spot.id] = (count[spot.id] ?? 0) + 1; all++;
-        if (old.includes(spot.id)) repeated++;
       }
       if (open) { assert.equal(cycle, 'calm', 'a hunt ends it at once'); assert.notEqual(roomAt(sebi), shadeSpot(shades.seen.at(-1)!.spot)!.room); }
       scares.tick(shades.on ? { ...stage, calm: false } : stage);
       scares.take();
     }
     const { seen } = shades;
-    sizes[seen.length]++; hits += scares.hits.length; marked += seen.filter((s) => s.omen).length;
+    sizes[seen.length]++;
     assert.equal(new Set(seen.map((s) => s.spot)).size, seen.length, 'no spot twice');
     for (const [i, one] of seen.entries()) {
       assert.ok(one.until - one.from <= SHADES.stay + 1);
-      if (i) assert.ok(one.from - seen[i - 1].until >= SHADES.gap[0]);
-      if (scares.hits.some((hit) => hit.tick - one.until <= 20 * HZ && hit.tick > one.until)) omens++;
+      if (i) assert.ok(one.from - seen[i - 1].until >= 60 * HZ);
     }
-    if (!seen.length || seen[0].from > flip + 120 * HZ) late++;
   }
-  console.log(`# 200 rounds: ${all} sightings (rounds with 0-4: ${sizes.join(' ')}), ${tv} on the TV, ${omens} within 20 s before one of the ${hits} scares (${marked} meant to be), ${repeated} where one was the round before, ${late} rounds with none in the first 2 minutes; ${JSON.stringify(count)}`);
-  assert.ok(sizes.every((_, i) => i <= SHADES.round[1]) && sizes[2] + sizes[3] + sizes[4] > 180);
-  assert.ok(tv / all > .25 && tv / all < .42, `${tv} of ${all} on the TV`);
-  // The card's one in five would need more scares than a round has: it is a third of the scares or more instead.
-  assert.ok(omens / all < .28 && omens / hits > .3, `${omens} of ${all} before one of ${hits} scares`);
-  assert.ok(late > 0 && Object.keys(count).length >= 18);
+  console.log(`# 200 rounds: ${all} sightings (rounds with 0-2: ${sizes.join(' ')}), ${tv} on the TV; ${JSON.stringify(count)}`);
+  assert.ok(sizes[2] > 180);
 });
 
 test('a hunt ends it, and so does taking hold of something; switched-off scares keep it', () => {
-  const shades = new Shades(undefined, dice(3)), scares = new Scares(undefined, dice(4));
+  const shades = new Shades(), scares = new Scares(undefined, dice(4));
   scares.on = false;
   shades.force = 'hall-east';
   const alex: Phone = { who: 'alex', x: 8.2, z: 5.2, yaw: Math.PI + .5, busy: false };

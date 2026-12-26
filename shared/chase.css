@@ -1,0 +1,8 @@
+/* M-128: over the picture of a chase (shared/chasebar.ts); the bands of a film are shared/moment.css, words and button shared/press.css. */
+.chase { position: absolute; inset: 0; z-index: 31; pointer-events: none; container-type: size; overflow: hidden }
+.chase[hidden] { display: none }
+.chase.mine { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none }
+.play.in-moment > .chase { visibility: visible }
+/* M-142: words and button come with their picture, never over the one before it: the server's news is there a few frames sooner than the cut.
+   The box itself stays: it takes the touches, or they would reach what lies under it. */
+:is(.play:not(.in-moment), .monitor:not(.film)) > .chase > * { visibility: hidden }

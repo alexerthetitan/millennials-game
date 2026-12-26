@@ -8,7 +8,7 @@ import { metrics } from '../shared/metrics.ts';
 import type { Connection } from '../shared/connection.ts';
 import { timeline } from '../shared/interpolation.ts';
 import type { Omen, Shade, Snapshot } from '../shared/protocol.ts';
-import { controls, monitor } from '../shared/strings.ro.ts';
+import { chaseWords, controls, monitor } from '../shared/strings.ro.ts';
 import { createWorld, SKY_GAIN } from '../shared/world.ts';
 import { feeds } from './cameras.ts';
 import { CAMERA, feedView } from '../shared/level/cameras.ts';
@@ -22,8 +22,9 @@ import { nextFocus, type Focus } from './focus.ts';
 import { createBanner } from './votes.ts';
 import type { Recorder } from './recorder.ts';
 import { createInset } from './inset.ts';
-import { aim, flowing, shotOf, type Shot } from '../shared/moment.ts';
+import { aim, blackOut, flowing, shotOf, type Shot } from '../shared/moment.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
+import { createChaseBar } from '../shared/chasebar.ts';
 import { createOmens } from './omens.ts';
 import { createShades } from './shades.ts';
 import { createFloorSign } from './floorsign.ts';
@@ -158,7 +159,7 @@ function webglBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof create
     // frames); straight to the screen only for the blockout.
     keeps: (q, model) => model && (q.post || q.stride > 1),
     calls: () => renderer.info.render.calls,
-    dispose() { post.dispose(); renderer.dispose(); },
+    dispose() { post.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 }
 
@@ -174,7 +175,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   { attempt = 0, lost, recorder, adita, opening }: MonitorOptions = {}) {
   if (adita) first = adita.filter(first);
   app.innerHTML = `<div class="monitor"><canvas id="feeds" aria-label="${monitor.feeds}"></canvas>
-    <canvas id="overlay" aria-label="${monitor.time}, ${monitor.temperature}, ${monitor.watch}"></canvas></div>`;
+    <canvas id="overlay" aria-label="${monitor.temperature}, ${monitor.watch}"></canvas></div>`;
   let canvas = app.querySelector<HTMLCanvasElement>('#feeds')!;
   const overlay = app.querySelector<HTMLCanvasElement>('#overlay')!;
   const host = app.querySelector<HTMLElement>('.monitor')!;
@@ -188,7 +189,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   host.dataset.attempt = String(attempt);
   const snow = createStatic(host);
   const banner = createBanner(host);
-  const inset = createInset(host), bar = createMomentBar(host);
+  const inset = createInset(host), bar = createMomentBar(host), chase = createChaseBar(host, chaseWords);
   const sign = createFloorSign(host);
   const announcer = createAnnouncer(host);
   banner.update(first);
@@ -198,9 +199,11 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   let filming = false;
   let filmLost: ((reason: unknown) => void) | undefined;
   let drunkTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Adiță and Bunica, if they are not in yet. */
+  let guests = () => {};
   let latest = first;
   // M-076: the scene before the round. `curtain`: it can play (false: it will not). `onAir`: the round has begun.
-  let show: OpeningScene | undefined, live = !opening, rehearsed = false, resume = () => {};
+  let show: OpeningScene | undefined, live = !opening, rehearsed = false, resume = () => {}, idling = false, lamenting = false;
   let raised = (_ready: boolean) => {}, startRound = () => {};
   const curtain = new Promise<boolean>((done) => { raised = done; });
   const onAir = new Promise<void>((done) => { startRound = done; });
@@ -234,7 +237,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   /** The tick the film camera is at, between two of the server's, and when that was. */
   let flow = 0, flowed = 0;
   /** M-119: the end of Proprietara's evening, in her living room. */
-  const story = createStory();
+  let story = createStory();
   let wasOffscreen = false;
   let captured = false;
 
@@ -326,10 +329,15 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
         world.useCatches(() => socket.emit('slapless'));
         // M-058: four small files, one after the other.
         world.useSlaps();
-        drunkTimer = setTimeout(() => void (async () => {
-          if (!disposed && !filming) await adita?.load(transcoder, () => world.useAdita(chosen.renderer, transcoder));
-          if (!disposed && !filming) await world.useGranny(chosen.renderer, transcoder);
-        })().catch((error) => console.warn('granny: not on this screen, her chair stays empty', error)), ADITA_AFTER);
+        let met = false;
+        guests = () => {
+          clearTimeout(drunkTimer);
+          drunkTimer = setTimeout(() => void (async () => {
+            if (!disposed && !filming && !met) { met = true; await adita?.load(transcoder, () => world.useAdita(chosen.renderer, transcoder)); }
+            if (!disposed && !filming) await world.useGranny(chosen.renderer, transcoder);
+          })().catch((error) => console.warn('granny: not on this screen, her chair stays empty', error)), ADITA_AFTER);
+        };
+        guests();
       });
     let frames = 0;
     // Step 6: the feed with the heavy effects (Sebi's room first; it starts on the first feed).
@@ -339,6 +347,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     const window_: number[] = [];
     let cpuSum = 0;
     const loop = (now: number) => {
+      if (idling) return;
       const begin = performance.now();
       stats?.frame(now);
       // Auto preset: 3 s windows of frame times; two slow or hitchy windows in a row (shouldStepDown) step down
@@ -365,13 +374,15 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       // One feed has the whole screen, from a film camera. M-052: the lift, M-115a: a moment, M-119: the end of her evening.
       flow = flowing(flow, (now - flowed) / 1000 * HZ, state.tick);
       flowed = now;
-      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(state, flow, true) ?? story(state);
+      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(state, world.reel ?? flow, true) ?? story(state);
       const next: Shot | undefined = lift ? { ...lift, feed: RED.door, key: 'lift' + lift.fov } : film;
       const cut = next?.key !== shot?.key, one = next ? feeds.findIndex((f) => f.id === next.feed) : -1, wide = one !== solo;
       shot = next;
       solo = one;
       if (wide) resize();
       if (cut) host.classList.toggle('film', !!film);
+      host.classList.toggle('possessed', !!next?.key.startsWith('red'));
+      host.classList.toggle('blackout', state.phase === 'playing' && blackOut(state.red, state.tick));
       if (cut || state.act !== aimedAct || !!state.stairs !== aimedStairs) {
         // The flip moves Andrei's camera behind the red door.
         aimedAct = state.act;
@@ -405,7 +416,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (shot) chosen.lens(cameras[solo], regions[solo].h);
       canvas.dataset.focus = String(focus.index);
       for (const [index] of cameras.entries()) {
-        const stride = index !== focus.index && chosen.name === 'webgpu' ? quality.others ?? quality.stride : quality.stride;
+        // (M-115b: a film picture is one camera, not nine: a slow TV draws it every time too.)
+        const stride = shot ? 1 : index !== focus.index && chosen.name === 'webgpu' ? quality.others ?? quality.stride : quality.stride;
         if (offscreen && !full && (index + frames) % stride) continue;
         if (shot && index !== solo) continue;
         world.showRoom(feeds[index].id, shot && index === solo ? shot : undefined, index === focus.index);
@@ -436,6 +448,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       omens.frame(canvas, regions);
       if (shot) inset.clear(); else inset.frame(state, canvas, regions);
       bar.frame(state.moment, !!shotOf(state, state.tick, true));
+      chase.frame(state.moment?.kind === 'chase' ? state.moment : undefined, state.tick);
       canvas.dataset.insetMs = inset.cost().toFixed(2);
       paint(state, !!shot);
       canvas.dataset.frame = String(++frames);
@@ -487,7 +500,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   heard(id: string, horror: boolean, seconds: number) { world.sebi?.heard(id, horror, seconds); },
   /** M-037: the win scene can play now, with everybody in `who`. */
   filmReady(who: readonly Character[]) { return !gone && !disposed && !!backend && !!world.model && !!world.sebi?.ready && !!cast?.ready(who); },
-  film, /** M-083: a lost round, with the same people as film(). */ lament, dispose, /** M-076: true once the opening scene can play, false when it will not. */ curtain, playOpening, begin };
+  film, /** M-083: a lost round, with the same people as film(). */ lament, dispose,
+  /** M-123, a lost round: nothing is drawn until begin(); `usable`: it can go on here. */ idle, get usable() { return !gone && !disposed && !!backend; }, element: host, /** M-076: true once the opening scene can play, false when it will not. */ curtain, playOpening, begin };
 
   /** One picture from the living room's camera over the whole screen, wherever a scene has put it. */
   function screenful(chosen: Backend) {
@@ -545,7 +559,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     filmLost = undefined;
     dropScore();
   }
-  /** The round begins on this wall. */
+  /** The round begins on this wall, or goes on (M-123). */
   function begin(state: Snapshot, drunk?: AditaShow) {
     adita = drunk;
     if (adita) state = adita.filter(state);
@@ -555,12 +569,28 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     closeOpening();
     banner.update(state);
     host.classList.toggle('horror', horror = state.act === 3);
+    // M-123: after a losing scene, which took it.
+    if (canvas.parentElement !== host) host.prepend(canvas);
+    story = createStory();
+    idling = false;
     resume();
     startRound();
+    guests();
+  }
+
+  /** M-123: the round is lost: nothing is drawn or heard here until begin(), also when the wall is still loading. */
+  function idle() {
+    idling = true;
+    world.hush();
+    omens.clear();
+    shades.clear();
+    inset.clear();
+    // M-128: no frame comes any more that would take it away.
+    chase.frame(undefined, 0);
   }
 
   /** The film camera of the ending lets go of the screen. */
-  function calm() { shot = undefined; solo = -1; host.classList.remove('film'); }
+  function calm() { shot = undefined; solo = -1; host.classList.remove('film', 'possessed', 'blackout'); }
   // M-095, dev only: the people and the hall for tools/snatch, which films the snatch one picture at a time.
   async function takenStage() {
     const chosen = backend!, loan = world.borrow();
@@ -568,7 +598,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     chosen.renderer.setAnimationLoop(null);
     filming = true;
     resize();
-    for (const it of [snow, banner, inset, bar, omens, shades, sign, announcer]) it.dispose();
+    for (const it of [snow, banner, inset, bar, chase, omens, shades, sign, announcer]) it.dispose();
     const { createTaken } = await import('../tools/snatch/scene.ts');
     const stage = createTaken({ scene: world.scene, camera: cameras[LIVING], loan, light: world.keyLight, people: cast.mourn() });
     return { stage, canvas, draw: () => screenful(chosen) };
@@ -578,9 +608,43 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   function film(panel: HTMLElement, who: readonly Character[], options: SceneOptions, onEnd: () => void, onFail: (t: number) => void) {
     return over((screen, people) => playScene(panel, screen, people.take(), who, options, onEnd, onFail));
   }
-  /** M-083: the round is lost: the same, for the losing scene. */
+  /** M-083: the round is lost: the same, for the losing scene. M-123: this wall stays; begin() goes on with the round on it. */
   function lament(panel: HTMLElement, who: readonly Character[], options: LossOptions, onEnd: () => void, onFail: (t: number) => void) {
-    return over((screen, people) => playLoss(panel, screen, people.mourn(), who, options, onEnd, onFail));
+    const chosen = backend!;
+    chosen.renderer.setAnimationLoop(null);
+    idle();
+    const set = cast && world.lend();
+    if (!set || !cast) throw new Error('the scene is not ready');
+    const people = cast.mourn();
+    filming = true;
+    calm();
+    resize();
+    let lent = lamenting = true;
+    const giveBackAll = () => {
+      if (!lent) return;
+      lent = lamenting = false;
+      chosen.renderer.setAnimationLoop(null);
+      people.back();
+      set.back();
+      filming = false;
+      filmLost = undefined;
+      // The film's colours (losing/look.ts).
+      canvas.style.removeProperty('filter');
+      if (!disposed && !gone) resize();
+    };
+    try {
+      return playLoss(panel, { canvas, scene: world.scene, camera: cameras[LIVING], set, lost(callback) { filmLost = callback; }, dispose: giveBackAll,
+        start(frame) {
+          chosen.renderer.setAnimationLoop((now: number) => {
+            frame(now);
+            if (!lent || disposed) return;
+            try { screenful(chosen); } catch (error) { filmLost?.(error); }
+          });
+        } }, people, who, options, onEnd, onFail);
+    } catch (error) {
+      giveBackAll();
+      throw error;
+    }
   }
   function over(play: (screen: Screen, people: Cast) => Playing): Playing {
     const chosen = backend!, camera = cameras[LIVING], draw = () => screenful(chosen);
@@ -594,6 +658,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       banner.dispose();
       inset.dispose();
       bar.dispose();
+      chase.dispose();
       omens.dispose();
       shades.dispose();
       sign.dispose();
@@ -618,6 +683,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     if (disposed) return;
     disposed = true;
     clearTimeout(drunkTimer);
+    // The losing scene ends with its wall, or the result would never come. (The win scene lets go of the wall itself.)
+    if (lamenting) filmLost?.('the wall is gone');
     raised(false);
     if (opening && !live) closeOpening();
     cast?.dispose();
@@ -625,6 +692,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     banner.dispose();
     inset.dispose();
     bar.dispose();
+    chase.dispose();
     omens.dispose();
     shades.dispose();
     sign.dispose();

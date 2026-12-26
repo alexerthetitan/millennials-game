@@ -62,6 +62,9 @@ export class Ballot {
     return true;
   }
 
+  /** They are voting right now. */
+  get open() { return !!this.poll && this.poll.result === undefined; }
+
   /** Closes the poll when its time is up or everyone has voted; returns the verdict once, on that tick. */
   tick(now: number): Verdict | undefined {
     const poll = this.poll;

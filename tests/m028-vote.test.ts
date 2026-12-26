@@ -3,9 +3,7 @@ import test from 'node:test';
 import { Room } from '../server/room.ts';
 import { Advice, Ballot } from '../server/vote.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { starMinutes } from '../shared/levels.ts';
-import { recap } from '../shared/strings.ro.ts';
-import { EJECT, HZ, STAIRS, STARS, VOTE, type Character } from '../shared/constants.ts';
+import { EJECT, HZ, STARS, VOTE, type Character } from '../shared/constants.ts';
 import { landmarks } from '../shared/level/apartment.ts';
 
 // M-028: "Cine a dat drumul la căldură?", the group lecture vote, stars and the recap's titles.
@@ -192,19 +190,18 @@ test('Room: the others advise in a lecture; the lectured player sees the split l
   assert.equal(room.snapshot().advice, undefined, 'only while they pick');
 });
 
-test('stars: 1 won, 2 + nobody a ghost, 3 + under 11 minutes or every lecture passed; titles of the recap', () => {
+test('stars: 1 for the end, 2 with two returns at most, 3 with none and nobody a ghost; titles of the recap', () => {
   const { room, inside } = start(['alex', 'rada', 'marica']);
   const stars = () => (room as unknown as { stars(): number }).stars();
-  inside.round.elapsed = STARS.fastTicks;
-  assert.equal(stars(), 3, 'fast');
-  inside.round.elapsed = STARS.fastTicks + 1;
-  inside.lectureLog.push({ character: 'alex', perfect: true });
-  assert.equal(stars(), 3, 'slow but every lecture passed');
-  inside.lectureLog.push({ character: 'rada', perfect: false });
+  const back = room as unknown as { returns: number };
+  assert.equal(stars(), 3);
+  back.returns = 1;
   assert.equal(stars(), 2);
-  inside.round.elapsed = 5 * 60 * HZ;
+  back.returns = STARS.returns + 1;
+  assert.equal(stars(), 1);
+  back.returns = 0;
   inside.ghosts.push('rada');
-  assert.equal(stars(), 1, 'a ghost: one star, however fast');
+  assert.equal(stars(), 2, 'a ghost');
   inside.catches.set('alex', 3);
   inside.catches.set('rada', 1);
   (inside as unknown as { ballot: Ballot }).ballot.snitched.set('marica', 2);
@@ -219,8 +216,3 @@ test('stars: 1 won, 2 + nobody a ghost, 3 + under 11 minutes or every lecture pa
   assert.deepEqual(last, { key: 'survivor', character: 'marica' });
 });
 
-test('M-036: the third star rule names the limit of this round, the stairwell included', () => {
-  assert.equal(starMinutes({}), 11);
-  assert.equal(starMinutes({ extra: STAIRS.clockTicks }), 18);
-  assert.match(recap.rules(starMinutes({ extra: STAIRS.clockTicks }))[2], /^sub 18 minute/);
-});

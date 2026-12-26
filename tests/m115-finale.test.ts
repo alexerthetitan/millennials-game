@@ -82,16 +82,6 @@ test('nobody comes: four blows from 20 °C, a degree each, the fifth breaks it a
   assert.equal(t.at().allOut, undefined);
 });
 
-test('the clock runs out while its pieces are being looked at: it is still the hammer that lost the round', () => {
-  const t = setup();
-  t.table();
-  t.until(() => !!t.at().red?.broken, 60);
-  t.inside.round.extra = t.inside.round.elapsed + 5 - ROUND.durationTicks;
-  const n = t.until(() => t.at().phase === 'lost', 5);
-  assert.ok(n < FINALE.brokenTicks, `the clock, not the pause: ${n}`);
-  assert.equal(t.at().broken, true);
-});
-
 test('taken from his table: he waits a moment, then he is after that one only; it heats in the hand', () => {
   const t = setup();
   t.table();
@@ -164,15 +154,14 @@ test('wherever it is thrown, somebody can reach it', () => {
     const at = t.inside.red.at!, pose = { ...freeNear(at, t.inside.closed) };
     assert.ok(!blocked(at, t.inside.closed) && roomAt(at) !== 'andrei', `${id} ${i}`);
     const by = freeNear({ x: at.x + .5, z: at.z }, t.inside.closed);
-    assert.ok([by, pose].some((p) => allTargets(p, face(p, at), { red: { thermostat: 'floor', at, found: [] }, act: 3 }).some((o) => o.kind === 'take')), `${id} ${i} is out of reach`);
+    assert.ok([by, pose].some((p) => allTargets(p, face(p, at), { red: { thermostat: 'floor', at, hits: 0, searched: [] }, act: 3 }).some((o) => o.kind === 'take')), `${id} ${i} is out of reach`);
   }
 });
 
-test('he catches the carrier: Baia 2 costs a life, the thermostat goes back under the hammer, the others can take it again', () => {
+test('he catches the carrier: Baia 2 once, the thermostat goes back under the hammer, the others can take it again', () => {
   const t = setup();
   t.table();
   t.take('rada');
-  const lives = t.at().players.find((p) => p.character === 'rada')!.lives!.now;
   t.place('alex', landmarks.patrol.living);
   t.until(() => t.at().players.find((p) => p.character === 'rada')!.held !== undefined, 10);
   assert.equal(t.inside.red.thermostat, 'sebi');
@@ -184,7 +173,7 @@ test('he catches the carrier: Baia 2 costs a life, the thermostat goes back unde
   assert.equal(t.session('alex').carrying, 'thermostat');
   t.place('alex', landmarks.patrol.sebi);
   t.until(() => { t.inside.sebi.pose = { ...t.inside.sebi.pose, ...landmarks.patrol.living }; return !t.inside.sebi.lockup.active; }, 60);
-  assert.ok(t.at().players.find((p) => p.character === 'rada')!.lives!.now < lives);
+  assert.equal(t.inside.sebi.lockup.used, true);
 });
 
 test('a carrier who drops out lets it fall; a barred door gives', () => {
@@ -208,7 +197,7 @@ test('a carrier who drops out lets it fall; a barred door gives', () => {
   assert.ok(!items.chain && n >= FINALE.barTicks, `${n}`);
 });
 
-test('under 23 °C it does not go back on the wall; at 23 it does, and that is the win', () => {
+test('under 23 °C it does not go back on the wall; at 23 it does, and the door falls shut (M-115b)', () => {
   const t = setup(['alex']);
   t.table();
   t.take('alex');
@@ -226,7 +215,8 @@ test('under 23 °C it does not go back on the wall; at 23 it does, and that is t
   t.room.use('p0', { kind: 'hang', yaw: s.pose.yaw, id: 'sebi' });
   assert.equal(t.inside.red.thermostat, 'hung');
   t.tick();
-  assert.equal(t.at().phase, 'won');
+  assert.equal(t.at().phase, 'playing');
+  assert.equal(t.at().moment!.kind, 'door');
 });
 
 test('no corner is safe from him, and nothing but a hand heats', () => {
@@ -307,9 +297,9 @@ test('the bar is as fair for one as for four, a ghost taps too, and a machine th
   const t = setup(['alex', 'rada']);
   t.session('rada').ghost = true;
   t.table(); t.grab('alex');
-  const bar = t.at().moment!.bar;
+  const bar = () => { const it = t.at().moment!; assert.ok(it.kind === 'hammer'); return it.bar; }, was = bar();
   t.room.tap('p1');
-  assert.ok(t.at().moment!.bar > bar);
+  assert.ok(bar() > was);
 });
 
 test('whoever grabbed it loses the connection: the moment is over and the hammer goes on', () => {

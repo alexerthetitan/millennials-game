@@ -62,10 +62,13 @@ export type Mood = 'still' | 'calm' | 'vote' | 'lecture';
 interface Pool { clips: readonly string[]; /** seconds between two */ gap: readonly [number, number]; /** seconds before the first */ first: readonly [number, number] }
 export const POOLS: Record<Exclude<Mood, 'still'>, Pool> = {
   calm: { clips: ['Idle02', 'IdleF01'], gap: [5, 13], first: [2, 10] },
-  vote: { clips: ['MxPoint1', 'MxArgue1', 'MxNo', 'MxShrug', 'IdleArms'], gap: [.3, 1.3], first: [.1, .9] },
+  // M-138: not MxArgue1 (he tips over sideways like a plank) nor MxNo (the forearm goes into the clothes).
+  vote: { clips: ['MxPoint1', 'MxShrug', 'IdleArms'], gap: [.3, 1.3], first: [.1, .9] },
   lecture: { clips: ['MxDisappointed', 'MxShrug', 'IdleArms'], gap: [2.5, 6], first: [1, 3] },
 };
-/** The long argument is played a piece at a time; the idles (2.2 s loops) twice. */
+/** M-138: seconds the arms take to fold or unfold: sooner, and one hand snaps through the other. */
+export const FOLD = .55;
+/** A longer gesture is played a piece at a time; the idles (2.2 s loops) twice. */
 const PIECE = 4;
 
 export interface Move { clip: string; /** where in the clip it starts, seconds */ from: number; start: number; end: number }
@@ -90,8 +93,8 @@ export function createMoves(lengths: Record<string, number>, random: () => numbe
         if (!choice.length) return undefined;
         const clip = choice[Math.min(choice.length - 1, Math.floor(random() * choice.length))];
         const length = lengths[clip], idle = clip.startsWith('Idle') && clip !== 'IdleArms';
-        const lasts = idle ? length * 2 : Math.min(PIECE, length - .25);
-        now = { clip, from: idle ? 0 : Math.max(0, length - .25 - lasts) * random(), start: t, end: t + lasts };
+        const out = clip === 'IdleArms' ? FOLD : .25, lasts = idle ? length * 2 : Math.min(PIECE, length - out);
+        now = { clip, from: idle ? 0 : Math.max(0, length - out - lasts) * random(), start: t, end: t + lasts };
         last = clip;
       }
       return now;
@@ -120,7 +123,7 @@ export function isChased(player: Player, sebi: Snapshot['sebi']) {
     && (sebi.state === 'EjectPlayer' && sebi.target === player.character || sebi.cycle?.phase === 'hunt' && sebi.seen.includes(player.character));
 }
 /** What a player is busy with, from the snapshot alone. */
-export interface Doing { mood: Mood; base: 'Idle01' | 'Idle02'; carry: boolean; reach: boolean; ear: boolean;
+export interface Doing { mood: Mood; /** `Quiet`: M-117, the idle with next to no sway (rig.ts). */ base: 'Idle01' | 'Idle02' | 'Quiet'; carry: boolean; reach: boolean; ear: boolean;
   /** M-066: what the fingers hold or press (characters/fingers.ts). */
   holds: Holds;
   /** M-067: Sebi is after them; he hunts, close by. */
@@ -130,13 +133,16 @@ export interface Doing { mood: Mood; base: 'Idle01' | 'Idle02'; carry: boolean; 
   /** M-067: their hands at something, `t` seconds ago; `loop`: their dance. `key`: this one, not the next of its kind. */
   act?: { clip: string; key: string; rate: number; t: number; loop?: true } }
 const both = (hold: 'Grip' | 'Pinch'): Holds => ({ Left: hold, Right: hold });
-function holding(player: Player, state: Pick<Snapshot, 'tick'>, act: Doing['act'], reach: boolean): Holds {
+/** M-117: who has the red room's hammer in their hand. */
+export const hammerOf = (red: Snapshot['red']) => red?.bed && red.hammer && red.thermostat === 'ice' ? red.inside : undefined;
+function holding(player: Player, state: Pick<Snapshot, 'tick'> & Partial<Pick<Snapshot, 'red'>>, act: Doing['act'], reach: boolean): Holds {
   if (player.carrying) return both(player.carrying === 'clothes' ? 'Pinch' : 'Grip');
   if (act) {
     if (act.clip === KNEEL.clip) return both('Grip');
     const { grip, rate = 1, from = 0 } = player.act && act.clip === ACTS[player.act.do].clip ? ACTS[player.act.do] : {}, t = from + (state.tick - (player.act?.tick ?? 0)) / HZ * rate;
     return grip && t >= grip[0] && t < grip[1] ? { Right: 'Grip' } : {};
   }
+  if (!reach && hammerOf(state.red) === player.character) return { Right: 'Grip' };
   // The red door's handle; else the thermostat (a radiator's valve is done kneeling).
   return reach ? { Right: player.exiting ? 'Grip' : 'Press' } : {};
 }
@@ -152,15 +158,17 @@ function acting(player: Player, state: Pick<Snapshot, 'phase' | 'tick' | 'act'>)
 /** M-072: are they hammering, for the ear and for the crate too. */
 export const nailing = (player: Player, state: Pick<Snapshot, 'phase' | 'tick' | 'act'>) => player.act?.do === 'hammer' && !player.hidden && acting(player, state)?.clip === ACTS.hammer.clip;
 /** (Held or lectured, the server turns them to face Sebi.) */
-export function doing(player: Player, state: Pick<Snapshot, 'vote' | 'phase' | 'sebi' | 'tick' | 'act' | 'stairs' | 'moment'>): Doing {
+export function doing(player: Player, state: Pick<Snapshot, 'vote' | 'phase' | 'sebi' | 'tick' | 'act' | 'stairs' | 'moment'> & Partial<Pick<Snapshot, 'red'>>): Doing {
   // M-119: Bunica's aerial in their hand.
   const tv = state.stairs?.puzzle, aerial = tv?.kind === 'adverts' && !!tv.aerial.by && tv.aerial.by === player.character;
   const carry = !!player.carrying, act = acting(player, state), reach = !act && (!!player.valve || !!player.exiting || aerial), { sebi } = state;
   const lecture = player.held === 'lecture', ear = player.held === 'ear';
   const voting = !!state.vote && !state.vote.result && state.vote.left > 0;
+  // M-117: whoever is in the red room stands before the film camera, near: nothing but a breath.
+  const watching = !!state.red?.bed && state.red.inside === player.character;
   const attacked = player.held === 'slap' && sebi?.slap?.victim === player.character && sebi.slap.strike?.kind === 'scratch';
   const scared = attacked || !voting && state.phase === 'playing' && state.act === 3 && player.connected && !player.held && !carry && !player.hidden
     && !!sebi && !sebi.away && (sebi.cycle?.phase === 'hunt' || sebi.state === 'EjectPlayer') && Math.hypot(sebi.x - player.x, sebi.z - player.z) < SCARY;
-  const mood: Mood = scared || act || !player.connected || ear || reach || carry ? 'still' : lecture ? 'lecture' : voting ? 'vote' : 'calm';
-  return { mood, base: lecture ? 'Idle02' : 'Idle01', carry, reach, ear, holds: holding(player, state, act, reach), chased: isChased(player, sebi), scared, ...(player.seat && !player.held ? { sit: true } : {}), ...(act ? { act } : {}) };
+  const mood: Mood = scared || act || !player.connected || ear || reach || carry || watching ? 'still' : lecture ? 'lecture' : voting ? 'vote' : 'calm';
+  return { mood, base: lecture ? 'Idle02' : watching ? 'Quiet' : 'Idle01', carry, reach, ear, holds: holding(player, state, act, reach), chased: isChased(player, sebi), scared, ...(player.seat && !player.held ? { sit: true } : {}), ...(act ? { act } : {}) };
 }

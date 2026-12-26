@@ -9,11 +9,11 @@ export class Moment {
   /** Who has tapped, when last, and the taps they have left. */
   private readonly hands = new Map<Character, { left: number; at: number }>();
   /** `strength`: how hard he pulls: 1 as in MOMENT, less is easier. */
-  readonly kind: MomentKind;
+  readonly kind: Exclude<MomentKind, 'door'>;
   readonly since: number;
   readonly who?: Character;
   private readonly strength: number;
-  constructor(kind: MomentKind, since: number, who?: Character, strength = 1) { this.kind = kind; this.since = since; this.who = who; this.strength = strength; }
+  constructor(kind: Exclude<MomentKind, 'door'>, since: number, who?: Character, strength = 1) { this.kind = kind; this.since = since; this.who = who; this.strength = strength; }
 
   tap(who: Character, now: number) {
     if (this.end) return;
