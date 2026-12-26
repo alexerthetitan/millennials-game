@@ -1,6 +1,6 @@
   // M-145: his catch, anew (Xer, 26 Dec, on clip 18: "the way he takes the hand is odd"). One hand from the reach to the end, it closes before
   // he pulls; his face on theirs; wrist and neck come into their limits before the hand is on the arm, not after: that had turned it off again.
-  const GRAB = { along: .74, near: .55, aside: .6, yaw: -55, twist: 30, round: 20, over: 1, straight: .7 };
+  const GRAB = { along: .74, near: .55, aside: .6, yaw: -55, twist: 30, round: -10, over: 1, straight: .7, reach: [.88, .95] };
   const pair = (m: number, g0: number, mixK?: [Any, number], mixS?: [Any, number]) => {
     const [x, z, hd] = PX, h = hd * Math.PI / 180, f = V(Math.sin(h), 0, Math.cos(h)), u = m - 4 / 30, G = { ...GRAB, ...g.__grab };
     K.reset(); K.play('PairB', u, 1, undefined, false); K.at(x, z, hd); if (mixK) K.from(...mixK); sole(K); K.light(3, 9.9); K.done();
@@ -18,7 +18,10 @@
       const arm = K.bones.RightHand.getWorldPosition(V()).sub(K.bones.RightLowerArm.getWorldPosition(V())).normalize(), palm = V(0, -1, 0).applyAxisAngle(arm, G.round * Math.PI / 180), over = arm.clone().cross(palm).multiplyScalar(G.over).toArray();
       const grab = () => { limb.forEach((b: Any, n: number) => b.quaternion.copy(q0[n])); S.clasp.turned('Right').forEach((b: Any, n: number) => b.quaternion.copy(f0[n])); if (!g.__keep) S.clasp.loose(); S.holder.updateMatrixWorld(true); return S.clasp.hold('Right', { bones: K.bones, meshes: K.meshes, side: 'Right' }, { closed: g0, palm: palm.toArray(), over, along: G.along }); };
       let far = grab();
-      for (let n = 0; n < 3 && far > .004; n++) { S.holder.position.addScaledVector(K.bones.RightLowerArm.getWorldPosition(V()).sub(S.bones.RightUpperArm.getWorldPosition(V())).setY(0).normalize(), far * 1.1 * ramp(g0, .55, 1)); far = grab(); }
+      // He stands where the arm that pulls is nearly straight (`reach`: parts of its length): closer his elbow folds and there is no weight in it, further it is too short.
+      { const at = (b: string) => S.bones['Right' + b].getWorldPosition(V()), long = at('UpperArm').distanceTo(at('LowerArm')) + at('LowerArm').distanceTo(at('Hand'));
+        for (let n = 0; n < 4; n++) { const on = K.bones.RightLowerArm.getWorldPosition(V()).lerp(K.bones.RightHand.getWorldPosition(V()), G.along).addScaledVector(arm, .07), way = on.sub(at('UpperArm')), dy = way.y, flat = way.setY(0).length(), near = Math.sqrt(Math.max(.01, (G.reach[0] * long) ** 2 - dy * dy)), most = Math.sqrt(Math.max(.01, (G.reach[1] * long) ** 2 - dy * dy)), by = (flat < near ? flat - near : flat > most ? flat - most : 0) * ramp(g0, .55, 1);
+          if (Math.abs(by) < .002) break; S.holder.position.addScaledVector(way.normalize(), by); far = grab(); } }
       // On the way there his hand turns no further than a wrist does.
       if (g0 < 1) { const hand = limb[3], solved = hand.quaternion.clone(), bad = () => { S.holder.updateMatrixWorld(true); const [bend, side] = S.wrist('Right'); return bend > 58 || bend < -55 || side > 18 || side < -28; }; for (let k = 1; k > 0 && bad(); k -= .1) hand.quaternion.copy(q0[3]).slerp(solved, k - .1); }
       (g.__gaps ??= []).push(far.toFixed(3));
@@ -27,7 +30,7 @@
   /** He reaches with the hand that will take them. */
   const reachR = (w: number, to: Any) => { if (w > 0) { const f = V(Math.sin(S.head * Math.PI / 180), 0, Math.cos(S.head * Math.PI / 180)), side = V(-f.z, 0, f.x).multiplyScalar(-1); S.ik('Right', to, w, { hinge: 1, pole: V(-side.x * .5, -1, -side.z * .5), aim: f.clone().add(V(0, .2, 0)), thumb: side.clone().add(V(0, .6, 0)) }); } };
   /** They pull once, their hand slips; his hand comes down on the free arm, closes, and only then he pulls (the cut is .9 s after the slip). */
-  const miss = (t: number) => { tilt = Math.max(0, 5 * ramp(t, .5, .75) - 2.5 * ramp(t, .8, 1.1) - 2.5 * ramp(t, 1.5, 1.9)); const sl = ramp(t, 1.42, 1.55), w = ramp(t, 1.45, 1.85); let ks: Any, ss: Any;
+  const miss = (t: number) => { tilt = Math.max(0, 5 * ramp(t, .5, .75) - 2.5 * ramp(t, .8, 1.1) - 2.5 * ramp(t, 1.5, 1.9)); const sl = ramp(t, 1.42, 1.55), w = ramp(t, 1.45, 1.95); let ks: Any, ss: Any;
     if (w < 1) { heave(.5 + Math.min(t, 1.8) * .84, 1 - sl, .12 * sl, 1); K.light(2.8, 9.9); if (!w) K.done(); ks = K.save();
       const sx = path(t, [[0, 5.2], [.9, 4.5], [1.6, 3.95], [2, 3.85]])[1]; stalk(t, [[0, sx, lerp(9.7, 9.95, ramp(sx, 5.2, 4.7)), -90, 5.2 - sx], [9, sx, lerp(9.7, 9.95, ramp(sx, 5.2, 4.7)), -90, 5.2 - sx]]); rise(1, .62); slim(ramp(sx, 4.6, 4.9)); reachR(.8 * ramp(t, .7, 1.4), V(sx - .74, 1.2, 9.85)); if (!w) S.done(); ss = S.save(); }
-    if (w > 0) pair(1.1 + (t - 1.4) * .95 + (t >= 2.3 ? .81 : 0), Math.max(0, Math.min(1, (t - 1.6) / .4)), w < 1 ? [ks, w] : undefined, w < 1 ? [ss, w] : undefined); };
+    if (w > 0) pair(1.1 + (t - 1.4) * .95 + (t >= 2.3 ? .81 : 0), Math.max(0, Math.min(1, (t - 1.58) / .5)), w < 1 ? [ks, w] : undefined, w < 1 ? [ss, w] : undefined); };

@@ -69,8 +69,8 @@ export const BOOKCASE_EYES: Record<string, () => Eye> = {
   gripped: () => grip, loose: () => grip, hauled: () => grip,
   flee: () => ({ ...CORRIDOR, end: { after: 1.45, over: .8, to: [7.4, 1.15, 5.9], fov: 58 } }),
   gone: () => ({ ...CORRIDOR, to: [7.4, 1.15, 5.9], fov: 58, end: { after: .2, over: .8, to: [6.1, 1.35, 7], fov: 50 } }),
-  dragged: () => ({ feed: 'gaming', at: [2.4, 1.3, 11.6], to: [3.3, 1, 9.55], fov: 55, end: { over: .55, at: [2.45, 1.32, 11.45], to: [3.2, 1.1, 9.65], fov: 50 },
-    then: { after: .55, eye: { feed: 'gaming', at: [3.2, 1.45, 11.85], to: [3.2, 1.15, 9.8], fov: 44, end: { after: .3, over: 1.7, at: [3.75, 1.4, 11.9], to: [3.85, 1.1, 9.8], fov: 48 } } } }),
+  dragged: () => ({ feed: 'gaming', at: [2.4, 1.3, 11.6], to: [3.3, 1, 9.55], fov: 55, end: { over: .9, at: [2.45, 1.32, 11.45], to: [3.2, 1.1, 9.65], fov: 50 },
+    then: { after: .9, eye: { feed: 'gaming', at: [3.2, 1.45, 11.85], to: [3.2, 1.15, 9.8], fov: 44, end: { after: .3, over: 1.7, at: [3.85, 1.4, 12], to: [4.1, 1.1, 9.8], fov: 50 } } } }),
   // He has them from the front: over their shoulder, his face.
   grabbed: () => ({ feed: 'hall', at: [6.15, 1.5, 5.3], to: [5.75, 1.15, 7.6], fov: 52, end: { over: 2, at: [6.15, 1.48, 5.8], to: [5.7, 1.15, 8.4], fov: 46 } }),
   torn: () => ({ feed: 'hall', at: [5.62, 1.5, 10.12], to: [5.95, 1.15, 8.5], fov: 56, end: { over: 2, at: [5.62, 1.48, 9.85], to: [5.98, 1.15, 7.6], fov: 48 } }),
