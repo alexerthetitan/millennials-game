@@ -122,6 +122,16 @@ export const CHAIR_FELL = chairAt(99);
 /** As it lies ever after (CHAIR_DOWN in the snapshot): its legs out at the table's edge, where the TV and whoever comes in see it, and
  *  still short of where anybody walks. */
 export const CHAIR_LIES: typeof CHAIR_FELL = { x: .22, z: .16, turn: 1.25, tip: Math.PI / 2 };
+/** Where that is in the kitchen. */
+const CHAIR_AT = { x: 11.6, z: 6 };
+/** From the one place to the other in a single picture, so: not before he is up and away from it (he sits where its legs come out), and
+ *  not while whoever looks has it before them. `eye`: none on the TV, whose camera has the table in front of both places. */
+export function chairSettles(sebi?: { x: number; z: number }, eye?: { x: number; z: number; yaw: number }) {
+  if (sebi && Math.hypot(sebi.x - CHAIR_AT.x, sebi.z - CHAIR_AT.z) < 1.5) return false;
+  if (!eye) return true;
+  const dx = CHAIR_AT.x - eye.x, dz = CHAIR_AT.z - eye.z, off = Math.atan2(-dx, -dz) - eye.yaw;
+  return Math.hypot(dx, dz) > .8 && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) > 1.4;
+}
 
 /** Both palms flat on his chest, from the front; `on`: metres he has gone back with them, `low`: and down. */
 export function pushing(on = 0, low = 0, right = on): Record<'Left' | 'Right', Grasp> {

@@ -1,4 +1,4 @@
-# Run (2026-12-27): M-115c the kitchen chair stays fallen · DONE, in local main (27 Dec), Xer's own wish of 26 Dec
+# Run (2026-12-27): M-115d the fallen chair no longer jumps · branch card/m-115d from main a7f8192f; built, checked, filmed on TV and phone; NEXT the coordinator's turn
 Branch card/m-115c, from main f8eaa25. Not pushed. Choices: docs/DECISIONS.md, M-115c. `CHAIR_DOWN` in the snapshot's `closed` list. Joins with card/m-145 (same list, same line in `Room.again`).
 
 # Run (2026-12-27): M-143 the snatch films without dark bands · DONE, in local main (27 Dec), Xer's yes on 26 Dec ("top")
