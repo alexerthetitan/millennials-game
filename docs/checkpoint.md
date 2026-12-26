@@ -12,8 +12,13 @@ Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66
 - 27 Dec: "24 Cursa.mp4" and the short film (839eb3f, logs/m131/out/race7) with the checker, FOR-CHECKER.md round 3.
 - 27 Dec: main f8eaa25 (hammer, ear, stopping) joined. tools/moves/filmed.mjs is the one library (tug.mjs hands it on); after pack.mjs: shove, fall, door, race. The moves files are main's with this card's eight clips laid on again, the same to the last number; their limit in tests/m067-moves.test.ts is 610 KB (Rada's: 600).
 - 27 Dec: the red door filmed in the joined game: as before. The race, round 3: FAIL for one shot (Sebi's shorts from behind at the radiator): filmed from before him now, to be shown again.
-- 27 Dec: the curtain he tears stays torn (`CURTAIN_TORN`, `FALLEN`). `ACT2.plays`: only the red door until the race has passed. Main 61bb1ea (the saxophone) joined, the eight clips laid on again (door.mjs, race.mjs).
+- 27 Dec: the curtain he tears stays torn (`CURTAIN_TORN`, `FALLEN`). `ACT2.plays`: only the red door until the race has passed. Main 61bb1ea (the saxophone) and fe9acd93 joined, the eight clips laid on again (door.mjs, race.mjs).
 - NEXT: this head (red door only) into main on the coordinator's word; the race's new shot to the checker; the shoved table and what is swept off it stay so.
+
+# Run (2026-12-27): M-143 the snatch films without dark bands · DONE, in local main (27 Dec), Xer's yes on 26 Dec ("top")
+Branch card/m-143 (logs/.wt/m-143). Not pushed. Tools and pictures: logs/m143 (not in git); all.py makes every film again.
+- DONE: causes; the hall's mirror on the cameras (GLASS_NIGHT); one film with the checker's PASS and Xer's yes ("top", 26 Dec); then all 32 made from main f8eaa25 and each looked at, 24 pictures a film. Main 61bb1ea joined after that.
+- The films are silent videos, as before; the game plays shared/snatch/sound with them. card/m-141 (not in main yet) brings softer versions of those 16 sounds.
 
 # Run (2026-12-25): M-126 the saxophone as an item · DONE, in local main (27 Dec), Xer: Ok. From 16 °C on it is only a loud noise; any moment (chase, hammer, door, PC) ends the tune and the dance
 Branch card/m-126 (logs/.wt/m-126), main d448034 joined. Not pushed. Choices: docs/DECISIONS.md, M-126.
