@@ -1692,7 +1692,8 @@ export class Room {
     this.back = undefined;
     if (it.id === 'struggle') this.sebi?.struggled(!player || !it.dead);
     else if (player && it.dead) this.lose(player);
-    this.deaths.over();
+    // (A struggle has no entry of its own: whoever is in the red room keeps theirs.)
+    if (it.id !== 'struggle') this.deaths.over();
   }
   /** He has somebody who has had their time in Baia 2: they tear loose or it is over. */
   private struggle(who: Character) {

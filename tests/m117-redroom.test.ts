@@ -191,3 +191,16 @@ test('M-123: who dies while somebody is in there shares one entry; after the vis
   it.lose(who('marica'));
   assert.deepEqual(it.deaths.choices([...CHARACTERS]).map((c) => c.who), [['rada', 'klax'], ['marica']]);
 });
+
+test('M-128: a struggle that ends in the flat does not close the entry of whoever is in there; another chase does', () => {
+  for (const [id, entries] of [['struggle', [['klax', 'marica']]], ['hall', [['klax'], ['marica']]]] as const) {
+    const { inside, who, enter } = setup(['alex', 'rada', 'klax', 'marica']);
+    const it = inside as unknown as { deaths: { reach(mark: unknown): void; choices(here: Character[]): { who: Character[] }[] }; mark(place: string): unknown; lose(s: Session): void; chasing(it: unknown): void };
+    it.deaths.reach(it.mark('dark'));
+    enter('alex');
+    it.lose(who('klax'));
+    it.chasing({ id, who: 'rada', dead: false, tick: () => true });
+    it.lose(who('marica'));
+    assert.deepEqual(it.deaths.choices([...CHARACTERS]).map((c) => c.who), entries, id);
+  }
+});

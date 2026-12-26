@@ -19,7 +19,8 @@ export function createHandlamps(who: readonly Character[]) {
   for (let i = 0; i < depth.count; i++) light.fill(Math.max(0, 1 + depth.getZ(i) / FAR) ** 2, i * 3, i * 3 + 3);
   cone.setAttribute('color', new THREE.BufferAttribute(light, 3));
   const barrel = mergeGeometries([new THREE.CylinderGeometry(.016, .016, .13, 12).translate(0, -.045, 0), new THREE.CylinderGeometry(.027, .017, .045, 12).translate(0, .042, 0)].map((it) => it.rotateX(-Math.PI / 2)));
-  const round = new THREE.SphereGeometry(.024, 12, 8);
+  // The front half only: with full hands there is no barrel round it, and from behind it was a white disc in the air (M-117).
+  const round = new THREE.SphereGeometry(.024, 12, 4, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(-Math.PI / 2);
   const air = new THREE.MeshBasicMaterial({ color: '#fff1d0', vertexColors: true, transparent: true, opacity: THICK, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
   const glass = new THREE.MeshBasicMaterial({ color: '#fffbe8', fog: false, toneMapped: false }), metal = new THREE.MeshStandardMaterial({ color: '#24272c', roughness: .5, metalness: .3 });
   const at = new THREE.Vector3(), lamps = new Map(who.map((id) => {
