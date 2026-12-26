@@ -215,7 +215,7 @@ interface Bot {
 }
 
 const freshStats = () => ({ /** M-123: deaths, and the ticks from each checkpoint to the loss that was played again. */ deaths: 0, again: [] as { place: string; ticks: number }[], ten: 0, flip: 0, ice: 0, broken: 0, hung: 0, end: 0, lectures: 0, captures: [] as Capture[], ghosts: 0, wrong: 0, windows: 0, lures: 0,
-  opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', scares: undefined as Room['scares'] | undefined, shades: undefined as Room['shades'] | undefined, chatter: undefined as Room['chatter'] | undefined, sebiLines: [] as string[], result: 'clock' as string,
+  opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', scares: undefined as Room['scares'] | undefined, house: '', shades: undefined as Room['shades'] | undefined, chatter: undefined as Room['chatter'] | undefined, sebiLines: [] as string[], result: 'clock' as string,
   // M-032: the tick the climb first showed each floor (0 = the front door opens), when it ended (the door shuts),
   // whether the top floor sent them back, the last floor reached, and why a lost round was lost.
   pages: 0, slips: [0, 0, 0], /** M-119: her evening: adverts, looks, attacks at the end, throws. */ hers: { breaks: 0, glances: 0, ends: 0, grips: 0 }, floorAt: [] as number[], climbEnd: 0, slam: 0, all: 0, floor: -1, lost: '',
@@ -1122,6 +1122,7 @@ function simulate(index: number) {
   Math.random = real;
   bots.stats.scares = room.scares;
   bots.stats.shades = room.shades;
+  bots.stats.house = Object.keys(room.house.view() ?? {}).join('+');
   bots.stats.chatter = room.chatter;
   bots.stats.sebiLines = said;
   return bots.stats;
@@ -1191,8 +1192,9 @@ console.log('captures per round ' + (all.length / rounds).toFixed(2) + ' · firs
 const scared = results.flatMap((r) => r.scares && r.flip ? [r.scares] : []), hits = scared.flatMap((s) => s.hits.filter((h) => KINDS.includes(h.id as Scare))), falses = scared.flatMap((s) => s.falses);
 const kindsOf = (list: { id: string }[]) => KINDS.map((k) => k + ' ' + list.filter((h) => h.id === k).length).join(', ');
 const sighted = results.flatMap((r) => r.shades && r.flip ? [r.shades.seen] : []), sightings = sighted.flat();
-console.log('silhouettes in ' + sighted.length + ' rounds: ' + sightings.length + ' (per round ' + [0, 1, 2, 3, 4].map((n) => n + '×' + sighted.filter((s) => s.length === n).length).join(' ') + '), ' + sightings.filter((s) => !s.who).length + ' on the TV, ' + sightings.filter((s) => s.omen).length + ' meant to have a scare after them');
-console.log('scares in ' + scared.length + ' rounds: ' + hits.length + ' (' + kindsOf(hits) + '; per round ' + [0, 1, 2, 3].map((n) => n + '×' + scared.filter((s) => s.hits.filter((h) => KINDS.includes(h.id as Scare)).length === n).length).join(' ')
+console.log("the house's own events (M-112): " + ['peek', 'eyes', 'crawl'].map((id) => id + ' ' + results.filter((r) => r.house?.includes(id)).length).join(', ') + ' of ' + results.length + ' rounds');
+console.log('silhouettes in ' + sighted.length + ' rounds: ' + sightings.length + ' (per round ' + [0, 1, 2, 3, 4].map((n) => n + '×' + sighted.filter((s) => s.length === n).length).join(' ') + '), ' + sightings.filter((s) => !s.who).length + ' on the TV');
+console.log('scares in ' + scared.length + ' rounds: ' + hits.length + ' (' + kindsOf(hits) + '; per round ' + [0, 1, 2, 3, 4].map((n) => n + '×' + scared.filter((s) => s.hits.filter((h) => KINDS.includes(h.id as Scare)).length === n).length).join(' ')
   + ') · false alarms ' + falses.length + ' (' + kindsOf(falses) + ') · Adiță ' + scared.filter((s) => s.hits.some((h) => h.id === 'adita')).length
   + ' · shortest gap before one, s: ' + Math.min(...scared.flatMap((s) => s.clock.flatMap((c, i) => i && KINDS.includes(c.by as Scare) && s.clock[i - 1].by !== 'catch' ? [(c.tick - s.clock[i - 1].tick) / HZ] : []))).toFixed(0));
 // M-085: what the players said (server/chatter.ts), and Sebi's share of new lines.

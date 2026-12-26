@@ -22,6 +22,15 @@ Branch card/m-138 (logs/.wt/m-138), from card/m-137 2965d21. Not pushed, not joi
 - Step 2g, Sebi's Walk comes down to the floor at load: `shared/characters/grounded.ts`, called in `shared/sebi/rig.ts`. When M-131 joins: leave out its `close`. Next: the checker, Xer's yes, the merge turn, right after M-137.
 - Step 3 (the lap when getting up from the back): not done, not cheap: M-137 found that drawing the shirt over the trousers makes it worse, so it needs the clip or the clothes changed.
 - Real page films: `bash logs/m138/film.sh stand|hat|sebi|go film now` in the worktree.
+# Run (2026-12-26): M-112 the house's own events · BUILT, waits for Xer's yes to the ceiling clip, then the merge turn
+Branch card/m-112 (logs/.wt/m-112), main d448034 joined. Not pushed. Merges on the coordinator's turn, after Xer's yes to the clip. The drawers open in server/room.ts `snatch`, in `items.open`. Choices: docs/DECISIONS.md, M-112. Moments: vault Codex/Notes/M-112 - The house's own events 2026-12-25.
+- 26 Dec: he hangs on the ceiling as they come home from floor 23 (`back`, server/house.ts; the slam: `slammed`, server/room.ts). Bots: `logs/m112/come/count.sh TREE ROUNDS PLAYERS [1: they look at what they see]`.
+Ceiling, fourth repair: life in the corner (`LIFE` in shared/sebi/haunter.ts, `cling(walked, eye, t, gone)`), a longer shirt for this figure (shared/sebi/hem.ts), feet 3 cm further in. The timing is in shared/level/house.ts (`run`, `LEAF.shut`). card/m-137 2b1e4f0 joined: merges after it. Fifth check passed; then the legs' turning capped (`TURN`). Waits for Xer's yes to the clip and for its turn to merge.
+- DONE: the shape at the frame, the eyes, Sebi on the ceiling (server/house.ts, shared/level/house.ts, shared/house.ts, shared/sebi/haunter.ts, client/house.ts, tests/m112-house.test.ts), a minute between moments (server/moments.ts), the first knock at 10 °C.
+- DONE too: the scares and silhouettes at fixed moments (server/scares.ts, server/shades.ts), the drawers (room.ts `snatch`), the eyes of the last act (`PACK`), sim-run prints the house's events.
+- DONE again (Xer, 19:29, and the animation check's round 1): Sebi hangs in the hall's corner, goes only when somebody looks up, over the ceiling and out by the front door; a filmed crawl (tools/sebi/crawl.mjs, shared/sebi/crawl.json).
+- NEXT: the stricter check, Xer's yes, the TV's full page (M-115a's shared/moment.ts, once in main), then the merge on the coordinator's turn.
+- Real pages: `EJECTS=1 TAP=1 logs/m112/slot.sh clip3.ts 900`, then `logs/m112/cut3.sh` (without EJECTS=1 the house does not tick).
 
 # Run (2026-12-25): M-137 trousers no longer through the shirt · DONE
 Branch card/m-137 (logs/.wt/m-137). Not pushed, not joined. Choices and what is left: docs/DECISIONS.md, M-137. Test: tests/m137-waist.test.ts.

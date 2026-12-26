@@ -25,7 +25,7 @@ export const LAP = { lean: [.1, .3], fold: [95, 115] } as const;
 const ROUND = 48, WIDE = .24;
 
 /** The points at rest, in metres. */
-function atRest(mesh: THREE.SkinnedMesh) {
+export function atRest(mesh: THREE.SkinnedMesh) {
   const { position } = mesh.geometry.attributes, out = new Float32Array(position.count * 3), v = new THREE.Vector3();
   // (Every bone gives the same in the rest pose.)
   const own = new THREE.Matrix4().multiplyMatrices(mesh.skeleton.bones[0].matrixWorld, mesh.skeleton.boneInverses[0]).multiply(mesh.bindMatrix);
