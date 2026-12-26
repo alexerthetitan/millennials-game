@@ -49,12 +49,14 @@ export function createEarHold(clip: (who: Catcher, name: string) => SlapClip | u
     lower(state: Snapshot, now: number, me: Character, eye: Eye | undefined, led: Catching | undefined): Catching | undefined {
       const dt = Math.max(0, Math.min(.1, (now - low.last) / 1000)), { sebi } = state;
       if (!sebi || !eye || led?.victim !== me) { low = { k: 0, last: now }; return led; }
-      const holds = state.players.some((p) => p.character === me && p.held === 'ear');
+      // (Pushed into Baia 2 they are let go of, though `held` goes on.)
+      const holds = sebi.state !== 'LockUp' && state.players.some((p) => p.character === me && p.held === 'ear');
       low = { k: Math.max(0, Math.min(1, low.k + (holds ? dt / UNDER.in : -dt / UNDER.out))), last: now };
-      const to = led.sebi;
-      if (!low.k || to.weight < .001) return led;
-      return { ...led, sebi: { ...to, work: { upright: 0, neck: 0, bare: true, holds: { Right: 'Pinch' },
-        hands: { Right: { share: 1 / Math.min(1, to.weight), held: smooth(low.k), grasp: under(eye, sebi.x + to.x, sebi.z + to.z) } } } } };
+      if (!low.k) return led;
+      // Where it is narrow the pair's own clip goes down to nothing: his arm stays with them all the same.
+      const to = led.sebi, weight = Math.max(.002, to.weight);
+      return { ...led, sebi: { ...to, weight, work: { upright: 0, neck: 0, bare: true, holds: { Right: 'Pinch' },
+        hands: { Right: { share: 1 / Math.min(1, weight), held: smooth(low.k), grasp: under(eye, sebi.x + to.x, sebi.z + to.z) } } } } };
     },
     /** `now`: ms on the round's clock. `attack`: the slap; `led`: the walk. What of Sebi is drawn instead of them. */
     update(state: Snapshot, now: number, me: Character, eye: Eye | undefined, attack: Catching | undefined, led: Catching | undefined, /** Metres he is drawn beside his place (an open leaf). */ by = { x: 0, z: 0 }): Catching | undefined {

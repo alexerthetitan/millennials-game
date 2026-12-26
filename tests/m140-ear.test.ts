@@ -170,6 +170,20 @@ test('M-140: their view goes with him as he sets off, also on a page whose clock
   assert.ok(pin.follows === 0 && pin.jump < .25, `${pin.follows} ${pin.jump}`);
 });
 
+test('M-140: his arm stays back to them where the pair has no room for its clip, and lets go gently at Baia 2', () => {
+  const hold = createEarHold(() => []), eye = { x: 0, y: 1.53, z: 0, yaw: 0 };
+  let was = 0, most = 0, least = 1;
+  for (let i = 0; i < 180; i++) {
+    const weight = i < 60 ? 1 : i < 90 ? 0 : 1, state = { phase: 'playing', tick: i, players: [{ character: 'alex', held: 'ear' }], sebi: { x: .5, z: -.9, yaw: 2, state: i < 140 ? 'Lecture' : 'LockUp' } } as unknown as Snapshot;
+    const { sebi } = hold.lower(state, 1000 + i * 1000 / 60, 'alex', eye, { victim: 'alex', sebi: { clip: [], t: .5, weight, x: 0, z: 0, turn: 0, whole: true } } as unknown as Catching)!, right = sebi.work?.hands.Right;
+    const held = (right?.held ?? 0) * Math.min(1, (right?.share ?? 0) * sebi.weight);
+    if (i > 40 && i < 140) least = Math.min(least, held);
+    if (i) most = Math.max(most, Math.abs(held - was));
+    was = held;
+  }
+  assert.ok(least > .99 && most < .12 && was === 0, `${least} ${most} ${was}`);
+});
+
 test('M-140: his line comes after theirs at every catch; with no phone there is no cry, and he finishes his sentence', () => {
   const t = chase({ x: 8.6, z: 2.4 }, { x: 1.2, z: .3 }), him = t.inside.sebi as unknown as { filmed: boolean; quietUntil: number; line?: object };
   him.filmed = true;
