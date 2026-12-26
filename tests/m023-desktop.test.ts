@@ -166,13 +166,13 @@ function grab(start: string, end = '\n  }\n') {
   assert.ok(at >= 0, start);
   return stripTypeScriptTypes(play.slice(at, play.indexOf(end, at) + end.length));
 }
-type Env = { keys: Set<string>; strafe: number; forward: number; yaw: number; ghost: boolean; menuHidden: boolean; paused?: boolean; page?: boolean };
+type Env = { keys: Set<string>; strafe: number; forward: number; yaw: number; ghost: boolean; menuHidden: boolean; paused?: boolean; page?: boolean; /** M-125: at the little game. */ game?: boolean };
 function intentOf(env: Partial<Env>) {
   const e: Env = { keys: new Set(), strafe: 0, forward: 0, yaw: 0, ghost: false, menuHidden: true, ...env };
   const body = grab('  function intent() {');
-  const run = new Function('keys', 'RUN', 'strafe', 'forward', 'yaw', 'ghost', 'menu', 'document', 'online', 'held', 'hidden', 'upright', 'latest', 'leaf', 'standStill', 'away', 'blind', 'snatched',
+  const run = new Function('keys', 'RUN', 'strafe', 'forward', 'yaw', 'ghost', 'menu', 'document', 'online', 'held', 'hidden', 'upright', 'latest', 'leaf', 'standStill', 'away', 'blind', 'snatched', 'pc',
     `const pressed = (key, arrow) => Number(keys.has(key) || keys.has(arrow)), gripping = () => false, rooted = false;\n${body}\nreturn intent();`);
-  return run(e.keys, RUN, e.strafe, e.forward, e.yaw, e.ghost, { hidden: e.menuHidden }, { hidden: false }, true, false, undefined, () => false, { paused: e.paused }, { open: !!e.page }, standStill, { busy: false }, () => false, () => false) as
+  return run(e.keys, RUN, e.strafe, e.forward, e.yaw, e.ghost, { hidden: e.menuHidden }, { hidden: false }, true, false, undefined, () => false, { paused: e.paused }, { open: !!e.page }, standStill, { busy: false }, () => false, () => false, { playing: !!e.game }) as
     { x: number; z: number; yaw: number };
 }
 const len = (v: { x: number; z: number }) => Math.hypot(v.x, v.z);
@@ -202,6 +202,7 @@ test('keys: WASD and arrows give the joystick\'s world deltas; W walks just unde
   assert.equal(len(intentOf({ keys: new Set(['KeyW']), menuHidden: false })), 0, 'the Esc menu stops the keys');
   assert.equal(len(intentOf({ keys: new Set(['KeyW']), ghost: true })), 0, 'a ghost does not walk');
   assert.equal(len(intentOf({ keys: new Set(['KeyW']), page: true })), 0, 'nor somebody reading a page (M-044)');
+  assert.equal(len(intentOf({ keys: new Set(['KeyW']), game: true })), 0, 'the keys are the little game\'s (M-125)');
   assert.equal(len(intentOf({ keys: new Set(['KeyW']), paused: true })), 0, 'nobody walks while the TV edits the layout (M-025)');
 });
 
@@ -218,14 +219,15 @@ function keydown(events: { code: string; at: number; repeat?: boolean }[], { gho
   const haunt = { querySelector: (sel: string) => button(sel) };
   let now = 0;
   new Function('window', 'performance', 'root', 'haunt', 'knock', 'ping', 'assist', 'ghost', 'sheetAt', 'controller', 'send', 'setPressing',
-    'sheetOpen', 'picked', 'choose', 'discard', 'pollOpen', 'pad', 'leaf', 'pc', 'blind', 'mayThrow', 'wind', 'latest', 'moment',
+    'sheetOpen', 'picked', 'choose', 'discard', 'pollOpen', 'pad', 'leaf', 'pc', 'blind', 'mayThrow', 'wind', 'latest', 'moment', 'choices',
     src.replace('press();', 'setPressing();'))(
     { addEventListener: (_t: string, fn: (e: unknown) => void) => { handler = fn; } }, { now: () => now }, root, haunt,
     { disabled: !knockReady, click: () => clicks.push('knock') }, { disabled: !pingReady, click: () => clicks.push('ping') }, { hidden: !climb, click: () => clicks.push('help') },
     ghost, sheetAt, { signal: undefined }, () => {}, () => { pressing = true; clicks.push('E down'); },
     sheetOpen, picked, (i: number) => clicks.push('slot ' + (i + 1)), (i: number) => clicks.push('drop ' + (i + 1)), pollOpen,
     { key: (code: string) => pad && code.startsWith('Digit') && !!clicks.push('pad ' + code.slice(5)) },
-    { open: page, close: () => clicks.push('page away') }, { open: pc, hint: () => clicks.push('hint'), close: () => clicks.push('pc off') }, () => false, () => hot, () => clicks.push('wind'), { moment: film || undefined }, { hit: () => clicks.push('pull') });
+    { open: page, close: () => clicks.push('page away') }, { open: pc, hint: () => clicks.push('hint'), close: () => clicks.push('pc off') }, () => false, () => hot, () => clicks.push('wind'), { moment: film || undefined }, { hit: () => clicks.push('pull') },
+    { hit() {}, pick: (way: number) => clicks.push('way ' + way) });
   for (const e of events) { now = e.at; handler({ code: e.code, repeat: !!e.repeat }); }
   return { clicks, pressing };
 }

@@ -3,12 +3,17 @@ import { ThermalRound } from './thermal.ts';
 import { doorSide, radiatorStand, seatVisitors, shutOff, tvStand, wayOut } from './navigation.ts';
 import { Items } from './items.ts';
 import { Lockup } from './lockup.ts';
+import { Bed } from './bed.ts';
+import { HAUNTED, Haunted } from './haunted.ts';
 import { Finale } from './finale.ts';
 import { ANVIL, FINALE, GRIP, STUMBLE, TUG } from '../shared/finale.ts';
 import { Moment } from './moment.ts';
+import { Moments } from './moments.ts';
+import { Chase } from './chase.ts';
+import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
+import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
 import { MOMENT } from '../shared/moment.ts';
 import { catcher } from '../shared/level/throw.ts';
-import { Computer } from './pc.ts';
 import { Visit } from './visit.ts';
 import { LAMP_DOOR, lampFoot } from '../shared/level/lamp.ts';
 import { Lamp, Lock, puzzleOf, type Puzzle, type Slip } from './puzzles.ts';
@@ -22,7 +27,6 @@ import { Scares, type Force, type ScareStage } from './scares.ts';
 import { Shades } from './shades.ts';
 import { House } from './house.ts';
 import { LEAF, packAt } from '../shared/level/house.ts';
-import { Moments } from './moments.ts';
 import { Chatter } from './chatter.ts';
 import { Plushes } from './plush.ts';
 import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
@@ -36,15 +40,16 @@ import { actTicks, type ActKind } from '../shared/players/acts.ts';
 import { barred, busy, CLIP_TICKS, HIT_TICKS, maySlap, slapSide } from '../shared/level/slap.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
-import { canSit, maySit, PCS, SEAT, seatById, standUp, type Seat } from '../shared/level/seats.ts';
-import { AERIAL_ID, allTargets, atAerial, canChain, containerById, containers, FRIDGE, FRIDGE_DOOR, fusePoint, placeOf, scatter, TIPS, type ItemKind } from '../shared/level/items.ts';
+import { canSit, maySit, PC_SEAT, PCS, SEAT, seatById, standUp, type Seat } from '../shared/level/seats.ts';
+import { AERIAL_ID, allTargets, atAerial, canChain, containerById, containers, FRIDGE, FRIDGE_DOOR, fusePoint, placeOf, scatter, type ItemKind } from '../shared/level/items.ts';
 import { FIRST_KNOCK, CHARACTERS, CHATTER, CHECK, paceFor, BARE, type Level, type Levels, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, KEY, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, RUN, SANTAS, SEARCH, SLAP, SNATCH, LAMP, LAST, STAIRS, STARS, WALK_SPEED, type Character, WALK } from '../shared/constants.ts';
 import { frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, freeAlong, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, pastBalcony, RADIUS, stepAside, targetsInView, throughWall,
   windowInReach, type Scene, type Target } from '../shared/level/motion.ts';
 import { holders, placeShut } from '../shared/level/places.ts';
-import { clues, drawClues, redPoints } from '../shared/level/red.ts';
+import { nooks, redPoints, type NookId } from '../shared/level/red.ts';
+import type { RedVisit } from '../shared/possessed.ts';
 import { ANOMALIES, atHome, lanes, nearSide, type WalkView, floorOf, GRANNY, HOME, PADLOCK, SEARCHED, SLEEPER, SOFA, TOP, type Anomaly, type Floor } from '../shared/level/stairs.ts';
 import type { AditaView, AdviceView, GhostAction, Intent, JoinResult, LectureView, MistakeView, PageView, PcView, Player, RecapView, RedState, Result, SebiState, SlapView, Snapshot, StairsView, UseKind, UseRequest } from '../shared/protocol.ts';
 
@@ -158,11 +163,13 @@ export class Room {
   calm = false;
   /** M-115a: the ending, once the thermostat hangs at home again. */
   private finale?: Finale;
-  private moment?: Moment;
+  private moment?: Moment | Chase;
+  /** M-128: which chases there were this game, and whose the last one was. */
+  private readonly chased = new Map<ChaseId, number>();
   private participants = new Set<Character>();
   /** M-034: the round started with one player. It belongs to the round, not to a phone: a refresh changes nothing. */
   private solo = false;
-  /** M-123, until the struggle of M-128 is here: an ordinary catch after 16 °C ends in Baia 2 every time, not only the first. */
+  /** M-123, until Xer has said yes to the struggle of M-128: an ordinary catch after 16 °C ends in Baia 2 every time, not only the first. */
   mercy = true;
   private sebi?: Sebi;
   private round = new ThermalRound();
@@ -199,8 +206,11 @@ export class Room {
   private knock?: { room: string; tick: number };
   /** M-118: when something first knocked behind the later red door. */
   private firstKnock?: number;
-  /** The red door, from the flip on. `alarm`: a wrong USE in the red room, Sebi comes to look at once. */
-  private red: RedState & { alarm: boolean } = { thermostat: 'wall', drawn: [], found: [], opened: false, alarm: false, wrong: 0 };
+  /** The red door, from the flip on. */
+  private red: Omit<RedState, keyof RedVisit | 'inside'> = { thermostat: 'wall', opened: false };
+  /** M-117: somebody's visit to the red room, and where the hammer was in the last one. */
+  private bed?: Bed;
+  private lastPlace?: NookId;
   /** Ticks of flips not yet sent to the screens as a `sting`. */
   private stings: number[] = [];
   /** M-026: rooms whose radiator is open, and the thermostat (where it hangs, on or off, its tape in ticks). */
@@ -392,12 +402,13 @@ export class Room {
       if (this.playing) this.rise(match[1]);
       // A carrier whose phone drops lets the thermostat fall where they stood: anyone can pick it up.
       if (this.playing && match[1].carrying === 'thermostat') {
-        this.red.thermostat = 'floor';
-        this.red.at = { x: match[1].pose.x, z: match[1].pose.z };
+        this.lay(match[1].pose);
         match[1].carrying = undefined;
       }
       // Their bag too (review M-027): a build part must not vanish with a phone that dropped.
       if (this.playing) this.spill(match[1]);
+      // M-117: nor in the red room: the others could not go in.
+      if (this.playing && !match[1].ghost && inRed(match[1].pose)) this.leave(match[1], false);
       // M-049: nobody stands in Bunica's room without a phone: back in the hall, whatever she does meanwhile.
       if (this.playing && this.climb?.puzzle instanceof Adverts && !match[1].ghost && roomAt(match[1].pose) === 'living'
         && !(match[1].hidden && this.sebi?.about) && this.sebi?.frozen() !== match[1].character) this.putOut(match[1]);
@@ -571,7 +582,9 @@ export class Room {
     // M-043: another five wrong objects than last round (at most three of them again).
     this.finale = undefined;
     this.moment = undefined;
-    this.red = { thermostat: 'wall', drawn: drawClues(this.red.drawn), found: [], opened: false, alarm: false, wrong: 0 };
+    this.chased.clear();
+    this.red = { thermostat: 'wall', opened: false };
+    this.bed = undefined;
     this.stings = [];
     this.open = [];
     this.openedAt.clear();
@@ -608,7 +621,7 @@ export class Room {
     const count = this.participants.size;
     this.round = new ThermalRound(paceFor(count, this.levels));
     this.items = new Items(scatter(count));
-    this.computer = new Computer();
+    this.haunted = new Haunted();
     this.visit = new Visit();
     this.notebook.begin();
     this.items.hide(Array.from({ length: NOTEBOOK.home }, (_, i) => 'home:' + i));
@@ -650,7 +663,7 @@ export class Room {
     this.openedBy = new Map(kept.openedBy);
     // A page that has been found since is not found again.
     this.items.pages = this.items.pages.filter((page) => this.notebook.lies(page.key));
-    this.shutBefore = this.slam = this.fridge = this.climb = this.finale = this.moment = this.knock = this.lastPhase = this.tvBy = this.outro = undefined;
+    this.shutBefore = this.slam = this.fridge = this.bed = this.climb = this.finale = this.moment = this.back = this.knock = this.lastPhase = this.tvBy = this.outro = undefined;
     this.swinging = [];
     this.noises = [];
     this.stings = [];
@@ -668,13 +681,14 @@ export class Room {
     this.shades = new Shades(this.shades).after(this.shades);
     this.house = new House(this.house);
     this.moments = new Moments();
+    this.haunted = this.haunted.again(place === 'dark');
     this.visit = Object.assign(new Visit(), { sent: this.visit.sent, over: true });
     // A TV that cannot show his slaps said so once, for the whole game.
     const slapless = this.sebi?.slapless;
     this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed, levels: this.levels, visits: true, jailed: this.lockup?.used });
     if (slapless) this.sebi.slapless = true;
-    this.red = place === 'dark' ? { thermostat: 'wall', drawn: drawClues(this.red.drawn), found: [], opened: false, alarm: false, wrong: 0 }
-      : { ...this.red, thermostat: place === 'home' ? 'hung' : 'hidden', at: undefined, ping: undefined, end: undefined, broken: undefined, alarm: false };
+    this.red = place === 'dark' ? { thermostat: 'wall', opened: false }
+      : { ...this.red, thermostat: place === 'home' ? 'hung' : 'hidden', at: undefined, end: undefined, broken: undefined, caught: undefined };
     this.ghosts = [...dead];
     for (const s of this.sessions.values()) {
       if (!s.character) continue;
@@ -727,12 +741,17 @@ export class Room {
   /** M-115a: a tap of the moment, from anybody in the round: a ghost and whoever is locked up too. */
   tap(socket: string) {
     const who = this.find(socket)?.[1].character;
-    if (this.phase === 'playing' && who && this.participants.has(who)) this.moment?.tap(who, this.round.elapsed);
+    if (this.phase === 'playing' && who && this.participants.has(who) && this.moment?.kind !== 'chase') this.moment?.tap(who, this.round.elapsed);
+  }
+  /** M-128: a choice, a press, a finger down or up: from the chased player only. */
+  chaseAct(socket: string, what: ChaseAct) {
+    const who = this.find(socket)?.[1].character;
+    if (this.phase === 'playing' && this.moment?.kind === 'chase' && who === this.moment.who) this.moment.act(what, this.round.elapsed);
   }
 
   use(socket: string, request: UseRequest) {
     const player = this.find(socket)?.[1];
-    if (!player?.character || player.ghost || !request || !Number.isFinite(request.yaw) || this.snatched || this.climb?.walk || this.moment || this.adverts?.has(player.character)) return;
+    if (!player?.character || player.ghost || !request || !Number.isFinite(request.yaw) || this.stopped || this.climb?.walk || this.moment || this.adverts?.has(player.character) || this.inBlack(player)) return;
     // M-115a: they catch it sitting down, and get up to throw it.
     if (player.seat && request.kind === 'throw') this.rise(player);
     if (player.seat && !this.seated(player, request)) return;
@@ -763,7 +782,7 @@ export class Room {
     else if (target?.kind === 'page') { if (request.kind === 'page') this.takePage(player, target.id); }
     else if (target?.kind === 'talk') { if (request.kind === 'talk') this.talk(player); }
     // A tap on the way out only works once the ice is broken; before that the door is held (see leaving()).
-    else if (target?.kind === 'exit') { if (request.kind === 'exit' && this.red.found.length >= REDROOM.need) this.leave(player, false); }
+    else if (target?.kind === 'exit') { if (request.kind === 'exit' && this.bed?.broken !== false) this.leave(player, false); }
     else if (target?.kind === 'hide') { if (request.kind === 'hide') this.hide(socket, target.id); }
     else if (target && (target.kind === 'open' || target.kind === 'pick' || target.kind === 'place')) {
       if (target.kind === request.kind && this.sebi?.frozen() !== player.character) {
@@ -799,8 +818,8 @@ export class Room {
   }
 
   // ── M-073: sitting ─────────────────────────────────────────────────────────────────────────────────────────────
-  /** Marică's PC in this round. */
-  private computer = new Computer();
+  /** M-125: Marică's PC in this round. */
+  private haunted = new Haunted();
   private visit = new Visit();
   /** On a free seat in front of them (the phone offers it when there is nothing else to do). Not a hiding place: he sees, hears
    *  and catches them as ever. */
@@ -834,17 +853,12 @@ export class Room {
     else if (request.kind === 'pc' && request.id !== 'on') this.offPc(player);
     else if (request.kind === 'pc') seat.pc = !!PCS[seat.id] && !this.smashed.includes(PCS[seat.id]!) && !this.watched(player);
     else if (request.kind === 'hint' && seat.pc && PCS[seat.id] === 'andrei') this.visit.send(this.round.elapsed);
-    // `slot`: how many the phone saw open. A press that comes late, or twice, opens nothing more.
-    else if (request.kind === 'hint' && seat.pc && request.slot === this.computer.open.length) this.computer.hint(this.gone(), this.bags());
+    // M-125: before 16 °C the glass goes with the win, and it is off.
+    else if (request.kind === 'hint' && seat.pc && this.haunted.won(this.round.act === 3 || !this.scares.on)) seat.pc = false;
     return false;
   }
-  /** M-096: they put it off themselves. When he does (his signs, his hand), the last hint can still be read again. */
-  private offPc(player: Session) {
-    if (!player.seat?.pc) return;
-    player.seat.pc = false;
-    if (PCS[player.seat.id] === 'marica') this.computer.leave(this.gone());
-  }
-  private get smashed() { return [...(this.computer.broken ? ['marica' as const] : []), ...(this.visit.sent ? ['andrei' as const] : [])]; }
+  private offPc(player: Session) { if (player.seat) player.seat.pc = false; }
+  private get smashed() { return [...(this.haunted.cracked || this.haunted.over && !this.haunted.missed ? ['marica' as const] : []), ...(this.visit.sent ? ['andrei' as const] : [])]; }
   /** M-073: no eyes for a screen: he is after them, or in the room. */
   private watched(player: Session) {
     const sebi = this.sebi?.snapshot();
@@ -857,33 +871,27 @@ export class Room {
     this.rise(player);
     return { x: player.pose.x, z: player.pose.z };
   }
-  /** M-110: what there is none of any more at home, for the PC. */
-  private gone(): ReadonlySet<ItemKind> {
-    const { things } = this.climb?.home?.items ?? this.items, bags = this.bags();
-    return new Set(TIPS.filter((kind) => !bags.some((bag) => bag.includes(kind)) && !things.some((t) => t.kind === kind && t.thrownAt === undefined)));
-  }
-  private bags() { return [...this.sessions.values()].map((s) => s.items ?? []); }
 
   /** For every screen while somebody uses it: their phone, and the monitor in the room. */
   private pcView(): PcView | undefined {
     const user = this.at('marica');
-    return user && { by: user.character!, open: [...this.computer.open], more: !!this.computer.next(this.gone(), this.bags()), ...(this.computer.spent(this.gone()) ? { spent: true as const } : {}) };
+    return user && { by: user.character!, more: false };
   }
   private laptopView(): PcView | undefined {
     const user = this.at('andrei');
-    return user && { by: user.character!, open: [], more: !this.visit.sent, desk: 'andrei' };
+    return user && { by: user.character!, more: !this.visit.sent, desk: 'andrei' };
   }
   private at(desk: 'marica' | 'andrei') { return [...this.sessions.values()].find((s) => s.seat?.pc && PCS[s.seat.id] === desk); }
 
   /** Crawl under a bed or into a wardrobe within reach, or come out with `null`. */
   hide(socket: string, spot: string | null) {
     const player = this.find(socket)?.[1];
-    if (this.phase !== 'playing' || this.snatched || !player?.character || player.ghost || this.sebi?.frozen() === player.character || this.adverts?.has(player.character)) return;
+    if (this.phase !== 'playing' || this.stopped || !player?.character || player.ghost || this.sebi?.frozen() === player.character || this.adverts?.has(player.character)) return;
     if (spot === null) {
       if (!player.hidden) return;
       // Coming out while he is looking at this very spot: he hears it. They stay put and are found when his look ends.
       const check = this.sebi?.snapshot().check;
-      if (check && check.phase !== 'coming' && (check.spot === 'red' ? player.hidden.startsWith('red') : check.spot === player.hidden)) { player.slipped = true; return; }
+      if (check && check.phase !== 'coming' && check.spot === player.hidden) { player.slipped = true; return; }
       // Come out on free floor in camera: never inside someone who walked up to the bed meanwhile, or a closed door.
       this.comeOut(player);
       return;
@@ -923,7 +931,7 @@ export class Room {
   /** `aimed`: use() already checked that this target is in front of the player. */
   interact(socket: string, kind: Exclude<UseKind, 'hide' | 'talk' | 'exit' | 'adita' | 'page' | 'lift' | 'slap' | 'throw'>, id?: string, aimed = false) {
     const player = this.find(socket)?.[1];
-    if (this.phase !== 'playing' || this.snatched || !player?.character || player.hidden || player.seat || player.ghost) return;
+    if (this.phase !== 'playing' || this.stopped || !player?.character || player.hidden || player.seat || player.ghost) return;
     if (this.sebi?.frozen() === player.character || this.adverts?.has(player.character)) return;
     this.pranked(player, () => this.apply(player, kind, id, aimed));
   }
@@ -953,7 +961,7 @@ export class Room {
     // M-027: furniture opened or shut, the living TV, a lure thrown or the wrench going on count too.
     const items = [[...this.items.open].join(), this.items.tvSince, this.items.sebiTv?.since, this.items.things.filter((t) => t.thrownAt !== undefined).length,
       this.items.hot?.room];
-    return [this.closed, this.dark, this.windows, [...this.water.keys()], this.piles, this.red.found, this.red.thermostat, this.open,
+    return [this.closed, this.dark, this.windows, [...this.water.keys()], this.piles, this.bed?.hits, this.bed?.hammer, this.red.thermostat, this.open,
       this.stat.on, ...items].join('|');
   }
 
@@ -992,7 +1000,7 @@ export class Room {
       if (!player.page) continue;
       const spot = player.hidden && sebi?.check?.spot;
       const busy = held === player.character || !!this.adverts?.has(player.character) || sebi?.target === player.character || !!this.lockup?.state(player.character!)
-        || !!spot && (spot === 'red' ? player.hidden!.startsWith('red') : spot === player.hidden);
+        || !!spot && spot === player.hidden;
       if (player.page.open) {
         if (busy) this.away(player);
         continue;
@@ -1029,9 +1037,11 @@ export class Room {
     return this.find(socket)?.[1].character ? this.notebook.readable(this.phase === 'playing') : [];
   }
 
+  private visitView(): RedVisit { return this.bed?.view() ?? { hits: 0, knocks: 0, searched: [] }; }
+
   /** The state the USE targets depend on. */
   private scene(player?: Session): Scene {
-    return { windows: this.windows, carrying: player?.carrying, me: player?.character ?? undefined, act: this.round.act, red: this.red,
+    return { windows: this.windows, carrying: player?.carrying, me: player?.character ?? undefined, act: this.round.act, red: { ...this.red, ...this.visitView() },
       sebi: this.sebi?.approachable && !this.finale && !(player?.character && this.sebi.weary(player.character)) ? this.sebi.snapshot() : undefined, heat: { open: this.open, thermostat: this.stat },
       items: this.items.view(this.round.elapsed), full: (player?.items?.length ?? 0) >= ITEMS.slots, closed: this.closed, ...(this.lockup?.shut ? { lockup: { shut: true as const } } : {}),
       stairs: this.climb && { floor: this.climb.floor, gate: this.gate, santas: this.santas, walk: this.walkView(), ...(this.climb.floor === TOP ? { odd: this.climb.odd } : {}), ...(this.closed.includes(FRONT_OPEN) ? {} : { shut: true as const }), done: this.climb.done, puzzle: this.climb.puzzle?.view(),
@@ -1083,8 +1093,7 @@ export class Room {
   /** The thermostat out of somebody's hands. */
   private letFall(player: Session, at: Point = player.pose) {
     if (player.carrying === 'thermostat') {
-      this.red.thermostat = 'floor';
-      this.red.at = { x: at.x, z: at.z };
+      this.lay(at);
     }
     player.carrying = undefined;
   }
@@ -1106,7 +1115,7 @@ export class Room {
     }
     // The keypad is the phone's own; the code comes through unlock().
     // The cabinet of floor 2 is a hold; the shut front door only says that it is locked.
-    if (kind === 'radiator' || kind === 'lock' || kind === 'search' || kind === 'aerial' || kind === 'string' || kind === 'front' || kind === 'fit') return;
+    if (kind === 'radiator' || kind === 'lock' || kind === 'search' || kind === 'rummage' || kind === 'aerial' || kind === 'string' || kind === 'front' || kind === 'fit') return;
     // M-109: the lamp's next colour, the handle in the hand.
     if (kind === 'lamp' || kind === 'handle') {
       const { lantern } = this, now = this.round.elapsed;
@@ -1121,10 +1130,10 @@ export class Room {
       if (kind === 'entrance') this.carol(player);
       return;
     }
-    if (kind === 'red' || kind === 'clue' || kind === 'take' || kind === 'hang') {
+    if (kind === 'red' || kind === 'ice' || kind === 'take' || kind === 'hang') {
       const target = aimed ? id : targetsInView(player.pose, player.input?.yaw ?? player.pose.yaw, this.scene(player))
         .find((option) => option.kind === kind && (!id || option.id === id))?.id;
-      if (target) this.redUse(player, kind, target);
+      if (target) this.redUse(player, kind);
       return;
     }
     if (kind === 'window') {
@@ -1384,6 +1393,22 @@ export class Room {
       }
       return;
     }
+    // M-128: so it does during a chase: no heat lost, nobody walks, no scare.
+    if (this.moment?.kind === 'chase') {
+      this.round.elapsed++;
+      for (const s of this.sessions.values()) if (s.input) s.ack = s.input.seq;
+      this.sebi?.still();
+      this.chasing(this.moment);
+      return;
+    }
+    // M-125: the same, for as long as the PC is on by itself.
+    if (this.haunted.view) {
+      this.round.elapsed++;
+      for (const s of this.sessions.values()) if (s.input) s.ack = s.input.seq;
+      this.haunting();
+      this.moments.note(this.round.elapsed, 'pc');
+      return;
+    }
     seatVisitors(this.closed);
     const held = { character: this.sebi?.frozen() };
     // From the flip until the thermostat hangs on Sebi's wall again nothing heats, and the flat slowly cools.
@@ -1409,10 +1434,12 @@ export class Room {
       if (this.adverts?.has(player.character)) { player.input = undefined; continue; }
       // M-073: a push of the stick gets up, once it has been let go of.
       if (player.seat) {
-        const push = Math.hypot(x, z) > SEAT.push;
+        // M-125: at Marică's PC the stick is the game's.
+        const plays = player.seat.pc && PCS[player.seat.id] === 'marica', push = Math.hypot(x, z) > SEAT.push;
+        if (plays) player.seat.let = undefined;
         if (push && player.seat.let && !this.moment) { this.offPc(player); this.rise(player); }
         else {
-          if (!push) player.seat.let = true;
+          if (!push && !plays) player.seat.let = true;
           player.pose = { ...player.pose, yaw };
           continue;
         }
@@ -1425,7 +1452,7 @@ export class Room {
       }
       // M-052: he stands there with his head down: nobody walks, until the light is back.
       if (this.moment) continue;
-      if (rooted) { player.pose = { ...player.pose, yaw }; continue; }
+      if (rooted || this.inBlack(player)) { player.pose = { ...player.pose, yaw }; continue; }
       const step = WALK_SPEED / HZ * ((player.sweaterUntil ?? 0) > this.round.elapsed ? HABIT.sweaterSlow : 1)
         * (player.carrying === 'thermostat' && !this.finale?.alone ? REDROOM.carrySlow : 1);
       const from = player.pose;
@@ -1447,6 +1474,7 @@ export class Room {
     this.itemsTick();
     this.climbing();
     this.ending();
+    this.visiting();
     const locked = this.locked;
     // M-055: back on their phone in there.
     if (this.lockup?.shut) for (const s of this.living()) if (roomAt(s.pose) === LOCKUP.room && !inRed(s.pose)) this.lockup.join(s.character!);
@@ -1455,10 +1483,10 @@ export class Room {
     if (this.visit.sent) for (const s of this.sessions.values()) if (s.seat?.pc && PCS[s.seat.id] === 'andrei') s.seat.pc = false;
     // M-052: he does not come up before the door of 23 is open.
     if (!this.atLift && !this.climb?.walk) this.sebi?.tick({ round: this.round, closed: this.closed, locked, dark: this.dark, windows, burned: this.burned, noises: this.noises,
-      ...this.search(), solo: this.solo, mercy: this.mercy, lockIn: (who) => this.lockIn(who), rise: (who) => this.riseFor(who), unbar: (room) => this.items.unlock(room), lures: this.lures(), fix: (lure) => this.fix(lure),
+      ...this.search(), solo: this.solo, mercy: this.mercy, lockIn: (who) => this.lockIn(who), struggle: (who) => this.struggle(who), rise: (who) => this.riseFor(who), unbar: (room) => this.items.unlock(room), lures: this.lures(), fix: (lure) => this.fix(lure),
       players: this.players().filter((p) => !p.hidden && !p.ghost && p.held !== 'granny'), chained: this.items.chain?.door, found: (spot) => this.found(spot),
       hiding: (character) => [...this.sessions.values()].find((s) => s.character === character)?.hidden,
-      red: { thermostat: this.red.thermostat, cracks: this.red.found.length, alarm: this.red.alarm, occupied: this.redOccupied(),
+      red: { thermostat: this.red.thermostat, occupied: this.redOccupied(),
         rip: () => {
           this.red.thermostat = 'sebi';
           // M-026: wherever it hung (or was being moved to), off the wall it comes; it goes back up on his wall.
@@ -1468,7 +1496,6 @@ export class Room {
     if (this.inPieces()) return;
     this.fridgeAndDoor();
     this.swing();
-    if (this.sebi?.snapshot().state === 'RedCheck' || (this.red.thermostat !== 'ice' || this.sebi?.visiting) && !this.redOccupied()) this.red.alarm = false;
     this.noises = [];
     this.changes();
     // After the reset: the creak of a forced red door is heard on his next tick.
@@ -1480,7 +1507,9 @@ export class Room {
     for (const character of this.sebi?.takeCaught() ?? []) {
       this.catches.set(character, (this.catches.get(character) ?? 0) + 1);
       // M-067: his face there, or he himself: not his attack over it.
-      if (this.round.act === 3 && this.scares.caught(character, this.sebi?.dooming === character || released.some((r) => r.character === character && r.outcome === 'ghost'), this.stage())) {
+      // (M-128: nor over the one that leads to the struggle.)
+      if (this.round.act === 3 && this.sebi?.dooming === character) this.scares.taken(this.round.elapsed);
+      else if (this.round.act === 3 && this.scares.caught(character, released.some((r) => r.character === character && r.outcome === 'ghost'), this.stage())) {
         this.sebi?.spareStrike();
         released.push(...this.sebi?.takeReleased() ?? []);
       }
@@ -1501,6 +1530,7 @@ export class Room {
       const quiet = { ...stage, calm: stage.calm && !this.house.on(now) };
       this.shades.tick({ ...quiet, spaced: this.moments.free(now) }, this.scares);
       this.scares.tick(this.shades.on ? { ...quiet, calm: false } : quiet);
+      this.haunting(quiet);
     }
     if (!this.finale) { this.votes(); this.knocking(); }
     this.reading();
@@ -1541,6 +1571,23 @@ export class Room {
     this.slapping();
     this.chat();
     if (this.phase === 'lost') this.lastWord();
+  }
+
+  /** M-125: Marică's PC comes on by itself, once: apart from everything else that happens, and before the thermostat is torn away. */
+  private haunting(stage?: ScareStage) {
+    const now = this.round.elapsed, living = this.living(), was = this.haunted.view;
+    this.haunted.tick(now, {
+      ready: this.round.act === 3 && this.scares.on, ending: !!this.climb, soon: !!this.red.opened, apart: this.moments.free(now, HAUNTED.apartTicks), hunted: !!this.sebi?.hunting,
+      busy: !stage?.calm || this.scares.quiet(now) || this.shades.on || this.house.on(now) || this.ballot.busy || living.some((s) => !!s.page?.open || !!s.valve || s.carrying === 'thermostat')
+        // M-139: nor over a moment, over the one in the bed getting up, or in the black after it.
+        || !!this.moment || !!this.bed?.view().bed?.up || living.some((s) => this.inBlack(s)),
+      sitter: living.find((s) => s.seat?.id === PC_SEAT)?.character ?? undefined, // Some may be looking for the thermostat already: they see it too, it is not about them.
+      living: living.filter((s) => !inRed(s.pose)).map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z })),
+    });
+    if (was || !this.haunted.view) return;
+    this.scares.record('pc', now);
+    this.moments.note(now, 'pc');
+    for (const s of living) this.offPc(s);
   }
 
   /** Sebi's sweater slows them, as often as the act lets him (M-089). */
@@ -1664,6 +1711,55 @@ export class Room {
     if (!this.moment && f.heat(holder?.character ?? undefined, this.hands().length > 1)) this.letFall(holder!, freeNear(holder!.pose, this.closed));
   }
 
+  // ── M-128: a chase ─────────────────────────────────────────────────────────
+  private mayChase(player: Session) { return !(this.moment || this.stopped || this.climb?.walk || this.ballot.open || this.sebi?.lecture || player.ghost); }
+  /** Begins one, unless something else has the screens. False: not now, ask again. `place`: where in the story they come back to if somebody dies. */
+  private chase(id: ChaseId, player: Session, stand?: Stand, place?: Place) {
+    if (!player.character || !this.mayChase(player)) return false;
+    const nth = this.chased.get(id) ?? 0;
+    this.chased.set(id, nth + 1);
+    this.rise(player);
+    this.back = undefined;
+    this.drawing = 0;
+    this.moment = new Chase(id, player.character, this.round.elapsed, { stand, nth, returns: this.returns });
+    // M-123: whoever dies in it comes back together. A struggle is one catch of one player: the last checkpoint.
+    if (place !== undefined) this.deaths.big(this.mark(place));
+    return true;
+  }
+  /** Every tick of it. */
+  private drawing = 0;
+  private back?: { his: Session['pose']; theirs: Session['pose'] };
+  private chasing(it: Chase) {
+    const now = this.round.elapsed, player = [...this.sessions.values()].find((s) => s.character === it.who);
+    // A page that was loaded anew is there once it sends again, and has had a second to draw the flat.
+    if (player && !(player.socket && player.input)) this.drawing = HZ; else if (this.drawing) this.drawing--;
+    if (player && !it.tick(now, !this.drawing)) return;
+    this.moment = undefined;
+    this.drawing = 0;
+    this.moments.note(now, 'chase');
+    if (this.back && player) { player.pose = { ...this.back.theirs }; this.sebi?.stand(this.back.his, this.back.theirs); }
+    this.back = undefined;
+    if (it.id === 'struggle') this.sebi?.struggled(!player || !it.dead);
+    else if (player && it.dead) this.lose(player);
+    // (A struggle has no entry of its own: whoever is in the red room keeps theirs.)
+    if (it.id !== 'struggle') this.deaths.over();
+  }
+  /** He has somebody who has had their time in Baia 2: they tear loose or it is over. */
+  private struggle(who: Character) {
+    const player = [...this.sessions.values()].find((s) => s.character === who);
+    if (!player || !this.sebi || !this.mayChase(player)) return false;
+    const stand = struggleAt(player.pose, this.closed), was = { his: { ...this.sebi.snapshot() }, theirs: { ...player.pose } };
+    if (!this.chase('struggle', player, stand)) return false;
+    // What they carry falls where they were caught.
+    if (player.carrying === 'thermostat') this.letFall(player);
+    const { sebi, victim } = struggling(stand);
+    player.pose = { ...victim };
+    this.sebi.stand(sebi, victim);
+    // Only the picture is in the next room: afterwards they are where he caught them.
+    this.back = stand.room === roomAt(was.theirs) && within(was.theirs, stand.room) ? undefined : { his: { x: was.his.x, z: was.his.z, yaw: was.his.yaw }, theirs: was.theirs };
+    return true;
+  }
+
   /** TAKE from under his hammer: the moment begins, on every screen. */
   private grapple(player: Session) {
     if (!this.finale || this.moment || this.red.broken) return;
@@ -1760,11 +1856,8 @@ export class Room {
     };
   }
 
-  /** Someone living, or the dropped thermostat, is in the red room. */
-  private redOccupied() {
-    return this.red.thermostat === 'floor' && !!this.red.at && inRed(this.red.at)
-      || [...this.sessions.values()].some((s) => s.character && !s.ghost && inRed(s.pose));
-  }
+  /** Somebody living is in the red room. */
+  private redOccupied() { return [...this.sessions.values()].some((s) => s.character && !s.ghost && inRed(s.pose)); }
 
   /** Free floor in the hall by the red door, nearest first: for whoever comes out of it or is put out at the flip. */
   private hallSpots() {
@@ -1783,29 +1876,29 @@ export class Room {
   }
 
   /** The red door and what is behind it. */
-  private redUse(player: Session, kind: 'red' | 'clue' | 'take' | 'hang', id: string) {
+  private redUse(player: Session, kind: 'red' | 'ice' | 'take' | 'hang') {
     // M-032: on the floors of the climb it is only a door.
     if (kind === 'red' && (this.climb?.floor || this.finale)) return;
     // One living player at a time: the others find the door shut until they come out (fun pass §2 D, "on your own").
     if (kind === 'red' && this.redInside() && this.redInside() !== player.character) return;
+    // M-117: nor while Sebi has a look in there.
+    const sebi = kind === 'red' ? this.sebi?.snapshot() : undefined;
+    if (sebi && !sebi.away && inRed(sebi)) return;
     if (kind === 'red') {
       // Through the red door: into the copy of Sebi's room, just inside its door.
       player.pose = { ...redPoints.entry, yaw: Math.PI / 2 };
       player.input = undefined;
       this.red.opened = true;
+      if (this.red.thermostat === 'ice') {
+        this.bed = new Bed(player.character!, this.lastPlace);
+        // M-123: whoever dies while somebody is in there shares one entry, from the moment they went in.
+        if (!this.climb) this.deaths.big(this.mark('dark'));
+      }
+      this.lastPlace = this.bed?.place ?? this.lastPlace;
       // M-054: nothing may keep him from it, or them from the way back.
       this.items.unlock();
     }
-    if (kind === 'clue') {
-      if (this.red.drawn.includes(id)) { if (!this.red.found.includes(id) && this.red.thermostat === 'ice') this.red.found.push(id); }
-      else {
-        // Not a difference (or one already used): the noise brings Sebi to the door.
-        this.red.alarm = true;
-        this.worked(player, 'fails');
-        this.red.wrong = (this.red.wrong ?? 0) + 1;
-        this.noises.push({ kind: 'clue', loud: true, ...redPoints.hall });
-      }
-    }
+    if (kind === 'ice') { if (this.bed?.strike() && this.bed.hammer) this.did(player, 'smash'); return; }
     // M-051: on floor 23's wall it holds until the last wrong thing is gone.
     if (kind === 'take' && this.red.thermostat === 'hidden' && (this.climb?.floor !== TOP || this.climb.odd.length)) return;
     if (kind === 'take') {
@@ -1839,7 +1932,40 @@ export class Room {
     player.input = undefined;
     player.exiting = undefined;
     if (creak) this.noises.push({ kind: 'creak', loud: true, ...redPoints.hall });
+    this.visited();
     if (this.stairs && !this.climb && player.carrying === 'thermostat') this.snatch(player);
+  }
+
+  /** M-117: the visit to the red room, every tick. It lasts from its door to its door: whoever comes back finds the ice whole again,
+   *  the hammer somewhere else and somebody else in the bed. */
+  private visiting() {
+    if (!this.bed) return;
+    const who = this.redInside(), player = who && [...this.sessions.values()].find((s) => s.character === who);
+    if (!player) { this.visited(); return; }
+    if (this.bed.tick()) this.caughtInRed(player);
+  }
+
+  /** The visit is over, however it ended. */
+  private visited() {
+    if (this.bed) this.deaths.over();
+    this.bed = undefined;
+  }
+
+  /** M-117: what it costs to be caught by the one in the bed, and the only place that says so: nobody dies, black, and they stand at the
+   *  red door again, with the thermostat back in its ice (Xer: a checkpoint, M-123). */
+  private caughtInRed(player: Session) {
+    if (player.carrying) this.letFall(player);
+    this.leave(player, false);
+    this.red.caught = { who: player.character!, tick: this.round.elapsed };
+  }
+  /** In the black after it. */
+  private inBlack(player: Session) { return !!this.red.caught && this.red.caught.who === player.character && this.round.elapsed < this.red.caught.tick + REDROOM.blackTicks; }
+
+  /** The thermostat falls there. M-117: in the red room it is back in the ice. */
+  private lay(at: Point) {
+    const cold = inRed(at);
+    this.red.thermostat = cold ? 'ice' : 'floor';
+    this.red.at = cold ? undefined : { x: at.x, z: at.z };
   }
 
   // ── M-032: the stairwell ───────────────────────────────────────────────────────────────────────────────────────
@@ -1871,6 +1997,8 @@ export class Room {
     this.sebi?.snatch(now);
     this.sebi?.spare(CHARACTERS, now + SNATCH.truceTicks);
   }
+  /** The game stands still: only the scene runs (M-095, M-125: a film on every page; M-128: a chase). */
+  private get stopped() { return this.snatched || !!this.haunted.view || this.moment?.kind === 'chase'; }
   /** M-095: the film, or the dark after it. M-127: or the film of the Santas. */
   private get snatched() { return snatching(this.climb?.taken, this.round.elapsed) || carolOn(this.santas, this.round.elapsed); }
 
@@ -2314,7 +2442,7 @@ export class Room {
   /** The padlock's keypad, on the phone of someone who stands at it (not while Sebi has them or is after them). */
   unlock(socket: string, digits: unknown) {
     const player = this.find(socket)?.[1], lock = this.climb?.puzzle;
-    if (this.phase !== 'playing' || this.snatched || !player?.character || player.ghost || player.hidden || !(lock instanceof Lock)) return;
+    if (this.phase !== 'playing' || this.stopped || !player?.character || player.ghost || player.hidden || !(lock instanceof Lock)) return;
     if (typeof digits !== 'string' || !/^\d{3}$/.test(digits)) return;
     if (this.sebi?.frozen() === player.character || this.sebi?.snapshot().target === player.character) return;
     const box = containerById(PADLOCK)?.box;
@@ -2417,14 +2545,14 @@ export class Room {
         && targetsInView(player.pose, player.input.yaw, this.scene(player)).find((t, i) => player.input!.on ? player.input!.on === t.kind + ':' + t.id : !i)?.kind === 'exit';
       if (!holding) { player.exiting = undefined; continue; }
       player.exiting = (player.exiting ?? 0) + 1;
-      if (player.exiting >= REDROOM.exitTicks) this.leave(player, this.red.found.length < REDROOM.need);
+      if (player.exiting >= REDROOM.exitTicks) this.leave(player, this.bed?.broken === false);
     }
   }
 
-  /** A ghost's jobs. Knock: a loud noise at that room's radiator, Sebi walks over to look. Ping: see redPing(). */
+  /** A ghost's jobs. Knock: a loud noise at that room's radiator, Sebi walks over to look. Ping: the hammer's place in the red room. */
   ghost(socket: string, action: GhostAction) {
     const player = this.find(socket)?.[1];
-    if (this.phase !== 'playing' || this.snatched || !player?.ghost || !action) return;
+    if (this.phase !== 'playing' || this.stopped || !player?.ghost || !action) return;
     const now = this.round.elapsed;
     if (action.kind === 'knock' && now >= (player.knockAt ?? 0) && (!this.knock || now >= this.knock.tick + GHOST.gapTicks)) {
       const heater = heaters.find((h) => h.room === action.room);
@@ -2434,7 +2562,7 @@ export class Room {
       this.knock = { room: heater.room, tick: now };
       this.noises.push({ kind: 'knock', loud: true, ...radiatorStand(heater.room) });
     }
-    if (action.kind === 'ping' && now >= (player.pingAt ?? 0) && this.redPing()) player.pingAt = now + GHOST.cooldownTicks;
+    if (action.kind === 'ping' && now >= (player.pingAt ?? 0) && this.bed?.show()) player.pingAt = now + GHOST.cooldownTicks;
     const c = this.climb;
     if (action.kind === 'help' && c && player.helpedAt !== c.since && this.help(now)) player.helpedAt = c.since;
   }
@@ -2451,15 +2579,6 @@ export class Room {
     // At Bunica's: a knock down the stairs. Sebi goes back to look.
     if (!this.sebi?.delay(GHOST.delayTicks)) return false;
     this.knock = { room: 'hall', tick: now };
-    return true;
-  }
-
-  /** Light up one red-room difference the living have not found yet. False when there is nothing to show. */
-  private redPing() {
-    const hidden = clues.filter((clue) => this.red.drawn.includes(clue.id) && !this.red.found.includes(clue.id));
-    if (this.round.act < 3 || this.red.thermostat !== 'ice' || !hidden.length || this.red.found.length >= REDROOM.need) return false;
-    const clue = hidden[Math.floor(Math.random() * hidden.length)];
-    this.red.ping = { id: clue.id, until: this.round.elapsed + GHOST.pingTicks };
     return true;
   }
 
@@ -2528,7 +2647,7 @@ export class Room {
   private breath() {
     const check = this.sebi?.snapshot().check;
     for (const player of this.sessions.values()) {
-      const inside = check && (check.spot === 'red' ? player.hidden?.startsWith('red') : player.hidden === check.spot);
+      const inside = check && player.hidden === check.spot;
       if (!check || !inside || check.phase === 'coming') { player.slipped = player.checked = undefined; continue; }
       if (check.phase !== 'hold') continue;
       player.checked = (player.checked ?? 0) + 1;
@@ -2541,7 +2660,7 @@ export class Room {
   private found(spot: string): Player[] {
     const out: Character[] = [];
     for (const [, player] of this.sessions) {
-      if (!player.hidden || !player.character || (spot === 'red' ? !player.hidden.startsWith('red') : player.hidden !== spot)) continue;
+      if (!player.hidden || !player.character || player.hidden !== spot) continue;
       const slipped = player.slipped;
       player.slipped = player.checked = undefined;
       // M-053: on the floors a phone that dropped in hiding is left alone (it cannot hold its breath).
@@ -2552,7 +2671,7 @@ export class Room {
       player.hidden = undefined;
       out.push(player.character);
     }
-    if (this.round.act === 3 && !out.length && spot !== 'red') {
+    if (this.round.act === 3 && !out.length) {
       this.scares.passed([...this.sessions.values()].filter((s) => s.hidden === spot && s.socket && s.character && !s.ghost).map((s) => s.character!), spot, this.stage());
     }
     return this.players().filter((p) => out.includes(p.character));
@@ -2561,7 +2680,7 @@ export class Room {
   /** M-030 step 2: the hold keeps counting on the radiator it started on while that one is still a target in front
    *  (small steps and turns are fine); only then the best radiator (or the taped thermostat) in view. */
   private holdTarget(player: Session, targets: ReturnType<typeof targetsInView>) {
-    const holdable = targets.filter((t) => t.kind === 'radiator' || t.kind === 'search' || t.kind === 'fit' || t.kind === 'string' || t.kind === 'aerial' || t.kind === 'thermostat' && this.stat.tape > 0 || t.kind === 'door' && (this.forces(player, t.id) || this.shutOn(player, t.id)));
+    const holdable = targets.filter((t) => t.kind === 'radiator' || t.kind === 'search' || t.kind === 'rummage' || t.kind === 'fit' || t.kind === 'string' || t.kind === 'aerial' || t.kind === 'thermostat' && this.stat.tape > 0 || t.kind === 'door' && (this.forces(player, t.id) || this.shutOn(player, t.id)));
     // M-091: the phone says which one it shows.
     const shown = player.input?.on && holdable.find((t) => player.input!.on === t.kind + ':' + t.id);
     return shown || (holdable.find((t) => player.valve?.on === t.kind + ':' + t.id || player.valve?.on === 'search' && t.kind === 'search') ?? holdable[0]);
@@ -2587,7 +2706,7 @@ export class Room {
         // Any valid hold target in view, not just the top one: the phone picked it from its own predicted pose.
         ? this.aerialOf(player) ?? this.holdTarget(player, allTargets(player.pose, player.input.yaw, this.scene(player))) : undefined;
       // With something in their arms they can still get out of a room that is shut (M-054), no more.
-      const on = player.carrying && target?.kind !== 'door' ? undefined : target?.kind === 'radiator' || target?.kind === 'door' ? target.kind + ':' + target.id
+      const on = player.carrying && target?.kind !== 'door' ? undefined : target?.kind === 'radiator' || target?.kind === 'door' || target?.kind === 'rummage' ? target.kind + ':' + target.id
         : target?.kind === 'string' || target?.kind === 'aerial' ? target.kind : target?.kind === 'search' && this.adverts?.unlocked ? 'search' : target?.kind === 'fit' ? 'fit' : target?.kind === 'thermostat' && this.stat.tape > 0 ? 'tape' : undefined;
       if (!on) { player.valve = undefined; continue; }
       const ticks = player.valve?.on === on ? player.valve.ticks + 1 : 1;
@@ -2601,6 +2720,11 @@ export class Room {
         if (ticks < LAMP.fitTicks || !this.lantern?.fit(player.character!)) continue;
         player.valve = undefined;
         this.did(player, 'open', true);
+      } else if (target!.kind === 'rummage') {
+        if (ticks < REDROOM.searchTicks) continue;
+        player.valve = undefined;
+        this.bed?.search(target!.id as NookId);
+        this.did(player, nooks.find((nook) => nook.id === target!.id)!.y > .5 ? 'open' : 'floor');
       } else if (on === 'search') {
         // M-051: Bunica's cabinet, with the key in its lock (M-119). What is done stays done; in the dark of the adverts nobody gets on with it.
         const c = this.climb, puzzle = c?.puzzle;
@@ -2895,7 +3019,7 @@ export class Room {
         : Math.max(0, Math.ceil(this.left(droppedAt) / 1000));
       const frozen = this.phase === 'playing' && this.sebi?.frozen() === character;
       const locked = this.phase === 'playing' ? this.lockup?.state(character) : undefined;
-      const held = this.phase === 'playing' && this.adverts?.has(character) ? { held: 'granny' as const } : !frozen ? {} : { held: this.sebi?.lecture ? 'lecture' as const : this.sebi?.slapping ? 'slap' as const : 'ear' as const };
+      const held = this.phase === 'playing' && this.adverts?.has(character) ? { held: 'granny' as const } : !frozen || this.moment?.kind === 'chase' ? {} : this.sebi?.gripping ? { held: 'slap' as const } : { held: this.sebi?.lecture ? 'lecture' as const : this.sebi?.slapping ? 'slap' as const : 'ear' as const };
       return [{ character, ack, connected: socket !== null, ...pose, ...(this.phase === 'playing' && this.sebi?.weary(character) ? { talkRest: true as const } : {}), ...(reconnect === undefined ? {} : { reconnect }), ...held,
         ...(device ? { device } : {}), ...(this.phase === 'loading' ? { ready: !!ready, ...(loaded ? { loaded } : {}) } : {}),
         ...(hidden && this.phase === 'playing' ? { hidden } : {}), ...(seat && this.phase === 'playing' ? { seat: seat.id } : {}), ...(carrying && this.phase === 'playing' ? { carrying } : {}),
@@ -2905,7 +3029,7 @@ export class Room {
         ...(this.phase === 'playing' && this.finale?.hot(character) ? { hot: Math.round(this.finale.hot(character) * 100) / 100 } : {}),
         ...(exiting && this.phase === 'playing' ? { exiting: Math.min(1, exiting / REDROOM.exitTicks) } : {}),
         ...(valve && valve.on !== 'aerial' && this.phase === 'playing' ? { valve: Math.min(1, valve.on === 'tape'
-          ? 1 - this.stat.tape / HEAT.untapeTicks : valve.on === 'fit' ? valve.ticks / LAMP.fitTicks : valve.on === 'search' ? 1 - (this.climb?.search ?? 0) / SEARCH.holdTicks : valve.on === 'string' ? valve.ticks / KEY.pullTicks : valve.on === 'door:' + LOCKUP.room && this.lockup?.shut ? this.lockup.force : valve.ticks / (valve.on.startsWith('door:') ? ITEMS.unchainTicks : HEAT.valveTicks)) } : {}),
+          ? 1 - this.stat.tape / HEAT.untapeTicks : valve.on === 'fit' ? valve.ticks / LAMP.fitTicks : valve.on.startsWith('rummage:') ? valve.ticks / REDROOM.searchTicks : valve.on === 'search' ? 1 - (this.climb?.search ?? 0) / SEARCH.holdTicks : valve.on === 'string' ? valve.ticks / KEY.pullTicks : valve.on === 'door:' + LOCKUP.room && this.lockup?.shut ? this.lockup.force : valve.ticks / (valve.on.startsWith('door:') ? ITEMS.unchainTicks : HEAT.valveTicks)) } : {}),
         ...(this.phase === 'playing' && (sweaterUntil ?? 0) > this.round.elapsed ? this.round.act < 3 ? { sweater: true } : { cold: true } : {}),
         ...(act && this.phase === 'playing' && this.round.elapsed - act.tick < actTicks(act.do, act.won) ? { act } : {}), ...(valve?.on.startsWith('radiator:') && this.phase === 'playing' ? { kneel: true as const } : {}),
         ...(this.phase === 'playing' && slapAt !== undefined && this.round.elapsed - slapAt < SLAP.restTicks ? { slapRest: true as const } : {}),
@@ -3037,8 +3161,7 @@ export class Room {
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       knock: this.knock, ...(this.firstKnock === undefined ? {} : { firstKnock: this.firstKnock }), ...this.housed(),
       ...(this.climb && this.phase === 'playing' ? { stairs: this.stairsView() } : {}),
-      red: this.round.act === 3 ? { thermostat: this.red.thermostat, ...(this.red.broken ? { broken: true as const } : {}), at: this.red.at, drawn: [...this.red.drawn], found: [...this.red.found], wrong: this.red.wrong,
-        opened: this.red.opened, ping: this.red.ping && this.red.ping.until > this.round.elapsed ? this.red.ping : undefined,
+      red: this.round.act === 3 ? { thermostat: this.red.thermostat, ...(this.red.broken ? { broken: true as const } : {}), at: this.red.at, opened: this.red.opened, ...this.visitView(), ...(this.red.caught ? { caught: this.red.caught } : {}),
         ...(this.red.end ? { end: this.red.end } : {}), ...(this.redInside() ? { inside: this.redInside() } : {}) } : undefined,
       sebi: this.sebi?.snapshot(),
       participants: this.phase === 'won' || this.climb && this.phase === 'playing' ? [...this.participants] : undefined,
@@ -3047,7 +3170,7 @@ export class Room {
       ...(this.returns ? { again: this.returns } : {}), ...(this.phase === 'lost' ? { choices: this.choices() } : {}),
       ...(this.phase === 'playing' ? { items: this.items.view(this.round.elapsed) } : {}),
       ...(pc ? { pc } : {}), ...(laptop ? { laptop } : {}),
-      ...(this.phase === 'playing' && this.smashed.length ? { smashed: this.smashed } : {}),
+      ...(this.phase === 'playing' && this.smashed.length ? { smashed: this.smashed } : {}), ...(this.phase === 'playing' && this.haunted.view ? { haunted: this.haunted.view } : {}),
       ...(this.phase === 'playing' && this.visit.view ? { visit: this.visit.view } : {}),
       ...(this.phase === 'playing' && this.ballot.busy ? { vote: this.ballot.view(this.round.elapsed) } : {}),
       ...(this.phase === 'playing' ? { advice: this.adviceView(), ...(this.lockup?.active ? { lockup: this.lockup.view() } : {}) } : {}),

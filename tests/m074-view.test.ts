@@ -13,9 +13,8 @@ const eyeOf = (id: string) => { const n = nookOf(id)!; return { ...fromNook(n, n
 
 test('every hiding place has an eye that looks out of it, and it follows a moved and turned piece', () => {
   for (const spot of hideSpots) assert.ok(nookOf(spot.id), spot.id);
-  const bed = eyeOf('sebiBed'), red = eyeOf('redBed');
+  const bed = eyeOf('sebiBed');
   assert.ok(near(bed.z, 2.36, .04) && near(-Math.cos(bed.yaw), 1, 1e-6), 'out of the foot of the bed');
-  assert.ok(near(red.x - bed.x, 30, 1e-6) && near(red.z, bed.z, 1e-6), 'the copy is the same');
   const rack = eyeOf('builtInWardrobe');
   assert.ok(near(rack.x, 6.05, .03) && near(-Math.sin(rack.yaw), -1, 1e-6), 'out of the hall rack, to the west');
   const box = defaultBox('gamingWardrobe')!, from = { x: box.x + box.w / 2, z: box.z + box.d / 2 }, was = currentLayout();

@@ -158,6 +158,8 @@ export const MIX = {
   film: .7,
   /** M-095: the film of the snatch on a phone, under the TV's. */
   filmPhone: .55,
+  /** M-125: Marică's PC by itself: the TV's, a phone's under it; the fingers on the one screen they are on. */
+  haunted: .9, hauntedPhone: .5, fingers: 1,
 } as const;
 const sfx = (name: string) => new URL(`./audio/sfx/${name}.m4a`, import.meta.url).href;
 /** M-116 (tools/sound/horror.py); the takes of a sprite lie in ./sprites.ts. */

@@ -83,6 +83,8 @@ export const roomNames = {
   bath: 'Baie', bath2: 'Baia 2',
   sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', gaming: 'Camera lui Marică',
 };
+/** M-128: the words of the chases: one each, and none says which way is better. */
+export const chaseWords = { pull: 'TRAGE' };
 /** The short texts ON the action buttons are English (AGENTS.md); lines, hints and aria labels are Romanian. */
 export const controls = {
   heat: 'Pornește căldura de la termostat', hold: 'HOLD', start: 'TURN ON', turn: 'TURN',
@@ -100,7 +102,7 @@ export const controls = {
   throw: 'THROW', throwKey: 'G', throwAria: 'Ține apăsat, uită-te la cineva și dă drumul ca să-i arunci termostatul',
   pull: 'PULL',
   hang: 'PLACE', hangUp: 'Pune termostatul la loc pe perete', takeThermostat: 'Ia termostatul',
-  redDoor: 'Intră pe ușa roșie', leave: 'Ține apăsat ca să ieși', touch: 'Atinge obiectul',
+  redDoor: 'Intră pe ușa roșie', leave: 'Ține apăsat ca să ieși', rummage: 'Caută aici', hitIce: 'Lovește gheața',
   // M-029: the red room takes one living player at a time.
   redBusy: 'LOCKED', redBusyAria: (name: string) => `Ușa roșie nu se deschide: ${name} e înăuntru`,
   redBusyHint: (name: string) => `Ușa nu se deschide: ${name} e înăuntru`,
@@ -165,7 +167,6 @@ export const redDoor = {
   carried: (name: string) => name + ' duce termostatul',
   floor: 'Termostatul e pe jos!',
   hung: 'Termostatul e la loc · deschideți caloriferele până la 23 °C',
-  curtain: 'Te-ai ascuns după draperii',
   leaving: 'Ușa scârțâie… ține apăsat',
 };
 /** M-032: the stairwell loop in act 3. */
@@ -349,7 +350,7 @@ export const quest = {
   },
   where: 'Unde duce Sebi termostatul?',
   redDoor: 'Ce se află după ușa roșie???',
-  look: 'Ceva e altfel în camera asta…', take: 'Ia termostatul!',
+  ice: 'Scoate termostatul din gheață!', take: 'Ia termostatul!',
   inside: (name: string) => name + ' a intrat pe ușa roșie…',
   /** Small, under "Găsiți termostatul" (stairwell.goal), on the neighbours' floors. */
   neighbours: 'Cine mai stă pe scara asta?',
@@ -765,10 +766,10 @@ export const notebookPages = [
   'La 16 se trezește. Să nu ajungă NICIODATĂ la 16.',
   'Dacă citiți asta, e deja cald. Nu mai sunt eu. De 23 mi-e frică. Adică lui.',
 ];
-/** M-073: Marică's PC (client/pc.ts, shared/pc.ts). */
+/** M-073: Marică's PC (client/pc.ts). */
 export const pcText = {
-  title: 'Cum se face', left: ['Gata', 'Mai ai 1', 'Mai ai 2', 'Mai ai 3'], bar: 'PC Marică', clock: '23:23',
-  open: 'OPEN', close: 'CLOSE', openKey: 'E · OPEN', closeKey: 'Q · CLOSE', openHint: 'Deschide un indiciu', closeIt: 'Închide PC-ul',
+  bar: 'PC Marică', clock: '23:23',
+  close: 'CLOSE', closeKey: 'Q · CLOSE', closeIt: 'Închide PC-ul',
 };
 /** M-096: Andrei's laptop, and what Proprietara says at the door. */
 export const landlady = {

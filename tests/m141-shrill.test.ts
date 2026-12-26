@@ -26,6 +26,7 @@ const ALLOWED: Record<string, string> = {
   'host/win/audio/win-song.m4a': 'a song with singing, Xer\'s pick', 'host/win/audio/credits-song.m4a': 'a song with singing, Xer\'s pick',
   'host/win/win-cutscene.mp4': 'the same songs', 'client/film/win.m4a': 'the same songs',
   'shared/granny/audio/show.m4a': 'her TV show: people singing and talking; its single high tones are out',
+  'shared/audio/arcade/tune.m4a': 'the old PC game\'s tune (M-125): its first note is 1.56 kHz for .18 s',
   'shared/santas/film/sound.m4a': 'the carol, approved by Xer (M-127)',
 };
 

@@ -32,12 +32,10 @@ const BASE: Readonly<Record<string, { kind: NookKind; front: Point; past: number
   livingWardrobe: { kind: 'doors', front: { x: 0, z: 1 }, past: -.045, eye: 1.4, gap: .134, room: .19 },
   // An open rack: between the coats at its south end.
   builtInWardrobe: { kind: 'cloth', front: { x: -1, z: 0 }, past: .147, eye: 1.42, side: .31, gap: .18, room: .2 },
-  redCurtain: { kind: 'cloth', front: { x: 1, z: 0 }, past: 0, eye: 1.42, gap: .18, room: .2 },
   sebiBed: { kind: 'under', front: { x: 0, z: 1 }, past: -.17, eye: .115, gap: .19 },
   // M-080. Standing in the tub, and between the balcony curtain and the wall.
   bathCurtain: { kind: 'cloth', front: { x: 0, z: 1 }, past: -.173, eye: 1.52, side: .04, gap: .13, room: .2, as: 'bathtub', into: 1.9 },
   sebiCurtain: { kind: 'cloth', front: { x: 1, z: 0 }, past: -.16, eye: 1.45, side: .02, gap: .13, room: .2, into: 1.9 },
-  redBed: { kind: 'under', front: { x: 0, z: 1 }, past: -.17, eye: .115, gap: .19, as: 'sebiBed' },
   // Closed to the floor: the eye is just outside, and the edge above it is drawn (shared/covers.ts).
   andreiBed: { kind: 'under', front: { x: 0, z: -1 }, past: .042, eye: .115, gap: .19 },
   gamingBed: { kind: 'under', front: { x: 0, z: -1 }, past: .067, eye: .115, gap: .19 },

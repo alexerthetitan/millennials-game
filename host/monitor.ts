@@ -8,7 +8,7 @@ import { metrics } from '../shared/metrics.ts';
 import type { Connection } from '../shared/connection.ts';
 import { timeline } from '../shared/interpolation.ts';
 import type { Omen, Shade, Snapshot } from '../shared/protocol.ts';
-import { controls, monitor } from '../shared/strings.ro.ts';
+import { chaseWords, controls, monitor } from '../shared/strings.ro.ts';
 import { createWorld, SKY_GAIN } from '../shared/world.ts';
 import { feeds } from './cameras.ts';
 import { CAMERA, feedView } from '../shared/level/cameras.ts';
@@ -22,8 +22,9 @@ import { nextFocus, type Focus } from './focus.ts';
 import { createBanner } from './votes.ts';
 import type { Recorder } from './recorder.ts';
 import { createInset } from './inset.ts';
-import { aim, flowing, shotOf, type Shot } from '../shared/moment.ts';
+import { aim, blackOut, flowing, shotOf, type Shot } from '../shared/moment.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
+import { createChaseBar } from '../shared/chasebar.ts';
 import { createOmens } from './omens.ts';
 import { createShades } from './shades.ts';
 import { createFloorSign } from './floorsign.ts';
@@ -188,7 +189,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   host.dataset.attempt = String(attempt);
   const snow = createStatic(host);
   const banner = createBanner(host);
-  const inset = createInset(host), bar = createMomentBar(host);
+  const inset = createInset(host), bar = createMomentBar(host), chase = createChaseBar(host, chaseWords);
   const sign = createFloorSign(host);
   const announcer = createAnnouncer(host);
   banner.update(first);
@@ -380,6 +381,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       solo = one;
       if (wide) resize();
       if (cut) host.classList.toggle('film', !!film);
+      host.classList.toggle('possessed', !!next?.key.startsWith('red'));
+      host.classList.toggle('blackout', state.phase === 'playing' && blackOut(state.red, state.tick));
       if (cut || state.act !== aimedAct || !!state.stairs !== aimedStairs) {
         // The flip moves Andrei's camera behind the red door.
         aimedAct = state.act;
@@ -444,6 +447,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       omens.frame(canvas, regions);
       if (shot) inset.clear(); else inset.frame(state, canvas, regions);
       bar.frame(state.moment, !!shotOf(state, state.tick, true));
+      chase.frame(state.moment?.kind === 'chase' ? state.moment : undefined, state.tick);
       canvas.dataset.insetMs = inset.cost().toFixed(2);
       paint(state, !!shot);
       canvas.dataset.frame = String(++frames);
@@ -580,10 +584,12 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     omens.clear();
     shades.clear();
     inset.clear();
+    // M-128: no frame comes any more that would take it away.
+    chase.frame(undefined, 0);
   }
 
   /** The film camera of the ending lets go of the screen. */
-  function calm() { shot = undefined; solo = -1; host.classList.remove('film'); }
+  function calm() { shot = undefined; solo = -1; host.classList.remove('film', 'possessed', 'blackout'); }
   // M-095, dev only: the people and the hall for tools/snatch, which films the snatch one picture at a time.
   async function takenStage() {
     const chosen = backend!, loan = world.borrow();
@@ -591,7 +597,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     chosen.renderer.setAnimationLoop(null);
     filming = true;
     resize();
-    for (const it of [snow, banner, inset, bar, omens, shades, sign, announcer]) it.dispose();
+    for (const it of [snow, banner, inset, bar, chase, omens, shades, sign, announcer]) it.dispose();
     const { createTaken } = await import('../tools/snatch/scene.ts');
     const stage = createTaken({ scene: world.scene, camera: cameras[LIVING], loan, light: world.keyLight, people: cast.mourn() });
     return { stage, canvas, draw: () => screenful(chosen) };
@@ -651,6 +657,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       banner.dispose();
       inset.dispose();
       bar.dispose();
+      chase.dispose();
       omens.dispose();
       shades.dispose();
       sign.dispose();
@@ -684,6 +691,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     banner.dispose();
     inset.dispose();
     bar.dispose();
+    chase.dispose();
     omens.dispose();
     shades.dispose();
     sign.dispose();

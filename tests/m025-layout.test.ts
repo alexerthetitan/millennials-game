@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { furniture, walls, type Point } from '../shared/level/apartment.ts';
 import { blocked, canHide, hideSpots, spotRoom } from '../shared/level/motion.ts';
-import { redSpots } from '../shared/level/red.ts';
 import { route, sees } from '../server/navigation.ts';
 import { centreOf, LOCKED, parseLayout, pending, placedBox, useLayout, type Layout, type LayoutPiece }
   from '../shared/level/layout.ts';
@@ -25,7 +24,6 @@ function world() {
     grid: grid.join(''),
     spots: hideSpots.map((s) => [s.id, s.box]),
     rooms: [...spotRoom],
-    red: redSpots.map((s) => s.box),
     routes: routes.map(([a, b]) => route(a, b)),
     sight: eyes.map(([a, b]) => sees({ x: a.x, z: a.z, yaw: Math.atan2(-(b.x - a.x), -(b.z - a.z)) }, b, [], [])),
   });
@@ -178,9 +176,6 @@ test('useLayout(undefined) after a busy layout restores everything exactly; the 
   assert.equal(useLayout(busy), true);
   assert.notEqual(world(), baseline);
   assert.equal(useLayout(JSON.parse(JSON.stringify(busy))), false, 'same layout again: no rebuild');
-  // The red-room copy of Sebi's bed follows the real one.
-  assert.equal(useLayout(lay([at('sebiBed', { x: 3, z: 2.5 })])), true);
-  assert.ok(Math.abs(redSpots[0].box.z - piece('sebiBed').box.z) < 1e-9);
   assert.equal(useLayout(undefined), true);
   assert.equal(world(), baseline);
 });
