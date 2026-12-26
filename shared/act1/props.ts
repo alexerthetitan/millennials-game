@@ -5,6 +5,7 @@ import type { ChaseView } from '../chases.ts';
 import type { Point, RoomId } from '../level/apartment.ts';
 import { HZ } from '../constants.ts';
 import type { Snapshot } from '../protocol.ts';
+import { createBathAir } from './steam.ts';
 import { FLIES, GRABS, LANDS, pair, reaches } from './slipper.ts';
 import { foldedAt, FOLDED, HUNG, radiatorAt } from './blanket.ts';
 
@@ -100,20 +101,23 @@ function slipper() {
 }
 
 export function createAct1Props() {
-  const group = new THREE.Group(), cloth = wool(), bill = paper(), pile = folded(cloth), spread = hung(cloth), shoe = slipper(), other = slipper();
+  const group = new THREE.Group(), cloth = wool(), bill = paper(), pile = folded(cloth), spread = hung(cloth), shoe = slipper(), other = slipper(), air = createBathAir();
   group.name = 'act1';
+  group.add(air.group);
   for (const it of [bill, pile, spread, shoe, other]) { it.visible = false; group.add(it); }
   let where: RoomId | undefined;
-  const palm = new THREE.Vector3(), turn = new THREE.Quaternion(), thrown = new THREE.Vector3();
+  const step = new THREE.Vector3(), palm = new THREE.Vector3(), turn = new THREE.Quaternion(), thrown = new THREE.Vector3();
   /** The mark of the last throw, and where it flies to. */
   let threw: string | undefined;
   const to = { x: 0, z: 0 };
 
-  /** `hand`: his right one, if he is drawn. */
-  function update(state: Snapshot, hand?: THREE.Object3D) {
+  /** `hand`: his right one, if he is drawn; `feet` too; `beat`: the tick with the part between two. */
+  function update(state: Snapshot, hand?: THREE.Object3D, feet: readonly THREE.Object3D[] = [], beat = state.tick) {
     const it = state.phase === 'playing' && state.moment?.kind === 'chase' ? state.moment as ChaseView : undefined, you = it && state.players.find((p) => p.character === it.who), room = it?.stand?.room;
     for (const one of [bill, pile, spread, shoe, other]) one.visible = false;
     where = room;
+    const bath = it?.id === 'bath' && !!room;
+    air.update({ on: bath, tick: beat, water: state.water.includes('bathtub'), lit: !state.dark.includes('bath'), hall: !state.dark.includes('hall'), shut: state.closed.includes('bath'), feet: bath ? feet.map((foot) => { foot.getWorldPosition(step); return { x: step.x, z: step.z }; }) : [] });
     if (!it || !you || !room || it.id !== 'bill' && it.id !== 'slipper') { threw = undefined; return; }
     if (hand) { hand.getWorldPosition(palm); hand.getWorldQuaternion(turn); }
     if (it.id === 'bill') {
@@ -158,10 +162,10 @@ export function createAct1Props() {
   }
   return {
     group, update,
-    show(seen: ReadonlySet<RoomId>) { group.visible = where !== undefined && seen.has(where); },
+    show(seen: ReadonlySet<RoomId>) { group.visible = where !== undefined && (seen.has(where) || where === 'bath' && seen.has('hall')); },
     /** Everything drawn once, before the round. */
-    prepare() { group.visible = true; for (const one of [bill, pile, spread, shoe, other]) one.visible = true; },
+    prepare() { group.visible = true; air.prepare(); for (const one of [bill, pile, spread, shoe, other]) one.visible = true; },
     /** (The world frees geometries and materials.) */
-    dispose() { bill.material.map!.dispose(); cloth.map!.dispose(); },
+    dispose() { air.dispose(); bill.material.map!.dispose(); cloth.map!.dispose(); },
   };
 }

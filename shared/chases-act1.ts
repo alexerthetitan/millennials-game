@@ -1,12 +1,12 @@
 // M-130: the chases of act 1, the comedy: he is angry like a flatmate, and nobody dies. Data only: scripts and danger; where they stand
 // and walk is in server/act1.ts, when each one begins too.
-import { STORM } from './act1/bath.ts';
+import { ARIA, STORM } from './act1/bath.ts';
 import { LANDS, REACH } from './act1/slipper.ts';
 import type { ChaseScript, Danger } from './chases.ts';
 import { HZ } from './constants.ts';
 
 export type Act1Chase = 'bill' | 'slipper' | 'bath';
-export type Act1Word = 'blanket' | 'sit' | 'left' | 'right' | 'sing' | 'flush' | /** On the button of a press. */ 'cover' | 'turn' | 'run' | 'duck' | 'voice';
+export type Act1Word = 'blanket' | 'sit' | 'left' | 'right' | 'sing' | 'lights' | /** On the button of a press. */ 'cover' | 'turn' | 'run' | 'duck' | 'voice';
 
 /** All three alike. `kills` false: caught is a scolding (his ear walk and the lecture, or the sweater), as any catch before 16 °C. Xer has
  *  not decided that yet (2026-12-25): true makes it a death, but act 1 needs a checkpoint of
@@ -45,15 +45,15 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     thud: { do: 'watch', ticks: 36, next: 'away' },
     caught: { do: 'watch', ticks: 24, next: 'away' },
   } },
-  // He comes to the door; inside, the handle moves.
+  // Hot water runs; he comes to the door and wants to know who uses it up.
   bath: { first: 'handle', caught: 'caught', parts: {
-    handle: { do: 'watch', ticks: 56, next: 'pick' },
-    pick: { do: 'choose', ticks: 60, ways: [{ word: 'sing', to: 'song' }, { word: 'flush', to: 'flush', costs: 1 }], silent: 1 },
-    // On the beat of the filmed song (SONG in shared/players/bathing.ts); he joins in.
-    song: { do: 'press', ticks: 86, word: 'voice', marks: [[20, 44, 63], [19, 49, 72]], next: 'goes' },
-    // He counts the litres.
-    flush: { do: 'hold', ticks: 78, word: 'hold', from: 20, next: 'goes' },
-    goes: { do: 'watch', ticks: 38, next: 'away' },
+    handle: { do: 'watch', ticks: 64, next: 'pick' },
+    pick: { do: 'choose', ticks: 60, ways: [{ word: 'sing', to: 'song' }, { word: 'lights', to: 'dark' }], silent: 1 },
+    // Pretend to be in the shower: on the notes of the recording (ARIA in shared/act1/bath.ts); he joins in.
+    song: { do: 'press', ticks: ARIA.ticks, word: 'voice', marks: [ARIA.marks], next: 'goes' },
+    // Pretend nobody is there: the water off, the light out (LIGHT), and not a sound.
+    dark: { do: 'hold', ticks: 132, word: 'hold', from: 44, next: 'goes' },
+    goes: { do: 'watch', ticks: 56, next: 'away' },
     // The door flies open (OPENS in shared/act1/bath.ts).
     caught: { do: 'watch', ticks: STORM + 8, next: 'away' },
   } },

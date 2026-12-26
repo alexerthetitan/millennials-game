@@ -167,10 +167,6 @@ function la(ctx: AudioContext, out: AudioNode, at: number, from: number, to: num
   }
   for (const one of [voice, shake]) { one.start(at); one.stop(at + seconds + .05); }
 }
-/** Three of them, up and home again. */
-function phrase(ctx: AudioContext, out: AudioNode, at: number, note: number, peak: number, dull?: number) {
-  for (const [t, step, seconds] of [[0, 1, .24], [.24, 1.122, .24], [.48, 1.335, .62]]) la(ctx, out, at + t, note * step, note * step, seconds, peak, dull);
-}
 
 /** M-032b: how loud each kind of sound plays, on top of the cue's own volume (distance). Sebi's voice (about -10 dBFS in
  *  its loudest 100 ms, against the files' -20) stays above all of it. */
@@ -196,9 +192,14 @@ type Synth = (ctx: AudioContext, out: AudioNode, at: number) => void;
 /** `files`: variations, one picked at random per play (never one of the last two). */
 interface Sound { synth: Synth; mix: 'doors' | 'furniture' | 'steps' | 'house' | 'events';
   file?: string; files?: readonly string[];
+  /** M-130: of one `voice` only the last is heard. */
+  voice?: string;
   /** M-116: what a player's page (upClose) plays in its place; `db`: how loud a volume is there (loudest 100 ms, dBFS). */
   close?: { file: string; takes?: (at?: Spot) => Takes; db?: (volume: number) => number } }
 type Takes = readonly (readonly [number, number])[];
+
+/** Without its file it is not heard. */
+const silent: Synth = () => {};
 
 /** Sounds by name: a recorded file where there is one, the synth otherwise. Keep the names. */
 export const SOUNDS = {
@@ -257,10 +258,11 @@ export const SOUNDS = {
     grit(ctx, out, at + .02, .06, 900, .06);
   } },
   /** M-130: the song in the bathroom: la, la, laa, in a man's or a woman's low voice; with him along behind the door; and gone wrong. */
-  songLow: { mix: 'events', synth(ctx, out, at) { phrase(ctx, out, at, 123, 1.7); } },
-  songMid: { mix: 'events', synth(ctx, out, at) { phrase(ctx, out, at, 185, 1.7); } },
-  songAlong: { mix: 'events', synth(ctx, out, at) { phrase(ctx, out, at + .06, 92, .7, 420); } },
-  songOff: { mix: 'events', synth(ctx, out, at) { la(ctx, out, at, 139, 104, .5, 1.5); } },
+  /** What they sing in the shower (CREDITS.md), from the second the scene is at (shared/cues.ts). One voice: its next start, or a wrong note, ends it. */
+  aria: { mix: 'events', voice: 'aria', file: sfx('showerAria'), synth: silent },
+  /** A light switch: a click with a low body. */
+  lightSwitch: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .02, 1700, .9); ring(ctx, out, at + .004, 190, .05, .6); } },
+  songOff: { mix: 'events', voice: 'aria', synth(ctx, out, at) { la(ctx, out, at, 139, 104, .5, 1.5); } },
   /** M-055, locked in Baia 2: a shoulder against the door, once a second; the bolt; his breath through the wood; what he does in the
    *  light (a low growl, tools/scares/sounds.sh; Xer never wants the old screech back, M-136); a torch that dies: a click, and a hum running down. */
   doorShove: { mix: 'events', synth(ctx, out, at) {
@@ -613,11 +615,16 @@ function emit({ name, file, takes, synth, gain: loud, spot, vary, rate = 1 }: Vo
 
 /** Play a named sound now, at `volume` 0..1 (times its kind's MIX gain). Never throws: a page without audio just stays
  *  silent. Returns a stop (a quick fade), for the sounds that end with what the player does. */
-export function play(name: SoundName, volume = 1, spot?: Spot): () => void {
+export function play(name: SoundName, volume = 1, spot?: Spot, /** M-130: from this second of its file on; Infinity: its voice only stops. */ from?: number): () => void {
   const sound: Sound = SOUNDS[name], near = through && sound.close, gain = volume * MIX[sound.mix];
   if (near) return emit({ name, file: near.file, takes: near.takes?.(spot), synth: sound.synth, gain: near.db ? level(near.db(volume)) : gain, spot, vary: !!near.takes });
-  return emit({ name, file: pick(name, sound), synth: sound.synth, gain, spot });
+  if (sound.voice) voices.get(sound.voice)?.();
+  if (from === Infinity) return () => {};
+  const stop = emit({ name, file: pick(name, sound), ...(from === undefined ? {} : { takes: [[from, 60]] as Takes }), synth: sound.synth, gain, spot });
+  if (sound.voice) voices.set(sound.voice, stop);
+  return stop;
 }
+const voices = new Map<string, () => void>();
 /** M-116, a player's page only: one step of a shoe, one take of a thing in the flat, `db` loud (level()). */
 export const step = (kind: keyof typeof STEPS, db: number, spot?: Spot) => through ? emit({ name: kind, file: horror('steps'), takes: STEPS[kind], gain: level(db), spot, vary: true }) : () => {};
 export const foley = (kind: keyof typeof FOLEY, db: number, spot?: Spot, rate = 1) => through ? emit({ name: kind, file: horror('foley'), takes: FOLEY[kind], gain: level(db), spot, vary: true, rate }) : () => {};

@@ -14,6 +14,8 @@ export class Chase {
   private held = false;
   private slack = 0;
   private gone = 0;
+  /** This very tick: it stands still for their phone. */
+  private waits = false;
   readonly id: ChaseId;
   readonly who: Character;
   private since: number;
@@ -71,7 +73,9 @@ export class Chase {
 
   /** Every tick; `there`: their phone is. True once: the scene is over. */
   tick(now: number, there: boolean) {
-    if (there) this.gone = 0; else if (this.gone < CHASE.waits) {
+    this.waits = !there && this.gone < CHASE.waits;
+    if (there) this.gone = 0;
+    if (this.waits) {
       this.gone++;
       this.held = false;
       this.at++;
@@ -119,6 +123,6 @@ export class Chase {
   view(): ChaseView {
     return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}),
       ...(this.picked ? { picked: this.picked.way } : {}), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
-      ...(this.eased ? { eased: this.eased } : {}), ...(this.held ? { held: true as const } : {}), ...(this.gone ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
+      ...(this.eased ? { eased: this.eased } : {}), ...(this.held ? { held: true as const } : {}), ...(this.waits ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
   }
 }

@@ -87,20 +87,20 @@ function actor(character: Character | 'sebi') {
 }
 
 /** Where the water leaves each fixture and how far it falls (metres); the model's own tap replaces `from` on attach. */
-const STREAMS: Record<string, { node?: string; from: number; to: number; radius: number }> = {
+const STREAMS: Record<string, { node?: string; from: number; to: number; radius: number; /** The end of its spout in the model (the model's own nodes are merged by the time it could be asked). */ at?: { x: number; z: number } }> = {
   bathSink: { node: 'bath__bathSink_tap', from: 1.02, to: .84, radius: .012 },
-  bathtub: { node: 'bath__bathtub_shower_head', from: 1.9, to: .12, radius: .07 },
+  bathtub: { from: .67, to: .17, radius: .015, at: { x: 5.112, z: 1.45 } },
   bath2Sink: { node: 'bath2__bath2Sink_tap', from: 1.02, to: .84, radius: .012 },
   bath2Shower: { from: 2.0, to: .05, radius: .09 },
 };
 /** Water running from a tap or a shower head: a simple shape. */
 function waterStream(id: string) {
   const { box } = furniture.find((piece) => piece.id === id)!;
-  const { from, to, radius } = STREAMS[id];
+  const { from, to, radius, at = { x: box.x + box.w / 2, z: box.z + box.d / 2 } } = STREAMS[id];
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius * .6, radius, 1, 10, 1, true),
-    new THREE.MeshBasicMaterial({ color: '#9fd8ff', transparent: true, opacity: .62, depthWrite: false, side: THREE.DoubleSide }));
+    new THREE.MeshBasicMaterial({ color: '#c4ecff', transparent: true, opacity: .75, depthWrite: false, side: THREE.DoubleSide }));
   mesh.scale.y = from - to;
-  mesh.position.set(box.x + box.w / 2, (from + to) / 2, box.z + box.d / 2);
+  mesh.position.set(at.x, (from + to) / 2, at.z);
   mesh.visible = false;
   return mesh;
 }
@@ -365,7 +365,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   scene.add(reactions.group);
   // M-130: the bill, the blanket, the slipper.
   const comedy = createAct1Props();
-  let palm: THREE.Object3D | undefined;
+  let palm: THREE.Object3D | undefined, soles: THREE.Object3D[] | undefined;
   scene.add(comedy.group);
   // M-074: the doors of the hiding places, and what is close around the own phone's eye in one.
   let wardrobes: Wardrobes | undefined, curtains: Curtains | undefined, airing: Windows | undefined, den: { id?: string; calm?: boolean; shut?: boolean } | undefined;
@@ -607,7 +607,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-110: what has just got him, and what he holds.
     const drawn = !!sebi && npc.group.visible && sebiModel?.ready;
     reactions.update(state, roundNow(), drawn ? { head: sebiModel!.headPoint(brow), hands: sebiModel!.holdPoint(handsAt), has: sebiModel!.has, yaw: sebi.yaw } : undefined);
-    comedy.update(state, drawn ? palm ??= npc.group.getObjectByName('RightMiddleIntermediate') ?? npc.group.getObjectByName('RightHand') : undefined);
+    comedy.update(state, drawn ? palm ??= npc.group.getObjectByName('RightMiddleIntermediate') ?? npc.group.getObjectByName('RightHand') : undefined, drawn ? soles ??= ['LeftFoot', 'RightFoot'].flatMap((name) => npc.group.getObjectByName(name) ?? []) : [], beat);
     locations.clear();
     const bodies = new Map<Character, { x: number; z: number; yaw: number }>();
     const own = me && state.players.find((p) => p.character === me);

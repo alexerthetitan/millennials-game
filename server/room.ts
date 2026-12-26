@@ -1691,6 +1691,8 @@ export class Room {
     else if (player && it.dead) this.lose(player);
     else if (player && this.staging) this.sebi?.played(this.players().find((p) => p.character === it.who)!, !!it.end?.won);
     if (this.staging) {
+      // (Whoever left the room in the middle of it does not leave its tap running.)
+      for (const turn of this.staging.stage.turns ?? []) if (turn.what === 'water') this.water.delete(turn.id);
       this.sebi?.relayout(this.closed);
       // A leaf that was pushing them aside before it looks anew from where they stand now.
       if (player) for (const swing of this.swinging) swing.to.delete(player);
@@ -1714,6 +1716,10 @@ export class Room {
       this.staging.closed = this.closed = this.closed.filter((id) => id !== opens.door);
       // The scene has them on marks clear of its leaf: nobody is pushed aside by it afterwards.
       this.shutBefore = this.shutBefore?.filter((id) => id !== opens.door);
+    }
+    for (const turn of this.staging.stage.turns ?? []) if (view.part === turn.part && now - view.at === turn.at && !view.waits) {
+      if (turn.what === 'water') { if (turn.on) this.water.set(turn.id, now); else this.water.delete(turn.id); }
+      else this.dark = turn.on ? this.dark.filter((id) => id !== turn.id) : [...new Set([...this.dark, turn.id])];
     }
     this.staging.tick(view, now);
     const { poses: { sebi, you }, eye, chose } = this.staging;

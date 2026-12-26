@@ -102,7 +102,7 @@ connect((socket) => {
   const wallBox = () => app.querySelector<HTMLElement>('.monitor') ?? app;
   const snatch = createSnatchFilm(wallBox, { volume: MIX.film }), lids = createLids();
   let filming = false;
-  preload('powerCut', 'staticBurst', 'sebiGrowl', 'omenHit');
+  preload('powerCut', 'staticBurst', 'sebiGrowl', 'omenHit', 'aria');
   let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
   const bunica = createGrannySound({ positional: false });
@@ -270,7 +270,7 @@ connect((socket) => {
     if (!snatch.on && filming && snatching(state.stairs?.taken, state.tick)) lids.open(wallBox(), snatch.end, !!state.calm || !!state.noScares);
     if (phase !== 'playing') lids.stop();
     filming = snatch.on;
-    if (late < 500 && heard && state.tick > heard.tick) for (const cue of cues(heard, state)) sound(cue.name, cue.volume * .6);
+    if (late < 500 && heard && state.tick > heard.tick) for (const cue of cues(heard, state)) sound(cue.name, cue.volume * .6, undefined, cue.from);
     heard = state;
     saved.observe(state.cleared);
     if (newWin) saved.record(state.recap?.stars);

@@ -1336,6 +1336,13 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **CÂNTĂ cannot be shown before it is chosen**; the shot has their face instead. In Baia 2 there is one camera place, and the toilet of TRAGE APA is not in it.
 - **Filmed takes chosen** (CMU mocap, free to use; seconds in the take), not yet on the bodies. Bill: Sebi 18_10, 80_48; blanket 124_12 (2.3-3), patting 79_30 (1.4-5.3), waving smoke 79_88 (1.5-6), sitting 13_01 (3.9-7.7), sniffing 111_17 (1-2.5). Slipper: taking it off 111_17 (1.3-2.5), throwing 111_33 (1.6-2.4), ducking 77_09 (1.7-3.3), running and ducking 127_37 (1.5-2.4), feint 78_20. Bathroom: knocking 82_16 (2.3-8.9), listening 15_06 (5-7), singing 120_04 (3-9).
 
+## M-130 (2026-12-26): the bathroom's chase, new after Xer's answer
+- TRAGE APA is out. CÂNTĂ stays; the other choice is STINGE LUMINA with HOLD: nobody is there. The scene opens on the hot water running into the tub, with steam, so that Sebi's shouting has its reason.
+- The scene turns the tap and the lamp itself, at its own tick (`Stage.turns`); whoever sang leaves with the tap turned off, whoever is caught finds the light on.
+- All four of them sing with the same tenor (one approved recording, CC0). The voice follows the presses: a wrong note cuts it off, the next right one brings it back. Sources in CREDITS.md.
+- Sebi is filmed from the hall. The light under the door goes dark for him; in the dark his feet stand as shadows in the hall's light. While they sing he conducts in the hall.
+- The tub's water falls from its spout, in the whole game (it fell beside it before).
+
 ## M-130 (2026-12-26): the bathroom's chase is filmed, the first of the three
 - **One bathroom.** The scene is only in Baie. Baia 2 has a wooden door (no Sebi to see through it), no button to press and one place for a camera.
 - **Takes** (CMU mocap, free, and Sebi's own clips): Sebi bangs on the glass 82_16, sings along 120_04, flings the door open and points `MxAngryPoint`; the player bends over the water 02_10, sings with gestures 26_04 (at 1.4 times its speed: in a hurry), presses the button 111_17, shrugs `MxShrug`, flinches `Scared`. Packed by tools/moves/act1.mjs. `spread` turns whole arms outwards: on narrower shoulders than the actor's the wrists crossed before the face.

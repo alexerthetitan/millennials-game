@@ -3,18 +3,42 @@ import type { Mood } from '../characters/face.ts';
 import type { ChaseView } from '../chases.ts';
 import { HZ } from '../constants.ts';
 
-/** Seconds of his clip `Knock` at which a fist lands: right and left in turn. Before them both hands lie on the glass. */
+/** Seconds of his clip `Knock` at which a fist lands: right and left in turn. Before them both hands lie on the door. */
 const FISTS = [2.5, 2.98, 3.42, 3.85, 4.3];
 /** The clip starts over from here, after its last knock. */
 export const LOOP = { from: 1.6, to: 4.55 } as const;
 /** Seconds of `Knock` a part begins at. */
-export const KNOCK: Readonly<Record<string, number>> = { handle: .6, pick: 3.4, flush: .4, caught: 3.3 };
+export const KNOCK: Readonly<Record<string, number>> = { handle: .6, pick: 3.8, dark: 1.9, caught: 3.3 };
 /** After a miss he bangs again: from here in the clip, so many seconds of it. */
 export const AGAIN = { from: 2.2, for: 1.35 } as const;
 /** Ticks into `caught` until the door flies open; and he is done. */
 export const OPENS = 9;
 /** Ticks into `caught` at which he comes in at them. The film ends as he reaches them: from there the round's own catch goes on. */
 export const STORM = 40;
+
+/** Ticks into `dark`: they shut the water; the light goes out, and he stops to listen. */
+export const TAP = 13, LIGHT = 35;
+/** How high the light switch is, metres. */
+export const SWITCH = 1.2;
+/** The recording they sing with (showerAria in shared/sound.ts): it begins `from` ticks into `song`, the presses are its long high note, the
+ *  same again, and the run down. Its last line, gone flat, is over `goes`. */
+export const ARIA = { from: 8, marks: [23, 43, 73], ticks: 126 } as const;
+/** Mouths for it, ten a second (measured from its loudness). */
+const VOWELS = 'ABCBBCBBCEDEDDECCEEDDDEEDDEEECCCECBCCCCCCCCBBBCBBBCCBBCCCBBAABCDDDDEECCEDDDEDEDDDEEECCCCBB';
+/** Which second of the recording is heard, `t` ticks into the part; none after a wrong note, until the next right one. */
+export function sung(it: Pick<ChaseView, 'part' | 'marks' | 'at'>, t: number): number | undefined {
+  if (it.part === 'goes') return (ARIA.ticks - ARIA.from + t) / HZ;
+  if (it.part !== 'song') return undefined;
+  let from: number | undefined = ARIA.from, second = 0;
+  for (const mark of it.marks ?? []) {
+    const said = (mark.said ?? mark.at) - it.at;
+    if (mark.hit === undefined || said > t) continue;
+    if (!mark.hit) from = undefined;
+    else if (from === undefined) { from = said; second = (mark.at - it.at - ARIA.from) / HZ; }
+  }
+  return from === undefined || t < from ? undefined : second + (t - from) / HZ;
+}
+export const vowel = (second: number | undefined) => second === undefined ? 'A' : (VOWELS[Math.round(second * 10)] ?? 'A') as 'A' | 'B' | 'C' | 'D' | 'E';
 
 /** Seconds of the clip, `t` seconds into a part. */
 export const knockAt = (part: string, t: number) => { const { from, to } = LOOP, at = (KNOCK[part] ?? 0) + t; return at < to ? at : from + (at - from) % (to - from); };
@@ -27,17 +51,17 @@ export function fists(it: Pick<ChaseView, 'part' | 'marks' | 'at'>, ticks: numbe
     const a = knockAt(it.part, (n - 1) / HZ), b = knockAt(it.part, n / HZ);
     if (FISTS.some((f) => f > a && f <= b)) out.push(n);
   }
-  return it.part === 'caught' ? out.filter((n) => n < OPENS) : out;
+  return it.part === 'caught' ? out.filter((n) => n < OPENS) : it.part === 'dark' ? out.filter((n) => n < LIGHT) : out;
 }
 
 /** Their face, so many seconds into a part: the knock startles them, they sing scared, and scared he has them; in between they play innocent. */
 export function faceIn(it: Pick<ChaseView, 'part' | 'marks' | 'at'>, tick: number): { mood: Mood; strength?: number } | undefined {
   const t = (tick - it.at) / HZ, wrong = (it.marks ?? []).some((mark) => mark.hit === false && tick - (mark.said ?? mark.at) >= 0 && tick - (mark.said ?? mark.at) < HZ);
   switch (it.part) {
-    case 'handle': return t < 1.9 ? undefined : t < 2.6 ? { mood: 'surprised' } : { mood: 'worried', strength: 1.2 };
+    case 'handle': return t < 2.3 ? undefined : t < 3 ? { mood: 'surprised' } : { mood: 'worried', strength: 1.2 };
     case 'pick': return { mood: 'worried', strength: 1.2 };
     case 'song': return wrong ? { mood: 'scared' } : { mood: 'worried', strength: 1.5 };
-    case 'flush': return { mood: 'worried', strength: 1.2 };
+    case 'dark': return { mood: 'worried', strength: 1.5 };
     case 'goes': return t < 1 ? { mood: 'worried' } : { mood: 'amused' };
     case 'caught': return t < OPENS / HZ ? { mood: 'worried', strength: 1.2 } : t < 1.1 || t > STORM / HZ - .1 ? { mood: 'scared' } : { mood: 'surprised', strength: .8 };
   }

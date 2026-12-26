@@ -4,7 +4,7 @@ import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './cons
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
 import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
-import { fists, OPENS } from './act1/bath.ts';
+import { fists, LIGHT, OPENS, sung } from './act1/bath.ts';
 import { heard, throws } from './act1/slipper.ts';
 import { ANVIL, FINALE } from './finale.ts';
 import { hideout } from './level/hideouts.ts';
@@ -19,7 +19,7 @@ import { filmOn } from './snatch/story.ts';
 import { CARTON, containerById, fusePoint, inHands } from './level/items.ts';
 import type { SoundName, Spot } from './sound.ts';
 
-export interface Cue { name: SoundName; volume: number; /** M-055: where from. */ spot?: Spot }
+export interface Cue { name: SoundName; volume: number; /** M-055: where from. */ spot?: Spot; /** M-130: from this second of the recording on; Infinity: it only stops. */ from?: number }
 
 /** How loud something at `at` is for a listener at `ear` (full volume within a metre, silent at `range`). */
 function near(ear: { x: number; z: number } | undefined, at: { x: number; z: number }, range: number) {
@@ -199,11 +199,23 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (it.end?.won && !was2?.end) add('catchIt', 1, from(ANVIL));
   }
 
+  // M-130: what they sing: from its start; after a wrong note from the next right one on; its last line in any case. It waits when the scene does, and ends with it.
+  const sings = (state: typeof now) => { const c = state.moment; return c?.kind === 'chase' && c.id === 'bath' && !c.waits ? sung(c, state.tick - c.at) : undefined; };
+  const second = sings(now), sang = sings(before), after = before.moment?.kind === 'chase' ? before.moment.part : undefined;
+  if (second !== undefined && sang === undefined && (it?.kind !== 'chase' || it.part !== 'goes' || after === 'song')) list.push({ name: 'aria', volume: .7, from: second, ...(it?.kind === 'chase' && it.stand ? { spot: from(it.stand) } : {}) });
+  if (second === undefined && sang !== undefined) list.push({ name: 'aria', volume: .7, from: Infinity });
+
   // M-128: how a press went; and torn loose.
   if (it?.kind === 'chase') {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
-    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) if (it.part === 'song') { if (!mark.hit) add('songOff', .9, spot); else { add(it.who === 'rada' ? 'songMid' : 'songLow', .9, spot); if (mark !== it.marks![0]) add('songAlong', .8, spot); } } else if (mark.hit || it.id !== 'slipper' || !throws(it.part)) add(mark.hit ? 'clothesDrop' : 'dropThud', .9, spot);
+    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) if (it.part === 'song') { if (!mark.hit) add('songOff', .9, spot); } else if (mark.hit || it.id !== 'slipper' || !throws(it.part)) add(mark.hit ? 'clothesDrop' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
+    if (it.id === 'bath' && !prior && now.water.length <= before.water.length) add('waterRun', .4, spot);
+    if (it.id === 'bath' && !it.waits) {
+      if (it.part === 'dark' && now.tick - it.at >= LIGHT && before.tick - it.at < LIGHT) add('lightSwitch', .9, spot);
+      // Let go in the dark: something falls, and he bangs again.
+      if (it.part === 'dark' && prior?.part === 'dark' && it.closer > prior.closer) { add('dropThud', .9, spot); add('fistKnock', .8, spot); }
+    }
     // M-130: the slipper lands; every step closer is a bang on the bathroom door.
     const falls = it.id === 'slipper' && !it.waits ? heard(it) : undefined;
     if (falls !== undefined && now.tick - it.at >= falls && before.tick - it.at < falls) add('dropThud', 1, spot);

@@ -14,7 +14,7 @@ const STEAM = 9, STARS = 14, PUFFS = 7;
 const COLOURS = { fuse: '#ffe45c', glitter: '#ff7ad9', oil: '#ffd23f' } as const;
 
 /** A small white picture out of `level(x, y)`, each from -1 to 1. (No canvas: the node tests have none.) */
-function picture(level: (x: number, y: number) => number, size = 32) {
+export function picture(level: (x: number, y: number) => number, size = 32) {
   const data = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
     const a = Math.max(0, Math.min(1, level((x + .5) / size * 2 - 1, (y + .5) / size * 2 - 1)));
@@ -26,7 +26,7 @@ function picture(level: (x: number, y: number) => number, size = 32) {
   return texture;
 }
 /** A steady "random" number for the `i`th of something. */
-const some = (i: number, k = 1) => { const n = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return n - Math.floor(n); };
+export const some = (i: number, k = 1) => { const n = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return n - Math.floor(n); };
 
 export function createReactions() {
   const group = new THREE.Group();

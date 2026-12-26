@@ -112,7 +112,7 @@ test('when: a room with an open radiator after 45 s, the kitchen from 4 °C, a b
   assert.equal(first(bath), 'bath');
   for (const over of [{ act: 2 }, { closed: [] }, { water: [] }, { closed: [], water: ['bathSink'] }, { players: alex(door('bath')) }]) assert.equal(first({ ...bath, ...over }), 'bath', JSON.stringify(over));
   for (const over of [{ temperature: 6.9 }, { players: alex(at('living')) }, { water: [], players: alex(door('bath')) }]) assert.equal(first({ ...bath, ...over }), undefined, JSON.stringify(over));
-  const said = (dry: boolean) => linesAt({ id: 'bath', part: 'handle', at: 0 }, 14, dry);
+  const said = (dry: boolean) => linesAt({ id: 'bath', part: 'handle', at: 0 }, 20, dry);
   assert.ok(said(false)!.includes('W01') && !said(true)!.includes('W01'), 'nothing about water where none runs');
   // An ordinary catch: 20 s, no whole minute.
   const c = new Act1();

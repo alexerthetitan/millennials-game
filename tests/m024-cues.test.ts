@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { ARIA } from '../shared/act1/bath.ts';
 import { cues } from '../shared/cues.ts';
 import { SOUNDS } from '../shared/sound.ts';
 import { HZ, REDROOM } from '../shared/constants.ts';
@@ -149,9 +150,9 @@ test('no cues after a gap of more than 3 ticks, outside play, or on the first sn
 
 test('every name cues() can return exists in SOUNDS; the unused ones are listed', () => {
   const code = readFileSync('shared/cues.ts', 'utf8');
-  const used = new Set([...code.matchAll(/add\('(\w+)'/g), ...code.matchAll(/'(\w+)' : '(\w+)'/g)].flatMap((m) => m.slice(1)));
+  const used = new Set([...code.matchAll(/add\('(\w+)'/g), ...code.matchAll(/'(\w+)' : '(\w+)'/g), ...code.matchAll(/name: '(\w+)'/g)].flatMap((m) => m.slice(1)));
   for (const name of used) assert.ok(name in SOUNDS, name);
-  assert.equal(Object.keys(SOUNDS).length, 82, 'a fist on the bathroom door and the song in it (M-130: five), the ending (M-115a: five), Proprietara\'s key and her TV (M-119), the two over a player\'s own face (M-105b), the first knock (M-118), the lamp of floor 1 (M-109), what the items do (M-110: eight, and the clank gone), the hammer (M-072), the carton (M-075), 21 of M-024, doors split in two, drawers, cupboards and the valve (M-032b), the climb\'s puzzles (M-042, M-051), his steps on the stairs (M-053), Baia 2 (M-055: five), the plush animals\' feet (M-056), the slap (M-058), the blood and the scares (M-033: five)');
+  assert.equal(Object.keys(SOUNDS).length, 81, 'a fist on the bathroom door, the song in it and its switch (M-130: four), the ending (M-115a: five), Proprietara\'s key and her TV (M-119), the two over a player\'s own face (M-105b), the first knock (M-118), the lamp of floor 1 (M-109), what the items do (M-110: eight, and the clank gone), the hammer (M-072), the carton (M-075), 21 of M-024, doors split in two, drawers, cupboards and the valve (M-032b), the climb\'s puzzles (M-042, M-051), his steps on the stairs (M-053), Baia 2 (M-055: five), the plush animals\' feet (M-056), the slap (M-058), the blood and the scares (M-033: five)');
   const unused = Object.keys(SOUNDS).filter((name) => !used.has(name));
   // faceRoach, faceRat by the screen they run over (client/crawl.ts); bloodHit by the phone he caught (client/play.ts); the omens by the screen a scare is for (client/omens.ts); plushSteps by the phone whose back they are behind (shared/plush/steps.ts); staticBurst/powerCut are played by the flip sting, radiatorTurn by the phone whose thumb is on the valve; keySlip and tvOff by her own sound (shared/granny/sound.ts); wrongTouch (a wrong USE in the red room) has no trigger yet.
   assert.deepEqual(unused.sort(), ['bloodHit', 'faceRat', 'faceRoach', 'keySlip', 'omenBreath', 'omenCreak', 'omenHit', 'omenSlam', 'plushSteps', 'radiatorTurn', 'staticBurst', 'tvOff']);
@@ -162,4 +163,17 @@ test('M-098: the same tick twice (somebody joins or drops out between two ticks)
   assert.deepEqual(names(cues(snap(at - 1, state), snap(at, state), 'alex')), ['footstep']);
   assert.deepEqual(names(cues(snap(at, state), snap(at, state), 'alex')), []);
   assert.deepEqual(names(cues(snap(at, state), snap(at, { ...state, water: ['bathSink'] }), 'alex')), ['waterRun']);
+});
+
+test('M-130: what they sing waits while their phone is gone, goes on where the scene does, and ends with it', () => {
+  const aria = (from: number, before: object | undefined, to: number, now: object | undefined) => {
+    const moment = (more?: object) => (more && { kind: 'chase', id: 'bath', who: 'alex', part: 'song', at: 100, closer: 0, marks: ARIA.marks.map((at) => ({ at: 100 + at })), ...more }) as never;
+    return cues(snap(from, { moment: moment(before) }), snap(to, { moment: moment(now) })).filter((c) => c.name === 'aria').map((c) => c.from);
+  };
+  assert.deepEqual(aria(100 + ARIA.from - 1, {}, 100 + ARIA.from, {}), [0]);
+  assert.deepEqual(aria(118, {}, 119, {}), []);
+  assert.deepEqual(aria(120, {}, 121, { waits: true, at: 101 }), [Infinity]);
+  assert.deepEqual(aria(140, { waits: true, at: 120 }, 141, { at: 120 }), [(21 - ARIA.from) / HZ]);
+  assert.deepEqual(aria(220, {}, 221, undefined), [Infinity]);
+  assert.deepEqual(aria(230, { part: 'dark', marks: [] }, 231, { part: 'goes', marks: [], at: 231 }), []);
 });

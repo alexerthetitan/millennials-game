@@ -206,7 +206,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const eerie = createHaunt();
   /** M-116: where this page's ear is drawn. */
   let ear = { x: 0, z: 0 };
-  preload('sebiBreath', 'powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind');
+  preload('sebiBreath', 'powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'aria');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
@@ -991,7 +991,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const mine = state.players.find((p) => p.character === me)!;
     // Old news makes no sound.
     if (late < 500) gloom.update(state, me, { x: mine.x, z: mine.z, yaw }); else gloom.stop();
-    if (late < 500) for (const cue of cues(latest, state, me)) if (!gloom.cue(cue, roundNow())) sound(cue.name, cue.volume, cue.spot);
+    if (late < 500) for (const cue of cues(latest, state, me)) if (!gloom.cue(cue, roundNow())) sound(cue.name, cue.volume, cue.spot, cue.from);
     if (late < 500) for (const slap of landing(latest, state)) if (slap.by === me || slap.to === me) {
       const got = slap.to === me;
       navigator.vibrate?.(got ? 70 : 30);

@@ -87,7 +87,7 @@ export const roomNames = {
 export const chaseWords = { pull: 'PULL', hold: 'HOLD',
   // M-130, act 1: the presses, then the choices.
   cover: 'COVER', turn: 'BACK', run: 'RUN', duck: 'DUCK', voice: 'SING',
-  blanket: 'PĂTURA', sit: 'STAI PE EL', left: 'STÂNGA', right: 'DREAPTA', sing: 'CÂNTĂ', flush: 'TRAGE APA' };
+  blanket: 'PĂTURA', sit: 'STAI PE EL', left: 'STÂNGA', right: 'DREAPTA', sing: 'CÂNTĂ', lights: 'STINGE LUMINA' };
 /** The short texts ON the action buttons are English (AGENTS.md); lines, hints and aria labels are Romanian. */
 export const controls = {
   heat: 'Pornește căldura de la termostat', hold: 'HOLD', start: 'TURN ON', turn: 'TURN',
