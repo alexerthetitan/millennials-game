@@ -84,7 +84,7 @@ export const roomNames = {
   sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', gaming: 'Camera lui Marică',
 };
 /** M-128, M-115a: over a chase: the buttons, and the two ways at the hammer. */
-export const chaseWords = { pull: 'PULL', shove: 'ÎMPINGE-L', take: 'IA TERMOSTATUL', push: 'PUSH' };
+export const chaseWords = { pull: 'PULL', shove: 'PUSH HIM', take: 'TAKE IT', push: 'PUSH' };
 /** The short texts ON the action buttons are English (AGENTS.md); lines, hints and aria labels are Romanian. */
 export const controls = {
   heat: 'Pornește căldura de la termostat', hold: 'HOLD', start: 'TURN ON', turn: 'TURN',

@@ -10,7 +10,7 @@ While `Snapshot.moment` is there, every phone, laptop and the TV show the same f
 - `scripts/sim-run.ts`: every bot taps (`SKILL.tapRate`, env TAPS, 4.5 a second).
 
 ## The hammer (new on 26 Dec): a choice, no bar
-Whoever comes for the thermostat chooses: ÎMPINGE-L or IA TERMOSTATUL. It is a chase (`shared/chases.ts`, `CHASES.hammer`; files as in M-128) inside a moment: `server/hammer.ts`
+Whoever comes for the thermostat chooses: PUSH HIM or TAKE IT. It is a chase (`shared/chases.ts`, `CHASES.hammer`; files as in M-128) inside a moment: `server/hammer.ts`
 runs it, `MomentView.chase` shows it, `shared/chasebar.ts` draws the two words and the ring, and the bar stays away. A hand on it, a missed press or no
 answer is one blow of the hammer (`MomentView.how`), and he keeps it; each time he does, the press may be a little further off (`CHASE.eased`). Pushed in time, he falls: `finale.fell`, the thermostat is in their
 hand after `FINALE.snatchTicks`, the picture stays `FINALE.lieTicks`. `Moment`, `MOMENT` and the bar are for the other kinds; no kind of this card uses them any more.
