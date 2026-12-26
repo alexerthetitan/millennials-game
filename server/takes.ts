@@ -66,10 +66,12 @@ export function sees(eye: Dot, dot: Dot, want: Pick<Want, 'room' | 'closed' | 'w
 /** The best place there is. Never none: a poor one is still a picture. */
 export function find(want: Want): Frame {
   const { room, y, see, of } = want, all = blocks(room, want.closed, want.hangs), areas = rooms.find((r) => r.id === room)!.areas as readonly Rect[];
+  // Cupboards hang over a counter (the layout only has the counter): no camera under them.
+  const under = furniture.filter((f) => f.kind === 'counter' && !f.hidden);
   let best: Dot = { ...of, y }, least = Infinity;
   for (const a of areas) for (let x = a.x + .1; x < a.x + a.w; x += .15) for (let z = a.z + .1; z < a.z + a.d; z += .15) {
     const eye = { x, y, z }, d = Math.hypot(x - of.x, z - of.z);
-    if (d > want.far + 1.5 || inRed(eye) || onStairs(eye) || roomAt(eye) !== room || all.some(({ box, h }) => h + .12 > y && distanceTo(eye, box) < .16) || heaters.some((h) => distanceTo(eye, h.box) < .16)) continue;
+    if (d > want.far + 1.5 || inRed(eye) || onStairs(eye) || roomAt(eye) !== room || all.some(({ box, h }) => h + .12 > y && distanceTo(eye, box) < .16) || heaters.some((h) => distanceTo(eye, h.box) < .16) || under.some((f) => distanceTo(eye, f.box) < .16)) continue;
     let bad = Math.max(0, want.near - d) * 6 + Math.max(0, d - want.far) * 3;
     for (const p of want.way ?? []) bad += Math.max(0, CLEAR - Math.hypot(p.x - x, p.z - z)) * 60;
     if (want.wish) bad += Math.hypot(want.wish.x - x, want.wish.z - z) * .8;
