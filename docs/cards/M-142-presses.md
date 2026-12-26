@@ -1,8 +1,8 @@
 # Choices and presses in glass (M-142)
 
-One look for everything that is chosen or pressed in the story moments: `shared/press.ts` and `shared/press.css`. A scene passes its words and the kind of press, nothing else. Look A, picked by Xer on 2026-12-26: clear glass, a hairline of time.
+One look for everything that is chosen or pressed in the story moments: `shared/press.ts` and `shared/press.css`. A scene passes its words and the kind of press, nothing else. The look (Xer, 2026-12-26, inspired by Until Dawn): no boxes; a small disc of glass, a thin line round it, a short English word below.
 
-- `createWays`: two words, left and right, each with a hairline of its time (red under 30 %). Chosen: lit. Not chosen: faint.
+- `createWays`: two words, left and right, each a disc with its time as a line round it (red under 30 %). Chosen: lit. Not chosen: faint.
 - `createPress`, one button, `kind`:
   - `ring`: ONE press, when the ring has closed on it (every `do: 'press'` of a chase).
   - `hold`: held down; lit, and it fills all round (`do: 'hold'`).
@@ -16,8 +16,10 @@ It knows nothing of rules: when a press counts is in `server/chase.ts`, `server/
 
 Words and button of a chase show only with their film picture (`.in-moment`, `.monitor.film`: chase.css), never over the picture before the cut. So a chase must have a picture: one without (`shotOf` gives none) would show no words.
 
+Words are English, one or two, simple, and do not give away which choice is right. Fast tapping is always TAP. A laptop's key stands in the disc.
+
 ## Taking it over in another branch
 A chase written as data (`chases.ts`, `chases-act1.ts` …) needs nothing: join and it is glass. Conflicts can only be in these files:
 - `shared/chasebar.ts`: keep this one (M-131's `const mark = …` is in it already). Your extra classes or `innerHTML` go.
 - `shared/momentbar.ts`: keep this one, with your changes to which moment is drawn (M-115a: `any?.chase`; M-129: `own`, `brush`).
-- `shared/moment.css`, `shared/chase.css`: rules for `.bar`, `b`, `.ways`, `.press` are gone; the parts are now `.g-tube`, `.g-press`, `.g-ways`. M-129's `.moment.own b { pointer-events: auto }` becomes `.moment.own .g-press`, its `.bar` colour goes.
+- `shared/moment.css`, `shared/chase.css`: rules for `.bar`, `b`, `.ways`, `.press` are gone; the parts are now `.g-tube`, `.g-press`, `.g-ways`. M-129's `.moment.own b { pointer-events: auto }` becomes `.moment.own .g-press b`, its `.bar` colour goes.

@@ -31,15 +31,15 @@ const add = (host: HTMLElement, name: string, html: string) => {
 
 /** Two words, left and right. `keys`: a laptop's. */
 export function createWays(host: HTMLElement, keys?: readonly [string, string]) {
-  const el = add(host, 'g-ways', '<b><span></span><i></i></b><b><span></span><i></i></b>'), sides = [...el.children] as HTMLElement[];
-  if (keys) sides.forEach((b, i) => { b.dataset.key = keys[i]; });
+  const el = add(host, 'g-ways', '<b><i></i><span></span></b><b><i></i><span></span></b>'), sides = [...el.children] as HTMLElement[];
+  if (keys) sides.forEach((b, i) => { (b.firstElementChild as HTMLElement).dataset.key = keys[i]; });
   return {
     /** Every frame. `left`: how much of the time, 1 to 0. */
     frame(it: { words: readonly [string, string]; left: number; picked?: 0 | 1 } | undefined) {
       if (el.hidden === !!it) el.hidden = !it;
       if (!it) return;
       sides.forEach((b, i) => {
-        text(b.firstElementChild!, it.words[i]);
+        text(b.lastElementChild!, it.words[i]);
         b.classList.toggle('on', it.picked === i);
         b.classList.toggle('off', it.picked !== undefined && it.picked !== i);
       });
@@ -51,7 +51,7 @@ export function createWays(host: HTMLElement, keys?: readonly [string, string]) 
 
 /** The button. `key`: a laptop's. */
 export function createPress(host: HTMLElement, key?: string) {
-  const el = add(host, 'g-press', `<u></u><i></i><i></i><b><span></span></b>${CRACK}`), button = el.querySelector('b')!, word = button.firstElementChild!, ring = el.querySelector('i')!;
+  const el = add(host, 'g-press', `<u></u><i></i><i></i><b></b><span></span>${CRACK}`), button = el.querySelector('b')!, word = el.querySelector('span')!, ring = el.querySelector('i')!;
   if (key) button.dataset.key = key;
   return {
     /** Every frame. */
@@ -63,7 +63,7 @@ export function createPress(host: HTMLElement, key?: string) {
       el.classList.toggle('ring', it.kind !== 'tap');
       el.classList.toggle('hit', !!it.hit);
       el.classList.toggle('miss', !!it.miss && !it.hit);
-      ring.style.transform = it.kind === 'tap' ? '' : `scale(${1 + 1.5 * (it.open ?? 0)})`;
+      ring.style.transform = it.kind === 'tap' ? '' : `scale(${1 + .9 * (it.open ?? 0)})`;
       if (it.kind === 'hold') el.style.setProperty('--done', String(it.done ?? 0));
     },
     /** Pressed: it gives. */

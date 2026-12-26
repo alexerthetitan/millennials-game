@@ -1459,5 +1459,6 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 
 ## M-142 (2026-12-26)
 - Look A for choices and presses (Xer): clear glass, the time a hairline. One shared part (`shared/press.ts`), see `docs/cards/M-142-presses.md`.
-- One press in time shows a closing ring, fast tapping two beating echoes, HOLD fills all round: the kind is seen, the word only names it. Open for Xer: TAP in place of PUSH / BRUSH where it is really tapped fast.
+- One press in time shows a closing ring, fast tapping two beating echoes, HOLD fills all round: the kind is seen, the word only names it. TAP where it is really tapped fast (Xer's yes).
 - In act 3 the time is light and turns red when it runs out (it was red from the start and said nothing).
+- Later the same day (Xer): choices in English too, not Romanian, and a more minimal look after Until Dawn: the boxes of look A are gone. The ring starts nearer the button (1.9 instead of 2.5 times its size) so it clears the word; its time is the same.
