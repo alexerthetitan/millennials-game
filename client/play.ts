@@ -1351,7 +1351,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
     // M-131: the curtain and the camera behind it change in the same frame; once it is over, at once.
-    const shot = shotOf(latest.moment && state.moment?.kind === 'chase' && state.moment.id === 'redDoor' ? state : latest, Math.max(state.tick, clock.at), false);
+    const shot = shotOf(latest.moment && state.moment?.kind === 'chase' && state.moment.id !== 'struggle' ? state : latest, Math.max(state.tick, clock.at), false);
     moment.frame(latest.moment, !!shot);
     choices.frame(latest.moment?.kind === 'chase' ? latest.moment : undefined, state.tick, latest.moment?.kind === 'chase' && latest.moment.who === me);
     if (shot ? lens === undefined : lens !== undefined) {

@@ -1,6 +1,7 @@
 # Run (2026-12-25): M-131 the chases of act 2 · IN PROGRESS
 Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66) joined. Not pushed, not in main. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.
 - Step 1 DONE: scripts, places, rules, tests, reviewed, bots, seen on the TV and a phone (logs/m131/out).
+- The race DONE in code (shared/act2/racing.ts): filmed, measured for all four players, reviewed; its film goes to the checker next. The red door, round 5, waits for the checker.
 - Step 2, part 1 DONE: cameras, words, rhythm by number 6's rules; the filmed motions are chosen (table in docs/cards/M-131-act2.md), not built in.
 - Step 2, part 2 DONE (26 Dec): the red door with filmed motion, both misses, sounds; card/m-128 daa948f joined. Films: `logs/m131/film30.sh NAME SCENES WHO` (30 a second, TV and phone, CHECK=1 with M-135's body.ts), sound `mix.py`. Waits for the checker (logs/m131/FOR-CHECKER.md).
 - Step 2, part 3 DONE (26 Dec, aee7ab1): round 2 of the red door after the checker's FAIL (round 3, fd7b003, passed, then taken back: the whole film is judged in round 4): the hand under the bed (not found, found), the curtain torn aside, a missed HUSH that is seen, Sebi's walk from M-138 (8983453: grounded.ts, stances.ts, standing.ts as they are there). At the join with M-138 the line `Object.assign(TREADS` in shared/sebi/rig.ts goes out: its setoff.ts plants his feet when he turns.

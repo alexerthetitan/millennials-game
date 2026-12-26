@@ -16,7 +16,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { BALCONY, RED, CLOTHES_FROM, DOOR_ROOMS, doors, PLAN, rooms, straddlers, taps, unwiden, WIDEN, widen, type RoomId } from './apartment.ts';
 import { hideSpots } from './motion.ts';
 import { PC_SEAT, seats } from './seats.ts';
-import { COFFEE_TABLE } from '../act2/stage.ts';
+import { COFFEE_TABLE, onCoffeeTable } from '../act2/stage.ts';
 import { hinges } from './swing.ts';
 import { containers } from './items.ts';
 import { fitKitchen } from './kitchen.ts';
@@ -1123,7 +1123,9 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     chair.attach(node);
     node.updateMatrix();
     chair.userData.home = chair.matrix.clone();
-    node.traverse((it) => { it.userData.loose = true; });
+    // The TV's remote lies on it.
+    if (seat.id === COFFEE_TABLE) for (const it of root.getObjectsByProperty('isObject3D', true)) if (/^living__decor__/.test(it.name) && onCoffeeTable(it.getWorldPosition(new THREE.Vector3()))) { chair.attach(it); it.updateMatrix(); }
+    chair.traverse((it) => { it.userData.loose = true; });
     chairs.set(seat.id, chair);
   }
   // M-105: on floor 23 the gaming chair hangs from the ceiling and is gone from here (shared/wrong.ts).

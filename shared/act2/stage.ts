@@ -22,12 +22,15 @@ export interface Way {
 export interface Scene { room: RoomId; you: Point & { yaw: number }; him: Point & { yaw: number }; parts: Readonly<Record<string, { you?: Way; him?: Way; hides?: { spot: string; at: number } }>> }
 
 const redDoor = (() => { const { box } = doors.find((d) => d.id === RED.door)!; return { x: box.x + box.w / 2, z: box.z + box.d / 2 }; })();
-/** In front of the living room's radiator. */
-const VALVE = { x: 11.45, z: 2.6 }, GLASS = { x: 11.82, z: 2.4 };
+/** In front of the living room's radiator, at the end with the knob (shared/heaters.ts). */
+export const VALVE = { x: 11.33, z: 2.85 }, GLASS = { x: 11.82, z: 2.85 }, KNOB = [11.765, .735, 3.2] as const;
 /** Between the sofa and the coffee table. */
-const BEHIND = { x: 9.95, z: 1.33 };
+export const BEHIND = { x: 9.95, z: 1.33 };
+/** Where they stop to look about them, and where he goes off over the table from, which way (racing.ts takes him over it; his place in the flat stays before it). */
+const STOP = { x: 8.45, z: 3.7 };
+export const DIVE = { x: 9.45, z: 4, yaw: Math.atan2(-.28, 1.35) };
 /** Flat against the wall beside the living room's switch, and what they look at from there. */
-const WALL = { x: 8.68, z: 4.42 };
+export const WALL = { x: 8.88, z: 4.3 };
 /** Where he stands in front of the bed (first a little further off), in front of the curtain, and with his face at the cloth. */
 const BED = { x: 2.88, z: 3.92 }, NIGH = { x: 2.95, z: 4 }, CURTAIN = { x: 2.4, z: 2.96 }, CLOTH = { x: 2.08, z: 2.94 };
 /** Behind the curtain, between it and the wall. */
@@ -40,17 +43,19 @@ export const FOUND: Readonly<Record<string, Point & { far: number; look: Point }
 const OUT = [4.35, 4.3] as const, HALL = [5.45, 4.35] as const;
 
 export const SCENES: Record<Act2Chase, Scene> = {
-  race: { room: 'living', you: { x: 5.65, z: 7.9, yaw: Math.PI }, him: { x: 5.9, z: 9.4, yaw: 0 }, parts: {
-    seen: { you: { legs: [[.45, 5.65, 7.9], [1, 5.72, 7.2]] }, him: { legs: [[.4, 5.92, 8.75], [1, 6.3, 8.3]] } },
-    run: { you: { legs: [[.75, 6.2, 5.9], [1, 6.55, 5.55], [2, 7.75, 5.42], [2.6, 7.92, 4.95]] }, him: { legs: [[1.15, 6.2, 6.4], [1.6, 6.5, 5.7], [2.6, 7.3, 5.55]], nearer: true } },
-    // Slowly: the picture holds its breath with them.
-    door: { you: { legs: [[.8, 7.95, 4.4], [2.2, 8.45, 3.7]], look: { x: 7.8, z: 4.7 } }, him: { legs: [[1, 7.64, 5.55], [3, 7.72, 5.42]], nearer: true } },
-    // Round behind the table, and with both hands at him with it: the camera sees them from the side.
-    table: { you: { legs: [[.5, 9.15, 2.75], [.85, 9.2, 1.75], [1, 9.4, BEHIND.z], [1.25, BEHIND.x, BEHIND.z]], look: { x: BEHIND.x, z: 3 } }, him: { legs: [[.3, 7.9, 5.15], [.6, 7.95, 4.7], [1, 8.2, 4.2], [2.5, 9.5, 3.45]], nearer: true } },
-    falls: { you: { legs: [[1.8, BEHIND.x, BEHIND.z], [2.4, 11, 1.4]], look: { x: 9.6, z: 3 } }, him: {} },
-    valve: { you: { legs: [[.5, VALVE.x, VALVE.z]], look: GLASS }, him: {} },
-    dark: { you: { legs: [[.35, 8.4, 4.3], [.6, WALL.x, WALL.z]], look: { x: WALL.x, z: 3 } }, him: { legs: [[.5, 7.9, 5.15], [1, 7.95, 4.7], [2.7, 8.4, 3.9], [4, 9.6, 3.15]] } },
-    past: { him: { legs: [[.9, 10.9, 2.75], [1.3, VALVE.x, VALVE.z]], look: { x: 7.9, z: 4.7, from: 2 } } },
+  race: { room: 'living', you: { x: 5.55, z: 8.6, yaw: Math.PI }, him: { x: 5.95, z: 10.15, yaw: 0 }, parts: {
+    // As fast as they really run: slower, their legs walk.
+    seen: { you: { legs: [[.35, 5.55, 8.6], [1, 5.58, 7.55]] }, him: { legs: [[1, 5.93, 9.5]] } },
+    run: { you: { legs: [[.75, 6.15, 6.2], [1.1, 6.5, 5.6], [1.75, 7.7, 5.42], [2.05, 7.92, 4.95], [2.3, 7.95, 4.55]] }, him: { legs: [[1.25, 6.15, 6.4], [1.6, 6.5, 5.75], [2.3, 7.2, 5.95], [2.9, 7.55, 5.92]], nearer: true } },
+    // In, and they look about them; he comes on, step by step.
+    door: { you: { legs: [[.4, 8.1, 4.05], [.8, STOP.x, STOP.z]], look: { x: 10.4, z: 2.4 } }, him: { legs: [[3, 7.55, 5.95]] } },
+    // Round behind the table, and with both hands at him with it: the camera sees them from the side. He is running by then.
+    table: { you: { legs: [[.45, 9.2, 2.75], [.75, 9.2, 1.6], [.95, 9.5, 1.33], [1.15, BEHIND.x, BEHIND.z]], look: { x: BEHIND.x, z: 3 } }, him: { legs: [[.7, 7.6, 5.85], [1.45, 7.92, 5.2], [1.8, 8.05, 4.4], [2.4, DIVE.x, DIVE.z]], nearer: true } },
+    // Head first over it; they are gone from there.
+    falls: { you: { legs: [[.1, BEHIND.x, BEHIND.z], [.5, 10.95, 1.4], [1.05, 11.3, 2.6]] }, him: {} },
+    valve: { you: { legs: [[.3, VALVE.x, VALVE.z]], look: GLASS }, him: {} },
+    dark: { you: { legs: [[.4, WALL.x, WALL.z]], look: { x: WALL.x, z: 3 } }, him: { legs: [[.45, 7.6, 5.85], [1, 7.92, 5.2], [1.4, 7.95, 4.6], [2.7, 8.3, 3.72], [4, 9.9, 3.3]] } },
+    past: { him: { legs: [[1.1, 10.95, 3.05], [1.6, VALVE.x, VALVE.z]], look: GLASS } },
     taken: {},
   } },
   redDoor: { room: 'sebi', you: { x: 2.9, z: 4.1, yaw: -Math.PI / 2 }, him: { x: 5.9, z: 5.6, yaw: 0 }, parts: {
@@ -85,13 +90,22 @@ export function onCoffeeTable(p: Point & { y: number }) {
   const { x, z, w, d } = furniture.find((f) => f.id === COFFEE_TABLE)!.box;
   return p.y > .3 && p.x > x && p.x < x + w && p.z > z && p.z < z + d;
 }
+/** The middle of its edge towards the sofa, and the top of that; the living room's switch, as high as a hand presses it. */
+export const tableEdge = () => ({ y: .46, z: furniture.find((f) => f.id === COFFEE_TABLE)!.box.z + .04 });
+export const SWITCH = [8.36, 1.22, 4.6] as const;
 /** The coffee table: how far it is shoved into his way (metres), at a tick of the scene. */
 export function tableAt(it: ChaseView, tick: number): Point {
   const none = { x: 0, z: 0 }, mark = it.part === 'table' ? it.marks?.[0] : undefined;
-  if (it.id !== 'race' || it.part !== 'falls' && !mark) return none;
+  if (it.id !== 'race' || it.part !== 'falls' && it.part !== 'valve' && !mark) return none;
   // Missed, it moves too, only late: at his feet.
-  const k = mark ? Math.max(0, Math.min(1, (tick - Math.max(mark.at, mark.said ?? Infinity)) / (.3 * HZ))) : 1, by = k * (2 - k);
+  const k = mark ? Math.max(0, Math.min(1, (tick - Math.max(mark.at, mark.said ?? Infinity)) / ((mark.hit ? .4 : .3) * HZ))) : 1, by = k * k * (3 - 2 * k);
   return { x: -.35 * by, z: .72 * by };
+}
+
+/** What lay on it goes over the edge with him: how far along (metres) and how much lower. */
+export function sweptOff(it: ChaseView, tick: number) {
+  const s = it.id !== 'race' ? 0 : it.part === 'valve' ? 9 : it.part === 'falls' ? Math.max(0, (tick - it.at) / HZ - .36) : 0;
+  return { far: 2.3 * Math.min(s, .36), down: Math.max(0, 4.9 * s * s - .4 * s) };
 }
 
 /** He runs past them, or stands before them, and does not see them: his head follows nobody. */
@@ -130,18 +144,26 @@ const behind = () => { const nook = nookOf('sebiCurtain')!, at = fromNook(nook, 
 const CORRIDOR: Eye = { feed: 'hall', at: [5.45, 1.5, 4.95], to: [5.95, 1.1, 8.5], fov: 50 };
 /** From the far corner: the switch on the left, the coffee table on the right, the two of them in the door between. One shot to the end. */
 const CORNER = { feed: 'living' as const, at: [11.65, 1, 1.35] as const };
+/** He has them, close, from the side: against the wall (the shot of the dark goes on, nearer), behind the table, in the middle of the room. */
+const HAS = {
+  wall: { feed: 'living', at: [8.05, 1.4, 2.6], to: [8.35, 1.2, 4.6], fov: 55, end: { over: .8, to: [8.45, 1.3, 4.45], fov: 42 } },
+  table: { feed: 'living', at: [10.4, 1.45, 2.85], to: [9.55, 1.2, 1.4], fov: 56, end: { over: 1, fov: 48 } },
+  // On their way round it.
+  round: { feed: 'living', at: [11.2, 1.45, 3.4], to: [9.25, 1.15, 2.65], fov: 54, end: { over: 1, fov: 46 } },
+  room: { feed: 'living', at: [9.75, 1.4, 4.4], to: [8.2, 1.2, 4.05], fov: 52, end: { over: 1, fov: 44 } },
+} satisfies Record<string, Eye>;
 const EYES: Record<Act2Chase, Record<string, () => Eye>> = {
   race: {
     // It turns after them as they come round the corner.
-    seen: () => CORRIDOR, run: () => ({ ...CORRIDOR, end: { after: 1, over: 1.1, to: [7.9, 1.15, 5.2], fov: 58 } }), door: () => ({ ...CORNER, to: [8.9, .8, 3.3], fov: 50, end: { over: 3, to: [9, .8, 3.15], fov: 46 } }),
+    seen: () => CORRIDOR, run: () => ({ ...CORRIDOR, end: { after: .85, over: 1, to: [7.9, 1.15, 5.2], fov: 58 } }), door: () => ({ feed: 'living', at: [11.7, 1.25, 2.4], to: [9, .5, 2.87], fov: 56, end: { over: 3, at: [11.55, 1.25, 2.42] } }),
     table: () => ({ ...CORNER, to: [9, .8, 3.15], fov: 46, end: { over: 1.2, to: [9.4, .9, 2.4], fov: 62 } }),
-    falls: () => ({ ...CORNER, to: [9.4, .9, 2.4], fov: 62 }),
+    // From the side: he comes in, goes over it and comes down on the other side.
+    falls: () => ({ feed: 'living', at: [7.4, 1, 2.9], to: [9.9, .65, 2.6], fov: 56 }),
     // Their hand on the radiator, and him on the floor behind.
-    valve: () => ({ feed: 'living', at: [11.6, 1.3, 4.1], to: [10.7, .95, 2.75], fov: 62 }),
-    dark: () => ({ feed: 'living', at: [10.1, 1.4, 3.95], to: [8.3, 1.2, 4.3], fov: 55 }),
-    past: () => ({ feed: 'living', at: [8.95, 1.5, 3.95], to: [11.4, 1.2, 2.6], fov: 45 }),
-    // Wherever in the room, or in its door, he has them.
-    taken: () => ({ feed: 'living', at: [11.5, 1.45, 1.5], to: [8.9, 1.05, 3.9], fov: 58 }),
+    valve: () => ({ feed: 'living', at: [11.45, 1.1, 4.2], to: [11.15, .93, 2.5], fov: 58 }),
+    dark: () => ({ feed: 'living', at: [8.05, 1.4, 2.6], to: [8.35, 1.2, 4.6], fov: 55 }),
+    past: () => ({ feed: 'living', at: [10.5, 1.2, 4.15], to: [11.5, .85, 2.95], fov: 52 }),
+    taken: () => HAS.wall,
   },
   redDoor: {
     steps: () => ({ feed: 'sebi', at: [1.9, 1.6, 3], to: [4.6, 1.15, 4.2], fov: 50 }),
@@ -162,9 +184,9 @@ const EYES: Record<Act2Chase, Record<string, () => Eye>> = {
   },
 };
 /** The camera of this part. The same `key`: no cut. */
-export function act2Eye(it: ChaseView & { id: Act2Chase }, tick = it.at) {
+export function act2Eye(it: ChaseView & { id: Act2Chase }, tick = it.at, you?: Point) {
   // Before the picture parts, whoever is caught is seen where they are.
-  const part = it.part, eye = EYES[it.id][part](), { end } = eye;
+  const part = it.part, eye: Eye = part === 'taken' && you ? HAS[you.z < 2.9 && you.z > 1.5 ? 'round' : you.z < 2.9 ? 'table' : you.z > 4.1 ? 'wall' : 'room'] : EYES[it.id][part](), { end } = eye;
   const u = end ? Math.max(0, Math.min(1, ((tick - it.at) / HZ - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const [x, y, z] = eye.at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = eye.to.map((v, i) => mix(v, end?.to?.[i]));
   const { pulled } = eye, p = pulled ? Math.max(0, Math.min(1, ((tick - it.at) / HZ - pulled.after) / pulled.over)) ** 2 : 0, [px, py, pz] = pulled?.by ?? [0, 0, 0];

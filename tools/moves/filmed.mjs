@@ -90,18 +90,19 @@ function unwind({ bones, rest }, side, all) {
  *  `mirror`: left for right, and the other way round the line. `lies`: the feet leave the floor: it is where they stood at the start.
  *  `tip`: how far before the toes' joint the shoe touches the floor (a sandal deep in a squat: less, its tip turns up).
  *  `joints`: the film's own turns of a thigh and a hand about their length are not believed past what a joint does (deep down, the
- *  suit slides): the thigh is rolled to where its knee folds, a hand's turn on its forearm is made smaller, all of the clip alike. */
-export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, lies = false, joints = false, tip = .07 }) {
+ *  suit slides): the thigh is rolled to where its knee folds, a hand's turn on its forearm is made smaller, all of the clip alike.
+ *  `every`: only each so-manieth picture is kept, for something slow. */
+export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, lies = false, joints = false, tip = .07, every = 1 }) {
   const it = await skeleton(model), y = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion().setFromAxisAngle(y, -line + Math.PI), scale = it.tall / actor.tall;
   const from = Object.fromEntries(Object.entries(BONES).map(([a, b]) => [mirror ? b.replace(/^(Left|Right)/, (s) => s === 'Left' ? 'Right' : 'Left') : b, a]));
   const order = []; it.root.traverse((bone) => { if (it.bones[bone.name] === bone && from[bone.name]) order.push(bone); });
   actor.to(MIDDLE);
-  const middle = actor.at('Hips').setY(0), count = Math.round((TO - FROM) * FPS) + 1, times = new Float32Array(count), way = new Float32Array(count * 3), turns = new Map(order.map((bone) => [bone.name, new Float32Array(count * 4)]));
+  const middle = actor.at('Hips').setY(0), count = Math.round((TO - FROM) * FPS / every) + 1, times = new Float32Array(count), way = new Float32Array(count * 3), turns = new Map(order.map((bone) => [bone.name, new Float32Array(count * 4)]));
   const q = new THREE.Quaternion(), up = new THREE.Quaternion(), hands = [], lows = [], 
     // The heel behind the ankle and the tip of the shoe, on the floor as the model stands.
     soles = ['Left', 'Right'].flatMap((side) => [['Foot', -.06], ['Toes', tip]].map(([part, on]) => { const bone = it.bones[side + part]; return [bone, bone.worldToLocal(at(bone).add(new THREE.Vector3(0, 0, on)).setY(0))]; }));
   for (let i = 0; i < count; i++) {
-    times[i] = i / FPS;
+    times[i] = i * every / FPS;
     actor.to(FROM + times[i]);
     const p = actor.at('Hips').sub(middle).applyQuaternion(turn).multiplyScalar(scale);
     if (mirror) p.x *= -1;

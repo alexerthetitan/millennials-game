@@ -1343,3 +1343,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **He tears it aside with one hand**, the one next to it, and the part ends as soon as he looks at them (1.25 s).
 - **Found at HUSH under the bed has its own part** (`foundLow`): the shot goes on, he is down there already.
 - **From behind the curtain its edge is in the picture** (this replaces "the camera stands just before the cloth"), and it goes aside in his shut hands.
+- **The race: he goes over the coffee table, filmed** (CMU 128_11), lifted by what the table is high; the pushing (81_06) and the groping in the dark (20_13) are filmed too. Hands on the table, the switch, the knob and the shirt are put there over the filmed body.
+- **What lies on the coffee table** goes with it, and flies off over the edge with him.
+- **The radiator turns on and off with the hand on its knob**, not when the scene is over.
+- **Caught in the race** (`taken`) has its own close shot for each place (at the wall, behind the table, on the way round it, in the room): he takes them by the shirt, then the game's ordinary catch.
+- **The living room's door opens as they come to it** at the end of the run.
+- **The players' motion files may be 590 kB** (tests/m067-moves.test.ts, was 580): the push for each of the four.

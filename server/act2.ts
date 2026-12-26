@@ -89,7 +89,7 @@ export class Act2 {
       this.heard = undefined;
       this.to = it.end && !it.end.won ? FOUND[it.part] ? { ...reaching(him, FOUND[it.part], FOUND[it.part].far), look: FOUND[it.part].look } : reaching(him, you) : past(part.him, him);
     }
-    const t = (now - it.at) / HZ, mine = step(this.from.you, you, part.you, t);
+    const t = (now - it.at) / HZ, mine = step(this.from.you, you, it.part === 'taken' ? { look: him } : part.you, t);
     if (it.closer > this.closer) { this.closer = it.closer; this.heard = now; }
     const listens = this.to?.hears && this.heard !== undefined && now - this.heard < 1.4 * HZ ? { ...this.to, look: this.to.hears } : this.to;
     const next = step(this.from.him, him, listens, t);

@@ -5,7 +5,7 @@ import { roundNow } from './pause.ts';
 import * as THREE from 'three';
 import { HZ, ITEMS, NOTEBOOK } from './constants.ts';
 import { DOOR_ROOMS, doors, furniture, roomAt, type RoomId } from './level/apartment.ts';
-import { onCoffeeTable, tableAt } from './act2/stage.ts';
+import { onCoffeeTable, sweptOff, tableAt } from './act2/stage.ts';
 import { itemModel, loadItems } from './items/models.ts';
 import { containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind } from './level/items.ts';
 import { CARTON_SIZE, createCarton, type Carton } from './carton.ts';
@@ -432,7 +432,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
   /** What update() wants shown; a TV feed (show()) hides further what is not in its rooms. */
   const want = (o: THREE.Object3D, v: boolean) => { o.userData.want = v; o.visible = v; };
   let last = roundNow(), tick = -Infinity, flat: number | undefined;
-  function update(state: Snapshot, now: number) {
+  function update(state: Snapshot, now: number, fine = state.tick) {
     const dt = Math.min(.1, (now - last) / 1000);
     last = now;
     const view = state.items;
@@ -471,7 +471,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     const seen = new Set<string>();
     let shelved = 0;
     // M-131: what lies on the coffee table goes with it.
-    const shoved = state.moment?.kind === 'chase' ? tableAt(state.moment, state.tick) : undefined;
+    const shoved = state.moment?.kind === 'chase' ? tableAt(state.moment, fine) : undefined, off = shoved?.z && state.moment?.kind === 'chase' ? sweptOff(state.moment, fine) : undefined;
     for (const thing of view?.things ?? []) {
       const o = thing.in ? openings.get(thing.in) : undefined;
       if (o && !o.carton && o.t < .5) continue;
@@ -525,7 +525,10 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
         const out = style === 'drawer' ? ease(o!.t) * .32 : style === 'doors' ? .17 : 0;
         const lift = style === 'box' ? (o!.top ?? o!.c.high) - thing.y + .07 : thing.in ? .08 : .1;
         sprite.position.set(thing.x + (o ? o.c.front.x * out : 0), thing.y + lift - sink, thing.z + (o ? o.c.front.z * out : 0));
-        if (shoved?.z && !thing.in && !thing.thrown && onCoffeeTable(thing)) { sprite.position.x += shoved.x; sprite.position.z += shoved.z; }
+        if (shoved?.z && !thing.in && !thing.thrown && onCoffeeTable(thing)) {
+          sprite.position.x += shoved.x; sprite.position.z += shoved.z - off!.far;
+          sprite.position.y = Math.max(lift - sink, sprite.position.y - off!.down);
+        }
       }
     }
     for (const [id, sprite] of sprites) {
