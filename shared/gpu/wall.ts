@@ -8,8 +8,8 @@
 // picture in their target.
 import * as THREE from 'three/webgpu';
 import {
-  acesFilmicToneMapping, agxToneMapping, float, fract, metalness, mix, mrt, normalView, output, packNormalToRGB, pass, rand, roughness, sample, saturation, texture,
-  time, uniform, unpackRGBToNormal, uv, vec2, vec4, velocity,
+  acesFilmicToneMapping, agxToneMapping, float, fract, metalness, mix, mrt, normalView, output, packNormalToRGB, pass, rand, roughness, sample, saturation, step, texture,
+  time, uniform, unpackRGBToNormal, uv, vec2, vec3, vec4, velocity,
 } from 'three/tsl';
 import { ao } from 'three/examples/jsm/tsl/display/GTAONode.js';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
@@ -76,13 +76,15 @@ interface Feed {
 
 /** Every output the effects read: colour, view normals (GTAO, SSR), metal/roughness (SSR), motion (TRAA). */
 function sceneOutputs() {
-  // M-130: what is as good as air (`userData.air`: steam) leaves the wall behind it its own normal and shine; it is drawn as a square,
-  // and the reflections showed the square. Everything else writes over what was there, as before.
-  const solid: AnyNode = uniform(1).onObjectUpdate(({ material }: AnyNode) => material?.userData?.air ? 0 : 1), over = new THREE.BlendMode(THREE.NormalBlending);
-  const all = mrt({ output, normal: vec4(packNormalToRGB(normalView), solid), metalrough: vec4(metalness, roughness, 0, solid), velocity });
-  all.setBlendMode('normal', over);
-  all.setBlendMode('metalrough', over);
-  return all;
+  // What one hardly sees (a torch's beam in the air) leaves the surface behind it as it was for the effects: with its own normals
+  // over the wall's, the wall got a dark patch in the shape of the beam.
+  // Steam (M-130, `userData.air`) never counts, however thick: it is drawn as a square, and the reflections showed the square.
+  const solid: AnyNode = uniform(1).onObjectUpdate(({ material }: AnyNode) => material?.userData?.air ? 0 : 1);
+  const there: AnyNode = (step as AnyNode)(.1, (output as AnyNode).a).mul(solid), seen = new THREE.BlendMode(THREE.NormalBlending);
+  const of = (it: AnyNode): AnyNode => vec4(it, there);
+  const outputs = mrt({ output, normal: of(packNormalToRGB(normalView)), metalrough: of(vec3(metalness, roughness, 0)), velocity: of((vec3 as AnyNode)(velocity, 0)) } as AnyNode);
+  for (const name of ['normal', 'metalrough', 'velocity']) (outputs as AnyNode).setBlendMode(name, seen);
+  return outputs;
 }
 
 export interface Region { x: number; y: number; w: number; h: number }
@@ -99,6 +101,9 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
   const grade = uniform(1);
   /** M-040: 1 in acts 1-2, 0 in act 3 and with ?look=old. */
   const newLook: AnyNode = uniform(0).onRenderUpdate(() => TONE.value);
+  // M-144: one for the whole wall, the warm-up too. three keeps built materials by this object's id: one per feed built every
+  // material again for each camera, 20 s of the TV's loading.
+  const outputs = sceneOutputs();
   const feeds: Feed[] = cameras.map((camera) => {
     const texel = uniform(new THREE.Vector2(1, 1));
     const target = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
@@ -120,7 +125,7 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
     plane.frustumCulled = false;
     composite.add(plane);
     const scenePass = pass(scene, camera);
-    scenePass.setMRT(sceneOutputs());
+    scenePass.setMRT(outputs);
     const empty = new THREE.RenderPipeline(renderer);
     return { camera, target, texel, plane, scenePass, pipeline: empty, cheap: empty, owned: [], cheapOwned: [] };
   });
@@ -290,7 +295,9 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
     const culled: THREE.Object3D[] = [];
     scene.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
     const p = pass(scene, feeds[0].camera);
-    p.setMRT(sceneOutputs());
+    p.setMRT(outputs);
+    // The feeds' own pictures, in their order: a pass with others has other materials.
+    for (const { name } of feeds[0].scenePass.renderTarget.textures) p.getTexture(name);
     try {
       // compileAsync reads the drawing-buffer size synchronously, before its first await.
       feedSize = regions[0];

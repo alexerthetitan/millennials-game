@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { itemModel } from '../shared/items/models.ts';
 import { handleModel } from '../shared/lamp.ts';
+import { hammerModel } from '../shared/players/hammering.ts';
 import type { ItemKind } from '../shared/level/items.ts';
 import { TONE } from '../shared/level/look.ts';
 
@@ -11,6 +12,21 @@ interface Hold { least: number; most: number; tilt: [number, number, number]; y:
 const HELD: Hold = { least: .07, most: .11, tilt: [.5, -.6, .08], y: -.1 };
 /** M-059: the folded clothes, smaller and lower, clear of USE and the bag. */
 const CLOTHES: Hold = { least: .07, most: .078, tilt: [.6, -.35, .05], y: -.14 };
+
+/** M-117, the red room's hammer: by its grip, which is under the picture's edge. */
+const HAMMER = { x: .17, y: -.2, tilt: [-.25, .5, .16] } as const;
+/** So much lower while there is nothing to hit: whoever sits on the bed is on that side of the picture. */
+const DOWN = .17;
+/** A blow of it, seconds: up, down (it lands with the server's, REDROOM.landTicks), and back; and its angles. */
+const BLOW = { up: .17, down: .3, stay: .37, back: .8, raise: .55, hit: -.95 } as const;
+/** The arm's angle this long after the press. */
+export function blow(t: number) {
+  const ease = (from: number, to: number) => { const k = Math.max(0, Math.min(1, (t - from) / (to - from))); return k * k * (3 - 2 * k); };
+  if (t < 0 || t >= BLOW.back) return 0;
+  if (t < BLOW.up) return BLOW.raise * ease(0, BLOW.up);
+  const k = Math.min(1, (t - BLOW.up) / (BLOW.down - BLOW.up));
+  return (BLOW.raise + (BLOW.hit - BLOW.raise) * k * k) * (1 - ease(BLOW.stay, BLOW.back));
+}
 
 const FOV = 50, AWAY = .46, RIGHT = .2;
 export interface Button { left: number; right: number; top: number; bottom: number }
@@ -40,7 +56,7 @@ export function createHand(buttons: () => Button[] = () => []) {
   const holder = new THREE.Group();
   holder.position.set(RIGHT, HELD.y, -AWAY);
   scene.add(holder);
-  let shown: ItemKind | 'clanta' | undefined;
+  let shown: ItemKind | 'clanta' | 'ciocan' | undefined;
   // Its own copies of the item materials: shared with the flat's items, each frame's other lights would rebuild
   // their programs (review M-030).
   const copies = new Map<THREE.Material, THREE.Material>();
@@ -55,16 +71,28 @@ export function createHand(buttons: () => Button[] = () => []) {
   }
   const clanta = handleModel();
   own(clanta.model);
-  let since = 0;
+  const hammer = hammerModel();
+  let since = 0, struck = -1e9, raised = 0, drawnAt = 0;
   let low = HELD.y, side = RIGHT, fitted = '';
   return {
     /** What is held (undefined: nothing). The model comes once items.glb is in; until then nothing shows.
      *  M-109, 'clanta': the bathroom door's handle, which is in no bag. */
-    hold(kind: ItemKind | 'clanta' | undefined, now: number) {
+    hold(kind: ItemKind | 'clanta' | 'ciocan' | undefined, now: number) {
       if (kind === shown && (holder.children.length || !kind)) return;
       holder.clear();
       shown = kind;
       if (!kind) return;
+      if (kind === 'ciocan') {
+        const tilt = new THREE.Group();
+        tilt.rotation.set(...HAMMER.tilt);
+        tilt.add(hammer.model);
+        holder.add(tilt);
+        since = now;
+        low = HAMMER.y;
+        side = HAMMER.x;
+        fitted = '';
+        return;
+      }
       const how = kind === 'haine' ? CLOTHES : HELD;
       const model = kind === 'clanta' ? clanta.model : itemModel(kind, how.least, how.most);
       if (!model) return;
@@ -83,6 +111,10 @@ export function createHand(buttons: () => Button[] = () => []) {
       side = RIGHT;
       fitted = '';
     },
+    /** M-117: a blow with the hammer. */
+    strike(now: number) { struck = now; },
+    /** The ice is in reach: the hammer comes up. */
+    aimed: false,
     /** `dark`: the player's room has its light off (the item is lit as dimly as the room). */
     draw(renderer: THREE.WebGLRenderer, view: THREE.PerspectiveCamera, now: number, moving: boolean, dark: boolean) {
       if (!holder.children.length) return;
@@ -101,6 +133,14 @@ export function createHand(buttons: () => Button[] = () => []) {
       const sway = moving ? Math.sin(now / 160) * .006 : 0;
       holder.position.set(side, low - (1 - up) * .08 + sway, -AWAY);
       holder.rotation.y = Math.sin(now / 1400) * .05;
+      const lift = shown === 'ciocan' && (this.aimed || now - struck < BLOW.back * 1000) ? 1 : 0;
+      raised += (lift - raised) * Math.min(1, Math.max(0, now - drawnAt) / 1000 * 9);
+      drawnAt = now;
+      if (shown === 'ciocan') holder.position.y -= DOWN * (1 - raised);
+      const angle = shown === 'ciocan' ? blow((now - struck) / 1000) : 0;
+      holder.rotation.x = angle;
+      // The arm goes out with it.
+      if (angle) { holder.position.z += Math.min(0, angle) * .12; holder.position.x += Math.min(0, angle) * .06; }
       const clear = renderer.autoClear;
       renderer.autoClear = false;
       renderer.clearDepth();
@@ -110,8 +150,8 @@ export function createHand(buttons: () => Button[] = () => []) {
     /** Compiles the hand's shader behind the loading (one item stands in for all: same kind of
      *  material; the clothes have their own). */
     compile(renderer: THREE.WebGLRenderer) {
-      const samples = [...(['cheie', 'haine'] as const).map((kind) => itemModel(kind)).filter((model) => !!model), clanta.model];
-      samples.forEach((model) => { if (model !== clanta.model) own(model); });
+      const samples = [...(['cheie', 'haine'] as const).map((kind) => itemModel(kind)).filter((model) => !!model), clanta.model, hammer.model];
+      samples.forEach((model) => { if (model !== clanta.model && model !== hammer.model) own(model); });
       holder.add(...samples);
       renderer.compile(scene, camera);
       holder.remove(...samples);
@@ -119,6 +159,7 @@ export function createHand(buttons: () => Button[] = () => []) {
     dispose() {
       holder.clear();
       clanta.dispose();
+      hammer.dispose();
       for (const m of copies.values()) m.dispose();
       copies.clear();
     },

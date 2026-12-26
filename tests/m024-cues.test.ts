@@ -68,27 +68,27 @@ test('ear grab, ghost turn: once, on the change only', () => {
 });
 
 const inside = { x: 33, z: 7 };
-const red = (extra = {}) => ({ red: { thermostat: 'ice' as const, drawn: [], found: [], opened: true, ...extra } });
+const red = (extra = {}) => ({ red: { thermostat: 'ice' as const, hits: 0, knocks: 0, searched: [], opened: true, ...extra } });
 
 test('red door creak: a living player forcing it out (ice not broken), not a ghost, not after the ice broke', () => {
   const act3 = { act: 3 as const };
-  const out = (who: Partial<Player>, found: string[] = []) => pair({ ...act3, ...red({ found }), players: [player({ ...alexAt, ...who })] },
-    { ...act3, ...red({ found }), players: [player({ ...inside, ...who })] });
+  const out = (who: Partial<Player>, hits = 0) => pair({ ...act3, ...red({ hits }), players: [player({ ...alexAt, ...who })] },
+    { ...act3, ...red({ hits }), players: [player({ ...inside, ...who })] });
   assert.deepEqual(out({}), ['redDoorCreak']);
   assert.deepEqual(out({ ghost: true }), [], 'a ghost walks out silently');
-  assert.deepEqual(out({}, ['a', 'b', 'c'].slice(0, REDROOM.need)), [], 'the door is open once the ice broke');
+  assert.deepEqual(out({}, REDROOM.blows), [], 'the door is open once the ice broke');
   assert.deepEqual(out({ held: 'ear' }), [], 'walked out by the ear');
 });
 
-test('ice crack per difference, ice break at REDROOM.need; louder inside', () => {
+test('M-117: a blow and a crack in the ice, the last one breaks it; louder inside', () => {
   const step = (from: number, to: number, at = inside) => cues(
-    snap(100, { act: 3, ...red({ found: ['a', 'b', 'c'].slice(0, from) }), players: [player(at)] }),
-    snap(101, { act: 3, ...red({ found: ['a', 'b', 'c'].slice(0, to) }), players: [player(at)] }), 'alex');
-  assert.deepEqual(names(step(0, 1)), ['iceCrack']);
-  assert.deepEqual(names(step(1, 2)), ['iceCrack']);
-  assert.deepEqual(names(step(2, 3)), ['iceBreak']);
+    snap(100, { act: 3, ...red({ hits: from }), players: [player(at)] }),
+    snap(101, { act: 3, ...red({ hits: to }), players: [player(at)] }), 'alex');
+  assert.deepEqual(names(step(0, 1)), ['hammerBlow', 'iceCrack']);
+  assert.deepEqual(names(step(1, 2)), ['hammerBlow', 'iceCrack']);
+  assert.deepEqual(names(step(3, 4)), ['hammerBlow', 'iceBreak']);
   assert.deepEqual(names(step(2, 2)), []);
-  assert.ok(step(0, 1)[0].volume > step(0, 1, alexAt).filter((c) => c.name === 'iceCrack')[0].volume);
+  assert.ok(step(0, 1)[1].volume > step(0, 1, alexAt).filter((c) => c.name === 'iceCrack')[0].volume);
 });
 
 test('thermostat: rip, hang, drop each once; ghost ping once per ping', () => {
@@ -100,8 +100,8 @@ test('thermostat: rip, hang, drop each once; ghost ping once per ping', () => {
   assert.deepEqual(t('carried', 'floor'), ['dropThud']);
   assert.deepEqual(t('sebi', 'ice'), []);
   assert.deepEqual(t('ice', 'carried'), []);
-  assert.deepEqual(pair({ act: 3, ...red({ ping: { id: 'clock', until: 200 } }) }, { act: 3, ...red() }), ['ghostPing']);
-  assert.deepEqual(pair({ act: 3, ...red({ ping: { id: 'clock', until: 200 } }) }, { act: 3, ...red({ ping: { id: 'clock', until: 200 } }) }), []);
+  assert.deepEqual(pair({ act: 3, ...red({ glint: 'plant' }) }, { act: 3, ...red() }), ['ghostPing']);
+  assert.deepEqual(pair({ act: 3, ...red({ glint: 'plant' }) }, { act: 3, ...red({ glint: 'plant' }) }), []);
 });
 
 test('footsteps, teeth, heartbeat, red door hum: phones only, never on the TV', () => {
@@ -154,8 +154,8 @@ test('every name cues() can return exists in SOUNDS; the unused ones are listed'
   for (const name of used) assert.ok(name in SOUNDS, name);
   assert.equal(Object.keys(SOUNDS).length, 81, 'a fist on the bathroom door, the song in it and its switch (M-130: four), the ending (M-115a: five), Proprietara\'s key and her TV (M-119), the two over a player\'s own face (M-105b), the first knock (M-118), the lamp of floor 1 (M-109), what the items do (M-110: eight, and the clank gone), the hammer (M-072), the carton (M-075), 21 of M-024, doors split in two, drawers, cupboards and the valve (M-032b), the climb\'s puzzles (M-042, M-051), his steps on the stairs (M-053), Baia 2 (M-055: five), the plush animals\' feet (M-056), the slap (M-058), the blood and the scares (M-033: five)');
   const unused = Object.keys(SOUNDS).filter((name) => !used.has(name));
-  // faceRoach, faceRat by the screen they run over (client/crawl.ts); bloodHit by the phone he caught (client/play.ts); the omens by the screen a scare is for (client/omens.ts); plushSteps by the phone whose back they are behind (shared/plush/steps.ts); staticBurst/powerCut are played by the flip sting, radiatorTurn by the phone whose thumb is on the valve; keySlip and tvOff by her own sound (shared/granny/sound.ts); wrongTouch (a wrong USE in the red room) has no trigger yet.
-  assert.deepEqual(unused.sort(), ['bloodHit', 'faceRat', 'faceRoach', 'keySlip', 'omenBreath', 'omenCreak', 'omenHit', 'omenSlam', 'plushSteps', 'radiatorTurn', 'staticBurst', 'tvOff']);
+  // faceRoach, faceRat by the screen they run over (client/crawl.ts); bloodHit by the phone he caught (client/play.ts); the omens by the screen a scare is for (client/omens.ts); wrongTouch lost its trigger with the differences (M-117); plushSteps by the phone whose back they are behind (shared/plush/steps.ts); staticBurst/powerCut are played by the flip sting, radiatorTurn by the phone whose thumb is on the valve; keySlip and tvOff by her own sound (shared/granny/sound.ts); wrongTouch (a wrong USE in the red room) has no trigger yet.
+  assert.deepEqual(unused.sort(), ['bloodHit', 'faceRat', 'faceRoach', 'keySlip', 'plushSteps', 'radiatorTurn', 'staticBurst', 'tvOff', 'wrongTouch']);
 });
 
 test('M-098: the same tick twice (somebody joins or drops out between two ticks) says what is periodic once, and still tells the news', () => {

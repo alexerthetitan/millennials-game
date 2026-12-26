@@ -1,13 +1,14 @@
 import type { UseKind } from '../protocol.ts';
-import { EYE_HEIGHT, HEAT, HIDE, ITEMS, LAMP, LECTURE, LURE, REDROOM, ROUND, SEBI_TV, STAIRS } from '../constants.ts';
-import { ANOMALIES, atHome, DRUNKARD, TOP, VISITORS } from './stairs.ts';
+import { EYE_HEIGHT, HEAT, HIDE, ITEMS, LAMP, LECTURE, LURE, REDROOM, ROUND, SANTAS, SEBI_TV, STAIRS } from '../constants.ts';
+import { ANOMALIES, atHome, CELLAR, DRUNKARD, TOP, VISITORS } from './stairs.ts';
+import { downstairs, isBelow, STREET } from '../santas/story.ts';
 import { LIFT, LIFT_SCENE, talkPoint } from '../adita/story.ts';
 import { ANVIL, FINALE } from '../finale.ts';
 import { BALCONY, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, laneGates, landingWalls, wellWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, livingScreen, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
 import { inSweep, openLeaves } from './swing.ts';
 import { handlePlace, LAMP_DOOR, lampSpot } from './lamp.ts';
-import { clues, redPoints, redSpots } from './red.ts';
+import { nooks, redPoints } from './red.ts';
 import type { ItemsView, RedState, StairsView } from '../protocol.ts';
 import { onCamera } from './cameras.ts';
 import { centreOf, currentLayout, onLayout } from './layout.ts';
@@ -33,7 +34,7 @@ export function blocked(at: Point, closed: string[]): boolean {
   return solids.some((box) => distanceTo(at, box) < RADIUS - 1e-8)
     || !closed.includes(FRONT_OPEN) && distanceTo(at, frontDoor) < RADIUS - 1e-8
     || laneGates.some(({ id, box }) => !closed.includes(id) && distanceTo(at, box) < RADIUS - 1e-8)
-    || [...VISITORS, DRUNKARD].some(({ id, box }) => closed.includes(id) && distanceTo(at, box) < RADIUS - 1e-8)
+    || [...VISITORS, DRUNKARD, CELLAR].some(({ id, box }) => closed.includes(id) && distanceTo(at, box) < RADIUS - 1e-8)
     || !closed.includes(NO_DOORS) && doors.some((door) => solidLeaf(door.id, closed) && distanceTo(at, leafBox(door, closed)) < RADIUS - 1e-8);
 }
 const solidLeaf = (id: string, closed: readonly string[]) => id !== BALCONY || !closed.includes(NO_BALCONY);
@@ -106,7 +107,7 @@ function walk(pos: Point, dx: number, dz: number, closed: string[]): Point {
       for (const box of solids) slide(next, box);
       if (!closed.includes(FRONT_OPEN)) slide(next, frontDoor);
       for (const { id, box } of laneGates) if (!closed.includes(id)) slide(next, box);
-      for (const { id, box } of [...VISITORS, DRUNKARD]) if (closed.includes(id)) slide(next, box);
+      for (const { id, box } of [...VISITORS, DRUNKARD, CELLAR]) if (closed.includes(id)) slide(next, box);
       if (!closed.includes(NO_DOORS)) for (const door of doors) if (solidLeaf(door.id, closed)) slide(next, leafBox(door, closed));
     }
     if (!blocked(next, closed)) current = next;
@@ -123,7 +124,7 @@ const curtains = [
 /** Beds you can crawl under, wardrobes you can climb into, curtains you can stand behind. */
 const hideable = () => [...furniture.filter((piece) => (piece.kind === 'bed' || piece.kind === 'wardrobe') && !piece.hidden),
   ...curtains.filter((spot) => spot.id !== 'bathCurtain' || !tub.hidden)];
-export const hideSpots = [...hideable(), ...redSpots];
+export const hideSpots = [...hideable()];
 
 /** Where to aim at the tub: at its taps for the water, at the curtain's half to hide (metres along it from its middle). */
 const AIM = { tap: -.75, curtain: .3 } as const;
@@ -141,7 +142,7 @@ const fillSpotRooms = () => {
 fillSpotRooms();
 onLayout(() => {
   fillSolids();
-  hideSpots.splice(0, hideSpots.length, ...hideable(), ...redSpots);
+  hideSpots.splice(0, hideSpots.length, ...hideable());
   fillSpotRooms();
 });
 
@@ -194,7 +195,7 @@ export interface Scene {
   lockup?: { shut?: true };
   /** 3 in the horror act: Andrei's door is the red door, and the thermostat is wherever `red` says. */
   act?: number;
-  red?: Pick<RedState, 'thermostat' | 'at' | 'found' | 'end' | 'broken'>;
+  red?: Pick<RedState, 'thermostat' | 'at' | 'hits' | 'searched' | 'hammer' | 'end' | 'broken'>;
   /** Whose view this is. */
   me?: string;
   /** What this player carries: with clothes in their arms the only action is to throw them down. */
@@ -208,7 +209,7 @@ export interface Scene {
   /** M-027: the bag is full (no pick targets). */
   full?: boolean;
   /** M-032: the climb, from the front door opening until the thermostat hangs at home. */
-  stairs?: Pick<StairsView, 'floor' | 'gate'> & Partial<Pick<StairsView, 'odd' | 'shut' | 'done' | 'adita' | 'puzzle' | 'lift' | 'walk'>>;
+  stairs?: Pick<StairsView, 'floor' | 'gate'> & Partial<Pick<StairsView, 'odd' | 'shut' | 'done' | 'adita' | 'puzzle' | 'lift' | 'walk' | 'santas'>>;
   selected?: string;
   /** M-091: how far up the phone looks (radians); without it the resting tilt. */
   pitch?: number;
@@ -273,19 +274,21 @@ export function throughWall(pos: Point, r: Rect) {
 }
 
 /** Does the segment a→b pass through the inside of r? (slab test, edges touching do not count) */
-export function crosses(a: Point, b: Point, r: Rect) {
+export function crosses(a: Point, b: Point, r: Rect) { return entry(a, b, r) < 1; }
+/** Where on the way from a (0) to b (1) that begins; 1 when it does not. */
+export function entry(a: Point, b: Point, r: Rect) {
   let t0 = 0, t1 = 1;
   for (const [p, d, lo, hi] of [[a.x, b.x - a.x, r.x, r.x + r.w], [a.z, b.z - a.z, r.z, r.z + r.d]]) {
     if (Math.abs(d) < 1e-12) {
-      if (p <= lo || p >= hi) return false;
+      if (p <= lo || p >= hi) return 1;
       continue;
     }
     let u = (lo - p) / d, v = (hi - p) / d;
     if (u > v) [u, v] = [v, u];
     t0 = Math.max(t0, u); t1 = Math.min(t1, v);
-    if (t0 >= t1) return false;
+    if (t0 >= t1) return 1;
   }
-  return t1 - t0 > 1e-6;
+  return t1 - t0 > 1e-6 ? t0 : 1;
 }
 
 /** A tiny rect at point p nudged 5 cm toward `from` (out of the wall it is mounted on). */
@@ -396,17 +399,15 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   if (scene.carrying === 'clothes') return [{ kind: 'drop' as UseKind, id: 'clothes', distance: 0, score: 0 }];
   const place = scene.red?.thermostat ?? 'wall';
   if (inRed(pos)) {
-    // Inside the red room: its objects, the ice, the two hiding spots and the door back out.
-    if (!scene.carrying) {
-      for (const clue of clues) {
-        // A difference already found is done: no target.
-        if (scene.red?.found.includes(clue.id)) continue;
-        if (Math.hypot(clue.x - pos.x, clue.z - pos.z) <= clue.reach) consider('clue', clue.id, clue.x, clue.z);
+    // M-117. Inside the red room: the places where the hammer may be, the ice and the door back out.
+    if (!scene.carrying && place === 'ice') {
+      if (!scene.red?.hammer) for (const nook of nooks) {
+        if (!scene.red?.searched.includes(nook.id) && Math.hypot(nook.x - pos.x, nook.z - pos.z) <= nook.reach) consider('rummage', nook.id, nook.x, nook.z);
       }
-    }
-    const broken = (scene.red?.found.length ?? 0) >= REDROOM.need;
-    if (place === 'ice' && broken && Math.hypot(redPoints.ice.x - pos.x, redPoints.ice.z - pos.z) <= REDROOM.reach) {
-      consider('take', 'thermostat', redPoints.ice.x, redPoints.ice.z);
+      if (Math.hypot(redPoints.ice.x - pos.x, redPoints.ice.z - pos.z) <= REDROOM.reach) {
+        if ((scene.red?.hits ?? 0) >= REDROOM.blows) consider('take', 'thermostat', redPoints.ice.x, redPoints.ice.z);
+        else consider('ice', 'ice', redPoints.ice.x, redPoints.ice.z);
+      }
     }
     if (Math.hypot(redPoints.exit.x - pos.x, redPoints.exit.z - pos.z) <= REDROOM.reach) consider('exit', 'red', redPoints.exit.x, redPoints.exit.z);
   }
@@ -428,6 +429,7 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   if (stairs?.floor === TOP && stairs.shut && distanceTo(pos, frontDoor) <= .8) {
     consider('front', 'front', clamp(pos.x, frontDoor.x, frontDoor.x + frontDoor.w), frontDoor.z + frontDoor.d / 2, .05);
   }
+  if (downstairs(stairs) && isBelow(pos) && Math.hypot(STREET.x - pos.x, STREET.z - pos.z) <= SANTAS.reach) consider('entrance', 'street', STREET.x, STREET.z);
   // M-052: something is in the lift of the last landing.
   if (stairs?.lift && stairs.lift.from === undefined && onStairs(pos) && Math.hypot(LIFT_SCENE.x - pos.x, LIFT_SCENE.z - pos.z) <= LIFT.reach) {
     consider('lift', 'lift', LIFT_SCENE.x, LIFT_SCENE.z);

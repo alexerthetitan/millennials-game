@@ -1,24 +1,28 @@
 // M-033 B: the scare director. Every scare of the round asks here before it hits, so only one thing happens at a time and all
-// screens agree. A build-up is a false alarm until its last moment: only then it is decided whether it hits. It never changes the
-// game, and only the screen it is for is told (`take()`).
-// Adiță (M-039/M-052, his scene in the lift before floor 23, the same every round): he has one of the round's 3 places for himself
+// screens agree. It never changes the game, and only the screen it is for is told (`take()`).
+// M-112: the game is a story, played once: no dice. Each of the four comes once, at its own moment, the same one of its kind in every
+// round: the TV's (his whole face) once the house's eyes were seen, the mirror after that, his hand at the first catch, and a hand or a
+// face at the first hiding place he walks away from. A moment that never comes is left out; false alarms, and the other ways of each, are for the dev switch only.
+// Adiță (M-039/M-052, his scene in the lift before floor 23, the same every round): he has one of the round's places for himself
 // from the start and may always hit; from the group's arrival on that landing until the door of 23 opens nothing else may
 // (`held`, set by the room); his hit restarts the gap.
-import { HZ, SCARES, type Character } from '../shared/constants.ts';
+import { SCARES, type Character } from '../shared/constants.ts';
 import { roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { facing, MIRRORS } from '../shared/level/mirrors.ts';
 import type { FalseVariant, Omen, OmenCue, Scare, ScareVariant } from '../shared/protocol.ts';
 import { watched } from './horror.ts';
 
-/** `adita-post`: the scene after the credits (M-045). The round is over by then: it takes none of the 3 places.
- *  `rats`: they answer a wrong code on floor 3 (M-051): none of the 3 places, but the gap to the next scare counts from them. */
-export type ScareId = Scare | 'adita' | 'adita-post' | 'rats';
+/** `adita-post`: the scene after the credits (M-045). The round is over by then: it takes none of the places.
+ *  `pc`: M-125, Marică's PC comes on by itself: none of the places, the gap and the rest as after any.
+ *  `rats`: they answer a wrong code on floor 3 (M-051): none of the places, but the gap to the next scare counts from them. */
+export type ScareId = Scare | 'adita' | 'adita-post' | 'rats' | 'pc';
 /** How many scares a round has room for, his included. */
-export const PLACES = 3;
+export const PLACES = 5;
 
 export const KINDS: readonly Scare[] = ['mirror', 'caught', 'hiding', 'tv'];
+/** The first that fits is the one that comes. */
 export const HITS: Record<Scare, readonly ScareVariant[]> = {
-  mirror: ['behind', 'doorway', 'second'], caught: ['grab', 'walk', 'ghost'], hiding: ['face', 'eye', 'hand'], tv: ['tile', 'full', 'cut'],
+  mirror: ['behind', 'doorway', 'second'], caught: ['grab', 'walk', 'ghost'], hiding: ['face', 'hand', 'eye'], tv: ['full', 'cut', 'tile'],
 };
 export const FALSES: Record<Scare, readonly FalseVariant[]> = { mirror: ['nobody'], caught: ['silent'], hiding: ['back'], tv: ['normal', 'frozen', 'door'] };
 const FEEDS: readonly RoomId[] = ['living', 'kitchen', 'bath', 'sebi', 'gaming', 'bath2', 'hall'];
@@ -36,6 +40,10 @@ export interface ScareStage {
   now: number;
   act: number;
   flipTick?: number;
+  /** M-112: where the story is: the house's eyes were seen (at this tick), somebody has been through the red door. Left out: both, from the flip on. */
+  story?: { eyes?: number; red: boolean };
+  /** M-112: nothing of the others' was on for a minute (server/moments.ts). */
+  spaced?: boolean;
   /** Sebi is calm or lets go, nobody hunted, held or locked in, and they are at home. */
   calm: boolean;
   /** On the climb: the director hits nobody from the end of floor 2 on, so nothing comes in the 90 s before Adiță. */
@@ -74,21 +82,13 @@ export class Scares {
   /** The lobby's switch: the build-ups stay, nothing hits. */
   on = true;
   force?: Force;
-  /** The kinds of this round, in the order it would like them. */
-  drawn: Scare[] = [];
-  /** The kinds that hit in the last two rounds, and each kind's last variant. */
-  readonly past: readonly (readonly Scare[])[];
-  private readonly last: Partial<Record<Scare, ScareVariant>>;
   private readonly random: () => number;
-  private quota = 0;
-  private gapTicks = 0;
   private restUntil = -Infinity;
   private nextAt = 0;
   private ended = -Infinity;
   private wasReady = false;
   private begun = false;
   private staring = false;
-  private catches = 0;
   private looks = new Map<Character, number>();
   private build?: Build;
   private n = 0;
@@ -97,14 +97,14 @@ export class Scares {
   /** `before`: the round before this one, in the same room. */
   constructor(before?: Scares, random: () => number = before?.random ?? Math.random) {
     this.random = random;
-    this.past = before ? before.begun ? [before.kinds, ...before.past.slice(0, 1)] : before.past : [];
-    this.last = { ...before?.last };
     this.force = before?.force;
     if (before) { this.on = before.on; this.n = before.n; }
   }
+  /** M-123: on from a death in the same story: what `before` has shown is not shown again. */
+  after(before: Scares) { this.hits.push(...before.hits); return this; }
 
   private get kinds() { return KINDS.filter((kind) => this.hits.some((hit) => hit.id === kind)); }
-  private span([lo, hi]: readonly [number, number]) { return Math.round(lo + this.random() * (hi - lo)); }
+  private span([lo, hi]: readonly [number, number]) { return Math.round((lo + hi) / 2); }
   private pick<T>(list: readonly T[]) { return list[Math.min(list.length - 1, Math.floor(this.random() * list.length))]; }
 
   /** One of the director's four has a place left, and the last landing is not on. */
@@ -117,16 +117,13 @@ export class Scares {
     if (id === 'adita-post') return;
     this.mark(id, tick);
     // The rats are a mistake's answer, not one of the round's scares: the gap, no rest.
-    if (id !== 'rats') this.restUntil = tick + this.span(SCARES.rest);
+    if (id !== 'rats') this.restUntil = tick + SCARES.rest;
   }
   private mark(by: Scares['clock'][number]['by'], tick: number) {
     this.clock.push({ by, tick });
-    // Rather 90 s than 180: with the catches of a normal round there would hardly ever be a free moment.
-    const [lo, hi] = SCARES.gap;
-    this.gapTicks = Math.round(lo + this.random() ** 2 * (hi - lo));
   }
 
-  /** The 30 to 45 s after a real scare. */
+  /** Shortly after a real scare. */
   resting(now: number) { return now < this.restUntil; }
   /** Something is on, or was a moment ago: nothing else of the director's (a change of the flat, a silhouette). */
   quiet(now: number) { return !!this.build || this.resting(now); }
@@ -135,46 +132,24 @@ export class Scares {
   /** May a real scare come at `now`, by the clocks alone? */
   ready(now: number) {
     const before = this.clock.at(-1);
-    return !!before && now - before.tick >= this.gapTicks && !this.resting(now);
+    return !!before && now - before.tick >= SCARES.gap && !this.resting(now);
   }
-  /** By the clocks and what is left of the round, the mirror or the TV may hit now: the two that need nobody caught or hidden. */
-  due(now: number) {
-    return this.on && this.begun && this.ready(now) && !this.build && (['mirror', 'tv'] as const).some((kind) => this.drawn.includes(kind) && !this.kinds.includes(kind) && this.mayHit(kind));
-  }
-  /** M-033 B, the silhouette: sometimes a real scare follows it. The next build-up begins then. */
-  follow(at: number) { this.nextAt = at; this.sureUntil = at + SCARES.follow; }
-  /** Until then it hits if it may, and one that had to be dropped is tried again at once. */
-  private sureUntil = -Infinity;
-
-  private draw() {
-    const left = [...KINDS], count = this.random() < .5 ? 2 : 3;
-    while (this.drawn.length < count) {
-      const weight = (kind: Scare) => this.past[0]?.includes(kind) ? .5 : 1;
-      let at = this.random() * left.reduce((sum, kind) => sum + weight(kind), 0), i = 0;
-      while (i < left.length - 1 && (at -= weight(left[i])) >= 0) i++;
-      this.drawn.push(...left.splice(i, 1));
-    }
-  }
-
   /** May this kind hit now? */
   private may(scare: Scare, stage: ScareStage, who?: Character) {
     if (this.force) return this.on && this.force.scare === scare && !FALSES[scare].includes(this.force.variant as FalseVariant);
-    return this.on && this.drawn.includes(scare) && !this.kinds.includes(scare) && this.mayHit(scare) && this.ready(stage.now) && !stage.late
-      && !this.early(stage) && (!who || this.hits.filter((hit) => hit.who === who).length < SCARES.phone);
+    return this.on && !this.kinds.includes(scare) && this.mayHit(scare) && this.ready(stage.now) && !stage.late && stage.spaced !== false
+      && !this.early(stage) && this.told(scare, stage) && (!who || this.hits.filter((hit) => hit.who === who).length < SCARES.phone);
+  }
+  /** M-112: the story has got to it. */
+  private told(scare: Scare, { now, flipTick, story }: ScareStage) {
+    if (scare === 'caught' || scare === 'hiding') return true;
+    const eyes = story ? story.eyes ?? flipTick! + SCARES.noEyes : flipTick!;
+    return now >= eyes && (scare === 'tv' || this.kinds.includes('tv') || now >= eyes + SCARES.noTv);
   }
   private early({ now, flipTick }: ScareStage) { return now < (flipTick ?? now) + SCARES.flipTicks; }
-  /** One more false alarm? */
-  private mayFade(scare: Scare, stage: ScareStage) {
-    if (this.force) return true;
-    // The last one is for a mirror or the TV: hunts would use them all up.
-    return this.falses.length < this.quota - (scare === 'hiding' || scare === 'caught' ? 1 : 0) && !this.resting(stage.now) && !this.early(stage) && !this.held && !stage.late
-      && (scare !== 'tv' && scare !== 'caught' || this.falses.filter(({ id }) => id === scare).length < (scare === 'tv' ? SCARES.tvFalses : SCARES.caughtFalses));
-  }
-  /** Any of these but the one it was last time (undefined: only that one is left). */
+  /** The first that fits. */
   private variant(scare: Scare, from: readonly ScareVariant[] = HITS[scare]) {
-    if (this.force?.variant) return from.find((v) => v === this.force!.variant);
-    const list = from.filter((v) => v !== this.last[scare]);
-    return list.length ? this.pick(list) : undefined;
+    return this.force?.variant ? from.find((v) => v === this.force!.variant) : from[0];
   }
 
   private tell(build: Build, step: Omen['step'], more: Partial<Omen> = {}) {
@@ -189,15 +164,12 @@ export class Scares {
   }
   private hit(build: Build, variant: ScareVariant, now: number) {
     this.tell(build, 'hit', { variant });
-    this.last[build.scare] = variant;
-    this.sureUntil = -Infinity;
     this.record(build.scare, now, build.who, variant);
     this.finish(now);
   }
   private fade(build: Build, now: number, variant: FalseVariant, told = false) {
     if (!told) this.tell(build, 'fade', { variant });
     this.falses.push({ id: build.scare, tick: now, variant });
-    this.sureUntil = -Infinity;
     this.finish(now);
   }
   private drop(now: number) {
@@ -206,14 +178,14 @@ export class Scares {
     this.tell(this.build, 'drop');
     this.finish(now);
     // He went on: the next room will do.
-    if (scare === 'tv' && may) this.nextAt = Math.min(this.nextAt, now + this.span(SCARES.soon));
+    if (scare === 'tv' && may) this.nextAt = Math.min(this.nextAt, now + SCARES.soon);
   }
   /** M-095: something bigger has the screens: what was building up is over. */
   cease(now: number) { this.drop(now); }
   private finish(now: number) {
     this.build = undefined;
     this.ended = now;
-    this.nextAt = now + (this.force ? 60 : now < this.sureUntil ? HZ : this.span(SCARES.pause));
+    this.nextAt = now + (this.force ? 60 : SCARES.soon);
   }
 
   /** Every tick of the round. */
@@ -222,10 +194,8 @@ export class Scares {
     if (stage.act !== 3 || stage.flipTick === undefined) return;
     if (!this.begun) {
       this.begun = true;
-      this.draw();
-      this.quota = SCARES.falses[0] + Math.floor(this.random() * (SCARES.falses[1] - SCARES.falses[0] + 1));
       this.mark('flip', stage.flipTick);
-      this.nextAt = stage.flipTick + SCARES.flipTicks + this.span(SCARES.pause);
+      this.nextAt = stage.flipTick + SCARES.flipTicks;
       if (this.force) this.nextAt = now;
     }
     if (stage.staring && !this.staring) this.mark('stare', now);
@@ -233,7 +203,7 @@ export class Scares {
     for (const phone of stage.phones) this.looks.set(phone.who, this.mirror(stage, phone) ? (this.looks.get(phone.who) ?? 0) + 1 : 0);
     if (this.build) { this.go(this.build, stage); return; }
     const ready = this.ready(now);
-    if (ready && !this.wasReady) this.nextAt = Math.min(this.nextAt, now + this.span(SCARES.soon));
+    if (ready && !this.wasReady) this.nextAt = Math.min(this.nextAt, now + SCARES.soon);
     this.wasReady = ready;
     if (!stage.calm || !this.force && (this.resting(now) || this.held || this.early(stage))) return;
     const before = stage.phones.filter((p) => this.looks.get(p.who)! >= SCARES.look), mirror = before.length ? this.pick(before) : undefined;
@@ -250,10 +220,9 @@ export class Scares {
   private opens(scare: 'mirror' | 'tv', stage: ScareStage, who?: Character, tv?: RoomId) {
     if (this.force && this.force.scare !== scare) return false;
     const { now } = stage, may = this.may(scare, stage, who);
-    if (!may && !this.mayFade(scare, stage)) return false;
-    if (!may && !this.force && now >= this.sureUntil && this.random() >= SCARES.early) { this.nextAt = now + this.span(SCARES.pause); return true; }
+    if (!may && !this.force) return false;
     const room = tv ?? roomAt(stage.phones.find((p) => p.who === who)!);
-    const ticks = this.force ? 60 : this.span(this.random() < SCARES.short ? SCARES.brief : scare === 'mirror' ? SCARES.mirror : SCARES.build);
+    const ticks = this.force ? 60 : this.span(scare === 'mirror' ? SCARES.mirror : SCARES.build);
     const cues = [...CUES].sort(() => this.random() - .5).slice(0, this.random() < .5 ? 1 : 2);
     // One or two other feeds, half the time.
     const others = FEEDS.filter((id) => id !== room).sort(() => this.random() - .5).slice(0, this.random() < .5 ? 0 : this.random() < .5 ? 1 : 2);
@@ -326,15 +295,13 @@ export class Scares {
     const { now } = stage, { scare } = build;
     // A wardrobe has a gap and a door, a bed the floor before it.
     const list = scare === 'hiding' ? HITS.hiding.filter((v) => (v === 'face') === /bed/i.test(build.spot!))
-      // Nobody looks twice: a false alarm, so there has to be room for one.
-      : HITS[scare].filter((v) => (v !== 'second' || this.force || this.falses.length < this.quota) && (scare !== 'tv' || stage.stays >= SCARES.shots[v as 'tile']));
-    const odds = this.force || now < this.sureUntil ? 1 : scare === 'hiding' ? SCARES.hiding : SCARES.odds;
-    const variant = build.may && this.may(scare, stage, build.who) && this.random() < odds ? this.variant(scare, list) : undefined;
+      : HITS[scare].filter((v) => (scare !== 'tv' || stage.stays >= SCARES.shots[v as 'tile']));
+    const variant = build.may && this.may(scare, stage, build.who) ? this.variant(scare, list) : undefined;
     if (!variant) {
       const all = FALSES[scare], forced = all.find((v) => v === this.force?.variant);
       let false_ = forced ?? this.pick(all);
       if (false_ === 'door' && !stage.open(build.room!)) false_ = 'normal';
-      if (this.mayFade(scare, stage)) this.fade(build, now, false_); else this.drop(now);
+      if (this.force) this.fade(build, now, false_); else this.drop(now);
     } else if (variant === 'second') {
       this.tell(build, 'fade', { variant: 'nobody' });
       Object.assign(build, { hit: variant, until: now + SCARES.second, turned: false });
@@ -347,11 +314,10 @@ export class Scares {
     const { now } = stage;
     if (!this.begun) return false;
     this.drop(now);
-    const first = this.catches++ === 0;
     if (!stage.phones.some((p) => p.who === who)) { this.mark('catch', now); return false; }
-    const variant = this.may('caught', stage, who) && (this.force || this.random() < (first ? SCARES.first : SCARES.later))
+    const variant = this.may('caught', stage, who)
       ? this.variant('caught', doomed ? ['ghost'] : ['grab', 'walk']) : undefined;
-    const silent = !variant && this.mayFade('caught', stage) && !(this.force && this.force.scare !== 'caught');
+    const silent = !variant && this.force?.scare === 'caught';
     this.mark('catch', now);
     if (!variant && !silent) return false;
     this.start({ scare: 'caught', who, may: !!variant, end: now + this.span(SCARES.walk) }, now);
@@ -362,14 +328,14 @@ export class Scares {
   }
 
   /** He has caught somebody for good, and the struggle comes (M-128): no scare of its own, but it counts as a catch. */
-  taken(now: number) { if (!this.begun) return; this.drop(now); this.catches++; this.mark('catch', now); }
+  taken(now: number) { if (!this.begun) return; this.drop(now); this.mark('catch', now); }
 
   /** These held their breath while he checked `spot`, and he is done with it. */
   passed(who: readonly Character[], spot: string, stage: ScareStage) {
     const one = stage.phones.filter((p) => who.includes(p.who)), phone = one.length ? this.pick(one) : undefined;
     if (!this.begun || this.build || !phone || this.force && this.force.scare !== 'hiding') return;
     const may = this.may('hiding', stage, phone.who);
-    if (!may && !this.mayFade('hiding', stage)) return;
+    if (!may && !this.force) return;
     this.start({ scare: 'hiding', who: phone.who, spot, may, end: Infinity, until: stage.now + SCARES.leave }, stage.now);
   }
 }

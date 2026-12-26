@@ -1,23 +1,8 @@
-/* M-128: over the picture of a chase (shared/chasebar.ts); the bands of a film are shared/moment.css. */
+/* M-128: over the picture of a chase (shared/chasebar.ts); the bands of a film are shared/moment.css, words and button shared/press.css. */
 .chase { position: absolute; inset: 0; z-index: 31; pointer-events: none; container-type: size; overflow: hidden }
-.chase[hidden], .chase [hidden] { display: none !important }
+.chase[hidden] { display: none }
 .chase.mine { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none }
-.chase b { font-weight: 950; letter-spacing: .02em; color: #fff3cf; text-shadow: 0 .4cqh 1.6cqh #000, 0 0 .6cqh #000 }
-.chase .ways b { position: absolute; left: 0; bottom: 15cqh; width: 50%; text-align: center; font-size: min(9cqh, 6cqw); transition: opacity .15s, transform .15s }
-.chase .ways b + b { left: 50% }
-.chase .ways b.on { transform: scale(1.18); color: #ffb545 }
-.chase .ways b.off { opacity: .18 }
-/* How long there is: it shortens towards the middle. */
-.chase .ways::after { content: ''; position: absolute; left: 25%; right: 25%; bottom: 11.5cqh; height: .8cqh; border-radius: 1cqh; background: #fff3cf; box-shadow: 0 0 0 .3cqh rgb(0 0 0 / .5); transform: scaleX(var(--left, 1)); transition: transform .05s linear }
-.chase .press { position: absolute; left: 50%; bottom: 13cqh; width: 17cqh; height: 17cqh; transform: translateX(-50%); display: grid; place-items: center }
-/* Under the right thumb. */
-.chase.mine .press { left: calc(50% + 27cqw); bottom: 16cqh; width: 24cqh; height: 24cqh }
-.chase .press b { position: relative; text-align: center; line-height: 1; display: grid; place-items: center; width: 100%; height: 100%; box-sizing: border-box; border-radius: 50%; font-size: 3.7cqh; color: #162435; text-shadow: none; background: #fff3cf; border: .7cqh solid #fff; box-shadow: 0 1cqh 3cqh rgb(0 0 0 / .6) }
-.chase.mine .press b { font-size: 5.2cqh }
-.chase .press i { position: absolute; inset: 0; border-radius: 50%; border: .8cqh solid #fff3cf; box-shadow: 0 0 0 .3cqh rgb(0 0 0 / .45), inset 0 0 0 .3cqh rgb(0 0 0 / .45); transition: transform .05s linear }
-.chase .press.hit b { background: #ffb545 }
-.chase .press.miss b { background: #a3121c; color: #fff3cf }
-.chase .press.hit i, .chase .press.miss i { opacity: 0 }
-.chase b[data-key]::after { content: attr(data-key); display: inline-grid; place-items: center; width: 6cqh; height: 6cqh; margin-left: 1.6cqh; border-radius: 1.2cqh; background: #162435; color: #fff8df; font-size: 3.6cqh; text-shadow: none; vertical-align: middle }
-.chase .press b[data-key]::after { position: absolute; right: -2cqh; top: -1cqh; margin: 0 }
 .play.in-moment > .chase { visibility: visible }
+/* M-142: words and button come with their picture, never over the one before it: the server's news is there a few frames sooner than the cut.
+   The box itself stays: it takes the touches, or they would reach what lies under it. */
+:is(.play:not(.in-moment), .monitor:not(.film)) > .chase > * { visibility: hidden }

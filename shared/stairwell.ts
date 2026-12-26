@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { eyesKit } from './level/eyes.ts';
 import { HZ, STAIRS } from './constants.ts';
 import { frontDoor, FRONT_OPEN, LANDING, onStairs, stairPoints, STEP, WALL_HEIGHT, WELL, type RoomId } from './level/apartment.ts';
+import { leafOpen } from './level/house.ts';
 import { eyesNight, flickerLevel, setCleanFloor, setTheme, SOAKED_NOW, STEADY_DIM, WET } from './level/look.ts';
 import { dimOwnLight, DOOR_LEVEL, ownLightKey, torchPatch, type ApartmentModel } from './level/model.ts';
 import { ANOMALIES, floorOf, HOME, SOFA, TOP, type Floor } from './level/stairs.ts';
@@ -20,6 +21,7 @@ import { createDecor } from './decor/decor.ts';
 import { createPlushes } from './plush/model.ts';
 import { plushCloth } from './decor/pictures.ts';
 import { plushSofa } from './decor/shapes.ts';
+import { createStreet } from './santas/door.ts';
 import { canvas } from './redroom.ts';
 import type { Intent, Snapshot } from './protocol.ts';
 import { LIFT, liftDoors, liftLight, liftShake } from './adita/story.ts';
@@ -277,6 +279,10 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   const under = picture(128, 64, (c) => { c.fillStyle = 'rgba(0,0,0,.2)'; for (let i = 0; i < 10; i++) c.fillRect(i, i, 128 - 2 * i, 64 - 2 * i); });
   put(sofa, plane(2.5, 1.1), hallMaterial({ map: under, transparent: true, opacity: .6, depthWrite: false, side: THREE.FrontSide }), 0, .012, -.06, 0, -Math.PI / 2);
 
+  // M-127: the building's door, half a floor down.
+  const street = createStreet({ put, paint: hallMaterial, picture });
+  shaft.add(street.group);
+
   // The shape of the lift's doors, for the USE outline.
   const liftShape = new THREE.BoxGeometry(.9, 2.02, .03).translate(liftX, 1.01, north + .02);
 
@@ -347,6 +353,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   // ── Floor 23's wrong things, the grandmother's TV ────────────────────────────────────────────────────────────
   const shapes = new Map<string, THREE.BufferGeometry>();
   shapes.set('lift:lift', liftShape);
+  shapes.set('entrance:street', street.shape);
   shapes.set('up:stairs', new THREE.BoxGeometry(run * 3, rise * 3, flight).translate(east + run * 1.5, rise * 1.5, stairPoints.up.z));
   // M-051: the seven wrong things, the way they burn, and the glow of a hint; the signs of the hiding places on the floors below.
   const wrong = createWrong(model, phone, real, photo, decor.texture('smiley')), hideouts = createHideouts(phone);
@@ -392,10 +399,12 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     // M-052: on another landing they come to another door; nobody sees the one of the floor below swing shut.
     if (floorNow !== undefined && state.stairs && state.stairs.floor !== floorNow) open = state.closed.includes(FRONT_OPEN) ? 1 : 0;
     // M-051: the door of 23 slams behind them.
-    const slam = s?.floor === TOP && s.shut && s.hello !== undefined || state.visit?.phase === 'slam';
+    const slam = s?.floor === TOP && s.shut && s.hello !== undefined || state.visit?.phase === 'slam' || state.house?.crawl?.out !== undefined && state.sebi?.door !== 'front';
     // M-096: open for Proprietara, M-108: and for Sebi: a picture only, nobody walks out past them.
-    called = !!state.visit && state.visit.phase !== 'knock' || !s && (state.sebi?.door === 'front' || called && open > .01);
-    open = Math.max(0, Math.min(1, open + (state.closed.includes(FRONT_OPEN) || state.visit?.phase === 'talk' || state.sebi?.door === 'front' ? dt / .9 : -dt / (slam ? .16 : .9))));
+    // M-112: and for the one on the ceiling.
+    const fled = state.phase === 'playing' ? state.house?.crawl?.out : undefined, his = state.sebi?.door === 'front' || fled !== undefined && leafOpen(time - fled / HZ);
+    called = !!state.visit && state.visit.phase !== 'knock' || !s && (his || called && open > .01);
+    open = Math.max(0, Math.min(1, open + (state.closed.includes(FRONT_OPEN) || state.visit?.phase === 'talk' || his ? dt / .9 : -dt / (slam ? .16 : .9))));
     pivot.rotation.y = -open * open * (3 - 2 * open) * 1.62;
     if (s?.floor !== floorNow) {
       floorNow = s?.floor;
@@ -410,6 +419,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     const far = s ? s.floor + (walk?.turned ? -1 : 1) : undefined, away = (down ? -1 : 1) * (walk?.turned ? -1 : 1) * WELL.storey;
     other.visible = !!eye && onStairs(eye) && far !== undefined && far <= HOME;
     if (other.visible && far !== undefined) { other.position.y = away; otherSign.map = signs[far]; }
+    street.group.visible = s?.floor === 0 || s?.floor === HOME;
     /** Where the last landing is drawn, if it is. */
     const top = s?.floor === TOP ? 0 : other.visible && far === TOP ? away : undefined;
     sofa.visible = top !== undefined;

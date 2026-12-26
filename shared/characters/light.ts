@@ -83,6 +83,8 @@ export function createStanding() {
   let known = false;
   return {
     rest, lamp,
+    /** M-137: how much of the trousers' tuck under the shirt holds now (waist.ts), of those who have it. */
+    tucked: undefined as (() => number) | undefined,
     /** `dt` seconds since the last call; 0 or the first call: at once. `leak`: so much of the lit room's light comes into the dark one (M-130). */
     at(room: string, x: number, z: number, dark: boolean, dt: number, leak = 0) {
       // No measured light there: what they had stays.

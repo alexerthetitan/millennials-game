@@ -8,7 +8,7 @@ import { doorSide } from '../server/navigation.ts';
 import { Room } from '../server/room.ts';
 import { Sebi } from '../server/sebi.ts';
 import { HZ, LOCKUP, SEBI, SWEEP } from '../shared/constants.ts';
-import { BALCONY, doors, inRed, landmarks, onStairs, RED, roomAt, stairPoints, type Point } from '../shared/level/apartment.ts';
+import { BALCONY, doors, landmarks, onStairs, RED, roomAt, stairPoints, type Point } from '../shared/level/apartment.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { center, door, facing, skipErrand, stickToward } from './places.ts';
@@ -314,7 +314,7 @@ test('from every room and heading he gets out of the light and into another room
   }
 });
 
-test('the light works once a round, also after a refresh; later only sneaking helps; M-123: the next catch is the end', () => {
+test('the light works once a round, also after a refresh; later only sneaking helps; M-123: without mercy the next catch is the end', () => {
   const t = setup();
   const refresh = () => { t.room.disconnect('p0'); assert.ok(t.room.join('p0', 'LOCK', t.tokens[0]).ok); };
   t.capture('alex');
@@ -336,6 +336,8 @@ test('the light works once a round, also after a refresh; later only sneaking he
   t.place('alex', { x: 1.2, z: 1.6 });
   assert.ok(t.run(25, () => !t.seat('alex').locked), 'he finds the door open and gives up');
   assert.equal(t.sebi().cycle!.phase, 'calm');
+  // Baia 2 is over for everybody, once the struggle is on.
+  t.room.mercy = false;
   assert.ok(t.caught('alex', true));
   assert.equal(t.seat('alex').ghost, true);
 });
@@ -353,6 +355,7 @@ test('sneaking out: no hunt, free once he has found the door open, and the charg
 
 test('caught again before they are free: M-123: a ghost, and so is anybody else he catches from then on', () => {
   const two = setup(['alex', 'rada', 'klax']);
+  two.room.mercy = false;
   two.capture('alex');
   two.out('alex');
   assert.ok(two.caught('alex', true));
@@ -363,6 +366,32 @@ test('caught again before they are free: M-123: a ghost, and so is anybody else 
   assert.ok(two.caught('rada', true));
   assert.equal(two.seat('rada').ghost, true, 'who has never been in there');
   assert.equal(two.room.snapshot().phase, 'playing');
+});
+
+test('the struggle of M-128 is not in the game yet: whoever he catches after Baia 2 was used goes in there again, and no chase begins', () => {
+  // `mercy` as the game has it; without it the same catches do begin one, so this test would see it.
+  for (const mercy of [undefined, false]) {
+    const t = setup(['alex', 'rada', 'klax']);
+    if (mercy !== undefined) t.room.mercy = mercy; else assert.equal(t.room.mercy, true);
+    let chases = 0;
+    const seen = () => { if (t.room.snapshot().moment?.kind === 'chase') chases++; };
+    t.capture('alex');
+    t.out('alex');
+    for (const c of ['alex', 'rada', 'klax'] as const) {
+      t.input[c] = {};
+      (t.inside.sebi as unknown as { lockup: { used: boolean } }).lockup.used = true;
+      t.inner.spared.clear();
+      Object.assign(t.inner, t.inner.guard ? { path: [] } : { state: 'Hunt', path: [], cycle: 'calm', cycleLeft: 1e6, target: null });
+      t.inner.pose = { x: 6, z: 8.2, yaw: Math.PI };
+      t.place(c, { x: 6, z: 8.9 });
+      const held = t.run(12, () => t.seat(c).held === 'ear' || !!t.seat(c).ghost, seen);
+      if (mercy === false) break;
+      assert.ok(held, c + ' is caught');
+      assert.ok(t.run(20, () => t.seat(c).locked === 'in', seen), c + ' goes into Baia 2');
+      assert.equal(t.seat(c).ghost, undefined);
+    }
+    if (mercy === false) assert.ok(chases > 0); else assert.equal(chases, 0);
+  }
 });
 
 test('two in there: they push together, one light each; a friend brought in later joins them, and the clock starts again', () => {
@@ -488,7 +517,7 @@ test('drop and come back in every state', () => {
   assert.ok(u.run(50, () => !!u.seat('alex').ghost));
 });
 
-test('with the thermostat: it falls in the hall before the door, within reach; the red room keeps it where they were caught', () => {
+test('with the thermostat: it falls in the hall before the door, within reach; in the red room it is back in the ice', () => {
   const t = setup();
   t.inside.red = { ...t.inside.red, thermostat: 'carried', found: ['a', 'b', 'c'] };
   t.session('alex').carrying = 'thermostat';
@@ -507,8 +536,7 @@ test('with the thermostat: it falls in the hall before the door, within reach; t
   Object.assign(red.inner, { state: 'RedCheck', path: [], pose: { ...redPoints.entry, yaw: facing(redPoints.entry, redPoints.stand) }, cycle: 'hunt', cycleLeft: 400, errand: 1 });
   assert.ok(red.run(8, () => red.seat('alex').held === 'ear'), 'caught in the red room');
   assert.ok(red.run(20, () => red.seat('alex').locked === 'in'));
-  assert.equal(red.inside.red.thermostat, 'floor');
-  assert.ok(inRed(red.inside.red.at!));
+  assert.equal(red.inside.red.thermostat, 'ice', 'M-117: back in the ice');
 });
 
 test('a chain on Baia 2 goes first', () => {

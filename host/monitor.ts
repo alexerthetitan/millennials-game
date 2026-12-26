@@ -16,13 +16,13 @@ import { createOverlay } from './overlay.ts';
 import type { ThreeRenderer, TvKit } from '../shared/level/model.ts';
 import { usePersonKit } from '../shared/characters/person.ts';
 import { useGrannyKit } from '../shared/granny/light.ts';
-import { ACTS } from '../shared/constants.ts';
+import { ACTS, HZ } from '../shared/constants.ts';
 import { createStatic } from '../shared/static.ts';
 import { nextFocus, type Focus } from './focus.ts';
 import { createBanner } from './votes.ts';
 import type { Recorder } from './recorder.ts';
 import { createInset } from './inset.ts';
-import { aim, shotOf, type Shot } from '../shared/moment.ts';
+import { aim, blackOut, flowing, shotOf, type Shot } from '../shared/moment.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { createChaseBar } from '../shared/chasebar.ts';
 import { createOmens } from './omens.ts';
@@ -234,6 +234,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   let aimedAct = 1, aimedStairs = false;
   /** M-052: the landing over the whole screen, while Adiță comes out of its lift: the picture it is taken from. */
   let shot: Shot | undefined, solo = -1;
+  /** The tick the film camera is at, between two of the server's, and when that was. */
+  let flow = 0, flowed = 0;
   /** M-119: the end of Proprietara's evening, in her living room. */
   let story = createStory();
   let wasOffscreen = false;
@@ -297,9 +299,15 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     // SSR/GTAO pipelines (the step-6 tester saw each built again on the feed's first focus, 2 per feed).
     // Two frames: stride is 1 or 2, so every feed is drawn in one of them.
     let warmFrames = 0;
+    /** prepare() has stopped the loop. */
+    let held = false;
     void startApartment('tv', chosen.renderer, world, host, chosen.kit,
-      () => chosen.prepare(() => chosen.renderer.setAnimationLoop(null),
-        () => { if (!disposed) { warmFrames = 2; chosen.renderer.setAnimationLoop(loop); } }))
+      () => {
+        // No frame may have been drawn yet (below): everybody is put in the picture first.
+        if (!live) { world.update(clock.sample(performance.now())); world.scene.updateMatrixWorld(); }
+        return chosen.prepare(() => { held = true; chosen.renderer.setAnimationLoop(null); },
+          () => { held = false; if (!disposed) { warmFrames = 2; chosen.renderer.setAnimationLoop(loop); } });
+      })
       .finally(() => {
         ready = true;
       }).then(async () => {
@@ -370,13 +378,17 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       previous = now;
       const state = clock.sample(now);
       // One feed has the whole screen, from a film camera. M-052: the lift, M-115a: a moment, M-119: the end of her evening.
-      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(state, Math.max(state.tick, clock.at), true) ?? story(state);
+      flow = flowing(flow, (now - flowed) / 1000 * HZ, state.tick);
+      flowed = now;
+      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(state, state.moment?.kind === 'chase' ? Math.max(state.tick, clock.at) : world.reel ?? flow, true) ?? story(state);
       const next: Shot | undefined = lift ? { ...lift, feed: RED.door, key: 'lift' + lift.fov } : film;
       const cut = next?.key !== shot?.key, one = next ? feeds.findIndex((f) => f.id === next.feed) : -1, wide = one !== solo;
       shot = next;
       solo = one;
       if (wide) resize();
       if (cut) host.classList.toggle('film', !!film);
+      host.classList.toggle('possessed', !!next?.key.startsWith('red'));
+      host.classList.toggle('blackout', state.phase === 'playing' && blackOut(state.red, state.tick));
       if (cut || state.act !== aimedAct || !!state.stairs !== aimedStairs) {
         // The flip moves Andrei's camera behind the red door.
         aimedAct = state.act;
@@ -410,7 +422,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (shot) chosen.lens(cameras[solo], regions[solo].h);
       canvas.dataset.focus = String(focus.index);
       for (const [index] of cameras.entries()) {
-        const stride = index !== focus.index && chosen.name === 'webgpu' ? quality.others ?? quality.stride : quality.stride;
+        // (M-115b: a film picture is one camera, not nine: a slow TV draws it every time too.)
+        const stride = shot ? 1 : index !== focus.index && chosen.name === 'webgpu' ? quality.others ?? quality.stride : quality.stride;
         if (offscreen && !full && (index + frames) % stride) continue;
         if (shot && index !== solo) continue;
         world.showRoom(feeds[index].id, shot && index === solo ? shot : undefined, index === focus.index);
@@ -453,14 +466,16 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (captured) { canvas.dataset.recapFrameMs = spent.toFixed(2); captured = false; }
       if (frames % 60 === 0) { canvas.dataset.cpu = (cpuSum / 60).toFixed(2); cpuSum = 0; }
     };
-    chosen.renderer.setAnimationLoop(loop);
+    // M-144: behind the loading screen nobody sees the wall: on WebGPU its half-loaded flat is not drawn, that only held up the
+    // loading by 3 s. A round that begins before the wall is ready starts it (resume).
+    if (live || chosen.name === 'webgl') chosen.renderer.setAnimationLoop(loop);
     // M-076: the scene is over: this wall as the round finds it on its first frame.
     resume = () => {
       aimedAct = 0;
       settledAt = windowStart = slow = window_.length = 0;
       warmFrames = 2;
       resize();
-      if (ready) chosen.renderer.setAnimationLoop(loop);
+      if (!held) chosen.renderer.setAnimationLoop(loop);
     };
     // Dev only: the perf runs read the renderer's counters (draw calls, triangles, textures).
     if (import.meta.env?.DEV) unhook = hook('__renderer', chosen.renderer);
@@ -583,7 +598,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   }
 
   /** The film camera of the ending lets go of the screen. */
-  function calm() { shot = undefined; solo = -1; host.classList.remove('film'); }
+  function calm() { shot = undefined; solo = -1; host.classList.remove('film', 'possessed', 'blackout'); }
   // M-095, dev only: the people and the hall for tools/snatch, which films the snatch one picture at a time.
   async function takenStage() {
     const chosen = backend!, loan = world.borrow();
