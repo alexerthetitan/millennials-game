@@ -19,7 +19,7 @@ import { AMBIENT, BEAM, BEAMS, CAMERA_LIT, dayFog, lampsOn, eyesNight, fill, set
 import { PERSON, STUDIO_ON } from './characters/person.ts';
 import type { Double } from './sebi/double.ts';
 import { createHouse } from './house.ts';
-import { createKeyLight } from './level/keylight.ts';
+import { createKeyLight, HOLD } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
 import { createProps } from './props.ts';
 import { createCovers, type Covers } from './covers.ts';
@@ -45,6 +45,8 @@ import { shotOf, type Shot } from './moment.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
 import { createFeelings } from './players/moods.ts';
 import { createSlapping } from './players/slapping.ts';
+import { atDoor, DOOR_ID, doorYaw } from './door.ts';
+import type { Holding } from './players/door/holding.ts';
 import { PC_SEAT, seatById } from './level/seats.ts';
 import { createSeatBack } from './seat-back.ts';
 import { createSeating } from './players/seating.ts';
@@ -245,6 +247,28 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // Dev test hook: the key light of this page (TV or phone).
   if (import.meta.env?.DEV) hooks.push(hook('__key', lamp));
   if (import.meta.env?.DEV) hooks.push(hook('__look', (on: boolean) => { setOldLook(on); setHorror(horror); if (last) update(last); }));
+  /** M-115b: everybody at the door (players/door/holding.ts), fetched when the ending begins. */
+  let holding: Holding | undefined, asked = false, emptied = false, bracing = false, shutFor: number | undefined;
+  function holdDoor(state: Snapshot) {
+    if (state.finale && !asked) {
+      asked = true;
+      import('./players/door/holding.ts').then(({ createHolding }) => { holding = createHolding((who) => models.get(who)?.rig); })
+        .catch((error: unknown) => { asked = false; console.warn('the door: no motions', error); });
+    }
+    const moment = state.moment?.kind === 'door' ? state.moment : undefined;
+    holding?.update(moment, state.tick, roundNow());
+    if (bracing !== !!moment) { bracing = !!moment; beam(); }
+    // It is shut in the first picture already: they lean on it, it does not swing through them.
+    if (moment && moment.since !== shutFor) swings.set(DOOR_ID, 0);
+    shutFor = moment?.since;
+    swings.lean(DOOR_ID, holding?.gap ?? 0);
+    if (model && (emptied || moment)) { emptied = !!moment; for (const node of model.dresser) node.visible = !emptied; }
+  }
+  /** From the side and above their heads: every hand has its shadow on the wood, every shoe on the floor. */
+  function doorLamp() {
+    const from = atDoor(-1.2, 2.5), to = atDoor(.1, .2);
+    lamp.hold([from.x, 1.85, from.z], [to.x, .85, to.z]);
+  }
   let darkRooms: readonly string[] = [];
   /** The switched-off rooms the flat's materials show now. */
   let darkKey: string | undefined;
@@ -290,8 +314,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let ray = { beam: 1, glow: 0 };
   function beam() {
     const on = horror && !security && !spectator;
-    TORCH.value = on ? eyesNight('torch') * failing * ray.beam * dimmed * dimmer : 0;
-    AFTERGLOW.value = on ? ray.glow * GLOW : 0;
+    TORCH.value = on ? eyesNight('torch') * failing * (bracing ? HOLD.eye : ray.beam) * dimmed * dimmer : 0;
+    AFTERGLOW.value = on && !bracing ? ray.glow * GLOW : 0;
   }
   /** M-110: the torch in each hand that is drawn, once the bodies stand, and on a player's page what the others' light up, as far
    *  as the wall in front of each; one's own is the beam above. The cameras have the light of whoever is in the room (showRoom). */
@@ -300,8 +324,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const puzzle = state.stairs?.puzzle;
     for (const it of state.players) {
       const body = bodies.get(it.character), rig = models.get(it.character)?.rig, n = BEAM.count.value;
-      // (M-115a: both hands on the thermostat; its cone would lie over Sebi in the picture.)
-      const on = horror && body && shines(it) && state.moment?.who !== it.character;
+      // (M-115a: both hands on the thermostat, M-115b: or behind them, on the door; its cone would lie over Sebi in the picture.)
+      const on = horror && body && shines(it) && state.moment?.who !== it.character && state.moment?.kind !== 'door';
       if (!on) { if (rig) handlamps.follow(it.character, rig); continue; }
       const at = { x: body.x, z: body.z, yaw: it.character === me ? body.yaw : it.yaw }, { reach, area, leaves } = beamOf(at, state.closed);
       // (Hers go out for whoever is in her room, on the cameras too.)
@@ -539,6 +563,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         surface.material.color.set(state.dark.includes(id) ? '#526588' : '#ffffff');
       }
     }
+    holdDoor(state);
     swings.update(state, roundNow());
     wardrobes?.update(state, roundNow(), den, security ? undefined : me);
     if (inside) wardrobes?.inside(inside);
@@ -580,7 +605,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     npcRoom = sebi && !sebi.away && !lostOnCameras ? roomAt(sebi) : undefined;
     // M-081: right behind the locked door of Baia 2 his head came through the leaf: whoever wakes up in there faces it.
     const boxed = !!alive && !!state.lockup?.shut && state.closed.includes(LOCKUP.room) && roomAt(alive) === LOCKUP.room && npcRoom !== LOCKUP.room;
-    npc.group.visible = !!sebi && !sebi.away && !lostOnCameras && !boxed;
+    npc.group.visible = !!sebi && !sebi.away && !lostOnCameras && !boxed && state.moment?.kind !== 'door';
     // M-026: the signs of a hunt: the lights of the room he stands in flicker (or go dim, M-036).
     const signs = sebi?.cycle?.phase === 'signs' ? sebi.way ? SIGN_ROOMS[sebi.way] : roomAt(sebi) : undefined;
     // M-049: Bunica's lamp fails: for that second it goes before his signs.
@@ -597,6 +622,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       sill?.update(state, mine.ghost ? undefined : mine, roundNow());
     }
     if (hers !== undefined) flicker('living', hers);
+    // M-115b: the TV's and a ghost's own night light of his room stays low: the lamp at the door is the picture's.
+    else if ((security || spectator) && state.moment?.kind === 'door') flicker('sebi', HOLD.room);
     else flicker(signs, signs ? flickerLevel(roundNow(), state.calm && STEADY_DIM.room) : 1);
     const drawnAt = (who: Character) => who === me && eyePose || state.players.find((p) => p.character === who);
     if (noCatch && state.phase === 'playing') for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) catchClips.want(who);
@@ -659,8 +686,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       if (!player || !group.visible) { if (group !== self) models.get(id)?.rest(); seating.drop(id); turning.drop(id); continue; }
       locations.set(id, roomAt(player));
       const spot = { ...seating.at(player, player, now) };
+      const held = holding?.place(id);
+      if (held) Object.assign(spot, atDoor(held.x, held.seated ? .55 : .2), { yaw: doorYaw(), still: true });
       group.position.set(spot.x, heightOn(spot, state.stairs, id), spot.z);
-      spot.yaw += turning.at(player, spot.yaw, now);
+      if (!held) spot.yaw += turning.at(player, spot.yaw, now);
       group.rotation.y = spot.yaw;
       material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
       material.emissive.set(COLORS[id]).multiplyScalar(horror && (security || spectator) ? .22 : 0);
@@ -678,10 +707,12 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const actor = models.get(player.character);
       if (!actor?.rig) return;
       const room = roomAt(at), dark = state.dark.includes(room);
+      const door = holding?.place(player.character), wood = door && atDoor(door.x, 0);
+      if (door) holding!.gaze(player.character);
       actor.update(player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
-        glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? LIFT.ghost : 0,
-        ...(filmed ? { fill: LIFT.face } : {}), grey: player.connected ? undefined : OFFLINE, feeling: feelings.of(player, state),
-        slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
+        glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? door ? LIFT.film : LIFT.ghost : 0,
+        ...(filmed ? { fill: LIFT.face } : {}), grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
+        slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
       if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {
@@ -829,11 +860,14 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // (M-115a: a film camera has its own light, whoever has a torch: his would be in nobody's face.)
     // And only once it is night: before the flip the room's own lamp lights the picture (film() gives nothing then, and would put it out).
     if (shot && WET.value) lamp.film(shot, failing); else if (bearer) lamp.torch(bearer, failing, fine);
+    // M-115b: a ghost's phone at the door has no film light: a lamp of its own.
+    if (!shot && last?.moment?.kind === 'door' && eye && id === 'sebi') doorLamp();
     if (security && eye && id === 'living' && stairs) lamp.night(stairs.parlour.torch, stairs.parlour.candle.at, stairs.parlour.candle.level);
     // Only what stands in the lit room casts (walls do not stop the key light).
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === id));
     if (red) lamp.caster(red.thermostat, propRoom === id);
     if (model) for (const [room, nodes] of model.byRoom) for (const node of nodes) node.visible = seen.has(room);
+    if (model && emptied) for (const node of model.dresser) node.visible = false;
     if (red) {
       red.holder.visible = behind && !out;
       if (wallGone) for (const mesh of model!.thermostat) mesh.visible = false;
@@ -874,6 +908,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (red) red.holder.visible = horror && inRed(eye);
     eyeRoom = roomAt(eye);
     lamp.aim(inRed(eye) ? undefined : eyeRoom, !horror && !!eyeRoom && !darkRooms.includes(eyeRoom));
+    if (last?.moment?.kind === 'door' && eyeRoom === 'sebi') doorLamp();
     // Only what stands in the lit room casts (walls do not stop the key light).
     for (const [character, { group }] of characters) lamp.caster(group, locations.get(character) === eyeRoom || group === self);
     lamp.caster(npc.group, npcRoom === eyeRoom);
@@ -1205,6 +1240,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       it.quaternion.copy(camera.quaternion);
     },
     /** M-058: fetch the slaps' clips now (behind the round); may this one slap that one on this screen? */
+    /** M-115b: where the scene at the door is, between two ticks: its camera goes by it. */
+    get reel() { return holding?.tick; },
     useSlaps() { slaps = SLAP.on; }, slapReady: slapClips.ready,
     /** M-061: and those of Sebi's; `failed`: they are not coming. */
     useCatches(failed: () => void) { if (CATCH_SLAP.on) noCatch = failed; },

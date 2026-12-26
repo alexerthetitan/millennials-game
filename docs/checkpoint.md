@@ -7,6 +7,14 @@ Xer refused the first clip (neck, anatomy); repaired: head and back in shared/be
 - DONE, step 4, checks: Opus review (9 findings, all fixed), bots 20 rounds each with 1 to 4 players (no round stuck; in and out with the thermostat in 35 s, 55 s at worst; sim-run's own walk to the bed place repaired).
 - Checker's round 7: PASS (all of it). The pages' clock repaired for the whole game (`timeline()` in shared/interpolation.ts); an ordinary walk filmed with it (main folder, `logs/m117/run.sh NAME walk 400 24900`), bots 120/120 and 20/20.
 - NEXT: the coordinator looks at the clips; then join M-115a's last commit, into main on the coordinator's word; report.
+# Run (2026-12-25): M-115b the ending's door · IN PROGRESS, not in main
+Branch card/m-115b (logs/.wt/m-115b), card/m-128 (5e833a6) joined. Not pushed; nothing goes into main before Xer has said yes to the look (the old clip was withdrawn; the new movement passed the check with one, the clip with four comes next). What is where: docs/cards/M-115b.md. Choices: docs/DECISIONS.md, M-115b. Tests: tests/m115b-door.test.ts.
+- DONE: rules, bodies, camera, lamp, bar, sounds, sensor, bots' taps.
+- DONE since: new filmed movement (pushing.ts), the TV's wall no longer burnt out, m-137 (trousers; main d448034 with it) joined. The Santas' film stays seen after a return to a checkpoint.
+- DONE since: reviewer, palms by their own skin, card/m-137 4f03c8c joined, all 15 line-ups of the game measured (logs/m115b/every.sh).
+- DONE since: the door shut in the first picture, a blow that hits and dies away, film pictures drawn every time on a slow TV; card/m-115a's 00c781f, 34795e0, 490a90f picked (eyes, scalp, Sebi's skin after a film).
+- card/m-115a 6b34f6b joined: the TV's shot has the shared film light (FILM); the door's own lamp (HOLD) is only for ghosts' phones now.
+- NEXT: the film from the real TV page is made (logs/m115b/real/all.sh, picture by picture, with sound): animation checker round 7, Xer's yes, report. Never film for Xer on the stage (shoot2.mjs): its materials are not the game's.
 
 # Run (2026-12-25): M-128 chases with choices · the machine and the short struggle are built, not in main
 Branch card/m-128 (logs/.wt/m-128), card/m-123 (de8fc99) joined: goes into main right after it. The struggle took the place of `Room.mercy`; after a return it is easier (`returns` in server/chase.ts). Not pushed. What is where, how to add one: docs/cards/M-128-chases.md. Choices: docs/DECISIONS.md, M-128. Plan of all twelve: vault Codex/Notes/Plan - Chases with choices 2026-12-25.
