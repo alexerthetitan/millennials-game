@@ -1,0 +1,75 @@
+// M-145: where the two are in every part of the bookcase's chase, and its cameras: those of the clip that passed the animation check
+// (docs/cards/M-128-biblioteca-clip.ts.txt). What is drawn is baked (bookcase.ts) and stands on these places. Played by act2/stage.ts.
+import type { Eye, Scene } from '../act2/stage.ts';
+import type { Stand } from '../chases.ts';
+
+/** In front of the gaming room's bed, and where he stands to bend down to it; where the camera under it is. */
+export const BED = { front: { x: 2.917, z: 11.197 }, dive: { x: 2.91, z: 9.63, yaw: Math.PI }, stand: { x: 2.91, z: 9.93 }, eye: [2.917, .13, 11.117] as const };
+/** Where he has them by the arm once they are out from under it: the shot of the short struggle (players/struggling.ts). */
+export const GRIP: Stand = { x: 3.5, z: 10.35, yaw: -Math.PI / 2, room: 'gaming', side: 1, far: 1.5 };
+/** Where the filmed pair is put when he has them (metres, radians): at the case, in the hall behind them, through the door. */
+export const PAIR = {
+  dragged: { x: 2.62, z: 9.78, yaw: 86 * Math.PI / 180 },
+  grabbed: { x: 6.05, z: 6.9, yaw: 4 * Math.PI / 180 },
+  torn: { x: 5.72, z: 9.6, yaw: -92 * Math.PI / 180 },
+} as const;
+const IN = { x: 5.92, z: 9.3 }, CASE = { x: 3.6, z: 9.1 }, DOOR = { x: 5.25, z: 9.7 };
+
+export const BOOKCASE: Scene = { room: 'gaming', you: { x: 5.86, z: 6.1, yaw: Math.PI }, him: { x: 5.74, z: 3.95, yaw: Math.PI }, parts: {
+  hall: { you: { legs: [[1.35, 5.86, 7.92], [1.85, 5.87, 9.07], [2.2, 5.92, 10.1]] }, him: { legs: [[1.3, 5.74, 3.97], [2, 5.76, 5.3], [3.1, 5.84, 8.6]] } },
+  in: { you: { legs: [[0, 5, 9.75], [.75, 2.95, 10.2], [1.15, 2.7, 10.2]], look: IN }, him: { legs: [[0, 5.95, 7], [1.15, 5.93, 8.2]] } },
+  where: { you: { look: IN }, him: { legs: [[2.85, 5.92, 9.3]] } },
+  pull1: { you: { legs: [[.1, 2.72, 9.72]], look: CASE }, him: { legs: [[1.1, 5.2, 9.82]] } },
+  slip1: { you: { look: CASE }, him: { legs: [[.8, 4.95, 9.92]] } },
+  pull2: { you: { look: CASE }, him: { legs: [[1.1, 4.55, 10]] } },
+  slip2: { you: { look: CASE }, him: { legs: [[.8, 4.4, 10.03]] } },
+  pull3: { you: { look: CASE }, him: { legs: [[1.6, 4, 10.2]] } },
+  slip3: { you: { look: CASE }, him: { legs: [[.8, 4.15, 10.05]] } },
+  falls: { you: { legs: [[.1, 2.3, 9.72]], look: { x: 3.9, z: 10.5 } }, him: { legs: [[.3, 3.9, 10.45]] } },
+  out: { you: { legs: [[0, 4.55, 10.05], [.8, 5.74, 9.72], [.85, 5.84, 9.7]] }, him: {} },
+  door: { you: { legs: [[.15, 5.84, 9.7]], look: DOOR }, him: {} },
+  shut: { you: { legs: [[0, 5.84, 9.7]], look: DOOR }, him: { legs: [[1.1, 4.55, 9.95]], look: DOOR } },
+  closed: { you: { look: DOOR }, him: { look: DOOR } },
+  dive: { you: { legs: [[0, BED.dive.x, BED.dive.z], [.7, BED.dive.x, 10.55]] }, him: { legs: [[.7, 5.05, 9.7]] } },
+  under: { hides: { spot: 'gamingBed', at: .05 }, him: { legs: [[1.4, BED.stand.x, BED.stand.z]], look: BED.front } },
+  gripped: {}, loose: {}, hauled: {},
+  flee: { you: { legs: [[0, 5.84, 9.45], [1.55, 5.95, 6.2], [1.85, 6.4, 5.6], [2.3, 7.35, 5.42]] }, him: { legs: [[0, 5.3, 9.7], [.45, 5.85, 9.15], [2.3, 5.95, 6.7]], nearer: true } },
+  gone: { you: { legs: [[.5, 8.05, 5.4], [.9, 8.2, 6.1]] }, him: { legs: [[1, 6.05, 6]], look: { x: 7.6, z: 5.4 } } },
+  dragged: { you: { legs: [[0, 2.72, 9.72], [2.6, 3.7, 9.85]] }, him: { legs: [[.5, 3.6, 10], [2.6, 4.6, 9.95]] } },
+  grabbed: { you: { legs: [[0, 6, 6.9], [2.3, 6, 7.9]] }, him: { legs: [[0, 6, 7.8], [2.3, 6, 8.8]] } },
+  torn: { you: { legs: [[0, 5.75, 9.7], [2.3, 4.8, 9.75]] }, him: { legs: [[0, 4.85, 9.75], [2.3, 3.9, 9.8]] } },
+} };
+
+/** The camera at the case creeps in heave by heave (`k`, 0 to 1), one shot for all of them. */
+const heaves = (k: number, to = k): Eye => {
+  const at = (u: number): [number, number, number] => [2.35 + .05 * u, 1.38 - .08 * u, 11.75 - .15 * u], look = (u: number): [number, number, number] => [3.45 - .15 * u, 1.02 - .02 * u, 9.5 + .05 * u];
+  return { feed: 'gaming', key: 'heaves', at: at(k), to: look(k), fov: 60 - 5 * k, end: { over: 1.1, at: at(to), to: look(to), fov: 60 - 5 * to } };
+};
+const where = (gone: number): Eye => ({ feed: 'gaming', at: [2.05, 1.52, 11.35], to: [4.42, .84, 10.22], fov: 73, gone, end: { after: .6, over: 3.4, at: [2.05, 1.5, 11.12], to: [4.45, .86, 10.26], fov: 68 } });
+const out = (gone: number): Eye => ({ feed: 'hall', at: [5.96, 1.5, 8.35], to: [5.46, 1.15, 9.9], fov: 66, gone, end: { after: .4, over: 2.9, at: [5.96, 1.48, 8.5], to: [5.5, 1.22, 9.9], fov: 58 } });
+const door = (gone = 0): Eye => ({ feed: 'hall', at: [6.15, 1.2, 8.88], to: [5.7, 1.12, 9.9], fov: 60, gone, end: { after: .4, over: 2.6, at: [6.13, 1.34, 9], to: [5.62, 1.24, 9.95], fov: 56 } });
+/** Through the gap, over their shoulder: his face, and his fingers round the leaf. */
+const GAP: Eye = { feed: 'hall', at: [5.86, 1.68, 9.58], to: [5.2, 1.3, 10.1], fov: 46, end: { over: 1.3, at: [5.84, 1.68, 9.62], fov: 43 } };
+const LOW: Eye = { feed: 'gaming', at: [...BED.eye], to: [2.917, .16, 9.62], fov: 62 };
+const grip: Eye = { feed: 'gaming', at: [3.3, 1.42, 11.85], to: [3.3, 1.18, 10.35], fov: 66, end: { over: 4, at: [3.3, 1.4, 11.7], fov: 62 } };
+const CORRIDOR: Eye = { feed: 'hall', at: [5.45, 1.5, 4.95], to: [5.95, 1.1, 8.5], fov: 50 };
+
+export const BOOKCASE_EYES: Record<string, () => Eye> = {
+  hall: () => ({ feed: 'hall', at: [5.62, 1.12, 10.05], to: [5.95, 1.2, 6], fov: 58, end: { over: 2.6, to: [5.9, 1.25, 6], fov: 50 } }),
+  in: () => where(0), where: () => where(1.15),
+  pull1: () => heaves(0, .3), slip1: () => heaves(.3), pull2: () => heaves(.3, .6), slip2: () => heaves(.6), pull3: () => heaves(.6, 1), slip3: () => heaves(1),
+  // It lands: the floor shakes.
+  falls: () => ({ feed: 'gaming', at: [1.95, .5, 11.1], to: [3.5, .62, 9.95], fov: 64, end: { over: 2, at: [1.95, .4, 11.05], to: [3.4, .42, 10.1], fov: 54 }, jolt: { at: .24, by: .06 } }),
+  out: () => out(0), door: () => out(.85),
+  shut: () => ({ ...door(), then: { after: 1.5, eye: GAP } }), closed: () => door(2.85),
+  dive: () => ({ feed: 'gaming', at: [4.55, 1.05, 10.45], to: [2.9, .6, 10.6], fov: 60 }),
+  // It is pulled along as his hand shuts.
+  under: () => ({ ...LOW, end: { after: 1.5, over: .6, to: [2.917, .4, 10.22], fov: 68 }, pulled: { after: 3, over: .4, by: [-.03, .06, -.2] } }),
+  gripped: () => grip, loose: () => grip, hauled: () => grip,
+  flee: () => ({ ...CORRIDOR, end: { after: 1.45, over: .8, to: [7.4, 1.15, 5.9], fov: 58 } }),
+  gone: () => ({ ...CORRIDOR, to: [7.4, 1.15, 5.9], fov: 58, end: { after: .2, over: .8, to: [6.1, 1.35, 7], fov: 50 } }),
+  dragged: () => ({ feed: 'gaming', at: [2.4, 1.3, 11.6], to: [3.3, 1, 9.55], fov: 55, end: { over: .55, at: [2.45, 1.32, 11.45], to: [3.2, 1.1, 9.65], fov: 50 },
+    then: { after: .55, eye: { feed: 'gaming', at: [3.2, 1.45, 11.85], to: [3.2, 1.15, 9.8], fov: 44, end: { after: .3, over: 1.7, at: [3.75, 1.4, 11.9], to: [3.85, 1.1, 9.8], fov: 48 } } } }),
+  grabbed: () => ({ feed: 'hall', at: [7.9, 1.45, 7.6], to: [6, 1.15, 7.5], fov: 50, end: { over: 2, to: [6, 1.15, 8], fov: 46 } }),
+  torn: () => ({ feed: 'hall', at: [6.6, 1.45, 8.5], to: [5.4, 1.15, 9.8], fov: 56, end: { over: 2, to: [5, 1.15, 9.85], fov: 48 } }),
+};

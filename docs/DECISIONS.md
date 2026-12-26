@@ -1506,3 +1506,14 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - One press in time shows a closing ring, fast tapping two beating echoes, HOLD fills all round: the kind is seen, the word only names it. TAP where it is really tapped fast (Xer's yes).
 - In act 3 the time is light and turns red when it runs out (it was red from the start and said nothing).
 - Later the same day (Xer): choices in English too, not Romanian, and a more minimal look after Until Dawn: the boxes of look A are gone. The ring starts nearer the button (1.9 instead of 2.5 times its size) so it clears the word; its time is the same.
+
+## M-145 (2026-12-26): the bookcase, chase 6, in the game
+- Built from the clip that passed the animation check; not in main until Xer has said yes to it. It needs card/m-131 (the staged chases) in main first.
+- **BED** (never designed) costs a step: he drags them out by the arm, two PULLs tear them loose, and there is still the case to pull down. So both ways meet at the bookcase, and the bed is only the worse way there.
+- **RUN** (never designed) costs a step too: he is up again and after them down the hall, two presses of RUN; got away, he stops at the corner.
+- **A miss at HOLD** (never designed): the door is torn open a hand's breadth further and he is a step nearer; the hold goes on. At none left he comes through the door and has them.
+- **A missed PULL is done again**: the hand slips, the case rocks back. The clip has three heaves; the third brings it down.
+- Three steps, death at none left, the first mistake never kills (`DANGER.bookcase`). No answer to a choice: the better way, and a step nearer.
+- Words: SHELF | BED, RUN | DOOR, each on the side where the thing is in the picture.
+- It begins on one of his visits after 16 °C, four seconds after he came in, while he is after nobody and somebody is in the inner hall or the gaming room; once in a game, and once more for whoever comes back from a death in it.
+- The case is back in its place when the scene is over; the door they pulled shut stays shut and he takes nobody of them for 15 s.

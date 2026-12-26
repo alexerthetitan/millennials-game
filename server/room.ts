@@ -13,6 +13,7 @@ import { Chase } from './chase.ts';
 import { Act2 } from './act2.ts';
 import { ACT2, LIGHT_OFF, TURNED } from '../shared/act2/chases.ts';
 import { act2, SCENES } from '../shared/act2/stage.ts';
+import { ACT3 } from '../shared/act3/chases.ts';
 import { Door } from './door.ts';
 import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
@@ -1764,18 +1765,21 @@ export class Room {
   // ── M-131: act 2's two (server/act2.ts) ────────────────────────────────────
   private act2Begins() {
     const { round, sebi } = this;
-    if (round.act !== 2 || !sebi || this.climb || !this.moments.free(round.elapsed) || this.ballot.open) return;
+    const late = round.act === 3;
+    if (round.act < 2 || !sebi || this.climb || this.finale || !this.moments.free(round.elapsed) || this.ballot.open || late && (this.bed || this.visit.view || this.red.thermostat !== 'ice')) return;
     const chain = this.items.chain?.door, shut = [...this.locked ?? [], ...chain ? [chain] : []];
-    const next = this.act2.wanted({ now: round.elapsed, act: round.act, temperature: round.temperature, idle: sebi.takeable, sebi: sebi.snapshot(), dark: this.dark, barred: shut, full: (spot) => !!this.placeShut(spot),
+    const next = this.act2.wanted({ now: round.elapsed, act: round.act, temperature: round.temperature, idle: late ? sebi.prowls : sebi.takeable, sebi: sebi.snapshot(), dark: this.dark, barred: shut, full: (spot) => !!this.placeShut(spot),
       // (Whose phone is gone stands there all the same.)
       living: [...this.sessions.values()].filter((s) => s.character && !s.ghost && this.participants.has(s.character)).map((s) => ({ character: s.character!, pose: s.pose, connected: !!s.socket, hidden: s.hidden, busy: !!(s.hidden || s.seat || s.carrying || s.valve) || sebi.frozen() === s.character })) });
     const player = next && this.living().find((s) => s.character === next.who);
-    if (!next || !player || !this.chase(next.id, player)) return;
+    // (After 16 °C whoever dies in it comes back to before it.)
+    if (!next || !player || !this.chase(next.id, player, undefined, late ? 'dark' : undefined)) return;
     this.act2.begun(next.id, next.who);
     const { you, him } = SCENES[next.id];
     player.pose = { ...you };
     player.act = undefined;
     sebi.stand(him, you);
+    if (next.id === 'bookcase') this.closed = this.closed.filter((id) => id !== 'gaming');
   }
   /** Every tick of it: where they are, and what happens to the flat. */
   private act2Plays(it: Chase, player: Session) {
@@ -1785,13 +1789,18 @@ export class Room {
     player.pose = you;
     sebi.stand(him, you);
     // They go through the doors as they come to them.
-    if (view.part === 'door' || view.part === 'run' && now - view.at >= 28 || view.id === 'redDoor' && !view.end) this.closed = this.closed.filter((id) => id !== (view.id === 'race' ? 'living' : 'sebi'));
+    if (view.id === 'race' && view.part === 'door' || view.part === 'run' && now - view.at >= 28 || view.id === 'redDoor' && !view.end) this.closed = this.closed.filter((id) => id !== (view.id === 'race' ? 'living' : 'sebi'));
     if (hides && !player.hidden && !view.end) { player.hidden = hides; this.resting(); }
+    // M-145: he has them out from under the bed; the door they pulled shut stays shut.
+    if (view.id === 'bookcase') {
+      if (player.hidden && !hides) player.hidden = undefined;
+      if (view.part === 'closed' && !this.closed.includes('gaming')) this.closed = [...this.closed, 'gaming'];
+    }
     if (view.part === 'dark' && now - view.at === LIGHT_OFF && !this.dark.includes('living')) { this.dark = [...this.dark, 'living']; this.bait.delete('living'); this.did(player, 'use'); }
     // As their hands turn it (shared/act2/racing.ts).
     if (view.part === 'valve' && now - view.at === TURNED.on || view.part === 'past' && now - view.at === TURNED.off) this.act2Turns(view.part, view.who);
-    if (view.part === 'falls' && now === view.at) sebi.tumble(now, him.yaw);
-    else if ((view.part === 'falls' || view.part === 'valve') && view.waits) sebi.lies();
+    if (view.id === 'race' && view.part === 'falls' && now === view.at) sebi.tumble(now, him.yaw);
+    else if (view.id === 'race' && (view.part === 'falls' || view.part === 'valve') && view.waits) sebi.lies();
   }
   /** The radiator is whose way it was. */
   private act2Turns(part: string, who: Character) {
@@ -1803,11 +1812,12 @@ export class Room {
     if (!sebi) return;
     if (won) {
       this.act2Turns(last, who);
-      sebi.leaveBe(who, this.round.elapsed + ACT2.spareTicks);
+      sebi.leaveBe(who, this.round.elapsed + (it.id === 'bookcase' ? ACT3 : ACT2).spareTicks);
       return;
     }
     const hiding = !!player!.hidden;
     if (hiding) this.comeOut(player!);
+    if (it.id === 'bookcase') this.act2.undone(it.id);
     if (it.dead) { this.lose(player!); sebi.leaveBe(who, this.round.elapsed); } else sebi.nab(who, hiding);
   }
   /** He has somebody who has had their time in Baia 2: they tear loose or it is over. */
