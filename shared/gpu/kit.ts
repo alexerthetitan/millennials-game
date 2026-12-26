@@ -13,7 +13,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { type DoorLight, KEY_SHADE, type ThreeRenderer, type TvKit } from '../level/model.ts';
 import type { ProbeBox } from '../level/probes.ts';
 import { VIEW, VIEW_NIGHT } from '../level/view.ts';
-import { leafLight, AMBIENT, BEAM, BEAMS, BOUNCE, eyesNight, fill, LANTERN, LANTERN_ROOM, NIGHT_STUDIO, TONE, type RoomLight } from '../level/look.ts';
+import { leafLight, GLASS_NIGHT, AMBIENT, BEAM, BEAMS, BOUNCE, eyesNight, fill, LANTERN, LANTERN_ROOM, NIGHT_STUDIO, TONE, type RoomLight } from '../level/look.ts';
 import { EYES, torchLight } from './torch.ts';
 
 type Builder = { context: Record<string, unknown> };
@@ -52,7 +52,7 @@ function boxProjected(box: ProbeBox) {
   const probe = uniform(box.position), lo = uniform(box.min), hi = uniform(box.max);
   // M-040, acts 1-2: what hangs outside the room's box (the mirror on the hall's divider) looks from the box's edge:
   // from outside it saw only the back of its own wall, black.
-  const newLook: AnyNode = uniform(0).onRenderUpdate(() => TONE.value);
+  const newLook: AnyNode = uniform(0).onRenderUpdate(() => box.glass ? 1 : TONE.value);
   const at: AnyNode = mix(positionWorld, positionWorld.clamp(lo, hi), newLook);
   const mirror = positionViewDirection.negate().reflect(normalView);
   const r = roughness.pow4().mix(mirror, normalView).normalize().transformDirection(cameraWorldMatrix);
@@ -170,7 +170,7 @@ class BakedMaterial extends THREE.MeshStandardNodeMaterial {
   door?: DoorLight;
   /** Rooms differ only in uniforms the lightmap node reads: keep their builds apart (they would share one). */
   customProgramCacheKey() {
-    return super.customProgramCacheKey() + '|look:' + this.light.id + (this.door ? '|door:' + this.door.plane.toArray().join() : '');
+    return super.customProgramCacheKey() + '|look:' + this.light.id + (this.box.glass ? '|glass' : '') + (this.door ? '|door:' + this.door.plane.toArray().join() : '');
   }
   setupLightingModel() {
     return this.door ? onDoor(this.door, true) : new ShadedByKey();
@@ -181,7 +181,9 @@ class BakedMaterial extends THREE.MeshStandardNodeMaterial {
     return EYES.on ? light.add(torchLight(true)) : light;
   }
   setupEnvironment() {
-    return this.probe ? new RadianceOnly((this.probe as AnyNode).mul(probeGain())) : null;
+    if (!this.probe) return null;
+    const seen: AnyNode = (this.probe as AnyNode).mul(probeGain()), { glass } = this.box;
+    return new RadianceOnly(glass ? seen.mul(uniform(1).onRenderUpdate(() => glass.value === 1 ? ((globalThis as AnyNode).__glass ?? GLASS_NIGHT.dark) * BOUNCE.level.value : glass.value ? ((globalThis as AnyNode).__glass ?? GLASS_NIGHT.lit) : 1)) : seen);
   }
   /** M-025 step 1: the lightmap through the room's curve (look.ts), as on the phones and the WebGL path. The
    *  uniforms follow the shared values every render: the flip changes numbers, not the pipeline. */

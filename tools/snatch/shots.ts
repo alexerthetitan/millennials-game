@@ -230,7 +230,7 @@ export async function prepare(s: Stage) {
   s.loan.room('hall');
   for (const body of [...s.bodies.values(), s.sebi]) { body.place('hall', 6, 6, 0); body.pose('Idle01', 0); SOLE.set(body, min(body.spot('LeftFoot').y, body.spot('RightFoot').y)); TALL.set(body, body.spot('Head').y); }
   taller = TALL.get(s.bodies.get(CARRIER)!)! - TALL.get(s.bodies.get('alex')!)!;
-  const root = '/@fs/Users/xer/UnityProjects/Millennials_Game/logs/m095/npm/node_modules/jolt-physics/dist/jolt-physics.wasm';
+  const root = '/@fs/Users/xer/UnityProjects/Millennials_Game/logs/m143/npm/node_modules/jolt-physics/dist/jolt-physics.wasm';
   const g = globalThis as unknown as { __jolt?: unknown };
   const { createPhysics } = await import('./physics/engine.ts'), { buildFlat } = await import('./physics/flat.ts'), { createFall, fallClips } = await import('./physics/tumble.ts');
   g.__jolt ??= (await import(/* @vite-ignore */ root + '.js')).default;
@@ -285,23 +285,25 @@ const baseY = new Map<Who, number>();
 // ── Light and camera ──
 function lamps(s: Stage, t: number) {
   const key = (globalThis as unknown as { __key: { watch(e: object, h: number, g: number): void } }).__key, { camera: c, light } = s;
-  const dir = c.getWorldDirection(V(0, 0, 0)), shot = shotAt(t);
+  const dir = c.getWorldDirection(V(0, 0, 0)), shot = shotAt(t), L = LIGHTS[shot];
   const dip = t > T.sense && t < T.grab ? .55 + .45 * (sin(t * 41) * sin(t * 23) > -.2 ? 1 : .25) : 1;
-  key.watch({ x: c.position.x, z: c.position.z, tx: c.position.x + dir.x, tz: c.position.z + dir.z }, c.position.y, (shot === 'flee' ? .9 : 1.7) * dip);
-  const L = LIGHTS[shot];
+  key.watch({ x: c.position.x, z: c.position.z, tx: c.position.x + dir.x, tz: c.position.z + dir.z }, c.position.y, (L.room ?? 1.7) * dip);
   light.color.set(L.colour);
-  Object.assign(light, { distance: 9, decay: 1.1, penumbra: .8, angle: L.angle * RAD, intensity: L.power * dip });
+  Object.assign(light, { distance: 9, decay: L.decay ?? 1.1, penumbra: .8, angle: L.angle * RAD, intensity: L.power * dip });
   light.position.set(...L.at); light.target.position.set(...L.to);
+  if (red) (red.material as THREE.MeshBasicMaterial).color.setScalar(shot === 'door' ? .4 : 1);
   light.castShadow = true; light.shadow.autoUpdate = true; light.shadow.intensity = 1;
   light.updateMatrixWorld(); light.target.updateMatrixWorld();
 }
 type P3 = [number, number, number];
-const LIGHTS: Record<keyof typeof SHOTS, { at: P3; to: P3; colour: string; angle: number; power: number }> = {
-  door: { at: [7.9, 2.2, 5.9], to: [5.7, 1, 6.1], colour: '#ffe9cf', angle: 38, power: 9 },
-  stare: { at: [5.6, 2.1, 5.7], to: [8.8, 1.2, 6.05], colour: '#dfe8ff', angle: 34, power: 3 },
+/** `room`: the camera's own light on the flat. M-143: the first two pictures were made through the dark sheets that hung in the hall
+ *  then (M-103 took them out); they are as dark without them. */
+const LIGHTS: Record<keyof typeof SHOTS, { at: P3; to: P3; colour: string; angle: number; power: number; decay?: number; room?: number }> = {
+  door: { at: [7.9, 2.2, 5.9], to: [5.7, 1, 6.1], colour: '#ffe9cf', angle: 38, power: 4, room: .6 },
+  stare: { at: [5.6, 2.1, 5.7], to: [8.8, 1.2, 6.05], colour: '#dfe8ff', angle: 34, power: 2.8, decay: 1.9, room: .55 },
   grab: { at: [5.75, 2.2, 7.4], to: [6.3, 1.1, 6.0], colour: '#ffe9cf', angle: 45, power: 3 },
   fall: { at: [6.6, 2.4, 5.6], to: [6.1, 0, 6.4], colour: '#ffe9cf', angle: 62, power: 3.4 },
-  flee: { at: [7.6, 2.3, 4.95], to: [8.0, 0, 6.6], colour: '#ffe9cf', angle: 40, power: 5 },
+  flee: { at: [7.6, 2.3, 4.95], to: [8.0, 0, 6.6], colour: '#ffe9cf', angle: 40, power: 5, room: .9 },
 };
 const shotAt = (t: number) => Object.entries(SHOTS).findLast(([, from]) => t >= from)![0] as keyof typeof SHOTS;
 function look(c: THREE.PerspectiveCamera, a: P3, b: P3, fov: number, roll = 0, shake = 0, t = 0) {
