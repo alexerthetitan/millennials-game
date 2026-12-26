@@ -70,6 +70,9 @@ export async function inPage({ root, scenePath, who, pullL, heave, crash, pairA,
         const side = () => asin(-bones[H].getWorldPosition(V()).sub(bones[s + 'LowerArm'].getWorldPosition(V())).normalize().applyQuaternion(wq(H).invert()).dot(a)), to = Math.max(-26, Math.min(16, side()));
         for (let n = 0; n < 5 && Math.abs(to - side()) > .1; n++) { const was = side(); const q0 = wq(H).clone(); let best = 1e9, bq = q0; for (const d of [to - was, was - to]) { put(H, q0.clone().multiply(Q().setFromAxisAngle(palm, d / DEG))); const e = Math.abs(side() - to); if (e < best) { best = e; bq = wq(H).clone(); } } put(H, bq); }
         const F = s + 'Foot', L = s + 'LowerLeg', D = delta(F, L), f0 = P0[s + 'Toes'].clone().sub(P0[F]).normalize(), an = f0.angleTo(f0.clone().applyQuaternion(D)) * DEG; if (an > 56) set(F, L, Q().slerp(D, 56 / an)); } };
+    // The wrist as the check reads it: bent, to the side, twisted; and how far the back is off upright.
+    A.wrist = (s: string) => { const H = s + 'Hand', inv = R0[H].clone().invert(), of = (n: string) => P0[s + n].clone().sub(P0[H]).applyQuaternion(inv), f = of('MiddleProximal').normalize(), a = of('IndexProximal').sub(of('LittleProximal')); a.addScaledVector(f, -a.dot(f)).normalize(); const p = f.clone().cross(a).normalize(), w = bones[H].getWorldPosition(V()).sub(bones[s + 'LowerArm'].getWorldPosition(V())).normalize().applyQuaternion(wq(H).invert());
+      const D = delta(H, s + 'LowerArm'), f0 = P0[H].clone().sub(P0[s + 'LowerArm']).normalize(), tw = 2 * Math.atan2(V(D.x, D.y, D.z).dot(f0), D.w) * DEG; return [Math.atan2(-w.dot(p), w.dot(f)) * DEG, asin(-w.dot(a)), tw > 180 ? tw - 360 : tw < -180 ? tw + 360 : tw]; };
     A.done = () => { holder.updateMatrixWorld(true); A.ease(); settle(); };
     return A; };
   const pr = g.__players.get(who).rig;
