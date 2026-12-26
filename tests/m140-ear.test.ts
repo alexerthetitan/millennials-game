@@ -146,20 +146,26 @@ test('M-140: their view goes with him as he sets off, also on a page whose clock
   const pose = { clip: [], t: .8, weight: 1, x: 0, z: 0, turn: 0, whole: true };
   const run = (gone: number, late: number, fades = false) => {
     const hold = createEarHold(() => []);
-    let follows = 0, jump = 0, was: number | undefined;
+    let follows = 0, jump = 0, low = true, was: number | undefined;
     for (let ms = 0; ms < 4000; ms += 1000 / 60) {
       const real = since + Math.floor(ms / 50), after = (ms / 50 - (gone - since)) / 20;
       const led = fades && after > .3 ? undefined : { victim: 'alex', sebi: { ...pose, weight: fades ? 1 - Math.max(0, after / .3) : 1 } } as unknown as Catching;
-      const got = hold.update({ phase: 'playing', tick: real - late, sebi: { x: .5, z: -.9, yaw: 2, ...(real < gone ? { grab } : {}) } } as unknown as Snapshot, 5000 + ms, 'alex', eye, ms < 300 ? { victim: 'alex', sebi: pose } as unknown as Catching : undefined, led);
+      const state = { phase: 'playing', tick: real - late, players: [{ character: 'alex', ...(real < gone || !fades ? { held: 'ear' } : {}) }], sebi: { x: .5, z: -.9, yaw: 2, ...(real < gone ? { grab } : {}) } } as unknown as Snapshot;
+      const pull = hold.update(state, 5000 + ms, 'alex', eye, ms < 300 ? { victim: 'alex', sebi: pose } as unknown as Catching : undefined, led), got = pull ?? hold.lower(state, 5000 + ms, 'alex', eye, led);
+      if (pull) hold.lower(state, 5000 + ms, 'alex', eye, led);
+      if (!fades && after > .5) { const { work } = got!.sebi, hand = work!.hands.Right!; low &&= work!.bare === true && work!.holds.Right === 'Pinch' && hand.held! > .99 && hand.grasp!.at[1] < eye.y - .6; }
       follows = Math.max(follows, hold.now?.led ?? 0);
+      // All the way round with him, and then the view is theirs again.
+      if (!fades && after > .5 && after < .9) low &&= hold.now!.led > .99 && hold.now!.pull === 0;
+      if (!fades && after > 1.5) low &&= hold.now === undefined;
       let it = got?.sebi as SlapPose | undefined; while (it && !it.work) it = it.over;
       const held = (it?.work?.hands.Right?.held ?? 0) * (it?.weight ?? 0);
       if (was !== undefined) jump = Math.max(jump, Math.abs(held - was));
       was = held;
     }
-    return { follows, jump };
+    return { follows, jump, low };
   };
-  for (const late of [0, 1, 2]) { const { follows, jump } = run(grab.until, late); assert.ok(follows > .9 && jump < .2, `${late}: ${follows} ${jump}`); }
+  for (const late of [0, 1, 2]) { const { follows, jump, low } = run(grab.until, late); assert.ok(low, 'closed and under the eye as long as he leads, the view with him and then free'); assert.ok(follows > .9 && jump < .2, `${late}: ${follows} ${jump}`); }
   const pin = run(grab.hand + 6, 0, true);
   assert.ok(pin.follows === 0 && pin.jump < .25, `${pin.follows} ${pin.jump}`);
 });

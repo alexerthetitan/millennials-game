@@ -114,7 +114,8 @@ export function createEarWalk(clip: (who: Catcher, name: string) => SlapClip | u
     const hisPart = 1 - Math.min(1, from?.sebi.weight ?? 0), theirPart = from?.victim === it.who ? 1 - Math.min(1, from.caught?.weight ?? 0) : 1;
     const turn = it.theirs * smooth(it.in) * theirPart, part = weight * theirPart;
     const heave = HEAVE * Math.sin(it.phase) * smooth(it.tug), lift = smooth(it.lift), { back, ear } = LIFT[it.who];
-    let lead: Handwork | undefined;
+    // The clip has his hand open and flat: thumb and finger stay closed for as long as he leads them.
+    let lead: Handwork | undefined = held ? { upright: 0, neck: 0, bare: true, hands: {}, holds: { Right: 'Pinch' } } : undefined;
     if (lift) {
       const [right, up, before] = ear.map((v, i) => v + MOVES[i] * (pose.t - LIFTED) + HEAVES[i] * heave);
       const way = (r: number, u: number, f: number) => [Math.cos(yaw) * r - Math.sin(yaw) * f, u, -Math.sin(yaw) * r - Math.cos(yaw) * f] as const;

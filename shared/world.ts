@@ -584,7 +584,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-140: past an open leaf he keeps to one side.
     const off = sebi && !sebi.ceiling && !onStairs(sebi) ? aside(sebi, state.closed, roundNow()) : undefined, share = off ? freeOf(had) : 0;
     const grips = me && !security && !spectator ? earHold.update(state, roundNow(), me, eyePose, attack, led, off && { x: off.x * share, z: off.z * share }) : undefined;
-    const smack = grips ?? (attack && led ? after(led, attack) : attack ?? led ?? wrestle);
+    const leads = me && !security && !spectator ? earHold.lower(state, roundNow(), me, eyePose, led) : led;
+    const smack = grips ?? (attack && leads ? after(leads, attack) : attack ?? leads ?? wrestle);
     // M-115a: between their hands while they pull.
     if (wrestle?.place && state.red?.thermostat === 'table' && red) {
       red.thermostat.position.set(wrestle.place.x, wrestle.place.y, wrestle.place.z);
