@@ -1351,3 +1351,5 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **Lost**: they start back clear of the open leaf, shrug, and Sebi storms in at them (`STORM`); the film cuts there and the game's own catch and walk by the ear follow at once.
 - **Fists, eyes, faces**: Sebi bangs with closed hands and looks at whom he came for; the player looks over the shoulder at the door after each line, and the face goes with the part (`faceIn`, shared/act1/bath.ts). A hammer is in Sebi's hand only when a hand has work, not for a look or fingers alone.
 - **The song is as loud as the voices** (-20 to -24 dB against -16 to -22, no clipping).
+- **His gestures ease in** (`SOONEST`, shared/sebi/talk.ts): a line whose data came late, or one that cuts another off, began in the middle of a gesture and the arm jumped. Holds for every line in the game; the first line's data now loads with his model.
+- **The grab by the ear** is not this card's: M-140 does it once for the whole game. The bathroom ends on Sebi storming in, his arm already up.

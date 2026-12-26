@@ -12,7 +12,7 @@ const front = (actor, middle) => ahead(actor, middle) - Math.PI / 2;
 const takes = {
   Knock: { of: '82_16', FROM: 3.4, TO: 8, MIDDLE: 5, spread: .36 },
   Croon: { of: '120_04', FROM: 2.2, TO: 9.2, MIDDLE: 5.9, spread: .22 },
-  Sing: { of: '26_04', FROM: 1, TO: 8, MIDDLE: 3, fps: 20, roll: true, left: -.25 },
+  Sing: { of: '26_04', FROM: 1, TO: 8, MIDDLE: 3, fps: 20, roll: true, left: .15 },
   Bathe: { of: '02_10', FROM: 4.2, TO: 5.4, MIDDLE: 5.2 },
   Flush: { of: '111_17', FROM: .4, TO: 1, MIDDLE: 3.4 },
 }, HIS = ['Knock', 'Croon'];
