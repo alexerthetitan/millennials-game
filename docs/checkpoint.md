@@ -1,4 +1,4 @@
-# Run (2026-12-26): M-138 standing and setting off · steps 1 and 2 DONE, waiting for the animation check (logs/m138/FOR-CHECKER-3.md)
+# Run (2026-12-26): M-138 standing and setting off · steps 1 and 2 DONE, waiting for the animation check (logs/m138/FOR-CHECKER-4.md)
 Branch card/m-138 (logs/.wt/m-138), from card/m-137 2965d21. Not pushed, not joined. Choices: docs/DECISIONS.md, M-138.
 - Step 1, arms down in the standing clip of Sebi and Rada: shared/characters/standing.ts, tools/moves/hang.ts, tests/m138-standing.test.ts.
 - Step 1b DONE, Rada's hand to his hat (`IdleHat`) begins and ends with the same hanging arms: `CLIPS` in the same file. Then taken out of the game (DECISIONS): Rada no longer plays it.
