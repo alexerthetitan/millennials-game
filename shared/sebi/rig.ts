@@ -527,14 +527,17 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       setTarget('snarl', !stare && mood === 'annoyed' && state ? SNARL * THREE.MathUtils.smoothstep(state.loud, .55, .9) : 0);
       // M-115a: his hate from the floor: brows down, the lips off the teeth, and the jaw grinds: it stands, then slips.
       const rage = look.slap?.fury ?? 0, shock = look.slap?.shock ?? 0;
-      if (shock > 0) { setTarget('horror_stare', 1 - shock); setTarget('eyes_wide', .4 + .6 * shock); setTarget('viseme_D', shock); }
+      const base = stare ? 1 : 0, wide = base * .4 + (1 - base * .4) * shock, still = base * (1 - shock);
+      if (shock > 0) { setTarget('horror_stare', still); setTarget('eyes_wide', wide); setTarget('viseme_D', shock); }
       if (rage > 0) {
-        const slip = look.slap?.jaw ?? 0;
-        setTarget('horror_stare', 1 - .7 * rage);
+        // It comes out of the face he has, the surprise included.
+        const slip = look.slap?.jaw ?? 0, own = Math.min(1, 3 * rage), out = (from: number, to: number) => from + (to - from) * own;
+        setTarget('horror_stare', out(still, 1 - .7 * rage));
+        setTarget('viseme_D', shock * (1 - own));
         setTarget('brows_angry', rage);
         setTarget('snarl', rage * (.85 + .15 * slip));
         setTarget('viseme_B', rage * (.55 + .3 * slip));
-        setTarget('eyes_wide', .15 * rage);
+        setTarget('eyes_wide', out(wide, .15 * rage));
       }
       // Blinks: the director's during a line, otherwise every 2.5–6.5 s (rarely when possessed).
       let blink = 0;

@@ -454,8 +454,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const on = since !== undefined && since < JUMP.for;
     if (!on && !jumping) return;
     jumping = on;
-    model?.jumpers.forEach((it, i) => {
-      const k = on ? since / JUMP.for : 0, high = 4 * k * (1 - k) * (i ? JUMP.plates : JUMP.bowls);
+    model?.jumpers.forEach((it) => {
+      const k = on ? since / JUMP.for : 0, high = 4 * k * (1 - k) * (it.userData.bowls ? JUMP.bowls : JUMP.plates);
       it.matrix.copy(it.userData.home as THREE.Matrix4).multiply(shift.makeTranslation(0, high, 0));
       it.updateMatrixWorld(true);
     });

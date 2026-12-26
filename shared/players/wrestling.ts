@@ -202,9 +202,9 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
         // Missed: he gives nothing, and they do not go through him.
         const short = decided && !decided.won ? .1 * smooth(u / .25) : 0;
         // On his chest, with him for as long as their arms reach, and off: the arms come down as he goes over.
-        const on = decided ? smooth((u - MEETS + .16) / .16) * (1 - smooth((u - MEETS - .22) / .22)) : 0, rests = decided ? smooth((u - MEETS - .26) / .35) : 0;
+        const on = decided ? smooth((u - MEETS + .16) / .16) * (1 - smooth(decided.won ? (u - MEETS - .22) / .22 : (u - MEETS - .12) / .14)) : 0, rests = decided ? smooth((u - MEETS - .26) / .35) : 0;
         const from = { x: SMITH.x + PUSH.x + ARMS[who] - LUNGE.back * (1 - smooth(u / MEETS)) + (decided?.won ? LUNGE.on * smooth((u - MEETS + .04) / .27) : .16 * smooth((u - MEETS + .04) / .16)) - short, z: SMITH.z + PUSH.z - .33 * smooth(hit / .35) }, to = { x: ANVIL.x + TAKE.x + ARMS[who], z: ANVIL.z + TAKE.z }, ends2 = decided?.won ? 1 - smooth((u - 1.8) / .4) : ends;
-        const x = mix(mix(GRIP.x, from.x, goes), to.x, grabs), z = mix(mix(GRIP.z, from.z, goes), to.z, grabs), k = ends2, both = pushing(decided?.won ? wind(CHESTS, u) : -short * .6, .3 * smooth((u - MEETS - .13) / .25));
+        const x = mix(mix(GRIP.x, from.x, goes), to.x, grabs), z = mix(mix(GRIP.z, from.z, goes), to.z, grabs), k = ends2, both = pushing(decided?.won ? wind(CHESTS, u) : -short * .6, decided?.won ? .3 * smooth((u - MEETS - .13) / .25) : 0);
         const facing = Math.atan2(-(SMITH.x - from.x), -(SMITH.z - from.z)), table = Math.atan2(-(ANVIL.x - to.x), -(ANVIL.z - to.z));
         return { ...(decided?.won && u >= GRABS ? { grips: true as const } : {}), victim: who, caught: { ...standing(shove, film, k, { x, z, yaw: mix(waits, facing, goes) + wrap(table - facing) * grabs }, you),
           work: { upright: 0, look: eyes(grabs > .5 ? [ANVIL.x, ANVIL.y, ANVIL.z] : [mix(SMITH.x, SMITH.x + DOWN.x, fall.way), mix(1.5, .7, fall.way), SMITH.z], .6), holds: grabs > .3 ? { Right: 'Grip' } : {},

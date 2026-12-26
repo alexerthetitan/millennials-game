@@ -127,7 +127,7 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi
   const jolt = (at?: number, size = .02) => { const t = at === undefined || state.calm ? 1 : (tick - at) / HZ; return t < 0 || t > .35 ? 0 : Math.sin(t * 60) * size * (1 - t / .35); };
   if (it?.kind === 'hammer') {
     const u = it.end ? (tick - it.end.tick) / HZ : 0, lost = it.end && !it.end.won;
-    // Cut when he goes back from their hands; and once more when he has sat up.
+    // Cut just before their hands land on him; and once more when he has sat up.
     if (it.end?.won && u >= CUTS.fall) return u < CUTS.hate ? falls(u - CUTS.fall, jolt(it.end.tick + CUTS.lands * HZ, .04)) : hate(smooth((u - CUTS.hate) / 3));
     return choice(Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), lost ? jolt(it.end!.tick + FINALE.strikeTicks, .03) : 0, lost ? smooth(u / .6) * (1 - .85 * smooth((u - FINALE.strikeTicks / HZ - .15) / .5)) : 0);
   }

@@ -1141,6 +1141,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     jumper.updateMatrixWorld(true);
     for (const mesh of meshes) { jumper.attach(mesh); mesh.updateMatrix(); mesh.userData.loose = true; }
     jumper.userData.home = jumper.matrix.clone();
+    jumper.userData.bowls = name.endsWith('bowls');
     jumpers.push(jumper);
   }
   // M-115b: where the second row sits at the door stands Sebi's dresser: out of the picture as long as they hold it.
