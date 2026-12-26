@@ -518,7 +518,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       }
     }
     // M-130: his fists on the bathroom door.
-    if (state.moment?.kind === 'chase' && state.moment.id === 'bath' && state.moment.stand) { const since = state.tick - state.moment.at; if (state.moment.part === 'handle' && since < 3) swings.set(state.moment.stand.room, 0); if (!state.moment.waits && fists(state.moment, since).some((n) => since - n < 1)) swings.knock(state.moment.stand.room, roundNow()); }
+    if (state.moment?.kind === 'chase' && state.moment.id === 'bath' && state.moment.stand) { const since = (state.at ?? state.tick) - state.moment.at; if (state.moment.part === 'handle' && since < 3) swings.set(state.moment.stand.room, 0); if (!state.moment.waits && fists(state.moment, since).some((n) => since - n < 1)) swings.knock(state.moment.stand.room, roundNow()); }
     swings.update(state, roundNow());
     wardrobes?.update(state, roundNow(), den, security ? undefined : me);
     if (inside) wardrobes?.inside(inside);

@@ -12,7 +12,7 @@ export type Actor = 'sebi' | 'you';
 /** `to`: a mark, or the other one (then `short` metres are kept, less for every step he is closer). `look`: a mark or the other one,
  *  once there; else the way they came. `over`: so many ticks for all of it, instead of a pace: who comes closer is never there too early
  *  and waits. Who has no cue in a part goes on with the last one. */
-export interface Cue { who: Actor; at: number; to?: string; pace?: number; over?: number; short?: number; look?: string; /** A step back: their face stays where they look. */ back?: true }
+export interface Cue { who: Actor; at: number; to?: string; pace?: number; over?: number; short?: number; look?: string; /** A step back: their face stays where they look. */ back?: true; /** Radians a second they turn with, else 7. */ turn?: number }
 /** One shot, from `at` ticks into its part on; the next one is a cut, unless it has the same `key`. */
 export interface Take { at: number; key: string; from: Frame; to?: Frame; ticks?: number; room?: RoomId }
 export interface Stage {
@@ -111,7 +111,7 @@ export class Staging {
       const at = cue.look === OTHER[who] ? other : this.stage.marks[cue.look] ?? this.stage.sights![cue.look];
       if (far(me, at) > .05) aim = facing(me, at);
     }
-    if (aim !== undefined) { const off = wrap(aim - me.yaw); me.yaw = wrap(me.yaw + Math.max(-TURN, Math.min(TURN, off))); }
+    if (aim !== undefined) { const off = wrap(aim - me.yaw); const most = cue.turn ? cue.turn / HZ : TURN; me.yaw = wrap(me.yaw + Math.max(-most, Math.min(most, off))); }
   }
   /** As far as `keep` metres before them; he never steps back for it. */
   private upTo(me: Point, other: Point, keep: number): Point[] {

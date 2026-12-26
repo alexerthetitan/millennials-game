@@ -12,7 +12,7 @@ import type { SlapPose } from './slapping.ts';
 
 export const HIS_CLIPS = ['Knock', 'Croon', 'Fume'], THEIR_CLIPS = ['Sing', 'Bathe', 'Flush', 'MxShrug', 'Scared'];
 /** Metres from the leaf's face to his hips: his fists are on it; and singing, his arms free of it. */
-const FISTS = .54, SINGS = .92;
+const FISTS = .68, SINGS = .92;
 /** Half a leaf. */
 const LEAF = .03;
 /** Seconds of the song in its clip at which each way through it begins: its beats lie on the marks (shared/chases-act1.ts). */
@@ -77,10 +77,13 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
         ...wrong.map((s, i) => ({ clip: knock, t: AGAIN.from + Math.min(s, AGAIN.for), weight: bangs[i], on: at(FISTS) }))];
     }
     // He walks off, his arms still at it.
-    if (part === 'goes') return song < 0 ? [] : [{ clip: croon, t: Math.min(6.95, song + 4.3 + t * .7), weight: 1 - smooth((t - .9) / .7), top: true }];
+    if (part === 'goes') return song < 0 ? [] : [{ clip: croon, t: Math.min(6.95, song + 4.3 + t * .7), weight: 1 - smooth((t - .9) / .7), top: true,
+      // (Not nearer to the door than his hands reach.)
+      on: { x: sebi.x, z: middle.z + side * Math.max(Math.abs(sebi.z - middle.z), LEAF + SINGS), yaw: sebi.yaw } }];
     if (part === 'caught') {
       const open = OPENS / HZ;
-      return [...bang(1 - smooth((t - open - .05) / .35)), { clip: fume, t: Math.max(0, Math.min(1.96, t - open)), weight: smooth((t - open - .05) / .35), on: { x: sebi.x, z: sebi.z, yaw: sebi.yaw } }];
+      // One more bang, a hand down to the handle, and it flies open. He walks in: only chest and arms are the clip's.
+      return [...bang(1 - smooth((t - .16) / .32)), { clip: fume, top: true, t: Math.max(0, Math.min(1.96, t - open)), weight: smooth((t - open - .05) / .35), on: { x: sebi.x, z: sebi.z, yaw: sebi.yaw } }];
     }
     return [];
   }
@@ -94,10 +97,10 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
     }
     if (part === 'song') {
       // A wrong note: the arms drop, they hold their breath.
-      const wrong = missed(it, t), still = Math.max(0, ...wrong.map((s) => swell(s, .45, .9, .4))), stops = wrong.findLast((s) => s < .7) ?? 0;
+      const wrong = missed(it, t), still = Math.max(0, ...wrong.map((s) => swell(s, .62, .9, .65))), stops = wrong.findLast((s) => s < .7) ?? 0;
       // (The arms fall from where they were: conducting on in the falling, they would whip round.)
       return [{ clip: clip(who, 'Sing'), t: Math.min(6.95, song + t - stops), weight: smooth(t / .35) * (1 - still) * (1 - smooth((t - 4) / .35)), ...(t > .4 && t < 4 ? { mouth: still < .3 ? LA[Math.floor(t * 9) % LA.length] : 'A' } : {}) },
-        ...wrong.map((s) => ({ clip: clip(who, 'Scared'), t: .25 + Math.min(s, 1.4), weight: .85 * swell(s, .35, .8, .4), top: true as const }))];
+        ...wrong.map((s) => ({ clip: clip(who, 'Scared'), t: .25 + Math.min(s, 1.4), weight: .85 * swell(s, .55, .8, .6), top: true as const }))];
     }
     if (part === 'flush') {
       const down = smooth((t - .85) / .4), up = smooth((t - 3.35) / .5), on = { ...STANDS, yaw: facing(STANDS, BUTTON) }, dx = BUTTON.x - STANDS.x, dz = BUTTON.z - STANDS.z, far = Math.hypot(dx, dz), way = { x: dx / far, z: dz / far };
@@ -115,8 +118,8 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
   return function update(state: Snapshot, at: (who: Character) => Intent | undefined): Catching | undefined {
     const it = state.phase === 'playing' && state.moment?.kind === 'chase' && state.moment.id === 'bath' ? state.moment : undefined, { sebi } = state, you = it && at(it.who);
     if (!it?.stand || !sebi || !you || !HIS_CLIPS.every((name) => clip('sebi', name)) || !THEIR_CLIPS.every((name) => clip(it.who, name))) { key = ''; was = before = undefined; return undefined; }
-    // (On the pages' own smooth clock, so between two ticks too.)
-    const t = Math.max(0, (state.tick - it.at) / HZ), now = it.part + it.at, song = it.part === 'song' ? SONG[(it.marks?.[1]?.at ?? 0) - it.at > 46 ? 1 : 0] : was?.song ?? (it.stand.chose === 'song' ? SONG[0] : -1);
+    // (By the pictures' own clock, between two ticks too.)
+    const t = Math.max(0, ((state.at ?? state.tick) - it.at) / HZ), now = it.part + it.at, song = it.part === 'song' ? SONG[(it.marks?.[1]?.at ?? 0) - it.at > 46 ? 1 : 0] : was?.song ?? (it.stand.chose === 'song' ? SONG[0] : -1);
     if (now !== key) { before = was && { his: his(was.part, was.t, was.it, sebi, was.song), theirs: theirs(it.who, was.part, was.t, was.it, you, was.song), t: 0 }; key = now; lastT = t; }
     press += ((it.held ? 1 : 0) - press) * Math.min(1, Math.max(0, t - lastT) * 9);
     lastT = t;

@@ -150,6 +150,8 @@ export type ScareVariant = 'behind' | 'doorway' | 'second' | 'grab' | 'walk' | '
 export type FalseVariant = 'nobody' | 'silent' | 'back' | 'normal' | 'frozen' | 'door';
 
 export interface Snapshot {
+  /** On the pages only (shared/interpolation.ts): where between two ticks this picture is, in ticks. `tick` is whole: movement by it runs at 20 steps a second. */
+  at?: number;
   /** M-115a: the ending, from the moment the thermostat hangs at home again. */
   finale?: FinaleView;
   /** M-115a: every screen shows one film camera, and everybody taps. M-128: or one is chased, chooses and presses, and the others watch. */
