@@ -1,3 +1,9 @@
+# Run (2026-12-26): M-141 the sound sweep · built, not in main
+Branch card/m-141 (logs/.wt/m-141), from main 3c87259. Not pushed; into main only on the coordinator's word. Choices and limits: docs/DECISIONS.md, M-141. Report: vault Codex/Reports, M-141.
+- DONE: the game's files (901 on main) and 84 code-made sounds measured, the shrill ones remade or lowered, what announced a scare taken out where simple, tests/m141-shrill.test.ts.
+- After any join: `node tools/sound/shrill.ts`, then `npm run check`. M-125 and M-126 add their exceptions to `ALLOWED` when they join (DECISIONS). The first build, on the trial join, is branch card/m-141-on-m139.
+- NEXT: Xer's ear on the before/after clip (22 Sunete inainte si dupa.mp4). Nothing was listened to, only measured.
+
 # Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · DONE, waits for its turn to join main
 **Round 3 of the repairs (26 Dec).** The checker's round 2 said FAIL (the pull, both endings, the TV's light). Done since 2b35c2b: a filmed pull with both hands (CMU 18_06) in heaves, filmed steps back (76_11, clip `Reel`) after a win and one after a loss, a visible loss (he drags it back, the camera follows, the blow comes 17 ticks later, the picture stays 1.5 s), one real light for every film picture on the TV (`lamp.film`), cracks and a flicker with each blow, Sebi off the cupboard (`STAND`).
 

@@ -1567,7 +1567,8 @@ export class Room {
         ...(s.character === frozen ? { held: sebi.lecture ? 'lecture' as const : sebi.slapping ? 'slap' as const : 'ear' as const } : {}) })),
       ...(he.away ? {} : { sebi: { x: he.x, z: he.z, hunting: sebi.hunting, easy: sebi.easy, chasing: sebi.chasing, heading: he.heading } }),
       talking: sebi.talking || !!this.climb?.adita.view(now)?.line,
-      hush: this.atLift || this.scares.brewing || sebi.staring || sebi.aloft || !!this.climb && standStill(this.climb.lift, now),
+      // M-141: they talk on while a scare builds: a sudden silence would announce it.
+      hush: this.atLift || sebi.staring || sebi.aloft || !!this.climb && standStill(this.climb.lift, now),
     });
   }
   private lastWord() {
