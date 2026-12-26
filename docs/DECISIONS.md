@@ -13,6 +13,11 @@
   with it. As filmed, the player pulls with one hand. `shared/characters/arms.ts` puts the hands on the thermostat itself, for any body
   and any point in the world: the door hold can use it too. An arm on its way to a grasp moves by its goal (`held`), and its elbow folds
   only the way an elbow does.
+- Whoever stands with something in the arms has the arms of the filmed carrying walk (`LADEN` in shared/players/rig.ts), in the whole game: over
+  the idle's own arms the hands went to a face or into the body.
+- Limits of a body wherever hands are put on something (shared/characters/arms.ts): a wrist goes 17 degrees to the thumb and 28 to the little finger,
+  a head comes back toward the chest's front when turned, bent and leaning at once, the neck takes what the head is bent over 32 degrees, an upper arm
+  rolls 104 degrees at most. Nobody fidgets (idle habits) while pulled at or with something in the arms.
 - The pull has a film camera of its own (`hold` in shared/moment.ts, key `hammer:hold`): from the wall beside the bench, with both faces.
 - They pull in the air over the corner of the table (`TUG`), so that the two bodies stand 0.7 m apart. Robbed, Sebi stays upright at the
   table, his eyes on whoever has it, until he sets off.

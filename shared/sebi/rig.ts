@@ -45,6 +45,8 @@ export interface SebiLook {
   cower?: boolean;
   /** M-115a: the hammer is in his right hand (the blow itself is a clip, `slap`). */
   smash?: boolean;
+  /** M-115a: in a film camera's picture, with its own light: no lift. */
+  filmed?: boolean;
   listen?: boolean;
   /** Upside down on the ceiling (M-029): his face turns up to the lens. */
   ceiling: boolean;
@@ -69,6 +71,8 @@ const DARK_LIFT = .15;
 const SMASH_LIFT = 1.6;
 /** The camera wall's lift of his skin through its colour, per unit of `lift` (≈ the clothes' emissive lift at mid light). */
 const SKIN_LIFT = 5;
+/** M-115a: in a film camera's picture: his skin takes as much more of its light as the phones' torch gives him (TORCH_ON_HIM). */
+const SKIN_FILMED = 2.6;
 /** M-070: every material of the model by its name. `map`: its possessed picture. `skin`: the camera wall lifts it through
  *  its colour, all four alike (or the face has another tone than the neck, the hand than the forearm). `face`: the face
  *  code's shapes are its own; the clothes' belong to driver.ts. `inside`: casts no shadow. `blood`: its channel of BLOOD. */
@@ -317,11 +321,12 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   let glowMap: THREE.Texture | undefined;
   let level = 1;
   /** The camera wall's lift now: in the new picture he is lit like the room, so only a dark room needs a little. */
-  let raise = TONE.value ? 0 : lift;
+  let raise = TONE.value ? 0 : lift, filmed = false;
   /** Maps and self-light for the current look and room light. Every swap keeps the same shader: a material that ever
    *  has an emissive map has one from the start (the head's glow, or its own colours when lifted). */
   function paint() {
-    unlit.value = 1 / (1 + SKIN_LIFT * raise);
+    const skin = filmed ? SKIN_FILMED : 1 + SKIN_LIFT * raise;
+    unlit.value = 1 / skin;
     for (const [m, look] of looks) {
       m.map = possessed ? look.possessed : look.normal;
       m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
@@ -331,10 +336,10 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
         // the flip). ×2.5 the export's glow when possessed: the eyes must read on a camera tile, and the camera wall
         // (lift) more: its tiles are small and the ceiling zoom is an upscaled tile.
         m.emissiveMap = glowMap;
-        m.emissive.setScalar(possessed ? (lift ? 12 : 2.5) : 0);
-        if (raise) m.color.multiplyScalar(1 + SKIN_LIFT * raise);
+        m.emissive.setScalar(possessed ? (lift && !filmed ? 12 : 2.5) : 0);
+        m.color.multiplyScalar(skin);
       } else if (PARTS[m.name]?.skin) {
-        if (raise) m.color.multiplyScalar(1 + SKIN_LIFT * raise);
+        m.color.multiplyScalar(skin);
       } else if (lift && m.name !== 'SV3_Mouth') {
         m.emissiveMap = m.map;
         m.emissive.setScalar(raise * level);
@@ -487,8 +492,9 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // Near the key light (decay 2, tuned for the capsule's middle) his face took 4–50× the light: scaled back
       // (steps of .05: a repaint is only colours, but not every frame).
       const fresh = TONE.value > 0, want = fresh ? 1 : Math.round((look.dark ? .45 : 1) * look.near * 20) / 20;
-      const up = look.smash ? lift * SMASH_LIFT : !fresh ? lift : look.dark ? lift * DARK_LIFT : 0;
-      if (want !== level || up !== raise) {
+      const up = look.filmed ? 0 : look.smash ? lift * SMASH_LIFT : !fresh ? lift : look.dark ? lift * DARK_LIFT : 0;
+      if (want !== level || up !== raise || filmed !== !!look.filmed) {
+        filmed = !!look.filmed;
         level = want;
         raise = up;
         for (const m of materials) if (!looks.has(m)) m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
