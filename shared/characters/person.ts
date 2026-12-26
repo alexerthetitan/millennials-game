@@ -81,6 +81,7 @@ export function dress(model: THREE.Object3D, soaked?: Soaked, frost?: number): S
       else { patch(source, light, soaked, frost); done.set(source, source); }
     }
     mesh.material = done.get(source)!;
+    if ((mesh.material as THREE.Material).userData.unshaded) mesh.receiveShadow = false;
   });
   model.userData.light = light;
   return light;
