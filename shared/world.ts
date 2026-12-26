@@ -15,7 +15,7 @@ import { pieceRoom, RADIUS, spotRoom } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { offCameras, SIGN_ROOMS } from './haunt.ts';
 import { CAMERA, feeds, feedView } from './level/cameras.ts';
-import { AMBIENT, BEAM, BEAMS, CAMERA_LIT, dayFog, lampsOn, eyesNight, fill, setWatching, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setCleanFloor, setLook, setOldLook, setTheme, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
+import { AIR, AMBIENT, BEAM, BEAMS, CAMERA_LIT, dayFog, lampsOn, eyesNight, fill, setWatching, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setCleanFloor, setLook, setOldLook, setTheme, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
 import { PERSON, STUDIO_ON } from './characters/person.ts';
 import type { Double } from './sebi/double.ts';
 import { createHouse } from './house.ts';
@@ -27,6 +27,7 @@ import { CURTAINS, fromNook, nookOf, type Nook } from './level/hiding.ts';
 import { createWardrobes, type Wardrobes } from './wardrobes.ts';
 import { createCurtains, type Curtains } from './curtains.ts';
 import { createWindows, type Windows } from './windows.ts';
+import { createDust } from './dust.ts';
 import { createPile, HEAP_DIM } from './clothes/pile.ts';
 import { loadClothes } from './clothes/models.ts';
 import { createTvs } from './tvs.ts';
@@ -389,6 +390,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // M-110: what the items do.
   const reactions = createReactions(), handsAt = new THREE.Vector3(), brow = new THREE.Vector3();
   scene.add(reactions.group);
+  // M-146
+  const dust = security ? undefined : createDust();
+  if (dust) scene.add(dust.mesh);
+  if (import.meta.env?.DEV) hooks.push(hook('__air', (on: boolean) => { AIR.value = on ? 1 : 0; }));
   // M-074: the doors of the hiding places, and what is close around the own phone's eye in one.
   let wardrobes: Wardrobes | undefined, curtains: Curtains | undefined, airing: Windows | undefined, den: { id?: string; calm?: boolean; shut?: boolean } | undefined;
   const headAt = new THREE.Vector3();
@@ -917,6 +922,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-080: behind the cloths around the eye nobody sees one, and it draws the whole scene again.
     for (const { room, glass, ends } of mirrors) glass.visible = room === eyeRoom && !onStairs(eye) && !covers?.hides(eye, ...ends);
     fogFor(eyeRoom, inRed(eye));
+    if (yaw !== undefined) dust?.look({ x: eye.x, y: 1.6, z: eye.z }, yaw, pitch ?? 0, TORCH.value, horror, performance.now());
   }
   /** M-031: load Sebi's final model into his group (the world keeps the capsule until it is in). */
   function useSebi(profile: 'tv' | 'phone', renderer: ThreeRenderer, transcoder: string) {
@@ -1203,6 +1209,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     hammering.dispose();
     handlamps.dispose();
     reactions.dispose();
+    dust?.dispose();
     for (const actor of models.values()) actor.dispose();
     lamp.dispose();
     double?.dispose();
