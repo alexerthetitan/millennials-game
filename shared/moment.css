@@ -13,5 +13,8 @@
   /* Under the right thumb, off the middle: what they fight for is there. */
   position: absolute; left: calc(50% + 27cqw); bottom: 6cqh }
 .moment b[data-key]::after { content: attr(data-key); position: absolute; right: -2cqh; top: -1cqh; display: grid; place-items: center; width: 7cqh; height: 7cqh; border-radius: 1.4cqh; background: #162435; color: #fff8df; font-size: 4cqh }
+/* Decided: out of the picture before the hammer falls. */
+.moment.won .pull { opacity: 0; transition: opacity .2s .25s }
+.moment.lost .pull { opacity: 0; transition: opacity .2s .1s }
 .moment.won b, .moment.lost b { opacity: 0; transition: opacity .15s }
 .play.in-moment > :not(.moment, canvas, .view, .snatch-film) { visibility: hidden }

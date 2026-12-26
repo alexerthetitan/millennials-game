@@ -297,7 +297,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       // hands a thermostat apart.
       // M-067: the walk that carries has its own arms.
       // M-115a: and as far as another pose has them, they are not the carry's to bend.
-      const free = busy ? 1 - busy.weight : 1, arm = carry * (1 - (weights.get('WalkCarry') ?? 0)) * free;
+      const free = busy ? 1 - busy.weight * (busy.work!.hands.Right?.held ?? 1) : 1, arm = carry * (1 - (weights.get('WalkCarry') ?? 0)) * free;
       // Standing, the arms are that walk's too, with both feet down: the idle's own arms may be at a face or a hip.
       if (arm > .01 && laden) for (const { bone: name, at } of laden) {
         const bone = bones[name], v = at(LADEN + Math.sin(now / 1000 * 1.7) * .02);
@@ -364,14 +364,14 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       if (one < .02 && !pulled) torn = false;
       return point.lerp(b, one);
     },
-    /** Their colours times `level` (a dark room, a lamp close by), `glow` of them as self-light (the camera wall), and
-     *  `grey`: a dropped phone. */
-    paint(level: number, glow: number, grey?: THREE.Color) {
+    /** Their colours times `level` (a dark room, a lamp close by), `glow` of them as self-light (the camera wall),
+     *  `grey`: a dropped phone, and `fill`: a little more on the face (a film picture, M-115a). */
+    paint(level: number, glow: number, grey?: THREE.Color, fill = 0) {
       for (const m of materials) {
         m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
         if (grey) m.color.multiply(grey);
         // Not greyed: a dropped player in a dark room still has to be found on the cameras.
-        m.emissive.copy(m.userData.glow as THREE.Color).multiplyScalar(glow);
+        m.emissive.copy(m.userData.glow as THREE.Color).multiplyScalar(glow + (/_(Face|Eye)/.test(m.name) ? fill : 0));
       }
     },
     dispose() {

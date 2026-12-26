@@ -374,6 +374,8 @@ export interface RecapView {
   outro?: string;
 }
 export interface RedState {
+  /** M-115a: his last blow has it in pieces; the round is lost in a moment. */
+  broken?: true;
   thermostat: ThermostatPlace;
   /** Where it lies, when it was dropped on the floor. */
   at?: { x: number; z: number };

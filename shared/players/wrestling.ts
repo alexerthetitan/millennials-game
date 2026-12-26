@@ -1,6 +1,7 @@
 // M-115a: the hammer over the thermostat, and the two who pull at it: worked out by every screen for itself from the snapshot. Sebi's
-// blow is a man filmed while nailing (the clip Smash, tools/moves/smash.mjs), wound to the server's tick; the pull is two people filmed
-// while one drags the other by the hand (Tug and Resist, tools/moves/tug.mjs), wound by the bar: the weight goes from leg to leg with it.
+// blow is a man filmed while nailing (the clip Smash, tools/moves/smash.mjs), wound to the server's tick; the pull is people filmed
+// while one drags the other (Tug and Resist, tools/moves/tug.mjs), wound by the bar and by one heave after the other; whoever wins it
+// stumbles back with it (Reel, the same tool).
 // The hands of both are put on the thermostat itself (characters/arms.ts).
 import { TICK_MS, type Character } from '../constants.ts';
 import type { Grasp, Handwork } from '../characters/arms.ts';
@@ -8,7 +9,7 @@ import { ANVIL, SMITH, TUG } from '../finale.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
 import type { Catching } from './catching.ts';
 import type { SlapPose } from './slapping.ts';
-import { PULLER_CLIP, RESIST_CLIP, SMASH_CLIP, type Catcher, type SlapClip } from './slaps.ts';
+import { PULLER_CLIP, REEL_CLIP, RESIST_CLIP, SMASH_CLIP, type Catcher, type SlapClip } from './slaps.ts';
 
 /** Seconds of the clip: one blow of it (hammer down, highest, down), then he looks at what he has hit. */
 export const BLOW = { from: 2.47, top: 2.86, hit: 3.2, look: [3.28, 3.48] } as const;
@@ -16,15 +17,23 @@ export const BLOW = { from: 2.47, top: 2.86, hit: 3.2, look: [3.28, 3.48] } as c
 const RISE = 1.7, HELD = .5, STRIKE = BLOW.hit - BLOW.top;
 /** The clip's plank is so much higher than the kitchen table, and its nail so far from where the thermostat lies (metres; his right, down, back). */
 export const LOWER = { x: 0, y: -.1, z: .06 };
-/** Seconds of the two filmed pulls: Sebi has nearly got it, the puller has, and the step after it is out of his hand. */
+/** Seconds of Sebi's film: he has nearly got it, the puller has, and the step after it is out of his hand. */
 export const DRAG = { his: .1, theirs: .75, won: 1 } as const;
+/** The same of the puller's: low over the bent knees, and up on the step back. A heave takes them so far through it. */
+const HEAVE = { his: .1, theirs: .3, by: .2, every: 1.15, quick: .3 } as const;
+/** 0 to 1: how far a heave has got: thrown into it, then dragged back. */
+export const heave = (t: number) => { const u = t / HEAVE.every - Math.floor(t / HEAVE.every); return u < HEAVE.quick ? smooth(u / HEAVE.quick) : 1 - smooth((u - HEAVE.quick) / (1 - HEAVE.quick)); };
 /** Where they stand for it: the puller so far from the middle, along the way they pull, by the length of their arms; Sebi so far from his
  *  place at the table (metres, radians). */
-const FROM: Record<Character, number> = { alex: .52, rada: .54, marica: .56, klax: .49 };
-export const STAND = { x: .12, z: .06, yaw: .12 };
+const FROM: Record<Character, number> = { alex: .58, rada: .61, marica: .63, klax: .53 };
+export const STAND = { x: .12, z: -.1, yaw: .12 };
 /** Metres (and radians) he gives way when he loses it. */
 const RECOIL = .14;
 const FADE = .3, LIFT = .35;
+/** Seconds from the pull into the steps back. */
+const AWAY = .25;
+/** Seconds: lost, he drags it back to the table; whoever pulled slips off it, one step back, and stands again. */
+const BACK = .5, SLIP = .2, STEP = .5;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -39,7 +48,7 @@ export function between(k: number, give: number, shake: number) {
 }
 type Place = ReturnType<typeof between>;
 
-/** The puller's hands: at both long sides of the near end, thumbs up. (As filmed they pull with the right one.) */
+/** The puller's hands: at both long sides of the near end, thumbs up. */
 export function pulling({ x, y, z }: Place): Record<'Left' | 'Right', Grasp> {
   const { ux, uz } = TUG, near = -.062, half = .062;
   // Right of the way they look (u): (-uz, ux).
@@ -56,12 +65,12 @@ export function keeping({ x, y, z }: Place): Grasp {
 export interface Wrestling extends Catching { place?: Place; still: true }
 
 export function createWrestling(clip: (who: Catcher, name: string) => SlapClip | undefined) {
-  let last = 0, weight = 0, up = 0, tug = 0, give = 0, falls: { next: number; at: number } | undefined, thrust: { tick: number; at: number } | undefined, drag = 0, grip = 0, who: Character | undefined, hold = 0, reel = 0, taken = false, falling = false;
+  let last = 0, weight = 0, up = 0, tug = 0, give = 0, falls: { next: number; at: number } | undefined, thrust: { tick: number; at: number } | undefined, drag = 0, grip = 0, who: Character | undefined, hold = 0, reel = 0, back = 0, beat = 0, taken = false, falling = false;
   /** `now`: ms on the round's clock. `at`: where somebody is drawn, undefined when they are not. */
   return function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): Wrestling | undefined {
     const { sebi, finale, moment } = state, dt = Math.max(0, Math.min(.1, (now - last) / 1000)), fresh = now - last > 1000;
     last = now;
-    if (fresh) weight = tug = up = hold = reel = grip = 0;
+    if (fresh) weight = tug = up = hold = reel = back = grip = 0;
     const pull = moment?.kind === 'hammer' ? moment : undefined;
     if (pull) taken = !!pull.end?.won; else if (sebi?.state === 'Smash') taken = false;
     // Robbed, he stands there a moment: still at the table, his eyes on whoever has it, until he sets off.
@@ -74,13 +83,15 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
     if (pull?.who) who = pull.who;
     const won = taken, over = !pull || pull.end && !won;
     // Kept from them, it is back on the table before the hammer is.
-    tug = step(tug, over ? 0 : 1, over ? .2 : LIFT);
+    tug = step(tug, over ? 0 : 1, over ? BACK : LIFT);
     // Torn out of his hand he gives way, off to his right.
     reel = step(reel, Number(taken), .35);
+    // Won, they go back with it: seconds of that film.
+    back = hold > 0 && pull?.end || taken && hold > 0 || over && back > 0 ? back + dt : 0;
     // Whoever loses lets go.
-    hold = step(hold, over ? 0 : 1, over ? .5 : .35);
+    hold = step(hold, over && (!back || back > STEP) ? 0 : 1, over ? .5 : .35);
     // His left hand is on it as long as it is his: it goes there and lets go in its own time.
-    grip = step(grip, Number(!won && !!pull && !pull.end), .4);
+    grip = step(grip, Number(!won && !!pull && (!pull.end || tug > .2)), .4);
     if (!sebi || weight <= 0) { falls = undefined; taken = false; return undefined; }
     if (finale?.next !== undefined && falls?.next !== finale.next) falls = { next: finale.next, at: clock(finale.next) };
     if (finale?.next === undefined) falls = undefined;
@@ -90,9 +101,12 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
     if (pull) give += (((pull.bar - .5) * .12 + (won ? .1 : 0)) - give) * Math.min(1, dt * 8);
     const t = now / 1000, busy = smooth(tug), effort = state.calm ? .4 : 1;
     if (won) drag = Math.min(DRAG.won, drag + dt); else if (pull) drag += (mix(DRAG.his, DRAG.theirs, pull.bar) - drag) * Math.min(1, dt * 6);
-    const pulls = Math.max(0, drag - .08 * jerk + (won ? 0 : Math.sin(t * 2.7) * .03 * effort));
+    // One heave after the other: the thermostat goes to them, and he takes it back.
+    if (pull && !pull.end) beat = heave((now - clock(pull.since)) / 1000) * effort; else beat -= beat * Math.min(1, dt * 7);
+    const heaves = beat;
+    const pulls = Math.max(0, drag - .08 * jerk + (heaves - .4) * .14 * (1 - smooth(reel)));
     // Won, it does not go back to the table.
-    const place = between(won ? 1 : busy, give - .05 * jerk, (Math.sin(t * 13) * .004 + Math.sin(t * 7.3) * .005) * effort);
+    const place = between(won ? 1 : busy, give + .085 * heaves - .05 * jerk, (Math.sin(t * 13) * .004 + Math.sin(t * 7.3) * .005) * effort);
     // The hammer: up as long as they pull; else by the clock of the next blow. Down as fast as filmed, up in its own time.
     const left = falls ? (falls.at - now) / 1000 : 9, want = pull && !pull.end ? 1 : taken ? .3 : !over ? up : robbed ? .3 : raised(left);
     if (over && left < STRIKE) falling = true; else if (want > up || up <= 0) falling = false;
@@ -103,20 +117,23 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
     // Between two blows he looks at it, breathing.
     const [a, b] = BLOW.look, rests = (1 - smooth(up / .25)) * Number(!!over && !taken && !falling);
     const w = smooth(weight), high = smooth(up), low = 1 - high;
-    const back = smooth(reel) * RECOIL, stands = busy * (1 - smooth(reel)), smith = standing(his, clipAt, w, { x: SMITH.x + back + STAND.x * stands, z: SMITH.z + STAND.z * stands, yaw: SMITH.yaw + back + STAND.yaw * stands }, sebi);
+    const gives = smooth(reel) * RECOIL, stands = busy * (1 - smooth(reel)), smith = standing(his, clipAt, w, { x: SMITH.x + gives + STAND.x * stands, z: SMITH.z + STAND.z * stands, yaw: SMITH.yaw + gives + STAND.yaw * stands }, sebi);
     const work: Handwork = {
       upright: mix(9, 17, smooth(up)), holds: { Left: 'Grip' },
       hands: { Right: { share: low, shift: [LOWER.x, LOWER.y, LOWER.z] },
         Left: { share: 1, loose: .2, shift: [LOWER.x * low, (LOWER.y + .01) * low, LOWER.z * low], ...grip > 0 ? { grasp: keeping(place), held: smooth(grip) } : {} } },
     };
-    const you = who && (pull || tug > 0 || hold > 0 || robbed) ? at(who) : undefined, theirs = who && clip(who, PULLER_CLIP);
+    const you = who && (pull || tug > 0 || hold > 0 || robbed) ? at(who) : undefined, theirs = who && clip(who, PULLER_CLIP), reels = who && clip(who, REEL_CLIP);
     if (you && (busy > 0 || robbed)) work.look = { at: [you.x, 1.45, you.z], share: robbed ? .3 : .3 * busy };
     // (Gone with him, if he goes in the middle of it.)
-    const holds = smooth(hold) * w, caught = you && theirs && holds > 0 ? {
-      ...standing(theirs, pulls, holds, { x: TUG.x - TUG.ux * FROM[who!], z: TUG.z - TUG.uz * FROM[who!], yaw: Math.atan2(-TUG.uz, TUG.ux) }, you),
-      rise: halfway(holds), work: { upright: 0, look: { at: [sebi.x, 1.6, sebi.z] as const, share: .3 }, holds: { Right: 'Grip' } as const,
+    const holds = smooth(hold) * w, off = smooth(back / (won ? AWAY : SLIP)), keeps = holds * (1 - off), bar = (drag - DRAG.his) / (DRAG.theirs - DRAG.his);
+    const theirsAt = Math.max(0, mix(HEAVE.his, HEAVE.theirs, bar) + HEAVE.by * heaves - .05 * jerk);
+    const caught = you && theirs && holds > 0 ? {
+      ...standing(theirs, theirsAt, holds, { x: TUG.x - TUG.ux * FROM[who!], z: TUG.z - TUG.uz * FROM[who!], yaw: Math.atan2(-TUG.uz, TUG.ux) }, you),
+      rise: halfway(holds), work: { upright: 13 * heaves * (1 - off), look: { at: [sebi.x, 1.6, sebi.z] as const, share: .3 }, holds: off > .5 && !won ? {} : { Left: 'Grip', Right: 'Grip' } as const,
         // The goal goes there and back, not the arm's turns: those would swing the elbow round.
-        hands: { Right: { share: 1 / holds, grasp: pulling(place).Right, held: holds } } },
+        hands: Object.fromEntries((['Left', 'Right'] as const).map((side) => [side, { share: 1 / holds, grasp: pulling(place)[side], held: keeps }])) },
+      ...reels && off > 0 ? { over: { clip: reels, t: won ? back : Math.min(back, STEP), weight: holds * off, x: 0, z: 0, turn: 0 } } : {},
     } satisfies SlapPose : undefined;
     return { victim: caught && who, caught, still: true, place: tug > 0 ? place : undefined,
       sebi: { ...smith, work, over: under(resists && stands > 0 ? { clip: besideHammer(resists), t: pulls, weight: stands * w, x: 0, z: 0, turn: 0, rise: halfway(stands) } : undefined,
