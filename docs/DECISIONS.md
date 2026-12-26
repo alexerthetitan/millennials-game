@@ -1517,3 +1517,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Words: SHELF | BED, RUN | DOOR, each on the side where the thing is in the picture.
 - It begins on one of his visits after 16 °C, four seconds after he came in, while he is after nobody and somebody is in the inner hall or the gaming room; once in a game, and once more for whoever comes back from a death in it. Ten seconds of quiet since the last scare are enough (the usual minute is almost never free in act 3). Not while anybody is behind the red door: players who go through it before his first visit do not meet the scene until they are out again.
 - The case is back in its place when the scene is over; the door they pulled shut stays shut and he takes nobody of them for 15 s.
+
+## M-144 (2026-12-26)
+- The TV's loading: all cameras and the warm-up share one `sceneOutputs()`, and the warm-up has the feeds' own pictures; both are part of how three finds a finished material again.
+- On WebGPU a wall behind the loading screen does not draw before it is prepared. A wall rebuilt in the middle of a round and WebGL draw from the start, as before.
+- Preparing the wall in the lobby (repair 3) is not done: numbers and reasons in `docs/tv-loading.md`.

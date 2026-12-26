@@ -17,6 +17,10 @@ Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66
 - 26 Dec: main 350ea6d (M-142's new look) joined.
 - NEXT: "24 Cursa.mp4" whole with the new look, the short film for the checker (logs/m131/FOR-CHECKER.md); into main on the coordinator's word.
 
+# Run (2026-12-26): M-144 the TV's loading, 33 s to 9 s · DONE
+Branch card/m-144 (logs/.wt/m-139) from 350ea6d. Repairs 1 and 2 of docs/tv-loading.md, numbers there; `shared/gpu/wall.ts`, `host/monitor.ts`. Opus reviewer read it: warm-up's pictures and matrices repaired after it.
+
+
 # Run (2026-12-25): M-117 the red room, the hammer and the body in the bed · IN PROGRESS
 Branch card/m-117 (logs/.wt/m-117), main d448034 and card/m-128 5e833a6 (with M-123, M-115a a3b9275) joined. Not pushed; into main only on the coordinator's word. Card: vault Handoff/Task 117. Choices: docs/DECISIONS.md, M-117.
 Xer refused the first clip (neck, anatomy); repaired: head and back in shared/bedlook.ts (limits of a neck, never fast), hands on the thighs, stands up all the way, new blanket (tools/redbed). Clips in real time: main folder, `logs/m117/films.sh NAME klax:me:.28:0 klax:tv:0:0`. Round 4 failed on Alex's sway, the head while bending and the last pose; all three repaired (DECISIONS). Round 5 failed on the TV clip (a shadow and the blanket at a cut), repaired; M-115a's film light up to 490a90f joined. Round 6 asked for.
