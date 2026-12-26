@@ -97,3 +97,5 @@ and a SMALL one, the forearms passing through each other at 7.1 s: the left arm 
 - Not redone: fear drops to calm quickly near the end; roaches in flight are dark specks on the phones (on the TV they are now red-brown).
 
 **Not looked at:** the TV shot with Alex, Rada and Marica; a start from the very ends of the drawer on the real pages (only measured and tested); Sebi walking before that lens; a real phone.
+
+After round 5 (no new round asked): the movement from the drawer's middle is unchanged. A start from its right end now takes two steps back. Things in the drawer are there from its first moment; tall ones grow as they come out from under the worktop. The dark hall in Rada's part is the game: Sebi switches the hall light off after his mirror (server/routines.ts).
