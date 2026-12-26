@@ -1246,9 +1246,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // The dot is the middle of the picture; the target is the best usable object around it. Hidden, the only action is to
     // come out: no outline, USE stays live.
     const kind = picked === undefined ? undefined : pocket[picked];
+    const busy = latest.vermin?.film ? VERMIN.washer : undefined;
     const options = held || ghost || inside || seat || washing() ? [] : allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying,
       me: me ?? undefined, act: latest.act, red: latest.red, sebi: approachable(latest.sebi) && !latest.finale && !latest.players.find((p) => p.character === me)?.talkRest ? latest.sebi : undefined, heat: latest.heat,
-      items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs, closed: latest.closed, lockup: latest.lockup });
+      items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs, closed: latest.closed, lockup: latest.lockup, busy });
     // M-030 step 2: a held valve stays the target while it is still one in front (the server counts on it the same way).
     // M-091: and so does everything else that was pressed.
     // M-119: the aerial stays in their hand whichever way they turn.
@@ -1265,7 +1266,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-030 step 5: a full bag in front of an item says so (it used to be a grey "USE").
     const full = !selected && !held && !ghost && !hidden && !seat && pocket.length >= ITEMS.slots
       && allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying, me: me ?? undefined, act: latest.act, red: latest.red, heat: latest.heat,
-        items: latest.items, selected: kind, stairs: latest.stairs, closed: latest.closed })[0]?.kind === 'pick';
+        items: latest.items, selected: kind, stairs: latest.stairs, closed: latest.closed, busy })[0]?.kind === 'pick';
     // M-055: Baia 2, locked: it gives from inside and from the hall.
     forcing = selected?.kind === 'door' && selected.id === LOCKUP.room && !!latest.lockup?.shut && !hidden && !held && !inRed(player) && !onStairs(player)
       && [LOCKUP.room as string, 'hall'].includes(roomAt(player));
@@ -1292,6 +1293,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       && maySlap(latest, me, { ...player, yaw: faces }, friend.character) ? friend.character : undefined;
     // M-073: last of all a seat. Not between two slaps: a friend on their feet comes before it.
     if (!options.length && !selected && !action && !full && !held && !ghost && !hidden && !standing) selected = seating(player);
+    // M-129: with an arm in the washing machine there is nothing else to do.
+    if (latest.vermin?.film && washing()) { selected = action = cheek = undefined; prying = forcing = false; }
     // M-091: something else than what was pressed: nothing, until the finger is up.
     const does = [selected && nameOf(selected), action?.kind, action && picked, cheek].join();
     if (!pin) doing = does;
@@ -1470,6 +1473,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       if (bent.down === 1 && !bent.up) { yaw = DRUM_LOOK.yaw + clamp(wrapped(yaw - DRUM_LOOK.yaw), BENT.turn); pitch = DRUM_LOOK.pitch + clamp(pitch - DRUM_LOOK.pitch, BENT.nod); }
       if (into >= CUTS.leap + LANDS && !bend.hit) { bend.hit = true; navigator.vibrate?.([160, 40, 90]); }
     }
+    // It ended before the rat was gone (the line dropped, act 3 began): the head comes up again by itself.
+    if (!atIt && bend.down > bend.up) { const up = Math.min(bend.down - bend.up, span * 2.5); pitch -= DRUM_LOOK.pitch * up; bend.up += up; }
     const stoop = bent ? bent.down * (1 - bent.up) : 0;
     const own = { x: gaze.atX, y: EYE_HEIGHT + (SEAT.eyes - EYE_HEIGHT) * lowness(now), z: gaze.atZ, yaw, pitch };
     // (Closer still while they search.)

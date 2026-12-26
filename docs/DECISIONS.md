@@ -1548,3 +1548,13 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The TV's loading: all cameras and the warm-up share one `sceneOutputs()`, and the warm-up has the feeds' own pictures; both are part of how three finds a finished material again.
 - On WebGPU a wall behind the loading screen does not draw before it is prepared. A wall rebuilt in the middle of a round and WebGL draw from the start, as before.
 - Preparing the wall in the lobby (repair 3) is not done: numbers and reasons in `docs/tv-loading.md`.
+
+## M-129, the washing machine without a cutscene (2026-12-26, Xer: "pt player nu as face cutscene", "sa vezi ca si cum ti-ar sari sobolanul pe fata")
+- **Players:** no film on a phone or a laptop. Whoever opens the machine stays in their own eyes: the look goes down to the drum by itself, they can still look about a little, the rat jumps in their face and off again. They are held for 11.5 s and Sebi leaves them alone meanwhile and 5 s after. Everybody else plays on and sees them at the machine; the round is not stopped any more.
+- **One's own arms are not drawn:** tried with the body, the back of the shirt covered the picture.
+- **TV:** keeps its film, the rat jumps into the lens ("cred": shown to Xer). It goes back to its cameras as soon as Sebi hunts, and then plays none of the film's sounds.
+- **Camera:** it stands still. The tremble was put on every shot of the film as if it were held by hand, and a large one at the leap. One short jolt is left, when the rat hits; none in a calm room.
+- **The rat before a lens** is 4.6 times its size, its nose about 6 cm off the TV's lens and 3 cm off a player's eyes: they cut at 4 cm and 1 cm, and any nearer one saw the inside of its head.
+- **Whoever stands by** sees a rat of its own size come out and drop: the large one is only for the lens and the eyes it jumps at (seen from beside it was as big as a dog).
+- **Sound:** `ratSting`, sharp, at the picture of the leap. It is the one exception to "nothing high-pitched", Xer's own wish for this scare. No louder at its peak than the red room's `hit`. A second take, lower (M-141's), is there for Xer to choose; a swap is one file.
+- **The machine is taken** while somebody has an arm in it: nobody else can shut it or take what lies in it (`busy`, shared/level/motion.ts).

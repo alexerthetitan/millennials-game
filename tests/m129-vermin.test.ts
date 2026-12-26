@@ -2,11 +2,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import * as THREE from 'three';
 import { Room } from '../server/room.ts';
 import { APART } from '../server/moments.ts';
 import { HZ } from '../shared/constants.ts';
 import { furniture, roomAt, type Point } from '../shared/level/apartment.ts';
-import { containerById, frontPoint } from '../shared/level/items.ts';
+import { allTargets, containerById, frontPoint } from '../shared/level/items.ts';
 import { blocked, distanceTo, freeNear, move } from '../shared/level/motion.ts';
 import { standing } from '../shared/props.ts';
 import { backWay } from '../server/vermin.ts';
@@ -14,6 +15,7 @@ import { MORE } from '../shared/players/slaps.ts';
 import { shotOf } from '../shared/moment.ts';
 import { cues } from '../shared/cues.ts';
 import { filmRat } from '../shared/vermin/scene.ts';
+import { poses } from '../shared/real/models.ts';
 import { backAt, BENT, BRUSH, CUTS, DRUM_LOOK, FILM_DOOR, filmLit, filmShot, flowing, inWay, LANDS, RUN_LENGTH, runAt, SQUAT, VERMIN } from '../shared/vermin.ts';
 
 type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; carrying?: string };
@@ -120,7 +122,7 @@ test('the rat comes out through the porthole and fills the eyes it jumps at, the
   for (const [eyes, x, y, z] of [[undefined, shot.x, shot.y, shot.z], [own, own.x, own.y, own.z]] as const) {
     assert.equal(filmRat(CUTS.leap - .01, eyes), undefined);
     for (let t = CUTS.leap; t < CUTS.leap + LANDS; t += .004) { const at = filmRat(t, eyes)!; if (Math.abs(at.x - 6.236) < .03) assert.ok(Math.hypot(at.y! + .04 - .43, at.z - 4.103) < .12, `${at.y}`); }
-    for (let t = CUTS.leap + LANDS; t < CUTS.hall; t += .03) { const at = filmRat(t, eyes)!; assert.ok(Math.hypot(at.x - x, at.y! - y, at.z - z) < .4 && at.size! > 2); }
+    for (let t = CUTS.leap + LANDS; t < CUTS.hall; t += .03) { const at = filmRat(t, eyes)!; assert.ok(Math.hypot(at.x - x, at.y! - y, at.z - z) < .66 && at.size! > 3); }
   }
   // Down, and away along the hall, without a jump.
   let last = filmRat(CUTS.leap + LANDS, own)!;
@@ -298,4 +300,46 @@ test('what stands in an opening drawer never goes up through the worktop, and is
     if (k >= 1) assert.equal(now, 1);
   }
   assert.equal(standing(.03, .058, 0, .12, 0), 1, 'what fits lies there as it is');
+});
+
+test('the rat in a face: no part of it comes so near that a lens (.04) cuts its head open', () => {
+  const file = JSON.parse(readFileSync('shared/real/tv/rat.json', 'utf8')), strides = poses('rat', { bones: file.bones, mesh: file.tv }, 'run'), lens = filmShot(CUTS.leap, true);
+  const camera = new THREE.PerspectiveCamera(), at = new THREE.Object3D(), v = new THREE.Vector3();
+  camera.position.set(lens.x, lens.y, lens.z);
+  camera.lookAt(lens.tx, lens.ty, lens.tz);
+  camera.updateMatrixWorld();
+  for (let t = CUTS.leap; t < CUTS.hall; t += 1 / 30) {
+    const it = filmRat(t)!;
+    at.position.set(it.x, it.y ?? 0, it.z);
+    at.rotation.set(-(it.pitch ?? 0) * Math.PI / 180, it.head * Math.PI / 180, (it.roll ?? 0) * Math.PI / 180, 'YXZ');
+    at.scale.setScalar(it.size ?? 1);
+    at.updateMatrixWorld();
+    for (const pose of strides) { const from = pose.getAttribute('position'); for (let i = 0; i < from.count; i += 7) assert.ok(-v.fromBufferAttribute(from, i).applyMatrix4(at.matrixWorld).applyMatrix4(camera.matrixWorldInverse).z > .045, `${t}`); }
+  }
+});
+
+test('while somebody has an arm in the washing machine, nobody else gets at it or at what lies in it', () => {
+  const at = { ...frontPoint(containerById(VERMIN.washer)!) }, item = { id: 1, kind: 'cheie', x: at.x, y: .4, z: at.z, in: VERMIN.washer };
+  const scene = { items: { open: [VERMIN.washer], things: [item], pages: [] } } as unknown as Parameters<typeof allTargets>[2], names = (busy?: string) => [0, 1.57, 3.14, -1.57].flatMap((yaw) => allTargets(at, yaw, { ...scene, busy })).map((o) => o.kind + o.id);
+  assert.ok(names().includes('pick1') && names().includes('open' + VERMIN.washer));
+  assert.ok(!names(VERMIN.washer).some((n) => n === 'pick1' || n === 'open' + VERMIN.washer));
+});
+
+test('the TV says nothing of the washing machine while it shows its cameras, because Sebi hunts', () => {
+  const was = setup().at(), at = 1000 + Math.round((CUTS.leap + .1) * HZ);
+  const heard = (state: string) => [0, 1, 2].flatMap((i) => { const view = (tick: number) => ({ ...was, tick, sebi: { ...was.sebi, state, cycle: undefined }, vermin: { film: { who: 'klax', since: 1000 } } }) as unknown as Parameters<typeof cues>[0]; return cues(view(at + i - 1)!, view(at + i)!, undefined).map(({ name }) => name); });
+  assert.ok(heard('Patrol').includes('ratSting'));
+  assert.ok(!heard('Hunt').some((name) => name.startsWith('rat')));
+});
+
+test('whoever stands by sees a rat as large as a rat, through the porthole and down without a jump', () => {
+  let last = filmRat(CUTS.leap, 'aside')!;
+  for (let t = CUTS.leap; t < VERMIN.filmTicks / HZ; t += 1 / 60) {
+    const at = filmRat(t, 'aside');
+    if (!at) break;
+    assert.ok((at.size ?? 1.2) <= 1.2, `${t}`);
+    if (Math.abs(at.x - 6.236) < .03) assert.ok(Math.abs(at.y! + .04 - .43) < .12, `${at.y}`);
+    assert.ok(Math.hypot(at.x - last.x, (at.y ?? 0) - (last.y ?? 0), at.z - last.z) < .1, `${t}`);
+    last = at;
+  }
 });

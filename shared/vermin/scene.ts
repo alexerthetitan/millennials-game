@@ -10,7 +10,7 @@ import { prop } from '../redroom.ts';
 import type { SlapClip } from '../players/slaps.ts';
 import type { SlapPose } from '../players/slapping.ts';
 import { preload } from '../sound.ts';
-import { BENT, CUTS, DRUM_LOOK, filmShot, flowTick, LANDS, LATE, runAt, SQUAT, VERMIN } from '../vermin.ts';
+import { CUTS, filmShot, flowTick, LANDS, LATE, runAt, SQUAT, VERMIN } from '../vermin.ts';
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (x: number) => { const u = clamp(x); return u * u * (3 - 2 * u); };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k, ramp = (t: number, a: number, b: number) => smooth((t - a) / (b - a)), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -22,20 +22,27 @@ export interface Eyes { x: number; y: number; z: number; yaw: number; pitch: num
 interface Beast { size?: number; roll?: number; x: number; y?: number; z: number; head: number; pitch?: number; gait?: Gait; moving: boolean; gone: number; time?: number }
 /** The TV's lens as it comes out. */
 const LENS: Eyes = (() => { const s = filmShot(CUTS.leap, true), dx = s.tx - s.x, dy = s.ty - s.y, dz = s.tz - s.z; return { x: s.x, y: s.y, z: s.z, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) }; })();
-/** How large it gets before them, and how far off its nose is (metres). */
-const FACE = { size: 2.9, nose: .02 } as const;
+/** How large it gets before them, and how far off its nose is (metres), before the TV's lens and before a player's eyes: always beyond what each cuts off
+ *  (.04 and .01), or one sees into its head. */
+const FACE = { size: 4.6, tv: .062, own: .03 } as const;
 /** Right before those eyes, its nose to theirs: its feet's place. */
-function inFace({ x, y, z, yaw, pitch }: Eyes, t: number) {
-  const ax = -Math.sin(yaw) * Math.cos(pitch), ay = Math.sin(pitch), az = -Math.cos(yaw) * Math.cos(pitch), far = FACE.nose + .112 * FACE.size + .012 * Math.sin(t * 31), low = .034 * FACE.size;
+function inFace({ x, y, z, yaw, pitch }: Eyes, t: number, nose: number) {
+  const ax = -Math.sin(yaw) * Math.cos(pitch), ay = Math.sin(pitch), az = -Math.cos(yaw) * Math.cos(pitch), far = nose + .122 * FACE.size + .012 * Math.sin(t * 31), low = .034 * FACE.size;
   // (Up, as they see it.)
   const ux = Math.sin(yaw) * Math.sin(pitch), uy = Math.cos(pitch), uz = Math.cos(yaw) * Math.sin(pitch);
   return { x: x + ax * far - ux * low, y: y + ay * far - uy * low, z: z + az * far - uz * low, head: Math.atan2(-ax, -az) / DEG, pitch: -pitch / DEG };
 }
 /** Where the washing machine's rat is, `t` seconds after it was opened: out of the drum, into the eyes it jumps at, down and away along the hall.
- *  Without `eyes`: the TV's film, which cuts to the hall as it falls. */
-export function filmRat(t: number, eyes?: Eyes): Beast | undefined {
+ *  Without `eyes`: the TV's film, which cuts to the hall as it falls. `aside`: for whoever stands by: a rat as large as it is, straight out at them and down. */
+export function filmRat(t: number, eyes?: Eyes | 'aside'): Beast | undefined {
   if (t < CUTS.leap) return undefined;
-  const to = inFace(eyes ?? LENS, t);
+  if (eyes === 'aside') {
+    if (t >= CUTS.hall) return filmRat(t);
+    // It meets the film's fall at the cut, at that speed.
+    const u = (t - CUTS.leap) / (CUTS.hall - CUTS.leap);
+    return { x: mix(6.45, 5.98, u ** .7), y: .35 + .07 * u + .3 * Math.sin(Math.PI * u) * ramp(u, .25, .8), z: 4.1, head: mix(-90, -88, u), pitch: 26 * Math.sin(Math.PI * u) + 4 * u, gait: 'run', moving: true, gone: .02 + .08 * u };
+  }
+  const to = inFace(eyes ?? LENS, t, eyes ? FACE.own : FACE.tv);
   if (t < CUTS.hall) {
     const u = clamp((t - CUTS.leap) / LANDS), k = u ** 1.25, by = (a: number, m: number, c: number) => mix(mix(a, m, k), mix(m, c, k), k), turn = ramp(k, .15, .9);
     return { x: by(6.45, 6.16, to.x), y: by(.35, .45, to.y), z: by(4.1, 4.103, to.z), head: -90 + wrap((to.head + 90) * DEG) / DEG * turn, pitch: mix(10, to.pitch, turn), roll: u < 1 ? 0 : 7 * Math.sin((t - CUTS.leap - LANDS) * 24), size: mix(RAT, FACE.size, k * k), gait: 'run', moving: true, gone: .07 + (t - CUTS.leap) * 1.6 };
@@ -159,8 +166,8 @@ export function createCritters(phone: boolean, real: Real) {
       if (it?.film && !film) preload('clothesDrop', 'cupboardOpen', 'laundry', 'ratLeap', 'ratSting', 'footstep', 'dropThud');
       film = !!it?.film;
       filming = cuts;
-      // (For everybody else it jumps at where their eyes are.)
-      if (it?.film) stand(filmRat((flow - it.film.since) / HZ, cuts ? undefined : eyes ?? { x: BENT.x, y: BENT.y, z: BENT.z, ...DRUM_LOOK }));
+      // (Large only before a lens or the eyes it jumps at: from beside it was as big as a dog.)
+      if (it?.film) stand(filmRat((flow - it.film.since) / HZ, cuts ? undefined : eyes ?? 'aside'));
       else if (it?.run) {
         const place = runAt((flow - it.run.since) / HZ, state.players.filter((p) => !p.ghost && !p.hidden));
         stand(place && { x: place.x, z: place.z, head: place.yaw / DEG, gait: place.moving ? 'run' : 'walk', moving: place.moving, gone: place.gone, time: now / 1000 }, RUNNER, state.dark.includes('hall') ? UNLIT : 1);

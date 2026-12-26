@@ -124,7 +124,7 @@ const FAR = [2.75, 2.85, 2.95, 3.15];
 
 const HUNTS: ReadonlySet<string | undefined> = new Set(['Hunt', 'EjectPlayer', 'Carry', 'LockUp', 'Lecture']);
 /** Sebi is after somebody, or about to be: the TV is needed for its cameras and its warning. */
-const hunting = (sebi: Snapshot['sebi']) => HUNTS.has(sebi?.state) || sebi?.cycle?.phase === 'signs' || sebi?.cycle?.phase === 'hunt';
+export const hunting = (sebi: Snapshot['sebi']) => HUNTS.has(sebi?.state) || sebi?.cycle?.phase === 'signs' || sebi?.cycle?.phase === 'hunt';
 /** The film camera of this tick (or between two of them), if any. `wall`: the TV: it goes there with his first blow already, while the phones still run to him. */
 export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'red' | 'sebi' | 'phase' | 'calm' | 'players'>, tick: number, wall: boolean): Shot | undefined {
   if (state.phase !== 'playing') return undefined;
