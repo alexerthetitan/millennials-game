@@ -7,6 +7,7 @@ import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACT3 } from '../shared/act3/chases.ts';
 import { createBookcase } from '../shared/act3/bookcase.ts';
+import { cues } from '../shared/cues.ts';
 import type { SlapClip } from '../shared/players/slaps.ts';
 import { act2Eye, SCENES } from '../shared/act2/stage.ts';
 import { HZ, type Character } from '../shared/constants.ts';
@@ -138,6 +139,9 @@ test('whoever died in it meets it again from before it', () => {
   t.enter();
   t.run({ way: 0, press: false });
   t.tick(2);
+  assert.equal(t.inside.act2.done.has('bookcase'), true, 'whoever plays on has had it');
+  t.tick(5 * HZ);
+  assert.deepEqual(t.room.again(0), { ok: true });
   assert.equal(t.inside.act2.done.has('bookcase'), false);
 });
 
@@ -191,4 +195,27 @@ test('the case comes down only after the third heave, and is upright again once 
   const s = room.snapshot();
   bodies(s, s.tick * 50, () => undefined);
   assert.deepEqual(bodies.wreck(), { tilt: 0 });
+});
+
+test('let go of the handle, the door comes open again and is shut all the same at the end', () => {
+  const { room, enter, run } = setup(['klax', 'rada']), bodies = createBookcase((who, name) => ({ name, who }) as unknown as SlapClip);
+  enter('klax');
+  let was = 0, back = 0, end = 0;
+  run({ way: 0, then: 1, hold: (t) => t < 34 || t > 46 }, (it) => {
+    const s = room.snapshot(), got = bodies(s, s.tick * 50, () => undefined);
+    if (it.part !== 'shut' && it.part !== 'closed') return;
+    back = Math.max(back, was - got!.sebi.t); was = end = got!.sebi.t;
+  });
+  assert.ok(back > .02, 'goes back');
+  assert.ok(end > 3.2, 'and is shut: ' + end);
+});
+
+test('every press is heard once, whenever it is known', () => {
+  for (const [bad, sound] of [[-1, 'drawerOpen'], [1, 'cupboardClose']] as const) {
+    const { room, enter, run } = setup(['klax', 'rada']);
+    enter('klax');
+    let was = room.snapshot(), heard = 0;
+    run({ way: 0, then: 1, press: (n) => n !== bad }, (it) => { const s = room.snapshot(); if (/^(pull|slip|falls)/.test(it.part)) heard += cues(was, s, 'klax').filter((c) => c.name === sound && c.volume >= .55).length; was = s; });
+    assert.equal(heard, bad < 0 ? 3 : 5, sound);
+  }
 });

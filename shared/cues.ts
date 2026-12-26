@@ -88,6 +88,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (!arrived) for (const id of new Set([...now.closed, ...before.closed])) {
     const shut = now.closed.includes(id), at = doorAt.get(id);
     if (shut === before.closed.includes(id) || !at) continue;
+    // M-145: it has its door's sounds itself.
+    if (id === 'gaming' && now.moment?.kind === 'chase' && now.moment.id === 'bookcase') continue;
     // The front door (its token means open) is heard through the whole flat.
     if (id === FRONT_OPEN) add(shut ? 'redDoorCreak' : 'doorClose', shut ? .9 : 1, from(at));
     // M-049: Bunica slams hers herself (shared/granny/sound.ts).
@@ -215,7 +217,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-128: how a press went; and torn loose.
   if (it?.kind === 'chase') {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
-    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
+    if (it.id !== 'bookcase') for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
     // M-131: over the coffee table.
     if (it.id === 'race' && it.part === 'falls' && now.sebi) {

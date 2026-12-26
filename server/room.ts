@@ -267,6 +267,8 @@ export class Room {
   /** M-123: how often they went on from a death (stars). */
   private returns = 0;
   private deaths = new Deaths<Flat>();
+  /** M-145: which of them was the bookcase's. */
+  private caseDeath?: number;
 
   private readonly now: () => number;
   private readonly ejects: boolean;
@@ -608,6 +610,7 @@ export class Room {
     this.ghosts = [];
     this.returns = 0;
     this.deaths = new Deaths();
+    this.caseDeath = undefined;
     this.slaps = [];
     this.climb = this.santas = undefined;
     this.freshPlaces();
@@ -663,6 +666,8 @@ export class Room {
   /** The TV chose whose death has not happened: on from the last checkpoint before it. */
   again(n: unknown): Result {
     if (this.phase !== 'lost' || !this.choices().some((choice) => choice.n === n)) return { ok: false, error: 'invalid' };
+    // M-145: whoever comes back from before the bookcase's death meets it again; anybody else has had it.
+    if (this.caseDeath !== undefined && (n as number) <= this.caseDeath) { this.act2.undone('bookcase'); this.caseDeath = undefined; }
     const { mark, dead } = this.deaths.back(n as number), { place, flat } = mark, now = this.round.elapsed;
     this.returns++;
     this.round.resume(mark.temperature);
@@ -1817,8 +1822,7 @@ export class Room {
     }
     const hiding = !!player!.hidden;
     if (hiding) this.comeOut(player!);
-    if (it.id === 'bookcase') this.act2.undone(it.id);
-    if (it.dead) { this.lose(player!); sebi.leaveBe(who, this.round.elapsed); } else sebi.nab(who, hiding);
+    if (it.dead) { this.lose(player!); if (it.id === 'bookcase') this.caseDeath = this.deaths.count - 1; sebi.leaveBe(who, this.round.elapsed); } else sebi.nab(who, hiding);
   }
   /** He has somebody who has had their time in Baia 2: they tear loose or it is over. */
   private struggle(who: Character) {

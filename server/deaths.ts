@@ -29,6 +29,9 @@ export class Deaths<Flat> {
   big(mark: Mark<Flat>) { this.moment = { ...mark, big: true }; }
   over() { this.moment = undefined; }
 
+  /** How many there are. */
+  get count() { return this.list.length; }
+
   /** `who` died together. */
   fell(who: Character[]) {
     const mark = this.moment ?? this.safe, last = this.list.at(-1);

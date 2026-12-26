@@ -9,7 +9,7 @@ export type Act3Word = 'shelf' | 'door';
 
 export const ACT3 = {
   /** He has been in the flat for so long: his way in is over. */
-  inTicks: 4 * HZ,
+  inTicks: 4 * HZ + 1,
   /** Got away: he takes nobody of them for so long. */
   spareTicks: 15 * HZ,
 } as const;

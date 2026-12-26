@@ -27,6 +27,8 @@ const NEAR = { 1: 2.35, 2: 1.6 } as Record<number, number>, MOST = 2.45;
 const SLIP = .8, BLEND = .16;
 /** The film of the choice goes on slowly (in the bake already); of the door held, from where the choice is over. */
 const WHERE = 1.15, DOOR = .85, HELD = 2.85, UP = 3.4;
+/** Where its film goes back to when they let go, and in how many seconds. */
+const AJAR = 1.45, TEAR = .2;
 /** Where the 0 of each baked piece is. */
 const AT = { Hall: [5.9, 6], Out: [5, 10], Shut: [5, 10] } as Record<string, readonly [number, number]>, ROOM = [4, 10] as const;
 
@@ -57,7 +59,9 @@ export function createBookcase(clip: Clip) {
   const low = createDoorBodies(clip), arm = createStruggling(clip);
   let key = '', from = 0, since = 0, last = 0, wreck = STILL, before = 0;
   /** The heave: when its press was known here and how it went; his own film; how many steps were gone when the door was held. */
-  let said: { at: number; hit: boolean } | undefined, his = 0;
+  let said: { at: number; hit: boolean } | undefined, his = 0, start = 0;
+  /** The door held: where its film is, how many steps were gone, where it is torn back from. */
+  let shut = 0, steps0 = 0, torn: { at: number; from: number } | undefined;
   /** What was drawn in the part before, to go on from there. */
   let drawn: { you?: [string, number]; him?: [string, number] } = {}, left = drawn;
 
@@ -67,12 +71,16 @@ export function createBookcase(clip: Clip) {
     const ago = (tick: number) => now - (state.tick - tick) * TICK_MS, name = it.part + (it.at - it.since);
     if (key !== name) {
       key = name; from = it.at; since = ago(it.at); left = drawn; before = wreck.tilt;
+      // A press known late leaves the heave short of its end: the next goes on from there.
+      start = left.you?.[0] === 'Pull' ? left.you[1] : 0;
+      if (it.part === 'shut') { shut = Math.max(0, (now - since) / 1000); steps0 = it.closer; torn = undefined; } else if (it.part === 'closed') { if (!left.you) shut = HELD; torn = undefined; }
       if (!it.part.startsWith('slip')) said = undefined;
     } else if (from !== it.at) {
       // The scene waits for somebody (server/chase.ts): so do they.
       const by = (it.at - from) * TICK_MS;
       from = it.at; since += by; last += by;
       if (said) said.at += by;
+      if (torn) torn.at += by;
     }
     const t = (now - since) / 1000, dt = Math.max(0, Math.min(.2, (now - last) / 1000)), you = at(it.who) ?? state.players.find((p) => p.character === it.who);
     last = now;
@@ -102,17 +110,18 @@ export function createBookcase(clip: Clip) {
       // (A page that comes in only now: it was pressed when the server says.)
       if (mark?.hit !== undefined && !said) said = { at: Math.max(ago(mark.said ?? mark.at), since + ring * 1000, now - 150), hit: mark.hit };
       if (slips && !said) said = { at: since, hit: false };
-      const gone = said ? (now - said.at) / 1000 : 0;
+      // (Pressed early: it is seen at the ring.)
+      const known = said && now >= said.at ? said : undefined, gone = known ? (now - known.at) / 1000 : 0, begins = start ? Math.min(start, HEAVE.hit[n]) : HEAVE.from[n];
       let film: number, piece = 'Pull', when: number;
-      if (said && !said.hit) {
+      if (known && !known.hit) {
         piece = 'Slip' + (n + 1); film = HEAVE.from[n]; when = Math.min(SLIP, gone);
         wreck = { tilt: mix(heaved(HEAVE.hit[n]), heaved(HEAVE.from[n]), ramp(gone, .05, .3)) };
       } else {
-        film = when = said ? Math.min(HEAVE.to[n], HEAVE.hit[n] + gone) : mix(HEAVE.from[n], HEAVE.hit[n], Math.min(1, t / ring));
+        film = when = known ? Math.min(HEAVE.to[n], HEAVE.hit[n] + gone) : mix(begins, HEAVE.hit[n], Math.min(1, t / ring));
         wreck = { tilt: heaved(film), ...(film > 2.6 ? { mess: film - 2.6, lands: 9 } : {}) };
       }
       // He comes on by himself, never back, and nearer with every mistake; the case takes him with it.
-      const spare = NEAR[steps - it.closer] ?? 0, falls = n === 2 && said?.hit, goal = falls ? HEAVE.to[2] : Math.min(MOST, Math.max(spare, slips || said && !said.hit ? HEAVE.hit[n] + .2 : HEAVE.to[n]));
+      const spare = NEAR[steps - it.closer] ?? 0, falls = n === 2 && known?.hit, goal = falls ? HEAVE.to[2] : Math.min(MOST, Math.max(spare, slips || known && !known.hit ? HEAVE.hit[n] + .2 : HEAVE.to[n]));
       if (!his) his = Math.max(HEAVE.from[n], Math.min(MOST, spare));
       his = falls ? Math.max(his, film) : Math.min(Math.max(his, goal), his + dt * (his < spare ? 1 : .8));
       drawn = { you: [piece, when], him: ['Pull', his] };
@@ -127,7 +136,15 @@ export function createBookcase(clip: Clip) {
       case 'where': return plain('In', WHERE + t);
       case 'falls': wreck = { tilt: tiltIn('Falls', t), mess: t + .5, lands: .72 }; return plain('Falls', t);
       case 'out': case 'door': { const s = t + (it.part === 'door' ? DOOR : 0); wreck = { tilt: tiltIn('Out', s), mess: 3 + s }; return plain('Out', s); }
-      case 'shut': case 'closed': { const s = Math.min(UP, t + (it.part === 'closed' ? HELD : 0)); wreck = { tilt: tiltIn('Shut', s), mess: 6 + s, door: DOORWAY(s) }; return plain('Shut', s); }
+      case 'shut': case 'closed': {
+        // Let go: he tears it open again as far as it was, and they have to pull it shut once more.
+        if (it.part === 'shut' && it.closer > steps0) { steps0 = it.closer; if (shut > AJAR) torn = { at: now, from: shut }; }
+        const back = torn ? (now - torn.at) / 1000 / TEAR : 1;
+        if (torn && back < 1) shut = mix(torn.from, AJAR, smooth(back));
+        else { if (torn) { shut = AJAR; torn = undefined; } const left = (it.part === 'shut' ? UP : UP - HELD) - t; shut = Math.min(UP, shut + dt * Math.max(1, Math.min(2, (UP - shut) / Math.max(.05, left)))); }
+        wreck = { tilt: tiltIn('Shut', shut), mess: 6 + shut, door: DOORWAY(shut) };
+        return plain('Shut', shut);
+      }
       case 'dragged': {
         wreck = { tilt: before * (1 - ramp(t, 0, .4)) };
         const got = both(onward(pose(it.who, 'Drag', t, you), it.who, left.you), onward(pose('sebi', 'Drag_' + it.who, t, sebi), 'sebi', left.him, .3));

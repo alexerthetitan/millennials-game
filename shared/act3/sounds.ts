@@ -22,7 +22,15 @@ const HEART = /^(where|under|door|gripped)$/;
 export function chaseSounds(it: ChaseView, tick: number, prior: ChaseView | undefined, was: number, add: (name: SoundName, volume: number, from: Point) => void) {
   const same = prior && prior.part === it.part && prior.at - prior.since === it.at - it.since, had = same ? was - prior.at : -1, has = tick - it.at;
   for (const [at, name, volume, from] of SOUNDS[it.part] ?? []) if (had < at && has >= at) add(name, volume, from);
-  // The case gives at every heave that comes in time.
-  if (it.part.startsWith('pull')) for (const mark of it.marks ?? []) if (mark.hit && !(same && prior.marks?.find((m) => m.at === mark.at)?.hit)) { add('drawerOpen', 1, CASE); add('cupboardClose', .6, CASE); }
+  // How a press went, when it is seen: at the ring at the earliest; known only as the part ends, the next part says it.
+  const told = (of: ChaseView, by: number, at: number) => of.marks?.find((m) => m.at === at && m.hit !== undefined && by >= at)?.hit;
+  const press = (part: string, hit: boolean) => {
+    if (!part.startsWith('pull')) add(hit ? 'clothesDrop' : 'dropThud', .9, FLOOR);
+    else if (hit) { add('drawerOpen', 1, CASE); add('cupboardClose', .6, CASE); } else { add('cupboardClose', .8, CASE); add('clothesDrop', .8, CASE); }
+  };
+  for (const mark of it.marks ?? []) { const hit = told(it, tick, mark.at); if (hit !== undefined && !(same && told(prior, was, mark.at) !== undefined)) press(it.part, hit); }
+  if (prior && !same && prior.part.startsWith('pull')) for (const mark of prior.marks ?? []) if (told(prior, was, mark.at) === undefined) press(prior.part, !(it.part.startsWith('slip') || it.end && !it.end.won));
+  // Let go of the handle: he has it open a little again.
+  if (same && it.part === 'shut' && it.closer > prior.closer) { add('doorShove', 1, LEAF); add('drawerOpen', .8, LEAF); }
   if (HEART.test(it.part) && Math.floor(has / HZ) !== Math.floor(had / HZ)) add('heartbeat', .8, CASE);
 }
