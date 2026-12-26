@@ -671,7 +671,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
    *  closed door or switched-off light later in the round does not stall a frame (M-021). `compile`: the WebGPU
    *  wall draws every feed's pipeline once instead (its shaders depend on the feed's render pass). */
   async function prepare(renderer: ThreeRenderer, camera: THREE.Camera, target: THREE.RenderTarget | null,
-    compile?: () => void | Promise<void>, draw?: () => void) {
+    compile?: () => void | Promise<void>, draw?: () => void | Promise<void>) {
     if (!model) return;
     await red?.pictures;
     await stairs?.pictures;
@@ -760,7 +760,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       if (lamp.catcher) lamp.catcher.visible = true;
       lamp.aim('living');
       scene.updateMatrixWorld();
-      if (draw) draw();
+      if (draw) await draw();
       else {
         const gl = renderer as THREE.WebGLRenderer;
         const previous = gl.getRenderTarget();

@@ -18,7 +18,7 @@ import { usePersonKit } from '../shared/characters/person.ts';
 import { useGrannyKit } from '../shared/granny/light.ts';
 import { ACTS } from '../shared/constants.ts';
 import { roundNow } from '../shared/pause.ts';
-import { flowTick } from '../shared/vermin.ts';
+import { CUTS, filmShot, flowTick } from '../shared/vermin.ts';
 import { createStatic } from '../shared/static.ts';
 import { nextFocus, type Focus } from './focus.ts';
 import { createBanner } from './votes.ts';
@@ -49,6 +49,9 @@ const ADITA_AFTER = 6000;
 
 /** The camera that becomes the win scene's (its room is where the scene is). */
 const LIVING = feeds.findIndex((feed) => feed.id === 'living');
+
+/** M-129: seconds of the washing machine's film, a first and a last picture of each of its views. */
+const FILM_VIEWS = [0, CUTS.drum - .1, CUTS.drum, CUTS.leap - .1, CUTS.hall, CUTS.hall + 2] as const;
 
 type Region = { x: number; y: number; w: number; h: number };
 
@@ -103,8 +106,21 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
       try {
         // `draw`: both graphs of every feed once (the focus moves mid-round: neither may compile then); the first
         // also renders the key light's shadow pass with every caster in view.
-        await world.prepare(renderer, cameras[0], null, () => wall.warm(), () => {
+        await world.prepare(renderer, cameras[0], null, () => wall.warm(), async () => {
           for (const [i] of cameras.entries()) { wall.draw(i, true); wall.draw(i, false); }
+          // M-129: the washing machine's film looks where the hall's camera never does, and what a feed draws for the first time costs
+          // about 4 ms a thing: its first pictures stood still for half a second. Its views once, a frame each (a pass draws once a frame).
+          const hall = feeds.findIndex((feed) => feed.id === 'hall'), camera = cameras[hall], place = camera.position.clone(), turn = camera.quaternion.clone(), { fov } = camera;
+          for (const t of FILM_VIEWS) {
+            await new Promise<void>((done) => requestAnimationFrame(() => done()));
+            aim(camera, filmShot(t, true));
+            wall.draw(hall, true);
+          }
+          camera.position.copy(place);
+          camera.quaternion.copy(turn);
+          camera.fov = fov;
+          camera.updateProjectionMatrix();
+          camera.updateMatrixWorld();
         });
       } finally {
         resume();
