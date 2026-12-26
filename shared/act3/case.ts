@@ -8,7 +8,7 @@ import type { Wreck } from './bookcase.ts';
 export const CASE = 'gamingBookcase';
 /** Its front foot, and the space it takes with what is on it (metres on the plan). */
 const FOOT = 9.13, ROOM = { x: [2.97, 4.27], y: [.02, 2.15], z: [8.735, 9.2] } as const;
-const COLOURS = ['#7a1f1f', '#1f3a5a', '#c9b98a', '#2f5a3a', '#8a5a1f', '#ddd6c4', '#333a44', '#a33b2a'];
+const COLOURS = ['#4e1c1a', '#1d2b3d', '#8d8265', '#2a4232', '#5e4020', '#979183', '#2a2e35', '#6b2c22'];
 
 /** The case on its hinge, undefined where it stands elsewhere (a flat arranged in the editor) or is not there. */
 export function hingeCase(root: THREE.Object3D): THREE.Object3D | undefined {
@@ -72,7 +72,8 @@ export function createWreck(scene: THREE.Object3D, hinge: THREE.Object3D, phone:
   let books: ReturnType<typeof make>['books'] | undefined, dust: ReturnType<typeof make>['dust'] | undefined, leant = 0;
   function make() {
     let seed = 7;
-    const any = () => (seed = seed * 16807 % 2147483647) / 2147483647, covers = COLOURS.map((color) => prop({ color }, phone));
+    const any = () => (seed = seed * 16807 % 2147483647) / 2147483647, // (On the TV in the scene's own light, like the two of them: a colour that shines by itself is a toy's there.)
+      covers = COLOURS.map((color) => phone ? prop({ color }, true) : new THREE.MeshStandardMaterial({ color, roughness: .85 }));
     const books = Array.from({ length: 34 }, (_, i) => {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(.03 + any() * .03, .19 + any() * .07, .14 + any() * .03), covers[i % covers.length]);
       holder.add(mesh);

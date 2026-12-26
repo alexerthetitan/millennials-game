@@ -81,9 +81,10 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       // (Not one frame, but a while: a screen that is drawn every second frame still sees them turn.)
       // This frame may be drawn, though: in the pose they have, so facing as they did when they got it.
       if (held) rig.root.rotation.y = held = 0;
-      if (!rig.drawn && !fresh) {
+      // (Filmed, their place is in the pose: one picture without it, as they come into the shot, and they stand elsewhere.)
+      if (!rig.drawn && !fresh && !sight.slap?.whole) {
         if (since > .3) jumped = true;
-        else if (!rig.hammering && !sight.slap?.whole) rig.root.rotation.y = held = Math.atan2(Math.sin(posed - at.yaw), Math.cos(posed - at.yaw));
+        else if (!rig.hammering) rig.root.rotation.y = held = Math.atan2(Math.sin(posed - at.yaw), Math.cos(posed - at.yaw));
         return;
       }
       posed = at.yaw;
