@@ -22,6 +22,8 @@ export function timeline(first: Snapshot, now = performance.now()) {
   // On the round's clock (M-046): after a pause the pictures go on where they stood.
   let epoch = roundTime(now) - first.tick * TICK_MS;
   let cursor = first.tick;
+  /** How much longer than TICK_MS a tick of this server takes, learned. */
+  let drift = 0;
   function push(state: Snapshot, at = performance.now()) {
     const latest = queue.at(-1)!;
     if (state.tick < latest.tick) return;
@@ -31,7 +33,13 @@ export function timeline(first: Snapshot, now = performance.now()) {
       queue.length = 0;
       epoch += error;
       cursor = state.tick;
-    } else epoch += Math.max(-1, Math.min(1, error * .04));
+    } else {
+      // M-117: the server's timer takes 51 to 52 ms for a tick of 50. Without `drift` this clock ran ahead of it, was out of snapshots within
+      // seconds, and everything on it went on at 20 steps a second.
+      const nudge = Math.max(-2, Math.min(2, error * .05));
+      drift = Math.max(-5, Math.min(5, drift + nudge * .015));
+      epoch += nudge + drift;
+    }
     queue.push(state);
     if (queue.length > 12) queue.shift();
   }
