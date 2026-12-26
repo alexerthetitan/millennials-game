@@ -37,7 +37,10 @@ const TURNS: Partial<Record<string, Record<string, Turn>>> = { // made
  *  where the footage has the feet; Marica's stand `closer` than in it (his is a stride of 31 cm). `legs`: hip, knee and ankle, each from
  *  the bone above. */
 type Spot = readonly [number, number, number];
-interface Upright { hips: Spot; closer: Spot; turns: Record<string, Turn>; legs: Record<'Left' | 'Right', readonly [Spot, Spot, Spot]> }
+interface Upright { hips: Spot; closer: Spot; turns: Record<string, Turn>; legs: Record<'Left' | 'Right', readonly [Spot, Spot, Spot]>;
+  /** A stretch of the footage (s) that says too much: these bones keep so much of what they do there, from the straight way between its
+   *  two ends. Klax bowed far down, like somebody with a stomach ache: a look at the floor is left. */
+  less?: { from: number; to: number; keep: Record<string, number> } }
 const UPRIGHT: Partial<Record<string, Upright>> = { // solved
   rada: { hips: [-0.0001,0.0138,-0.035], closer: [0,0,0], legs: {"Left":[[0.09658,-0.02033,0.00305],[0,0.4374,0],[0,0.40936,0]],"Right":[[-0.09658,-0.02033,0.00305],[0,0.43735,0],[0,0.40911,0]]}, turns: {
     Hips: [-0.0262, 0, 0, 0.9997],
@@ -50,7 +53,8 @@ const UPRIGHT: Partial<Record<string, Upright>> = { // solved
     RightLowerLeg: [-0.1079, 0.0001, 0.0094, 0.9941],
     RightFoot: [0.0766, -0.0006, -0.0063, 0.997],
   } },
-  klax: { hips: [-0.0002,0.0247,-0.04], closer: [0,0,0], legs: {"Left":[[0.08708,-0.01833,-0.00458],[0,0.39561,0],[0,0.36896,0]],"Right":[[-0.08708,-0.01833,-0.00458],[0,0.39515,0],[0,0.36933,0]]}, turns: {
+  klax: { hips: [-0.0002,0.0247,-0.04], closer: [0,0,0], legs: {"Left":[[0.08708,-0.01833,-0.00458],[0,0.39561,0],[0,0.36896,0]],"Right":[[-0.08708,-0.01833,-0.00458],[0,0.39515,0],[0,0.36933,0]]},
+    less: {"from":0.3,"to":2.7,"keep":{"Hips":0.15,"Spine":0.15,"Chest":0.15,"UpperChest":0.15,"Neck":0.45,"Head":0.45,"LeftShoulder":0.2,"LeftUpperArm":0.2,"LeftLowerArm":0.2,"LeftHand":0.2,"RightShoulder":0.2,"RightUpperArm":0.2,"RightLowerArm":0.2,"RightHand":0.2}}, turns: {
     Hips: [-0.0305, 0, 0.0002, 0.9995],
     Spine: [-0.0305, -0.001, 0.0001, 0.9995],
     Head: [-0.0341, 0.0027, -0.007, 0.9994],
@@ -94,6 +98,14 @@ export function stand(clip: THREE.AnimationClip, by: Upright) {
     const values = Float32Array.from(track.values);
     full.fromArray(turn).normalize();
     for (let i = 0; i < values.length; i += 4) q.fromArray(values, i).normalize().premultiply(full).toArray(values, i);
+    track.values = values;
+  }
+  if (by.less) for (const track of copy.tracks) {
+    const { from, to, keep } = by.less, [bone, what] = track.name.split('.'), much = what === 'quaternion' ? keep[bone] : undefined;
+    if (much === undefined) continue;
+    const at = (track as unknown as { createInterpolant(): THREE.Interpolant }).createInterpolant(), [a, b] = [from, to].map((t) => new THREE.Quaternion().fromArray(at.evaluate(t)).normalize());
+    const values = Float32Array.from(track.values);
+    track.times.forEach((t, i) => { if (t > from && t < to) a.clone().slerp(b, (t - from) / (to - from)).slerp(q.fromArray(values, i * 4).normalize(), much).toArray(values, i * 4); });
     track.values = values;
   }
   const times = Float32Array.from(find(clip, 'Hips.quaternion').times), v = () => new THREE.Vector3();

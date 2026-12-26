@@ -58,6 +58,21 @@ test('M-138: the hand to the hat starts from hanging arms and still gets there',
   assert.ok(Math.abs(hands(clip, 2)[1] - hands(raw, 2)[1]) < .001, 'at the hat it is the film');
 });
 
+test('M-138: Klax looks at the floor while he stands; he does not bow, and nothing jumps', async () => {
+  const { scene } = await load(PLAYER_MODELS.klax.phone), raw = (await load(MOVE_FILES.klax)).animations.find((it) => it.name === 'Idle01')!;
+  const bow = (clip: THREE.AnimationClip) => {
+    const mixer = new THREE.AnimationMixer(scene), at = (name: string) => scene.getObjectByName(name)!.getWorldPosition(new THREE.Vector3()), all: number[] = [];
+    mixer.clipAction(clip).play();
+    // (Once round and over the seam.)
+    for (let i = 0; i < (clip.duration + .5) * 30; i++) { mixer.setTime(i / 30); scene.updateMatrixWorld(true); const v = at('UpperChest').sub(at('Hips')); all.push(Math.atan2(v.z, v.y) * 180 / Math.PI); }
+    mixer.stopAllAction();
+    return { far: Math.max(...all) - Math.min(...all), jump: Math.max(...all.slice(1).map((a, i) => Math.abs(a - all[i]))) };
+  };
+  const was = bow(raw), now = bow(armsDown('klax', raw));
+  assert.ok(was.far > 20, `the footage bows ${was.far}`);
+  assert.ok(now.far < 9 && now.jump < was.jump, `${now.far} ${now.jump}, was ${was.jump}`);
+});
+
 for (const who of ['rada', 'klax', 'marica'] as const) test(`M-138: ${who} stands upright, on the feet of the footage`, async () => {
   const { scene } = await load(PLAYER_MODELS[who].phone), raw = (await load(MOVE_FILES[who])).animations.find((it) => it.name === 'Idle01')!;
   const measure = (clip: THREE.AnimationClip) => {
