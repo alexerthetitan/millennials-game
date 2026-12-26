@@ -14,6 +14,8 @@ export interface Want {
   see: readonly Dot[];
   /** Who stands there: seen with their shoulders, and nothing is seen through them. */
   who: readonly Point[];
+  /** This is not to be hidden by that head (or how far round it the camera may come: metres beside the line to it). */
+  before?: { dot: Dot; head: Point; by: number };
   /** Where these two are, they are apart in the picture. */
   apart?: readonly [Point, Point];
   /** So many metres from this. */
@@ -93,15 +95,16 @@ export function find(want: Want): Frame {
     bad += Math.max(0, half - .74) * 7 + Math.max(0, up + .1 - TALLEST) * 8;
     if (bad >= least) continue;
     for (const dot of see) if (hidden(eye, dot, all) || want.who.some((p) => behind(eye, dot, p))) bad += 3 * (dot.w ?? 1);
+    if (want.before && behind(eye, want.before.dot, want.before.head, want.before.by)) bad += 12;
     if (bad < least) { least = bad; best = eye; }
   }
   return frame(best, [...see, ...shoulders(best, want.who)]);
 }
 const TALLEST = 2 * Math.atan(Math.tan(MOST / 2 / D) * SEEN);
 /** Is it somebody else's body the camera would have to look through? */
-function behind(eye: Point, dot: Point, body: Point) {
+export function behind(eye: Point, dot: Point, body: Point, by = BODY) {
   const dx = dot.x - eye.x, dz = dot.z - eye.z, l = Math.hypot(dx, dz), k = ((body.x - eye.x) * dx + (body.z - eye.z) * dz) / (l * l);
-  return Math.hypot(dot.x - body.x, dot.z - body.z) > .05 && k > 0 && k < 1 && Math.abs((body.x - eye.x) * dz - (body.z - eye.z) * dx) / l < BODY;
+  return Math.hypot(dot.x - body.x, dot.z - body.z) > .05 && k > 0 && k < 1 && Math.abs((body.x - eye.x) * dz - (body.z - eye.z) * dx) / l < by;
 }
 const shoulders = (eye: Point, who: readonly Point[]): Dot[] => who.flatMap((p) => { const l = Math.hypot(p.x - eye.x, p.z - eye.z) || 1, x = (p.z - eye.z) / l * BODY, z = -(p.x - eye.x) / l * BODY; return [{ x: p.x + x, z: p.z + z, y: 1.35 }, { x: p.x - x, z: p.z - z, y: 1.35 }]; });
 /** The middle of them all, how far they reach to each side, and from the lowest to the highest (radians). */
