@@ -6,12 +6,12 @@
 .moment .band + .band { top: auto; bottom: 0 }
 .moment .black { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .35s }
 .moment.fall .black { opacity: 1; transition: opacity .3s .5s }
-.moment.fall .tube { opacity: 0; transition: opacity .25s .35s }
-.moment.quiet .tube { opacity: .35; transition: opacity .25s }
-.moment.quiet .press { opacity: 0; transition: opacity .12s }
+.moment.fall .g-tube { opacity: 0; transition: opacity .25s .35s }
+.moment.quiet .g-tube { opacity: .35; transition: opacity .25s }
+.moment.quiet .g-press { opacity: 0; transition: opacity .12s }
 .moment .pull { position: absolute; left: 50%; bottom: 10cqh; width: min(52cqw, 110cqh); transform: translateX(-50%) }
 /* Decided: out of the picture before the hammer falls. */
 .moment.won .pull { opacity: 0; transition: opacity .2s .25s }
 .moment.lost .pull { opacity: 0; transition: opacity .2s .1s }
-.moment.won .press, .moment.lost .press { opacity: 0; transition: opacity .15s }
+.moment.won .g-press, .moment.lost .g-press { opacity: 0; transition: opacity .15s }
 .play.in-moment > :not(.moment, canvas, .view, .snatch-film) { visibility: hidden }

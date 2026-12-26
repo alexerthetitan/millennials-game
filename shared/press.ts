@@ -31,7 +31,7 @@ const add = (host: HTMLElement, name: string, html: string) => {
 
 /** Two words, left and right. `keys`: a laptop's. */
 export function createWays(host: HTMLElement, keys?: readonly [string, string]) {
-  const el = add(host, 'ways', '<b><span></span><i></i></b><b><span></span><i></i></b>'), sides = [...el.children] as HTMLElement[];
+  const el = add(host, 'g-ways', '<b><span></span><i></i></b><b><span></span><i></i></b>'), sides = [...el.children] as HTMLElement[];
   if (keys) sides.forEach((b, i) => { b.dataset.key = keys[i]; });
   return {
     /** Every frame. `left`: how much of the time, 1 to 0. */
@@ -51,7 +51,7 @@ export function createWays(host: HTMLElement, keys?: readonly [string, string]) 
 
 /** The button. `key`: a laptop's. */
 export function createPress(host: HTMLElement, key?: string) {
-  const el = add(host, 'press', `<u></u><i></i><i></i><b><span></span></b>${CRACK}`), button = el.querySelector('b')!, word = button.firstElementChild!, ring = el.querySelector('i')!;
+  const el = add(host, 'g-press', `<u></u><i></i><i></i><b><span></span></b>${CRACK}`), button = el.querySelector('b')!, word = button.firstElementChild!, ring = el.querySelector('i')!;
   if (key) button.dataset.key = key;
   return {
     /** Every frame. */
@@ -73,7 +73,7 @@ export function createPress(host: HTMLElement, key?: string) {
 
 /** Who pulls harder. */
 export function createTube(host: HTMLElement) {
-  const el = add(host, 'tube', '<div><i></i></div>');
+  const el = add(host, 'g-tube', '<div><i></i></div>');
   el.hidden = false;
   let last = -1;
   return {
