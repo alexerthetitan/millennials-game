@@ -1381,4 +1381,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **The friends talk on while a scare builds up.** M-085 had silenced them, and the sudden silence told that one was coming. `Scares.brewing` stays for M-112, which keeps two events apart with it.
 - The static on the TV comes with Sebi's face, no longer .35 s before it.
 - The snatch by the thermostat: no hum, breath or heartbeat before he comes out; the creak and a quiet room run on, so that there is no hole of silence either.
-- Left as they are, because they are play or approved: breath and heartbeat while hiding, the red room's bed, the music fading before the lost game's door, the santas' dip. Listed in the report.
+- **Hiding:** no heartbeat, no breath and no draining quiet any more when Sebi stops at your hiding place (M-116 had added the breath). They came only with him, so they told of the face or the hand. The other way, sounding all the time one hides, would have changed more.
+- **A ghost made:** on the others' phones and the TV the ghost's sound comes with Sebi's face (`Cue.wait`, `CLOSING`), not .8 s before it. On the caught one's own phone it already came after the face.
+- A thin whine at 14.05 or 15.6 kHz (young ears hear it; M-129 found it) is cut out of dropThud, omenSlam, hit, Adiță's two hits, the santas' film and the winning film; the tool and the test go to 23.5 kHz now (`WHINE`).
+- Left as they are, approved: the music fading before the lost game's door, the santas' dip. The red room's bed comes after M-117 is in main.

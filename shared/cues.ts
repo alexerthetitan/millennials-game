@@ -18,7 +18,10 @@ import { carolOn } from './santas/story.ts';
 import { CARTON, containerById, fusePoint, inHands } from './level/items.ts';
 import type { SoundName, Spot } from './sound.ts';
 
-export interface Cue { name: SoundName; volume: number; /** M-055: where from. */ spot?: Spot }
+export interface Cue { name: SoundName; volume: number; /** M-055: where from. */ spot?: Spot; /** Seconds until it is heard. */ wait?: number }
+
+/** M-141: Sebi has somebody for good: the blood closes in on them for so long, then his face is there. */
+export const CLOSING = .8;
 
 /** How loud something at `at` is for a listener at `ear` (full volume within a metre, silent at `range`). */
 function near(ear: { x: number; z: number } | undefined, at: { x: number; z: number }, range: number) {
@@ -126,7 +129,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     }
     // M-054: the sweater goes over a head: wool over the ears for the one in it.
     if (player.sweater && was && !was.sweater) add('clothesDrop', player.character === me ? 1 : near(ear, player, 8) * .6);
-    if (player.ghost && !was?.ghost) add('ghostTurn', player.character === me ? 1 : .5);
+    // Their own screen turns after his face. The others in the room hear it with the face, not before it (M-141).
+    if (player.ghost && !was?.ghost) list.push({ name: 'ghostTurn', ...(player.character === me ? { volume: 1 } : { volume: .5, wait: CLOSING }) });
     // Out of the red room before the ice broke: the door was forced.
     if (was && !player.ghost && inRed(was) && !inRed(player) && !player.held && (now.red?.found.length ?? 0) < REDROOM.need) add('redDoorCreak', .9);
   }
@@ -275,11 +279,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     // (His steps in the flat: M-116, client/tread.ts.) From the flip on his teeth too, now and then: every second may be it.
     if (now.act === 3 && every(HZ) && chance(now.tick) < .24) add('teethGrind', near(ear, sebi, 7), from(sebi));
   }
-  if (personal && mine?.hidden && sebi?.check?.phase === 'hold' && (sebi.check.spot === mine.hidden || sebi.check.spot === 'red' && mine.hidden.startsWith('red'))) {
-    if (every(HZ)) add('heartbeat', 1);
-    // M-116: he stands there: no step, and then his breath.
-    if (was?.check?.phase === 'warn') add('sebiBreath', 1, from(sebi));
-  }
+  // (M-141: no heartbeat and no breath while he stands at a hiding place: they told that something was coming.)
   // M-108: he is on his way, and by which door is heard from there: at the front door steps, then the lock; the red door creaks; it
   // knocks in the bathroom's pipes. Heard in the whole flat, and in the red room.
   if (sebi?.way && sebi.cycle?.phase === 'signs') {

@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { cues } from '../shared/cues.ts';
+import { cues, CLOSING } from '../shared/cues.ts';
 import { SOUNDS } from '../shared/sound.ts';
 import { HZ, REDROOM } from '../shared/constants.ts';
 import { doors, RED } from '../shared/level/apartment.ts';
@@ -62,7 +62,8 @@ test('ear grab, ghost turn: once, on the change only', () => {
   assert.deepEqual(pair({ players: [player({ held: 'lecture' })] }, { players: [player({ held: 'ear' })] }), [], 'ear → lecture');
   const turned = cues(snap(100), snap(101, { players: [player({ ghost: true })] }), 'alex');
   assert.deepEqual(names(turned), ['ghostTurn']);
-  assert.equal(turned[0].volume, 1, 'your own turn is loud');
+  assert.deepEqual([turned[0].volume, turned[0].wait], [1, undefined], 'your own turn is loud, and comes after his face');
+  assert.equal(cues(snap(100), snap(101, { players: [player({ ghost: true })] }))[0].wait, CLOSING, 'M-141: on the TV with the face, not before it');
   assert.deepEqual(pair({ players: [player({ ghost: true })] }, { players: [player({ ghost: true })] }), []);
 });
 
@@ -115,12 +116,12 @@ test('footsteps, teeth, heartbeat, red door hum: phones only, never on the TV', 
     assert.deepEqual(names(cues(...walking(s * HZ), 'alex')), [], 'not before 16 °C');
   }
   assert.ok(teeth.length > 15 && teeth.length < 45 && new Set(teeth.slice(1).map((s, i) => s - teeth[i])).size > 4, teeth.join(' '));
-  // Heartbeat: hidden in the spot he is holding a check on.
+  // M-141: he stands at their hiding place: no heartbeat and no breath tell of what may come.
   const hidden = { players: [player({ hidden: 'builtInWardrobe' })], sebi: sebi({ check: { spot: 'builtInWardrobe', phase: 'hold' } }) };
-  assert.deepEqual(names(cues(snap(HZ - 1, hidden), snap(HZ, hidden), 'alex')), ['heartbeat']);
+  assert.deepEqual(names(cues(snap(HZ - 1, hidden), snap(HZ, hidden), 'alex')), []);
   assert.deepEqual(names(cues(snap(HZ - 1, hidden), snap(HZ, hidden))), [], 'TV');
   const came = { ...hidden, sebi: sebi({ check: { spot: 'builtInWardrobe', phase: 'warn' } }) };
-  assert.deepEqual(names(cues(snap(HZ, came), snap(HZ + 1, hidden), 'alex')), ['sebiBreath'], 'M-116: he stands there, then his breath, once');
+  assert.deepEqual(names(cues(snap(HZ, came), snap(HZ + 1, hidden), 'alex')), [], 'not as he stops there either');
   const other = { ...hidden, sebi: sebi({ check: { spot: 'bed', phase: 'hold' } }) };
   assert.deepEqual(names(cues(snap(HZ - 1, other), snap(HZ, other), 'alex')), [], 'another spot');
   const warn = { ...hidden, sebi: sebi({ check: { spot: 'builtInWardrobe', phase: 'warn' } }) };
@@ -153,8 +154,8 @@ test('every name cues() can return exists in SOUNDS; the unused ones are listed'
   for (const name of used) assert.ok(name in SOUNDS, name);
   assert.equal(Object.keys(SOUNDS).length, 77, 'the ending (M-115a: five), Proprietara\'s key and her TV (M-119), the two over a player\'s own face (M-105b), the first knock (M-118), the lamp of floor 1 (M-109), what the items do (M-110: eight, and the clank gone), the hammer (M-072), the carton (M-075), 21 of M-024, doors split in two, drawers, cupboards and the valve (M-032b), the climb\'s puzzles (M-042, M-051), his steps on the stairs (M-053), Baia 2 (M-055: five), the plush animals\' feet (M-056), the slap (M-058), the blood and the scares (M-033: five)');
   const unused = Object.keys(SOUNDS).filter((name) => !used.has(name));
-  // faceRoach, faceRat by the screen they run over (client/crawl.ts); bloodHit by the phone he caught (client/play.ts); the omens by the screen a scare is for (client/omens.ts); plushSteps by the phone whose back they are behind (shared/plush/steps.ts); staticBurst/powerCut are played by the flip sting, radiatorTurn by the phone whose thumb is on the valve; keySlip and tvOff by her own sound (shared/granny/sound.ts); wrongTouch (a wrong USE in the red room) has no trigger yet.
-  assert.deepEqual(unused.sort(), ['bloodHit', 'faceRat', 'faceRoach', 'keySlip', 'omenBreath', 'omenCreak', 'omenHit', 'omenSlam', 'plushSteps', 'radiatorTurn', 'staticBurst', 'tvOff']);
+  // faceRoach, faceRat by the screen they run over (client/crawl.ts); bloodHit by the phone he caught (client/play.ts); the omens by the screen a scare is for (client/omens.ts); plushSteps by the phone whose back they are behind (shared/plush/steps.ts); staticBurst/powerCut are played by the flip sting, radiatorTurn by the phone whose thumb is on the valve; keySlip and tvOff by her own sound (shared/granny/sound.ts); ghostTurn is there, with its wait; the heartbeat is played by the phone (client/haunt.ts, client/darksound.ts); sebiBreath waits for the ending's door (M-115b); wrongTouch (a wrong USE in the red room) has no trigger yet.
+  assert.deepEqual(unused.sort(), ['bloodHit', 'faceRat', 'faceRoach', 'ghostTurn', 'heartbeat', 'keySlip', 'omenBreath', 'omenCreak', 'omenHit', 'omenSlam', 'plushSteps', 'radiatorTurn', 'sebiBreath', 'staticBurst', 'tvOff']);
 });
 
 test('M-098: the same tick twice (somebody joins or drops out between two ticks) says what is periodic once, and still tells the news', () => {

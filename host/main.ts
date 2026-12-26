@@ -19,6 +19,7 @@ import { app, avatar, chevron, FACES } from '../shared/lobby.ts';
 import { CHARACTERS, HZ } from '../shared/constants.ts';
 import { connect } from '../shared/connection.ts';
 import { ro, safety } from '../shared/strings.ro.ts';
+import { roundTimeout } from '../shared/pause.ts';
 import { pausePanel } from './pause.ts';
 import { createWarning } from './warning.ts';
 import { playIntro } from './intro.ts';
@@ -278,7 +279,7 @@ connect((socket) => {
     if (!snatch.on && filming && snatching(state.stairs?.taken, state.tick)) lids.open(wallBox(), snatch.end, !!state.calm || !!state.noScares);
     if (phase !== 'playing') lids.stop();
     filming = snatch.on || carol.on;
-    if (late < 500 && heard && state.tick > heard.tick) for (const cue of cues(heard, state)) sound(cue.name, cue.volume * .6);
+    if (late < 500 && heard && state.tick > heard.tick) for (const cue of cues(heard, state)) cue.wait ? roundTimeout(() => sound(cue.name, cue.volume * .6), cue.wait * 1000) : sound(cue.name, cue.volume * .6);
     heard = state;
     saved.observe(state.cleared);
     if (newWin) saved.record(state.recap?.stars);

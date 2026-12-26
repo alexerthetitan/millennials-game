@@ -50,3 +50,10 @@ for i, (g, k) in enumerate(((2, .56), (3, .5), (6, .53)), 1):
     put(f'{G}laugh-{i}.m4a', band(np.tanh(at(band(x, 70, 1500, 3), -12) * 2.4), 70, 1900, 3), long=min(3.6, len(x) / R), end=.35)
 # Only their single high tones out: the slammed door's metal, her show, two of Sebi's programmes.
 for path in (G + 'slam.m4a', G + 'show.m4a', 'shared/audio/tv/sebi-tv-3.m4a', 'shared/audio/tv/sebi-tv-5.m4a'): put(path, tame(was(path), 3 if 'show' in path else 8), end=.01)
+# A thin steady whine near the end of hearing, left in by a recording near a screen (14.05 kHz, 15.6 kHz): only that line is cut out, force and length stay.
+for path, *lines in ((S + 'dropThud.m4a', 15615), (S + 'omenSlam.m4a', 14055), ('shared/audio/horror/hit.m4a', 14055), ('shared/adita/audio/S01_scare_hit.m4a', 14055),
+                 ('shared/santas/film/sound.m4a', 15615), ('host/win/wake/audio/S03_postcredits_hit.m4a', 14055), ('host/win/win-cutscene.mp4', 14055, 15615)):
+    was(path); f = pathlib.Path(T.name) / path.replace('/', '_')
+    kbps = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=bit_rate', '-of', 'csv=p=0', str(f)], capture_output=True, text=True, check=True).stdout.strip().strip(',')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(f), '-map', '0', '-c', 'copy', '-af', ','.join([f'bandreject=f={hz}:width_type=h:w=260' for hz in lines] * 3), '-c:a', 'aac', '-b:a', str(max(96000, int(kbps))), '-movflags', '+faststart', str(root / path)], check=True)
+    print(path, lines, 'Hz out')

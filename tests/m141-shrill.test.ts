@@ -16,6 +16,9 @@ const BRIGHT = { share: .8, seconds: .6 }, HEARD = -34;
 /** People talking have clear high overtones, and s and ș: only a real shriek counts. */
 const VOICES = /^shared\/(audio\/(players|sebi)\/|adita\/audio\/A|granny\/audio\/(voice|door|giggle|grumble)|audio\/phone_message|audio\/tv\/)|^host\/win\/wake\/audio\/P/, VOICE_TONE = 0;
 
+/** The same weight for a thin steady tone above 8 kHz, up to the end of hearing: voices and exceptions of `TONE` too (M-129 found them). */
+const WHINE = -25;
+
 /** By name, each with its reason. Take a line out when its sound is changed. */
 const ALLOWED: Record<string, string> = {
   'shared/adita/audio/A01_buna_dimineata.m4a': 'Adiță\'s own voice, sung out; Xer approved his lines',
@@ -31,6 +34,7 @@ function shrill(m: Measure, voice = false, played = 0) {
   for (const tone of m.tones) if (weight(tone) > (voice ? VOICE_TONE : TONE)) found.push(`${tone.hz} Hz for ${tone.seconds} s at ${tone.at} s`);
   if (!voice && m.chirp > CHIRP) found.push(`a squeak at ${m.chirpHz} Hz, ${m.chirp} s`);
   if (!voice && m.high > BRIGHT.share && m.seconds > BRIGHT.seconds && played > HEARD) found.push(`${Math.round(m.high * 100)} % of it above 2 kHz for ${m.seconds} s`);
+  if (m.whine && m.loud > -80 && weight(m.whine) > WHINE) found.push(`a thin whine at ${m.whine.hz} Hz, ${m.whine.seconds} s`);
   return found;
 }
 
@@ -43,8 +47,8 @@ test('every sound file is measured, as it is now', () => {
 test('no sound file is shrill', () => {
   const list = JSON.parse(readFileSync(LIST, 'utf8')) as Record<string, Entry>, bad: Record<string, string[]> = {};
   for (const [file, m] of Object.entries(list)) {
-    if ('silent' in m || ALLOWED[file]) continue;
-    const found = shrill(m, VOICES.test(file));
+    if ('silent' in m) continue;
+    const found = shrill(m, VOICES.test(file)).filter((f) => !ALLOWED[file] || f.includes('whine'));
     if (found.length) bad[file] = found;
   }
   assert.deepEqual(bad, {});
@@ -68,6 +72,7 @@ test('it would have caught what Xer heard: a squeal, a whistle under other sound
   const thud = SOUNDS.dropThud.synth;
   assert.ok(shrill(measure(draw(tone(4200, 3900, .24)))).length, 'the red door\'s old creak');
   assert.ok(shrill(measure(draw((c, o, t) => { thud(c, o, t); tone(5200, 5200, .4, .15)(c, o, t); }))).length, 'under a thud');
+  assert.ok(shrill(measure(draw((c, o, t) => { thud(c, o, t); tone(15600, 15600, .8, .03)(c, o, t); }))).length, 'a whine only the young hear, under a thud');
   assert.ok(shrill(measure(draw(tone(2700, 3500, .09)))).length, 'a rat');
   assert.deepEqual(shrill(measure(draw(tone(180, 120, .5)))), []);
   assert.deepEqual(shrill(measure(draw(thud))), []);
