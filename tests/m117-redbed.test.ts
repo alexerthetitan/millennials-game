@@ -7,6 +7,7 @@ import { blow } from '../client/hand.ts';
 import { createFingers, createLook, NECK } from '../shared/bedlook.ts';
 import { CHARACTERS, HZ, REDROOM } from '../shared/constants.ts';
 import { blackOut, shotOf } from '../shared/moment.ts';
+import { timeline } from '../shared/interpolation.ts';
 import { doing, hammerOf } from '../shared/players/moves.ts';
 import { FILM, type BedView } from '../shared/possessed.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -155,4 +156,12 @@ test('hands that hang: every finger closes a little towards the palm, and is as 
     curl(0);
     assert.ok(bones[`${side}IndexIntermediate`].quaternion.angleTo(first) < 1e-6);
   }
+});
+
+test('the film of the bed runs on between two ticks, so the camera that creeps by it moves in every picture', () => {
+  const tick = (n: number, bed: BedView) => ({ ...at(bed), tick: n, players: [] }) as unknown as Snapshot;
+  const clock = timeline(tick(100, { who: 'alex', t: 12 }), 1000);
+  clock.push(tick(101, { who: 'alex', t: 12.05 }), 1050);
+  const xs = [1100, 1110, 1120, 1130, 1140].map((ms) => { const s = clock.sample(ms); return shotOf(s, s.tick, true)!.z; });
+  for (let i = 1; i < xs.length; i++) assert.ok(xs[i] < xs[i - 1], `still in picture ${i}`);
 });

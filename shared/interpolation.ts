@@ -16,6 +16,11 @@ function animal(from: PlushAnimal | undefined, to: PlushAnimal, t: number): Plus
   const mix = (a: number, b: number) => a + t * (b - a);
   return { ...interpolate(from, to, t), turn: mix(from.turn, to.turn), nod: mix(from.nod, to.nod), step: mix(from.step, to.step) };
 }
+/** M-117: the film of the one in the red room's bed between two ticks: the TV's camera creeps by it, and stood still in every third picture. */
+function bed(a: Snapshot['red'], b: Snapshot['red'], t: number): Snapshot['red'] {
+  if (!a?.bed || !b?.bed || a.bed.who !== b.bed.who || a.bed.up !== b.bed.up || Math.abs(b.bed.t - a.bed.t) > 1) return a;
+  return { ...a, bed: { ...a.bed, t: a.bed.t + t * (b.bed.t - a.bed.t) } };
+}
 // Keep a playout clock in server ticks. Nudge its epoch slowly to absorb Wi-Fi jitter.
 export function timeline(first: Snapshot, now = performance.now()) {
   const queue = [first];
@@ -42,6 +47,7 @@ export function timeline(first: Snapshot, now = performance.now()) {
     if (!b || cursor <= a.tick) return a;
     const t = (cursor - a.tick) / (b.tick - a.tick);
     return { ...a,
+      ...(a.red?.bed ? { red: bed(a.red, b.red, t) } : {}),
       sebi: b.sebi && interpolate(a.sebi, b.sebi, t),
       ...(a.stairs?.plush && b.stairs?.plush ? { stairs: { ...a.stairs, plush: { ...a.stairs.plush, animals: b.stairs.plush.animals.map((to, i) => animal(a.stairs!.plush!.animals[i], to, t)) } } } : {}),
       players: b.players.map((p) => interpolate(a.players.find((prior) => prior.character === p.character), p, t)),
