@@ -1,8 +1,9 @@
-# Run (2026-12-26): M-138 standing and setting off · step 1 DONE, step 2 in progress
+# Run (2026-12-26): M-138 standing and setting off · steps 1 and 2 DONE, waiting for the animation check
 Branch card/m-138 (logs/.wt/m-138), from card/m-137 2965d21. Not pushed, not joined. Choices: docs/DECISIONS.md, M-138.
 - Step 1, arms down in the standing clip of Sebi and Rada: shared/characters/standing.ts, tools/moves/hang.ts, tests/m138-standing.test.ts.
 - Step 1b DONE, Rada's hand to his hat (`IdleHat`) begins and ends with the same hanging arms: `CLIPS` in the same file. Then taken out of the game (DECISIONS): Rada no longer plays it.
-- Step 2, no more turning on the spot in three frames: in work, shared/characters/setoff.ts.
+- Step 2, no more turning on the spot in three frames: shared/characters/setoff.ts, called from both rig.ts; tests/m138-setoff.test.ts.
+- Step 3 (the lap when getting up from the back): not started, only if cheap.
 - Real page films: `bash logs/m138/film.sh stand|hat|sebi|go film now` in the worktree.
 
 # Run (2026-12-25): M-137 trousers no longer through the shirt · DONE

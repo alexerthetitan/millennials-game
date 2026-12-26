@@ -1268,3 +1268,11 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - Then taken out of what Rada does while he stands (the project's lead, after the animation check): the filmed gesture itself is poor (the elbow goes first, the hand sweeps over the face, the hat does not react). The clip and its repair stay in the files, for a better film of it: it was a `createHabit` in shared/players/rig.ts, like Sebi's watch.
 - Looked at and left alone: crossed arms, happy, scared, the look at the watch (its arms hang), the turns, Klax, Alex and Marica, the second idles, possessed Sebi. The win scene plays the models' own old clip.
 - Sebi closer than 10 degrees: his forearm goes into the shirt.
+
+## M-138 (2026-12-26): setting off
+- Bodies turned on the spot in a frame or three when they set off. Now the head goes first, then the chest, then the hips, and the feet stand in the world until they step: shared/characters/setoff.ts, over the clips, for Sebi and the players. No new footage: the filmed walk and standing stay, only the way from one to the other is worked out (the packed files are being changed by other cards).
+- Drawing only. The server's place and direction, the player's own view, the torch and the catches are as before; so a body is drawn up to a third of a second behind its true direction, never behind its true place.
+- Off while a whole-body clip has them (slaps, the ear, sitting, acts), and nothing is carried over a jump, a pause or a third of a second undrawn.
+- A sharp turn at full speed keeps bent knees and close feet for some frames: the server moves the body at once, and the feet have to catch up. Softer would need the server to start slower.
+- When Sebi looks at somebody and sets off elsewhere, his eyes and head let go after the chest: that is his look (M-068), not the turn.
+- Rada's standing clip itself leans (neck up to 21 cm before the ankles, knees bent about 25 degrees). Not from this, and left as filmed.

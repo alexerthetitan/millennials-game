@@ -49,7 +49,7 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
   }, () => gone, waits);
 
   let last: { x: number; z: number; yaw: number; at: number } | undefined;
-  let vx = 0, vz = 0, turn = 0, back = false, since = 0, fresh = true;
+  let vx = 0, vz = 0, turn = 0, back = false, since = 0, fresh = true, jumped = true;
   return {
     loaded,
     get rig() { return rig; },
@@ -70,12 +70,14 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
         vx += ((jump ? 0 : dx) - vx) * k;
         vz += ((jump ? 0 : dz) - vz) * k;
         turn += (dy - turn) * k;
-      } else if (!last) vx = vz = turn = 0;
+        if (jump) jumped = true;
+      } else if (!last) { vx = vz = turn = 0; jumped = true; }
       if (at.still) vx = vz = turn = 0;
       last = { x: at.x, z: at.z, yaw: at.yaw, at: now };
       since += dt;
       // Nobody drew them last frame: the clips stand still (the time is made up for when they are seen again).
-      if (!rig.drawn && !fresh) return;
+      // (Not one frame, but a while: a screen that is drawn every second frame still sees them turn.)
+      if (!rig.drawn && !fresh) { if (since > .3) jumped = true; return; }
       fresh = false;
       const step = Math.min(.1, since);
       since = 0;
@@ -87,7 +89,8 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
         back = walk.back;
         hips = walk.hips;
       } else back = false;
-      rig.update(step, { speed, turn, back, hips, doing: doing(player, state), slap: sight.slap, feeling: sight.feeling }, now);
+      rig.update(step, { speed, turn, back, hips, jumped, doing: doing(player, state), slap: sight.slap, feeling: sight.feeling }, now);
+      jumped = false;
       // Its shadow slides along (a flat disc in the group).
       const { slap } = sight, c = Math.cos(at.yaw), s = Math.sin(at.yaw);
       if (shadow && (slap?.whole || rig.hammering)) shadowUnder(shadow, body ??= rig.root.getObjectByName('Hips'));
