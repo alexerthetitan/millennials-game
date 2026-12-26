@@ -9,6 +9,8 @@ import type { ThermalRound } from '../server/thermal.ts';
 import { ACT3 } from '../shared/act3/chases.ts';
 import { createBookcase } from '../shared/act3/bookcase.ts';
 import { cues } from '../shared/cues.ts';
+import { timeline } from '../shared/interpolation.ts';
+import type { Snapshot } from '../shared/protocol.ts';
 import type { SlapClip } from '../shared/players/slaps.ts';
 import { act2Eye, SCENES } from '../shared/act2/stage.ts';
 import { HZ, type Character, REDROOM } from '../shared/constants.ts';
@@ -324,4 +326,12 @@ test('killed in it after the case came down, and taken back: it stands again and
   t.tick(6 * HZ);
   assert.deepEqual(t.room.again(0), { ok: true });
   assert.ok(!t.room.snapshot().closed.includes(CASE_DOWN) && !t.inside.act2.done.has('bookcase'));
+});
+
+test('nobody is drawn in their new place before the picture cuts to it; a step into the next part is drawn as ever', () => {
+  const state = (tick: number, part: string, x: number) => ({ tick, players: [{ character: 'alex', x, z: 6, yaw: 0 }], moment: { kind: 'chase', since: 0, part } }) as unknown as Snapshot;
+  const between = (part: string, x: number) => { const line = timeline(state(0, 'flee', 7), 0); for (let n = 1; n <= 3; n++) line.push(state(n, n < 3 ? 'flee' : part, n < 3 ? 7 : x), n * 50); return line.sample(225).players[0].x; };
+  assert.equal(between('grabbed', 6), 7);
+  assert.equal(between('grabbed', 5), 7);
+  assert.ok(Math.abs(between('gone', 7.2) - 7.1) < .06, String(between('gone', 7.2)));
 });
