@@ -20,8 +20,18 @@ const OVER = { up: [.2, .42], down: [.8, .98], sits: 1.02, end: 1.4, by: .46 } a
 const CLEAR = .26;
 /** How much of the filmed man's way he goes: there is a sofa behind the table. */
 const FAR = .7;
-/** On the rug, and one foot of the filmed man was lower than he sat (metres). */
-const SITS = .04;
+/** The filmed man got up over soft ground: his left knee was in it. So much higher here (metres), by the seconds of RaceDive. */
+const KNEE = [[.8, 0], [.9, .09], [1, .11], [1.05, .15], [1.1, .2], [1.15, .21], [1.2, .14], [1.25, .05], [1.3, .03]] as const;
+const lifts = (t: number) => {
+  const i = KNEE.findIndex(([at]) => at > t);
+  if (i < 1) return i < 0 ? KNEE.at(-1)![1] : 0;
+  const [a, from] = KNEE[i - 1], [b, to] = KNEE[i];
+  return from + (to - from) * (t - a) / (b - a);
+};
+/** He sits a moment, comes up on his knee in one go, and stays there getting his breath (`s`: seconds since he sat). */
+const rises = (s: number) => OVER.sits + .03 * smooth(s / .35) + .2 * smooth((s - .25) / .55) + (OVER.end - OVER.sits - .23) * smooth((s - .6) / 1.7);
+/** The living room's open door stands on his left as he comes in: that arm stays at his side from here to there (metres). */
+const LEAF = { from: 5.15, till: 4.9 } as const;
 /** How far before them and how high (metres) their mouth is in DoorHush. */
 const MOUTH = { ahead: .18, high: { alex: 1.49, rada: 1.57, marica: 1.58, klax: 1.41 } as Record<Character, number> } as const;
 /** Losing one's balance backwards (SlipFallGetUp): so far into it, and how fast its feet run away from under it. Here they stay, and the
@@ -37,16 +47,20 @@ const eases = (from: SlapPose | undefined, u: number): SlapPose | undefined => {
     hands: Object.fromEntries(Object.entries(work.hands).map(([side, hand]) => [side, { ...hand, share: hand.share * k, ...(hand.held === undefined ? {} : { held: hand.held * k }) }])) } } : {}) };
 };
 
+/** His left arm down at his side, as he faces (x, z). */
+const side = (him: { x: number; z: number }, x: number, z: number, held: number) =>
+  ({ share: 1, held, grasp: { at: [him.x + z * .29, .92, him.z - x * .29] as const, fingers: [x * .3, -1, z * .3] as const, palm: [-z, 0, x] as const, elbow: [-x, 0, -z] as const } });
+
 export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip | undefined) {
-  /** `from`: the tick the part began; `since`: when that was here (ms on the round's clock); `dived`: when he went off. */
-  let part = '', from = 0, since = 0, dived = 0, there: number | undefined, was: { his?: SlapPose; theirs?: SlapPose } = {}, left = was;
+  /** `from`: the tick the part began; `since`: when that was here (ms on the round's clock); `dived`: when he went off; `nearing`: how far his hand is out. */
+  let part = '', from = 0, since = 0, dived = 0, nearing = 0, there: number | undefined, was: { his?: SlapPose; theirs?: SlapPose } = {}, left = was;
   return Object.assign(function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): Catching | undefined {
     const it: ChaseView | undefined = state.phase === 'playing' && state.moment?.kind === 'chase' && state.moment.id === 'race' ? state.moment : undefined;
     const { sebi } = state;
     if (!it || !sebi) { part = ''; was = left = {}; return undefined; }
     const you = at(it.who) ?? state.players.find((p) => p.character === it.who), ago = (tick: number) => now - (state.tick - tick) * TICK_MS;
     if (part !== it.part) {
-      part = it.part; left = was; from = it.at; since = ago(it.at); there = undefined;
+      part = it.part; left = was; from = it.at; since = ago(it.at); there = undefined; nearing = 0;
       if (part === 'falls') dived = since;
       else if (part === 'valve') dived ||= since - 1.4 * 1000;
       else dived = 0;
@@ -95,6 +109,8 @@ export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip 
       const gropes = name === 'past' ? 1 - smooth((t - 1.4) / .4) : smooth((t - 1.1) / .4), sweep = .3 + .22 * Math.sin((name === 'past' ? t + 4 : t) * 2.6);
       his = pose('sebi', RACE.grope, sweep, gropes);
       if (his) { delete his.whole; his.work = { bare: true, upright: 0, holds: {}, hands: {} }; }
+      const tucks = name === 'dark' ? smooth((LEAF.from - sebi.z) / (LEAF.from - LEAF.till)) * (1 - smooth((t - 1.3) / .35)) : 0;
+      if (tucks > 0) his = { ...NONE, weight: 1, ...(his ? { over: his } : {}), work: { bare: true, upright: 0, holds: {}, hands: { Left: side(sebi, -Math.sin(sebi.yaw), -Math.cos(sebi.yaw), tucks) } } };
       const shuts = smooth((t - 1.8) / .35);
       if (name === 'past' && shuts > 0) {
         // He has bumped into it: down to the knob, and shut.
@@ -105,10 +121,10 @@ export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip 
     }
     if (dived && (name === 'falls' || name === 'valve')) {
       // He runs into it, goes over it and rolls; sitting on the other side, he takes his time.
-      const s = (now - dived) / 1000, when = s < OVER.sits ? s : Math.min(OVER.end, OVER.sits + (s - OVER.sits) * .18), [a, b] = OVER.up, [c, d] = OVER.down;
+      const s = (now - dived) / 1000, when = s < OVER.sits ? s : rises(s - OVER.sits), [a, b] = OVER.up, [c, d] = OVER.down;
       his = pose('sebi', RACE.dive, when, smooth(s / .1), DIVE, sebi);
       if (his) {
-        his.reach = FAR; his.rise = OVER.by * smooth((when - a) / (b - a)) * (1 - smooth((when - c) / (d - c))) + SITS * smooth((when - c) / (d - c));
+        his.reach = FAR; his.rise = OVER.by * smooth((when - a) / (b - a)) * (1 - smooth((when - c) / (d - c))) + lifts(when);
         const on = CLEAR * smooth((when - .5) / .38);
         his.x -= Math.sin(DIVE.yaw) * on; his.z -= Math.cos(DIVE.yaw) * on;
         const face = you ? { at: [you.x, 1.4, you.z] as const, share: .7 * smooth((s - 1.7) / .5) } : undefined;
@@ -131,22 +147,26 @@ export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip 
           fingers: [x * .25, 1, z * .25] as const, palm: [x, -.1, z] as const, elbow: [z * .6 * side - x * .3, -1, -x * .6 * side - z * .3] as const } });
         theirs.work = { upright: 0, look: { at: [sebi.x, 1.65, sebi.z], share: .8 * smooth(t / .3) }, holds: { Left: 'Open', Right: 'Open' }, hands: { Left: wards(1), Right: wards(-1) } };
       }
-      if (there !== undefined) {
-        his = pose('sebi', DOOR.grab, Math.min(.5, g * 1.1), smooth(g / .25));
-        if (his) {
-          his.x = -x * .22 * smooth(g / .35); his.z = -z * .22 * smooth(g / .35);
-          his.work = { bare: true, upright: 0, look: { at: [you.x, y + .3, you.z], share: .8 * smooth(g / .2) }, holds: { Right: shuts ? 'Fist' : 'Open' }, hands: {
-            Right: { share: 1, held: smooth(g / .3), grasp: { at: [you.x + x * ahead, y, you.z + z * ahead], fingers: [-x, .1, -z], palm: [-z * .7, -.7, x * .7], elbow: [z * .5, -.8, -x * .5] } },
+      // His right hand goes out for them while he is still running up, open: no fist before him. Not before he
+      // has turned to them, or it would go through himself. `by`: he leans in.
+      const inside = you.z > 4.6 ? 1 : smooth((INSIDE.z + .08 - sebi.z) / .12), nears = Math.max(smooth(g / .3), smooth(((you.z > 4 ? 1.35 : 1.95) - far) / .55) * inside * smooth((Math.sin(sebi.yaw) * x + Math.cos(sebi.yaw) * z - .6) / .25) * (you.z > 4 ? smooth((t - .5) / .25) : 1), nearing), by = .22 * smooth(g / .35);
+      // Once out it stays out: it does not swing back with the run.
+      nearing = nears;
+      const tucks = you.z > 4 ? smooth((LEAF.from - sebi.z) / (LEAF.from - LEAF.till)) * smooth((sebi.z - 3.4) / .3) : 0, reach = Math.min(far - by - ahead, .56 + .5 * smooth(g / .3));
+      if (nears > 0 || tucks) {
+        const grab = there === undefined ? undefined : pose('sebi', DOOR.grab, Math.min(.5, g * 1.1), smooth(g / .25)), gropes = eases(was.his?.over, t / .3);
+        his = { ...NONE, weight: 1, x: -x * by, z: -z * by, ...(grab ? { whole: true as const } : {}), ...(grab ?? gropes ? { over: grab ?? gropes } : {}), work: {
+          bare: true, upright: 0, look: { at: [you.x, y + .3, you.z], share: .8 * smooth(g / .2) }, holds: shuts ? { Right: 'Fist' } : nears > .2 ? { Right: 'Open' } : {}, hands: {
+            Right: { share: 1, held: nears, grasp: { at: [sebi.x - x * (by + reach), y, sebi.z - z * (by + reach)], fingers: [-x, .1, -z], palm: [-z * .7, -.7, x * .7], elbow: [z * .5, -.8, -x * .5] } },
             // The other one hangs at his side.
-            Left: { share: 1, held: smooth(g / .25), grasp: { at: [sebi.x - z * .34, .95, sebi.z + x * .34], fingers: [-x * .3, -1, -z * .3], palm: [z, 0, -x], elbow: [x, 0, z] } } } };
-        }
+            Left: side(sebi, -Math.sin(sebi.yaw), -Math.cos(sebi.yaw), Math.max(tucks, smooth(g / .25))) } } };
       }
     }
     // A cut is not a jump: out of what they did in the picture before.
     if ((name === 'table' || name === 'dark') && t < .3) theirs ??= eases(left.theirs, t / .3);
     if (name === 'taken') {
       // Out of what they were doing when he came: hands from the mouth, or up from the table.
-      theirs = eases(was.theirs, t / .35) ?? theirs; his = eases(was.his, t / .3) ?? his;
+      theirs = eases(was.theirs, t / .35) ?? theirs; his ??= eases(was.his, t / .3);
     } else was = { his, theirs };
     return { victim: it.who, sebi: his ?? NONE, caught: theirs };
   }, {
