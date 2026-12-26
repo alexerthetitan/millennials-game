@@ -26,7 +26,7 @@ const HEAVE = { his: .08, theirs: .24, by: .32, every: 1.3, quick: .32, sway: .1
 export const heave = (t: number) => { const u = t / HEAVE.every - Math.floor(t / HEAVE.every); return u < HEAVE.quick ? smooth(u / HEAVE.quick) : 1 - smooth((u - HEAVE.quick) / (1 - HEAVE.quick)); };
 /** Where they stand for it: the puller so far from the middle, along the way they pull, by the length of their arms; Sebi so far from his
  *  place at the table (metres, radians). */
-const FROM: Record<Character, number> = { alex: .58, rada: .61, marica: .66, klax: .53 };
+const FROM: Record<Character, number> = { alex: .58, rada: .61, marica: .65, klax: .53 };
 export const STAND = { x: .12, z: -.1, yaw: .12 };
 /** Metres (and radians) he gives way when he loses it, and in how many seconds: any faster and his whole body seems to jump. */
 const RECOIL = .14, GIVES = .6;
@@ -143,7 +143,7 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
     const away = FROM[who ?? 'alex'] + HEAVE.sway * heaves;
     const caught = you && theirs && holds > 0 ? {
       ...standing(theirs, theirsAt, holds, { x: TUG.x - TUG.ux * away, z: TUG.z - TUG.uz * away, yaw: Math.atan2(-TUG.uz, TUG.ux) }, you),
-      rise: halfway(holds), work: { upright: 6 * heaves * (1 - off), look: { at: [sebi.x, 1.6, sebi.z] as const, share: .3 }, holds: off > .5 && !won ? {} : { Left: 'Grip', Right: 'Grip' } as const,
+      rise: halfway(holds) + (won ? 0 : halfway(off)), work: { upright: 6 * heaves * (1 - off), look: { at: [sebi.x, 1.6, sebi.z] as const, share: .3 }, holds: off > .5 && !won ? {} : { Left: 'Grip', Right: 'Grip' } as const,
         // The goal goes there and back, not the arm's turns: those would swing the elbow round.
         hands: Object.fromEntries((['Left', 'Right'] as const).map((side) => [side, { share: 1 / holds, grasp: pulling(place)[side], held: keeps }])) },
       ...reels && off > 0 ? { over: { clip: reels, t: won ? back : Math.min(back, STEP) + more, weight: holds * off, x: 0, z: 0, turn: 0 } } : {}
