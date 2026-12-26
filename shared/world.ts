@@ -633,6 +633,11 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       embody(player, spot);
       bodies.set(id, spot);
     }
+    // M-128: his hand round their arm, once both bodies stand.
+    if (smack?.clasp && smack.victim && sebi && npc.group.visible && characters.get(smack.victim)!.group.visible) {
+      const theirs = models.get(smack.victim)?.rig;
+      if (theirs) sebiModel?.clasp({ bones: theirs.bones, meshes: theirs.meshes, side: 'Left' }, smack.clasp);
+    }
     // M-106: her hand on somebody's throat, once both bodies stand.
     stairs?.parlour.seize(state.players, (who) => { const { group } = characters.get(who)!; return group.visible ? models.get(who)?.rig : undefined; }, eye, me);
     shine(state, bodies, me);

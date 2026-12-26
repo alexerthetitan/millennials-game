@@ -6,6 +6,7 @@ import type { Intent, Snapshot, Strike } from '../protocol.ts';
 import { CATCH_CLIP } from './catch/table.ts';
 import { CAUGHT_CLIP, catchClip, PULLED_CLIP, pullClip, SCRATCH_CLIP, SLIP_CLIP, type Catcher, type SlapClip } from './slaps.ts';
 import type { SlapPose } from './slapping.ts';
+import type { Clasping } from '../characters/clasp.ts';
 
 const { hit, end, distance } = CATCH_CLIP;
 /** Seconds: in, gone when it is broken off, and turned and in place by (the wind-up). */
@@ -26,7 +27,7 @@ export function lineUpCatch(victim: Character, sebi: Intent, at: Intent, closed:
   return { x: to.x - sebi.x, z: to.z - sebi.z, yaw };
 }
 
-export interface Catching { victim?: Character; sebi: SlapPose; caught?: SlapPose }
+export interface Catching { victim?: Character; sebi: SlapPose; caught?: SlapPose; /** M-128: his right hand round their left forearm. */ clasp?: Clasping }
 
 /** M-067: the arm pull: this part of the pair of clips (his hand is on the arm from 1 s to 1.7), then it stays there and fades. */
 const PULL = { from: .6, to: 1.7, in: .3, out: .3 } as const;
