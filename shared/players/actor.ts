@@ -15,7 +15,7 @@ import { doing, isJump, stride } from './moves.ts';
 
 /** Self-light. The camera wall: a little out of dim rooms in acts 1–2 (like Sebi's), enough to find them in the horror
  *  act; `ghost`: the phone of a ghost, watching through the cameras. */
-export const LIFT = { day: .05, horror: .12, scene: .02, ghost: .35 } as const;
+export const LIFT = { day: .05, horror: .12, scene: .02, ghost: .35, face: .07 } as const;
 /** M-040, acts 1-2: they are lit like the room; on the wall a dark room leaves them this much. */
 export const DARK_LIFT = .012;
 /** What a switched-off room leaves of their colours (Sebi's number). */
@@ -29,6 +29,8 @@ export interface PlayerSight {
   near: number;
   /** Self-light: the wall in acts 1–2, or a camera's picture in the horror act (the TV, a ghost's phone). */
   glow: number;
+  /** M-115a, a film picture on the TV: so much more of it on the face. */
+  fill?: number;
   grey?: THREE.Color;
   slap?: SlapPose;
   feeling?: Feeling;
@@ -93,8 +95,8 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       if (shadow && (slap?.whole || rig.hammering)) shadowUnder(shadow, body ??= rig.root.getObjectByName('Hips'));
       else if (shadow) { shadow.position.x = slap ? slap.x * c - slap.z * s : 0; shadow.position.z = slap ? slap.x * s + slap.z * c : 0; }
       rig.light.at(roomAt(at), at.x, at.z, sight.dark, step);
-      if (TONE.value) rig.paint(1, sight.glow && sight.dark ? DARK_LIFT : 0, sight.grey);
-      else rig.paint((sight.dark ? DARK : 1) * sight.near, sight.glow, sight.grey);
+      if (TONE.value) rig.paint(1, sight.glow && sight.dark ? DARK_LIFT : 0, sight.grey, ...sight.fill ? [sight.fill] : []);
+      else rig.paint((sight.dark ? DARK : 1) * sight.near, sight.glow, sight.grey, ...sight.fill ? [sight.fill] : []);
     },
     dispose() {
       gone = true;

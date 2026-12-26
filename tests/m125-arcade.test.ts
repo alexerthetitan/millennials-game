@@ -90,6 +90,18 @@ test('won before 16 °C: the glass goes once, and the scare still comes', () => 
   assert.ok(!new Haunted().won(true), 'not after 16 °C');
 });
 
+test('on from a death: a broken PC stays broken, one that never came on may again, but only from 16 °C', () => {
+  const been = new Haunted(), from = until(been, () => around({ sitter: 'alex' }), 5000)!;
+  assert.ok(been.again(true).over && !been.again(true).missed && !been.again(true).view, 'it was on when they died');
+  been.tick(from + HAUNTED.showTicks, around({}));
+  assert.ok(been.again(true).over && !been.again(false).missed);
+  const never = new Haunted();
+  never.won(false);
+  never.tick(0, around({ ending: true }));
+  assert.ok(never.missed && !never.again(true).over && never.again(true).cracked);
+  assert.ok(never.again(false).over && never.again(false).missed);
+});
+
 test('the monitor is broken from the crack on, before the picture on the pages ends', () => {
   const it = new Haunted();
   const from = until(it, () => around({ sitter: 'alex' }), 5000)!;
@@ -143,15 +155,14 @@ test('in a round: won before 16 °C the PC goes for good, and only then', () => 
   assert.equal(spared.room.snapshot().smashed, undefined, 'scares switched off: just a game');
 });
 
-test('in a round: while it is on nothing moves and the clock gets the time back; then the PC is broken', () => {
+test('in a round: while it is on nothing moves; then the PC is broken', () => {
   const { room, inside } = atThePc();
   inside.haunted.view = { since: inside.round.elapsed, victim: 'rada' };
-  const { extra, temperature, elapsed } = inside.round, him = { ...inside.sebi.pose }, at = { ...room.snapshot().players[1] };
+  const { temperature, elapsed } = inside.round, him = { ...inside.sebi.pose }, at = { ...room.snapshot().players[1] };
   assert.deepEqual(room.snapshot().haunted, { since: elapsed, victim: 'rada' });
   room.input('p1', { x: 1, z: 0, yaw: 0, seq: 1 });
   for (let i = 0; i < HAUNTED.showTicks; i++) room.tick();
   assert.equal(room.snapshot().haunted, undefined);
-  assert.equal(inside.round.extra - extra, HAUNTED.showTicks);
   assert.equal(inside.round.temperature, temperature);
   assert.deepEqual([inside.sebi.pose.x, inside.sebi.pose.z], [him.x, him.z]);
   assert.deepEqual([room.snapshot().players[1].x, room.snapshot().players[1].z], [at.x, at.z]);

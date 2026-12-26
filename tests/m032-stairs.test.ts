@@ -95,7 +95,7 @@ test('the front door is a wall until the stairwell opens; then hall and landing 
   assert.equal(sees(eye, { x: 7.8, z: 11.5 }, [FRONT_OPEN], []), true);
 });
 
-test('step 1: the thermostat leaves the red room: Sebi takes it, the front door opens, the clock gets its minutes', () => {
+test('step 1: the thermostat leaves the red room: Sebi takes it, the front door opens', () => {
   const t = setup();
   assert.equal(t.view(), undefined);
   t.out();
@@ -103,7 +103,6 @@ test('step 1: the thermostat leaves the red room: Sebi takes it, the front door 
   t.run(SNATCH.stillTicks + 1);
   const state = t.room.snapshot();
   assert.ok(state.closed.includes(FRONT_OPEN) && !state.closed.includes('sebi'));
-  assert.equal(state.extra, STAIRS.clockTicks + SNATCH.stillTicks);
   assert.equal(t.session('alex').carrying, undefined);
   assert.equal(t.room.snapshot().red!.thermostat, 'hidden');
   assert.match(redObjective(t.room.snapshot()), /Urcați pe scară/);
@@ -211,7 +210,7 @@ test('each anomaly can be reached and used from free floor in its room', () => {
   }
 });
 
-test('home again: the flat is as it was left, the thermostat hangs, the door shuts behind Sebi and the hold wins', () => {
+test('home again: the flat is as it was left, the thermostat hangs, and with it the door shuts and the ending begins (M-115a)', () => {
   const t = setup();
   t.inside.open.push('kitchen');
   const before = t.inside.items;
@@ -223,16 +222,12 @@ test('home again: the flat is as it was left, the thermostat hangs, the door shu
   t.room.interact('p0', 'hang', 'sebi', true);
   assert.equal(t.room.snapshot().red!.thermostat, 'hung');
   t.room.tick();
-  assert.ok(t.view(), 'open until Sebi is in');
-  t.inside.sebi.coming = 1;
-  t.inside.sebi.state = 'Stairs';
-  // He catches rada on the landing and walks them in first; the lecture is answered or runs out.
-  for (let i = 0; i < 90 * HZ && t.view(); i++) t.room.tick();
   const state = t.room.snapshot();
   assert.equal(state.stairs, undefined);
   assert.ok(!state.closed.includes(FRONT_OPEN));
   assert.ok(!onStairs(t.session('rada').pose), 'nobody is left outside');
-  assert.ok(!onStairs(state.sebi!));
+  assert.equal(state.finale!.phase, 'rush');
+  assert.equal(state.sebi!.away, true);
 });
 
 test('a rematch starts without a stairwell', () => {
@@ -243,7 +238,7 @@ test('a rematch starts without a stairwell', () => {
   (t.room as unknown as { phase: string }).phase = 'lost';
   assert.equal(t.room.navigate('replay').ok, true);
   const state = t.room.snapshot();
-  assert.deepEqual([state.stairs, state.extra, state.closed.length], [undefined, undefined, 0]);
+  assert.deepEqual([state.stairs, state.closed.length], [undefined, 0]);
 });
 
 test('review: a bag dropped on a floor waits at home, none of it there', () => {

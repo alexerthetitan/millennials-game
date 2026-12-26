@@ -4,7 +4,7 @@ import test from 'node:test';
 import { climb as walkUp } from '../scripts/climb.ts';
 import { Room } from '../server/room.ts';
 import { DRUNK, Drunk } from '../server/adita.ts';
-import { ACTS, HZ, SEARCH, SNATCH, WALK } from '../shared/constants.ts';
+import { ACTS, HZ, SEARCH, SNATCH } from '../shared/constants.ts';
 import { stairPoints, type Point } from '../shared/level/apartment.ts';
 import { allTargets } from '../shared/level/items.ts';
 import { HOME, TOP } from '../shared/level/stairs.ts';
@@ -64,12 +64,10 @@ function climb(floor: number, { ready = true, characters = ['alex', 'rada'] } = 
   return { room, inside, session, place, landing, to, up, out, park, view: () => room.snapshot().stairs };
 }
 test('the last flight goes straight home: no scare on it, and he is not on the landing there', () => {
-  const t = climb(TOP), extra = t.inside.round.extra;
+  const t = climb(TOP);
   t.up();
   assert.equal(t.view()!.floor, HOME);
   assert.equal(t.view()!.adita, undefined);
-  // M-102: only the walk itself is given back.
-  assert.ok(t.inside.round.extra - extra <= WALK.clockTicks);
   assert.equal(t.room.scares.hits.length, 0);
 });
 

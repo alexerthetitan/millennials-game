@@ -66,9 +66,9 @@ test('M-067: the pull only on free floor and the way he leads them; otherwise he
   assert.deepEqual([...kinds].sort(), ['pull', 'scratch']);
 });
 
-test('M-067: who has had Baia 2 is scratched, and is a ghost after it; a scare instead ends it at once', () => {
+test('M-067: once Baia 2 has been used they are scratched, and is a ghost after it; a scare instead ends it at once', () => {
   const t = setup();
-  t.sebi.lockup.doomed = () => true;
+  t.sebi.lockup.used = true;
   assert.equal(t.caught().slap!.strike!.kind, 'scratch');
   assert.equal(t.sebi.dooming, 'alex');
   assert.deepEqual(t.sebi.takeReleased(), []);

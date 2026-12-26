@@ -1,6 +1,8 @@
 import type { HouseView } from './level/house.ts';
 import type { FilmStep, FilmView } from './film.ts';
 import type { ThermostatPlace } from './level/red.ts';
+import type { FinaleView } from './finale.ts';
+import type { MomentView } from './moment.ts';
 import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
 import type { RoomId } from './level/apartment.ts';
@@ -39,8 +41,6 @@ export interface Player extends Intent {
   cold?: boolean;
   /** M-055: locked in Baia 2, or out of it and not free yet. `flare`: the torch is charged, he runs from it. `blind`: it is dead. */
   locked?: 'in' | 'out';
-  /** M-104, from 16 °C on: so many catches until the last one: `now`, and `left` once they are free of him; `of` at the start. */
-  lives?: { now: number; left: number; of: number };
   flare?: true;
   blind?: true;
   /** Caught for good: a ghost for the rest of the run. Sebi cannot see or catch them any more. */
@@ -52,6 +52,8 @@ export interface Player extends Intent {
   helped?: boolean;
   /** What they carry in their arms: Sebi's clothes, to throw on the floor as a lure. */
   carrying?: 'clothes' | 'thermostat';
+  /** M-115a: how hot the thermostat has made their hand: at 1 it lets go. */
+  hot?: number;
   /** Holding USE on the red room's door: 0..1 of the three seconds it takes to slip out. */
   exiting?: number;
   /** M-026: holding USE on a radiator's valve (or on the thermostat's tape): 0..1 of the way there. */
@@ -150,10 +152,12 @@ export type ScareVariant = 'behind' | 'doorway' | 'second' | 'grab' | 'walk' | '
 export type FalseVariant = 'nobody' | 'silent' | 'back' | 'normal' | 'frozen' | 'door';
 
 export interface Snapshot {
+  /** M-115a: the ending, from the moment the thermostat hangs at home again. */
+  finale?: FinaleView;
+  /** M-115a: every screen shows one film camera, and everybody taps. */
+  moment?: MomentView;
   /** M-009: the room plays without full-screen static (the TV lobby's switch). */
   calm?: boolean;
-  /** How long a round lasts in this room, if not HARD. */
-  minutes?: number;
   /** M-045: this room plays without the scares. No player can choose it (Xer, 2026-12-24); only tests and sims do. */
   noScares?: boolean;
   /** M-030 step 11: 'mode' the TV's game-mode screen (no room yet); 'loading' after START until every connected
@@ -178,8 +182,14 @@ export interface Snapshot {
   flipTick?: number;
   holdTicks: number;
   cleared: boolean;
-  /** Lost because every player became a ghost, not because the clock ran out. */
+  /** M-123: how often this game has gone on from a death. Another number: everything a screen remembers of the scene is over. */
+  again?: number;
+  /** Lost: the deaths to go on from, the first one first (`n`: for the `again` message). */
+  choices?: { n: number; who: Character[] }[];
+  /** Lost because every player became a ghost. */
   allOut?: boolean;
+  /** M-115a, on a loss: he broke the thermostat. */
+  broken?: true;
   tick: number;
   players: Player[];
   /** M-074: the tick at which each resting hiding place is free again. Who is in one: `players[].hidden`. */
@@ -210,9 +220,8 @@ export interface Snapshot {
   items?: ItemsView;
   /** M-104: the step of the path before 16 °C. */
   quest?: Early;
-  /** M-032: the climb, and the ticks it added to the round's clock. */
+  /** M-032: the climb. */
   stairs?: StairsView;
-  extra?: number;
   /** M-028: the "Cine a dat drumul la căldură?" vote, while it runs and while its result is shown. */
   vote?: VoteView;
   /** M-028: a lecture's take, for everyone but the lectured player to vote on (only while they pick). */
@@ -372,6 +381,8 @@ export interface RecapView {
   outro?: string;
 }
 export interface RedState {
+  /** M-115a: his last blow has it in pieces; the round is lost in a moment. */
+  broken?: true;
   thermostat: ThermostatPlace;
   /** Where it lies, when it was dropped on the floor. */
   at?: { x: number; z: number };
@@ -387,6 +398,8 @@ export interface RedState {
   ping?: { id: string; until: number };
   /** M-029: the living player in the red room (it lets in one at a time). */
   inside?: Character;
+  /** M-115a, the ending: it does not go back on its wall yet, or it does (23 °C). */
+  end?: 'low' | 'ready';
 }
 
 /** `host`: the TV's own browser tried to join as a player (M-023: the host never plays). */
@@ -402,6 +415,8 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   /** The red door from the hall, a red-room object, the door back out (held), the thermostat (out of the broken
    *  ice or off the floor), and its mount on Sebi's wall. */
   | 'red' | 'clue' | 'exit' | 'take' | 'hang'
+  /** M-115a: the thermostat out of the hand, to whoever is looked at. */
+  | 'throw'
   /** M-027: open or shut a piece of furniture; pick an item up; put the selected item into a build spot; use the
    *  selected item; drop it (a long press on its slot). */
   | 'open' | 'pick' | 'place' | 'item' | 'discard'
@@ -436,10 +451,14 @@ export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: n
 export interface Commands {
   probe: (reply: () => void) => void;
   navigate: (target: Destination, reply: (result: Result) => void) => void;
+  /** M-123, the TV after a loss: on from before this death. */
+  again: (n: number, reply: (result: Result) => void) => void;
   restore: () => void;
   /** `hold`: USE is held down (a radiator valve, the thermostat's tape, the red room's door), `on` what (`kind:id`, M-091). `breath`: the thumb rests on the breath circle (hiding check). */
   input: (intent: Intent & { seq: number; hold?: boolean; on?: string; breath?: boolean; pitch?: number }) => void;
   interact: (request: UseRequest) => void;
+  /** M-115a: one tap of a moment (shared/moment.ts). */
+  tap: () => void;
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;
   answer: (choice: number) => void;
@@ -463,8 +482,6 @@ export interface Commands {
   quit: () => void;
   /** M-009 step 0: the TV's switch "no full-screen static", for every screen of the room. */
   calm: (on: boolean) => void;
-  /** The lobby's difficulty: how long a round lasts (ROUND_MINUTES). */
-  minutes: (minutes: number) => void;
   /** M-030 step 11: the TV picked a game mode (it makes the room with it). */
   mode: (id: string, reply: (result: Result) => void) => void;
   /** M-030 step 11: this phone loaded the round and pressed READY. */
@@ -535,7 +552,9 @@ export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
   /** M-096: opens the front door to Proprietara and talks to her. */
   | 'Visitor'
   /** M-055: puts somebody into Baia 2 and locks it; goes from door to door while they are in there; runs from the light. */
-  | 'LockUp' | 'Watch' | 'Flee';
+  | 'LockUp' | 'Watch' | 'Flee'
+  /** M-115a: at the kitchen table, with the hammer. */
+  | 'Smash';
 /** M-026: where Sebi is in his rhythm (see CYCLE). */
 export type CyclePhase = 'calm' | 'signs' | 'hunt' | 'release';
 export interface SebiSnapshot extends Intent {

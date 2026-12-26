@@ -20,6 +20,9 @@ function shade(mesh: THREE.Mesh) {
   return it;
 }
 
+/** A screen's world is gone: these outlive it, and would keep its renderer (M-123). They come back by themselves. */
+export function dropShades() { for (const it of shades.values()) it.dispose(); }
+
 export function outfit(model: THREE.Object3D) {
   const worn = new Set<THREE.Material>(), hair: THREE.Mesh[] = [];
   model.traverse((o) => {

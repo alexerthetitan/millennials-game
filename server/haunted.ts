@@ -57,6 +57,15 @@ export class Haunted {
     return this.cracked = true;
   }
 
+  /** On from a death (M-123): what has broken stays broken. `flat`: from 16 °C again, so what never came still may. */
+  again(flat: boolean) {
+    const next = new Haunted(), been = !!this.view || this.over && !this.missed;
+    next.cracked = this.cracked;
+    next.over = been || !flat;
+    next.missed = !been && !flat;
+    return next;
+  }
+
   tick(now: number, { ready, busy, apart = true, hunted, soon, ending, sitter, living }: Around) {
     if (this.view) {
       // Broken from the crack on: a page whose picture ends a moment before the word of it never shows a whole monitor.
