@@ -477,7 +477,8 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
       // M-129: what lies in the washing machine would hide the rat: it is there once the film is over.
       if (state.vermin?.film && thing.in === VERMIN.washer) continue;
       const o = thing.in ? openings.get(thing.in) : undefined;
-      if (o && !o.carton && o.t < .5) continue;
+      // In a drawer that slides it lies from the first moment it moves, both ways.
+      if (o && !o.carton && (o.slide ? o.t <= 0 : o.t < .5)) continue;
       const key = thing.kind + thing.id;
       seen.add(key);
       let sprite = sprites.get(key);
@@ -540,7 +541,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     const lying = new Set<number>();
     for (const page of view?.pages ?? []) {
       const o = openings.get(page.in);
-      if (!o || !o.carton && o.t < .5) continue;
+      if (!o || !o.carton && (o.slide || o.upper ? o.t <= 0 : o.t < .5)) continue;
       lying.add(page.id);
       let leaf = pages.get(page.id);
       if (!leaf) {

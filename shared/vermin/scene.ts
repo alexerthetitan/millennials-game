@@ -9,7 +9,7 @@ import { poseAt, type Gait, type Real } from '../real/models.ts';
 import { prop } from '../redroom.ts';
 import type { SlapClip } from '../players/slaps.ts';
 import type { SlapPose } from '../players/slapping.ts';
-import { CUTS, flowing, runAt, SQUAT, VERMIN } from '../vermin.ts';
+import { CUTS, flowing, LATE, runAt, SQUAT, VERMIN } from '../vermin.ts';
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (x: number) => { const u = clamp(x); return u * u * (3 - 2 * u); };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k, ramp = (t: number, a: number, b: number) => smooth((t - a) / (b - a)), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -164,7 +164,11 @@ export function createCritters(phone: boolean, real: Real) {
       if (you) brush.off = (brush.off ?? 0) + wrap(it.brush.faces - you.yaw - (brush.off ?? 0));
       const turn = you ? brush.off! * ramp(t, VERMIN.turnFrom, VERMIN.turnTo) * (1 - ramp(ended, VERMIN.returnFrom, VERMIN.returnTo)) : 0;
       const lay = (clip: SlapClip, t: number, weight: number, over?: SlapPose): SlapPose => ({ clip, t, weight, x: 0, z: 0, turn, whole: true, ...over ? { over } : {} });
-      const round = (t: number): SlapPose => {
+      const twice = it.brush.twice;
+      const round = (now: number): SlapPose => {
+        // Two steps back: the first one's end runs on under the second's start.
+        const again = twice ? now - VERMIN.againTo : -1, t = again < 0 ? now : now - LATE;
+        if (again >= 0 && again < VERMIN.againFade) return lay(own, now, 1, lay(own, t, smooth(again / VERMIN.againFade)));
         if (t < AGAIN.to) return lay(own, t, smooth(t / .2));
         const long = AGAIN.to - AGAIN.from, u = (t - AGAIN.to) % long, k = smooth(u / AGAIN.fade);
         return k < 1 ? lay(own, AGAIN.to + u, 1, lay(own, AGAIN.from + u, k)) : lay(own, AGAIN.from + u, 1);
@@ -180,13 +184,13 @@ export function createCritters(phone: boolean, real: Real) {
       bugRoom = you && roomAt(you);
       if (it && brush && you && bones) {
         if (!bugs.length && ways) hatch(brush.who);
-        const t = (flow - brush.since) / HZ;
+        const t = (flow - brush.since) / HZ, late = it.twice ? LATE : 0;
         for (const bug of bugs) {
           if (bug.last && bug.on === Infinity && (it.bar >= LAST.bar || it.end)) bug.on = it.end ? t - LAST.run : t;
           if (t < bug.on) continue;
           // Tapped off as the bar fills, or at the end by themselves.
           if (bug.last) { if (!bug.gone && brush.ended !== undefined && crawl(bug, t, bones) !== false && (t - brush.ended > LAST.wait || underHand(bug.limb, bones, LAST.palm))) bug.gone = { t, p: at.clone(), n: up.clone() }; }
-          else if (!bug.gone && (it.bar >= bug.share || it.end)) { bug.due ??= Math.max(t, BRUSHING); if (crawl(bug, t, bones) !== false && (it.end || (bug.limb in STAMP ? stamps(bug.limb, t) > stamps(bug.limb, bug.due) : t - bug.due > WAIT) || underHand(bug.limb, bones))) bug.gone = { t: t + (it.end ? bug.share * .5 : 0), p: at.clone(), n: up.clone() }; }
+          else if (!bug.gone && (it.bar >= bug.share || it.end)) { bug.due ??= Math.max(t, BRUSHING + late); if (crawl(bug, t, bones) !== false && (it.end || (bug.limb in STAMP ? stamps(bug.limb, t - late) > stamps(bug.limb, bug.due - late) : t - bug.due > WAIT) || underHand(bug.limb, bones))) bug.gone = { t: t + (it.end ? bug.share * .5 : 0), p: at.clone(), n: up.clone() }; }
           const off = bug.gone;
           if (!off || t < off.t) { const far = crawl(bug, t, bones); if (far !== false) add({ moving: true, gone: far, time: t + bug.phase }); continue; }
           const s = t - off.t, vx = bug.toss[0] + off.n.x * .9, vz = bug.toss[2] + off.n.z * .9, vy = bug.toss[1], land = (vy + Math.sqrt(vy ** 2 + 19.6 * Math.max(0, off.p.y - .01))) / 9.8, f = Math.min(s, land);

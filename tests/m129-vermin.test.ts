@@ -9,7 +9,7 @@ import { containerById, frontPoint } from '../shared/level/items.ts';
 import { blocked, distanceTo, freeNear, move } from '../shared/level/motion.ts';
 import { backWay } from '../server/vermin.ts';
 import { shotOf } from '../shared/moment.ts';
-import { BRUSH, CUTS, FILM_DOOR, filmShot, flowing, inWay, RUN_LENGTH, runAt, VERMIN } from '../shared/vermin.ts';
+import { backAt, BRUSH, CUTS, FILM_DOOR, filmShot, flowing, inWay, RUN_LENGTH, runAt, VERMIN } from '../shared/vermin.ts';
 
 type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; carrying?: string };
 type Inside = { sessions: Map<string, Session>; round: { temperature: number; elapsed: number }; closed: string[]; moments: { note(now: number, by: string): void }; items: { open: Set<string> }; phase: string };
@@ -200,4 +200,15 @@ test('from wherever the drawer can be opened they step back to where their arms 
     assert.ok(Math.abs(Math.atan2(way.x, way.z) - Math.atan2(Math.sin(faces), Math.cos(faces))) < 1e-6, 'backwards, as their feet go');
   }
   assert.ok(n > 60, `${n} places`);
+});
+
+test('whoever has far to go steps back twice: as far, without a jump, and in two parts', () => {
+  const { twice, way } = backWay({ x: 10.9, z: 6.42 }, []), near = backWay({ x: 10.38, z: 6.3 }, []);
+  assert.equal(twice, true);
+  assert.equal(near.twice, false);
+  const each = Math.hypot(way.x, way.z) * VERMIN.back / 2;
+  assert.ok(each < .7, `${each.toFixed(2)} m a step`);
+  let last = 0;
+  for (let t = 0; t < 5; t += .05) { const now = backAt(t, true); assert.ok(now >= last && now - last < .05); last = now; }
+  assert.ok(Math.abs(last - VERMIN.back) < 1e-9);
 });

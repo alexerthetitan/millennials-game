@@ -11,16 +11,16 @@ import type { Moments } from './moments.ts';
 const ROOM = { x: 9.68, z: 6.04, turn: 55, most: 82 };
 /** The way back from the drawer for a player at `at` (of VERMIN.back's length 1, longer for whoever stood further along the counter), and how
  *  their body stands meanwhile. Measured on the skin of all four (logs/m129/node/cloud3.ts): straight back, the arms went through the chair. */
-export function backWay(at: Point, closed: string[]): { way: Point; faces: number } {
+export function backWay(at: Point, closed: string[]): { way: Point; faces: number; twice: boolean } {
   const dx = at.x - ROOM.x, dz = at.z - ROOM.z, rad = Math.PI / 180, far = dx > .4 ? Math.max(1, Math.hypot(dx, dz) / VERMIN.back) : 1;
   const first = dx > .4 ? Math.max(ROOM.turn, Math.min(ROOM.most, Math.atan2(dx, dz) / rad)) : ROOM.turn;
-  let best: { way: Point; faces: number } | undefined, gone = -1;
+  let best: { way: Point; faces: number; twice: boolean } | undefined, gone = -1;
   for (const turn of [first, 70, ROOM.most, 40, 25, 0]) {
     const s = Math.sin(turn * rad), c = Math.cos(turn * rad), way = { x: -s * far, z: -c * far };
     let p = at;
     for (let i = 0; i < 10; i++) p = move(p, way.x * VERMIN.back / 10, way.z * VERMIN.back / 10, closed);
     const got = -(p.x - at.x) * s - (p.z - at.z) * c;
-    if (got > gone + .02) { best = { way, faces: Math.PI + turn * rad }; gone = got; }
+    if (got > gone + .02) { best = { way, faces: Math.PI + turn * rad, twice: got > VERMIN.twice * VERMIN.back }; gone = got; }
   }
   return best!;
 }
@@ -44,6 +44,7 @@ export class Vermin {
   /** Which way whoever has them on steps back. */
   way: Point = { x: 0, z: 0 };
   faces = Math.PI;
+  twice = false;
   film?: { who: Character; since: number };
   private run?: { since: number };
   constructor(before?: Vermin) { this.had = new Set(before?.had); }
@@ -98,6 +99,6 @@ export class Vermin {
 
   view(): VerminView | undefined {
     if (!this.brush && !this.film && !this.run) return undefined;
-    return { ...(this.brush ? { brush: { ...this.brush.view(), who: this.brush.who!, faces: this.faces } } : {}), ...(this.film ? { film: this.film } : {}), ...(this.run ? { run: this.run } : {}) };
+    return { ...(this.brush ? { brush: { ...this.brush.view(), who: this.brush.who!, faces: this.faces, ...(this.twice ? { twice: true as const } : {}) } } : {}), ...(this.film ? { film: this.film } : {}), ...(this.run ? { run: this.run } : {}) };
   }
 }

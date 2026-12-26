@@ -17,6 +17,8 @@ export const VERMIN = {
   climbTicks: 2 * HZ,
   /** That step back, as filmed: metres, and from when to when (seconds). */
   back: .49, backFrom: 1.3, backTo: 2.5,
+  /** Whoever has further to go than this (times `back`) steps twice: at `againTo` the clip goes back to `againFrom`, faded over `againFade`. */
+  twice: 1.6, againFrom: 1.55, againTo: 2.4, againFade: .25,
   /** Their body turns along with it, and back again after the end (seconds): see `faces` and server/vermin.ts. */
   turnFrom: .6, turnTo: 1.6, returnFrom: 1, returnTo: 2.2,
   /** Sebi leaves whoever brushes alone this much longer. */
@@ -30,7 +32,7 @@ export const BRUSH = { start: 0, tap: .055, ticks: 12 * HZ, afterTicks: 2.2 * HZ
 /** The three, as every screen gets them. */
 export interface VerminView {
   /** On whom, since when, and how far they are off (`bar`). */
-  brush?: MomentView & { who: Character; /** How their body stands meanwhile, wherever they look. */ faces: number };
+  brush?: MomentView & { who: Character; /** How their body stands meanwhile, wherever they look. */ faces: number; /** They step back twice (LATE). */ twice?: true };
   film?: { who: Character; since: number };
   run?: { since: number };
 }
@@ -39,8 +41,10 @@ export interface VerminView {
  *  posed by the whole tick stands still in every third one. It never leaves the tick it is in. */
 export const flowing = (was: number, by: number, tick: number) => Math.max(tick, Math.min(tick + 1, was + Math.max(0, by)));
 
+/** How much later (seconds) everything after the step back comes for whoever steps twice. */
+export const LATE = VERMIN.againTo - VERMIN.againFrom;
 /** How far back they have stepped `t` seconds after the drawer. */
-export const backAt = (t: number) => VERMIN.back * smooth((t - VERMIN.backFrom) / (VERMIN.backTo - VERMIN.backFrom));
+export const backAt = (t: number, twice = false): number => twice ? (backAt(t) + backAt(t - LATE)) / 2 : VERMIN.back * smooth((t - VERMIN.backFrom) / (VERMIN.backTo - VERMIN.backFrom));
 /** Where whoever opened the washing machine squats in the film, facing it. */
 export const SQUAT = { x: 5.62, z: 4.2, yaw: -Math.PI / 2 } as const;
 

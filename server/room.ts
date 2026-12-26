@@ -1341,7 +1341,7 @@ export class Room {
       if (this.moment) continue;
       // M-129: they are at the cockroaches.
       if (this.vermin.brush?.who === player.character) {
-        const { way } = this.vermin, t = (this.round.elapsed - this.vermin.brush.since) / HZ, back = backAt(t) - backAt(t - 1 / HZ);
+        const { way, twice } = this.vermin, t = (this.round.elapsed - this.vermin.brush.since) / HZ, back = backAt(t, twice) - backAt(t - 1 / HZ, twice);
         player.pose = { ...back > 0 ? move(player.pose, way.x * back, way.z * back, this.closed) : player.pose, yaw };
         continue;
       }
