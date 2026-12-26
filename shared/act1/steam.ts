@@ -12,7 +12,7 @@ const LAMP = new THREE.Color('#ffe2b0');
 
 export function createBathAir() {
   const group = new THREE.Group(), { box: d } = doors.find((it) => it.id === 'bath')!, { box: tub } = furniture.find((f) => f.id === 'bathtub')!, soft = picture((x, y) => (1 - Math.hypot(x, y)) ** 1.5);
-  const puffs = Array.from({ length: PUFFS }, () => { const it = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, transparent: true, depthWrite: false })); group.add(it); return it; });
+  const puffs = Array.from({ length: PUFFS }, () => { const it = new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, transparent: true, depthWrite: false })); it.material.userData.air = true; group.add(it); return it; });
   // What has run in already.
   const pool = new THREE.Mesh(new THREE.CircleGeometry(1, 40), new THREE.MeshStandardMaterial({ color: '#a9cbd2', roughness: .06, transparent: true, opacity: .6, depthWrite: false }));
   pool.rotation.x = -Math.PI / 2;

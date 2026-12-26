@@ -219,9 +219,9 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     // He sings to the hall, not to the door.
     const sings = { x: outside.x, z: outside.z + .24 }, choir = find({ ...out, who: [sings], y: 1.45, of: sings, near: 1.3, far: 1.9, face: { x: sings.x + .5, z: sings.z + 1.5 }, way: [sings, along(outside, landmarks.patrol.hall, 1)], see: [dot(sings, HEAD, 3), dot(sings, 1.05, 3), dot(sings, 1.95), dot({ x: leaf.x, z: leaf.z + .1 }, 1.4)] });
     const feet = find({ ...out, who: [], y: .4, of: slit, near: .9, far: 1.5, wish: { x: outside.x - .9, z: outside.z + .1 }, see: [dot({ x: leaf.x - .4, z: slit.z }, .02, 3), dot({ x: leaf.x + .2, z: slit.z }, .02, 3), dot(outside, .05, 3), dot(outside, .5)] });
-    // Beside the tub: their face, turned to the door. And from over the tub: his feet in the light under the door, and they before it.
+    // Beside the tub: their face, turned to the door. And over their shoulder: the light under the door, and his feet in it.
     const strip = [-.3, .35].map((x) => dot({ x: leaf.x + x, z: leaf.z - .25 }, .02, 3));
-    const under = find({ ...all, who: [back], y: 1.35, of: { x: leaf.x, z: leaf.z - .25 }, near: 2, far: 2.6, hangs: .48, wish: { x: leaf.x + .3, z: tub.box.z + .25 }, face: { x: leaf.x, z: tub.box.z }, way: [back], apart: [back, leaf], see: [...strip, dot(back, 1.3, 2)] });
+    const under = find({ ...all, who: [], y: 1.3, of: { x: leaf.x, z: leaf.z - .25 }, near: .95, far: 1.4, hangs: .48, wish: { x: leaf.x + .4, z: leaf.z - 1.25 }, way: [back], see: [...strip, dot({ x: leaf.x, z: leaf.z - .1 }, .4), dot({ x: leaf.x, z: leaf.z - .6 }, .02)] });
     const still = find({ ...all, who: [back], y: 1.5, of: back, near: .8, far: 1.4, face: { x: leaf.x, z: leaf.z + 1 }, way: [back], see: [dot(back, HEAD, 3), dot(back, HEAD + .16, 3), dot(back, 1.2, 2)] });
     const close = nearer(both, .14), here = { x: back.x - .24, z: back.z - .22 };
     return { room, opens: { part: 'caught', at: OPENS, door: room }, turns: [

@@ -76,7 +76,13 @@ interface Feed {
 
 /** Every output the effects read: colour, view normals (GTAO, SSR), metal/roughness (SSR), motion (TRAA). */
 function sceneOutputs() {
-  return mrt({ output, normal: packNormalToRGB(normalView), metalrough: vec2(metalness, roughness), velocity });
+  // M-130: what is as good as air (`userData.air`: steam) leaves the wall behind it its own normal and shine; it is drawn as a square,
+  // and the reflections showed the square. Everything else writes over what was there, as before.
+  const solid: AnyNode = uniform(1).onObjectUpdate(({ material }: AnyNode) => material?.userData?.air ? 0 : 1), over = new THREE.BlendMode(THREE.NormalBlending);
+  const all = mrt({ output, normal: vec4(packNormalToRGB(normalView), solid), metalrough: vec4(metalness, roughness, 0, solid), velocity });
+  all.setBlendMode('normal', over);
+  all.setBlendMode('metalrough', over);
+  return all;
 }
 
 export interface Region { x: number; y: number; w: number; h: number }
