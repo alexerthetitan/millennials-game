@@ -51,10 +51,10 @@ export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
     behindHush: { do: 'press', ticks: 46, word: 'hush', marks: [[22], [26]], next: 'behindLeaves', missed: 'behindStare' },
     behindStare: { do: 'watch', ticks: 40, next: 'behindLeaves' },
     behindLeaves: { do: 'watch', ticks: 48, next: 'away' },
-    // He comes, looks, and both hands reach in.
+    // He comes, looks, and his hand reaches in, or tears the curtain aside.
     foundUnder: { do: 'watch', ticks: 40, next: 'away' },
     // He was down there already: the same shot goes on.
     foundLow: { do: 'watch', ticks: 40, next: 'away' },
-    foundBehind: { do: 'watch', ticks: 40, next: 'away' },
+    foundBehind: { do: 'watch', ticks: 28, next: 'away' },
   } },
 };

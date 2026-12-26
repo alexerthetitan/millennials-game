@@ -21,6 +21,8 @@ const LOOK = { from: 2.7, near: 3.3 } as const;
 const HANDS = { up: .7, slow: .06, mouth: { x: 1.28, z: 2.63 } } as const;
 /** How high their mouth is in that clip (metres). */
 const MOUTH: Record<Character, number> = { alex: 1.49, rada: 1.57, marica: 1.58, klax: 1.41 };
+/** Milliseconds for his face to come up to them when he has heard them. */
+const HEARD = 340;
 /** Seconds he goes on looking after a miss. */
 const STARE = 1.5;
 /** Where the camera under the bed is: they look out of it. */
@@ -87,7 +89,9 @@ export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip 
         // At the mouth they are held there: every player's mouth is somewhere else.
         const { x, z } = HANDS.mouth, y = MOUTH[it.who];
         const covers = (side: 1 | -1) => ({ share: 1, shift: [it.who === 'marica' ? .08 : .16, 0, 0] as const, held: high, grasp: { at: [x + (side < 0 ? .035 : 0), y - (side < 0 ? .02 : 0), z] as const, fingers: [.1, .8, -.6 * side] as const, palm: [-1, 0, 0] as const, elbow: [-.7, -1, .45 * side] as const } });
-        theirs.work = { upright: 0, holds: {}, hands: { Left: covers(-1), Right: covers(1) } };
+        // Until then he holds his breath badly: his chest goes up and down, he leans away from the face at the cloth and does not let it out of his eyes.
+        const face = at('sebi' as Character) ?? sebi, close = smooth((t + (name === 'behindHush' ? 0 : 3)) / .6);
+        theirs.work = { upright: 3 * close + 2.2 * Math.sin(now / 330), look: { at: [face.x - .25, 1.6, face.z], share: .55 * close }, holds: {}, hands: { Left: covers(-1), Right: covers(1) } };
       }
     }
     // How long ago he gave it up: they were quiet in time, or he has looked for long enough.
@@ -95,7 +99,7 @@ export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip 
     const s = (now - hush) / 1000, off = gone === undefined ? 0 : (now - gone) / 1000;
     if (hush && name.startsWith('under')) {
       // Down, his hand about on the floor, his eyes where it goes; and up. Heard, he turns his face to them and stays.
-      const when = said?.hit ? s : gone === undefined ? lower(s) : lower((gone - hush) / 1000) + off, heard = said && !said.hit ? smooth((now - said.at) / 160) * (1 - smooth(off / .4)) : 0;
+      const when = said?.hit ? s : gone === undefined ? lower(s) : lower((gone - hush) / 1000) + off, heard = said && !said.hit ? smooth((now - said.at) / HEARD) * (1 - smooth(off / .4)) : 0;
       his = pose('sebi', DOOR.bend, when, smooth((s - .05) / .3) * (1 - smooth((when - BEND.up) / (BEND.end - BEND.up))));
       if (his) {
         // Palm down on the floor under the edge of the bed, to and fro; the other hand holds him up when he goes lower.
@@ -108,7 +112,7 @@ export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip 
     else if (hush && name.startsWith('behind')) {
       // With his face at the cloth, going along it; then he straightens up out of it (further on the filmed man turns round, and so does he by himself).
       // Heard, his face goes to theirs, cloth or not.
-      const so = LOOK.from + (gone === undefined ? s : (gone - hush) / 1000) * .22, heard = said && !said.hit ? smooth((now - said.at) / 160) * (1 - smooth(off / .4)) : 0;
+      const so = LOOK.from + (gone === undefined ? s : (gone - hush) / 1000) * .22, heard = said && !said.hit ? smooth((now - said.at) / HEARD) * (1 - smooth(off / .4)) : 0;
       his = pose('sebi', DOOR.look, Math.min(LOOK.near, so + off * .3), name === 'behindLeaves' ? 1 - smooth(t / .5) : 1);
       if (his) his.work = { bare: true, upright: 0, holds: {}, look: { at: [1.2, 1.5, 2.65], share: heard }, hands: {} };
     } else if (FOUND[name]) {
@@ -124,18 +128,17 @@ export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip 
         his = pose('sebi', DOOR.bend, lower(bent + g * 1.4), was ? 1 : smooth(g / .3));
         const from = feels((since - hush) / 1000, bent, said ? smooth((since - said.at - 300) / 1500) : 0), to = { at: [EYE[0] + .04, EYE[1] + .05, EYE[2] + .2] as const, fingers: [-.05, .1, -1] as const, palm: [0, -1, -.35] as const, elbow: [.7, .6, .2] as const };
         const over = (k: keyof typeof to) => to[k].map((v, n) => was ? from[k][n] + (v - from[k][n]) * comes : k === 'at' && n === 2 ? v + .3 * (1 - comes) : v) as unknown as readonly [number, number, number];
-        if (his) his.work = { bare: true, upright: -DEEPER * smooth((bent + g * 1.4 - .4) / .6), look: { at: EYE, share: was ? 1 : smooth((g - .3) / .2) }, holds: { Right: g < TAKES.shut ? 'Open' : 'Fist' },
+        if (his) his.work = { bare: true, upright: -DEEPER * smooth((bent + g * 1.4 - .4) / .6), look: { at: EYE, share: was ? smooth((now - (said?.at ?? since)) / HEARD) : smooth((g - .3) / .2) }, holds: { Right: g < TAKES.shut ? 'Open' : 'Fist' },
           hands: {
           Right: { share: 1, held: was ? 1 : comes, grasp: { at: over('at'), fingers: over('fingers'), palm: over('palm'), elbow: over('elbow') } },
           Left: { share: 1, held: was ? 1 : smooth((g - .5) / .5), loose: .3, grasp: { at: LEANS, fingers: [-.3, -.1, -1], palm: [0, -1, 0], elbow: [-.8, .5, .3] } } } };
       } else if (g >= 0) {
-        // Both hands close on the edge of the cloth, it goes aside with them, and the left one comes on at them.
-        const holds = smooth(g / .35), done = TEAR.from + TEAR.over, on = smooth((g - done + .15) / .4), z = EDGE.z + Math.max(-.24, tears(g).z), mix = (a: number, b: number) => a + (b - a) * on;
+        // His right hand closes round the edge of the cloth, where the camera sees it, and flings it aside; then he looks at them.
+        const holds = smooth(g / .35), lets = TEAR.from + TEAR.over * .7, off = smooth((g - lets) / .35), z = EDGE.z + Math.max(-.4, tears(g).z);
         his = pose('sebi', DOOR.grab, g < .8 ? g * 1.1 : .88 + (g - .8) * .25, smooth(g / .25));
         if (his) his.work = { bare: true, upright: 0, look: { at: [1.12, 1.45, 2.63], share: smooth((g - .1) / .2) },
-          holds: { Left: g < .27 || g > done && g < done + .5 ? 'Open' : 'Fist', Right: g < .27 ? 'Open' : 'Fist' }, hands: {
-          Left: { share: 1, held: holds, grasp: { at: [mix(EDGE.x + .06, 1.38), mix(1.42, 1.44), mix(z - .06, 2.66)], fingers: [-1, .1, mix(-.35, -.05)], palm: [-.2, -.6 * on, mix(-1, -.6)], elbow: [.2, -1, .5] } },
-          Right: { share: 1, held: holds * (1 - smooth((g - done + .2) / .3)), grasp: { at: [EDGE.x + .1, 1.24, z - .2], fingers: [-.6, .5, -.4], palm: [-1, 0, -.1], elbow: [.2, -1, -.6] } } } };
+          holds: { Right: g < .27 || g > lets + .1 ? 'Open' : 'Fist' }, hands: {
+          Right: { share: 1, held: holds * (1 - .5 * off), grasp: { at: [EDGE.x - .06, 1.36, z + .03], fingers: [-.2, .75, .65], palm: [-1, 0, -.1], elbow: [.2, -1, -.6] } } } };
       }
     }
     return { victim: it.who, sebi: his ?? NONE, caught: theirs };
