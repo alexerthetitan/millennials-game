@@ -3,7 +3,7 @@
 import { HZ, type Character } from '../shared/constants.ts';
 import type { ChaseView } from '../shared/chases.ts';
 import { ACT2, type Act2Chase } from '../shared/act2/chases.ts';
-import { APART, FOUND, NEARER, GRABS, REACH, SCENES, type Way } from '../shared/act2/stage.ts';
+import { APART, FOUND, NEARER, GRABS, INSIDE, REACH, SCENES, type Way } from '../shared/act2/stage.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
 import { route } from './navigation.ts';
 
@@ -87,7 +87,7 @@ export class Act2 {
       this.lead = 0;
       this.closer = it.closer;
       this.heard = undefined;
-      this.to = it.end && !it.end.won ? FOUND[it.part] ? { ...reaching(him, FOUND[it.part], FOUND[it.part].far), look: FOUND[it.part].look } : reaching(him, you, it.part === 'taken' ? GRABS : REACH) : past(part.him, him);
+      this.to = it.end && !it.end.won ? FOUND[it.part] ? { ...reaching(him, FOUND[it.part], FOUND[it.part].far), look: FOUND[it.part].look } : it.part === 'taken' ? reaching(him, you, GRABS, you.z < 4.6 && him.z > INSIDE.z + .05 ? INSIDE : undefined) : reaching(him, you) : past(part.him, him);
     }
     const t = (now - it.at) / HZ, mine = step(this.from.you, you, it.part === 'taken' ? { look: him } : part.you, t);
     if (it.closer > this.closer) { this.closer = it.closer; this.heard = now; }
@@ -108,11 +108,12 @@ function past(way: Way | undefined, him: Point): Way | undefined {
   const [first, ...rest] = way?.legs ?? [], door = SCENES.redDoor.parts.dive.him!.legs![0];
   return first && first[1] === door[1] && first[2] === door[2] && him.x < door[1] ? { ...way, legs: rest } : way;
 }
-/** Straight up to them, round the furniture, and a hand's reach before them he stops. */
-function reaching(him: Point, you: Point, reach = REACH): Way {
+/** Straight up to them, round the furniture, and a hand's reach before them he stops. `by`: not before he has been there. */
+function reaching(him: Point, you: Point, reach = REACH, by?: Point): Way {
   const legs: [number, number, number][] = [], far = (p: Point) => Math.hypot(p.x - you.x, p.z - you.z);
   let at: Point = him, t = 0;
-  for (const p of far(him) <= reach ? [] : [...route(him, you).slice(1, -1), you]) {
+  if (by) { t = Math.hypot(by.x - him.x, by.z - him.z); at = by; legs.push([t, by.x, by.z]); }
+  for (const p of far(at) <= reach ? [] : [...route(at, you).slice(1, -1), you]) {
     const d = Math.hypot(p.x - at.x, p.z - at.z), steps = Math.ceil(d / .02);
     // Along the way until he is within reach, wherever on it that is.
     let k = 1;

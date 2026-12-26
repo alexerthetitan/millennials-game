@@ -31,7 +31,7 @@ export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
     // The coffee table into his way: he goes over it, and the radiator is theirs. He gets up and says nothing.
     table: { do: 'press', ticks: 49, word: 'push', marks: [[28], [30]], next: 'falls' },
     falls: { do: 'watch', ticks: 28, next: 'valve' },
-    valve: { do: 'watch', ticks: 42, next: 'away' },
+    valve: { do: 'watch', ticks: 39, next: 'away' },
     // Beside the switch, flat against the wall: he runs past within reach, and shuts the radiator.
     dark: { do: 'hold', ticks: 80, word: 'hold', from: 20, next: 'past' },
     past: { do: 'watch', ticks: 60, next: 'away' },

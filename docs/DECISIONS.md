@@ -1351,3 +1351,5 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **In the race's dark** the extra film light on the players' faces is less than a third.
 - **The living room's door opens as they come to it** at the end of the run.
 - **The players' motion files may be 590 kB** (tests/m067-moves.test.ts, was 580): the push for each of the four.
+- The race, caught: they lose their balance backwards (the first tenth of a second of SlipFallGetUp, the feet staying), hands up, and hang back from his fist; no more pulling face to face. In the living room he has nobody before he is through the door (`INSIDE`): his arm went through the wall.
+- The race's dark: no film light on the faces at all, it is on the face only and made a mask over a dark neck. M-115a's fill (only where it is dark, not on hair) is taken over as it is on card/m-115a 4665f0d.

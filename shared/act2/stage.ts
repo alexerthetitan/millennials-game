@@ -46,15 +46,15 @@ export const SCENES: Record<Act2Chase, Scene> = {
   race: { room: 'living', you: { x: 5.55, z: 8.6, yaw: Math.PI }, him: { x: 5.95, z: 10.15, yaw: 0 }, parts: {
     // As fast as they really run: slower, their legs walk.
     seen: { you: { legs: [[.35, 5.55, 8.6], [1, 5.58, 7.55]] }, him: { legs: [[1, 5.93, 9.5]] } },
-    run: { you: { legs: [[.75, 6.15, 6.2], [1.1, 6.5, 5.6], [1.75, 7.7, 5.42], [2.05, 7.92, 4.95], [2.3, 7.95, 4.55]] }, him: { legs: [[1.25, 6.15, 6.4], [1.6, 6.5, 5.75], [2.3, 7.2, 5.95], [2.9, 7.55, 5.92]], nearer: true } },
+    run: { you: { legs: [[.75, 6.15, 6.2], [1.1, 6.5, 5.6], [1.75, 7.7, 5.42], [2.05, 7.92, 4.95], [2.3, 7.95, 4.55]] }, him: { legs: [[1.25, 6.15, 6.4], [1.6, 6.5, 5.75], [2.15, 7.4, 5.66], [2.6, 7.8, 5.4]], nearer: true } },
     // In, and they look about them; he comes on, step by step.
-    door: { you: { legs: [[.4, 8.1, 4.05], [.8, STOP.x, STOP.z]], look: { x: 10.4, z: 2.4 } }, him: { legs: [[3, 7.55, 5.95]] } },
+    door: { you: { legs: [[.4, 8.1, 4.05], [.8, STOP.x, STOP.z]], look: { x: 10.4, z: 2.4 } }, him: { legs: [[3, 7.85, 5.3]] } },
     // Round behind the table, and with both hands at him with it: the camera sees them from the side. He is running by then.
-    table: { you: { legs: [[.45, 9.2, 2.75], [.75, 9.2, 1.6], [.95, 9.5, 1.33], [1.15, BEHIND.x, BEHIND.z]], look: { x: BEHIND.x, z: 3 } }, him: { legs: [[.7, 7.6, 5.85], [1.45, 7.92, 5.2], [1.8, 8.05, 4.4], [2.4, DIVE.x, DIVE.z]], nearer: true } },
+    table: { you: { legs: [[.45, 9.2, 2.75], [.75, 9.2, 1.6], [.95, 9.5, 1.33], [1.15, BEHIND.x, BEHIND.z]], look: { x: BEHIND.x, z: 3 } }, him: { legs: [[1.45, 7.95, 4.95], [1.8, 8.05, 4.4], [2.4, DIVE.x, DIVE.z]], nearer: true } },
     // Head first over it; they are gone from there.
     falls: { you: { legs: [[.1, BEHIND.x, BEHIND.z], [.5, 10.95, 1.4], [1.05, 11.3, 2.6]] }, him: {} },
     valve: { you: { legs: [[.3, VALVE.x, VALVE.z]], look: GLASS }, him: {} },
-    dark: { you: { legs: [[.4, WALL.x, WALL.z]], look: { x: WALL.x, z: 3 } }, him: { legs: [[.45, 7.6, 5.85], [1, 7.92, 5.2], [1.4, 7.95, 4.6], [2.7, 8.3, 3.72], [4, 9.9, 3.3]] } },
+    dark: { you: { legs: [[.4, WALL.x, WALL.z]], look: { x: WALL.x, z: 3 } }, him: { legs: [[1, 7.92, 5.1], [1.4, 7.95, 4.6], [2.7, 8.3, 3.72], [4, 9.9, 3.3]] } },
     past: { him: { legs: [[1.1, 10.95, 3.05], [1.6, VALVE.x, VALVE.z]], look: GLASS } },
     taken: {},
   } },
@@ -80,6 +80,8 @@ export const SCENES: Record<Act2Chase, Scene> = {
 
 /** So much nearer he is for every step he has come closer (metres), and never nearer than this before he has them. */
 export const NEARER = .3, APART = .8, REACH = .75, GRABS = .88;
+/** In the race he has nobody in the living room before he is through its door, here: his arm would go through the wall beside it. */
+export const INSIDE = { x: 7.98, z: 4.28 };
 
 export const act2 = (it: Pick<ChaseView, 'id'>): it is ChaseView & { id: Act2Chase } => it.id in SCENES;
 
