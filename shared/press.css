@@ -60,6 +60,8 @@
 
 /* Only watching: the TV, and the pages of whoever is not in it: smaller, the button in the middle, no keys. The two words stay out at the sides, off what the picture is about. */
 .watch .g-ways b { font-size: 4.6cqh; bottom: 13cqh; gap: 2.8cqh }
+.watch .g-ways b:first-child { left: calc(15.5cqw - 20cqh) }
+.watch .g-ways b:last-child { right: calc(15.5cqw - 20cqh) }
 .watch .g-ways i { width: 8.4cqh; height: 8.4cqh }
 .watch .g-ways i::before { inset: -1.6cqh }
 .watch .g-press { left: 50%; margin-left: -7cqh; bottom: 26cqh; width: 14cqh; height: 14cqh }
