@@ -88,6 +88,19 @@ export function upright(who: string, clip: THREE.AnimationClip) {
   return by ? stand(clip, by) : clip;
 }
 
+/** Turns a leg so that its ankle comes to `foot`, the knee out where it was. */
+export function bendTo(hip: THREE.Vector3, knee: THREE.Vector3, ankle: THREE.Vector3, foot: THREE.Vector3, upper: THREE.Quaternion, lower: THREE.Quaternion) {
+  const a = knee.distanceTo(hip), b = ankle.distanceTo(knee), line = foot.clone().sub(hip), d = Math.min(line.length(), a + b - 1e-4), swing = new THREE.Quaternion();
+  line.normalize();
+  const bend = knee.clone().sub(hip), cos = (a * a + d * d - b * b) / (2 * a * d);
+  bend.addScaledVector(line, -bend.dot(line)).normalize();
+  const goal = hip.clone().addScaledVector(line, a * cos).addScaledVector(bend, a * Math.sqrt(Math.max(0, 1 - cos * cos)));
+  swing.setFromUnitVectors(knee.clone().sub(hip).normalize(), goal.clone().sub(hip).normalize());
+  upper.premultiply(swing); lower.premultiply(swing);
+  const shin = ankle.clone().sub(knee).applyQuaternion(swing).normalize();
+  lower.premultiply(swing.setFromUnitVectors(shin, foot.clone().sub(goal).normalize()));
+}
+
 export function stand(clip: THREE.AnimationClip, by: Upright) {
   const copy = clip.clone(), find = (it: THREE.AnimationClip, name: string) => it.tracks.find((track) => track.name === name)!;
   const full = new THREE.Quaternion(), q = new THREE.Quaternion();
@@ -126,19 +139,11 @@ export function stand(clip: THREE.AnimationClip, by: Upright) {
         return { turns, points };
       };
     };
-    const film = chain(clip), now = chain(copy), swing = new THREE.Quaternion();
+    const film = chain(clip), now = chain(copy);
     for (const [i, t] of times.entries()) {
       const { turns: filmed, points: [, , foot] } = film(t), { turns: [hips, upper, lower], points: [hip, knee, ankle] } = now(t);
       foot.addScaledVector(v().fromArray(by.closer), away);
-      const a = knee.distanceTo(hip), b = ankle.distanceTo(knee), line = foot.clone().sub(hip), d = Math.min(line.length(), a + b - 1e-4);
-      line.normalize();
-      const bend = knee.clone().sub(hip), cos = (a * a + d * d - b * b) / (2 * a * d);
-      bend.addScaledVector(line, -bend.dot(line)).normalize();
-      const goal = hip.clone().addScaledVector(line, a * cos).addScaledVector(bend, a * Math.sqrt(Math.max(0, 1 - cos * cos)));
-      swing.setFromUnitVectors(knee.clone().sub(hip).normalize(), goal.clone().sub(hip).normalize());
-      upper.premultiply(swing); lower.premultiply(swing);
-      const shin = ankle.clone().sub(knee).applyQuaternion(swing).normalize();
-      lower.premultiply(swing.setFromUnitVectors(shin, foot.clone().sub(goal).normalize()));
+      bendTo(hip, knee, ankle, foot, upper, lower);
       [hips, upper, lower, filmed[3]].forEach((turn, k, all) => { if (k) all[k - 1].clone().invert().multiply(turn).toArray(out[k - 1], i * 4); });
     }
     names.forEach((name, k) => {

@@ -9,6 +9,7 @@ import { CHARACTERS, type Character } from '../constants.ts';
 import { createFace, type Viseme } from '../characters/face.ts';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
+import { likeIdle, type How } from '../characters/stances.ts';
 import { dress } from '../characters/person.ts';
 import { createSetOff, type Lifts } from '../characters/setoff.ts';
 import { groundSpeeds } from '../sebi/body.ts';
@@ -39,6 +40,7 @@ export interface PlayerLook {
 
 /** The clips of the model files it plays (they hold the hands' too). M-067: the new ones come over them (characters/moves.ts). */
 export const CLIPS = ['Idle01', 'Walk', 'Run', 'TurnLeft', 'TurnRight', 'Idle02', 'IdleF01', 'MxPoint1', 'MxArgue1', 'MxNo', 'MxShrug', 'MxDisappointed'];
+const STANCES: Partial<Record<string, How>> = { Idle02: 'body', IdleF01: 'body', IdleArms: 'whole' };
 export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleArms', 'FixKneeling', 'SitDown', 'SitIdle', 'SitUp', ...Object.values(ACTS).map((act) => act.clip)];
 /** Seconds a clip takes to come in or go out: a gesture is gone this soon after the first step. M-067: the hands' work and the
  *  small life go sooner. */
@@ -139,7 +141,8 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   for (const name of [...CLIPS, ...MOVES]) {
     const found = clips.find((c) => c.name === name);
     if (!found) continue;
-    const clip = name === 'SitDown' || name === 'SitUp' ? landed(found) : found;
+    // M-138: the other stances stand on the feet of the first.
+    const clip = name === 'SitDown' || name === 'SitUp' ? landed(found) : STANCES[name] ? likeIdle(bones, clips.find((c) => c.name === 'Idle01'), found, STANCES[name]) : found;
     lengths[name] = clip.duration;
     // Only what is seen is played (below): the others cost nothing.
     const action = mixer.clipAction(clip).setEffectiveWeight(0);
