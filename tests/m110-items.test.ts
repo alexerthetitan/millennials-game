@@ -287,5 +287,5 @@ test('M-117: the lens is lit from the front and nothing from behind, where full 
   const lens = lamps.parts[0].children[1], at = lens.getWorldPosition(new THREE.Vector3());
   const seen = (x: number, z: number) => { const from = at.clone().add(new THREE.Vector3(x, .1, z)); return new THREE.Raycaster(from, at.clone().sub(from).normalize()).intersectObject(lens).length > 0; };
   assert.equal(seen(0, -1), true, 'from the front');
-  assert.deepEqual([seen(0, 1), seen(.7, .8), seen(-.7, .8)], [false, false, false], 'from behind');
+  for (const [x, z] of [[0, 1], [.7, .8], [-.7, .8], [1, .1], [-1, .1]]) assert.equal(seen(x, z), false, `from behind, ${x} ${z}`);
 });
