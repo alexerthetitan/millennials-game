@@ -48,7 +48,9 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
   let long = 1, skin!: Float32Array;
   /** One hand's hold. `turned`: which way round the arm its fingers go; `lay`: how it lay there when they closed. They close anew when it
    *  lies otherwise: in the first picture one of the two may still stand elsewhere. */
-  interface Hold { arm: Bones; side: Side; skin: Float32Array; turned: number; kept?: THREE.Quaternion[]; lay: { angle: number; lean: number; short: number } }
+  interface Hold { arm: Bones; side: Side; skin: Float32Array; turned: number; kept?: THREE.Quaternion[];
+    /** The thumb spread, clear of the arm: it goes by that, its loose rest lies on the other side of a thick arm. */
+    wide: (THREE.Quaternion | undefined)[]; lay: { angle: number; lean: number; short: number } }
   const holds: Partial<Record<Side, Hold>> = {};
 
   function frame({ bones: B, side }: Arm) {
@@ -99,7 +101,7 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
       hand.updateWorldMatrix(true, true); arm.bones[arm.side + 'LowerArm'].updateWorldMatrix(true, true);
       frame(arm);
       let it = holds[side];
-      if (!it || it.arm !== arm.bones || it.side !== arm.side) it = holds[side] = { arm: arm.bones, side: arm.side, skin: measure(arm), turned: 0, lay: { angle: 0, lean: 0, short: 0 } };
+      if (!it || it.arm !== arm.bones || it.side !== arm.side) it = holds[side] = { arm: arm.bones, side: arm.side, skin: measure(arm), turned: 0, wide: [], lay: { angle: 0, lean: 0, short: 0 } };
       skin = it.skin;
       const at = middle.getWorldPosition(new THREE.Vector3()), fingers = at.clone().sub(hand.getWorldPosition(from)).normalize();
       const across = index.getWorldPosition(new THREE.Vector3()).sub(little.getWorldPosition(from)), faces = side === 'Left' ? fingers.clone().cross(across) : across.clone().cross(fingers);
@@ -128,7 +130,7 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
       const other = rolled > .12 || Math.abs(lean - it.lay.lean) > .08 || Math.abs(short - it.lay.short) > .01;
       if (!it.kept || other) {
         // Open, then the whole finger towards the fist until some of it is on the skin, then what is left of it, down to the tip.
-        const found: THREE.Quaternion[] = [];
+        const found: THREE.Quaternion[] = [], wide: Hold['wide'] = [];
         for (const finger of hands[side]) {
           const thumb = finger[0]?.thick === THUMB, out = new THREE.Quaternion();
           const at = finger.map(() => 0), bend = () => { finger.forEach(({ bone, open, grip }, i) => bone.quaternion.copy(open).slerp(grip, at[i])); if (thumb) finger[0].bone.quaternion.premultiply(out); finger[0]?.bone.updateWorldMatrix(false, true); };
@@ -143,6 +145,7 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
           // An arm as thick as this one spreads the thumb first.
           for (let turn = 0; thumb && turn < SPREAD && !free(); turn += 3) { out.premultiply(q.setFromAxisAngle(inwards(finger[0]), -Math.PI / 60)); bend(); }
           while (!free() && at[0] > -.4) { at.fill(at[0] - .04); bend(); }
+          wide.push(...finger.map(({ bone }) => thumb ? bone.quaternion.clone() : undefined));
           for (let first = 0; first < finger.length; first++) while (at[first] < CURL) {
             const was = at.slice(); for (let i = first; i < at.length; i++) at[i] += .04;
             bend(); if (!free()) { at.splice(0, at.length, ...was); bend(); break; }
@@ -156,10 +159,11 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
           found.push(...finger.map(({ bone }) => bone.quaternion.clone()));
         }
         it.kept = found;
+        it.wide = wide;
         it.lay = { angle, lean, short };
       }
-      const bent = it.kept, fist = THREE.MathUtils.smoothstep(closed, .6, 1);
-      list.forEach(({ bone }, i) => bone.quaternion.copy(was[i]).slerp(bent[i], fist));
+      const bent = it.kept, spread = it.wide, fist = THREE.MathUtils.smoothstep(closed, .6, 1), near = THREE.MathUtils.smoothstep(closed, 0, .3);
+      list.forEach(({ bone }, i) => { bone.quaternion.copy(was[i]); if (spread[i]) bone.quaternion.slerp(spread[i], near); bone.quaternion.slerp(bent[i], fist); });
       if (share < 1) limb.forEach((bone, i) => {
         const by = before[i].clone().invert().multiply(bone.quaternion), sign = (turn && bone === hand ? by.x * turn[0] + by.y * turn[1] + by.z * turn[2] : by.w) < 0 ? -1 : 1;
         const axis = p.set(by.x, by.y, by.z).multiplyScalar(sign), sin = axis.length();

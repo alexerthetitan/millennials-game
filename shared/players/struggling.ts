@@ -14,7 +14,7 @@ const ALONG = .9;
 /** Metres they get away at each press in time, and lose at each miss. */
 const TEAR = .12, LOSE = .05;
 /** And how far the filmed pull goes back and on with it, in its own seconds: further, and his hand no longer fits their arm. */
-const BACKWARD = .08, ONWARD = .015;
+const BACKWARD = .06, ONWARD = .015;
 /** Where his hand closes on the forearm, from elbow to wrist: further up it is too thick for his fingers to come round. */
 const WRIST = .78;
 /** He stands this far to his side of the filmed grip (DRAG more as he drags them off), and his palm this far round the arm: straight ahead of them his forearm would twist too far. */
