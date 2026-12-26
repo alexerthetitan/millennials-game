@@ -15,7 +15,7 @@ import { Drunk } from './adita.ts';
 import { Scares, type Force, type ScareStage } from './scares.ts';
 import { Shades } from './shades.ts';
 import { House } from './house.ts';
-import { packAt } from '../shared/level/house.ts';
+import { LEAF, packAt } from '../shared/level/house.ts';
 import { Moments } from './moments.ts';
 import { Chatter } from './chatter.ts';
 import { Plushes } from './plush.ts';
@@ -127,6 +127,8 @@ interface Session {
 }
 
 /** How long a door's swing pushes people aside (the screens' SWING_MS). */
+/** M-112: the one on the ceiling has just fled down the stairs: so much later the real Sebi comes up them. */
+const FLED_TICKS = 15 * HZ;
 const SWING_TICKS = Math.ceil(SWING_MS / 1000 * HZ);
 
 export class Room {
@@ -1372,9 +1374,11 @@ export class Room {
       if (this.shades.on) this.moments.note(now, 'shade');
       this.house.tick({ now, act: stage.act, temperature: this.round.temperature, flipTick: stage.flipTick, dark: this.dark, closed: this.closed, eyes: stage.phones.filter((p) => !inRed(p)).map((p) => ({ ...p, pitch: [...this.sessions.values()].find((s) => s.character === p.who)?.input?.pitch })),
         home: this.climb?.floor === HOME || this.stairs && this.red.thermostat === 'hung',
+        // Its moment is fixed: no minute's wait after what floor 23 did.
+        back: this.climb?.floor === HOME && this.red.thermostat !== 'hung' && stage.calm && !this.shades.on && !this.scares.brewing && this.sebi.due > STAIRS.stepsTicks,
         calm: stage.calm && (!this.climb || this.climb.floor === HOME) && (this.house.on(now) || !this.shades.on && !this.scares.quiet(now) && (this.moments.free(now) || this.moments.by === 'flip')), turned: !this.moments.free(now), out: !!stage.out, sebi: stage.sebi });
       if (this.house.went === now) this.moments.note(now, 'house');
-      if (this.house.view()?.crawl?.out === now) this.sebi!.linger();
+      if (this.house.view()?.crawl?.out === now) this.sebi.delay(FLED_TICKS);
       const quiet = { ...stage, calm: stage.calm && !this.house.on(now) };
       this.shades.tick({ ...quiet, spaced: this.moments.free(now) }, this.scares);
       this.scares.tick(this.shades.on ? { ...quiet, calm: false } : quiet);
@@ -2078,6 +2082,7 @@ export class Room {
         moved: s.character === held || s.hidden ? 0 : s.moved ?? 0, hidden: !!s.hidden, held: s.character === held })), this.parlour)) this.slip(slip);
       if (this.lantern?.open && c.done === undefined) { this.closed = this.closed.filter((id) => id !== LAMP_DOOR); this.searched(); }
     }
+    if (c.floor === HOME) this.slammed();
     if (c.floor !== HOME || this.red.thermostat !== 'hung') return;
     // Not while he is on the stairs or in the doorway, nor while he has someone (he may be walking them in).
     const he = this.sebi?.snapshot();
@@ -2094,6 +2099,16 @@ export class Room {
     this.sebi?.shutIn();
     this.sebi?.place(freeNear(this.sebi.snapshot(), this.closed));
     this.climb = undefined;
+  }
+
+  /** M-112: home again, the one from the ceiling slams the front door behind him, unless somebody is out there or in the doorway; it opens
+   *  again for the real one. */
+  private slammed() {
+    const out = this.house.view()?.crawl?.out, open = this.closed.includes(FRONT_OPEN);
+    if (!open && this.sebi && this.sebi.due <= STAIRS.stepsTicks) this.closed.push(FRONT_OPEN);
+    if (!open || out === undefined || this.round.elapsed !== out + Math.round(LEAF.shut * HZ)) return;
+    if ([...this.sessions.values()].some((s) => s.character && (onStairs(s.pose) || s.pose.z > frontDoor.z - .8 && s.pose.x > 7))) return;
+    this.closed = this.closed.filter((id) => id !== FRONT_OPEN);
   }
 
   private stairsView(): StairsView | undefined {

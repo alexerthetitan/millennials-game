@@ -25,19 +25,20 @@ test('M-112: the eyes, with Sebi out of the way: there as you turn, gone after a
   const seen = house.view()!.eyes!; assert.ok(seen.out);
   run_(house, seen.out + 1, seen.out + 90 * HZ); assert.deepEqual(house.view(), { eyes: seen }, 'once, and nothing else while he is out this time');
 });
-test('M-112: on the ceiling the next time he is out, off when somebody looks up; unseen he comes again', () => {
-  const house = new House(), inside = { x: 7.8, z: 9, yaw: 0 };
+test('M-112: home from floor 23 he hangs there before anybody is up the stairs, off when somebody looks up; unseen he comes again', () => {
+  const house = new House(), inside = { x: 7.8, z: 9, yaw: 0 }, back = { back: true, home: true };
   const look = (off: number, pitch = .15, z = 9) => ({ ...inside, z, yaw: Math.atan2(-(HOUSE.crawl.x - inside.x), -(HOUSE.crawl.z - z)) + off, pitch });
-  run_(house, FIRST, FIRST + 5); run_(house, FIRST + 6, FIRST + 200, { eyes: [looker('eyes', 0)] });
+  run_(house, 0, FIRST + 200, { eyes: [look(1.4)], home: true }); assert.equal(house.view(), undefined, 'at no other time, wherever the real one is');
   let now = FIRST + 201;
-  run_(house, now, now += 20, { out: false });
-  run_(house, now, now += 20); assert.ok(house.view()!.crawl);
-  run_(house, now, now += 5, { out: false }); assert.ok(house.view()!.crawl!.out, 'nobody saw him: he goes');
-  run_(house, now, now += 20 * HZ, { out: false }); assert.equal(house.view()!.crawl, undefined);
-  run_(house, now, now += 20); assert.equal(house.view()!.crawl!.out, undefined, 'and comes again'); assert.ok(!house.on(now), 'unseen he holds nothing up');
-  run_(house, now, now += 60, { eyes: [look(.1, -.13), look(.1, 0, 6.2)] }); assert.equal(house.view()!.crawl!.out, undefined, 'along the hall, or right under him: he only looks');
-  run_(house, now, now += 40, { eyes: [look(1.2)] }); assert.equal(house.view()!.crawl!.out, undefined);
-  run_(house, now, now += 40, { eyes: [look(.1)] }); assert.ok(house.view()!.crawl!.out);
+  house.tick(stage(now, { ...back, eyes: [{ x: 8.1, z: 11.9, yaw: 0 }, { x: 8.75, z: 11.9, yaw: 0 }] })); assert.ok(house.view()!.crawl, 'the door opens on him');
+  assert.ok(house.on(now), 'everything else waits for him');
+  run_(house, now, now += 5, { home: true }); assert.ok(house.view()!.crawl!.out, 'the thermostat hangs, nobody saw him: he goes');
+  run_(house, now, now += 20 * HZ, { home: true }); assert.equal(house.view(), undefined);
+  run_(house, now, now += 20, { ...back, eyes: [look(.1, 0)] }); assert.equal(house.view(), undefined, 'inside, never before their eyes');
+  run_(house, now, now += 20, { ...back, eyes: [look(1.4)] }); assert.equal(house.view()!.crawl!.out, undefined, 'and comes again');
+  run_(house, now, now += 60, { ...back, eyes: [look(.1, -.13), look(.1, 0, 6.2)] }); assert.equal(house.view()!.crawl!.out, undefined, 'along the hall, or right under him: he only looks');
+  run_(house, now, now += 40, { ...back, eyes: [look(1.2)] }); assert.equal(house.view()!.crawl!.out, undefined);
+  run_(house, now, now += 40, { ...back, eyes: [look(.1)] }); assert.ok(house.view()!.crawl!.out);
 });
 test('M-112: somebody at the door frame from 13 °C, never with Sebi near', () => {
   const at = { act: 2, flipTick: undefined, out: false, eyes: [looker('peek', 1.2)] };
@@ -76,10 +77,6 @@ test('one common place for the last moment: a minute between two', () => {
 test('M-112: in the last act a pair of eyes in every doorway, one less with each degree', () => {
   assert.equal(new Set(PACK.map((at) => roomAt(at))).size, 6);
   assert.deepEqual([15, 16, 16.5, 20, 22.5, 23].map((t) => packAt(t, 23)), [7, 7, 7, 3, 1, 0]);
-});
-test('M-112: back home he hangs there the first time Sebi is out, with no eyes before', () => {
-  const house = new House(); run_(house, FIRST, FIRST + 9, { home: true, eyes: [looker('crawl', 1.4)] });
-  assert.deepEqual(Object.keys(house.view()!), ['crawl']);
 });
 test('M-112: in the minute after the flip only the eyes come, and nothing has to wait for them', () => {
   const house = new House(); run_(house, FIRST, FIRST + 5, { turned: true, home: true }); assert.equal(house.view(), undefined);
