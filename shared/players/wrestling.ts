@@ -26,7 +26,7 @@ const HEAVE = { his: .08, theirs: .24, by: .32, every: 1.3, quick: .32, sway: .1
 export const heave = (t: number) => { const u = t / HEAVE.every - Math.floor(t / HEAVE.every); return u < HEAVE.quick ? smooth(u / HEAVE.quick) : 1 - smooth((u - HEAVE.quick) / (1 - HEAVE.quick)); };
 /** Where they stand for it: the puller so far from the middle, along the way they pull, by the length of their arms; Sebi so far from his
  *  place at the table (metres, radians). */
-const FROM: Record<Character, number> = { alex: .58, rada: .61, marica: .63, klax: .53 };
+const FROM: Record<Character, number> = { alex: .58, rada: .61, marica: .66, klax: .53 };
 export const STAND = { x: .12, z: -.1, yaw: .12 };
 /** Metres (and radians) he gives way when he loses it, and in how many seconds: any faster and his whole body seems to jump. */
 const RECOIL = .14, GIVES = .6;
@@ -34,7 +34,9 @@ const FADE = .3, LIFT = .35;
 /** Seconds from the pull into the steps back. */
 const AWAY = .25;
 /** Seconds: lost, he drags it back to the table; whoever pulled slips off it, one step back, and stands again. */
-const BACK = .5, SLIP = .2, STEP = .5;
+const BACK = .5, SLIP = .3, STEP = .5;
+/** Seconds: the pull is decided, and its movements turn into what follows. */
+const TURNS = .2;
 /** The blow makes them jump back: the rest of that film, up to there, so much faster than filmed. */
 const START = { to: 1, pace: 1.5 } as const;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -95,7 +97,7 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
     // Won, they go back with it: seconds of that film.
     back = hold > 0 && pull?.end || taken && hold > 0 || over && back > 0 ? back + dt : 0;
     // Whoever loses lets go.
-    hold = step(hold, over && (!back || back > STEP && !(pull?.end && !won)) ? 0 : 1, over ? .5 : .35);
+    hold = step(hold, over && (!back || back > STEP && !(pull?.end && !won)) ? 0 : 1, over ? .5 : .45);
     if (pull?.end && !won) hitAt = running(pull.end.tick + FINALE.strikeTicks); else if (!over || taken) hitAt = undefined;
     // His left hand is on it as long as it is his: it goes there and lets go in its own time.
     grip = step(grip, Number(!won && !!pull && (!pull.end || tug > .2)), .4);
@@ -105,11 +107,13 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
     if (pull?.thrust !== undefined && thrust?.tick !== pull.thrust) thrust = { tick: pull.thrust, at: clock(pull.thrust) };
     if (!pull) thrust = undefined;
     const jerkAt = thrust ? (now - thrust.at) / 1000 : 9, jerk = jerkAt < 0 || jerkAt > .5 ? 0 : Math.sin(Math.min(1, jerkAt / .12) * Math.PI / 2) * (1 - smooth((jerkAt - .12) / .38));
-    if (pull) give += (((pull.bar - .5) * .12 + (won ? .1 : 0)) - give) * Math.min(1, dt * 8);
     const t = now / 1000, busy = smooth(tug), effort = state.calm ? .4 : 1;
-    if (won) drag = Math.min(DRAG.won, drag + dt); else if (pull) drag += (mix(DRAG.his, DRAG.theirs, pull.bar) - drag) * Math.min(1, dt * 6);
+    // Decided, they go over into it, and not from one picture to the next.
+    const eased = pull?.end ? Math.min(1, Math.max(0, now - running(pull.end.tick)) / 1000 / TURNS) : 1;
+    if (pull) give += (((pull.bar - .5) * .12 + (won ? .1 : 0)) - give) * Math.min(1, dt * 8 * eased);
+    if (won) drag = Math.min(DRAG.won, drag + dt * eased); else if (pull) drag += (mix(DRAG.his, DRAG.theirs, pull.bar) - drag) * Math.min(1, dt * 6 * eased);
     // One heave after the other: the thermostat goes to them, and he takes it back.
-    if (pull && !pull.end) beat = heave((now - running(pull.since)) / 1000) * effort; else beat -= beat * Math.min(1, dt * 7);
+    if (pull && !pull.end) beat = heave((now - running(pull.since)) / 1000) * effort; else beat -= beat * Math.min(1, dt * 7 * eased);
     const heaves = beat;
     const pulls = Math.max(0, drag - .08 * jerk + (heaves - .4) * .3 * (1 - smooth(reel)));
     // Won, it does not go back to the table.
@@ -145,7 +149,7 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
       ...reels && off > 0 ? { over: { clip: reels, t: won ? back : Math.min(back, STEP) + more, weight: holds * off, x: 0, z: 0, turn: 0 } } : {}
     } satisfies SlapPose : undefined;
     return { victim: caught && who, caught, still: true, place: tug > 0 ? place : undefined,
-      sebi: { ...smith, work, over: under(resists && stands > 0 ? { clip: besideHammer(resists), t: pulls, weight: stands * w, x: 0, z: 0, turn: 0, rise: halfway(stands) } : undefined,
+      sebi: { ...smith, work, over: under(resists && stands > 0 ? { clip: besideHammer(resists), t: pulls, weight: stands * w, x: 0, z: 0, turn: 0, rise: 1.3 * halfway(stands) } : undefined,
         rests > 0 ? { clip: his, t: a + (b - a) * (.5 - .5 * Math.cos(t * 1.3)), weight: rests * w, x: 0, z: 0, turn: 0 } : undefined) } };
   };
 }
