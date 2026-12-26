@@ -134,7 +134,8 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
     };
     const into = lies === undefined ? 0 : smooth((lies - MEETS + .1) / .3), sits = lies === undefined ? 0 : smooth((lies - SITS[0][0]) / .35);
     const smithy = { ...smith, work, ...(fury ? { fury: fury * w, jaw: jaw(lies!) } : {}), over: chain(
-      over && into > 0 ? { clip: over, t: wind(FALL, lies!), weight: into * w } : undefined, rises && sits > 0 ? { clip: rises, t: wind(SITS, lies!), weight: sits * w } : undefined,
+      // (Once he sits, the fall is out of it: when all this fades, some of it would come through, and his feet go under the floor.)
+      over && into > 0 && sits < 1 ? { clip: over, t: wind(FALL, lies!), weight: into * w } : undefined, rises && sits > 0 ? { clip: rises, t: wind(SITS, lies!), weight: sits * w } : undefined,
       rests > 0 ? { clip: his, t: a + (b - a) * (.5 - .5 * Math.cos(t * 1.3)), weight: rests * w } : undefined) };
     const place = it && state.red?.thermostat === 'table' ? { x: ANVIL.x, y: ANVIL.y + .03, z: ANVIL.z, turn: -Math.PI / 2 } : undefined;
     return { victim: undefined, caught: undefined, still: true, place, sebi: smithy, ...(it ? { chair: chairAt(lies) } : {}), ...(lies !== undefined && lies > MEETS ? { dropped: lies - MEETS } : {}), ...them(you) };
