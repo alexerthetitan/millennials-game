@@ -122,7 +122,7 @@ test('the rat comes out through the porthole and fills the eyes it jumps at, the
   for (const [eyes, x, y, z] of [[undefined, shot.x, shot.y, shot.z], [own, own.x, own.y, own.z]] as const) {
     assert.equal(filmRat(CUTS.leap - .01, eyes), undefined);
     for (let t = CUTS.leap; t < CUTS.leap + LANDS; t += .004) { const at = filmRat(t, eyes)!; if (Math.abs(at.x - 6.236) < .03) assert.ok(Math.hypot(at.y! + .04 - .43, at.z - 4.103) < .12, `${at.y}`); }
-    for (let t = CUTS.leap + LANDS; t < CUTS.hall; t += .03) { const at = filmRat(t, eyes)!; assert.ok(Math.hypot(at.x - x, at.y! - y, at.z - z) < .66 && at.size! > 3); }
+    for (let t = CUTS.leap + LANDS; t < CUTS.hall; t += .03) { const at = filmRat(t, eyes)!; assert.ok(Math.hypot(at.x - x, at.y! - y, at.z - z) < .75 && at.size! > 3); }
   }
   // Down, and away along the hall, without a jump.
   let last = filmRat(CUTS.leap + LANDS, own)!;
@@ -303,7 +303,7 @@ test('what stands in an opening drawer never goes up through the worktop, and is
 });
 
 test('the rat in a face: no part of it comes so near that a lens (.04) cuts its head open', () => {
-  const file = JSON.parse(readFileSync('shared/real/tv/rat.json', 'utf8')), strides = poses('rat', { bones: file.bones, mesh: file.tv }, 'run'), lens = filmShot(CUTS.leap, true);
+  const file = JSON.parse(readFileSync('shared/real/tv/ratface.json', 'utf8')), strides = poses('ratface', { bones: file.bones, mesh: file.tv }, 'run'), lens = filmShot(CUTS.leap, true);
   const camera = new THREE.PerspectiveCamera(), at = new THREE.Object3D(), v = new THREE.Vector3();
   camera.position.set(lens.x, lens.y, lens.z);
   camera.lookAt(lens.tx, lens.ty, lens.tz);
