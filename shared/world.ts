@@ -51,7 +51,7 @@ import { createSill } from './sill.ts';
 import { createReactions } from './reactions.ts';
 import { airOf, beamOf, createTorchlight, shines } from './torchlight.ts';
 import { loadAdita, type Adita } from './adita/model.ts';
-import { CUTS, VERMIN } from './vermin.ts';
+import { CUTS, filmLit, VERMIN } from './vermin.ts';
 import { createCritters, type Critters } from './vermin/scene.ts';
 import { createWasher } from './vermin/washer.ts';
 import { unseen } from './granny/attack.ts';
@@ -500,8 +500,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     return Math.max(.2, Math.min(1, (1 + rest) / (close + rest)));
   }
   /** `eye`: M-106, where this phone's player sees from in her grip. */
-  function update(state: Snapshot, me?: Character, eye?: { x: number; y: number; z: number }) {
-    last = state;
+  function update(given: Snapshot, me?: Character, eye?: { x: number; y: number; z: number }) {
+    const state = last = filmLit(given);
     stairs?.parlour.loose();
     darkRooms = state.dark;
     if ((state.act === 3) !== horror) setHorror(state.act === 3);
@@ -611,7 +611,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const now = roundNow();
     if (slaps && state.players.length > 1) for (const { character } of state.players) slapClips.want(character);
     const hands = slapping.update(state, now, drawnAt);
-    feelings.update(state);
+    // (As the round has it: the film's lamps going out again frighten nobody.)
+    feelings.update(given);
     const away = unseen(state, me, security), tale = security && (filmed || !!telling(state));
     for (const [id, { group, material }] of characters) {
       const player = state.players.find((p) => p.character === id);
@@ -798,7 +799,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // The red room is lit as Sebi's, whose copy it is.
     if (security && !out && watched(behind ? 'sebi' : id)) lamp.watch(feedView(feedOf.get(id)!, 3), CAMERA.height, steadiness(behind ? 'sebi' : id));
     // (M-115a: a film camera has its own light, whoever has a torch: his would be in nobody's face.)
-    if (shot) lamp.film(shot, failing); else if (bearer) lamp.torch(bearer, failing, fine);
+    // Before the flip the room's own lamp lights the picture (M-129).
+    if (shot && WET.value) lamp.film(shot, failing); else if (bearer) lamp.torch(bearer, failing, fine);
     if (security && eye && id === 'living' && stairs) lamp.night(stairs.parlour.torch, stairs.parlour.candle.at, stairs.parlour.candle.level);
     // Only what stands in the lit room casts (walls do not stop the key light).
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === id));

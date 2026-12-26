@@ -1304,6 +1304,7 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **Left:** getting up from the back (`GetUpBack`, the end of `SlipFallGetUp`) is still crooked in the lap for all, a scrap of shirt can lie on the trousers there; Marică gains least; her drawstring still hangs loose in a crouch. Those need the cloth's shapes, not the drawing.
 - The floor and a seat also win over the waist by those 7 cm. Looked at lying and sitting on a plain floor and block (Klax, Alex, Rada): no sinking to be seen. Not looked at: the live game's rooms, a real phone, the possessed Sebi's own pictures.
 
+- **The film in a dark hall** was nearly black on the real pages: its picture has the hall's and the bathroom's lamps on (`filmLit`, shared/vermin.ts); the round's switches stay as they are. Before the flip the TV's film light (M-115a) is off anyway, so the lamp's own light stays on in the picture. A notebook page lying in the washing machine shows after the film.
 - **The clips' files** grow from about 500 to 640 KB a player, so their limit is 680 KB (tests/m067-moves.test.ts). Leaving keys out was tried: only the needed ones packs worse (654 KB), every second one saves 3 to 7 % and is up to 14 degrees off at a hand that brushes.
 
 ## M-129, the cockroaches once more (2026-12-25, branch card/m-129b)

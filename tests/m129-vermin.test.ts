@@ -8,7 +8,7 @@ import { roomAt, type Point } from '../shared/level/apartment.ts';
 import { containerById, frontPoint } from '../shared/level/items.ts';
 import { blocked, freeNear } from '../shared/level/motion.ts';
 import { shotOf } from '../shared/moment.ts';
-import { BRUSH, CUTS, FILM_DOOR, filmShot, flowing, RUN_LENGTH, runAt, VERMIN } from '../shared/vermin.ts';
+import { BRUSH, CUTS, FILM_DOOR, filmLit, filmShot, flowing, RUN_LENGTH, runAt, VERMIN } from '../shared/vermin.ts';
 
 type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; carrying?: string };
 type Inside = { sessions: Map<string, Session>; round: { temperature: number; elapsed: number }; closed: string[]; moments: { note(now: number, by: string): void }; items: { open: Set<string> }; phase: string };
@@ -169,4 +169,12 @@ test('the brushing moves in every picture, though the server ticks 20 times a se
   // A new round starts it again, a silent server holds it.
   assert.equal(flowing(500, 1, 3), 4);
   assert.equal(flowing(10.9, 5, 10), 11);
+});
+
+test('the washing machine is lit in its film and only there: the switches stay as they are', () => {
+  const dark = ['hall', 'living'], state = { dark, vermin: { film: { who: 'alex' as const, since: 1 } } };
+  assert.deepEqual(filmLit(state).dark, ['living']);
+  assert.deepEqual(state.dark, ['hall', 'living']);
+  const after = { dark, vermin: undefined };
+  assert.equal(filmLit(after), after);
 });
