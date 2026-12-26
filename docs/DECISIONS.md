@@ -1344,3 +1344,5 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **Where it is**: the bodies in shared/players/bathing.ts, the seconds of his fists and the door in shared/act1/bath.ts, marks and cameras in server/act1.ts (`bath`).
 - **Fixed to this flat**: `BUTTON` and `STANDS` in bathing.ts are the toilet's place today, and `bath()` needs a tub and a toilet in Baie. Whoever moves them in the editor changes these too.
 - **A body with a whole-body clip is updated even when it was not drawn before** (shared/players/actor.ts): the first picture after a cut showed the pose from before.
+- **Movement between two ticks** (`Snapshot.at`, set on the pages only by shared/interpolation.ts): `tick` is whole, so a clip placed by it moved 20 times a second and every third film picture repeated. Clips placed by the tick should read `state.at ?? state.tick`.
+- **Sebi stands .68 m from the leaf while he bangs**: his fingertips reach .66 m in the take. Nearer, they go through the door.
