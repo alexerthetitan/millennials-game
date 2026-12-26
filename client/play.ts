@@ -19,7 +19,7 @@ import { approachable, helpOf, helpReady, lockedDoor, outlineState, shapeKey, us
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
-import { aim as aimFilm, blackOut, flowing, shotOf } from '../shared/moment.ts';
+import { aim as aimFilm, blackOut, chaseOf, flowing, shotOf } from '../shared/moment.ts';
 import { hammerOf } from '../shared/players/moves.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { listening } from '../shared/door.ts';
@@ -78,6 +78,7 @@ import { closeGpu, failed, gpu, tooSlow } from './graphics.ts';
 import type { ThreeRenderer } from '../shared/level/model.ts';
 import { hook } from '../shared/hooks.ts';
 import { cues, draftLevel } from '../shared/cues.ts';
+import { createSaxSound } from '../shared/saxsound.ts';
 import { audio, createChase, createDraft, foley, MIX, play as sound, preload, step, upClose } from '../shared/sound.ts';
 import { air } from '../shared/level/air.ts';
 import { createHaunt } from './haunt.ts';
@@ -200,7 +201,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     onStart: (id, horror, seconds) => world.sebi?.heard(id, horror, seconds) });
   // M-085: the players' own voices, from where they stand.
   const chatter = createChatter({ positional: true, volume: 1 });
-  const chase = createChase({ mix: MIX.chasePhone }), breeze = createDraft();
+  const chase = createChase({ mix: MIX.chasePhone }), breeze = createDraft(), sax = createSaxSound(me);
   // M-090: and the edges of the screen beat red, faster as he comes closer; steady with the calm switch on.
   const chased = root.querySelector<HTMLElement>('#chased')!;
   const beating = chased.animate([{ opacity: 1 }, { opacity: .25 }, { opacity: 1 }], { duration: 1000, iterations: Infinity, easing: 'ease-in-out' });
@@ -217,7 +218,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const eerie = createHaunt(), house = createHouseSound();
   /** M-116: where this page's ear is drawn. */
   let ear = { x: 0, z: 0 };
-  preload('sebiBreath', 'powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind');
+  preload('sebiBreath', 'powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
@@ -338,6 +339,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       case 'throw': return item(controls.throwIt, controls.throwItem(name), false);
       case 'pour': return item(controls.pour, controls.pourOil, false);
       case 'fuse': return item(controls.fuseIn, controls.fuse);
+      // M-126: nothing says what it does.
+      case 'play': return item(controls.use, controls.askItem(name), false);
       case 'give': return item(controls.give, controls.giveTea);
     }
   }
@@ -673,6 +676,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** The target in front this frame, before the item in the hand, the seats and the friends; and all that USE would do. */
   let top: string | undefined, doing = '';
   const tilt = createTilt();
+  /** M-140: Sebi has them by the ear: the view goes round to him (`yaw`, `pitch`: how far in all, `k`: how much of it so far), and the head
+   *  goes with his hand (degrees over to it, and metres). */
+  const PULLED = { roll: 9, tug: 2.5, near: .05, calm: .35 } as const;
+  let drag: { yaw: number; pitch: number; k: number } | undefined;
   function press() {
     pressing = true;
     pressAt = performance.now();
@@ -804,7 +811,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
   document.addEventListener('visibilitychange', reset, options);
-  function offline() { online = false; reset(); chase.set(0); breeze.set(0); eerie.rest(); edge(0); blood.clear(); fingers.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
+  function offline() { online = false; reset(); chase.set(0); breeze.set(0); sax.quiet(); eerie.rest(); edge(0); blood.clear(); fingers.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   let watered = false;
   const tap = () => { act(); pin = undefined; };
@@ -1067,6 +1074,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const { strength, beat } = chaseEdge(state, me);
     edge(strength, beat, !!state.calm);
     breeze.set(draftLevel(state, me));
+    sax.update(state, omens.muted || !!state.moment || late >= 500);
     heldBy = player.held;
     if (held !== !!player.held) root.classList.toggle('held', held = !!player.held);
     if (hidden !== player.hidden) {
@@ -1402,7 +1410,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const shot = shotOf(state, world.reel ?? flow, false);
     world.clearStools(!!shot?.key.startsWith('hammer'));
     moment.frame(latest.moment, !!shot);
-    choices.frame(latest.moment?.kind === 'chase' ? latest.moment : undefined, state.tick, latest.moment?.kind === 'chase' && latest.moment.who === me);
+    choices.frame(chaseOf(latest.moment), state.tick, latest.moment?.who === me);
     if (shot ? lens === undefined : lens !== undefined) {
       root.classList.toggle('in-moment', !!shot);
       if (shot) lens = camera.fov; else { camera.fov = lens!; lens = undefined; camera.updateProjectionMatrix(); }
@@ -1432,6 +1440,19 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       gaze.atX = player.x + gaze.x * (1 - way);
       gaze.atZ = player.z + gaze.z * (1 - way);
     }
+    const tugged = ghost || shot ? undefined : world.ear;
+    if (!tugged) drag = undefined;
+    else {
+      if (!drag) { const off = Math.atan2(player.x - tugged.at.x, player.z - tugged.at.z) - yaw; drag = { yaw: Math.atan2(Math.sin(off), Math.cos(off)), pitch: -pitch, k: 0 };
+        // Calm: a third of a half turn at most.
+        if (latest.calm) drag.yaw = Math.max(-1, Math.min(1, drag.yaw)); }
+      yaw += drag.yaw * (tugged.turn - drag.k);
+      pitch += drag.pitch * (tugged.turn - drag.k);
+      drag.k = tugged.turn;
+      // He sets off: the head goes with him, whoever holds the phone may look round again a moment later.
+      const off = Math.atan2(player.x - tugged.at.x, player.z - tugged.at.z) - yaw;
+      yaw += Math.atan2(Math.sin(off), Math.cos(off)) * (latest.calm ? 0 : tugged.led) * (1 - Math.exp(-span * 6));
+    }
     const own = { x: gaze.atX, y: EYE_HEIGHT + (SEAT.eyes - EYE_HEIGHT) * lowness(now), z: gaze.atZ, yaw, pitch };
     // His check of this very place: the head follows his to the crack.
     const at = latest.sebi?.check, near = hidden && at && at.phase !== 'coming' && at.spot === hidden ? state.sebi : undefined;
@@ -1451,8 +1472,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       // M-102: on the steps, and a storey apart from the others.
       camera.position.set(den.view.x, den.view.y - FLOOR.sink * pull + heightOn(player, state.stairs, me), den.view.z);
       if (see.down) { const lie = floorEye(player); camera.position.lerp(low.set(lie.x, lie.y, lie.z), see.down); }
+      const mild = latest.calm ? PULLED.calm : 1, aside = tugged ? (PULLED.roll * tugged.pull * mild + PULLED.tug * tugged.tug) * Math.PI / 180 : 0;
+      if (tugged) {
+        const dx = tugged.at.x - player.x, dz = tugged.at.z - player.z, by = PULLED.near * mild * (tugged.pull + tugged.tug * .3) / (Math.hypot(dx, dz) || 1);
+        camera.position.x += dx * by; camera.position.z += dz * by;
+      }
       const push = tilt.at(now), jolt = blood.shake(roundNow());
-      camera.rotation.set(den.view.pitch * (1 - see.down) + push.pitch + jolt.pitch, den.view.yaw, push.roll + jolt.roll + FLOOR.pull * pull + FLOOR.roll * see.down, 'YXZ');
+      camera.rotation.set(den.view.pitch * (1 - see.down) + push.pitch + jolt.pitch, den.view.yaw, push.roll + jolt.roll + aside + FLOOR.pull * pull + FLOOR.roll * see.down, 'YXZ');
     }
     updateAim(player, now);
     valve();
@@ -1474,7 +1500,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       free: !taken && !black && !den.nook && !latest.paused && latest.sebi?.target !== me && !(latest.stairs?.mistake?.kind === 'lock' && latest.tick - latest.stairs.mistake.tick < RATS.darkTicks) });
     if (black) { renderer.clear(); drawn = 0; } else if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else renderer.render(world.scene, camera);
     guest?.removeFromParent();
-    if (!black) { const floor = latest.stairs?.puzzle; const act = mine ? mine.act : undefined, swung = act?.do === 'smash' ? act.tick : undefined; if (swung !== undefined && swung !== smashed) hand.strike(now); smashed = swung; hand.aimed = selected?.kind === 'ice'; hand.hold(shot || ghost || hidden || held ? undefined : hammerOf(latest.red) === me ? 'ciocan' : picked !== undefined ? pocket[picked] : floor?.kind === 'lamp' && !floor.open && floor.handle.by === me ? 'clanta' : undefined, now); }
+    if (!black) { const floor = latest.stairs?.puzzle; const act = mine ? mine.act : undefined, swung = act?.do === 'smash' ? act.tick : undefined; if (swung !== undefined && swung !== smashed) hand.strike(now); smashed = swung; hand.aimed = selected?.kind === 'ice'; hand.hold(shot || ghost || hidden || held ? undefined : hammerOf(latest.red) === me ? 'ciocan' : picked !== undefined ? pocket[picked] : floor?.kind === 'lamp' && !floor.open && floor.handle.by === me ? 'clanta' : undefined, now); hand.raise(latest.items?.tune?.by === me); }
     if (!black) hand.draw(renderer, camera, now, !!(wish.x || wish.z), latest.dark.includes(roomAt(player) ?? ''));
     if (!black) wool.draw(renderer, now);
     blood.draw(renderer, night, see);
@@ -1517,7 +1543,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     blood.dispose();
     gloom.stop();
     snatch.dispose();
-    beating.cancel(); chase.dispose(); breeze.dispose(); eerie.dispose(); house.dispose();
+    beating.cancel(); chase.dispose(); breeze.dispose(); sax.quiet(); eerie.dispose(); house.dispose();
     itself.dispose();
     fingers.clear();
     carol.dispose();
