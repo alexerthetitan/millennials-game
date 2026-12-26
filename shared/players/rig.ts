@@ -20,7 +20,7 @@ import { isMouth, outfit } from './parts.ts';
 import type { Feeling } from './moods.ts';
 import type { SlapPose } from './slapping.ts';
 import { ACTS } from './acts.ts';
-import { CARRY_MAX, chooseGait, createMoves, isStep, pace, SCALE, type Doing, type Gait, type StepGait, type Strides } from './moves.ts';
+import { CARRY_MAX, chooseGait, createMoves, FOLD, isStep, pace, SCALE, type Doing, type Gait, type StepGait, type Strides } from './moves.ts';
 
 export interface PlayerLook {
   /** Metres per second over the floor, radians per second on the spot. */
@@ -261,7 +261,9 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
             if (lifts) action.time = left === look.back ? lifts.right : lifts.left;
           }
         }
-        fade = sits ? SIT_FADE : leaving(playing);
+        // M-138: the arms fold and unfold in their own time, unless they walk off or get a fright.
+        const folds = still && !doing.scared && (want === 'IdleArms' || !!weights.get('IdleArms'));
+        fade = sits ? SIT_FADE : folds ? FOLD : leaving(playing);
         playing = want;
       }
       // A new act with a clip that still plays, or fades out from last time: from its own first frame again.

@@ -10,7 +10,7 @@ import { walls } from '../shared/level/apartment.ts';
 import { PERSON_REACH, personInView } from '../shared/level/motion.ts';
 import { createPlayerActor } from '../shared/players/actor.ts';
 import { PLAYER_MODELS } from '../shared/players/models.ts';
-import { chooseGait, createMoves, doing, isJump, pace, POOLS, RUN_FROM, SCALE, stride, type Gait, type Mood } from '../shared/players/moves.ts';
+import { chooseGait, createMoves, doing, isJump, pace, POOLS, RUN_FROM, SCALE, stride, type Gait, type Mood, FOLD } from '../shared/players/moves.ts';
 import type { PlayerRig } from '../shared/players/rig.ts';
 import type { Player, Snapshot } from '../shared/protocol.ts';
 
@@ -190,5 +190,17 @@ test('M-038, M-071: the outline of a model has one normal per place, beside the 
   for (let i = 0; i < at.count; i++) for (const axis of ['getX', 'getY', 'getZ'] as const) {
     // A cube's corner: the three faces' normals averaged point out along the diagonal.
     assert.ok(Math.abs(normal[axis](i) - Math.sign(at[axis](i)) / Math.sqrt(3)) < .01);
+  }
+});
+
+test('M-138: the arms fold and unfold inside the clip, which does not start over meanwhile', () => {
+  for (const dice of [0, .5, .999]) {
+    // (Only the folded arms are there to choose.)
+    const moves = createMoves({ Idle01: 2.2, IdleArms: LENGTHS.IdleArms }, () => dice);
+    let move;
+    for (let t = 0; t < 5 && !move; t += 1 / 30) move = moves.update(t, 'vote', true);
+    assert.equal(move?.clip, 'IdleArms');
+    assert.ok(move.from + move.end - move.start + FOLD <= LENGTHS.IdleArms + 1e-9);
+    assert.ok(move.end - move.start > 2 * FOLD, 'and they stay folded for a while');
   }
 });
