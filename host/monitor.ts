@@ -299,9 +299,15 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     // SSR/GTAO pipelines (the step-6 tester saw each built again on the feed's first focus, 2 per feed).
     // Two frames: stride is 1 or 2, so every feed is drawn in one of them.
     let warmFrames = 0;
+    /** prepare() has stopped the loop. */
+    let held = false;
     void startApartment('tv', chosen.renderer, world, host, chosen.kit,
-      () => chosen.prepare(() => chosen.renderer.setAnimationLoop(null),
-        () => { if (!disposed) { warmFrames = 2; chosen.renderer.setAnimationLoop(loop); } }))
+      () => {
+        // No frame may have been drawn yet (below): everybody is put in the picture first.
+        if (!live) { world.update(clock.sample(performance.now())); world.scene.updateMatrixWorld(); }
+        return chosen.prepare(() => { held = true; chosen.renderer.setAnimationLoop(null); },
+          () => { held = false; if (!disposed) { warmFrames = 2; chosen.renderer.setAnimationLoop(loop); } });
+      })
       .finally(() => {
         ready = true;
       }).then(async () => {
@@ -460,14 +466,16 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (captured) { canvas.dataset.recapFrameMs = spent.toFixed(2); captured = false; }
       if (frames % 60 === 0) { canvas.dataset.cpu = (cpuSum / 60).toFixed(2); cpuSum = 0; }
     };
-    chosen.renderer.setAnimationLoop(loop);
+    // M-144: behind the loading screen nobody sees the wall: on WebGPU its half-loaded flat is not drawn, that only held up the
+    // loading by 3 s. A round that begins before the wall is ready starts it (resume).
+    if (live || chosen.name === 'webgl') chosen.renderer.setAnimationLoop(loop);
     // M-076: the scene is over: this wall as the round finds it on its first frame.
     resume = () => {
       aimedAct = 0;
       settledAt = windowStart = slow = window_.length = 0;
       warmFrames = 2;
       resize();
-      if (ready) chosen.renderer.setAnimationLoop(loop);
+      if (!held) chosen.renderer.setAnimationLoop(loop);
     };
     // Dev only: the perf runs read the renderer's counters (draw calls, triangles, textures).
     if (import.meta.env?.DEV) unhook = hook('__renderer', chosen.renderer);

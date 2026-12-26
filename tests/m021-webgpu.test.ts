@@ -59,3 +59,10 @@ test('renderer choice: WebGPU only for a fast TV on auto/high; WebGL for medium/
   const one = cpuProbe(() => t++), two = cpuProbe(() => (t += 2));
   assert.ok(one > 0 && two === one * 2);
 });
+
+test('M-144: one output object for all cameras and the warm-up, with the same pictures: else three builds every material per camera', () => {
+  const wall = readFileSync(new URL('../shared/gpu/wall.ts', import.meta.url), 'utf8');
+  assert.equal(wall.match(/= sceneOutputs\(\)/g)?.length, 1);
+  assert.deepEqual(wall.match(/\w+\.setMRT\((?!null)\w+/g), ['scenePass.setMRT(outputs', 'p.setMRT(outputs']);
+  assert.match(wall, /p\.setMRT\(outputs\);\s+\/\/.*\s+for .*scenePass\.renderTarget\.textures\) p\.getTexture\(name\)/);
+});
