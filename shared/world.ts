@@ -900,6 +900,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
    *  draws from here on (no update() or showRoom() after this). Undefined when the flat or Sebi's model is missing.
    *  Only numbers change: the lights are the round's own, so nothing compiles. */
   function strike() {
+    // (No film picture follows a round lost to the hammer: the door leaf it hid is back for the scene.)
+    swings.clear('kitchen', false);
     const sebi = model && sebiModel?.release();
     if (!model || !sebi) return undefined;
     const flat = model, living = SEEN_FROM.get('living')!;
