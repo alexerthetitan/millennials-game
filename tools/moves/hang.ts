@@ -1,8 +1,10 @@
 // M-138: the turns in shared/characters/standing.ts, solved: where the arms of Idle01 are on average, and where they should hang.
+// First the body where it stands bent (upright.ts), then the arms on it.
 // Run: node tools/moves/hang.ts   (writes them into that file)
 import { readFileSync, writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { load } from '../../tests/model-file.ts';
+import { solveUpright } from './upright.ts';
 
 /** Degrees. `out`, `fwd`: the upper arm away from the body and to the front; `turn`, `palm`: the arm and the hand turned in (palm to the
  *  back); `flex`: the elbow, on top of the bend the model rests in (Sebi's 20, Rada's 8). */
@@ -16,7 +18,7 @@ const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new TH
 const about = (axis: THREE.Vector3, degrees: number) => new THREE.Quaternion().setFromAxisAngle(axis, degrees * Math.PI / 180);
 const PARTS = ['Shoulder', 'UpperArm', 'LowerArm', 'Hand'] as const, STEPS = 40;
 
-const rows: string[] = [];
+const rows: string[] = [], bodies: string[] = [];
 for (const [who, { out, fwd, turn, flex, palm }] of Object.entries(HANG)) {
   // The rest pose is the model's; the clip file has none.
   const [{ scene }, { animations }] = await Promise.all(FILES[who as keyof typeof FILES].map((path) => load(new URL(path, import.meta.url).href)));
@@ -25,8 +27,9 @@ for (const [who, { out, fwd, turn, flex, palm }] of Object.entries(HANG)) {
   scene.traverse((o) => { bones[o.name] = o; rest[o.name] = o.getWorldQuaternion(new THREE.Quaternion()); });
   const place = (name: string) => bones[name].getWorldPosition(new THREE.Vector3());
   const arms = { Left: place('LeftHand').sub(place('LeftUpperArm')).normalize(), Right: place('RightHand').sub(place('RightUpperArm')).normalize() };
-  const clip = animations.find((it) => it.name === 'Idle01')!, mixer = new THREE.AnimationMixer(scene), sums = new Map<string, number[]>();
+  const raw = animations.find((it) => it.name === 'Idle01')!, body = solveUpright(who, scene, raw), clip = body?.clip ?? raw, mixer = new THREE.AnimationMixer(scene), sums = new Map<string, number[]>();
   mixer.clipAction(clip).play();
+  if (body) bodies.push(body.row);
   const add = (key: string, q: THREE.Quaternion) => {
     const sum = sums.get(key) ?? [0, 0, 0, 0], v = q.toArray(), sign = sum.reduce((all, x, i) => all + x * v[i], 0) < 0 ? -1 : 1;
     sums.set(key, sum.map((x, i) => x + sign * v[i]));
@@ -55,4 +58,5 @@ for (const [who, { out, fwd, turn, flex, palm }] of Object.entries(HANG)) {
   rows.push(`  ${who}: {\n${turns.join('\n')}\n  },`);
 }
 const text = readFileSync(TABLE, 'utf8');
-writeFileSync(TABLE, text.replace(/(= \{ \/\/ made\n)[^]*?(\n\};)/, (_, head: string, tail: string) => head + rows.join('\n') + tail));
+const put = (all: string, mark: string, lines: string[]) => all.replace(new RegExp(`(= \\{ // ${mark}\\n)[^]*?(\\};)`), (_, head: string, tail: string) => head + lines.join('\n') + '\n' + tail);
+writeFileSync(TABLE, put(put(text, 'made', rows), 'solved', bodies));

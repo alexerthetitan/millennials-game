@@ -57,3 +57,25 @@ test('M-138: the hand to the hat starts from hanging arms and still gets there',
   for (const t of [0, .3, clip.duration - .01]) hands(clip, t).forEach((y, side) => assert.ok(y < .97, `hand ${side} at ${t}: ${y}`));
   assert.ok(Math.abs(hands(clip, 2)[1] - hands(raw, 2)[1]) < .001, 'at the hat it is the film');
 });
+
+test('M-138: Rada stands upright, on the feet of the footage', async () => {
+  const { scene } = await load(PLAYER_MODELS.rada.phone), raw = (await load(MOVE_FILES.rada)).animations.find((it) => it.name === 'Idle01')!;
+  const measure = (clip: THREE.AnimationClip) => {
+    const mixer = new THREE.AnimationMixer(scene), at = (name: string) => scene.getObjectByName(name)!.getWorldPosition(new THREE.Vector3()), feet: THREE.Vector3[] = [];
+    mixer.clipAction(clip).play();
+    let ahead = 0, knees = 0;
+    for (let i = 0; i < 20; i++) {
+      mixer.setTime(clip.duration * i / 20);
+      scene.updateMatrixWorld(true);
+      feet.push(at('LeftToes'), at('RightToes'));
+      ahead += (at('Neck').z - (at('LeftFoot').z + at('RightFoot').z) / 2) / 20;
+      for (const s of ['Left', 'Right']) knees += at(s + 'LowerLeg').sub(at(s + 'UpperLeg')).angleTo(at(s + 'Foot').sub(at(s + 'LowerLeg'))) * 180 / Math.PI / 40;
+    }
+    mixer.stopAllAction();
+    return { feet, ahead: Math.abs(ahead), knees };
+  };
+  const was = measure(raw), now = measure(armsDown('rada', raw));
+  assert.ok(was.ahead > .1 && was.knees > 23, `the footage leans (${was.ahead}, ${was.knees})`);
+  assert.ok(now.ahead < .06 && now.knees < 18, `${now.ahead} ${now.knees}`);
+  now.feet.forEach((p, i) => assert.ok(p.distanceTo(was.feet[i]) < .015, `foot ${i}: ${p.distanceTo(was.feet[i])}`));
+});
