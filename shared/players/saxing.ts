@@ -24,7 +24,7 @@ const BODY: Record<Character, { back: number; side: number; hips: number; should
   rada: { back: .17, side: .2, hips: .97, shoulder: 1.53 }, marica: { back: .19, side: .245, hips: 1, shoulder: 1.55 },
 };
 /** Seconds: the hand to it, then round the body, which starts slowly while the hand closes (`HELD` of its way); together ITEMS.saxLead; `back`: round it again, no hurry. `gone`: the hand lets go of it when somebody lays hands on them. */
-const TAKE = .3, SWING = .8, BACK = 1.15, GONE = .12, HELD = .67;
+const TAKE = .3, SWING = .8, BACK = 1.15, GONE = .12, HELD = .66;
 /** On the saxophone: where the strap hooks in, the wrist of the hand that takes hold beside the bell, and the way its palm looks. */
 const RING = new THREE.Vector3(-.034, .4, 0), BELL = new THREE.Vector3(.2, .265, .01), INTO = new THREE.Vector3(-1, -.1, 0).normalize();
 const D = Math.PI / 180, mix = THREE.MathUtils.lerp, soft = THREE.MathUtils.smoothstep;
@@ -53,7 +53,7 @@ function strapOn(rig: PlayerRig, who: Character, stands: THREE.Matrix4) {
     for (let i = 0; i < position.count; i++) {
       let w = 0, bone = '';
       for (let k = 0; k < 4; k++) if (skinWeight.getComponent(i, k) > w) { w = skinWeight.getComponent(i, k); bone = mesh.skeleton.bones[skinIndex.getComponent(i, k)].name; }
-      fits.push(/^(Hips|Spine|Chest|UpperChest|LeftShoulder|RightShoulder|LeftUpperArm|Neck)$/.test(bone));
+      fits.push(/^(Hips|Spine|Chest|UpperChest|LeftShoulder|RightShoulder|LeftUpperArm|RightUpperArmTwist|Neck)$/.test(bone));
       mesh.getVertexPosition(i, p).applyMatrix4(of).sub(middle);
       us.push(p.dot(along)); vs.push(p.dot(across)); zs.push(p.z);
     }

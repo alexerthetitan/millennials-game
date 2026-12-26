@@ -20,7 +20,7 @@ const smooth = (x: N, s: number, loop = false) => x.map((_, i) => { let a = 0, w
 
 // ── Skin: soles, and the trunk the hands lie on ────────────────────────────────────────────────────────────────────
 type P = { m: T.SkinnedMesh; i: number }; const at = ({ m, i }: P) => m.getVertexPosition(i, v3(0, 0, 0)).applyMatrix4(m.matrixWorld);
-const soles: Record<Side, P[]> = { Left: [], Right: [] }, trunk: { p: T.Vector3; n: T.Vector3; v: P }[] = [], PAD: Record<string, T.Vector3> = {}, distal: Record<string, T.Vector3[]> = {};
+const soles: Record<Side, P[]> = { Left: [], Right: [] }, trunk: { p: T.Vector3; n: T.Vector3; v: P }[] = [], PAD: Record<string, T.Vector3> = {}, distal: Record<string, T.Vector3[]> = {}, skins: Record<string, T.Vector3[]> = {};
 for (const m of meshes) {
   const { skinIndex: si, skinWeight: sw, normal } = m.geometry.attributes, turn = new T.Matrix3().getNormalMatrix(m.matrixWorld); m.skeleton.update();
   for (let i = 0; i < si.count; i++) {
@@ -29,6 +29,7 @@ for (const m of meshes) {
     if (foot && p.y < box.min.y + .04 * M) soles[foot[1] as Side].push({ m, i });
     if (/^(Hips|Spine|Chest|UpperChest|LeftUpperLeg|RightUpperLeg)$/.test(b) && Math.abs(p.x) < .27 * M) trunk.push({ p, n: v3(normal.getX(i), normal.getY(i), normal.getZ(i)).applyMatrix3(turn).normalize(), v: { m, i } });
     if (/Distal$/.test(b)) (distal[b] ??= []).push(p);
+    if (/^(Left|Right)(Hand|(Thumb|Index|Middle|Ring|Little)(Proximal|Intermediate|Distal))$/.test(b)) (skins[b] ??= []).push(p);
   }
 }
 for (const [n, own] of Object.entries(distal)) { const o = at0(n), d = o.clone().sub(at0(n.replace('Distal', 'Intermediate'))).normalize(), long = Math.max(...own.map((p) => p.clone().sub(o).dot(d))), c = o.clone().addScaledVector(d, long * .6), near = own.filter((p) => Math.abs(p.clone().sub(c).dot(d)) < .006 * M); PAD[n] = v3(c.x, Math.min(...near.map((p) => p.y)), c.z); }
@@ -55,6 +56,8 @@ const off = (p: T.Vector3) => {
 const HIP = { y: .1, down: -.65 };
 /** Lying on a shirt no finger is bent far; they lie side by side, the thumb along the first of them. */
 const LOW = [...Array(4).fill([0, -16, -10]).flat(), -45, -54, -36, -9], HIGH = [...Array(4).fill([48, 16, 40]).flat(), 45, 54, 45, 40], BESIDE = .024;
+/** Metres between the pads and the shirt: a finger is thicker beside its pad, and this keeps all of it out. */
+const LIES = .012;
 const F0 = [...Array(4).fill([14, 0, 16]).flat(), 0, 0, 10, 10];
 function rests(side: Side, other?: N) {
   const s = S[side], y = at0('Hips').y + HIP.y * M, ring = trunk.filter((t) => Math.abs(t.p.y - y) < .03 * M && t.p.x * s > 0), x = Math.max(...ring.map((t) => t.p.x * s)) * s, mid = ring.reduce((a, t) => a + t.p.z, 0) / ring.length;
@@ -63,9 +66,9 @@ function rests(side: Side, other?: N) {
   const res = (p: N) => {
     const o = chain(side, U, p), P = handOf(side, o[3], fingers(side, p.slice(10))), e: N = [];
     o[3].decompose(p0, q, p1); const f = ahead.clone().applyQuaternion(q), n = under.clone().applyQuaternion(q), pad = p0.clone().lerp(v3(0, 0, 0).setFromMatrixPosition(P[side + 'MiddleProximal']), .7).addScaledVector(n, .018 * M);
-    e.push(...pad.clone().sub(goal).divideScalar(M).multiply(v3(20, 60, 60)).toArray(), ...f.sub(fwd).multiplyScalar(2).toArray(), ...n.sub(into).multiplyScalar(1.5).toArray(), 250 * (off(pad) - .001));
-    for (const name of [...FN, 'Thumb']) { const d = off(PAD[side + name + 'Distal'].clone().applyMatrix4(Ri[side + name + 'Distal']).applyMatrix4(P[side + name + 'Distal'])); e.push((name === 'Middle' || name === 'Thumb' ? 200 : 40) * (d - .001), 600 * Math.max(0, -.002 - d)); }
-    for (const name in P) if (!name.endsWith('Distal')) e.push(300 * Math.max(0, .01 - off(p1.setFromMatrixPosition(P[name]))));
+    e.push(...pad.clone().sub(goal).divideScalar(M).multiply(v3(20, 60, 60)).toArray(), ...f.sub(fwd).multiplyScalar(2).toArray(), ...n.sub(into).multiplyScalar(1.5).toArray(), 250 * (off(pad) - LIES));
+    for (const name of [...FN, 'Thumb']) { const d = off(PAD[side + name + 'Distal'].clone().applyMatrix4(Ri[side + name + 'Distal']).applyMatrix4(P[side + name + 'Distal'])); e.push((name === 'Middle' || name === 'Thumb' ? 200 : 40) * (d - LIES), 600 * Math.max(0, LIES - .003 - d)); }
+    for (const name in P) if (!name.endsWith('Distal')) e.push(300 * Math.max(0, .009 + LIES - off(p1.setFromMatrixPosition(P[name]))));
     const joint = (n: string) => v3(0, 0, 0).setFromMatrixPosition(P[side + n]), ray = (f: string, a = 'Proximal', b = 'Intermediate') => joint(f + b).sub(joint(f + a)).normalize(), first = ray('Index');
     for (let k = 1; k < 4; k++) e.push(...ray(FN[k]).sub(ray(FN[k - 1])).multiplyScalar(4).toArray());
     const thumb = joint('ThumbDistal').sub(joint('IndexProximal')), beside = thumb.clone().addScaledVector(first, -thumb.dot(first)).length() / M;
@@ -85,6 +88,8 @@ function rests(side: Side, other?: N) {
   for (const start of starts) { const o = solve(res, start, [...ALO, ...LOW], [...AHI, ...HIGH], [...ASC, ...FSC], 60); if (!best || o.cost < best.cost) best = o; }
   const p = best!.p, o = chain(side, U, p), P = handOf(side, o[3], fingers(side, p.slice(10))), c = v3(0, 0, 0).setFromMatrixPosition(P[side + 'MiddleProximal']);
   console.log((performance.now() / 1e3).toFixed(0) + ' s', side, 'on the hip: cost', best!.cost.toFixed(1), 'off mm', [...FN, 'Thumb'].map((n) => (off(PAD[side + n + 'Distal'].clone().applyMatrix4(Ri[side + n + 'Distal']).applyMatrix4(P[side + n + 'Distal'])) * 1e3).toFixed(0)).join(' '), 'hand', (off(v3(0, 0, 0).setFromMatrixPosition(o[3])) * 1e3).toFixed(0), 'elbow', v3(0, 0, 0).setFromMatrixPosition(o[2]).divideScalar(M).toArray().map((v) => v.toFixed(2)).join(), 'bend', p[5].toFixed(0), 'wrist', p.slice(7, 10).map((v) => (v / D).toFixed(0)).join(), 'strain', strain(side, o).map((v) => v.toFixed(1)).join());
+  // Every spot of the hand's skin, moved with its own bone: how deep the deepest of each finger is.
+  console.log('  deepest mm', Object.entries(skins).filter(([b]) => b.startsWith(side)).map(([b, own]) => [b.slice(side.length), Math.min(...own.map((v) => off(v.clone().applyMatrix4(Ri[b]).applyMatrix4(P[b]))))] as const).filter(([, d]) => d < -.004).map(([b, d]) => `${b} ${(d * 1e3).toFixed(0)}`).join(', ') || 'none');
   // The patch of shirt under it: where that goes, the hand goes.
   const patch = trunk.map((t) => ({ t, d: t.p.distanceTo(c) })).sort((a, b) => a.d - b.d).slice(0, 24).map(({ t }) => t.v);
   return { p, hand: o[3], patch, elbow: v3(0, 0, 0).setFromMatrixPosition(o[2]) };
