@@ -25,14 +25,15 @@ Branch card/m-119 (logs/.wt/m-119), main 4fda60e (M-105b) joined. Not pushed. Ch
 Branch card/m-105b (logs/.wt/m-105), main 2f840a4 joined. Not pushed. When: client/crawl.ts (`CRAWL`), pictures: shared/crawlers.ts, sounds `faceRoach`, `faceRat`. Choices: docs/DECISIONS.md, M-105b.
 - Real pages: `ONLY=crawl logs/m105/run.sh NAME look 580`; frame times: `WHAT=perf CARVE=1`.
 
-# Run (2026-12-25): M-123 checkpoints instead of the clock · BUILT AND CHECKED, waits for its turn after M-115a
+# Run (2026-12-25): M-123 checkpoints instead of the clock · BUILT AND CHECKED, main d448034 joined, goes in right behind M-115a (which it contains, at a3b9275)
 Branch card/m-123 (logs/.wt/m-123), card/m-115a (a3b9275) joined. Not pushed, Part A not in main. Plan: vault Codex/Notes/Plan - Checkpoints instead of the clock 2026-12-25.md. Choices: docs/DECISIONS.md, M-123.
 - Part 0 (in main): `host/skip.ts`, the losing scene whole every time with "Încearcă din nou". Films again: main folder, `logs/m123/all.sh`, then `encode.sh`.
 - Part A: server/deaths.ts (who died, from where on), `mark()` and `again()` in server/room.ts, `lockup.used`, `LEVELS` by act, server/notebook.ts, the choice on the TV in shared/levels.ts. Tests: tests/m123-story.test.ts. Reviewed, findings fixed.
 - Bots: `scripts/sim-run.ts` returns after a loss from the first death; `MERCY=1`: later catches lock in instead of killing. Logs: logs/m123/p*-*mercy.log.
 - `Room.mercy` (true) stands in for the struggle of M-128: with it hardly anybody dies. M-128 takes it out.
 - A minute at home after the power cut (9685575): `REDROOM.homeTicks`, `quietTicks`, `homeMost`; `quietTill` in server/sebi.ts. Tests: tests/m123-home.test.ts. Bots: logs/m123/home1.log, home2.log, home4.log. Not tied to M-112's and M-125's moments: whoever joins second does that.
-- Needs M-109b (b93b5e2) in main before it or with it: without it floor 1 sometimes never ends, and there is no clock any more to end the round.
+- NEXT: when the coordinator sends M-115a's last commit (the hammer passed, Xer's yes): join it, `npm run check`, bots, then the merge turn. Never before M-115a: this branch brings its ending along.
+- Bots on the join: logs/m123/join*-mercy.log, join*-deaths12.log.
 - Real pages checked (TV and two phones). The TV keeps its wall over a loss; a disposed round leaves nothing in the phone's memory.
 - Open: a real phone. The door of the ending is M-115b.
 
