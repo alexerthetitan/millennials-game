@@ -83,7 +83,7 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 export const flowing = (was: number, by: number, tick: number) => Math.max(tick, Math.min(tick + 1, was + Math.max(0, by)));
 
 /** Seconds after the push: the cut to his fall, he hits the floor, the cut to his face. */
-const CUTS = { fall: .24, lands: .88, hate: 2.1 } as const;
+const CUTS = { fall: .24, lands: .88, hate: 1.95 } as const;
 
 /** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and stays on them when he drags them off. */
 function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined {
