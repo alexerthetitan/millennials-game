@@ -345,6 +345,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   function plain() {
     filmed = false;
     lift = raise = 0;
+    filmed = false;
     level = 1;
     for (const m of materials) {
       m.color.copy(m.userData.base as THREE.Color);
@@ -603,6 +604,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       return () => { ({ lift, raise, level } = was); paint(); };
     },
     puppet() {
+      // The losing scene can follow straight on a film picture, with no frame between that takes its light back.
+      filmed = false;
       plain();
       setoff.restore();
       layer.release();

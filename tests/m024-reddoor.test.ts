@@ -1,20 +1,20 @@
 // M-024 step 6, "The red door" (gameplay v2 §7): at 16 °C Sebi stares, rips the thermostat off his wall (L23),
 // carries it through Andrei's door (red from the flip, shut, his room emptied) and sets it in the ice. Behind the red
-// door is a copy of Sebi's room 30 m east: five real differences crack the ice (three break it), an ordinary object
-// makes a noise that brings him at once, and he looks in every 40 s (6 s sooner per crack, 10 s at least). Hide and
-// hold your breath during his look. Out: hold USE 3 s on the door before the ice is broken (a creak), a tap after.
+// door is a copy of Sebi's room 30 m east (what happens in there: m117-redroom.test.ts). He looks in every 40 s while it is
+// empty. Out: hold USE 3 s on the door before the ice is broken (a creak), a tap after.
 // The thermostat is carried at 70 % (no hiding), falls where its carrier is caught or drops their phone, and is hung
 // back on Sebi's wall; until then nothing heats and the flat cools 1 °C / 20 s, never under 16 °C. From the flip
-// nothing enters Andrei's real room. A ghost's ping lights an unfound difference for 6 s (20 s rest).
+// nothing enters Andrei's real room.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { doorSide } from '../server/navigation.ts';
 import { Room } from '../server/room.ts';
 import { Sebi } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
-import { ACTS, GHOST, HZ, REDROOM, SEBI, WALK_SPEED } from '../shared/constants.ts';
+import { ACTS, HZ, REDROOM, SEBI, WALK_SPEED } from '../shared/constants.ts';
 import { doors, inRed, landmarks, RED, roomAt, type Point } from '../shared/level/apartment.ts';
-import { clues, drawClues, RED_DRAW, redPoints } from '../shared/level/red.ts';
+import { nooks, redPoints } from '../shared/level/red.ts';
+import type { Bed } from '../server/bed.ts';
 import { blocked, canHide, distanceTo, hideSpots, RADIUS, targetsInView, type Scene } from '../shared/level/motion.ts';
 import type { RedState, SebiState, UseKind } from '../shared/protocol.ts';
 import { calm, facing, sebiAnswer } from './places.ts';
@@ -24,11 +24,9 @@ type Session = { character: string | null; pose: Pose; ghost?: boolean; hidden?:
 type Inner = { pose: Pose; state: string; redAt: number; startCheck(room: string, world: unknown): boolean; hunt(): void; huntRoom: string };
 type Inside = {
   sessions: Map<string, Session>; round: ThermalRound; sebi: Sebi; closed: string[];
-  red: RedState & { alarm: boolean }; clothes: { id: number; x: number; z: number; since: number }[]; bait: Map<string, number>;
+  red: Pick<RedState, 'thermostat' | 'at' | 'opened' | 'caught'>; bed?: Bed; clothes: { id: number; x: number; z: number; since: number }[]; bait: Map<string, number>;
   noises: { kind: string }[];
 };
-/** The five these tests know: pinned after the start (M-043 draws another five every round). */
-const FIVE = ['scrolls', 'bonsai', 'tv', 'sign', 'clock'];
 const seeded = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
 /** The far bathroom: out of his way while the tests look at something else. */
 const parked = { x: 5.6, z: 2.2 };
@@ -45,7 +43,6 @@ function setup(characters = ['alex', 'rada']) {
   });
   assert.equal(room.start().ok, true);
   const inside = room as unknown as Inside;
-  inside.red.drawn = [...FIVE];
   inside.sebi = new Sebi(0, { random: seeded(7) });
   const socket = (character: string) => 'p' + characters.indexOf(character);
   const session = (character: string) => [...inside.sessions.values()].find((s) => s.character === character)!;
@@ -71,7 +68,7 @@ function setup(characters = ['alex', 'rada']) {
     }
     return until();
   };
-  const scene = (character: string): Scene => ({ act: inside.round.act, red: inside.red, carrying: session(character).carrying });
+  const scene = (character: string): Scene => ({ act: inside.round.act, red: room.snapshot().red, carrying: session(character).carrying });
   /** Stand `character` where USE picks `kind:id` first (searching the floor around the target), then use it. */
   const aim = (character: string, kind: UseKind, id: string, target: Point) => {
     for (let r = .3; r <= 1.4; r += .1) {
@@ -120,16 +117,22 @@ function toIce(t: Setup) {
   flip(t);
   assert.ok(t.run(60, () => t.red()?.thermostat === 'ice' && !inRed(t.sebi())), 'the errand ends');
 }
-const clue = (id: string) => clues.find((c) => c.id === id)!;
 const enter = (t: Setup, character: string) => {
   t.use(character, 'red', RED.door, doorMiddle);
   assert.ok(inRed(t.session(character).pose), `${character} is in the red room`);
 };
-const crack = (t: Setup, character: string, ids = ['scrolls', 'bonsai', 'clock']) => {
-  for (const id of ids) t.use(character, 'clue', id, clue(id));
+/** The hammer from where it is, and as many blows as the ice takes. */
+const crack = (t: Setup, character: string, blows: number = REDROOM.blows) => {
+  const nook = nooks.find(({ id }) => id === t.inside.bed!.place)!;
+  t.aim(character, 'rummage', nook.id, nook);
+  t.held[character] = { hold: true };
+  assert.ok(t.run(3, () => !!t.red()!.hammer), 'the hammer');
+  t.held[character] = undefined;
+  for (let i = 0; i < blows; i++) { t.use(character, 'ice', 'ice', redPoints.ice); t.run(REDROOM.blowTicks / HZ); }
+  assert.equal(t.red()!.hits, blows);
 };
 
-test('the whole way: flip, stare 4 s, the errand (L23), red door, 3 differences, take, tap out, hang, heat again', () => {
+test('the whole way: flip, stare 4 s, the errand (L23), red door, hammer, 4 blows, take, tap out, hang, heat again', () => {
   const t = setup(['alex']);
   flip(t);
   assert.equal(t.sebi().state, 'Stare');
@@ -156,7 +159,6 @@ test('the whole way: flip, stare 4 s, the errand (L23), red door, 3 differences,
   assert.equal(roomAt(t.session('alex').pose), RED.door, 'roomAt names the room behind the red door');
   assert.equal(t.red()!.opened, true);
   crack(t, 'alex');
-  assert.deepEqual(t.red()!.found, ['scrolls', 'bonsai', 'clock']);
   t.use('alex', 'take', 'thermostat', redPoints.ice);
   assert.equal(t.seat('alex').carrying, 'thermostat');
   assert.equal(t.red()!.thermostat, 'carried');
@@ -235,9 +237,9 @@ test('from the flip nothing enters Andrei\'s real room: knocks refused, the door
   const yaw = t.aim('alex', 'red', RED.door, doorMiddle);
   t.room.interact(t.socket('alex'), 'door', RED.door);
   assert.ok(t.room.snapshot().closed.includes(RED.door), 'a door USE does not open it');
-  assert.equal(targetsInView(t.session('alex').pose, yaw, { act: 3, red: t.inside.red })[0]?.kind, 'red');
+  assert.equal(targetsInView(t.session('alex').pose, yaw, { act: 3, red: t.red() })[0]?.kind, 'red');
   const world = { round: t.inside.round, closed: [], dark: [], windows: [], burned: [], noises: [], lures: [], fix: () => {},
-    players: [], found: () => [], hiding: () => undefined, red: { thermostat: 'ice', cracks: 0, alarm: false, rip() {}, place() {} } };
+    players: [], found: () => [], hiding: () => undefined, red: { thermostat: 'ice', rip() {}, place() {} } };
   assert.equal(t.inner().startCheck(RED.door, world), false, 'no check of his hiding spots');
   const picked = new Set<string>();
   for (let i = 0; i < 300; i++) { t.inner().hunt(); picked.add(t.inner().huntRoom); }
@@ -278,80 +280,23 @@ test('the flat cools 1 °C / 20 s while the thermostat is away, never under 16; 
   assert.equal(t.room.snapshot().temperature, 18, 'no loss once it hangs on the wall');
 });
 
-test('a wrong USE (an ordinary object) makes a noise: RedCheck within a few seconds; a found difference is no target', () => {
-  {
-    // A difference already found is done: it is no USE target any more, and a forged request for it is ignored.
-    const t = setup(['alex']);
-    toIce(t);
-    enter(t, 'alex');
-    t.use('alex', 'clue', 'tv', clue('tv'));
-    assert.deepEqual(t.red()!.found, ['tv']);
-    assert.throws(() => t.use('alex', 'clue', 'tv', clue('tv')), /nowhere to use/);
-    (t.room as unknown as { redUse(player: unknown, kind: string, id: string): void }).redUse(t.session('alex'), 'clue', 'tv');
-    assert.equal((t.room as unknown as { red: { alarm: boolean } }).red.alarm, false, 'no alarm for a found difference');
-  }
-  for (const wrong of ['pagoda', 'frame', 'plant']) {
-    const t = setup(['alex']);
-    toIce(t);
-    enter(t, 'alex');
-    t.use('alex', 'clue', wrong, clue(wrong));
-    assert.equal(t.red()!.found.length, 0);
-    const from = t.inside.round.elapsed;
-    assert.ok(t.run(10, () => t.sebi().state === 'RedCheck'), `${wrong}: he comes`);
-    assert.ok(t.inside.round.elapsed - from <= 1, `${wrong}: at once from the hunt (${(t.inside.round.elapsed - from) / HZ} s)`);
-  }
-});
-
-test('his looks into the red room: 40 s after the errand, then 34 / 28 / 22 s with 1 / 2 / 3 cracks', () => {
-  // Rada hides in the red room for good and holds her breath; Alex is a ghost, so Sebi has nobody to chase.
+test('M-117: his looks into the red room: every 40 s while nobody is in there, never on a player in there', () => {
   const t = setup(['alex', 'rada']);
   t.session('alex').ghost = true;
   toIce(t);
-  enter(t, 'rada');
-  t.hideIn('rada', 'redBed');
-  assert.equal(t.seat('rada').hidden, 'redBed');
-  t.held.rada = { breath: true };
   calm(t.inside.sebi);
-  let out = t.inside.round.elapsed;
-  assert.equal(t.inner().redAt - out, REDROOM.checkTicks, 'the first look is due 40 s after the errand');
-  for (const cracks of [0, 1, 2, 3]) {
-    t.inside.red.found = FIVE.slice(0, cracks);
-    // He looks in when due, or as soon as he is free of a room check.
-    const due = t.inner().redAt;
-    assert.ok(t.run(60, () => t.sebi().state === 'RedCheck'), `look with ${cracks} cracks`);
-    const late = t.inside.round.elapsed - due;
-    assert.ok(late >= 0 && late <= 10 * HZ, `on time (${late / HZ} s after due)`);
-    assert.ok(t.run(30, () => t.sebi().state !== 'RedCheck'), 'his look ends');
-    assert.equal(t.seat('rada').hidden, 'redBed', 'holding the breath: not found');
-    out = t.inside.round.elapsed;
-    const gap = Math.max(10 * HZ, REDROOM.checkTicks - REDROOM.checkStep * cracks);
-    assert.equal(t.inner().redAt - out, gap, `${cracks} cracks: next look in ${gap / HZ} s`);
-  }
-});
-
-test('hiding inside: breath held = safe (bed and curtain); let go = by the ear to Baia 2', () => {
-  for (const spot of ['redBed', 'redCurtain']) {
-    for (const breath of [true, false]) {
-      const t = setup(['alex']);
-      toIce(t);
-      enter(t, 'alex');
-      t.use('alex', 'clue', 'plant', clue('plant'));
-      t.hideIn('alex', spot);
-      assert.equal(t.seat('alex').hidden, spot, `${spot} reachable`);
-      t.held.alex = { breath };
-      assert.ok(t.run(30, () => t.sebi().check?.phase === 'hold'), 'his look');
-      assert.equal(t.sebi().check?.spot, 'red');
-      t.run(30, () => t.sebi().state !== 'RedCheck');
-      if (breath) {
-        assert.equal(t.seat('alex').hidden, spot, `${spot}: still hidden`);
-        assert.notEqual(t.sebi().state, 'EjectPlayer');
-      } else {
-        assert.equal(t.sebi().state, 'EjectPlayer', `${spot}: found`);
-        assert.ok(t.run(40, () => t.seat('alex').locked === 'in'), 'to Baia 2');
-        assert.equal(roomAt(t.seat('alex')), 'bath2');
-      }
-    }
-  }
+  assert.equal(t.inner().redAt - t.inside.round.elapsed, REDROOM.checkTicks, 'the first look is due 40 s after the errand');
+  const due = t.inner().redAt;
+  t.hideIn('rada', 'builtInWardrobe');
+  t.held.rada = { breath: true };
+  assert.ok(t.run(60, () => t.sebi().state === 'RedCheck'), 'he looks in');
+  assert.ok(t.inside.round.elapsed >= due);
+  assert.ok(t.run(30, () => t.sebi().state !== 'RedCheck'), 'his look ends');
+  t.inner().redAt = t.inside.round.elapsed;
+  t.held.rada = undefined;
+  t.room.hide(t.socket('rada'), null);
+  enter(t, 'rada');
+  assert.equal(t.run(60, () => t.sebi().state === 'RedCheck' || !inRed(t.session('rada').pose)), false, 'he leaves her alone');
 });
 
 test('out of the red room: before the ice breaks a tap does nothing, hold 3 s (a creak he hears); after, a tap', () => {
@@ -437,22 +382,17 @@ test('the thermostat is never lost: caught in the flat or in the red room, a dro
   assert.equal(t.red()!.thermostat, 'floor');
   assert.equal(t.seat('rada').carrying, undefined);
 
-  // Caught in the red room (seen during his look, not hiding): it falls in the red room and can be taken there.
+  // M-117: dropped in the red room (a phone that is gone): back in the ice, whole.
   const u = setup(['alex', 'rada']);
   toIce(u);
   enter(u, 'alex');
   crack(u, 'alex');
-  // (He only looks in while the thermostat is in the ice: take it while he is already coming in.)
-  u.inside.red.alarm = true;
-  assert.ok(u.run(30, () => u.sebi().state === 'RedCheck' && inRed(u.sebi())), 'he comes in');
   u.use('alex', 'take', 'thermostat', redPoints.ice);
-  assert.equal(u.seat('alex').carrying, 'thermostat');
-  assert.ok(u.run(30, () => u.red()!.thermostat === 'floor'), 'he catches the carrier');
-  assert.equal(u.red()!.thermostat, 'floor');
-  assert.ok(inRed(u.red()!.at!), 'on the red room floor');
-  enter(u, 'rada');
-  u.use('rada', 'take', 'thermostat', u.red()!.at!);
-  assert.equal(u.seat('rada').carrying, 'thermostat');
+  u.room.disconnect(u.socket('alex'));
+  u.room.tick();
+  assert.equal(u.red()!.thermostat, 'ice');
+  assert.equal(u.red()!.hits, 0);
+  assert.equal(roomAt(u.session('alex').pose), 'hall');
 
   // Two players take in the same tick: one carries it.
   const v = setup(['alex', 'rada']);
@@ -471,36 +411,6 @@ test('the thermostat is never lost: caught in the flat or in the red room, a dro
   assert.equal(carriers.length, 1);
 });
 
-test('a ghost\'s "show a clue": only with the thermostat in the ice and a difference unfound; 6 s; 20 s rest', () => {
-  const t = setup(['alex', 'rada']);
-  t.session('rada').ghost = true;
-  flip(t);
-  t.room.ghost(t.socket('rada'), { kind: 'ping' });
-  assert.equal(t.red()!.ping, undefined, 'during the errand: nothing to show');
-  assert.equal(t.seat('rada').pingIn, 0, 'nothing spent');
-  t.run(60, () => t.red()?.thermostat === 'ice' && !inRed(t.sebi()));
-  t.room.ghost(t.socket('rada'), { kind: 'ping' });
-  const ping = t.red()!.ping!;
-  assert.ok(ping && FIVE.includes(ping.id), 'a real difference lights up');
-  assert.equal(ping.until - t.inside.round.elapsed, GHOST.pingTicks);
-  t.room.tick();
-  assert.equal(t.seat('rada').pingIn, GHOST.cooldownTicks / HZ);
-  t.room.ghost(t.socket('alex'), { kind: 'ping' });
-  t.run(6.1);
-  assert.equal(t.red()!.ping, undefined, 'gone after 6 s');
-  t.room.ghost(t.socket('rada'), { kind: 'ping' });
-  assert.equal(t.red()!.ping, undefined, 'still resting');
-  t.run(14);
-  const real = FIVE;
-  t.inside.red.found = real.slice(0, REDROOM.need - 1);
-  t.room.ghost(t.socket('rada'), { kind: 'ping' });
-  assert.ok(real.slice(REDROOM.need - 1).includes(t.red()!.ping!.id), 'one of those still unfound');
-  t.run(21);
-  t.inside.red.found = real.slice(0, REDROOM.need);
-  t.room.ghost(t.socket('rada'), { kind: 'ping' });
-  assert.equal(t.red()!.ping, undefined, 'the ice is broken: nothing left to show');
-});
-
 test('a rematch resets the red door, the ice, the carrier and the ring', () => {
   const t = setup(['alex']);
   toIce(t);
@@ -511,9 +421,8 @@ test('a rematch resets the red door, the ice, the carrier and the ring', () => {
   t.room.tick();
   assert.equal(t.room.snapshot().phase, 'lost');
   assert.equal(t.room.navigate('replay').ok, true);
-  const { drawn, ...rest } = t.inside.red;
-  assert.equal(drawn.length, RED_DRAW.wrong);
-  assert.deepEqual(rest, { thermostat: 'wall', found: [], opened: false, alarm: false, wrong: 0 });
+  assert.deepEqual(t.inside.red, { thermostat: 'wall', opened: false });
+  assert.equal(t.inside.bed, undefined);
   assert.equal(t.session('alex').carrying, undefined);
   assert.equal(t.session('alex').exiting, undefined);
   assert.equal(t.room.snapshot().red, undefined);
@@ -555,82 +464,3 @@ test('M-029: one at a time in the red room; a player whose phone dropped inside 
   enter(t, 'rada');
 });
 
-test('M-043: 200 draws, five of the ten each time, at most three as in the round before, and all ten come up', () => {
-  assert.equal(clues.length, 10);
-  const ids = clues.map((c) => c.id), random = seeded(43), count = new Map<string, number>();
-  let last: string[] = [], most = 0;
-  for (let round = 0; round < 200; round++) {
-    const drawn = drawClues(last, random);
-    assert.equal(new Set(drawn).size, 5);
-    assert.ok(drawn.every((id) => ids.includes(id)));
-    const repeats = drawn.filter((id) => last.includes(id)).length;
-    assert.ok(repeats <= 3, `round ${round}: ${repeats} repeats`);
-    most = Math.max(most, repeats);
-    for (const id of drawn) count.set(id, (count.get(id) ?? 0) + 1);
-    last = drawn;
-  }
-  assert.equal(most, 3);
-  for (const id of ids) assert.ok(count.get(id)! >= 70 && count.get(id)! <= 130, `${id}: ${count.get(id)} of 200`);
-  // A random that is stuck still ends.
-  for (const stuck of [0, .999]) assert.equal(drawClues(drawClues([], () => stuck), () => stuck).length, 5);
-});
-
-test('M-043: the room remembers its last draw over "Joacă din nou", and a refresh keeps the round\'s draw', () => {
-  const t = setup(['alex']);
-  let last = t.inside.red.drawn;
-  for (let round = 0; round < 30; round++) {
-    t.inside.round.fail();
-    t.room.tick();
-    assert.equal(t.room.navigate('replay').ok, true);
-    const drawn = t.inside.red.drawn;
-    assert.equal(new Set(drawn).size, 5);
-    assert.ok(drawn.filter((id) => last.includes(id)).length <= 3);
-    last = [...drawn];
-  }
-  t.inside.sebi = new Sebi(0, { random: seeded(7) });
-  t.place('alex', parked);
-  toIce(t);
-  assert.deepEqual(t.red()!.drawn, last, 'the screens get the draw');
-  t.room.disconnect('p0');
-  t.run(1);
-  const back = t.room.join('p0', 'REDD', t.tokens[0]);
-  assert.ok(back.ok && back.character === 'alex');
-  assert.deepEqual(t.red()!.drawn, last, 'the same five after a refresh');
-});
-
-test('M-043: each of the ten can be used; drawn it cracks the ice, not drawn it is a wrong touch, whatever it was last round', () => {
-  for (const { id } of clues) {
-    const t = setup(['alex']);
-    t.inside.red.drawn = clues.map((c) => c.id).filter((other) => other !== id).slice(0, 5);
-    toIce(t);
-    enter(t, 'alex');
-    t.use('alex', 'clue', id, clue(id));
-    assert.deepEqual([t.red()!.found, t.red()!.wrong], [[], 1], `${id}: ordinary this round`);
-    assert.ok(t.run(10, () => t.sebi().state === 'RedCheck'), `${id}: he comes`);
-    const u = setup(['alex']);
-    u.inside.red.drawn = [id, ...clues.map((c) => c.id).filter((other) => other !== id).slice(0, 4)];
-    toIce(u);
-    enter(u, 'alex');
-    u.use('alex', 'clue', id, clue(id));
-    assert.deepEqual([u.red()!.found, u.red()!.wrong], [[id], 0], `${id}: wrong in this room`);
-  }
-});
-
-test('M-043: the blanket and the window leave the two hiding spots alone', () => {
-  const near = (id: string) => hideSpots.find((spot) => spot.id === id)!.box;
-  for (const id of ['redBed', 'redCurtain']) {
-    const b = near(id);
-    let floor = 0, first = 0;
-    for (let x = b.x - .9; x <= b.x + b.w + .9; x += .1) {
-      for (let z = b.z - .9; z <= b.z + b.d + .9; z += .1) {
-        if (blocked({ x, z }, []) || !canHide({ x, z }, id)) continue;
-        floor++;
-        const middle = { x: b.x + b.w / 2, z: b.z + b.d / 2 };
-        const top = [0, .3, -.3, .6, -.6].some((turn) => targetsInView({ x, z }, facing({ x, z }, middle) + turn, { act: 3,
-          red: { thermostat: 'ice', found: [] } })[0]?.kind === 'hide');
-        if (top) first++;
-      }
-    }
-    assert.ok(first / floor > .9, `${id}: HIDE from ${first} of ${floor} places`);
-  }
-});

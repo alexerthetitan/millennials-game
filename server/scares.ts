@@ -326,6 +326,9 @@ export class Scares {
     return !!variant;
   }
 
+  /** He has caught somebody for good, and the struggle comes (M-128): no scare of its own, but it counts as a catch. */
+  taken(now: number) { if (!this.begun) return; this.drop(now); this.mark('catch', now); }
+
   /** These held their breath while he checked `spot`, and he is done with it. */
   passed(who: readonly Character[], spot: string, stage: ScareStage) {
     const one = stage.phones.filter((p) => who.includes(p.who)), phone = one.length ? this.pick(one) : undefined;

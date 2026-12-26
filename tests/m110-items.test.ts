@@ -274,3 +274,18 @@ test('the beam in the air does not come out behind the wall beside the hand', ()
   // In the middle of a room nothing holds it.
   assert.deepEqual(airOf({ x: 9.5, z: 2.5 }, { x: 9.5, z: 2.5, yaw: 0 }, all, .5, wide), { reach: .5, left: wide, right: wide });
 });
+
+test('M-117: the lens is lit from the front and nothing from behind, where full hands leave no barrel round it', async () => {
+  const { createHandlamps } = await import('../shared/players/handlamp.ts'), THREE = await import('three');
+  const root = new THREE.Group(), hand = new THREE.Group();
+  hand.name = 'RightHand';
+  hand.position.set(.2, .9, 0);
+  root.add(hand);
+  const lamps = createHandlamps(['rada']);
+  lamps.follow('rada', { root, height: 1.7 } as never, { turn: 0, air: () => ({ reach: 2, left: .3, right: .3 }), level: 1, busy: true });
+  root.updateMatrixWorld(true);
+  const lens = lamps.parts[0].children[1], at = lens.getWorldPosition(new THREE.Vector3());
+  const seen = (x: number, z: number) => { const from = at.clone().add(new THREE.Vector3(x, .1, z)); return new THREE.Raycaster(from, at.clone().sub(from).normalize()).intersectObject(lens).length > 0; };
+  assert.equal(seen(0, -1), true, 'from the front');
+  for (const [x, z] of [[0, 1], [.7, .8], [-.7, .8], [1, .1], [-1, .1]]) assert.equal(seen(x, z), false, `from behind, ${x} ${z}`);
+});

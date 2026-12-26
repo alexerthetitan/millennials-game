@@ -42,7 +42,8 @@ import { ANOMALIES, DIGIT_ROOMS, floorOf, HOME, PADLOCK, SEARCHED, TOP, GRANNY }
 import { ANVIL, FINALE } from '../shared/finale.ts';
 import { clearLine } from '../shared/level/plush.ts';
 import { climbTo as overStairs } from './climb.ts';
-import { clues, redPoints } from '../shared/level/red.ts';
+import { nooks, redPoints, type NookId } from '../shared/level/red.ts';
+import { partOf, type ChaseView } from '../shared/chases.ts';
 
 const rounds = Number(process.argv[2]) || 20;
 // FROM=<n>: start at round n (the same seeds as in one long series), to split a series over several processes.
@@ -54,8 +55,8 @@ if (process.env.PACE) (PACE as unknown as number[])[players - 1] = Number(proces
 /** M-108: SEARCH=20: seconds at each clue of the red room; people take longer than a bot's 7. */
 const SKILL = {
   /** M-115a: how long until it throws, how far off (radians, both sides together), how long until it takes it. */
-  tapRate: +(process.env.TAPS ?? 4.5), throwTicks: .7 * HZ, throwOff: .5, grabTicks: .4 * HZ,
-  wrongClue: .2, searchTicks: +(process.env.SEARCH ?? 7) * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
+  tapRate: +(process.env.TAPS ?? 4.5), /** M-128: how often a press of a chase comes in time, and a choice at all. */ pressHit: +(process.env.CHASE ?? .85), answers: .95, throwTicks: .7 * HZ, throwOff: .5, grabTicks: .4 * HZ,
+  searchTicks: +(process.env.SEARCH ?? 7) * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
   /** How often the team catches the TV naming the thermostat's new room in its 2 s. */
   catchShown: .6,
   /** Act 3 hunts: the cameras lose him; a bot still hears/sees him this close. */
@@ -192,6 +193,7 @@ const heaterStands = new Map(heaters.map((h) => [h.room, standAt(h.box, h.room a
 const AERIAL_STAND = { x: 9.75, z: 1.42 }, STRING_STAND = { x: 9.95, z: 3.72 };
 
 interface Bot {
+  was?: Point; stood?: number;
   socket: string; role: 'heater' | 'helper' | 'lurer'; path: Point[]; goal?: Point; wait: number; seq: number;
   /** The red-room object it is looking for, and how long it still searches. */
   clue?: string; search: number; away: number;
@@ -232,6 +234,15 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
   const random = seeded(4000 + index);
   const bots: Bot[] = (['heater', 'helper', 'lurer', 'helper'] as const).slice(0, sockets.length).map((role, i) =>
     ({ socket: sockets[i], role, path: [], wait: 0, seq: 1e6, search: 0, away: 0, look: 0, notice: 0, still: 0, read: 0 }));
+  /** M-128: the chased one presses in time or too late, chooses by chance, and holds. */
+  const pressing = new Map<string, number>();
+  function chased(it: ChaseView, socket: string, who: string, tick: number) {
+    if (it.who !== who || it.end) return;
+    const part = partOf(it), plan = (key: string, make: () => number) => { if (!pressing.has(key)) pressing.set(key, make()); return pressing.get(key)!; };
+    if (part.do === 'choose' && it.picked === undefined && tick >= plan('c' + it.at, () => random() < SKILL.answers ? it.at + HZ + Math.floor(random() * HZ) : Infinity)) room.chaseAct(socket, { part: it.part, at: tick, pick: random() < .5 ? 0 : 1 });
+    if (part.do === 'hold' && !it.held) room.chaseAct(socket, { part: it.part, at: tick, hold: true });
+    for (const mark of it.marks ?? []) if (mark.hit === undefined && tick >= plan('m' + mark.at, () => mark.at + (random() < SKILL.pressHit ? 0 : -9))) room.chaseAct(socket, { part: it.part, at: tick });
+  }
   const all = (room as unknown as { sessions: Map<string, { socket: string | null; pose: Point & { yaw: number } }> }).sessions;
   const sessions = sockets.map((socket) => [...all.values()].find((session) => session.socket === socket)!);
   const stats = going ?? freshStats();
@@ -245,6 +256,10 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
   let lectureSeen = '', asked = { key: '', at: 0 };
 
   function walk(bot: Bot, pose: Point, to: Point, run = false) {
+    // M-128: put somewhere else (he had them, a chase), or no step nearer for a second: the old way no longer fits.
+    if (bot.was && far(bot.was, pose) > .6) bot.goal = undefined;
+    if (!bot.was || far(bot.was, pose) > .01) bot.stood = 0; else if (++bot.stood! > HZ) { bot.goal = undefined; bot.stood = 0; }
+    bot.was = { x: pose.x, z: pose.z };
     if (!bot.goal || far(bot.goal, to) > .05 || !bot.path.length) {
       bot.goal = to;
       bot.path = route(pose, to);
@@ -724,7 +739,7 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
     const sebi = state.sebi!;
     const red = state.red;
     const hunting = sebi.state === 'GoToThermostat' || sebi.state === 'EjectPlayer';
-    const iceBroken = (red?.found.length ?? 0) >= REDROOM.need;
+    const iceBroken = (red?.hits ?? 0) >= REDROOM.blows;
     if (state.temperature >= 10 && !stats.ten) stats.ten = tick;
     if (state.act === 3 && !stats.flip) stats.flip = tick;
     if (red?.thermostat === 'ice' && !stats.ice) stats.ice = tick;
@@ -768,6 +783,7 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
       let intent: { x: number; z: number; yaw: number; there?: boolean } = { x: 0, z: 0, yaw: pose.yaw }, hold = false, breath = false;
       const send = () => room.input(bot.socket, { ...intent, seq: ++bot.seq, hold, breath });
       // M-115a: everybody taps, `tapRate` times a second, ghosts and whoever is locked up too.
+      if (state.moment?.kind === 'chase') { chased(state.moment, bot.socket, CHARACTERS[i], state.tick); send(); return; }
       if (state.moment) { if (!state.moment.end && random() < SKILL.tapRate / HZ) room.tap(bot.socket); send(); return; }
       if (me.ghost) { send(); return; }
       // A lecture: answer after a second of thought.
@@ -830,10 +846,10 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
       const hideHere = () => {
         if (onStairs(pose)) return false;
         const here = inRed(pose) ? 'red' : roomAt(pose);
-        const spots = hideSpots.filter((s) => inRed(pose) ? s.id.startsWith('red') : !s.id.startsWith('red') && spotRoom.get(s.id) === here);
+        const spots = hideSpots.filter((s) => spotRoom.get(s.id) === here);
         const spot = spots.filter((s) => !room.placeShut(s.id)).sort((a, b) => far(middle(a.box), pose) - far(middle(b.box), pose))[0];
         if (!spot) return false;
-        const at = inRed(pose) ? { x: middle(spot.box).x, z: middle(spot.box).z + (spot.id === 'redBed' ? 1.3 : 0) } : approach(spot.box, here as never);
+        const at = approach(spot.box, here as never);
         intent = walk(bot, pose, at, true);
         room.hide(bot.socket, spot.id);
         bot.away = 2 * HZ;
@@ -842,7 +858,6 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
 
       // ── Inside the red room ──
       if (inRed(pose)) {
-        if (sebi.state === 'RedCheck' || sebi.check?.spot === 'red') { hideHere(); send(); return; }
         // M-055: whoever carried it was caught in here: it lies where they stood.
         if (red?.thermostat === 'floor' && red.at && inRed(red.at) && !me.carrying) {
           intent = walk(bot, pose, red.at);
@@ -855,20 +870,25 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
           intent = walk(bot, pose, redPoints.stand);
           if (far(pose, redPoints.stand) < .35) room.use(bot.socket, { kind: 'take', yaw: face(pose, redPoints.ice), id: 'thermostat' });
         } else {
-          if (!bot.clue || red!.found.includes(bot.clue)) {
-            const wrong = random() < SKILL.wrongClue;
-            const left = clues.filter((c) => red!.drawn.includes(c.id) !== wrong && !red!.found.includes(c.id));
-            bot.clue = left[Math.floor(random() * left.length)]?.id;
+          // M-117: one place after the other until the hammer turns up, then the ice.
+          if (red!.hammer) bot.clue = undefined;
+          else if (!bot.clue || red!.searched.includes(bot.clue as NookId)) {
+            const left = nooks.filter((nook) => !red!.searched.includes(nook.id));
+            bot.clue = (left.find((nook) => nook.id === red!.glint) ?? left[Math.floor(random() * left.length)])?.id;
             bot.search = SKILL.searchTicks;
           }
-          const clue = clues.find((c) => c.id === bot.clue);
-          if (clue && --bot.search <= 0) {
-            const stand = standBy(clue);
+          const nook = nooks.find((n) => n.id === bot.clue);
+          if (red!.hammer) {
+            intent = walk(bot, pose, redPoints.stand);
+            if (far(pose, redPoints.stand) < .35) room.use(bot.socket, { kind: 'ice', yaw: face(pose, redPoints.ice), id: 'ice' });
+          } else if (nook && --bot.search <= 0) {
+            const stand = standBy(nook);
             intent = walk(bot, pose, stand);
             if (far(pose, stand) < .3) {
-              room.use(bot.socket, { kind: 'clue', yaw: face(pose, clue), id: clue.id });
-              if (!red!.drawn.includes(clue.id)) stats.wrong++;
-              bot.clue = undefined;
+              // Close by, but the place itself may still be out of reach: the last steps slowly.
+              hold = far(pose, nook) < nook.reach - .05;
+              const step = march(pose, nook), slow = hold ? 0 : .4;
+              intent = { ...step, x: step.x * slow, z: step.z * slow, yaw: face(pose, nook) };
             }
           }
         }
@@ -1093,7 +1113,7 @@ function simulate(index: number) {
   room.navigate('select');
   room.navigate(1);
   if (process.env.LIFT !== '0') room.prepared('tv', true);
-  // M-123: MERCY=1: whoever he catches after Baia 2 has been used goes in there again, as before M-128's struggle.
+  // M-123: MERCY=1: whoever he catches after Baia 2 has been used goes in there again, as in the game until M-128's struggle is on.
   room.mercy = process.env.MERCY === '1';
   let bots = drive(room, sockets, index);
   const story = room as unknown as { deaths: { safe?: { place: unknown } } };

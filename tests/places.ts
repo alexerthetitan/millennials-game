@@ -69,7 +69,7 @@ export const world = (w: Pick<World, 'round' | 'closed' | 'dark' | 'players'> & 
 
 /** Step 6: the World's red door, for tests before the flip or after it is over (the thermostat back on the wall,
  *  so no errand and no red checks). */
-export const noRed = (): World['red'] => ({ thermostat: 'hung', cracks: 0, alarm: false, rip: () => {}, place: () => {} });
+export const noRed = (): World['red'] => ({ thermostat: 'hung', rip: () => {}, place: () => {} });
 
 /** M-026: the World's heating for Sebi-only tests: radiators open in `open`, the thermostat in Sebi's room (on). The
  *  returned object is also the live state the test reads (offs, moves, tape). */
