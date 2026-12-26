@@ -27,6 +27,7 @@ import { chaseLevel } from '../shared/chase.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
 import { createSnatchFilm } from '../shared/snatch/film.ts';
 import { snatching } from '../shared/snatch/story.ts';
+import { createHauntedFilm } from '../shared/arcade/film.ts';
 import { createSantasFilm } from '../shared/santas/film.ts';
 import { holdToSkip, seen as watched } from './skip.ts';
 import { createLids } from './lids.ts';
@@ -103,11 +104,13 @@ connect((socket) => {
   // M-095: the film of the snatch over the wall, and the eyes that open after it.
   const wallBox = () => app.querySelector<HTMLElement>('.monitor') ?? app;
   const snatch = createSnatchFilm(wallBox, { volume: MIX.film }), lids = createLids();
+  // M-125: Marică's PC, on by itself.
+  const haunted = createHauntedFilm(wallBox, { volume: MIX.haunted });
   // M-127: the film of the Santas, the same way.
   const carol = createSantasFilm(wallBox, { volume: MIX.film, size: 'tv' });
   let letGo: (() => void) | undefined;
   let filming = false;
-  preload('powerCut', 'staticBurst', 'sebiGrowl', 'omenHit');
+  preload('powerCut', 'staticBurst', 'sebiGrowl', 'omenHit', 'omenSlam', 'sebiBreath', 'heartbeat');
   let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
   const bunica = createGrannySound({ positional: false });
@@ -271,13 +274,15 @@ connect((socket) => {
     }
     const late = lag(state.tick);
     snatch.update(state, late / 1000);
+    haunted.update(state, late / 1000);
     carol.update(state, late / 1000);
+    const film = snatch.on || haunted.on || carol.on;
     if (carol.on) letGo ??= holdToSkip('santas', () => socket.emit('santas', 'skip'));
     else if (letGo) { letGo(); letGo = undefined; if (carol.whole) watched.add('santas'); }
-    if ((snatch.on || carol.on) && !filming) { voice.hush(); chatter.quiet(); receive?.quiet(); music.stop(); }
-    if (!snatch.on && filming && snatching(state.stairs?.taken, state.tick)) lids.open(wallBox(), snatch.end, !!state.calm || !!state.noScares);
+    if (film && !filming) { voice.hush(); chatter.quiet(); receive?.quiet(); music.stop(); }
+    if (!film && filming && snatching(state.stairs?.taken, state.tick)) lids.open(wallBox(), snatch.end, !!state.calm || !!state.noScares);
     if (phase !== 'playing') lids.stop();
-    filming = snatch.on || carol.on;
+    filming = film;
     if (late < 500 && heard && state.tick > heard.tick) for (const cue of cues(heard, state)) sound(cue.name, cue.volume * .6);
     heard = state;
     saved.observe(state.cleared);

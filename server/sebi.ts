@@ -13,6 +13,7 @@ import { frontDoor, DOOR_ROOMS, doors, inRed, landmarks, onStairs, RED, roomAt, 
 import { redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { feeds } from '../shared/level/cameras.ts';
 import { checkSpot, gapSpot } from '../shared/level/hiding.ts';
+import { STRUGGLE } from '../shared/chases.ts';
 import { distanceTo, freeAlong, freeNear, hideSpots, mountStand, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
 import type { Intent, Player, SebiSnapshot, SebiState, Strike } from '../shared/protocol.ts';
 import { CATCH_CLIP_TICKS } from '../shared/level/slap.ts';
@@ -40,7 +41,7 @@ export interface HeatControls {
 
 /** A sound Sebi can walk toward. `loud` ones (a radiator knock, a creak) carry through the whole flat. */
 export interface Noise extends Point {
-  kind: 'run' | 'knock' | 'clue' | 'creak' | 'slam' | 'clank' | 'drop' | 'puzzle' | 'smash';
+  kind: 'run' | 'knock' | 'creak' | 'slam' | 'clank' | 'drop' | 'puzzle' | 'smash';
   loud?: boolean;
   /** M-027: heard within this many metres in any act (a slammed door, a wrong part, a dropped item). */
   range?: number;
@@ -163,15 +164,18 @@ export interface World {
   still?: boolean;
   /** The round started with one player. */
   solo?: boolean;
-  /** M-123, until the struggle of M-128 is here: whoever he catches once Baia 2 is used up goes in there again. */
-  mercy?: boolean;
   /** M-055: Baia 2 shuts with `who` in it (undefined: with whoever is in there), boards and chain off. Returns everybody inside. */
   lockIn?(who?: Character): Character[];
+  /** M-128: he has `who`, and Baia 2 is used up: they fight for it on every screen, and struggled() says how it went. False: not now, he holds on
+   *  to them. Left out by older tests: it is over at once. */
+  struggle?(who: Character): boolean;
+  /** M-123, until Xer has said yes to that struggle: whoever he catches once Baia 2 is used up goes in there again. */
+  mercy?: boolean;
   unbar?(room: RoomId): void;
   /** The red door: where the thermostat is, how cracked the ice is, and his two moves in it (he rips the thermostat
    *  off his wall, he sets it in the ice). */
   /** `occupied`: someone living, or the dropped thermostat, is in the red room. */
-  red: { thermostat: ThermostatPlace; cracks: number; alarm: boolean; occupied?: boolean; rip(): void; place(): void };
+  red: { thermostat: ThermostatPlace; occupied?: boolean; rip(): void; place(): void };
   /** M-115a, the ending, from 20 °C on: where the thermostat lies or lands, who has it, and what he does with it. */
   finale?: { since: number; at?: Point; holder?: Character; alone: boolean; seize(): void; lay(): void; blow(): void; open(): void };
   /** M-026: the radiators and the thermostat. Left out by older tests: the thermostat then hangs in his room. */
@@ -603,7 +607,7 @@ export class Sebi {
 
   /** The round is won: his last word, back in his normal voice, over anything he was saying. */
   concede(now: number) {
-    this.slap = this.smack = this.slip = undefined;
+    this.grip = this.slap = this.smack = this.slip = undefined;
     this.line = { id: 'L24', n: ++this.lines, tick: now };
   }
 
@@ -790,7 +794,7 @@ export class Sebi {
   }
   /** The rolling pin, by whoever he has by the ear: he lets go and stands there, dizzy. */
   hit(who: Character | null) {
-    if (!who || this.state !== 'EjectPlayer' || !this.holding || this.slap || this.target !== who) return false;
+    if (!who || this.state !== 'EjectPlayer' || !this.holding || this.slap || this.grip || this.target !== who) return false;
     this.shake(ITEMS.hitSpareTicks);
     this.stunned = ITEMS.hitTicks;
     this.seen = [];
@@ -1014,10 +1018,36 @@ export class Sebi {
     return id;
   }
   private usedCatch = new Set<string>();
+  /** M-128: somebody he has for good, unless they tear loose: until it began, and once it is over. */
+  private grip?: { player: Player; loose?: boolean };
+  /** They fight for it: not his, and not free. */
+  get gripping() { return !!this.grip; }
+  private fight(world: World) {
+    const { player, loose } = this.grip!, who = player.character;
+    if (loose === undefined) { world.struggle!(who); return; }
+    this.grip = undefined;
+    if (!loose) { this.holding = false; this.lose([who]); this.resume(world); return; }
+    // Torn out of his hand he goes down, as on the oil, and lets them be for a while.
+    this.lockup.release([who], this.lastTick);
+    this.shake(STRUGGLE.spareTicks);
+    this.holding = false;
+    this.seen = [];
+    this.stunned = ITEMS.slipTicks;
+    this.fall();
+  }
+  /** The game stands still for a tick: so does his time away from Baia 2. */
+  still() { if (this.lockup.shut) this.lockup.until++; }
+  struggled(loose: boolean) { if (this.grip) this.grip.loose = loose; }
+  /** Where the scene has them both. */
+  stand(his: Point & { yaw: number }, theirs: Point & { yaw: number }) {
+    Object.assign(this.pose, his);
+    if (this.grip) this.grip.player = { ...this.grip.player, ...theirs };
+  }
   /** What becomes of whom he has. */
   private keep(player: Player, world: World, wrap: boolean) {
     // M-055: from 16 °C on, Baia 2; once that is used up, the end.
     if (world.round.act === 3) {
+      if (this.lockup.used && !world.mercy && world.struggle) { this.grip = { player }; this.holding = true; this.path = []; this.fight(world); return; }
       if (this.lockup.used && !world.mercy) { this.holding = false; this.lose([player.character]); this.resume(world); return; }
       this.grab(player);
       return;
@@ -1061,7 +1091,7 @@ export class Sebi {
   /** Whom he is slapping. */
   get slapping() { return this.slap?.player.character; }
   /** M-067: whom he is about to keep for good. */
-  get dooming() { return this.slap?.doomed ? this.slap.player.character : undefined; }
+  get dooming() { return this.slap?.doomed ? this.slap.player.character : this.grip?.player.character; }
 
   /** M-028: everyone he caught since the last call (the ear or the cap's sweater; not a lecture someone asked for). */
   private caught: Character[] = [];
@@ -1433,6 +1463,7 @@ export class Sebi {
   captive(): (Point & { character: Character; yaw?: number; keeps?: boolean }) | undefined {
     if (!this.target) return;
     // M-061: they stand as he caught them; only the picture turns.
+    if (this.grip) { const { character, x, z, yaw } = this.grip.player; return { character, x, z, yaw }; }
     if (this.slap) { const { character, x, z, yaw } = this.slap.player; return { character, x, z, yaw, keeps: this.slap.wrap }; }
     if (this.state === 'Lecture') return { character: this.target, ...landmarks.lecture.player };
     const guard = this.guard;
@@ -1467,7 +1498,7 @@ export class Sebi {
       this.cycle = 'calm';
       return;
     }
-    this.slap = this.smack = this.slip = undefined;
+    this.grip = this.slap = this.smack = this.slip = undefined;
     this.resumeThermostat = false;
     this.held = this.guard = this.sweep = this.haunt = undefined;
     this.lockup.clear(this.lastTick);
@@ -1502,7 +1533,7 @@ export class Sebi {
   /** M-032: the group went up a floor. Whatever he was doing ends; he is a floor below and gets here in `ticks`,
    *  hunting. */
   follow(ticks: number = STAIRS.followTicks) {
-    this.sweep = this.haunt = this.held = this.pen = this.guard = this.slap = this.smack = this.slip = undefined;
+    this.sweep = this.haunt = this.held = this.pen = this.guard = this.grip = this.slap = this.smack = this.slip = undefined;
     this.lockup.clear(this.lastTick);
     this.warned = this.blocked = this.shaken = false;
     this.resumeThermostat = this.holding = this.brewing = this.called = false;
@@ -1658,9 +1689,7 @@ export class Sebi {
     for (const noise of world.noises) if (noise.loud || (noise.range ?? 0) >= HAUNT.loud) this.stir('noise', noise);
     const water = world.lures.find((l) => l.kind === 'water' && now - l.since >= HAUNT.waterTicks);
     if (water) this.stir('noise', water);
-    // A wrong object in there is heard. Else he looks in now and then, whether somebody is in there or not.
-    const alarm = world.red.alarm && !!world.red.occupied && when.rested(now);
-    if (!alarm && !when.ready(now)) {
+    if (!when.ready(now)) {
       // Whoever lingers at the red door hears him behind it.
       const at = WAYS.red.at;
       if (world.players.some((p) => p.connected && !inRed(p) && Math.hypot(p.x - at.x, p.z - at.z) <= TALK.redDoorRange) && this.say('X5', now, 0, 'news')) this.line = { ...this.line!, from: { ...at } };
@@ -1670,7 +1699,7 @@ export class Sebi {
       return;
     }
     const inBath = (world.about ?? world.players).some((p) => !inRed(p) && !onStairs(p) && roomAt(p) === 'bath');
-    const red = alarm || now >= this.redAt - HAUNT.signTicks[0] && this.random() < HAUNT.redOdds;
+    const red = now >= this.redAt - HAUNT.signTicks[0] && this.random() < HAUNT.redOdds;
     const open = (['front', 'red', 'pipes'] as const).filter((way) => way === 'front' || (way === 'red' ? !world.red.occupied : !inBath && !this.locked.includes('bath')));
     const until = now + when.span(HAUNT.signTicks);
     haunt.sign = { way: when.way(open), red, since: now, until, held: 0, said: false };
@@ -1707,8 +1736,8 @@ export class Sebi {
     this.cycle = 'hunt';
     this.cycleLeft = HAUNT.searchTicks;
     this.huntCaught = false;
-    // First a look behind the red door, then the rooms. Coming out of it he looks only if somebody has gone in meanwhile: he heard the door.
-    if (!world.red.alarm && !(sign.way === 'red' ? world.red.occupied : sign.red)) { this.nextRoom(); return; }
+    // First a look behind the red door, then the rooms. M-117: whoever is in there is left alone with what lies in the bed.
+    if (world.red.occupied || sign.way === 'red' || !sign.red) { this.nextRoom(); return; }
     this.errand = 0;
     this.travel('RedCheck', redPoints.hall);
   }
@@ -1772,7 +1801,7 @@ export class Sebi {
   private floored = -1;
   private barring = 0;
   /** Nobody in his hands: oil, glitter and the rest work on him. */
-  private get loose() { return this.ends && !this.holding && !this.slap && !this.guard; }
+  private get loose() { return this.ends && !this.holding && !this.slap && !this.grip && !this.guard; }
 
   /** He is back, out of their sight, and on his way to the thermostat on his wall. */
   finish(players: readonly Point[]) {
@@ -2034,6 +2063,8 @@ export class Sebi {
   private redCheck(world: World) {
     const now = world.round.elapsed;
     if (this.errand === 0) {
+      // M-117: somebody has gone in before him.
+      if (world.red.occupied) { this.redAt = now + REDROOM.checkTicks; this.hunt(); return; }
       this.pose = { ...this.pose, ...redPoints.entry };
       this.path = route(this.pose, redPoints.stand);
       this.errand = 1;
@@ -2044,17 +2075,11 @@ export class Sebi {
       if (this.check.ticks === 0) this.say('L21', now, 20);
       if (++this.check.ticks < CHECK.warnTicks + CHECK.holdTicks) return;
       this.check = undefined;
-      const found = world.found('red');
-      if (found.length) {
-        this.startChase(found[0]);
-        this.catch(found[0], world, true);
-        return;
-      }
       this.path = route(this.pose, redPoints.entry);
       this.errand = 2;
     } else {
       this.pose = { ...this.pose, ...redPoints.hall };
-      this.redAt = now + Math.max(10 * HZ, REDROOM.checkTicks - REDROOM.checkStep * world.red.cracks);
+      this.redAt = now + REDROOM.checkTicks;
       this.hunt();
     }
   }
@@ -2354,6 +2379,7 @@ export class Sebi {
       if (now - this.slap.tick < this.slap.ticks) return;
       this.slapped(world);
     }
+    if (this.grip) { this.fight(world); return; }
     // M-055: out of the light, he hunts whoever held it.
     const quarry = this.guard?.stage === 'hunt' && world.players.find((p) => p.connected && p.character === this.guard!.quarry);
     if (quarry && this.seen.includes(quarry.character)) this.quarryAt = { x: quarry.x, z: quarry.z };
@@ -2406,9 +2432,8 @@ export class Sebi {
     // A timed look waits until he is free; a wrong USE pulls him from a lure or a walk to the heat as well. Never
     // from a look into a hiding spot he is standing at, a lecture or an ear walk.
     const free = this.state === 'Hunt' || this.state === 'Investigate' || this.state === 'Check' && this.path.length > 0;
-    const pulled = free || this.state === 'Distracted' || this.state === 'GoToThermostat';
-    if (round.act === 3 && (world.red.thermostat === 'ice' || world.red.occupied) && !inRed(this.pose) && !this.visit?.over
-      && (world.red.alarm && pulled || now >= this.redAt && free && !this.haunt)) {
+    if (round.act === 3 && world.red.thermostat === 'ice' && !world.red.occupied && !inRed(this.pose) && !this.visit?.over
+      && now >= this.redAt && free && !this.haunt) {
       this.errand = 0;
       this.check = this.lure = undefined;
       this.travel('RedCheck', redPoints.hall);

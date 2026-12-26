@@ -12,7 +12,7 @@ import { mountPoint, landmarks, roomAt, rooms, type Point } from '../shared/leve
 import { blocked, freeNear } from '../shared/level/motion.ts';
 import { seats } from '../shared/level/seats.ts';
 import { allTargets } from '../shared/level/items.ts';
-import { shotOf } from '../shared/moment.ts';
+import { chaseOf, shotOf, type MomentView } from '../shared/moment.ts';
 import { catcher } from '../shared/level/throw.ts';
 import { doorSide } from '../server/navigation.ts';
 
@@ -41,7 +41,7 @@ function setup(characters = ['alex', 'rada']) {
   /** Whoever came for it chooses (0 the push, 1 a hand on it) and presses, `off` ticks beside the middle, until the picture is gone. */
   const choose = (pick?: 0 | 1, off = 0) => {
     while (at().moment) {
-      const { moment, tick: now } = at(), it = moment!.chase!, p = 'p' + characters.indexOf(moment!.who as string);
+      const { moment, tick: now } = at(), it = chaseOf(moment)!, p = 'p' + characters.indexOf(moment!.who as string);
       if (it.part === 'choose' && it.picked === undefined && pick !== undefined && now >= it.at + HZ) room.chaseAct(p, { part: it.part, at: now, pick });
       for (const mark of it.marks ?? []) if (mark.hit === undefined && now === mark.at + off) room.chaseAct(p, { part: it.part, at: now });
       tick();
@@ -161,7 +161,7 @@ test('wherever it is thrown, somebody can reach it', () => {
     const at = t.inside.red.at!, pose = { ...freeNear(at, t.inside.closed) };
     assert.ok(!blocked(at, t.inside.closed) && roomAt(at) !== 'andrei', `${id} ${i}`);
     const by = freeNear({ x: at.x + .5, z: at.z }, t.inside.closed);
-    assert.ok([by, pose].some((p) => allTargets(p, face(p, at), { red: { thermostat: 'floor', at, found: [] }, act: 3 }).some((o) => o.kind === 'take')), `${id} ${i} is out of reach`);
+    assert.ok([by, pose].some((p) => allTargets(p, face(p, at), { red: { thermostat: 'floor', at, hits: 0, searched: [] }, act: 3 }).some((o) => o.kind === 'take')), `${id} ${i} is out of reach`);
   }
 });
 
@@ -204,7 +204,7 @@ test('a carrier who drops out lets it fall; a barred door gives', () => {
   assert.ok(!items.chain && n >= FINALE.barTicks, `${n}`);
 });
 
-test('under 23 °C it does not go back on the wall; at 23 it does, and that is the win', () => {
+test('under 23 °C it does not go back on the wall; at 23 it does, and the door falls shut (M-115b)', () => {
   const t = setup(['alex']);
   t.table();
   t.take('alex');
@@ -222,7 +222,8 @@ test('under 23 °C it does not go back on the wall; at 23 it does, and that is t
   t.room.use('p0', { kind: 'hang', yaw: s.pose.yaw, id: 'sebi' });
   assert.equal(t.inside.red.thermostat, 'hung');
   t.tick();
-  assert.equal(t.at().phase, 'won');
+  assert.equal(t.at().phase, 'playing');
+  assert.equal(t.at().moment!.kind, 'door');
 });
 
 test('no corner is safe from him, and nothing but a hand heats', () => {
@@ -268,7 +269,7 @@ test('TAKE under his hammer begins the choice: nobody moves or loses a degree; p
   t.room.chaseAct('p0', { part: 'choose', at: t.at().tick, pick: 1 });
   t.room.tick();
   assert.deepEqual(t.session('rada').pose, stood);
-  assert.equal(t.at().moment!.chase!.picked, undefined);
+  assert.equal(chaseOf(t.at().moment)!.picked, undefined);
   t.choose(0);
   assert.equal(t.session('rada').carrying, 'thermostat');
   assert.ok(t.at().temperature >= before);
@@ -282,7 +283,7 @@ test('pushed, he lies there as long as the picture is, and it is in their hand b
   let end = 0, had = 0, gone = 0;
   const { tick } = t;
   const it = () => t.at().moment;
-  while (it() && !it()!.end) { const c = it()!.chase!, now = t.at().tick; if (c.part === 'choose' && c.picked === undefined) t.room.chaseAct('p1', { part: 'choose', at: now, pick: 0 }); for (const m of c.marks ?? []) if (now === m.at) t.room.chaseAct('p1', { part: c.part, at: now }); tick(); }
+  while (it() && !it()!.end) { const c = chaseOf(it())!, now = t.at().tick; if (c.part === 'choose' && c.picked === undefined) t.room.chaseAct('p1', { part: 'choose', at: now, pick: 0 }); for (const m of c.marks ?? []) if (now === m.at) t.room.chaseAct('p1', { part: c.part, at: now }); tick(); }
   assert.equal(it()!.end!.won, true);
   end = it()!.end!.tick;
   while (it()) { if (!had && t.session('rada').carrying === 'thermostat') had = t.at().tick; assert.equal(t.at().sebi!.state === 'Smash' || !!had, true); tick(); gone = t.at().tick; }
@@ -297,7 +298,7 @@ for (const [how, pick, off] of [['take', 1, 0], ['missed', 0, -9], ['late', unde
   let seen: string | undefined;
   const { chaseAct } = t.room, tick = t.room.tick.bind(t.room);
   void chaseAct;
-  t.room.tick = () => { tick(); seen = t.at().moment?.how ?? seen; };
+  t.room.tick = () => { tick(); seen = (t.at().moment as MomentView | undefined)?.how ?? seen; };
   t.choose(pick, off);
   assert.equal(seen, how);
   assert.equal(t.at().finale!.blows, 1);
@@ -315,7 +316,7 @@ for (const [how, pick, off] of [['take', 1, 0], ['missed', 0, -9], ['late', unde
 function push(t: ReturnType<typeof setup>, c: string, p: string) {
   t.grab(c);
   for (let it = t.at().moment!; !it.end; it = t.at().moment!) {
-    const now = t.at().tick, chase = it.chase!;
+    const now = t.at().tick, chase = chaseOf(it)!;
     if (chase.part === 'choose' && chase.picked === undefined) t.room.chaseAct(p, { part: 'choose', at: now, pick: 0 });
     for (const m of chase.marks ?? []) if (now === m.at) t.room.chaseAct(p, { part: chase.part, at: now });
     t.tick();
@@ -328,9 +329,9 @@ test('the second tap of a double TAKE chooses nothing, and no answer is no hand 
   t.table(); t.grab('rada');
   t.room.chaseAct('p1', { part: 'choose', at: t.at().tick, pick: 1 });
   t.tick(4);
-  assert.equal(t.at().moment!.chase!.picked, undefined);
-  while (!t.at().moment!.end) { t.tick(); assert.equal(t.at().moment!.chase!.picked, undefined); }
-  assert.equal(t.at().moment!.how, 'late');
+  assert.equal(chaseOf(t.at().moment)!.picked, undefined);
+  while (!t.at().moment!.end) { t.tick(); assert.equal(chaseOf(t.at().moment)!.picked, undefined); }
+  assert.equal((t.at().moment as MomentView).how, 'late');
 });
 
 test('on the floor he follows no lure and says nothing; a phone that goes away meanwhile leaves it on the floor', () => {
@@ -370,7 +371,7 @@ test('whoever is dead or not chosen cannot answer for them', () => {
   t.table(); t.grab('alex');
   t.room.chaseAct('p1', { part: 'choose', at: t.at().tick, pick: 0 });
   t.tick(2);
-  assert.equal(t.at().moment!.chase!.picked, undefined);
+  assert.equal(chaseOf(t.at().moment)!.picked, undefined);
 });
 
 test('whoever grabbed it loses the connection: the moment is over and the hammer goes on', () => {

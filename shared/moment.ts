@@ -3,9 +3,12 @@
 // server/moment.ts, the bar and the full-screen page part in shared/momentbar.ts.
 import type { PerspectiveCamera } from 'three';
 import type { ChaseView } from './chases.ts';
-import { HZ, type Character } from './constants.ts';
+import { HZ, REDROOM, type Character } from './constants.ts';
 import { ANVIL, FINALE, SMITH } from './finale.ts';
-import type { RoomId } from './level/apartment.ts';
+import { RED, type RoomId } from './level/apartment.ts';
+import { FILM, type BedView } from './possessed.ts';
+import { struggleEye } from './level/struggle.ts';
+import { atDoor, type DoorView } from './door.ts';
 import type { Snapshot } from './protocol.ts';
 
 /** All of them are starting values. The bar runs from 0 (his) to 1 (theirs). */
@@ -29,7 +32,7 @@ export const MOMENT = {
   lostTicks: 1.5 * HZ,
 } as const;
 
-export type MomentKind = 'hammer';
+export type MomentKind = 'hammer' | 'door';
 export interface MomentView {
   kind: MomentKind;
   since: number;
@@ -44,7 +47,12 @@ export interface MomentView {
   chase?: ChaseView;
   /** The hammer, lost: a hand on it, a push at the wrong moment, or nothing at all. */
   how?: 'take' | 'missed' | 'late';
+  /** M-115b: who holds the door, his blows and when he listens. */
+  door?: DoorView;
 }
+
+/** The choices and presses on the screens now: a chase's, or the hammer's. */
+export const chaseOf = (it?: MomentView | ChaseView) => it?.kind === 'chase' ? it : it?.chase;
 
 /** A film camera: its room's feed shows it. `key`: another one is a cut. `light`: of the TV's film lamp, for this picture. */
 export interface Shot { feed: RoomId; key: string; x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number; light?: number }
@@ -71,6 +79,40 @@ export const flowing = (was: number, by: number, tick: number) => Math.max(tick,
 
 /** Seconds after the push: the cut to his fall, he hits the floor, the cut to his face. */
 const CUTS = { fall: .46, lands: 1, hate: 2.1 } as const;
+
+/** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and stays on them when he drags them off. */
+function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined {
+  if (!it.stand) return undefined;
+  const near = Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), { x, z, tx, tz } = struggleEye({ ...it.stand, far: it.stand.far * (1 - .1 * near) });
+  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.12 + shake * .5, tz, fov: 52 };
+}
+
+/** M-117, in the red room (the real one's coordinates). While it sits there: from the foot of the bed, low, creeping in as it bends forward. Getting up: from
+ *  the door, where whoever is in there has to go. */
+function possessed({ t, up }: BedView): Shot {
+  const part = (from: number, to: number) => { const k = Math.min(1, Math.max(0, (t - from) / (to - from))); return k * k * (3 - 2 * k); };
+  // It turns to the bed's side and puts its feet down: the camera goes along, then closer.
+  const along = part(FILM.sat, FILM.seated), near = part(FILM.seated - 1.5, FILM.leant);
+  const [x, y, z, tx, ty, tz, fov] = up ? [4.55, 1.45, 4.3, 3.4, .98, 1.6, 50] : [2.35 + .75 * along + .15 * near, 1.2, 3.7 - .15 * along - .35 * near, 2.95 + .7 * along, .92 + .08 * near, 1.35 + .2 * along, 46];
+  return { feed: RED.door, key: up ? 'red:up' : 'red:sits', x: x + RED.dx, y, z, tx: tx + RED.dx, ty, tz, fov };
+}
+/** From when on the TV shows it: it is sitting up. */
+const SITS = FILM.out + 3;
+/** Caught in there: the picture is black, on the TV as on their phone. */
+export const blackOut = (red: Snapshot['red'], tick: number) => !!red?.caught && tick >= red.caught.tick && tick - red.caught.tick < REDROOM.blackTicks;
+
+/** M-115b: in Sebi's room, low before the door, at the height of who sits. In the quiet it creeps in, and a blow throws it back. */
+function door(it: DoorView, tick: number, calm: boolean): Shot {
+  const t = tick / HZ, seated = it.who.length > 2, last = it.blows.at(-1), quiet = it.quiet.at(-1);
+  const since = last ? t - last.tick / HZ : 9, shake = last && !calm && since >= 0 && since < .4 ? last.hard * .03 * Math.sin(since * 55) * (1 - since / .4) : 0;
+  const from = quiet ? t - quiet.from / HZ : -1, gone = quiet?.to === undefined ? 0 : t - quiet.to / HZ;
+  const near = from <= 0 ? 0 : Math.min(1, (from - Math.max(0, gone)) / 3) * Math.max(0, 1 - Math.max(0, gone) * 4);
+  const eye = atDoor(-.72 - (calm ? 0 : .08 * Math.sin(t * .4)), FAR[Math.max(1, Math.min(4, it.who.length)) - 1] - .25 * near), at = atDoor(-.03, .2);
+  return { feed: 'sebi', key: 'door', x: eye.x, y: (seated ? 1 : 1.02) + shake, z: eye.z, tx: at.x, ty: (seated ? .84 : .86) + shake * .6, tz: at.z, fov: 45 };
+}
+/** Metres from the door, by how many hold it. */
+const FAR = [2.75, 2.85, 2.95, 3.15];
+
 /** The film camera of this tick (or between two of them), if any. `wall`: the TV: it goes there with his first blow already, while the phones still run to him. */
 export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi' | 'phase' | 'calm'>, tick: number, wall: boolean): Shot | undefined {
   if (state.phase !== 'playing') return undefined;
@@ -84,8 +126,12 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi
     if (it.end?.won && u >= CUTS.fall) return u < CUTS.hate ? falls(u - CUTS.fall, jolt(it.end.tick + CUTS.lands * HZ, .03)) : hate(smooth((u - CUTS.hate) / 3));
     return choice(Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), lost ? jolt(it.end!.tick + FINALE.strikeTicks, .03) : 0, lost ? smooth(u / .6) * (1 - .85 * smooth((u - FINALE.strikeTicks / HZ - .15) / .5)) : 0);
   }
+  if (it?.kind === 'door' && it.door) return door(it.door, tick, !!state.calm);
+  if (it?.kind === 'chase') return struggle(it, tick, jolt([...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said));
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return blows();
+  if (wall && state.red?.bed && (state.red.bed.t >= SITS || state.red.bed.up)) return possessed(state.red.bed);
+  if (wall && blackOut(state.red, tick)) return { ...possessed({ who: 'klax', t: FILM.up, up: true }), key: 'red:black' };
   return undefined;
 }
 

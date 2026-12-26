@@ -1,3 +1,4 @@
+import { askMotion } from './still.ts';
 import { createAditaShow, type AditaShow } from '../shared/adita/show.ts';
 import { prefetchPlayer } from '../shared/players/models.ts';
 import { prefetchSebi } from '../shared/sebi/rig.ts';
@@ -150,6 +151,7 @@ connect((socket) => {
     enter.onclick = () => {
       const key = wish;
       if (!key) return;
+      askMotion();
       socket.emit('pick', key, (result) => {
         if (result.ok) me = key;
         error.textContent = result.ok ? '' : ro.errors[result.error];

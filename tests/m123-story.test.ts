@@ -231,6 +231,9 @@ test('the ending: the last page lies in the open drawer by his bed; from 20 °C 
   t.inside.round.temperature = FINALE.rushTo;
   t.run(2);
   assert.equal(t.room.snapshot().finale!.phase, 'chase');
+  // M-139: the eyes of M-112 stay for the whole ending, not only while it hangs.
+  t.inside.red.thermostat = 'table';
+  assert.equal(t.room.snapshot().house?.pack, 3);
   t.die('alex');
   // His own last blow, as his tick gives it; the pieces are looked at first.
   t.inside.finaleWorld().blow();
@@ -289,4 +292,18 @@ test('stars: none lost for a return that was not needed; a new game counts from 
   assert.deepEqual([t.room.snapshot().phase, t.room.snapshot().recap!.stars], ['won', 1]);
   assert.ok(t.room.navigate('replay').ok);
   assert.equal(t.room.snapshot().again, undefined);
+});
+
+test('M-139: on from a death: what the house, the scares and the silhouette have shown does not come again; a new game begins anew', () => {
+  const t = setup(['alex', 'rada']);
+  t.dark();
+  const { room } = t, now = room.snapshot().tick;
+  room.scares.record('tv', now);
+  room.shades.seen.push({ spot: 'hall-west', from: now, until: now + 1 });
+  room.house.eyes = now;
+  (room.house as unknown as { events: object }).events = { eyes: { since: now, out: now, seen: 9, looked: 99 }, crawl: { since: now, seen: 0, looked: 0 } };
+  t.die('alex', 'rada');
+  t.back(0);
+  assert.deepEqual([room.scares.hits.map((hit) => hit.id), room.shades.seen.length, room.house.eyes], [['tv'], 1, now]);
+  assert.deepEqual(Object.keys(room.house.view()!), ['eyes'], 'what was still waiting comes anew');
 });

@@ -73,6 +73,11 @@ export const NIGHT_LIGHT = { level: .8, back: 4, up: 1.5, torch: .7 };
 /** M-119: from the living room's window towards its door. `walls`, `candle`: BOUNCE of this level from there, or from her candle. */
 export const MOON = { colour: '#a9c1ee', intensity: .36, angle: 50, from: [11.7, 2.3, 1.9], to: [8.4, .7, 3.6], walls: .3, candle: .11 } as const;
 
+/** M-115b. `walls`: BOUNCE of this level from there. `eye`: a phone draws the flat by the torch at its camera: so much of it. `room`: of
+ *  the TV's own light over his room. */
+export const HOLD = { colour: '#ffe4c4', intensity: 3, angle: 23, reach: 9, decay: 1.6, walls: .06, eye: .5, room: .15 };
+type Point3 = readonly [number, number, number];
+
 /** M-115a, a film camera's picture on the TV: the torch as the phones have it in that picture, from beside and over the camera, so
  *  that faces have a lit and a dark side. `bounce`: what the room gets of it. `full`: nearer than
  *  this to what it looks at (metres), the lamp gives so much less that a face stays as bright as from there. */
@@ -243,8 +248,24 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
     BOUNCE.level.value = lit ? MOON.candle * flame : MOON.walls * gain;
     if (lit) BOUNCE.at.value.set(candle.x, candle.y, candle.z); else BOUNCE.at.value.set(...MOON.from);
   }
+  /** M-115b: the door at the end: a warm lamp low on the floor behind the camera, on everybody at the door; their shadows on the wood, and a little
+   *  of it on the walls. After `aim()`. */
+  function hold(from: Point3, to: Point3) {
+    held = true;
+    light.color.set(HOLD.colour);
+    Object.assign(light, { distance: HOLD.reach, decay: HOLD.decay, penumbra: 1, angle: THREE.MathUtils.degToRad(HOLD.angle), intensity: HOLD.intensity * scale });
+    light.shadow.autoUpdate = light.intensity > 0;
+    light.shadow.intensity = .7;
+    light.position.set(...from);
+    light.target.position.set(...to);
+    light.updateMatrixWorld();
+    light.target.updateMatrixWorld();
+    if (catcher) { catcher.material.opacity = 0; catcher.visible = false; }
+    BOUNCE.level.value = HOLD.walls;
+    BOUNCE.at.value.set(...from);
+  }
   return {
-    light, catcher, locate, aim, watch, torch, film, night,
+    light, catcher, locate, aim, watch, torch, film, night, hold,
     /** Where room `id`'s key light hangs (its lamp), once the flat is located. */
     lampAt(id: RoomId) { return placed.get(id)?.at; },
     /** Phones: the pools of the rooms whose lamp is on (none in the horror act). */

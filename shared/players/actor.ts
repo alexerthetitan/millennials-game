@@ -15,7 +15,7 @@ import { doing, isJump, stride } from './moves.ts';
 
 /** Self-light. The camera wall: a little out of dim rooms in acts 1–2 (like Sebi's), enough to find them in the horror
  *  act; `ghost`: the phone of a ghost, watching through the cameras. */
-export const LIFT = { day: .05, horror: .12, scene: .02, ghost: .35, face: .07 } as const;
+export const LIFT = { day: .05, horror: .12, film: .06, scene: .02, ghost: .35, face: .07 } as const;
 /** M-040, acts 1-2: they are lit like the room; on the wall a dark room leaves them this much. */
 export const DARK_LIFT = .012;
 /** What a switched-off room leaves of their colours (Sebi's number). */
@@ -51,7 +51,7 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
   }, () => gone, waits);
 
   let last: { x: number; z: number; yaw: number; at: number } | undefined;
-  let vx = 0, vz = 0, turn = 0, back = false, since = 0, fresh = true;
+  let vx = 0, vz = 0, turn = 0, back = false, since = 0, fresh = true, jumped = true, posed = 0, held = 0;
   return {
     loaded,
     get rig() { return rig; },
@@ -72,12 +72,21 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
         vx += ((jump ? 0 : dx) - vx) * k;
         vz += ((jump ? 0 : dz) - vz) * k;
         turn += (dy - turn) * k;
-      } else if (!last) vx = vz = turn = 0;
+        if (jump) jumped = true;
+      } else if (!last) { vx = vz = turn = 0; jumped = true; }
       if (at.still) vx = vz = turn = 0;
       last = { x: at.x, z: at.z, yaw: at.yaw, at: now };
       since += dt;
       // Nobody drew them last frame: the clips stand still (the time is made up for when they are seen again).
-      if (!rig.drawn && !fresh) return;
+      // (Not one frame, but a while: a screen that is drawn every second frame still sees them turn.)
+      // This frame may be drawn, though: in the pose they have, so facing as they did when they got it.
+      if (held) rig.root.rotation.y = held = 0;
+      if (!rig.drawn && !fresh) {
+        if (since > .3) jumped = true;
+        else if (!rig.hammering && !sight.slap?.whole) rig.root.rotation.y = held = Math.atan2(Math.sin(posed - at.yaw), Math.cos(posed - at.yaw));
+        return;
+      }
+      posed = at.yaw;
       fresh = false;
       const step = Math.min(.1, since);
       since = 0;
@@ -89,7 +98,8 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
         back = walk.back;
         hips = walk.hips;
       } else back = false;
-      rig.update(step, { speed, turn, back, hips, doing: doing(player, state), slap: sight.slap, feeling: sight.feeling }, now);
+      rig.update(step, { speed, turn, back, hips, jumped, doing: doing(player, state), slap: sight.slap, feeling: sight.feeling }, now);
+      jumped = false;
       // Its shadow slides along (a flat disc in the group).
       const { slap } = sight, c = Math.cos(at.yaw), s = Math.sin(at.yaw);
       if (shadow && (slap?.whole || rig.hammering)) shadowUnder(shadow, body ??= rig.root.getObjectByName('Hips'));

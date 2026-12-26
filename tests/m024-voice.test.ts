@@ -167,7 +167,7 @@ function checkLines(act: 2 | 3, spot: string) {
     // As in the Room: a hidden player is not among the people he can see.
     players: [],
     found: (id: string) => id === spot ? [alex] : [], hiding: () => undefined,
-    red: { thermostat: act === 3 ? 'ice' : 'hung', cracks: 0, alarm: false, rip: () => {}, place: () => {} } } as unknown as World;
+    red: { thermostat: act === 3 ? 'ice' : 'hung', rip: () => {}, place: () => {} } } as unknown as World;
   const lines: string[] = [];
   let caught = false;
   for (let i = 0; i < 6 * HZ; i++) {

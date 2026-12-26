@@ -30,7 +30,7 @@ const calm = (inside: ReturnType<typeof round>['inside']) => {
 };
 
 test('M-118: it knocks once a round, from 7 degrees on, and not while somebody is in that room', () => {
-  assert.ok(FIRST_KNOCK < ACTS.unease);
+  assert.equal(FIRST_KNOCK, ACTS.unease);
   const { room, inside } = round();
   calm(inside);
   inside.round.temperature = FIRST_KNOCK - .1; inside.knocking();

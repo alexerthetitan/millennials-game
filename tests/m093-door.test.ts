@@ -40,6 +40,8 @@ function setup(characters = ['alex', 'rada'], seed = 11) {
   };
   const catchIt = (c: string) => {
     he.spared.clear();
+    // M-123: once per game. What goes on in there with a second one is tested all the same.
+    he.lockup.used = false;
     Object.assign(he, he.guard ? { path: [] } : { state: 'Hunt', path: [], cycle: 'calm', cycleLeft: 1e6, target: null });
     he.pose = { x: 6, z: 8.2, yaw: Math.PI };
     place(c, { x: 6, z: 8.9 });

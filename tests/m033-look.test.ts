@@ -11,7 +11,7 @@ import { HERDS } from '../shared/decor/walks-data.ts';
 import { newStep, readWalks, walk } from '../shared/decor/walks.ts';
 import { fromRed, furniture, rooms } from '../shared/level/apartment.ts';
 import { currentLook, roomLight, setCleanFloor, setLook, setOldLook, setTheme, SOAKED_NOW, TONE, WET } from '../shared/level/look.ts';
-import { clues, redPoints } from '../shared/level/red.ts';
+import { nooks, redPoints } from '../shared/level/red.ts';
 
 test('M-033: every mark lies in its own room', () => {
   for (const { room, id, at } of HOME_MARKS) {
@@ -67,9 +67,9 @@ test('M-033: the gore lies on free floor, off the rats and off the way to the ic
   const ice = fromRed(redPoints.stand), door = fromRed(redPoints.entry);
   for (const { id, at } of RED_SET) {
     assert.ok(Math.hypot(at[0] - ice.x, at[2] - ice.z) > .6 && Math.hypot(at[0] - door.x, at[2] - door.z) > .8, id);
-    for (const clue of clues.map(fromRed)) assert.ok(Math.hypot(at[0] - clue.x, at[2] - clue.z) > .5, id);
+    for (const clue of nooks.map(fromRed)) assert.ok(Math.hypot(at[0] - clue.x, at[2] - clue.z) > .5, id);
   }
-  for (const { id, at } of RED_MARKS) if (at[1] > .1 && at[1] < 2.5) for (const clue of clues) {
+  for (const { id, at } of RED_MARKS) if (at[1] > .1 && at[1] < 2.5) for (const clue of nooks) {
     const real = fromRed(clue);
     assert.ok(Math.hypot(at[0] - real.x, at[1] - clue.y, at[2] - real.z) > .45, `${id} on ${clue.id}`);
   }

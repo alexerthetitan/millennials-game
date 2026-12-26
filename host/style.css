@@ -82,6 +82,10 @@
 /* The lamp (M-109) speaks in colours: until the bathroom is open, the cameras see them. */
 /* M-115a: a film camera has the whole screen: nothing of the security cameras, not their grey either. */
 .monitor.horror.film #feeds { filter: brightness(1.55) contrast(1.06) }
+/* M-117: the red room's film: colder and darker than the kitchen's; and black for whoever is caught in there. */
+.monitor.horror.film.possessed #feeds { filter: grayscale(.45) brightness(1.15) contrast(1.18) }
+.monitor.blackout { background: #000 }
+.monitor.blackout #feeds { visibility: hidden }
 .monitor.horror.lamplight #feeds { filter: grayscale(.12) brightness(1.9) contrast(1.12) }
 
 /* M-028: the vote over the middle tile of the camera wall (the HUD's place). */
@@ -314,3 +318,6 @@
 .santas-film video[hidden] { visibility: hidden }
 .santas-film i { position: absolute; inset: 0; background: #000; opacity: 0 }
 .monitor .snatch-lids { position: absolute; inset: 0; z-index: 10; width: 100%; height: 100%; pointer-events: none }
+
+/* M-125: Marică's PC comes on by itself, over everything on this page, frames and all. */
+.haunted-film { position: fixed; inset: 0; z-index: 12; width: 100%; height: 100%; background: #04050a; touch-action: none }
