@@ -33,7 +33,7 @@ const ASIDE = .35;
 /** Standing askew longer than this many seconds, by more than this (rad), the feet follow too. */
 const SETTLE = { after: 1.2, from: .2 } as const;
 /** Seconds a step takes, how high the foot goes at least (m), and how far from the clip's place it may stay behind (m), or turned (rad). */
-const STEP = { first: .24, next: .21, stand: .32, lift: .065, behind: .42, near: .07, turn: .4, most: .85 } as const;
+const STEP = { first: .24, next: .21, stand: .32, lift: .065, behind: .42, near: .13, turn: .4, most: .85 } as const;
 /** A standing foot goes round on its ball when the hips are this far from it, and no foot goes round faster than that (rad, rad/s). */
 const PIVOT = .7, SWIVEL = 13;
 /** No foot goes faster than a leg swings (m/s). */
@@ -48,6 +48,8 @@ const STEEP = 1.15;
 const LOWER = .05, SINKS = .25;
 /** Higher than this a foot is in mid-step (m). */
 const HIGH = .09;
+/** So long after the last step the standing clip says where the feet stand (s). */
+const STOOD = .4;
 /** Slower than this they stand, whatever the clip still does (m/s). */
 const STILL = .12;
 /** The clips have gone over into each other after this many seconds. */
@@ -89,6 +91,8 @@ interface Foot {
   down: boolean; lock: THREE.Vector3; faces: number;
   /** In the air: 0 to 1, for how long, and how high above the way it goes. */
   u: number; time: number; arc: number;
+  /** Where it stands when they stand, from the middle between the feet's hips, in their own direction. */
+  home: THREE.Vector3;
 }
 
 /** Seconds into a clip at which each foot leaves the floor. */
@@ -107,7 +111,7 @@ export function createSetOff(model: THREE.Object3D, bones: Record<string, THREE.
     if (!hip || !knee || !ankle || !toe) continue;
     const own = (bone: THREE.Object3D) => side.clone().applyQuaternion(bone.getWorldQuaternion(q).invert());
     feet.push({ side: sign, hip, knee, ankle, toe, hinge: own(hip), shinHinge: own(knee), sole: toe.getWorldPosition(c).y - floor, at: new THREE.Vector3(), ankleAt: new THREE.Vector3(), hold: new THREE.Quaternion(), height: 0, before: new THREE.Vector3(),
-      off: new THREE.Vector3(), spin: 0, down: true, lock: new THREE.Vector3(), faces: 0, u: 1, time: 1, arc: 0 });
+      off: new THREE.Vector3(), spin: 0, down: true, lock: new THREE.Vector3(), faces: 0, u: 1, time: 1, arc: 0, home: model.parent!.worldToLocal(toe.getWorldPosition(new THREE.Vector3())).setY(0) });
   }
   const works = feet.length === 2 && !!bones.Hips;
   const back = ['Spine', 'UpperChest', 'Neck', 'Head'].map((name) => bones[name]).filter(Boolean);
@@ -130,7 +134,7 @@ export function createSetOff(model: THREE.Object3D, bones: Record<string, THREE.
     return out.makeBasis(x, along, goalZ.crossVectors(x, along));
   }
   const root = model.parent!, place = new THREE.Vector3(), placeWas = new THREE.Vector3();
-  let pace = 0, low = 0, lag = 0;
+  let pace = 0, low = 0, lag = 0, stood = 1, homed = false;
   const sat = new THREE.Vector3();
   const spot = new THREE.Vector3(), aim = new THREE.Vector3(), gap = new THREE.Vector3(), goalZ = new THREE.Vector3(), from = new THREE.Vector3(), to = new THREE.Vector3(), hinge = new THREE.Vector3();
   function lay(bone: THREE.Object3D, was: THREE.Vector3, now: THREE.Vector3, own: THREE.Vector3, next: THREE.Vector3) {
@@ -152,7 +156,8 @@ export function createSetOff(model: THREE.Object3D, bones: Record<string, THREE.
     const toe = goal.copy(foot.at).add(foot.off), heel = w.subVectors(foot.ankleAt, foot.at).applyQuaternion(by);
     let pitch = 0;
     const ankle = c.copy(toe).add(heel);
-    if (a.distanceTo(ankle) > long) {
+    // (Only a foot behind: one in front stands on its heel.)
+    if (a.distanceTo(ankle) > long && (toe.x - a.x) * Math.sin(foot.faces) + (toe.z - a.z) * Math.cos(foot.faces) > -.02) {
       // Up on the toes: the ankle goes round them, forward.
       const axis = n.set(heel.z, 0, -heel.x).normalize();
       const most = Math.max(.1, STEEP - Math.atan2(heel.y, Math.hypot(heel.x, heel.z)));
@@ -213,6 +218,7 @@ export function createSetOff(model: THREE.Object3D, bones: Record<string, THREE.
       pace += (far0 - pace) * (1 - Math.exp(-dt * 30));
       placeWas.copy(place);
       const floorY = place.y;
+      stood = steppingClip ? 0 : stood + dt;
       const walks = steppingClip && pace > STILL, steps = walks || !steppingClip && stepping;
       const legs = yaw + (steppingClip ? aside : 0), middle = yaw + (steppingClip ? aside * ASIDE : 0);
       // (Far away at once, after a pause: put there too.)
@@ -244,7 +250,11 @@ export function createSetOff(model: THREE.Object3D, bones: Record<string, THREE.
         const ahead = (foot: Foot) => -foot.lock.x * Math.sin(legs) - foot.lock.z * Math.cos(legs);
         let stays = ahead(feet[0]) > ahead(feet[1]) ? feet[0] : feet[1];
         if (stays.lock.y + stays.arc - floorY - stays.sole > HIGH) stays = stays === feet[0] ? feet[1] : feet[0];
-        for (const foot of feet) if (!foot.down) { if (foot === stays) { foot.down = true; foot.u = 1; } else lift(foot, STEP.next); }
+        // Near enough to where it stands already: no step more, only down.
+        for (const foot of feet) if (!foot.down) {
+          const near = gap.copy(foot.home).applyAxisAngle(UP, hips.x).add(place).sub(foot.lock).setY(0).length() < STEP.near;
+          if (foot === stays || near) { foot.down = true; foot.u = 1; } else lift(foot, STEP.next);
+        }
       }
       if (free && !jumped && !busy && (starts || stops || Math.abs(d) > .12)) {
         busy = begins = true;
@@ -255,6 +265,12 @@ export function createSetOff(model: THREE.Object3D, bones: Record<string, THREE.
       busyFor += dt;
       if (!free) busy = false;
       if (!busy) low = 0;
+      if (!busy && stood > 1 && !homed) {
+        homed = true;
+        model.updateWorldMatrix(true, true);
+        for (const foot of feet) foot.home.setFromMatrixPosition(foot.toe.matrixWorld).sub(place).setY(0).applyAxisAngle(UP, -legs);
+      }
+      if (steppingClip) homed = false;
       if (!busy && Math.abs(d) + Math.abs(up) + Math.abs(over) < 1e-3) return;
       for (const [bone, pose] of mine) pose.copy(bone.quaternion);
       sat.copy(bones.Hips.position);
@@ -299,8 +315,8 @@ export function createSetOff(model: THREE.Object3D, bones: Record<string, THREE.
         const other = foot === feet[0] ? feet[1] : feet[0], { height } = foot;
         // From the clip's place to where it should come down.
         const to = aim.set(0, 0, 0);
-        // (A walk that is going out still reaches ahead and behind: they stop with the feet nearer.)
-        if (!walks) to.subVectors(foot.at, middleAt).multiplyScalar(steppingClip ? .45 : 1).applyAxisAngle(UP, lands).add(middleAt).sub(foot.at).setY(Math.min(0, -height));
+        // (A walk that is going out still reaches ahead and behind: until it is gone, where they stood last.)
+        if (!walks) (stood < STOOD ? to.copy(foot.home).applyAxisAngle(UP, front).setY(foot.at.y - middleAt.y) : to.subVectors(foot.at, middleAt)).applyAxisAngle(UP, lands).add(middleAt).sub(foot.at).setY(Math.min(0, -height));
         if (foot.down) {
           // It stays where it stands, and does not come up with the clip's until it leaves.
           foot.lock.y = steps ? Math.min(foot.at.y, foot.lock.y) : foot.lock.y + (foot.at.y + to.y - foot.lock.y) * Math.min(1, dt * 12);

@@ -1275,4 +1275,5 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - Off while a whole-body clip has them (slaps, the ear, sitting, acts), and nothing is carried over a jump, a pause or a third of a second undrawn.
 - A sharp turn at full speed keeps bent knees and close feet for some frames: the server moves the body at once, and the feet have to catch up. Softer would need the server to start slower.
 - When Sebi looks at somebody and sets off elsewhere, his eyes and head let go after the chest: that is his look (M-068), not the turn.
-- Rada's standing clip itself leans (neck up to 21 cm before the ankles, knees bent about 25 degrees). Not from this, and left as filmed.
+- Stops: each foot steps at most once, straight to where it will stand; one within 13 cm of that place only comes down. A front foot stays flat until its step.
+- A room's camera on the TV draws every second frame. On the frame between, the body's place is new and its pose old: they flashed the whole way round for one picture. The body keeps the way it was posed for on such a frame (shared/players/actor.ts).

@@ -49,7 +49,7 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
   }, () => gone, waits);
 
   let last: { x: number; z: number; yaw: number; at: number } | undefined;
-  let vx = 0, vz = 0, turn = 0, back = false, since = 0, fresh = true, jumped = true;
+  let vx = 0, vz = 0, turn = 0, back = false, since = 0, fresh = true, jumped = true, posed = 0, held = 0;
   return {
     loaded,
     get rig() { return rig; },
@@ -77,7 +77,14 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       since += dt;
       // Nobody drew them last frame: the clips stand still (the time is made up for when they are seen again).
       // (Not one frame, but a while: a screen that is drawn every second frame still sees them turn.)
-      if (!rig.drawn && !fresh) { if (since > .3) jumped = true; return; }
+      // This frame may be drawn, though: in the pose they have, so facing as they did when they got it.
+      if (held) rig.root.rotation.y = held = 0;
+      if (!rig.drawn && !fresh) {
+        if (since > .3) jumped = true;
+        else if (!rig.hammering && !sight.slap?.whole) rig.root.rotation.y = held = Math.atan2(Math.sin(posed - at.yaw), Math.cos(posed - at.yaw));
+        return;
+      }
+      posed = at.yaw;
       fresh = false;
       const step = Math.min(.1, since);
       since = 0;

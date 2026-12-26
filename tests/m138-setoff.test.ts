@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { createSetOff } from '../shared/characters/setoff.ts';
+import { createPlayerActor } from '../shared/players/actor.ts';
+import type { PlayerRig } from '../shared/players/rig.ts';
+import type { Player, Snapshot } from '../shared/protocol.ts';
 import { createSebiLayer } from '../shared/sebi/layer.ts';
 import { load } from './model-file.ts';
 
@@ -115,4 +118,24 @@ test('Sebi turns away from whom he looks at: his head goes round, it does not ju
     }
     assert.ok(most < 26 * DEG, `${angle}: ${most / DEG} degrees in one picture`);
   }
+});
+
+test('a camera that draws every second frame does not show them turned in the old pose', async () => {
+  const group = new THREE.Group(), root = new THREE.Group(), looks: number[] = [];
+  const rig = { root, drawn: true, hammering: 0, light: { at() {} }, paint() {}, dispose() {}, update: () => { looks.push(root.rotation.y); } };
+  const actor = createPlayerActor('rada', group, [], () => Promise.resolve(rig as unknown as PlayerRig), () => {});
+  await actor.loaded;
+  const frame = (i: number, yaw: number, drawn: boolean) => {
+    rig.drawn = drawn;
+    group.rotation.y = yaw;
+    actor.update({ character: 'rada', connected: true } as Player, { phase: 'playing' } as Snapshot, { at: { x: 0, z: 0, yaw }, dark: false, near: 1, glow: 0 }, 1000 + i * 16);
+    return group.rotation.y + root.rotation.y;
+  };
+  frame(0, 0, true);
+  frame(1, 0, true);
+  assert.ok(Math.abs(frame(2, 2, false)) < 1e-9, 'turned with the place, but in the old pose');
+  assert.equal(frame(3, 2, true), 2, 'the new pose, facing the new way');
+  for (let i = 4; i < 40; i++) frame(i, 1, false);
+  assert.equal(frame(40, 1, false), 1, 'long unseen: only where they are');
+  assert.ok(looks.every((y) => y === 0), 'posed on a straight root');
 });
