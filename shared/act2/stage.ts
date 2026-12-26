@@ -149,7 +149,7 @@ const CORNER = { feed: 'living' as const, at: [11.65, 1, 1.35] as const };
 /** He has them, close, from the side: against the wall (the shot of the dark goes on, nearer), behind the table, in the middle of the room. */
 const HAS = {
   wall: { feed: 'living', at: [8.05, 1.4, 2.6], to: [8.35, 1.2, 4.6], fov: 55, end: { over: .8, to: [8.45, 1.3, 4.45], fov: 42 } },
-  table: { feed: 'living', at: [10.4, 1.45, 2.85], to: [9.55, .9, 1.4], fov: 56, end: { over: .8, to: [9.55, 1.2, 1.4], fov: 48 } },
+  table: { feed: 'living', at: [10.4, 1.45, 2.85], to: [9.55, .9, 1.4], fov: 56, end: { over: .5, to: [9.55, 1.34, 1.4], fov: 52 } },
   // On their way round it.
   round: { feed: 'living', at: [11.2, 1.45, 3.4], to: [9.25, 1.15, 2.65], fov: 54, end: { over: 1, fov: 46 } },
   room: { feed: 'living', at: [9.75, 1.4, 4.4], to: [8.2, 1.2, 4.05], fov: 52, end: { over: 1, fov: 44 } },
