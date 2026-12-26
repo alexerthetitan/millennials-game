@@ -183,7 +183,7 @@ class BakedMaterial extends THREE.MeshStandardNodeMaterial {
   setupEnvironment() {
     if (!this.probe) return null;
     const seen: AnyNode = (this.probe as AnyNode).mul(probeGain()), { glass } = this.box;
-    return new RadianceOnly(glass ? seen.mul(uniform(1).onRenderUpdate(() => glass.value === 1 ? ((globalThis as AnyNode).__glass ?? GLASS_NIGHT.dark) * BOUNCE.level.value : glass.value ? ((globalThis as AnyNode).__glass ?? GLASS_NIGHT.lit) : 1)) : seen);
+    return new RadianceOnly(glass ? seen.mul(uniform(1).onRenderUpdate(() => glass.value === 1 ? GLASS_NIGHT.dark * BOUNCE.level.value : glass.value ? GLASS_NIGHT.lit : 1)) : seen);
   }
   /** M-025 step 1: the lightmap through the room's curve (look.ts), as on the phones and the WebGL path. The
    *  uniforms follow the shared values every render: the flip changes numbers, not the pipeline. */

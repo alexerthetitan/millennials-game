@@ -117,7 +117,7 @@ const NIGHT_CAP = 12;
 /** M-033, the cameras in act 3: what the torch in the room lights up lights the room a little: from where, and how much. */
 export const BOUNCE = { at: { value: new THREE.Vector3() }, level: { value: 0 } };
 /** M-143: how bright the hall's mirror shows the room on the cameras in act 3: `dark`, times BOUNCE's level; `lit`: with its lamps on. */
-export const GLASS_NIGHT = { dark: 1, lit: 1 };
+export const GLASS_NIGHT = { dark: 4, lit: 6 };
 /** M-110: the torches in the hands of the others, from 16 °C on, on a player's page: the first `count` of them. Of each: from
  *  where (`at`, w: how bright), along what (`to`, a unit; w: as far as the wall or shut door ahead), and the part of the flat
  *  it stays in (`area`: x and z, from and to), but for `side` metres round its axis: through a door. */
