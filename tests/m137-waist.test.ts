@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { DEEPER, deeperVertex } from '../shared/characters/waist.ts';
+import { MOVE_FILES } from '../shared/characters/moves.ts';
 import { dress } from '../shared/characters/person.ts';
 import { CHARACTERS } from '../shared/constants.ts';
 import { PLAYER_MODELS } from '../shared/players/models.ts';
@@ -27,12 +28,21 @@ test('M-137: every character\'s trousers are drawn deeper at the waist and not a
       assert.equal(mesh.geometry.attributes.position, position, at);
       assert.equal(mesh.geometry.index!.count, count, at);
       assert.equal(!!deeper, !!(mesh.material as THREE.Material).userData.deeper, `${at}: the shader reads it only where it is`);
-      // At rest the arms are straight out: nothing out there is a waist (Marica_Rest has scraps of her cuffs and hands).
+      // At rest the arms are straight out: nothing out there is a waist.
       if (deeper) {
         const v = new THREE.Vector3();
-        for (let i = 0; i < deeper.count; i++) if (deeper.getX(i) > 0) assert.ok(Math.abs(mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).x) < .3, `${at}: an arm`);
+        const hips = mesh.skeleton.bones.find((b) => b.name === 'Hips')!.getWorldPosition(new THREE.Vector3());
+        for (let i = 0; i < deeper.count; i++) if (deeper.getX(i) > 0) {
+          mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld);
+          assert.ok(Math.abs(v.x) < .3, `${at}: an arm`);
+          // From behind, the white tee came out over the trousers.
+          if (who === 'marica') assert.ok(v.z > hips.z, `${at}: only in front`);
+        }
       }
-      if (!LEGS.test(mesh.name)) { assert.ok(!deeper || /^Marica_Rest/.test(mesh.name), at); continue; }
+      const what = (mesh.material as THREE.Material).userData.deeper;
+      if (/_(Tee|Shirt|Jacket)/.test(mesh.name)) assert.equal(what, 'inside', at);
+      if (!LEGS.test(mesh.name)) { assert.ok(!deeper || what === 'inside' || /^Marica_Rest|^Sebi_Legs/.test(mesh.name), at); continue; }
+      assert.equal(what, 'all', at);
       legs++;
       const all = Array.from(deeper.array);
       assert.ok(Math.max(...all) > DEEPER.by * .99, `${at}: the waist`);
@@ -43,7 +53,39 @@ test('M-137: every character\'s trousers are drawn deeper at the waist and not a
 });
 
 test('M-137: three.js still has the two places in its shader where the depth goes in', () => {
-  const from = THREE.ShaderLib.standard.vertexShader, to = deeperVertex(from);
-  assert.match(to, /attribute float deeper;/);
-  assert.match(to, /gl_Position\.z = deeperAt\.z/);
+  for (const what of ['all', 'inside'] as const) {
+    const from = THREE.ShaderLib.standard.vertexShader, to = deeperVertex(from, what);
+    assert.match(to, /attribute float deeper;/);
+    assert.match(to, /gl_Position\.z = deeperAt\.z/);
+    // The normal is made before the place is.
+    assert.ok(from.indexOf('#include <defaultnormal_vertex>') >= 0 && from.indexOf('#include <defaultnormal_vertex>') < from.indexOf('#include <project_vertex>'));
+  }
+});
+
+test('M-137: getting up from the back it lets go; in every other move it holds', async () => {
+  for (const [who, model, moves] of [['klax', PLAYER_MODELS.klax.phone, MOVE_FILES.klax], ['sebi', SEBI[1], MOVE_FILES.sebi]] as const) {
+    const { scene, animations: own } = await load(model);
+    const animations = [...own, ...(await load(moves)).animations];
+    outfit(scene);
+    const light = dress(scene), mixer = new THREE.AnimationMixer(scene), rest: [THREE.Object3D, THREE.Vector3, THREE.Quaternion][] = [];
+    // What the phones' shader is given at each drawing.
+    const trousers = meshes(scene).find((m) => LEGS.test(m.name))!.material as THREE.Material;
+    const shader = { uniforms: {} as Record<string, THREE.IUniform>, vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    trousers.onBeforeCompile(shader as never, undefined as never);
+    assert.match(shader.vertexShader, /uniform float tucked;/);
+    scene.traverse((o) => { if ((o as THREE.Bone).isBone) rest.push([o, o.position.clone(), o.quaternion.clone()]); });
+    const at = (clip: THREE.AnimationClip, time: number) => {
+      for (const [o, p, q] of rest) { o.position.copy(p); o.quaternion.copy(q); }
+      mixer.stopAllAction();
+      mixer.clipAction(clip).play();
+      mixer.setTime(time);
+      scene.updateMatrixWorld(true);
+      assert.equal(shader.uniforms.tucked.value, light.tucked!());
+      return light.tucked!();
+    };
+    const clip = (name: string) => animations.find((c) => c.name === name)!;
+    for (const [name, time] of [['GetUpBack', 1.17], ['GetUpBack', 1.83], ['SlipFallGetUp', 3.92]] as const) assert.ok(at(clip(name), time) < .05, `${who} ${name} ${time}`);
+    // (Mx…: talking, of which the game takes the upper body only.)
+    for (const c of animations) if (!/^(Hand|Mx|GetUpBack|SlipFallGetUp)/.test(c.name)) for (let t = 0; t < c.duration; t += .1) assert.equal(at(c, t), 1, `${who} ${c.name} ${t.toFixed(1)}`);
+  }
 });

@@ -79,8 +79,8 @@ test('waiting: the door of 23 is shut, nobody goes up or in, the objective and t
   assert.equal(allTargets({ x: 7.6, z: 12 }, 0, { act: 3, stairs: t.view() }).some((o) => o.kind === 'lift'), false, 'not from across the landing');
 });
 
-test('a press: the timetable, one hit, the door on time, the clock and Sebi start again', () => {
-  const t = landing(), extra = t.inside.round.extra, came = t.inside.round.elapsed;
+test('a press: the timetable, one hit, the door on time, Sebi starts again', () => {
+  const t = landing();
   t.run(6);
   t.press();
   const from = t.lift()!.from!;
@@ -97,7 +97,6 @@ test('a press: the timetable, one hit, the door on time, the clock and Sebi star
   t.run(.05);
   assert.equal(t.inside.round.elapsed, from + LIFT.open * HZ);
   assert.deepEqual([t.lift()!.open, t.seen.opened], [true, 1]);
-  assert.equal(t.inside.round.extra - extra, t.inside.round.elapsed - came, 'every second of it is given back');
   assert.equal(t.inside.sebi.due, Infinity, 'he stays away while they look for what is wrong (M-051)');
   assert.equal(t.room.scares.mayHit('tv'), true);
   t.run(5);
@@ -115,15 +114,14 @@ test('two presses at once start it once', () => {
   assert.ok(t.seen.opened === 1 && t.room.scares.hits.length === 1);
 });
 
-test('nobody presses: after 40 s it opens by itself, at most 40 s are given back for the wait', () => {
-  const t = landing(), extra = t.inside.round.extra;
+test('nobody presses: after 40 s it opens by itself', () => {
+  const t = landing();
   t.run(LIFT.alone - .1);
   assert.equal(t.lift()!.from, undefined);
   t.run(.1);
   assert.ok(t.lift()!.from !== undefined);
   t.run(LIFT.open);
   assert.equal(t.seen.opened, 1);
-  assert.ok(Math.abs(t.inside.round.extra - extra - (LIFT.alone + LIFT.open) * HZ) <= 1);
 });
 
 test('alone, and with everybody gone in the middle: it runs on by its ticks', () => {

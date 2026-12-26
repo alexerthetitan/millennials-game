@@ -44,13 +44,14 @@ export function questStep(state: State, climbing: boolean, me?: Character): Step
   }
   // M-115a: a goal for a moment, and then nothing: the rest they see.
   if (state.finale) return { text: state.finale.ask ? state.finale.ask.what === 'smash' ? quest.smash : quest.wall : '' };
-  if (!where) return { text: quest.early[state.quest ?? 'cold'] };
-  if (where === 'wall' || where === 'sebi') return { text: quest.where };
+  // M-123: nothing says that he will come for it.
+  if (!where || where === 'wall') return { text: quest.early[state.quest ?? (where ? 'strange' : 'cold')] };
+  if (where === 'sebi') return { text: quest.where };
   if (where === 'hung') return { text: state.heating && state.temperature >= ROUND.target ? quest.hold(Math.ceil((ROUND.holdTicks - state.holdTicks) / HZ)) : quest.most };
   if (stairs?.floor === HOME) return { text: where === 'carried' ? quest.back : redDoor.floor };
   // Behind the red door. One living player at a time goes in; to the others and on the TV the room stays a question.
   const inside = state.red!.inside;
   if (!inside) return { text: quest.redDoor };
   if (inside !== me) return { text: quest.inside(ro.characters[inside]) };
-  return { text: where === 'carried' ? quest.home : where === 'floor' ? redDoor.floor : state.red!.found.length >= REDROOM.need ? quest.take : quest.look };
+  return { text: where === 'carried' ? quest.home : where === 'floor' ? redDoor.floor : state.red!.hits >= REDROOM.blows ? quest.take : quest.ice };
 }

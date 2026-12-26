@@ -72,8 +72,8 @@ test('nobody has to tap: they fall off by themselves, and nothing is lost', () =
   assert.equal(t.at().players.some((p) => p.ghost || p.held), false);
 });
 
-test('the washing machine: a film on every screen, nobody moves, and the clock gets the time back', () => {
-  const t = setup(), { extra = 0 } = t.at();
+test('the washing machine: a film on every screen, nobody moves', () => {
+  const t = setup();
   t.open('rada', VERMIN.washer);
   const was = t.at(), pose = { ...t.session('alex').pose };
   assert.equal(was.vermin?.film?.who, 'rada');
@@ -83,7 +83,7 @@ test('the washing machine: a film on every screen, nobody moves, and the clock g
   assert.ok(t.at().vermin?.film);
   t.tick();
   assert.equal(t.at().vermin, undefined);
-  assert.equal((t.at().extra ?? 0) - extra, VERMIN.filmTicks);
+  assert.equal(t.at().tick - was.tick, VERMIN.filmTicks);
   assert.equal(t.at().temperature, was.temperature);
   assert.equal(blocked(t.session('rada').pose, t.at().closed), false);
 });
@@ -122,7 +122,7 @@ test('the rat runs once, when somebody in the hall looks along its way and it is
   assert.ok(seconds > RUN_LENGTH / 2.2 && seconds < VERMIN.runTicks / HZ - .1);
 });
 
-test('a minute after another scare, never from 16 °C on, and a lost round does not bring them back', () => {
+test('a minute after another scare, never from 16 °C on; a new game has them again', () => {
   const t = setup();
   t.inside.moments.note(t.inside.round.elapsed, 'scare');
   t.open('alex', VERMIN.drawer);
@@ -138,7 +138,8 @@ test('a minute after another scare, never from 16 °C on, and a lost round does 
   t.room.start();
   t.tick();
   t.open('alex', VERMIN.drawer);
-  assert.equal(t.at().vermin, undefined);
+  assert.ok(t.at().vermin?.brush);
+  t.tick(BRUSH.ticks + BRUSH.afterTicks + APART);
   t.inside.round.temperature = 16;
   t.tick();
   t.open('rada', VERMIN.washer);

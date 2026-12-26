@@ -3,7 +3,7 @@ import { HZ, type Character } from '../shared/constants.ts';
 import { MOMENT, type MomentKind, type MomentView } from '../shared/moment.ts';
 
 /** What a kind has of its own, over MOMENT. */
-type Rules = Partial<Record<'start' | 'tap' | 'ticks' | 'afterTicks', number>>;
+type Rules = Partial<Record<'start' | 'tap' | 'ticks' | 'afterTicks' | 'lostTicks', number>>;
 
 export class Moment {
   bar: number;
@@ -12,14 +12,14 @@ export class Moment {
   /** Who has tapped, when last, and the taps they have left. */
   private readonly hands = new Map<Character, { left: number; at: number }>();
   /** `strength`: how hard he pulls: 1 as in MOMENT, less is easier, 0 not at all. */
-  readonly kind: MomentKind;
+  readonly kind: Exclude<MomentKind, 'door'>;
   readonly since: number;
   readonly who?: Character;
   private readonly strength: number;
   private readonly rules: Required<Rules>;
-  constructor(kind: MomentKind, since: number, who?: Character, strength = 1, rules: Rules = {}) {
+  constructor(kind: Exclude<MomentKind, 'door'>, since: number, who?: Character, strength = 1, rules: Rules = {}) {
     this.kind = kind; this.since = since; this.who = who; this.strength = strength;
-    this.rules = { start: MOMENT.start, tap: MOMENT.tap, ticks: MOMENT.ticks, afterTicks: MOMENT.afterTicks, ...rules };
+    this.rules = { start: MOMENT.start, tap: MOMENT.tap, ticks: MOMENT.ticks, afterTicks: MOMENT.afterTicks, lostTicks: rules.afterTicks ?? MOMENT.lostTicks, ...rules };
     this.bar = this.rules.start;
   }
 
@@ -49,7 +49,7 @@ export class Moment {
     this.end = { tick: now, won };
     return true;
   }
-  over(now: number) { return !!this.end && now >= this.end.tick + this.rules.afterTicks; }
+  over(now: number) { return !!this.end && now >= this.end.tick + (this.end.won ? this.rules.afterTicks : this.rules.lostTicks); }
 
   view(): MomentView {
     return { kind: this.kind, since: this.since, bar: Math.round(this.bar * 100) / 100, ...(this.who ? { who: this.who } : {}),

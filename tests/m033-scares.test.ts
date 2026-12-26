@@ -64,33 +64,27 @@ function round(scares: Scares, random: () => number, minutes = 7) {
   return { flip, told };
 }
 
-test('200 rounds: gaps, caps, the forbidden moments, more false alarms than hits, all four kinds', () => {
-  const random = dice(33), count: Record<string, number> = {}, variants: Record<string, number> = {}, shorts: number[] = [];
-  let before: Scares | undefined, hits = 0, falses = 0;
-  const last: Partial<Record<Scare, string>> = {};
+test('200 rounds (M-112): each of the four once, always the same way, a minute apart, never in a forbidden moment, no false alarms', () => {
+  const random = dice(33), count: Record<string, number> = {}, variants: Record<string, number> = {};
+  let before: Scares | undefined, hits = 0;
   for (let n = 0; n < 200; n++) {
     const scares: Scares = new Scares(before, random), { flip, told } = round(scares, random, 5 + random() * 5);
     before = scares;
-    hits += scares.hits.length; falses += scares.falses.length;
-    assert.ok(scares.drawn.length === 2 || scares.drawn.length === 3);
-    assert.ok(scares.hits.length <= PLACES - 1 && scares.falses.length <= SCARES.falses[1]);
+    hits += scares.hits.length;
+    assert.ok(scares.hits.length <= PLACES - 1 && !scares.falses.length);
     assert.equal(new Set(scares.hits.map((h) => h.id)).size, scares.hits.length, 'one of each');
     for (const hit of scares.hits) {
       const kind = hit.id as Scare;
-      assert.ok(scares.drawn.includes(kind), 'only what was drawn');
-      assert.notEqual(hit.variant, last[kind], 'the same variant twice in a row');
-      last[kind] = hit.variant;
       count[kind] = (count[kind] ?? 0) + 1; variants[kind + '/' + hit.variant] = (variants[kind + '/' + hit.variant] ?? 0) + 1;
       assert.ok(hit.tick >= flip + SCARES.flipTicks);
       const own = scares.clock.findIndex((c) => c.by === hit.id && c.tick === hit.tick);
       // His own catch is what scare 2 belongs to.
       const earlier = scares.clock.slice(0, own).filter((c) => !(kind === 'caught' && c.by === 'catch' && hit.tick - c.tick <= SCARES.walk[1])).at(-1)!;
-      assert.ok(hit.tick - earlier.tick >= SCARES.gap[0], `${kind} ${(hit.tick - earlier.tick) / HZ} s after ${earlier.by}`);
-      for (const f of scares.falses) assert.ok(f.tick < hit.tick || f.tick - hit.tick >= SCARES.rest[0], 'the rest');
+      assert.ok(hit.tick - earlier.tick >= SCARES.gap, `${kind} ${(hit.tick - earlier.tick) / HZ} s after ${earlier.by}`);
     }
     const builds = new Map(told.filter((t) => t.omen.step === 'build').map((t) => [t.omen.n, t]));
     let open: number | undefined;
-    for (const { to, omen, tick, stage } of told) {
+    for (const { to, omen, stage } of told) {
       // One at a time: a build-up ends before the next begins, and always for the same screen.
       if (omen.step === 'build') { assert.equal(open, undefined); open = omen.n; } else open = undefined;
       assert.equal(!to, omen.scare === 'tv');
@@ -105,33 +99,43 @@ test('200 rounds: gaps, caps, the forbidden moments, more false alarms than hits
       if (omen.scare === 'mirror') {
         assert.ok(!me!.busy && !me!.hidden && Math.hypot(me!.x - stage.sebi.x, me!.z - stage.sebi.z) >= SCARES.away);
         assert.ok(facing(me!, MIRRORS.find((m) => m.room === omen.room)!, SCARES.reach, SCARES.cone) && !stage.phones.some((p) => p !== me && roomAt(p) === roomAt(me!)));
-        shorts.push(tick - builds.get(omen.n)!.tick);
       }
-      if (omen.scare === 'tv') shorts.push(tick - builds.get(omen.n)!.tick);
       if (omen.scare === 'hiding') assert.ok(me!.hidden === omen.spot && Math.hypot(me!.x - stage.sebi.x, me!.z - stage.sebi.z) >= SCARES.gone);
       if (omen.scare === 'caught') assert.ok(me!.held);
     }
   }
-  const quick = shorts.filter((t) => t < 2 * HZ).length / shorts.length;
-  console.log(`# 200 rounds: ${hits} hits (${JSON.stringify(count)}), ${falses} false alarms (${(falses / hits).toFixed(2)} per hit), ${(quick * 100).toFixed(0)} % of the mirror's and TV's hits with under 2 s; ${JSON.stringify(variants)}`);
-  for (const kind of KINDS) assert.ok(count[kind] >= 10, kind + ' appears');
-  for (const kind of KINDS) for (const v of HITS[kind]) assert.ok(variants[kind + '/' + v], kind + '/' + v);
-  assert.ok(falses >= 1.5 * hits, `${falses} false alarms, ${hits} hits`);
-  assert.ok(quick > .12 && quick < .4);
+  console.log(`# 200 rounds: ${hits} hits (${JSON.stringify(count)}); ${JSON.stringify(variants)}`);
+  for (const kind of KINDS) assert.ok(count[kind] >= 60, kind + ' appears');
+  assert.ok(variants['caught/grab'] && variants['mirror/behind'] === count.mirror && variants['tv/full'] >= .8 * count.tv, 'the same one of its kind');
 });
 
-test('switched off: the build-ups stay, nothing hits; the next round keeps the switch', () => {
+test('switched off: nothing hits; the next round keeps the switch', () => {
   const random = dice(5);
   let scares = new Scares(undefined, random);
   scares.on = false;
-  for (let n = 0, falses = 0; n < 20; n++) {
+  for (let n = 0; n < 20; n++) {
     round(scares, random);
     assert.equal(scares.hits.length, 0);
-    falses += scares.falses.length;
-    if (n === 19) assert.ok(falses > 20);
     scares = new Scares(scares, random);
     assert.equal(scares.on, false);
   }
+});
+
+test('M-112: the TV waits for the eyes, the mirror for the TV; a minute from what others showed', () => {
+  const at = (story: ScareStage['story'], spaced = true) => {
+    const scares = new Scares(undefined, dice(1)), first: Record<string, number> = {};
+    for (let now = 0; now < 500 * HZ; now++) {
+      // Half the time alone at a mirror, half the time in the kitchen; Sebi stands in the gaming room.
+      const phone: Phone = { who: 'alex', ...(now % (40 * HZ) < 20 * HZ ? glass('bath') : { ...P.kitchen, yaw: 0 }), busy: false };
+      scares.tick({ now, act: 3, flipTick: 0, calm: true, late: false, stays: 999, bound: P.gaming, sebi: P.gaming, staring: false, phones: [phone], away: [], closed: [], open: () => false, story, spaced });
+    }
+    for (const hit of scares.hits) first[hit.id] = hit.tick;
+    return first;
+  };
+  const eyes = 100 * HZ, seen = at({ eyes, red: false });
+  assert.ok(seen.tv > eyes && seen.mirror >= seen.tv + SCARES.gap, JSON.stringify(seen));
+  assert.ok(at({ red: false }).tv >= SCARES.noEyes, 'nobody ever saw them');
+  assert.deepEqual(at({ eyes, red: false }, false), {});
 });
 
 test('nothing on the last landing, and nothing from the end of floor 2 on', () => {

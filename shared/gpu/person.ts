@@ -1,8 +1,9 @@
 // The WebGPU wall's side of shared/characters/person.ts (M-040 B2): the same light, skin, cloth and hair as node material.
 import * as THREE from 'three/webgpu';
-import { attribute, cameraProjectionMatrix, cameraWorldMatrix, diffuseColor, dot, float, floor, Fn, fract, If, materialEmissive, materialRoughness, mix, normalView, normalWorld, positionView, positionViewDirection, positionWorld, property, smoothstep, texture, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraProjectionMatrix, cameraWorldMatrix, diffuseColor, dot, float, floor, Fn, fract, If, materialEmissive, materialRoughness, mix, normalView, normalViewGeometry, normalWorld, positionView, positionViewDirection, positionWorld, property, smoothstep, texture, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
 import { FROST, PERSON, RIME, rimeOf, SOAKED, TORCH_ON_HIM, type PersonKit } from '../characters/person.ts';
 import type { Light, Standing } from '../characters/light.ts';
+import { AWAY, type Deeper } from '../characters/waist.ts';
 import { TONE, SOAKED_NOW } from '../level/look.ts';
 import { EYES, torchOnGranny, torchOnWet } from './torch.ts';
 
@@ -102,12 +103,15 @@ class PersonMaterial extends THREE.MeshStandardNodeMaterial {
   frosted = false;
   /** M-062, a player's page: how wet he is for their torch. */
   soaked?: AnyNode;
-  /** M-137: trousers, drawn a little deeper around the waist (characters/waist.ts). */
-  deeper = false;
+  /** M-137: trousers and the shirt's inside, drawn a little deeper around the waist (characters/waist.ts). */
+  deeper?: Deeper;
   setupModelViewProjection(): AnyNode {
     const at: AnyNode = cameraProjectionMatrix.mul(positionView);
     if (!this.deeper) return at;
-    const far: AnyNode = cameraProjectionMatrix.mul(vec4(positionView.xy, positionView.z.sub(attribute('deeper', 'float') as AnyNode), 1));
+    const tucked: AnyNode = uniform(1).onRenderUpdate(() => this.standing.tucked?.() ?? 1);
+    let by: AnyNode = (attribute('deeper', 'float') as AnyNode).mul(tucked);
+    if (this.deeper === 'inside') by = by.mul(smoothstep(...AWAY, dot(normalViewGeometry, positionView.negate().normalize())).oneMinus());
+    const far: AnyNode = cameraProjectionMatrix.mul(vec4(positionView.xy, positionView.z.sub(by), 1));
     return vec4(at.xy, far.z.mul(at.w).div(far.w), at.w);
   }
   setupLighting(builder: THREE.NodeBuilder) {
@@ -130,7 +134,14 @@ export const personKit: PersonKit = (source, light, soaked, frost) => {
   const material = new PersonMaterial();
   THREE.MeshStandardMaterial.prototype.copy.call(material as unknown as THREE.MeshStandardMaterial, source);
   material.standing = light;
-  material.deeper = !!source.userData.deeper;
+  // M-115a: the wall's lamp has shadow texels as wide as an eye: a lid's shadow made the whole eyeball black, and the teeth.
+  if (!EYES.on && /_(Eye|Mouth)\b/.test(source.name)) material.userData = { ...material.userData, unshaded: true };
+  // And a film picture's fill is for the front of a face (person.ts fronts): behind it there is only what everything of them has.
+  if (!EYES.on && !soaked && /_Face\b/.test(source.name)) {
+    material.userData = { ...material.userData, fills: true, bare: 1 };
+    material.emissiveNode = (materialEmissive as AnyNode).mul(mix(uniform(1).onRenderUpdate(() => material.userData.bare as number), float(1), (attribute as AnyNode)('front', 'float')));
+  }
+  material.deeper = source.userData.deeper as Deeper | undefined;
   // M-115a: the wall's lamp has shadow texels as wide as an eye: a lid's shadow made the whole eyeball black, and the teeth.
   if (!EYES.on && /_(Eye|Mouth)\b/.test(source.name)) material.userData = { ...material.userData, unshaded: true };
   // And a film picture's fill is for the front of a face (person.ts fronts): behind it there is only what everything of them has.

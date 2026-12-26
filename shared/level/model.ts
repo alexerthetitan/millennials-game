@@ -106,6 +106,8 @@ export interface ApartmentModel {
   thermostat: THREE.Mesh[];
   /** M-073: the chairs that come out from under a table for who sits on them, by seat id. */
   chairs: Map<string, THREE.Object3D>;
+  /** M-115b: Sebi's dresser and what stands on it. */
+  dresser: THREE.Object3D[];
   /** M-030 step 7: the moving parts of the pieces that open (by container id), and the skin of a piece without any. */
   openParts: OpenPart[];
   skins: Map<string, PieceSkin>;
@@ -1124,8 +1126,22 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     node.traverse((it) => { it.userData.loose = true; });
     chairs.set(seat.id, chair);
   }
+  // M-115b: where the second row sits at the door stands Sebi's dresser: out of the picture as long as they hold it.
+  const dresser: THREE.Object3D[] = [];
+  const stand = defaultBox('sebiDresser'), spot = new THREE.Vector3();
+  for (const node of root.children) {
+    if (node.userData?.furniture !== 'sebiDresser') {
+      if (!stand || !node.name.startsWith('sebi__decor__') || FIXED_DECOR.test(node.name)) continue;
+      const box = new THREE.Box3().setFromObject(node);
+      box.getCenter(spot);
+      if (box.isEmpty() || box.min.y < .3 || spot.x < stand.x || spot.x > stand.x + stand.w || spot.z < stand.z || spot.z > stand.z + stand.d + .1) continue;
+    }
+    dresser.push(node);
+    node.traverse((it) => { it.userData.loose = true; });
+  }
   // M-105: on floor 23 the gaming chair hangs from the ceiling and is gone from here (shared/wrong.ts).
-  root.traverse((node) => { if (node.userData?.furniture === PC_SEAT) node.traverse((it) => { it.userData.loose = true; }); });
+  // M-115a: and the black stools, which leave the picture of the pull (world.ts).
+  root.traverse((node) => { if (node.userData?.furniture === PC_SEAT || String(node.userData?.furniture).startsWith('kitchenStoolWest')) node.traverse((it) => { it.userData.loose = true; }); });
   // M-030 step 7: the pieces that open. Their own moving parts (`<room>__<piece>__open_<part>` nodes, README of
   // tools/rooms) at the height of the opening stay their own meshes, so props.ts can swing and slide them. A piece
   // without such parts gets a skin: its own material and a texel of its own front (colour and baked light), for the
@@ -1491,6 +1507,6 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (sheets) sheets.visible = on;
     return !!sheets && (!dark || !!night);
   }
-  return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, chairs, mirrors, lightmaps: [...textures.values()], setDark, showView, views: [picture, night].filter((t) => !!t), useProbes, paintDoor,
+  return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, chairs, dresser, mirrors, lightmaps: [...textures.values()], setDark, showView, views: [picture, night].filter((t) => !!t), useProbes, paintDoor,
     dispose, movables: editable ? movables : [], openParts, skins, surfaces, coat, relight };
 }

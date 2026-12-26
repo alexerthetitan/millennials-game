@@ -31,12 +31,16 @@ export const ro = {
   bill: 'FACTURĂ',
   amount: '9.999 €',
   euro: '€',
-  lose: 'A expirat timpul!',
   loseGhosts: 'Sebi v-a prins pe toți!',
   /** M-115a: his hammer had the last word. */
   loseBroken: 'Sebi a făcut praf termostatul!',
   start: 'Start',
   replay: 'Joacă din nou',
+  /** M-123, after a loss: one way on, or the deaths to choose from. */
+  retry: 'Încearcă din nou',
+  before: (who: string[]) => 'Înainte să ' + (who.length > 1 ? 'moară ' + who.slice(0, -1).join(', ') + ' și ' + who.at(-1) : 'moară ' + who[0]),
+  chooseDeath: 'De unde continuați?',
+  chooseOnTv: 'Alegeți pe TV de unde continuați.',
   startedRound: 'Runda a început!',
   waiting: 'Așteptăm ca gazda să înceapă',
   levels: 'Alege nivelul',
@@ -69,8 +73,6 @@ export const ro = {
 /** M-009 step 0: the TV's warning before the first round, and the lobby's switch against static and flickering light. */
 /** 15 minute, 20 de minute. */
 const minutes = (n: number) => n + (n % 100 >= 20 || n % 100 === 0 ? ' de minute' : ' minute');
-/** The TV lobby's difficulty: how long a round lasts (ROUND_MINUTES). */
-export const lasting = { label: 'Dificultate', levels: { 25: 'Ușor', 20: 'Mediu', 15: 'Greu' }, minutes };
 export const safety = {
   warning: 'Atenție, jocul are lumini intermitente și sunete bruște.',
   ok: 'Am înțeles',
@@ -81,6 +83,8 @@ export const roomNames = {
   bath: 'Baie', bath2: 'Baia 2',
   sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', gaming: 'Camera lui Marică',
 };
+/** M-128: the words of the chases: one each, and none says which way is better. */
+export const chaseWords = { pull: 'TRAGE' };
 /** The short texts ON the action buttons are English (AGENTS.md); lines, hints and aria labels are Romanian. */
 export const controls = {
   heat: 'Pornește căldura de la termostat', hold: 'HOLD', start: 'TURN ON', turn: 'TURN',
@@ -96,9 +100,9 @@ export const controls = {
   livingTvOn: 'Pornește televizorul din sufragerie', livingTvOff: 'Oprește televizorul din sufragerie',
   talk: 'TALK', talkTo: 'Ia-l la vorbă pe Sebi', talkAdita: 'Vorbește cu Adiță',
   throw: 'THROW', throwKey: 'G', throwAria: 'Ține apăsat, uită-te la cineva și dă drumul ca să-i arunci termostatul',
-  pull: 'PULL', brush: 'BRUSH',
+  pull: 'PULL', push: 'PUSH', brush: 'BRUSH',
   hang: 'PLACE', hangUp: 'Pune termostatul la loc pe perete', takeThermostat: 'Ia termostatul',
-  redDoor: 'Intră pe ușa roșie', leave: 'Ține apăsat ca să ieși', touch: 'Atinge obiectul',
+  redDoor: 'Intră pe ușa roșie', leave: 'Ține apăsat ca să ieși', rummage: 'Caută aici', hitIce: 'Lovește gheața',
   // M-029: the red room takes one living player at a time.
   redBusy: 'LOCKED', redBusyAria: (name: string) => `Ușa roșie nu se deschide: ${name} e înăuntru`,
   redBusyHint: (name: string) => `Ușa nu se deschide: ${name} e înăuntru`,
@@ -133,7 +137,6 @@ export const controls = {
 
 export const caught = {
   ghost: 'Ești fantomă',
-  lives: (n: number) => 'Vieți: ' + n,
   ghostDetail: 'Fantomele nu vorbesc! Ajută-i doar cu sunete.',
   ghostSebi: (room: string) => 'Sebi: ' + room,
   knock: 'Bate în calorifer',
@@ -164,7 +167,6 @@ export const redDoor = {
   carried: (name: string) => name + ' duce termostatul',
   floor: 'Termostatul e pe jos!',
   hung: 'Termostatul e la loc · deschideți caloriferele până la 23 °C',
-  curtain: 'Te-ai ascuns după draperii',
   leaving: 'Ușa scârțâie… ține apăsat',
 };
 /** M-032: the stairwell loop in act 3. */
@@ -232,7 +234,7 @@ export const help = {
   sound: { on: 'Sunet pornit', off: 'Sunet oprit' },
   tabs: { how: 'Cum se joacă', controls: 'Comenzi', pages: 'Caietul lui Sebi', leave: 'Ieși din cameră' },
   how: [
-    ['Scopul', 'Încălziți apartamentul la 23 °C înainte să se termine timpul.'],
+    ['Scopul', 'Încălziți apartamentul la 23 °C. Nu vă grăbește niciun ceas. Stelele arată cât de bine v-ați descurcat.'],
     ['Caloriferele', 'Ține apăsat USE 2,5 s pe un calorifer ca să-i deschizi robinetul. Cu cât sunt mai multe deschise, cu atât se încălzește mai repede. Termostatul trebuie să fie pornit.'],
     ['Sebi', 'Le închide la loc. {sign}, ascunde-te: vine după voi. Sub pat ține degetul nemișcat pe cercul de respirație cât se uită.'],
     ['Obiecte', 'Ia obiecte din mobilă în geantă. Alege unul, apoi apasă USE. Fiecare face un singur lucru.'],
@@ -296,7 +298,6 @@ export const monitor = {
   metrics: (fps: number, ping: number | undefined, age: number, lost?: number) =>
     fps + ' FPS · Ping ' + (ping ?? '–') + ' ms · Date ' + age + ' ms' + (lost === undefined ? '' : ' · Atingeri pierdute ' + lost),
   recording: 'ÎNREG.',
-  time: 'Timp rămas',
   temperature: 'Temperatură',
   degrees: (n: number) => n + ' °C',
   heating: 'Caloriferele încălzesc',
@@ -349,7 +350,7 @@ export const quest = {
   },
   where: 'Unde duce Sebi termostatul?',
   redDoor: 'Ce se află după ușa roșie???',
-  look: 'Ceva e altfel în camera asta…', take: 'Ia termostatul!',
+  ice: 'Scoate termostatul din gheață!', take: 'Ia termostatul!',
   inside: (name: string) => name + ' a intrat pe ușa roșie…',
   /** Small, under "Găsiți termostatul" (stairwell.goal), on the neighbours' floors. */
   neighbours: 'Cine mai stă pe scara asta?',
@@ -763,12 +764,12 @@ export const notebookPages = [
   'Ușa de pe hol nu era pe plan când am închiriat.',
   'I-am zis lui Marică să-și pună un pulover. Nu pot să-i zic de ce.',
   'La 16 se trezește. Să nu ajungă NICIODATĂ la 16.',
-  'Dacă citiți asta, e deja cald. Nu mai sunt eu.',
+  'Dacă citiți asta, e deja cald. Nu mai sunt eu. De 23 mi-e frică. Adică lui.',
 ];
-/** M-073: Marică's PC (client/pc.ts, shared/pc.ts). */
+/** M-073: Marică's PC (client/pc.ts). */
 export const pcText = {
-  title: 'Cum se face', left: ['Gata', 'Mai ai 1', 'Mai ai 2', 'Mai ai 3'], bar: 'PC Marică', clock: '23:23',
-  open: 'OPEN', close: 'CLOSE', openKey: 'E · OPEN', closeKey: 'Q · CLOSE', openHint: 'Deschide un indiciu', closeIt: 'Închide PC-ul',
+  bar: 'PC Marică', clock: '23:23',
+  close: 'CLOSE', closeKey: 'Q · CLOSE', closeIt: 'Închide PC-ul',
 };
 /** M-096: Andrei's laptop, and what Proprietara says at the door. */
 export const landlady = {
@@ -811,8 +812,8 @@ export const recap = {
     survivor: () => 'n-a rămas niciodată în mâna lui Sebi',
   },
   stars: (n: number) => n + ' din 3 stele',
-  /** `n`: the minutes of the third star's limit in this round (the stairwell adds to it). */
-  rules: (n: number, limit = minutes(n)) => ['câștigat', 'nicio fantomă', `sub ${limit} sau ați scăpat de fiecare dată`],
+  /** M-123, one for each star. */
+  rules: ['ați dus povestea până la capăt', 'v-ați întors de cel mult două ori', 'fără nicio întoarcere și fără nicio fantomă'],
   time: (seconds: number) => Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0'),
   empty: 'Nimic de reluat: Sebi n-a prins pe nimeni.',
 };
@@ -835,20 +836,19 @@ export const loading = {
   back: 'Înapoi la cameră',
   prev: 'Înapoi', next: 'Mai departe',
   page: (i: number, n: number) => `${i} / ${n}`,
-  /** `{minutes}`: how long this room's rounds last.
-   *  `calm`: the lines with the switch against flickering light on.
+  /** `calm`: the lines with the switch against flickering light on.
    *  The how-to pages, the same on the TV and the phones; their drawings are in shared/howto-art.ts, in this order.
    *  `numbered`: the controls, numbered as in the drawing. Not the first-round hints' words: those come later, in the
    *  flat. The longer version is in the burger menu (help). */
   pages: [
-    { title: 'Scopul: 23 °C', lines: ['Încălziți apartamentul lui Sebi la 23 °C.', 'Aveți {minutes} și până la trei stele.'] },
+    { title: 'Scopul: 23 °C', lines: ['Încălziți apartamentul lui Sebi la 23 °C.', 'Stelele arată cât de bine v-ați descurcat.'] },
     { title: 'Caloriferele', lines: ['Ține apăsat USE 2,5 s ca să deschizi robinetul.', 'Mai multe deschise, căldură mai repede.', 'Termostatul trebuie să fie pornit.'] },
     { title: 'Sebi', lines: ['Pâlpâie luminile? Ascunde-te sub pat sau în dulap.', 'Sub pat, ține degetul nemișcat pe cerc.', 'Te-a prins? Ghicește ce ar zice el la predică.'],
       calm: ['Scade lumina într-o cameră? Ascunde-te sub pat sau în dulap.', 'Sub pat, ține degetul nemișcat pe cerc.', 'Te-a prins? Ghicește ce ar zice el la predică.'] },
     { title: 'Obiecte', lines: ['Caută prin mobilă. În geantă încap 5 obiecte.', 'Alege unul din geantă, apoi apasă USE.', 'Fiecare obiect face un singur lucru.'] },
     { title: 'Comenzi', numbered: true, lines: ['Mergi. Împins până la capăt, alergi.', 'Trage cu degetul ca să te uiți în jur.', 'USE: atinge sau ține apăsat.', 'Geanta: atinge un obiect ca să-\u2060l alegi.'],
       laptop: ['WASD: mergi. Cu Shift, alergi.', 'Mouse: te uiți în jur.', 'E: USE, apăsat scurt sau ținut.', '1–5: alegi din geantă. G: lași jos.', 'Space: îți ții respirația sub pat.'] },
-    { title: 'Miezul nopții', lines: ['De la 16 °C, termostatul e după ușa roșie.', 'Găsiți trei diferențe ca să-\u2060l scoateți.', 'Prins? Te închide în Baia 2: ține apăsat pe ușă.'] },
+    { title: 'Miezul nopții', lines: ['De la 16 °C, termostatul e după ușa roșie.', 'Găsiți trei diferențe ca să-\u2060l scoateți.', 'Cine moare rămâne fantomă, dar vă poate ajuta.'] },
   ] as { title: string; lines: string[]; numbered?: boolean; laptop?: string[]; calm?: string[] }[],
   ready: 'READY',
   readying: (percent: number) => `Se încarcă… ${percent}%`,

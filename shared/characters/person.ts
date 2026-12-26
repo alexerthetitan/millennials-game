@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { TONE, TORCH_TINT, SOAKED_NOW } from '../level/look.ts';
 import { TORCH, TORCH_SHINE } from '../level/model.ts';
 import { createStanding, type Standing } from './light.ts';
-import { deeperVertex, tuck } from './waist.ts';
+import { deeperVertex, tuck, type Deeper } from './waist.ts';
 
 export const PERSON = {
   /** How much of the light's direction is left in skin, per colour: order 1 and order 2 of the nine. */
@@ -92,7 +92,7 @@ function fronts(model: THREE.Object3D) {
 export function dress(model: THREE.Object3D, soaked?: Soaked, frost?: number): Standing {
   const light = createStanding(), done = new Map<THREE.Material, THREE.Material>();
   // M-137: the trousers under the shirt.
-  tuck(model);
+  light.tucked = tuck(model);
   model.traverse((node) => {
     const mesh = node as THREE.Mesh;
     if (!mesh.isMesh || Array.isArray(mesh.material)) return;
@@ -132,11 +132,14 @@ float skinOf( const in vec3 c ) {
 
 /** WebGL: the phones and the TV without WebGPU. */
 function patch(material: THREE.MeshStandardMaterial, light: Standing, soaked?: Soaked, frost?: number) {
-  const part = soaked?.part(material.name), rime = frost ? rimeOf(material.name) : undefined, deeper = !!material.userData.deeper;
+  const part = soaked?.part(material.name), rime = frost ? rimeOf(material.name) : undefined, deeper = material.userData.deeper as Deeper | undefined;
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, { bodyRest: { value: light.rest }, bodyLamp: { value: light.lamp }, newLook: TONE, studioOn: STUDIO_ON });
     shader.vertexShader = personVertex(shader.vertexShader);
-    if (deeper) shader.vertexShader = deeperVertex(shader.vertexShader);
+    if (deeper) {
+      shader.uniforms.tucked = { get value() { return light.tucked?.() ?? 1; } };
+      shader.vertexShader = deeperVertex(shader.vertexShader, deeper);
+    }
     shader.fragmentShader = personShader(shader.fragmentShader);
     if (rime) {
       shader.uniforms.frostOn = FROST;
@@ -147,7 +150,7 @@ function patch(material: THREE.MeshStandardMaterial, light: Standing, soaked?: S
     Object.assign(shader.uniforms, { wet: SOAKED_NOW, torch: TORCH, torchOnHim: TORCH_ON_HIM, torchTint: TORCH_TINT, bloodMap: { value: soaked!.map }, unlit: soaked!.unlit });
     shader.fragmentShader = soakedShader(shader.fragmentShader, part);
   };
-  material.customProgramCacheKey = () => (deeper ? 'deeper-' : '') + (part ? `person-soaked-${part.channel}-${part.skin}-${part.eyes}` : rime ? `person-frost-${rime === RIME.hair}-${frost}` : 'person');
+  material.customProgramCacheKey = () => (deeper ? `deeper-${deeper}-` : '') + (part ? `person-soaked-${part.channel}-${part.skin}-${part.eyes}` : rime ? `person-frost-${rime === RIME.hair}-${frost}` : 'person');
 }
 
 const put = (text: string, at: string, after: string) => {
