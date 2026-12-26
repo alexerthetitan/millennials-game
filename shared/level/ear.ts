@@ -4,8 +4,8 @@ import { HZ, type Character } from '../constants.ts';
 import type { Intent } from '../protocol.ts';
 import { blocked } from './motion.ts';
 
-/** M-140, ticks: he steps and turns to where the ear is in his hand; he stands and pulls at it, on the whole TV page and else; the TV cuts to it a little before the hand is there; and he says his own after theirs, at the soonest then. */
-export const GRAB = { reach: 12, stand: 2 * HZ, holds: Math.round(.9 * HZ), cut: 10, says: Math.round(.8 * HZ) } as const;
+/** M-140, ticks: he steps and turns to where the ear is in his hand; he stands and pulls at it, on the whole TV page and else; the TV cuts to it as the hand is there (before that their body still slides); and he says his own after theirs, at the soonest then. */
+export const GRAB = { reach: 12, stand: 2 * HZ, holds: Math.round(.9 * HZ), cut: 12, says: Math.round(.8 * HZ) } as const;
 
 /** Where their hips are in the clips: metres to his right and behind him. */
 const HIPS: Record<Character, readonly [right: number, back: number]> = { klax: [.72, .6], alex: [.72, .67], rada: [.72, .68], marica: [.71, .74] };

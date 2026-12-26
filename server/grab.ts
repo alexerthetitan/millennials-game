@@ -8,7 +8,7 @@ import { feeds } from '../shared/level/cameras.ts';
 import { GRAB, hips } from '../shared/level/ear.ts';
 import { blocked } from '../shared/level/motion.ts';
 import type { GrabView } from '../shared/protocol.ts';
-import { blocks, find, hidden, nearer, sees, type Dot } from './takes.ts';
+import { blocks, find, hidden, nearer, type Dot } from './takes.ts';
 
 /** How many of the places he may take are looked at with a camera at most (each costs some milliseconds: a good one ends it), and how
  *  different two of them are. */
@@ -26,10 +26,10 @@ const beside = (his: Point, yaw: number, right: number, back: number, y: number,
 /** The picture of him with an ear in his hand, his face to `yaw`, from `room`; `cost`: how far it is from a good one. */
 export function picture(his: Point, yaw: number, closed: string[], room: RoomId): { from: Frame; cost: number } {
   // Where the clips have them: his head, theirs down at his chest, and the hand.
-  const head = { ...his, y: 1.6, w: 3 }, theirs = beside(his, yaw, .76, .16, 1.41, 4), hand = beside(his, yaw, .51, .18, 1.36, 2), see = [head, { ...his, y: 1.84 }, theirs, hand, ...[.58, .88].map((right) => beside(his, yaw, right, .17, 1.28, 2)), beside(his, yaw, .72, .5, 1, .5)];
-  const mid = { x: (his.x + theirs.x) / 2, z: (his.z + theirs.z) / 2 };
+  const head = { ...his, y: 1.6, w: 3 }, theirs = beside(his, yaw, .76, .16, 1.41, 4), hand = beside(his, yaw, .51, .18, 1.36, 2), see = [head, { ...his, y: 1.84 }, theirs, { ...theirs, y: 1.56, w: 2 }, hand, ...[.58, .88].map((right) => beside(his, yaw, right, .17, 1.28, 2)), beside(his, yaw, .72, .5, 1, .5)];
+  const all = blocks(room, closed), mid = { x: (his.x + theirs.x) / 2, z: (his.z + theirs.z) / 2 };
   const at = find({ room, closed, y: 1.4, who: [his], of: mid, near: 1.4, far: 2.1, face: { x: mid.x - Math.sin(yaw), z: mid.z - Math.cos(yaw) }, apart: [his, theirs], see });
-  const off = Math.abs(wrap(Math.atan2(-(at.x - mid.x), -(at.z - mid.z)) - yaw)), blind = see.filter((dot) => !sees(at, dot, { room, closed, who: [] }, FINE)).reduce((sum, dot) => sum + (dot.w ?? 1), 0);
+  const off = Math.abs(wrap(Math.atan2(-(at.x - mid.x), -(at.z - mid.z)) - yaw)), blind = see.filter((dot) => hidden(at, dot, all, FINE)).reduce((sum, dot) => sum + (dot.w ?? 1), 0);
   return { from: at, cost: Math.max(0, off - .7) * 2 + blind + Math.max(0, 1.2 - Math.hypot(at.x - mid.x, at.z - mid.z)) * 3 };
 }
 
@@ -61,7 +61,7 @@ export function places(who: Character, his: Point & { yaw: number }, theirs: Poi
     const to = hips(who, it, it.yaw, 1), face = beside(it, it.yaw, .76, .16, 1.38, 1);
     if (blocked(to, closed) || !clear(theirs, to, closed)) continue;
     // Their head is bent forward over the floor before them: over a table it may be, in a wall or a cupboard it may not.
-    if (solid.some(({ box, h }) => h > 1.05 && face.x > box.x - .12 && face.x < box.x + box.w + .12 && face.z > box.z - .12 && face.z < box.z + box.d + .12)) continue;
+    if (solid.some(({ box, h, from }) => { const by = from ? 0 : .12; return h > 1.05 && face.x > box.x - by && face.x < box.x + box.w + by && face.z > box.z - by && face.z < box.z + box.d + by; })) continue;
     if ([{ ...to, y: 1.1 }, face].some((dot) => hidden({ x: it.x, z: it.z, y: 1.3 }, dot, solid, FINE))) continue;
     good.push(it);
   }

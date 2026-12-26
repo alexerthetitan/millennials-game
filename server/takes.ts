@@ -43,21 +43,32 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const bearing = (a: Point, b: Point) => Math.atan2(b.x - a.x, b.z - a.z);
 const apartOf = (at: Point, a: Point, b: Point) => Math.abs(wrap(bearing(at, a) - bearing(at, b)));
 
-interface Block { box: Rect; h: number }
+interface Block { box: Rect; h: number; /** It hangs: free below this. */ from?: number }
+/** What hangs on the walls at the height of a head; the layout has only what stands on the floor (tools/rooms: hall, kitchen).
+ *  `HEAD`: half a head deeper than they are: a face is seen whole beside them. */
+const HEAD = .14;
+const HUNG: Block[] = [
+  // The shelf with the lavender; the kitchen's cupboards; its hood.
+  { box: { x: 5.333, z: 7.05, w: .12 + HEAD, d: .6 }, from: 1.41, h: 1.66 },
+  { box: { x: 8.848, z: 6.83 - HEAD, w: 3.85, d: .32 + HEAD }, from: 1.45, h: 2.15 },
+  { box: { x: 9.06, z: 6.73 - HEAD, w: .58, d: .42 + HEAD }, from: 1.51, h: 1.6 },
+];
 /** What can be in the way in and around `room`. */
 export function blocks(room: RoomId, closed: readonly string[], hangs = HANGS): Block[] {
   const areas = rooms.find((r) => r.id === room)!.areas as readonly Rect[];
   const touches = (b: Rect) => areas.some((a) => b.x < a.x + a.w + 1.5 && b.x + b.w > a.x - 1.5 && b.z < a.z + a.d + 1.5 && b.z + b.d > a.z - 1.5);
-  return [...walls.map((box) => ({ box, h: TALL })), ...furniture.filter((f) => !f.hidden && f.height > .05).map((f) => ({ box: f.box, h: /chair|stool/i.test(f.kind + f.id) ? Math.max(BACK, f.height) : f.height })),
+  return [...HUNG, ...walls.map((box) => ({ box, h: TALL })), ...furniture.filter((f) => !f.hidden && f.height > .05).map((f) => ({ box: f.box, h: /chair|stool/i.test(f.kind + f.id) ? Math.max(BACK, f.height) : f.height })),
     ...furniture.filter((f) => f.id === CURTAINED).map(({ box: b }) => ({ box: { x: b.x + b.w * hangs, z: b.z + b.d - .06, w: b.w * (1 - hangs), d: .06 }, h: CURTAIN })),
     ...doors.map((d) => ({ box: closed.includes(d.id) ? d.box : openLeaves.get(d.id)!, h: LEAF }))].filter(({ box }) => touches(box));
 }
 /** Is the straight line from the camera to it cut? The last bit does not count: things stand against walls. */
 export function hidden(eye: Dot, dot: Dot, all: readonly Block[], step = .06) {
   const n = Math.ceil(Math.hypot(dot.x - eye.x, dot.z - eye.z) / step), end = Math.max(1, n - Math.round(.12 / step));
-  for (const { box, h } of all) for (let i = 0; i < end; i++) {
+  const x0 = Math.min(eye.x, dot.x), x1 = Math.max(eye.x, dot.x), z0 = Math.min(eye.z, dot.z), z1 = Math.max(eye.z, dot.z);
+  for (const { box, h, from = 0 } of all) if (box.x < x1 && box.x + box.w > x0 && box.z < z1 && box.z + box.d > z0) for (let i = 0; i < end; i++) {
     const k = i / n, x = eye.x + (dot.x - eye.x) * k, z = eye.z + (dot.z - eye.z) * k;
-    if (x > box.x && x < box.x + box.w && z > box.z && z < box.z + box.d && eye.y + (dot.y - eye.y) * k < h) return true;
+    const at = eye.y + (dot.y - eye.y) * k;
+    if (x > box.x && x < box.x + box.w && z > box.z && z < box.z + box.d && at < h && at > from) return true;
   }
   return false;
 }

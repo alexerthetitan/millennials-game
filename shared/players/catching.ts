@@ -2,6 +2,7 @@
 // whoever he caught drawn with their back to him, he himself drawn a little nearer or further. Nobody really moves or turns.
 import { CATCH_SLAP, HZ, ITEMS, SLIP_FAR, STRIKE, TICK_MS, type Character } from '../constants.ts';
 import { move } from '../level/motion.ts';
+import { openLeaves } from '../level/swing.ts';
 import type { Intent, Snapshot, Strike } from '../protocol.ts';
 import { CATCH_CLIP } from './catch/table.ts';
 import { CAUGHT_CLIP, catchClip, PULLED_CLIP, pullClip, SCRATCH_CLIP, SLIP_CLIP, type Catcher, type SlapClip } from './slaps.ts';
@@ -18,12 +19,25 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 /** 0 to 1: how much of the slide and the turns there is `t` seconds after the catch. */
 export const placed = (t: number) => t < OVER ? smooth(t / Math.min(PLACED, hit)) : 1 - smooth((t - OVER) / (end - OVER));
 
+/** M-140: a door's open leaf stands clear of his feet, not of his shoulders: drawn this far from it (metres), if there is floor. */
+const SHOULDER = .3, EASE = .06;
+function offLeaves(at: Intent, closed: string[]) {
+  let { x, z } = at;
+  for (const [id, box] of openLeaves) {
+    if (closed.includes(id)) continue;
+    const dx = x - Math.max(box.x, Math.min(box.x + box.w, x)), dz = z - Math.max(box.z, Math.min(box.z + box.d, z)), far = Math.hypot(dx, dz);
+    if (far > .01 && far < SHOULDER) ({ x, z } = move({ ...at, x, z }, dx / far * (SHOULDER - far), dz / far * (SHOULDER - far), closed));
+  }
+  return { ...at, x, z };
+}
 /** Where he is drawn from where he stands, and the way both of them look at the hit. */
 export function lineUpCatch(victim: Character, sebi: Intent, at: Intent, closed: string[]) {
   const dx = at.x - sebi.x, dz = at.z - sebi.z, far = Math.hypot(dx, dz);
   const yaw = far > .05 ? Math.atan2(-dx, -dz) : sebi.yaw, by = Math.max(-CATCH_SLAP.slide, Math.min(CATCH_SLAP.slide, far - distance[victim]));
-  const to = move(sebi, -Math.sin(yaw) * by, -Math.cos(yaw) * by, closed);
-  return { x: to.x - sebi.x, z: to.z - sebi.z, yaw };
+  const slid = { ...sebi, ...move(sebi, -Math.sin(yaw) * by, -Math.cos(yaw) * by, closed) }, to = offLeaves(slid, closed);
+  // Beside a leaf he is not where the slide had him: they look at each other from there.
+  const moved = Math.hypot(to.x - slid.x, to.z - slid.z) > .001 && Math.hypot(at.x - to.x, at.z - to.z) > .05;
+  return { x: to.x - sebi.x, z: to.z - sebi.z, yaw: moved ? Math.atan2(-(at.x - to.x), -(at.z - to.z)) : yaw };
 }
 
 export interface Catching { victim?: Character; sebi: SlapPose; caught?: SlapPose }
@@ -52,7 +66,7 @@ export function strikePoses(strike: Strike, victim: Character, t: number, left: 
   return { victim, sebi: standing(his, at, weight, strike, sebi), caught: standing(theirs, at, weight, strike, you) };
 }
 export function createCatching(clip: (who: Catcher, name: string) => SlapClip | undefined) {
-  let it: { victim: Character; tick: number; since: number; cut?: number; strike?: Strike; line?: ReturnType<typeof lineUpCatch>; his?: number; theirs?: number } | undefined;
+  let it: { victim: Character; tick: number; since: number; cut?: number; strike?: Strike; line?: ReturnType<typeof lineUpCatch>; at?: number; his?: number; theirs?: number } | undefined;
   let fell: { tick: number; since: number } | undefined;
   /** The turn to `want`, the shortest way at first and then on round the same side, whichever way they really turn meanwhile. */
   const round = (was: number | undefined, want: number, real: number) => was === undefined ? wrap(want - real) : was + wrap(want - real - was);
@@ -79,7 +93,12 @@ export function createCatching(clip: (who: Catcher, name: string) => SlapClip | 
     const give = clip('sebi', catchClip(it.victim)), take = clip(it.victim, CAUGHT_CLIP);
     if (t >= end || left <= 0 || !sebi || !you || !give || !take) { if (!slap) it = undefined; return undefined; }
     // Once it is over they walk off: he is let go from where he was drawn last.
-    if (!it.line || t < OVER) it.line = lineUpCatch(it.victim, sebi, you, state.closed);
+    // (A door that shuts or opens beside them meanwhile moves him: not in one picture.)
+    if (!it.line || t < OVER) {
+      const to = lineUpCatch(it.victim, sebi, you, state.closed), was = it.line, k = was ? 1 - Math.exp(-Math.max(0, t - (it.at ?? t)) / EASE) : 1;
+      it.line = was ? { x: was.x + (to.x - was.x) * k, z: was.z + (to.z - was.z) * k, yaw: was.yaw + wrap(to.yaw - was.yaw) * k } : to;
+      it.at = t;
+    }
     it.his = round(it.his, it.line.yaw, sebi.yaw);
     it.theirs = round(it.theirs, it.line.yaw, you.yaw);
     const weight = Math.min(1, t / FADE_IN, (end - t) / (end - OVER)) * left, k = placed(t) * left;

@@ -13,6 +13,8 @@ const frosty = (): AnyNode => uniform(0).onRenderUpdate(() => FROST.value);
 const rgb = (c: readonly number[]): AnyNode => vec3(...c as [number, number, number]);
 const luma = (c: AnyNode): AnyNode => dot(c, vec3(.2126, .7152, .0722));
 
+/** Of a face's own colours: brows and beard are under the first, skin over the second. */
+const HAIR = [.03, .13] as const;
 /** 1 on skin (person.ts skinOf). */
 const skinOf = (c: AnyNode): AnyNode => {
   const rg = c.r.div(c.g.max(1e-3)), gb = c.g.div(c.b.max(1e-3));
@@ -124,10 +126,11 @@ export const personKit: PersonKit = (source, light, soaked, frost) => {
   material.standing = light;
   // M-115a: the wall's lamp has shadow texels as wide as an eye: a lid's shadow made the whole eyeball black, and the teeth.
   if (!EYES.on && /_(Eye|Mouth)\b/.test(source.name)) material.userData = { ...material.userData, unshaded: true };
-  // And a film picture's fill is for the front of a face (person.ts fronts): behind it there is only what everything of them has.
+  // And a film picture's fill is for the front of a face (person.ts fronts): behind it there is only what everything of them has. And for
+  // the skin of it: the glow pictures have their blacks lifted, it would lay a haze over brows and beard.
   if (!EYES.on && !soaked && /_Face\b/.test(source.name)) {
     material.userData = { ...material.userData, fills: true, bare: 1 };
-    material.emissiveNode = (materialEmissive as AnyNode).mul(mix(uniform(1).onRenderUpdate(() => material.userData.bare as number), float(1), (attribute as AnyNode)('front', 'float')));
+    material.emissiveNode = (materialEmissive as AnyNode).mul(mix(uniform(1).onRenderUpdate(() => material.userData.bare as number), float(1), (attribute as AnyNode)('front', 'float').mul(source.map ? smoothstep(HAIR[0], HAIR[1], luma((texture(source.map) as AnyNode).rgb)) : float(1))));
   }
   // The material's own map and colour every time it is drawn: Sebi's changes to the possessed one at the flip, and a
   // room's darkness and a caught player's grey are colours (rig.ts paint). Both held
