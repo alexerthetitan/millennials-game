@@ -198,14 +198,16 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     const { end } = it, at = (tick: number) => !!end && now.tick >= end.tick + tick && before.tick < end.tick + tick;
     // Pushed: the hands on him, the chair, the floor; picked up; and from down there his teeth, each time the jaw slips (sebi/rig.ts).
     if (end?.won) {
+      // A phone is held at the ear's distance and has nothing else to play: his growl and teeth stood at its ceiling for three seconds.
+      const close = personal ? .65 : 1;
       if (at(FINALE.meetsTicks)) add('shoveHit', .82, from(ANVIL));
       if (at(FINALE.chairTicks)) add('chairFall', .72, from(ANVIL));
       // His hammer strikes the table on its way down.
       if (at(FINALE.knockTicks)) add('hammerSmash', .25, from(ANVIL));
       if (at(FINALE.landsTicks)) add('bodyFall', .82, from(ANVIL));
       if (at(FINALE.snatchTicks)) add('catchIt', .8, from(ANVIL));
-      if (at(FINALE.grindTicks[0] - 4)) add('sebiGrowl', now.noScares ? .3 : .7, from(ANVIL));
-      if (FINALE.grindTicks.some(at)) add('teethSlip', 1, from(ANVIL));
+      if (at(FINALE.grindTicks[0] - 4)) add('sebiGrowl', (now.noScares ? .3 : .7) * close, from(ANVIL));
+      if (FINALE.grindTicks.some(at)) add('teethSlip', close, from(ANVIL));
     }
     // The hand under it.
     if (end && it.how === 'take' && at(FINALE.strikeTicks)) add('shoveHit', .8, from(ANVIL));
