@@ -8,7 +8,7 @@ import { createHolds } from './hold.ts';
 import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
-import { hideSpots, personInView, targetInView } from '../shared/level/motion.ts';
+import { hideSpots, onCase, personInView, targetInView } from '../shared/level/motion.ts';
 import { placeShut } from '../shared/level/places.ts';
 import { AERIAL_ID, allTargets, atAerial, chainOn, ICONS, placeOf, type ItemKind } from '../shared/level/items.ts';
 import { maySit, PCS, SEAT, seatBefore, seatById, seatInView } from '../shared/level/seats.ts';
@@ -1449,7 +1449,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       // M-081: pulled down by the ear; then on the floor, and up from it.
       const pull = den.nook ? 0 : see.pull;
       // M-102: on the steps, and a storey apart from the others.
-      camera.position.set(den.view.x, den.view.y - FLOOR.sink * pull + heightOn(player, state.stairs, me), den.view.z);
+      camera.position.set(den.view.x, den.view.y - FLOOR.sink * pull + heightOn(player, state.stairs, me) + onCase(player, state.closed), den.view.z);
       if (see.down) { const lie = floorEye(player); camera.position.lerp(low.set(lie.x, lie.y, lie.z), see.down); }
       const push = tilt.at(now), jolt = blood.shake(roundNow());
       camera.rotation.set(den.view.pitch * (1 - see.down) + push.pitch + jolt.pitch, den.view.yaw, push.roll + jolt.roll + FLOOR.pull * pull + FLOOR.roll * see.down, 'YXZ');

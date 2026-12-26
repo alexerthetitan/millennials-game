@@ -4,14 +4,14 @@ import * as THREE from 'three';
 import { CHARACTERS, COLORS, HZ, LOCKUP, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { AFTERGLOW, TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
-import { DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
+import { CASE_DOWN, DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
 import { createRedRoom } from './redroom.ts';
 import { createStairwell } from './stairwell.ts';
 import { heightOn, SEARCHED, TOP } from './level/stairs.ts';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { eyesKit, MIRROR } from './level/eyes.ts';
 import { CATCH_SLAP, LURE, SLAP } from './constants.ts';
-import { pieceRoom, RADIUS, spotRoom } from './level/motion.ts';
+import { onCase, pieceRoom, RADIUS, spotRoom } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { offCameras, SIGN_ROOMS } from './haunt.ts';
 import { CAMERA, feeds, feedView } from './level/cameras.ts';
@@ -44,7 +44,7 @@ import { createRugLight } from './act2/rug.ts';
 import { createStruggling } from './players/struggling.ts';
 import { createDoorBodies } from './act2/bodies.ts';
 import { createRaceBodies } from './act2/racing.ts';
-import { createBookcase } from './act3/bookcase.ts';
+import { createBookcase, LIES } from './act3/bookcase.ts';
 import { createWreck } from './act3/case.ts';
 import { act2, clothAt, COFFEE_TABLE, goesIn, hisEyes, seenHiding, tableAt } from './act2/stage.ts';
 import { shotOf, type Shot } from './moment.ts';
@@ -594,7 +594,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     dimCloth?.color.setScalar(HEAP_DIM[security ? 'tv' : 'phone'][state.act === 3 ? 'horror' : 'off']);
     heaps.forEach((heap, i) => {
       const at = state.clothes[i], room = pileRooms[i] = at && roomAt(at);
-      heap.lay(at, state.act === 3 || !!room && state.dark.includes(room));
+      heap.lay(at, state.act === 3 || !!room && state.dark.includes(room), at && onCase(at, state.closed));
     });
     if (model?.chairs?.size) pullChairs(state);
     seatBack?.show(spectator || !eyePose ? 1 : seatBack.height(eyePose));
@@ -655,7 +655,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
     const wrestle = wrestling(state, roundNow(), drawnAt), smack = struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt) ?? bookcase(state, roundNow(), drawnAt) ?? (attack && led ? after(led, attack) : attack ?? led ?? wrestle);
     const fallen = bookcase.wreck();
-    wreck?.(fallen);
+    // What fell stays so; while the scene goes on it has its own.
+    wreck?.(!fallen.tilt && state.closed.includes(CASE_DOWN) ? LIES : fallen);
     // (Their hands are on the leaf: it stands where they have it.)
     if (leafAt !== fallen.door) { if (fallen.door === undefined) { swings.lean('gaming', 0); swings.set('gaming', state.closed.includes('gaming') ? 0 : 1); } else swings.lean('gaming', Math.max(.001, fallen.door)); leafAt = fallen.door; }
     // After the bodies: he has the cloth in his hand.
@@ -669,7 +670,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (sebi) {
       // M-029 step 4 (§8): on the ceiling, upside down, a slight sway (no cling animation: a static pose).
       const up = !!sebi.ceiling;
-      npc.group.position.set(sebi.x, up ? WALL_HEIGHT - .02 : stairHeight(sebi), sebi.z);
+      npc.group.position.set(sebi.x, up ? WALL_HEIGHT - .02 : stairHeight(sebi) + (state.moment?.kind === 'chase' ? 0 : onCase((smack?.victim && drawnAt(smack.victim)) ?? sebi, state.closed)), sebi.z);
       npc.group.rotation.set(up ? Math.PI : 0, up ? sebi.yaw + Math.PI : sebi.yaw, up ? .05 * Math.sin(roundNow() / 700) : 0, 'YXZ');
       if (smack) { npc.group.position.x += smack.sebi.x; npc.group.position.z += smack.sebi.z; npc.group.rotation.y += smack.sebi.turn; }
       npc.material.color.set(palette.sebi).multiplyScalar(state.dark.includes(npcRoom!) ? .4 : 1);
@@ -710,7 +711,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // Never drawn for its own phone, but the bathroom mirror shows it: keep it where the player stands.
       if (player && id === me) {
         const at = eyePose ?? player;
-        group.position.set(at.x, heightOn(at, state.stairs, id), at.z);
+        group.position.set(at.x, heightOn(at, state.stairs, id) + onCase(at, state.closed), at.z);
         group.rotation.y = at.yaw;
         material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
         if (group === self) { embody(player, at); bodies.set(id, at); }
@@ -720,7 +721,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const spot = { ...seating.at(player, player, now) };
       const held = holding?.place(id);
       if (held) Object.assign(spot, atDoor(held.x, held.seated ? .55 : .2), { yaw: doorYaw(), still: true });
-      group.position.set(spot.x, heightOn(spot, state.stairs, id), spot.z);
+      group.position.set(spot.x, heightOn(spot, state.stairs, id) + (duo ? 0 : onCase(spot, state.closed)), spot.z);
       if (!held) spot.yaw += turning.at(player, spot.yaw, now);
       group.rotation.y = spot.yaw;
       material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);

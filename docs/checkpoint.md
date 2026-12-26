@@ -1,11 +1,13 @@
 # Run (2026-12-26): M-145 the bookcase's chase (number 6) · IN PROGRESS, not in main
-Branch card/m-145 (logs/.wt/m-145), card/m-131 a015751 joined: goes into main only after it, and only once Xer has said yes to the clip. Not pushed. Choices: docs/DECISIONS.md, M-145.
+Branch card/m-145 (logs/.wt/m-145), card/m-131 a015751 joined: goes into main only after it. Not pushed. Choices: docs/DECISIONS.md, M-145.
 - Step 1 DONE (75b2bc5): rules, script, places, cameras on the server; tests/m145-bookcase.test.ts.
 - Step 2 DONE: the picture (what is where: docs/cards/M-145-bookcase.md), reviewed (7 findings, repaired), all four players' movement extracted and packed.
 - Step 3 DONE: bots with 1, 2 and 4 players. They showed that the scene could never begin by itself (a visit's own plan, `sweep`, ruled it out); repaired, tested on a real visit. `VISIT=5 node scripts/sim-run.ts 10 2` meets it.
 - Control pictures seen, all four players; elbows of the three others repaired; main 87286ed and card/m-128 970291c joined (6828b23), check green.
-- PAUSED 26 Dec 21:38 (Xer moves the laptop): nothing runs; start nothing before Xer's resume.
-- NEXT: the films, `logs/m145/final.sh`: out/f-klax1 (shelf, bed, run) is done, take its line out; f-klax2 was stopped, from there on again. Look at the elbows at the door (f-alex, f-rada, f-marica), sound with mix.py and join.py, logs/m145/FOR-CHECKER.md, paths to the coordinator, report in the vault's Codex/Reports.
+- Xer said yes to the clip, with two changes: (a) his catch by the hand looks odd, (b) what falls stays fallen all game.
+- (b) DONE on the server and in the pictures' code, 17 tests; still to be seen in pictures.
+- (a) IN PROGRESS: tools/moves/bookcase/catch.ts.txt; preview `WHO=klax bash logs/m145/run.sh prev preview 500` (out/prev-klax). Then bake all four and Sebi, pack, look.
+- THEN: bots (1, 2, 4), Opus reviewer, films (`logs/m145/final.sh`; all ways that show the catch or the room afterwards again), logs/m145/FOR-CHECKER.md, its path to the coordinator, report in the vault's Codex/Reports.
 
 # Run (2026-12-25): M-131 the chases of act 2 · IN PROGRESS
 Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66) joined. Not pushed, not in main. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.

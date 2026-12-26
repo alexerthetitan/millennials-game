@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { CHASE, CHASES, DANGER, type ChaseView } from '../shared/chases.ts';
 import { readLayout } from '../server/layout.ts';
+import { radiatorStand, route, seatVisitors } from '../server/navigation.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACT3 } from '../shared/act3/chases.ts';
@@ -11,9 +12,9 @@ import { cues } from '../shared/cues.ts';
 import type { SlapClip } from '../shared/players/slaps.ts';
 import { act2Eye, SCENES } from '../shared/act2/stage.ts';
 import { HZ, type Character, REDROOM } from '../shared/constants.ts';
-import { furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
+import { CASE_DOWN, furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
 import { useLayout } from '../shared/level/layout.ts';
-import { blocked, freeNear } from '../shared/level/motion.ts';
+import { besideCase, blocked, caseLies, distanceTo, freeNear, hideSpots, move, onCase } from '../shared/level/motion.ts';
 import { chaseWords } from '../shared/strings.ro.ts';
 
 useLayout(readLayout('public/levels/apartment-layout.json'));
@@ -184,7 +185,7 @@ test('the bodies: he never goes back, theirs waits at the ring and runs on, ever
   }
 });
 
-test('the case comes down only after the third heave, and is upright again once the scene is over', () => {
+test('the case comes down only after the third heave, and lies there ever after', () => {
   const { room, enter, run, tick } = setup(['klax', 'rada']), bodies = createBookcase((who, name) => ({ name, who }) as unknown as SlapClip);
   enter('klax');
   const most: Record<string, number> = {};
@@ -194,7 +195,9 @@ test('the case comes down only after the third heave, and is upright again once 
   tick(2);
   const s = room.snapshot();
   bodies(s, s.tick * 50, () => undefined);
-  assert.deepEqual(bodies.wreck(), { tilt: 0 });
+  assert.ok(room.snapshot().closed.includes(CASE_DOWN), 'the snapshot says so to every screen, also to one that comes in later');
+  tick(5 * HZ);
+  assert.ok(room.snapshot().closed.includes(CASE_DOWN));
 });
 
 test('let go of the handle, the door comes open again and is shut all the same at the end', () => {
@@ -259,4 +262,66 @@ test('after the cut to the hall they run at once, with him behind them and not i
   });
   assert.ok(first && first.turned > .9, `they face down the hall: ${first?.turned}`);
   assert.ok(least > .6, `he is ${least} m from them`);
+});
+
+test('with the case on the floor everybody still gets everywhere in the room, over it', () => {
+  const down = [CASE_DOWN], hall = { x: 5.9, z: 9.6 };
+  seatVisitors(down);
+  try {
+    const goals = [radiatorStand('gaming'), landmarks.patrol.gaming, ...hideSpots.filter((it) => it.id.startsWith('gaming')).map(({ box }) => freeNear({ x: box.x + box.w / 2, z: box.z > 10 ? box.z - .25 : box.z + box.d + .25 }, down))];
+    assert.equal(goals.length, 4);
+    for (const to of goals) assert.ok(route(hall, to).length, `he gets to ${JSON.stringify(to)}`);
+    // A player walks straight across it.
+    let at: Point = { x: 4.6, z: 10 }, most = 0, was = 0;
+    for (let n = 0; n < 60; n++) { at = move(at, -.05, 0, down); const h = onCase(at, down); assert.ok(Math.abs(h - was) < .1, 'no jump up'); was = h; most = Math.max(most, h); }
+    assert.ok(at.x < 2.4 && most > .38 && onCase(at, down) === 0, `${at.x} ${most}`);
+    assert.equal(onCase({ x: 3.5, z: 10 }, []), 0);
+  } finally { seatVisitors([]); }
+});
+
+test('whoever and whatever is where it falls is beside it then; a death before it falls leaves it standing', () => {
+  const { room, inside, session, enter, run, tick } = setup(['klax', 'rada']);
+  enter('klax');
+  const items = (room as unknown as { items: { put(kind: string, at: Point, now: number, thrown: boolean): { x: number; z: number; y: number } } }).items, thing = items.put('cola', { x: 3.6, z: 10 }, 0, false);
+  run({ way: 0, then: 1 }, (it) => { if (it.part === 'falls') session('rada').pose = { x: 3.5, z: 10, yaw: 0 }; });
+  assert.ok(distanceTo(thing, caseLies()) > .18 && distanceTo(session('rada').pose, caseLies()) > .18);
+  assert.deepEqual(besideCase({ x: 2.3, z: 10 }, inside.closed), { x: 2.3, z: 10 });
+  const later = items.put('cola', { x: 3.6, z: 10 }, 0, false);
+  tick();
+  assert.ok(later.y > .38, 'dropped on it, it lies on it');
+  const lost = setup(['klax', 'rada']);
+  lost.enter('klax');
+  lost.run({ way: 0, press: false });
+  assert.ok(!lost.room.snapshot().closed.includes(CASE_DOWN));
+});
+
+test('it lies there for the whole game: after a later death too, for a phone that comes back; the next game begins tidy', () => {
+  const { room, inside, session, enter, run, tick } = setup(['klax', 'rada']), down = () => room.snapshot().closed.includes(CASE_DOWN);
+  enter('klax');
+  run({ way: 0, then: 1 });
+  assert.ok(down());
+  room.disconnect('p1'); tick(3);
+  room.join('p1', 'ACTU'); tick(2);
+  assert.ok(down());
+  const all = room as unknown as { lose(s: Session): void };
+  all.lose(session('klax')); tick(2); all.lose(session('rada')); tick(6 * HZ);
+  assert.equal(room.snapshot().phase, 'lost');
+  // (The only checkpoint is from before it fell: he has had it all the same.)
+  assert.deepEqual(room.again(0), { ok: true });
+  tick(2);
+  assert.ok(down() && inside.act2.done.has('bookcase'));
+  for (const who of ['klax', 'rada']) if (!session(who).ghost) { all.lose(session(who)); tick(2); }
+  tick(6 * HZ);
+  assert.deepEqual(room.start(), { ok: true });
+  assert.ok(!down());
+});
+
+test('killed in it after the case came down, and taken back: it stands again and can be met again', () => {
+  const t = setup(['alex']);
+  t.enter();
+  t.run({ way: 0, then: 1, hold: false });
+  assert.ok(t.room.snapshot().closed.includes(CASE_DOWN));
+  t.tick(6 * HZ);
+  assert.deepEqual(t.room.again(0), { ok: true });
+  assert.ok(!t.room.snapshot().closed.includes(CASE_DOWN) && !t.inside.act2.done.has('bookcase'));
 });

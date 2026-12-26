@@ -41,6 +41,8 @@ export const heaved = (t: number) => {
  *  `door`: radians the leaf stands open, as their hands have it. */
 export interface Wreck { tilt: number; mess?: number; lands?: number; door?: number }
 const DOWN = 86, STILL: Wreck = { tilt: 0 };
+/** As it lies ever after (CASE_DOWN in the snapshot): its books beside it, no dust. */
+export const LIES: Wreck = { tilt: DOWN, mess: 99 };
 
 // The bed here is Sebi's bed turned half round (shared/act2): a place of his room, in this one, and back.
 const TURNED = { x: 5.811, z: 13.727 } as const;

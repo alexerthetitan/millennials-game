@@ -49,10 +49,10 @@ import { digitSpot } from '../shared/level/digits.ts';
 import { canSit, maySit, PC_SEAT, PCS, SEAT, seatById, standUp, type Seat } from '../shared/level/seats.ts';
 import { AERIAL_ID, allTargets, atAerial, canChain, containerById, containers, FRIDGE, FRIDGE_DOOR, fusePoint, placeOf, scatter, type ItemKind } from '../shared/level/items.ts';
 import { FIRST_KNOCK, CHARACTERS, CHATTER, CHECK, paceFor, BARE, type Level, type Levels, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, KEY, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, RUN, SANTAS, SEARCH, SLAP, SNATCH, LAMP, LAST, STAIRS, STARS, WALK_SPEED, type Character, WALK } from '../shared/constants.ts';
-import { frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { CASE_DOWN, frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, freeAlong, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, pastBalcony, RADIUS, stepAside, targetsInView, throughWall,
-  windowInReach, type Scene, type Target } from '../shared/level/motion.ts';
+  windowInReach, besideCase, onCase, type Scene, type Target } from '../shared/level/motion.ts';
 import { holders, placeShut } from '../shared/level/places.ts';
 import { nooks, redPoints, type NookId } from '../shared/level/red.ts';
 import type { RedVisit } from '../shared/possessed.ts';
@@ -269,6 +269,8 @@ export class Room {
   private deaths = new Deaths<Flat>();
   /** M-145: which of them was the bookcase's. */
   private caseDeath?: number;
+  /** It lies there: for the rest of the game, unless that death is taken back. */
+  private caseDown = false;
 
   private readonly now: () => number;
   private readonly ejects: boolean;
@@ -611,6 +613,7 @@ export class Room {
     this.returns = 0;
     this.deaths = new Deaths();
     this.caseDeath = undefined;
+    this.caseDown = false;
     this.slaps = [];
     this.climb = this.santas = undefined;
     this.freshPlaces();
@@ -667,12 +670,14 @@ export class Room {
   again(n: unknown): Result {
     if (this.phase !== 'lost' || !this.choices().some((choice) => choice.n === n)) return { ok: false, error: 'invalid' };
     // M-145: whoever comes back from before the bookcase's death meets it again; anybody else has had it.
-    if (this.caseDeath !== undefined && (n as number) <= this.caseDeath) { this.act2.undone('bookcase'); this.caseDeath = undefined; }
+    if (this.caseDeath !== undefined && (n as number) <= this.caseDeath) { this.act2.undone('bookcase'); this.caseDeath = undefined; this.caseDown = false; }
     const { mark, dead } = this.deaths.back(n as number), { place, flat } = mark, now = this.round.elapsed;
     this.returns++;
     this.round.resume(mark.temperature);
     const { stat, burned, ...home } = flat, kept = copyOf(home);
     Object.assign(this, { closed: kept.closed, windows: kept.windows, open: kept.open, items: kept.items, clothes: kept.clothes, stat: { ...stat }, burned: [...burned] });
+    // What fell stays where it fell, also for a checkpoint from before it.
+    this.closed = [...this.closed.filter((id) => id !== CASE_DOWN), ...this.caseDown ? [CASE_DOWN] : []];
     this.openedAt = new Map(kept.openedAt.map(([room]) => [room, now]));
     this.openedBy = new Map(kept.openedBy);
     // A page that has been found since is not found again.
@@ -1438,6 +1443,8 @@ export class Room {
       return;
     }
     seatVisitors(this.closed);
+    // M-145: what is dropped on the fallen bookcase lies on it.
+    if (this.closed.includes(CASE_DOWN)) for (const thing of this.items.things) if (!thing.in && !thing.place && roomAt(thing) === 'gaming') thing.y = .02 + onCase(thing, this.closed);
     const held = { character: this.sebi?.frozen() };
     // From the flip until the thermostat hangs on Sebi's wall again nothing heats, and the flat slowly cools.
     const away = this.round.act === 3 && this.red.thermostat !== 'hung' && this.red.thermostat !== 'wall';
@@ -1800,12 +1807,24 @@ export class Room {
     if (view.id === 'bookcase') {
       if (player.hidden && !hides) player.hidden = undefined;
       if (view.part === 'closed' && !this.closed.includes('gaming')) this.closed = [...this.closed, 'gaming'];
+      if (view.part === 'out' && !this.caseDown) this.caseFalls(player);
     }
     if (view.part === 'dark' && now - view.at === LIGHT_OFF && !this.dark.includes('living')) { this.dark = [...this.dark, 'living']; this.bait.delete('living'); this.did(player, 'use'); }
     // As their hands turn it (shared/act2/racing.ts).
     if (view.part === 'valve' && now - view.at === TURNED.on || view.part === 'past' && now - view.at === TURNED.off) this.act2Turns(view.part, view.who);
     if (view.id === 'race' && view.part === 'falls' && now === view.at) sebi.tumble(now, him.yaw);
     else if (view.id === 'race' && (view.part === 'falls' || view.part === 'valve') && view.waits) sebi.lies();
+  }
+  /** The bookcase is down, for good: whoever stood there and what lay there is beside it now. */
+  private caseFalls(by: Session) {
+    this.caseDown = true;
+    this.closed = [...this.closed, CASE_DOWN];
+    seatVisitors(this.closed);
+    const { closed } = this;
+    for (const s of this.sessions.values()) if (s !== by && s.character && !s.hidden && !s.ghost && roomAt(s.pose) === 'gaming') Object.assign(s.pose, besideCase(s.pose, closed));
+    for (const thing of this.items.things) if (!thing.in && thing.x !== undefined && roomAt(thing as Point) === 'gaming') Object.assign(thing, besideCase(thing as Point, closed));
+    for (const pile of this.clothes) if (roomAt(pile) === 'gaming') Object.assign(pile, besideCase(pile, closed));
+    if (this.red.at && roomAt(this.red.at) === 'gaming') this.red.at = besideCase(this.red.at, closed);
   }
   /** The radiator is whose way it was. */
   private act2Turns(part: string, who: Character) {

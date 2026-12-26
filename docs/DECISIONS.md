@@ -1508,7 +1508,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Later the same day (Xer): choices in English too, not Romanian, and a more minimal look after Until Dawn: the boxes of look A are gone. The ring starts nearer the button (1.9 instead of 2.5 times its size) so it clears the word; its time is the same.
 
 ## M-145 (2026-12-26): the bookcase, chase 6, in the game
-- Built from the clip that passed the animation check; not in main until Xer has said yes to it. It needs card/m-131 (the staged chases) in main first.
+- Built from the clip that passed the animation check; Xer said yes to the clip on 26 Dec, with two changes: his catch by the hand, and what falls stays fallen. It needs card/m-131 (the staged chases) in main first.
 - **BED** (never designed) costs a step: he drags them out by the arm, two PULLs tear them loose, and there is still the case to pull down. So both ways meet at the bookcase, and the bed is only the worse way there.
 - **RUN** (never designed) costs a step too: he is up again and after them down the hall, two presses of RUN; got away, he stops at the corner.
 - **A miss at HOLD** (never designed): the door is torn open a hand's breadth further and he is a step nearer; the hold goes on. At none left he comes through the door and has them.
@@ -1516,7 +1516,10 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Three steps, death at none left, the first mistake never kills (`DANGER.bookcase`). No answer to a choice: the better way, and a step nearer.
 - Words: SHELF | BED, RUN | DOOR, each on the side where the thing is in the picture.
 - It begins on one of his visits after 16 °C, four seconds after he came in, while he is after nobody and somebody is in the inner hall or the gaming room; once in a game, and once more for whoever comes back from a death in it. Ten seconds of quiet since the last scare are enough (the usual minute is almost never free in act 3). Not while anybody is behind the red door: players who go through it before his first visit do not meet the scene until they are out again.
-- The case is back in its place when the scene is over; the door they pulled shut stays shut and he takes nobody of them for 15 s.
+- **What falls stays fallen** (Xer): the case and its books lie there for the rest of the game, for whoever reconnects and after any checkpoint, also one from before it fell. Only two things stand it up: a new game, and taking back a death in the scene itself (it is played again then). `CASE_DOWN` in the snapshot's `closed` list.
+- The fallen case shuts off half the room (wardrobe, bed, radiator), and there is no gap wide enough beside it. So nobody is stopped by it: players, Sebi and bots step up on it (.4 m) and down again, at their usual pace. What lay or stood under it is put beside it; what is dropped on it lies on it.
+- His catch (Xer): the clip's was let go by its own limits again after it closed. Now one hand reaches, comes down on the forearm, closes, and pulls only then; his trunk and face turn to whom he holds. Same filmed pull as before.
+- When the scene is over the door they pulled shut stays shut and he takes nobody of them for 15 s.
 
 ## M-144 (2026-12-26)
 - The TV's loading: all cameras and the warm-up share one `sceneOutputs()`, and the warm-up has the feeds' own pictures; both are part of how three finds a finished material again.

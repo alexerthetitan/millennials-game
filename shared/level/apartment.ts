@@ -56,6 +56,9 @@ export const FRONT_OPEN = 'front:open';
 export const NO_DOORS = 'doors:none';
 /** M-075: in a list of shut doors: the balcony door's leaf is only a picture (the red room, a copy where it never moves). */
 export const NO_BALCONY = 'balcon:none';
+/** M-145: in the round's `closed` list from the moment the gaming room's bookcase has come down: it lies there for the rest of the game
+ *  (in every checkpoint after it, for whoever comes in later), and everybody walks round it. */
+export const CASE_DOWN = 'gaming:case';
 export const stairPoints = {
   middle: { x: 8.75, z: 11.9 } as Point,
   /** The foot of the flight up: USE here takes everyone up. */
