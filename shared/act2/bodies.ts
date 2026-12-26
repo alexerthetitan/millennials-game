@@ -77,7 +77,7 @@ export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip 
     const t = (now - since) / 1000, name = it.part;
     const pose = (who: Catcher, what: string, when: number, weight = 1, on?: { x: number; z: number; yaw: number }, body?: Intent): SlapPose | undefined => {
       const mine = clip(who, what);
-      return mine && weight > 0 ? { clip: mine, t: Math.max(0, when), weight, x: on && body ? on.x - body.x : 0, z: on && body ? on.z - body.z : 0, turn: on && body ? wrap(on.yaw - body.yaw) : 0, whole: true } : undefined;
+      return mine && weight > 0 ? { clip: mine, t: Math.max(0, when), weight, x: on && body ? on.x - body.x : 0, z: on && body ? on.z - body.z : 0, turn: on && body ? wrap(on.yaw - body.yaw) : 0, whole: true, eased: true } : undefined;
     };
     let his: SlapPose | undefined, theirs: SlapPose | undefined;
     if (name === 'steps' || name === 'where') theirs = pose(it.who, DOOR.look, (now - start) / 1000 * .85);

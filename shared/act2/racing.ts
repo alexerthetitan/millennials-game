@@ -32,6 +32,8 @@ const lifts = (t: number) => {
 const rises = (s: number) => OVER.sits + .03 * smooth(s / .35) + .2 * smooth((s - .25) / .55) + (OVER.end - OVER.sits - .23) * smooth((s - .6) / 1.7);
 /** The living room's open door stands on his left as he comes in: that arm stays at his side from here to there (metres). */
 const LEAF = { from: 5.15, till: 4.9 } as const;
+/** Seconds his hand takes to go out for them, at least. */
+const NEARS = .22;
 /** How far before them and how high (metres) their mouth is in DoorHush. */
 const MOUTH = { ahead: .18, high: { alex: 1.49, rada: 1.57, marica: 1.58, klax: 1.41 } as Record<Character, number> } as const;
 /** Losing one's balance backwards (SlipFallGetUp): so far into it, and how fast its feet run away from under it. Here they stay, and the
@@ -53,14 +55,14 @@ const side = (him: { x: number; z: number }, x: number, z: number, held: number)
 
 export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip | undefined) {
   /** `from`: the tick the part began; `since`: when that was here (ms on the round's clock); `dived`: when he went off; `nearing`: how far his hand is out. */
-  let part = '', from = 0, since = 0, dived = 0, nearing = 0, there: number | undefined, was: { his?: SlapPose; theirs?: SlapPose } = {}, left = was;
+  let part = '', from = 0, since = 0, dived = 0, nearing = 0, nearAt = 0, there: number | undefined, was: { his?: SlapPose; theirs?: SlapPose } = {}, left = was;
   return Object.assign(function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): Catching | undefined {
     const it: ChaseView | undefined = state.phase === 'playing' && state.moment?.kind === 'chase' && state.moment.id === 'race' ? state.moment : undefined;
     const { sebi } = state;
     if (!it || !sebi) { part = ''; was = left = {}; return undefined; }
     const you = at(it.who) ?? state.players.find((p) => p.character === it.who), ago = (tick: number) => now - (state.tick - tick) * TICK_MS;
     if (part !== it.part) {
-      part = it.part; left = was; from = it.at; since = ago(it.at); there = undefined; nearing = 0;
+      part = it.part; left = was; from = it.at; since = ago(it.at); there = undefined; nearing = 0; nearAt = now;
       if (part === 'falls') dived = since;
       else if (part === 'valve') dived ||= since - 1.4 * 1000;
       else dived = 0;
@@ -72,7 +74,7 @@ export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip 
     const t = (now - since) / 1000, name = it.part;
     const pose = (who: Catcher, what: string, when: number, weight = 1, on?: { x: number; z: number; yaw: number }, body?: Intent): SlapPose | undefined => {
       const mine = clip(who, what);
-      return mine && weight > 0 ? { clip: mine, t: Math.max(0, when), weight, x: on && body ? (on.x - body.x) * weight : 0, z: on && body ? (on.z - body.z) * weight : 0, turn: on && body ? wrap(on.yaw - body.yaw) * weight : 0, whole: true } : undefined;
+      return mine && weight > 0 ? { clip: mine, t: Math.max(0, when), weight, x: on && body ? (on.x - body.x) * weight : 0, z: on && body ? (on.z - body.z) * weight : 0, turn: on && body ? wrap(on.yaw - body.yaw) * weight : 0, whole: true, eased: true } : undefined;
     };
     let his: SlapPose | undefined, theirs: SlapPose | undefined;
     if (name === 'door') {
@@ -149,9 +151,9 @@ export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip 
       }
       // His right hand goes out for them while he is still running up, open: no fist before him. Not before he
       // has turned to them, or it would go through himself. `by`: he leans in.
-      const inside = you.z > 4.6 ? 1 : smooth((INSIDE.z + .08 - sebi.z) / .12), nears = Math.max(smooth(g / .3), smooth(((you.z > 4 ? 1.35 : 1.95) - far) / .55) * inside * smooth((Math.sin(sebi.yaw) * x + Math.cos(sebi.yaw) * z - .6) / .25) * (you.z > 4 ? smooth((t - .5) / .25) : 1), nearing), by = .22 * smooth(g / .35);
-      // Once out it stays out: it does not swing back with the run.
-      nearing = nears;
+      const inside = you.z > 4.6 ? 1 : smooth((INSIDE.z + .08 - sebi.z) / .12), nears = Math.min(nearing + (now - nearAt) / 1000 / NEARS, Math.max(smooth(g / .3), smooth(((you.z > 4 ? 1.35 : 1.95) - far) / .55) * inside * smooth((Math.sin(sebi.yaw) * x + Math.cos(sebi.yaw) * z - .75) / .2) * (you.z > 4 ? smooth((t - .5) / .25) : 1), nearing)), by = .22 * smooth(g / .35);
+      // Once out it stays out: it does not swing back with the run. And it takes its time: his chest comes round a little after his look.
+      nearing = nears; nearAt = now;
       const tucks = you.z > 4 ? smooth((LEAF.from - sebi.z) / (LEAF.from - LEAF.till)) * smooth((sebi.z - 3.4) / .3) : 0, reach = Math.min(far - by - ahead, .56 + .5 * smooth(g / .3));
       if (nears > 0 || tucks) {
         const grab = there === undefined ? undefined : pose('sebi', DOOR.grab, Math.min(.5, g * 1.1), smooth(g / .25)), gropes = eases(was.his?.over, t / .3);

@@ -11,6 +11,8 @@ import { slapClip, type SlapClip } from './slaps.ts';
 export interface SlapPose { clip: SlapClip; t: number; weight: number; x: number; z: number; turn: number;
   /** M-061: they stand still for it: the legs too, whatever they did. */
   whole?: true;
+  /** M-131: it comes in slowly, out of a run too: a turn they are in the middle of goes on until it has them. */
+  eased?: true;
   /** M-067: how much of the way the clip itself goes there is floor for, 0 to 1. */
   reach?: number;
   /** M-115a: metres the hips are kept higher: halfway from one stance to another the legs would be too long. */
