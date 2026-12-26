@@ -7,7 +7,7 @@ One look for everything that is chosen or pressed in the story moments: `shared/
   - `ring`: ONE press, when the ring has closed on it (every `do: 'press'` of a chase).
   - `hold`: held down; lit, and it fills all round (`do: 'hold'`).
   - `tap`: fast, again and again; two echoes beat round it (a `Moment`: the door, the insects).
-  - `hit`: lit. `miss`: the glass is cracked.
+  - `hit`: lit. `miss`: the glass is cracked. `missed` (the tick of the latest one missed) keeps the crack for half a second, fading, also while the next ring already closes.
 - `createTube`: who pulls harder; light is theirs, red is his.
 - Colours: navy, and dark red smoked glass under `.horror` (act 3), on phone and TV alike. `.no-blur` (client/blur.ts, a phone under 50 fps): the same without the blur, a little more tint.
 - `.watch` on the box: smaller and in the middle, for the TV and whoever only watches.

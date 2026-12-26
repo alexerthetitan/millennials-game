@@ -99,6 +99,9 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
   const grade = uniform(1);
   /** M-040: 1 in acts 1-2, 0 in act 3 and with ?look=old. */
   const newLook: AnyNode = uniform(0).onRenderUpdate(() => TONE.value);
+  // M-144: one for the whole wall, the warm-up too. three keeps built materials by this object's id: one per feed built every
+  // material again for each camera, 20 s of the TV's loading.
+  const outputs = sceneOutputs();
   const feeds: Feed[] = cameras.map((camera) => {
     const texel = uniform(new THREE.Vector2(1, 1));
     const target = new THREE.RenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false });
@@ -120,7 +123,7 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
     plane.frustumCulled = false;
     composite.add(plane);
     const scenePass = pass(scene, camera);
-    scenePass.setMRT(sceneOutputs());
+    scenePass.setMRT(outputs);
     const empty = new THREE.RenderPipeline(renderer);
     return { camera, target, texel, plane, scenePass, pipeline: empty, cheap: empty, owned: [], cheapOwned: [] };
   });
@@ -290,7 +293,9 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
     const culled: THREE.Object3D[] = [];
     scene.traverse((o) => { if (o.frustumCulled) { culled.push(o); o.frustumCulled = false; } });
     const p = pass(scene, feeds[0].camera);
-    p.setMRT(sceneOutputs());
+    p.setMRT(outputs);
+    // The feeds' own pictures, in their order: a pass with others has other materials.
+    for (const { name } of feeds[0].scenePass.renderTarget.textures) p.getTexture(name);
     try {
       // compileAsync reads the drawing-buffer size synchronously, before its first await.
       feedSize = regions[0];
