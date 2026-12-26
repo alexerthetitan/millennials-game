@@ -1311,6 +1311,8 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **The rat's fur follows the lamp:** in a hall with its lamp off it is drawn at .4 of its light, so that it does not shine over a black floor.
 - **Faces in the washing machine's film:** calm while they open it, panic from the first picture after the cut, at once (`pace: Infinity`); the film is too short to ease into it.
 - **The hand lets go of the porthole at 2.1 s** and goes straight down beside the knee. Later (2.3 s) the elbow folded to 100 degrees behind the back and the forearm cut through the sleeve.
+- **Klax's shirt under the arms**: the grey patch behind the shoulder was not in the texture. The shirt's normals are right with the arms held out, as modelled; with the arm down the cloth at the armpits folds and about a thousand of them a side face the wrong way. New ones, fitted over 35 poses of the game, only there (`tools/players/shirt.mjs`, after pack.mjs). Nothing else in the files changed. Frightened, a faint light stays on the fold of the right side.
+- **The film's views are drawn once while the TV loads** (host/monitor.ts, `FILM_VIEWS`): what a camera draws for the first time costs about 4 ms a thing, and the film looks where the hall's camera never does: three stops of .2 to .5 s, one a cut. Now the longest gap is 33 ms; the same work, about a second, is behind the loading bar. WebGPU only; on WebGL 2 it was not measured.
 
 ## M-129, the cockroaches once more (2026-12-25, branch card/m-129b)
 - **Why:** the first brushing failed the stricter animation check: hands in the air beside the legs, a stiff claw, a calm face, planted feet, a look into an empty shirt.

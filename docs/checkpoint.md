@@ -13,7 +13,8 @@ Branch card/m-129 (logs/.wt/m-129), on top of card/m-115a (34ddfa2) and main 0a5
 - DONE: seen on the real pages: `flowTick` (everything moves in every picture), `filmLit` (the film in a dark hall), the notebook page out of the drum, the porthole knocked wide. M-115a's film light is in as 6b34f6b and 00c781f, picked one by one: that card's own join brings them again. `lamp.film` only when WET is on (shared/world.ts).
 - DONE: the washing machine passed the animation check (round 6) and was filmed for Xer. M-115a's light commits 34795e0, 490a90f and b99019f are in as well, picked one by one.
 - DONE: the running rat passed (round 7). The arm that lets go of the porthole is calmer (018c3b9), all four players packed again.
-- NOW: round 8 of the check, that arm only; one perf pass.
+- DONE: the arm (round 8 passed on all four), Klax's shirt under both arms, one perf pass, the TV's stops at the film's cuts.
+- NOW: rests until Xer's yes and the merge turn (after card/m-137). THEN: join main, a few bot runs, `npm run check`.
 - NEXT: the checker's word, the clips to Xer, the coordinator's turn to join main (after M-137).
 - For the join with M-112: its drawers open in `snatch()` through `this.items.open`; `moments` is the same field in both.
 
