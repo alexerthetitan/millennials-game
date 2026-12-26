@@ -43,6 +43,10 @@ export const MOOD_TABLE: Record<Reason, readonly Feeling[]> = TABLE;
 /** The win scene: in the dark before the lights, and then to its end. */
 export const WIN_MOODS = { dark: 'scared', party: 'happy' } as const satisfies Record<string, Mood>;
 
+/** M-115a: pulling at the thermostat. Low on purpose: at full strength the brows leave no eyes, seen from the film camera.
+ *  Rada's brow is so light that any frown does it: a fright with the teeth showing. */
+const STRAIN: Feeling = { mood: 'angry', strength: .3 }, STRAINS: Partial<Record<Character, Feeling>> = { rada: { mood: 'scared', strength: .5 } };
+
 /** Metres. */
 const NEAR = 4, SLAM = 6;
 const CALM: Feeling = { mood: 'neutral' };
@@ -107,6 +111,7 @@ export function createFeelings() {
   }
   function of(player: Player, state: Snapshot): Feeling {
     if (state.phase !== 'playing' && state.phase !== 'lost') return CALM;
+    if (state.moment?.kind === 'hammer' && state.moment.who === player.character) return STRAINS[player.character] ?? STRAIN;
     for (const why of ROWS) {
       let t = since(why, player, state);
       if (t === undefined) continue;

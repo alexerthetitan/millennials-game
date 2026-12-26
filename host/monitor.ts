@@ -16,12 +16,14 @@ import { createOverlay } from './overlay.ts';
 import type { ThreeRenderer, TvKit } from '../shared/level/model.ts';
 import { usePersonKit } from '../shared/characters/person.ts';
 import { useGrannyKit } from '../shared/granny/light.ts';
-import { ACTS } from '../shared/constants.ts';
+import { ACTS, HZ } from '../shared/constants.ts';
 import { createStatic } from '../shared/static.ts';
 import { nextFocus, type Focus } from './focus.ts';
 import { createBanner } from './votes.ts';
 import type { Recorder } from './recorder.ts';
 import { createInset } from './inset.ts';
+import { aim, flowing, shotOf, type Shot } from '../shared/moment.ts';
+import { createMomentBar } from '../shared/momentbar.ts';
 import { createOmens } from './omens.ts';
 import { createShades } from './shades.ts';
 import { createFloorSign } from './floorsign.ts';
@@ -37,7 +39,7 @@ import { apartmentSources } from '../shared/level/sources.ts';
 import { hook } from '../shared/hooks.ts';
 import type { AditaShow } from '../shared/adita/show.ts';
 import { liftShot } from '../shared/adita/story.ts';
-import { createStory, type Shot } from '../shared/granny/story.ts';
+import { createStory } from '../shared/granny/story.ts';
 import { RED } from '../shared/level/apartment.ts';
 
 /** M-039: ms from the wall being ready to loading Adiță (after the win scene's people have begun). */
@@ -45,8 +47,6 @@ const ADITA_AFTER = 6000;
 
 /** The camera that becomes the win scene's (its room is where the scene is). */
 const LIVING = feeds.findIndex((feed) => feed.id === 'living');
-/** On the climb this one is the landing's. */
-const LANDING = feeds.findIndex((feed) => feed.id === RED.door);
 
 type Region = { x: number; y: number; w: number; h: number };
 
@@ -188,7 +188,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   host.dataset.attempt = String(attempt);
   const snow = createStatic(host);
   const banner = createBanner(host);
-  const inset = createInset(host);
+  const inset = createInset(host), bar = createMomentBar(host);
   const sign = createFloorSign(host);
   const announcer = createAnnouncer(host);
   banner.update(first);
@@ -230,10 +230,11 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   let full = true;
   let aimedAct = 1, aimedStairs = false;
   /** M-052: the landing over the whole screen, while Adiță comes out of its lift: the picture it is taken from. */
-  let shot: ReturnType<typeof liftShot> | Shot, stage = LANDING;
-  /** M-119: the same for the end of Proprietara's evening, in her living room: a scene, its picture moves. */
+  let shot: Shot | undefined, solo = -1;
+  /** The tick the film camera is at, between two of the server's, and when that was. */
+  let flow = 0, flowed = 0;
+  /** M-119: the end of Proprietara's evening, in her living room. */
   const story = createStory();
-  let cutTo: string | undefined;
   let wasOffscreen = false;
   let captured = false;
 
@@ -251,13 +252,13 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       const y = Math.round(row * height / 3);
       const w = Math.round((column + 1) * width / 3) - x;
       const h = Math.round((row + 1) * height / 3) - y;
-      regions[i] = shot && i === stage ? { x: 0, y: 0, w: width, h: height } : !filming ? { x, y, w, h } : i === LIVING ? { x: 0, y: 0, w: width, h: height } : { x: 0, y: 0, w: 1, h: 1 };
+      regions[i] = i === solo ? { x: 0, y: 0, w: width, h: height } : !filming ? { x, y, w, h } : i === LIVING ? { x: 0, y: 0, w: width, h: height } : { x: 0, y: 0, w: 1, h: 1 };
       if (filming) return;
-      cameras[i].aspect = shot && i === stage ? width / height : w / h;
+      cameras[i].aspect = i === solo ? width / height : w / h;
       cameras[i].updateProjectionMatrix();
     });
     if (filming) cameras[LIVING].aspect = width / height;
-    backend.configure(quality, regions, width, height, shot && stage);
+    backend.configure(quality, regions, width, height, shot && solo);
     full = true; // the targets were resized: every tile must be drawn again before any is skipped
   }
 
@@ -361,13 +362,16 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       }
       previous = now;
       const state = clock.sample(now);
-      const lift = liftShot(state.stairs, state.tick), scene = lift ? undefined : story(state), next = lift ?? scene;
-      const cut = scene ? scene.key !== cutTo : next !== shot, wide = !!next !== !!shot;
+      // One feed has the whole screen, from a film camera. M-052: the lift, M-115a: a moment, M-119: the end of her evening.
+      flow = flowing(flow, (now - flowed) / 1000 * HZ, state.tick);
+      flowed = now;
+      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(state, flow, true) ?? story(state);
+      const next: Shot | undefined = lift ? { ...lift, feed: RED.door, key: 'lift' + lift.fov } : film;
+      const cut = next?.key !== shot?.key, one = next ? feeds.findIndex((f) => f.id === next.feed) : -1, wide = one !== solo;
       shot = next;
-      cutTo = scene?.key;
-      if (wide) host.classList.toggle('film', !!scene);
-      stage = scene ? LIVING : LANDING;
+      solo = one;
       if (wide) resize();
+      if (cut) host.classList.toggle('film', !!film);
       if (cut || state.act !== aimedAct || !!state.stairs !== aimedStairs) {
         // The flip moves Andrei's camera behind the red door.
         aimedAct = state.act;
@@ -382,15 +386,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
         });
         full = true;
       }
-      if (shot && (cut || scene)) {
-        const camera = cameras[stage];
-        camera.position.set(shot.x, shot.y, shot.z);
-        // Framed for 16:9: a narrower screen sees the same width.
-        camera.fov = 2 * Math.atan(Math.tan(shot.fov * Math.PI / 360) * Math.max(1, 16 / 9 / camera.aspect)) * 180 / Math.PI;
-        camera.lookAt(shot.tx, shot.ty, shot.tz);
-        camera.updateProjectionMatrix();
-        camera.updateMatrixWorld();
-      }
+      if (shot) aim(cameras[solo], shot);
       chosen.renderer.info.reset();
       world.update(state);
       omens.before(state);
@@ -405,17 +401,17 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       world.scene.updateMatrixWorld();
       const offscreen = chosen.keeps(quality, !!world.model);
       if (offscreen !== wasOffscreen) { wasOffscreen = offscreen; full = true; }
-      focus = shot ? { index: stage, since: now } : nextFocus(state, rooms, focus, now);
-      if (shot) chosen.lens(cameras[stage], regions[stage].h);
+      focus = shot ? { index: solo, since: now } : nextFocus(state, rooms, focus, now);
+      if (shot) chosen.lens(cameras[solo], regions[solo].h);
       canvas.dataset.focus = String(focus.index);
       for (const [index] of cameras.entries()) {
         const stride = index !== focus.index && chosen.name === 'webgpu' ? quality.others ?? quality.stride : quality.stride;
         if (offscreen && !full && (index + frames) % stride) continue;
-        if (shot && index !== stage) continue;
-        world.showRoom(feeds[index].id, shot && index === stage ? shot : undefined, index === focus.index);
+        if (shot && index !== solo) continue;
+        world.showRoom(feeds[index].id, shot && index === solo ? shot : undefined, index === focus.index);
         if (guest) {
           // One camera is enough for the shaders; its lamp must be on for the shadow's (too faint to see).
-          guest.visible = index === (shot ? stage : LIVING);
+          guest.visible = index === (shot ? solo : LIVING);
           if (guest.visible) { world.keyLight.intensity ||= 1e-6; world.keyLight.shadow.autoUpdate = true; }
         }
         if (warmFrames > 0 && index !== focus.index && chosen.name === 'webgpu') chosen.draw(index, regions[index], offscreen, true);
@@ -438,7 +434,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       // M-029: the red room (someone alone in it) or Sebi on a ceiling, shown large.
       shades.frame(canvas, regions);
       omens.frame(canvas, regions);
-      inset.frame(state, canvas, regions);
+      if (shot) inset.clear(); else inset.frame(state, canvas, regions);
+      bar.frame(state.moment, !!shotOf(state, state.tick, true));
       canvas.dataset.insetMs = inset.cost().toFixed(2);
       paint(state, !!shot);
       canvas.dataset.frame = String(++frames);
@@ -562,6 +559,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     startRound();
   }
 
+  /** The film camera of the ending lets go of the screen. */
+  function calm() { shot = undefined; solo = -1; host.classList.remove('film'); }
   // M-095, dev only: the people and the hall for tools/snatch, which films the snatch one picture at a time.
   async function takenStage() {
     const chosen = backend!, loan = world.borrow();
@@ -569,7 +568,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     chosen.renderer.setAnimationLoop(null);
     filming = true;
     resize();
-    for (const it of [snow, banner, inset, omens, shades, sign, announcer]) it.dispose();
+    for (const it of [snow, banner, inset, bar, omens, shades, sign, announcer]) it.dispose();
     const { createTaken } = await import('../tools/snatch/scene.ts');
     const stage = createTaken({ scene: world.scene, camera: cameras[LIVING], loan, light: world.keyLight, people: cast.mourn() });
     return { stage, canvas, draw: () => screenful(chosen) };
@@ -590,9 +589,11 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       const set = world.strike();
       if (!set || !cast) throw new Error('the scene is not ready');
       filming = true;
+      calm();
       snow.dispose();
       banner.dispose();
       inset.dispose();
+      bar.dispose();
       omens.dispose();
       shades.dispose();
       sign.dispose();
@@ -623,6 +624,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     snow.dispose();
     banner.dispose();
     inset.dispose();
+    bar.dispose();
     omens.dispose();
     shades.dispose();
     sign.dispose();

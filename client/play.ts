@@ -19,6 +19,10 @@ import { approachable, helpOf, helpReady, lockedDoor, outlineState, shapeKey, us
 import { HEART, heartsOf } from '../shared/lives.ts';
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
+import { FINALE } from '../shared/finale.ts';
+import { aim as aimFilm, flowing, shotOf } from '../shared/moment.ts';
+import { createMomentBar } from '../shared/momentbar.ts';
+import { catcher } from '../shared/level/throw.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { createTilt } from './hits.ts';
 import { BLOOD, createBlood, grabbed } from './blood.ts';
@@ -125,7 +129,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (document.fullscreenElement) void document.exitFullscreen().catch(() => {});
   }
   app.innerHTML = `<div class="play${desktop ? ' desktop' : ''}">
-    <div class="vignette"></div><div id="chased" aria-hidden="true"></div><div id="dot" aria-hidden="true"></div>
+    <div class="vignette"></div><div id="chased" aria-hidden="true"></div><div id="hot" aria-hidden="true"></div><div id="dot" aria-hidden="true"></div>
     <div id="lives" role="img" hidden></div>
     <div id="look" aria-label="${controls.look}"></div>
     <div id="stick" aria-label="${controls.move}"><i></i><b class="run"></b></div>
@@ -133,6 +137,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div class="temperature" aria-label="${monitor.temperature}"><b></b>
       <span class="scale"><i></i></span><strong>${monitor.degrees(ROUND.target)}</strong></div>
     <button id="use" disabled>${controls.use}</button>
+    <button id="throw" data-key="${controls.throwKey}" aria-label="${controls.throwAria}" hidden>${controls.throw}</button>
     <div id="bag" role="toolbar" aria-label="${controls.inventory}"></div>
     <div id="hiding" role="status" hidden><strong></strong><span>${desktop ? hiding.detailKey : hiding.detail}</span></div>
     <div id="breath" role="alert" hidden><i></i><strong>${hiding.breathWarn}</strong><span>${desktop ? hiding.breathKey : hiding.breath}</span></div>
@@ -619,7 +624,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || gripping() || rooted || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || latest.paused || !menu.hidden || upright() || document.hidden
+    if (!online || gripping() || rooted || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || latest.paused || latest.moment || !menu.hidden || upright() || document.hidden
       || standStill(latest.stairs?.lift, latest.tick)) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
@@ -727,8 +732,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     pace();
     send();
   }
+  /** M-115a: THROW is held. */
+  let aiming = false;
   function reset() {
     keys.clear();
+    aiming = false;
+    root.querySelector('#throw')!.classList.remove('aiming');
     strafe = forward = 0;
     holds.drop();
     release();
@@ -875,6 +884,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }, { signal: controller.signal });
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
+      // M-115a: every E is a tap while the moment lasts.
+      if (latest.moment) { if (e.code === 'KeyE') moment.hit(); return; }
       if (blind() && !(e.code === 'KeyE' && swing())) return;
       const letters = performance.now() - sheetAt > 600;
       // M-028: a vote card up (and no lecture sheet of your own): the digits vote.
@@ -889,6 +900,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       if (vote) { vote.click(); return; }
       // M-027: 1–5 pick a slot, G drops the picked item (the digits answer the lecture while its sheet is up).
       if (!sheetOpen && !ghost && /^Digit[1-5]$/.test(e.code)) { choose(Number(e.code.slice(5)) - 1); return; }
+      if (!sheetOpen && !ghost && e.code === 'KeyG' && mayThrow()) { wind(); return; }
       if (!sheetOpen && !ghost && e.code === 'KeyG' && picked !== undefined) { discard(picked); return; }
       const answer = e.code === 'Digit1' || letters && e.code === 'KeyA' ? 'A' : e.code === 'Digit2' || letters && e.code === 'KeyB' ? 'B' : '';
       if (answer) root.querySelector<HTMLButtonElement>(`#lecture:not([hidden]) .choices button[data-key="${answer}"]:enabled`)?.click();
@@ -904,12 +916,24 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       }
     }, { signal: controller.signal });
     window.addEventListener('keyup', (e) => {
+      if (e.code === 'KeyG') letFly(true);
       if (e.code !== 'KeyE' || !pressing) return;
       release();
       tap();
       send();
     }, { signal: controller.signal });
   }
+  // M-115a: THROW: held it lights up whoever would catch the thermostat, let go it flies.
+  const throwIt = root.querySelector<HTMLButtonElement>('#throw')!, hotEdge = root.querySelector<HTMLElement>('#hot')!;
+  const mayThrow = () => !!latest.finale && carrying === 'thermostat' && !held && !hidden && !blind();
+  function wind() { if (mayThrow()) { aiming = true; throwIt.classList.add('aiming'); } }
+  function letFly(go: boolean) {
+    if (!aiming) return;
+    aiming = false;
+    throwIt.classList.remove('aiming');
+    if (go && online && mayThrow()) { socket.emit('interact', { kind: 'throw', yaw }); navigator.vibrate?.(40); }
+  }
+  holds.hold(throwIt, { down: wind, move() {}, up(cancelled) { letFly(!cancelled); } });
   holds.hold(use, {
     down() {
       press();
@@ -940,6 +964,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       send();
     },
   });
+  /** M-115a: the film camera and its bar; the whole page is the button. */
+  const moment = createMomentBar(root, { words: { hammer: controls.pull }, ...(desktop ? { key: 'E' } : {}), tap() { if (online) { socket.emit('tap'); navigator.vibrate?.(12); } return online; } });
   const interval = setInterval(send, TICK_MS);
 
   const lag = lateness();
@@ -963,6 +989,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // They end before the flight up.
     if (carol.on && !filmed) { yaw = -Math.PI / 2; pitch = 0; }
     if ((snatch.on || carol.on) && !filmed) { reset(); voice.hush(); if (!desktop) sheet.close(); pad.close(); pc.close(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
+    // M-115a: every screen goes to the film camera: whatever was held or open is let go.
+    if (state.moment && !latest.moment) { reset(); if (!desktop) sheet.close(); pad.close(); pc.close(); tip.hidden = true; }
     // M-081. (His face may come before the blood.)
     if (!last) dark.update(state, me, roundNow(), { held: grab.held, at: seen ? roundNow() + (omens.bloody ? HIT.grab * 1000 : 0) : undefined, calm: !!state.calm || !!state.noScares, late: late / 1000 });
     const mine = state.players.find((p) => p.character === me)!;
@@ -1054,6 +1082,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     // Clothes show a chip; the thermostat is the objective line below.
     if (carrying !== player.carrying) carry.hidden = (carrying = player.carrying) !== 'clothes';
+    if (throwIt.hidden === mayThrow()) { throwIt.hidden = !mayThrow(); letFly(false); }
+    const heat = carrying === 'thermostat' ? Math.max(0, ((player.hot ?? 0) * FINALE.burnTicks - FINALE.glowTicks) / (FINALE.burnTicks - FINALE.glowTicks)) : 0;
+    hotEdge.style.setProperty('--hot', heat ? String(.35 + .65 * heat) : '0');
     // M-051: while a floor's mini game runs its line stays, for ghosts too.
     const gone = !!player.ghost, goal: ReturnType<typeof currentGoal> = gone && !playing(state.stairs) ? { text: '' } : currentGoal(state, me);
     counted('count', gone ? '' : radiatorCount(state, me));
@@ -1179,7 +1210,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // come out: no outline, USE stays live.
     const kind = picked === undefined ? undefined : pocket[picked];
     const options = held || ghost || inside || seat ? [] : allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying,
-      me: me ?? undefined, act: latest.act, red: latest.red, sebi: approachable(latest.sebi) && !latest.players.find((p) => p.character === me)?.talkRest ? latest.sebi : undefined, heat: latest.heat,
+      me: me ?? undefined, act: latest.act, red: latest.red, sebi: approachable(latest.sebi) && !latest.finale && !latest.players.find((p) => p.character === me)?.talkRest ? latest.sebi : undefined, heat: latest.heat,
       items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs, closed: latest.closed, lockup: latest.lockup });
     // M-030 step 2: a held valve stays the target while it is still one in front (the server counts on it the same way).
     // M-091: and so does everything else that was pressed.
@@ -1236,7 +1267,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     outline.show(key, state ?? 'neutral', now, renderer);
     // Only one outline at a time: whatever USE would act on (an object, Sebi) comes first. Clothes in the arms can be
     // dropped anywhere: that is no object.
-    people.show(selected?.kind === 'sit' ? undefined : friend?.character, now, renderer);
+    const reached = aiming ? catcher({ ...player, yaw }, latest.players.filter((p) => p.character !== me && p.connected && !p.hidden && !p.ghost && !p.held && p.locked !== 'in'), latest.closed)?.character : undefined;
+    people.show(aiming ? reached : selected?.kind === 'sit' ? undefined : friend?.character, now, renderer);
     const closed = !!selected && latest.closed.includes(selected.id);
     // M-029: someone else is in the red room: its door does not open.
     const occupant = selected?.kind === 'red' && latest.red?.inside && latest.red.inside !== me ? latest.red.inside : undefined;
@@ -1311,6 +1343,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   if (eyes) { const render = renderer.render; renderer.render = (...what) => { drawn++; render.apply(renderer, what); }; }
   /** M-106: where they were in the last frame. */
   let stood: { x: number; z: number } | undefined;
+  /** M-115a: this page's own lens, while the film camera has the picture. */
+  let lens: number | undefined;
+  /** M-115a: the tick the film camera is at, between two of the server's. */
+  let flow = 0;
   let turnedAt = 0;
   const loop = (now: number) => {
     guardBlur(now);
@@ -1334,11 +1370,22 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
-    const pinned = gripped ?? mine;
+    flow = flowing(flow, span * HZ, state.tick);
+    // (Of the picture's own state, not the latest: the cut and the bodies come together.)
+    const shot = shotOf(state, flow, false);
+    world.clearStools(!!shot?.key.startsWith('hammer'));
+    moment.frame(latest.moment, !!shot);
+    if (shot ? lens === undefined : lens !== undefined) {
+      root.classList.toggle('in-moment', !!shot);
+      if (shot) lens = camera.fov; else { camera.fov = lens!; lens = undefined; camera.updateProjectionMatrix(); }
+    }
+    const pinned = gripped ?? mine ?? (shot && !ghost ? latest.players.find((p) => p.character === me)
+      // The server has them at the thermostat already, the picture cuts there a moment later: until then the eye stays.
+      : latest.moment?.kind === 'hammer' && latest.moment.who === me && latest.phase === 'playing' && !ghost ? stood : undefined);
     const puzzle = state.stairs?.puzzle, grip = !ghost && puzzle?.kind === 'adverts' && puzzle.granny.grip, prey = grip && state.players.find((p) => p.character === grip.who);
     const walk = prey && stood && inTheirWay(stood, wish, [puzzle.granny, prey]) ? { ...wish, x: 0, z: 0 } : wish;
     const player = stood = pinned ? local.pin(pinned, now) : local.frame(walk, ghost ? outdoors(latest) : lanes(latest.closed, latest.stairs, me), now,
-      (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' ? REDROOM.carrySlow : 1));
+      (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' && !latest.finale?.alone ? REDROOM.carrySlow : 1));
     fabric(state, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
     ear = player;
     const heard = !ghost && !snatch.on && !carol.on && online, spying = latest.sebi?.check, checked = !!hidden && spying?.phase === 'hold' && (spying.spot === hidden || spying.spot === 'red' && hidden.startsWith('red'));
@@ -1380,9 +1427,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     updateAim(player, now);
     valve();
-    world.view(camera.position, ghost ? undefined : den.view.yaw, den.view.pitch);
-    world.update(state, me, throat.eye);
-    const facing = throat.look(camera, throat.eye && world.grannyHead(hisHead));
+    if (shot) { world.hide(undefined, 0, { spot: undefined, calm: true, shut: false }); aimFilm(camera, shot); }
+    world.view(camera.position, ghost ? undefined : shot ? Math.atan2(shot.x - shot.tx, shot.z - shot.tz) : den.view.yaw, shot ? 0 : den.view.pitch);
+    world.update(state, shot ? undefined : me, throat.eye);
+    if (latest.finale && carrying === 'thermostat' && !shot && !ghost && !held) world.inHand(camera, aiming);
+    const facing = !shot && throat.look(camera, throat.eye && world.grannyHead(hisHead));
     if (facing) ({ yaw, pitch } = facing);
     const guest = black ? undefined : world.warm();
     if (guest) world.scene.add(guest);
@@ -1395,7 +1444,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       free: !taken && !black && !den.nook && !latest.paused && latest.sebi?.target !== me && !(latest.stairs?.mistake?.kind === 'lock' && latest.tick - latest.stairs.mistake.tick < RATS.darkTicks) });
     if (black) { renderer.clear(); drawn = 0; } else if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else renderer.render(world.scene, camera);
     guest?.removeFromParent();
-    if (!black) { const floor = latest.stairs?.puzzle; hand.hold(ghost || hidden || held ? undefined : picked !== undefined ? pocket[picked] : floor?.kind === 'lamp' && !floor.open && floor.handle.by === me ? 'clanta' : undefined, now); }
+    if (!black) { const floor = latest.stairs?.puzzle; hand.hold(shot || ghost || hidden || held ? undefined : picked !== undefined ? pocket[picked] : floor?.kind === 'lamp' && !floor.open && floor.handle.by === me ? 'clanta' : undefined, now); }
     if (!black) hand.draw(renderer, camera, now, !!(wish.x || wish.z), latest.dark.includes(roomAt(player) ?? ''));
     if (!black) wool.draw(renderer, now);
     blood.draw(renderer, night, see);
@@ -1428,6 +1477,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     socket.off('page', read);
     sermon.dispose();
     ballot.dispose();
+    moment.dispose();
     pad.dispose();
     announcer.dispose();
     leaf.dispose();

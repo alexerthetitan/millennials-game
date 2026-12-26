@@ -93,3 +93,5 @@ export function createCatching(clip: (who: Catcher, name: string) => SlapClip | 
 /** A friend's slap that is just fading out, and his over it; M-072: the walk by the ear, and the slap or the pull that led to it over that. */
 export const over = (under: SlapPose | undefined, top: SlapPose): SlapPose => !under ? top
   : { ...under, x: under.x + top.x, z: under.z + top.z, turn: under.turn + top.turn, whole: true, over: under.over ? over(under.over, top) : top };
+/** M-115a: the pose in it that has hands to put somewhere, if any. */
+export const working = (pose: SlapPose | undefined): SlapPose | undefined => { for (let it = pose; it; it = it.over) if (it.work) return it; return undefined; };

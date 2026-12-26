@@ -3,12 +3,10 @@
 import { EVENING, HZ } from '../constants.ts';
 import type { Point } from '../level/apartment.ts';
 import { GRANNY } from '../level/stairs.ts';
+import type { Shot } from '../moment.ts';
 import type { Snapshot } from '../protocol.ts';
 import { FILM, ss, STORY_TICKS } from './attack.ts';
 
-export interface Shot { x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number;
-  /** The room whose camera it takes; another `key`, another picture: a cut. */
-  feed: 'living'; key: string }
 /** The room she is in, a hand's breadth from its walls, and what is too tall to look over (her chair, the wardrobe). */
 const ROOM = { x0: 7.2, x1: 11.6, z0: .85, z1: 4.4 }, TALL = [{ x: 10.05, z: 2.45, w: 1.2, d: 1.2 }, { x: 11, z: 0, w: 1, d: 1 }];
 /** By the door, over the dead set to her empty chair. From beside the way out: both faces, then the shut door. */

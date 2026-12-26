@@ -4,6 +4,7 @@ import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './cons
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
 import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
+import { ANVIL, FINALE } from './finale.ts';
 import { hideout } from './level/hideouts.ts';
 import { lampSpot } from './level/lamp.ts';
 import { PC_SEAT, seatById } from './level/seats.ts';
@@ -178,6 +179,23 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (has === 'zara' && every(1.5 * HZ)) add('pageRustle', near(ear, him!, 8), from(him!));
     if (has === 'ceai' && every(3 * HZ)) add('teaSip', near(ear, him!, 8), from(him!));
     if (items.drop && items.drop.tick !== prior.drop?.tick) add('dropThud', near(ear, items.drop, 8) * .6, from(items.drop));
+  }
+
+  // M-115a: the ending.
+  const end = now.finale, wasEnd = before.finale;
+  if (end) {
+    if (end.phase === 'rush' && every(HZ)) add('heatRoar', personal ? .45 + .4 * Math.min(1, (now.tick - end.since) / (20 * HZ)) : .5);
+    if (end.phase === 'chase' && wasEnd?.phase === 'rush') add('powerCut', 1);
+    if (end.blows > (wasEnd?.blows ?? 0)) add('hammerSmash', personal ? Math.max(.3, near(ear, ANVIL, 14)) : .9, from(ANVIL));
+    if (end.air && end.air.tick !== wasEnd?.air?.tick) add('throwWhoosh', near(ear, end.air.from, 9), from(end.air.from));
+    if (wasEnd?.air && !end.air && now.red?.thermostat === 'carried') { const by = now.players.find((p) => p.carrying === 'thermostat'); if (by) add('catchIt', near(ear, by, 9), from(by)); }
+    if (mine && (mine.hot ?? 0) >= FINALE.glowTicks / FINALE.burnTicks && mine.carrying && every(HZ / 2)) add('handSizzle', mine.hot!);
+  }
+
+  const it = now.moment, was2 = before.moment;
+  if (it?.kind === 'hammer') {
+    if (it.thrust !== undefined && it.thrust !== was2?.thrust) add('dropThud', .7, from(ANVIL));
+    if (it.end?.won && !was2?.end) add('catchIt', 1, from(ANVIL));
   }
 
   const red = now.red, old = before.red;

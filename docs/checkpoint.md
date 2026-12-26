@@ -1,3 +1,14 @@
+# Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · DONE, waits for its turn to join main
+**Round 3 of the repairs (26 Dec).** The checker's round 2 said FAIL (the pull, both endings, the TV's light). Done since 2b35c2b: a filmed pull with both hands (CMU 18_06) in heaves, filmed steps back (76_11, clip `Reel`) after a win and one after a loss, a visible loss (he drags it back, the camera follows, the blow comes 17 ticks later, the picture stays 1.5 s), one real light for every film picture on the TV (`lamp.film`), cracks and a flicker with each blow, Sebi off the cupboard (`STAND`).
+
+**Now:** the animation checker said PASS on 6f47d6a; main d448034 is joined after it (f45eaef), check and bots done (docs/DECISIONS.md), Xer's clip "17 Ciocanul.mp4" is with the coordinator (films: logs/m115/clip17.sh, cut17.py). Waits for Xer's yes, then the coordinator's turn, before M-123. The last review's findings are all repaired and looked at in the real pages (logs/m115/look8.sh). Then the TV's burnt out cameras from 16 to 20 °C (found by M-139): `CAMERA_LIT` in shared/level/look.ts; stills: logs/m115/light.sh.
+
+Branch card/m-115a (logs/.wt/m-115a), main d448034 (M-056b, M-109b, M-112, M-127, M-136) joined. Not pushed, not in main yet. 26 Dec: light 6b34f6b, 00c781f, 34795e0 (M-115b, M-117, M-128, M-129 take them); after it the bigger heaves, the wreck, the smooth clock. Review, bots, measurements of all eight cases (logs/m115/check/r4-all.txt) and films (logs/m115/send/r4) are done; the checker's full round failed by three things in the pull (it flew to the hands, the loser looked at the ceiling, Sebi's grip), repaired; a short round on these is asked for. After PASS: join main, check, one look in a browser, last clips to the coordinator, vault report; merge only on the coordinator's turn. Before: round 2 of the animation checker (logs/m115/pose/FOR-CHECKER.md), then Xer on the new clip, then the coordinator gives the turn. Choices: docs/DECISIONS.md, M-115a.
+- DONE: rules (shared/finale.ts, server/finale.ts, `ending()` in server/room.ts and server/sebi.ts, shared/level/throw.ts), phone, TV, sounds, texts, bots (`finale()` in scripts/sim-run.ts). Tests: tests/m115-finale.test.ts. Bots, the ending only: `node logs/m115/end.mjs ROUNDS PLAYERS`.
+- The hammer is a full-screen moment with taps (shared/moment.ts, server/moment.ts, shared/momentbar.ts): docs/cards/M-115-moment.md. Real pages and clips of it: `logs/m115/look3.sh`. The filmed pull: tools/moves/tug.mjs (again after pack.mjs).
+- Reviewed, findings fixed. Pictures: `logs/m115/look.sh` (its copy of the game: logs/m115/shot; `fit.sh` fits the blow). Report: vault Codex/Reports/M-115a - report.md.
+- NEXT, M-115b: the door goes into `home()` in server/room.ts, as a second moment.
+
 # Run (2026-12-25): M-127 the film of the Santas at the building's door · DONE, joined into main
 Branch card/m-127 (logs/.wt/m-127). Choices: docs/DECISIONS.md, M-127.
 - Times, door, black parts: shared/santas/story.ts. Playing: shared/santas/film.ts. The door's look: shared/santas/door.ts. Rules: `carol`, `skipCarol` in server/room.ts. Files: shared/santas/film. Tests: tests/m127-santas.test.ts.
@@ -392,6 +403,7 @@ Nothing to resume. Waiting for Xer's review; do not start another card.
 STATUS: DONE. Nothing to resume. M-030 committed (last d09c96a), M-031 committed (3 commits, see git log),
 reports in the vault: Codex/Reports/M-030 - report.md and Codex/Reports/M-031.md; Codex/PROGRESS.md updated.
 Waiting for Xer's review; do not start another card.
+
 
 ## Working notes from the run (history, not a to-do)
 

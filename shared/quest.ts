@@ -24,7 +24,7 @@ export class EarlySteps {
   }
 }
 
-type State = Pick<Snapshot, 'red' | 'players' | 'heating' | 'temperature' | 'holdTicks'> & Partial<Pick<Snapshot, 'heat' | 'stairs' | 'quest'>>;
+type State = Pick<Snapshot, 'red' | 'players' | 'heating' | 'temperature' | 'holdTicks'> & Partial<Pick<Snapshot, 'heat' | 'stairs' | 'quest' | 'finale'>>;
 export interface Step { text: string; /** In small under it: what the stairs ask for just now. */ also?: string }
 
 /** Where they are on the path. `climbing`: away from the flat; `me`: the phone's own player. */
@@ -42,6 +42,8 @@ export function questStep(state: State, climbing: boolean, me?: Character): Step
     if (stairs!.floor === TOP) return { text: stairs!.hello !== undefined && stairs!.odd?.length ? quest.copy : stairwell.goal };
     return { text: stairwell.goal, also: now !== stairwell.goal ? now : stairs!.floor ? quest.neighbours : '' };
   }
+  // M-115a: a goal for a moment, and then nothing: the rest they see.
+  if (state.finale) return { text: state.finale.ask ? state.finale.ask.what === 'smash' ? quest.smash : quest.wall : '' };
   if (!where) return { text: quest.early[state.quest ?? 'cold'] };
   if (where === 'wall' || where === 'sebi') return { text: quest.where };
   if (where === 'hung') return { text: state.heating && state.temperature >= ROUND.target ? quest.hold(Math.ceil((ROUND.holdTicks - state.holdTicks) / HZ)) : quest.most };
