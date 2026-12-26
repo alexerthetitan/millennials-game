@@ -129,7 +129,6 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
       peer.on('pause', (on) => change(() => { if (on !== true) pausing.clear(); else if (room.playing) pausing.add(peer.id); }));
       peer.on('restore', () => { room.restore(); publish(); });
       peer.on('calm', (on) => { room.calm = on === true; publish(); });
-      peer.on('minutes', (minutes) => { if (room.lasts(minutes)) publish(); });
       peer.on('opening', (step) => { if (room.opened(peer.id, step)) publish(); });
       peer.on('santas', (step) => { if (step === 'skip' && room.skipCarol()) publish(); });
       peer.on('film', (step) => { if (room.filmed(peer.id, step)) publish(); });
@@ -144,6 +143,12 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
         if (typeof reply !== 'function') return;
         const result = room.navigate(target);
         if (!room.playing) pausing.clear();
+        reply(result);
+        if (result.ok) publish();
+      });
+      peer.on('again', (n, reply) => {
+        if (typeof reply !== 'function') return;
+        const result = room.again(n);
         reply(result);
         if (result.ok) publish();
       });

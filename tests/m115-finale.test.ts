@@ -82,16 +82,6 @@ test('nobody comes: four blows from 20 °C, a degree each, the fifth breaks it a
   assert.equal(t.at().allOut, undefined);
 });
 
-test('the clock runs out while its pieces are being looked at: it is still the hammer that lost the round', () => {
-  const t = setup();
-  t.table();
-  t.until(() => !!t.at().red?.broken, 60);
-  t.inside.round.extra = t.inside.round.elapsed + 5 - ROUND.durationTicks;
-  const n = t.until(() => t.at().phase === 'lost', 5);
-  assert.ok(n < FINALE.brokenTicks, `the clock, not the pause: ${n}`);
-  assert.equal(t.at().broken, true);
-});
-
 test('taken from his table: he waits a moment, then he is after that one only; it heats in the hand', () => {
   const t = setup();
   t.table();
@@ -168,11 +158,10 @@ test('wherever it is thrown, somebody can reach it', () => {
   }
 });
 
-test('he catches the carrier: Baia 2 costs a life, the thermostat goes back under the hammer, the others can take it again', () => {
+test('he catches the carrier: Baia 2 once, the thermostat goes back under the hammer, the others can take it again', () => {
   const t = setup();
   t.table();
   t.take('rada');
-  const lives = t.at().players.find((p) => p.character === 'rada')!.lives!.now;
   t.place('alex', landmarks.patrol.living);
   t.until(() => t.at().players.find((p) => p.character === 'rada')!.held !== undefined, 10);
   assert.equal(t.inside.red.thermostat, 'sebi');
@@ -184,7 +173,7 @@ test('he catches the carrier: Baia 2 costs a life, the thermostat goes back unde
   assert.equal(t.session('alex').carrying, 'thermostat');
   t.place('alex', landmarks.patrol.sebi);
   t.until(() => { t.inside.sebi.pose = { ...t.inside.sebi.pose, ...landmarks.patrol.living }; return !t.inside.sebi.lockup.active; }, 60);
-  assert.ok(t.at().players.find((p) => p.character === 'rada')!.lives!.now < lives);
+  assert.equal(t.inside.sebi.lockup.used, true);
 });
 
 test('a carrier who drops out lets it fall; a barred door gives', () => {

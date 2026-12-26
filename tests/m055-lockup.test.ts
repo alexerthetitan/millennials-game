@@ -18,7 +18,7 @@ type Session = { character: string | null; pose: Pose; ghost?: boolean; hidden?:
 type Guard = { stage: string; since: number; used: Set<string> };
 type InnerSebi = { pose: Pose; state: string; alerts: number; cycle: string; cycleLeft: number; stare: number; path: Point[]; guard?: Guard; sweep?: { over: boolean };
   spared: Map<string, number>; target: string | null };
-type Inside = { sessions: Map<string, Session>; sebi: Sebi; closed: string[]; round: { elapsed: number }; chance: boolean; lectureLog: { character: string; perfect: boolean }[];
+type Inside = { sessions: Map<string, Session>; sebi: Sebi; closed: string[]; round: { elapsed: number };
   red: { thermostat: string; at?: Point; found: string[] }; items: { chain?: { door: string; until: number } };
   arrive(floor: number): void; director: { log: { tick: number }[] } };
 const seeded = (seed: number) => () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -209,7 +209,7 @@ test('the round of the doors: back at Baia 2 within 15 s, 2 to 3 s at each, neve
     let passed = t.room.snapshot().tick, longest = 0;
     const trips: string[] = [];
     let trip: string[] = [], at = '';
-    t.run(LOCKUP.limitSoloTicks / HZ, () => !!t.seat('alex').ghost || !t.inside.chance, () => {
+    t.run(LOCKUP.limitSoloTicks / HZ, () => !!t.seat('alex').ghost || t.room.snapshot().phase !== 'playing', () => {
       const guard = t.inner.guard as unknown as { at: string; stage: string } | undefined;
       if (!guard || guard.stage !== 'watch') return;
       const { tick, sebi } = t.room.snapshot();
@@ -223,22 +223,19 @@ test('the round of the doors: back at Baia 2 within 15 s, 2 to 3 s at each, neve
   }
 });
 
-test('nobody is locked in for good: after 45 s he is back in and they are a ghost, alone after 60 s with one more chance', () => {
+test('nobody is locked in for good: after 45 s he is back in and they are a ghost, alone after 60 s', () => {
   const two = setup();
   const since = two.capture('alex');
   assert.ok(two.run(60, () => !!two.seat('alex').ghost));
   assert.ok(Math.abs(two.room.snapshot().tick - since - LOCKUP.limitTicks - LOCKUP.collectTicks) <= 2);
-  assert.deepEqual(two.inside.lectureLog, [{ character: 'alex', perfect: false }]);
   assert.equal(two.room.snapshot().phase, 'playing');
   assert.equal(two.room.snapshot().lockup, undefined);
   assert.equal(shut(two), false);
 
   const one = setup(['alex']);
   const first = one.capture('alex');
-  assert.ok(one.run(70, () => !one.inside.chance));
-  assert.ok(Math.abs(one.room.snapshot().tick - first - LOCKUP.limitSoloTicks - LOCKUP.collectTicks) <= 2);
-  assert.deepEqual([one.seat('alex').ghost, one.seat('alex').locked, shut(one)], [undefined, 'in', true], 'locked in once more');
   assert.ok(one.run(70, () => one.room.snapshot().phase === 'lost'));
+  assert.ok(Math.abs(one.room.snapshot().tick - first - LOCKUP.limitSoloTicks - LOCKUP.collectTicks) <= 2);
 });
 
 test('a treat, the fuse or a chase does not stop the clock', () => {
@@ -292,7 +289,6 @@ test('the light: half a second within 5 m and 15 degrees, he runs, catches nobod
   const seconds = (t.room.snapshot().tick - hunted) / HZ;
   assert.ok(seconds >= LOCKUP.hunt[0] - .1 && seconds <= LOCKUP.hunt[1] + 1, `${seconds} s`);
   assert.deepEqual([t.seat('alex').blind, t.room.snapshot().lockup, t.sebi().cycle!.phase], [undefined, undefined, 'calm']);
-  assert.deepEqual(t.inside.lectureLog, [{ character: 'alex', perfect: true }]);
 });
 
 test('from every room and heading he gets out of the light and into another room', () => {
@@ -315,7 +311,7 @@ test('from every room and heading he gets out of the light and into another room
   }
 });
 
-test('the light works once a round, also after a refresh; later only sneaking helps, and the third capture is the end', () => {
+test('the light works once a round, also after a refresh; later only sneaking helps; M-123: without mercy the next catch is the end', () => {
   const t = setup();
   const refresh = () => { t.room.disconnect('p0'); assert.ok(t.room.join('p0', 'LOCK', t.tokens[0]).ok); };
   t.capture('alex');
@@ -337,7 +333,8 @@ test('the light works once a round, also after a refresh; later only sneaking he
   t.place('alex', { x: 1.2, z: 1.6 });
   assert.ok(t.run(25, () => !t.seat('alex').locked), 'he finds the door open and gives up');
   assert.equal(t.sebi().cycle!.phase, 'calm');
-  // Third.
+  // As it is in the game: Baia 2 is over for everybody.
+  t.room.mercy = false;
   assert.ok(t.caught('alex'));
   assert.equal(t.seat('alex').ghost, true);
 });
@@ -353,22 +350,17 @@ test('sneaking out: no hunt, free once he has found the door open, and the charg
   assert.equal(t.seat('alex').flare, undefined);
 });
 
-test('caught again before they are free: a ghost; alone they are locked in once more', () => {
-  const two = setup();
+test('caught again before they are free: M-123: a ghost, and so is anybody else he catches from then on', () => {
+  const two = setup(['alex', 'rada', 'klax']);
+  two.room.mercy = false;
   two.capture('alex');
   two.out('alex');
   assert.ok(two.caught('alex'));
   assert.equal(two.seat('alex').ghost, true);
   assert.ok(two.run(2, () => !two.room.snapshot().lockup && two.sebi().state !== 'Watch'));
-  const one = setup(['alex']);
-  one.capture('alex');
-  one.out('alex');
-  one.capture('alex');
-  assert.equal(one.inside.chance, false);
-  one.out('alex');
-  assert.equal(one.seat('alex').flare, true, 'the light he has not used is still there');
-  assert.ok(one.caught('alex'));
-  assert.equal(one.room.snapshot().phase, 'lost');
+  assert.ok(two.caught('rada'));
+  assert.equal(two.seat('rada').ghost, true, 'who has never been in there');
+  assert.equal(two.room.snapshot().phase, 'playing');
 });
 
 test('two in there: they push together, one light each; a friend brought in later joins them, and the clock starts again', () => {
@@ -655,7 +647,7 @@ test('walking out of there and lighting him is something a player can do', () =>
   assert.ok(t.run(40, () => t.seat('alex').locked === 'out'));
   // They step into the hall and turn to him as soon as he is in sight.
   let lit = false;
-  t.run(30, () => lit || !!t.seat('alex').ghost || !t.inside.chance, () => {
+  t.run(30, () => lit || !!t.seat('alex').ghost || t.room.snapshot().phase !== 'playing', () => {
     const me = t.session('alex').pose, he = t.sebi();
     const [x, z] = stickToward(me, { x: 6, z: 9.6 });
     t.input.alex = { x, z, yaw: facing(me, he) };

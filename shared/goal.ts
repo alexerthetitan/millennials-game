@@ -19,8 +19,8 @@ const inFlat = (state: Pick<State, 'stairs' | 'players'>, me?: Character) => {
   const own = state.players.find((p) => p.character === me);
   return !climbing(state) || state.stairs!.floor === 0 && !!own && atHome(0, own);
 };
-/** From 16 °C until it hangs on its wall again, the thermostat has a story of its own (quest.ts). */
-const astray = (state: Pick<State, 'red'>) => !!state.red && state.red.thermostat !== 'hung';
+/** From when he takes it after 16 °C until it hangs on its wall again, the thermostat has a story of its own (quest.ts). */
+const astray = (state: Pick<State, 'red'>) => !!state.red && state.red.thermostat !== 'hung' && state.red.thermostat !== 'wall';
 
 /** "Calorifere 3/8", and of 7 from 16 °C on: Andrei's is behind the red door. Nothing outside our flat. */
 export function radiatorCount(state: Pick<State, 'heat' | 'stairs' | 'red' | 'players' | 'finale'>, me?: Character) {
