@@ -159,3 +159,18 @@ test('a camera that draws every second frame does not show them turned in the ol
   assert.equal(frame(40, 1, false), 1, 'long unseen: only where they are');
   assert.ok(looks.every((y) => y === 0), 'posed on a straight root');
 });
+
+test('a pose of the whole body is there in the first picture, also when nobody drew them in the last', async () => {
+  let poses = 0;
+  const rig = { root: new THREE.Group(), drawn: true, hammering: 0, light: { at() {} }, paint() {}, dispose() {}, update: () => { poses++; } };
+  const actor = createPlayerActor('rada', new THREE.Group(), [], () => Promise.resolve(rig as unknown as PlayerRig), () => {});
+  await actor.loaded;
+  const frame = (i: number, whole?: true) => actor.update({ character: 'rada', connected: true } as Player, { phase: 'playing' } as Snapshot,
+    { at: { x: 0, z: 0, yaw: 0 }, dark: false, near: 1, glow: 0, ...whole ? { slap: { clip: {} as never, t: 0, weight: 1, x: 0, z: 0, turn: 0, whole } } : {} }, 1000 + i * 16);
+  frame(0);
+  rig.drawn = false;
+  frame(1);
+  assert.equal(poses, 1, 'unseen: they keep still');
+  frame(2, true);
+  assert.equal(poses, 2, 'held: posed at once');
+});

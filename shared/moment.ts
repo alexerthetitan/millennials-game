@@ -68,11 +68,12 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 export const flowing = (was: number, by: number, tick: number) => Math.max(tick, Math.min(tick + 1, was + Math.max(0, by)));
 
 
-/** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and stays on them when he drags them off. */
+/** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and stays on them when he drags them off.
+ *  Low enough for the two hands to be above the button. */
 function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined {
   if (!it.stand) return undefined;
   const near = Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), { x, z, tx, tz } = struggleEye({ ...it.stand, far: it.stand.far * (1 - .1 * near) });
-  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.2 + shake * .5, tz, fov: 52 };
+  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.1 + shake * .5, tz, fov: 58 };
 }
 
 /** M-117, in the red room (the real one's coordinates). While it sits there: from the foot of the bed, low, creeping in as it bends forward. Getting up: from
