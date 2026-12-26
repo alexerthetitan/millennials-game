@@ -29,7 +29,7 @@ export const FINALE = {
   /** A door barred against him holds so long. */
   barTicks: 8 * HZ,
   /** Alone, with nobody to throw it to: he runs slower and strikes less often, and it heats faster. */
-  soloChase: 1.4, soloBlowTicks: 16 * HZ, soloHoldTicks: 10 * HZ,
+  soloChase: 1.4, soloBlowTicks: 16 * HZ, soloHoldTicks: 7 * HZ,
   /** How long a goal stays on the screens. */
   askTicks: 3 * HZ,
 } as const;
