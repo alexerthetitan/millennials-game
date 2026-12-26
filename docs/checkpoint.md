@@ -1,7 +1,7 @@
-# Run (2026-12-26): M-143 the snatch films without dark bands · IN PROGRESS
-Branch card/m-143 (logs/.wt/m-143), main dcfde1a joined. Not pushed, not in main. Tools and pictures: logs/m143 (not in git); FOR-CHECKER.md there.
-- DONE: causes; other films looked through (clean); the hall's mirror on the cameras (GLASS_NIGHT); one film, alex-rada-marica-klax, sent to Xer and the checker.
-- WAITING: Xer's yes. Only then the other 31: logs/m143/film.sh with one job per cast (variants.py), encoding as in render.py but crf 26, into shared/snatch/film. The sound is card/m-141's, not here.
+# Run (2026-12-27): M-143 the snatch films without dark bands · DONE, waits for its turn into main
+Branch card/m-143 (logs/.wt/m-143). Not pushed, not in main. Tools and pictures: logs/m143 (not in git); all.py makes every film again.
+- DONE: causes; the hall's mirror on the cameras (GLASS_NIGHT); one film with the checker's PASS and Xer's yes ("top", 26 Dec); then all 32 made from main f8eaa25 and each looked at, 24 pictures a film.
+- NEXT: into main on the coordinator's word. The sound is card/m-141's, not here.
 
 # Run (2026-12-26): M-140 the ear catch · DONE, checker's PASS in round 6, waits for Xer's yes
 Branch card/m-140 (logs/.wt/m-140), local main 87286ed joined. Not pushed, not in main. Choices: docs/DECISIONS.md, M-140.

@@ -1475,7 +1475,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The sheets had darkened the first shots too, so the film's lamps are set lower (tools/snatch/shots.ts: door, stare, flee). It stays a little lighter than the old film.
 - The black slab was the hall's mirror. In act 3 the cameras' reflection was taken from the middle of the hall, from where the glass sees only the back of its own wall. Now it looks from in front of itself, at the lit room, times a number chosen by eye (`GLASS_NIGHT` in shared/level/look.ts: 4 in the dark, 6 with the lamps on). TV only: phones and laptops have a real reflection.
 - It is the room, not who is in it: people are not in the game's TV mirror. In the films it is a real mirror (`mirror()`, tools/snatch/scene.ts), and Sebi is left out of it when he runs out of the kitchen (`unseen`): it has no edge there, and he read as two (the animation checker).
-- Films at crf 26 (25 before), so that the 32 together do not grow.
+- Films at crf 26 (25 before), so that the 32 together do not grow. They are 47.8 MB, 49.3 before. All 32 were made from one state of the game (main f8eaa25), the approved one too, so that they match.
 - Not repaired: the coloured patches on the phone's hall walls in the dark. Another cause: the strong compression of the very dark light map `hall-off-lite.ktx2`. UASTC for the `-off` files would likely cure it; not tried.
 
 ## M-142 (2026-12-26)
