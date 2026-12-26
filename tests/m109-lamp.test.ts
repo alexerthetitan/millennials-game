@@ -117,6 +117,20 @@ test('a find in the hand does not get in the way of the lamp, the handle and the
   assert.equal(pickedUse('sclipici', undefined, lampFoot(), 0, t.room.snapshot()), 'throw');
 });
 
+test('nothing opens the bathroom on the way up, before the lamp is there; and were it open, the handle still ends the floor', () => {
+  const t = setup(['alex']), inside = t.inside as unknown as { locked: string[]; climb: { puzzle?: Lamp; done?: number } }, { puzzle } = inside.climb;
+  inside.climb.puzzle = undefined;
+  assert.ok(inside.locked.includes('bath'), 'on the stairs');
+  inside.climb.puzzle = puzzle;
+  assert.ok(inside.locked.includes('bath'));
+  t.inside.closed = t.inside.closed.filter((id) => id !== 'bath');
+  t.tick();
+  Object.assign(puzzle!, { open: true });
+  t.tick();
+  assert.notEqual(inside.climb.done, undefined, 'the way up is free');
+  assert.ok(!inside.locked.includes('bath'));
+});
+
 test('a phone put down with the handle in hand: the others get it after a while; alone it stays', () => {
   const calm = { hunted: false, closed: [] } as never, at = { x: 7.9, z: 7, yaw: 0, moved: 0 };
   for (const others of [[], [{ ...at, character: 'rada', moved: .05 }]]) {

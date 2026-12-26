@@ -14,7 +14,7 @@ const RATTLE = .03, RATTLE_MS = 260;
 /** M-055: forced from inside, it jumps further. */
 const SHOVE = .055;
 
-interface Door { id: string; pivot: THREE.Group; turn: number; /** 0 shut … 1 open. */ t: number; open: boolean; since: number; slam: boolean; rattle: number; shove?: boolean }
+interface Door { id: string; pivot: THREE.Group; leaf: THREE.Object3D; turn: number; /** 0 shut … 1 open. */ t: number; open: boolean; since: number; slam: boolean; rattle: number; shove?: boolean }
 
 export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent: THREE.Object3D) {
   const list: Door[] = [];
@@ -46,7 +46,7 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
     leaf.updateMatrix();
     // Rotation about y that takes `along` to `out`.
     const turn = h.max * Math.sign(h.along.z * h.out.x - h.along.x * h.out.z);
-    list.push({ id, pivot, turn, t: 0, open: false, since: -Infinity, slam: false, rattle: 0 });
+    list.push({ id, pivot, leaf, turn, t: 0, open: false, since: -Infinity, slam: false, rattle: 0 });
   }
   let last: number | undefined, floor: number | undefined, bang: number | undefined;
 
@@ -104,6 +104,8 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
     set(id: string, t: number) { for (const d of list) if (d.id === id) { d.t = t; d.open = t > .5; pose(d, t); } },
     /** A TV feed draws only the doors of the rooms in its picture. */
     show(seen: ReadonlySet<RoomId>) { for (const d of list) d.pivot.visible = DOOR_ROOMS.get(d.id)!.some((room) => seen.has(room)); },
+    /** M-115a: a wide open leaf that stands in the film camera's picture, out of it (and back). */
+    clear(id: string, on: boolean) { for (const d of list) if (d.id === id) d.leaf.visible = !(on && d.t === 1); },
     ids: list.map((d) => d.id),
   };
 }

@@ -2,7 +2,7 @@
 // seconds, so that nobody skips by mistake. Every scene has a name of its own; a new scene needs one more name and holdToSkip().
 import { skipping as text } from '../shared/strings.ro.ts';
 
-export type SceneName = 'opening' | 'win' | 'loss';
+export type SceneName = 'opening' | 'win' | 'loss' | 'santas';
 export const HOLD_MS = 3000;
 const KEY = 'millennials.seen';
 /** Keys that are the browser's or the computer's. */
@@ -50,6 +50,8 @@ export function holdToSkip(scene: SceneName, onSkip: () => void): () => void {
   function down(event: KeyboardEvent) {
     // The flashing-light warning (host/warning.ts) may still cover it: that key is the warning's.
     if (document.querySelector('dialog.safety[open]')) return;
+    // M-127: a film of 50 seconds can be paused (Esc), and the pause's own keys are the pause's.
+    if (scene === 'santas' && (event.key === 'Escape' || document.querySelector('.pause'))) return;
     if (NOT_A_KEY.test(event.key) || event.metaKey || event.ctrlKey || event.altKey) return;
     // Over: only the key that is still down is kept from what came after the scene.
     if (over && !event.repeat) { letGo(); return; }
