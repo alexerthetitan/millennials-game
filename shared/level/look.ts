@@ -30,7 +30,7 @@ export const DETAIL = { value: 1 }, GLOSS = { value: 1 };
 export const EXPOSURE = 2;
 
 /** M-146: 1: the torch is a real one's light (its hot spot, a ring, a weak spill, and it comes a moment after the eye), and dust hangs in it
- *  (shared/dust.ts). 0: as before. A number: nothing compiles when it changes. */
+ *  (shared/dust.ts), and the windows' light stands in the air (shared/shafts.ts). 0: as before. A number: nothing compiles when it changes. */
 export const AIR = { value: typeof location !== 'undefined' && /[?&]air=0\b/.test(location.search) ? 0 : 1 };
 /** Where the torch points, off the middle of the picture: across and up, metres for each metre ahead. */
 export const TORCH_AIM = { value: new THREE.Vector2() };

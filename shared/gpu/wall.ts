@@ -17,9 +17,11 @@ import { ssr } from 'three/examples/jsm/tsl/display/SSRNode.js';
 import { traa } from 'three/examples/jsm/tsl/display/TRAANode.js';
 import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js';
 import { effectsOf, type Effects, type Quality } from '../quality.ts';
+import { airLight } from './air.ts';
 import { letGo } from './letgo.ts';
 import { sharpTraa } from './traa.ts';
 import { EXPOSURE, TONE } from '../level/look.ts';
+import type { Air } from '../shafts.ts';
 
 // TSL's typings track each node's GLSL type; this graph mixes texture, vec4 and effect nodes freely.
 type AnyNode = any;
@@ -91,6 +93,9 @@ export interface Region { x: number; y: number; w: number; h: number }
  *  as bright as on the phones (no tone mapping there). `over`: what is drawn on the finished picture. */
 export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene, cameras: THREE.PerspectiveCamera[],
   eyes?: { over(seen: AnyNode): AnyNode }) {
+  // M-146: the windows' light in the air is drawn here, not by the scene.
+  const air = scene.userData.air as Air | undefined;
+  if (air) air.walls++;
   const composite = new THREE.Scene();
   const screen = new THREE.OrthographicCamera(0, 1, 1, 0, -1, 1);
   const quad = new THREE.PlaneGeometry(1, 1);
@@ -188,6 +193,7 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
       const a = mix(float(1), occlusion.getTextureNode().r, GPU_POST.ao.strength);
       result = vec4(result.rgb.mul(a), 1);
     }
+    if (air) result = vec4(result.rgb.add(airLight(air, camera, depth)), 1);
     if (fx.taa) {
       const resolved: AnyNode = (eyes ? sharpTraa : traa as AnyNode)(result, depth, scenePass.getTextureNode('velocity'), camera);
       owned.push(resolved);
@@ -320,6 +326,7 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
   }
 
   function dispose() {
+    if (air && !freed) air.walls--;
     freed = true;
     renderer.getDrawingBufferSize = drawingBufferSize;
     for (const node of screenOwned) { node.dispose(); letGo(node); }

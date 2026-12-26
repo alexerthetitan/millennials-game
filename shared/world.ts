@@ -28,6 +28,7 @@ import { createWardrobes, type Wardrobes } from './wardrobes.ts';
 import { createCurtains, type Curtains } from './curtains.ts';
 import { createWindows, type Windows } from './windows.ts';
 import { createDust } from './dust.ts';
+import { createShafts } from './shafts.ts';
 import { createPile, HEAP_DIM } from './clothes/pile.ts';
 import { loadClothes } from './clothes/models.ts';
 import { createTvs } from './tvs.ts';
@@ -391,6 +392,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const reactions = createReactions(), handsAt = new THREE.Vector3(), brow = new THREE.Vector3();
   scene.add(reactions.group);
   // M-146
+  const shafts = createShafts();
+  scene.add(shafts.group);
+  scene.userData.air = shafts.air;
   const dust = security ? undefined : createDust();
   if (dust) scene.add(dust.mesh);
   if (import.meta.env?.DEV) hooks.push(hook('__air', (on: boolean) => { AIR.value = on ? 1 : 0; }));
@@ -762,6 +766,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-072: they hang in nobody's hand yet.
     for (const part of [...hammering.parts, ...handlamps.parts]) { part.visible = true; scene.add(part); }
     reactions.prepare();
+    shafts.show(false, 1);
     if (sill) sill.group.visible = true;
     for (const { glass } of mirrors) glass.visible = true;
     // The phone's shadow catcher and lamp pools too (also in the mirrors' variant).
@@ -890,6 +895,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
     props.show(seen);
     reactions.show(seen);
+    shafts.show(horror, security ? 1 : .6, out || behind || horror && !watched(id) ? NOTHING : seen);
     swings.show(seen);
     stairs?.show(seen, out || id === 'hall');
   }
@@ -922,7 +928,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-080: behind the cloths around the eye nobody sees one, and it draws the whole scene again.
     for (const { room, glass, ends } of mirrors) glass.visible = room === eyeRoom && !onStairs(eye) && !covers?.hides(eye, ...ends);
     fogFor(eyeRoom, inRed(eye));
-    if (yaw !== undefined) dust?.look({ x: eye.x, y: 1.6, z: eye.z }, yaw, pitch ?? 0, TORCH.value, horror, performance.now());
+    shafts.show(horror, .6, inRed(eye) || last?.stairs ? NOTHING : undefined);
+    if (yaw !== undefined) dust?.look({ x: eye.x, y: 1.6, z: eye.z }, yaw, pitch ?? 0, TORCH.value, horror, performance.now(), shafts.at(eyeRoom));
   }
   /** M-031: load Sebi's final model into his group (the world keeps the capsule until it is in). */
   function useSebi(profile: 'tv' | 'phone', renderer: ThreeRenderer, transcoder: string) {
@@ -1209,6 +1216,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     hammering.dispose();
     handlamps.dispose();
     reactions.dispose();
+    shafts.dispose();
     dust?.dispose();
     for (const actor of models.values()) actor.dispose();
     lamp.dispose();
