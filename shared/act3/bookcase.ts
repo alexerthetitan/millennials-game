@@ -28,7 +28,7 @@ const SLIP = .8, BLEND = .16;
 /** The film of the choice goes on slowly (in the bake already); of the door held, from where the choice is over. */
 const WHERE = 1.15, DOOR = .85, HELD = 2.85, UP = 3.4;
 /** Where its film goes back to when they let go, and in how many seconds. */
-const AJAR = 1.45, TEAR = .2;
+const AJAR = 1.62, TEAR = .2;
 /** Where the 0 of each baked piece is. */
 const AT = { Hall: [5.9, 6], Out: [5, 10], Shut: [5, 10] } as Record<string, readonly [number, number]>, ROOM = [4, 10] as const;
 

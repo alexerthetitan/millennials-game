@@ -11,7 +11,7 @@ export const GRIP: Stand = { x: 3.5, z: 10.35, yaw: -Math.PI / 2, room: 'gaming'
 export const PAIR = {
   dragged: { x: 2.62, z: 9.78, yaw: 86 * Math.PI / 180 },
   grabbed: { x: 6.05, z: 6.9, yaw: 4 * Math.PI / 180 },
-  torn: { x: 5.72, z: 9.6, yaw: -92 * Math.PI / 180 },
+  torn: { x: 5.6, z: 9.35, yaw: 178 * Math.PI / 180 },
 } as const;
 const IN = { x: 5.92, z: 9.3 }, CASE = { x: 3.6, z: 9.1 }, DOOR = { x: 5.25, z: 9.7 };
 
@@ -37,7 +37,8 @@ export const BOOKCASE: Scene = { room: 'gaming', you: { x: 5.86, z: 6.1, yaw: Ma
   gone: { you: { legs: [[.5, 8.05, 5.4], [.9, 8.2, 6.1]] }, him: { legs: [[1, 6.05, 6]], look: { x: 7.6, z: 5.4 } } },
   dragged: { you: { legs: [[0, 2.72, 9.72], [2.6, 3.7, 9.85]] }, him: { legs: [[.5, 3.6, 10], [2.6, 4.6, 9.95]] } },
   grabbed: { you: { legs: [[0, 6, 6.9], [2.3, 6, 7.9]] }, him: { legs: [[0, 6, 7.8], [2.3, 6, 8.8]] } },
-  torn: { you: { legs: [[0, 5.75, 9.7], [2.3, 4.8, 9.75]] }, him: { legs: [[0, 4.85, 9.75], [2.3, 3.9, 9.8]] } },
+  // (Down the hall, not into the room: the case lies in the way there.)
+  torn: { you: { legs: [[0, 5.68, 9.1], [2.3, 5.72, 7.9]] }, him: { legs: [[0, 6, 8.3], [2.3, 6.15, 7.1]] } },
 } };
 
 /** The camera at the case creeps in heave by heave (`k`, 0 to 1), one shot for all of them. */
@@ -70,6 +71,7 @@ export const BOOKCASE_EYES: Record<string, () => Eye> = {
   gone: () => ({ ...CORRIDOR, to: [7.4, 1.15, 5.9], fov: 58, end: { after: .2, over: .8, to: [6.1, 1.35, 7], fov: 50 } }),
   dragged: () => ({ feed: 'gaming', at: [2.4, 1.3, 11.6], to: [3.3, 1, 9.55], fov: 55, end: { over: .55, at: [2.45, 1.32, 11.45], to: [3.2, 1.1, 9.65], fov: 50 },
     then: { after: .55, eye: { feed: 'gaming', at: [3.2, 1.45, 11.85], to: [3.2, 1.15, 9.8], fov: 44, end: { after: .3, over: 1.7, at: [3.75, 1.4, 11.9], to: [3.85, 1.1, 9.8], fov: 48 } } } }),
-  grabbed: () => ({ feed: 'hall', at: [7.9, 1.45, 7.6], to: [6, 1.15, 7.5], fov: 50, end: { over: 2, to: [6, 1.15, 8], fov: 46 } }),
-  torn: () => ({ feed: 'hall', at: [6.6, 1.45, 8.5], to: [5.4, 1.15, 9.8], fov: 56, end: { over: 2, to: [5, 1.15, 9.85], fov: 48 } }),
+  // He has them from the front: over their shoulder, his face.
+  grabbed: () => ({ feed: 'hall', at: [6.15, 1.5, 5.3], to: [5.75, 1.15, 7.6], fov: 52, end: { over: 2, at: [6.15, 1.48, 5.8], to: [5.7, 1.15, 8.4], fov: 46 } }),
+  torn: () => ({ feed: 'hall', at: [5.62, 1.5, 10.12], to: [5.95, 1.15, 8.5], fov: 56, end: { over: 2, at: [5.62, 1.48, 9.85], to: [5.98, 1.15, 7.6], fov: 48 } }),
 };
