@@ -6,7 +6,7 @@ const DEG = Math.PI / 180;
 /** The most of each against the chest, radians. A tilt beyond this looks broken (Xer, 2026-12-25), wherever the trunk leans. */
 export const NECK = { turn: 50 * DEG, up: 30 * DEG, down: 36 * DEG, tilt: 12 * DEG, /** The neck's part of it all; the rest is the head's. */ part: .45 } as const;
 /** The back: from which turn of the head on it helps, and how far. */
-const BACK = { from: 30 * DEG, most: 22 * DEG } as const;
+const BACK = { from: 30 * DEG, most: 14 * DEG } as const;
 /** How fast head and back come to where they would be (per second), and how far behind it somebody must have gone (a turn, radians) before it looks over the other shoulder. */
 const EASE = 5, OVER = 150 * DEG, /** Never faster than this, radians a second: slow is what frightens. */ FAST = { head: 120 * DEG, back: 60 * DEG } as const;
 /** Bent forward it looks at the floor before it, and up again as the back comes up: a head kept on somebody from there lies on its side.
