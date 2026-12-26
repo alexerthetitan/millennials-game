@@ -90,6 +90,8 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
     if (pull && !tug) { who = pull.who; give = 0; drag = (DRAG.his + DRAG.theirs) / 2; }
     // The picture cuts to it as it begins (moment.ts, shotOf): they have got hold of it by then. From the table it would fly to their hands.
     if (pull && !pull.end && !tug) tug = hold = grip = 1;
+    // (A page that comes in the middle of it, too: their bodies are in it from its first picture.)
+    if (fresh && on && pull && !pull.end) weight = 1;
     if (pull?.who) who = pull.who;
     const won = taken, over = !pull || pull.end && !won;
     // Kept from them, it is back on the table before the hammer is.

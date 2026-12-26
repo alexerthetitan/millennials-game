@@ -77,6 +77,11 @@ test('in the first picture of the pull they have hold of it already: it does not
   assert.ok(Math.hypot(place.x - middle.x, place.y - middle.y, place.z - middle.z) < .04);
 });
 
+test('a page that comes in the middle of a pull has their bodies in it from its first picture', () => {
+  const state = { phase: 'playing', tick: 50, players: [], sebi: { ...SMITH, state: 'Smash' }, red: { thermostat: 'table' }, finale: { phase: 'chase', since: 0, blows: 1, next: 1000 }, moment: { kind: 'hammer', since: 20, bar: .5 }, calm: false };
+  assert.equal(createWrestling(() => [])(state as never, 1e6, () => undefined)!.sebi.weight, 1);
+});
+
 test('a heave moves in every picture, not only with the server\'s ticks', () => {
   const wrestle = createWrestling(() => []), drags: number[] = [];
   for (let tick = 0; tick < 60; tick++) for (let part = 0; part < 3; part++) {
