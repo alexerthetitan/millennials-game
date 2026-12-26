@@ -1520,3 +1520,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The TV's loading: all cameras and the warm-up share one `sceneOutputs()`, and the warm-up has the feeds' own pictures; both are part of how three finds a finished material again.
 - On WebGPU a wall behind the loading screen does not draw before it is prepared. A wall rebuilt in the middle of a round and WebGL draw from the start, as before.
 - Preparing the wall in the lobby (repair 3) is not done: numbers and reasons in `docs/tv-loading.md`.
+
+## M-146 (2026-12-26)
+- The light at the windows is one slanted box per window, 8 looks along the ray, no shadowed light: real volumetric fog needs one, for eight cameras, and does not run on phones. Shells one inside the other were tried first: hard steps, and white windows on phones, which add light after the tone.
+- By day the wedge is soft and grey: the window photo shows an overcast sky, so no sharp sun rays.
+- The TV's own shadowed torch and other people's torches keep the old form for now (M-148).
+- Laptops and the TV add it in the finished picture, before TAA, as far as the picture's depth: no line where furniture stands in it, and nothing more to draw for the processor.

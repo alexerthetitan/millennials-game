@@ -1,3 +1,11 @@
+# Run (2026-12-26): M-146 air and a real torch, first trial of the techniques · IN PROGRESS
+Branch card/m-146 (logs/.wt/m-146) from 87286ed. Not pushed; into main only after Xer has seen it. Vault: Handoff/Task 146, "Plan - Techniques in the game 2026-12-26".
+- DONE: the torch's form and its lag (shared/level/look.ts, shared/gpu/torch.ts, model.ts, person.ts, granny/light.ts), dust (shared/dust.ts); its own commit, window light (shared/shafts.ts, shared/gpu/air.ts, wall.ts). Main 61bb1ea joined. Off with `?air=0`. `npm run check` passes.
+- DONE: pictures (main folder, logs/m146/look3) and TV speed (perf2.out): act 3, four players, 18.8 ms before, 19.1 after; act 1 too noisy to tell.
+- DONE: the line on furniture: laptops and the TV add the window light to the finished picture, up to its depth. A phone keeps the box: faint there.
+- NEXT: new pictures (logs/m146/look4), TV speed by day in a quiet queue (perf3), then Xer's answer.
+
+
 # Run (2026-12-25): M-126 the saxophone as an item · DONE, in local main (27 Dec), Xer: Ok. From 16 °C on it is only a loud noise; any moment (chase, hammer, door, PC) ends the tune and the dance
 Branch card/m-126 (logs/.wt/m-126), main d448034 joined. Not pushed. Choices: docs/DECISIONS.md, M-126.
 - Rules: `playSax`, `saxTick` in server/room.ts, `dance` in server/sebi.ts, `ITEMS.sax*`. Picture: shared/players/saxing.ts, catching.ts, client/hand.ts. Sound: shared/saxsound.ts. Tests: tests/m126-sax.test.ts.
