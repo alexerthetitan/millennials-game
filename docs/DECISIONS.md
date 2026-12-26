@@ -1268,3 +1268,18 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **Heads bend less** than in the footage while playing (`CALM` in tools/sax/play.ts): the santas nodded with their whole neck.
 - **The model** is the santas' own, from 35,975 triangles to 5,805, one file for all (tools/sax/light.mjs). In a player's own view it hangs from the hand and comes up before the mouth.
 - **Files again:** tools/sax/pack.mjs adds the clips to the moves; run it after tools/moves/pack.mjs, which writes those files from the start.
+
+## M-137 (2026-12-25): the trousers stay under the shirt
+- Xer allowed hiding the part of the trousers under the shirt. Measured over every clip: that alone hardly helps (they come out at the hem, not above it) and leaves gaps seen from below. So nothing is hidden and no model file changes: around the waist the trousers, and what lies on or in them (Marică's drawstring, Sebi's legs), are drawn as if 10 cm further from the eye (`DEEPER`, shared/characters/waist.ts), and the shirt wins where the two are that near.
+- The shirt's inside, what faces away from the eye, goes back with them (`'inside'`). Without that the inside won over the trousers from behind and from below: teeth at Klax's hem, a ragged jacket on Marică. With it 10 cm is better than the first version's 7; 7 left a white streak of jeans in Klax's hem when he is thrown forward at the door (M-115b).
+- Getting up from the back and sitting on the floor against a door, knees up (`LAP`: the hips lean back and a thigh is near the chest), it lets go and looks as before M-137: there the shirt is wound through the lap, and drawing it over tore the trousers' edge. In every other move of a player and of Sebi it holds (test).
+- Marică only in front of the hips (`FRONT`), so from behind there is no change: drawn over the trousers, the white tee under the jacket left a scrap on them in a bend.
+- Trousers seen through the shirt, average per pose over all clips, cm², before and now (phone models, 16 views): Alex 42 to 21, Rada 163 to 12, Marică 185 to 128, Klax 60 to 9, Sebi 25 to 8.
+- **Left:** the lap when getting up from the back is still crooked for all, as it was. Marică gains least, and her drawstring hangs loose in a crouch. A hand resting on the thigh is partly sunk in it: more of it shows now, on Klax and Alex the whole hand, on Rada two loose fingertips (`SitUp`). Those need the cloth's shapes or the hands' poses, not the drawing.
+- What is thin and right behind the waist could show through the trousers: looked at with a chair back and a wall against the back (Klax, Alex), and lying and sitting on a plain floor and block: nothing to be seen. A stand-in of Sebi shares his materials, so it lets go when he does. Not looked at: the live game's rooms, a real phone, the possessed Sebi's own pictures.
+
+## M-138 (2026-12-26): standing with the arms down
+- Sebi's and Rada's standing clip (`Idle01` of M-067) held the elbows out (Sebi 45 degrees, bent 66) and the hands in the air beside the hips. The film is right, the arms came over wrong from the filmed person's build. So the film stays and its arms are turned back by a fixed amount when the clip is read: shared/characters/standing.ts, called from `moveClips`. Everything that moves in the film still moves.
+- The amounts are worked out, not typed: `node tools/moves/hang.ts` (its `HANG`: how far from the body, how much bend). Run it again if a new `Idle01` is packed. The packed files are not touched: other cards are changing them.
+- Looked at and left alone: Klax, Alex and Marica, the second idles, the look at the watch, possessed Sebi. The win scene plays the models' own old clip.
+- Sebi closer than 10 degrees: his forearm goes into the shirt.

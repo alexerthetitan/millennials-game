@@ -4,6 +4,16 @@ Branch card/m-126 (logs/.wt/m-126), main d448034 joined. Not pushed. Choices: do
 - Clips: `tools/sax/play.ts` (players), `tools/sax/dance.ts` (Sebi) → `tools/sax/pack.mjs`; sources in logs/m126/src (project files design/santa-cutscene/sax-item). Checker without a browser: logs/m126/nodecheck.ts. Joining: main's move files first, then `node tools/sax/pack.mjs logs/m126/clips`. Without a browser: logs/m126/sim.ts (the rig and saxing.ts, pictures and M-135's numbers). Film in the real game: `logs/m126/film.sh WHO film 600`.
 - Before publishing: replace the carol recording (CREDITS.md).
 
+# Run (2026-12-26): M-138 standing and setting off · step 1 DONE, step 2 in progress
+Branch card/m-138 (logs/.wt/m-138), from card/m-137 2965d21. Not pushed, not joined. Choices: docs/DECISIONS.md, M-138.
+- Step 1, arms down in the standing clip of Sebi and Rada: shared/characters/standing.ts, tools/moves/hang.ts, tests/m138-standing.test.ts.
+- Step 2, no more turning on the spot in three frames: in work, shared/characters/setoff.ts.
+- Real page films: `bash logs/m138/film.sh stand|sebi|go film now` in the worktree.
+
+# Run (2026-12-25): M-137 trousers no longer through the shirt · DONE
+Branch card/m-137 (logs/.wt/m-137). Not pushed, not joined. Choices and what is left: docs/DECISIONS.md, M-137. Test: tests/m137-waist.test.ts.
+- What: shared/characters/waist.ts, called from `dress()` and `patch()` in shared/characters/person.ts, `PersonMaterial.deeper` in shared/gpu/person.ts, `Standing.tucked` in shared/characters/light.ts. No .glb touched: it reads each model when it is loaded, so changed model files join as they are while their meshes keep their names (`Alex_Trousers`, `Klax_Jeans`, `Rada_Shorts`, `*_Tee` …).
+
 # Run (2026-12-25): M-127 the film of the Santas at the building's door · DONE, joined into main
 Branch card/m-127 (logs/.wt/m-127). Choices: docs/DECISIONS.md, M-127.
 - Times, door, black parts: shared/santas/story.ts. Playing: shared/santas/film.ts. The door's look: shared/santas/door.ts. Rules: `carol`, `skipCarol` in server/room.ts. Files: shared/santas/film. Tests: tests/m127-santas.test.ts.
