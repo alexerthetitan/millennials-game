@@ -6,6 +6,8 @@ import { readLayout } from '../server/layout.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACT3 } from '../shared/act3/chases.ts';
+import { createBookcase } from '../shared/act3/bookcase.ts';
+import type { SlapClip } from '../shared/players/slaps.ts';
 import { act2Eye, SCENES } from '../shared/act2/stage.ts';
 import { HZ, type Character } from '../shared/constants.ts';
 import { furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
@@ -152,4 +154,41 @@ test('every way through ends, with any press missed, and a phone that goes is wa
     t.run({ way, then }, (it) => { if (it.part === part && t.session('alex').socket) t.room.disconnect('p0'); });
     assert.equal(t.session('alex').ghost, undefined, part);
   }
+});
+
+test('the bodies: he never goes back, theirs waits at the ring and runs on, everything stays a number', () => {
+  const clip = (who: string, name: string) => ({ name, who }) as unknown as SlapClip;
+  for (const press of [true, (n: number) => n !== 1, false] as const) for (const then of [0, 1] as const) {
+    const { room, enter, run } = setup(['klax', 'rada']), bodies = createBookcase(clip);
+    enter('klax');
+    let his = 0, theirs = 0, part = '';
+    const { parts } = run({ way: 0, then, press }, () => {
+      const s = room.snapshot(), it = s.moment as ChaseView;
+      for (const by of [0, 25]) {
+        const got = bodies(s, s.tick * 50 + by, () => undefined), tilt = bodies.wreck().tilt;
+        assert.ok(Number.isFinite(tilt) && tilt >= 0 && tilt <= 90, `${it.part}: the case at ${tilt}`);
+        for (const body of [got?.sebi, got?.caught]) if (body) for (const v of [body.x, body.z, body.turn, body.t]) assert.ok(Number.isFinite(v), `${it.part}: a number`);
+        if (!/^(pull|slip)/.test(it.part)) continue;
+        assert.ok(got?.caught, it.part + ': both are drawn');
+        assert.ok(got.sebi.t >= his - 1e-9 && got.sebi.t - his < .2 || !his, `${it.part}: he went from ${his} to ${got.sebi.t}`);
+        his = got.sebi.t;
+        if (part === it.part && it.part.startsWith('pull') && it.marks![0].hit !== false) assert.ok(got.caught.t >= theirs - 1e-9, it.part + ': no way back');
+        part = it.part; theirs = got.caught.t;
+      }
+    });
+    assert.ok(parts.includes('pull1'));
+  }
+});
+
+test('the case comes down only after the third heave, and is upright again once the scene is over', () => {
+  const { room, enter, run, tick } = setup(['klax', 'rada']), bodies = createBookcase((who, name) => ({ name, who }) as unknown as SlapClip);
+  enter('klax');
+  const most: Record<string, number> = {};
+  run({ way: 0, then: 1 }, (it) => { const s = room.snapshot(); bodies(s, s.tick * 50, () => undefined); most[it.part] = Math.max(most[it.part] ?? 0, bodies.wreck().tilt); });
+  assert.ok(most.pull1 < 6 && most.pull2 < 12, `leans ${most.pull1}, ${most.pull2}`);
+  assert.ok(most.pull3 > 25, `goes over: ${most.pull3}`);
+  tick(2);
+  const s = room.snapshot();
+  bodies(s, s.tick * 50, () => undefined);
+  assert.deepEqual(bodies.wreck(), { tilt: 0 });
 });
