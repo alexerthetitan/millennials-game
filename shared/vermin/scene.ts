@@ -175,7 +175,10 @@ export function createCritters(phone: boolean, real: Real) {
       };
       if (brush.ended === undefined || !last) return { who, pose: round(t) };
       const s = t - brush.ended, out = 1 - smooth((s - 1.75) / .45);
-      return { who, pose: s < END_FADE ? { ...round(t), over: lay(last, s, smooth(s / END_FADE)) } : lay(last, s, out) };
+      if (s >= END_FADE) return { who, pose: lay(last, s, out) };
+      // The end may come in the middle of another fade: over that one too.
+      const now = round(t), end = lay(last, s, smooth(s / END_FADE));
+      return { who, pose: { ...now, over: now.over ? { ...now.over, over: end } : end } };
     },
     /** After the bodies are posed: the cockroaches on this one (its bones). Without `bones`: that body is not in this picture. */
     crawlOver(state: Snapshot, bones: Readonly<Record<string, THREE.Object3D>> | undefined) {

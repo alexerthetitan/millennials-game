@@ -7,6 +7,7 @@ import { HZ } from '../shared/constants.ts';
 import { furniture, roomAt, type Point } from '../shared/level/apartment.ts';
 import { containerById, frontPoint } from '../shared/level/items.ts';
 import { blocked, distanceTo, freeNear, move } from '../shared/level/motion.ts';
+import { standing } from '../shared/props.ts';
 import { backWay } from '../server/vermin.ts';
 import { shotOf } from '../shared/moment.ts';
 import { backAt, BRUSH, CUTS, FILM_DOOR, filmShot, flowing, inWay, RUN_LENGTH, runAt, VERMIN } from '../shared/vermin.ts';
@@ -211,4 +212,13 @@ test('whoever has far to go steps back twice: as far, without a jump, and in two
   let last = 0;
   for (let t = 0; t < 5; t += .05) { const now = backAt(t, true); assert.ok(now >= last && now - last < .05); last = now; }
   assert.ok(Math.abs(last - VERMIN.back) < 1e-9);
+});
+
+test('what stands in an opening drawer never goes up through the worktop, and is whole once it is open', () => {
+  for (const deep of [.12, .24]) for (let k = 0; k <= 1.001; k += .02) {
+    const now = standing(.285, .058, .32 * k, deep, k);
+    if (.32 * k <= deep && k <= .75) assert.ok(now * .285 <= .0581, `${now}`);
+    if (k >= 1) assert.equal(now, 1);
+  }
+  assert.equal(standing(.03, .058, 0, .12, 0), 1, 'what fits lies there as it is');
 });
