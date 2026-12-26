@@ -35,7 +35,7 @@ export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
     past: { do: 'watch', ticks: 60, next: 'away' },
     taken: { do: 'watch', ticks: 26, next: 'away' },
   } },
-  redDoor: { first: 'steps', caught: 'foundUnder', caughtIn: { behind: 'foundBehind', behindHush: 'foundBehind' }, parts: {
+  redDoor: { first: 'steps', caught: 'foundUnder', caughtIn: { underHush: 'foundLow', behind: 'foundBehind', behindHush: 'foundBehind' }, parts: {
     // They are in his room, and he is in the hall outside the door.
     steps: { do: 'watch', ticks: 40, next: 'where' },
     where: { do: 'choose', ticks: 60, ways: [{ word: 'curtain', to: 'slip' }, { word: 'bed', to: 'dive' }], silent: 1 },
@@ -46,13 +46,15 @@ export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
     underHush: { do: 'press', ticks: 46, word: 'hush', marks: [[22], [26]], next: 'underLeaves', missed: 'underStare' },
     // Missed: he goes on looking, right into their face.
     underStare: { do: 'watch', ticks: 34, next: 'underLeaves' },
-    underLeaves: { do: 'watch', ticks: 60, next: 'away' },
+    underLeaves: { do: 'watch', ticks: 66, next: 'away' },
     behind: { do: 'hold', ticks: 124, word: 'hold', from: 40, next: 'behindHush' },
     behindHush: { do: 'press', ticks: 46, word: 'hush', marks: [[22], [26]], next: 'behindLeaves', missed: 'behindStare' },
-    behindStare: { do: 'watch', ticks: 56, next: 'behindLeaves' },
+    behindStare: { do: 'watch', ticks: 40, next: 'behindLeaves' },
     behindLeaves: { do: 'watch', ticks: 48, next: 'away' },
     // He comes, looks, and both hands reach in.
     foundUnder: { do: 'watch', ticks: 40, next: 'away' },
-    foundBehind: { do: 'watch', ticks: 36, next: 'away' },
+    // He was down there already: the same shot goes on.
+    foundLow: { do: 'watch', ticks: 40, next: 'away' },
+    foundBehind: { do: 'watch', ticks: 40, next: 'away' },
   } },
 };

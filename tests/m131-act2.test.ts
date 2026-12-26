@@ -282,6 +282,15 @@ test('the filmed bodies: a page that comes in late shows what the others show, a
   const at = (part: string, begun: number, now: number, hit?: boolean) => ({ tick: now, phase: 'playing', sebi: { x: 2.1, z: 2.9, yaw: 1 }, players: [{ character: 'alex', x: 1.1, z: 2.65, yaw: 0 }],
     moment: { kind: 'chase', id: 'redDoor', who: 'alex', part, at: begun, since: 1900, marks: hit === undefined ? [] : [{ at: begun + 26, hit, said: begun + 26 }] } }) as unknown as Snapshot;
   const shown = (bodies: ReturnType<typeof createDoorBodies>, s: Snapshot) => bodies(s, s.tick * 50, () => undefined)!;
+  {
+    // Found at HUSH he is down there already: the bend goes on from where it is, in the same shot.
+    const all = createDoorBodies(clip);
+    let was = shown(all, at('underHush', tick, tick));
+    for (let k = 1; k < HUSH; k++) was = shown(all, at('underHush', tick, tick + k, k > 27 ? false : undefined));
+    const on = shown(all, at('foundLow', tick + HUSH, tick + HUSH));
+    assert.ok(on.sebi.weight === 1 && Math.abs(on.sebi.t - was.sebi.t) < .1);
+    assert.deepEqual(act2Eye({ ...at('foundLow', 0, 0).moment, closer: 3 } as never, 0).ty, act2Eye({ ...at('underStare', 0, 0).moment, closer: 1 } as never, 0).ty);
+  }
   for (const way of ['under', 'behind']) {
     const all = createDoorBodies(clip);
     for (let k = 0; k < HUSH; k++) shown(all, at(way + 'Hush', tick, tick + k, k > 27 ? false : undefined));

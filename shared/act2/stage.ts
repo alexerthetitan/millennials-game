@@ -35,7 +35,7 @@ export const POCKET = { x: 1.1, z: 2.65 };
 /** Where they lie under the bed; he bends down to it a little sideways, so that his face comes to the middle. */
 const LAIR = { x: 2.9, z: 2.5 }, ASKEW = { x: 2.72, z: 2.5 };
 /** Found there, he stops so far from it: his hands reach the rest. */
-export const FOUND: Readonly<Record<string, Point & { far: number; look: Point }>> = { foundUnder: { ...LAIR, far: 1.27, look: ASKEW }, foundBehind: { ...POCKET, far: 1.12, look: POCKET } };
+export const FOUND: Readonly<Record<string, Point & { far: number; look: Point }>> = { foundUnder: { ...LAIR, far: 1.27, look: ASKEW }, foundLow: { ...LAIR, far: 1.27, look: ASKEW }, foundBehind: { ...POCKET, far: 1.12, look: POCKET } };
 /** His way out again, from his room into the hall. */
 const OUT = [4.35, 4.3] as const, HALL = [5.45, 4.35] as const;
 
@@ -62,14 +62,14 @@ export const SCENES: Record<Act2Chase, Scene> = {
     // He turns round to where they are.
     underHush: { him: { look: ASKEW } },
     underStare: { him: { look: ASKEW } },
-    underLeaves: { him: { legs: [[.7, BED.x, BED.z], [2.05, ...OUT], [2.8, ...HALL]], look: redDoor } },
+    underLeaves: { him: { legs: [[1, BED.x, BED.z], [2.35, ...OUT], [3.1, ...HALL]], look: redDoor } },
     slip: { you: { legs: [[.9, 1.6, 2.75]] }, him: { legs: [[.9, 5.02, 4.33]] } },
     behind: { hides: { spot: 'sebiCurtain', at: .05 }, him: { legs: [[.7, 5.02, 4.33], [1.3, OUT[0], OUT[1]], [2.8, 2.65, 3.08], [3.1, CURTAIN.x, CURTAIN.z]], look: POCKET } },
     // A step nearer.
     behindHush: { him: { legs: [[.45, CLOTH.x, CLOTH.z]], look: POCKET } },
-    behindStare: { him: { legs: [[.2, CLOTH.x, CLOTH.z], [.7, CLOTH.x - .05, CLOTH.z - .03]], look: POCKET } },
+    behindStare: { him: { look: POCKET } },
     behindLeaves: { him: { legs: [[.35, CLOTH.x, CLOTH.z], [1.95, ...OUT], [2.6, ...HALL]], look: redDoor } },
-    foundUnder: {}, foundBehind: {},
+    foundUnder: {}, foundLow: {}, foundBehind: {},
   } },
 };
 
@@ -106,7 +106,7 @@ export const seenHiding = (it: ChaseView) => it.id === 'redDoor' && ['behindHush
 /** He has torn the curtain aside. */
 export const torn = (it: ChaseView) => it.id === 'redDoor' && it.part === 'foundBehind';
 /** The edge of the cloth nearest to him in the shots from behind it; and how it goes aside in his hands, so many seconds after he is there. */
-export const EDGE = { x: 1.42, z: 2.56 }, TEAR = { from: .45, over: .3 } as const;
+export const EDGE = { x: 1.42, z: 2.56 }, TEAR = { from: .5, over: .45 } as const;
 export const tears = (t: number) => {
   const part = (from: number, over: number) => { const u = Math.max(0, Math.min(1, (t - from) / over)); return u * u * (3 - 2 * u); };
   // It comes to his hands a little as they shut on it, then goes.
@@ -152,6 +152,7 @@ const EYES: Record<Act2Chase, Record<string, () => Eye>> = {
     dive: () => ({ feed: 'sebi', at: [1.3, .95, 3.3], to: [3.4, .62, 3.15], fov: 62 }),
     // It looks up as he comes down to it.
     under: () => LOW(), underHush: () => ({ ...LOW(), end: { after: .2, over: .8, to: HIGH(), fov: 68 } }), underStare: () => ({ ...LOW(), to: HIGH(), fov: 68 }), underLeaves: () => ({ ...LOW(), to: HIGH(), fov: 68, end: { after: .5, over: .9, to: LOW().to, fov: 62 } }),
+    foundLow: () => ({ ...LOW(), to: HIGH(), fov: 68, pulled: { after: 1.6, over: .4, by: [.03, .06, .2] } }),
     foundUnder: () => ({ ...LOW(), end: { after: .3, over: .6, to: HIGH(), fov: 68 }, pulled: { after: 1.6, over: .4, by: [.03, .06, .2] } }),
     slip: () => ({ feed: 'sebi', at: [3.3, 1.45, 1.9], to: [1.7, 1.05, 3.1], fov: 58 }),
     behind: () => ({ feed: 'sebi', ...behind(), fov: 58 }),

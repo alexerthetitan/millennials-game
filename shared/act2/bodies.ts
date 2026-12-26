@@ -16,7 +16,7 @@ const BEND = { feels: .95, low: 1.95, last: 2.35, up: 2.9, end: 3.4 } as const;
 /** Down there he goes on moving, slowly. */
 const lower = (t: number) => Math.max(0, t < BEND.low ? t : Math.min(BEND.last, BEND.low + (t - BEND.low) * .2));
 /** Seconds of DoorLook (his): towards the cloth, nearest to it, and once he has looked past it. */
-const LOOK = { from: 2.7, near: 3.3, end: 4.8 } as const;
+const LOOK = { from: 2.7, near: 3.3 } as const;
 /** DoorHush: the second they are highest, how slowly it goes on there, and where their mouth is then (they look along +x). */
 const HANDS = { up: .7, slow: .06, mouth: { x: 1.28, z: 2.63 } } as const;
 /** How high their mouth is in that clip (metres). */
@@ -31,6 +31,11 @@ const DEEPER = 26;
 const LEANS = [2.55, .05, 3.42] as const;
 /** Seconds after he is there: his hand comes, for so long, and shuts. */
 const TAKES = { from: .75, over: .45, shut: 1.3 } as const;
+/** His right hand on the floor under the edge of the bed, to and fro: `s` seconds after he went down, at `when` of the clip; `nears`: 0-1, he has heard them. */
+const feels = (s: number, when: number, nears: number) => {
+  const sweep = (s - .9) * 3.2;
+  return { at: [3.06 + .12 * Math.sin(sweep) - .1 * nears, .05, 3.28 - .12 * smooth((when - .9) / 1.2) + .05 * nears] as const, fingers: [.25 * Math.cos(sweep), -.12, -1] as const, palm: [0, -1, -.1] as const, elbow: [.8, .5, .3] as const };
+};
 const NONE: SlapPose = { clip: [], t: 0, weight: 0, x: 0, z: 0, turn: 0 };
 
 export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip | undefined) {
@@ -94,37 +99,43 @@ export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip 
       his = pose('sebi', DOOR.bend, when, smooth((s - .05) / .3) * (1 - smooth((when - BEND.up) / (BEND.end - BEND.up))));
       if (his) {
         // Palm down on the floor under the edge of the bed, to and fro; the other hand holds him up when he goes lower.
-        const down = 1 - smooth((when - BEND.last) / .35), sweep = (s - .9) * 3.2, nears = said ? heard * smooth((now - said.at - 300) / 1500) : 0;
-        his.work = { bare: true, upright: -DEEPER * smooth((when - .4) / .6) * down, holds: {}, look: { at: EYE, share: heard }, hands: {
-          Right: { share: 1, held: smooth((when - .5) / .45) * down, loose: .3, grasp: { at: [3.06 + .12 * Math.sin(sweep), .05, 3.28 - .12 * smooth((when - .9) / 1.2) - .16 * nears], fingers: [.25 * Math.cos(sweep), -.12, -1], palm: [0, -1, -.1], elbow: [.8, .5, .3] } },
+        const down = 1 - smooth((when - BEND.last) / .35), nears = said ? heard * smooth((now - said.at - 300) / 1500) : 0;
+        his.work = { bare: true, upright: -(DEEPER + 6 * nears) * smooth((when - .4) / .6) * down, holds: {}, look: { at: [EYE[0] + .3 * Math.sin((nears - .2) * 5) * nears, EYE[1], EYE[2]], share: heard }, hands: {
+          Right: { share: 1, held: smooth((when - .5) / .45) * down, loose: .3, grasp: feels(s, when, nears) },
           Left: { share: 1, held: smooth((when - 1.35) / .5) * down, loose: .3, grasp: { at: LEANS, fingers: [-.3, -.1, -1], palm: [0, -1, 0], elbow: [-.8, .5, .3] } } } };
       }
     } else if (name === 'behind') his = pose('sebi', DOOR.look, (t - 3.1) * .9, smooth((t - 3.1) / .4));
     else if (hush && name.startsWith('behind')) {
-      // With his face at the cloth, and past it when there is nobody.
-      const so = LOOK.from + (gone === undefined ? s : (gone - hush) / 1000) * .22, near = Math.max(0, LOOK.near - so) * smooth(off / .5), weight = (name === 'behindLeaves' ? 1 - smooth((t - .1) / .45) : 1);
-      his = pose('sebi', DOOR.look, Math.min(LOOK.end, so + near + off), weight);
+      // With his face at the cloth, going along it; then he straightens up out of it (further on the filmed man turns round, and so does he by himself).
+      // Heard, his face goes to theirs, cloth or not.
+      const so = LOOK.from + (gone === undefined ? s : (gone - hush) / 1000) * .22, heard = said && !said.hit ? smooth((now - said.at) / 160) * (1 - smooth(off / .4)) : 0;
+      his = pose('sebi', DOOR.look, Math.min(LOOK.near, so + off * .3), name === 'behindLeaves' ? 1 - smooth(t / .5) : 1);
+      if (his) his.work = { bare: true, upright: 0, holds: {}, look: { at: [1.2, 1.5, 2.65], share: heard }, hands: {} };
     } else if (FOUND[name]) {
-      const spot = FOUND[name];
+      const spot = FOUND[name], was = name === 'foundLow';
+      // Down there already, in the same shot: he goes on from there at once.
+      if (was) there ??= since;
       if (Math.hypot(spot.x - sebi.x, spot.z - sebi.z) < spot.far + .1) there ??= now;
       const g = there === undefined ? -1 : (now - there) / 1000;
       at0 = Math.max(0, g);
-      if (g >= 0 && name === 'foundUnder') {
+      if (g >= 0 && name !== 'foundBehind') {
         // Down (or from where he is already), his eyes on them, and his hand comes at them, opens and closes.
         const bent = hush ? Math.max(.2, Math.min(BEND.low, lower((since - hush) / 1000))) : .2, comes = smooth((g - TAKES.from) / TAKES.over);
-        his = pose('sebi', DOOR.bend, lower(bent + g * 1.4), smooth(g / .3));
-        if (his) his.work = { bare: true, upright: -DEEPER * smooth((bent + g * 1.4 - .4) / .6), look: { at: EYE, share: smooth((g - .3) / .2) }, holds: { Right: g < TAKES.shut ? 'Open' : 'Fist' },
+        his = pose('sebi', DOOR.bend, lower(bent + g * 1.4), was ? 1 : smooth(g / .3));
+        const from = feels((since - hush) / 1000, bent, said ? smooth((since - said.at - 300) / 1500) : 0), to = { at: [EYE[0] + .04, EYE[1] + .05, EYE[2] + .2] as const, fingers: [-.05, .1, -1] as const, palm: [0, -1, -.35] as const, elbow: [.7, .6, .2] as const };
+        const over = (k: keyof typeof to) => to[k].map((v, n) => was ? from[k][n] + (v - from[k][n]) * comes : k === 'at' && n === 2 ? v + .3 * (1 - comes) : v) as unknown as readonly [number, number, number];
+        if (his) his.work = { bare: true, upright: -DEEPER * smooth((bent + g * 1.4 - .4) / .6), look: { at: EYE, share: was ? 1 : smooth((g - .3) / .2) }, holds: { Right: g < TAKES.shut ? 'Open' : 'Fist' },
           hands: {
-          Right: { share: 1, held: comes, grasp: { at: [EYE[0] + .04, EYE[1] + .05, EYE[2] + .5 - .3 * comes], fingers: [-.05, .1, -1], palm: [0, -1, -.35], elbow: [.7, .6, .2] } },
-          Left: { share: 1, held: smooth((g - .5) / .5), loose: .3, grasp: { at: LEANS, fingers: [-.3, -.1, -1], palm: [0, -1, 0], elbow: [-.8, .5, .3] } } } };
+          Right: { share: 1, held: was ? 1 : comes, grasp: { at: over('at'), fingers: over('fingers'), palm: over('palm'), elbow: over('elbow') } },
+          Left: { share: 1, held: was ? 1 : smooth((g - .5) / .5), loose: .3, grasp: { at: LEANS, fingers: [-.3, -.1, -1], palm: [0, -1, 0], elbow: [-.8, .5, .3] } } } };
       } else if (g >= 0) {
         // Both hands close on the edge of the cloth, it goes aside with them, and the left one comes on at them.
-        const holds = smooth(g / .35), done = TEAR.from + TEAR.over, on = smooth((g - done) / .4), z = EDGE.z + tears(g).z, mix = (a: number, b: number) => a + (b - a) * on;
+        const holds = smooth(g / .35), done = TEAR.from + TEAR.over, on = smooth((g - done + .15) / .4), z = EDGE.z + Math.max(-.24, tears(g).z), mix = (a: number, b: number) => a + (b - a) * on;
         his = pose('sebi', DOOR.grab, g < .8 ? g * 1.1 : .88 + (g - .8) * .25, smooth(g / .25));
         if (his) his.work = { bare: true, upright: 0, look: { at: [1.12, 1.45, 2.63], share: smooth((g - .1) / .2) },
           holds: { Left: g < .27 || g > done && g < done + .5 ? 'Open' : 'Fist', Right: g < .27 ? 'Open' : 'Fist' }, hands: {
           Left: { share: 1, held: holds, grasp: { at: [mix(EDGE.x + .06, 1.38), mix(1.42, 1.44), mix(z - .06, 2.66)], fingers: [-1, .1, mix(-.35, -.05)], palm: [-.2, -.6 * on, mix(-1, -.6)], elbow: [.2, -1, .5] } },
-          Right: { share: 1, held: holds * (1 - on), grasp: { at: [EDGE.x + .1, 1.24, z - .2], fingers: [-.6, .5, -.4], palm: [-1, 0, -.1], elbow: [.2, -1, -.6] } } } };
+          Right: { share: 1, held: holds * (1 - smooth((g - done + .2) / .3)), grasp: { at: [EDGE.x + .1, 1.24, z - .2], fingers: [-.6, .5, -.4], palm: [-1, 0, -.1], elbow: [.2, -1, -.6] } } } };
       }
     }
     return { victim: it.who, sebi: his ?? NONE, caught: theirs };

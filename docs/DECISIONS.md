@@ -1339,4 +1339,5 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **A missed HUSH is heard and seen** (round 2): a low gasp escapes the player, his face snaps to them and he stays about a second and a half; answered in time he goes on feeling about, looks past them and leaves.
 - **His hand under the bed lies on the floor** (put there over the filmed body, 77_08) and he bends 26 degrees lower than the filmed man, who had no bed before him.
 - **Found under the bed**: his hand comes to the camera, opens and shuts, and the camera is pulled 20 cm towards him; then the cut to the game's ordinary catch.
+- **Found at HUSH under the bed has its own part** (`foundLow`): the shot goes on, he is down there already.
 - **From behind the curtain its edge is in the picture** (this replaces "the camera stands just before the cloth"), and it goes aside in his shut hands.

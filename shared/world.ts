@@ -41,7 +41,7 @@ import { createHammering } from './players/hammering.ts';
 import { createWrestling } from './players/wrestling.ts';
 import { createStruggling } from './players/struggling.ts';
 import { createDoorBodies } from './act2/bodies.ts';
-import { act2, clothAt, COFFEE_TABLE, goesIn, hisEyes, seenHiding, tableAt, torn } from './act2/stage.ts';
+import { act2, clothAt, COFFEE_TABLE, TEAR, goesIn, hisEyes, seenHiding, tableAt, torn } from './act2/stage.ts';
 import { shotOf, type Shot } from './moment.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
 import { createFeelings } from './players/moods.ts';
@@ -525,7 +525,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     wardrobes?.update(state, roundNow(), den, security ? undefined : me);
     if (inside) wardrobes?.inside(inside);
     const chase = state.moment?.kind === 'chase' ? state.moment : undefined;
-    curtains?.update(state, roundNow(), den?.id, chase && clothAt(chase, doorBodies.tearing()), chase && torn(chase));
+    curtains?.update(state, roundNow(), den?.id, chase && clothAt(chase, doorBodies.tearing()), chase && torn(chase) && doorBodies.tearing() >= TEAR.from);
     airing?.update(state, roundNow(), me && !security && !spectator && eyePose ? { character: me, x: eyePose.x, z: eyePose.z } : undefined);
     dimCloth?.color.setScalar(HEAP_DIM[security ? 'tv' : 'phone'][state.act === 3 ? 'horror' : 'off']);
     heaps.forEach((heap, i) => {
