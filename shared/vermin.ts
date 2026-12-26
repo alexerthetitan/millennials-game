@@ -120,5 +120,6 @@ export const FILM_DOOR = 'bath';
 /** The film's picture has these lamps on, whatever the switches say: in a dark hall there would be nothing to see. Only the picture: the round's stay as they are. */
 export const filmLit = <S extends Pick<Snapshot, 'vermin' | 'dark'>>(state: S): S =>
   state.vermin?.film && (state.dark.includes('hall') || state.dark.includes(FILM_DOOR)) ? { ...state, dark: state.dark.filter((room) => room !== 'hall' && room !== FILM_DOOR) } : state;
-/** How far the porthole is open in it (radians): the hand pulls, lets go at 2.3 s, and it swings on by itself; wide open once the picture has cut. */
-export const portholeAt = (t: number) => (t < CUTS.drum ? 74 * smooth((t - 1.75) / 1.3) : 95) * Math.PI / 180;
+/** How far the porthole is open in it (radians): the hand pulls, lets go at 2.3 s, and it swings on by itself; wide open once the picture has cut.
+ *  The rat knocks it further round: standing out from the machine it would look like a shut one from the hall. */
+export const portholeAt = (t: number) => (t < CUTS.drum ? 74 * smooth((t - 1.75) / 1.3) : 95 + 60 * smooth((t - CUTS.leap - .1) / .45)) * Math.PI / 180;

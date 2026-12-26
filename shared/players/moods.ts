@@ -31,8 +31,8 @@ const TABLE = {
   freed: [{ mood: 'amused', seconds: 2 }],
   /** The lights go out where they are, a door slams close by, the flat turns at 16 °C. */
   startled: [{ mood: 'surprised', seconds: .8 }, { mood: 'scared', seconds: 1.5 }],
-  /** M-129: the rat has just jumped out at whoever opened the washing machine. */
-  rat: [{ mood: 'surprised', seconds: .25 }, { mood: 'gasp' }],
+  /** M-129: the rat jumps out at whoever opened the washing machine: from the leap on, so that the face has it when the picture cuts to them. */
+  rat: [{ mood: 'surprised', seconds: .55 }, { mood: 'panic' }],
   /** He runs after them; from 16 °C on also: he sees them, or hunts close by. */
   chased: [{ mood: 'scared' }],
   /** Their own dance after a success. */
@@ -114,7 +114,7 @@ export function createFeelings() {
       case 'rid': { const it = state.vermin?.brush; return it?.who === player.character && rid(it) >= RID ? rid(it) - RID : undefined; }
       case 'lecture': return on(player.held === 'lecture');
       case 'chased': { const { chased, scared } = doing(player, state); return on(chased || scared || state.act === 3 && !!here?.seen.includes(player.character)); }
-      case 'rat': { const film = state.vermin?.film, t = film?.who === player.character ? from(film.since)! - CUTS.hall : -1; return t >= 0 ? t : undefined; }
+      case 'rat': { const film = state.vermin?.film, t = film?.who === player.character ? from(film.since)! - CUTS.leap : -1; return t >= 0 ? t : undefined; }
       case 'dance': return on(doing(player, state).act?.loop);
       case 'near': return on(far < NEAR || !!sebi?.steps || sebi?.sweep === 'warn' || sebi?.cycle?.phase === 'signs');
       case 'horror': return on(state.act === 3);
