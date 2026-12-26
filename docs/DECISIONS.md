@@ -1352,4 +1352,6 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **Fists, eyes, faces**: Sebi bangs with closed hands and looks at whom he came for; the player looks over the shoulder at the door after each line, and the face goes with the part (`faceIn`, shared/act1/bath.ts). A hammer is in Sebi's hand only when a hand has work, not for a look or fingers alone.
 - **The song is as loud as the voices** (-20 to -24 dB against -16 to -22, no clipping).
 - **His gestures ease in** (`SOONEST`, shared/sebi/talk.ts): a line whose data came late, or one that cuts another off, began in the middle of a gesture and the arm jumped. Holds for every line in the game; the first line's data now loads with his model.
+- **Corners of the flat** (shared/level/corners.ts): in the model many walls end 2 to 10 mm before the next one, in every room; the slits are closed when the flat is loaded, not in the model's file (large, and other cards change it).
+- **A door in a staged chase** flies open without waiting for whoever stands at its edge (`SLIM`, shared/doors.ts); outside a chase it waits as before.
 - **The grab by the ear** is not this card's: M-140 does it once for the whole game. The bathroom ends on Sebi storming in, his arm already up.

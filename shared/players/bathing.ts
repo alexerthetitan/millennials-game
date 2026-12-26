@@ -35,7 +35,7 @@ export const BUTTON = { x: 6.625, y: .795, z: 3.305 }, STANDS = { x: 6.08, z: 2.
 /** Seconds of `Bathe` they are at while they wash: bent, their face still to be seen. */
 const LOW = .34;
 /** Seconds into `caught`. */
-const SHRUGS = .95, STORMS = 2.05;
+const SHRUGS = .95, STORMS = 2.05, TURNS = .35;
 /** The mouth for `la, la, laa` (songLow in shared/sound.ts), by the seconds since it began. */
 const la = (s: number) => s < 0 ? s > -.3 ? 'C' : 'A' : s < .19 ? 'D' : s < .24 ? 'B' : s < .43 ? 'D' : s < .48 ? 'B' : s < .8 ? 'D' : s < 1.02 ? 'E' : 'A';
 /** Fists, for the banging: the take has them, the fingers have a layer of their own. */
@@ -136,7 +136,8 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
           hands: { Left: { share: down * (1 - up), grasp: { at: [BUTTON.x - way.x * .075, BUTTON.y + .035 + lifted, BUTTON.z - way.z * .075], fingers: [way.x, -.12, way.z], palm: [0, -1, 0] } } } } }];
     }
     // They start back, look round, and shrug: who, me? Then he comes in at them.
-    if (part === 'caught') return [{ clip: clip(who, 'MxShrug'), t: Math.max(0, t - SHRUGS), weight: smooth((t - SHRUGS) / .3) * (1 - smooth((t - STORMS) / .25)),
+    // (Beside the toilet the camera is behind them: the take, still, has them from the turn on, or they looked into the corner for a moment.)
+    if (part === 'caught') return [{ clip: clip(who, 'MxShrug'), t: Math.max(0, t - SHRUGS), weight: smooth((t - (it.stand!.chose === 'flush' ? TURNS : SHRUGS)) / .3) * (1 - smooth((t - STORMS) / .25)),
       work: { upright: 0, look: { at: [sebi.x, 1.6, sebi.z], share: .7 }, hands: {}, holds: {} } },
       { clip: clip(who, 'Scared'), t: Math.max(0, t - STORMS + .1), weight: smooth((t - STORMS) / .25), top: true }];
     return [];

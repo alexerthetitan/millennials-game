@@ -8,7 +8,7 @@ import { fromHinge, hinges, inSweep, SLAM_MS, SWING_MS } from './level/swing.ts'
 import type { Snapshot } from './protocol.ts';
 
 /** A leaf waits this long for somebody stepping out of its way. */
-const WAIT_MS = 500;
+const WAIT_MS = 500, SLIM = .06;
 /** After a slam the leaf rattles in its frame: radians, milliseconds. */
 const RATTLE = .03, RATTLE_MS = 260;
 /** M-055: forced from inside, it jumps further. */
@@ -62,12 +62,14 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
   const eased = (d: Door) => d.slam ? 1 - (1 - d.t) ** 2 : d.t * d.t * (3 - 2 * d.t);
 
   /** `now`: the round's clock (it stands still in a pause). */
-  function update(state: Pick<Snapshot, 'closed' | 'players' | 'sebi' | 'stairs' | 'slam' | 'lockup'>, now: number) {
+  function update(state: Pick<Snapshot, 'closed' | 'players' | 'sebi' | 'stairs' | 'slam' | 'lockup'> & Pick<Partial<Snapshot>, 'moment'>, now: number) {
     const dt = last === undefined ? 0 : now - last;
     // The first picture, a page that slept, another floor of the climb: the doors just stand as they are.
     const jump = last === undefined || dt > 1000 || dt < 0 || state.stairs?.floor !== floor;
     last = now;
     floor = state.stairs?.floor;
+    // M-130: in a chase with a place of its own they stand where the leaf has room, and it flies open: only what it would really touch stops it.
+    const thick = state.moment?.kind === 'chase' && state.moment.stand ? SLIM : RADIUS;
     const bodies = [...state.players.filter((p) => !p.hidden && !p.ghost), ...state.sebi && !state.sebi.away && !state.sebi.ceiling ? [state.sebi] : []];
     const shoved = state.lockup?.shut && state.lockup.bang !== undefined && state.lockup.bang !== bang;
     bang = state.lockup?.bang;
@@ -85,7 +87,7 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
         const before = d.t, step = dt / (d.slam ? SLAM_MS : SWING_MS);
         d.t = open ? Math.min(1, d.t + step) : Math.max(0, d.t - step);
         // Nobody is swept through: the leaf stops at a body until it has stepped aside.
-        if (now - d.since < WAIT_MS && !d.slam && bodies.some((at) => hits(d, at, before))) d.t = before;
+        if (now - d.since < WAIT_MS && !d.slam && bodies.some((at) => hits(d, at, before, thick))) d.t = before;
         if (!d.t && d.slam) Object.assign(d, { rattle: now, shove: false, knocked: false });
       } else if (shoved && d.id === LOCKUP.room && !open) Object.assign(d, { rattle: now, shove: true, knocked: false });
       const shake = d.rattle && now - d.rattle < RATTLE_MS ? 1 - (now - d.rattle) / RATTLE_MS : 0;
@@ -93,9 +95,9 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
     }
   }
   /** Is this body between the leaf's last place and its next one? */
-  function hits(d: Door, at: { x: number; z: number }, before: number) {
-    if (!inSweep(d.id, at, RADIUS)) return false;
-    const { distance, angle } = fromHinge(d.id, at), half = Math.asin(Math.min(1, RADIUS / distance)), max = Math.abs(d.turn);
+  function hits(d: Door, at: { x: number; z: number }, before: number, thick: number) {
+    if (!inSweep(d.id, at, thick)) return false;
+    const { distance, angle } = fromHinge(d.id, at), half = Math.asin(Math.min(1, thick / distance)), max = Math.abs(d.turn);
     const next = eased(d) * max, was = before * before * (3 - 2 * before) * max;
     return d.open ? next > angle - half && was < angle : next < angle + half && was > angle;
   }

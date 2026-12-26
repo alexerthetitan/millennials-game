@@ -5,6 +5,7 @@
 // Each room has two lightmaps (lights on / off); setDark() swaps them when a switch is flipped.
 // Gameplay never reads this file: colliders, doors, hide spots and USE targets stay in apartment.ts.
 import * as THREE from 'three';
+import { closeCorners } from './corners.ts';
 import type { WebGPURenderer } from 'three/webgpu';
 import {
   aimProbes, boxProject, PHONE_PROBE_TOOLS, phoneReflect, probeBox, renderProbes, type ProbeBox, type ProbeState, type ProbeTools, type Probes,
@@ -919,6 +920,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   const root = gltf.scene;
   root.updateMatrixWorld(true);
   widenModel(root);
+  closeCorners(root);
   const movables = arrangeModel(root, currentLayout(), editable);
   fitKitchen(root);
   hangBalcony(root);
