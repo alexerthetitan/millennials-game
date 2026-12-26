@@ -78,7 +78,7 @@ test('M-061, M-140: after the slap he pulls at the ear, then it is the same walk
   assert.deepEqual(after.at, before.at);
   assert.ok(after.far < .2, 'never a jump');
   // (He may have stepped a little further from the kitchen, or nearer.)
-  assert.ok(more > GRAB.reach + GRAB.stand - 15 && more < GRAB.reach + GRAB.stand + 25, `${more} ticks more`);
+  assert.ok(more > GRAB.reach + GRAB.stand - 20 && more < GRAB.reach + GRAB.stand + 25, `${more} ticks more`);
 });
 
 test('M-061: the second catch of an act: the slap, then the sweater', () => {

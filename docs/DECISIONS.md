@@ -1303,8 +1303,9 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 
 ## M-140 (2026-12-26): the ear catch
 - **He or the player steps into place** (server/grab.ts, up to 1 m): the pair's clips need them at .72 m to his right, so the server looks for a spot where that is free. Where none is, the old catch stays.
-- **He stands and pulls for .9 s** (1.7 s with the film) before the walk: a catch before 16 °C is that much longer. `GRAB` in shared/level/ear.ts.
+- **He stands and pulls for .9 s** (2 s with the film) before the walk: a catch before 16 °C is that much longer. `GRAB` in shared/level/ear.ts.
 - **The whole TV page once a round**, the first catch, for about 2 s: at every catch the others would lose their cameras too often.
 - **The caught phone's view turns to Sebi**, for the ear only. M-061 said it is never turned; without it the hand comes from out of sight. Calm mode: less roll and tug.
 - **On that phone he stays where the slap has him**, though the server has them side by side: hand on an ear nobody can see beats a jump. The hand's way up is the slap's own filmed clip backwards; the last centimetres are IK.
 - **They cry out over anybody**: Sebi's sentence breaks off (`say.off`), a friend's in the same room too, and the 25 s between one player's lines do not count here. His own line comes after theirs.
+- **The filmed clip bent their head back 70 to 97 degrees, further than a neck goes.** While he pulls, code takes their back up 25 to 35 degrees and keeps the neck in reach, and his fingers follow to the ear (`LIFT` in shared/players/earwalk.ts). The walk afterwards is as it was.

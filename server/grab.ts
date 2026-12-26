@@ -25,8 +25,8 @@ const beside = (his: Point, yaw: number, right: number, back: number, y: number,
 
 /** The picture of him with an ear in his hand, his face to `yaw`, from `room`; `cost`: how far it is from a good one. */
 export function picture(his: Point, yaw: number, closed: string[], room: RoomId): { from: Frame; cost: number } {
-  // Where the clips have them: his head, theirs down at his elbow, and the hand.
-  const head = { ...his, y: 1.6, w: 3 }, theirs = beside(his, yaw, .72, .06, 1.2, 4), hand = beside(his, yaw, .5, .12, 1.18, 2), see = [head, { ...his, y: 1.84 }, theirs, hand, ...[.58, .88].map((right) => beside(his, yaw, right, .08, 1.12, 2)), beside(his, yaw, .72, .5, 1, .5)];
+  // Where the clips have them: his head, theirs down at his chest, and the hand.
+  const head = { ...his, y: 1.6, w: 3 }, theirs = beside(his, yaw, .76, .16, 1.41, 4), hand = beside(his, yaw, .51, .18, 1.36, 2), see = [head, { ...his, y: 1.84 }, theirs, hand, ...[.58, .88].map((right) => beside(his, yaw, right, .17, 1.28, 2)), beside(his, yaw, .72, .5, 1, .5)];
   const mid = { x: (his.x + theirs.x) / 2, z: (his.z + theirs.z) / 2 };
   const at = find({ room, closed, y: 1.4, who: [his], of: mid, near: 1.4, far: 2.1, face: { x: mid.x - Math.sin(yaw), z: mid.z - Math.cos(yaw) }, apart: [his, theirs], see });
   const off = Math.abs(wrap(Math.atan2(-(at.x - mid.x), -(at.z - mid.z)) - yaw)), blind = see.filter((dot) => !sees(at, dot, { room, closed, who: [] }, FINE)).reduce((sum, dot) => sum + (dot.w ?? 1), 0);
@@ -58,7 +58,7 @@ export function places(who: Character, his: Point & { yaw: number }, theirs: Poi
   for (const it of all) {
     if (good.length >= most) break;
     if (good.some((other) => Math.abs(wrap(other.yaw - it.yaw)) < NEXT)) continue;
-    const to = hips(who, it, it.yaw, 1), face = beside(it, it.yaw, .72, .06, 1.2, 1);
+    const to = hips(who, it, it.yaw, 1), face = beside(it, it.yaw, .76, .16, 1.38, 1);
     if (blocked(to, closed) || !clear(theirs, to, closed)) continue;
     // Their head is bent forward over the floor before them: over a table it may be, in a wall or a cupboard it may not.
     if (solid.some(({ box, h }) => h > 1.05 && face.x > box.x - .12 && face.x < box.x + box.w + .12 && face.z > box.z - .12 && face.z < box.z + box.d + .12)) continue;
@@ -81,5 +81,5 @@ export function takeEar(who: Character, his: Point & { yaw: number }, theirs: Po
   }
   const place = good?.place ?? ways[0], hand = since + GRAB.reach;
   return { place, view: { who, since, hand, until: hand + (good ? GRAB.stand : GRAB.holds), x: place.x, z: place.z, yaw: place.yaw,
-    ...good ? { film: { room: at, since: since + GRAB.cut, until: hand + GRAB.stand + GRAB.leaves, from: good.from, to: nearer(good.from, .12) } } : {} } };
+    ...good ? { film: { room: at, since: since + GRAB.cut, until: hand + GRAB.stand, from: good.from, to: nearer(good.from, .12) } } : {} } };
 }

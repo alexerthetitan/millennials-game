@@ -64,7 +64,7 @@ test('M-140: the camera sees both faces and the hand; no film where it cannot', 
     const you = { x, z }, got = takeEar('alex', { x: x + dx, z: z + dz, yaw: Math.atan2(dx, dz) }, you, [], 100, true)!, { film } = got.view, { place } = got;
     assert.ok(film, `${x} ${z}`);
     const want = { room: film.room, closed: [], who: [] }, right = (r: number, b: number) => ({ x: place.x + Math.cos(place.yaw) * r + Math.sin(place.yaw) * b, z: place.z + Math.cos(place.yaw) * b - Math.sin(place.yaw) * r });
-    const dots = [{ x: place.x, z: place.z, y: 1.6 }, { ...right(.72, .06), y: 1.2 }, { ...right(.5, .12), y: 1.18 }];
+    const dots = [{ x: place.x, z: place.z, y: 1.6 }, { ...right(.76, .16), y: 1.41 }, { ...right(.51, .18), y: 1.36 }];
     assert.ok(dots.filter((dot) => !sees({ ...film.from }, dot, want)).length === 0, `${x} ${z}`);
     assert.ok(film.until - film.since >= 2 * HZ && film.until - film.since <= 3 * HZ);
   }

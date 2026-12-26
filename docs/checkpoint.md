@@ -1,8 +1,8 @@
-# Run (2026-12-26): M-140 the ear catch · IN PROGRESS
+# Run (2026-12-26): M-140 the ear catch · DONE, waits for the animation checker
 Branch card/m-140 (logs/.wt/m-140), from card/m-115a ccf5ec1. Not pushed, not in main. Choices: docs/DECISIONS.md, M-140.
 - Server: places and camera server/grab.ts, timing `reach`, `pulling` in server/sebi.ts, `GRAB` in shared/level/ear.ts. The entrance (`startChase`, `catch`) is as it was. server/takes.ts is M-130's, one import differs.
 - Phone: shared/players/earhold.ts, `drag` in client/play.ts. TV: `shotOf` in shared/moment.ts. Tests: tests/m140-ear.test.ts.
-- Real pages: `SPOT=living|kitchen|hall|bath WHO=alex logs/m140/film.sh` (`SOUND=1`, `MEASURE=1`).
+- Real pages: `SPOT=living|kitchen|hall|bath WHO=alex logs/m140/film.sh` (`SOUND=1`, `MEASURE=1`). Notes for the checker: logs/m140/FOR-CHECKER.md.
 
 # Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · DONE, waits for its turn to join main
 **Round 3 of the repairs (26 Dec).** The checker's round 2 said FAIL (the pull, both endings, the TV's light). Done since 2b35c2b: a filmed pull with both hands (CMU 18_06) in heaves, filmed steps back (76_11, clip `Reel`) after a win and one after a loss, a visible loss (he drags it back, the camera follows, the blow comes 17 ticks later, the picture stays 1.5 s), one real light for every film picture on the TV (`lamp.film`), cracks and a flicker with each blow, Sebi off the cupboard (`STAND`).
