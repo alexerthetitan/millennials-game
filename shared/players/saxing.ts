@@ -86,7 +86,7 @@ function strapOn(rig: PlayerRig, who: Character, stands: THREE.Matrix4) {
 
 /** Past the right arm: a little lower, further out and behind it (`by`), nearly upright (`lean`, degrees), the elbow away from it (from `rest` to `elbow`); from `lips` of the way on to the mouth.
  *  Tried out in numbers: on the short way it went 7 cm deep through the elbow. */
-const PASS = { from: .05, to: .72, by: new THREE.Vector3(-.09, -.085, -.1), lean: 14, lips: .4, rest: new THREE.Vector3(-1, .1, -.45), elbow: new THREE.Vector3(-1, -.07, -.2) };
+const PASS = { from: .05, to: .72, by: new THREE.Vector3(-.02, -.135, -.012), lean: 37, lips: .302, rest: new THREE.Vector3(-1, .1, -.45), elbow: new THREE.Vector3(-1, -.6, -.409) };
 const passing = (k: number) => Math.sin(Math.PI * THREE.MathUtils.clamp((k - PASS.from) / (PASS.to - PASS.from), 0, 1)) ** 2;
 const CURLED = ['Index', 'Middle', 'Ring', 'Little'].flatMap((finger) => ['Proximal', 'Intermediate'].map((part) => `Right${finger}${part}`));
 /** The right hand's own axes, turned to: across, along the fingers, out of the palm. */
@@ -97,6 +97,10 @@ function holdOf(bones: Record<string, THREE.Object3D>) {
 }
 
 /** There is one in the flat, so one here. */
+/** On its way round he holds it by the tube, high up, and no arm is left inside the bell: where, in the saxophone's own space, from when to when, and how far his wrist turns for it (degrees). */
+const TUBE = { at: new THREE.Vector3(-.019, .5, .108), from: [-.13, .375], to: [.549, .96], wrist: 53 };
+const ONTO = new THREE.Vector3(.06, TUBE.at.y, 0).sub(TUBE.at).normalize();
+const held = new THREE.Vector3(), into = new THREE.Vector3();
 export function createSaxing() {
   const horn = new THREE.Group(), leather = new THREE.MeshStandardMaterial({ color: '#6b4426', roughness: .7, side: THREE.DoubleSide });
   const band = new THREE.BufferGeometry(), rows = STRAP.points + 1, spots = new Float32Array(rows * 6), outs = new Float32Array(rows * 6), index: number[] = [];
@@ -167,17 +171,18 @@ export function createSaxing() {
     twist(upper, turn.setFromAxisAngle(x, -roll * D));
     twist(lower, turn.invert());
   }
-  /** The palm onto the bell, the fingers round it: from the clip's turn by `share`. */
+  /** The palm onto the bell or the tube, the fingers round it: from the clip's turn by `share`. */
   function grip(rig: PlayerRig, share: number) {
     const { bones } = rig, palm = bones.RightHand, from = holds.get(rig) ?? holdOf(bones);
     holds.set(rig, from);
-    // Along the forearm as far as the bell allows.
-    z.copy(INTO).applyQuaternion(horn.quaternion).transformDirection(horn.parent!.matrixWorld);
+    // Along the forearm as far as what it holds allows.
+    z.copy(into).applyQuaternion(horn.quaternion).transformDirection(horn.parent!.matrixWorld);
     y.copy(palm.getWorldPosition(wrist)).sub(bones.RightLowerArm.getWorldPosition(elbow)).normalize();
     y.addScaledVector(z, -y.dot(z)).normalize();
     q.setFromRotationMatrix(basis.makeBasis(x.crossVectors(y, z), y, z)).multiply(from);
     palm.parent!.getWorldQuaternion(r).invert().multiply(q);
-    palm.quaternion.slerp(r, share);
+    // A wrist turns only so far.
+    palm.quaternion.slerp(r, share * Math.min(1, TUBE.wrist * D / Math.max(.01, palm.quaternion.angleTo(r))));
     palm.updateWorldMatrix(false, true);
     const curl = share * (1 - rig.saxing) * 32 * D;
     if (curl < .01) return;
@@ -307,7 +312,10 @@ export function createSaxing() {
         // The wrist in the saxophone's own space: at the bell first, then where the clip has it on the keys.
         q.fromArray(fit.turn).invert();
         p.fromArray(fit.at).negate().applyQuaternion(q);
-        goal.copy(BELL).lerp(p, soft(k, .3, .9)).applyQuaternion(horn.quaternion).add(horn.position).applyMatrix4(parent.matrixWorld);
+        const tube = soft(k, TUBE.from[0], TUBE.from[1]) * (1 - soft(k, TUBE.to[0], TUBE.to[1]));
+        held.copy(BELL).lerp(p, soft(k, .3, .9)).lerp(TUBE.at, tube);
+        into.copy(INTO).lerp(ONTO, tube).normalize();
+        goal.copy(held).applyQuaternion(horn.quaternion).add(horn.position).applyMatrix4(parent.matrixWorld);
         goal.lerpVectors(wrist, way.copy(goal), hold);
         const own = hold * (1 - lips);
         pole.copy(elbow).sub(shoulder).normalize().multiplyScalar(1 - own).addScaledVector(way.copy(PASS.rest).lerp(PASS.elbow, passing(k)).transformDirection(body).transformDirection(parent.matrixWorld), own);
