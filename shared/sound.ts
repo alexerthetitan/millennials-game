@@ -282,6 +282,12 @@ export const SOUNDS = {
   } },
   /** It flies; it lands in a hand; it sizzles in one. */
   throwWhoosh: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .32, 1100, .5); sweep(ctx, out, at, 260, 520, .28, .06, 'sine'); } },
+  /** The push and his fall: two hands on a shirt, a wooden chair going over, a heavy man on the tiles. All of it low. */
+  shoveHit: { mix: 'events', synth(ctx, out, at) { thump(ctx, out, at, 130, 52, .16, .9); grit(ctx, out, at, .06, 600, .5); } },
+  chairFall: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .14, 420, .3); for (const [t, k] of [[.12, 1], [.21, .55], [.3, .3]]) { thump(ctx, out, at + t, 190, 88, .09, .7 * k); grit(ctx, out, at + t, .04, 750, .5 * k); } } },
+  bodyFall: { mix: 'events', synth(ctx, out, at) { thump(ctx, out, at, 96, 34, .34, 1); grit(ctx, out, at, .1, 330, .6); thump(ctx, out, at + .13, 120, 50, .16, .45); } },
+  /** One slip of his teeth on each other (M-106's strokes). */
+  teethSlip: { mix: 'events', files: Array.from({ length: 6 }, (_, i) => new URL(`./granny/audio/teeth-${i + 1}.m4a`, import.meta.url).href), synth(ctx, out, at) { grit(ctx, out, at, .09, 900, .4); } },
   catchIt: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .05, 1400, .6); thump(ctx, out, at, 210, 110, .08, .5); } },
   handSizzle: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .55, 6200, .28); grit(ctx, out, at + .1, .4, 4100, .14); } },
   /** M-058: a flat hand on a cheek: a dry crack, the skin under it, hardly any body. */

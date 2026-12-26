@@ -1,6 +1,6 @@
 # Moments: one full-screen scene where everybody taps (M-115a)
 
-While `Snapshot.moment` is there, every phone, laptop and the TV show the same film camera, with a bar; the phones have one button (the whole page is it, laptop: E). The hammer in the kitchen is the first; the door of the ending (M-115b) is meant to be the second.
+While `Snapshot.moment` is there, every phone, laptop and the TV show the same film camera, with a bar; the phones have one button (the whole page is it, laptop: E). The door of the ending (M-115b) is one. The hammer in the kitchen was the first; it has a choice now, below.
 
 ## Where things are
 - `shared/moment.ts`: the numbers (`MOMENT`), the kinds, `shotOf()` (which camera now, for phones and for the TV) and `aim()`.
@@ -8,6 +8,12 @@ While `Snapshot.moment` is there, every phone, laptop and the TV show the same f
 - `server/room.ts`: `this.moment`. While it is set nobody walks, USE does nothing and the hand does not heat or burn. `tap(socket)` takes everybody's taps. `beginEnding()` and a new round clear it.
 - `shared/momentbar.ts`, `shared/moment.css`: bands, bar, button. `client/play.ts` and `host/monitor.ts` already draw any moment; for a new kind only the word on the button is added in play.ts (`words`).
 - `scripts/sim-run.ts`: every bot taps (`SKILL.tapRate`, env TAPS, 4.5 a second).
+
+## The hammer (new on 26 Dec): a choice, no bar
+Whoever comes for the thermostat chooses: ÎMPINGE-L or IA TERMOSTATUL. It is a chase (`shared/chases.ts`, `CHASES.hammer`; files as in M-128) inside a moment: `server/hammer.ts`
+runs it, `MomentView.chase` shows it, `shared/chasebar.ts` draws the two words and the ring, and the bar stays away. A hand on it, a missed press or no
+answer is one blow of the hammer (`MomentView.how`), and he keeps it; each time he does, the press may be a little further off (`CHASE.eased`). Pushed in time, he falls: `finale.fell`, the thermostat is in their
+hand after `FINALE.snatchTicks`, the picture stays `FINALE.lieTicks`. `Moment`, `MOMENT` and the bar are for the other kinds; no kind of this card uses them any more.
 
 ## A new kind (the door)
 1. `MomentKind`: add `'door'`. In `shotOf()` add its camera: a `Shot` with the feed (room) it belongs to, a point inside the room and off the walls (the test in tests/m115-finale.test.ts checks the kitchen's; do the same), what it looks at, and the angle for 16:9.

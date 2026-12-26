@@ -176,6 +176,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
     peer.on('input', (intent) => room.input(peer.id, intent));
     peer.on('interact', (request) => { if (!still()) room.use(peer.id, request); });
     peer.on('tap', () => { if (!still()) room.tap(peer.id); });
+    peer.on('chase', (what) => { if (!still()) room.chaseAct(peer.id, what); });
     peer.on('ghost', (action) => { if (!still()) room.ghost(peer.id, action); });
     peer.on('adita', (ready) => { if (phones.has(peer.id)) room.prepared(peer.id, ready === true); });
     peer.on('slapless', () => { if (phones.has(peer.id)) room.slapless(); });

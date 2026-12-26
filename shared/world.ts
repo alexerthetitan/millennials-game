@@ -393,6 +393,25 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       chair.updateMatrixWorld(true);
     }
   }
+  /** M-115a: the chair he goes over, out of its place as long as the film camera is there. `spot`: metres and radians from there; none: back. */
+  let toppled: THREE.Object3D | undefined;
+  const chairBox = new THREE.Box3(), chairSize = new THREE.Vector3(), chairMid = new THREE.Vector3();
+  function topple(spot?: { x: number; z: number; turn: number; tip: number }) {
+    if (!spot) { if (toppled) { toppled.matrix.copy(toppled.userData.home as THREE.Matrix4); toppled.updateMatrixWorld(true); toppled = undefined; } return; }
+    const chair = toppled ?? model?.chairs.get('kitchenStoolSouth');
+    if (!chair) return;
+    const home = chair.userData.home as THREE.Matrix4;
+    if (!toppled) {
+      toppled = chair;
+      chair.matrix.copy(home); chair.updateMatrixWorld(true);
+      chairBox.setFromObject(chair); chairBox.getSize(chairSize); chairBox.getCenter(chairMid);
+    }
+    // Round its foot on the side it goes over (away from him, under the table), and the lowest corner stays on the floor.
+    const lie = Math.max(0, Math.sin(spot.tip)), half = chairSize.x / 2;
+    chair.matrix.copy(home).multiply(shift.makeTranslation(chairMid.x + spot.x, half * lie, chairMid.z + spot.z)).multiply(shift.makeRotationY(spot.turn))
+      .multiply(shift.makeRotationZ(-spot.tip)).multiply(shift.makeTranslation(-chairMid.x, 0, -chairMid.z));
+    chair.updateMatrixWorld(true);
+  }
   let wallGone = false;
   for (const { group } of characters.values()) {
     scene.add(group);
@@ -580,7 +599,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     filmed = security && !!shotOf(state, state.tick, true);
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
     const wrestle = wrestling(state, roundNow(), drawnAt), smack = attack && led ? after(led, attack) : attack ?? led ?? wrestle;
-    // M-115a: between their hands while they pull.
+    topple(shotOf(state, state.tick, security)?.key.startsWith('hammer') ? wrestle?.chair : undefined);
+    // M-115a: on the table until it is in their hands.
     if (wrestle?.place && state.red?.thermostat === 'table' && red) {
       red.thermostat.position.set(wrestle.place.x, wrestle.place.y, wrestle.place.z);
       red.thermostat.rotation.set(-Math.PI / 2, 0, wrestle.place.turn);
@@ -599,7 +619,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // it. Inverse square from 1.4 m in, so up close he keeps the brightness he has at 1.4 m (never under .2).
       const dark = state.dark.includes(npcRoom!);
       const near = npcRoom ? nearLamp(sebi, up ? WALL_HEIGHT - .45 : 1.6, npcRoom, dark) : 1;
-      sebiModel?.update(state, dark, roundNow(), near, smack?.sebi, filmed);
+      sebiModel?.update(state, dark, roundNow(), near, smack?.sebi, filmed, wrestle?.dropped);
       // The thermostat he carries sits in the model's hands (the red room's code puts it in front of the capsule).
       if (sebiModel?.carrying && red?.thermostat.visible && sebiModel.holdPoint(held)) {
         red.thermostat.position.set(held.x, held.y, held.z);

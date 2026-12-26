@@ -49,6 +49,9 @@ export function wholeBody(pose?: SlapPose) {
   return false;
 }
 
+/** M-115a: seconds the hammer falls, and how it lies. */
+const DROPS = .42, LYING = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, .7, Math.PI / 2));
+
 export interface SebiActor {
   readonly ready: boolean;
   /** He has the thermostat in his hands (this frame). */
@@ -59,7 +62,7 @@ export interface SebiActor {
   readonly loaded: Promise<void>;
   /** `near`: 0–1, his colour kept near the room's key light (1 away from it). */
   /** `slap`: M-061, over all of it (the world has moved and turned his group already). */
-  update(state: Snapshot, dark: boolean, now: number, near?: number, slap?: SlapPose, filmed?: boolean): void;
+  update(state: Snapshot, dark: boolean, now: number, near?: number, slap?: SlapPose, filmed?: boolean, dropped?: number): void;
   /** The page's voice started a line now: the mouth follows the sound exactly (otherwise it follows the snapshot). */
   heard(id: string, horror: boolean, seconds: number): void;
   /** Where his hands meet, world space (a carried thermostat sits there). */
@@ -96,7 +99,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
   }, () => gone);
 
   let last: { x: number; z: number; yaw: number; at: number } | undefined;
-  let carrying = false, hung = false, leads = false, has: 'zara' | 'ceai' | undefined, hammer: THREE.Object3D | undefined;
+  let carrying = false, hung = false, leads = false, has: 'zara' | 'ceai' | undefined, hammer: THREE.Object3D | undefined, flung: { it: THREE.Object3D; from: THREE.Vector3; turn: THREE.Quaternion } | undefined;
   /** M-068: whom he follows with his head, and where that head is. */
   let follows: string | undefined;
   const target = new THREE.Vector3();
@@ -108,7 +111,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
     get carrying() { return !!rig && carrying; },
     get has() { return rig && !carrying ? has : undefined; },
     loaded: loading,
-    update(state, dark, now, near = 1, slap, filmed) {
+    update(state, dark, now, near = 1, slap, filmed, dropped) {
       const sebi = state.sebi;
       if (!rig || !sebi) { last = undefined; return; }
       // Speed and turning from his pose between frames (the snapshot's are 20 Hz, interpolated by the world), eased.
@@ -173,7 +176,24 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       }, now);
       // M-115a: his hammer.
       if (armed && !hammer) hammer = heldHammer(rig.root);
-      if (hammer) hammer.visible = armed;
+      if (hammer) {
+        hammer.visible = armed && dropped === undefined;
+        // Out of his hand when he is pushed: it flies on, turns over and lies on the floor.
+        if (dropped === undefined) { flung?.it.removeFromParent(); flung = undefined; } else {
+          if (!flung && group.parent) {
+            const it = hammer.clone();
+            it.visible = true;
+            group.parent.add(it);
+            hammer.getWorldPosition(it.position); hammer.getWorldQuaternion(it.quaternion); hammer.getWorldScale(it.scale);
+            flung = { it, from: it.position.clone(), turn: it.quaternion.clone() };
+          }
+          if (flung) {
+            const t = Math.min(1, dropped / DROPS), { it, from, turn } = flung;
+            it.position.set(from.x + .12 * t, from.y + (.02 - from.y) * t * t, from.z + .1 * t);
+            it.quaternion.copy(turn).slerp(LYING, t * t * (3 - 2 * t));
+          }
+        }
+      }
       // The disc is the floor's: not on the ceiling.
       shadow.visible = !up;
       if (slap?.whole) shadowUnder(shadow, hips ??= rig.root.getObjectByName('Hips'));
@@ -203,6 +223,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
     get textures() { return rig?.textures ?? []; },
     dispose() {
       gone = true;
+      flung?.it.removeFromParent();
       disposeShadow(shadow);
       rig?.dispose();
       rig?.root.removeFromParent();

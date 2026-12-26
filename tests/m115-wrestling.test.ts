@@ -1,15 +1,15 @@
-// M-115a: the blow and the pull: the real bodies' bones, the clip and the hands put on the thermostat.
+// M-115a: the blow and the push: the real bodies' bones, the clip and the hands put on the thermostat.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { readLayout } from '../server/layout.ts';
 import { createArms } from '../shared/characters/arms.ts';
 import { HZ, TICK_MS } from '../shared/constants.ts';
-import { ANVIL, FINALE, GRIP, SMITH, TUG } from '../shared/finale.ts';
+import { ANVIL, FINALE, GRIP, SMITH } from '../shared/finale.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { blocked } from '../shared/level/motion.ts';
-import { MOMENT } from '../shared/moment.ts';
-import { between, BLOW, createWrestling, keeping, pulling, raised } from '../shared/players/wrestling.ts';
+import { CHASES } from '../shared/chases.ts';
+import { BLOW, chairAt, createWrestling, DOWN, down, MEETS, raised } from '../shared/players/wrestling.ts';
 
 // The flat as it is played.
 useLayout(readLayout());
@@ -21,20 +21,11 @@ test('the hammer is down at the blow and high before it, and does not hang there
   for (let left = 0; left < 3; left += .01) assert.ok(raised(left) >= 0 && raised(left) <= 1);
 });
 
-test('both stand on free floor, a body apart, with the thermostat between them', () => {
+test('both stand on free floor, a body apart', () => {
   assert.equal(blocked(SMITH, []), false);
   assert.equal(blocked(GRIP, []), false);
   assert.ok(Math.hypot(SMITH.x - GRIP.x, SMITH.z - GRIP.z) > .65);
-  for (const at of [SMITH, GRIP]) { const far = Math.hypot(TUG.x - at.x, TUG.z - at.z); assert.ok(far > .3 && far < .6, String(far)); }
   assert.ok(Math.hypot(SMITH.x - ANVIL.x, SMITH.z - ANVIL.z) < .7);
-});
-
-test('three hands on the thermostat, none in another', () => {
-  for (const give of [-.1, 0, .16]) {
-    const place = between(1, give, 0), hands = [pulling(place).Left, pulling(place).Right, keeping(place)];
-    for (const { at } of hands) assert.ok(Math.hypot(at[0] - place.x, at[1] - place.y, at[2] - place.z) < .11);
-    for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) assert.ok(new THREE.Vector3(...hands[a].at).distanceTo(new THREE.Vector3(...hands[b].at)) > .1);
-  }
 });
 
 test('an arm bends to the point and stops where it ends', () => {
@@ -52,45 +43,44 @@ test('an arm bends to the point and stops where it ends', () => {
   assert.ok(![...hand.quaternion.toArray()].some(Number.isNaN));
 });
 
-for (const breaks of [false, true]) test(`kept from them, the hammer is up while they pull and comes down with the blow${breaks ? ', the last one too' : ''}`, () => {
-  const wrestle = createWrestling(() => []), end = 100, blow = end + FINALE.strikeTicks;
-  assert.ok(FINALE.strikeTicks < MOMENT.lostTicks);
+const SCENE = { players: [], sebi: { ...SMITH, state: 'Smash' }, red: { thermostat: 'table' } }, films = (() => []) as never;
+const chase = (part: string, at: number) => ({ kind: 'chase', id: 'hammer', who: 'alex', since: 20, closer: 0, part, at });
+for (const breaks of [false, true]) test(`kept from them, the hammer is up while they choose and comes down with the blow${breaks ? ', the last one too' : ''}`, () => {
+  const wrestle = createWrestling(films), end = 100, blow = end + FINALE.strikeTicks;
+  assert.ok(FINALE.strikeTicks < CHASES.hammer.parts.hand!.ticks);
   let before = 0, at = 0;
   for (let tick = 0; tick <= blow + 4; tick++) for (let part = 0; part < 3; part++) {
-    const now = 1e6 + (tick + part / 3) * TICK_MS, broken = breaks && tick >= blow;
-    const state = { phase: broken ? 'lost' : 'playing', tick, players: [], sebi: { ...SMITH, state: 'Smash' }, red: { thermostat: 'table' },
-      finale: { phase: 'chase', since: 0, blows: 1, next: tick < end ? 1000 : tick < blow ? blow : blow + 6 * HZ },
-      moment: tick < 20 ? undefined : { kind: 'hammer', since: 20, bar: .4, ...tick >= end ? { end: { tick: end, won: false } } : {} } };
-    const pose = wrestle(state as never, now, () => undefined);
+    const broken = breaks && tick >= blow, state = { ...SCENE, phase: broken ? 'lost' : 'playing', tick,
+      finale: { phase: 'chase', since: 0, blows: 1, next: tick < end ? tick + 10 : tick < blow ? blow : blow + 6 * HZ },
+      moment: tick < 20 ? undefined : { kind: 'hammer', since: 20, bar: 0, who: 'alex', chase: chase(tick < end ? 'choose' : 'hand', tick < end ? 20 : end), ...tick >= end ? { how: 'late', end: { tick: end, won: false } } : {} } };
+    const pose = wrestle(state as never, 1e6 + (tick + part / 3) * TICK_MS, () => undefined);
     if (tick === end - 1) before = pose!.sebi.t;
-    if (tick === blow && !part) { at = pose!.sebi.t; assert.equal(pose!.sebi.weight, 1); assert.equal(pose!.place, undefined, 'it lies on the table again'); }
+    if (tick === blow && !part) { at = pose!.sebi.t; assert.equal(pose!.sebi.weight, 1); }
   }
   assert.ok(Math.abs(before - BLOW.top) < .03, `up: ${before}`);
   assert.ok(Math.abs(at - BLOW.hit) < .03, `down: ${at}`);
 });
 
-test('in the first picture of the pull they have hold of it already: it does not fly there from the table', () => {
-  const wrestle = createWrestling(() => []), middle = between(1, 0, 0);
-  const state = (tick: number) => ({ phase: 'playing', tick, players: [], sebi: { ...SMITH, state: 'Smash' }, red: { thermostat: 'table' }, finale: { phase: 'chase', since: 0, blows: 1, next: 1000 }, ...tick < 20 ? {} : { moment: { kind: 'hammer', since: 20, bar: .5 } } });
-  for (let tick = 0; tick < 20; tick++) assert.equal(wrestle(state(tick) as never, 1e6 + tick * TICK_MS, () => undefined)?.place, undefined);
-  const place = wrestle(state(20) as never, 1e6 + 20 * TICK_MS, () => undefined)!.place!;
-  assert.ok(Math.hypot(place.x - middle.x, place.y - middle.y, place.z - middle.z) < .04);
+test('a page that comes in the middle of it has their bodies in it from its first picture', () => {
+  const state = { ...SCENE, phase: 'playing', tick: 50, finale: { phase: 'chase', since: 0, blows: 1, next: 60 }, moment: { kind: 'hammer', since: 20, bar: 0, who: 'alex', chase: chase('choose', 20) } };
+  assert.equal(createWrestling(films)(state as never, 1e6, () => undefined)!.sebi.weight, 1);
+  const lies = createWrestling(films)({ ...state, tick: 170, finale: { ...state.finale, next: undefined, fell: 100 }, moment: { ...state.moment, chase: chase('glare', 158), end: { tick: 100, won: true } } } as never, 1e6, () => undefined)!;
+  assert.equal(lies.sebi.weight, 1);
+  assert.ok(lies.sebi.fury! > .9 && Math.abs(lies.sebi.x - DOWN.x) < .01);
 });
 
-test('a page that comes in the middle of a pull has their bodies in it from its first picture', () => {
-  const state = { phase: 'playing', tick: 50, players: [], sebi: { ...SMITH, state: 'Smash' }, red: { thermostat: 'table' }, finale: { phase: 'chase', since: 0, blows: 1, next: 1000 }, moment: { kind: 'hammer', since: 20, bar: .5 }, calm: false };
-  assert.equal(createWrestling(() => [])(state as never, 1e6, () => undefined)!.sebi.weight, 1);
-});
-
-test('a heave moves in every picture, not only with the server\'s ticks', () => {
-  const wrestle = createWrestling(() => []), drags: number[] = [];
-  for (let tick = 0; tick < 60; tick++) for (let part = 0; part < 3; part++) {
-    const state = { phase: 'playing', tick, players: [], sebi: { ...SMITH, state: 'Smash' }, red: { thermostat: 'table' }, finale: { phase: 'chase', since: 0, blows: 1, next: 1000 }, moment: { kind: 'hammer', since: 0, bar: .5 }, calm: false };
-    const place = wrestle(state as never, 1e6 + (tick + part / 3) * TICK_MS, () => undefined)?.place;
-    if (place) drags.push(place.x);
+test('pushed, he goes down in one move, without a jump, and the hammer and the chair go with him', () => {
+  const wrestle = createWrestling(films), fell = 40;
+  let last: { x: number; z: number; turn: number } | undefined, dropped = 0;
+  for (let tick = 0; tick < fell + FINALE.lieTicks; tick++) for (let part = 0; part < 3; part++) {
+    const won = tick >= fell, state = { ...SCENE, phase: 'playing', tick, red: { thermostat: tick < fell + FINALE.snatchTicks ? 'table' : 'carried' }, finale: { phase: 'chase', since: 0, blows: 1, next: won ? undefined : tick + 10, ...won ? { fell } : {} },
+      moment: { kind: 'hammer', since: 0, bar: 0, who: 'alex', chase: chase(won ? 'fall' : 'shove', won ? fell : 0), ...won ? { end: { tick: fell, won: true } } : {} } };
+    const { sebi, chair, dropped: out } = wrestle(state as never, 1e6 + (tick + part / 3) * TICK_MS, () => undefined)!;
+    if (last) assert.ok(Math.hypot(sebi.x - last.x, sebi.z - last.z) < .06 && Math.abs(sebi.turn - last.turn) < .2, `${tick}: ${sebi.x - last.x} ${sebi.turn - last.turn}`);
+    last = sebi; assert.ok(chair); dropped = out ?? dropped;
   }
-  const steps = drags.slice(60).map((x, i) => Math.abs(x - drags[59 + i])), quick = Math.max(...steps);
-  // In the quickest stretch the pictures on both sides move too.
-  const at = steps.indexOf(quick);
-  assert.ok(steps[at - 1] > quick * .5 && steps[at + 1] > quick * .5, `${steps.slice(at - 2, at + 3)}`);
+  assert.ok(dropped > 4);
+  assert.equal(down(MEETS - .1).way, 0);
+  assert.equal(chairAt(0).tip, 0);
+  assert.ok(Math.abs(chairAt(3).tip - Math.PI / 2) < .01);
 });

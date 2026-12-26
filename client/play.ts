@@ -22,6 +22,7 @@ import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
 import { aim as aimFilm, flowing, shotOf } from '../shared/moment.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
+import { createChaseBar } from '../shared/chasebar.ts';
 import { catcher } from '../shared/level/throw.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
 import { createTilt } from './hits.ts';
@@ -41,7 +42,7 @@ import { pageScreen } from './page.ts';
 import { pcScreen } from './pc.ts';
 import { pollCard } from './poll.ts';
 import type { Omen, PageView, Player, Shade, Snapshot } from '../shared/protocol.ts';
-import { caught, controls, goals, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
+import { caught, chaseWords, controls, goals, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment, studio } from '../shared/level/loading.ts';
 import { tone, useTone } from '../shared/level/tone.ts';
@@ -885,7 +886,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     window.addEventListener('keydown', (e) => {
       if (e.repeat) return;
       // M-115a: every E is a tap while the moment lasts.
-      if (latest.moment) { if (e.code === 'KeyE') moment.hit(); return; }
+      if (latest.moment) {
+        if (e.code === 'KeyE') { moment.hit(); choices.hit(); } else if (e.code === 'KeyA' || e.code === 'ArrowLeft') choices.pick(0); else if (e.code === 'KeyD' || e.code === 'ArrowRight') choices.pick(1);
+        return;
+      }
       if (blind() && !(e.code === 'KeyE' && swing())) return;
       const letters = performance.now() - sheetAt > 600;
       // M-028: a vote card up (and no lecture sheet of your own): the digits vote.
@@ -966,6 +970,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   });
   /** M-115a: the film camera and its bar; the whole page is the button. */
   const moment = createMomentBar(root, { words: { hammer: controls.pull }, ...(desktop ? { key: 'E' } : {}), tap() { if (online) { socket.emit('tap'); navigator.vibrate?.(12); } return online; } });
+  /** M-128: the choices and presses of a chase: this page's when its player is the one in it. */
+  const choices = createChaseBar(root, chaseWords, { keys: desktop, send(what) { if (online) { socket.emit('chase', what); if (what.hold !== false) navigator.vibrate?.(12); } return online; } });
   const interval = setInterval(send, TICK_MS);
 
   const lag = lateness();
@@ -1375,6 +1381,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const shot = shotOf(state, flow, false);
     world.clearStools(!!shot?.key.startsWith('hammer'));
     moment.frame(latest.moment, !!shot);
+    choices.frame(latest.moment?.chase, state.tick, latest.moment?.who === me);
     if (shot ? lens === undefined : lens !== undefined) {
       root.classList.toggle('in-moment', !!shot);
       if (shot) lens = camera.fov; else { camera.fov = lens!; lens = undefined; camera.updateProjectionMatrix(); }
@@ -1478,6 +1485,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     sermon.dispose();
     ballot.dispose();
     moment.dispose();
+    choices.dispose();
     pad.dispose();
     announcer.dispose();
     leaf.dispose();

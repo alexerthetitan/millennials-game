@@ -192,10 +192,20 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (mine && (mine.hot ?? 0) >= FINALE.glowTicks / FINALE.burnTicks && mine.carrying && every(HZ / 2)) add('handSizzle', mine.hot!);
   }
 
-  const it = now.moment, was2 = before.moment;
+  const it = now.moment;
   if (it?.kind === 'hammer') {
-    if (it.thrust !== undefined && it.thrust !== was2?.thrust) add('dropThud', .7, from(ANVIL));
-    if (it.end?.won && !was2?.end) add('catchIt', 1, from(ANVIL));
+    const { end } = it, at = (tick: number) => !!end && now.tick >= end.tick + tick && before.tick < end.tick + tick;
+    // Pushed: the hands on him, the chair, the floor; picked up; and from down there his teeth, each time the jaw slips (sebi/rig.ts).
+    if (end?.won) {
+      if (at(FINALE.meetsTicks)) add('shoveHit', 1, from(ANVIL));
+      if (at(FINALE.chairTicks)) add('chairFall', .9, from(ANVIL));
+      if (at(FINALE.landsTicks)) add('bodyFall', 1, from(ANVIL));
+      if (at(FINALE.snatchTicks)) add('catchIt', .8, from(ANVIL));
+      if (at(FINALE.grindTicks[0] - 4)) add('sebiGrowl', now.noScares ? .3 : .7, from(ANVIL));
+      if (FINALE.grindTicks.some(at)) add('teethSlip', 1, from(ANVIL));
+    }
+    // The hand under it.
+    if (end && it.how === 'take' && at(FINALE.strikeTicks)) add('shoveHit', .8, from(ANVIL));
   }
 
   const red = now.red, old = before.red;
