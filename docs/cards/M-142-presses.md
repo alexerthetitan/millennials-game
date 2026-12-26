@@ -18,6 +18,6 @@ Words and button of a chase show only with their film picture (`.in-moment`, `.m
 
 ## Taking it over in another branch
 A chase written as data (`chases.ts`, `chases-act1.ts` …) needs nothing: join and it is glass. Conflicts can only be in these files:
-- `shared/chasebar.ts`: keep this one, and put your own line back for `const mark = …` if you changed it (M-131 did). Your extra classes or `innerHTML` go.
+- `shared/chasebar.ts`: keep this one (M-131's `const mark = …` is in it already). Your extra classes or `innerHTML` go.
 - `shared/momentbar.ts`: keep this one, with your changes to which moment is drawn (M-115a: `any?.chase`; M-129: `own`, `brush`).
 - `shared/moment.css`, `shared/chase.css`: rules for `.bar`, `b`, `.ways`, `.press` are gone; the parts are now `.g-tube`, `.g-press`, `.g-ways`. M-129's `.moment.own b { pointer-events: auto }` becomes `.moment.own .g-press`, its `.bar` colour goes.

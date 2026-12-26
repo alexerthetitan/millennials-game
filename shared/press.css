@@ -1,7 +1,7 @@
 /* M-142: choices and presses of the story moments, in the game's glass (shared/press.ts). Sizes in cqh / cqw of the box they lie in
    (.moment, .chase). Navy in acts 1 and 2, dark red smoked glass in act 3 (.horror on the page, phone and TV). */
 .g-ways, .g-press, .g-tube { --tint: rgb(13 26 60 / .4); --line: rgb(255 255 255 / .34); --ink: #fff6df; --lit: #ffd92e; --unlit: #0b1224; --time: #ffd92e; --late: #ff4b3e; --rest: rgb(140 14 24 / .55); --dead: rgb(13 24 50 / .55); --blur: blur(7px) saturate(1.5); --ring: #fff6df }
-.horror :is(.g-ways, .g-press, .g-tube) { --tint: rgb(52 8 14 / .42); --line: rgb(232 88 84 / .6); --lit: #fff0d8; --unlit: #3a060c; --time: #ff4b3e; --dead: rgb(20 4 7 / .6); --ring: #ffe3cf }
+.horror :is(.g-ways, .g-press, .g-tube) { --tint: rgb(52 8 14 / .42); --line: rgb(232 88 84 / .6); --lit: #fff0d8; --unlit: #3a060c; --time: #fff0d8; --dead: rgb(20 4 7 / .6); --ring: #ffe3cf }
 /* A weak phone (client/blur.ts): no blur, a little more tint, or the words would swim on a bright wall. */
 .no-blur :is(.g-ways, .g-press, .g-tube) { --blur: none; --tint: rgb(13 26 60 / .62) }
 .horror.no-blur :is(.g-ways, .g-press, .g-tube) { --tint: rgb(52 8 14 / .64) }
@@ -26,10 +26,10 @@
 
 /* The button. Its middle, for all that lies round it, is the box's. */
 .g-press { position: absolute; width: 24cqh; height: 24cqh; left: calc(50% + 27cqw); bottom: 20cqh }
-.g-press b { inset: 0; border-radius: 50%; font-size: 5.2cqh }
+.g-press b { inset: 0; grid-template-columns: 100%; border-radius: 50%; font-size: 5.2cqh }
 .g-press i { position: absolute; inset: 0; box-sizing: border-box; border-radius: 50%; border: .9cqh solid var(--ring); box-shadow: 0 0 0 .3cqh rgb(0 0 0 / .45), inset 0 0 0 .3cqh rgb(0 0 0 / .45); opacity: 0 }
 /* Closing on it: press when it is there. */
-.g-press.ring i:first-of-type { opacity: 1; transition: transform .05s linear }
+.g-press.ring:not(.hit, .miss) i:first-of-type { opacity: 1; transition: transform .05s linear }
 /* Tap, tap, tap: two echoes that beat. */
 .g-press.tap i { box-shadow: none; animation: press-beat .56s ease-out infinite }
 .g-press.tap i + i { animation-delay: .14s }

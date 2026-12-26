@@ -54,8 +54,8 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
       box.classList.toggle('watch', !yours);
       const part = partOf(it), t = tick - it.at, slack = DANGER[it.id].window + (it.eased ?? 0);
       ways.frame(part.do === 'choose' && t >= 0 ? { words: [words[part.ways[0].word], words[part.ways[1].word]], left: Math.max(0, 1 - t / part.ticks), picked: it.picked } : undefined);
-      // The ring to press comes before how the last one went.
-      const mark = it.marks?.find((m) => m.hit === undefined && tick >= m.at - CHASE.lead && tick <= m.at + slack) ?? it.marks?.findLast((m) => tick < (m.hit === undefined ? m.at + slack : m.said ?? m.at) + SHOWN && (m.hit !== undefined || tick > m.at)), holds = part.do === 'hold';
+      // The ring to press comes before how the last one went. One gone by stays until the server has said so, or it would go out for a moment.
+      const mark = it.marks?.find((m) => m.hit === undefined && tick >= m.at - CHASE.lead && tick <= m.at + slack) ?? it.marks?.findLast((m) => m.hit === undefined ? tick > m.at : tick < (m.said ?? m.at) + SHOWN), holds = part.do === 'hold';
       if (part.do !== 'press' && part.do !== 'hold' || !mark && !(holds && t >= 0)) { press.frame(undefined); return; }
       press.frame({
         kind: holds ? 'hold' : 'ring', word: words[part.word],
