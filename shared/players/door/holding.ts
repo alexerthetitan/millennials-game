@@ -13,8 +13,8 @@ import { createPusher, type Beat } from './pushing.ts';
 const FPS = 30, STEP = 1 / FPS;
 
 /** One of them. `i`: which one in the row, for their own rhythm. `knees`: on the floor, whose knees are behind them. */
-function createHolder(rig: PlayerRig, { x, seated }: DoorPlace, i: number, second: boolean, knees?: readonly { x: number; at(name: string): { x: number; z: number } }[]) {
-  const body = createBracer(rig), odd = i % 2 === 1;
+function createHolder(rig: PlayerRig, { x, seated, who }: DoorPlace, i: number, second: boolean, knees?: readonly { x: number; at(name: string): { x: number; z: number } }[]) {
+  const body = createBracer(rig), odd = i % 2 === 1, face = FACES[who] ?? SET;
   // Everybody's own delay: the door hits the back, the head and the arms follow; the row on the floor gets it through the knees.
   const late = [0, .075, .03, .11][i % 4] + (seated ? .05 : 0);
   const poses = [new Float32Array(POSE_SIZE), new Float32Array(POSE_SIZE)], now = new Float32Array(POSE_SIZE);
@@ -49,14 +49,18 @@ function createHolder(rig: PlayerRig, { x, seated }: DoorPlace, i: number, secon
     feeling(t: number, it: Beat): Feeling {
       const last = it.blows.findLast((b) => t >= b.t + late);
       if (hushed(t, it) > .5) return SCARED;
-      if (last && t - last.t - late < .32) return PAIN;
-      return odd || t % 3.1 >= 1.3 ? ANGRY : WORRIED;
+      if (last && t - last.t - late < .32) return face.hit;
+      return odd || t % 3.1 >= 1.3 ? face.strain : WORRIED;
     },
     /** In the quiet they look at each other. */
     gaze(t: number, it: Beat) { if (hushed(t, it) > .5) rig.face.look(odd ? .8 : -.8, .2); else rig.face.look(0, 0); },
   };
 }
-const SCARED: Feeling = { mood: 'scared', strength: .85 }, PAIN: Feeling = { mood: 'pain' }, ANGRY: Feeling = { mood: 'angry', strength: .85 }, WORRIED: Feeling = { mood: 'worried', strength: .85 };
+const SCARED: Feeling = { mood: 'scared', strength: .85 }, WORRIED: Feeling = { mood: 'worried', strength: .85 };
+/** Straining and hit. Low on purpose: at full strength the brows and the lids leave no eyes, seen from the TV's camera.
+ *  Rada's brow is so light that any frown does it, so theirs is a fright with the teeth showing. */
+const SET: Record<'strain' | 'hit', Feeling> = { strain: { mood: 'angry', strength: .3 }, hit: { mood: 'pain', strength: .35 } };
+const FACES: Partial<Record<Character, typeof SET>> = { rada: { strain: { mood: 'scared', strength: .5 }, hit: SCARED } };
 type Holder = ReturnType<typeof createHolder>;
 
 /** The ticks of the moment as seconds since it began. */
