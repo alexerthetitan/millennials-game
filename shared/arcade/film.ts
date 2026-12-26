@@ -89,15 +89,15 @@ export function createHauntedFilm(host: () => HTMLElement, { volume }: { volume:
  *  not at all after `lost`: hidden or hunted until then, they have other things on their mind. */
 export const BEHIND = { turn: 1.9, rest: 900, latest: 15_000, lost: 25_000 } as const;
 
-/** M-125: the black fingers over this player's own picture. `scream`: with their own voice. */
-export function createFingers(host: HTMLElement, me: Character, { volume }: { volume: number }) {
-  const { canvas, ctx, fit } = sheet('fingers'), voice = me === 'rada' ? 'scream-her' as const : 'scream' as const, sound = arcadeSound(volume);
-  let at: number | undefined, screams = false, waits: { yaw: number; since: number } | undefined, shown = false;
+/** M-125: the black fingers over this player's own picture, and the whispers that come with them, very low: no hit and no scream (Xer, 2026-12-26). */
+export function createFingers(host: HTMLElement, { volume }: { volume: number }) {
+  const { canvas, ctx, fit } = sheet('fingers'), sound = arcadeSound(volume);
+  let at: number | undefined, waits: { yaw: number; since: number } | undefined, shown = false;
   function off() { at = undefined; if (shown) { shown = false; canvas.remove(); } }
   return {
-    preload() { sound.preload([voice, 'hit']); },
-    /** At `when` on the round's clock, without a scream. */
-    soon(when: number) { at = when; screams = false; },
+    preload() { sound.preload(['whisper']); },
+    /** At `when` on the round's clock. */
+    soon(when: number) { at = when; },
     /** When they turn round. */
     behind(yaw: number, now: number) { waits = { yaw, since: now }; },
     /** Every frame. `free`: they see the room, and nothing else has them. */
@@ -105,7 +105,7 @@ export function createFingers(host: HTMLElement, me: Character, { volume }: { vo
       if (waits && now - waits.since > BEHIND.lost) waits = undefined;
       if (waits && free && now - waits.since >= BEHIND.rest) {
         const turned = Math.abs(Math.atan2(Math.sin(yaw - waits.yaw), Math.cos(yaw - waits.yaw)));
-        if (turned >= BEHIND.turn || now - waits.since >= BEHIND.latest) { waits = undefined; at = now; screams = true; }
+        if (turned >= BEHIND.turn || now - waits.since >= BEHIND.latest) { waits = undefined; at = now; }
       }
       if (at === undefined || now < at) return;
       if (!shown) {
@@ -115,8 +115,7 @@ export function createFingers(host: HTMLElement, me: Character, { volume }: { vo
         // From here on, however late this frame is.
         at = now;
         host.append(canvas);
-        void sound.hear('hit');
-        if (screams) void sound.hear(voice);
+        void sound.hear('whisper');
       }
       const t = (now - at) / 1000;
       if (t >= FINGERS.end) { off(); return; }

@@ -48,7 +48,7 @@ function tear(ctx: CanvasRenderingContext2D, w: number, h: number, small: HTMLCa
 }
 
 /** Before 16 °C, a taste of it: whoever warms the little flat to 16° has their moment of joy, and the glass goes. Seconds from the
- *  win; then they are back in the room, and `hands` seconds later the fingers (fingers.ts) are on their picture. No scream. */
+ *  win; then they are back in the room, and `hands` seconds later the fingers (fingers.ts) are on their picture. */
 export const HINT = { crack: .9, dead: 1.45, end: 2.3, hands: 1.1 } as const;
 /** `small`: the game's own picture, drawn already. */
 export function drawHint(ctx: CanvasRenderingContext2D, w: number, h: number, small: HTMLCanvasElement, t: number) {

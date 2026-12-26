@@ -1,4 +1,4 @@
-// M-125: black fingers over the edges of the player's own picture, as if somebody held it from behind: there with the scream, and
+// M-125: black fingers over the edges of the player's own picture, as if somebody held it from behind: there at once, and
 // drawn back off it at once. Flat black with a thin cold rim, so that they read on the dark edges of a torch's picture.
 interface Finger { /** Where it comes over the edge, and which way it points; lengths in picture heights. */ x: number; y: number; a: number; long: number; wide: number; bend: number; late: number }
 
@@ -12,7 +12,7 @@ function hand(x: number, y: number, a: number, size: number, side: 1 | -1): Fing
 }
 const HANDS = [...hand(0, .4, .14, 1, 1), ...hand(1, .52, Math.PI - .1, 1.05, -1), ...hand(.66, 0, Math.PI / 2 + .14, .66, 1)];
 
-/** Seconds from the scream: each comes over the edge in `come`, straight, and closes on it by `hold`; they let go then, and are off
+/** Seconds from their first moment: each comes over the edge in `come`, straight, and closes on it by `hold`; they let go then, and are off
  *  the picture at `end`. */
 export const FINGERS = { come: .17, hold: .36, slip: .25, end: .7 };
 

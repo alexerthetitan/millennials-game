@@ -242,7 +242,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-095: the film of the snatch. */
   const snatch = createSnatchFilm(() => root, { volume: MIX.filmPhone });
   /** M-125: Marică's PC, on by itself; and the fingers. */
-  const itself = createHauntedFilm(() => root, { volume: MIX.hauntedPhone }), fingers = createFingers(root, me, { volume: MIX.fingers });
+  const itself = createHauntedFilm(() => root, { volume: MIX.hauntedPhone }), fingers = createFingers(root, { volume: MIX.fingers });
   /** M-127: the film of the Santas. */
   const carol = createSantasFilm(() => root, { volume: MIX.filmPhone, size: 'phone', load: (url) => fetchGently(url, () => !disposed) });
   const snatched = () => itself.on || snatching(latest.stairs?.taken, latest.tick) || carolOn(latest.stairs?.santas, latest.tick);
