@@ -883,6 +883,22 @@ export function hangBalcony(root: THREE.Object3D) {
   leaf.updateWorldMatrix(true, true);
 }
 
+/** M-130: the bathroom's door is solid wood (Xer): it takes the leaf of Baia 2's, of the same width; the flat's file still has one with a pane. */
+export function woodDoor(root: THREE.Object3D) {
+  const leaf = root.getObjectByName('door__bath'), other = root.getObjectByName('door__bath2');
+  if (!leaf || !other || doors.find((d) => d.id === 'bath')!.glass) return;
+  const box = new THREE.Box3().setFromObject(leaf), wood = other.clone(), at = new THREE.Box3().setFromObject(other);
+  leaf.clear();
+  wood.name = 'door__bath__leaf';
+  root.add(wood);
+  // On its own hinge: middle on middle.
+  wood.position.add(box.getCenter(new THREE.Vector3()).sub(at.getCenter(new THREE.Vector3())).setY(0));
+  wood.updateMatrix();
+  wood.updateMatrixWorld(true);
+  leaf.attach(wood);
+  leaf.updateWorldMatrix(true, true);
+}
+
 /** `editable` (the F2 editor, dev only): pieces stay apart (no per-room merge) and hidden ones stay loaded, so the
  *  editor can move and show them. */
 export async function loadApartment(profile: Profile, sources: Sources, renderer: ThreeRenderer,
@@ -924,6 +940,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   const movables = arrangeModel(root, currentLayout(), editable);
   fitKitchen(root);
   hangBalcony(root);
+  woodDoor(root);
   const leaves = new Map<string, THREE.Object3D>();
   const pieces = new Map<string, THREE.BufferGeometry[]>();
   // One material per (source material, room): the lightmap is a material property and rooms swap separately.

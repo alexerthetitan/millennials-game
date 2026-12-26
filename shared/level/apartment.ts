@@ -167,7 +167,7 @@ export const BALCONY = 'balcon';
 export const doors = [
   { id: 'living', box: box(537, 382, 590, 389), glass: true },
   { id: 'kitchen', box: box(593, 454, 601, 509), glass: false },
-  { id: 'bath', box: box(434, 314, 489, 322), glass: true }, // wooden with frosted glass (inventory)
+  { id: 'bath', box: box(434, 314, 489, 322), glass: false }, // solid wood (Xer, 2026-12-26); the model's pane goes in woodDoor (model.ts)
   { id: 'sebi', box: box(389, 332, 394, 386), glass: false },
   { id: 'andrei', box: box(416, 454, 425, 509), glass: false },
   { id: 'gaming', box: box(416, 685, 425, 741), glass: false },

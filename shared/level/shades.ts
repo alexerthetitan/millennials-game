@@ -10,8 +10,6 @@ export interface ShadeSpot extends Point {
   room: RoomId;
   /** It does not stand: it slides from here to there, out of sight at both ends. */
   to?: Point;
-  /** Behind this frosted door, while it is shut. */
-  door?: string;
   /** In this door's opening: only while it is open. */
   within?: string;
   /** Outside the room's window. */
@@ -39,7 +37,6 @@ export const SHADE_SPOTS: readonly ShadeSpot[] = [
   { id: 'gaming-middle', room: 'gaming', x: 3, z: 10.25, tv: true },
   { id: 'gaming-corner', room: 'gaming', x: 2.65, z: 10.45, tv: true },
   { id: 'bath-tub', room: 'bath', x: 5.72, z: 2.05 },
-  { id: 'bath-glass', room: 'bath', x: 5.9, z: 3.35, door: 'bath' },
   glass('bath'),
   { id: 'bath2-back', room: 'bath2', x: 5.95, z: 11.05 },
   glass('bath2'),
@@ -49,7 +46,7 @@ export const shadeSpot = (id: string) => SHADE_SPOTS.find((spot) => spot.id === 
 /** Its place: the middle of its way, if it has one. */
 export const shadeAt = (spot: ShadeSpot): Point => spot.to ? { x: (spot.x + spot.to.x) / 2, z: (spot.z + spot.to.z) / 2 } : spot;
 /** Its door is as it needs it. */
-export const standsFree = (spot: ShadeSpot, closed: readonly string[]) => !(spot.door && !closed.includes(spot.door)) && !(spot.within && closed.includes(spot.within));
+export const standsFree = (spot: ShadeSpot, closed: readonly string[]) => !(spot.within && closed.includes(spot.within));
 /** What of it an eye at `eye` has to see: itself, the middle of its way, or the place in the window it is seen through. Undefined: it
  *  cannot be seen from there at all. */
 export function shadeAim(spot: ShadeSpot, eye: Point, closed: readonly string[]): Point | undefined {
