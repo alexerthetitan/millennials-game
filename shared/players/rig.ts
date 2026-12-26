@@ -401,17 +401,17 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         turnBone(model, bones.RightLowerArm, -14 * reach, 0, 0);
       }
       model.position.set(0, 0, 0);
-      // (M-145: a whole pose is no walk: turned with the legs of one it stood a metre off, wherever it is not laid at its own feet.)
-      // Legs toward the walk, chest and head toward the look. M-138: and none of them in one frame.
-      const walks = isStep(gait), hips = walks && !slap?.whole ? look.hips : 0, yaw = facingNow();
+      // Legs toward the walk, chest and head toward the look. M-138: and none of them in one frame. (M-131, M-145: a whole-body clip has its
+      // own hips: turned with the legs of a walk it stood a metre off, wherever it is not laid at its own feet.)
+      const walks = isStep(gait), hips = walks ? look.hips * (slap?.whole ? 1 - slap.weight : 1) : 0, yaw = facingNow();
       model.rotation.y = Math.PI + hips;
       if (slap) {
         model.rotation.y += slap.turn;
         root.getWorldQuaternion(facing).invert();
         model.position.add(shift.set(slap.x, 0, slap.z).applyQuaternion(facing));
       }
-      setoff.update(dt, { yaw: yaw + (slap?.turn ?? 0), hips, walks, steps: walks || gait !== 'Idle', ease: EASE, jumped: look.jumped || !!slap?.whole,
-        free: !slap && !act && !sits && !doing.ear && !doing.reach });
+      setoff.update(dt, { yaw: yaw + (slap?.turn ?? 0), hips, walks, steps: walks || gait !== 'Idle', ease: EASE, jumped: look.jumped || !!slap?.whole && !(slap.eased && slap.weight < 1),
+        fades: !!slap?.eased && slap.weight < 1, free: !slap && !act && !sits && !doing.ear && !doing.reach });
       if (busy) {
         for (const name of WORKED) { const bone = bones[name]; if (bone && !rest.has(bone) && !under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() }); }
         work(busy.work!, busy.weight);
