@@ -54,7 +54,7 @@ const blows = (): Shot => ({ feed: 'kitchen', key: 'hammer', x: ANVIL.x + .5, y:
 /** In pieces: close over the table, his hands and the hammer behind it. */
 const pieces = (): Shot => ({ feed: 'kitchen', key: 'hammer:pieces', x: ANVIL.x - .02, y: ANVIL.y + .62, z: ANVIL.z - .5, tx: ANVIL.x + .08, ty: ANVIL.y + .06, tz: ANVIL.z + .06, fov: 52 });
 /** The choice: from the wall beside the bench, both of them from head to knee. It creeps in (`near`, 0 to 1); `lost`: it goes down to the hand
- *  under the hammer. */
+ *  under the hammer, and after the blow up again to their faces. */
 const choice = (near: number, shake: number, lost: number): Shot => {
   const on = (a: number, b: number) => a + (b - a) * lost;
   return { feed: 'kitchen', key: 'hammer:choice', x: on(SMITH.x - .55, ANVIL.x - .35), y: 1.42 + .1 * lost + shake, z: ANVIL.z - .85 + .1 * near, tx: on(SMITH.x - .5, ANVIL.x - .22), ty: on(1.2, .98) + shake * .6, tz: on(SMITH.z - .1, ANVIL.z + .2), fov: 74 - 3 * near - 8 * lost };
@@ -80,9 +80,9 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi
   const jolt = (at?: number, size = .02) => { const t = at === undefined || state.calm ? 1 : (tick - at) / HZ; return t < 0 || t > .35 ? 0 : Math.sin(t * 60) * size * (1 - t / .35); };
   if (it?.kind === 'hammer') {
     const u = it.end ? (tick - it.end.tick) / HZ : 0, lost = it.end && !it.end.won;
-    // Cut as the hands meet him; and once more when he has sat up.
+    // Cut when he goes back from their hands; and once more when he has sat up.
     if (it.end?.won && u >= CUTS.fall) return u < CUTS.hate ? falls(u - CUTS.fall, jolt(it.end.tick + CUTS.lands * HZ, .03)) : hate(smooth((u - CUTS.hate) / 3));
-    return choice(Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), lost ? jolt(it.end!.tick + FINALE.strikeTicks, .03) : 0, lost ? smooth(u / .6) : 0);
+    return choice(Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), lost ? jolt(it.end!.tick + FINALE.strikeTicks, .03) : 0, lost ? smooth(u / .6) * (1 - .85 * smooth((u - FINALE.strikeTicks / HZ - .15) / .5)) : 0);
   }
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return blows();

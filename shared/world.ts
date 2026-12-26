@@ -179,11 +179,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let enlist: ((who: Character) => void) | undefined;
   let onModel: ((who: Character, group: THREE.Group) => void) | undefined;
   const held = new THREE.Vector3();
-  // M-115a: how it lay between them in the pull; whoever wins it has it from there.
   /** M-115a: the TV shows a film camera's picture (moment.ts): everybody is lit by its light alone, without the camera wall's lift. */
   let filmed = false;
-  /** M-115a: the thermostat in the hand that closed on it, as it lay in it then; `won`: since when it goes over between both. */
-  const wrestled = { at: -1e9, won: -1e9, grips: false, held: new THREE.Matrix4(), now: new THREE.Matrix4(), off: new THREE.Vector3(), turn: new THREE.Quaternion(), size: new THREE.Vector3() };
+  /** M-115a: the thermostat in the hand that closed on it, as it lay in it then; `at`: since when it goes over between both. */
+  const wrestled = { at: -1e9, grips: false, held: new THREE.Matrix4(), now: new THREE.Matrix4(), off: new THREE.Vector3(), turn: new THREE.Quaternion(), size: new THREE.Vector3() };
   const heaps = Array.from({ length: LURE.piles }, createPile), piles = heaps.map(({ group }) => group);
   const pileRooms: (RoomId | undefined)[] = [];
   let dimCloth: THREE.MeshStandardMaterial | undefined;
@@ -682,7 +681,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
       // M-115a: from the table it goes where the hand goes that has closed on it, and only then between both.
-      const hand = red && (wrestle?.grips && wrestle.victim === player.character || wrestled.grips && player.carrying === 'thermostat') && player.character !== me ? actor.rig.root.getObjectByName('RightHand') : undefined;
+      // A page that was not there when it closed, or a player who has let go of it: as it is carried or lies.
+      const lay = state.red?.thermostat === 'table', hand = red && (wrestle?.grips && wrestle.victim === player.character && (lay || wrestled.grips && player.carrying === 'thermostat') || wrestled.grips && player.carrying === 'thermostat') && player.character !== me ? actor.rig.root.getObjectByName('RightHand') : undefined;
       if (hand) {
         hand.updateWorldMatrix(true, false);
         if (!wrestled.grips) { red!.thermostat.updateWorldMatrix(true, false); wrestled.held.copy(hand.matrixWorld).invert().multiply(red!.thermostat.matrixWorld); wrestled.grips = true; }

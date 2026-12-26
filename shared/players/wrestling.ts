@@ -36,7 +36,7 @@ const FITS = { steps: .16, sits: -.2, falls: .05, rises: -.7 } as const;
 const CLEAR = [[0, DOWN.z + FITS.falls], [.4, -.02], [.6, .13], [.8, .29], [1, .38], [1.2, .36], [1.6, .21]] as const;
 /** Sitting there: his left hand on his knee, the elbow at his side and not in the cupboard. */
 const knee = (): Grasp => ({ at: [SMITH.x + .3, .47, SMITH.z - .02], fingers: [-1, -.1, 0], palm: [0, -1, 0], elbow: [.4, -1, 0] });
-/** Of that, the steps back that are in his film. */
+/** Of the way to DOWN, the steps back that are in his film. */
 export const STEPS = .38;
 /** How far he has turned to them before the push, 0 to 1: they come at him with the hammer still up. */
 const FACES = .6;
@@ -54,9 +54,9 @@ const GOES = .75, OFF = .12, BACK = 1;
 const GRABS = 1.38;
 /** Seconds in which a body straightens up from under the hammer: the hand is gone before it. */
 const STARTLE = .4;
-/** Before the push they stand so far back, and go through him so far. */
 /** His shirt's front, from where he stands, when they reach it. */
 const CHEST = -.285;
+/** Before the push they stand so far back, and go through him so far. */
 const LUNGE = { back: .16, on: .16 } as const;
 /** The steps back run so much faster than filmed: the blow makes them jump. */
 const JUMP = 1.4;
@@ -133,7 +133,7 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
     if (it?.who) who = it.who;
     if (it?.end) decided = { at: it.end.tick, won: it.end.won, how: it.how }; else if (it) decided = undefined;
     chosen = chase?.part === 'choose' && chase.picked === 1 ? chosen ?? flow : it ? decided && chosen : undefined;
-    if (!sebi || weight <= 0) { falls = undefined; decided = undefined; return undefined; }
+    if (!sebi || weight <= 0) { falls = undefined; decided = undefined; faces = 0; return undefined; }
     const clock = (tick: number) => now - (state.tick - tick) * TICK_MS;
     if (finale?.next !== undefined && falls?.next !== finale.next) falls = { next: finale.next, at: clock(finale.next) };
     if (finale?.next === undefined) falls = undefined;
