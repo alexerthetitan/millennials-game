@@ -753,3 +753,8 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 ## Next
 - M-025 (lighting and atmosphere) by one subagent, brief in `logs/m025/brief.md`: steps 0, 1, 3, 4, 5, 6;
   step 2 (lightmap re-bake) waits for Xer to arrange the furniture with the F2 editor.
+
+## M-142 (choices and presses in glass): built, waits for Xer's word on TAP
+- DONE: shared/press.ts + press.css, used by chasebar.ts and momentbar.ts; docs/cards/M-142-presses.md says how another card takes it over.
+- Checked on the real pages (phone, laptop, TV; acts 1 and 3): choice, ring, hit, miss, HOLD, the door's bar. Frame time on the emulated phone: 3.60 ms with blur, 3.37 without, 3.41 with nothing over the picture. No real phone yet. The door's PUSH button was seen only in the look page, not in a picture of the real page (his quiet hid it).
+- OPEN: TAP instead of PUSH / BRUSH where it is tapped fast (Xer). Not in main, not pushed.

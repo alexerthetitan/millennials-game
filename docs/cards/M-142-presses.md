@@ -14,7 +14,7 @@ One look for everything that is chosen or pressed in the story moments: `shared/
 
 It knows nothing of rules: when a press counts is in `server/chase.ts`, `server/moment.ts`, `server/door.ts`; what is sent is in `chasebar.ts` and `momentbar.ts`. The whole page is still the button (a choice: its left and right half).
 
-Words and button of a chase show only with their film picture (`.in-moment`, `.monitor.film`: chase.css), never over the picture before the cut.
+Words and button of a chase show only with their film picture (`.in-moment`, `.monitor.film`: chase.css), never over the picture before the cut. So a chase must have a picture: one without (`shotOf` gives none) would show no words.
 
 ## Taking it over in another branch
 A chase written as data (`chases.ts`, `chases-act1.ts` …) needs nothing: join and it is glass. Conflicts can only be in these files:
