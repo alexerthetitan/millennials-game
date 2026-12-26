@@ -78,3 +78,22 @@ and a SMALL one, the forearms passing through each other at 7.1 s: the left arm 
 **Found and repaired by this film:** body and cockroaches were posed by the server's whole tick, so every third picture at 30 a second stood still. They now have a clock that runs on between ticks (`flowing` in shared/vermin.ts). Also: the "Atinge USE" hint no longer shows while brushing.
 
 **Not looked at:** Alex, Rada and Marica brushing on the real pages; a real phone. The rat's run and the washing machine film still go by the whole tick (the same stutter), not touched here.
+
+## Round 5: the REAL pages (film `logs/m129/out/14 Gandacii pe tot televizorul.mp4`, 53.6 s, 1608 pictures at 30/1, none repeated)
+**Which page:** the game's own host page (TV, held at high quality) and two real player pages. Filmed as in round 4; sound laid under it the same way.
+- **0 to 11.6 s, a friend's phone (Alex at the table):** Klax, from 1.9 s of the scene to the end.
+- **11.6 to 25.1 s, Klax's own phone:** the whole scene.
+- **25.1 to 38.6 s, the TV:** new: the brushing fills the whole TV and the nine cameras are back when it ends. Its light: card/m-115a 6b34f6b and 00c781f (picked, without 7e9dc31, which changes the packed clips).
+- **38.6 to 43.6 Alex, 43.6 to 48.6 Rada, 48.6 to 53.6 s Marica** brushing, 5 s each, a friend's phone.
+
+**Your two points (logs/check/m-129b-4.md):**
+1. Arm through the chair: he now steps back to the free floor between the chair and the fridge, his body turned towards the drawer. The place is worked out from wherever he stands at the drawer (`backWay`, server/vermin.ts); a test goes over all those places and keeps him over .4 m from both stools and the table. This drawer is the only place where the moment can start.
+2. Last roach on his own phone: it flies off at the last BRUSH and is out of the picture 3 pictures later. About every third tap throws one off too; none walks on once the bar is full.
+
+**Weak spots I know of:**
+- From the right end of the drawer the step back is up to about 1 m instead of .49 with the same step clip, so the feet slide. In this film he starts at the drawer's middle and goes about .75 m.
+- Measured on the skin of all four: while stepping back, a leg can come 4 to 10 cm into the edge of the chair's seat when he starts right of the drawer's middle; standing there afterwards 0 to 3 cm.
+- The chair's back stands before his left leg on the TV.
+- Not redone: fear drops to calm quickly near the end; roaches in flight are dark specks on the phones (on the TV they are now red-brown).
+
+**Not looked at:** the TV shot with Alex, Rada and Marica; a start from the very ends of the drawer on the real pages (only measured and tested); Sebi walking before that lens; a real phone.
