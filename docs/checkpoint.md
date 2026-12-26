@@ -18,7 +18,7 @@ Branch card/m-129 (logs/.wt/m-129), on top of card/m-115a (34ddfa2) and main 0a5
 - DONE: the running rat passed (round 7). The arm that lets go of the porthole is calmer (018c3b9), all four players packed again.
 - DONE: the arm (round 8 passed on all four), Klax's shirt under both arms, one perf pass, the TV's stops at the film's cuts.
 - NOW: Xer's two changes (2026-12-26): an ordinary search in the laundry before the leap (`WasherSearch`, `CUTS.search`), no sign of the rat, no high sound (tools/sound/washer.py). Trial: logs/m129 (`bakeall.sh`, then tools/moves/vermin.mjs; DONE for all four, committed); the game's own sound: `REC=11.3` with look.ts. Clip 1 uploaded; passed the checker (round 10), waits for Xer's yes. The Opus reviewer has read this part (one bug, fixed). At the join, once the coordinator says M-115b is in main: take M-141's dropThud.m4a if M-141 is there, and run its tool for the new sounds.
-- DONE (2026-12-26): main dcfde1a and card/m-129b d08adca joined, the players' .glb packed again on main's (logs/m129/motion holds every clip). NEXT: Xer's yes on the clip, then the merge turn.
+- DONE (2026-12-26): main dcfde1a and card/m-129b d08adca joined, the players' .glb packed again on main's (logs/m129/motion holds every clip). Then main 350ea6d (M-142's buttons; the cockroaches' says TAP, its touch area covers ring and word, tried with real touches). NEXT: Xer's yes on the clip, then the merge turn.
 - For the join with M-112: its drawers open in `snatch()` through `this.items.open`; `moments` is the same field in both.
 
 # Run (2026-12-25): M-117 the red room, the hammer and the body in the bed · IN PROGRESS

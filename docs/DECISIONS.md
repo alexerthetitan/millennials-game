@@ -1503,6 +1503,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - M-129 cockroaches, the step back: it ends where the arms have room (`backWay`, server/vermin.ts), between the chair and the fridge, with the body turned towards the drawer. From the right end of the drawer that is up to about 1 m instead of .49, and there they step back twice (`twice`, everything after comes .85 s later); the other choice was an arm through the chair. The player's own look is not turned.
 - M-129 cockroaches: what lies in a drawer that slides is there from the first moment the drawer moves, both ways (before: from half open on); what is taller than the gap under the worktop is pressed flat under it and grows as it comes out (`standing`, shared/props.ts). For every such drawer, not only this one.
 - M-129 cockroaches, the player's own phone: every third tap or so throws one off the picture, the end throws off all that are left; none vanishes in view.
+- M-129 cockroaches with M-142's button: the disc is 62 px on a phone (it was 94), and here only the button takes touches, not the whole page (they can look round). So its touch area reaches over the ring and the word TAP, unseen.
 
 ## M-142 (2026-12-26)
 - Look A for choices and presses (Xer): clear glass, the time a hairline. One shared part (`shared/press.ts`), see `docs/cards/M-142-presses.md`.
