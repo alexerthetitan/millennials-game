@@ -13,6 +13,8 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Seconds of DoorBend: his hand on the floor, both down there and his face lowest, on his way up, and upright. */
 const BEND = { feels: .95, low: 1.95, last: 2.35, up: 2.9, end: 3.4 } as const;
+/** Seconds he is further up than the clip when he turns to go, as after a miss: his arm would go through his own knee. */
+const AHEAD = .22;
 /** Down there he goes on moving, slowly. */
 const lower = (t: number) => Math.max(0, t < BEND.low ? t : Math.min(BEND.last, BEND.low + (t - BEND.low) * .2));
 /** Seconds of DoorLook (his): towards the cloth, nearest to it, and once he has looked past it. */
@@ -99,7 +101,7 @@ export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip 
     const s = (now - hush) / 1000, off = gone === undefined ? 0 : (now - gone) / 1000;
     if (hush && name.startsWith('under')) {
       // Down, his hand about on the floor, his eyes where it goes; and up. Heard, he turns his face to them and stays.
-      const when = said?.hit ? s : gone === undefined ? lower(s) : lower((gone - hush) / 1000) + off, heard = said && !said.hit ? smooth((now - said.at) / HEARD) * (1 - smooth(off / .4)) : 0;
+      const when = said?.hit ? s + AHEAD * smooth((s - 1.4) / .9) : gone === undefined ? lower(s) : lower((gone - hush) / 1000) + off, heard = said && !said.hit ? smooth((now - said.at) / HEARD) * (1 - smooth(off / .4)) : 0;
       his = pose('sebi', DOOR.bend, when, smooth((s - .05) / .3) * (1 - smooth((when - BEND.up) / (BEND.end - BEND.up))));
       if (his) {
         // Palm down on the floor under the edge of the bed, to and fro; the other hand holds him up when he goes lower.
