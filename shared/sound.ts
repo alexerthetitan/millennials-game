@@ -250,6 +250,8 @@ export const SOUNDS = {
       source.start(at + t);
     }
   } },
+  /** M-131: it escapes them, hidden. */
+  gasp: { mix: 'events', close: { file: horror('foley'), takes: () => FOLEY.gasp }, synth(ctx, out, at) { grit(ctx, out, at, .5, 600, .12); } },
   sebiGrowl: { mix: 'events', file: sfx('sebiGrowl'), synth(ctx, out, at) { sweep(ctx, out, at, 190, 95, .9, .3, 'sawtooth'); } },
   torchDies: { mix: 'events', synth(ctx, out, at) {
     grit(ctx, out, at, .02, 3600, .5);
