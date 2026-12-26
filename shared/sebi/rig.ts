@@ -327,6 +327,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   /** His own colours, with no camera lift. */
   function plain() {
     lift = raise = 0;
+    // The losing scene can follow straight on a film picture, with no frame between that takes its light back.
+    filmed = false;
     level = 1;
     for (const m of materials) {
       m.color.copy(m.userData.base as THREE.Color);
@@ -567,9 +569,9 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       return { model: copy, clips: moving, settle: createDriver(copy), dispose: () => { for (const skeleton of skeletons) skeleton.dispose(); } };
     },
     lend() {
-      const was = { lift, raise, level };
+      const was = { lift, raise, level, filmed };
       plain();
-      return () => { ({ lift, raise, level } = was); paint(); };
+      return () => { ({ lift, raise, level, filmed } = was); paint(); };
     },
     puppet() {
       plain();
