@@ -455,8 +455,8 @@ export interface Commands {
   /** `hold`: USE is held down (a radiator valve, the thermostat's tape, the red room's door), `on` what (`kind:id`, M-091). `breath`: the thumb rests on the breath circle (hiding check). */
   input: (intent: Intent & { seq: number; hold?: boolean; on?: string; breath?: boolean; pitch?: number }) => void;
   interact: (request: UseRequest) => void;
-  /** M-115a: one tap of a moment (shared/moment.ts). */
-  tap: () => void;
+  /** M-115a: one tap of a moment (shared/moment.ts). `at`: the tick their picture showed; `moved`: no tap, the phone or the mouse (M-115b). */
+  tap: (at?: number, moved?: boolean) => void;
   /** M-128: what the chased player did in a chase (shared/chases.ts). */
   chase: (what: ChaseAct) => void;
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;

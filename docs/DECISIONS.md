@@ -1407,6 +1407,22 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - M-115a (26 Dec): alone, the thermostat heats a degree in 7 s in the hand, not 10 (`soloHoldTicks`): after the step back from a won pull a lone bot won 8 of 100 endings, now 47, when the spot it runs off from after a won pull is scattered by up to 20 cm; from the exact spot it runs the same way into the same dead end nearly every time (1 of 100). Two and four players as before. A longer pause or a slower Sebi did not help steadily. To tune when a person has played it alone.
 - M-115a (26 Dec): on the TV's cameras in act 3 a lit room (the ending from 16 to 20 °C, and the fuse) has a look of its own, `CAMERA_LIT` in shared/level/look.ts: the lamps' light held down under the night grade, some of it on the door leaves. White walls and black doors before. Dark rooms, film pictures, phones and Bunica's living room are as they were (Claude's choice, easy to change).
 
+## M-115b: the door (2026-12-25)
+
+- **Timed presses and the wrong tap.** As in a chase (M-128), a tap counts for the tick its phone's picture showed, at most `CHASE.late` back. The wrong tap here is one while Sebi listens. A tap sent before the quiet reached that phone is neither heard nor counted.
+- **The quiet.** The first second forgives (`DOOR.graceTicks`). Heard: the quiet is over, a harder blow comes at once and takes more of the bar. Nothing on the screen says so: the button goes, the bar steps back.
+- **Lost.** No losing scene and no life: black for a moment, and the door falls shut again, his strength 10% less each time, three times at most.
+- **Held to the end of the script is won.** A full bar does not end it early. Two scripts take turns, nothing by chance.
+- **Faces at the door** strain at .3 (`SET` in holding.ts), Rada with a fright instead of a frown: looked at on the TV page, nine moods each, anything stronger left them without eyes. `face.ts` is as it was.
+- **The bodies** go by two filmed men now (81_08, 77_02; docs/cards/M-115b.md), everybody at a pace of their own. While he listens they breathe and shift their weight, and nobody lifts a foot: only the players must not move.
+- **The one beside the handle** has the outer palm on the wall next to the frame: on the leaf the arm would be behind the back and not to be seen.
+- **Sebi is not drawn** behind the door: the gap shows the dark hall.
+- **Sebi's dresser is hidden while the scene lasts**: the second row sits where it stands. Question for Xer.
+- **Heard costs two blows.** The hard one comes at once and the one the quiet would have ended with after it: with one alone, moving on purpose was the quickest way through (bots, 4 players: 15.9 s against 18.8 s).
+- **Phones that drop.** The door waits while no phone at all is there; whoever has dropped keeps their place at it.
+- **How hard** (bots, 200 rounds): held at the first try with 4 taps a second: 82% alone, 100% with four; with 3 a second 36% and 68%; with 2 a second after three or four tries. One tap a second, alone, may never do: his strength falls three times and then no more. Question for Xer.
+- **The TV's light at the door** is M-115a's film light (`FILM`), like every other film camera's; the door's own lamp stays for a ghost's phone, which has no film light. The palm on the side wall lies 5 cm lower than on the door.
+
 ## M-137 (2026-12-25): the trousers stay under the shirt
 - Xer allowed hiding the part of the trousers under the shirt. Measured over every clip: that alone hardly helps (they come out at the hem, not above it) and leaves gaps seen from below. So nothing is hidden and no model file changes: around the waist the trousers, and what lies on or in them (Marică's drawstring, Sebi's legs), are drawn as if 10 cm further from the eye (`DEEPER`, shared/characters/waist.ts), and the shirt wins where the two are that near.
 - The shirt's inside, what faces away from the eye, goes back with them (`'inside'`). Without that the inside won over the trousers from behind and from below: teeth at Klax's hem, a ragged jacket on Marică. With it 10 cm is better than the first version's 7; 7 left a white streak of jeans in Klax's hem when he is thrown forward at the door (M-115b).

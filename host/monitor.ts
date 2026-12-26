@@ -374,7 +374,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       // One feed has the whole screen, from a film camera. M-052: the lift, M-115a: a moment, M-119: the end of her evening.
       flow = flowing(flow, (now - flowed) / 1000 * HZ, state.tick);
       flowed = now;
-      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(state, flow, true) ?? story(state);
+      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(state, world.reel ?? flow, true) ?? story(state);
       const next: Shot | undefined = lift ? { ...lift, feed: RED.door, key: 'lift' + lift.fov } : film;
       const cut = next?.key !== shot?.key, one = next ? feeds.findIndex((f) => f.id === next.feed) : -1, wide = one !== solo;
       shot = next;
@@ -416,7 +416,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (shot) chosen.lens(cameras[solo], regions[solo].h);
       canvas.dataset.focus = String(focus.index);
       for (const [index] of cameras.entries()) {
-        const stride = index !== focus.index && chosen.name === 'webgpu' ? quality.others ?? quality.stride : quality.stride;
+        // (M-115b: a film picture is one camera, not nine: a slow TV draws it every time too.)
+        const stride = shot ? 1 : index !== focus.index && chosen.name === 'webgpu' ? quality.others ?? quality.stride : quality.stride;
         if (offscreen && !full && (index + frames) % stride) continue;
         if (shot && index !== solo) continue;
         world.showRoom(feeds[index].id, shot && index === solo ? shot : undefined, index === focus.index);

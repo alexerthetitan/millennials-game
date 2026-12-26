@@ -44,6 +44,7 @@ import { clearLine } from '../shared/level/plush.ts';
 import { climbTo as overStairs } from './climb.ts';
 import { nooks, redPoints, type NookId } from '../shared/level/red.ts';
 import { partOf, type ChaseView } from '../shared/chases.ts';
+import { listening } from '../shared/door.ts';
 
 const rounds = Number(process.argv[2]) || 20;
 // FROM=<n>: start at round n (the same seeds as in one long series), to split a series over several processes.
@@ -55,7 +56,7 @@ if (process.env.PACE) (PACE as unknown as number[])[players - 1] = Number(proces
 /** M-108: SEARCH=20: seconds at each clue of the red room; people take longer than a bot's 7. */
 const SKILL = {
   /** M-115a: how long until it throws, how far off (radians, both sides together), how long until it takes it. */
-  tapRate: +(process.env.TAPS ?? 4.5), /** M-128: how often a press of a chase comes in time, and a choice at all. */ pressHit: +(process.env.CHASE ?? .85), answers: .95, throwTicks: .7 * HZ, throwOff: .5, grabTicks: .4 * HZ,
+  tapRate: +(process.env.TAPS ?? 4.5), /** M-115b: touches a second in the quiet, by mistake. */ fidget: +(process.env.FIDGET ?? .06), /** M-128: how often a press of a chase comes in time, and a choice at all. */ pressHit: +(process.env.CHASE ?? .85), answers: .95, throwTicks: .7 * HZ, throwOff: .5, grabTicks: .4 * HZ,
   searchTicks: +(process.env.SEARCH ?? 7) * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
   /** How often the team catches the TV naming the thermostat's new room in its 2 s. */
   catchShown: .6,
@@ -784,6 +785,8 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
       const send = () => room.input(bot.socket, { ...intent, seq: ++bot.seq, hold, breath });
       // M-115a: everybody taps, `tapRate` times a second, ghosts and whoever is locked up too.
       if (state.moment?.kind === 'chase') { chased(state.moment, bot.socket, CHARACTERS[i], state.tick); send(); return; }
+      // M-115b: still while he listens; once in a while somebody's thumb goes on a second too long.
+      if (state.moment?.kind === 'door' && listening(state.moment.door!, state.tick)) { if (random() < SKILL.fidget / HZ) room.tap(bot.socket); send(); return; }
       if (state.moment) { if (!state.moment.end && random() < SKILL.tapRate / HZ) room.tap(bot.socket); send(); return; }
       if (me.ghost) { send(); return; }
       // A lecture: answer after a second of thought.
