@@ -150,6 +150,7 @@ function step(from: Pose, was: Pose, way: Way | undefined, t: number): Pose {
   }
   if (!going && way?.look && t >= (way.look.from ?? 0)) to = facing(at, way.look);
   const turn = angle(to - was.yaw);
+  if (way?.going && t < .1) return { x: at.x, z: at.z, yaw: angle(to) };
   return { x: at.x, z: at.z, yaw: angle(was.yaw + Math.max(-TURN, Math.min(TURN, turn * .5))) };
 }
 function between(p: Point, a: Point, b: Point) {

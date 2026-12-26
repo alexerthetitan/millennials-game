@@ -33,7 +33,7 @@ export const BOOKCASE: Scene = { room: 'gaming', you: { x: 5.86, z: 6.1, yaw: Ma
   dive: { you: { legs: [[0, BED.dive.x, BED.dive.z], [.7, BED.dive.x, 10.55]] }, him: { legs: [[.7, 5.05, 9.7]] } },
   under: { hides: { spot: 'gamingBed', at: .05 }, him: { legs: [[1.4, BED.stand.x, BED.stand.z]], look: BED.front } },
   gripped: {}, loose: {}, hauled: {},
-  flee: { you: { legs: [[0, 5.84, 9.45], [1.55, 5.95, 6.2], [1.85, 6.4, 5.6], [2.3, 7.35, 5.42]] }, him: { legs: [[0, 5.3, 9.7], [.45, 5.85, 9.15], [2.3, 5.95, 6.7]], nearer: true } },
+  flee: { you: { legs: [[0, 5.85, 9], [1.55, 5.95, 6.2], [1.85, 6.4, 5.6], [2.3, 7.35, 5.42]], going: true }, him: { legs: [[0, 5.3, 9.7], [.45, 5.85, 9.15], [2.3, 5.95, 6.7]], nearer: true, going: true } },
   gone: { you: { legs: [[.5, 8.05, 5.4], [.9, 8.2, 6.1]] }, him: { legs: [[1, 6.05, 6]], look: { x: 7.6, z: 5.4 } } },
   dragged: { you: { legs: [[0, 2.72, 9.72], [2.6, 3.7, 9.85]] }, him: { legs: [[.5, 3.6, 10], [2.6, 4.6, 9.95]] } },
   grabbed: { you: { legs: [[0, 6, 6.9], [2.3, 6, 7.9]] }, him: { legs: [[0, 6, 7.8], [2.3, 6, 8.8]] } },

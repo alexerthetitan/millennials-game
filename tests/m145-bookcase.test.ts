@@ -246,3 +246,17 @@ test('it begins by itself on an ordinary visit of his, nothing put in his way', 
     assert.ok(inside.sebi.haunt, 'he is on a visit');
   } finally { Math.random = random; }
 });
+
+test('after the cut to the hall they run at once, with him behind them and not in them', () => {
+  const t = setup();
+  t.enter();
+  let first: { turned: number; apart: number } | undefined, least = 9;
+  t.run({ way: 0, then: 0 }, (it) => {
+    if (it.part !== 'flee' || t.room.snapshot().tick <= it.at) return;
+    const you = t.session('alex').pose, him = t.inside.sebi.pose, apart = Math.hypot(you.x - him.x, you.z - him.z);
+    first ??= { turned: Math.cos(you.yaw), apart };
+    least = Math.min(least, apart);
+  });
+  assert.ok(first && first.turned > .9, `they face down the hall: ${first?.turned}`);
+  assert.ok(least > .6, `he is ${least} m from them`);
+});

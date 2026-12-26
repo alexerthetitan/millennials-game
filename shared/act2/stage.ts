@@ -18,6 +18,8 @@ export interface Way {
   legs?: readonly Leg[];
   /** What they turn to once they are there (`from`, seconds: not before). */
   look?: Point & { from?: number };
+  /** The picture cuts to it: they are on their way already, no turning round first. */
+  going?: true;
   /** Sebi: a mistake here he hears: he turns to this. */
   hears?: Point;
   /** Sebi: the mistakes bring him nearer here. */
