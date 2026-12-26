@@ -95,7 +95,7 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       if (shadow && (slap?.whole || rig.hammering)) shadowUnder(shadow, body ??= rig.root.getObjectByName('Hips'));
       else if (shadow) { shadow.position.x = slap ? slap.x * c - slap.z * s : 0; shadow.position.z = slap ? slap.x * s + slap.z * c : 0; }
       rig.light.at(roomAt(at), at.x, at.z, sight.dark, step);
-      if (TONE.value) rig.paint(1, sight.glow && sight.dark ? DARK_LIFT : 0, sight.grey);
+      if (TONE.value) rig.paint(1, sight.glow && sight.dark ? DARK_LIFT : 0, sight.grey, ...sight.fill ? [sight.fill] : []);
       else rig.paint((sight.dark ? DARK : 1) * sight.near, sight.glow, sight.grey, ...sight.fill ? [sight.fill] : []);
     },
     dispose() {

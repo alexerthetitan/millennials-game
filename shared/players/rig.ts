@@ -42,6 +42,8 @@ export const CLIPS = ['Idle01', 'Walk', 'Run', 'TurnLeft', 'TurnRight', 'Idle02'
 export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleHat', 'IdleArms', 'FixKneeling', 'SitDown', 'SitIdle', 'SitUp', ...Object.values(ACTS).map((act) => act.clip)];
 /** Seconds a clip takes to come in or go out: a gesture is gone this soon after the first step. M-067: the hands' work and the
  *  small life go sooner. */
+/** Of the film picture's fill, what the eyes take of it. */
+const EYE_FILL = 1.7;
 const FADE = .25;
 const leaving = (clip: string | undefined) => SITTING.has(clip ?? '') ? SIT_FADE : clip === 'FixKneeling' || Object.values(ACTS).some((act) => act.clip === clip) ? .15 : clip === 'Happy' || clip === 'IdleHat' || clip === 'Scared' ? .2 : FADE;
 /** M-073: held at their end. SitDown and SitUp have the arms of their clips, SitIdle its own: a longer way between them. */
@@ -371,7 +373,8 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
         if (grey) m.color.multiply(grey);
         // Not greyed: a dropped player in a dark room still has to be found on the cameras.
-        const more = m.userData.fills || m.userData.unshaded && /_Eye/.test(m.name) ? fill : 0;
+        // The eyes a little more than the face: they lie in the shade of the brows (at three times as much the iris washes out).
+        const more = m.userData.fills ? fill : m.userData.unshaded && /_Eye/.test(m.name) ? fill * EYE_FILL : 0;
         // Of the self-light, how much is not fill: all that the back of the head gets (gpu/person.ts).
         if (m.userData.fills) m.userData.bare = more ? glow / (glow + more) : 1;
         m.emissive.copy(m.userData.glow as THREE.Color).multiplyScalar(glow + more);
