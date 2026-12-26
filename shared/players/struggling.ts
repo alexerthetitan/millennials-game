@@ -15,17 +15,18 @@ const AT = [2.7, 2.04, 1.45, 1.3], OFF = 3.45, SHORT = 2.95;
 const STEPS = .5, DRAGS = .8;
 /** Seconds of Tug: low over the bent knees; and the arm is out of his hand. */
 const BRACED = .08, TORN = .36;
-/** Seconds of the escape: the heave, his hand opens, and they go over into the steps back. */
-const HEAVE = .3, OPENS = .16, STUMBLE = .5, OVER = .2;
+/** Seconds of the escape: the heave, from when and how long his hand slips open, and they go over into the steps back. */
+const HEAVE = .3, SLIPS = .14, OPENS = .18, STUMBLE = .5, OVER = .2;
 /** Seconds of the drag again: he is pulled along by the heave, then falls a step back with nothing in his hand. */
 const DRAWN = 1.2, FALLS = 1.55;
 /** Those two clips as they lie over the drag: turned so far from the way they were filmed, and moved (metres of the model, its left and its
  *  front) so that their arm stays where he holds it. The steps back begin on the foot the other clip has put down. */
 const TURN = 55 * Math.PI / 180, BRACE = [.05, -.85] as const, STEP = [.35, -.08] as const;
 /** He stands so much nearer than filmed (the same axes): his arm is short. */
-const HIM = [.08, -.12] as const;
-/** Where his hand closes on the forearm, from elbow to wrist: further up it is too thick for his fingers to come round; and how far round it his palm is. */
-const WRIST = .78, ROUND = -15 * Math.PI / 180;
+const HIM = [.08, -.08] as const;
+/** Where his hand closes on the forearm, from elbow to wrist; how far round it his palm is (his own wrist allows little else); and how far
+ *  over it his knuckles go, so that the fingers come round. */
+const WRIST = .86, ROUND = 130 * Math.PI / 180, PAST = .045;
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const turned = (x: number, z: number, a = TURN) => [x * Math.cos(a) + z * Math.sin(a), z * Math.cos(a) - x * Math.sin(a)] as const;
@@ -89,6 +90,6 @@ export function createStruggling(clip: (who: Catcher, name: string) => SlapClip 
     const pose = (mine: SlapClip, body: Intent, [x, z]: readonly [number, number]): SlapPose => ({ clip: mine, t: when + strains, weight: 1, x: on.x - x * cos - z * sin - body.x, z: on.z + x * sin - z * cos - body.z, turn: wrap(on.yaw - body.yaw), whole: true });
     const over = brace > 0 ? { clip: once(tug, BRACE), t: Math.max(0, pulls + strains * 1.5), weight: brace, x: 0, z: 0, turn: 0, rise: .12 * brace * (1 - brace),
       ...off > 0 ? { over: { clip: once(reel, REELS), t: e - STUMBLE, weight: off, x: 0, z: 0, turn: 0 } } : {} } satisfies SlapPose : undefined;
-    return { victim: it.who, sebi: pose(his, sebi, HIM), caught: { ...pose(theirs, you, [0, 0]), ...over ? { over } : {} }, clasp: { along: WRIST, round: ROUND, closed: 1 - smooth((e - HEAVE) / OPENS) } };
+    return { victim: it.who, sebi: pose(his, sebi, HIM), caught: { ...pose(theirs, you, [0, 0]), ...over ? { over } : {} }, clasp: { along: WRIST, round: ROUND, past: PAST, closed: 1 - smooth((e - SLIPS) / OPENS) } };
   };
 }

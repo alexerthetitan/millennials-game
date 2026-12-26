@@ -18,10 +18,12 @@ export function struggling({ x, z, yaw }: Pick<Stand, 'x' | 'z' | 'yaw'>) {
   const f = forward(yaw), at = (d: number) => ({ x: x + f.x * d, z: z + f.z * d, yaw });
   return { sebi: at(HIS), victim: at(-THEIRS) };
 }
-/** Where the camera stands, and what it looks at: the middle between the two. `along`: metres it has gone with them, his way. */
-export function struggleEye({ x, z, yaw, side, far }: Stand, along = 0) {
-  const f = forward(yaw), mid = (HIS - THEIRS) / 2 + along, to = { x: x + f.x * mid, z: z + f.z * mid }, off = forward(yaw - side * Math.PI / 2);
-  return { x: to.x + off.x * far, z: to.z + off.z * far, tx: to.x, tz: to.z };
+/** Where the camera stands, and what it looks at: the middle between the two. `went`: metres they have gone his way; it goes half of it
+ *  and turns after them for the rest, so that it needs less floor than they do. */
+export function struggleEye({ x, z, yaw, side, far, short }: Stand, went = 0) {
+  const f = forward(yaw), mid = (HIS - THEIRS) / 2, on = (d: number) => ({ x: x + f.x * (mid + d), z: z + f.z * (mid + d) }), off = forward(yaw - side * Math.PI / 2);
+  const to = on(went), from = on(short ? 0 : went / 2);
+  return { x: from.x + off.x * far, z: from.z + off.z * far, tx: to.x, tz: to.z };
 }
 
 /** Just inside the front door: on the landing there is no room for it. */

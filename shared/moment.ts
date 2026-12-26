@@ -67,14 +67,25 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 export const flowing = (was: number, by: number, tick: number) => Math.max(tick, Math.min(tick + 1, was + Math.max(0, by)));
 
 
-/** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and stays on them when he drags them off.
- *  Low enough for the two hands to be above the button. */
+/** Metres the two of them have gone his way, by how far they have got (-1 to 2); dragged off; and torn loose. */
+const WENT = [.5, 0, -.35, -.4], DRAGGED = 1.45, AWAY = -.75;
+/** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and goes with them at every step. */
 function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined {
   if (!it.stand) return undefined;
-  // It goes with them as he drags them off, and as they stumble away.
-  const gone = Math.max(0, (tick - it.at) / HZ), off = it.part === 'taken' ? .75 * smooth(gone / 1.7) : it.part === 'loose' ? -.6 * smooth(gone / 1.1) : 0;
-  const near = Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), { x, z, tx, tz } = struggleEye({ ...it.stand, far: it.stand.far * (1 - .1 * near) }, it.stand.short ? 0 : off);
-  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.1 + shake * .5, tz, fov: 58 };
+  const gone = Math.max(0, (tick - it.at) / HZ);
+  let went: number, far = 1;
+  if (it.part === 'taken') went = WENT[0] + ((it.stand.short ? .8 : DRAGGED) - WENT[0]) * smooth(gone / 1.7);
+  else if (it.part === 'loose') went = WENT[3] + (AWAY - WENT[3]) * smooth(gone / .9);
+  else {
+    went = 0;
+    for (const { hit, said, at } of it.marks ?? []) if (hit !== undefined) {
+      far = hit ? Math.min(3, far + 1) : Math.max(0, Math.min(2, far) - 1);
+      went += (WENT[far] - went) * smooth((tick - (said ?? at)) / HZ / .6);
+    }
+  }
+  const near = Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), { x, z, tx, tz } = struggleEye({ ...it.stand, far: it.stand.far * (1 - .05 * near) }, went);
+  // (Dragged his way they come nearer to it as well.)
+  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.12 + shake * .5, tz, fov: 64 + 8 * Math.max(0, went) };
 }
 
 /** M-117, in the red room (the real one's coordinates). While it sits there: from the foot of the bed, low, creeping in as it bends forward. Getting up: from
