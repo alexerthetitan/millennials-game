@@ -401,8 +401,9 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         turnBone(model, bones.RightLowerArm, -14 * reach, 0, 0);
       }
       model.position.set(0, 0, 0);
+      // (M-145: a whole pose is no walk: turned with the legs of one it stood a metre off, wherever it is not laid at its own feet.)
       // Legs toward the walk, chest and head toward the look. M-138: and none of them in one frame.
-      const walks = isStep(gait), hips = walks ? look.hips : 0, yaw = facingNow();
+      const walks = isStep(gait), hips = walks && !slap?.whole ? look.hips : 0, yaw = facingNow();
       model.rotation.y = Math.PI + hips;
       if (slap) {
         model.rotation.y += slap.turn;

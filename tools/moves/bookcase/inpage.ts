@@ -75,11 +75,13 @@ export async function inPage({ root, scenePath, who, pullL, heave, crash, pairA,
   const pr = g.__players.get(who).rig;
   // The films were laid on Klax's bones: every other player gets each bone's turn against the one above it, as it differs from how they stand.
   const bind = (rig: Any) => { const q: Any = {}, p: Any = {}; rig.root.traverse((o: Any) => { if (o.isSkinnedMesh) o.skeleton.bones.forEach((b: Any, i: number) => { if (q[b.name]) return; const a = V(), r = Q(); o.skeleton.boneInverses[i].clone().invert().decompose(a, r, V()); q[b.name] = r; p[b.name] = a; }); }); return { q, p }; };
+  // Metres over the floor, as each stands in shared/players/phone/<who>.glb (the skins' own bind places are in their packed units).
+  const STANDS: Any = { klax: { hips: .871, ankle: .092 }, alex: { hips: .929, ankle: .098 }, rada: { hips: .966, ankle: .102 }, marica: { hips: .997, ankle: .105 } };
   const from = bind(g.__players.get('klax').rig), to = bind(pr), kb = g.__players.get('klax').rig.bones, note: string[] = [];
   const lay = (M: Any) => { if (who === 'klax') return M; const names: string[] = M.bones, up = (n: string) => { let b = kb[n].parent; while (b && !names.includes(b.name)) b = b.parent; return b?.name; };
     // (What is between two filmed bones stays as it stands.)
     const wk: Any = {}, wt: Any = {}, order = [...names].sort((a, b) => { const deep = (n: string) => { let k = 0; for (let x = kb[n]; x; x = x.parent) k++; return k; }; return deep(a) - deep(b); });
-    const size = to.p.Hips.y / from.p.Hips.y, q: Any[] = M.q.map((f: Any) => { const out: Any = {}; for (const n of order) { const p = up(n), P = kb[n].parent.name, mine = Q().fromArray(f[names.indexOf(n)]);
+    const size = STANDS[who].hips / STANDS.klax.hips, q: Any[] = M.q.map((f: Any) => { const out: Any = {}; for (const n of order) { const p = up(n), P = kb[n].parent.name, mine = Q().fromArray(f[names.indexOf(n)]);
       // The parent as it hangs on the last filmed one.
       const base = p ? wk[p].clone().multiply(P === p ? Q() : from.q[p].clone().invert().multiply(from.q[P])) : Q().copy(from.q.Hips).multiply(kb.Hips.userData.home.clone().invert());
       wk[n] = base.clone().multiply(mine); const D = p ? from.q[p].clone().multiply(wk[p].clone().invert().multiply(wk[n])).multiply(from.q[n].clone().invert()) : wk[n].clone().multiply(from.q[n].clone().invert());
@@ -88,14 +90,14 @@ export async function inPage({ root, scenePath, who, pullL, heave, crash, pairA,
     return { ...M, q, hips: M.hips.map((h: number[]) => h.map((v) => v * size)) }; };
   // How every body stands: from the bind pose.
   for (const [rig, b] of [[g.__players.get('klax').rig, from], [pr, to]] as Any[]) { const h = rig.bones.Hips, up = h.parent; rig.root.updateWorldMatrix(true, true); const frame = rig.root.children.find((c: Any) => { let y = false; c.traverse((o: Any) => { if (o === h) y = true; }); return y; }); const pq = up.getWorldQuaternion(Q()).premultiply(frame.getWorldQuaternion(Q()).invert()); h.userData.home = pq.invert().multiply(b.q.Hips); }
-  note.push(`${who}: hips ${to.p.Hips.y.toFixed(3)} (klax ${from.p.Hips.y.toFixed(3)}), ankle ${to.p.LeftFoot.y.toFixed(3)} (${from.p.LeftFoot.y.toFixed(3)}), hips' own turn ${(from.q.Hips.angleTo(to.q.Hips) * 57.3).toFixed(1)}`);
+  note.push(`${who}: size ${(STANDS[who].hips / STANDS.klax.hips).toFixed(3)}, hips' own turn ${(from.q.Hips.angleTo(to.q.Hips) * 57.3).toFixed(1)}`);
   const kc = [cap('PullL', lay(pullL)), cap('Heave', lay(heave)), cap('PairB', lay(pairB)), ...await moveClips(who), ...await own(`/@fs${root}/shared/players/phone/${who}.glb`)];
   const pf = pr.root.children.find((c: Any) => { let y = false; c.traverse((o: Any) => { if (o.isBone) y = true; }); return y; }), lightK = pr.light.at.bind(pr.light);
   const K = await make(pr, pf, pr.bones, pr.settle, kc, () => { pr.update = () => {}; pr.paint = () => {}; pr.light.at = () => {}; pr.ground && (pr.ground.visible = false); });
   const S0 = g.__sebi, sg = S0.rig, sf = sg.root.children.find((c: Any) => { let y = false; c.traverse((o: Any) => { if (o.isBone) y = true; }); return y; }) ?? sg.root, lightS = sg.light.at.bind(sg.light); sg.possess(true);
   const settleS = createDriver(sf);
   const S = await make(sg, sf, S0.bones, settleS, [cap('PairA', pairA), cap('Crash', crash), ...await moveClips('sebi'), ...S0.clips], () => { sg.update = () => {}; sg.light.at = () => {}; });
-  { const { createArms } = await import(`/@fs${root}/shared/characters/arms.ts`), { createClasp } = await import(`/@fs${root}/shared/characters/clasp.ts`); S.bare(); S.clasp = createClasp(S.bones, S0.clips, createArms(S.frame, S.bones)); K.ankle = .112 + to.p.LeftFoot.y - from.p.LeftFoot.y; K.meshes = []; K.frame.traverse((o: Any) => { if (o.isSkinnedMesh) K.meshes.push(o); }); }
+  { const { createArms } = await import(`/@fs${root}/shared/characters/arms.ts`), { createClasp } = await import(`/@fs${root}/shared/characters/clasp.ts`); S.bare(); S.clasp = createClasp(S.bones, S0.clips, createArms(S.frame, S.bones)); K.ankle = .112 + STANDS[who].ankle - STANDS.klax.ankle; K.meshes = []; K.frame.traverse((o: Any) => { if (o.isSkinnedMesh) K.meshes.push(o); }); }
   S.light = (x: number, z: number, r = 'gaming') => lightS(r, x, z, true, 0); K.light = (x: number, z: number, r = 'gaming') => lightK(r, x, z, true, 0);
   const tree: string[] = []; for (const n of ['swing__gaming', 'gaming__gamingBookcase']) { const o = scene.getObjectByName(n); o?.traverse((c: Any) => tree.push(`${n}>${c.name}:${c.type}:${c.matrixAutoUpdate}:${c.position.toArray().map((x: number) => x.toFixed(2))}:${(c.rotation.y * 57.3).toFixed(0)}`)); }
   const ctx: Any = { g, THREE, scene, K, S, V, Q, UP, prop, tree, natural: [...(S0.natural ?? [])], root, speeds: undefined };
