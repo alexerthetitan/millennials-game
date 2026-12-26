@@ -1515,5 +1515,5 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **A missed PULL is done again**: the hand slips, the case rocks back. The clip has three heaves; the third brings it down.
 - Three steps, death at none left, the first mistake never kills (`DANGER.bookcase`). No answer to a choice: the better way, and a step nearer.
 - Words: SHELF | BED, RUN | DOOR, each on the side where the thing is in the picture.
-- It begins on one of his visits after 16 °C, four seconds after he came in, while he is after nobody and somebody is in the inner hall or the gaming room; once in a game, and once more for whoever comes back from a death in it.
+- It begins on one of his visits after 16 °C, four seconds after he came in, while he is after nobody and somebody is in the inner hall or the gaming room; once in a game, and once more for whoever comes back from a death in it. Ten seconds of quiet since the last scare are enough (the usual minute is almost never free in act 3). Not while anybody is behind the red door: players who go through it before his first visit do not meet the scene until they are out again.
 - The case is back in its place when the scene is over; the door they pulled shut stays shut and he takes nobody of them for 15 s.

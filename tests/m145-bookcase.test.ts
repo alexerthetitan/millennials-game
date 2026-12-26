@@ -10,7 +10,7 @@ import { createBookcase } from '../shared/act3/bookcase.ts';
 import { cues } from '../shared/cues.ts';
 import type { SlapClip } from '../shared/players/slaps.ts';
 import { act2Eye, SCENES } from '../shared/act2/stage.ts';
-import { HZ, type Character } from '../shared/constants.ts';
+import { HZ, type Character, REDROOM } from '../shared/constants.ts';
 import { furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { blocked, freeNear } from '../shared/level/motion.ts';
@@ -218,4 +218,31 @@ test('every press is heard once, whenever it is known', () => {
     run({ way: 0, then: 1, press: (n) => n !== bad }, (it) => { const s = room.snapshot(); if (/^(pull|slip|falls)/.test(it.part)) heard += cues(was, s, 'klax').filter((c) => c.name === sound && c.volume >= .55).length; was = s; });
     assert.equal(heard, bad < 0 ? 3 : 5, sound);
   }
+});
+
+test('it begins by itself on an ordinary visit of his, nothing put in his way', () => {
+  const random = Math.random;
+  let seed = 7;
+  Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  try {
+    const room = new Room('VISB', Date.now, { ejects: true }), who = ['alex', 'rada'] as Character[];
+    who.forEach((c, i) => { room.join('p' + i, 'VISB'); room.pick('p' + i, c); });
+    room.start();
+    const inside = room as unknown as Inside & { round: { flipTick: number } }, bodies = [...inside.sessions.values()];
+    let seq = 0;
+    const chase = () => { const it = room.snapshot().moment; return it?.kind === 'chase' ? it : undefined; };
+    // Out of his sight in the bathroom until he searches, then one of them in the inner hall.
+    const step = () => {
+      const prowls = inside.sebi.prowls;
+      if (!chase()) bodies.forEach((s, i) => { s.pose = prowls && !i ? { x: 5.9, z: 8, yaw: 0 } : { ...freeNear(landmarks.patrol.bath2, []), yaw: 0 }; });
+      bodies.forEach((s, i) => room.input('p' + i, { x: 0, z: 0, yaw: s.pose.yaw, seq: ++seq }));
+      room.tick();
+    };
+    inside.round.temperature = 16;
+    step();
+    inside.round.flipTick -= REDROOM.homeTicks;
+    for (let n = 0; n < 400 * HZ && chase()?.id !== 'bookcase'; n++) step();
+    assert.equal(chase()?.id, 'bookcase');
+    assert.ok(inside.sebi.haunt, 'he is on a visit');
+  } finally { Math.random = random; }
 });

@@ -31,7 +31,7 @@ import type { Scare, Snapshot } from '../shared/protocol.ts';
 import { KINDS } from '../server/scares.ts';
 import { PLAYER_LINES } from '../shared/player-lines.ts';
 import { doorSide, route, sees } from '../server/navigation.ts';
-import { ACTS, CHARACTERS, EJECT, HZ, ITEMS, LAMP, LOCKUP, PACE, REDROOM, ROUND, WALK_SPEED, KEY } from '../shared/constants.ts';
+import { HAUNT, ACTS, CHARACTERS, EJECT, HZ, ITEMS, LAMP, LOCKUP, PACE, REDROOM, ROUND, WALK_SPEED, KEY } from '../shared/constants.ts';
 import { heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, standSpot, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
 import { containers, frontPoint, itemTargets, type Container, type ItemKind } from '../shared/level/items.ts';
@@ -51,6 +51,8 @@ const rounds = Number(process.argv[2]) || 20;
 const first = Number(process.env.FROM) || 0;
 const players = Math.min(4, Math.max(1, Number(process.argv[3]) || 3));
 // PACE=<seconds>: try another seconds-per-degree for this player count (tuning only; the game reads shared/constants.ts).
+// M-145: VISIT=6: his visits after 16 °C begin after so many seconds, and nobody goes through the red door in the first minute: the bots are out of the flat before an ordinary one.
+if (process.env.VISIT) for (const key of ['awayTicks', 'awaySoloTicks', 'leastTicks', 'leastSoloTicks'] as const) (HAUNT as unknown as Record<string, number[]>)[key] = [+process.env.VISIT * HZ, (+process.env.VISIT + 2) * HZ];
 if (process.env.PACE) (PACE as unknown as number[])[players - 1] = Number(process.env.PACE);
 /** How often a bot touches a wrong object, and how good it is at everything else. */
 /** M-108: SEARCH=20: seconds at each clue of the red room; people take longer than a bot's 7. */
@@ -954,7 +956,8 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
         // The thermostat is behind the red door: heater and helper go in once the ice has set.
         if (bot.role !== 'lurer' && (red.thermostat === 'ice' || red.thermostat === 'floor' && red.at && inRed(red.at))) {
           intent = walk(bot, pose, redPoints.hall);
-          if (intent.there) room.use(bot.socket, { kind: 'red', yaw: face(pose, { x: 5.26, z: 6.19 }), id: 'andrei' });
+          // (VISIT: they look for the way in for a minute first, as people do, and he finds them in the flat.)
+          if (intent.there && (!process.env.VISIT || tick - stats.ice > 60 * HZ)) room.use(bot.socket, { kind: 'red', yaw: face(pose, { x: 5.26, z: 6.19 }), id: 'andrei' });
         } else if (red.thermostat === 'floor' && red.at
           && (bot.role !== 'lurer' || bots.every((b, k) => b.role === 'lurer' || state.players[k].ghost))) {
           intent = walk(bot, pose, red.at);

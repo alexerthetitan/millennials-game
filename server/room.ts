@@ -1771,7 +1771,7 @@ export class Room {
   private act2Begins() {
     const { round, sebi } = this;
     const late = round.act === 3;
-    if (round.act < 2 || !sebi || this.climb || this.finale || !this.moments.free(round.elapsed) || this.ballot.open || late && (this.bed || this.visit.view || this.red.thermostat !== 'ice')) return;
+    if (round.act < 2 || !sebi || this.climb || this.finale || !this.moments.free(round.elapsed, late ? ACT3.apartTicks : undefined) || this.ballot.open || late && (this.bed || this.visit.view || this.red.thermostat !== 'ice')) return;
     const chain = this.items.chain?.door, shut = [...this.locked ?? [], ...chain ? [chain] : []];
     const next = this.act2.wanted({ now: round.elapsed, act: round.act, temperature: round.temperature, idle: late ? sebi.prowls : sebi.takeable, sebi: sebi.snapshot(), dark: this.dark, barred: shut, full: (spot) => !!this.placeShut(spot),
       // (Whose phone is gone stands there all the same.)
