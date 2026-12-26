@@ -121,7 +121,9 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (!arrived && now.clothes.length > before.clothes.length) add('clothesDrop', near(ear, now.clothes[now.clothes.length - 1], 8), from(now.clothes[now.clothes.length - 1]));
   for (const player of now.players) {
     const was = before.players.find((p) => p.character === player.character);
-    if (player.held === 'ear' && was?.held !== 'ear') add('earGrab', near(ear, player, 10));
+    // M-140: with the hand, and that has a way to go first.
+    const grab = now.sebi?.grab?.who === player.character ? now.sebi.grab : undefined;
+    if (player.held === 'ear' && (grab ? before.tick < grab.hand && now.tick >= grab.hand : was?.held !== 'ear' && before.sebi?.grab?.who !== player.character)) add('earGrab', near(ear, player, 10));
     // M-072: the hammer on the nail, as in the clip.
     if (player.act && nailing(player, now)) for (const [seconds, force] of BLOWS) {
       const blow = player.act.tick + Math.round(seconds * HZ);
@@ -198,8 +200,22 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
 
   const it = now.moment, was2 = before.moment?.kind === 'chase' ? undefined : before.moment;
   if (it?.kind === 'hammer') {
-    if (it.thrust !== undefined && it.thrust !== was2?.thrust) add('dropThud', .7, from(ANVIL));
-    if (it.end?.won && !was2?.end) add('catchIt', 1, from(ANVIL));
+    const { end } = it, at = (tick: number) => !!end && now.tick >= end.tick + tick && before.tick < end.tick + tick;
+    // Pushed: the hands on him, the chair, the floor; picked up; and from down there his teeth, each time the jaw slips (sebi/rig.ts).
+    if (end?.won) {
+      // A phone is held at the ear's distance and has nothing else to play: his growl and teeth stood at its ceiling for three seconds.
+      const close = personal ? .65 : 1;
+      if (at(FINALE.meetsTicks)) add('shoveHit', .82, from(ANVIL));
+      if (at(FINALE.chairTicks)) add('chairFall', .72, from(ANVIL));
+      // His hammer strikes the table on its way down.
+      if (at(FINALE.knockTicks)) add('hammerSmash', .25, from(ANVIL));
+      if (at(FINALE.landsTicks)) add('bodyFall', .82, from(ANVIL));
+      if (at(FINALE.snatchTicks)) add('catchIt', .8, from(ANVIL));
+      if (at(FINALE.grindTicks[0] - 4)) add('sebiGrowl', (now.noScares ? .3 : .7) * close, from(ANVIL));
+      if (FINALE.grindTicks.some(at)) add('teethSlip', close, from(ANVIL));
+    }
+    // The hand under it.
+    if (end && it.how === 'take' && at(FINALE.strikeTicks)) add('shoveHit', .8, from(ANVIL));
   }
 
   // M-115b: his shoulder against the door; then nothing but his breath and their hearts, until he has heard somebody.

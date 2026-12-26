@@ -20,11 +20,23 @@ Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66
 - The red door PASSED (round 5). The race: round 2 failed on two short moments (his hand through the living room door, a fist at the catch); both repaired, and his knee on the rug.
 - 26 Dec: main 350ea6d (M-142's new look) joined.
 - After the join the player turned round in one picture where a scene's pose takes over from the run: repaired (SlapPose.eased, setoff.ts `fades`); the red door filmed again, as good as before. Then main 87286ed (M-142b, M-144) joined.
-- PAUSED 26 Dec, 21:40 (Xer moves the laptop). Filming of round 3 was stopped halfway: v18 (Alex) and v18klax are there, Marica, Rada, the joins and the fault list are not.
-- NEXT, after Xer's resume: `logs/m131/v18.sh` again into new folders (copy it as v19/race7), look at the pictures and the faults, FOR-CHECKER.md round 3, send "24 Cursa.mp4" and the short film to the coordinator; into main on its word.
+- 27 Dec: "24 Cursa.mp4" and the short film (839eb3f, logs/m131/out/race7) with the checker, FOR-CHECKER.md round 3.
+- 27 Dec: main f8eaa25 (hammer, ear, stopping) joined. tools/moves/filmed.mjs is the one library (tug.mjs hands it on); after pack.mjs: shove, fall, door, race. The moves files are main's with this card's eight clips laid on again, the same to the last number; their limit in tests/m067-moves.test.ts is 610 KB (Rada's: 600).
+- NEXT: look at the red door and the race once in the joined game; the torn curtain and the shoved table stay so (as M-145's bookcase: an id in `closed`); a head with only the red door for main.
+
+# Run (2026-12-26): M-140 the ear catch · DONE, checker's PASS in round 6, waits for Xer's yes
+Branch card/m-140 (logs/.wt/m-140), local main 87286ed joined. Not pushed, not in main. Choices: docs/DECISIONS.md, M-140.
+- What is where, tests, how to film it: docs/cards/M-140-ear.md. NEXT: into main on the coordinator's word, after Xer's yes to film 23.
 
 # Run (2026-12-26): M-144 the TV's loading, 33 s to 9 s · DONE
 Branch card/m-144 (logs/.wt/m-139) from 350ea6d. Repairs 1 and 2 of docs/tv-loading.md, numbers there; `shared/gpu/wall.ts`, `host/monitor.ts`. Opus reviewer read it: warm-up's pictures and matrices repaired after it.
+
+# Run (2026-12-26): M-115a the hammer scene again: push him or take it · 5dbdc2d: main 350ea6d (M-142, the new look) joined, movement passed by the animation checker; clip 17 filmed in the new look; NEXT Xer's yes, then the merge on the coordinator's turn
+Films and note of round 5: logs/m115/send/up, logs/m115/pose/FOR-CHECKER.md. Filming: logs/m115/film17.sh through slot.py, then cut17b.py.
+Main dcfde1a (red room, PC, door) joined on 26 Dec: the hammer keeps its own `moment` with a `chase` in it (`chaseOf` in shared/moment.ts gives either); PULL as card/m-128 9e0028c. Waits for the checker's PASS, Xer, and the coordinator's turn.
+
+The scene before this one is commit ccf5ec1 (complete; can go to main by itself). New: server/hammer.ts, shared/chases.ts + chase.ts + chasebar.ts + chase.css (copied from card/m-128, `hammer` added), shared/players/wrestling.ts, tools/moves/shove.mjs. How: docs/cards/M-115-moment.md. Next: checker's PASS, Xer's yes, then main on the coordinator's turn.
+**Now (26 Dec, noon):** main 40b7579 (M-123) joined; review done, its seven findings repaired; hands kept out of him, the fall's camera past the cooker's hood. Bots: docs/DECISIONS.md, last entry (`logs/m115/end2.mjs`). Films: logs/m115/clip18.sh, cut18.py.
 
 # Run (2026-12-25): M-117 the red room, the hammer and the body in the bed · IN PROGRESS
 Branch card/m-117 (logs/.wt/m-117), main d448034 and card/m-128 5e833a6 (with M-123, M-115a a3b9275) joined. Not pushed; into main only on the coordinator's word. Card: vault Handoff/Task 117. Choices: docs/DECISIONS.md, M-117.
@@ -79,6 +91,7 @@ Branch card/m-138 (logs/.wt/m-138), from card/m-137 2965d21. Not pushed, not joi
 - Step 2e, Sebi at a corner: covered by `setoff.ts` already, a test added, no game code changed. Films and `logs/m138/FOR-CHECKER-6.md` are with the checker; then Xer's yes and the merge turn.
 - Step 2f, folded arms fold in 0.55 s; the players' MxPoint1, MxShrug and MxDisappointed stand on Idle01's feet (`feet` in `stances.ts`); MxArgue1 and MxNo are out of the vote. The checker has passed the rest.
 - Step 2g, Sebi's Walk comes down to the floor at load: `shared/characters/grounded.ts`, called in `shared/sebi/rig.ts`. When M-131 joins: leave out its `close`. Next: the checker, Xer's yes, the merge turn, right after M-137.
+- Step 2h (branch card/m-138-stop, on 8983453): a player's stop no longer turns the walk round or shortens it in one frame: `back` in `shared/players/actor.ts`, `stepping` in `shared/players/rig.ts`. Test: tests/m138-stopping.test.ts.
 - Step 3 (the lap when getting up from the back): not done, not cheap: M-137 found that drawing the shirt over the trousers makes it worse, so it needs the clip or the clothes changed.
 - Real page films: `bash logs/m138/film.sh stand|hat|sebi|go film now` in the worktree.
 # Run (2026-12-26): M-112 the house's own events · BUILT, waits for Xer's yes to the ceiling clip, then the merge turn

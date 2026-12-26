@@ -113,6 +113,8 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
 
   const OPEN = 20000;
   let asked = 0;
+  /** The line that somebody cried out over (M-140). */
+  let off = -1;
   const lag = lateness();
   let retired = false;
   async function speak(id: string, horror: boolean, state: Snapshot, centred: boolean, cut?: number) {
@@ -199,13 +201,19 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
       const late = lag(state.tick);
       const say = state.sebi?.say;
       // No line yet: a new round (a rematch starts his count again).
-      if (!say) { heard = -1; return; }
+      if (!say) { heard = off = -1; return; }
+      if (say.off !== undefined && off !== say.n) {
+        off = say.n;
+        asked++;
+        // Out in a blink, no click.
+        if (current) { const { currentTime: t } = audio().context; current.gain.gain.setTargetAtTime(0, t, .03); try { current.source.stop(t + .15); } catch { /* Already ended. */ } }
+      }
       if (say.n === heard) return;
       heard = say.n;
       // M-029: the fake voice is for the phones only (from an empty room); the TV's speakers would give it away.
       if (say.from && !positional) return;
       // A line that started a while ago (this page just joined, or was offline) is not played late.
-      if (state.tick - say.tick <= 1.5 * HZ && late < 1000) void speak(say.id, !!say.horror, state, centred, say.cut);
+      if (say.off === undefined && state.tick - say.tick <= 1.5 * HZ && late < 1000) void speak(say.id, !!say.horror, state, centred, say.cut);
     },
     /** M-037: this line now, whatever the snapshot says. */
     say(id: string, state: Snapshot) { if (!disposed) void speak(id, isPossessed(id, state.act === 3), state, true); },

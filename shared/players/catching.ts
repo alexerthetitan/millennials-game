@@ -2,6 +2,7 @@
 // whoever he caught drawn with their back to him, he himself drawn a little nearer or further. Nobody really moves or turns.
 import { CATCH_SLAP, HZ, ITEMS, SLIP_FAR, STRIKE, TICK_MS, type Character } from '../constants.ts';
 import { move } from '../level/motion.ts';
+import { openLeaves } from '../level/swing.ts';
 import type { Intent, Snapshot, Strike } from '../protocol.ts';
 import { CATCH_CLIP } from './catch/table.ts';
 import { CAUGHT_CLIP, catchClip, PULLED_CLIP, pullClip, SCRATCH_CLIP, SLIP_CLIP, type Catcher, type SlapClip } from './slaps.ts';
@@ -19,15 +20,52 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 /** 0 to 1: how much of the slide and the turns there is `t` seconds after the catch. */
 export const placed = (t: number) => t < OVER ? smooth(t / Math.min(PLACED, hit)) : 1 - smooth((t - OVER) / (end - OVER));
 
+/** M-140: a door's open leaf stands clear of his feet, not of his shoulders: drawn this far from it (metres), if there is floor. */
+const SHOULDER = .3, EASE = .06;
+export function offLeaves(at: Intent, closed: string[]) {
+  let { x, z } = at;
+  for (const [id, box] of openLeaves) {
+    if (closed.includes(id)) continue;
+    const dx = x - Math.max(box.x, Math.min(box.x + box.w, x)), dz = z - Math.max(box.z, Math.min(box.z + box.d, z)), far = Math.hypot(dx, dz);
+    if (far > .01 && far < SHOULDER) ({ x, z } = move({ ...at, x, z }, dx / far * (SHOULDER - far), dz / far * (SHOULDER - far), closed));
+  }
+  return { ...at, x, z };
+}
 /** Where he is drawn from where he stands, and the way both of them look at the hit. */
 export function lineUpCatch(victim: Character, sebi: Intent, at: Intent, closed: string[]) {
   const dx = at.x - sebi.x, dz = at.z - sebi.z, far = Math.hypot(dx, dz);
   const yaw = far > .05 ? Math.atan2(-dx, -dz) : sebi.yaw, by = Math.max(-CATCH_SLAP.slide, Math.min(CATCH_SLAP.slide, far - distance[victim]));
-  const to = move(sebi, -Math.sin(yaw) * by, -Math.cos(yaw) * by, closed);
-  return { x: to.x - sebi.x, z: to.z - sebi.z, yaw };
+  const slid = { ...sebi, ...move(sebi, -Math.sin(yaw) * by, -Math.cos(yaw) * by, closed) }, to = offLeaves(slid, closed);
+  // Beside a leaf he is not where the slide had him: they look at each other from there.
+  const moved = Math.hypot(to.x - slid.x, to.z - slid.z) > .001 && Math.hypot(at.x - to.x, at.z - to.z) > .05;
+  return { x: to.x - sebi.x, z: to.z - sebi.z, yaw: moved ? Math.atan2(-(at.x - to.x), -(at.z - to.z)) : yaw };
 }
 
-export interface Catching { victim?: Character; sebi: SlapPose; caught?: SlapPose; /** M-128: his right hand round their left forearm. */ clasp?: Clasping }
+/** `free`: how much of the place he walks at is still in it (0 to 1; else what `sebi.weight` leaves). */
+export interface Catching { victim?: Character; sebi: SlapPose; caught?: SlapPose; free?: number; /** M-128: his right hand round their left forearm. */ clasp?: Clasping }
+/** M-140: metres beside his place, gently off and gently there (`rate`: how quickly, 1/s). */
+export function createEase(rate: number) {
+  let was: { x: number; z: number; vx: number; vz: number; now: number } | undefined;
+  return (x: number, z: number, now: number, /** There at once. */ jump = false) => {
+    if (!was || jump) was = { x, z, vx: 0, vz: 0, now };
+    const dt = Math.max(0, now - was.now) / 1000, e = Math.exp(-rate * dt), on = (off: number, v: number) => { const k = v + rate * off; return [(off + k * dt) * e, (v - rate * k * dt) * e] as const; };
+    const [dx, vx] = on(was.x - x, was.vx), [dz, vz] = on(was.z - z, was.vz);
+    was = { x: x + dx, z: z + dz, vx, vz, now };
+    return { x: was.x, z: was.z };
+  };
+}
+/** He walks past an open leaf the way he stands beside one, or its edge stood in his shoulder: metres from where he stands. */
+export function createAside() {
+  const ease = createEase(16);
+  let was: Intent | undefined;
+  return function update(sebi: Intent, closed: string[], now: number) {
+    const to = offLeaves(sebi, closed), far = !was || Math.hypot(sebi.x - was.x, sebi.z - was.z) >= .5;
+    was = { ...sebi };
+    return ease(to.x - sebi.x, to.z - sebi.z, now, far);
+  };
+}
+/** How much of that what has him leaves. */
+export const freeOf = (poses: readonly (Catching | undefined)[]) => poses.reduce((left, it) => it ? left * (it.free ?? 1 - Math.min(1, it.sebi.weight)) : left, 1);
 
 /** M-067: the arm pull: this part of the pair of clips (his hand is on the arm from 1 s to 1.7), then it stays there and fades. */
 const PULL = { from: .6, to: 1.7, in: .3, out: .3 } as const;
@@ -45,7 +83,7 @@ function standing(clip: SlapClip, t: number, weight: number, on: Intent, at: Int
 export function strikePoses(strike: Strike, victim: Character, t: number, left: number, sebi: Intent, you: Intent | undefined, clip: (who: Catcher, name: string) => SlapClip | undefined): Catching | undefined {
   if (strike.kind === 'scratch') {
     const his = clip('sebi', SCRATCH_CLIP), weight = fades(t, SCRATCH.in, HOLD - .1, SCRATCH.out) * left;
-    return his && weight > 0 ? { victim, sebi: { clip: his, t: t * SCRATCH.rate, weight, x: 0, z: 0, turn: 0, whole: true } } : undefined;
+    return his && weight > 0 ? { victim, free: 1, sebi: { clip: his, t: t * SCRATCH.rate, weight, x: 0, z: 0, turn: 0, whole: true } } : undefined;
   }
   const his = clip('sebi', pullClip(victim)), theirs = clip(victim, PULLED_CLIP), weight = fades(t, PULL.in, PULL.to - PULL.from, PULL.out) * left;
   if (!his || !theirs || !you || weight <= 0) return undefined;
@@ -53,7 +91,7 @@ export function strikePoses(strike: Strike, victim: Character, t: number, left: 
   return { victim, sebi: standing(his, at, weight, strike, sebi), caught: standing(theirs, at, weight, strike, you) };
 }
 export function createCatching(clip: (who: Catcher, name: string) => SlapClip | undefined) {
-  let it: { victim: Character; tick: number; since: number; cut?: number; strike?: Strike; line?: ReturnType<typeof lineUpCatch>; his?: number; theirs?: number } | undefined;
+  let it: { victim: Character; tick: number; since: number; cut?: number; strike?: Strike; line?: ReturnType<typeof lineUpCatch>; at?: number; his?: number; theirs?: number } | undefined;
   let fell: { tick: number; since: number } | undefined;
   /** The turn to `want`, the shortest way at first and then on round the same side, whichever way they really turn meanwhile. */
   const round = (was: number | undefined, want: number, real: number) => was === undefined ? wrap(want - real) : was + wrap(want - real - was);
@@ -80,12 +118,17 @@ export function createCatching(clip: (who: Catcher, name: string) => SlapClip | 
     const give = clip('sebi', catchClip(it.victim)), take = clip(it.victim, CAUGHT_CLIP);
     if (t >= end || left <= 0 || !sebi || !you || !give || !take) { if (!slap) it = undefined; return undefined; }
     // Once it is over they walk off: he is let go from where he was drawn last.
-    if (!it.line || t < OVER) it.line = lineUpCatch(it.victim, sebi, you, state.closed);
+    // (A door that shuts or opens beside them meanwhile moves him: not in one picture.)
+    if (!it.line || t < OVER) {
+      const to = lineUpCatch(it.victim, sebi, you, state.closed), was = it.line, k = was ? 1 - Math.exp(-Math.max(0, t - (it.at ?? t)) / EASE) : 1;
+      it.line = was ? { x: was.x + (to.x - was.x) * k, z: was.z + (to.z - was.z) * k, yaw: was.yaw + wrap(to.yaw - was.yaw) * k } : to;
+      it.at = t;
+    }
     it.his = round(it.his, it.line.yaw, sebi.yaw);
     it.theirs = round(it.theirs, it.line.yaw, you.yaw);
     const weight = Math.min(1, t / FADE_IN, (end - t) / (end - OVER)) * left, k = placed(t) * left;
     return {
-      victim: it.victim,
+      victim: it.victim, free: 1 - k,
       sebi: { clip: give, t, weight, x: it.line.x * k, z: it.line.z * k, turn: it.his * k, whole: true },
       caught: { clip: take, t, weight, x: 0, z: 0, turn: it.theirs * k, whole: true },
     };

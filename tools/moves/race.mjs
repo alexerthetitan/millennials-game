@@ -5,7 +5,7 @@
 // Run: CMU=<folder with the .bvh> node tools/moves/race.mjs   (again after pack.mjs)
 import { ahead, film, lay } from './filmed.mjs';
 const CLIPS = {
-  you: { RacePush: ['81_06', 1, 2.6, { every: 2 }] },
+  you: { RacePush: ['81_06', 1, 2.6, { fps: 15 }] },
   sebi: { RaceDive: ['128_11', .2, 2.3, { lies: true }], RaceGrope: ['20_13', 1.4, 2] },
 };
 async function all(clips, model, file) {

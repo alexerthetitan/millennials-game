@@ -44,6 +44,7 @@ import { clearLine } from '../shared/level/plush.ts';
 import { climbTo as overStairs } from './climb.ts';
 import { nooks, redPoints, type NookId } from '../shared/level/red.ts';
 import { partOf, type ChaseView } from '../shared/chases.ts';
+import { chaseOf } from '../shared/moment.ts';
 import { listening } from '../shared/door.ts';
 
 const rounds = Number(process.argv[2]) || 20;
@@ -240,11 +241,13 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
   const bots: Bot[] = (['heater', 'helper', 'lurer', 'helper'] as const).slice(0, sockets.length).map((role, i) =>
     ({ socket: sockets[i], role, path: [], wait: 0, seq: 1e6, search: 0, away: 0, look: 0, notice: 0, still: 0, read: 0 }));
   /** M-128: the chased one presses in time or too late, chooses by chance, and holds. */
-  const pressing = new Map<string, number>();
+  const pressing = new Map<string, number>(), learnt = new Set<string>();
   function chased(it: ChaseView, socket: string, who: string, tick: number) {
     if (it.who !== who || it.end) return;
     const part = partOf(it), plan = (key: string, make: () => number) => { if (!pressing.has(key)) pressing.set(key, make()); return pressing.get(key)!; };
-    if (part.do === 'choose' && it.picked === undefined && tick >= plan('c' + it.at, () => random() < SKILL.answers ? it.at + HZ + Math.floor(random() * HZ) : Infinity)) room.chaseAct(socket, { part: it.part, at: tick, pick: random() < .5 ? 0 : 1 });
+    if (part.do === 'choose' && it.picked === undefined && tick >= plan('c' + it.at, () => random() < SKILL.answers ? it.at + HZ + Math.floor(random() * HZ) : Infinity)) room.chaseAct(socket, { part: it.part, at: tick, pick: learnt.has(it.id) || random() < .5 ? 0 : 1 });
+    // At the hammer the first way is the right one: whoever has seen a hand under it does not put one there again.
+    if (it.id === 'hammer' && it.picked === 1) learnt.add(it.id);
     if (part.do === 'hold' && !it.held) room.chaseAct(socket, { part: it.part, at: tick, hold: true });
     for (const mark of it.marks ?? []) if (mark.hit === undefined && tick >= plan('m' + mark.at, () => mark.at + (random() < SKILL.pressHit ? 0 : -9))) room.chaseAct(socket, { part: it.part, at: tick });
   }
@@ -787,8 +790,9 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
       const pose = sessions[i].pose;
       let intent: { x: number; z: number; yaw: number; there?: boolean } = { x: 0, z: 0, yaw: pose.yaw }, hold = false, breath = false;
       const send = () => room.input(bot.socket, { ...intent, seq: ++bot.seq, hold, breath });
-      // M-115a: everybody taps, `tapRate` times a second, ghosts and whoever is locked up too.
-      if (state.moment?.kind === 'chase') { chased(state.moment, bot.socket, CHARACTERS[i], state.tick); send(); return; }
+      // M-128, M-115a: in a chase, and at the hammer, whoever it is about chooses and presses; at a bar everybody taps, `tapRate` times a second, ghosts and whoever is locked up too.
+      const chase = chaseOf(state.moment);
+      if (chase) { chased(chase, bot.socket, CHARACTERS[i], state.tick); send(); return; }
       // M-115b: still while he listens; once in a while somebody's thumb goes on a second too long.
       if (state.moment?.kind === 'door' && listening(state.moment.door!, state.tick)) { if (random() < SKILL.fidget / HZ) room.tap(bot.socket); send(); return; }
       if (state.moment) { if (!state.moment.end && random() < SKILL.tapRate / HZ) room.tap(bot.socket); send(); return; }
