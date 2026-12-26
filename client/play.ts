@@ -20,7 +20,7 @@ import { HEART, heartsOf } from '../shared/lives.ts';
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
-import { aim as aimFilm, shotOf } from '../shared/moment.ts';
+import { aim as aimFilm, flowing, shotOf } from '../shared/moment.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { catcher } from '../shared/level/throw.ts';
 import { createOutline, createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
@@ -1336,6 +1336,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let stood: { x: number; z: number } | undefined;
   /** M-115a: this page's own lens, while the film camera has the picture. */
   let lens: number | undefined;
+  /** M-115a: the tick the film camera is at, between two of the server's. */
+  let flow = 0;
   let turnedAt = 0;
   const loop = (now: number) => {
     guardBlur(now);
@@ -1359,7 +1361,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
-    const shot = shotOf(latest, state.tick, false);
+    flow = flowing(flow, span * HZ, state.tick);
+    const shot = shotOf(latest, flow, false);
+    world.clearStools(!!shot?.key.startsWith('hammer'));
     moment.frame(latest.moment, !!shot);
     if (shot ? lens === undefined : lens !== undefined) {
       root.classList.toggle('in-moment', !!shot);

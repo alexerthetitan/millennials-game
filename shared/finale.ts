@@ -41,7 +41,7 @@ export const GRIP = { x: 0, z: 0 };
 /** Where it is while they pull, in the air over that corner; `ux`, `uz`: the way from whoever grabs it. */
 export const TUG = { x: 0, y: 1.04, z: 0, ux: 1, uz: 0 };
 /** Metres whoever pulled stumbles back from GRIP: with it, or without (players/wrestling.ts plays the steps). */
-export const STUMBLE = { won: .6, lost: .3 } as const;
+export const STUMBLE = { won: .6, lost: .6 } as const;
 const onTable = () => {
   const { x, z, d } = furniture.find((f) => f.id === 'kitchenTable')!.box;
   Object.assign(SMITH, { x: x + .24, z: z + d + .29 });

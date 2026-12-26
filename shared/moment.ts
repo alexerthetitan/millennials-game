@@ -46,18 +46,25 @@ export interface Shot { feed: RoomId; key: string; x: number; y: number; z: numb
 
 /** His blows: low over the table, from the bench: the thermostat, his face and the hammer over it. */
 const blows = (): Shot => ({ feed: 'kitchen', key: 'hammer', x: ANVIL.x + .5, y: 1.12, z: ANVIL.z - .85, tx: ANVIL.x - .14, ty: 1.13, tz: ANVIL.z + .55, fov: 62 });
+/** In pieces: close over the table, his hands and the hammer behind it. */
+const pieces = (): Shot => ({ feed: 'kitchen', key: 'hammer:pieces', x: ANVIL.x - .02, y: ANVIL.y + .62, z: ANVIL.z - .5, tx: ANVIL.x + .08, ty: ANVIL.y + .06, tz: ANVIL.z + .06, fov: 52 });
 /** The pull: from the wall beside the bench, both of them from head to knee with the thermostat in the middle. It creeps in (`near`, 0 to 1);
  *  `lost`: it follows the thermostat back under the hammer. */
 const hold = (near: number, shake: number, lost: number): Shot => {
-  const to = { x: TUG.x - .25, y: 1.14, z: TUG.z }, on = (a: number, b: number) => a + (b - a) * lost;
-  return { feed: 'kitchen', key: 'hammer:hold', x: TUG.x - .3, y: 1.4 + .15 * lost + shake, z: TUG.z - 1.16 + .12 * near - .12 * lost, tx: on(to.x, ANVIL.x - .3), ty: on(to.y, 1.12) + shake * .6, tz: on(to.z, ANVIL.z + .25), fov: 66 - 3 * near + 9 * lost };
+  const to = { x: TUG.x - .25, y: 1.2, z: TUG.z }, on = (a: number, b: number) => a + (b - a) * lost;
+  return { feed: 'kitchen', key: 'hammer:hold', x: TUG.x - .3, y: 1.4 + .15 * lost + shake, z: TUG.z - 1.16 + .12 * near - .12 * lost, tx: on(to.x, ANVIL.x - .3), ty: on(to.y, 1.12) + shake * .6, tz: on(to.z, ANVIL.z + .25), fov: 69 - 3 * near + 6 * lost };
 };
 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
-/** The film camera of this tick, if any. `wall`: the TV: it goes there with his first blow already, while the phones still run to him. */
+/** A clock that runs on between two of the server's ticks, `by` ticks further than before: the pictures come oftener than
+ *  the ticks, and what moves by the whole tick stands still in two of three. It never leaves the tick it is in. */
+export const flowing = (was: number, by: number, tick: number) => Math.max(tick, Math.min(tick + 1, was + Math.max(0, by)));
+
+/** The film camera of this tick (or between two of them), if any. `wall`: the TV: it goes there with his first blow already, while the phones still run to him. */
 export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi' | 'phase' | 'calm'>, tick: number, wall: boolean): Shot | undefined {
   if (state.phase !== 'playing') return undefined;
   const it = state.moment;
+  if (state.red?.broken) return pieces();
   // A short jolt after each thrust; none in a calm room.
   const jolt = (at?: number, size = .02) => { const t = at === undefined || state.calm ? 1 : (tick - at) / HZ; return t < 0 || t > .35 ? 0 : Math.sin(t * 60) * size * (1 - t / .35); };
   if (it?.kind === 'hammer') return hold(Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), it.end && !it.end.won ? jolt(it.end.tick + FINALE.strikeTicks, .03) : jolt(it.thrust), it.end && !it.end.won ? smooth((tick - it.end.tick) / (.6 * HZ)) : 0);

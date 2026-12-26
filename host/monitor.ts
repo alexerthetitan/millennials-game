@@ -16,13 +16,13 @@ import { createOverlay } from './overlay.ts';
 import type { ThreeRenderer, TvKit } from '../shared/level/model.ts';
 import { usePersonKit } from '../shared/characters/person.ts';
 import { useGrannyKit } from '../shared/granny/light.ts';
-import { ACTS } from '../shared/constants.ts';
+import { ACTS, HZ } from '../shared/constants.ts';
 import { createStatic } from '../shared/static.ts';
 import { nextFocus, type Focus } from './focus.ts';
 import { createBanner } from './votes.ts';
 import type { Recorder } from './recorder.ts';
 import { createInset } from './inset.ts';
-import { aim, shotOf, type Shot } from '../shared/moment.ts';
+import { aim, flowing, shotOf, type Shot } from '../shared/moment.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { createOmens } from './omens.ts';
 import { createShades } from './shades.ts';
@@ -231,6 +231,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   let aimedAct = 1, aimedStairs = false;
   /** M-052: the landing over the whole screen, while Adiță comes out of its lift: the picture it is taken from. */
   let shot: Shot | undefined, solo = -1;
+  /** The tick the film camera is at, between two of the server's, and when that was. */
+  let flow = 0, flowed = 0;
   /** M-119: the end of Proprietara's evening, in her living room. */
   const story = createStory();
   let wasOffscreen = false;
@@ -361,7 +363,9 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       previous = now;
       const state = clock.sample(now);
       // One feed has the whole screen, from a film camera. M-052: the lift, M-115a: a moment, M-119: the end of her evening.
-      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(state, state.tick, true) ?? story(state);
+      flow = flowing(flow, (now - flowed) / 1000 * HZ, state.tick);
+      flowed = now;
+      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(state, flow, true) ?? story(state);
       const next: Shot | undefined = lift ? { ...lift, feed: RED.door, key: 'lift' + lift.fov } : film;
       const cut = next?.key !== shot?.key, one = next ? feeds.findIndex((f) => f.id === next.feed) : -1, wide = one !== solo;
       shot = next;

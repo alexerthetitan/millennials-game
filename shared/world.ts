@@ -368,7 +368,15 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const pulls = new Map<string, number>();
   let pulledAt = 0;
   const shift = new THREE.Matrix4();
+  let stools: THREE.Object3D[] | undefined;
+  const stoolsOf = (root: THREE.Object3D) => { const found: THREE.Object3D[] = []; root.traverse((it) => { if (String(it.userData.furniture).startsWith('kitchenStoolWest')) found.push(it); }); return found; };
+  /** A phone cuts to the film with the newest snapshot, a moment before the pictures get there: it says so itself. */
+  let cleared = false;
+  const clearStools = (on: boolean) => { if (model) for (const chair of stools ??= stoolsOf(model.root)) chair.visible = !on; };
   function pullChairs(state: Snapshot) {
+    // M-115a: the one behind whoever pulls would stand before their legs in the film camera's picture.
+    const shot = shotOf(state, state.tick, security);
+    clearStools(!!shot?.key.startsWith('hammer') || cleared);
     const now = performance.now(), step = Math.min(.1, (now - pulledAt) / 1000) / .35;
     pulledAt = now;
     for (const [id, chair] of model!.chairs) {
@@ -397,7 +405,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const mesh of [frame, ...leaves.values(), ...surfaces.values()]) { mesh.geometry.dispose(); mesh.material.dispose(); }
     scene.add(loaded.root);
     red = createRedRoom(loaded, !security, !detailed);
-    scene.add(red.holder, red.thermostat);
+    scene.add(red.holder, red.thermostat, red.wreck);
     stairs = createStairwell(loaded, !security, !detailed);
     scene.add(stairs.group);
     if (stairs.crawlers) scene.add(stairs.crawlers.group);
@@ -415,6 +423,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     }
     if (!security && !covers) scene.add((covers = createCovers()).group);
     lamp.caster(red.thermostat);
+    lamp.caster(red.wreck);
     lamp.locate(loaded.root);
     // The red room is a copy of Sebi's: it receives too, or its materials would need a second pipeline at the flip.
     if (detailed) { lamp.receiver(loaded.root); lamp.receiver(red.holder); }
@@ -680,7 +689,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     airing?.prepare();
     covers?.prepare();
     // M-043: with the real and the wrong look of every object.
-    if (red) { red.holder.traverse((node) => { node.visible = true; }); red.thermostat.visible = true; }
+    if (red) { red.holder.traverse((node) => { node.visible = true; }); red.thermostat.visible = red.wreck.visible = true; }
     stairs?.prepare();
     for (const texture of [...stairs?.textures ?? [], ...red?.textures ?? []]) renderer.initTexture(texture);
     // M-072: they hang in nobody's hand yet.
@@ -761,7 +770,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     hammering.away();
     handlamps.away();
     for (const [leaf, shown] of leavesShown) leaf.visible = shown;
-    if (red) red.holder.visible = red.thermostat.visible = false;
+    if (red) red.holder.visible = red.thermostat.visible = red.wreck.visible = false;
     for (const { glass } of mirrors) glass.visible = false;
     lamp.pools(darkRooms, horror);
     outside(scene.background as THREE.Color, horror);
@@ -1111,6 +1120,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     useSlaps() { slaps = SLAP.on; }, slapReady: slapClips.ready,
     /** M-061: and those of Sebi's; `failed`: they are not coming. */
     useCatches(failed: () => void) { if (CATCH_SLAP.on) noCatch = failed; },
+    clearStools(on: boolean) { if (on === cleared) return; cleared = on; if (on) clearStools(true); },
     scene, hide, nook: (id: string) => wardrobes?.nook(id) ?? nookOf(id), update, showRoom, strike, borrow, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
     /** M-106: her head, in the flat. */
     grannyHead(to: THREE.Vector3) { return granny?.bones.Head.getWorldPosition(to); },

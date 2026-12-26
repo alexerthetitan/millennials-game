@@ -1125,7 +1125,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     chairs.set(seat.id, chair);
   }
   // M-105: on floor 23 the gaming chair hangs from the ceiling and is gone from here (shared/wrong.ts).
-  root.traverse((node) => { if (node.userData?.furniture === PC_SEAT) node.traverse((it) => { it.userData.loose = true; }); });
+  // M-115a: and the black stools, which leave the picture of the pull (world.ts).
+  root.traverse((node) => { if (node.userData?.furniture === PC_SEAT || String(node.userData?.furniture).startsWith('kitchenStoolWest')) node.traverse((it) => { it.userData.loose = true; }); });
   // M-030 step 7: the pieces that open. Their own moving parts (`<room>__<piece>__open_<part>` nodes, README of
   // tools/rooms) at the height of the opening stay their own meshes, so props.ts can swing and slide them. A piece
   // without such parts gets a skin: its own material and a texel of its own front (colour and baked light), for the

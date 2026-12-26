@@ -68,3 +68,16 @@ for (const breaks of [false, true]) test(`kept from them, the hammer is up while
   assert.ok(Math.abs(before - BLOW.top) < .03, `up: ${before}`);
   assert.ok(Math.abs(at - BLOW.hit) < .03, `down: ${at}`);
 });
+
+test('a heave moves in every picture, not only with the server\'s ticks', () => {
+  const wrestle = createWrestling(() => []), drags: number[] = [];
+  for (let tick = 0; tick < 60; tick++) for (let part = 0; part < 3; part++) {
+    const state = { phase: 'playing', tick, players: [], sebi: { ...SMITH, state: 'Smash' }, red: { thermostat: 'table' }, finale: { phase: 'chase', since: 0, blows: 1, next: 1000 }, moment: { kind: 'hammer', since: 0, bar: .5 }, calm: false };
+    const place = wrestle(state as never, 1e6 + (tick + part / 3) * TICK_MS, () => undefined)?.place;
+    if (place) drags.push(place.x);
+  }
+  const steps = drags.slice(60).map((x, i) => Math.abs(x - drags[59 + i])), quick = Math.max(...steps);
+  // In the quickest stretch the pictures on both sides move too.
+  const at = steps.indexOf(quick);
+  assert.ok(steps[at - 1] > quick * .5 && steps[at + 1] > quick * .5, `${steps.slice(at - 2, at + 3)}`);
+});

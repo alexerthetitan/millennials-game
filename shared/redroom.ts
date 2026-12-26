@@ -2,6 +2,7 @@
 // things wrong in it, knee-high red fog and the thermostat in a block of ice on the dresser. The copy reuses the
 // real room's meshes and materials (no new textures to download); the differences are small overlays drawn here.
 // M-043: ten objects have a wrong version, all built at load; a round's draw only shows and hides them.
+import { createWreck } from './wreck.ts';
 import { ANVIL, FINALE, flying } from './finale.ts';
 import * as THREE from 'three';
 import { eyesKit } from './level/eyes.ts';
@@ -521,6 +522,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
   ]);
   thermostat.visible = false;
   const struck = { hits: 0, at: -1e9 };
+  const wreck = createWreck(faces.off[HITS], !phone);
   // A ghost's ping: a small mark over one object, for the living.
   const mark = new THREE.Mesh(new THREE.OctahedronGeometry(.07), new THREE.MeshBasicMaterial({ color: '#ffd21f',
     transparent: true, opacity: .9, depthTest: false }));
@@ -599,6 +601,8 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
     if (hits !== struck.hits) { if (hits > struck.hits) struck.at = time; struck.hits = hits; }
     const since = time - struck.at, fails = place === 'table' && since < 900 && Math.sin(since * .021 + Math.sin(since * .009) * 3) > (state.calm ? 1 : -.1);
     const out = broken || fails || stat && !stat.on && onWall, n = broken ? HITS : Math.min(HITS - 1, hits), set = out ? 'off' : 'on';
+    wreck.update(broken, time, !!state.calm);
+    if (broken) thermostat.visible = false;
     front.map = faces[set][n];
     if (glows) (front as THREE.MeshStandardMaterial).emissiveMap = glows[set][n];
     if (elsewhere) {
@@ -642,12 +646,13 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
       }
     }
     for (const geometry of cut) geometry.dispose();
+    wreck.dispose();
     for (const material of soot.values()) material.dispose();
     for (const all of [faces, glows]) if (all) for (const face of [...all.on, ...all.off]) face.dispose();
     if (painted) model.paintDoor(RED.door);
     for (const shape of shapes.values()) shape.dispose();
   }
   // The pictures of the wrong objects are uploaded at load too: a round's draw must not wait for one.
-  return { holder, /** What hangs in here is placed in the real room's coordinates. */ inside: shift, thermostat, shapes, update, dispose, pictures: Promise.all(loading),
+  return { holder, /** What hangs in here is placed in the real room's coordinates. */ inside: shift, thermostat, /** What his last blow leaves of it. */ wreck: wreck.group, shapes, update, dispose, pictures: Promise.all(loading),
     get textures() { return made.flatMap((mesh) => (mesh.material as THREE.MeshBasicMaterial).map ?? []); } };
 }
