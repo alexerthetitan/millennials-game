@@ -66,6 +66,8 @@ export interface SebiActor {
   /** `near`: 0–1, his colour kept near the room's key light (1 away from it). */
   /** `slap`: M-061, over all of it (the world has moved and turned his group already). */
   update(state: Snapshot, dark: boolean, now: number, near?: number, slap?: SlapPose, filmed?: boolean, dropped?: number): void;
+  /** M-140: as a mirror shows him, for one drawing (rig.ts). */
+  mirrored(): (() => void) | undefined;
   /** The page's voice started a line now: the mouth follows the sound exactly (otherwise it follows the snapshot). */
   heard(id: string, horror: boolean, seconds: number): void;
   /** Where his hands meet, world space (a carried thermostat sits there). */
@@ -108,7 +110,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
   /** M-068: whom he follows with his head, and where that head is. */
   let follows: string | undefined;
   const target = new THREE.Vector3();
-  let speed = 0, turn = 0, heardN = -1, spokenAt = -Infinity, shown = '';
+  let speed = 0, turn = 0, heardN = -1, off = -1, spokenAt = -Infinity, shown = '';
   /** The voice usually starts before the world shows the line (it plays on arrival, the world ~120 ms later). */
   let early: { id: string; at: number; seconds: number } | undefined;
   return {
@@ -156,7 +158,8 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         }
         early = undefined;
       }
-      const s = sebi.state, armed = s === 'Smash' || !!slap?.work;
+      if (say?.off !== undefined && off !== say.n) { off = say.n; rig.hush(); }
+      const s = sebi.state, armed = s === 'Smash' || !!slap?.work && !slap.work.bare;
       const stat = state.heat?.thermostat;
       const carry = s === 'Carry' || state.red?.thermostat === 'sebi'
         || !!stat?.carried && !state.players.some((p) => p.carrying === 'thermostat');
@@ -175,7 +178,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         mood: horror && (s === 'Hunt' || s === 'Stare' || s === 'Ceiling' || s === 'Watch' || s === 'LockUp' || up) ? 'stare'
           : s === 'Lecture' || s === 'Debate' || s === 'EjectPlayer' ? 'annoyed' : 'calm',
         dark, near, carry: carry || !!has, ear: s === 'EjectPlayer' || s === 'LockUp' && leads, ceiling: up,
-        cower: s === 'Flee' || zapped, smash: armed, filmed, listen: s === 'Watch' && speed < .2, slap,
+        cower: s === 'Flee' || zapped, smash: armed, filmed, strip: filmed && !!state.sebi?.grab?.film, listen: s === 'Watch' && speed < .2, slap,
         possessed: horror, search: dark && LOOKING.has(s),
         target: player && target, jumped, limp: wholeBody(slap),
       }, now);
@@ -216,6 +219,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       }
       else early = { id, at, seconds };
     },
+    mirrored() { return rig?.mirrored(); },
     holdPoint(out) { return rig?.holdPoint(out, leads); },
     release() {
       const own = rig;

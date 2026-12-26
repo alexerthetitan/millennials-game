@@ -1475,6 +1475,26 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - In act 3 the time is light and turns red when it runs out (it was red from the start and said nothing).
 - Later the same day (Xer): choices in English too, not Romanian, and a more minimal look after Until Dawn: the boxes of look A are gone. The ring starts nearer the button (1.9 instead of 2.5 times its size) so it clears the word; its time is the same.
 
+## M-140 (2026-12-26): the ear catch
+- **He or the player steps into place** (server/grab.ts, up to 1 m): the pair's clips need them at .72 m to his right, so the server looks for a spot where that is free. Where none is, the old catch stays.
+- **He stands and pulls for .9 s** (2 s with the film) before the walk: a catch before 16 °C is that much longer. `GRAB` in shared/level/ear.ts.
+- **The whole TV page once a round**, the first catch, for about 2 s: at every catch the others would lose their cameras too often.
+- **The caught phone's view turns to Sebi**, for the ear only. M-061 said it is never turned; without it the hand comes from out of sight. Calm mode: less roll and tug.
+- **On that phone he stays where the slap has him**, though the server has them side by side: hand on an ear nobody can see beats a jump. The hand's way up is the slap's own filmed clip backwards; the last centimetres are IK.
+- **They cry out over anybody**: Sebi's sentence breaks off (`say.off`), a friend's in the same room too, and the 25 s between one player's lines do not count here. His own line comes after theirs.
+- **The filmed clip bent their head back 70 to 97 degrees, further than a neck goes.** While he pulls, code takes their back up 25 to 35 degrees and keeps the neck in reach, and his fingers follow to the ear (`LIFT` in shared/players/earwalk.ts). The walk afterwards is as it was.
+- **No film camera over a counter.** The layout knows the kitchen counter but not the cupboards hanging over it, so a camera could stand under them with their wood across the picture (`find` in server/takes.ts).
+- **After the checker's first round:** the TV cuts to the film as the hand arrives, not before; what hangs on the hall's and the kitchen's walls (`HUNG` in server/takes.ts, by hand from tools/rooms) counts for the camera and for their head; in the slap and the reach he is drawn .3 m clear of an open door's leaf where there is floor; his elbow points a little forward, so that no skin shows through the rolled sleeve. The faces' film light is M-115a's repair (4665f0d), only its two hunks in shared/gpu/person.ts and shared/players/rig.ts.
+- **The film camera never has their head before his hand** (`before` in server/takes.ts), and he stands with his other arm out of the walls where there is a choice (`COST.arm` in server/grab.ts).
+- **The skin under his right cuff is not drawn in the film of the ear** (`CUFF`, shared/sebi/cuff.ts; `on: false` draws it again). With the elbow far bent it came out through the cloth as an orange slit. No model file is changed: his forearms' triangles are only put in another order when he is loaded.
+- **Sebi is drawn .3 m clear of open door leaves while he walks too** (`createAside`, shared/players/catching.ts), at most 12 cm from where the server has him; a slap, a pull or the ear walk takes over as far as it holds him.
+- **Marica's catch has an elbow of its own** (`ELBOW`, shared/players/earwalk.ts): over the thick jacket.
+- **Baia 2 with its door open is filmed from the hall** (`views` in server/grab.ts): he stands in its doorway with his face to the hall. The room he stands in counts as a camera room too if a door joins it to theirs. The door is drawn as it is; not drawing it (the first idea) was not needed.
+- **On the walk by the ear the pair keeps off walls and tall cupboards** as far as his arm needs (`offWall`, shared/level/ear.ts, at most .3 m): he walked 24 cm from the hall's wall with his forearm in it, and on the phone the sleeve ended in a torn point.
+- **On the caught phone his hand goes down at their side as he sets off** (`DOWN`, shared/players/earhold.ts): it swept through the camera and was cut open by it. Ended early (the rolling pin) it only lets go.
+- **While he leads them his fingers stay closed** (the clip has them open and flat), on every screen; **on the caught one's own phone his arm is stretched back to them with the hand under the eye, below the picture** (`lower`, `UNDER`, shared/players/earhold.ts): a hand that holds nothing was in plain view. The same after 16 °C, wherever he leads somebody by the ear.
+- **A mirror on that phone shows his arm the way the other screens do** (`mirrored` in shared/characters/arms.ts, shared/sebi/sides.ts): the stretched arm is made for one pair of eyes, and from the side it held nothing. The second pose is worked out only while a mirror is drawn. Where there is no room for the pair's own clip, his hand goes to the ear as it is drawn. No mirror is drawn from behind its glass any more.
+
 ## M-144 (2026-12-26)
 - The TV's loading: all cameras and the warm-up share one `sceneOutputs()`, and the warm-up has the feeds' own pictures; both are part of how three finds a finished material again.
 - On WebGPU a wall behind the loading screen does not draw before it is prepared. A wall rebuilt in the middle of a round and WebGL draw from the start, as before.

@@ -56,6 +56,8 @@ export const chaseOf = (it?: MomentView | ChaseView) => it?.kind === 'chase' ? i
 
 /** A film camera: its room's feed shows it. `key`: another one is a cut. `light`: of the TV's film lamp, for this picture. */
 export interface Shot { feed: RoomId; key: string; x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number; light?: number }
+/** Where a film camera stands and looks. */
+export type Frame = Omit<Shot, 'feed' | 'key' | 'light'>;
 
 /** His blows: low over the table, from the bench: the thermostat, his face and the hammer over it. */
 const blows = (): Shot => ({ feed: 'kitchen', key: 'hammer', x: ANVIL.x + .5, y: 1.12, z: ANVIL.z - .85, tx: ANVIL.x - .14, ty: 1.13, tz: ANVIL.z + .55, fov: 62 });
@@ -130,6 +132,12 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi
     // Cut just before their hands land on him; and once more when he has sat up.
     if (it.end?.won && u >= CUTS.fall) return u < CUTS.hate ? falls(u - CUTS.fall, jolt(it.end.tick + CUTS.lands * HZ, .04)) : hate(smooth((u - CUTS.hate) / 3));
     return choice(Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), lost ? jolt(it.end!.tick + FINALE.strikeTicks, .03) : 0, lost ? smooth(u / .6) * (1 - .85 * smooth((u - FINALE.strikeTicks / HZ - .15) / .5)) : 0);
+  }
+  // M-140: his hand on somebody's ear: the TV only, the phones play on.
+  const grab = state.sebi?.grab?.film;
+  if (wall && grab && !it && tick >= grab.since && tick < grab.until) {
+    const k = smooth((tick - grab.since) / (grab.until - grab.since)), at = (name: keyof Frame) => grab.from[name] + (grab.to[name] - grab.from[name]) * k;
+    return { feed: grab.room, key: 'grab' + grab.since, x: at('x'), y: at('y'), z: at('z'), tx: at('tx'), ty: at('ty'), tz: at('tz'), fov: at('fov') };
   }
   if (it?.kind === 'door' && it.door) return door(it.door, tick, !!state.calm);
   if (it?.kind === 'chase') return struggle(it, tick, jolt([...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said));

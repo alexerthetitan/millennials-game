@@ -118,7 +118,9 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (!arrived && now.clothes.length > before.clothes.length) add('clothesDrop', near(ear, now.clothes[now.clothes.length - 1], 8), from(now.clothes[now.clothes.length - 1]));
   for (const player of now.players) {
     const was = before.players.find((p) => p.character === player.character);
-    if (player.held === 'ear' && was?.held !== 'ear') add('earGrab', near(ear, player, 10));
+    // M-140: with the hand, and that has a way to go first.
+    const grab = now.sebi?.grab?.who === player.character ? now.sebi.grab : undefined;
+    if (player.held === 'ear' && (grab ? before.tick < grab.hand && now.tick >= grab.hand : was?.held !== 'ear' && before.sebi?.grab?.who !== player.character)) add('earGrab', near(ear, player, 10));
     // M-072: the hammer on the nail, as in the clip.
     if (player.act && nailing(player, now)) for (const [seconds, force] of BLOWS) {
       const blow = player.act.tick + Math.round(seconds * HZ);
