@@ -551,6 +551,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const at = state.clothes[i], room = pileRooms[i] = at && roomAt(at);
       heap.lay(at, state.act === 3 || !!room && state.dark.includes(room));
     });
+    starring = state.moment?.who;
     if (model?.chairs?.size) pullChairs(state);
     for (const [id, stream] of streams) stream.mesh.visible = stream.on = state.water.includes(id);
     heat.update(state, roundNow());
@@ -805,6 +806,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     prepared = true;
   }
   /** `eye`: nobody who stands right in front of it is in its picture (M-052). `fine`: the wall's best picture (M-056): its torch casts. */
+  /** M-115a: whose moment it is. */
+  let starring: Character | undefined;
   function showRoom(id: RoomId, eye?: { x: number; z: number }, fine = false) {
     const shot = filmed && eye && 'tx' in eye ? eye as Shot : undefined;
     // From the flip on, Andrei's camera is the red room's: nothing of the flat is in its picture.
@@ -835,7 +838,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     npc.group.visible = npcRoom === id && doubled !== id;
     if (double && doubled) double.root.visible = doubled === id;
     if (shade && shaded) shade.root.visible = shaded === id;
-    for (const [character, { group }] of characters) group.visible = locations.get(character) === id && !(eye && Math.hypot(group.position.x - eye.x, group.position.z - eye.z) < .75);
+    // Whoever is right before a film camera is out of its picture, but not the one it films.
+    for (const [character, { group }] of characters) group.visible = locations.get(character) === id && !(eye && character !== starring && Math.hypot(group.position.x - eye.x, group.position.z - eye.z) < .75);
     piles.forEach((pile, i) => { pile.visible = pileRooms[i] !== undefined && seen.has(pileRooms[i]!); });
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
     props.show(seen);
