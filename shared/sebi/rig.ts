@@ -573,6 +573,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       return () => { ({ lift, raise, level } = was); paint(); };
     },
     puppet() {
+      // The losing scene can follow straight on a film picture, with no frame between that takes its light back.
+      filmed = false;
       plain();
       layer.release();
       mixer.stopAllAction();

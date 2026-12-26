@@ -402,7 +402,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
         if (grey) m.color.multiply(grey);
         // Not greyed: a dropped player in a dark room still has to be found on the cameras.
-        const more = m.userData.fills || /_Eye/.test(m.name) ? fill : 0;
+        const more = m.userData.fills || m.userData.unshaded && /_Eye/.test(m.name) ? fill : 0;
         // Of the self-light, how much is not fill: all that the back of the head gets (gpu/person.ts).
         if (m.userData.fills) m.userData.bare = more ? glow / (glow + more) : 1;
         m.emissive.copy(m.userData.glow as THREE.Color).multiplyScalar(glow + more);
