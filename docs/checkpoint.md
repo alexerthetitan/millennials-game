@@ -17,6 +17,7 @@ Branch card/m-115b (logs/.wt/m-115b), card/m-128 (5e833a6) joined. Not pushed; n
 - NEXT: the film from the real TV page is made (logs/m115b/real/all.sh, picture by picture, with sound): animation checker round 7, Xer's yes, report. Never film for Xer on the stage (shoot2.mjs): its materials are not the game's.
 
 # Run (2026-12-25): M-128 chases with choices · the machine and the short struggle are built, not in main
+26 Dec: the struggle is finished on 0abfb3a (all four, hit and miss, no hard finding) and goes to the checker (M-135): logs/m128/check-struggle/FOR-CHECKER.md. It stays switched off (`mercy = true`, server/room.ts) until Xer says yes. Number 6 (the bookcase) is only a clip; M-145 builds it from docs/cards/M-128-6-handover.md and reads logs/m128/shot: keep that folder. M-130, M-131 and M-145 use the grab (shared/characters/clasp.ts).
 Branch card/m-128 (logs/.wt/m-128), card/m-123 (de8fc99) joined: goes into main right after it. The struggle took the place of `Room.mercy`; after a return it is easier (`returns` in server/chase.ts). Not pushed. What is where, how to add one: docs/cards/M-128-chases.md. Choices: docs/DECISIONS.md, M-128. Plan of all twelve: vault Codex/Notes/Plan - Chases with choices 2026-12-25.
 - Real pages: `WHO=rada TREE=$PWD bash logs/m128/run.sh tussle tussle 400`, pictures in logs/m128/out/tussle.
 - NEXT: a new trial clip of number 6 (Xer: the movement needs work, no high-pitched sound; logs/m128/shot, play.ts). Number 6 goes into the game only after Xer's yes to the clip.
