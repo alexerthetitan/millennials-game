@@ -1230,7 +1230,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (!closedOne && selected?.kind === 'radiator' && pressing && pin?.live) stuck = -Infinity;
     if (closedOne && !pressing) { stuck += Math.min(250, looked - stuckAt); if (stuck > STUCK_MS) hint('radiator'); }
     stuckAt = looked;
-    if (selected?.kind === 'pick') hint(desktop ? 'itemKey' : 'item');
+    if (selected?.kind === 'pick' && !brushing()) hint(desktop ? 'itemKey' : 'item');
     // M-030 step 5: a full bag in front of an item says so (it used to be a grey "USE").
     const full = !selected && !held && !ghost && !hidden && !seat && pocket.length >= ITEMS.slots
       && allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying, me: me ?? undefined, act: latest.act, red: latest.red, heat: latest.heat,

@@ -33,6 +33,10 @@ export interface VerminView {
   run?: { since: number };
 }
 
+/** A clock that runs on between two of the server's ticks, `by` ticks further than before: the pictures come oftener than the ticks, and a body
+ *  posed by the whole tick stands still in every third one. It never leaves the tick it is in. */
+export const flowing = (was: number, by: number, tick: number) => Math.max(tick, Math.min(tick + 1, was + Math.max(0, by)));
+
 /** How far back they have stepped `t` seconds after the drawer. */
 export const backAt = (t: number) => VERMIN.back * smooth((t - VERMIN.backFrom) / (VERMIN.backTo - VERMIN.backFrom));
 /** Where whoever opened the washing machine squats in the film, facing it. */

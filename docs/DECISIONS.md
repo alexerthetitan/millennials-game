@@ -1315,3 +1315,4 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - **Calming down:** a row of the moods table can have a `pace`; only `rid` does (3 per second: about a second from panic to worried). The eyes' own turns keep their rate.
 
 - M-129 cockroaches: one roach comes last (bar at .75), climbs from the left hand to the sleeve and is taken by the strokes after the end, so that those strokes have something to brush off.
+- M-129 cockroaches, seen on the real pages: the brushing body and its cockroaches go by a clock that runs on between two server ticks (`flowing`, shared/vermin.ts); by the whole tick every third picture at 30 a second repeated the pose. The hint for taking an item waits until the brushing is over.

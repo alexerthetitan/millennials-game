@@ -8,7 +8,7 @@ import { roomAt, type Point } from '../shared/level/apartment.ts';
 import { containerById, frontPoint } from '../shared/level/items.ts';
 import { blocked, freeNear } from '../shared/level/motion.ts';
 import { shotOf } from '../shared/moment.ts';
-import { BRUSH, CUTS, FILM_DOOR, filmShot, RUN_LENGTH, runAt, VERMIN } from '../shared/vermin.ts';
+import { BRUSH, CUTS, FILM_DOOR, filmShot, flowing, RUN_LENGTH, runAt, VERMIN } from '../shared/vermin.ts';
 
 type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; carrying?: string };
 type Inside = { sessions: Map<string, Session>; round: { temperature: number; elapsed: number }; closed: string[]; moments: { note(now: number, by: string): void }; items: { open: Set<string> }; phase: string };
@@ -156,4 +156,17 @@ test('what the film begins with is no prank, and at the flip the cockroaches and
   const { vermin, critters } = flip.room as unknown as { vermin: { tick(w: unknown): void; view(): unknown }; critters(): object };
   vermin.tick({ ...critters.call(flip.room), act: 3 });
   assert.equal(vermin.view(), undefined);
+});
+
+test('the brushing moves in every picture, though the server ticks 20 times a second', () => {
+  for (const fps of [30, 60]) {
+    let clock = 100;
+    const steps: number[] = [];
+    for (let i = 1; i <= fps * 3; i++) { const was = clock, real = 100.4 + i * HZ / fps; clock = flowing(clock, HZ / fps, Math.floor(real)); assert.ok(clock >= Math.floor(real) && clock <= Math.floor(real) + 1); steps.push(clock - was); }
+    // Once it has found its place in the tick, every step is the same.
+    for (const step of steps.slice(fps)) assert.ok(Math.abs(step - HZ / fps) < 1e-6, `${fps} fps: a step of ${step}`);
+  }
+  // A new round starts it again, a silent server holds it.
+  assert.equal(flowing(500, 1, 3), 4);
+  assert.equal(flowing(10.9, 5, 10), 11);
 });
