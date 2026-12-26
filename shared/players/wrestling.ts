@@ -49,6 +49,8 @@ const HIGH = { x: .07, y: .08, z: -.07 }, ASIDE = { x: .2, y: .08, z: .22 };
 const CLEARS = { x: -.05, y: .1, z: -.3 };
 /** Where whoever pushes stands, and whoever puts a hand on it: round the corner of the table. By the length of their arms. */
 const ARMS: Record<Character, number> = { alex: 0, rada: -.03, marica: -.06, klax: .04 };
+/** Metres a palm stays higher over the thermostat, so that the thumb lies on it. */
+const THUMBS: Record<Character, number> = { alex: .014, rada: .002, marica: .004, klax: .03 };
 const PUSH = { x: -.86, z: -.14 }, TAKE = { x: -.5, z: .2 };
 /** The reach, seconds of its film, which runs the other way round: from standing to bent over it. */
 const REACH = { stands: 1, there: .15 } as const;
@@ -119,8 +121,8 @@ export function pushing(on = 0, low = 0, right = on): Record<'Left' | 'Right', G
 }
 /** The right hand on the thermostat, from the corner of the table; `up`, 0 to 1: it comes away with it. */
 export const taking = (up = 0): Grasp => ({ at: [ANVIL.x - .02 - .16 * up, ANVIL.y + .055 + .2 * up, ANVIL.z + .01 + .06 * up], fingers: [1, 0, -.35], palm: [0, -1, 0], elbow: [-.1, -.7, 1] });
-/** After the push: in one reach low over the table's corner (`far`, 1 to 0), the fingers over its far edge, and away with it (`up`). */
-export const snatching = (far: number, up = 0): Grasp => ({ at: [ANVIL.x + .085 - .23 * far - .3 * up, ANVIL.y + .05 + .05 * far + .2 * far * (1 - far) + .2 * up, ANVIL.z + .01 + .56 * far + .1 * up], fingers: [1, -.12, -.35 - .5 * far], palm: [0, -1, 0], elbow: [-.1, -.7, 1] });
+/** After the push: in one reach low over the table's corner (`far`, 1 to 0), the fingers, loose as they are, over its far edge (a grip would make a fist on the display), and away with it (`up`). */
+export const snatching = (far: number, up = 0, thumb = 0): Grasp => ({ at: [ANVIL.x + .068 - .21 * far - .3 * up, ANVIL.y + .043 + thumb + .05 * far + .2 * far * (1 - far) + .2 * up, ANVIL.z + .025 + .545 * far + .1 * up], fingers: [1, -.12, -.35 - .5 * far], palm: [0, -1, 0], elbow: [-.1, -.7, 1] });
 
 export interface Wrestling extends Catching { place?: { x: number; y: number; z: number; turn: number }; still: true;
   /** The chair behind him, moved from its place, as long as the film camera is there. */
@@ -220,8 +222,8 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
         const x = mix(mix(GRIP.x, from.x, goes), to.x, grabs), z = mix(mix(GRIP.z, from.z, goes), to.z, grabs), k = ends2, both = decided?.won ? pushing(wind(CHESTS, u), .3 * smooth((u - MEETS - .13) / .25)) : pushing(sleeve(1), 0, sleeve(2));
         const facing = Math.atan2(-(SMITH.x - from.x), -(SMITH.z - from.z)), table = Math.atan2(-(ANVIL.x - to.x), -(ANVIL.z - to.z));
         return { ...(decided?.won && u >= GRABS ? { grips: true as const } : {}), victim: who, caught: { ...standing(shove, film, k, { x, z, yaw: mix(waits, facing, goes) + wrap(table - facing) * grabs }, you),
-          work: { upright: 0, look: eyes(grabs > .5 ? [ANVIL.x, ANVIL.y, ANVIL.z] : [mix(SMITH.x, SMITH.x + DOWN.x, fall.way), mix(1.5, .7, fall.way), SMITH.z], .6), holds: decided?.won && far < .12 ? { Right: 'Grip' } : {},
-            hands: { Left: { share: 1, grasp: both.Left, held: on }, Right: { share: 1, grasp: grabs > 0 ? snatching(far, takes) : both.Right, held: Math.max(on, decided?.won ? smooth((u - .95) / .16) : 0) } } },
+          work: { upright: 0, look: eyes(grabs > .5 ? [ANVIL.x, ANVIL.y, ANVIL.z] : [mix(SMITH.x, SMITH.x + DOWN.x, fall.way), mix(1.5, .7, fall.way), SMITH.z], .6), holds: {},
+            hands: { Left: { share: 1, grasp: both.Left, held: on }, Right: { share: 1, grasp: grabs > 0 ? snatching(far, takes, THUMBS[who]) : both.Right, held: Math.max(on, decided?.won ? smooth((u - .95) / .16) : 0) } } },
           ...(rests > 0 && decided?.won ? { over: { clip: reach!, t: mix(REACH.stands, REACH.there, grabs * (1 - .6 * takes)), weight: rests * k, x: 0, z: 0, turn: 0 } } : goes < 1 ? { over: { ...wait, weight: 1 - goes, x: 0, z: 0, turn: 0 } } : reels ? { over: { ...reels, weight: reels.weight * k, x: 0, z: 0, turn: 0 } } : {}) } satisfies SlapPose };
       }
       // Nothing chosen: they stand where they stood (the server has them back already), and jump as it comes down.
