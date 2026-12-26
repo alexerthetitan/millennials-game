@@ -1343,6 +1343,12 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Sebi is filmed from the hall. The light under the door goes dark for him; in the dark his feet stand as shadows in the hall's light. While they sing he conducts in the hall.
 - The tub's water falls from its spout, in the whole game (it fell beside it before).
 
+## M-130 (2026-12-26): the bill in filmed movement
+- They start by warming their hands on the radiator, so it is clear what he must not notice. PĂTURA: the folded blanket is taken from the floor, the first COVER throws it over, the second pats it straight; never quite straight from the throw, worse after a miss. STAI PE EL: down on the hot sill, squirming faster and faster; letting go makes them jump up. He reads the bill all the way in, shakes it at them after every miss, has a sniff and leaves; then they shrug, or jump up burnt.
+- `cover` lasts 106 ticks instead of 64: bending for the blanket needs two seconds. When what happens: shared/act1/bill.ts.
+- Baia has no bill any more: its radiator is a ladder nobody sits on, and it has a chase of its own.
+- The players' motion files may be 610 kB (580 before): two more takes, 79_30 and 13_01.
+
 ## M-130 (2026-12-26): the bathroom's chase is filmed, the first of the three
 - **One bathroom.** The scene is only in Baie. Baia 2 has a wooden door (no Sebi to see through it), no button to press and one place for a camera.
 - **Takes** (CMU mocap, free, and Sebi's own clips): Sebi bangs on the glass 82_16, sings along 120_04, flings the door open and points `MxAngryPoint`; the player bends over the water 02_10, sings with gestures 26_04 (at 1.4 times its speed: in a hurry), presses the button 111_17, shrugs `MxShrug`, flinches `Scared`. Packed by tools/moves/act1.mjs. `spread` turns whole arms outwards: on narrower shoulders than the actor's the wrists crossed before the face.

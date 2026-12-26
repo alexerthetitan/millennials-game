@@ -21,8 +21,8 @@ import { chaseWords } from '../shared/strings.ro.ts';
 import { doorSide, radiatorStand } from '../server/navigation.ts';
 
 const world = (over: Partial<Act1World> = {}): Act1World => ({ now: ACT1.bill, act: 1, temperature: 4, living: 2, open: [], water: [], closed: [], barred: [], used: [], players: [], ...over });
-/** The kitchen's radiator is behind the table, Baia 2 has no floor for two, the hall no place for a camera. */
-const warm = radiators.filter((room) => room !== 'kitchen' && room !== 'bath2' && room !== 'hall');
+/** The kitchen's radiator is behind the table, Baia 2 has no floor for two, Baia's is a ladder, the hall no place for a camera. */
+const warm = radiators.filter((room) => room !== 'kitchen' && room !== 'bath2' && room !== 'bath' && room !== 'hall');
 /** Every stage there is, by what begins it. */
 function stages(): { id: Act1Chase; stage: Stage; closed: string[] }[] {
   const out = warm.map((room) => ({ id: 'bill' as const, closed: [] as string[], stage: new Act1().next(world({ open: [room], players: [{ who: 'alex', at: radiatorStand(room) }] }))!.stage }));
@@ -231,8 +231,8 @@ test('not while he hunts, nor from 10 °C on; the first knock keeps its minute f
   assert.ok(APART >= 60 * HZ && doors.length);
 });
 
-test('a shut bathroom opens for him; nobody slides off after the scene; not while he is chained in, nor right after his talk', () => {
-  for (const room of ['bath', 'andrei'] as const) {
+test('a shut room opens for him; nobody slides off after the scene; not while he is chained in, nor right after his talk', () => {
+  for (const room of ['gaming', 'andrei'] as const) {
     const g = game(['alex', 'rada']);
     g.inside.closed.push(room);
     g.put('alex', radiatorStand(room));

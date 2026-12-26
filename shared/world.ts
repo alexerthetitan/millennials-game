@@ -42,6 +42,7 @@ import { createWrestling } from './players/wrestling.ts';
 import { createStruggling } from './players/struggling.ts';
 import { createBathing } from './players/bathing.ts';
 import { createSlippers } from './players/slippers.ts';
+import { createBilling } from './players/billing.ts';
 import { fists } from './act1/bath.ts';
 import { shotOf, type Shot } from './moment.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
@@ -179,7 +180,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const feelings = createFeelings();
   // M-061: and Sebi's, once useCatches() was called.
   let noCatch: (() => void) | undefined;
-  const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), earWalk = createEarWalk(catchClips.clip), wrestling = createWrestling(catchClips.clip), struggling = createStruggling(catchClips.clip), bathing = createBathing(catchClips.clip), slippers = createSlippers(catchClips.clip);
+  const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), earWalk = createEarWalk(catchClips.clip), wrestling = createWrestling(catchClips.clip), struggling = createStruggling(catchClips.clip), bathing = createBathing(catchClips.clip), slippers = createSlippers(catchClips.clip), billing = createBilling(catchClips.clip);
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
   const hammering = createHammering(), handlamps = createHandlamps(CHARACTERS);
   let enlist: ((who: Character) => void) | undefined;
@@ -367,6 +368,13 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const comedy = createAct1Props();
   let palm: THREE.Object3D | undefined, soles: THREE.Object3D[] | undefined;
   scene.add(comedy.group);
+  const palms = new Map<Character, THREE.Object3D[]>();
+  /** Both hands of a player's body, once it has them. */
+  function grips(who: Character) {
+    let hands = palms.get(who);
+    if (!hands?.length) palms.set(who, hands = ['LeftHand', 'RightHand'].flatMap((name) => characters.get(who)!.group.getObjectByName(name) ?? []));
+    return hands.length === 2 ? hands : undefined;
+  }
   // M-074: the doors of the hiding places, and what is close around the own phone's eye in one.
   let wardrobes: Wardrobes | undefined, curtains: Curtains | undefined, airing: Windows | undefined, den: { id?: string; calm?: boolean; shut?: boolean } | undefined;
   const headAt = new THREE.Vector3();
@@ -505,6 +513,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   }
   /** `eye`: M-106, where this phone's player sees from in her grip. */
   function update(state: Snapshot, me?: Character, eye?: { x: number; y: number; z: number }, beat = state.tick) {
+    // M-130: a chase that waits for a phone stands still between two ticks as well.
+    if (state.moment?.kind === 'chase' && state.moment.waits) beat = state.tick;
     last = state;
     stairs?.parlour.loose();
     darkRooms = state.dark;
@@ -578,7 +588,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-072: by the ear, and whatever led to it over that until it has faded.
     filmed = security && !!shotOf(state, state.tick, true);
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
-    const wrestle = wrestling(state, roundNow(), drawnAt), smack = struggling(state, roundNow(), drawnAt) ?? bathing(state, drawnAt, beat) ?? slippers(state, drawnAt, beat) ?? (attack && led ? after(led, attack) : attack ?? led ?? wrestle);
+    const wrestle = wrestling(state, roundNow(), drawnAt), smack = struggling(state, roundNow(), drawnAt) ?? bathing(state, drawnAt, beat) ?? slippers(state, drawnAt, beat) ?? billing(state, drawnAt, beat) ?? (attack && led ? after(led, attack) : attack ?? led ?? wrestle);
     // M-115a: between their hands while they pull.
     if (wrestle?.place && state.red?.thermostat === 'table' && red) {
       red.thermostat.position.set(wrestle.place.x, wrestle.place.y, wrestle.place.z);
@@ -607,7 +617,6 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-110: what has just got him, and what he holds.
     const drawn = !!sebi && npc.group.visible && sebiModel?.ready;
     reactions.update(state, roundNow(), drawn ? { head: sebiModel!.headPoint(brow), hands: sebiModel!.holdPoint(handsAt), has: sebiModel!.has, yaw: sebi.yaw } : undefined);
-    comedy.update(state, drawn ? palm ??= npc.group.getObjectByName('RightMiddleIntermediate') ?? npc.group.getObjectByName('RightHand') : undefined, drawn ? soles ??= ['LeftFoot', 'RightFoot'].flatMap((name) => npc.group.getObjectByName(name) ?? []) : [], beat);
     locations.clear();
     const bodies = new Map<Character, { x: number; z: number; yaw: number }>();
     const own = me && state.players.find((p) => p.character === me);
@@ -645,6 +654,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       embody(player, spot);
       bodies.set(id, spot);
     }
+    // M-130: once both bodies stand, for what they hold.
+    const chased = state.moment?.kind === 'chase' && state.phase === 'playing' ? state.moment.who : undefined;
+    comedy.update(state, drawn ? palm ??= npc.group.getObjectByName('RightMiddleIntermediate') ?? npc.group.getObjectByName('RightHand') : undefined, drawn ? soles ??= ['LeftFoot', 'RightFoot'].flatMap((name) => npc.group.getObjectByName(name) ?? []) : [], beat, chased && characters.get(chased)!.group.visible ? grips(chased) : undefined);
     // M-106: her hand on somebody's throat, once both bodies stand.
     stairs?.parlour.seize(state.players, (who) => { const { group } = characters.get(who)!; return group.visible ? models.get(who)?.rig : undefined; }, eye, me);
     shine(state, bodies, me);

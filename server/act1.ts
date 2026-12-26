@@ -2,6 +2,7 @@
 // shared/chases-act1.ts. The Room asks `next` every tick and plays what it gets.
 import type { ChaseView, Frame } from '../shared/chases.ts';
 import { foldedAt, radiatorAt } from '../shared/act1/blanket.ts';
+import { SEAT, seatAt, TURNS } from '../shared/act1/bill.ts';
 import { LIGHT, OPENS, STORM, SWITCH, TAP } from '../shared/act1/bath.ts';
 import { BENDS, LANDED, pair, TOSSES, UP } from '../shared/act1/slipper.ts';
 import { ACT1, ACT1_CHASES, type Act1Chase } from '../shared/chases-act1.ts';
@@ -95,8 +96,8 @@ function apart(at: Point, door: Point, room: RoomId, closed: string[]): Point {
 const ROOM = 1.35;
 /** How near he comes with the bill. */
 const NEAR = 1.25;
-/** The kitchen's radiator is behind the table: nobody gets a blanket over it. Baia 2 has no floor for two and a camera, in the hall no camera sees the radiator and him. */
-const REACHED = new Set<RoomId>(heaters.filter((h) => !('reach' in h) && h.room !== 'bath2' && h.room !== 'hall').map((h) => h.room));
+/** The kitchen's radiator is behind the table: nobody gets a blanket over it. Baia 2 has no floor for two and a camera, Baia's is a ladder to the ceiling nobody sits on (and it has a chase of its own), in the hall no camera sees the radiator and him. */
+const REACHED = new Set<RoomId>(heaters.filter((h) => !('reach' in h) && h.room !== 'bath2' && h.room !== 'bath' && h.room !== 'hall').map((h) => h.room));
 const RUN = PACE.run;
 const caught: Cue = { who: 'sebi', at: 0, to: 'you', short: .65, pace: RUN, look: 'you' };
 const you = (at: number, to?: string, look = 'sebi', pace?: number): Cue => ({ who: 'you', at, to, look, pace });
@@ -120,8 +121,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     const outside = freeNear({ x: doorSide(room).hall.x, z: doorSide(room).hall.z }, shut);
     const start = freeNear(along(outside, landmarks.patrol.hall, 1.2), shut), small = from(inside, theirs) < ROOM - .1;
     const hot = radiatorAt(room, theirs), folded = foldedAt(room, theirs, closed);
-    // (Baia has no floor for two: he stays in its doorway.)
-    const door = small ? outside : inside, near = small ? outside : along(theirs, start, NEAR);
+    const seat = freeNear(seatAt(hot, SEAT.feet), shut), over = from(theirs, hot) <= SEAT.throws ? theirs : freeNear(seatAt(hot, SEAT.throws), shut), door = small ? outside : inside, near = small ? outside : along(theirs, start, NEAR);
     const until = long('bill', 'comes') + long('bill', 'pick') + long('bill', 'cover');
     const all = { room, closed, of: theirs, way: [theirs, near, door] };
     // Their face over the radiator, and he behind them: both of them, the blanket and the radiator in one picture.
@@ -131,16 +131,17 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     // Where he is when the blanket goes over it.
     const mid = along(near, begins, length(near, begins) * long('bill', 'cover') / until);
     // Low, along the wall: the hands on the blanket, and his legs that come nearer.
-    const low = find({ ...all, who: [theirs, near], y: .85, near: 1.2, far: 2, face: hot, not: both, apart: [theirs, near], see: [dot(hot, .5, 2), dot(theirs, HEAD, 2), dot(near, HEAD), dot(mid, HEAD, 2)] });
+    const low = find({ ...all, who: [theirs, near], y: .85, near: 1.2, far: 2, face: hot, not: both, apart: [theirs, near], see: [dot(hot, .5, 2), dot(theirs, HEAD, 2), dot(over, HEAD), dot(folded, .3), dot(near, HEAD), dot(mid, HEAD, 2)] });
     // From the side: nose to nose.
     const side = find({ ...all, who: [theirs, near], y: 1.4, of: between(theirs, near, .5), near: 1.3, far: 2.2, apart: [theirs, near], not: low, see: [dot(theirs, HEAD, 2), dot(near, HEAD, 2), dot(hot, .6, .5)] });
     // Too much the same: no cut for it when they sit down.
     const turned = Math.abs(Math.atan2(both.x - theirs.x, both.z - theirs.z) - Math.atan2(side.x - theirs.x, side.z - theirs.z)), cut = Math.min(turned, 2 * Math.PI - turned) > .6;
-    return { room, marks: { you: theirs, door: freeNear(door, shut), far: begins }, sights: { hot }, start: { sebi: 'far', you: 'you' }, parts: {
+    return { room, marks: { you: theirs, seat, over, door: freeNear(door, shut), far: begins }, sights: { hot, pile: folded, away: seatAt(hot, 3) }, start: { sebi: 'far', you: 'you' }, parts: {
       comes: [you(0, undefined, 'hot'), { ...he(0, small ? 'door' : 'you', 'you', undefined, NEAR), over: until }],
       pick: [you(6)],
-      cover: [you(0, undefined, 'hot'), { ...he(0, small ? 'door' : 'you', 'you', undefined, NEAR), over: long('bill', 'cover') }],
-      sit: [you(0), { ...he(0, small ? 'door' : 'you', 'you', undefined, NEAR), over: long('bill', 'sit') }],
+      // To the blanket on the floor, and round with it.
+      cover: [you(0, undefined, 'pile'), you(TURNS, 'over', 'hot'), { ...he(0, small ? 'door' : 'you', 'you', undefined, NEAR), over: long('bill', 'cover') }],
+      sit: [{ ...you(0, 'seat', 'away'), back: true }, { ...he(0, small ? 'door' : 'you', 'you', undefined, NEAR), over: long('bill', 'sit') }],
       // A step nearer, his nose in the air, and off.
       sniffs: [you(0), { ...he(0, small ? 'door' : 'you', 'you', undefined, .95), over: 22 }, he(26, 'far', 'far')],
       caught: [caught],

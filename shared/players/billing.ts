@@ -1,0 +1,96 @@
+// M-130: the bill's chase on both bodies: he comes in reading it, shakes it at them when something goes wrong, has a sniff and goes; they throw the
+// blanket over the hot radiator and pat it straight, or sit on it until it burns. Filmed people (tools/moves/act1.mjs), worked out by every
+// screen for itself from the snapshot; who walks where is the server's (server/act1.ts), and when what happens is in shared/act1/bill.ts.
+import { JUMPS, LEAVES, LETS_GO, PATS, SEAT, seatAt, STOOPS, TAKES, TURNS, UPRIGHT } from '../act1/bill.ts';
+import { radiatorAt } from '../act1/blanket.ts';
+import type { ChaseView } from '../chases.ts';
+import { ACT1_CHASES } from '../chases-act1.ts';
+import { HZ, type Character } from '../constants.ts';
+import type { Intent, Snapshot } from '../protocol.ts';
+import type { Catching } from './catching.ts';
+import { mix, pose, smooth, swell, type Act } from './layers.ts';
+import { catchClip, type Catcher, type SlapClip } from './slaps.ts';
+import type { SlapPose } from './slapping.ts';
+
+export const BILL_HIS = ['Lift', 'Fume'], BILL_THEIRS = ['Flush', 'Spread', 'Perch', 'Reel', 'Scared', 'MxShrug'];
+/** Seconds of `Flush`: upright, hand at the floor, upright. Of `Spread`: hands before the chest, out over it, back; again; back. Of `Perch`: standing, seated, the end. */
+const STOOP = { from: 0, low: 1.15, up: 2.3 }, SPREAD = { warm: .3, held: .56, out: .96, back: 1.42, pat: 2.24, end: 2.4 }, PERCH = { from: .7, down: 1.3, to: 2.35 };
+/** Of `Lift`: his hand up before him with the paper; bent forward a little, for a sniff. */
+const READS = 2.8, SNIFF = .5;
+/** Metres the hands are lower than in the film: the radiator is lower than what that person was at. */
+const LOWER = -.2, PATTED = -.42;
+/** How fast they sit down; degrees he bends over the paper: the film's hips do, his walk. */
+const SITS = .9, STOOPED = -14;
+
+export function createBilling(clip: (who: Catcher, name: string) => SlapClip | undefined) {
+  /** `slip`: when the last thing went wrong, in ticks of the scene (`since` waits with it when a phone is gone). */
+  let key = '', before: { his: Act[]; theirs: Act[] } | undefined, was: { t: number; it: ChaseView } | undefined, closer = 0, slip = -999;
+
+  function his(t: number, it: ChaseView, you: Intent, sebi: Intent, tick: number): Act[] {
+    const fume = clip('sebi', 'Fume'), lift = clip('sebi', 'Lift'), ahead = (d: number, y: number): [number, number, number] => [sebi.x - Math.sin(sebi.yaw) * d, y, sebi.z - Math.cos(sebi.yaw) * d];
+    if (it.part === 'caught') return [{ clip: clip('sebi', catchClip(it.who)), t: Math.max(0, t - .5) * .7, weight: smooth((t - .4) / .3), top: true }];
+    // The paper up before his eyes, his hand never quite still; every few lines a look at them.
+    const since = (tick - it.since) / HZ, peek = it.part === 'comes' ? 0 : swell((since + 1.2) % 2.6, .3, .8, .3);
+    const reads: Act = { clip: lift, t: READS + .1 * Math.sin(since * 1.7), weight: 1, top: true, work: { upright: STOOPED, look: peek > .5 ? { at: [you.x, 1.5, you.z], share: .7 * (peek * 2 - 1) } : { at: ahead(.5, 1.1), share: .7 * (1 - peek * 2) }, hands: {}, holds: { Right: 'Grip' } } };
+    const s = (tick - it.since - slip) / HZ, angry = it.part === 'sniffs' ? 0 : swell(s, .25, 1.3, .4);
+    const shakes: Act = { clip: fume, t: Math.max(0, Math.min(1.96, s)), weight: angry, top: true, work: { upright: 16, look: { at: [you.x, 1.5, you.z], share: .7 }, hands: {}, holds: { Right: 'Grip' } } };
+    if (it.part !== 'sniffs') return [reads, shakes];
+    // His nose over it, down and up; then off, reading again.
+    const dips = swell(t - .1, .45, .7, .4), hot = radiatorAt(it.stand!.room, it.stand!);
+    return [reads, { clip: lift, t: SNIFF * dips, weight: smooth(t / .3) * (1 - smooth((t - LEAVES / HZ + .15) / .3)), top: true, work: { upright: 0, look: { at: [hot.x, .7, hot.z], share: .7 }, hands: {}, holds: { Right: 'Grip' } } }];
+  }
+
+  function theirs(who: Character, t: number, it: ChaseView, sebi: Intent, tick: number): Act[] {
+    const hot = radiatorAt(it.stand!.room, it.stand!), s = t * HZ, spread = clip(who, 'Spread'), at: SlapPose['work'] = { upright: 0, look: { at: [sebi.x, 1.6, sebi.z], share: .6 }, hands: {}, holds: {} };
+    const over = (down: number): SlapPose['work'] => ({ upright: 0, look: { at: [hot.x, .7, hot.z], share: .6 }, hands: { Left: { share: 1, shift: [0, down, 0] }, Right: { share: 1, shift: [0, down, 0] } }, holds: {} });
+    // Warming their hands over it; then he is there.
+    if (it.part === 'comes') return [{ clip: spread, t: SPREAD.warm + .12 * Math.sin(t * 2.2), weight: 1 - smooth((t - 1) / .35), top: true, work: over(LOWER) }, { clip: clip(who, 'Scared'), t: .25 + Math.max(0, Math.min(1.4, t - .9)), weight: .7 * swell(t - .9, .2, .8, .5), top: true, work: at }];
+    if (it.part === 'cover') {
+      const [first, second] = (it.marks ?? []).map((mark) => mark.at - it.at), bends = (s - STOOPS) / HZ, rate = (STOOP.low - STOOP.from) / ((TAKES - STOOPS) / HZ), rise = (STOOP.up - STOOP.low) / ((UPRIGHT - TAKES) / HZ);
+      const down = s < TAKES ? STOOP.from + Math.max(0, bends) * rate : STOOP.low + (s - TAKES) / HZ * rise;
+      // Up to the throw their arms weigh it; out with the mark, and in again.
+      const waits = .05 * Math.sin(t * 5), lets = first + LETS_GO, pats = second + PATS, held = SPREAD.held + waits;
+      const arms = s < lets - 7 ? held : s < lets ? mix(held, SPREAD.out, (s - lets + 7) / 7) : s < pats - 8 ? Math.min(SPREAD.back + waits * smooth((s - lets - 10) / 6), SPREAD.out + (s - lets) / HZ) : s < pats ? mix(SPREAD.back + waits, SPREAD.pat, (s - pats + 8) / 8) : Math.min(SPREAD.end, SPREAD.pat + Math.max(0, s - pats - 8) / HZ);
+      const low = mix(0, PATTED, smooth((s - lets - 4) / 14)) * (1 - smooth((s - pats - 10) / 8));
+      return [{ clip: clip(who, 'Flush'), t: Math.min(STOOP.up, down), weight: smooth((s - STOOPS) / 6) * (1 - smooth((s - UPRIGHT + 6) / 8)) },
+        { clip: spread, t: arms, weight: smooth((s - TURNS) / 9) * (1 - smooth((s - pats - 12) / 8)), top: true, work: over(low) }];
+    }
+    const chose = it.stand!.chose, seated = (on: number): Act['on'] => ({ ...seatAt(hot, mix(SEAT.feet, SEAT.hips, on)), yaw: hot.yaw + Math.PI });
+    const perch = (seconds: number, weight: number): Act => {
+      // Down, and then from one side to the other, the longer the quicker.
+      const sits = seconds - (PERCH.down - PERCH.from) / SITS, k = .5 - .5 * Math.cos(sits * (2 + .5 * sits));
+      return { clip: clip(who, 'Perch'), t: sits < 0 ? PERCH.from + seconds * SITS : mix(PERCH.down, PERCH.to, k), weight, on: seated(1), work: at };
+    };
+    const jumps = (seconds: number, weight: number, on: number): Act => ({ clip: clip(who, 'Reel'), t: Math.max(0, Math.min(1.05, seconds)), weight, on: seated(on), work: at });
+    if (it.part === 'sit') { const off = (tick - it.since - slip) / HZ; return [perch(t, smooth(t / .35)), ...(off < t ? [jumps(off, swell(off, .18, .45, .4), .3)] : [])]; }
+    if (it.part === 'sniffs' && chose === 'sit') {
+      // Until he looks away; then up like a shot.
+      const up = t - JUMPS / HZ;
+      return [perch(t + ACT1_CHASES.bill.parts.sit.ticks / HZ, 1 - smooth(up / .2)), jumps(up, smooth(up / .16) * (1 - smooth((up - .8) / .35)), .2)];
+    }
+    if (it.part === 'sniffs') { const after = t - JUMPS / HZ; return [{ clip: clip(who, 'MxShrug'), t: Math.max(0, after), weight: swell(after, .25, .8, .3), top: true, work: at }]; }
+    if (it.part === 'caught') return [{ clip: clip(who, 'Scared'), t: .25 + Math.min(1.4, t), weight: smooth(t / .25), top: true, work: at }];
+    return [];
+  }
+
+  /** `at`: where somebody is drawn, undefined when they are not. `beat`: the tick with the part between two (the timeline's `at`). */
+  return function update(state: Snapshot, at: (who: Character) => Intent | undefined, beat = state.tick): Catching | undefined {
+    const it = state.phase === 'playing' && state.moment?.kind === 'chase' && state.moment.id === 'bill' ? state.moment : undefined, { sebi } = state, you = it && at(it.who);
+    if (!it?.stand || !sebi || !you || ![...BILL_HIS, catchClip(it.who)].every((name) => clip('sebi', name)) || !BILL_THEIRS.every((name) => clip(it.who, name))) { key = ''; was = before = undefined; slip = -999; closer = 0; return undefined; }
+    const t = Math.max(0, (beat - it.at) / HZ);
+    if (it.part !== key) { before = was && { his: his(was.t, was.it, you, sebi, beat), theirs: theirs(it.who, was.t, was.it, sebi, beat) }; key = it.part; }
+    // (A page that has just come does not know when.)
+    if (was && it.closer > closer) slip = beat - it.since;
+    closer = it.closer;
+    was = { t, it };
+    const left = before ? 1 - smooth(t / .3) : 0, under = (acts: Act[] | undefined, over: Act[]) => {
+      if (!(left > 0) || !acts) return over;
+      const whole = Math.max(0, ...over.map((act) => act.top ? 0 : act.weight)), stays = left + (1 - left) * whole ** 3;
+      return [...acts.map((act) => ({ ...act, weight: act.weight * stays })), ...over.map((act) => ({ ...act, weight: act.weight * (1 - left) }))];
+    };
+    const mine = pose(under(before?.his, his(t, it, you, sebi, beat)), sebi), caught = pose(under(before?.theirs, theirs(it.who, t, it, sebi, beat)), you);
+    if (!mine && !caught) return undefined;
+    const idle = (who: Catcher): SlapPose => ({ clip: clip(who, who === 'sebi' ? 'Lift' : 'Spread')!, t: 0, weight: 0, x: 0, z: 0, turn: 0 });
+    return { victim: it.who, sebi: mine ?? idle('sebi'), caught: caught ?? idle(it.who) };
+  };
+}

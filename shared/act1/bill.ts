@@ -1,0 +1,43 @@
+// M-130: the bill's chase, tick by tick: when they have the blanket up from the floor, when it leaves their hands and how it lies, and where they
+// sit. For the bodies (shared/players/billing.ts), the cloth itself (props.ts), and who walks where (server/act1.ts).
+import type { Mood } from '../characters/face.ts';
+import type { ChaseView } from '../chases.ts';
+import type { Lie } from './blanket.ts';
+
+type At = Pick<ChaseView, 'part' | 'marks' | 'at'>;
+/** Ticks into `cover`: they bend for the pile; their hands are at it; they turn to the radiator with it; they are up. */
+export const STOOPS = 4, TAKES = 20, TURNS = 32, UPRIGHT = 38;
+/** Ticks after the first mark at which it leaves their hands (a press at its last moment looks the same), and it is in the air. */
+export const LETS_GO = 4, FLIGHT = 9;
+/** Ticks after the second at which their hands are on it. */
+export const PATS = 4;
+/** Ticks into `sniffs`: he turns away; they jump up from the hot radiator, or shrug. */
+export const LEAVES = 26, JUMPS = 32;
+/** Metres before the radiator's front: their feet, and their hips once they sit; and how far off they throw it over at most. */
+export const SEAT = { feet: .38, hips: .02, throws: .62 };
+export const seatAt = (hot: Lie, off: number) => ({ x: hot.x + Math.sin(hot.yaw) * off, z: hot.z + Math.cos(hot.yaw) * off });
+
+/** Ticks since it left their hands, negative before that. */
+export const released = (it: At, tick: number) => it.part === 'cover' && it.marks?.[0] ? tick - it.marks[0].at - LETS_GO : -1;
+/** How crooked it hangs, 0 to 1: never quite straight from a throw, worse after a miss, and right once it has been patted. */
+export function crooked(it: At, tick: number) {
+  const [first, second] = it.marks ?? [], ease = (from: number, long: number) => { const u = Math.max(0, Math.min(1, (tick - from) / long)); return u * u * (3 - 2 * u); };
+  let lop = .4;
+  if (first?.hit === false) lop += .35 * ease(Math.max(first.said ?? first.at, first.at + LETS_GO + FLIGHT), 8);
+  if (second?.hit) lop *= 1 - ease(Math.max(second.said ?? second.at, second.at + PATS), 8);
+  if (second?.hit === false) lop += .3 * ease(Math.max(second.said ?? second.at, second.at + PATS), 7);
+  return Math.min(1, lop);
+}
+
+/** Their face, where this chase has one of its own. */
+export function faceIn(it: At & Pick<ChaseView, 'stand'>, tick: number): { mood: Mood; strength?: number } | undefined {
+  const t = tick - it.at, sits = it.stand?.chose === 'sit';
+  switch (it.part) {
+    case 'comes': return t < 16 ? undefined : { mood: 'surprised' };
+    case 'pick': case 'cover': return { mood: 'worried' };
+    // Hotter and hotter.
+    case 'sit': return { mood: 'worried', strength: .8 + .6 * Math.min(1, t / 80) };
+    case 'sniffs': return t < JUMPS ? { mood: 'worried', strength: sits ? 1.4 : .8 } : { mood: sits ? 'pain' : 'amused' };
+    case 'caught': return { mood: 'scared' };
+  }
+}
