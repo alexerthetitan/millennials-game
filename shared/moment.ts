@@ -6,6 +6,7 @@ import { HZ, REDROOM, type Character } from './constants.ts';
 import { ANVIL, FINALE, TUG } from './finale.ts';
 import { RED, type RoomId } from './level/apartment.ts';
 import { FILM, type BedView } from './possessed.ts';
+import { onCase } from './level/motion.ts';
 import { struggleEye } from './level/struggle.ts';
 import type { ChaseView } from './chases.ts';
 import { act2, act2Eye } from './act2/stage.ts';
@@ -70,10 +71,10 @@ export const flowing = (was: number, by: number, tick: number) => Math.max(tick,
 
 /** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and stays on them when he drags them off.
  *  Low enough for the two hands to be above the button. */
-function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined {
+function struggle(it: ChaseView, tick: number, shake: number, up: number): Shot | undefined {
   if (!it.stand) return undefined;
   const near = Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), { x, z, tx, tz } = struggleEye({ ...it.stand, far: it.stand.far * (1 - .1 * near) });
-  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.1 + shake * .5, tz, fov: 58 };
+  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + up + shake, z, tx, ty: 1.1 + up + shake * .5, tz, fov: 58 };
 }
 
 /** M-117, in the red room (the real one's coordinates). While it sits there: from the foot of the bed, low, creeping in as it bends forward. Getting up: from
@@ -103,7 +104,7 @@ function door(it: DoorView, tick: number, calm: boolean): Shot {
 const FAR = [2.75, 2.85, 2.95, 3.15];
 
 /** The film camera of this tick (or between two of them), if any. `wall`: the TV: it goes there with his first blow already, while the phones still run to him. */
-export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi' | 'phase' | 'calm'> & Partial<Pick<Snapshot, 'players'>>, tick: number, wall: boolean): Shot | undefined {
+export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi' | 'phase' | 'calm'> & Partial<Pick<Snapshot, 'players' | 'closed'>>, tick: number, wall: boolean): Shot | undefined {
   if (state.phase !== 'playing') return undefined;
   const it = state.moment;
   if (state.red?.broken) return pieces();
@@ -112,7 +113,7 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi
   if (it?.kind === 'hammer') return hold(Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), it.end && !it.end.won ? jolt(it.end.tick + FINALE.strikeTicks, .03) : jolt(it.thrust), it.end && !it.end.won ? smooth((tick - it.end.tick) / (.6 * HZ)) : 0);
   if (it?.kind === 'door' && it.door) return door(it.door, tick, !!state.calm);
   if (it?.kind === 'chase' && act2(it)) return act2Eye(it, tick, state.players?.find((p) => p.character === it.who), state.calm);
-  if (it?.kind === 'chase') return struggle(it, tick, jolt([...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said));
+  if (it?.kind === 'chase') return struggle(it, tick, jolt([...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said), it.stand ? onCase(it.stand, state.closed ?? []) : 0);
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return blows();
   if (wall && state.red?.bed && (state.red.bed.t >= SITS || state.red.bed.up)) return possessed(state.red.bed);

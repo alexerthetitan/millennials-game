@@ -1,7 +1,7 @@
 // M-145: the bookcase in the gaming room as a thing that falls: it hangs on its front foot, what stands on its shelves goes with it, its
 // books come down and the dust goes up. How far, and when: bookcase.ts. Made when the flat is, before its rooms are joined into few meshes.
 import * as THREE from 'three';
-import { furniture } from '../level/apartment.ts';
+import { caseStands } from '../level/motion.ts';
 import { prop } from '../redroom.ts';
 import type { Wreck } from './bookcase.ts';
 
@@ -12,8 +12,8 @@ const COLOURS = ['#4e1c1a', '#1d2b3d', '#8d8265', '#2a4232', '#5e4020', '#979183
 
 /** The case on its hinge, undefined where it stands elsewhere (a flat arranged in the editor) or is not there. */
 export function hingeCase(root: THREE.Object3D): THREE.Object3D | undefined {
-  const box = furniture.find((f) => f.id === CASE)?.box, node = root.getObjectsByProperty('isObject3D', true).find((it) => it.userData?.furniture === CASE);
-  if (!node || !box || Math.abs(box.z + box.d - FOOT) > .05 || Math.abs(box.x - 3) > .05) return undefined;
+  const node = root.getObjectsByProperty('isObject3D', true).find((it) => it.userData?.furniture === CASE);
+  if (!node || !caseStands()) return undefined;
   const hinge = new THREE.Group(), v = new THREE.Vector3();
   hinge.name = 'gaming__case';
   hinge.position.set(0, 0, FOOT);

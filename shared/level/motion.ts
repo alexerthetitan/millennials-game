@@ -21,7 +21,9 @@ export const solids: Rect[] = [];
 const fillSolids = () => solids.splice(0, solids.length, ...walls.filter((wall) => wall !== frontDoor), ...landingWalls.slice(0, 3), ...wellWalls, ...furniture.filter((piece) => piece.solid && !piece.hidden).map((piece) => piece.box));
 fillSolids();
 const upright = furniture.find((piece) => piece.id === 'gamingBookcase')!;
-/** M-145: the gaming room's bookcase on its face: what it covers then. It lies as low as a bench and shuts off the window's side of the
+/** M-145: the gaming room's bookcase stands where its scene was filmed (not so in a flat arranged otherwise: then there is no scene). */
+export const caseStands = () => !upright.hidden && Math.abs(upright.box.x - 3) <= .05 && Math.abs(upright.box.z + upright.box.d - 9.13) <= .05;
+/** The bookcase on its face: what it covers then. It lies as low as a bench and shuts off the window's side of the
  *  room (wardrobe, bed, radiator), so nobody is stopped by it: they step up on it and down again. */
 export const caseLies = (): Rect => { const { x, z, w, d } = upright.box; return { x, z: z + d, w, d: 1.9 }; };
 /** Metres the floor is higher for somebody at `at`: up in half a step, on its back, down in half a step. */

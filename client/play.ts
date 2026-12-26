@@ -1432,7 +1432,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       gaze.atX = player.x + gaze.x * (1 - way);
       gaze.atZ = player.z + gaze.z * (1 - way);
     }
-    const own = { x: gaze.atX, y: EYE_HEIGHT + (SEAT.eyes - EYE_HEIGHT) * lowness(now), z: gaze.atZ, yaw, pitch };
+    const own = { x: gaze.atX, y: EYE_HEIGHT + (SEAT.eyes - EYE_HEIGHT) * lowness(now) + onCase(player, state.closed), z: gaze.atZ, yaw, pitch };
     // His check of this very place: the head follows his to the crack.
     const at = latest.sebi?.check, near = hidden && at && at.phase !== 'coming' && at.spot === hidden ? state.sebi : undefined;
     const den = away.frame(roundNow(), ghost ? undefined : hidden, world.nook, own,
@@ -1449,7 +1449,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       // M-081: pulled down by the ear; then on the floor, and up from it.
       const pull = den.nook ? 0 : see.pull;
       // M-102: on the steps, and a storey apart from the others.
-      camera.position.set(den.view.x, den.view.y - FLOOR.sink * pull + heightOn(player, state.stairs, me) + onCase(player, state.closed), den.view.z);
+      camera.position.set(den.view.x, den.view.y - FLOOR.sink * pull + heightOn(player, state.stairs, me), den.view.z);
       if (see.down) { const lie = floorEye(player); camera.position.lerp(low.set(lie.x, lie.y, lie.z), see.down); }
       const push = tilt.at(now), jolt = blood.shake(roundNow());
       camera.rotation.set(den.view.pitch * (1 - see.down) + push.pitch + jolt.pitch, den.view.yaw, push.roll + jolt.roll + FLOOR.pull * pull + FLOOR.roll * see.down, 'YXZ');

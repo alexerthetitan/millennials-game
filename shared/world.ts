@@ -341,7 +341,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const level = Math.min(blackout, roomAt(at) === 'living' ? stairs?.parlour.torch ?? 1 : 1) * (stairs?.parlour.dropped(it.character) ?? 1);
       if (rig) handlamps.follow(it.character, rig, { turn: at.yaw - body.yaw, air: ({ x, z }, far, wide) => airOf(body, { x, z, yaw: at.yaw }, state.closed, far, wide), level, busy: !!it.carrying || rig.hammering > 0 || hammerOf(state.red) === it.character || puzzle?.kind === 'adverts' && puzzle.aerial.by === it.character });
       if (security || state.phase !== 'playing' || n === BEAMS || it.character === me) continue;
-      BEAM.at.value[n].set(at.x, SHINE.high + heightOn(at, state.stairs, it.character), at.z, SHINE.level * level);
+      BEAM.at.value[n].set(at.x, SHINE.high + heightOn(at, state.stairs, it.character) + onCase(at, state.closed), at.z, SHINE.level * level);
       BEAM.to.value[n].set(-Math.sin(at.yaw) * Math.cos(TORCH_DOWN), -Math.sin(TORCH_DOWN), -Math.cos(at.yaw) * Math.cos(TORCH_DOWN), reach);
       BEAM.area.value[n].set(...area);
       BEAM.side.value[n] = leaves ? .5 : 0;
@@ -670,7 +670,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (sebi) {
       // M-029 step 4 (§8): on the ceiling, upside down, a slight sway (no cling animation: a static pose).
       const up = !!sebi.ceiling;
-      npc.group.position.set(sebi.x, up ? WALL_HEIGHT - .02 : stairHeight(sebi) + (state.moment?.kind === 'chase' ? 0 : onCase((smack?.victim && drawnAt(smack.victim)) ?? sebi, state.closed)), sebi.z);
+      npc.group.position.set(sebi.x, up ? WALL_HEIGHT - .02 : stairHeight(sebi) + (state.moment?.kind === 'chase' && act2(state.moment) ? 0 : onCase((smack?.victim && drawnAt(smack.victim)) ?? sebi, state.closed)), sebi.z);
       npc.group.rotation.set(up ? Math.PI : 0, up ? sebi.yaw + Math.PI : sebi.yaw, up ? .05 * Math.sin(roundNow() / 700) : 0, 'YXZ');
       if (smack) { npc.group.position.x += smack.sebi.x; npc.group.position.z += smack.sebi.z; npc.group.rotation.y += smack.sebi.turn; }
       npc.material.color.set(palette.sebi).multiplyScalar(state.dark.includes(npcRoom!) ? .4 : 1);

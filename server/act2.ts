@@ -5,6 +5,7 @@ import type { ChaseView } from '../shared/chases.ts';
 import { ACT2 } from '../shared/act2/chases.ts';
 import { APART, FOUND, NEARER, GRABS, INSIDE, REACH, SCENES, type StagedChase, type Way } from '../shared/act2/stage.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
+import { caseStands } from '../shared/level/motion.ts';
 import { route } from './navigation.ts';
 
 type Pose = Point & { yaw: number };
@@ -50,7 +51,7 @@ export class Act2 {
   undone(id: StagedChase) { this.done.delete(id); }
 
   private ready(id: StagedChase, flat: Flat) {
-    if (id === 'bookcase') return !flat.barred.includes('gaming') && !flat.full('gamingBed');
+    if (id === 'bookcase') return caseStands() && !flat.barred.includes('gaming') && !flat.full('gamingBed');
     // The light is one of the two ways, and he must come from somewhere else.
     if (id === 'race') return !flat.dark.includes('living') && !flat.barred.includes('living') && roomAt(flat.sebi) !== 'living';
     return !flat.barred.includes('sebi') && roomAt(flat.sebi) !== 'sebi' && !flat.full('sebiBed') && !flat.full('sebiCurtain');
