@@ -66,6 +66,26 @@ for (const [who, file] of Object.entries(FILES)) for (const angle of [-90, 60, 9
   });
 }
 
+for (const angle of [-90, 45, 90, 180]) test(`Sebi, walking, goes round a corner of ${angle} degrees in more than a tenth of a second`, async () => {
+  const { group, bones, setoff, mixer, idle, walk } = await body(FILES.sebi), to = angle * DEG, at: number[] = [], feet: THREE.Vector3[][] = [];
+  idle.setEffectiveWeight(0); walk.setEffectiveWeight(1); walk.timeScale = .6;
+  for (let i = 0; i < FPS * 3; i++) {
+    // (The server's direction goes round within two of its ticks: three pictures.)
+    const yaw = to * Math.min(1, Math.max(0, (i - 45) / 3));
+    setoff.restore();
+    group.position.x -= Math.sin(yaw) * 1.4 / FPS; group.position.z -= Math.cos(yaw) * 1.4 / FPS;
+    mixer.update(1 / FPS);
+    group.rotation.y = yaw;
+    setoff.update(1 / FPS, { yaw, hips: 0, walks: true, free: true, ease: .5 });
+    group.updateMatrixWorld(true);
+    at.push(setoff.state.hips / to);
+    feet.push(['LeftToes', 'RightToes'].map((name) => bones[name].getWorldPosition(new THREE.Vector3())));
+    if (i > 45) for (const k of [0, 1]) assert.ok(feet[i][k].distanceTo(feet[i - 1][k]) < .22, `foot ${k} jumps at ${i}`);
+  }
+  const takes = (at.findIndex((x) => x > .9) - at.findIndex((x) => x > .1)) / FPS;
+  assert.ok(takes >= .25 && takes < .6, `${takes} s`);
+});
+
 test('what it turned is off again before the clips play', async () => {
   const { bones, setoff } = await body(FILES.rada), before = Object.values(bones).map((bone) => bone.quaternion.toArray());
   setoff.update(1 / FPS, { yaw: 0, hips: 0, walks: false, free: true, ease: .8 });
