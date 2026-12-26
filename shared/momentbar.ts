@@ -1,6 +1,7 @@
-// M-115a: what lies over the film camera of a moment (shared/moment.ts): the black bands of a film, and the bar they and Sebi pull at.
-// On a player's page the whole page is the button.
+// M-115a: what lies over the film camera of a moment (shared/moment.ts): the black bands of a film, and the tube they and Sebi pull at.
+// On a player's page the whole page is the button. How tube and button look: press.ts.
 import './moment.css';
+import { createPress, createTube } from './press.ts';
 import type { ChaseView } from './chases.ts';
 import type { MomentKind, MomentView } from './moment.ts';
 
@@ -9,21 +10,17 @@ export function createMomentBar(host: HTMLElement, tap?: { words: Record<MomentK
   const box = document.createElement('div');
   box.className = 'moment';
   box.hidden = true;
-  box.innerHTML = '<i class="black"></i><i class="band"></i><i class="band"></i><div class="pull"><div class="bar"><i></i></div></div>';
-  const pull = box.querySelector<HTMLElement>('.pull')!, fill = box.querySelector<HTMLElement>('.bar i')!;
-  let button: HTMLElement | undefined;
+  box.innerHTML = '<i class="black"></i><i class="band"></i><i class="band"></i><div class="pull"></div>';
+  const pull = box.querySelector<HTMLElement>('.pull')!, tube = createTube(pull), button = tap && createPress(box, tap.key);
   if (tap) {
-    button = document.createElement('b');
-    if (tap.key) button.dataset.key = tap.key;
-    pull.append(button);
     box.classList.add('mine');
     box.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); hit(); });
   }
   host.append(box);
-  let open = false, quiet = false, thrust: number | undefined, last = -1;
+  let open = false, quiet = false, thrust: number | undefined;
   function hit() {
     if (!open || !tap) return;
-    if (tap.tap() && !quiet) button!.animate([{ transform: 'scale(.86)' }, { transform: 'scale(1)' }], { duration: 110 });
+    if (tap.tap() && !quiet) button!.knock();
   }
   return {
     /** A tap by the keyboard. */
@@ -36,19 +33,19 @@ export function createMomentBar(host: HTMLElement, tap?: { words: Record<MomentK
       if (box.hidden === film) box.hidden = !film;
       open = !!it && !it.end;
       if (pull.hidden === !!it) pull.hidden = !it;
-      if (it && button && button.textContent !== tap!.words[it.kind]) button.textContent = tap!.words[it.kind];
+      button?.frame(it && { kind: 'tap', word: tap!.words[it.kind as MomentKind] });
       // M-115b: he listens: no button, and the bar steps back. Lost, the picture goes black, and comes back with the next try.
       quiet = !!it?.door && !it.end && it.door.quiet.at(-1)?.to === undefined && it.door.quiet.length > 0;
       box.classList.toggle('quiet', quiet);
       box.classList.toggle('fall', !!it?.door && !!it.end && !it.end.won);
-      if (!it) { thrust = undefined; last = -1; return; }
-      if (it.bar !== last) fill.style.transform = `scaleX(${last = it.bar})`;
+      if (!it) { thrust = undefined; return; }
+      tube.fill(it.bar);
       box.classList.toggle('won', !!it.end?.won);
       box.classList.toggle('lost', !!it.end && !it.end.won);
       const push = it.door ? it.door.blows.at(-1)?.tick : it.thrust;
       if (push !== thrust) {
         thrust = push;
-        if (thrust !== undefined) fill.parentElement!.animate([{ transform: 'translateX(-1.2%)' }, { transform: 'translateX(1%)' }, { transform: 'none' }], { duration: 180 });
+        if (thrust !== undefined) tube.shake();
       }
     },
     dispose() { box.remove(); },
