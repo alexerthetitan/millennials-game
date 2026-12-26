@@ -1528,3 +1528,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The TV's loading: all cameras and the warm-up share one `sceneOutputs()`, and the warm-up has the feeds' own pictures; both are part of how three finds a finished material again.
 - On WebGPU a wall behind the loading screen does not draw before it is prepared. A wall rebuilt in the middle of a round and WebGL draw from the start, as before.
 - Preparing the wall in the lobby (repair 3) is not done: numbers and reasons in `docs/tv-loading.md`.
+
+## M-115c (2026-12-27): the chair Sebi goes over stays down
+- `CHAIR_DOWN` in the snapshot's `closed` list, as M-145 does it for the bookcase (`CASE_DOWN`): for whoever reconnects, and after any checkpoint, also one from before the fall. Only a new game stands it up.
+- It comes into the list when the scene is over. Played again, the scene begins with the chair down, deep under the table (`CHAIR_FELL`): he falls the same way. Afterwards it lies with its legs out at the table's edge (`CHAIR_LIES`).
+- Nobody's way changes: it lies where the table already stops everybody. Nobody can sit on it.
+- The TV's kitchen camera does not see it there, the table is in front. In the aisle it would be seen, but that is the only way to the radiator.

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { CHARACTERS, COLORS, HZ, LOCKUP, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { AFTERGLOW, TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
-import { DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
+import { CHAIR_DOWN, DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
 import { createRedRoom } from './redroom.ts';
 import { createStairwell } from './stairwell.ts';
 import { heightOn, SEARCHED, TOP } from './level/stairs.ts';
@@ -41,7 +41,7 @@ import { hammerOf, nailing } from './players/moves.ts';
 import { dropShades } from './players/parts.ts';
 import { createHammering } from './players/hammering.ts';
 import { createSaxing } from './players/saxing.ts';
-import { createWrestling } from './players/wrestling.ts';
+import { CHAIR_FELL, CHAIR_LIES, createWrestling } from './players/wrestling.ts';
 import { createStruggling } from './players/struggling.ts';
 import { shotOf, type Shot } from './moment.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
@@ -49,7 +49,7 @@ import { createFeelings } from './players/moods.ts';
 import { createSlapping } from './players/slapping.ts';
 import { atDoor, DOOR_ID, doorYaw } from './door.ts';
 import type { Holding } from './players/door/holding.ts';
-import { PC_SEAT, seatById } from './level/seats.ts';
+import { PC_SEAT, seatById, TOPPLES } from './level/seats.ts';
 import { createSeatBack } from './seat-back.ts';
 import { createSeating } from './players/seating.ts';
 import { createTurning } from './players/turning.ts';
@@ -432,12 +432,12 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       chair.updateMatrixWorld(true);
     }
   }
-  /** M-115a: the chair he goes over, out of its place as long as the film camera is there. `spot`: metres and radians from there; none: back. */
+  /** M-115a: the chair he goes over, out of its place as long as the film camera is there, and for good once it lies (M-115c). `spot`: metres and radians from there; none: back. */
   let toppled: THREE.Object3D | undefined;
   const chairBox = new THREE.Box3(), chairSize = new THREE.Vector3(), chairMid = new THREE.Vector3();
   function topple(spot?: { x: number; z: number; turn: number; tip: number }) {
-    if (!spot) { if (toppled) { toppled.matrix.copy(toppled.userData.home as THREE.Matrix4); toppled.updateMatrixWorld(true); pulls.delete('kitchenStoolSouth'); toppled = undefined; } return; }
-    const chair = toppled ?? model?.chairs.get('kitchenStoolSouth');
+    if (!spot) { if (toppled) { toppled.matrix.copy(toppled.userData.home as THREE.Matrix4); toppled.updateMatrixWorld(true); pulls.delete(TOPPLES); toppled = undefined; } return; }
+    const chair = toppled ?? model?.chairs.get(TOPPLES);
     if (!chair) return;
     const home = chair.userData.home as THREE.Matrix4;
     if (!toppled) {
@@ -678,7 +678,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const grips = me && !security && !spectator ? earHold.update(state, roundNow(), me, eyePose, attack, led, off && { x: off.x * share, z: off.z * share }, () => lobe) : undefined;
     const leads = me && !security && !spectator ? earHold.lower(state, roundNow(), me, eyePose, led, () => lobe) : led;
     const smack = struggle ?? grips ?? (attack && leads ? after(leads, attack) : attack ?? leads ?? wrestle);
-    topple(shotOf(state, state.tick, security)?.key.startsWith('hammer') ? wrestle?.chair : undefined);
+    const struck = shotOf(state, state.tick, security)?.key.startsWith('hammer');
+    topple(state.closed.includes(CHAIR_DOWN) ? struck ? CHAIR_FELL : CHAIR_LIES : struck ? wrestle?.chair : undefined);
     jump(wrestle?.knock);
     // M-115a: on the table until it is in their hands.
     if (wrestle?.place && state.red?.thermostat === 'table' && red) {
