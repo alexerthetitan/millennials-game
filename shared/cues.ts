@@ -4,6 +4,7 @@ import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './cons
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
 import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
+import { fists, OPENS } from './act1/bath.ts';
 import { ANVIL, FINALE } from './finale.ts';
 import { hideout } from './level/hideouts.ts';
 import { lampSpot } from './level/lamp.ts';
@@ -200,11 +201,13 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-128: how a press went; and torn loose.
   if (it?.kind === 'chase') {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
-    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : 'dropThud', .9, spot);
+    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) if (it.part === 'song') { if (!mark.hit) add('songOff', .9, spot); else { add(it.who === 'rada' ? 'songMid' : 'songLow', .9, spot); if (mark !== it.marks![0]) add('songAlong', .8, spot); } } else add(mark.hit ? 'clothesDrop' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
     // M-130: the slipper lands; every step closer is a bang on the bathroom door.
     if (it.id === 'slipper' && (it.part === 'over' || it.part === 'thud') && prior?.part !== it.part) add('dropThud', 1, spot);
-    if (it.id === 'bath' && prior && it.closer > prior.closer) add('doorBang', .8, spot);
+    // (While it waits for their phone its clock stands still: the same knock would come again and again.)
+    if (it.id === 'bath' && !it.waits && fists(it, now.tick - it.at).some((n) => it.at + n > before.tick)) add('fistKnock', .8, spot);
+    if (it.id === 'bath' && !it.waits && it.part === 'caught' && now.tick - it.at >= OPENS && before.tick - it.at < OPENS) add('doorBang', 1, spot);
   }
 
   const red = now.red, old = before.red;

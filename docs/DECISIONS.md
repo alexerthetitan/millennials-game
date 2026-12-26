@@ -1335,3 +1335,12 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **The first knock (M-118) lets the slipper go first until 12 °C** (`ACT1.knock`): it came at 10 °C and its quiet minute took most of act 2. Bots, 20 rounds each with 1, 2 and 4 players: slipper 15, 7, 16 before, 16, 15, 20 now; the knock itself 58 of 60 before, 53 now.
 - **CÂNTĂ cannot be shown before it is chosen**; the shot has their face instead. In Baia 2 there is one camera place, and the toilet of TRAGE APA is not in it.
 - **Filmed takes chosen** (CMU mocap, free to use; seconds in the take), not yet on the bodies. Bill: Sebi 18_10, 80_48; blanket 124_12 (2.3-3), patting 79_30 (1.4-5.3), waving smoke 79_88 (1.5-6), sitting 13_01 (3.9-7.7), sniffing 111_17 (1-2.5). Slipper: taking it off 111_17 (1.3-2.5), throwing 111_33 (1.6-2.4), ducking 77_09 (1.7-3.3), running and ducking 127_37 (1.5-2.4), feint 78_20. Bathroom: knocking 82_16 (2.3-8.9), listening 15_06 (5-7), singing 120_04 (3-9).
+
+## M-130 (2026-12-26): the bathroom's chase is filmed, the first of the three
+- **One bathroom.** The scene is only in Baie. Baia 2 has a wooden door (no Sebi to see through it), no button to press and one place for a camera.
+- **Takes** (CMU mocap, free, and Sebi's own clips): Sebi bangs on the glass 82_16, sings along 120_04, flings the door open and points `MxAngryPoint`; the player bends over the water 02_10, sings with both arms 120_04 mirrored, presses the button 111_17, shrugs `MxShrug`, flinches `Scared`. Packed by tools/moves/act1.mjs. `spread` turns whole arms outwards: on narrower shoulders than the actor's the wrists crossed before the face.
+- **The left hand presses the button**: the take leads with that shoulder, the right hand stays 18 cm short, and the left is on the camera's side.
+- **A miss** is acted: a wrong note stops the song with a flinch and he bangs again; lost, the door flies open, they turn round and shrug.
+- **Where it is**: the bodies in shared/players/bathing.ts, the seconds of his fists and the door in shared/act1/bath.ts, marks and cameras in server/act1.ts (`bath`).
+- **Fixed to this flat**: `BUTTON` and `STANDS` in bathing.ts are the toilet's place today, and `bath()` needs a tub and a toilet in Baie. Whoever moves them in the editor changes these too.
+- **A body with a whole-body clip is updated even when it was not drawn before** (shared/players/actor.ts): the first picture after a cut showed the pose from before.

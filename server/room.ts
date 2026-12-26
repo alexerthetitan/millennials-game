@@ -1709,7 +1709,12 @@ export class Room {
   /** Every tick of it: where they are now, and what he says. */
   private direct(it: Chase, player: Session) {
     if (!this.staging) return;
-    const now = this.round.elapsed, view = it.view();
+    const now = this.round.elapsed, view = it.view(), { opens } = this.staging.stage;
+    if (opens && view.part === opens.part && now - view.at >= opens.at && this.closed.includes(opens.door)) {
+      this.staging.closed = this.closed = this.closed.filter((id) => id !== opens.door);
+      // The scene has them on marks clear of its leaf: nobody is pushed aside by it afterwards.
+      this.shutBefore = this.shutBefore?.filter((id) => id !== opens.door);
+    }
     this.staging.tick(view, now);
     const { poses: { sebi, you }, eye, chose } = this.staging;
     if (it.stand && (it.stand.eye !== eye || it.stand.chose !== chose)) it.stand = { ...it.stand, eye, ...(chose ? { chose } : {}) };

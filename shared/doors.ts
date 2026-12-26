@@ -13,8 +13,10 @@ const WAIT_MS = 500;
 const RATTLE = .03, RATTLE_MS = 260;
 /** M-055: forced from inside, it jumps further. */
 const SHOVE = .055;
+/** M-130: a fist on it. */
+const KNOCK = .009;
 
-interface Door { id: string; pivot: THREE.Group; turn: number; /** 0 shut … 1 open. */ t: number; open: boolean; since: number; slam: boolean; rattle: number; shove?: boolean }
+interface Door { id: string; pivot: THREE.Group; turn: number; /** 0 shut … 1 open. */ t: number; open: boolean; since: number; slam: boolean; rattle: number; shove?: boolean; knocked?: boolean }
 
 export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent: THREE.Object3D) {
   const list: Door[] = [];
@@ -84,10 +86,10 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
         d.t = open ? Math.min(1, d.t + step) : Math.max(0, d.t - step);
         // Nobody is swept through: the leaf stops at a body until it has stepped aside.
         if (now - d.since < WAIT_MS && !d.slam && bodies.some((at) => hits(d, at, before))) d.t = before;
-        if (!d.t && d.slam) Object.assign(d, { rattle: now, shove: false });
-      } else if (shoved && d.id === LOCKUP.room && !open) Object.assign(d, { rattle: now, shove: true });
+        if (!d.t && d.slam) Object.assign(d, { rattle: now, shove: false, knocked: false });
+      } else if (shoved && d.id === LOCKUP.room && !open) Object.assign(d, { rattle: now, shove: true, knocked: false });
       const shake = d.rattle && now - d.rattle < RATTLE_MS ? 1 - (now - d.rattle) / RATTLE_MS : 0;
-      pose(d, eased(d) + (shake ? (d.shove ? SHOVE : RATTLE) * shake * Math.abs(Math.sin((now - d.rattle) / 28)) : 0));
+      pose(d, eased(d) + (shake ? (d.shove ? SHOVE : d.knocked ? KNOCK : RATTLE) * shake * Math.abs(Math.sin((now - d.rattle) / 28)) : 0));
     }
   }
   /** Is this body between the leaf's last place and its next one? */
@@ -100,6 +102,8 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
 
   return {
     update,
+    /** M-130: it trembles under a fist, while it is shut. */
+    knock(id: string, now: number) { for (const d of list) if (d.id === id && !d.open && now - d.rattle > 120) Object.assign(d, { rattle: now, shove: false, knocked: true }); },
     /** Stand still at once: 0 shut, 1 open. */
     set(id: string, t: number) { for (const d of list) if (d.id === id) { d.t = t; d.open = t > .5; pose(d, t); } },
     /** A TV feed draws only the doors of the rooms in its picture. */

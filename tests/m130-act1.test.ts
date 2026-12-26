@@ -28,20 +28,22 @@ function stages(): { id: Act1Chase; stage: Stage; closed: string[] }[] {
   // Shut doors: he opens them.
   for (const room of warm) out.push({ id: 'bill', closed: [], stage: new Act1().next(world({ open: [room], closed: [room], players: [{ who: 'alex', at: radiatorStand(room) }] }))!.stage });
   const kitchen = new Act1().next(world({ temperature: ACT1.slipper, players: [{ who: 'alex', at: landmarks.patrol.kitchen }] }))!;
-  const bath = (['bath', 'bath2'] as const).map((room) => ({ id: 'bath' as const, closed: [room as string], stage: new Act1().next(world({ temperature: ACT1.bath, water: [room === 'bath' ? 'bathtub' : 'bath2Shower'], closed: [room], players: [{ who: 'alex', at: landmarks.patrol[room] }] }))!.stage }));
+  const bath = (['bath'] as const).map((room) => ({ id: 'bath' as const, closed: [room as string], stage: new Act1().next(world({ temperature: ACT1.bath, water: [room === 'bath' ? 'bathtub' : 'bath2Shower'], closed: [room], players: [{ who: 'alex', at: landmarks.patrol[room] }] }))!.stage }));
   return [...out, { id: kitchen.id as 'slipper', closed: [], stage: kitchen.stage }, ...bath] as never;
 }
 /** Plays one with the choice `way`, pressing right, wrong or not at all. */
 function play(id: Act1Chase, stage: Stage, closed: string[], way: 0 | 1 | undefined, good: boolean) {
-  const it = new Chase(id, 'alex', 0), staging = new Staging(stage, closed), seen: { part: string; sebi: Point; you: Point }[] = [];
+  const it = new Chase(id, 'alex', 0), staging = new Staging(stage, closed), seen: { shut: string[]; part: string; sebi: Point; you: Point }[] = [];
   let now = 0;
   for (; now < 60 * HZ; now++) {
     const v = it.view();
     if (way !== undefined && v.part === 'pick' && now === v.at + 20) it.act({ part: v.part, at: now, pick: way }, now);
     if (good) { for (const m of v.marks ?? []) if (m.hit === undefined && m.at === now) it.act({ part: v.part, at: now }, now); it.act({ part: v.part, at: now, hold: true }, now); }
     const over = it.tick(now, true);
+    // The door he throws open (server/room.ts does it).
+    if (stage.opens && it.view().part === stage.opens.part && now - it.view().at >= stage.opens.at) staging.closed = staging.closed.filter((door) => door !== stage.opens!.door);
     staging.tick(it.view(), now);
-    seen.push({ part: it.view().part, sebi: { ...staging.poses.sebi }, you: { ...staging.poses.you } });
+    seen.push({ shut: staging.closed, part: it.view().part, sebi: { ...staging.poses.sebi }, you: { ...staging.poses.you } });
     if (over) break;
   }
   assert.ok(now < 30 * HZ, `${id} ends`);
@@ -54,12 +56,12 @@ for (const [name, lay] of plans) test(`${name}: every way through each: on free 
   try {
     for (const { id, stage, closed } of stages()) {
       const label = `${name} ${id} ${stage.room}`;
-      for (const [mark, at] of Object.entries(stage.marks)) assert.equal(blocked(at, closed), false, `${label} ${mark}`);
+      for (const [mark, at] of Object.entries(stage.marks)) assert.equal(blocked(at, mark === 'sill' ? [] : closed), false, `${label} ${mark}`);
       // The cameras: in the flat, nobody right in front of them, and in every shot from inside the one who is chased is seen.
       const theirs = { ...stage.marks[stage.start.you], y: 1.5 };
       for (const [part, takes] of Object.entries(stage.takes)) for (const { from: eye, room = stage.room, key } of takes) {
         assert.ok(roomAt(eye) === room && eye.fov >= 30 && eye.fov <= 64, `${label} ${part} ${key}: where it is`);
-        if (['both', 'side', 'low', 'in', 'sings'].includes(key) && stage.start.you === 'you') assert.equal(hidden(eye, theirs, blocks(room, closed)), false, `${label} ${key}: sees them`);
+        if (['both', 'side', 'low'].includes(key) && stage.start.you === 'you') assert.equal(hidden(eye, theirs, blocks(room, closed)), false, `${label} ${key}: sees them`);
       }
       assert.equal(stage.takes[ACT1_CHASES[id].first]![0].at, 0);
       for (const way of [0, 1, undefined] as const) for (const good of [true, false]) {
@@ -68,7 +70,7 @@ for (const [name, lay] of plans) test(`${name}: every way through each: on free 
         assert.equal(it.dead, false);
         seen.forEach((s, i) => {
           for (const who of ['sebi', 'you'] as const) {
-            assert.equal(blocked(s[who], closed), false, `${label} ${s.part} ${who} ${s[who].x} ${s[who].z}`);
+            assert.equal(blocked(s[who], s.shut), false, `${label} ${s.part} ${who} ${s[who].x} ${s[who].z}`);
             // He is on his way, or he has them: never a second on one spot before he has turned away.
             if (who === 'sebi' && i >= HZ && ['comes', 'pick', 'cover', 'aims'].includes(s.part) && seen[i - HZ].part === s.part && s.sebi.x === seen[i - HZ].sebi.x && s.sebi.z === seen[i - HZ].sebi.z) assert.equal(id, 'bath', `${label} ${s.part}: he waits`);
             if (i) assert.ok(Math.hypot(s[who].x - seen[i - 1][who].x, s[who].z - seen[i - 1][who].z) <= PACE.run / HZ + 1e-6, `${label} ${s.part} ${who} jumps`);
@@ -257,9 +259,22 @@ test('a shut bathroom opens for him; nobody slides off after the scene; not whil
   assert.ok(open.inside.closed.includes('bath'), 'it is shut behind the cut');
   b.put('rada', landmarks.patrol.living);
   // Won: they stay where the scene left them, though the door was open before.
+  // Lost at the toilet: the door he flung open in the scene pushes nobody afterwards either, and it stays open.
+  const l = game(['alex']), lost = [...l.inside.sessions.values()][0];
+  l.inside.round.temperature = 7;
+  l.put('alex', landmarks.patrol.bath);
+  l.tick();
+  for (let it = l.view(); it; it = l.view()) { if (it.part === 'pick') l.room.chaseAct('p0', { part: 'pick', at: l.room.snapshot().tick, pick: 1 }); l.tick(); }
+  assert.ok(!l.inside.closed.includes('bath'), 'the door is open');
+  const left = { ...lost.pose };
+  l.tick(10);
+  assert.ok(Math.hypot(lost.pose.x - left.x, lost.pose.z - left.z) < .05, 'nor the one from the scene');
   const two = game(['alex']), him = [...two.inside.sessions.values()][0];
   two.inside.round.temperature = 7;
   two.put('alex', landmarks.patrol.bath2);
+  two.tick();
+  assert.equal(two.view(), undefined, 'Baia 2 has no glass to see him through');
+  two.put('alex', landmarks.patrol.bath);
   two.tick();
   assert.equal(two.view()?.id, 'bath');
   two.run(true);

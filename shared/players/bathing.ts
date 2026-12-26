@@ -1,0 +1,132 @@
+// M-130: the bathroom's chase on both bodies: he bangs on the frosted glass and then sings along behind it, they come up from the water,
+// sing or lean on the flush, and on the last miss he stands in the open door. Filmed people (tools/moves/act1.mjs), worked out by every
+// screen for itself from the snapshot; who walks where is the server's (server/act1.ts).
+import { AGAIN, KNOCK, knockAt, LOOP, OPENS } from '../act1/bath.ts';
+import type { ChaseView } from '../chases.ts';
+import { HZ, type Character } from '../constants.ts';
+import { doors, furniture, type Point } from '../level/apartment.ts';
+import type { Intent, Snapshot } from '../protocol.ts';
+import type { Catching } from './catching.ts';
+import type { Catcher, SlapClip } from './slaps.ts';
+import type { SlapPose } from './slapping.ts';
+
+export const HIS_CLIPS = ['Knock', 'Croon', 'Fume'], THEIR_CLIPS = ['Sing', 'Bathe', 'Flush', 'MxShrug', 'Scared'];
+/** Metres from the leaf's face to his hips: his fists are on it; and singing, his arms free of it. */
+const FISTS = .54, SINGS = .92;
+/** Half a leaf. */
+const LEAF = .03;
+/** Seconds of the song in its clip at which each way through it begins: its beats lie on the marks (shared/chases-act1.ts). */
+const SONG = [.1, 2.32];
+/** The flush: they stand here seen from its button, and where in the clip they lean on it. */
+export const BUTTON = { x: 6.625, y: .795, z: 3.305 }, STANDS = { x: 6.08, z: 2.86 }, LEANT = .35;
+/** Seconds of `Bathe` they are at while they wash: bent, their face still to be seen. */
+const LOW = .34;
+/** Seconds into `caught`. */
+const SHRUGS = 1.05;
+/** A mouth that sings: open on the beat, and round again. */
+const LA = ['D', 'D', 'C', 'E', 'D', 'C', 'B'] as const;
+const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const facing = (from: Point, to: Point) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
+
+/** One clip for a body: where in the world it stands and looks (without: where the server has it), how much of it. */
+interface Act { clip?: SlapClip; t: number; weight: number; on?: Point & { yaw: number }; work?: SlapPose['work']; mouth?: SlapPose['mouth']; /** Chest, arms and head only: the legs walk. */ top?: true }
+const upper = new WeakMap<SlapClip, SlapClip>();
+function halved(clip: SlapClip) {
+  let half = upper.get(clip);
+  if (!half) upper.set(clip, half = clip.filter(({ bone }) => !/^Hips$|Leg$|Foot$|Toes$/.test(bone)));
+  return half;
+}
+/** Several on top of each other, the last one uppermost. */
+function pose(acts: Act[], body: Intent): SlapPose | undefined {
+  let out: SlapPose | undefined, x = 0, z = 0, turn = 0;
+  for (const act of acts) if (act.weight > .001) {
+    x = mix(x, act.on ? act.on.x - body.x : 0, act.weight); z = mix(z, act.on ? act.on.z - body.z : 0, act.weight);
+    turn += wrap((act.on ? wrap(act.on.yaw - body.yaw) : 0) - turn) * act.weight;
+  }
+  for (const act of [...acts].reverse()) if (act.clip && act.weight > .001) out = { clip: act.top ? halved(act.clip) : act.clip, t: act.t, weight: act.weight, x, z, turn, ...(act.top ? {} : { whole: true as const }), ...(act.work ? { work: act.work } : {}), ...(act.mouth ?? out?.mouth ? { mouth: act.mouth ?? out?.mouth } : {}), ...(out ? { over: out } : {}) };
+  return out;
+}
+
+/** Seconds since each press that went wrong. */
+const missed = (it: ChaseView, t: number) => (it.marks ?? []).flatMap((mark) => { const s = t - ((mark.said ?? mark.at) - it.at) / HZ; return mark.hit === false && s >= 0 ? [s] : []; });
+/** In within `into` seconds, out again over `out` from `until` on. */
+const swell = (s: number, into: number, until: number, out: number) => smooth(s / into) * (1 - smooth((s - until) / out));
+
+export function createBathing(clip: (who: Catcher, name: string) => SlapClip | undefined) {
+  /** What the part before this one ended in, so that nothing jumps. */
+  let key = '', before: { his: Act[]; theirs: Act[]; t: number } | undefined, was: { part: string; t: number; song: number; it: ChaseView } | undefined, press = 0, lastT = 0;
+  function his(part: string, t: number, it: ChaseView, sebi: Intent, song: number): Act[] {
+    const door = doors.find((d) => d.id === it.stand!.room)!.box, middle = { x: door.x + door.w / 2, z: door.z + door.d / 2 }, side = Math.sign(sebi.z - middle.z) || 1;
+    const at = (far: number) => { const on = { x: middle.x, z: middle.z + side * (LEAF + far) }; return { ...on, yaw: facing(on, middle) }; };
+    const knock = clip('sebi', 'Knock'), croon = clip('sebi', 'Croon'), fume = clip('sebi', 'Fume');
+    const bang = (weight: number): Act[] => {
+      const s = knockAt(part, t), begun = (KNOCK[part] ?? 0) + t > LOOP.to;
+      // Over the join of the loop: the end of it under its start.
+      const join = begun ? smooth((s - LOOP.from) / .25) : 1;
+      return [...(join < 1 ? [{ clip: knock, t: LOOP.to - .01, weight, on: at(FISTS) }] : []), { clip: knock, t: s, weight: weight * join, on: at(FISTS) }];
+    };
+    if (part === 'handle') return bang(smooth((t - 1.2) / .35));
+    if (part === 'pick' || part === 'flush') return bang(1);
+    if (part === 'song') {
+      const wrong = missed(it, t), marks = it.marks ?? [], second = marks[1] ? (marks[1].at - it.at) / HZ : 2, bangs = wrong.map((s) => swell(s, .3, AGAIN.for, .3));
+      // Both hands on the glass, his nose at it: he listens; and from the second beat on he sings along. Each wrong note has him bang again.
+      const joins = smooth((t - second + .35) / .5) * (1 - Math.max(0, ...bangs));
+      return [{ clip: knock, t: .3 + t * .35, weight: 1, on: at(FISTS) }, { clip: croon, t: Math.min(6.95, song + t), weight: joins, on: at(SINGS) },
+        ...wrong.map((s, i) => ({ clip: knock, t: AGAIN.from + Math.min(s, AGAIN.for), weight: bangs[i], on: at(FISTS) }))];
+    }
+    // He walks off, his arms still at it.
+    if (part === 'goes') return song < 0 ? [] : [{ clip: croon, t: Math.min(6.95, song + 4.3 + t * .7), weight: 1 - smooth((t - .9) / .7), top: true }];
+    if (part === 'caught') {
+      const open = OPENS / HZ;
+      return [...bang(1 - smooth((t - open - .05) / .35)), { clip: fume, t: Math.max(0, Math.min(1.96, t - open)), weight: smooth((t - open - .05) / .35), on: { x: sebi.x, z: sebi.z, yaw: sebi.yaw } }];
+    }
+    return [];
+  }
+  function theirs(who: Character, part: string, t: number, it: ChaseView, you: Intent, song: number): Act[] {
+    const tub = furniture.find((f) => f.id === 'bathtub')!.box;
+    if (part === 'handle' || part === 'pick') {
+      // Bent over the water, a hand in it; the first knock brings them up.
+      const s = part === 'pick' ? t + 2.8 : t, up = s - 1.95, dips = LOW + .07 * Math.sin(s * 2.6);
+      const from = LOW + .07 * Math.sin(1.95 * 2.6);
+      return [{ clip: clip(who, 'Bathe'), t: up < 0 ? dips : Math.min(1.16, from + up * .9), weight: 1 - smooth((up - 1.2) / .35), on: { x: you.x, z: you.z, yaw: facing(you, { x: you.x, z: tub.z + tub.d / 2 }) } }];
+    }
+    if (part === 'song') {
+      // A wrong note: the arms drop, they hold their breath.
+      const wrong = missed(it, t), still = Math.max(0, ...wrong.map((s) => swell(s, .45, .9, .4))), stops = wrong.findLast((s) => s < .7) ?? 0;
+      // (The arms fall from where they were: conducting on in the falling, they would whip round.)
+      return [{ clip: clip(who, 'Sing'), t: Math.min(6.95, song + t - stops), weight: smooth(t / .35) * (1 - still) * (1 - smooth((t - 4) / .35)), ...(t > .4 && t < 4 ? { mouth: still < .3 ? LA[Math.floor(t * 9) % LA.length] : 'A' } : {}) },
+        ...wrong.map((s) => ({ clip: clip(who, 'Scared'), t: .25 + Math.min(s, 1.4), weight: .85 * swell(s, .35, .8, .4), top: true as const }))];
+    }
+    if (part === 'flush') {
+      const down = smooth((t - .85) / .4), up = smooth((t - 3.35) / .5), on = { ...STANDS, yaw: facing(STANDS, BUTTON) }, dx = BUTTON.x - STANDS.x, dz = BUTTON.z - STANDS.z, far = Math.hypot(dx, dz), way = { x: dx / far, z: dz / far };
+      const lifted = .05 * (1 - press) + .1 * (1 - down);
+      return [{ clip: clip(who, 'Flush'), t: mix(.05, LEANT, down * (1 - up)) + .03 * Math.sin(t * 1.9) * down * (1 - up), weight: smooth((t - .7) / .35) * (1 - smooth((t - 3.65) / .25)), on,
+        work: { upright: 0, look: { at: [5.9, 1.5, 3.7], share: .6 * down * (1 - up) }, holds: { Left: 'Press' },
+          // (The left: the clip leads with that shoulder, the right one never gets there; and it is on the camera's side.)
+          hands: { Left: { share: down * (1 - up), grasp: { at: [BUTTON.x - way.x * .075, BUTTON.y + .035 + lifted, BUTTON.z - way.z * .075], fingers: [way.x, -.12, way.z], palm: [0, -1, 0] } } } } }];
+    }
+    // They freeze, look round, and shrug: who, me?
+    if (part === 'caught') return [{ clip: clip(who, 'MxShrug'), t: Math.max(0, t - SHRUGS), weight: smooth((t - SHRUGS) / .3) }];
+    return [];
+  }
+  /** `at`: where somebody is drawn, undefined when they are not. */
+  return function update(state: Snapshot, at: (who: Character) => Intent | undefined): Catching | undefined {
+    const it = state.phase === 'playing' && state.moment?.kind === 'chase' && state.moment.id === 'bath' ? state.moment : undefined, { sebi } = state, you = it && at(it.who);
+    if (!it?.stand || !sebi || !you || !HIS_CLIPS.every((name) => clip('sebi', name)) || !THEIR_CLIPS.every((name) => clip(it.who, name))) { key = ''; was = before = undefined; return undefined; }
+    // (On the pages' own smooth clock, so between two ticks too.)
+    const t = Math.max(0, (state.tick - it.at) / HZ), now = it.part + it.at, song = it.part === 'song' ? SONG[(it.marks?.[1]?.at ?? 0) - it.at > 46 ? 1 : 0] : was?.song ?? (it.stand.chose === 'song' ? SONG[0] : -1);
+    if (now !== key) { before = was && { his: his(was.part, was.t, was.it, sebi, was.song), theirs: theirs(it.who, was.part, was.t, was.it, you, was.song), t: 0 }; key = now; lastT = t; }
+    press += ((it.held ? 1 : 0) - press) * Math.min(1, Math.max(0, t - lastT) * 9);
+    lastT = t;
+    was = { part: it.part, t, song, it };
+    // The last part's ending goes on under this one until this one is there.
+    const left = before ? 1 - smooth(t / (it.part === 'goes' ? .6 : .3)) : 0, under = (acts: Act[] | undefined, over: Act[]) => left > 0 && acts ? [...acts, ...(over.length ? over.map((act) => ({ ...act, weight: act.weight * (1 - left) })) : [])].map((act, i) => i < acts.length ? { ...act, weight: act.weight * (over.some((o) => o.weight > .9 && !o.top) ? 1 : left) } : act) : over;
+    const mine = pose(under(before?.his, his(it.part, t, it, sebi, song)), sebi), caught = pose(under(before?.theirs, theirs(it.who, it.part, t, it, you, song)), you);
+    if (!mine && !caught) return undefined;
+    // Nothing for one of them: they are as they are.
+    const idle = (who: Catcher): SlapPose => ({ clip: clip(who, who === 'sebi' ? 'Knock' : 'Sing')!, t: 0, weight: 0, x: 0, z: 0, turn: 0 });
+    return { victim: it.who, sebi: mine ?? idle('sebi'), caught: caught ?? idle(it.who) };
+  };
+}

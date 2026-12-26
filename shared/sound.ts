@@ -147,6 +147,31 @@ function sweep(ctx: AudioContext, out: AudioNode, at: number, from: number, to: 
   tone.stop(at + seconds + .02);
 }
 
+/** M-130: a sung `la`: a buzz through the two bands of an open mouth, a little unsteady. `dull`: heard through a door, nothing above it. */
+function la(ctx: AudioContext, out: AudioNode, at: number, from: number, to: number, seconds: number, peak: number, dull = 1900) {
+  const voice = ctx.createOscillator(), shake = ctx.createOscillator(), depth = ctx.createGain(), door = ctx.createBiquadFilter();
+  voice.type = 'sawtooth';
+  voice.frequency.setValueAtTime(from * .94, at);
+  voice.frequency.exponentialRampToValueAtTime(from, at + .06);
+  if (to !== from) voice.frequency.exponentialRampToValueAtTime(to, at + seconds);
+  shake.frequency.value = 5.2;
+  depth.gain.value = from * .012;
+  shake.connect(depth).connect(voice.frequency);
+  door.type = 'lowpass';
+  door.frequency.value = dull;
+  door.connect(envelope(ctx, out, at, seconds, peak, .05));
+  for (const [band, q, k] of [[640, 5, 1], [1080, 7, .55]]) {
+    const mouth = ctx.createBiquadFilter(), much = ctx.createGain();
+    mouth.type = 'bandpass'; mouth.frequency.value = band; mouth.Q.value = q; much.gain.value = k * 2.2;
+    voice.connect(mouth).connect(much).connect(door);
+  }
+  for (const one of [voice, shake]) { one.start(at); one.stop(at + seconds + .05); }
+}
+/** Three of them, up and home again. */
+function phrase(ctx: AudioContext, out: AudioNode, at: number, note: number, peak: number, dull?: number) {
+  for (const [t, step, seconds] of [[0, 1, .24], [.24, 1.122, .24], [.48, 1.335, .62]]) la(ctx, out, at + t, note * step, note * step, seconds, peak, dull);
+}
+
 /** M-032b: how loud each kind of sound plays, on top of the cue's own volume (distance). Sebi's voice (about -10 dBFS in
  *  its loudest 100 ms, against the files' -20) stays above all of it. */
 export const MIX = {
@@ -225,6 +250,17 @@ export const SOUNDS = {
       grit(ctx, out, at + t + .05, .05, 1500, .1 * k);
     }
   } },
+  /** M-130: one fist on the bathroom door: dull wood, the glass in it answers low. */
+  fistKnock: { mix: 'events', synth(ctx, out, at) {
+    thump(ctx, out, at, 165, 78, .1, .7);
+    grit(ctx, out, at, .04, 520, .3);
+    grit(ctx, out, at + .02, .06, 900, .06);
+  } },
+  /** M-130: the song in the bathroom: la, la, laa, in a man's or a woman's low voice; with him along behind the door; and gone wrong. */
+  songLow: { mix: 'events', synth(ctx, out, at) { phrase(ctx, out, at, 123, .5); } },
+  songMid: { mix: 'events', synth(ctx, out, at) { phrase(ctx, out, at, 185, .5); } },
+  songAlong: { mix: 'events', synth(ctx, out, at) { phrase(ctx, out, at + .06, 92, .3, 420); } },
+  songOff: { mix: 'events', synth(ctx, out, at) { la(ctx, out, at, 139, 104, .5, .5); } },
   /** M-055, locked in Baia 2: a shoulder against the door, once a second; the bolt; his breath through the wood; what he does in the
    *  light (a low growl, tools/scares/sounds.sh; Xer never wants the old screech back, M-136); a torch that dies: a click, and a hum running down. */
   doorShove: { mix: 'events', synth(ctx, out, at) {

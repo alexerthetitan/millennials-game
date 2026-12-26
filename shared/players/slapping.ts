@@ -2,6 +2,7 @@
 // slapper is drawn from where they really stand, so that the hand meets the head. The players themselves do not move.
 import { SLAP, TICK_MS, type Character } from '../constants.ts';
 import type { Handwork } from '../characters/arms.ts';
+import type { Viseme } from '../characters/face.ts';
 import { move } from '../level/motion.ts';
 import type { Intent, SlapView, Snapshot } from '../protocol.ts';
 import { SLAP_CLIP } from './slap/table.ts';
@@ -17,6 +18,8 @@ export interface SlapPose { clip: SlapClip; t: number; weight: number; x: number
   rise?: number;
   /** M-115a: and the hands on something in the world. */
   work?: Handwork;
+  /** M-130: what the mouth does meanwhile. */
+  mouth?: Viseme;
   /** M-061: another one on top (its place and turn are in this one's already). */
   over?: SlapPose }
 const { start, hit, end } = SLAP_CLIP;

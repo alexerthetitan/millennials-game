@@ -77,7 +77,8 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       last = { x: at.x, z: at.z, yaw: at.yaw, at: now };
       since += dt;
       // Nobody drew them last frame: the clips stand still (the time is made up for when they are seen again).
-      if (!rig.drawn && !fresh) return;
+      // (But for whoever a film's clip is on: the first picture after a cut is already theirs.)
+      if (!rig.drawn && !fresh && !sight.slap?.whole) return;
       fresh = false;
       const step = Math.min(.1, since);
       since = 0;

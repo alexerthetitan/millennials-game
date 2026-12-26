@@ -2,6 +2,8 @@
 // shared/chases-act1.ts. The Room asks `next` every tick and plays what it gets.
 import type { ChaseView, Frame } from '../shared/chases.ts';
 import { foldedAt, radiatorAt } from '../shared/act1/blanket.ts';
+import { OPENS } from '../shared/act1/bath.ts';
+import { BUTTON } from '../shared/players/bathing.ts';
 import { ACT1, ACT1_CHASES, type Act1Chase } from '../shared/chases-act1.ts';
 import type { Character } from '../shared/constants.ts';
 import { furniture, heaters, landmarks, roomAt, taps, type Point, type RoomId } from '../shared/level/apartment.ts';
@@ -13,8 +15,8 @@ import { find, nearer, sees, type Dot } from './takes.ts';
 /** Water runs in `room`. */
 export const wet = (room: RoomId, water: readonly string[]) => taps.some((t) => water.includes(t.id) && pieceRoom(t.box) === room);
 /** Where they stand: by the tub or the shower. (The washing machine has a chase of its own in act 2.) */
-const TUBS = ['bathtub', 'bath2Shower'];
-const BATHS: readonly RoomId[] = ['bath', 'bath2'];
+/** Baia 2 has a wooden door and no flush to be seen, and one place for a camera: its scene stays in the other one. */
+const BATHS: readonly RoomId[] = ['bath'];
 
 export interface Act1World {
   now: number; act: number; temperature: number;
@@ -187,29 +189,37 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       door: [shot('thud', thud)],
     } };
   },
+  // One picture from over the tub for all of it: their face before the camera, and he behind them in the frosted glass, coming, banging,
+  // singing along, and at the end in the open door.
   bath(room, _at, closed) {
-    const shut = [...closed], { hall, inside } = doorSide(room), tub = furniture.find((f) => TUBS.includes(f.id) && pieceRoom(f.box) === room)!, wc = furniture.find((f) => f.kind === 'toilet' && pieceRoom(f.box) === room)!;
-    const before = freeNear({ x: hall.x, z: hall.z }, shut), far = along(before, landmarks.patrol.hall, 1.8), theirs = reachableNear(approach(tub.box, room), inside), sit = reachableNear(approach(wc.box, room), theirs);
-    const leaf = between(inside, before, .5), bowl = { x: wc.box.x + wc.box.w / 2, z: wc.box.z + wc.box.d / 2 }, all = { room, closed };
-    // In the hall: he comes to the door, his ear first; and at the end he goes, humming.
-    const comes = find({ ...all, who: [before], room: 'hall', y: 1.45, of: before, near: 1.1, far: 2.2, way: [before, far], apart: [before, far], see: [dot(before, HEAD, 2), dot(far, HEAD), dot(leaf, 1.1)] });
-    const leaves = find({ ...all, who: [before], room: 'hall', y: 1.45, of: before, near: 1.1, far: 2.2, face: far, not: comes, way: [before, far], see: [dot(before, HEAD, 2), dot(leaf, 1.1)] });
-    // Inside: them, the water, the toilet, and the handle behind them.
-    const in1 = find({ ...all, who: [theirs], y: 1.5, of: theirs, near: 1, far: 2, way: [theirs], apart: [theirs, leaf], see: [dot(theirs, HEAD, 2), dot(leaf, 1.05, 2), dot(bowl, .7, 2)] });
-    // Nearer, their face against the door.
-    const sings = find({ ...all, who: [theirs], y: 1.4, of: theirs, near: .9, far: 1.4, way: [theirs], not: in1, apart: [theirs, leaf], see: [dot(theirs, HEAD, 2), dot(leaf, 1.05, 2)] });
-    // Low, at the toilet: the hand on the button, the door beside it.
-    const pull = find({ ...all, who: [sit], y: 1.4, of: sit, near: 1, far: 1.8, face: bowl, way: [sit], apart: [sit, leaf], see: [dot(bowl, .75, 2), dot(sit, HEAD, 2), dot(leaf, 1.05)] });
-    return { room, marks: { you: theirs, wc: sit, outside: before, hall: far }, sights: { leaf, bowl }, start: { sebi: 'hall', you: 'you' }, parts: {
-      handle: [you(0, undefined, 'leaf'), { ...he(0, 'outside', 'leaf'), over: 30 }],
+    const shut = [...closed], { hall, inside } = doorSide(room), tub = furniture.find((f) => f.kind === 'tub' && pieceRoom(f.box) === room)!.box, wc = furniture.find((f) => f.kind === 'toilet' && pieceRoom(f.box) === room)!;
+    const before = freeNear({ x: hall.x, z: hall.z }, shut), far = along(before, landmarks.patrol.hall, 1.8), sit = reachableNear(approach(wc.box, room), inside);
+    // At the tub's open end, where no curtain hangs.
+    const water = { x: tub.x + tub.w * .16, z: tub.z + tub.d / 2 }, theirs = reachableNear({ x: water.x, z: tub.z + tub.d + .36 }, inside);
+    // Up from the water they step back from it: room for a singer's arms.
+    const back = reachableNear({ x: theirs.x + .1, z: theirs.z + .42 }, inside);
+    const leaf = between(inside, before, .5), sill = between(before, inside, .56), bowl = { x: wc.box.x + wc.box.w / 2, z: wc.box.z + wc.box.d / 2 }, all = { room, closed };
+    const both = find({ ...all, who: [back], y: 1.5, of: back, near: 1.35, far: 1.7, face: water, hangs: .48, way: [theirs], apart: [back, leaf], see: [dot(back, HEAD, 3), dot(back, 1.95), dot(leaf, HEAD, 3), dot(leaf, 1.1, 2), dot({ x: leaf.x + .5, z: leaf.z }, HEAD, 3), dot(theirs, 1.1)] });
+    // At the toilet: the hand on the button (with room under it), the door beside it.
+    const pull = find({ ...all, who: [sit], y: 1.4, of: sit, near: 1, far: 1.8, face: bowl, way: [sit], apart: [sit, leaf], see: [dot(BUTTON, .55, 3), dot(sit, HEAD, 2), dot(leaf, 1.05)] });
+// On the last miss from there: him in the open door, them beside the bowl.
+    const opens = find({ room, closed: closed.filter((id) => id !== room), who: [sit, sill], y: 1.5, of: sit, near: .7, far: 1.9, wish: { x: sit.x + .8, z: sit.z + .1 }, way: [sit, sill], apart: [sit, sill], see: [dot(sit, HEAD, 2), dot(sill, HEAD, 3), dot(sill, CHEST, 2)] });
+    return { room, opens: { part: 'caught', at: OPENS, door: room }, marks: { you: theirs, back, wc: sit, outside: before, hall: far, sill }, sights: { front: { x: back.x + .5, z: back.z - 1.3 }, leaf, bowl, water, beside: { x: back.x + 1, z: back.z + .3 } }, start: { sebi: 'hall', you: 'you' }, parts: {
+      // Bent over the water; the first knock brings them up.
+      handle: [you(0, undefined, 'water'), { ...he(0, 'outside', 'leaf'), over: 28 }],
+      pick: [{ ...you(15, 'back', 'front'), over: 13, back: true }],
+      song: [{ ...you(0, 'back', 'front'), over: 13, back: true }],
       flush: [you(0, 'wc', 'bowl')],
-      goes: [he(10, 'hall', 'hall')],
+      goes: [he(4, 'hall', 'hall', .8)],
+      // They freeze, and only then look round.
+      caught: [you(OPENS + 8, undefined, 'beside'), he(OPENS + 2, 'sill', 'you')],
+      'caught:flush': [you(OPENS + 2, undefined, 'leaf'), he(OPENS + 2, 'sill', 'you')],
     }, takes: {
-      handle: [shot('comes', comes, { room: 'hall' }), shot('in', room === 'bath2' ? sings : in1, { at: 30 })],
-      // Baia 2 has one place for a camera, the shower's glass is before the others.
-      ...(room === 'bath2' ? {} : { song: [shot('sings', sings, { to: nearer(sings, .1), ticks: long('bath', 'song') })],
-      flush: [shot('pull', pull)] }),
-      goes: [shot('goes', leaves, { room: 'hall' })],
+      // One slow way nearer, through the song.
+      handle: [shot('both', both, { to: nearer(both, .14), ticks: long('bath', 'handle') + long('bath', 'pick') + long('bath', 'song') })],
+      flush: [shot('pull', pull)],
+      'caught:flush': [shot('opens', opens)],
+      'goes:flush': [shot('pull', pull)],
     } };
   },
 };
@@ -218,10 +228,10 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
 const LINES: Record<Act1Chase, Record<string, { at: number; ids: readonly string[] }>> = {
   bill: { comes: { at: 6, ids: ['R3', 'P1', 'L06'] }, sniffs: { at: 4, ids: ['R5', 'P1'] } },
   slipper: { aims: { at: 2, ids: ['C1', 'C5', 'N6'] }, over: { at: 6, ids: ['U2', 'C4'] }, thud: { at: 6, ids: ['U2', 'C2'] } },
-  bath: { handle: { at: 14, ids: ['W01', 'D3'] }, goes: { at: 2, ids: ['D2', 'L09'] } },
+  bath: { handle: { at: 14, ids: ['W01', 'D3'] }, goes: { at: 6, ids: ['D2'] }, caught: { at: OPENS + 3, ids: ['C6', 'C1'] } },
 };
 /** In a bathroom where no water runs: nothing about water, nor what he says before a hunt or after one. */
-const DRY: (typeof LINES)[Act1Chase] = { handle: { at: 14, ids: ['B2'] }, goes: { at: 2, ids: ['L09'] } };
+const DRY: (typeof LINES)[Act1Chase] = { handle: { at: 14, ids: ['B2'] }, goes: { at: 6, ids: ['D1'] }, caught: { at: OPENS + 3, ids: ['C6', 'C1'] } };
 /** `dry`: no tap runs where they are. */
 export function linesAt(it: Pick<ChaseView, 'id' | 'part' | 'at' | 'waits'>, now: number, dry = false) {
   const say = it.waits ? undefined : (dry && it.id === 'bath' ? DRY : LINES[it.id as Act1Chase])?.[it.part];

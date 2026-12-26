@@ -1,7 +1,8 @@
 # Run (2026-12-26): M-130 the chases of act 1 · steps 1 (script, rules, starts) and 2 (cameras, words, props) built, slipper frequency mended, not in main
 Branch card/m-130 (logs/.wt/m-130), stands on card/m-128 62db1c5. Not pushed. Choices: docs/DECISIONS.md, M-130. How to add a chase with a place of its own: docs/cards/M-128-chases.md, "With a place of its own".
 - Tests: tests/m130-act1.test.ts. Bots: `scripts/sim-run.ts`, line "act 1 chases". Real pages: logs/m130/look.sh, which waits in the numbered queue (logs/slot.py).
-- NEXT: filmed movement (CMU archive or mov2rig), the slipper, blanket and smoke, the camera, once the coordinator says how the chases are filmed; then the checker (card/m-135) before Xer sees anything. Then delete logs/m130/out.
+- Step 3, the bathroom's filmed movements and misses: built, reviewed. Real pages: `WHO=alex MEASURE=1 logs/m130/film.sh miss` (song, miss, caught, flush, flushmiss; a third argument 1: the sound). Packing: `CMU=$PWD/logs/m130/mocap GLTF=$PWD/../../../tools/gltf node tools/moves/act1.mjs`.
+- NEXT: the bathroom to the checker (card/m-135), after its yes slipper and bill the same way. Then delete logs/m130/out. When main joins: its tests/m056-plush.test.ts mends the one that fails by chance here.
 
 # Run (2026-12-25): M-128 chases with choices · the machine and the short struggle are built, not in main
 Branch card/m-128 (logs/.wt/m-128), card/m-123 (de8fc99) joined: goes into main right after it. The struggle took the place of `Room.mercy`; after a return it is easier (`returns` in server/chase.ts). Not pushed. What is where, how to add one: docs/cards/M-128-chases.md. Choices: docs/DECISIONS.md, M-128. Plan of all twelve: vault Codex/Notes/Plan - Chases with choices 2026-12-25.

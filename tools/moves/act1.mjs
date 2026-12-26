@@ -1,0 +1,40 @@
+// M-130: the filmed movements of act 1's chases (CMU, free to use; the files: github.com/una-dinosauria/cmu-mocap), laid on Sebi and the four
+// players like tug.mjs lays the pull. The bathroom: `Knock` (82_16: on tiptoe, both fists on the door, right and left in turn), `Croon` and
+// `Sing` (120_04, they conduct mirrored), `Fume` (his own MxAngryPoint: narrow enough for a doorway, from his model's file: the layer reads only this one), `Bathe` (02_10: bent over the water, up at the knock), `Flush`
+// (111_17: down to it with the right hand).
+// In each the body looks along its front at MIDDLE, the hips over the floor's 0 there. Run it again after pack.mjs.
+// Run: CMU=<folder with the .bvh files> GLTF=<tools/gltf with node_modules> node tools/moves/act1.mjs
+import { join } from 'node:path';
+import { ahead, film, EXTMeshoptCompression, io, lay, repo } from './tug.mjs';
+
+/** The front, in tug.mjs's terms: there the line is the model's x. */
+const front = (actor, middle) => ahead(actor, middle) - Math.PI / 2;
+const takes = {
+  Knock: { of: '82_16', FROM: 3.4, TO: 8, MIDDLE: 5, spread: .36 },
+  Croon: { of: '120_04', FROM: 2.2, TO: 9.2, MIDDLE: 5.9, spread: .22 },
+  Sing: { of: '120_04', FROM: 2.2, TO: 9.2, MIDDLE: 5.9, mirror: true, fps: 20, right: .22 },
+  Bathe: { of: '02_10', FROM: 4.2, TO: 5.4, MIDDLE: 5.2 },
+  Flush: { of: '111_17', FROM: .4, TO: 1, MIDDLE: 3.4 },
+}, HIS = ['Knock', 'Croon'];
+for (const [name, { of, ...how }] of Object.entries(takes)) {
+  const actor = film(of), way = { ...how, line: front(actor, how.MIDDLE) };
+  if (HIS.includes(name)) await lay(actor, 'shared/sebi/phone/sebi.glb', 'shared/sebi/moves.glb', name, way);
+  else for (const who of ['alex', 'rada', 'marica', 'klax']) await lay(actor, `shared/players/phone/${who}.glb`, `shared/players/moves/${who}.glb`, name, way);
+}
+
+/** A clip his model has, as it is, for the layer too. */
+const from = (await io.read(join(repo, 'shared/sebi/phone/sebi.glb'))).getRoot().listAnimations().find((clip) => clip.getName() === 'MxAngryPoint');
+const his = await io.read(join(repo, 'shared/sebi/moves.glb')), root = his.getRoot(), buffer = root.listBuffers()[0];
+for (const old of root.listAnimations()) if (old.getName() === 'Fume') { for (const x of [...old.listChannels(), ...old.listSamplers()]) x.dispose(); old.dispose(); }
+const fume = his.createAnimation('Fume');
+/** In whole numbers (floats): the packing below makes them small again. */
+const plain = (a) => { const n = a.getElementSize(), out = new Float32Array(a.getCount() * n), one = []; for (let i = 0; i < a.getCount(); i++) out.set(a.getElement(i, one), i * n); return his.createAccessor().setType(a.getType()).setArray(out).setBuffer(buffer); };
+for (const channel of from.listChannels()) {
+  const node = root.listNodes().find((x) => x.getName() === channel.getTargetNode().getName()), path = channel.getTargetPath();
+  // The fingers have a layer of their own (shared/characters/fingers.ts).
+  if (!node || path === 'scale' || path === 'translation' && node.getName() !== 'Hips' || /Proximal|Intermediate|Distal/.test(node.getName())) continue;
+  const sampler = his.createAnimationSampler().setInput(plain(channel.getSampler().getInput())).setOutput(plain(channel.getSampler().getOutput())).setInterpolation(channel.getSampler().getInterpolation());
+  fume.addSampler(sampler).addChannel(his.createAnimationChannel().setTargetNode(node).setTargetPath(path).setSampler(sampler));
+}
+his.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
+await io.write(join(repo, 'shared/sebi/moves.glb'), his);

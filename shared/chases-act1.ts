@@ -43,11 +43,12 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
   bath: { first: 'handle', caught: 'caught', parts: {
     handle: { do: 'watch', ticks: 56, next: 'pick' },
     pick: { do: 'choose', ticks: 60, ways: [{ word: 'sing', to: 'song' }, { word: 'flush', to: 'flush', costs: 1 }], silent: 1 },
-    // On the beat; he joins in.
-    song: { do: 'press', ticks: 86, word: 'voice', marks: [[20, 40, 60], [20, 40, 70]], next: 'goes' },
+    // On the beat of the filmed song (SONG in shared/players/bathing.ts); he joins in.
+    song: { do: 'press', ticks: 86, word: 'voice', marks: [[20, 44, 63], [19, 49, 72]], next: 'goes' },
     // He counts the litres.
-    flush: { do: 'hold', ticks: 72, word: 'hold', from: 12, next: 'goes' },
-    goes: { do: 'watch', ticks: 44, next: 'away' },
-    caught: { do: 'watch', ticks: 24, next: 'away' },
+    flush: { do: 'hold', ticks: 78, word: 'hold', from: 20, next: 'goes' },
+    goes: { do: 'watch', ticks: 38, next: 'away' },
+    // The door flies open (OPENS in shared/act1/bath.ts).
+    caught: { do: 'watch', ticks: 50, next: 'away' },
   } },
 };

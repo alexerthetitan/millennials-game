@@ -24,12 +24,14 @@ export interface Want {
   not?: Point;
   /** Wished for, if it can be. */
   wish?: Point;
+  /** The curtain, all of it out of the picture: from there on (HANGS). */
+  hangs?: number;
   /** Where people go: nobody is as near to it as `CLEAR`, they would not be drawn. */
   way?: readonly Point[];
 }
 const CLEAR = .8, TALL = 2.6, LEAF = 2.05, CURTAIN = 2, /** A chair's. */ BACK = 1;
-/** With a curtain round it. */
-const CURTAINED = 'bathtub';
+/** Its curtain is drawn aside: it hangs along the front, from here on (parts of its length). */
+const CURTAINED = 'bathtub', HANGS = .58;
 /** Vertical, degrees; the picture is 16:9. */
 const LEAST = 34, MOST = 64, WIDE = 16 / 9;
 /** So much of its height is left between the black bars. */
@@ -43,10 +45,11 @@ const apartOf = (at: Point, a: Point, b: Point) => Math.abs(wrap(bearing(at, a) 
 
 interface Block { box: Rect; h: number }
 /** What can be in the way in and around `room`. */
-export function blocks(room: RoomId, closed: readonly string[]): Block[] {
+export function blocks(room: RoomId, closed: readonly string[], hangs = HANGS): Block[] {
   const areas = rooms.find((r) => r.id === room)!.areas as readonly Rect[];
   const touches = (b: Rect) => areas.some((a) => b.x < a.x + a.w + 1.5 && b.x + b.w > a.x - 1.5 && b.z < a.z + a.d + 1.5 && b.z + b.d > a.z - 1.5);
-  return [...walls.map((box) => ({ box, h: TALL })), ...furniture.filter((f) => !f.hidden && f.height > .05).map((f) => ({ box: f.box, h: f.id === CURTAINED ? CURTAIN : /chair|stool/i.test(f.kind + f.id) ? Math.max(BACK, f.height) : f.height })),
+  return [...walls.map((box) => ({ box, h: TALL })), ...furniture.filter((f) => !f.hidden && f.height > .05).map((f) => ({ box: f.box, h: /chair|stool/i.test(f.kind + f.id) ? Math.max(BACK, f.height) : f.height })),
+    ...furniture.filter((f) => f.id === CURTAINED).map(({ box: b }) => ({ box: { x: b.x + b.w * hangs, z: b.z + b.d - .06, w: b.w * (1 - hangs), d: .06 }, h: CURTAIN })),
     ...doors.map((d) => ({ box: closed.includes(d.id) ? d.box : openLeaves.get(d.id)!, h: LEAF }))].filter(({ box }) => touches(box));
 }
 /** Is the straight line from the camera to it cut? The last bit does not count: things stand against walls. */
@@ -62,7 +65,7 @@ export function hidden(eye: Dot, dot: Dot, all: readonly Block[]) {
 export function sees(eye: Dot, dot: Dot, want: Pick<Want, 'room' | 'closed' | 'who'>) { return !hidden(eye, dot, blocks(want.room, want.closed)) && !want.who.some((p) => behind(eye, dot, p)); }
 /** The best place there is. Never none: a poor one is still a picture. */
 export function find(want: Want): Frame {
-  const { room, y, see, of } = want, all = blocks(room, want.closed), areas = rooms.find((r) => r.id === room)!.areas as readonly Rect[];
+  const { room, y, see, of } = want, all = blocks(room, want.closed, want.hangs), areas = rooms.find((r) => r.id === room)!.areas as readonly Rect[];
   let best: Dot = { ...of, y }, least = Infinity;
   for (const a of areas) for (let x = a.x + .1; x < a.x + a.w; x += .15) for (let z = a.z + .1; z < a.z + a.d; z += .15) {
     const eye = { x, y, z }, d = Math.hypot(x - of.x, z - of.z);

@@ -12,12 +12,14 @@ export type Actor = 'sebi' | 'you';
 /** `to`: a mark, or the other one (then `short` metres are kept, less for every step he is closer). `look`: a mark or the other one,
  *  once there; else the way they came. `over`: so many ticks for all of it, instead of a pace: who comes closer is never there too early
  *  and waits. Who has no cue in a part goes on with the last one. */
-export interface Cue { who: Actor; at: number; to?: string; pace?: number; over?: number; short?: number; look?: string }
+export interface Cue { who: Actor; at: number; to?: string; pace?: number; over?: number; short?: number; look?: string; /** A step back: their face stays where they look. */ back?: true }
 /** One shot, from `at` ticks into its part on; the next one is a cut, unless it has the same `key`. */
 export interface Take { at: number; key: string; from: Frame; to?: Frame; ticks?: number; room?: RoomId }
 export interface Stage {
   room: RoomId;
   marks: Readonly<Record<string, Point>>;
+  /** A door that flies open in the middle of a part (server/room.ts opens it). */
+  opens?: { part: string; at: number; door: RoomId };
   /** What they only look at. */
   sights?: Readonly<Record<string, Point>>;
   /** Where they are when the picture comes. */
@@ -59,7 +61,8 @@ interface Walk { cue: Cue; path: Point[]; closer: number; /** Ticks since its cu
 export class Staging {
   readonly stage: Stage;
   readonly poses: Record<Actor, Intent>;
-  private readonly closed: string[];
+  /** The doors that are shut. */
+  closed: string[];
   private walks: Partial<Record<Actor, Walk>> = {};
   private part = '';
   private begun = 0;
@@ -79,9 +82,9 @@ export class Staging {
     // Their phone is gone: they stand.
     if (it.waits) return;
     if (it.part !== this.part) { if (this.part === 'pick') this.chose = it.part; this.part = it.part; this.begun = 0; }
-    const cues = this.stage.parts[it.part] ?? [], t = now - it.at;
+    const cues = this.stage.parts[`${it.part}:${this.chose}`] ?? this.stage.parts[it.part] ?? [], t = now - it.at;
     for (; this.begun < cues.length && cues[this.begun].at <= t; this.begun++) this.walks[cues[this.begun].who] = { cue: cues[this.begun], path: [], closer: -1, t: 0 };
-    const take = this.stage.takes[it.part]?.findLast((one) => one.at <= t);
+    const take = (this.stage.takes[`${it.part}:${this.chose}`] ?? this.stage.takes[it.part])?.findLast((one) => one.at <= t);
     if (take && take.key !== this.eye?.key) this.eye = { since: it.at + take.at, key: take.key, from: take.from, ...(take.to ? { to: take.to, ticks: take.ticks } : {}), ...(take.room ? { room: take.room } : {}) };
     for (const who of ['you', 'sebi'] as const) this.step(who, it.closer);
   }
@@ -98,7 +101,7 @@ export class Staging {
     let left = cue.over ? Math.min(rest / Math.max(1, cue.over - walk.t++), PACE.run / HZ) : (cue.pace ?? PACE.walk) / HZ, aim: number | undefined;
     while (left > 1e-6 && walk.path.length) {
       const [next] = walk.path, d = far(me, next);
-      if (d > .01) aim = facing(me, next);
+      if (d > .01 && !cue.back) aim = facing(me, next);
       if (d <= left) { me.x = next.x; me.z = next.z; walk.path.shift(); left -= d; continue; }
       me.x += (next.x - me.x) / d * left;
       me.z += (next.z - me.z) / d * left;
