@@ -1,8 +1,8 @@
-# M-129: the washing machine's own sounds (shared/audio/horror/laundry.m4a, ratLeap.m4a) and dropThud without its whistle.
+# M-129: the washing machine's own sounds (shared/audio/horror/laundry.m4a, ratLeap.m4a).
 #   /Applications/Blender.app/Contents/Resources/5.3/python/bin/python3.13 tools/sound/washer.py "<folder of the sound library>"
 # Xer hears no high sound here, ever: everything ends under 2.5 kHz. The recordings are from the same library as tools/sound/horror.py: private play only,
 # replace before any public release.
-import glob, os, subprocess, sys, tempfile
+import glob, os, sys
 sys.path.insert(0, os.path.dirname(__file__))
 from lib import *
 LIB = sys.argv[1]; ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../..')); OUT = ROOT + '/shared/audio/horror/'
@@ -31,8 +31,3 @@ rasp = band(rasp, 200) ; rasp = rasp * shape(len(rasp), ((0, 0), (.05, 1), (.3, 
 metal = add(*[(at(dent, -25 - k), t) for k, t in enumerate((.11, .19, .26, .36, .47))])
 y = add((at(warm(sub, 5), -16), 0), (at(body, -12), 0), (at(drum, -12), .005), (at(dent, -14), .012), (metal, 0), (at(paws, -23), .08), (at(rasp, -23), .02))[:int(1.7 * R)]
 y = at(y, -6.5); y = low(np.tanh(y / db(-1.5)) * db(-1.5), 2300); write(OUT + 'ratLeap.m4a', fade(y, .001, .5), 96); print('ratLeap', round(loud(y), 1), 'peak', round(peak(y), 1))
-
-# dropThud: a 15.6 kHz whistle stood in it from end to end.
-with tempfile.TemporaryDirectory() as t:
-    f = t + '/was.m4a'; open(f, 'wb').write(subprocess.run(['git', '-C', ROOT, 'show', '4b828dd:shared/audio/sfx/dropThud.m4a'], capture_output=True, check=True).stdout); x = read(f)
-write(ROOT + '/shared/audio/sfx/dropThud.m4a', at(band(x, 0, 6000, 6), loud(x)), 96)
