@@ -4,6 +4,7 @@ import { doorSide, radiatorStand, seatVisitors, shutOff, tvStand, wayOut } from 
 import { Items } from './items.ts';
 import { Lockup } from './lockup.ts';
 import { Bed } from './bed.ts';
+import { HAUNTED, Haunted } from './haunted.ts';
 import { Finale } from './finale.ts';
 import { ANVIL, FINALE, GRIP, STUMBLE, TUG } from '../shared/finale.ts';
 import { Moment } from './moment.ts';
@@ -13,7 +14,6 @@ import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
 import { MOMENT } from '../shared/moment.ts';
 import { catcher } from '../shared/level/throw.ts';
-import { Computer } from './pc.ts';
 import { Visit } from './visit.ts';
 import { LAMP_DOOR, lampFoot } from '../shared/level/lamp.ts';
 import { Lamp, Lock, puzzleOf, type Puzzle, type Slip } from './puzzles.ts';
@@ -40,8 +40,8 @@ import { actTicks, type ActKind } from '../shared/players/acts.ts';
 import { barred, busy, CLIP_TICKS, HIT_TICKS, maySlap, slapSide } from '../shared/level/slap.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
-import { canSit, maySit, PCS, SEAT, seatById, standUp, type Seat } from '../shared/level/seats.ts';
-import { AERIAL_ID, allTargets, atAerial, canChain, containerById, containers, FRIDGE, FRIDGE_DOOR, fusePoint, placeOf, scatter, TIPS, type ItemKind } from '../shared/level/items.ts';
+import { canSit, maySit, PC_SEAT, PCS, SEAT, seatById, standUp, type Seat } from '../shared/level/seats.ts';
+import { AERIAL_ID, allTargets, atAerial, canChain, containerById, containers, FRIDGE, FRIDGE_DOOR, fusePoint, placeOf, scatter, type ItemKind } from '../shared/level/items.ts';
 import { FIRST_KNOCK, CHARACTERS, CHATTER, CHECK, paceFor, BARE, type Level, type Levels, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, KEY, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, RUN, SANTAS, SEARCH, SLAP, SNATCH, LAMP, LAST, STAIRS, STARS, WALK_SPEED, type Character, WALK } from '../shared/constants.ts';
 import { frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
@@ -621,7 +621,7 @@ export class Room {
     const count = this.participants.size;
     this.round = new ThermalRound(paceFor(count, this.levels));
     this.items = new Items(scatter(count));
-    this.computer = new Computer();
+    this.haunted = new Haunted();
     this.visit = new Visit();
     this.notebook.begin();
     this.items.hide(Array.from({ length: NOTEBOOK.home }, (_, i) => 'home:' + i));
@@ -681,6 +681,7 @@ export class Room {
     this.shades = new Shades(this.shades).after(this.shades);
     this.house = new House(this.house);
     this.moments = new Moments();
+    this.haunted = this.haunted.again(place === 'dark');
     this.visit = Object.assign(new Visit(), { sent: this.visit.sent, over: true });
     // A TV that cannot show his slaps said so once, for the whole game.
     const slapless = this.sebi?.slapless;
@@ -750,7 +751,7 @@ export class Room {
 
   use(socket: string, request: UseRequest) {
     const player = this.find(socket)?.[1];
-    if (!player?.character || player.ghost || !request || !Number.isFinite(request.yaw) || this.snatched || this.climb?.walk || this.moment || this.adverts?.has(player.character) || this.inBlack(player)) return;
+    if (!player?.character || player.ghost || !request || !Number.isFinite(request.yaw) || this.stopped || this.climb?.walk || this.moment || this.adverts?.has(player.character) || this.inBlack(player)) return;
     // M-115a: they catch it sitting down, and get up to throw it.
     if (player.seat && request.kind === 'throw') this.rise(player);
     if (player.seat && !this.seated(player, request)) return;
@@ -817,8 +818,8 @@ export class Room {
   }
 
   // ── M-073: sitting ─────────────────────────────────────────────────────────────────────────────────────────────
-  /** Marică's PC in this round. */
-  private computer = new Computer();
+  /** M-125: Marică's PC in this round. */
+  private haunted = new Haunted();
   private visit = new Visit();
   /** On a free seat in front of them (the phone offers it when there is nothing else to do). Not a hiding place: he sees, hears
    *  and catches them as ever. */
@@ -852,17 +853,12 @@ export class Room {
     else if (request.kind === 'pc' && request.id !== 'on') this.offPc(player);
     else if (request.kind === 'pc') seat.pc = !!PCS[seat.id] && !this.smashed.includes(PCS[seat.id]!) && !this.watched(player);
     else if (request.kind === 'hint' && seat.pc && PCS[seat.id] === 'andrei') this.visit.send(this.round.elapsed);
-    // `slot`: how many the phone saw open. A press that comes late, or twice, opens nothing more.
-    else if (request.kind === 'hint' && seat.pc && request.slot === this.computer.open.length) this.computer.hint(this.gone(), this.bags());
+    // M-125: before 16 °C the glass goes with the win, and it is off.
+    else if (request.kind === 'hint' && seat.pc && this.haunted.won(this.round.act === 3 || !this.scares.on)) seat.pc = false;
     return false;
   }
-  /** M-096: they put it off themselves. When he does (his signs, his hand), the last hint can still be read again. */
-  private offPc(player: Session) {
-    if (!player.seat?.pc) return;
-    player.seat.pc = false;
-    if (PCS[player.seat.id] === 'marica') this.computer.leave(this.gone());
-  }
-  private get smashed() { return [...(this.computer.broken ? ['marica' as const] : []), ...(this.visit.sent ? ['andrei' as const] : [])]; }
+  private offPc(player: Session) { if (player.seat) player.seat.pc = false; }
+  private get smashed() { return [...(this.haunted.cracked || this.haunted.over && !this.haunted.missed ? ['marica' as const] : []), ...(this.visit.sent ? ['andrei' as const] : [])]; }
   /** M-073: no eyes for a screen: he is after them, or in the room. */
   private watched(player: Session) {
     const sebi = this.sebi?.snapshot();
@@ -875,21 +871,15 @@ export class Room {
     this.rise(player);
     return { x: player.pose.x, z: player.pose.z };
   }
-  /** M-110: what there is none of any more at home, for the PC. */
-  private gone(): ReadonlySet<ItemKind> {
-    const { things } = this.climb?.home?.items ?? this.items, bags = this.bags();
-    return new Set(TIPS.filter((kind) => !bags.some((bag) => bag.includes(kind)) && !things.some((t) => t.kind === kind && t.thrownAt === undefined)));
-  }
-  private bags() { return [...this.sessions.values()].map((s) => s.items ?? []); }
 
   /** For every screen while somebody uses it: their phone, and the monitor in the room. */
   private pcView(): PcView | undefined {
     const user = this.at('marica');
-    return user && { by: user.character!, open: [...this.computer.open], more: !!this.computer.next(this.gone(), this.bags()), ...(this.computer.spent(this.gone()) ? { spent: true as const } : {}) };
+    return user && { by: user.character!, more: false };
   }
   private laptopView(): PcView | undefined {
     const user = this.at('andrei');
-    return user && { by: user.character!, open: [], more: !this.visit.sent, desk: 'andrei' };
+    return user && { by: user.character!, more: !this.visit.sent, desk: 'andrei' };
   }
   private at(desk: 'marica' | 'andrei') { return [...this.sessions.values()].find((s) => s.seat?.pc && PCS[s.seat.id] === desk); }
 
@@ -1411,6 +1401,14 @@ export class Room {
       this.chasing(this.moment);
       return;
     }
+    // M-125: the same, for as long as the PC is on by itself.
+    if (this.haunted.view) {
+      this.round.elapsed++;
+      for (const s of this.sessions.values()) if (s.input) s.ack = s.input.seq;
+      this.haunting();
+      this.moments.note(this.round.elapsed, 'pc');
+      return;
+    }
     seatVisitors(this.closed);
     const held = { character: this.sebi?.frozen() };
     // From the flip until the thermostat hangs on Sebi's wall again nothing heats, and the flat slowly cools.
@@ -1436,10 +1434,12 @@ export class Room {
       if (this.adverts?.has(player.character)) { player.input = undefined; continue; }
       // M-073: a push of the stick gets up, once it has been let go of.
       if (player.seat) {
-        const push = Math.hypot(x, z) > SEAT.push;
+        // M-125: at Marică's PC the stick is the game's.
+        const plays = player.seat.pc && PCS[player.seat.id] === 'marica', push = Math.hypot(x, z) > SEAT.push;
+        if (plays) player.seat.let = undefined;
         if (push && player.seat.let && !this.moment) { this.offPc(player); this.rise(player); }
         else {
-          if (!push) player.seat.let = true;
+          if (!push && !plays) player.seat.let = true;
           player.pose = { ...player.pose, yaw };
           continue;
         }
@@ -1530,6 +1530,7 @@ export class Room {
       const quiet = { ...stage, calm: stage.calm && !this.house.on(now) };
       this.shades.tick({ ...quiet, spaced: this.moments.free(now) }, this.scares);
       this.scares.tick(this.shades.on ? { ...quiet, calm: false } : quiet);
+      this.haunting(quiet);
     }
     if (!this.finale) { this.votes(); this.knocking(); }
     this.reading();
@@ -1570,6 +1571,23 @@ export class Room {
     this.slapping();
     this.chat();
     if (this.phase === 'lost') this.lastWord();
+  }
+
+  /** M-125: Marică's PC comes on by itself, once: apart from everything else that happens, and before the thermostat is torn away. */
+  private haunting(stage?: ScareStage) {
+    const now = this.round.elapsed, living = this.living(), was = this.haunted.view;
+    this.haunted.tick(now, {
+      ready: this.round.act === 3 && this.scares.on, ending: !!this.climb, soon: !!this.red.opened, apart: this.moments.free(now, HAUNTED.apartTicks), hunted: !!this.sebi?.hunting,
+      busy: !stage?.calm || this.scares.quiet(now) || this.shades.on || this.house.on(now) || this.ballot.busy || living.some((s) => !!s.page?.open || !!s.valve || s.carrying === 'thermostat')
+        // M-139: nor over a moment, over the one in the bed getting up, or in the black after it.
+        || !!this.moment || !!this.bed?.view().bed?.up || living.some((s) => this.inBlack(s)),
+      sitter: living.find((s) => s.seat?.id === PC_SEAT)?.character ?? undefined, // Some may be looking for the thermostat already: they see it too, it is not about them.
+      living: living.filter((s) => !inRed(s.pose)).map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z })),
+    });
+    if (was || !this.haunted.view) return;
+    this.scares.record('pc', now);
+    this.moments.note(now, 'pc');
+    for (const s of living) this.offPc(s);
   }
 
   /** Sebi's sweater slows them, as often as the act lets him (M-089). */
@@ -1978,8 +1996,8 @@ export class Room {
     this.sebi?.snatch(now);
     this.sebi?.spare(CHARACTERS, now + SNATCH.truceTicks);
   }
-  /** The game stands still: only the scene runs. */
-  private get stopped() { return this.snatched || this.moment?.kind === 'chase'; }
+  /** The game stands still: only the scene runs (M-095, M-125: a film on every page; M-128: a chase). */
+  private get stopped() { return this.snatched || !!this.haunted.view || this.moment?.kind === 'chase'; }
   /** M-095: the film, or the dark after it. M-127: or the film of the Santas. */
   private get snatched() { return snatching(this.climb?.taken, this.round.elapsed) || carolOn(this.santas, this.round.elapsed); }
 
@@ -3151,7 +3169,7 @@ export class Room {
       ...(this.returns ? { again: this.returns } : {}), ...(this.phase === 'lost' ? { choices: this.choices() } : {}),
       ...(this.phase === 'playing' ? { items: this.items.view(this.round.elapsed) } : {}),
       ...(pc ? { pc } : {}), ...(laptop ? { laptop } : {}),
-      ...(this.phase === 'playing' && this.smashed.length ? { smashed: this.smashed } : {}),
+      ...(this.phase === 'playing' && this.smashed.length ? { smashed: this.smashed } : {}), ...(this.phase === 'playing' && this.haunted.view ? { haunted: this.haunted.view } : {}),
       ...(this.phase === 'playing' && this.visit.view ? { visit: this.visit.view } : {}),
       ...(this.phase === 'playing' && this.ballot.busy ? { vote: this.ballot.view(this.round.elapsed) } : {}),
       ...(this.phase === 'playing' ? { advice: this.adviceView(), ...(this.lockup?.active ? { lockup: this.lockup.view() } : {}) } : {}),

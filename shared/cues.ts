@@ -56,7 +56,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // After a gap (a reconnect, a sleeping tab) the changes are old news: no burst of late sounds.
   if (now.tick - before.tick > 3) return list;
   // M-095: the film has its own sound.
-  if (filmOn(now.stairs?.taken, now.tick) || carolOn(now.stairs?.santas, now.tick)) return list;
+  if (filmOn(now.stairs?.taken, now.tick) || carolOn(now.stairs?.santas, now.tick) || now.haunted) return list;
   const mine = me && now.players.find((p) => p.character === me);
   // M-098: the same tick can come twice (somebody joins or drops out between two ticks): what is heard every so often is heard once.
   const every = (ticks: number, tick = now.tick) => now.tick !== before.tick && tick % ticks === 0;
@@ -99,10 +99,9 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (!arrived && now.heat && before.heat && now.heat.thermostat.room !== before.heat.thermostat.room && now.red?.thermostat === before.red?.thermostat) add('thermostatHang', personal ? near(ear, mountPoint(now.heat.thermostat.room as RoomId), 8) * .9 : .8, from(mountPoint(now.heat.thermostat.room as RoomId)));
   // M-094: shut again: the sash against its frame.
   for (const { room, box: b } of windows) if (!arrived && before.windows.includes(room) && !now.windows.includes(room)) add('cupboardClose', near(ear, middle(b), 9), from(middle(b)));
-  // M-096: Marică's monitor takes a crack with every hint; a screen that breaks.
+  // M-096: a screen that breaks. M-125: who has won at it, and who has just seen it go on their own screen, heard that there.
   const desk = (id: string) => { const seat = seatById(id === 'andrei' ? 'andreiChair' : PC_SEAT); return seat ? near(ear, seat, 8) : 0; };
-  if (now.pc && (now.pc.open.length > (before.pc?.open.length ?? Infinity))) add('iceCrack', desk('marica') * .7);
-  for (const id of now.smashed ?? []) if (!before.smashed?.includes(id)) add('iceBreak', desk(id));
+  for (const id of now.smashed ?? []) if (!before.smashed?.includes(id) && !(id === 'marica' && (before.haunted || before.pc?.by === me))) add('iceBreak', desk(id));
   // M-096: Proprietara: her knocks are just heard through the whole flat, the door itself near it (M-098).
   const call = now.visit, was96 = before.visit;
   if (call?.phase === 'knock' && Math.floor((now.tick - call.since) / VISIT.againTicks) > (was96 ? Math.floor((before.tick - call.since) / VISIT.againTicks) : -1)) add('doorBang', personal ? Math.max(.12, near(ear, frontAt, 9) * .7) : .4);

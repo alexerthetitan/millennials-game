@@ -1240,6 +1240,31 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 - Sound still unlocks on the first tap anywhere (shared/sound.ts); the old button had no part in it.
 - The join form, before a room is joined, has no switch: the menu button appears once joined.
 
+## M-125 (2026-12-25): Marică's PC, a retro game and one scare (trial)
+- **The flat in the game is read from `level/apartment.ts`** and the layout file, never drawn by hand.
+- **One stick, no button, no words**: a radiator opens by standing at it, walking into a bed hides under it.
+- **The tune does not change when the figure appears**: nothing announces it (M-116). The only loud thing is the glass. With the black fingers only quiet whispers, nobody can make out a word: no hit, no scream (Xer, 2026-12-26). Nothing is shrill (Xer, 2026-12-26): the glass is M-116's low hit under a short crack of wood, with dull glass after it, all under 1.5 kHz; the little game's "seen" and "won" are two octaves lower.
+- **Nobody at the PC after 16 °C (proposal)**: it waits 20 s for somebody to sit down, then the same moment comes on every screen with the figure behind whoever is furthest from the others. Not during a chase and not with somebody in the red room.
+- **Always before the thermostat is torn away, never in the ending**: 20 s after 16 °C, or at once when the thermostat is within reach. A chase, somebody held or in the red room and a film stop the clock; if they last until it is torn away, the scare does not come.
+- **When you turn round: only black fingers, no shape (Xer, after seeing both)**: the room is empty, black fingers grip the edges of that player's own picture and let go; off it in .7 s (shared/arcade/fingers.ts).
+- **Whoever sits down at the PC after 16 °C** gets it after 2 s.
+- **A taste before 16 °C (Xer)**: whoever warms the little flat to 16° while the real one is colder sees the glass go .9 s into their win, and in the ordinary room the fingers on their picture. Once a round, only that player. The PC cannot be played after it; the scare still comes, on the cracked screen coming on by itself.
+- **The game's sounds are Soundspack previews**: private play only, like the others.
+
+### M-125, in the game
+- **The server knows only who sits at the PC and that the game was won.** The game runs on the player's own page; the monitor in the room shows a game like it, not that very one.
+- **With scares switched off** the little game is just a game: nothing cracks, nothing comes.
+- **Who is in the red room does not hold the scare back**: the way to the thermostat takes most of the time between 16 °C and the climb. They see it too, but it never stands behind them, and the picture leaves them out.
+- **45 s after anything else** (`room.moments`; the flip counts; the coordinator's pick, the others keep a minute), 15 s after a chase, not during a vote, not with the thermostat in somebody's hands. Bots, 14 rounds each: it came in 11 (2 players), 13 (3), 13 (4); at 60 s in 10, 10, 6. Alone it never came (0 of 14, at 60 s): a lone player is in the red room until the climb; left as it is.
+- **It takes none of the round's three scares**; the gap and the rest after it hold as after any.
+- **They do not turn round:** the fingers come after 15 s anyway; hidden or hunted for 25 s, not at all.
+- **A push of the stick that still lasts when the PC goes off** does not get them up.
+- **The round's clock gets the 10.4 s back**; what is timed by itself (a sweater, Sebi's next step) runs on, as in M-095.
+- **The monitor counts as broken from the crack on**, while the picture still runs: a page's picture ends a moment before the server's, and showed a whole monitor for four frames.
+- **The fingers** come over the edge within .17 s, straight, close on it until .36 s and let go; .7 s in all, as Xer saw it.
+- **Rada's scream** is her own file (scream-her) from human-vocal-female-scream-horror-03, about 200 Hz; the first one was near 1000 Hz and Xer dislikes high sounds. The men's is about 240 Hz. Nobody has listened to either in the game.
+- Who sits on the gaming chair does not see its back: it stood 27 cm behind their eyes as a torn white shape, with no body of their own drawn against it. Everybody else and the TV see the whole chair. It sinks into the seat and comes up again with how far the eyes are from it (.1 to .5 m), so it does not jump for who looks at it while getting up.
+
 ## M-112: the house's own events (2026-12-25)
 - Each event comes once a round at a fixed story moment, the same on every page (Xer, 16:25: a story, played once), instead of the plan's one every 40-70 s. Its state is in the round (`House`, server/house.ts) and in `Snapshot.house`.
 - Changed on Xer's word (17:16): the eyes are small, at a man's height, still, far back in the dark room; they shut after 3.4 s of being looked at or when somebody comes within 4.2 m. No running feet any more.

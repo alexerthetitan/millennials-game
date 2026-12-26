@@ -1216,6 +1216,7 @@ console.log("the house's own events (M-112): " + ['peek', 'eyes', 'crawl'].map((
 console.log('silhouettes in ' + sighted.length + ' rounds: ' + sightings.length + ' (per round ' + [0, 1, 2, 3, 4].map((n) => n + '×' + sighted.filter((s) => s.length === n).length).join(' ') + '), ' + sightings.filter((s) => !s.who).length + ' on the TV');
 console.log('scares in ' + scared.length + ' rounds: ' + hits.length + ' (' + kindsOf(hits) + '; per round ' + [0, 1, 2, 3, 4].map((n) => n + '×' + scared.filter((s) => s.hits.filter((h) => KINDS.includes(h.id as Scare)).length === n).length).join(' ')
   + ') · false alarms ' + falses.length + ' (' + kindsOf(falses) + ') · Adiță ' + scared.filter((s) => s.hits.some((h) => h.id === 'adita')).length
+  + ' · Marică\'s PC ' + scared.filter((s) => s.hits.some((h) => h.id === 'pc')).length
   + ' · shortest gap before one, s: ' + Math.min(...scared.flatMap((s) => s.clock.flatMap((c, i) => i && KINDS.includes(c.by as Scare) && s.clock[i - 1].by !== 'catch' ? [(c.tick - s.clock[i - 1].tick) / HZ] : []))).toFixed(0));
 // M-085: what the players said (server/chatter.ts), and Sebi's share of new lines.
 const logs = results.map((r) => r.chatter!.log), spoken = logs.flat();

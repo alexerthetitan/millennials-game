@@ -12,6 +12,14 @@ Xer refused the first clip (neck, anatomy); repaired: head and back in shared/be
 Branch card/m-128 (logs/.wt/m-128), card/m-123 (de8fc99) joined: goes into main right after it. The struggle took the place of `Room.mercy`; after a return it is easier (`returns` in server/chase.ts). Not pushed. What is where, how to add one: docs/cards/M-128-chases.md. Choices: docs/DECISIONS.md, M-128. Plan of all twelve: vault Codex/Notes/Plan - Chases with choices 2026-12-25.
 - Real pages: `WHO=rada TREE=$PWD bash logs/m128/run.sh tussle tussle 400`, pictures in logs/m128/out/tussle.
 - NEXT: a new trial clip of number 6 (Xer: the movement needs work, no high-pitched sound; logs/m128/shot, play.ts). Number 6 goes into the game only after Xer's yes to the clip.
+# Run (2026-12-25): M-125 Marică's PC, a retro game and one scare · BUILT AND CHECKED, waits for the coordinator's turn
+Branch card/m-125 (logs/.wt/m-125), main 3c87259 (with M-112) joined. Not pushed. Merge only on the coordinator's word. Choices: docs/DECISIONS.md, M-125.
+- The little game: shared/arcade (`game.ts` rules, `draw.ts`, `sound.ts`), on the player's page in client/pc.ts, on the monitor in the room in shared/pc.ts. The three tips and server/pc.ts are gone.
+- When: server/haunted.ts, `haunting()` in server/room.ts; 45 s apart by `room.moments`. In the snapshot: `haunted`, `smashed`.
+- On every page: shared/arcade/film.ts (the full page, and `createFingers`), used by client/play.ts and host/main.ts.
+- Tests: tests/m125-arcade.test.ts. Real pages: `logs/m125/run.sh NAME wired 420 31000` from the main folder. Bots: scripts/sim-run.ts prints how often it came.
+- The gaming chair has no back in the picture of who sits on it (shared/seat-back.ts, tests/m125-seat-back.test.ts).
+- NEXT: Xer hears the film without scream and hit (whispers with the fingers, the glass stays), Xer's yes, then the merge. Film: `logs/slot.py M-125 timeout 600 node logs/m125/clip.ts` (ROOT, OUT, PORT_SHIFT=31000), then `logs/m125/cut.py OUT.mp4` in its folder. The clips' tools: tools/arcade.
 
 # Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · DONE, waits for its turn to join main
 **Round 3 of the repairs (26 Dec).** The checker's round 2 said FAIL (the pull, both endings, the TV's light). Done since 2b35c2b: a filmed pull with both hands (CMU 18_06) in heaves, filmed steps back (76_11, clip `Reel`) after a win and one after a loss, a visible loss (he drags it back, the camera follows, the blow comes 17 ticks later, the picture stays 1.5 s), one real light for every film picture on the TV (`lamp.film`), cracks and a flicker with each blow, Sebi off the cupboard (`STAND`).

@@ -45,7 +45,8 @@ import { shotOf, type Shot } from './moment.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
 import { createFeelings } from './players/moods.ts';
 import { createSlapping } from './players/slapping.ts';
-import { seatById } from './level/seats.ts';
+import { PC_SEAT, seatById } from './level/seats.ts';
+import { createSeatBack } from './seat-back.ts';
 import { createSeating } from './players/seating.ts';
 import { createTurning } from './players/turning.ts';
 import { playerLoader } from './players/rig.ts';
@@ -401,6 +402,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       chair.updateMatrixWorld(true);
     }
   }
+  /** M-125: the back of the gaming chair, not in the picture of who sits on it. */
+  let seatBack: ReturnType<typeof createSeatBack> | undefined;
   let wallGone = false;
   for (const { group } of characters.values()) {
     scene.add(group);
@@ -417,6 +420,13 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const leaf of leaves.values()) leaf.parent?.removeFromParent();
     for (const mesh of [frame, ...leaves.values(), ...surfaces.values()]) { mesh.geometry.dispose(); mesh.material.dispose(); }
     scene.add(loaded.root);
+    if (!security) {
+      const seat = seatById(PC_SEAT);
+      loaded.root.updateMatrixWorld(true);
+      let chair: THREE.Object3D | undefined;
+      loaded.root.traverse((node) => { if (!chair && node.userData?.furniture === PC_SEAT) chair = node; });
+      if (seat && chair) seatBack = createSeatBack(chair, seat);
+    }
     red = createRedRoom(loaded, !security, !detailed);
     scene.add(red.holder, red.thermostat, red.wreck);
     stairs = createStairwell(loaded, !security, !detailed);
@@ -540,6 +550,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       heap.lay(at, state.act === 3 || !!room && state.dark.includes(room));
     });
     if (model?.chairs?.size) pullChairs(state);
+    seatBack?.show(spectator || !eyePose ? 1 : seatBack.height(eyePose));
     for (const [id, stream] of streams) stream.mesh.visible = stream.on = state.water.includes(id);
     heat.update(state, roundNow());
     house.update(state, roundNow(), sebiModel, eyePose && !security && !spectator ? { x: eyePose.x, y: 1.6, z: eyePose.z } : { x: lens.x, y: CAMERA.height, z: lens.z });
@@ -1167,6 +1178,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const heap of heaps) heap.dispose();
     tvs.dispose();
     pc.dispose();
+    seatBack?.dispose();
     house.dispose();
     red?.dispose();
     stairs?.dispose();

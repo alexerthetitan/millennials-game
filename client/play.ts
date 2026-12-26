@@ -64,6 +64,7 @@ import { createTvSound } from '../shared/tv-sound.ts';
 import { createVoice } from '../shared/voice.ts';
 import { createSnatchFilm } from '../shared/snatch/film.ts';
 import { snatching } from '../shared/snatch/story.ts';
+import { createFingers, createHauntedFilm } from '../shared/arcade/film.ts';
 import { createSantasFilm } from '../shared/santas/film.ts';
 import { carolOn } from '../shared/santas/story.ts';
 import { fetchGently } from './reels.ts';
@@ -184,7 +185,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const read = (view: PageView | null) => { if (view) release(); leaf.show(view); };
   socket.on('page', read);
   // M-073: Marică's PC, for who sits at it.
-  const pc = pcScreen(root, socket, desktop, () => yaw);
+  const pc = pcScreen(root, socket, desktop, { yaw: () => yaw, gone: (at) => fingers.soon(at), stick: () => {
+    const x = strafe + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'), y = pressed('KeyS', 'ArrowDown') - pressed('KeyW', 'ArrowUp') - forward, far = Math.max(1, Math.hypot(x, y));
+    return online && !latest.paused && menu.hidden && !document.hidden ? { x: x / far, y: y / far } : { x: 0, y: 0 };
+  } });
   // M-028: "Cine a fost?" (the laptop's digits vote while it is up).
   const ballot = pollCard(root, socket, me);
   let pollOpen = false;
@@ -243,9 +247,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let smashed: number | undefined;
   /** M-095: the film of the snatch. */
   const snatch = createSnatchFilm(() => root, { volume: MIX.filmPhone });
+  /** M-125: Marică's PC, on by itself; and the fingers. */
+  const itself = createHauntedFilm(() => root, { volume: MIX.hauntedPhone }), fingers = createFingers(root, { volume: MIX.fingers });
   /** M-127: the film of the Santas. */
   const carol = createSantasFilm(() => root, { volume: MIX.filmPhone, size: 'phone', load: (url) => fetchGently(url, () => !disposed) });
-  const snatched = () => snatching(latest.stairs?.taken, latest.tick) || carolOn(latest.stairs?.santas, latest.tick);
+  const snatched = () => itself.on || snatching(latest.stairs?.taken, latest.tick) || carolOn(latest.stairs?.santas, latest.tick);
   const low = new Vector3();
   let rest = { x: 0, y: 0 };
   const carry = root.querySelector<HTMLElement>('#carry')!;
@@ -634,7 +640,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || gripping() || rooted || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || latest.paused || latest.moment || !menu.hidden || upright() || document.hidden
+    if (!online || gripping() || rooted || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || pc.playing || latest.paused || latest.moment || !menu.hidden || upright() || document.hidden
       || standStill(latest.stairs?.lift, latest.tick)) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
@@ -724,11 +730,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const runHint = root.querySelector<HTMLElement>('#runhint')!;
   let ran = desktop || (() => { try { return !!localStorage.getItem('ran'); } catch { return false; } })();
   function pace() {
-    const running = Math.hypot(strafe, forward) > RUN.threshold;
+    // M-125: at the little game nobody runs.
+    const running = !pc.playing && Math.hypot(strafe, forward) > RUN.threshold;
     joystick.classList.toggle('running', running);
     if (ran) return;
     if (running) { ran = true; try { localStorage.setItem('ran', '1'); } catch { /* Private mode: said again next round. */ } }
-    runHint.hidden = ran || !strafe && !forward;
+    runHint.hidden = ran || pc.playing || !strafe && !forward;
   }
   function stick(e: PointerEvent) {
     const { left, top, width } = joystick.getBoundingClientRect();
@@ -795,7 +802,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
   document.addEventListener('visibilitychange', reset, options);
-  function offline() { online = false; reset(); chase.set(0); breeze.set(0); eerie.rest(); edge(0); blood.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
+  function offline() { online = false; reset(); chase.set(0); breeze.set(0); eerie.rest(); edge(0); blood.clear(); fingers.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   let watered = false;
   const tap = () => { act(); pin = undefined; };
@@ -999,14 +1006,17 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // Not for snapshots handled long after they were sent (the page was frozen): old news.
     const late = lag(state.tick), grab = grabbed(latest, state, me), seen = grab.caught && late < 500;
     // M-095
-    const filmed = snatch.on || carol.on;
+    const filmed = snatch.on || itself.on || carol.on, looked = itself.on;
     snatch.update(state, late / 1000);
+    itself.update(state, late / 1000);
     carol.update(state, late / 1000);
+    if (state.act === 3 || state.pc?.by === me) fingers.preload();
+    if (looked && !itself.on && latest.haunted?.victim === me && state.phase === 'playing') fingers.behind(yaw, roundNow());
     // They end before the flight up.
     if (carol.on && !filmed) { yaw = -Math.PI / 2; pitch = 0; }
-    if ((snatch.on || carol.on) && !filmed) { reset(); voice.hush(); if (!desktop) sheet.close(); pad.close(); pc.close(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
+    if ((snatch.on || itself.on || carol.on) && !filmed) { reset(); voice.hush(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); pc.clear(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
     // M-115a: every screen goes to the film camera: whatever was held or open is let go.
-    if (state.moment && !latest.moment) { reset(); if (!desktop) sheet.close(); pad.close(); pc.close(); tip.hidden = true; }
+    if (state.moment && !latest.moment) { reset(); if (!desktop) sheet.close(); pad.close(); pc.clear(); tip.hidden = true; }
     // M-081. (His face may come before the blood.)
     if (!last) dark.update(state, me, roundNow(), { held: grab.held, at: seen ? roundNow() + (omens.bloody ? HIT.grab * 1000 : 0) : undefined, calm: !!state.calm || !!state.noScares, late: late / 1000 });
     const mine = state.players.find((p) => p.character === me)!;
@@ -1067,7 +1077,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     const at = state.phase === 'playing' ? [state.pc, state.laptop].find((view) => view?.by === me) : undefined;
     if (at && !pc.open) release();
-    pc.show(at, state.smashed);
+    // He has them: his hand, not the screen.
+    if (held) pc.clear(); else pc.show(at, state.smashed);
     const looking = state.sebi?.check;
     const check = hidden && looking && looking.phase !== 'coming' && looking.spot === hidden
       ? looking.phase : undefined;
@@ -1394,7 +1405,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' && !latest.finale?.alone ? REDROOM.carrySlow : 1));
     fabric(state, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
     ear = player;
-    const heard = !ghost && !snatch.on && !carol.on && online, spying = latest.sebi?.check, checked = !!hidden && spying?.phase === 'hold' && spying.spot === hidden;
+    const heard = !ghost && !snatch.on && !itself.on && !carol.on && online, spying = latest.sebi?.check, checked = !!hidden && spying?.phase === 'hold' && spying.spot === hidden;
     tread(state, me, player, !held && !hidden && !seat && !see.down, heard, now);
     eerie.frame(night, latest, { x: player.x, z: player.z, yaw }, heard, held || checked || !!chaseEdge(latest, me).strength || dark.on, checked);
     house.frame(latest, heard);
@@ -1444,6 +1455,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (guest) world.scene.add(guest);
     omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden, den.nook?.kind);
     if (!ghost) shades.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest.closed, !held && !hidden && latest.phase === 'playing' && latest.sebi?.cycle?.phase !== 'hunt');
+    if (ghost || held || blind()) fingers.clear(); else fingers.frame(roundNow(), yaw, !hidden && !pc.open && !snatched() && !leaf.open && !latest.paused && latest.sebi?.target !== me);
     tone(renderer);
     // M-105: over their own face, on floor 3.
     const taken = blind() || snatched() || pollOpen || pad.open || sheetOpen || leaf.open || pc.open || held || !!hidden || announcer.open;
@@ -1494,8 +1506,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     blood.dispose();
     gloom.stop();
     snatch.dispose();
-    carol.dispose();
     beating.cancel(); chase.dispose(); breeze.dispose(); eerie.dispose(); house.dispose();
+    itself.dispose();
+    fingers.clear();
+    carol.dispose();
     bunica.dispose();
     hisTv.dispose();
     chatter.dispose();

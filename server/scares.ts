@@ -13,8 +13,9 @@ import type { FalseVariant, Omen, OmenCue, Scare, ScareVariant } from '../shared
 import { watched } from './horror.ts';
 
 /** `adita-post`: the scene after the credits (M-045). The round is over by then: it takes none of the places.
+ *  `pc`: M-125, Marică's PC comes on by itself: none of the places, the gap and the rest as after any.
  *  `rats`: they answer a wrong code on floor 3 (M-051): none of the places, but the gap to the next scare counts from them. */
-export type ScareId = Scare | 'adita' | 'adita-post' | 'rats';
+export type ScareId = Scare | 'adita' | 'adita-post' | 'rats' | 'pc';
 /** How many scares a round has room for, his included. */
 export const PLACES = 5;
 
