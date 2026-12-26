@@ -59,7 +59,8 @@ test('a player Sebi sees in his room is grabbed by the ear and walked to the kit
   assert.ok(run(3, () => seat('alex').held === 'ear'), 'he reaches and grabs the player');
   assert.equal(sebi().speed, 1.4, 'then walks the player out at his normal pace');
   const grabbed = seat('alex');
-  for (let i = 0; i < HZ; i++) {
+  // M-140: he pulls at it a moment before he walks off.
+  for (let i = 0; i < 4 * HZ; i++) {
     room.input('p0', { x: 1, z: 0, yaw: 0, seq: 100 + i });
     room.interact('p0', 'light');
     room.tick();
