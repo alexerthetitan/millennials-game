@@ -9,6 +9,10 @@ Branch card/m-115a (logs/.wt/m-115a), main d448034 (M-056b, M-109b, M-112, M-127
 - Reviewed, findings fixed. Pictures: `logs/m115/look.sh` (its copy of the game: logs/m115/shot; `fit.sh` fits the blow). Report: vault Codex/Reports/M-115a - report.md.
 - NEXT, M-115b: the door goes into `home()` in server/room.ts, as a second moment.
 
+# Run (2026-12-25): M-137 trousers no longer through the shirt · DONE
+Branch card/m-137 (logs/.wt/m-137). Not pushed, not joined. Choices and what is left: docs/DECISIONS.md, M-137. Test: tests/m137-waist.test.ts.
+- What: shared/characters/waist.ts, called from `dress()` and `patch()` in shared/characters/person.ts, `PersonMaterial.deeper` in shared/gpu/person.ts, `Standing.tucked` in shared/characters/light.ts. No .glb touched: it reads each model when it is loaded, so changed model files join as they are while their meshes keep their names (`Alex_Trousers`, `Klax_Jeans`, `Rada_Shorts`, `*_Tee` …).
+
 # Run (2026-12-25): M-127 the film of the Santas at the building's door · DONE, joined into main
 Branch card/m-127 (logs/.wt/m-127). Choices: docs/DECISIONS.md, M-127.
 - Times, door, black parts: shared/santas/story.ts. Playing: shared/santas/film.ts. The door's look: shared/santas/door.ts. Rules: `carol`, `skipCarol` in server/room.ts. Files: shared/santas/film. Tests: tests/m127-santas.test.ts.
