@@ -54,9 +54,9 @@ export function timeline(first: Snapshot, now = performance.now()) {
     cursor = Math.max(cursor, Math.min(queue.at(-1)!.tick, (roundTime(at) - epoch - delay) / TICK_MS));
     while (queue.length > 1 && queue[1].tick <= cursor) queue.shift();
     const [a, b] = queue;
-    if (!b || cursor <= a.tick) return { ...a, at: a.tick };
+    if (!b || cursor <= a.tick) return a;
     const t = (cursor - a.tick) / (b.tick - a.tick);
-    return { ...a, at: cursor,
+    return { ...a,
       sebi: b.sebi && interpolate(a.sebi, b.sebi, t),
       ...(a.stairs?.plush && b.stairs?.plush ? { stairs: { ...a.stairs, plush: { ...a.stairs.plush, animals: b.stairs.plush.animals.map((to, i) => animal(a.stairs!.plush!.animals[i], to, t)) } } } : {}),
       players: b.players.map((p) => interpolate(a.players.find((prior) => prior.character === p.character), p, t)),

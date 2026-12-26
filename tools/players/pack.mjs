@@ -21,6 +21,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { linear } from '../gltf/linear.mjs';
+import { padded } from './mouth.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
@@ -204,6 +205,8 @@ async function model(id) {
     if (!/Face|Eye|Mouth|Hair|Hands/.test(m.getName())) for (const t of [m.getBaseColorTexture(), m.getNormalTexture(), m.getMetallicRoughnessTexture()]) worn.add(t);
     const colour = m.getBaseColorTexture();
     if (SMALLER[m.getName()]) smaller.set(colour, SMALLER[m.getName()]);
+    // M-130: no black round the teeth (mouth.mjs).
+    if (/_Mouth/.test(m.getName())) colour.setImage(await padded(Buffer.from(colour.getImage()))).setMimeType('image/png');
     if (/_Face/.test(m.getName())) kinds.set(colour, 'face');
     // Its highlight was meant weaker (the specular strength left out above): at the hairline it made a light line.
     if (/_Hair/.test(m.getName())) m.setRoughnessFactor(.9);

@@ -1,5 +1,6 @@
 // M-069: which face for what happens. MOOD_TABLE is the whole of it: change a mood, how strong or how long it is, or move a row up or
 // down (the first row that is going on wins). How each mood looks: MOODS in shared/characters/face.ts.
+import { faceIn } from '../act1/bath.ts';
 import type { Mood } from '../characters/face.ts';
 import { HZ, type Character } from '../constants.ts';
 import { doors, roomAt } from '../level/apartment.ts';
@@ -107,6 +108,9 @@ export function createFeelings() {
   }
   function of(player: Player, state: Snapshot): Feeling {
     if (state.phase !== 'playing' && state.phase !== 'lost') return CALM;
+    // M-130: the bathroom's chase has faces of its own.
+    const it = state.moment?.kind === 'chase' && state.moment.id === 'bath' && state.moment.who === player.character && state.phase === 'playing' ? state.moment : undefined, own = it && faceIn(it, state.tick);
+    if (own) return own;
     for (const why of ROWS) {
       let t = since(why, player, state);
       if (t === undefined) continue;

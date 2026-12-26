@@ -257,10 +257,10 @@ export const SOUNDS = {
     grit(ctx, out, at + .02, .06, 900, .06);
   } },
   /** M-130: the song in the bathroom: la, la, laa, in a man's or a woman's low voice; with him along behind the door; and gone wrong. */
-  songLow: { mix: 'events', synth(ctx, out, at) { phrase(ctx, out, at, 123, .5); } },
-  songMid: { mix: 'events', synth(ctx, out, at) { phrase(ctx, out, at, 185, .5); } },
-  songAlong: { mix: 'events', synth(ctx, out, at) { phrase(ctx, out, at + .06, 92, .3, 420); } },
-  songOff: { mix: 'events', synth(ctx, out, at) { la(ctx, out, at, 139, 104, .5, .5); } },
+  songLow: { mix: 'events', synth(ctx, out, at) { phrase(ctx, out, at, 123, 1.7); } },
+  songMid: { mix: 'events', synth(ctx, out, at) { phrase(ctx, out, at, 185, 1.7); } },
+  songAlong: { mix: 'events', synth(ctx, out, at) { phrase(ctx, out, at + .06, 92, .7, 420); } },
+  songOff: { mix: 'events', synth(ctx, out, at) { la(ctx, out, at, 139, 104, .5, 1.5); } },
   /** M-055, locked in Baia 2: a shoulder against the door, once a second; the bolt; his breath through the wood; what he does in the
    *  light (a low growl, tools/scares/sounds.sh; Xer never wants the old screech back, M-136); a torch that dies: a click, and a hum running down. */
   doorShove: { mix: 'events', synth(ctx, out, at) {

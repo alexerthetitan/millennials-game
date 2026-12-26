@@ -1,5 +1,6 @@
 // M-130: the chases of act 1, the comedy: he is angry like a flatmate, and nobody dies. Data only: scripts and danger; where they stand
 // and walk is in server/act1.ts, when each one begins too.
+import { STORM } from './act1/bath.ts';
 import type { ChaseScript, Danger } from './chases.ts';
 import { HZ } from './constants.ts';
 
@@ -49,6 +50,6 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     flush: { do: 'hold', ticks: 78, word: 'hold', from: 20, next: 'goes' },
     goes: { do: 'watch', ticks: 38, next: 'away' },
     // The door flies open (OPENS in shared/act1/bath.ts).
-    caught: { do: 'watch', ticks: 50, next: 'away' },
+    caught: { do: 'watch', ticks: STORM + 8, next: 'away' },
   } },
 };

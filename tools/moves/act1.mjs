@@ -1,6 +1,6 @@
 // M-130: the filmed movements of act 1's chases (CMU, free to use; the files: github.com/una-dinosauria/cmu-mocap), laid on Sebi and the four
-// players like tug.mjs lays the pull. The bathroom: `Knock` (82_16: on tiptoe, both fists on the door, right and left in turn), `Croon` and
-// `Sing` (120_04, they conduct mirrored), `Fume` (his own MxAngryPoint: narrow enough for a doorway, from his model's file: the layer reads only this one), `Bathe` (02_10: bent over the water, up at the knock), `Flush`
+// players like tug.mjs lays the pull. The bathroom: `Knock` (82_16: on tiptoe, both fists on the door, right and left in turn), `Croon` (120_04)
+// and `Sing` (26_04: somebody singing "I'm a little teapot" with all its gestures), `Fume` (his own MxAngryPoint: narrow enough for a doorway, from his model's file: the layer reads only this one), `Bathe` (02_10: bent over the water, up at the knock), `Flush`
 // (111_17: down to it with the right hand).
 // In each the body looks along its front at MIDDLE, the hips over the floor's 0 there. Run it again after pack.mjs.
 // Run: CMU=<folder with the .bvh files> GLTF=<tools/gltf with node_modules> node tools/moves/act1.mjs
@@ -12,7 +12,7 @@ const front = (actor, middle) => ahead(actor, middle) - Math.PI / 2;
 const takes = {
   Knock: { of: '82_16', FROM: 3.4, TO: 8, MIDDLE: 5, spread: .36 },
   Croon: { of: '120_04', FROM: 2.2, TO: 9.2, MIDDLE: 5.9, spread: .22 },
-  Sing: { of: '120_04', FROM: 2.2, TO: 9.2, MIDDLE: 5.9, mirror: true, fps: 20, right: .22 },
+  Sing: { of: '26_04', FROM: 1, TO: 8, MIDDLE: 3, fps: 20, roll: true, left: -.25 },
   Bathe: { of: '02_10', FROM: 4.2, TO: 5.4, MIDDLE: 5.2 },
   Flush: { of: '111_17', FROM: .4, TO: 1, MIDDLE: 3.4 },
 }, HIS = ['Knock', 'Croon'];

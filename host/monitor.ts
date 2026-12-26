@@ -393,7 +393,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       }
       if (shot) aim(cameras[solo], shot);
       chosen.renderer.info.reset();
-      world.update(state);
+      world.update(state, undefined, undefined, Math.max(state.tick, clock.at));
       omens.before(state);
       shades.before(state);
       // One of them at a time: the win scene's people, then Adiță.

@@ -503,7 +503,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     return Math.max(.2, Math.min(1, (1 + rest) / (close + rest)));
   }
   /** `eye`: M-106, where this phone's player sees from in her grip. */
-  function update(state: Snapshot, me?: Character, eye?: { x: number; y: number; z: number }) {
+  function update(state: Snapshot, me?: Character, eye?: { x: number; y: number; z: number }, beat = state.tick) {
     last = state;
     stairs?.parlour.loose();
     darkRooms = state.dark;
@@ -518,7 +518,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       }
     }
     // M-130: his fists on the bathroom door.
-    if (state.moment?.kind === 'chase' && state.moment.id === 'bath' && state.moment.stand) { const since = (state.at ?? state.tick) - state.moment.at; if (state.moment.part === 'handle' && since < 3) swings.set(state.moment.stand.room, 0); if (!state.moment.waits && fists(state.moment, since).some((n) => since - n < 1)) swings.knock(state.moment.stand.room, roundNow()); }
+    if (state.moment?.kind === 'chase' && state.moment.id === 'bath' && state.moment.stand) { const since = beat - state.moment.at; if (state.moment.part === 'handle' && since < 3) swings.set(state.moment.stand.room, 0); if (!state.moment.waits && fists(state.moment, since).some((n) => since - n < 1)) swings.knock(state.moment.stand.room, roundNow()); }
     swings.update(state, roundNow());
     wardrobes?.update(state, roundNow(), den, security ? undefined : me);
     if (inside) wardrobes?.inside(inside);
@@ -577,7 +577,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-072: by the ear, and whatever led to it over that until it has faded.
     filmed = security && !!shotOf(state, state.tick, true);
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
-    const wrestle = wrestling(state, roundNow(), drawnAt), smack = struggling(state, roundNow(), drawnAt) ?? bathing(state, drawnAt) ?? (attack && led ? after(led, attack) : attack ?? led ?? wrestle);
+    const wrestle = wrestling(state, roundNow(), drawnAt), smack = struggling(state, roundNow(), drawnAt) ?? bathing(state, drawnAt, beat) ?? (attack && led ? after(led, attack) : attack ?? led ?? wrestle);
     // M-115a: between their hands while they pull.
     if (wrestle?.place && state.red?.thermostat === 'table' && red) {
       red.thermostat.position.set(wrestle.place.x, wrestle.place.y, wrestle.place.z);

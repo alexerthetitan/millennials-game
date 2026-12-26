@@ -62,7 +62,7 @@ async function skeleton(file) {
 }
 
 /** `spread`: both whole arms turned outwards (radians), for shoulders narrower than the person's; or `left`, `right`. `fps`: pictures of the film kept a second. `line`: the way to the other, in the film. `mirror`: left for right, and the other way round the line. */
-export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, fps = FPS, spread = 0, left = spread, right = spread }) {
+export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, fps = FPS, spread = 0, left = spread, right = spread, roll = false }) {
   const it = await skeleton(model), y = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion().setFromAxisAngle(y, -line + Math.PI), scale = it.tall / actor.tall;
   const from = Object.fromEntries(Object.entries(BONES).map(([a, b]) => [mirror ? b.replace(/^(Left|Right)/, (s) => s === 'Left' ? 'Right' : 'Left') : b, a]));
   const order = []; it.root.traverse((bone) => { if (it.bones[bone.name] === bone && from[bone.name]) order.push(bone); });
@@ -71,11 +71,23 @@ export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mi
   const q = new THREE.Quaternion(), out = new THREE.Quaternion(), up = new THREE.Quaternion(), hands = [], lows = [], 
     // The heel behind the ankle and the tip of the shoe, on the floor as the model stands.
     soles = ['Left', 'Right'].flatMap((side) => [['Foot', -.06], ['Toes', .07]].map(([part, on]) => { const bone = it.bones[side + part]; return [bone, bone.worldToLocal(at(bone).add(new THREE.Vector3(0, 0, on)).setY(0))]; }));
+  // `roll`: the film has all of an arm's roll in the wrist (a palm turned up: half a turn there). As in an arm: a quarter in the shoulder, a quarter in the elbow.
+  const rolled = { Left: 0, Right: 0 }, share = { UpperArm: .25, LowerArm: .5 }, along = (bone, child) => it.bones[child].position.clone().normalize();
+  const world = (name, into) => { const key = from[name]; actor.bones[key].getWorldQuaternion(into).multiply(up.copy(actor.rest[key]).invert()).premultiply(turn); if (mirror) into.set(into.x, -into.y, -into.z, into.w); return into.multiply(it.rest[name]); };
+  const measure = (side, first) => {
+    const lower = world(side + 'LowerArm', new THREE.Quaternion()), hand = world(side + 'Hand', new THREE.Quaternion()), rest = it.rest[side + 'LowerArm'].clone().invert().multiply(it.rest[side + 'Hand']);
+    const d = lower.invert().multiply(hand).multiply(rest.invert()), a = along(side + 'LowerArm', side + 'Hand');
+    let angle = 2 * Math.atan2(d.x * a.x + d.y * a.y + d.z * a.z, d.w);
+    const near = first ? 0 : rolled[side];
+    angle += Math.round((near - angle) / (2 * Math.PI)) * 2 * Math.PI;
+    rolled[side] = angle;
+  };
   for (let i = 0; i < count; i++) {
     times[i] = i / fps;
     actor.to(FROM + times[i]);
     const p = actor.at('Hips').sub(middle).applyQuaternion(turn).multiplyScalar(scale);
     if (mirror) p.x *= -1;
+    if (roll) for (const side of ['Left', 'Right']) measure(side, !i);
     it.bones.Hips.position.copy(it.bones.Hips.parent.worldToLocal(p));
     it.bones.Hips.position.toArray(way, i * 3);
     for (const bone of order) {
@@ -83,6 +95,8 @@ export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mi
       if (mirror) q.set(q.x, -q.y, -q.z, q.w);
       if ((left || right) && /(Upper|Lower)Arm$|Hand$/.test(bone.name)) q.premultiply(out.setFromAxisAngle(y, bone.name.startsWith('Left') ? left : -right));
       q.multiply(it.rest[bone.name]);
+      const part = roll && /^(Left|Right)(UpperArm|LowerArm)$/.exec(bone.name);
+      if (part) q.multiply(out.setFromAxisAngle(along(bone.name, part[1] + (part[2] === 'UpperArm' ? 'LowerArm' : 'Hand')), rolled[part[1]] * share[part[2]]));
       bone.quaternion.copy(bone.parent.getWorldQuaternion(up).invert().multiply(q));
       const all = turns.get(bone.name);
       if (i && bone.quaternion.dot(q.fromArray(all, i * 4 - 4)) < 0) bone.quaternion.set(-bone.quaternion.x, -bone.quaternion.y, -bone.quaternion.z, -bone.quaternion.w);
