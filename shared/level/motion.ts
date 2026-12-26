@@ -3,11 +3,12 @@ import { EYE_HEIGHT, HEAT, HIDE, ITEMS, LAMP, LECTURE, LURE, REDROOM, ROUND, SAN
 import { ANOMALIES, atHome, CELLAR, DRUNKARD, TOP, VISITORS } from './stairs.ts';
 import { downstairs, isBelow, STREET } from '../santas/story.ts';
 import { LIFT, LIFT_SCENE, talkPoint } from '../adita/story.ts';
+import { ANVIL, FINALE } from '../finale.ts';
 import { BALCONY, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, laneGates, landingWalls, wellWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, livingScreen, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
 import { inSweep, openLeaves } from './swing.ts';
 import { handlePlace, LAMP_DOOR, lampSpot } from './lamp.ts';
-import { clues, redPoints, redSpots } from './red.ts';
+import { nooks, redPoints } from './red.ts';
 import type { ItemsView, RedState, StairsView } from '../protocol.ts';
 import { onCamera } from './cameras.ts';
 import { centreOf, currentLayout, onLayout } from './layout.ts';
@@ -123,7 +124,7 @@ const curtains = [
 /** Beds you can crawl under, wardrobes you can climb into, curtains you can stand behind. */
 const hideable = () => [...furniture.filter((piece) => (piece.kind === 'bed' || piece.kind === 'wardrobe') && !piece.hidden),
   ...curtains.filter((spot) => spot.id !== 'bathCurtain' || !tub.hidden)];
-export const hideSpots = [...hideable(), ...redSpots];
+export const hideSpots = [...hideable()];
 
 /** Where to aim at the tub: at its taps for the water, at the curtain's half to hide (metres along it from its middle). */
 const AIM = { tap: -.75, curtain: .3 } as const;
@@ -141,7 +142,7 @@ const fillSpotRooms = () => {
 fillSpotRooms();
 onLayout(() => {
   fillSolids();
-  hideSpots.splice(0, hideSpots.length, ...hideable(), ...redSpots);
+  hideSpots.splice(0, hideSpots.length, ...hideable());
   fillSpotRooms();
 });
 
@@ -194,7 +195,7 @@ export interface Scene {
   lockup?: { shut?: true };
   /** 3 in the horror act: Andrei's door is the red door, and the thermostat is wherever `red` says. */
   act?: number;
-  red?: Pick<RedState, 'thermostat' | 'at' | 'found'>;
+  red?: Pick<RedState, 'thermostat' | 'at' | 'hits' | 'searched' | 'hammer' | 'end' | 'broken'>;
   /** Whose view this is. */
   me?: string;
   /** What this player carries: with clothes in their arms the only action is to throw them down. */
@@ -398,23 +399,23 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   if (scene.carrying === 'clothes') return [{ kind: 'drop' as UseKind, id: 'clothes', distance: 0, score: 0 }];
   const place = scene.red?.thermostat ?? 'wall';
   if (inRed(pos)) {
-    // Inside the red room: its objects, the ice, the two hiding spots and the door back out.
-    if (!scene.carrying) {
-      for (const clue of clues) {
-        // A difference already found is done: no target.
-        if (scene.red?.found.includes(clue.id)) continue;
-        if (Math.hypot(clue.x - pos.x, clue.z - pos.z) <= clue.reach) consider('clue', clue.id, clue.x, clue.z);
+    // M-117. Inside the red room: the places where the hammer may be, the ice and the door back out.
+    if (!scene.carrying && place === 'ice') {
+      if (!scene.red?.hammer) for (const nook of nooks) {
+        if (!scene.red?.searched.includes(nook.id) && Math.hypot(nook.x - pos.x, nook.z - pos.z) <= nook.reach) consider('rummage', nook.id, nook.x, nook.z);
       }
-    }
-    const broken = (scene.red?.found.length ?? 0) >= REDROOM.need;
-    if (place === 'ice' && broken && Math.hypot(redPoints.ice.x - pos.x, redPoints.ice.z - pos.z) <= REDROOM.reach) {
-      consider('take', 'thermostat', redPoints.ice.x, redPoints.ice.z);
+      if (Math.hypot(redPoints.ice.x - pos.x, redPoints.ice.z - pos.z) <= REDROOM.reach) {
+        if ((scene.red?.hits ?? 0) >= REDROOM.blows) consider('take', 'thermostat', redPoints.ice.x, redPoints.ice.z);
+        else consider('ice', 'ice', redPoints.ice.x, redPoints.ice.z);
+      }
     }
     if (Math.hypot(redPoints.exit.x - pos.x, redPoints.exit.z - pos.z) <= REDROOM.reach) consider('exit', 'red', redPoints.exit.x, redPoints.exit.z);
   }
   if (place === 'floor' && scene.red?.at && !scene.carrying && Math.hypot(scene.red.at.x - pos.x, scene.red.at.z - pos.z) <= REDROOM.reach) {
     consider('take', 'thermostat', scene.red.at.x, scene.red.at.z);
   }
+  // M-115a: from under his hammer.
+  if (place === 'table' && !scene.red?.broken && !scene.carrying && Math.hypot(ANVIL.x - pos.x, ANVIL.z - pos.z) <= FINALE.take && roomAt(pos) === 'kitchen') consider('take', 'thermostat', ANVIL.x, ANVIL.z);
   const stairs = scene.stairs;
   // M-051: always there on floors 0 to 3; what is still missing, the phone says. From floor 23 it goes down, once all is found.
   // M-102: free, there is nothing to press: they walk up.
@@ -448,13 +449,13 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   // The thermostat on its wall (M-026: wherever Sebi last taped it): a target while it is off or taped; the empty
   // mount in Sebi's room for whoever carries it back from the red room.
   const stat = scene.heat?.thermostat ?? { room: 'sebi', on: true };
-  const mounted = (place === 'wall' && (scene.act ?? 1) < 3 || place === 'hung') && !stat.carried;
+  const mounted = (place === 'wall' || place === 'hung') && !stat.carried;
   const statBox = mounts[stat.room as RoomId]?.box;
   // M-030 step 3: on and untaped it is still a target (a read-only label, ranked behind anything usable next to it, Sebi's "talk" (.6) too).
   if (mounted && statBox && mountInReach(pos, stat.room)) {
     consider('thermostat', stat.room, statBox.x + statBox.w / 2, statBox.z + statBox.d / 2, !stat.on || stat.tape ? 0 : .7, undefined, ON_WALL, stat.on && !stat.tape);
   }
-  const mount = near.thermostat && scene.carrying === 'thermostat' && (!stairs || stairs.floor > TOP) ? 'hang' : undefined;
+  const mount = near.thermostat && scene.carrying === 'thermostat' && (!stairs || stairs.floor > TOP) && scene.red?.end !== 'low' ? 'hang' : undefined;
   // M-051: on floor 23 it hangs on Sebi's wall (it does not come off before the last wrong thing is gone).
   if (place === 'hidden' && stairs?.floor === TOP && near.thermostat && !scene.carrying) consider('take', 'thermostat', thermostat.x + thermostat.w / 2, thermostat.z + thermostat.d / 2);
   function consider(kind: UseKind, id: string, x: number, z: number, handicap = 0, cone = Math.PI * .29, band?: Band, idle = false) {
@@ -468,7 +469,7 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     // In the horror act Andrei's door is the red door: it does not open, it takes you through.
     const red = scene.act === 3 && door.id === RED.door;
     // Shut until he has set the thermostat in the ice and come back out.
-    if (red && (!!stairs?.floor || roomAt(pos) !== 'hall' || place === 'wall' || place === 'sebi')) continue;
+    if (red && (!!stairs?.floor || roomAt(pos) !== 'hall' || place === 'wall' || place === 'sebi' || scene.red?.end)) continue;
     if (door.id === LAMP_DOOR && stairs?.puzzle?.kind === 'lamp') {
       const { puzzle } = stairs, at = handlePlace();
       // M-051: once open, floor 1's bathroom stays open: nothing to do there.

@@ -38,6 +38,35 @@ export function drawnFrom(place: { yaw: number; back: number }, at: Intent) {
   return { turn, x: Math.sin(turn) * place.back, z: Math.cos(turn) * place.back };
 }
 
+/** M-115a: the same hammer in Sebi's right hand. */
+export function heldHammer(root: THREE.Object3D) {
+  const hand = root.getObjectByName('RightHand');
+  if (!hand) return undefined;
+  const hammer = new THREE.Group();
+  hammer.name = 'hammer';
+  const wood = new THREE.MeshStandardMaterial({ color: '#9a7d58', roughness: .8 }), steel = new THREE.MeshStandardMaterial({ color: '#5b6068', roughness: .35, metalness: .7 });
+  const add = (geometry: THREE.BufferGeometry, material: THREE.Material, y: number, z = 0) => { const it = new THREE.Mesh(geometry, material); it.position.set(0, y, z); it.userData.noCast = true; hammer.add(it); return it; };
+  add(new THREE.CylinderGeometry(.0165, .019, .34, 12), wood, .1);
+  add(new THREE.CylinderGeometry(.022, .022, .13, 12), steel, .26, .01).rotation.x = Math.PI / 2;
+  const { axis, centre, face } = HAMMER.alex, y = new THREE.Vector3(...axis).normalize(), z = new THREE.Vector3(...face);
+  z.addScaledVector(y, -z.dot(y)).normalize();
+  hammer.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3().crossVectors(y, z), y, z));
+  hammer.position.set(...centre);
+  hand.add(hammer);
+  return hammer;
+}
+
+/** M-117: the hammer alone, in the player's own view; along y from the middle of the grip. */
+export function hammerModel() {
+  const model = new THREE.Group(), wood = new THREE.MeshLambertMaterial({ color: '#9a7d58' }), steel = new THREE.MeshLambertMaterial({ color: '#7b818b' });
+  const part = (geometry: THREE.BufferGeometry, material: THREE.Material, x: number, y: number, z: number, rx = 0, ry = 0) => { const it = new THREE.Mesh(geometry, material); it.position.set(x, y, z); it.rotation.set(rx, ry, 0); model.add(it); };
+  part(new THREE.CylinderGeometry(.0145, .0165, .3, 14), wood, 0, .085, 0);
+  part(new THREE.CylinderGeometry(.015, .015, .07, 14), steel, 0, .22, .015, Math.PI / 2);
+  part(new THREE.CylinderGeometry(.018, .018, .02, 14), steel, 0, .22, .05, Math.PI / 2);
+  for (const side of [-1, 1]) part(new THREE.BoxGeometry(.009, .011, .06), steel, side * .009, .214, -.045, -.3, side * -.12);
+  return { model, dispose() { for (const it of model.children) (it as THREE.Mesh).geometry.dispose(); wood.dispose(); steel.dispose(); } };
+}
+
 /** One set for the whole flat. */
 export function createHammering() {
   const wood = new THREE.MeshStandardMaterial({ color: '#9a7d58', roughness: .8 }), dark = new THREE.MeshStandardMaterial({ color: '#5f4c36', roughness: .8 });
@@ -65,16 +94,22 @@ export function createHammering() {
   const plank = mesh(new THREE.BoxGeometry(PLANK.w, PLANK.h, PLANK.d), wood, bench), nail = mesh(new THREE.CylinderGeometry(.003, .003, .03, 6), steel, bench);
   bench.add(crate);
   const x = new THREE.Vector3(), y = new THREE.Vector3(), z = new THREE.Vector3(), basis = new THREE.Matrix4();
+  /** M-117: the one found in the red room, in the hand of whoever found it. */
+  const found = hammer.clone(true);
   let holder: PlayerRig | undefined, place: ReturnType<typeof atDoor>, over = 0;
-  function put(rig: PlayerRig, who: Character) {
-    const hand = rig.root.getObjectByName('RightHand');
-    if (!hand) return;
-    const { axis, centre, face, nail: point, top, plank: middle } = HAMMER[who];
+  function grip(it: THREE.Object3D, who: Character) {
+    const { axis, centre, face } = HAMMER[who];
     y.fromArray(axis).normalize();
     z.fromArray(face);
     z.addScaledVector(y, -z.dot(y)).normalize();
-    hammer.quaternion.setFromRotationMatrix(basis.makeBasis(x.crossVectors(y, z), y, z));
-    hammer.position.fromArray(centre);
+    it.quaternion.setFromRotationMatrix(basis.makeBasis(x.crossVectors(y, z), y, z));
+    it.position.fromArray(centre);
+  }
+  function put(rig: PlayerRig, who: Character) {
+    const hand = rig.root.getObjectByName('RightHand');
+    if (!hand) return;
+    const { nail: point, top, plank: middle } = HAMMER[who];
+    grip(hammer, who);
     hand.add(hammer);
     // The model looks to +z in its file, to -z in the game.
     bench.rotation.y = Math.PI;
@@ -112,9 +147,16 @@ export function createHammering() {
       rig.root.rotation.y = turn * k;
       hammer.visible = bench.visible = weight > .5;
     },
+    /** M-117: whose hand has the red room's hammer. */
+    carry(who?: Character, rig?: PlayerRig) {
+      const hand = who && rig?.root.getObjectByName('RightHand');
+      if (!hand) { found.removeFromParent(); return; }
+      if (found.parent !== hand) { grip(found, who); hand.add(found); }
+    },
     away,
     dispose() {
       away();
+      found.removeFromParent();
       for (const geometry of geometries) geometry.dispose();
       for (const material of [wood, dark, steel]) material.dispose();
     },

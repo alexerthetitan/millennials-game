@@ -194,11 +194,9 @@ test('the stairs are shut before the way is free, and the other flight once the 
   assert.ok(top.session('alex').pose.x < WELL.x, 'nothing over floor 23');
 });
 
-test('the clock and Sebi wait for the walk; USE does nothing on it', () => {
-  const t = setup(), extra = t.inside.round.extra;
-  const ticks = climb(t.room, t.who(), { each: () => t.room.use('p0', { kind: 'up', yaw: -Math.PI / 2, id: 'stairs' }) });
-  const given = t.inside.round.extra - extra;
-  assert.ok(given > 0 && given <= Math.min(WALK.clockTicks, ticks));
+test('Sebi waits for the walk; USE does nothing on it', () => {
+  const t = setup();
+  climb(t.room, t.who(), { each: () => t.room.use('p0', { kind: 'up', yaw: -Math.PI / 2, id: 'stairs' }) });
   assert.equal(t.view().floor, 1);
 });
 

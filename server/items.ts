@@ -1,7 +1,7 @@
 // M-027: the state of the flat's furniture and items for one round. The Room applies what they do (lures, noises, Sebi); this
 // keeps what is where.
 import { ITEMS, SEBI_TV } from '../shared/constants.ts';
-import { CARTON, containerById, containers, isTop, onTop, pagePlaces, pageSlot, slotIn, type ItemKind } from '../shared/level/items.ts';
+import { CARTON, containerById, containers, isTop, onTop, pagePlaces, pageSlot, slotIn, type Container, type ItemKind } from '../shared/level/items.ts';
 import type { ItemsView, PageThing, SebiTvView, Thing } from '../shared/protocol.ts';
 import type { RoomId } from '../shared/level/apartment.ts';
 
@@ -42,8 +42,8 @@ export class Items {
   /** M-126: somebody plays the saxophone. */
   tune?: NonNullable<ItemsView['tune']>;
 
-  /** M-044: the notebook pages still lying in the furniture. */
-  pages: PageThing[] = [];
+  /** M-044: the notebook pages still lying in the furniture. `key`: which one it is, for the Notebook. */
+  pages: (PageThing & { key: string })[] = [];
 
   /** `lying`: what is in this flat and where (level/items.ts `scatter`; on a floor, its finds). */
   constructor(lying: readonly (readonly [ItemKind, string])[] = []) {
@@ -103,19 +103,38 @@ export class Items {
     return thing;
   }
 
-  /** M-044: `count` notebook pages into the furniture, each in another room. The items stay as they were drawn. */
-  hide(count: number, random: () => number = Math.random) {
-    const places = pagePlaces(), rooms = [...new Set(places.map((c) => c.room))];
+  /** M-044: a notebook page for each of `keys` into the furniture `allowed`, each in another room. The items stay as they were drawn. */
+  hide(keys: readonly string[], allowed: (c: Container) => boolean = () => true, random: () => number = Math.random) {
+    const places = pagePlaces().filter(allowed), rooms = [...new Set(places.map((c) => c.room))];
     this.pages = [];
-    while (this.pages.length < count && rooms.length) {
+    for (const key of keys) {
+      if (!rooms.length) return;
       const [room] = rooms.splice(Math.floor(random() * rooms.length), 1);
-      const pieces = places.filter((c) => c.room === room), c = pieces[Math.floor(random() * pieces.length)];
-      this.pages.push({ id: this.pages.length + 1, in: c.id, ...pageSlot(c) });
+      const pieces = places.filter((c) => c.room === room);
+      this.lay(key, pieces[Math.floor(random() * pieces.length)].id);
     }
+  }
+  /** M-123: a page into this piece. `open`: for everybody to see. */
+  lay(key: string, id: string, open = false) {
+    this.pages.push({ id: Math.max(0, ...this.pages.map((p) => p.id)) + 1, key, in: id, ...pageSlot(containerById(id)!) });
+    if (open) this.open.add(id);
+  }
+
+  /** M-123, a checkpoint: what lies where and what is open; nothing that was just happening. */
+  copy(): Items {
+    const copy = new Items();
+    copy.things = this.things.map((t) => ({ ...t, thrownAt: undefined }));
+    for (const id of this.open) copy.open.add(id);
+    copy.pages = this.pages.map((page) => ({ ...page }));
+    copy.next = this.next;
+    copy.clip = this.clip;
+    copy.untaped = this.untaped;
+    copy.hot = this.hot;
+    return copy;
   }
 
   /** Take a page out of an open piece. */
-  takePage(id: number): PageThing | undefined {
+  takePage(id: number) {
     const page = this.pages.find((p) => p.id === id && this.open.has(p.in));
     if (page) this.pages = this.pages.filter((p) => p !== page);
     return page;
@@ -141,7 +160,7 @@ export class Items {
       open: [...this.open],
       things: this.things.map(({ id, kind, in: inside, x, z, y, thrownAt }) => ({ id, kind, ...(inside ? { in: inside } : {}),
         ...(thrownAt !== undefined ? { thrown: true } : {}), x, z, y })),
-      ...(this.pages.length ? { pages: this.pages.map((page) => ({ ...page })) } : {}),
+      ...(this.pages.length ? { pages: this.pages.map(({ id, in: inside, x, z, y }) => ({ id, in: inside, x, z, y })) } : {}),
       tv: { living: this.tvSince !== undefined, ...(this.sebiTv ? { sebi: { ...this.sebiTv } } : {}) },
       ...(this.untaped ? { untaped: true as const } : {}),
       ...(this.slam ? { slam: this.slam } : {}),

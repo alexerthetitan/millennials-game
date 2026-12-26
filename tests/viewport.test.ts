@@ -19,7 +19,7 @@ for (const [w, h, notch, bottom] of [[932, 430, 59, 21], [844, 390, 47, 21], [66
     assert.match(rule('.play canvas'), /width: 100%; height: 100%/);
     assert.match(play, /renderer.setSize\(w, h, false\);\s*camera.aspect = w \/ h/);
     for (const [selector, side, vertical] of [
-      ['#lives','left','top'], ['#stick','left','bottom'], ['#use','right','bottom'],
+      ['#stick','left','bottom'], ['#use','right','bottom'],
     ]) {
       const block = rule(selector);
       for (const key of [side, vertical]) {
@@ -76,7 +76,8 @@ test('play has a single action, no reticle and no target label, and a top temper
   // The phone HUD has one action button; the ghost panel and the laptop's Esc menu (M-023) are counted apart.
   const menu = play.match(/<div id="menu"[\s\S]*?<\/div>/)![0];
   const living = play.replace(/<div id="spirit"[\s\S]*?\n    <\/div>/, '').replace(menu, '');
-  assert.equal(living.match(/<button /g)?.length, 1, 'the phone HUD: only USE');
+  assert.equal(living.match(/<button /g)?.length, 2, 'the phone HUD: USE, and THROW with the thermostat in the ending (M-115a)');
+  assert.match(living, /<button id="throw"[^>]* hidden>/, 'gone until then');
   assert.match(living, /<button id="use"/);
   assert.equal(menu.match(/<button /g)?.length, 1, 'the laptop menu: resume');
   assert.equal(play.match(/<div id="spirit"[\s\S]*?\n    <\/div>/)![0].match(/<button /g)?.length, 5, 'the ghost panel');

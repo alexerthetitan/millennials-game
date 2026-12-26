@@ -84,6 +84,11 @@ export const HORROR_LOOK: RoomLook = { curve: 1.1, gain: 1, tint: '#ffffff' };
  *  laptop screen too. A curve under 1 lifts the darkest corners most and the windows least (NIGHT_CAP holds those). */
 export const CAMERA_LOOK: RoomLook = { curve: .75, gain: .9, tint: '#e2eaff' };
 
+/** M-115a, act 3 on the TV's cameras, a room whose lamps are on (the ending's first degrees, the fuse). The lamps' bake is made for
+ *  acts 1-2, and the page's night grade brightens the picture 1.9 times: the walls went white. `cap` as NIGHT_CAP; `people`: the
+ *  studio on people and things, which have no bake; `doors`: of the light measured on each side of a leaf, which stood there black. */
+export const CAMERA_LIT = { curve: .75, gain: 1, tint: '#fff4e6', cap: 6, people: .12, doors: .3 };
+
 /** M-113, act 3 on a player's page (phone or laptop, not a ghost's): how much is left of the light that is there without the
  *  torch, so that the torch decides what one sees. `room`: the dark rooms' bake, `doors`: their leaves, `stairs`: the landing's
  *  lamp, `props`: the glow of what lies about, `people`: the fill on people and things, `metal`: the
@@ -186,6 +191,10 @@ export function setCameras(on: boolean) { const was = cameras; cameras = on; ret
 export const cameraNight = () => cameras && horrorLook && nightLook && !old;
 /** And over room `id`: not while its lamps are on (the fuse, Bunica's living room). */
 export const watched = (id: RoomId) => cameraNight() && darkLook.includes(id);
+/** M-115a: those lamps, in the flat as it is (Bunica's living room has its own light). */
+export const lampsOn = (id: RoomId) => cameraNight() && !theme && !darkLook.includes(id);
+/** Of the light measured on the door leaves (their rooms' lamps on or off): act 3 has none, but on those cameras. */
+export const leafLight = () => rooms.some(({ id }) => lampsOn(id)) ? CAMERA_LIT.doors : 0;
 /** The look now: act 3 or not, and the rooms switched off. */
 export const currentLook = () => ({ horror: horrorLook, dark: darkLook, night: nightLook });
 /** M-032: a floor of the climb tints every room (and the phones' torch); `level` dims them all (its flicker). */
@@ -230,7 +239,7 @@ export function setLook(horror: boolean, dark: readonly string[] = darkLook, nig
     const light = lights.get(id)!;
     light.curve.value = look.curve;
     // A floor of the climb has a gain of its own over its lightmaps, for the dark (the TV's cameras do without it).
-    light.cap.value = watched(id) || WET.value && !theme && dark.includes(id) ? NIGHT_CAP : 0;
+    light.cap.value = lampsOn(id) ? CAMERA_LIT.cap : watched(id) || WET.value && !theme && dark.includes(id) ? NIGHT_CAP : 0;
     light.tint.value.set(look.tint).multiplyScalar(look.gain * left(id));
     themed(light);
   }
@@ -239,7 +248,7 @@ export function setLook(horror: boolean, dark: readonly string[] = darkLook, nig
 const left = (id: RoomId) => darkLook.includes(id) ? eyesNight('room') : 1;
 /** The room's look now. */
 function lookOf(id: RoomId) {
-  return TONE.value ? AS_BAKED : watched(id) ? CAMERA_LOOK : horrorLook || darkLook.includes(id) ? HORROR_LOOK : LOOK[id];
+  return TONE.value ? AS_BAKED : watched(id) ? CAMERA_LOOK : lampsOn(id) ? CAMERA_LIT : horrorLook || darkLook.includes(id) ? HORROR_LOOK : LOOK[id];
 }
 setLook(false);
 export const oldLook = () => old;

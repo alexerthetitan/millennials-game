@@ -63,6 +63,30 @@ export type PersonKit = (source: THREE.MeshStandardMaterial, light: Standing, so
 let kit: PersonKit | undefined;
 export function usePersonKit(it: PersonKit | undefined) { kit = it; }
 
+/** M-115a, the wall: how much of a film picture's fill (rig.ts paint) each point of a face takes: all of it around the eyes, nose and mouth,
+ *  nothing from the hairline and the ears back. The scalp under the hair is the same mesh: lit, it is a bald patch. */
+function fronts(model: THREE.Object3D) {
+  const named = (what: RegExp) => { const found: THREE.Mesh[] = []; model.traverse((it) => { const mesh = it as THREE.Mesh; if (mesh.isMesh && what.test((mesh.material as THREE.Material).name)) found.push(mesh); }); return found; };
+  const faces = named(/_Face/).filter((mesh) => (mesh.material as THREE.Material).userData.fills), eyes = named(/_Eye/)[0];
+  if (!faces.length) return;
+  // As the model stands when it is loaded (y up, z ahead; each mesh of the file has a scale of its own): half the width of both eyes is
+  // the measure.
+  model.updateMatrixWorld(true);
+  const back = model.matrixWorld.clone().invert(), point = new THREE.Vector3(), box = new THREE.Box3();
+  const place = (mesh: THREE.Mesh, i: number) => mesh.getVertexPosition(i, point).applyMatrix4(mesh.matrixWorld).applyMatrix4(back);
+  if (eyes) for (let i = 0; i < eyes.geometry.getAttribute('position').count; i++) box.expandByPoint(place(eyes, i));
+  const middle = box.getCenter(new THREE.Vector3()), w = (box.max.x - box.min.x) / 2;
+  for (const mesh of faces) {
+    const { geometry } = mesh, front = new Float32Array(geometry.getAttribute('position').count);
+    if (eyes) for (let i = 0; i < front.length; i++) {
+      const at = place(mesh, i), up = (at.y - middle.y) / w;
+      // Down over the cheeks to the chin; up only to the hairline.
+      front[i] = 1 - THREE.MathUtils.smoothstep(Math.hypot(up * (up < 0 ? .4 : 1.15), Math.min(0, at.z - box.max.z) / w * .85), 1.1, 1.8);
+    }
+    geometry.setAttribute('front', new THREE.BufferAttribute(front, 1));
+  }
+}
+
 /** Every material under `model`, dressed; the light they stand in. `frost`: how much of it they can take (M-083); it lies there as
  *  FROST says. */
 export function dress(model: THREE.Object3D, soaked?: Soaked, frost?: number): Standing {
@@ -81,7 +105,9 @@ export function dress(model: THREE.Object3D, soaked?: Soaked, frost?: number): S
       else { patch(source, light, soaked, frost); done.set(source, source); }
     }
     mesh.material = done.get(source)!;
+    if ((mesh.material as THREE.Material).userData.unshaded) mesh.receiveShadow = false;
   });
+  fronts(model);
   model.userData.light = light;
   return light;
 }

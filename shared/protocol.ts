@@ -1,9 +1,13 @@
+import type { HouseView } from './level/house.ts';
 import type { FilmStep, FilmView } from './film.ts';
 import type { ThermostatPlace } from './level/red.ts';
+import type { FinaleView } from './finale.ts';
+import type { Frame, MomentView } from './moment.ts';
+import type { ChaseAct, ChaseView } from './chases.ts';
 import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
 import type { RoomId } from './level/apartment.ts';
-import type { ItemKind, TipId } from './level/items.ts';
+import type { ItemKind } from './level/items.ts';
 import type { PlushPose } from './level/plush.ts';
 import type { LampColour } from './level/lamp.ts';
 import type { AditaPlace, LiftView } from './adita/story.ts';
@@ -13,6 +17,7 @@ import type { Early } from './quest.ts';
 import type { SlapSide } from './players/slap/table.ts';
 import type { ActKind } from './players/acts.ts';
 import type { Way } from './haunt.ts';
+import type { RedVisit } from './possessed.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
 export type Strike = { kind: 'scratch' } | ({ kind: 'pull' } & Intent);
@@ -38,8 +43,6 @@ export interface Player extends Intent {
   cold?: boolean;
   /** M-055: locked in Baia 2, or out of it and not free yet. `flare`: the torch is charged, he runs from it. `blind`: it is dead. */
   locked?: 'in' | 'out';
-  /** M-104, from 16 °C on: so many catches until the last one: `now`, and `left` once they are free of him; `of` at the start. */
-  lives?: { now: number; left: number; of: number };
   flare?: true;
   blind?: true;
   /** Caught for good: a ghost for the rest of the run. Sebi cannot see or catch them any more. */
@@ -51,6 +54,8 @@ export interface Player extends Intent {
   helped?: boolean;
   /** What they carry in their arms: Sebi's clothes, to throw on the floor as a lure. */
   carrying?: 'clothes' | 'thermostat';
+  /** M-115a: how hot the thermostat has made their hand: at 1 it lets go. */
+  hot?: number;
   /** Holding USE on the red room's door: 0..1 of the three seconds it takes to slip out. */
   exiting?: number;
   /** M-026: holding USE on a radiator's valve (or on the thermostat's tape): 0..1 of the way there. */
@@ -101,9 +106,11 @@ export interface ItemsView {
   /** M-044: pages of Sebi's notebook still lying in the furniture. Which page it is, nobody knows before taking it. */
   pages?: PageThing[];
 }
-/** M-073: Marică's PC while somebody uses it: who, the hints the team has opened, and is there one more to open. */
-export interface PcView { by: Character; open: TipId[]; more: boolean; /** M-096: that was the last of them: it breaks when they put it off. */ spent?: true;
-  /** M-096: Andrei's laptop instead: a message to Proprietara. `more`: it has not been sent yet. */ desk?: 'andrei' }
+/** M-073: a PC while somebody uses it: who. M-125: on Marică's they play (their own page knows how it stands). M-096: `desk`: Andrei's
+ *  laptop instead: a message to Proprietara. `more`: it has not been sent yet. */
+export interface PcView { by: Character; more: boolean; desk?: 'andrei' }
+/** M-125: Marică's PC has come on by itself: every page shows it, and nothing else moves (shared/arcade/scare.ts). `cracked`: the glass went before. */
+export interface HauntedView { since: number; victim: Character; cracked?: true }
 /** M-096: Proprietara at the front door, which is open from `talk` on; `line`: the latest thing she said. */
 export interface VisitView { phase: 'knock' | 'talk' | 'bye' | 'slam'; since: number; line?: { id: string; tick: number } }
 /** M-044: a notebook page in a piece of furniture. */
@@ -149,10 +156,12 @@ export type ScareVariant = 'behind' | 'doorway' | 'second' | 'grab' | 'walk' | '
 export type FalseVariant = 'nobody' | 'silent' | 'back' | 'normal' | 'frozen' | 'door';
 
 export interface Snapshot {
+  /** M-115a: the ending, from the moment the thermostat hangs at home again. */
+  finale?: FinaleView;
+  /** M-115a: every screen shows one film camera, and everybody taps. M-128: or one is chased, chooses and presses, and the others watch. */
+  moment?: MomentView | ChaseView;
   /** M-009: the room plays without full-screen static (the TV lobby's switch). */
   calm?: boolean;
-  /** How long a round lasts in this room, if not HARD. */
-  minutes?: number;
   /** M-045: this room plays without the scares. No player can choose it (Xer, 2026-12-24); only tests and sims do. */
   noScares?: boolean;
   /** M-030 step 11: 'mode' the TV's game-mode screen (no room yet); 'loading' after START until every connected
@@ -177,8 +186,14 @@ export interface Snapshot {
   flipTick?: number;
   holdTicks: number;
   cleared: boolean;
-  /** Lost because every player became a ghost, not because the clock ran out. */
+  /** M-123: how often this game has gone on from a death. Another number: everything a screen remembers of the scene is over. */
+  again?: number;
+  /** Lost: the deaths to go on from, the first one first (`n`: for the `again` message). */
+  choices?: { n: number; who: Character[] }[];
+  /** Lost because every player became a ghost. */
   allOut?: boolean;
+  /** M-115a, on a loss: he broke the thermostat. */
+  broken?: true;
   tick: number;
   players: Player[];
   /** M-074: the tick at which each resting hiding place is free again. Who is in one: `players[].hidden`. */
@@ -199,6 +214,8 @@ export interface Snapshot {
   knock?: { room: string; tick: number };
   /** M-118: the tick something knocked behind the door that turns red later, once a round. */
   firstKnock?: number;
+  /** M-112: the house's own events (server/house.ts). */
+  house?: HouseView;
   /** From the flip on: the red door, the ice and the thermostat's whereabouts. */
   red?: RedState;
   /** The round stands still: the TV is in the F2 layout editor (dev only, M-025), or paused it (`menu`, M-046). */
@@ -207,9 +224,8 @@ export interface Snapshot {
   items?: ItemsView;
   /** M-104: the step of the path before 16 °C. */
   quest?: Early;
-  /** M-032: the climb, and the ticks it added to the round's clock. */
+  /** M-032: the climb. */
   stairs?: StairsView;
-  extra?: number;
   /** M-028: the "Cine a dat drumul la căldură?" vote, while it runs and while its result is shown. */
   vote?: VoteView;
   /** M-028: a lecture's take, for everyone but the lectured player to vote on (only while they pick). */
@@ -228,6 +244,7 @@ export interface Snapshot {
   laptop?: PcView;
   /** M-096: whose screens are broken for the rest of the round. */
   smashed?: ('marica' | 'andrei')[];
+  haunted?: HauntedView;
   visit?: VisitView;
   /** M-085: what players are saying, each line as long as it lasts (gone before that: cut off). */
   chats?: ChatLine[];
@@ -367,22 +384,20 @@ export interface RecapView {
   /** M-085: the last word (a line in PLAYER_LINES), said by the TV on the recap. */
   outro?: string;
 }
-export interface RedState {
+export interface RedState extends RedVisit {
+  /** M-115a: his last blow has it in pieces; the round is lost in a moment. */
+  broken?: true;
   thermostat: ThermostatPlace;
   /** Where it lies, when it was dropped on the floor. */
   at?: { x: number; z: number };
-  /** M-043: this round's five wrong objects (ids from shared/level/red.ts). */
-  drawn: string[];
-  /** Differences found so far (ids from shared/level/red.ts); the ice breaks at REDROOM.need. */
-  found: string[];
-  /** Wrong touches in the red room so far (each one makes a noise). */
-  wrong?: number;
   /** Someone has been through the red door. */
   opened: boolean;
-  /** A ghost's ping: this difference glows for the living until tick `until`. */
-  ping?: { id: string; until: number };
+  /** M-117: who was caught in there last, and when: black, and back at the red door. */
+  caught?: { who: Character; tick: number };
   /** M-029: the living player in the red room (it lets in one at a time). */
   inside?: Character;
+  /** M-115a, the ending: it does not go back on its wall yet, or it does (23 °C). */
+  end?: 'low' | 'ready';
 }
 
 /** `host`: the TV's own browser tried to join as a player (M-023: the host never plays). */
@@ -395,9 +410,13 @@ export type Destination = 'select' | 'lobby' | 'replay' | 1;
 /** `radiator`: hold USE on a closed radiator's valve to open it (M-026). `thermostat`: tap to switch the heating
  *  back on, hold to pull Sebi's tape off. */
 export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clothes' | 'drop' | 'tap' | 'talk' | 'radiator'
-  /** The red door from the hall, a red-room object, the door back out (held), the thermostat (out of the broken
+  /** The red door from the hall, the door back out (held), the thermostat (out of the broken
    *  ice or off the floor), and its mount on Sebi's wall. */
-  | 'red' | 'clue' | 'exit' | 'take' | 'hang'
+  | 'red' | 'exit' | 'take' | 'hang'
+  /** M-117, in the red room: search a place (held), hit the ice. */
+  | 'rummage' | 'ice'
+  /** M-115a: the thermostat out of the hand, to whoever is looked at. */
+  | 'throw'
   /** M-027: open or shut a piece of furniture; pick an item up; put the selected item into a build spot; use the
    *  selected item; drop it (a long press on its slot). */
   | 'open' | 'pick' | 'place' | 'item' | 'discard'
@@ -423,7 +442,8 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   | 'lock'
   /** M-058: a friend (`id`: their character), with nothing else to do. */
   | 'slap'
-  /** M-073: a free seat; up from it again; Marică's PC on and off, and its next hint (`hint`), from the seat in front of it. */
+  /** M-073: a free seat; up from it again; a PC on and off, and its one button (`hint`), from the seat in front of it: Andrei's
+   *  message goes; M-125: Marică's little game was won. */
   | 'sit' | 'stand' | 'pc' | 'hint';
 /** `id`: the target the phone outlined; the server takes it when it is still valid from the player's pose.
  *  `yaw`: where the player looked when the finger went down (M-091). `pitch` is ignored; kept for older clients. */
@@ -431,10 +451,16 @@ export interface UseRequest { kind: UseKind; yaw: number; id?: string; pitch?: n
 export interface Commands {
   probe: (reply: () => void) => void;
   navigate: (target: Destination, reply: (result: Result) => void) => void;
+  /** M-123, the TV after a loss: on from before this death. */
+  again: (n: number, reply: (result: Result) => void) => void;
   restore: () => void;
   /** `hold`: USE is held down (a radiator valve, the thermostat's tape, the red room's door), `on` what (`kind:id`, M-091). `breath`: the thumb rests on the breath circle (hiding check). */
   input: (intent: Intent & { seq: number; hold?: boolean; on?: string; breath?: boolean; pitch?: number }) => void;
   interact: (request: UseRequest) => void;
+  /** M-115a: one tap of a moment (shared/moment.ts). `at`: the tick their picture showed; `moved`: no tap, the phone or the mouse (M-115b). */
+  tap: (at?: number, moved?: boolean) => void;
+  /** M-128: what the chased player did in a chase (shared/chases.ts). */
+  chase: (what: ChaseAct) => void;
   join: (code: string, token: string | null, reply: (result: JoinResult) => void) => void;
   pick: (character: Character, reply: (result: Result) => void) => void;
   answer: (choice: number) => void;
@@ -458,8 +484,6 @@ export interface Commands {
   quit: () => void;
   /** M-009 step 0: the TV's switch "no full-screen static", for every screen of the room. */
   calm: (on: boolean) => void;
-  /** The lobby's difficulty: how long a round lasts (ROUND_MINUTES). */
-  minutes: (minutes: number) => void;
   /** M-030 step 11: the TV picked a game mode (it makes the room with it). */
   mode: (id: string, reply: (result: Result) => void) => void;
   /** M-030 step 11: this phone loaded the round and pressed READY. */
@@ -530,9 +554,15 @@ export type SebiState = 'Routine' | 'GoToThermostat' | 'Investigate' | 'Lecture'
   /** M-096: opens the front door to Proprietara and talks to her. */
   | 'Visitor'
   /** M-055: puts somebody into Baia 2 and locks it; goes from door to door while they are in there; runs from the light. */
-  | 'LockUp' | 'Watch' | 'Flee';
+  | 'LockUp' | 'Watch' | 'Flee'
+  /** M-115a: at the kitchen table, with the hammer. */
+  | 'Smash';
 /** M-026: where Sebi is in his rhythm (see CYCLE). */
 export type CyclePhase = 'calm' | 'signs' | 'hunt' | 'release';
+/** M-140: he takes `who` by the ear: from `since` on he goes to `x`, `z`, `yaw`, at `hand` he has it, and at `until` he walks off with them.
+ *  `film`: the TV shows it on its whole page. (Ticks.) */
+export interface GrabView extends Intent { who: Character; since: number; hand: number; until: number;
+  film?: { room: RoomId; since: number; until: number; from: Frame; to: Frame } }
 export interface SebiSnapshot extends Intent {
   state: SebiState;
   /** M-029 step 4: he is on the ceiling of `room`, staring at its camera; `zoom` while the TV fills the screen with it. */
@@ -562,6 +592,7 @@ export interface SebiSnapshot extends Intent {
   speed: number;
   moving: boolean;
   seen: Character[];
+  grab?: GrabView;
   /** M-061: he slaps `victim`, whom he caught at `tick`: until both clips have ended (`held` goes on to the ear before that). */
   slap?: { victim: Character; tick: number;
     /** M-067: from 16 °C on: he scratches, or pulls them by the arm: `x`, `z`, `yaw`: where both clips stand, and the way out. */
@@ -578,7 +609,8 @@ export interface SebiSnapshot extends Intent {
   /** `from`: M-029's fake voice, said from another room than his (the voice plays there; the TV shows where he is). */
   /** `horror`: heard in its possessed take (M-057: settled when he starts it, so the flip to 16 °C does not change it). */
   /** `cut`: M-118: he breaks off after this many seconds. */
-  say?: { id: string; n: number; tick: number; cut?: number; horror?: boolean; soft?: boolean; from?: { x: number; z: number } };
+  /** `off`: the tick somebody cried out over it (M-140). */
+  say?: { id: string; n: number; tick: number; cut?: number; off?: number; horror?: boolean; soft?: boolean; from?: { x: number; z: number } };
   /** The lure he is walking to or fixing. */
   lure?: { kind: LureKind; id: string };
   /** Seconds left of the gas bill: the safe window the TV announces. */

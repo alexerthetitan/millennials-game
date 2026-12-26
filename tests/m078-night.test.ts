@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { rooms } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { createKeyLight, NIGHT_LIGHT } from '../shared/level/keylight.ts';
-import { BOUNCE, CAMERA_LOOK, cameraNight, flicker, HORROR_LOOK, roomLight, setCameras, setCleanFloor, setLook, setOldLook, setTheme, steadiness, TONE, watched } from '../shared/level/look.ts';
+import { BOUNCE, CAMERA_LIT, CAMERA_LOOK, cameraNight, flicker, HORROR_LOOK, lampsOn, leafLight, roomLight, setCameras, setCleanFloor, setLook, setOldLook, setTheme, steadiness, TONE, watched } from '../shared/level/look.ts';
 
 const all = rooms.map(({ id }) => id), curve = () => roomLight('living').curve.value, cap = () => roomLight('living').cap.value;
 
@@ -22,7 +22,12 @@ test('M-078: only the TV lifts its night, and only in act 3', () => {
     assert.ok(cap() > 0 && curve() === CAMERA_LOOK.curve, 'floor 23 too');
     setCleanFloor(false);
     setLook(true, []);
-    assert.deepEqual([watched('living'), curve(), cap()], [false, HORROR_LOOK.curve, 0], 'the fuse is in');
+    // M-115a: the lamps' bake under the night grade was white walls: held down as well.
+    assert.deepEqual([watched('living'), lampsOn('living'), curve(), cap(), leafLight()], [false, true, CAMERA_LIT.curve, CAMERA_LIT.cap, CAMERA_LIT.doors], 'the fuse is in, or the ending begins');
+    setCameras(false); setLook(true, []);
+    assert.deepEqual([lampsOn('living'), curve(), cap(), leafLight()], [false, HORROR_LOOK.curve, 0, 0], 'not on a phone');
+    setCameras(true); setLook(true, all);
+    assert.equal(leafLight(), 0, 'dark again: the film pictures too');
     setLook(true, all.filter((id) => id !== 'living'));
     setTheme('bunica');
     const lit = roomLight('living').tint.value.r;

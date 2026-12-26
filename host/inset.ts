@@ -72,6 +72,8 @@ export function createInset(host: HTMLElement) {
       else ctx.drawImage(source, region.x, source.height - region.y - region.h, region.w, region.h, 0, 0, w, h);
       last = performance.now() - begin;
     },
+    /** One camera has the whole screen. */
+    clear() { shown = undefined; box.hidden = true; },
     cost: () => last,
     dispose() { box.remove(); },
   };

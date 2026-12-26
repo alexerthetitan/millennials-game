@@ -1,68 +1,15 @@
-// M-073: Marică's PC in the room: with somebody at it the monitor shows what they have on their own screen (client/pc.ts), and
-// throws a little light on the desk. A small canvas, drawn again only when something on it changed.
+// M-073: Marică's PC in the room: with somebody at it the monitor shows the little game they play (M-125, client/pc.ts), and throws a
+// little light on the desk. A small canvas. The others see a game, not their very one: nobody can tell from there.
 import * as THREE from 'three';
-import { ICONS, type TipId } from './level/items.ts';
-import { PC } from './constants.ts';
-import type { PcView, Snapshot } from './protocol.ts';
-import { drawCracks, drawDead, LAST } from './cracks.ts';
-import { pcText as text } from './strings.ro.ts';
+import { painter, peopleOf } from './arcade/draw.ts';
+import { H, W } from './arcade/flat.ts';
+import { Arcade } from './arcade/game.ts';
+import { HZ } from './constants.ts';
+import type { Snapshot } from './protocol.ts';
+import { drawDead } from './cracks.ts';
 
-/** M-110: a tip: the item, where it goes, what comes of it. No words. */
-export const TIP_ROWS: Record<TipId, { parts: string[]; gives: string }> = {
-  cheie: { parts: [ICONS.cheie, '♨️'], gives: '🔥🔥' }, ulei: { parts: [ICONS.ulei, '👣'], gives: '💫' }, siguranta: { parts: [ICONS.siguranta, '⚡'], gives: '💡😵' },
-};
-export const PC_COLOURS = { desktop: '#14304a', bar: '#0b1c2c', barText: '#dfe9f2', window: '#f4f1ea', title: '#ffd23f', text: '#17212b', line: '#d9d2c3', sign: '#6b6456', next: '#8c8474', wait: '#b9b1a1' };
-
-export interface PcRow { parts: string[]; gives: string; /** Nobody has opened this one; `next`: it has the button. */ shut?: boolean; next?: boolean }
-/** The three rows, open ones first. */
-export function pcRows(view: Pick<PcView, 'open' | 'more'>): PcRow[] {
-  return Array.from({ length: PC.hints }, (_, i) => {
-    const tip = view.open[i];
-    if (tip) return TIP_ROWS[tip];
-    return { parts: ['?', '?'], gives: '', shut: true, next: view.more && i === view.open.length };
-  });
-}
-export const pcLeft = (view: Pick<PcView, 'open'>) => text.left[PC.hints - view.open.length];
-
-/** M-096: how far the glass is gone. */
-export const crackStep = (view: Pick<PcView, 'open' | 'spent'>) => view.spent ? LAST : Math.min(LAST - 1, view.open.length);
-
-const W = 1600, H = 900, SIZE = 640;
-const FONT = 'Nunito, "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
-function draw(ctx: CanvasRenderingContext2D, view: PcView) {
-  const C = PC_COLOURS;
-  const put = (what: string, x: number, y: number, size: number, colour: string, weight = 900, align: CanvasTextAlign = 'left') => {
-    ctx.font = `${weight} ${size}px ${FONT}`;
-    ctx.fillStyle = colour;
-    ctx.textAlign = align;
-    ctx.fillText(what, x, y);
-    return ctx.measureText(what).width;
-  };
-  const box = (x: number, y: number, w: number, h: number, r: number | number[], colour: string) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill(); };
-  ctx.setTransform(SIZE / W, 0, 0, SIZE / W, 0, 0);
-  ctx.textBaseline = 'middle';
-  box(0, 0, W, H, 0, C.desktop);
-  box(0, H - 64, W, 64, 0, C.bar);
-  put(text.bar, 28, H - 30, 30, C.barText, 700);
-  put(text.clock, W - 28, H - 30, 30, C.barText, 700, 'right');
-  box(130, 52, 1340, 744, 14, C.window);
-  box(130, 52, 1340, 84, [14, 14, 0, 0], C.title);
-  put(text.title, 164, 96, 42, C.text);
-  put(pcLeft(view), 1436, 96, 42, C.text, 900, 'right');
-  pcRows(view).forEach((row, i) => {
-    const y = 136 + 220 * i, mid = y + 112;
-    if (i) box(130, y, 1340, 3, 0, C.line);
-    if (row.shut) {
-      put(row.parts.join(' + '), 174, mid, 100, row.next ? C.next : C.wait);
-      if (row.next) { box(1176, mid - 52, 250, 104, 16, C.text); put(text.open, 1301, mid + 4, 48, C.title, 900, 'center'); }
-      return;
-    }
-    let x = 174;
-    row.parts.forEach((part, k) => { if (k) x += put('+', x, mid, 72, C.sign, 800) + 26; x += put(part, x, mid, 112, C.text) + 26; });
-    put('=', 1426 - put(row.gives, 1426, mid, 112, C.text, 900, 'right') - 26, mid, 72, C.sign, 800, 'right');
-  });
-  drawCracks(ctx, W, H, crackStep(view));
-}
+/** The monitor's pixels to each of the game's; its pictures, ticks apart. */
+const BIG = 2, EVERY = HZ / 5;
 
 /** The monitor's glass, as measured in the model before any layout: a layout that moves the desk takes it along. */
 const PANEL = { w: .6, h: .3375, x: 4.944, y: 1.085, z: 11.503 }, DESK = 'gamingDesk';
@@ -71,7 +18,7 @@ const LAPTOP = { w: .318, h: .208, x: 4.47, y: .877, z: 8.3485, tilt: .262, desk
 
 export function createPc() {
   // Pages only (the node tests stub a bare document).
-  const ctx = typeof document !== 'undefined' && !!document.body && typeof HTMLCanvasElement !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: SIZE, height: SIZE * H / W }).getContext('2d') : null;
+  const ctx = typeof document !== 'undefined' && !!document.body && typeof HTMLCanvasElement !== 'undefined' ? Object.assign(document.createElement('canvas'), { width: W * BIG, height: H * BIG }).getContext('2d') : null;
   if (!ctx) return { attach() {}, update() {}, prepare() {}, dispose() {} };
   // The colour space and the map from the start: another one mid-round would be another shader.
   const texture = new THREE.CanvasTexture(ctx.canvas);
@@ -106,9 +53,21 @@ export function createPc() {
   lid.rotation.set(LAPTOP.tilt, Math.PI, 0, 'YXZ');
   lid.position.set(LAPTOP.x, LAPTOP.y - .002 * Math.sin(LAPTOP.tilt), LAPTOP.z - .002);
   lid.visible = false;
-  let shown = '';
-  // The first picture may come before its letters.
-  void document.fonts?.load(`900 42px Nunito`, 'a\u0103').then(() => { shown = ''; }).catch(() => {});
+  let shown = '', game: Arcade | undefined, paint: ReturnType<typeof painter> | undefined, pixels: HTMLCanvasElement | undefined;
+  function play(tick: number) {
+    const key = 'on' + Math.floor(tick / EVERY);
+    if (key === shown) return false;
+    shown = key;
+    if (!game || game.wonUntil) game = new Arcade();
+    for (let i = 0; i < 6; i++) game.tick(EVERY / HZ / 6, game.bot());
+    game.sounds.length = 0;
+    paint ??= painter(() => document.createElement('canvas'));
+    pixels ??= Object.assign(document.createElement('canvas'), { width: W, height: H });
+    paint(pixels.getContext('2d', { willReadFrequently: true })!, { time: game.time, people: peopleOf(game), open: game.open });
+    ctx!.imageSmoothingEnabled = false;
+    ctx!.drawImage(pixels, 0, 0, W * BIG, H * BIG);
+    return true;
+  }
   return {
     attach(root: THREE.Object3D) {
       // The desk hangs in a group of its own that a layout moves (arrangeModel): inside it everything is where it was measured.
@@ -126,10 +85,11 @@ export function createPc() {
       both.visible = !!view || dead;
       // Broken, it lights nothing.
       pool.visible = !dead;
-      const key = view ? view.open.join() + view.more + crackStep(view) : dead ? 'dead' : shown;
-      if (key === shown) return;
-      shown = key;
-      if (view) draw(ctx, view); else { ctx.setTransform(1, 0, 0, 1, 0, 0); drawDead(ctx, ctx.canvas.width, ctx.canvas.height, 'marica'); }
+      if (view) { if (play(state.tick)) texture.needsUpdate = true; return; }
+      game = undefined;
+      if (!dead || shown === 'dead') return;
+      shown = 'dead';
+      drawDead(ctx, ctx.canvas.width, ctx.canvas.height, 'marica');
       texture.needsUpdate = true;
     },
     /** world.prepare(): drawn once while every shader is compiled. */

@@ -305,9 +305,4 @@ test('a living player’s win is everyone’s; all of this round’s players gho
   assert.equal(end.phase, 'lost');
   assert.equal(end.allOut, true);
   assert.equal(ro.loseGhosts, 'Sebi v-a prins pe toți!');
-  const timeUp = setup();
-  timeUp.inside.round.elapsed = ROUND.durationTicks - 1;
-  timeUp.run(1, () => timeUp.room.snapshot().phase !== 'playing');
-  assert.equal(timeUp.room.snapshot().phase, 'lost');
-  assert.equal(timeUp.room.snapshot().allOut, undefined, 'a plain loss is "A expirat timpul!"');
 });

@@ -166,13 +166,13 @@ function grab(start: string, end = '\n  }\n') {
   assert.ok(at >= 0, start);
   return stripTypeScriptTypes(play.slice(at, play.indexOf(end, at) + end.length));
 }
-type Env = { keys: Set<string>; strafe: number; forward: number; yaw: number; ghost: boolean; menuHidden: boolean; paused?: boolean; page?: boolean };
+type Env = { keys: Set<string>; strafe: number; forward: number; yaw: number; ghost: boolean; menuHidden: boolean; paused?: boolean; page?: boolean; /** M-125: at the little game. */ game?: boolean };
 function intentOf(env: Partial<Env>) {
   const e: Env = { keys: new Set(), strafe: 0, forward: 0, yaw: 0, ghost: false, menuHidden: true, ...env };
   const body = grab('  function intent() {');
-  const run = new Function('keys', 'RUN', 'strafe', 'forward', 'yaw', 'ghost', 'menu', 'document', 'online', 'held', 'hidden', 'upright', 'latest', 'leaf', 'standStill', 'away', 'blind', 'snatched',
+  const run = new Function('keys', 'RUN', 'strafe', 'forward', 'yaw', 'ghost', 'menu', 'document', 'online', 'held', 'hidden', 'upright', 'latest', 'leaf', 'standStill', 'away', 'blind', 'snatched', 'pc',
     `const pressed = (key, arrow) => Number(keys.has(key) || keys.has(arrow)), gripping = () => false, rooted = false;\n${body}\nreturn intent();`);
-  return run(e.keys, RUN, e.strafe, e.forward, e.yaw, e.ghost, { hidden: e.menuHidden }, { hidden: false }, true, false, undefined, () => false, { paused: e.paused }, { open: !!e.page }, standStill, { busy: false }, () => false, () => false) as
+  return run(e.keys, RUN, e.strafe, e.forward, e.yaw, e.ghost, { hidden: e.menuHidden }, { hidden: false }, true, false, undefined, () => false, { paused: e.paused }, { open: !!e.page }, standStill, { busy: false }, () => false, () => false, { playing: !!e.game }) as
     { x: number; z: number; yaw: number };
 }
 const len = (v: { x: number; z: number }) => Math.hypot(v.x, v.z);
@@ -202,11 +202,12 @@ test('keys: WASD and arrows give the joystick\'s world deltas; W walks just unde
   assert.equal(len(intentOf({ keys: new Set(['KeyW']), menuHidden: false })), 0, 'the Esc menu stops the keys');
   assert.equal(len(intentOf({ keys: new Set(['KeyW']), ghost: true })), 0, 'a ghost does not walk');
   assert.equal(len(intentOf({ keys: new Set(['KeyW']), page: true })), 0, 'nor somebody reading a page (M-044)');
+  assert.equal(len(intentOf({ keys: new Set(['KeyW']), game: true })), 0, 'the keys are the little game\'s (M-125)');
   assert.equal(len(intentOf({ keys: new Set(['KeyW']), paused: true })), 0, 'nobody walks while the TV edits the layout (M-025)');
 });
 
 /** Runs the desktop keydown handler from play.ts on a list of key presses; returns what it clicked or pressed. */
-function keydown(events: { code: string; at: number; repeat?: boolean }[], { ghost = false, sheetAt = 0, knockReady = true, pingReady = true, sheetOpen = true, picked = undefined as number | undefined, pollOpen = false, pad = false, page = false, climb = false, pc = false } = {}) {
+function keydown(events: { code: string; at: number; repeat?: boolean }[], { ghost = false, sheetAt = 0, knockReady = true, pingReady = true, sheetOpen = true, picked = undefined as number | undefined, pollOpen = false, pad = false, page = false, climb = false, pc = false, hot = false, film = false } = {}) {
   const src = grab("    window.addEventListener('keydown', (e) => {\n      if (e.repeat) return;", '    }, { signal: controller.signal });\n');
   const clicks: string[] = [];
   const button = (name: string) => ({ click: () => clicks.push(name) });
@@ -218,20 +219,25 @@ function keydown(events: { code: string; at: number; repeat?: boolean }[], { gho
   const haunt = { querySelector: (sel: string) => button(sel) };
   let now = 0;
   new Function('window', 'performance', 'root', 'haunt', 'knock', 'ping', 'assist', 'ghost', 'sheetAt', 'controller', 'send', 'setPressing',
-    'sheetOpen', 'picked', 'choose', 'discard', 'pollOpen', 'pad', 'leaf', 'pc', 'blind',
+    'sheetOpen', 'picked', 'choose', 'discard', 'pollOpen', 'pad', 'leaf', 'pc', 'blind', 'mayThrow', 'wind', 'latest', 'moment', 'choices',
     src.replace('press();', 'setPressing();'))(
     { addEventListener: (_t: string, fn: (e: unknown) => void) => { handler = fn; } }, { now: () => now }, root, haunt,
     { disabled: !knockReady, click: () => clicks.push('knock') }, { disabled: !pingReady, click: () => clicks.push('ping') }, { hidden: !climb, click: () => clicks.push('help') },
     ghost, sheetAt, { signal: undefined }, () => {}, () => { pressing = true; clicks.push('E down'); },
     sheetOpen, picked, (i: number) => clicks.push('slot ' + (i + 1)), (i: number) => clicks.push('drop ' + (i + 1)), pollOpen,
     { key: (code: string) => pad && code.startsWith('Digit') && !!clicks.push('pad ' + code.slice(5)) },
-    { open: page, close: () => clicks.push('page away') }, { open: pc, hint: () => clicks.push('hint'), close: () => clicks.push('pc off') }, () => false);
+    { open: page, close: () => clicks.push('page away') }, { open: pc, hint: () => clicks.push('hint'), close: () => clicks.push('pc off') }, () => false, () => hot, () => clicks.push('wind'), { moment: film || undefined }, { hit: () => clicks.push('pull') },
+    { hit() {}, pick: (way: number) => clicks.push('way ' + way) });
   for (const e of events) { now = e.at; handler({ code: e.code, repeat: !!e.repeat }); }
   return { clicks, pressing };
 }
 
 test('E presses USE (held until keyup); 1/2 and A/B answer a lecture, letters only after 0.6 s; auto-repeat ignored', () => {
   assert.deepEqual(keydown([{ code: 'KeyE', at: 0 }, { code: 'KeyE', at: 30, repeat: true }]).clicks, ['E down']);
+  // M-115a: in a moment every E is a tap, and no other key does anything.
+  assert.deepEqual(keydown([{ code: 'KeyE', at: 0 }, { code: 'KeyE', at: 30, repeat: true }, { code: 'KeyG', at: 40 }, { code: 'KeyE', at: 90 }], { film: true, hot: true }).clicks, ['pull', 'pull']);
+  // And at the hammer A and D, or the arrows, choose.
+  assert.deepEqual(keydown([{ code: 'KeyA', at: 0 }, { code: 'ArrowRight', at: 9 }], { film: true }).clicks, ['way 0', 'way 1']);
   assert.deepEqual(keydown([{ code: 'Digit1', at: 100 }, { code: 'Digit2', at: 100 }], { sheetAt: 0 }).clicks, ['answer A', 'answer B']);
   assert.deepEqual(keydown([{ code: 'KeyA', at: 500 }, { code: 'KeyB', at: 599 }], { sheetAt: 0 }).clicks, [], 'A is also "walk left"');
   assert.deepEqual(keydown([{ code: 'KeyA', at: 601 }, { code: 'KeyB', at: 700 }], { sheetAt: 0 }).clicks, ['answer A', 'answer B']);
@@ -240,6 +246,8 @@ test('E presses USE (held until keyup); 1/2 and A/B answer a lecture, letters on
   assert.deepEqual(keydown([{ code: 'Digit1', at: 0 }, { code: 'Digit5', at: 10 }, { code: 'KeyG', at: 20 }], { sheetOpen: false }).clicks,
     ['slot 1', 'slot 5']);
   assert.deepEqual(keydown([{ code: 'KeyG', at: 20 }], { sheetOpen: false, picked: 2 }).clicks, ['drop 3']);
+  // M-115a: with the thermostat in hand in the ending G holds THROW, whatever is picked.
+  assert.deepEqual(keydown([{ code: 'KeyG', at: 20 }], { sheetOpen: false, picked: 2, hot: true }).clicks, ['wind']);
   // M-028: a vote card up: a digit that names a choice votes, any other still picks a slot; your own lecture sheet takes 1/2 first.
   assert.deepEqual(keydown([{ code: 'Digit1', at: 0 }, { code: 'Digit4', at: 10 }, { code: 'Digit5', at: 20 }], { sheetOpen: false, pollOpen: true }).clicks,
     ['vote 1', 'slot 4', 'slot 5']);
@@ -252,7 +260,7 @@ test('E presses USE (held until keyup); 1/2 and A/B answer a lecture, letters on
   assert.deepEqual(keydown([{ code: 'Digit1', at: 0 }, { code: 'KeyE', at: 10 }], { sheetOpen: false, pad: true }).clicks, ['pad 1', 'E down']);
   assert.deepEqual(keydown([{ code: 'Digit1', at: 0 }], { sheetOpen: false, pad: true, pollOpen: true }).clicks, ['pad 1']);
   // The keyup half: E released → tap (doors, hiding) and the hold ends.
-  assert.match(play, /window\.addEventListener\('keyup', \(e\) => \{\s*if \(e\.code !== 'KeyE' \|\| !pressing\) return;\s*release\(\);\s*tap\(\);\s*send\(\);/);
+  assert.match(play, /window\.addEventListener\('keyup', \(e\) => \{\s*if \(e\.code === 'KeyG'\) letFly\(true\);\s*if \(e\.code !== 'KeyE' \|\| !pressing\) return;\s*release\(\);\s*tap\(\);\s*send\(\);/);
 });
 
 test('ghost keys: ←/→ cycle the cameras, E knocks, Q pings (only when ready), E is not USE', () => {

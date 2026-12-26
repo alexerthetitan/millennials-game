@@ -24,17 +24,17 @@ const player = (more: Partial<Player> = {}): Player => ({ character: 'alex', con
 
 test('M-067: every body has its clips, small files, fingers only where the clip moves them', async () => {
   const everybody = ['Idle01', 'Walk', 'Sprint', 'MxArgue1', 'MxPoint1', 'MxNo', 'MxShrug', 'MxDisappointed', 'WalkCarry', 'Happy', 'Scared', 'IdleArms', 'PullVictim',
-    'SlipFallGetUp', 'PickUp', 'PickFromFloor', 'PutDown', 'Pour', 'Throw', 'OpenChest', 'FixKneeling', 'Interact', 'EarWalk', 'Hammer', 'PlaySax', HANDS];
-  const his = ['Idle01', 'IdleWatch', 'Search', 'Possessed', 'PossessedIdle', 'Scratch', 'WalkCarry', 'SlipFallGetUp', ...['Klax', 'Alex', 'Rada', 'Marica'].flatMap((name) => [`Pull_${name}`, `Ear_${name}`]), 'DanceCalus', 'DanceCalusKick', HANDS];
+    'SlipFallGetUp', 'PickUp', 'PickFromFloor', 'PutDown', 'Pour', 'Throw', 'OpenChest', 'FixKneeling', 'Interact', 'EarWalk', 'Hammer', 'Shove', 'Reach', 'Stumble', 'Reel', 'PlaySax', HANDS];
+  const his = ['Idle01', 'IdleWatch', 'Search', 'Possessed', 'PossessedIdle', 'Scratch', 'WalkCarry', 'SlipFallGetUp', ...['Klax', 'Alex', 'Rada', 'Marica'].flatMap((name) => [`Pull_${name}`, `Ear_${name}`]), 'Smash', 'GetUpBack', 'SlipFallBack', 'DanceCalus', 'DanceCalusKick', HANDS];
   for (const who of [...CHARACTERS, 'sebi'] as const) {
     const { all } = await clips(who);
     for (const name of who === 'sebi' ? his : [...everybody, ...who === 'rada' ? ['IdleHat'] : []]) assert.ok(all.has(name), `${who} ${name}`);
     for (const [name, clip] of all) {
       const fingers = clip.tracks.filter((track) => FINGER.test(track.name)).length;
-      assert.equal(fingers, [HANDS, 'PickUp', 'Throw', 'Interact', 'Sprint', 'EarWalk', 'Hammer', 'PlaySax'].includes(name) || /^(Ear_|Dance)/.test(name) ? 30 : 0, `${who} ${name}`);
+      assert.equal(fingers, [HANDS, 'PickUp', 'Throw', 'Interact', 'Sprint', 'EarWalk', 'Hammer', 'Smash', 'PlaySax'].includes(name) || /^(Ear_|Dance)/.test(name) ? 30 : 0, `${who} ${name}`);
       if (name !== HANDS) assert.ok(clip.tracks.some((track) => track.name === 'Hips.position') && clip.tracks.filter((track) => track.name.endsWith('.quaternion')).length >= 22, `${who} ${name}`);
     }
-    assert.ok(statSync(new URL(MOVE_FILES[who])).size < 6.5e5, who);
+    assert.ok(statSync(new URL(MOVE_FILES[who])).size < 7e5, who);
   }
   assert.deepEqual([...(await clips('adita')).all.keys()].sort(), ['CrawlStairs', 'LiftScene', 'MxArgue1', 'MxTalk2']);
 });
@@ -121,7 +121,7 @@ test('M-067: scared only from 16 °C on, standing free, with him hunting close b
 });
 
 /** The packed model without its pictures: Node has nothing to draw them with. */
-async function model(who: 'klax') {
+async function model(who: keyof typeof PLAYER_MODELS) {
   const bytes = readFileSync(new URL(PLAYER_MODELS[who].phone)), length = bytes.readUInt32LE(12), json = JSON.parse(bytes.toString('utf8', 20, 20 + length));
   delete json.images; delete json.textures;
   json.materials = json.materials.map(({ name }: { name: string }) => ({ name }));
@@ -166,4 +166,38 @@ test('M-067: a new round forgets what the hands did in the last one', () => {
   inside.phase = 'lobby';
   room.start();
   assert.ok([...inside.sessions.values()].every((session) => session.act === undefined));
+});
+
+test('M-117: whoever watches the one in the red room’s bed stands quietly: next to no sway, but a breath, in all four', async () => {
+  for (const who of CHARACTERS) {
+    const { gltf } = await clips(who), body = await model(who);
+    const sway = (base: string) => {
+      const rig = createRig(who, body.scene.clone(true), body.animations, gltf.animations), at = new THREE.Vector3();
+      const look = { speed: 0, turn: 0, back: false, hips: 0, doing: { mood: 'still', base, carry: false, reach: false, ear: false, chased: false, scared: false } } as unknown as PlayerLook;
+      const box = { Head: new THREE.Box3(), UpperChest: new THREE.Box3(), LeftFoot: new THREE.Box3() };
+      let step = 0, breath = 0;
+      const first = new THREE.Quaternion();
+      const last = new THREE.Vector3();
+      for (let i = 0; i < 600; i++) {
+        rig.update(1 / 60, look, 1000 + i * 1000 / 60);
+        rig.root.updateMatrixWorld(true);
+        // It has faded in by then.
+        if (i < 40) continue;
+        for (const [name, b] of Object.entries(box)) b.expandByPoint(rig.root.getObjectByName(name)!.getWorldPosition(at));
+        rig.root.getObjectByName('UpperChest')!.getWorldPosition(at);
+        // The shoulder on its chest: the breath, which the usual clip has not.
+        const shoulder = rig.root.getObjectByName('LeftShoulder')!.quaternion;
+        if (i === 40) first.copy(shoulder);
+        breath = Math.max(breath, first.angleTo(shoulder));
+        if (i > 40) step = Math.max(step, at.distanceTo(last));
+        last.copy(at);
+      }
+      const wide = (b: THREE.Box3) => { const s = b.getSize(new THREE.Vector3()); return Math.hypot(s.x, s.z); };
+      return { head: wide(box.Head), chest: wide(box.UpperChest), foot: wide(box.LeftFoot), step, breath };
+    };
+    const quiet = sway('Quiet'), usual = sway('Idle01'), said = `${who}: ${JSON.stringify({ quiet, usual })}`;
+    if (process.env.SAY) console.log(said);
+    assert.ok(quiet.chest < .012 && quiet.head < .018 && quiet.foot < .01 && quiet.step < .001, said);
+    assert.ok(quiet.breath > .012 && quiet.breath < .04, `${who} does not breathe: ${said}`);
+  }
 });

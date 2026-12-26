@@ -7,7 +7,7 @@ import type { Snapshot } from './protocol.ts';
 import { questStep, type Step } from './quest.ts';
 import { goals, lockup, monitor, ro } from './strings.ro.ts';
 
-type State = Pick<Snapshot, 'red' | 'players' | 'windows' | 'heating' | 'temperature' | 'holdTicks'> & Partial<Pick<Snapshot, 'heat' | 'stairs' | 'advice' | 'lockup' | 'quest'>>;
+type State = Pick<Snapshot, 'red' | 'players' | 'windows' | 'heating' | 'temperature' | 'holdTicks'> & Partial<Pick<Snapshot, 'heat' | 'stairs' | 'advice' | 'lockup' | 'quest' | 'finale'>>;
 
 /** The windows that open (AIRING in windows.ts, which would bring all of three.js in here). */
 const PANES = 2, WINDOW_TICKS = 3 * HZ;
@@ -19,17 +19,18 @@ const inFlat = (state: Pick<State, 'stairs' | 'players'>, me?: Character) => {
   const own = state.players.find((p) => p.character === me);
   return !climbing(state) || state.stairs!.floor === 0 && !!own && atHome(0, own);
 };
-/** From 16 °C until it hangs on its wall again, the thermostat has a story of its own (quest.ts). */
-const astray = (state: Pick<State, 'red'>) => !!state.red && state.red.thermostat !== 'hung';
+/** From when he takes it after 16 °C until it hangs on its wall again, the thermostat has a story of its own (quest.ts). */
+const astray = (state: Pick<State, 'red'>) => !!state.red && state.red.thermostat !== 'hung' && state.red.thermostat !== 'wall';
 
 /** "Calorifere 3/8", and of 7 from 16 °C on: Andrei's is behind the red door. Nothing outside our flat. */
-export function radiatorCount(state: Pick<State, 'heat' | 'stairs' | 'red' | 'players'>, me?: Character) {
-  return state.heat && inFlat(state, me) ? monitor.radiators(state.heat.open.length, heaters.length - (state.red ? 1 : 0)) : '';
+export function radiatorCount(state: Pick<State, 'heat' | 'stairs' | 'red' | 'players' | 'finale'>, me?: Character) {
+  // M-115a: in the ending they count for nothing.
+  return state.heat && !state.finale && inFlat(state, me) ? monitor.radiators(state.heat.open.length, heaters.length - (state.red ? 1 : 0)) : '';
 }
 
 /** "Geamuri 1/2": how many stand open, of those that can. Nothing outside our flat. */
-export function windowCount(state: Pick<State, 'windows' | 'stairs' | 'players'>, me?: Character) {
-  return inFlat(state, me) ? monitor.windows(state.windows.length, PANES) : '';
+export function windowCount(state: Pick<State, 'windows' | 'stairs' | 'players' | 'finale'>, me?: Character) {
+  return !state.finale && inFlat(state, me) ? monitor.windows(state.windows.length, PANES) : '';
 }
 
 /** Says for WINDOW_TICKS that a window has opened; after that only the count does. One for each screen. */

@@ -7,6 +7,7 @@ import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { CHARACTERS, type Character } from '../constants.ts';
 import { createFace, type Viseme } from '../characters/face.ts';
+import { createArms, WORKED } from '../characters/arms.ts';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
 import { likeIdle, type How } from '../characters/stances.ts';
@@ -19,8 +20,10 @@ import { turnBone } from '../sebi/talk.ts';
 import { PLAYER_MODELS, prefetchPlayer, type PlayerProfile } from './models.ts';
 import { isMouth, outfit } from './parts.ts';
 import type { Feeling } from './moods.ts';
+import { working } from './catching.ts';
 import type { SlapPose } from './slapping.ts';
 import { ACTS, SAX_CLIP } from './acts.ts';
+import { readClips } from './slaps.ts';
 import { CARRY_MAX, chooseGait, createMoves, FOLD, isStep, pace, SCALE, type Doing, type Gait, type StepGait, type Strides } from './moves.ts';
 
 export interface PlayerLook {
@@ -49,6 +52,10 @@ export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleArms', 'Fix
 const FADE = .25;
 /** M-126: both hands have a long way up to it, and down. */
 const SAX_IN = ITEMS.saxLead / HZ, SAX_OUT = .45;
+/** A film picture's fill is for the dark: in a room as bright as `to` (characters/light.ts) only so much of it is left. */
+const FILL = { from: .03, to: .16, lit: .25 } as const, LUMA = new THREE.Vector3(.2126, .7152, .0722);
+/** Of the film picture's fill, what the eyes take of it. */
+const EYE_FILL = 1.7;
 const leaving = (clip: string | undefined) => SITTING.has(clip ?? '') ? SIT_FADE : clip === 'FixKneeling' || Object.values(ACTS).some((act) => act.clip === clip) ? .15 : clip === 'Happy' || clip === 'Scared' ? .2 : FADE;
 /** M-073: held at their end. SitDown and SitUp have the arms of their clips, SitIdle its own: a longer way between them. */
 const SITTING = new Set(['SitDown', 'SitIdle', 'SitUp']), SIT_FADE = .3;
@@ -58,10 +65,42 @@ function landed(clip: THREE.AnimationClip) {
   if (hips) { const z = hips.values.at(-1)!; hips.values = hips.values.map((v, i) => i % 3 === 2 ? v - z : v); }
   return copy;
 }
+/** M-117: how much of the idle's sway stays for whoever stands near a film camera, and its pace. That clip has no breath of its own: this
+ *  one gets it, `every` so many seconds: the chest rises and falls, the head stays, the shoulders go up a little (radians). */
+const QUIET = { sway: .04, pace: .6, every: 4, chest: .022, shoulders: .025 } as const;
+/** `clip` round its own middle, with next to no sway, and a breath. `bones` as the rig has them before anything moves: turned round, their front to -z. */
+function quiet(clip: THREE.AnimationClip, bones: Record<string, THREE.Object3D>) {
+  const it = clip.clone(), mid = new THREE.Quaternion(), q = new THREE.Quaternion(), long = clip.duration;
+  it.name = 'Quiet';
+  for (const { values, times } of it.tracks) {
+    const size = values.length / times.length, sum = new Array<number>(size).fill(0);
+    for (let i = 0; i < values.length; i += size) {
+      const sign = size === 4 && values[i] * values[0] + values[i + 1] * values[1] + values[i + 2] * values[2] + values[i + 3] * values[3] < 0 ? -1 : 1;
+      for (let k = 0; k < size; k++) sum[k] += values[i + k] * sign;
+    }
+    if (size === 4) {
+      mid.fromArray(sum).normalize();
+      for (let i = 0; i < values.length; i += 4) q.copy(mid).slerp(new THREE.Quaternion().fromArray(values, i), QUIET.sway).toArray(values, i);
+    } else for (let i = 0; i < values.length; i++) { const m = sum[i % size] / times.length; values[i] = m + (values[i] - m) * QUIET.sway; }
+  }
+  // Whole breaths, so that the loop closes.
+  const breaths = Math.max(1, Math.round(long / QUIET.pace / QUIET.every)), keys = Array.from({ length: breaths * 12 + 1 }, (_, i) => long * i / (breaths * 12));
+  for (const [name, x, z, much] of [['UpperChest', 1, 0, -QUIET.chest], ['Neck', 1, 0, QUIET.chest], ['LeftShoulder', 0, 1, QUIET.shoulders], ['RightShoulder', 0, 1, -QUIET.shoulders]] as const) {
+    const n = it.tracks.findIndex((track) => track.name === `${name}.quaternion`), bone = bones[name];
+    if (n < 0 || !bone) continue;
+    const { times, values } = it.tracks[n], from = new THREE.QuaternionLinearInterpolant(times, values, 4);
+    const axis = new THREE.Vector3(-x, 0, -z).applyQuaternion(bone.getWorldQuaternion(new THREE.Quaternion()).invert());
+    it.tracks[n] = new THREE.QuaternionKeyframeTrack(`${name}.quaternion`, keys, keys.flatMap((t) => q.fromArray(from.evaluate(t) as unknown as number[]).normalize()
+      .multiply(mid.setFromAxisAngle(axis, much * (.5 - .5 * Math.cos(2 * Math.PI * breaths * t / long)))).toArray()));
+  }
+  return it;
+}
 /** The step lengths measured (moves.ts pace()). */
 const SHARES = [.25, .45, .65, 1];
 /** M-066: metres between the hands' fingers with the thermostat between them (it is .17 wide). */
 const HELD = .19;
+/** Seconds of the carrying walk: both feet down. */
+const LADEN = 1.86;
 /** The measured steps, once per player and page: the same clips every round, and 480 poses to go through. */
 const strideTables = new Map<Character, Record<StepGait, Strides>>();
 /** M-138: where in each gait a foot leaves the floor. */
@@ -121,6 +160,13 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const stood = (name: string) => bones[name]?.matrixWorld.clone().invert().multiply(model.matrixWorld) ?? new THREE.Matrix4();
   const stands = { chest: stood('UpperChest'), arm: stood('RightUpperArm') };
   const upright = Object.values(bones).map((bone) => ({ bone, q: bone.quaternion.clone(), p: bone.position.clone() }));
+  /** M-115b: the bones as they came, in the model's space; `root`: from there into the space the hips hang in (`rootQ`: that one's turn). */
+  const inModel = model.matrixWorld.clone().invert(), hung = inModel.clone().multiply(bones.Hips?.parent?.matrixWorld ?? model.matrixWorld);
+  const born = {
+    bones: new Map(Object.entries(bones).map(([name, bone]) => [name, inModel.clone().multiply(bone.matrixWorld)])),
+    parents: new Map(Object.entries(bones).map(([name, bone]) => [name, bone.parent && bones[bone.parent.name] === bone.parent ? bone.parent.name : undefined])),
+    root: hung.clone().invert(), rootQ: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().extractRotation(hung)),
+  };
   /** M-040: the light of the spot they stand on. */
   const light = dress(model);
   // A player nobody sees keeps still: the renderer says who was drawn.
@@ -142,7 +188,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   // M-138: in the rest pose too.
   const setoff = createSetOff(model, bones);
   relaxHands(bones, fresh);
-  const fingers = createFingers(bones, clips);
+  const fingers = createFingers(bones, clips), work = createArms(model, bones);
   const mixer = new THREE.AnimationMixer(model);
   const actions = new Map<string, THREE.AnimationAction>();
   const lengths: Record<string, number> = {};
@@ -158,7 +204,9 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     // Held at its end until it has faded out.
     if (leaving(name) === .15 || name === 'SitDown' || name === 'SitUp') { action.setLoop(THREE.LoopOnce, 1); action.clampWhenFinished = true; }
   }
+  const walk = clips.find(({ name }) => name === 'WalkCarry'), laden = walk && [...readClips([walk]).get('WalkCarry')!].filter(({ bone, what }) => what === 'quaternion' && /(Shoulder|UpperArm|LowerArm|Hand)$/.test(bone) && bones[bone]);
   const idle = actions.get('Idle01');
+  if (idle) actions.set('Quiet', mixer.clipAction(quiet(idle.getClip(), bones)).setEffectiveWeight(0).setEffectiveTimeScale(QUIET.pace));
   const ground = strideTables.get(character) ?? { Walk: [[1, 2.3]], Run: [[1, 4.7]], WalkCarry: [[1, .65]], Sprint: [[1, 6]] };
   if (idle && !strideTables.has(character)) {
     const gaits = [...actions].filter(([name]) => isStep(name)) as [StepGait, THREE.AnimationAction][], measured = [idle, ...gaits.map(([, action]) => action)];
@@ -191,13 +239,13 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   if (idle) idle.time = Math.random() * lengths.Idle01;
   let gait: Gait = 'Idle', playing: string | undefined;
   let mouth: Viseme | null = null, feeling: Feeling | undefined;
-  let carry = 0, reach = 0, squeeze = 0, pacing = 0, steps = { scale: 1, share: 1 };
+  let carry = 0, reach = 0, squeeze = 0, pacing = 0, stepping = false, steps = { scale: 1, share: 1 };
   const rest = new Map(POSED.filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
   // M-058: the slap over it. `under`: the bones it has turned, as the clips left them; `legs`, `arms`: its share of those.
   const under = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
-  let slapped = false, legs = 1, arms = 1;
+  let torn = false, pulled = false, slapped = false, legs = 1, arms = 1;
   const goal = new THREE.Quaternion(), shift = new THREE.Vector3();
-  function overlay({ clip, t, weight, reach = 1 }: SlapPose) {
+  function overlay({ clip, t, weight, reach = 1, rise = 0 }: SlapPose) {
     for (const { bone: name, what, at } of clip) {
       const bone = bones[name];
       if (!bone) continue;
@@ -205,7 +253,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       if (share < .001) continue;
       if (!under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() });
       const v = at(t);
-      if (what === 'position') bone.position.lerp(shift.set(v[0] * reach, v[1], v[2] * reach), share);
+      if (what === 'position') { bone.position.lerp(shift.set(v[0] * reach, v[1], v[2] * reach), share); bone.position.y += rise; }
       else bone.quaternion.slerp(goal.set(v[0], v[1], v[2], v[3]), share);
     }
   }
@@ -220,7 +268,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const rig = {
     root, meshes, ground, light, face, stands,
     /** M-106: whoever poses them from outside puts the bones back before the next update, and has the clothes follow. */
-    bones, settle,
+    bones, settle, born,
     height: PLAYER_MODELS[character].top,
     /** Somebody drew them since the last update. */
     get drawn() { return drawn; },
@@ -253,12 +301,12 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       drawn = false;
       turns++;
       const { doing } = look;
-      const was = gait;
       // M-138: on the spot, their feet go round when their hips do, not when their look does.
       gait = chooseGait(look.speed, setoff.turn, gait, look.back, doing.chased && actions.has('Sprint'),
         doing.carry && actions.has('WalkCarry') ? ground.WalkCarry.at(-1)![1] * CARRY_MAX : 0);
       // The steps follow the speed smoothly: page and snapshot clocks jitter against each other.
-      pacing = isStep(was) ? pacing + (look.speed - pacing) * Math.min(1, dt * 5) : look.speed;
+      // (M-138: also while a walk fades out, or its steps would grow short in one frame.)
+      pacing = stepping ? pacing + (look.speed - pacing) * Math.min(1, dt * 5) : look.speed;
       // Any step ends it, and a dance ends with a turn of the head too.
       if (doing.act && (isStep(gait) || doing.act.loop && gait !== 'Idle')) ended = doing.act.key;
       const act = doing.act && doing.act.key !== ended && actions.has(doing.act.clip) ? doing.act : undefined;
@@ -272,9 +320,10 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       else if (sits === 'SitDown' && sitFor > lengths.SitDown - SIT_FADE) sits = 'SitIdle';
       // Up, or something else takes over: a step, somebody's hand.
       if (sits === 'SitUp' && (sitFor > lengths.SitUp - FADE || gait !== 'Idle' || act || look.slap || doing.ear || doing.carry)) sits = undefined;
-      const still = gait === 'Idle' && !act && !sits;
+      // (No fidgeting with something in the arms, nor in somebody's hands.)
+      const still = gait === 'Idle' && !act && !sits && !look.slap && !doing.carry;
       const move = moves.update(now / 1000, doing.mood, still);
-      const want = sits ?? (act ? act.clip : gait !== 'Idle' ? gait : doing.scared && actions.has('Scared') ? 'Scared' : move?.clip ?? doing.base);
+      const want = sits ?? (act ? act.clip : gait !== 'Idle' ? gait : doing.scared && actions.has('Scared') ? 'Scared' : move?.clip ?? (actions.has(doing.base) ? doing.base : 'Idle01'));
       if (want !== playing) {
         const action = actions.get(want), before = playing && actions.get(playing);
         // From its first frame, unless it is still fading out from last time.
@@ -309,11 +358,13 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         sum += w;
       }
       let short = 0;
+      stepping = false;
       for (const [name, action] of actions) {
         let w = sum ? weights.get(name)! / sum : 0;
         // (The one that just began has no weight yet when no time has passed: their first frame.)
         if (!w && action !== idle && name !== playing) { if (action.enabled && action.isScheduled()) action.stop(); continue; }
         if (isStep(name)) {
+          stepping = true;
           const at = pace(ground[name], pacing, name === 'WalkCarry' ? CARRY_MAX : SCALE.max);
           action.timeScale = at.scale * (look.back ? -1 : 1);
           short += w * (1 - at.share);
@@ -335,8 +386,12 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       // The legs keep walking, the arms keep what they carry. From the first frame of a slap on, eased only within it.
       const { slap } = look, quick = slap && slapped ? 8 : 1e6;
       slapped = !!slap;
+      const busy = working(slap);
+      pulled = !!busy?.work?.hands.Right?.held;
+      if (pulled) torn = true; else if (!doing.carry) torn = false;
       legs = slap?.whole ? 1 : ease(legs, gait === 'Idle', quick);
-      arms = ease(arms, !doing.carry, quick);
+      // (M-115a: with the hands put somewhere the pose keeps its arms until it is gone.)
+      arms = ease(arms, !doing.carry || !!busy, quick);
       for (let it = slap; it; it = it.over) overlay(it);
       // M-061: what he makes them drop leaves the arms as fast as his clip comes in.
       carry = ease(carry, doing.carry, slap?.whole ? 20 : 6);
@@ -347,16 +402,22 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       // Sebi's carry, a little lower and wider (their arms hang closer in): upper arms forward, forearms level, the
       // hands a thermostat apart.
       // M-067: the walk that carries has its own arms.
-      const arm = carry * (1 - (weights.get('WalkCarry') ?? 0));
-      if (arm > .01) for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) {
+      // M-115a: and as far as another pose has them, they are not the carry's to bend.
+      const free = busy ? 1 - busy.weight * (busy.work!.hands.Right?.held ?? 1) : 1, arm = carry * (1 - (weights.get('WalkCarry') ?? 0)) * free;
+      // Standing, the arms are that walk's too, with both feet down: the idle's own arms may be at a face or a hip.
+      if (arm > .01 && laden) for (const { bone: name, at } of laden) {
+        const bone = bones[name], v = at(LADEN + Math.sin(now / 1000 * 1.7) * .02);
+        if (!under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() });
+        bone.quaternion.slerp(goal.set(v[0], v[1], v[2], v[3]), arm);
+      } else if (arm > .01) for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) {
         turnBone(model, bones[side + 'UpperArm'], -24 * arm, 0, 5 * inward * arm);
         turnBone(model, bones[side + 'LowerArm'], -56 * arm, 8 * inward * arm, 0);
       }
       // M-066: the forearms close until both hands are at the thermostat's sides, whatever the clip does.
-      const wide = carry > .3 && doing.carry && doing.holds.Left === 'Grip';
+      const wide = carry > .3 && free > .6 && doing.carry && doing.holds.Left === 'Grip';
       if (!wide) squeeze = Math.max(0, squeeze - dt * 120);
       if (squeeze || wide) {
-        for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) turnBone(model, bones[side + 'LowerArm'], 0, squeeze * inward, 0);
+        for (const [side, inward] of [['Left', -1], ['Right', 1]] as const) turnBone(model, bones[side + 'LowerArm'], 0, squeeze * inward * free, 0);
         const left = bones.LeftMiddleIntermediate, right = bones.RightMiddleIntermediate;
         if (wide && left && right) squeeze = THREE.MathUtils.clamp(squeeze + (left.getWorldPosition(a).distanceTo(right.getWorldPosition(b)) - HELD) * Math.min(1, dt * 6) * 100, 0, 50);
       }
@@ -379,6 +440,10 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       }
       setoff.update(dt, { yaw: yaw + (slap?.turn ?? 0), hips, walks, steps: walks || gait !== 'Idle', ease: EASE, jumped: look.jumped || !!slap?.whole,
         free: !slap && !act && !sits && !doing.ear && !doing.reach });
+      if (busy) {
+        for (const name of WORKED) { const bone = bones[name]; if (bone && !rest.has(bone) && !under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() }); }
+        work(busy.work!, busy.weight);
+      }
       // The clothes and the forearms, to the pose as it is now.
       settle();
       if (look.feeling !== feeling) { feeling = look.feeling; face.setMood(feeling?.mood ?? 'neutral', feeling?.strength); }
@@ -386,22 +451,34 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       face.update(dt);
       // M-066: last, what the hands hold. A gesture a step has ended holds nothing; a slap has its own open palm, and what it
       // makes them drop is gone from the fingers too.
-      fingers.lay(dt, slap && (slap.whole || !doing.carry) || doing.act && !act ? {} : doing.holds);
+      fingers.lay(dt, busy ? busy.work!.holds : slap && (slap.whole || !doing.carry) || doing.act && !act ? {} : doing.holds);
     },
     /** The mouth of a line, cue by cue, and null at its end (nobody but Sebi has recorded lines yet). */
     speak(shape: Viseme | null) { mouth = shape; },
     /** Where the hands meet, world space (a carried thermostat sits there). */
     holdPoint(out: THREE.Vector3) {
-      return carry < .3 ? undefined : betweenHands(bones, out);
+      // M-115a: torn out of his hand it is in the right one first, and comes between both as that arm comes in.
+      const right = torn ? bones.RightMiddleIntermediate ?? bones.RightHand : undefined;
+      if (carry < .3 && !right) return undefined;
+      const point = betweenHands(bones, out);
+      if (!point || !right) return point;
+      const apart = right.getWorldPosition(b).distanceTo(point) * 2, one = THREE.MathUtils.smoothstep(apart, HELD, HELD + .3);
+      if (one < .02 && !pulled) torn = false;
+      return point.lerp(b, one);
     },
-    /** Their colours times `level` (a dark room, a lamp close by), `glow` of them as self-light (the camera wall), and
-     *  `grey`: a dropped phone. */
-    paint(level: number, glow: number, grey?: THREE.Color) {
+    /** Their colours times `level` (a dark room, a lamp close by), `glow` of them as self-light (the camera wall),
+     *  `grey`: a dropped phone, and `fill`: a little more on the face (a film picture, M-115a). */
+    paint(level: number, glow: number, grey?: THREE.Color, fill = 0) {
+      if (fill) { const { rest, lamp } = light, on = LUMA.dot(rest[0]) + LUMA.dot(lamp[0]); fill *= 1 - (1 - FILL.lit) * THREE.MathUtils.smoothstep(on, FILL.from, FILL.to); }
       for (const m of materials) {
         m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
         if (grey) m.color.multiply(grey);
         // Not greyed: a dropped player in a dark room still has to be found on the cameras.
-        m.emissive.copy(m.userData.glow as THREE.Color).multiplyScalar(glow);
+        // The eyes a little more than the face: they lie in the shade of the brows (at three times as much the iris washes out).
+        const more = m.userData.fills ? fill : m.userData.unshaded && /_Eye/.test(m.name) ? fill * EYE_FILL : 0;
+        // Of the self-light, how much is not fill: all that the back of the head gets (gpu/person.ts).
+        if (m.userData.fills) m.userData.bare = more ? glow / (glow + more) : 1;
+        m.emissive.copy(m.userData.glow as THREE.Color).multiplyScalar(glow + more);
       }
     },
     dispose() {

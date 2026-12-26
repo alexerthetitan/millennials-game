@@ -1,13 +1,11 @@
 export const heatLogo = new URL('./brand/logo-da-caldura-transparent.webp', import.meta.url).href;
 import type { Destination, Snapshot } from './protocol.ts';
-import { HZ, STARS } from './constants.ts';
+import { FACES } from './brand/faces.ts';
+import { COLORS } from './constants.ts';
 import { monitor, recap, ro } from './strings.ro.ts';
 
 const lock = `<svg viewBox="0 0 32 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
   <rect x="3" y="15" width="26" height="18" rx="4"/><path d="M8 15V10a8 8 0 0 1 16 0v5M16 21v6"/></svg>`;
-
-/** The third star's limit, in minutes: the same sum as the server's (server/room.ts, stars()). */
-export const starMinutes = (state: Pick<Snapshot, 'extra'>) => Math.round((STARS.fastTicks + (state.extra ?? 0)) / HZ / 60);
 
 /** M-028: 0–3 stars, filled and empty, with a label for screen readers. */
 export function starRow(n: number, className = 'stars') {
@@ -37,14 +35,16 @@ export function levelScreen(state: Snapshot, navigate: (target: Destination) => 
   return section;
 }
 
-export function resultScreen(state: Snapshot, navigate?: (target: Destination) => void) {
+/** `again`, on the TV: on from before the death with that number (M-123). */
+export function resultScreen(state: Snapshot, navigate?: (target: Destination) => void, again?: (n: number) => void) {
   const section = document.createElement('section');
   section.className = 'levels result';
+  const deaths = state.phase === 'lost' && state.choices || [];
   section.innerHTML = `<img src="${heatLogo}" alt="${ro.title}">
-    <h1>${state.phase === 'won' ? ro.win : state.allOut ? ro.loseGhosts : ro.lose}</h1>
+    <h1>${state.phase === 'won' ? ro.win : state.broken ? ro.loseBroken : ro.loseGhosts}</h1>
     <h2>${monitor.degrees(state.temperature)}</h2>
     ${state.phase === 'won' && state.recap?.stars ? starRow(state.recap.stars, 'stars earned')
-      + `<ul class="rules">${recap.rules(starMinutes(state)).map((rule, i) => `<li class="${i < state.recap!.stars! ? 'on' : ''}">${'★'.repeat(i + 1)} ${rule}</li>`).join('')}</ul>` : ''}`;
+      + `<ul class="rules">${recap.rules.map((rule, i) => `<li class="${i < state.recap!.stars! ? 'on' : ''}">${'★'.repeat(i + 1)} ${rule}</li>`).join('')}</ul>` : ''}`;
   if (!navigate && state.phase === 'won') {
     section.classList.add('celebration');
     const confetti = document.createElement('div');
@@ -59,10 +59,25 @@ export function resultScreen(state: Snapshot, navigate?: (target: Destination) =
     }
     section.append(confetti);
   }
+  if (!navigate && deaths.length > 1) section.insertAdjacentHTML('beforeend', `<p>${ro.chooseOnTv}</p>`);
   if (navigate) {
+    if (deaths.length > 1) section.insertAdjacentHTML('beforeend', `<h3>${ro.chooseDeath}</h3>`);
+    if (deaths.length) {
+      const list = document.createElement('div');
+      list.className = 'result-actions deaths';
+      for (const { n, who } of deaths) {
+        const button = document.createElement('button'), one = deaths.length < 2;
+        button.className = one ? 'primary tape' : 'death';
+        if (one) button.textContent = ro.retry;
+        else button.innerHTML = `<span class="faces">${who.map((c) => `<span class="avatar" style="--c:${COLORS[c]}"><img src="${FACES[c]}" alt="" draggable="false"></span>`).join('')}</span><b>${ro.before(who.map((c) => ro.characters[c]))}</b>`;
+        button.onclick = () => again?.(n);
+        list.append(button);
+      }
+      section.append(list);
+    }
     const actions = document.createElement('div');
     actions.className = 'result-actions';
-    for (const [target, title] of [['replay', ro.replay], ['select', ro.levels], ['lobby', ro.back]] as const) {
+    for (const [target, title] of ([['replay', ro.replay], ['select', ro.levels], ['lobby', ro.back]] as const).filter(([target]) => target !== 'replay' || !deaths.length)) {
       const button = document.createElement('button');
       button.textContent = title;
       if (target === 'replay') {

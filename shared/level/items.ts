@@ -207,9 +207,6 @@ const ON_TOP: Record<string, { piece: string; y: number }> = {
   livingSofa: { piece: 'livingSofa', y: .5 },
 };
 
-/** M-110: the items whose place Marică's PC shows, in this order. */
-export const TIPS = ['cheie', 'ulei', 'siguranta'] as const satisfies readonly ItemKind[];
-export type TipId = typeof TIPS[number];
 /** M-110: what lies in the flat (Xer, 25 Dec: 20 for four players, a bag's five for each; random places). Alone: one of each of
  *  the flat's own. From two on the floors' finds too. The wrench stays one: it heats twice for the whole round.
  *  M-126: the one saxophone comes on top. */

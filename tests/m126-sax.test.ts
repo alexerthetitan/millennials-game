@@ -10,6 +10,7 @@ import { ACTS as ACTS_OF_HEAT, HZ, ITEMS } from '../shared/constants.ts';
 import { landmarks, stairPoints, toRed, type Point } from '../shared/level/apartment.ts';
 import { ITEM_KINDS, itemsFor, type ItemKind } from '../shared/level/items.ts';
 import { pickedUse } from '../shared/level/picked.ts';
+import { struggleAt } from '../shared/level/struggle.ts';
 import { TOP } from '../shared/level/stairs.ts';
 import { ACTS } from '../shared/players/acts.ts';
 import { createCatching } from '../shared/players/catching.ts';
@@ -315,5 +316,27 @@ test('from 16 °C on he neither dances nor stops: it is a loud noise that brings
     }
     assert.ok(near < before - .5, `he comes: ${before.toFixed(2)} to ${near.toFixed(2)}`);
     assert.equal((t.room as unknown as { saxPlays: number }).saxPlays, 0);
+  }
+});
+
+test('any moment ends it at once: a chase, the hammer, the door, the PC on by itself', () => {
+  type Starts = { chase(id: 'struggle', who: Session, stand: unknown): boolean; grapple(who: Session): void; holdDoor(lost: number): void; haunting(): void; finale?: unknown; haunted: { tick(): void; view?: unknown } };
+  const begin: Record<string, (r: Starts, who: Session) => void> = {
+    chase: (r, who) => { assert.ok(r.chase('struggle', who, struggleAt(who.pose, []))); },
+    hammer: (r, who) => { r.finale = { kept: 0 }; r.grapple(who); },
+    door: (r) => r.holdDoor(0),
+    pc: (r) => { r.haunted.tick = () => { r.haunted.view = {}; }; r.haunting(); },
+  };
+  for (const [name, now] of Object.entries(begin)) {
+    const t = start();
+    t.use();
+    assert.ok(t.inside.items.tune && t.snap().sebi!.dance, name);
+    now(t.room as unknown as Starts, t.alex);
+    assert.equal(t.inside.items.tune, undefined, name);
+    assert.equal(t.inside.sebi.stunned, 0, name);
+    assert.equal(t.alex.act, undefined, name);
+    // And none begins under it.
+    t.press();
+    assert.equal(t.inside.items.tune, undefined, `${name}: not during it`);
   }
 });

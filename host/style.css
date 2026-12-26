@@ -20,7 +20,7 @@
 .modes .locked .doodle { position: absolute; right: calc(-14 * var(--u)); top: calc(-8 * var(--u)); width: calc(150 * var(--u)); opacity: .17; fill: none; stroke: var(--cream); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round }
 .modes .message { position: absolute; inset: auto 0 calc(-32 * var(--u)); text-align: center; font-size: calc(18 * var(--u)); font-weight: 800 }
 
-.lobby { position: absolute; inset: 0; width: calc(1184 * var(--u)); height: calc(652 * var(--u)); margin: auto; display: grid; grid-template-columns: 1.06fr 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: calc(14 * var(--u)) calc(34 * var(--u)) }
+.lobby { position: absolute; inset: 0; width: calc(1184 * var(--u)); height: calc(652 * var(--u)); margin: auto; display: grid; grid-template-columns: 1.06fr 1fr; grid-template-rows: minmax(0, 1fr); gap: calc(34 * var(--u)) }
 .lobby .left { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: calc(16 * var(--u)); min-height: 0; min-width: 0 }
 .lobby .brand { width: 100%; height: 100%; min-height: 0 }
 .ticket { display: flex; align-items: center; gap: calc(26 * var(--u)); border-radius: calc(30 * var(--u)); padding: calc(20 * var(--u)) }
@@ -29,14 +29,6 @@
 #code { display: block; font-size: calc(78 * var(--u)); font-weight: 900; line-height: 1; letter-spacing: .06em; color: var(--sun); margin: calc(2 * var(--u)) 0 calc(8 * var(--u)) }
 .ticket p { font-size: calc(19 * var(--u)); font-weight: 700; line-height: 1.3; overflow-wrap: anywhere }
 .team { border-radius: calc(34 * var(--u)); padding: calc(24 * var(--u)) calc(28 * var(--u)) calc(16 * var(--u)); display: grid; grid-template-rows: auto minmax(0, 1fr); grid-auto-rows: auto; gap: calc(12 * var(--u)) }
-.lobby > .team { grid-area: 1 / 2 / span 2 }
-/* The difficulty, under the logo and the code. */
-#lasting { grid-area: 2 / 1; display: grid; grid-template-columns: auto repeat(3, 1fr); align-items: center; gap: calc(12 * var(--u)); border-radius: calc(26 * var(--u)); padding: calc(12 * var(--u)) calc(14 * var(--u)) calc(12 * var(--u)) calc(22 * var(--u)) }
-#lasting h2 { font-size: calc(22 * var(--u)); font-weight: 800 }
-#lasting button { display: grid; padding: calc(7 * var(--u)); border: 0; border-radius: calc(18 * var(--u)); background: rgb(255 255 255 / .12); color: inherit; line-height: 1.15 }
-#lasting b { font-size: calc(24 * var(--u)); font-weight: 900 }
-#lasting small { font-size: calc(17 * var(--u)); font-weight: 800 }
-#lasting button[aria-checked="true"] { background: var(--sun); color: var(--navy) }
 .team header { display: flex; justify-content: space-between; align-items: baseline }
 .team h1 { font-size: calc(40 * var(--u)) }
 #count { font-size: calc(28 * var(--u)); font-weight: 900 }
@@ -66,6 +58,13 @@
 .result-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 1.3em }
 .result-actions button { min-width: 10em }
 .result-actions .primary { width: auto; padding-inline: 2em }
+.result h3 { font-size: calc(30 * var(--u)); font-weight: 900 }
+.result-actions .death { display: grid; justify-items: center; gap: .5em; padding: 1em 1.2em }
+.death .faces { display: flex; gap: .3em }
+.death .faces > * { width: calc(110 * var(--u)); height: calc(110 * var(--u)) }
+/* M-123: with deaths to choose from, the whole screen fits: a smaller logo, less air. */
+.result:has(.deaths) > img { height: 20dvh }
+.result:has(.deaths) { gap: 1.4dvh }
 .monitor .exit { position: absolute; z-index: 7; bottom: 1.1vh; left: 50%; transform: translateX(-50%); font-size: clamp(12px,1vw,20px); padding: .38em 1em }
 .monitor:not(.horror) .exit { background: rgb(13 24 50 / .8) }
 .monitor.horror .exit { background: rgb(38 10 15 / .8); color: #f0e6d4; border-color: rgb(214 72 72 / .5) }
@@ -81,6 +80,12 @@
 /* M-033, ?blood=red (redblood.ts): the same picture, and what is red stays red. */
 .monitor.horror.redblood #feeds { filter: url(#redblood) }
 /* The lamp (M-109) speaks in colours: until the bathroom is open, the cameras see them. */
+/* M-115a: a film camera has the whole screen: nothing of the security cameras, not their grey either. */
+.monitor.horror.film #feeds { filter: brightness(1.55) contrast(1.06) }
+/* M-117: the red room's film: colder and darker than the kitchen's; and black for whoever is caught in there. */
+.monitor.horror.film.possessed #feeds { filter: grayscale(.45) brightness(1.15) contrast(1.18) }
+.monitor.blackout { background: #000 }
+.monitor.blackout #feeds { visibility: hidden }
 .monitor.horror.lamplight #feeds { filter: grayscale(.12) brightness(1.9) contrast(1.12) }
 
 /* M-028: the vote over the middle tile of the camera wall (the HUD's place). */
@@ -168,8 +173,7 @@
 .monitor .tv-inset.zoom figcaption { background: #000c; color: #ff4b55 }
 @keyframes inset-in { from { opacity: 0; transform: translateY(8%) scale(.92) } }
 @keyframes inset-zoom { from { transform: scale(.34); opacity: .4 } }
-/* M-119: the end of Proprietara's evening is a scene: nothing of the cameras is on it. */
-.monitor.horror.film #feeds { filter: brightness(1.55) contrast(1.06) }
+/* (M-119's scene too.) */
 .monitor.film :is(.tv-inset, .tv-omen, .tv-floor, .announce, .exit) { display: none }
 @media (prefers-reduced-motion: reduce) { .monitor .tv-inset.red, .monitor .tv-inset.zoom { animation: none } }
 
@@ -314,3 +318,6 @@
 .santas-film video[hidden] { visibility: hidden }
 .santas-film i { position: absolute; inset: 0; background: #000; opacity: 0 }
 .monitor .snatch-lids { position: absolute; inset: 0; z-index: 10; width: 100%; height: 100%; pointer-events: none }
+
+/* M-125: Marică's PC comes on by itself, over everything on this page, frames and all. */
+.haunted-film { position: fixed; inset: 0; z-index: 12; width: 100%; height: 100%; background: #04050a; touch-action: none }

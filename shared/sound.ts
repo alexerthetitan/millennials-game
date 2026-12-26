@@ -158,6 +158,8 @@ export const MIX = {
   film: .7,
   /** M-095: the film of the snatch on a phone, under the TV's. */
   filmPhone: .55,
+  /** M-125: Marică's PC by itself: the TV's, a phone's under it; the fingers on the one screen they are on. */
+  haunted: .9, hauntedPhone: .5, fingers: 1,
 } as const;
 const sfx = (name: string) => new URL(`./audio/sfx/${name}.m4a`, import.meta.url).href;
 /** M-116 (tools/sound/horror.py); the takes of a sprite lie in ./sprites.ts. */
@@ -271,6 +273,25 @@ export const SOUNDS = {
     thump(ctx, out, at, 290, 120, .1, .85);
     grit(ctx, out, at + .004, .07, 620, .4);
   } },
+  /** M-115a: the radiators at full heat: water rushing through iron. */
+  heatRoar: { mix: 'house', synth(ctx, out, at) { grit(ctx, out, at, 1.25, 240, .55); grit(ctx, out, at + .05, 1.15, 900, .16); for (const t of [.18, .52, .9]) ring(ctx, out, at + t, 310 + 90 * t, .16, .07); } },
+  /** His hammer on the thermostat: the same iron, a table under it, plastic and a spring in between. */
+  hammerSmash: { mix: 'events', synth(ctx, out, at) {
+    grit(ctx, out, at, .04, 3000, .8);
+    thump(ctx, out, at, 170, 46, .3, 1);
+    thump(ctx, out, at, 420, 190, .07, .4);
+    grit(ctx, out, at + .02, .22, 1500, .5);
+  } },
+  /** It flies; it lands in a hand; it sizzles in one. */
+  throwWhoosh: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .32, 1100, .5); sweep(ctx, out, at, 260, 520, .28, .06, 'sine'); } },
+  /** The push and his fall: two hands on a shirt, a wooden chair going over, a heavy man on the tiles. All of it low. */
+  shoveHit: { mix: 'events', synth(ctx, out, at) { thump(ctx, out, at, 130, 52, .16, .65); grit(ctx, out, at, .06, 600, .4); } },
+  chairFall: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .14, 420, .3); for (const [t, k] of [[.12, 1], [.21, .55], [.3, .3]]) { thump(ctx, out, at + t, 190, 88, .09, .45 * k); grit(ctx, out, at + t, .04, 750, .35 * k); } } },
+  bodyFall: { mix: 'events', synth(ctx, out, at) { thump(ctx, out, at, 96, 34, .34, .7); grit(ctx, out, at, .1, 330, .4); thump(ctx, out, at + .13, 120, 50, .16, .3); } },
+  /** One slip of his teeth on each other (M-106's strokes). */
+  teethSlip: { mix: 'events', files: Array.from({ length: 6 }, (_, i) => new URL(`./granny/audio/teeth-${i + 1}.m4a`, import.meta.url).href), synth(ctx, out, at) { grit(ctx, out, at, .09, 900, .4); } },
+  catchIt: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .05, 1400, .6); thump(ctx, out, at, 210, 110, .08, .5); } },
+  handSizzle: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .55, 6200, .28); grit(ctx, out, at + .1, .4, 4100, .14); } },
   /** M-058: a flat hand on a cheek: a dry crack, the skin under it, hardly any body. */
   slap: { mix: 'events', synth(ctx, out, at) {
     const crack = noise(ctx, .09), high = ctx.createBiquadFilter();
