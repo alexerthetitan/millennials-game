@@ -97,7 +97,7 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
         const walk = stride(Math.atan2(-vx, -vz) - at.yaw, back);
         back = walk.back;
         hips = walk.hips;
-      } else back = false;
+      } else if (speed < .01 || player.held === 'ear') back = false; // M-138: only once they stand: the walk still plays, and would turn round
       rig.update(step, { speed, turn, back, hips, jumped, doing: doing(player, state), slap: sight.slap, feeling: sight.feeling }, now);
       jumped = false;
       // Its shadow slides along (a flat disc in the group).

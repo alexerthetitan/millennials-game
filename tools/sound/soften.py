@@ -8,9 +8,9 @@ root = pathlib.Path(__file__).resolve().parents[2]; T = tempfile.TemporaryDirect
 def was(path):
     f = pathlib.Path(T.name) / path.replace('/', '_')
     f.write_bytes(subprocess.run(['git', '-C', str(root), 'show', 'c274bd5:' + path], capture_output=True, check=True).stdout); return read(str(f))
-def put(path, y, long=None, end=.08, kbps=96):
+def put(path, y, long=None, end=.08, kbps=96, to=None):
     old = was(path); n = int((long or len(old) / R) * R); y = np.r_[y, np.zeros(max(0, n - len(y)))][:n]
-    y = at(fade(y, .002, end), loud(old)); c = db(-1); y = y if peak(y) < -1 else np.where(np.abs(y) > c * .7, np.sign(y) * c * (.7 + .3 * np.tanh((np.abs(y) / c - .7) / .3)), y); write(str(root / path), y, kbps)
+    y = at(fade(y, .002, end), loud(old)); c = db(-1); y = y if peak(y) < -1 else np.where(np.abs(y) > c * .7, np.sign(y) * c * (.7 + .3 * np.tanh((np.abs(y) / c - .7) / .3)), y); write(str(root / (to or path)), y, kbps)
     print(f'{path}  {len(y) / R:.2f} s  {loud(old):.1f} -> {loud(y):.1f}')
 def slow(x, k):  # lower by k, as long as before
     f = pathlib.Path(T.name); write(str(f / 'a.wav'), x, 0, 'pcm_f32le')
@@ -33,12 +33,11 @@ door = add((at(band(grain, 70, 800, 3), -20), 0), (at(body, -25), 0), (at(band(r
 put(S + 'redDoorCreak.m4a', band(np.tanh(at(door, -12) * 2.2), 50, 900, 3), end=.5)
 # The scare's floorboard: other wood than the door now, short and low.
 put(S + 'omenCreak.m4a', band(rate(wood[0], .6), 90, 900, 3), end=.3)
-# The thermostat torn off: plaster and plastic an octave lower, a thud in the wall.
+# Only for the snatch by the thermostat (tools/snatch/sound.py); in the game Xer wanted the old one back. Plaster and plastic an octave lower, a thud in the wall.
 rip = was(S + 'thermostatRip.m4a')
-put(S + 'thermostatRip.m4a', np.tanh(at(add((at(band(rate(rip, .42), 120, 2200, 2), -20), 0), (at(band(rate(thud, .85), 45, 600), -21), .02)), -10) * 1.6), long=.8, end=.25)
-# Doors, the valve of a radiator, a window's old hinge: the same recordings, lower and without their edge.
-put(S + 'doorOpen.m4a', band(slow(was(S + 'doorOpen.m4a'), .7), 60, 2000, 2))
-put(S + 'radiatorTurn.m4a', add((at(band(slow(was(S + 'radiatorTurn.m4a'), .4), 120, 1800, 2), -20), 0), (at(band(slow(was(S + 'radiatorTurn.m4a'), .25), 80, 700, 2), -23), 0)))
+put(S + 'thermostatRip.m4a', np.tanh(at(add((at(band(rate(rip, .42), 120, 2200, 2), -20), 0), (at(band(rate(thud, .85), 45, 600), -21), .02)), -10) * 1.6), long=.8, end=.25, to='tools/snatch/rip.m4a')
+# A window's old hinge, and a door only for the snatch: the same recordings, lower and without their edge.
+put(S + 'doorOpen.m4a', band(slow(was(S + 'doorOpen.m4a'), .7), 60, 2000, 2), to='tools/snatch/door.m4a')
 put(S + 'windowOpen-1.m4a', band(tame(slow(was(S + 'windowOpen-1.m4a'), .6), 4), 50, 1500, 2))
 # A ghost's ping: a low, soft knock on wood that hums on, where it was a glass bell at 3.2 kHz.
 t = np.arange(int(1.1 * R)) / R

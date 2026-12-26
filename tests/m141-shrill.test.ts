@@ -19,7 +19,8 @@ const VOICES = /^shared\/(audio\/(players|sebi)\/|adita\/audio\/A|granny\/audio\
 /** The same weight for a thin steady tone above 8 kHz, up to the end of hearing: voices and exceptions of `TONE` too (M-129 found them). */
 const WHINE = -25;
 
-/** By name, each with its reason. Take a line out when its sound is changed. */
+const OLD = 'Xer listened to both and wanted the old one back (clip 22, 26 Dec 2026)';
+/** By file or by name in `SOUNDS`, each with its reason. Take a line out when its sound is changed. */
 const ALLOWED: Record<string, string> = {
   'shared/adita/audio/A01_buna_dimineata.m4a': 'Adiță\'s own voice, sung out; Xer approved his lines',
   'shared/adita/audio/S01_scare_hit.m4a': 'approved by Xer (M-116)',
@@ -27,6 +28,7 @@ const ALLOWED: Record<string, string> = {
   'host/win/win-cutscene.mp4': 'the same songs', 'client/film/win.m4a': 'the same songs',
   'shared/granny/audio/show.m4a': 'her TV show: people singing and talking; its single high tones are out',
   'shared/audio/arcade/tune.m4a': 'the old PC game\'s tune (M-125): its first note is 1.56 kHz for .18 s',
+  'shared/audio/sfx/thermostatRip.m4a': OLD, 'shared/audio/sfx/radiatorTurn.m4a': OLD, 'shared/audio/sfx/doorOpen.m4a': OLD, ratRun: OLD, tvOff: OLD,
   'shared/santas/film/sound.m4a': 'the carol, approved by Xer (M-127)',
 };
 
@@ -42,7 +44,7 @@ function shrill(m: Measure, voice = false, played = 0) {
 test('every sound file is measured, as it is now', () => {
   const list = JSON.parse(readFileSync(LIST, 'utf8')) as Record<string, Entry>, files = soundFiles();
   assert.deepEqual(files.filter((f) => list[f]?.hash !== hashOf(f)), [], 'new or changed: run node tools/sound/shrill.ts');
-  assert.deepEqual(Object.keys(ALLOWED).filter((f) => !files.includes(f)), [], 'an exception for a file that is gone');
+  assert.deepEqual(Object.keys(ALLOWED).filter((f) => !files.includes(f) && !(f in SOUNDS)), [], 'an exception for a file that is gone');
 });
 
 test('no sound file is shrill', () => {
@@ -59,7 +61,7 @@ test('no sound made in code is shrill, the stand-ins for files that do not load 
   const bad: Record<string, string[]> = {};
   for (const [name, sound] of Object.entries(SOUNDS)) {
     const m = measure(draw(sound.synth)), found = shrill(m, false, m.loud + 20 * Math.log10(MIX[sound.mix] * MASTER));
-    if (found.length) bad[name] = found;
+    if (found.length && !ALLOWED[name]) bad[name] = found;
   }
   assert.deepEqual(bad, {});
 });

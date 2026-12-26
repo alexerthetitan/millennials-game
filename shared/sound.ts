@@ -276,14 +276,18 @@ export const SOUNDS = {
   /** His hammer on the thermostat: the same iron, a table under it, plastic and a spring in between. */
   hammerSmash: { mix: 'events', synth(ctx, out, at) {
     grit(ctx, out, at, .04, 3000, .8);
-    ring(ctx, out, at, 830, .16, .24);
-    ring(ctx, out, at, 1210, .09, .12);
     thump(ctx, out, at, 170, 46, .3, 1);
+    thump(ctx, out, at, 420, 190, .07, .4);
     grit(ctx, out, at + .02, .22, 1500, .5);
-    ring(ctx, out, at + .06, 410, .3, .12);
   } },
   /** It flies; it lands in a hand; it sizzles in one. */
   throwWhoosh: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .32, 1100, .5); sweep(ctx, out, at, 260, 520, .28, .06, 'sine'); } },
+  /** The push and his fall: two hands on a shirt, a wooden chair going over, a heavy man on the tiles. All of it low. */
+  shoveHit: { mix: 'events', synth(ctx, out, at) { thump(ctx, out, at, 130, 52, .16, .65); grit(ctx, out, at, .06, 600, .4); } },
+  chairFall: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .14, 420, .3); for (const [t, k] of [[.12, 1], [.21, .55], [.3, .3]]) { thump(ctx, out, at + t, 190, 88, .09, .45 * k); grit(ctx, out, at + t, .04, 750, .35 * k); } } },
+  bodyFall: { mix: 'events', synth(ctx, out, at) { thump(ctx, out, at, 96, 34, .34, .7); grit(ctx, out, at, .1, 330, .4); thump(ctx, out, at + .13, 120, 50, .16, .3); } },
+  /** One slip of his teeth on each other (M-106's strokes). */
+  teethSlip: { mix: 'events', files: Array.from({ length: 6 }, (_, i) => new URL(`./granny/audio/teeth-${i + 1}.m4a`, import.meta.url).href), synth(ctx, out, at) { grit(ctx, out, at, .09, 900, .4); } },
   catchIt: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .05, 1400, .6); thump(ctx, out, at, 210, 110, .08, .5); } },
   handSizzle: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .55, 2500, .26); grit(ctx, out, at + .1, .4, 1500, .16); } },
   /** M-058: a flat hand on a cheek: a dry crack, the skin under it, hardly any body. */
@@ -315,11 +319,11 @@ export const SOUNDS = {
     for (const [after, f, peak] of [[0, 1040, .1], [.045, 1290, .08], [.12, 1160, .07], [.2, 1390, .04]] as const) { ring(ctx, out, at + after, f, .06, peak); grit(ctx, out, at + after, .02, 2400, peak); }
     grit(ctx, out, at, .16, 1500, .05);
   } },
-  /** M-119: her TV goes off by itself: the switch, and the tube running down (low: M-141). */
+  /** M-119: her TV goes off by itself: the switch, and the whine falling away. */
   tvOff: { mix: 'events', synth: (ctx, out, at) => {
     grit(ctx, out, at, .03, 2600, .5);
     thump(ctx, out, at, 210, 50, .12, .5);
-    sweep(ctx, out, at + .02, 420, 70, .45, .12, 'sine');
+    sweep(ctx, out, at + .02, 7200, 900, .45, .035, 'sine');
   } },
   /** M-110: the wrench on a radiator: the valve gives, steam shoots out; then a low hiss while it heats. */
   steamBurst: { mix: 'events', synth(ctx, out, at) { ring(ctx, out, at, 720, .2, .45); ring(ctx, out, at + .13, 560, .2, .4); grit(ctx, out, at + .22, 1.9, 1900, .42); grit(ctx, out, at + .22, .7, 800, .4); } },
@@ -432,7 +436,8 @@ export const SOUNDS = {
   plushSteps: { mix: 'events', close: { file: horror('steps'), takes: () => STEPS.plush, db: (volume) => -40 + 27 * volume }, synth(ctx, out, at) { const f = 330 + Math.random() * 70; grit(ctx, out, at, .12, f, .6); thump(ctx, out, at, 90, 55, .07, .22); grit(ctx, out, at + .05, .09, 1500, .07); } },
   torchOut: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .05, 2600, .4); thump(ctx, out, at + .05, 120, 50, .3, .5); } },
   ratRun: { mix: 'events', synth(ctx, out, at) {
-    for (let i = 0; i < 44; i++) grit(ctx, out, at + .4 + i * .055 + Math.random() * .04, .03, 600 + Math.random() * 800, .14 + .16 * Math.sin(i / 44 * Math.PI));
+    for (let i = 0; i < 44; i++) grit(ctx, out, at + .4 + i * .055 + Math.random() * .04, .03, 1500 + Math.random() * 1400, .1 + .16 * Math.sin(i / 44 * Math.PI));
+    for (let i = 0; i < 6; i++) sweep(ctx, out, at + .6 + i * .42 + Math.random() * .15, 2900 + Math.random() * 900, 2300, .09, .06, 'triangle');
   } },
   /** M-051: the relay of a thermostat, somewhere close; somebody walking about overhead. */
   statClick: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .012, 3400, .5); thump(ctx, out, at + .004, 900, 500, .02, .25); grit(ctx, out, at + .09, .01, 2600, .25); } },

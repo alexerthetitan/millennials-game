@@ -170,7 +170,8 @@ function checkLines(act: 2 | 3, spot: string) {
     red: { thermostat: act === 3 ? 'ice' : 'hung', rip: () => {}, place: () => {} } } as unknown as World;
   const lines: string[] = [];
   let caught = false;
-  for (let i = 0; i < 6 * HZ; i++) {
+  // (M-140: before 16 °C they cry out first.)
+  for (let i = 0; i < 7 * HZ; i++) {
     round.tick();
     sebi.tick(w);
     const id = sebi.snapshot().say?.id;

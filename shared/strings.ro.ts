@@ -83,8 +83,8 @@ export const roomNames = {
   bath: 'Baie', bath2: 'Baia 2',
   sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', gaming: 'Camera lui Marică',
 };
-/** M-128: the words of the chases: one each, and none says which way is better. */
-export const chaseWords = { pull: 'TRAGE' };
+/** M-128, M-115a: the words of the chases, and the two ways at the hammer: none says which way is better. */
+export const chaseWords = { pull: 'PULL', shove: 'PUSH HIM', take: 'TAKE IT', push: 'PUSH' };
 /** The short texts ON the action buttons are English (AGENTS.md); lines, hints and aria labels are Romanian. */
 export const controls = {
   heat: 'Pornește căldura de la termostat', hold: 'HOLD', start: 'TURN ON', turn: 'TURN',
@@ -100,7 +100,7 @@ export const controls = {
   livingTvOn: 'Pornește televizorul din sufragerie', livingTvOff: 'Oprește televizorul din sufragerie',
   talk: 'TALK', talkTo: 'Ia-l la vorbă pe Sebi', talkAdita: 'Vorbește cu Adiță',
   throw: 'THROW', throwKey: 'G', throwAria: 'Ține apăsat, uită-te la cineva și dă drumul ca să-i arunci termostatul',
-  pull: 'PULL', push: 'PUSH',
+  pull: 'TAP', push: 'TAP',
   hang: 'PLACE', hangUp: 'Pune termostatul la loc pe perete', takeThermostat: 'Ia termostatul',
   redDoor: 'Intră pe ușa roșie', leave: 'Ține apăsat ca să ieși', rummage: 'Caută aici', hitIce: 'Lovește gheața',
   // M-029: the red room takes one living player at a time.
