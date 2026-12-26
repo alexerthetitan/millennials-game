@@ -1347,5 +1347,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **What lies on the coffee table** goes with it, and flies off over the edge with him.
 - **The radiator turns on and off with the hand on its knob**, not when the scene is over.
 - **Caught in the race** (`taken`) has its own close shot for each place (at the wall, behind the table, on the way round it, in the room): he takes them by the shirt, then the game's ordinary catch.
+- **Shoved away, the coffee table takes its shadow along**: that is baked into the rug, so while it is away the rug there has the light of the strip beside it (shared/act2/rug.ts).
+- **In the race's dark** the extra film light on the players' faces is less than a third.
 - **The living room's door opens as they come to it** at the end of the run.
 - **The players' motion files may be 590 kB** (tests/m067-moves.test.ts, was 580): the push for each of the four.

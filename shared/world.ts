@@ -39,6 +39,7 @@ import { nailing } from './players/moves.ts';
 import { dropShades } from './players/parts.ts';
 import { createHammering } from './players/hammering.ts';
 import { createWrestling } from './players/wrestling.ts';
+import { createRugLight } from './act2/rug.ts';
 import { createStruggling } from './players/struggling.ts';
 import { createDoorBodies } from './act2/bodies.ts';
 import { createRaceBodies } from './act2/racing.ts';
@@ -388,10 +389,12 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   }
   /** M-131: the coffee table in Sebi's way, and back where it was once the picture is gone. */
   let shoved = 0;
+  const rugLight = createRugLight(scene);
   function shove(state: Snapshot, table: THREE.Object3D) {
     const { x, z } = state.moment?.kind === 'chase' && state.phase === 'playing' ? tableAt(state.moment, raceBodies.tick(state, roundNow())) : { x: 0, z: 0 };
     if (shoved === z) return;
     shoved = z;
+    rugLight(z > .25);
     table.matrix.copy(table.userData.home as THREE.Matrix4).multiply(shift.makeTranslation(x, 0, z));
     table.updateMatrixWorld(true);
   }
@@ -661,7 +664,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const room = roomAt(at), dark = state.dark.includes(room);
       actor.update(player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? LIFT.ghost : 0,
-        ...(filmed ? { fill: LIFT.face } : {}), grey: player.connected ? undefined : OFFLINE, feeling: feelings.of(player, state),
+        ...(filmed ? { fill: LIFT.face * (dark && state.moment?.kind === 'chase' && state.moment.id === 'race' ? .3 : 1) } : {}), grey: player.connected ? undefined : OFFLINE, feeling: feelings.of(player, state),
         slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).

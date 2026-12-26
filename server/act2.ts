@@ -3,7 +3,7 @@
 import { HZ, type Character } from '../shared/constants.ts';
 import type { ChaseView } from '../shared/chases.ts';
 import { ACT2, type Act2Chase } from '../shared/act2/chases.ts';
-import { APART, FOUND, NEARER, REACH, SCENES, type Way } from '../shared/act2/stage.ts';
+import { APART, FOUND, NEARER, GRABS, REACH, SCENES, type Way } from '../shared/act2/stage.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
 import { route } from './navigation.ts';
 
@@ -87,7 +87,7 @@ export class Act2 {
       this.lead = 0;
       this.closer = it.closer;
       this.heard = undefined;
-      this.to = it.end && !it.end.won ? FOUND[it.part] ? { ...reaching(him, FOUND[it.part], FOUND[it.part].far), look: FOUND[it.part].look } : reaching(him, you) : past(part.him, him);
+      this.to = it.end && !it.end.won ? FOUND[it.part] ? { ...reaching(him, FOUND[it.part], FOUND[it.part].far), look: FOUND[it.part].look } : reaching(him, you, it.part === 'taken' ? GRABS : REACH) : past(part.him, him);
     }
     const t = (now - it.at) / HZ, mine = step(this.from.you, you, it.part === 'taken' ? { look: him } : part.you, t);
     if (it.closer > this.closer) { this.closer = it.closer; this.heard = now; }

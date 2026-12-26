@@ -23,7 +23,7 @@ export interface Scene { room: RoomId; you: Point & { yaw: number }; him: Point 
 
 const redDoor = (() => { const { box } = doors.find((d) => d.id === RED.door)!; return { x: box.x + box.w / 2, z: box.z + box.d / 2 }; })();
 /** In front of the living room's radiator, at the end with the knob (shared/heaters.ts). */
-export const VALVE = { x: 11.33, z: 2.85 }, GLASS = { x: 11.82, z: 2.85 }, KNOB = [11.765, .735, 3.2] as const;
+export const VALVE = { x: 11.02, z: 2.9 }, GLASS = { x: 11.82, z: 2.85 }, KNOB = [11.765, .735, 3.2] as const;
 /** Between the sofa and the coffee table. */
 export const BEHIND = { x: 9.95, z: 1.33 };
 /** Where they stop to look about them, and where he goes off over the table from, which way (racing.ts takes him over it; his place in the flat stays before it). */
@@ -79,7 +79,7 @@ export const SCENES: Record<Act2Chase, Scene> = {
 };
 
 /** So much nearer he is for every step he has come closer (metres), and never nearer than this before he has them. */
-export const NEARER = .3, APART = .8, REACH = .75;
+export const NEARER = .3, APART = .8, REACH = .75, GRABS = .88;
 
 export const act2 = (it: Pick<ChaseView, 'id'>): it is ChaseView & { id: Act2Chase } => it.id in SCENES;
 
@@ -147,7 +147,7 @@ const CORNER = { feed: 'living' as const, at: [11.65, 1, 1.35] as const };
 /** He has them, close, from the side: against the wall (the shot of the dark goes on, nearer), behind the table, in the middle of the room. */
 const HAS = {
   wall: { feed: 'living', at: [8.05, 1.4, 2.6], to: [8.35, 1.2, 4.6], fov: 55, end: { over: .8, to: [8.45, 1.3, 4.45], fov: 42 } },
-  table: { feed: 'living', at: [10.4, 1.45, 2.85], to: [9.55, 1.2, 1.4], fov: 56, end: { over: 1, fov: 48 } },
+  table: { feed: 'living', at: [10.4, 1.45, 2.85], to: [9.55, .9, 1.4], fov: 56, end: { over: .8, to: [9.55, 1.2, 1.4], fov: 48 } },
   // On their way round it.
   round: { feed: 'living', at: [11.2, 1.45, 3.4], to: [9.25, 1.15, 2.65], fov: 54, end: { over: 1, fov: 46 } },
   room: { feed: 'living', at: [9.75, 1.4, 4.4], to: [8.2, 1.2, 4.05], fov: 52, end: { over: 1, fov: 44 } },
