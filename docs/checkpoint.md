@@ -9,9 +9,10 @@ Branch card/m-129b (logs/.wt/m-129b), from card/m-129 f96d6bb. Not pushed, not j
 
 # Run (2026-12-25): M-129 three small animal moments · IN PROGRESS
 Branch card/m-129 (logs/.wt/m-129), on top of card/m-115a (34ddfa2) and main 0a52f66: M-115a joins main first. Not pushed; no joining into main before the coordinator's word. Choices: docs/DECISIONS.md, M-129.
-- DONE: rules (shared/vermin.ts, server/vermin.ts, server/moments.ts), the bar, bots, pictures (shared/vermin/scene.ts, washer.ts), sounds and cues. Tests: tests/m129-vermin.test.ts.
-- NOW: the clips of all four players: `logs/m129/bake.sh play|brush WHO...` leaves logs/m129/motion/*.baked.json, then `node tools/moves/vermin.mjs`. Then the real pages: `KIND=film|brush|run WHO=klax`, `ROOT=$PWD logs/m129/run.sh NAME look 500`.
-- NEXT: every new body in motion goes to the animation checker (M-135) through the coordinator, then clips for Xer.
+- DONE: rules, bar, bots, pictures, sounds, the filmed motion of all four players (packed with card/m-129b's cockroaches by tools/moves/vermin.mjs, 640 KB a player). Reviewed. Tests: tests/m129-vermin.test.ts.
+- DONE: seen on the real pages: `flowTick` (everything moves in every picture), `filmLit` (the film in a dark hall), the notebook page out of the drum, the porthole knocked wide. M-115a's film light is in as 6b34f6b and 00c781f, picked one by one: that card's own join brings them again. `lamp.film` only when WET is on (shared/world.ts).
+- NOW: round 6 of the animation check (logs/m129/FOR-CHECKER.md): the washing machine, and the running rat for the first time. Films: `logs/m129/real2.sh NAME CLIP` (DARK=1: the hall's lamp off).
+- NEXT: the checker's word, the clips to Xer, the coordinator's turn to join main (after M-137).
 - For the join with M-112: its drawers open in `snatch()` through `this.items.open`; `moments` is the same field in both.
 
 # Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · DONE, waits for its turn to join main
