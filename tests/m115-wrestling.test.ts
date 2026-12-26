@@ -9,7 +9,7 @@ import { ANVIL, FINALE, GRIP, SMITH } from '../shared/finale.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { CHASES } from '../shared/chases.ts';
-import { BLOW, chairAt, createWrestling, DOWN, down, MEETS, raised } from '../shared/players/wrestling.ts';
+import { BLOW, chairAt, createWrestling, DOWN, down, MEETS, raised, STEPS, trips } from '../shared/players/wrestling.ts';
 
 // The flat as it is played.
 useLayout(readLayout());
@@ -75,7 +75,9 @@ test('pushed, he goes down in one move, without a jump, and the hammer and the c
   for (let tick = 0; tick < fell + FINALE.lieTicks; tick++) for (let part = 0; part < 3; part++) {
     const won = tick >= fell, state = { ...SCENE, phase: 'playing', tick, red: { thermostat: tick < fell + FINALE.snatchTicks ? 'table' : 'carried' }, finale: { phase: 'chase', since: 0, blows: 1, next: won ? undefined : tick + 10, ...won ? { fell } : {} },
       moment: { kind: 'hammer', since: 0, bar: 0, who: 'alex', chase: chase(won ? 'fall' : 'shove', won ? fell : 0), ...won ? { end: { tick: fell, won: true } } : {} } };
-    const { sebi, chair, dropped: out } = wrestle(state as never, 1e6 + (tick + part / 3) * TICK_MS, () => undefined)!;
+    const { sebi: put, chair, dropped: out } = wrestle(state as never, 1e6 + (tick + part / 3) * TICK_MS, () => undefined)!;
+    // Where the filmed steps hand over to the filmed fall, his place takes on the way the steps had walked in their clip: not a move of his.
+    const sebi = { ...put, x: put.x - (won ? STEPS * trips((tick + part / 3 - fell) * TICK_MS / 1000) : 0) };
     if (last) assert.ok(Math.hypot(sebi.x - last.x, sebi.z - last.z) < .06 && Math.abs(sebi.turn - last.turn) < .2, `${tick}: ${sebi.x - last.x} ${sebi.turn - last.turn}`);
     last = sebi; assert.ok(chair); dropped = out ?? dropped;
   }

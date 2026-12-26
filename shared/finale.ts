@@ -22,10 +22,12 @@ export const FINALE = {
   graceTicks: 4 * HZ,
   /** Pushed over: so long after it the thermostat is in their hand. */
   snatchTicks: 32,
+  /** They have stepped back with it by then (the picture is on his face): he needs the room to get up. */
+  awayTicks: 48,
   /** And so long he is on the floor: the two last parts of the scene (shared/chases.ts). */
   lieTicks: 106,
   /** Ticks after the push: the hands are on him; the chair goes; he hits the floor; and his teeth slip on each other, at uneven times. */
-  meetsTicks: 6, chairTicks: 12, landsTicks: 19, grindTicks: [48, 57, 63, 76, 82, 95, 101],
+  meetsTicks: 6, chairTicks: 11, landsTicks: 20, grindTicks: [48, 57, 63, 76, 82, 95, 101],
   /** Metres a second: to fetch it, with it in his hand, and after whoever has it. */
   fetch: 2.4, carry: 1.7, chase: 1.9,
   /** A throw: within `aim` radians of the middle, `reach` metres at most; at nobody it lands `far` metres on. */
@@ -44,7 +46,7 @@ export const FINALE = {
 export const ANVIL = { x: 0, y: .75, z: 0 }, SMITH = { x: 0, z: 0, yaw: 0 };
 /** Where whoever grabs it stands: past the corner of the table, to his left. */
 export const GRIP = { x: 0, z: 0 };
-/** Metres they stumble back from GRIP when the hammer has come down (players/wrestling.ts plays the steps). */
+/** Metres they stumble back from GRIP, along the counter, when the hammer has come down (players/wrestling.ts plays the steps). */
 export const STUMBLE = .6;
 const onTable = () => {
   const { x, z, d } = furniture.find((f) => f.id === 'kitchenTable')!.box;

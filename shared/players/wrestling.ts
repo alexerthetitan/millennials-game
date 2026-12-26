@@ -1,7 +1,7 @@
 // M-115a: the hammer over the thermostat, and whoever comes for it: worked out by every screen for itself from the snapshot. Sebi's blow is a
-// man filmed while nailing (the clip Smash, tools/moves/smash.mjs), wound to the server's tick. Somebody pushes him (Shove): he goes over the
-// chair behind him (SlipFallBack), sits up on the floor (GetUpBack), looks at them for as long as the picture is there, and gets up.
-// Or they put a hand on it (Reach) and get the hammer, and stumble back (Stumble): tools/moves/shove.mjs.
+// man filmed while nailing (the clip Smash, tools/moves/smash.mjs), wound to the server's tick. He turns to whoever comes to push him (Shove): both hands
+// on his chest, he is thrown back on his feet (Stagger) and over the chair behind him (Topple), sits up on the floor (GetUpBack), looks at them for as long as the picture is there, and gets up.
+// Or they put a hand on it (Reach) and get the hammer, and stumble back (Stumble): tools/moves/shove.mjs, fall.mjs.
 import { HZ, TICK_MS, type Character } from '../constants.ts';
 import type { Grasp, Handwork } from '../characters/arms.ts';
 import { ANVIL, FINALE, GRIP, SMITH } from '../finale.ts';
@@ -9,7 +9,7 @@ import { flowing } from '../moment.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
 import type { Catching } from './catching.ts';
 import type { SlapPose } from './slapping.ts';
-import { FALL_CLIP, REACH_CLIP, RISE_CLIP, SHOVE_CLIP, SMASH_CLIP, STUMBLE_CLIP, type Catcher, type SlapClip } from './slaps.ts';
+import { FALL_CLIP, REACH_CLIP, RISE_CLIP, SHOVE_CLIP, SMASH_CLIP, STAGGER_CLIP, STUMBLE_CLIP, type Catcher, type SlapClip } from './slaps.ts';
 
 /** Seconds of the clip: one blow of it (hammer down, highest, down), then he looks at what he has hit. */
 export const BLOW = { from: 2.47, top: 2.86, hit: 3.2, look: [3.28, 3.48] } as const;
@@ -24,18 +24,40 @@ export const MEETS = SHOVE.meets - SHOVE.ready;
 /** Pushed over, seconds since the press: what he does, and the second of which film it is. He sits up slowly, bent toward them as long as the
  *  picture is there; `rises`: it is gone. */
 const RISES = (FINALE.lieTicks) / HZ;
-const FALL = [[MEETS, .08], [MEETS + .62, .56]] as const, SITS = [[MEETS + .5, .26], [MEETS + 1.5, .42], [2.6, .58], [RISES, .8], [RISES + 1.86, 2.66]] as const;
+const STAGGER = [[MEETS - .03, .1], [MEETS + .36, .55]] as const, FALL = [[MEETS + .28, .13], [MEETS + .7, .515]] as const, SITS = [[MEETS + .72, .3], [MEETS + 1.5, .42], [2.6, .58], [RISES, .8], [RISES + 1.86, 2.66]] as const;
 /** He is on his feet, and goes after them. */
 export const UP = RISES + 1.86;
 /** From his place at the table to where he sits (metres), his front to whoever pushed him: between the table and the counter. */
-export const DOWN = { x: .61, z: -.15, yaw: Math.PI / 2 };
+export const DOWN = { x: .61, z: -.17, yaw: Math.PI / 2 };
+/** Narrow there: he steps back a little over his turn, sits a little under it (radians); and as he goes down he comes away
+ *  from the table (metres). He gets up turned to its corner, `rises` radians under it: that way he fits, as measured on his skin. */
+const FITS = { steps: .16, sits: -.2, falls: .05, rises: -.7 } as const;
+/** Seconds since the picture is gone, and metres from his line at the table to the counter. */
+const CLEAR = [[0, DOWN.z + FITS.falls], [.4, -.02], [.6, .13], [.8, .29], [1, .38], [1.2, .36], [1.6, .21]] as const;
+/** Sitting there: his left hand on his knee, the elbow at his side and not in the cupboard. */
+const knee = (): Grasp => ({ at: [SMITH.x + .3, .47, SMITH.z - .02], fingers: [-1, -.1, 0], palm: [0, -1, 0], elbow: [.4, -1, 0] });
+/** Of that, the steps back that are in his film. */
+export const STEPS = .38;
+/** How far he has turned to them before the push, 0 to 1: they come at him with the hammer still up. */
+const FACES = .6;
+/** The hammer held high (metres; his right, up, back): the handle clear of his shirt; turned to them, further out: clear of
+ *  their face. */
+const HIGH = { x: .07, y: .08, z: -.07 }, ASIDE = { x: .17, y: .1, z: .01 };
 /** Where whoever pushes stands, and whoever puts a hand on it: round the corner of the table. By the length of their arms. */
 const ARMS: Record<Character, number> = { alex: 0, rada: -.03, marica: -.06, klax: .04 };
-const PUSH = { x: -.96, z: -.04 }, TAKE = { x: -.5, z: .2 };
+const PUSH = { x: -.86, z: -.14 }, TAKE = { x: -.5, z: .2 };
 /** The reach, seconds of its film, which runs the other way round: from standing to bent over it. */
 const REACH = { stands: 1, there: .15 } as const;
 /** Seconds: from the choice to the hand on it; off it again after the blow; back and standing. */
 const GOES = .75, OFF = .12, BACK = 1;
+/** Pushed, and their hand closes on it. */
+const GRABS = 1.38;
+/** Seconds in which a body straightens up from under the hammer: the hand is gone before it. */
+const STARTLE = .4;
+/** Before the push they stand so far back, and go through him so far. */
+/** His shirt's front, from where he stands, when they reach it. */
+const CHEST = -.285;
+const LUNGE = { back: .16, on: .16 } as const;
 /** The steps back run so much faster than filmed: the blow makes them jump. */
 const JUMP = 1.4;
 const FADE = .3;
@@ -56,7 +78,9 @@ function wind(points: readonly (readonly [number, number])[], u: number) {
 export const raised = (left: number) => left <= 0 ? 0 : left < STRIKE ? smooth(left / STRIKE) : smooth((RISE - left) / (RISE - STRIKE - HELD));
 
 /** How far he is down, `u` seconds after the press: 0 standing at the table, 1 on the floor. He stays there; `turned`: his front is to them. */
-export const down = (u: number) => ({ way: smooth((u - MEETS) / .62), turned: smooth((u - MEETS + .06) / .4) });
+export const down = (u: number) => ({ way: smooth((u - MEETS + .04) / .16), turned: smooth((u - MEETS + .06) / .2) });
+/** 0 to 1: from his steps back into the fall. */
+export const trips = (u: number) => smooth((u - MEETS - .28) / .14);
 
 /** His teeth: pressed on each other and still, then a short slip to the other side (heard at the same moment: shared/cues.ts). */
 function jaw(u: number) {
@@ -67,31 +91,33 @@ function jaw(u: number) {
 
 /** The chair he goes over (metres from its place under the table, radians): out in his way, then over on its side and under the table. */
 export function chairAt(u: number | undefined) {
-  const k = u === undefined ? 0 : smooth((u - MEETS - .12) / .5);
-  return { x: mix(.16, .5, k), z: mix(.3, -.22, k), turn: mix(.25, .9, k), tip: Math.PI / 2 * smooth((u === undefined ? 0 : u - MEETS - .14) / .42) };
+  const k = u === undefined ? 0 : smooth((u - MEETS - .2) / .5);
+  return { x: mix(.16, .5, k), z: mix(.3, -.22, k), turn: mix(.25, .9, k), tip: Math.PI / 2 * smooth((u === undefined ? 0 : u - MEETS - .22) / .38) };
 }
 
-/** Both hands on his shoulder and his ribs, from his left side. */
-export function pushing(short = 0): Record<'Left' | 'Right', Grasp> {
-  const hand = (side: 1 | -1, y: number): Grasp => ({ at: [SMITH.x - .35 - short, y, SMITH.z + .11 * side], fingers: [1, 1, 0], palm: [1, -1, 0], elbow: [-.5, -1, .5 * side] });
-  return { Left: hand(-1, 1.36), Right: hand(1, 1.28) };
+/** Both palms flat on his chest, from the front; `on`: metres he has gone back with them. */
+export function pushing(on = 0): Record<'Left' | 'Right', Grasp> {
+  const hand = (side: 1 | -1, y: number): Grasp => ({ at: [SMITH.x + CHEST + on - .025 * side, y, SMITH.z - .03 + .1 * side], fingers: [.1, 1, -.15 * side], palm: [1, -.1, 0], elbow: [-.4, -1, .5 * side] });
+  return { Left: hand(-1, 1.3), Right: hand(1, 1.27) };
 }
-/** The right hand flat on the thermostat, from the corner of the table. */
-export const taking = (): Grasp => ({ at: [ANVIL.x - .02, ANVIL.y + .055, ANVIL.z + .01], fingers: [1, 0, -.35], palm: [0, -1, 0], elbow: [-.6, -.8, .5] });
+/** The right hand on the thermostat, from the corner of the table; `up`, 0 to 1: it comes away with it. */
+export const taking = (up = 0): Grasp => ({ at: [ANVIL.x - .02 - .16 * up, ANVIL.y + .055 + .2 * up, ANVIL.z + .01 + .06 * up], fingers: [1, 0, -.35], palm: [0, -1, 0], elbow: [-.6, -.8, .5] });
 
 export interface Wrestling extends Catching { place?: { x: number; y: number; z: number; turn: number }; still: true;
   /** The chair behind him, moved from its place, as long as the film camera is there. */
   chair?: ReturnType<typeof chairAt>;
   /** Seconds since the hammer left his hand. */
-  dropped?: number }
+  dropped?: number;
+  /** Their right hand has closed on the thermostat: it goes where the hand goes. */
+  grips?: true }
 
 export function createWrestling(clip: (who: Catcher, name: string) => SlapClip | undefined) {
-  let last = 0, flow = 0, weight = 0, up = 0, falls: { next: number; at: number } | undefined, falling = false, who: Character | undefined, comes = 0, chosen: number | undefined, decided: { at: number; won: boolean; how?: string } | undefined;
+  let last = 0, flow = 0, weight = 0, up = 0, faces = 0, falls: { next: number; at: number } | undefined, falling = false, who: Character | undefined, comes = 0, chosen: number | undefined, decided: { at: number; won: boolean; how?: string } | undefined;
   /** `now`: ms on the round's clock. `at`: where somebody is drawn, undefined when they are not. */
   return function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): Wrestling | undefined {
     const { sebi, finale, moment } = state, dt = Math.max(0, Math.min(.1, (now - last) / 1000)), fresh = now - last > 1000;
     last = now;
-    if (fresh) { weight = up = comes = 0; decided = undefined; }
+    if (fresh) { weight = up = comes = faces = 0; decided = undefined; }
     const it = moment?.kind === 'hammer' ? moment : undefined, chase = it?.chase;
     // For what is asked again in every picture; the first time by the tick itself.
     flow = fresh ? state.tick : flowing(flow, dt * HZ, state.tick);
@@ -112,30 +138,35 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
     if (finale?.next !== undefined && falls?.next !== finale.next) falls = { next: finale.next, at: clock(finale.next) };
     if (finale?.next === undefined) falls = undefined;
     const t = now / 1000, open = !!it && !it.end;
+    // They come at him: he turns to them, the hammer still up. (Pushed too late, he turns back and strikes.)
+    faces = step(faces, Number(chase?.part === 'shove' || !!it?.end?.won || lies !== undefined), .5);
 
     // The hammer: up as long as they choose; else by the clock of the next blow. Down as fast as filmed, up in its own time.
     const left = falls ? (falls.at - now) / 1000 : 9, want = open ? 1 : lies !== undefined ? up : raised(left);
     if (!open && lies === undefined && left < STRIKE) falling = true; else if (want > up || up <= 0) falling = false;
     up = want > up && left > STRIKE ? Math.min(want, up + dt / .45) : Math.max(want, up - dt / (STRIKE / 2));
     const clipAt = falling ? mix(BLOW.hit, BLOW.top, up) : mix(BLOW.from, BLOW.top, up) + (up > .9 ? Math.sin(t * 2.1) * .02 : 0);
-    const his = clip('sebi', SMASH_CLIP), over = clip('sebi', FALL_CLIP), rises = clip('sebi', RISE_CLIP);
+    const his = clip('sebi', SMASH_CLIP), over = clip('sebi', FALL_CLIP), rises = clip('sebi', RISE_CLIP), staggers = clip('sebi', STAGGER_CLIP);
     if (!his) return undefined;
     // Between two blows he looks at it, breathing.
     const [a, b] = BLOW.look, rests = (1 - smooth(up / .25)) * Number(!it && lies === undefined && !falling);
-    const w = smooth(weight), low = 1 - smooth(up), fall = lies === undefined ? { way: 0, turned: 0 } : down(lies), stands = 1 - fall.turned;
-    const smith = standing(his, clipAt, w, { x: SMITH.x + DOWN.x * fall.way, z: SMITH.z + DOWN.z * fall.way, yaw: SMITH.yaw + DOWN.yaw * fall.turned }, sebi);
+    const w = smooth(weight), low = 1 - smooth(up), fall = lies === undefined ? { way: 0, turned: 0 } : down(lies), stands = 1 - fall.turned, turned = mix(FACES * smooth(faces), 1, fall.turned);
+    const over2 = lies === undefined ? 0 : trips(lies), sits = lies === undefined ? 0 : smooth((lies - SITS[0][0]) / .35), up2 = lies === undefined ? 0 : smooth((lies - RISES) / .6);
+    // His steps are in the film; where he falls the floor goes on under him by as much as they were.
+    const back = lies === undefined ? 0 : STEPS * trips(lies) + (DOWN.x - STEPS) * smooth((lies - MEETS - .3) / .5);
+    const smith = standing(his, clipAt, w, { x: SMITH.x + back, z: SMITH.z + (up2 ? wind(CLEAR, lies! - RISES) : DOWN.z * fall.way + FITS.falls * over2), yaw: SMITH.yaw + DOWN.yaw * turned + FITS.steps * fall.way * (1 - over2) + mix(FITS.sits, FITS.rises, up2) * over2 }, sebi);
     const you = who && (it || decided || lies !== undefined) ? at(who) : undefined;
     const fury = lies === undefined ? 0 : smooth((lies - FURY[0]) / (FURY[1] - FURY[0]));
     const work: Handwork = {
       upright: mix(9, 17, smooth(up)) * stands, holds: { Left: 'Grip' },
-      hands: { Right: { share: low * stands, shift: [LOWER.x, LOWER.y, LOWER.z] }, Left: { share: stands, loose: .2, shift: [LOWER.x * low, (LOWER.y + .01) * low, LOWER.z * low] } },
+      hands: { Right: { share: stands, shift: [mix(HIGH.x + ASIDE.x * smooth(faces), LOWER.x, low), mix(HIGH.y + ASIDE.y * smooth(faces), LOWER.y, low), mix(HIGH.z + ASIDE.z * smooth(faces), LOWER.z, low)] }, Left: sits > 0 ? { share: 1, grasp: knee(), held: smooth((lies! - SITS[0][0]) / .6) * (1 - up2) } : { share: stands, loose: .2, shift: [LOWER.x * low, (LOWER.y + .01) * low, LOWER.z * low] } },
       // From the floor his face never leaves them.
       ...you && lies !== undefined ? { look: { at: [you.x, 1.5, you.z] as const, share: fury * (1 - smooth((lies - UP + .3) / .3)) } } : {},
     };
-    const into = lies === undefined ? 0 : smooth((lies - MEETS + .1) / .3), sits = lies === undefined ? 0 : smooth((lies - SITS[0][0]) / .35);
+    const into = lies === undefined ? 0 : smooth((lies - MEETS + .02) / .1);
     const smithy = { ...smith, work, ...(fury ? { fury: fury * w, jaw: jaw(lies!) } : {}), over: chain(
       // (Once he sits, the fall is out of it: when all this fades, some of it would come through, and his feet go under the floor.)
-      over && into > 0 && sits < 1 ? { clip: over, t: wind(FALL, lies!), weight: into * w } : undefined, rises && sits > 0 ? { clip: rises, t: wind(SITS, lies!), weight: sits * w } : undefined,
+      staggers && into > 0 && over2 < 1 ? { clip: staggers, t: wind(STAGGER, lies!), weight: into * w } : undefined, over && over2 > 0 && sits < 1 ? { clip: over, t: wind(FALL, lies!), weight: over2 * w } : undefined, rises && sits > 0 ? { clip: rises, t: wind(SITS, lies!), weight: sits * w } : undefined,
       rests > 0 ? { clip: his, t: a + (b - a) * (.5 - .5 * Math.cos(t * 1.3)), weight: rests * w } : undefined) };
     const place = it && state.red?.thermostat === 'table' ? { x: ANVIL.x, y: ANVIL.y + .03, z: ANVIL.z, turn: -Math.PI / 2 } : undefined;
     return { victim: undefined, caught: undefined, still: true, place, sebi: smithy, ...(it ? { chair: chairAt(lies) } : {}), ...(lies !== undefined && lies > MEETS ? { dropped: lies - MEETS } : {}), ...them(you) };
@@ -146,26 +177,26 @@ export function createWrestling(clip: (who: Catcher, name: string) => SlapClip |
       if (!who || !you || !reach || !shove || !reel) return {};
       const u = decided ? since(decided.at) : -1, hit = decided && !decided.won ? u - FINALE.strikeTicks / HZ : -1, hands = chosen !== undefined || decided?.how === 'take';
       const pushes = !hands && (chase?.part === 'shove' || decided?.won || decided?.how === 'missed');
-      const here = !!it && (hands || pushes || decided?.how === 'late') && !(decided?.won && u > 1.75) && hit < BACK;
+      const here = !!it && (hands || pushes || decided?.how === 'late') && !(decided?.won && u > 2.2) && hit < BACK;
       comes = here ? 1 : comes - Math.min(comes, dt / .3);
       if (!comes || !here && !it) return {};
-      const reels = hit >= 0 ? { clip: reel, t: Math.min(BACK, hit) * JUMP * .75, weight: smooth(hit / OFF) } : undefined, ends = 1 - smooth((hit - BACK + .35) / .35);
+      const reels = hit >= 0 ? { clip: reel, t: Math.min(BACK, hit) * JUMP * .75, weight: smooth(hit / STARTLE) } : undefined, ends = 1 - smooth((hit - BACK + .35) / .35);
       const eyes = (at: readonly [number, number, number], share: number) => ({ at, share });
       if (pushes) {
         // In with the hands at the chest; pressed, out with them. Then to the thermostat, while he goes down.
         const goes = smooth(since(chase?.part === 'shove' ? chase.at : (decided?.at ?? flow) - HZ) / .6), film = decided ? SHOVE.ready + Math.min(u, SHOVE.out - SHOVE.ready) + (SHOVE.down - SHOVE.out) * smooth((u - SHOVE.out + SHOVE.ready) / .5) : SHOVE.ready + .03 * Math.sin(t * 2.4);
-        const grabs = decided?.won ? smooth((u - .85) / .45) : 0;
-        // (Half of it stays until they reach for the table: short arms would fold over each other.)
-        const on = decided ? smooth((u - MEETS + .16) / .16) * (1 - (decided.won ? .5 : 1) * smooth((u - MEETS - .1) / .15)) * (1 - smooth(grabs * 2)) : 0;
+        const grabs = decided?.won ? smooth((u - .95) / .4) : 0, takes = decided?.won ? smooth((u - GRABS) / .4) : 0;
         // Missed: he gives nothing, and they do not go through him.
         const short = decided && !decided.won ? .1 * smooth(u / .25) : 0;
-        const from = { x: SMITH.x + PUSH.x + ARMS[who] - short, z: SMITH.z + PUSH.z }, to = { x: ANVIL.x + TAKE.x + ARMS[who], z: ANVIL.z + TAKE.z }, ends2 = decided?.won ? 1 - smooth((u - 1.45) / .3) : ends;
-        const x = mix(from.x, to.x, grabs), z = mix(from.z, to.z, grabs), k = goes * ends2, both = pushing(short * .6);
+        // On his chest, with him for as long as their arms reach, and off: the arms come down as he goes over.
+        const on = decided ? smooth((u - MEETS + .16) / .16) * (1 - smooth((u - MEETS - .12) / .14)) : 0, rests = decided ? smooth((u - MEETS - .16) / .3) : 0;
+        const from = { x: SMITH.x + PUSH.x + ARMS[who] - LUNGE.back * (1 - smooth(u / MEETS)) + LUNGE.on * smooth((u - MEETS + .04) / .16) - short, z: SMITH.z + PUSH.z - .14 * smooth(hit / .3) }, to = { x: ANVIL.x + TAKE.x + ARMS[who], z: ANVIL.z + TAKE.z }, ends2 = decided?.won ? 1 - smooth((u - 1.8) / .4) : ends;
+        const x = mix(from.x, to.x, grabs), z = mix(from.z, to.z, grabs), k = goes * ends2, both = pushing(decided?.won ? .145 * smooth((u - MEETS + .02) / .1) : -short * .6);
         const facing = Math.atan2(-(SMITH.x - from.x), -(SMITH.z - from.z)), table = Math.atan2(-(ANVIL.x - to.x), -(ANVIL.z - to.z));
-        return { victim: who, caught: { ...standing(shove, film, k, { x, z, yaw: facing + wrap(table - facing) * grabs }, you),
-          work: { upright: 0, look: eyes(grabs > .5 ? [ANVIL.x, ANVIL.y, ANVIL.z] : [mix(SMITH.x, SMITH.x + DOWN.x, fall.way), mix(1.5, .7, fall.way), SMITH.z], .6), holds: {},
-            hands: { Left: { share: 1, grasp: both.Left, held: on }, Right: { share: 1, grasp: grabs > 0 ? taking() : both.Right, held: Math.max(on, grabs) } } },
-          ...(grabs > 0 ? { over: { clip: reach!, t: mix(REACH.stands, REACH.there, grabs), weight: grabs * k, x: 0, z: 0, turn: 0 } } : reels ? { over: { ...reels, weight: reels.weight * k, x: 0, z: 0, turn: 0 } } : {}) } satisfies SlapPose };
+        return { ...(decided?.won && u >= GRABS ? { grips: true as const } : {}), victim: who, caught: { ...standing(shove, film, k, { x, z, yaw: facing + wrap(table - facing) * grabs }, you),
+          work: { upright: 0, look: eyes(grabs > .5 ? [ANVIL.x, ANVIL.y, ANVIL.z] : [mix(SMITH.x, SMITH.x + DOWN.x, fall.way), mix(1.5, .7, fall.way), SMITH.z], .6), holds: grabs > .3 ? { Right: 'Grip' } : {},
+            hands: { Left: { share: 1, grasp: both.Left, held: on }, Right: { share: 1, grasp: grabs > 0 ? taking(takes) : both.Right, held: Math.max(on, grabs) } } },
+          ...(rests > 0 && decided?.won ? { over: { clip: reach!, t: mix(REACH.stands, REACH.there, grabs * (1 - .6 * takes)), weight: rests * k, x: 0, z: 0, turn: 0 } } : reels ? { over: { ...reels, weight: reels.weight * k, x: 0, z: 0, turn: 0 } } : {}) } satisfies SlapPose };
       }
       // Nothing chosen: they stand where they stood (the server has them back already), and jump as it comes down.
       if (!hands) return decided ? { victim: who, caught: { ...standing(reel, reels?.t ?? 0, ends, { x: GRIP.x, z: GRIP.z, yaw: you.yaw }, you), weight: Math.max(.001, (reels?.weight ?? 0) * ends) } } : {};

@@ -182,7 +182,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // M-115a: how it lay between them in the pull; whoever wins it has it from there.
   /** M-115a: the TV shows a film camera's picture (moment.ts): everybody is lit by its light alone, without the camera wall's lift. */
   let filmed = false;
-  const wrestled = { at: -1e9, won: -1e9, off: new THREE.Vector3(), turn: new THREE.Quaternion() };
+  /** M-115a: the thermostat in the hand that closed on it, as it lay in it then; `won`: since when it goes over between both. */
+  const wrestled = { at: -1e9, won: -1e9, grips: false, held: new THREE.Matrix4(), now: new THREE.Matrix4(), off: new THREE.Vector3(), turn: new THREE.Quaternion(), size: new THREE.Vector3() };
   const heaps = Array.from({ length: LURE.piles }, createPile), piles = heaps.map(({ group }) => group);
   const pileRooms: (RoomId | undefined)[] = [];
   let dimCloth: THREE.MeshStandardMaterial | undefined;
@@ -606,7 +607,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (wrestle?.place && state.red?.thermostat === 'table' && red) {
       red.thermostat.position.set(wrestle.place.x, wrestle.place.y, wrestle.place.z);
       red.thermostat.rotation.set(-Math.PI / 2, 0, wrestle.place.turn);
-      wrestled.at = roundNow(); wrestled.won = -1e9; wrestled.off.copy(red.thermostat.position); wrestled.turn.copy(red.thermostat.quaternion);
+      if (!wrestle.grips) wrestled.grips = false;
     }
     if (sebi) {
       // M-029 step 4 (§8): on the ceiling, upside down, a slight sway (no cling animation: a static pose).
@@ -680,13 +681,18 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         ...(filmed ? { fill: LIFT.face } : {}), grey: player.connected ? undefined : OFFLINE, feeling: feelings.of(player, state),
         slap: smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
-      // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
-      if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) {
-        if (now - wrestled.at < 200 && wrestled.won < 0) { wrestled.won = now; wrestled.off.sub(held); }
-        const rest = 1 - THREE.MathUtils.smoothstep(now - wrestled.won, 0, 350);
-        red.thermostat.position.copy(held).addScaledVector(wrestled.off, rest);
-        if (rest) red.thermostat.quaternion.slerp(wrestled.turn, rest);
+      // M-115a: from the table it goes where the hand goes that has closed on it, and only then between both.
+      const hand = red && (wrestle?.grips && wrestle.victim === player.character || wrestled.grips && player.carrying === 'thermostat') && player.character !== me ? actor.rig.root.getObjectByName('RightHand') : undefined;
+      if (hand) {
+        hand.updateWorldMatrix(true, false);
+        if (!wrestled.grips) { red!.thermostat.updateWorldMatrix(true, false); wrestled.held.copy(hand.matrixWorld).invert().multiply(red!.thermostat.matrixWorld); wrestled.grips = true; }
+        if (wrestle?.grips) wrestled.at = now;
+        wrestled.now.multiplyMatrices(hand.matrixWorld, wrestled.held).decompose(wrestled.off, wrestled.turn, wrestled.size);
       }
+      // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
+      const rest = hand ? 1 - THREE.MathUtils.smoothstep(now - wrestled.at, 0, 400) : 0;
+      if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) red.thermostat.position.copy(held);
+      if (rest) { red!.thermostat.position.lerp(wrestled.off, rest); red!.thermostat.quaternion.slerp(wrestled.turn, rest); } else if (hand) wrestled.grips = false;
     }
   }
   /** Compile every shader and upload every lightmap now, with all door leaves and rooms drawn, so the first

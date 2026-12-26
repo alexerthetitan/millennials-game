@@ -46,8 +46,8 @@ export interface MomentView {
   how?: 'take' | 'missed' | 'late';
 }
 
-/** A film camera: its room's feed shows it. `key`: another one is a cut. */
-export interface Shot { feed: RoomId; key: string; x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number }
+/** A film camera: its room's feed shows it. `key`: another one is a cut. `light`: of the TV's film lamp, for this picture. */
+export interface Shot { feed: RoomId; key: string; x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number; light?: number }
 
 /** His blows: low over the table, from the bench: the thermostat, his face and the hammer over it. */
 const blows = (): Shot => ({ feed: 'kitchen', key: 'hammer', x: ANVIL.x + .5, y: 1.12, z: ANVIL.z - .85, tx: ANVIL.x - .14, ty: 1.13, tz: ANVIL.z + .55, fov: 62 });
@@ -60,9 +60,9 @@ const choice = (near: number, shake: number, lost: number): Shot => {
   return { feed: 'kitchen', key: 'hammer:choice', x: on(SMITH.x - .55, ANVIL.x - .35), y: 1.42 + .1 * lost + shake, z: ANVIL.z - .85 + .1 * near, tx: on(SMITH.x - .5, ANVIL.x - .22), ty: on(1.2, .98) + shake * .6, tz: on(SMITH.z - .1, ANVIL.z + .2), fov: 74 - 3 * near - 8 * lost };
 };
 /** Pushed: over the counter, along the way he falls; just past the end of the cooker's hood. */
-const falls = (u: number, shake: number): Shot => ({ feed: 'kitchen', key: 'hammer:fall', x: SMITH.x - .7, y: 1.66 + shake, z: SMITH.z + .32, tx: SMITH.x + .42, ty: 1 - .5 * smooth(u / .7) + shake, tz: SMITH.z - .02, fov: 60 });
+const falls = (u: number, shake: number): Shot => ({ feed: 'kitchen', key: 'hammer:fall', x: SMITH.x - .7, y: 1.66 + shake, z: SMITH.z + .32, tx: SMITH.x + .42, ty: 1.16 - .66 * smooth(u / .6) + shake, tz: SMITH.z - .02, fov: 60 });
 /** On the floor: from where they stand, down at him; it creeps in on his face. */
-const hate = (near: number): Shot => ({ feed: 'kitchen', key: 'hammer:hate', x: SMITH.x - .42 + .2 * near, y: 1.3 - .1 * near, z: SMITH.z + .06, tx: SMITH.x + .55, ty: .74, tz: SMITH.z - .16, fov: 44 - 8 * near });
+const hate = (near: number): Shot => ({ feed: 'kitchen', key: 'hammer:hate', x: SMITH.x - .42 + .2 * near, y: 1.3 - .1 * near, z: SMITH.z + .06, tx: SMITH.x + .55, ty: .74, tz: SMITH.z - .16, fov: 44 - 8 * near, light: .5 });
 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 /** A clock that runs on between two of the server's ticks, `by` ticks further than before: the pictures come oftener than
@@ -70,7 +70,7 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 export const flowing = (was: number, by: number, tick: number) => Math.max(tick, Math.min(tick + 1, was + Math.max(0, by)));
 
 /** Seconds after the push: the cut to his fall, he hits the floor, the cut to his face. */
-const CUTS = { fall: .36, lands: .95, hate: 2.1 } as const;
+const CUTS = { fall: .46, lands: 1, hate: 2.1 } as const;
 /** The film camera of this tick (or between two of them), if any. `wall`: the TV: it goes there with his first blow already, while the phones still run to him. */
 export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi' | 'phase' | 'calm'>, tick: number, wall: boolean): Shot | undefined {
   if (state.phase !== 'playing') return undefined;

@@ -104,7 +104,7 @@ export const isBody = (mesh: THREE.Mesh) => ['body', 'forearm', 'hands'].include
 /** M-070: how far his lip goes up when he yells. */
 const SNARL = .25;
 /** M-115a: his hate: how much brighter the red of his eyes. */
-const FURY = { glow: 2.2 };
+const FURY = { glow: 2.2, filmed: -.6 };
 const VISEME_NAMES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'X'].map((v) => [v, 'viseme_' + v] as const);
 const LOCOMOTION = ['Idle01', 'Walk', 'Run', 'Sprint', 'TurnLeft', 'TurnRight', 'WalkCarry', 'Search', 'Possessed', 'PossessedIdle', 'IdleWatch'] as const;
 /** M-067: the new ones: `most` of their own speed they play at, .7 at least. */
@@ -353,8 +353,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
         // (lift) more: its tiles are small and the ceiling zoom is an upscaled tile.
         m.emissiveMap = glowMap;
         m.emissive.setScalar(possessed ? (lift && !filmed ? 12 : 2.5) : 0);
-        // M-115a: his hate: redder still, all over the eye.
-        if (fury) { m.emissive.r *= 1 + FURY.glow * fury; m.emissive.g *= 1 - .8 * fury; m.emissive.b *= 1 - .8 * fury; }
+        // M-115a: his hate: redder still, all over the eye. (On the TV more light would turn it orange, then yellow.)
+        if (fury) { m.emissive.r *= 1 + (filmed ? FURY.filmed : FURY.glow) * fury; m.emissive.g *= 1 - (filmed ? .97 : .8) * fury; m.emissive.b *= 1 - (filmed ? .97 : .8) * fury; }
         m.color.multiplyScalar(skin);
       } else if (PARTS[m.name]?.skin) {
         m.color.multiplyScalar(skin);

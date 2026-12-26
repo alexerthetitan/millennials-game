@@ -2,6 +2,7 @@
 // (floor or ceiling, yaw); this reads the snapshot for what the model should do: gait from how fast he moves, the
 // talk director and lip sync when a line starts, the mood, holding the thermostat, an ear, the possessed look.
 // If the model does not load, the capsule stays (and nothing here runs) until a later try brings it (M-101).
+import { SMITH } from '../finale.ts';
 import { roundNow } from '../pause.ts';
 import * as THREE from 'three';
 import { HUNT, HZ } from '../constants.ts';
@@ -50,7 +51,9 @@ export function wholeBody(pose?: SlapPose) {
 }
 
 /** M-115a: seconds the hammer falls, and how it lies. */
-const DROPS = .42, LYING = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, .7, Math.PI / 2));
+const DROPS = .42, LYING = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 1.35, Math.PI / 2));
+/** Where it ends up: on the table, past the bowls; from where he stands to it. */
+const ON_TOP = { x: .68, y: .775, z: -.62 };
 
 export interface SebiActor {
   readonly ready: boolean;
@@ -180,7 +183,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       if (armed && !hammer) hammer = heldHammer(rig.root);
       if (hammer) {
         hammer.visible = armed && dropped === undefined;
-        // Out of his hand when he is pushed: it flies on, turns over and lies on the floor.
+        // Out of his hand when he is pushed: it flies over the table, turns over and lies there.
         if (dropped === undefined) { flung?.it.removeFromParent(); flung = undefined; } else {
           if (!flung && group.parent) {
             const it = hammer.clone();
@@ -191,7 +194,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
           }
           if (flung) {
             const t = Math.min(1, dropped / DROPS), { it, from, turn } = flung;
-            it.position.set(from.x + .12 * t, from.y + (.02 - from.y) * t * t, from.z + .1 * t);
+            it.position.set(from.x + (SMITH.x + ON_TOP.x - from.x) * t, from.y + (ON_TOP.y - from.y) * t * t + .25 * t * (1 - t), from.z + (SMITH.z + ON_TOP.z - from.z) * t);
             it.quaternion.copy(turn).slerp(LYING, t * t * (3 - 2 * t));
           }
         }

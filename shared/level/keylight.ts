@@ -74,8 +74,9 @@ export const NIGHT_LIGHT = { level: .8, back: 4, up: 1.5, torch: .7 };
 export const MOON = { colour: '#a9c1ee', intensity: .36, angle: 50, from: [11.7, 2.3, 1.9], to: [8.4, .7, 3.6], walls: .3, candle: .11 } as const;
 
 /** M-115a, a film camera's picture on the TV: the torch as the phones have it in that picture, from beside and over the camera, so
- *  that faces have a lit and a dark side. `bounce`: what the room gets of it. */
-export const FILM = { intensity: 2.1, angle: 33, side: .7, up: .5, back: .35, reach: 5, bounce: .1 } as const;
+ *  that faces have a lit and a dark side. `bounce`: what the room gets of it. `full`: nearer than
+ *  this to what it looks at (metres), the lamp gives so much less that a face stays as bright as from there. */
+export const FILM = { full: 1.35, intensity: 2.1, angle: 33, side: .7, up: .5, back: .35, reach: 5, bounce: .1 } as const;
 
 interface Placed { at: THREE.Vector3; colour: THREE.Color; intensity: number; angle: number;
   /** The room's floor (bounds of its areas): the phone's catcher covers only this. */
@@ -211,8 +212,9 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
     light.target.updateMatrixWorld();
   }
   /** M-115a: after `aim()` and `watch()`, in place of `torch()`: no hand in the picture has one. */
-  function film(shot: { x: number; y: number; z: number; tx: number; ty: number; tz: number }, gain: number) {
-    const { intensity, angle, side, up, back, reach, bounce } = FILM, dx = shot.tx - shot.x, dz = shot.tz - shot.z, far = Math.hypot(dx, dz) || 1;
+  function film(shot: { x: number; y: number; z: number; tx: number; ty: number; tz: number; light?: number }, gain: number) {
+    const { angle, side, up, back, reach, bounce, full } = FILM, dx = shot.tx - shot.x, dz = shot.tz - shot.z, far = Math.hypot(dx, dz) || 1;
+    const intensity = FILM.intensity * (shot.light ?? 1) * Math.min(1, ((Math.hypot(far, shot.ty - shot.y) + back) / (full + back)) ** 2);
     held = true;
     light.color.set(TORCHES.colour);
     Object.assign(light, { distance: reach, decay: TORCHES.decay, penumbra: TORCHES.penumbra, angle: THREE.MathUtils.degToRad(angle), intensity: intensity * gain * scale * WET.value });

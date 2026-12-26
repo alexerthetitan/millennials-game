@@ -1660,8 +1660,7 @@ export class Room {
         f.kept++;
         this.sebi?.wrestle(now, true);
         // Back from the hammer, as far as there is floor.
-        const { x, z } = player!.pose, far = Math.hypot(x - ANVIL.x, z - ANVIL.z);
-        player!.pose = { ...player!.pose, ...freeNear({ x: x + (x - ANVIL.x) / far * STUMBLE, z: z + (z - ANVIL.z) / far * STUMBLE }, this.closed) };
+        player!.pose = { ...player!.pose, ...freeNear({ x: player!.pose.x - STUMBLE, z: player!.pose.z }, this.closed) };
       }
     }
     // He is on the floor: it is picked up from the table.
@@ -1674,6 +1673,7 @@ export class Room {
       // Their phone went away meanwhile: it lies there for the others.
       if (!player!.socket) this.letFall(player!, freeNear(player!.pose, this.closed));
     }
+    if (m.end?.won && now === m.end.tick + FINALE.awayTicks) player!.pose = { ...player!.pose, ...freeNear({ x: player!.pose.x - STUMBLE, z: player!.pose.z }, this.closed) };
     // He lies there as long as the picture does; then he gets up.
     if (m.end?.won) { this.sebi?.wrestle(now); this.sebi?.robbed(); }
     // The picture stays on the pieces.
