@@ -1350,7 +1350,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
-    const shot = shotOf(latest, state.tick, false);
+    const shot = shotOf(latest, Math.max(state.tick, clock.at), false);
     moment.frame(latest.moment, !!shot);
     choices.frame(latest.moment?.kind === 'chase' ? latest.moment : undefined, state.tick, latest.moment?.kind === 'chase' && latest.moment.who === me);
     if (shot ? lens === undefined : lens !== undefined) {
