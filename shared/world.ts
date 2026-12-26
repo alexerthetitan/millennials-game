@@ -324,13 +324,13 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const puzzle = state.stairs?.puzzle;
     for (const it of state.players) {
       const body = bodies.get(it.character), rig = models.get(it.character)?.rig, n = BEAM.count.value;
-      // (M-115a: both hands on the thermostat, M-115b: or behind them, on the door; its cone would lie over Sebi in the picture.)
+      // (In a chase no cone at all, it would lie over the two; the light stays. M-115a: both hands on the thermostat, M-115b: or behind them, on the door; its cone would lie over Sebi in the picture.)
       const on = horror && body && shines(it) && state.moment?.who !== it.character && state.moment?.kind !== 'door';
       if (!on) { if (rig) handlamps.follow(it.character, rig); continue; }
       const at = { x: body.x, z: body.z, yaw: it.character === me ? body.yaw : it.yaw }, { reach, area, leaves } = beamOf(at, state.closed);
       // (Hers go out for whoever is in her room, on the cameras too.)
       const level = Math.min(blackout, roomAt(at) === 'living' ? stairs?.parlour.torch ?? 1 : 1) * (stairs?.parlour.dropped(it.character) ?? 1);
-      if (rig) handlamps.follow(it.character, rig, { turn: at.yaw - body.yaw, air: ({ x, z }, far, wide) => airOf(body, { x, z, yaw: at.yaw }, state.closed, far, wide), level, busy: !!it.carrying || rig.hammering > 0 || hammerOf(state.red) === it.character || puzzle?.kind === 'adverts' && puzzle.aerial.by === it.character });
+      if (rig) handlamps.follow(it.character, rig, state.moment?.kind === 'chase' ? undefined : { turn: at.yaw - body.yaw, air: ({ x, z }, far, wide) => airOf(body, { x, z, yaw: at.yaw }, state.closed, far, wide), level, busy: !!it.carrying || rig.hammering > 0 || hammerOf(state.red) === it.character || puzzle?.kind === 'adverts' && puzzle.aerial.by === it.character });
       if (security || state.phase !== 'playing' || n === BEAMS || it.character === me) continue;
       BEAM.at.value[n].set(at.x, SHINE.high + heightOn(at, state.stairs, it.character), at.z, SHINE.level * level);
       BEAM.to.value[n].set(-Math.sin(at.yaw) * Math.cos(TORCH_DOWN), -Math.sin(TORCH_DOWN), -Math.cos(at.yaw) * Math.cos(TORCH_DOWN), reach);

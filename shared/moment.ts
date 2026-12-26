@@ -71,7 +71,9 @@ export const flowing = (was: number, by: number, tick: number) => Math.max(tick,
  *  Low enough for the two hands to be above the button. */
 function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined {
   if (!it.stand) return undefined;
-  const near = Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), { x, z, tx, tz } = struggleEye({ ...it.stand, far: it.stand.far * (1 - .1 * near) });
+  // It goes with them as he drags them off, and as they stumble away.
+  const gone = Math.max(0, (tick - it.at) / HZ), off = it.part === 'taken' ? .75 * smooth(gone / 1.7) : it.part === 'loose' ? -.6 * smooth(gone / 1.1) : 0;
+  const near = Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), { x, z, tx, tz } = struggleEye({ ...it.stand, far: it.stand.far * (1 - .1 * near) }, it.stand.short ? 0 : off);
   return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.1 + shake * .5, tz, fov: 58 };
 }
 
