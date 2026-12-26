@@ -57,8 +57,8 @@ export const ACTS = {
   stareTicks: 4 * HZ,
 } as const;
 export type Act = 1 | 2 | 3;
-/** M-118: the first knock from behind the door that turns red later: once a round, from this many degrees on. */
-export const FIRST_KNOCK = 7;
+/** M-118: the first knock from behind the door that turns red later: once a round, from this many degrees on (as notebook page 2 says). */
+export const FIRST_KNOCK = 10;
 
 export const SEBI = {
   /** `doorAhead`: how far before a door that swings towards him he opens it, metres of his way. */
@@ -206,8 +206,6 @@ export const EJECT = {
   maxTicks: { 1: 6 * HZ, 2: 6 * HZ, 3: 12 * HZ },
 } as const;
 
-/** M-073: Marică's PC: hints a round, for the whole team. */
-export const PC = { hints: 3 } as const;
 /** M-096: Proprietara at the front door. `way`: from the message to her first knock at the soonest; `hear`: from it to his setting off;
  *  `again`: between knocks; `open`: he stands there before he opens; `patience`: she waits this long; `hisStep`, `herStep`: metres
  *  from the door's middle, `…Side`: to the sides, so that she is seen past him. */
@@ -216,8 +214,8 @@ export const VISIT = {
   byeTicks: 1.5 * HZ, slamTicks: 1.2 * HZ, hisStep: .85, hisSide: .17, herStep: .62, herSide: .1,
 } as const;
 /** Hiding under beds and in wardrobes: reach from the furniture edge. Sebi never sees a hidden player. */
-/** M-074: one player per hiding place (`redFits` in each of the red room's two); once it is empty, nobody gets in for `restTicks`. */
-export const HIDE = { reach: .7, restTicks: 20 * HZ, redFits: 2 } as const;
+/** M-074: one player per hiding place; once it is empty, nobody gets in for `restTicks`. */
+export const HIDE = { reach: .7, restTicks: 20 * HZ } as const;
 
 /** The red room (§7): `need` of the five differences crack the ice. Sebi looks in every `checkTicks`, sooner by
  *  `checkStep` per crack. Leaving before the ice is broken: hold USE on the door for `exitTicks` (it creaks).
@@ -266,6 +264,9 @@ export const ROACHES = { reach: 2.5, angle: Math.PI / 9, clearTicks: 3 * HZ, bac
 /** M-095: Sebi tears the thermostat out of their hands: the film (`filmTicks`), then dark until their eyes are open (`stillTicks` in all: until
  *  then the round stands still, the clock too). Nobody is caught before `truceTicks`. The screens say it from `sayTicks` on, for `bannerTicks`. */
 export const SNATCH = { filmTicks: Math.round(8.333 * HZ), stillTicks: Math.round(10.55 * HZ), truceTicks: 19 * HZ, sayTicks: Math.round(11.2 * HZ), bannerTicks: 5 * HZ } as const;
+/** M-127: the Santas at the building's door: the film (`seconds`; its first `openSeconds` show who opened the door). Sebi has eaten: he is on
+ *  floor 1 with no sign of him in the first `restTicks` after the film (Xer: a minute to breathe after every scene). */
+export const SANTAS = { seconds: 50.375, filmTicks: Math.ceil(50.375 * HZ), openSeconds: 5, restTicks: 60 * HZ, reach: 1.15 } as const;
 /** M-051, the hiding places: `holdTicks` of USE for the key in the cabinet of floor 2 (M-119: once it is out of her lap); the doors of floors 2 and 3 open after
  *  `doorTicks`; a click every `clickTicks`, heard `clickRange` metres away; the TV looks at the open place for `lookTicks`, the
  *  screens read Sebi's note for `noteTicks` and say `goOnTicks` long to go on; steps overhead from `noteTicks` on. */
@@ -335,15 +336,21 @@ export const GRANNY_TIMES = {
 /** Her films, seconds. `ads`: where each break of adverts begins, one after the other. */
 export const GRANNY_FILMS = { show: 141.5, ad: 20, ads: [0, 6.2, 17] } as const;
 export const REDROOM = {
+  checkTicks: 40 * HZ, exitTicks: 3 * HZ, carrySlow: .7, ripTicks: 1.5 * HZ, reach: 1.1,
+  /** M-117: holding USE at a place where the hammer may be; from then on it glints; a ghost shows it for so long. */
+  searchTicks: 1.2 * HZ, glintTicks: 45 * HZ, showTicks: 6 * HZ,
+  /** Blows that break the ice, from one to the next at least, and from the press to the ice. */
+  blows: 4, blowTicks: 1.1 * HZ, landTicks: 6,
+  /** Caught in there: so long nothing but black, then they stand at the red door again. */
+  blackTicks: 1.6 * HZ,
   /** M-123, after the power cut: so long until he fetches the thermostat. For the first `quietTicks` he keeps to a room away from them and
    *  catches nobody, then he searches the flat. It goes on heating meanwhile, up to `homeMost` °C. */
   homeTicks: 60 * HZ, quietTicks: 25 * HZ, homeMost: 19,
-  need: 3, checkTicks: 40 * HZ, checkStep: 6 * HZ, exitTicks: 3 * HZ, carrySlow: .7, ripTicks: 1.5 * HZ, reach: 1.1,
 } as const;
 
-/** Ghosts keep playing: a radiator knock (a loud lure) and a ping on a red-room difference, each with its own rest. */
+/** Ghosts keep playing: a radiator knock (a loud lure) and a glint where the red room's hammer is, each with its own rest. */
 /** `gapTicks`: no radiator knock within this long of the last one, whoever knocked (three ghosts must not pin him). */
-export const GHOST = { cooldownTicks: 20 * HZ, gapTicks: 10 * HZ, speed: .7, pingTicks: 6 * HZ,
+export const GHOST = { cooldownTicks: 20 * HZ, gapTicks: 10 * HZ, speed: .7,
   /** M-051, the help per floor: how much later Sebi comes to Bunica's. */
   delayTicks: 5 * HZ } as const;
 
@@ -362,29 +369,26 @@ export const LECTURE = {
 
 /** M-033 B: the scare director (server/scares.ts). Ticks unless said otherwise. The lead's starting values, to tune after a playtest. */
 export const SCARES = {
-  /** Nothing this long after the flip; between two real scares; after one: no false alarm and no change of the flat. */
-  flipTicks: 30 * HZ, gap: [90 * HZ, 180 * HZ], rest: [30 * HZ, 45 * HZ],
-  /** Real scares of the four in a round (Adiță has the third place), on one phone; false alarms in a round, of the TV's. */
-  phone: 2, falses: [3, 5], tvFalses: 3,
-  /** ... and of the silent walk's. */
-  caughtFalses: 2,
-  /** From one build-up to the next: while the gap still runs (it can only be a false alarm, and only `early` of them come), and once
-   *  a real one may come. A mirror is looked into for a moment only: `glance` after the last one is enough. */
-  pause: [25 * HZ, 50 * HZ], soon: [2 * HZ, 10 * HZ], glance: 8 * HZ, early: .25,
-  /** A build-up lasts this long, `short` one time in seven (one hit in four: many of the long ones are dropped). `odds`: one that may end in a hit does; with those that may not, about
-   *  1 in 3 (scripts/sim-run.ts counts them). Nobody stays at a mirror for 12 s: `mirror`. */
-  build: [3 * HZ, 12 * HZ], mirror: [3 * HZ, 7 * HZ], brief: [.6 * HZ, 1.9 * HZ], short: .15, odds: .85,
+  /** Nothing this long after the flip; at least this long between two moments (M-112: Xer's minute); after one: no change of the flat. */
+  flipTicks: 30 * HZ, gap: 60 * HZ, rest: 37 * HZ,
+  /** Real scares of the four on one phone. */
+  phone: 3,
+  /** M-112: the TV and the mirror come after the house's eyes, or this long after the flip if nobody ever saw those; the mirror after the
+   *  TV's, or this long after the eyes. */
+  noEyes: 240 * HZ, noTv: 150 * HZ,
+  /** From one build-up to the next, once one may come. A mirror is looked into for a moment only: `glance` after the last one is enough. */
+  soon: 6 * HZ, glance: 8 * HZ,
+  /** A build-up lasts this long; on a screen that has to be caught in time, `brief`. Nobody stays at a mirror for 12 s: `mirror`. */
+  build: [3 * HZ, 12 * HZ], mirror: [3 * HZ, 7 * HZ], brief: [.6 * HZ, 1.9 * HZ],
   /** The mirror: looked into for `look`, within `reach` metres and `cone` radians; the real Sebi at least `away` metres off.
    *  At the end it waits `wait` for them to look again; `second`: for the second look. */
   look: 1.5 * HZ, reach: 2.6, cone: .42, away: 6, wait: 4 * HZ, second: 10 * HZ,
-  /** Caught: the chance on the round's first catch, and later; on the walk: this long after the grab. */
-  first: .6, later: .25, walk: [1.5 * HZ, 5 * HZ],
-  /** Hiding: the chance after a check; he is `gone` metres away, then the silence; no longer than `leave` for him to go. */
-  hiding: 1 / 3, gone: 2.5, silence: [2 * HZ, 6 * HZ], leave: 14 * HZ,
+  /** Caught, on the walk: this long after the grab. */
+  walk: [1.5 * HZ, 5 * HZ],
+  /** Hiding: he is `gone` metres away, then the silence; no longer than `leave` for him to go. */
+  gone: 2.5, silence: [2 * HZ, 6 * HZ], leave: 14 * HZ,
   /** How long the TV shows him (host/omens.ts): he stands still in that room for at least this long. */
   shots: { tile: 1.2 * HZ, full: 1.2 * HZ, cut: 2.75 * HZ },
-  /** After a silhouette it is tried for this long. */
-  follow: 14 * HZ,
 } as const;
 
 /** M-055, caught from 16 °C on: locked in `room`. A walk there of more than `walkTicks` is cut; he puts them in within `putTicks`
@@ -415,21 +419,15 @@ export const LOCKUP = {
 
 /** M-033 B: the black silhouette (server/shades.ts). */
 export const SHADES = {
-  /** So many a round, this far apart (the first one counts from the flip). `wall`: looks for a place on the TV
-   *  first; as it nearly always finds one there, about a third of them end up on it. */
-  round: [2, 4], gap: [40 * HZ, 150 * HZ], wall: .25,
   /** On a phone at most this long, on the TV so long, and sliding past. */
-  stay: 6 * HZ, shown: [1 * HZ, 2 * HZ], slide: Math.round(.45 * HZ),
+  stay: 6 * HZ, shown: Math.round(1.5 * HZ), slide: Math.round(.45 * HZ),
   /** Gone after being looked at (within `straight` radians of the middle) for so many seconds, or from `near` metres on. */
   look: [.3, 1.5], straight: .2, near: 4, far: 11,
   /** It comes this far off the middle of their picture (radians); what slides, within `sight`. */
   aside: .3, edge: 1.2, sight: .5,
   /** The real one is so many metres from it and from who sees it, where the hall is one of the two rooms. */
   away: 4,
-  /** As soon as the clocks allow a scare again, one comes first this often, if its own gap allows it; the scare's build-up begins so
-   *  much later. (Even so about one sighting in twelve has a scare after it: there are five times as many sightings as scares.) */
-  omen: 1, follow: [1 * HZ, 3 * HZ],
-  /** Looks for a place every so many ticks; for one kind of screen this long. */
+  /** Looks for a place every so many ticks; on a phone first, after this long on the TV, and so on. */
   every: 5, patience: 30 * HZ,
   /** Taller than he is. */
   size: 1.08,

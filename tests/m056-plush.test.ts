@@ -62,7 +62,8 @@ function setup(characters = ['alex', 'rada'], open = true, seed = 7) {
   const until = (done: () => boolean, most: number) => { let n = 0; while (!done() && n < most * HZ) { tick(); n++; } assert.ok(done(), `not within ${most} s`); return n / HZ; };
   characters.forEach((c, i) => place(c, { x: 7.7 + i * .2, z: 7 - i * .4 }, Math.PI));
   run(1.2);
-  if (open) { (inside.climb!.puzzle as Lamp).open = true; tick(); }
+  // Like in a round: the handle left the floor with whoever put it on. Lying about, by chance in the living room, it took the last animal's only free place.
+  if (open) { const lamp = inside.climb!.puzzle as Lamp; lamp.handle.by = characters[0] as typeof lamp.handle.by; lamp.open = true; tick(); }
   return { room, inside, tokens, session, place, tick, run, at, animals, until, push, plush, characters };
 }
 const still = (a: PlushAnimal, b: PlushAnimal) => a.x === b.x && a.z === b.z && a.yaw === b.yaw && a.turn === b.turn && a.nod === b.nod && a.step === b.step && a.pose === b.pose;

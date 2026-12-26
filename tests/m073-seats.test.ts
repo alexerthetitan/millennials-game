@@ -1,19 +1,17 @@
-// M-073: sitting on the chairs and the sofa, and Marică's PC with its three hints for the whole team.
+// M-073: sitting on the chairs and the sofa, and Marică's PC (M-125: a little game on it; tests/m125-arcade.test.ts).
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { Computer } from '../server/pc.ts';
 import { route } from '../server/navigation.ts';
 import { Room } from '../server/room.ts';
 import type { Items } from '../server/items.ts';
-import { EJECT, HZ, PC, type Character } from '../shared/constants.ts';
+import { EJECT, HZ, type Character } from '../shared/constants.ts';
 import { furniture } from '../shared/level/apartment.ts';
-import type { ItemKind, TipId } from '../shared/level/items.ts';
+import type { ItemKind } from '../shared/level/items.ts';
 import { useLayout, type Layout } from '../shared/level/layout.ts';
 import { blocked, RADIUS } from '../shared/level/motion.ts';
 import { PC_SEAT, SEAT, seatBefore, seatById, seatInView, seats, standUp } from '../shared/level/seats.ts';
 import { createSeating } from '../shared/players/seating.ts';
-import { pcLeft, pcRows } from '../shared/pc.ts';
 import { maySlap } from '../shared/level/slap.ts';
 import type { Intent, Player } from '../shared/protocol.ts';
 
@@ -22,7 +20,7 @@ useLayout(layout);
 
 type Session = { character: Character; pose: Intent; seat?: { id: string; pc?: boolean }; ghost?: boolean; hidden?: string; carrying?: string; items?: ItemKind[] };
 type Inside = { sessions: Map<string, Session>; closed: string[]; items: Items; round: { elapsed: number; temperature: number };
-  sebi: { pose: Intent; state: string; target: string | null; smack?: unknown; startChase(p: unknown): void }; computer: Computer };
+  sebi: { pose: Intent; state: string; target: string | null; smack?: unknown; startChase(p: unknown): void } };
 const WHO: Character[] = ['klax', 'rada', 'alex', 'marica'];
 function start(n = 1) {
   const room = new Room('SEAT'), inside = room as unknown as Inside;
@@ -37,14 +35,12 @@ function start(n = 1) {
     const seat = seatById(id)!, at = standUp(seat, seat, [], []);
     of(i).pose = { ...at, yaw: Math.atan2(-(seat.x - at.x), -(seat.z - at.z)) };
   };
-  /** What the phones saw open when they pressed. */
-  let saw = 0;
-  const use = (i: number, kind: 'sit' | 'stand' | 'pc' | 'hint' | 'hide', id?: string) => room.use('p' + i, { kind, yaw: of(i).pose.yaw, id, ...(kind === 'hint' ? { slot: saw } : {}) });
+  const use = (i: number, kind: 'sit' | 'stand' | 'pc' | 'hint' | 'hide', id?: string) => room.use('p' + i, { kind, yaw: of(i).pose.yaw, id });
   const sit = (i: number, id: string) => { near(i, id); use(i, 'sit', id); };
   let seq = 0;
   const push = (i: number, x: number, z: number) => { room.input('p' + i, { x, z, yaw: of(i).pose.yaw, seq: seq++ }); room.tick(); };
   const shown = (i: number) => room.snapshot().players.find((p) => p.character === WHO[i])!;
-  return { see: (n: number) => { saw = n; }, room, inside, of, near, use, sit, push, shown };
+  return { room, inside, of, near, use, sit, push, shown };
 }
 
 test('the seats stand where their furniture does, each with free floor beside it', () => {
@@ -170,29 +166,26 @@ test('a phone that drops, a new layout and a new round clear the seat; nobody sl
   assert.equal(of(1).seat, undefined);
 });
 
-test('three hints for the whole team, whoever asks and however fast', () => {
-  const { room, inside, sit, use, of, see } = start(4);
+test('the PC goes on from its own chair only, for one at a time, and off when he is after them', () => {
+  const { room, inside, sit, use, of, push } = start(3);
   sit(1, 'livingSofaWest');
   use(1, 'pc', 'on');
   assert.equal(room.snapshot().pc, undefined, 'only from its own chair');
   sit(0, PC_SEAT);
-  use(0, 'hint');
-  assert.equal(inside.computer.open.length, 0, 'it is off');
   use(0, 'pc', 'on');
-  assert.deepEqual(room.snapshot().pc, { by: 'klax', open: [], more: true });
-  // Presses that queued up on a slow line are one press.
-  for (let i = 0; i < 5; i++) use(0, 'hint');
-  assert.equal(inside.computer.open.length, 1);
-  for (let i = 0; i < 9; i++) for (let p = 0; p < 4; p++) { see(i); use(p, 'hint'); }
-  assert.deepEqual(room.snapshot().pc, { by: 'klax', open: ['cheie', 'ulei', 'siguranta'], more: false, spent: true });
-  // M-096: his signs put it off, not they: it is still whole, and the next one sees what is open.
-  of(0).seat!.pc = false;
-  assert.equal(room.snapshot().smashed, undefined);
-  use(0, 'stand');
-  assert.equal(room.snapshot().pc, undefined);
+  assert.deepEqual(room.snapshot().pc, { by: 'klax', more: false });
+  // M-125: the stick plays the game: nobody gets up by it, nor by a push that still lasts when it goes off.
+  push(0, 0, 0);
+  push(0, 1, 0);
+  assert.ok(of(0).seat?.pc);
+  use(0, 'pc', 'off');
+  push(0, 1, 0);
+  assert.ok(of(0).seat, 'still held');
+  push(0, 0, 0);
+  push(0, 1, 0);
+  assert.equal(of(0).seat, undefined);
   sit(2, PC_SEAT);
   use(2, 'pc', 'on');
-  assert.equal(room.snapshot().pc?.open.length, PC.hints);
   // He is after them: off, and it does not come on.
   inside.sebi.startChase(room.snapshot().players.find((p) => p.character === 'alex'));
   room.tick();
@@ -222,21 +215,6 @@ test('he comes into the room: the PC is off and stays off while he is there; his
   assert.ok(room.snapshot().pc);
 });
 
-test('which tip: what somebody carries first, never what is used up or seen', () => {
-  const spent = new Set<ItemKind>();
-  assert.equal(new Computer().next(spent, []), 'cheie');
-  const pc = new Computer();
-  assert.equal(pc.hint(spent, [['zara'], ['ceai', 'siguranta']]), 'siguranta');
-  spent.add('cheie');
-  assert.equal(pc.hint(spent, []), 'ulei');
-  assert.equal(pc.next(spent, [['siguranta']]), undefined);
-  // Nothing useful left spends nothing.
-  const late = new Computer();
-  for (const kind of ['ulei', 'siguranta'] as const) spent.add(kind);
-  assert.equal(late.hint(spent, []), undefined);
-  assert.equal(late.open.length, 0);
-});
-
 test('on every screen the body glides onto its seat and off it; one first seen there sits there', () => {
   const seat = seatById('andreiChair')!, from = { x: seat.x - .5, z: seat.z, yaw: 0 };
   const who = (more: object) => ({ character: 'alex', connected: true, ...from, ...more }) as Player;
@@ -249,11 +227,4 @@ test('on every screen the body glides onto its seat and off it; one first seen t
   assert.ok(Math.abs(up.x - seat.x) < .01);
   assert.equal(bodies.at(who({}), from, 1200).x, from.x);
   assert.equal(createSeating().at(sitting, sitting, 0).x, seat.x);
-});
-
-test('the PC shows tips from the game, one button, and what is left', () => {
-  const rows = pcRows({ open: ['ulei'], more: true });
-  assert.deepEqual(rows.map((row) => [row.parts.length, !!row.shut, !!row.next]), [[2, false, false], [2, true, true], [2, true, false]]);
-  assert.ok(!pcRows({ open: ['ulei'], more: false }).some((row) => row.next));
-  assert.deepEqual([[], ['ulei'], ['ulei', 'cheie'], ['ulei', 'cheie', 'siguranta']].map((open) => pcLeft({ open: open as TipId[] })), ['Mai ai 3', 'Mai ai 2', 'Mai ai 1', 'Gata']);
 });

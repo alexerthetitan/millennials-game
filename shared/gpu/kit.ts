@@ -13,7 +13,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { type DoorLight, KEY_SHADE, type ThreeRenderer, type TvKit } from '../level/model.ts';
 import type { ProbeBox } from '../level/probes.ts';
 import { VIEW, VIEW_NIGHT } from '../level/view.ts';
-import { AMBIENT, BEAM, BEAMS, BOUNCE, eyesNight, fill, LANTERN, LANTERN_ROOM, NIGHT_STUDIO, TONE, type RoomLight } from '../level/look.ts';
+import { leafLight, AMBIENT, BEAM, BEAMS, BOUNCE, eyesNight, fill, LANTERN, LANTERN_ROOM, NIGHT_STUDIO, TONE, type RoomLight } from '../level/look.ts';
 import { EYES, torchLight } from './torch.ts';
 
 type Builder = { context: Record<string, unknown> };
@@ -154,7 +154,7 @@ class OnDoor extends ShadedByKey {
   baked = false;
   indirectDiffuse(builder: AnyNode) {
     const newLook: AnyNode = uniform(0).onRenderUpdate(() => TONE.value), { irradiance, iblIrradiance } = builder.context;
-    irradiance.assign(mix(this.baked ? irradiance : irradiance.add(bounced()), doorIrradiance(this.door), newLook).add(beamed().mul(Math.PI).mul(newLook)));
+    irradiance.assign(mix(this.baked ? irradiance : irradiance.add(bounced()), doorIrradiance(this.door), newLook).add(this.baked ? 0 : doorIrradiance(this.door).mul(uniform(0).onRenderUpdate(() => leafLight()))).add(beamed().mul(Math.PI).mul(newLook)));
     iblIrradiance.mulAssign(newLook.oneMinus());
     // M-113: a leaf between two dark rooms, on a player's page (`night` is 1 where a lamp is on).
     if (EYES.on && !this.baked) iblIrradiance.mulAssign(uniform(1).onRenderUpdate(() => this.door.night.value < 1 ? eyesNight('doors') : 1));

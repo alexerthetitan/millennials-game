@@ -2,7 +2,7 @@
 // screen plays the clip for it. Nothing waits for a clip: walking off, or Sebi, ends it.
 import { HZ, SNATCH } from '../constants.ts';
 
-export type ActKind = 'pick' | 'floor' | 'put' | 'pour' | 'throw' | 'open' | 'use' | 'hammer' | 'lie' | 'rise';
+export type ActKind = 'pick' | 'floor' | 'put' | 'pour' | 'throw' | 'open' | 'use' | 'hammer' | 'smash' | 'lie' | 'rise';
 /** `rate`: how fast it plays; `from`: the second it begins at (the thing itself is taken or gone at the press); `seconds`: how long that
  *  takes. The same clip lengths for all four. M-066, `grip`: the clip's seconds in which the right hand has hold of something (these
  *  clips leave the fingers alone; PickUp, Throw and Interact, whose finger presses, move their own). */
@@ -15,6 +15,8 @@ export const ACTS: Record<ActKind, { clip: string; from: number; rate: number; s
   open: { clip: 'OpenChest', from: 0, rate: 1, seconds: 1.367 },
   use: { clip: 'Interact', from: 0, rate: 1.5, seconds: 2 / 1.5 },
   hammer: { clip: 'Hammer', from: 0, rate: 1, seconds: 3.5 },
+  // M-117: one blow of it, at the ice.
+  smash: { clip: 'Hammer', from: .77, rate: 1, seconds: .75 },
   // M-095: on their back after the snatch, and up again.
   lie: { clip: 'GetUpBack', from: 0, rate: 0, seconds: SNATCH.stillTicks / HZ },
   rise: { clip: 'GetUpBack', from: 0, rate: 1, seconds: 2.66 },

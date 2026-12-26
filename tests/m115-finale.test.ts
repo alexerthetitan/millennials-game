@@ -154,7 +154,7 @@ test('wherever it is thrown, somebody can reach it', () => {
     const at = t.inside.red.at!, pose = { ...freeNear(at, t.inside.closed) };
     assert.ok(!blocked(at, t.inside.closed) && roomAt(at) !== 'andrei', `${id} ${i}`);
     const by = freeNear({ x: at.x + .5, z: at.z }, t.inside.closed);
-    assert.ok([by, pose].some((p) => allTargets(p, face(p, at), { red: { thermostat: 'floor', at, found: [] }, act: 3 }).some((o) => o.kind === 'take')), `${id} ${i} is out of reach`);
+    assert.ok([by, pose].some((p) => allTargets(p, face(p, at), { red: { thermostat: 'floor', at, hits: 0, searched: [] }, act: 3 }).some((o) => o.kind === 'take')), `${id} ${i} is out of reach`);
   }
 });
 
@@ -197,7 +197,7 @@ test('a carrier who drops out lets it fall; a barred door gives', () => {
   assert.ok(!items.chain && n >= FINALE.barTicks, `${n}`);
 });
 
-test('under 23 °C it does not go back on the wall; at 23 it does, and that is the win', () => {
+test('under 23 °C it does not go back on the wall; at 23 it does, and the door falls shut (M-115b)', () => {
   const t = setup(['alex']);
   t.table();
   t.take('alex');
@@ -215,7 +215,8 @@ test('under 23 °C it does not go back on the wall; at 23 it does, and that is t
   t.room.use('p0', { kind: 'hang', yaw: s.pose.yaw, id: 'sebi' });
   assert.equal(t.inside.red.thermostat, 'hung');
   t.tick();
-  assert.equal(t.at().phase, 'won');
+  assert.equal(t.at().phase, 'playing');
+  assert.equal(t.at().moment!.kind, 'door');
 });
 
 test('no corner is safe from him, and nothing but a hand heats', () => {

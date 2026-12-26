@@ -206,7 +206,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const goal = currentGoal(state), alarm = !!opening, todo = opening || goal.text, also = alarm ? '' : goal.also;
     if (todo) {
       pill(34, goalTop, 572, goalHeight, alarm ? '#bfe6ff' : night ? 'rgb(255 220 210 / .14)' : '#ffd92e', 18);
-      const say = todo + (!alarm && state.red?.thermostat === 'ice' && state.red.inside && state.red.found.length < REDROOM.need ? ' · ' + redDoor.ice(state.red.found.length, REDROOM.need) : '');
+      const say = todo + (!alarm && state.red?.thermostat === 'ice' && state.red.inside && state.red.hits < REDROOM.blows ? ' · ' + redDoor.ice(state.red.hits, REDROOM.blows) : '');
       const fits = [27, 25, 23, 21].find((n) => { ctx.font = face(n); return wrap(say, 536).length <= 2; }) ?? 19;
       ctx.font = face(fits);
       const rows = wrap(say, 536);
@@ -448,7 +448,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     const key = [opening, gone.join(), canvas.width, !!slip, find?.tick, canvas.height, stamp, state.temperature, state.heating,
       Math.floor(state.holdTicks / HZ), npc?.state, npc?.nextAlert, state.tick < flashUntil, npc?.cycle?.phase, npc?.cycle?.left,
       debug && npc?.seen.length, ...roster, [...hiding].join(), [...away].join(), state.windows.join(), npc?.left, state.knock && state.tick - state.knock.tick < 2 * HZ && state.knock.tick,
-      speaking && said, state.act, state.red?.thermostat, state.red?.found.length, state.red?.inside,
+      speaking && said, state.act, state.red?.thermostat, state.red?.hits, state.red?.inside,
       state.heat?.open.join(), JSON.stringify(state.heat?.thermostat), state.heat?.thermostat.shown && state.tick % 10 < 6,
       state.players.find((p) => p.carrying === 'thermostat')?.character, JSON.stringify(state.stairs && { ...state.stairs, plush: undefined }), npc?.away, npc?.sweep, wide, lectureLine(state), drunkSaid, JSON.stringify(chat)].join('|');
     if (key === previous) return;
