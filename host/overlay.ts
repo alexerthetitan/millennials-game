@@ -429,6 +429,7 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       // At least until the sound has ended (M-057).
       captionUntil = npc.say.tick + Math.max(3 * HZ, caption.length * 1.4, ((npc.say.cut ?? lineSeconds(npc.say.id, !!npc.say.horror) ?? 0) + .4) * HZ);
     }
+    if (npc?.say?.off !== undefined) captionUntil = Math.min(captionUntil, npc.say.off);
     // M-026: in an act 3 hunt the cameras lose him; no caption on a feed either (it would give his room away: the
     // phones still hear him, positioned).
     const speaking = npc && state.tick < captionUntil && !lost(state) ? roomAt(npc) : undefined;

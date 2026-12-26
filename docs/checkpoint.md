@@ -21,9 +21,19 @@ Branch card/m-129 (logs/.wt/m-129), on top of card/m-115a (34ddfa2) and main 0a5
 - DONE (2026-12-26): main dcfde1a and card/m-129b d08adca joined, the players' .glb packed again on main's (logs/m129/motion holds every clip). Then main 350ea6d (M-142's buttons; the cockroaches' says TAP, its touch area covers ring and word, tried with real touches). NEXT: Xer's yes on the clip, then the merge turn.
 - For the join with M-112: its drawers open in `snatch()` through `this.items.open`; `moments` is the same field in both.
 
+# Run (2026-12-26): M-140 the ear catch · DONE, checker's PASS in round 6, waits for Xer's yes
+Branch card/m-140 (logs/.wt/m-140), local main 87286ed joined. Not pushed, not in main. Choices: docs/DECISIONS.md, M-140.
+- What is where, tests, how to film it: docs/cards/M-140-ear.md. NEXT: into main on the coordinator's word, after Xer's yes to film 23.
+
 # Run (2026-12-26): M-144 the TV's loading, 33 s to 9 s · DONE
 Branch card/m-144 (logs/.wt/m-139) from 350ea6d. Repairs 1 and 2 of docs/tv-loading.md, numbers there; `shared/gpu/wall.ts`, `host/monitor.ts`. Opus reviewer read it: warm-up's pictures and matrices repaired after it.
 
+# Run (2026-12-26): M-115a the hammer scene again: push him or take it · 5dbdc2d: main 350ea6d (M-142, the new look) joined, movement passed by the animation checker; clip 17 filmed in the new look; NEXT Xer's yes, then the merge on the coordinator's turn
+Films and note of round 5: logs/m115/send/up, logs/m115/pose/FOR-CHECKER.md. Filming: logs/m115/film17.sh through slot.py, then cut17b.py.
+Main dcfde1a (red room, PC, door) joined on 26 Dec: the hammer keeps its own `moment` with a `chase` in it (`chaseOf` in shared/moment.ts gives either); PULL as card/m-128 9e0028c. Waits for the checker's PASS, Xer, and the coordinator's turn.
+
+The scene before this one is commit ccf5ec1 (complete; can go to main by itself). New: server/hammer.ts, shared/chases.ts + chase.ts + chasebar.ts + chase.css (copied from card/m-128, `hammer` added), shared/players/wrestling.ts, tools/moves/shove.mjs. How: docs/cards/M-115-moment.md. Next: checker's PASS, Xer's yes, then main on the coordinator's turn.
+**Now (26 Dec, noon):** main 40b7579 (M-123) joined; review done, its seven findings repaired; hands kept out of him, the fall's camera past the cooker's hood. Bots: docs/DECISIONS.md, last entry (`logs/m115/end2.mjs`). Films: logs/m115/clip18.sh, cut18.py.
 
 # Run (2026-12-25): M-117 the red room, the hammer and the body in the bed · IN PROGRESS
 Branch card/m-117 (logs/.wt/m-117), main d448034 and card/m-128 5e833a6 (with M-123, M-115a a3b9275) joined. Not pushed; into main only on the coordinator's word. Card: vault Handoff/Task 117. Choices: docs/DECISIONS.md, M-117.
@@ -77,6 +87,7 @@ Branch card/m-138 (logs/.wt/m-138), from card/m-137 2965d21. Not pushed, not joi
 - Step 2e, Sebi at a corner: covered by `setoff.ts` already, a test added, no game code changed. Films and `logs/m138/FOR-CHECKER-6.md` are with the checker; then Xer's yes and the merge turn.
 - Step 2f, folded arms fold in 0.55 s; the players' MxPoint1, MxShrug and MxDisappointed stand on Idle01's feet (`feet` in `stances.ts`); MxArgue1 and MxNo are out of the vote. The checker has passed the rest.
 - Step 2g, Sebi's Walk comes down to the floor at load: `shared/characters/grounded.ts`, called in `shared/sebi/rig.ts`. When M-131 joins: leave out its `close`. Next: the checker, Xer's yes, the merge turn, right after M-137.
+- Step 2h (branch card/m-138-stop, on 8983453): a player's stop no longer turns the walk round or shortens it in one frame: `back` in `shared/players/actor.ts`, `stepping` in `shared/players/rig.ts`. Test: tests/m138-stopping.test.ts.
 - Step 3 (the lap when getting up from the back): not done, not cheap: M-137 found that drawing the shirt over the trousers makes it worse, so it needs the clip or the clothes changed.
 - Real page films: `bash logs/m138/film.sh stand|hat|sebi|go film now` in the worktree.
 # Run (2026-12-26): M-112 the house's own events · BUILT, waits for Xer's yes to the ceiling clip, then the merge turn

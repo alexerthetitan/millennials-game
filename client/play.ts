@@ -19,7 +19,7 @@ import { approachable, helpOf, helpReady, lockedDoor, outlineState, shapeKey, us
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
-import { aim as aimFilm, blackOut, flowing, shotOf } from '../shared/moment.ts';
+import { aim as aimFilm, blackOut, chaseOf, flowing, shotOf } from '../shared/moment.ts';
 import { hammerOf } from '../shared/players/moves.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { BENT, bentAt, CUTS, DRUM_LOOK, flinchAt, flowTick, leanAt, LANDS, VERMIN } from '../shared/vermin.ts';
@@ -643,7 +643,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || gripping() || rooted || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || pc.playing || latest.paused || latest.moment || washing() || latest.vermin?.brush && brushing() || !menu.hidden || upright() || document.hidden
+    if (!online || gripping() || rooted || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || pc.playing || latest.paused || latest.moment || latest.vermin?.film && washing() || latest.vermin?.brush && brushing() || !menu.hidden || upright() || document.hidden
       || standStill(latest.stairs?.lift, latest.tick)) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
@@ -674,6 +674,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** The target in front this frame, before the item in the hand, the seats and the friends; and all that USE would do. */
   let top: string | undefined, doing = '';
   const tilt = createTilt();
+  /** M-140: Sebi has them by the ear: the view goes round to him (`yaw`, `pitch`: how far in all, `k`: how much of it so far), and the head
+   *  goes with his hand (degrees over to it, and metres). */
+  const PULLED = { roll: 9, tug: 2.5, near: .05, calm: .35 } as const;
+  let drag: { yaw: number; pitch: number; k: number } | undefined;
   function press() {
     pressing = true;
     pressAt = performance.now();
@@ -910,7 +914,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
         if (e.code === 'KeyE') { moment.hit(); choices.hit(); } else if (e.code === 'KeyA' || e.code === 'ArrowLeft') choices.pick(0); else if (e.code === 'KeyD' || e.code === 'ArrowRight') choices.pick(1);
         return;
       }
-      if (washing() || latest.vermin?.brush && brushing() && !e.code.startsWith('Digit')) { if (e.code === 'KeyE') moment.hit(); return; }
+      if (latest.vermin?.film && washing() || latest.vermin?.brush && brushing() && !e.code.startsWith('Digit')) { if (e.code === 'KeyE') moment.hit(); return; }
       if (blind() && !(e.code === 'KeyE' && swing())) return;
       const letters = performance.now() - sheetAt > 600;
       // M-028: a vote card up (and no lecture sheet of your own): the digits vote.
@@ -1412,7 +1416,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     world.clearStools(!!shot?.key.startsWith('hammer'));
     const brush = brushing();
     moment.frame(latest.moment ?? (brush && state.tick >= brush.since + VERMIN.climbTicks ? brush : undefined), !!shot);
-    choices.frame(latest.moment?.kind === 'chase' ? latest.moment : undefined, state.tick, latest.moment?.kind === 'chase' && latest.moment.who === me);
+    choices.frame(chaseOf(latest.moment), state.tick, latest.moment?.who === me);
     if (shot ? lens === undefined : lens !== undefined) {
       root.classList.toggle('in-moment', !!shot);
       if (shot) lens = camera.fov; else { camera.fov = lens!; lens = undefined; camera.updateProjectionMatrix(); }
@@ -1442,6 +1446,19 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       gaze.k = way;
       gaze.atX = player.x + gaze.x * (1 - way);
       gaze.atZ = player.z + gaze.z * (1 - way);
+    }
+    const tugged = ghost || shot || atIt ? undefined : world.ear;
+    if (!tugged) drag = undefined;
+    else {
+      if (!drag) { const off = Math.atan2(player.x - tugged.at.x, player.z - tugged.at.z) - yaw; drag = { yaw: Math.atan2(Math.sin(off), Math.cos(off)), pitch: -pitch, k: 0 };
+        // Calm: a third of a half turn at most.
+        if (latest.calm) drag.yaw = Math.max(-1, Math.min(1, drag.yaw)); }
+      yaw += drag.yaw * (tugged.turn - drag.k);
+      pitch += drag.pitch * (tugged.turn - drag.k);
+      drag.k = tugged.turn;
+      // He sets off: the head goes with him, whoever holds the phone may look round again a moment later.
+      const off = Math.atan2(player.x - tugged.at.x, player.z - tugged.at.z) - yaw;
+      yaw += Math.atan2(Math.sin(off), Math.cos(off)) * (latest.calm ? 0 : tugged.led) * (1 - Math.exp(-span * 6));
     }
     // M-129: down to the drum with their hand in it, and up again after the rat. They still look about, a little.
     const into = atIt ? (flowTick(state.tick, night) - atIt.since) / HZ : 0, bent = atIt && bentAt(into);
@@ -1475,8 +1492,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       // M-102: on the steps, and a storey apart from the others.
       camera.position.set(den.view.x, den.view.y - FLOOR.sink * pull + heightOn(player, state.stairs, me), den.view.z);
       if (see.down) { const lie = floorEye(player); camera.position.lerp(low.set(lie.x, lie.y, lie.z), see.down); }
+      const mild = latest.calm ? PULLED.calm : 1, aside = tugged ? (PULLED.roll * tugged.pull * mild + PULLED.tug * tugged.tug) * Math.PI / 180 : 0;
+      if (tugged) {
+        const dx = tugged.at.x - player.x, dz = tugged.at.z - player.z, by = PULLED.near * mild * (tugged.pull + tugged.tug * .3) / (Math.hypot(dx, dz) || 1);
+        camera.position.x += dx * by; camera.position.z += dz * by;
+      }
       const push = tilt.at(now), jolt = blood.shake(roundNow()), hit = !atIt || latest.calm ? 0 : flinchAt(into);
-      camera.rotation.set(den.view.pitch * (1 - see.down) + push.pitch + jolt.pitch + hit, den.view.yaw, push.roll + jolt.roll + FLOOR.pull * pull + FLOOR.roll * see.down, 'YXZ');
+      camera.rotation.set(den.view.pitch * (1 - see.down) + push.pitch + jolt.pitch + hit, den.view.yaw, push.roll + jolt.roll + aside + FLOOR.pull * pull + FLOOR.roll * see.down, 'YXZ');
     }
     updateAim(player, now);
     valve();

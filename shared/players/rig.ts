@@ -48,9 +48,11 @@ const STANCES: Partial<Record<string, How>> = { Idle02: 'body', IdleF01: 'body',
 export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleArms', 'FixKneeling', 'SitDown', 'SitIdle', 'SitUp', ...Object.values(ACTS).map((act) => act.clip)];
 /** Seconds a clip takes to come in or go out: a gesture is gone this soon after the first step. M-067: the hands' work and the
  *  small life go sooner. */
+const FADE = .25;
+/** A film picture's fill is for the dark: in a room as bright as `to` (characters/light.ts) only so much of it is left. */
+const FILL = { from: .03, to: .16, lit: .25 } as const, LUMA = new THREE.Vector3(.2126, .7152, .0722);
 /** Of the film picture's fill, what the eyes take of it. */
 const EYE_FILL = 1.7;
-const FADE = .25;
 const leaving = (clip: string | undefined) => SITTING.has(clip ?? '') ? SIT_FADE : clip === 'FixKneeling' || Object.values(ACTS).some((act) => act.clip === clip) ? .15 : clip === 'Happy' || clip === 'Scared' ? .2 : FADE;
 /** M-073: held at their end. SitDown and SitUp have the arms of their clips, SitIdle its own: a longer way between them. */
 const SITTING = new Set(['SitDown', 'SitIdle', 'SitUp']), SIT_FADE = .3;
@@ -230,7 +232,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   if (idle) idle.time = Math.random() * lengths.Idle01;
   let gait: Gait = 'Idle', playing: string | undefined;
   let mouth: Viseme | null = null, feeling: Feeling | undefined;
-  let carry = 0, reach = 0, squeeze = 0, pacing = 0, steps = { scale: 1, share: 1 };
+  let carry = 0, reach = 0, squeeze = 0, pacing = 0, stepping = false, steps = { scale: 1, share: 1 };
   const rest = new Map(POSED.filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
   // M-058: the slap over it. `under`: the bones it has turned, as the clips left them; `legs`, `arms`: its share of those.
   const under = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
@@ -272,12 +274,12 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       fingers.back();
       drawn = false;
       const { doing } = look;
-      const was = gait;
       // M-138: on the spot, their feet go round when their hips do, not when their look does.
       gait = chooseGait(look.speed, setoff.turn, gait, look.back, doing.chased && actions.has('Sprint'),
         doing.carry && actions.has('WalkCarry') ? ground.WalkCarry.at(-1)![1] * CARRY_MAX : 0);
       // The steps follow the speed smoothly: page and snapshot clocks jitter against each other.
-      pacing = isStep(was) ? pacing + (look.speed - pacing) * Math.min(1, dt * 5) : look.speed;
+      // (M-138: also while a walk fades out, or its steps would grow short in one frame.)
+      pacing = stepping ? pacing + (look.speed - pacing) * Math.min(1, dt * 5) : look.speed;
       // Any step ends it, and a dance ends with a turn of the head too.
       if (doing.act && (isStep(gait) || doing.act.loop && gait !== 'Idle')) ended = doing.act.key;
       const act = doing.act && doing.act.key !== ended && actions.has(doing.act.clip) ? doing.act : undefined;
@@ -329,11 +331,13 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         sum += w;
       }
       let short = 0;
+      stepping = false;
       for (const [name, action] of actions) {
         let w = sum ? weights.get(name)! / sum : 0;
         // (The one that just began has no weight yet when no time has passed: their first frame.)
         if (!w && action !== idle && name !== playing) { if (action.enabled && action.isScheduled()) action.stop(); continue; }
         if (isStep(name)) {
+          stepping = true;
           const at = pace(ground[name], pacing, name === 'WalkCarry' ? CARRY_MAX : SCALE.max);
           action.timeScale = at.scale * (look.back ? -1 : 1);
           short += w * (1 - at.share);
@@ -438,6 +442,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     /** Their colours times `level` (a dark room, a lamp close by), `glow` of them as self-light (the camera wall),
      *  `grey`: a dropped phone, and `fill`: a little more on the face (a film picture, M-115a). */
     paint(level: number, glow: number, grey?: THREE.Color, fill = 0) {
+      if (fill) { const { rest, lamp } = light, on = LUMA.dot(rest[0]) + LUMA.dot(lamp[0]); fill *= 1 - (1 - FILL.lit) * THREE.MathUtils.smoothstep(on, FILL.from, FILL.to); }
       for (const m of materials) {
         m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
         if (grey) m.color.multiply(grey);

@@ -236,6 +236,8 @@ test('E presses USE (held until keyup); 1/2 and A/B answer a lecture, letters on
   assert.deepEqual(keydown([{ code: 'KeyE', at: 0 }, { code: 'KeyE', at: 30, repeat: true }]).clicks, ['E down']);
   // M-115a: in a moment every E is a tap, and no other key does anything.
   assert.deepEqual(keydown([{ code: 'KeyE', at: 0 }, { code: 'KeyE', at: 30, repeat: true }, { code: 'KeyG', at: 40 }, { code: 'KeyE', at: 90 }], { film: true, hot: true }).clicks, ['pull', 'pull']);
+  // And at the hammer A and D, or the arrows, choose.
+  assert.deepEqual(keydown([{ code: 'KeyA', at: 0 }, { code: 'ArrowRight', at: 9 }], { film: true }).clicks, ['way 0', 'way 1']);
   assert.deepEqual(keydown([{ code: 'Digit1', at: 100 }, { code: 'Digit2', at: 100 }], { sheetAt: 0 }).clicks, ['answer A', 'answer B']);
   assert.deepEqual(keydown([{ code: 'KeyA', at: 500 }, { code: 'KeyB', at: 599 }], { sheetAt: 0 }).clicks, [], 'A is also "walk left"');
   assert.deepEqual(keydown([{ code: 'KeyA', at: 601 }, { code: 'KeyB', at: 700 }], { sheetAt: 0 }).clicks, ['answer A', 'answer B']);

@@ -127,7 +127,8 @@ test('every chase in the game: all its ways lead on, end, and give the ring its 
     for (const [name, part] of Object.entries(script.parts)) {
       for (const to of part.do === 'choose' ? part.ways.map((w) => w.to) : [part.next]) assert.ok(to === 'away' || script.parts[to], `${id} ${name} → ${to}`);
       if (part.do === 'press') for (const marks of part.marks) marks.forEach((at, i) => {
-        assert.ok(at >= CHASE.lead && at + DANGER[id].window <= part.ticks, `${id} ${name} ${at}`);
+        // One tick long (M-115a's push): it waits for its ring, and is over with the press.
+        assert.ok(at >= CHASE.lead && (part.ticks === 1 || at + DANGER[id].window <= part.ticks), `${id} ${name} ${at}`);
         if (i) assert.ok(at - marks[i - 1] >= CHASE.lead, `${id} ${name}: two rings at once`);
       });
     }
