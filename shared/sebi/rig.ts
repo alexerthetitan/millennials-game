@@ -8,7 +8,10 @@ import * as THREE from 'three';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
 import { sampleLike } from '../characters/looks.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
+import { onFloor, undersides } from '../characters/grounded.ts';
+import { likeIdle } from '../characters/stances.ts';
 import { dress, type SoakedPart } from '../characters/person.ts';
+import { createSetOff } from '../characters/setoff.ts';
 import type { Standing } from '../characters/light.ts';
 import { TONE } from '../level/look.ts';
 import { hook } from '../hooks.ts';
@@ -98,6 +101,8 @@ const VISEME_NAMES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'X'].map((v) => [v
 const LOCOMOTION = ['Idle01', 'Walk', 'Run', 'Sprint', 'TurnLeft', 'TurnRight', 'WalkCarry', 'Search', 'Possessed', 'PossessedIdle', 'IdleWatch'] as const;
 /** M-067: the new ones: `most` of their own speed they play at, .7 at least. */
 const SLOW: readonly Gait[] = ['WalkCarry', 'Search', 'Possessed'], STANDS: readonly Gait[] = ['Idle01', 'IdleWatch', 'TurnLeft', 'TurnRight', 'PossessedIdle'], PACE = { least: .7, most: 1.4 };
+/** M-138: standing, his head and chest go this far round before his feet follow (rad). */
+const EASE = .35;
 type Gait = typeof LOCOMOTION[number];
 
 const glb = (profile: SebiProfile) => new URL(`./${profile}/sebi.glb`, import.meta.url).href;
@@ -210,14 +215,18 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   model.updateMatrixWorld(true);
   model.position.y -= new THREE.Box3().setFromObject(model).min.y;
 
+  // M-138: in the rest pose still.
+  const setoff = createSetOff(model, bones), soles = undersides(model);
   relaxHands(bones, fresh);
   const mixer = new THREE.AnimationMixer(model);
   // `clips`: his own, for his talk, the win scene and the double of the scares. M-067: the new ones move him in the round.
   const clips = gltf.animations, moving = withMoves(clips, fresh), fingers = createFingers(bones, clips);
   const actions = new Map<Gait, THREE.AnimationAction>();
   for (const name of LOCOMOTION) {
-    const clip = moving.find((c) => c.name === name);
-    if (!clip) continue;
+    const found = moving.find((c) => c.name === name);
+    if (!found) continue;
+    // M-138: he looks at his watch on the feet he stands on, and his own walk and turns come down to the floor.
+    const clip = name === 'IdleWatch' ? likeIdle(bones, moving.find((c) => c.name === 'Idle01'), found, 'whole') : onFloor(bones, soles, found);
     // Only rotations below the hips (the hips' height bob stays; no root travel: he moves by the server's pose).
     const action = mixer.clipAction(clip);
     action.setEffectiveWeight(0).play();
@@ -225,6 +234,14 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   }
   // The walk, run and sprint play at the speed he moves (no sliding feet).
   const natural = groundSpeeds(model, mixer, bones, [...actions].filter(([name]) => !STANDS.includes(name)), actions.values());
+  /** M-138: where in each gait a foot leaves the floor. */
+  const lifts = new Map([...actions].filter(([name]) => !STANDS.includes(name)).map(([name, action]) => {
+    action.setEffectiveWeight(1);
+    const at = setoff.lifts(action.getClip().duration, (t) => { action.time = t; mixer.update(0); });
+    action.setEffectiveWeight(0);
+    action.time = 0;
+    return [name, at] as const;
+  }));
   // Only what is seen is played from here on: the others cost nothing.
   for (const [name, action] of actions) if (name !== 'Idle01') action.stop();
   const watch = actions.has('IdleWatch') ? createHabit(actions.get('IdleWatch')!.getClip().duration) : undefined;
@@ -264,7 +281,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   const RUN_FROM = 2.15, SPRINT_FROM = 3.0, HYST = .15;
   function choose(look: SebiLook): Gait {
     const v = look.speed, was = gait, lost = look.possessed && !look.ceiling;
-    if (v < .15) return Math.abs(look.turn) > 1.2 ? (look.turn > 0 ? 'TurnLeft' : 'TurnRight') : lost && actions.has('PossessedIdle') ? 'PossessedIdle' : 'Idle01';
+    if (v < .15) return Math.abs(setoff.turn) > 1.2 ? (setoff.turn > 0 ? 'TurnLeft' : 'TurnRight') : lost && actions.has('PossessedIdle') ? 'PossessedIdle' : 'Idle01';
     // M-067: the slow walks, as far as their own speed goes; above it his own as ever.
     const slow = look.carry ? 'WalkCarry' : lost ? 'Possessed' : look.search ? 'Search' : undefined;
     if (slow && v < Math.min(slow === 'Possessed' ? 1.2 : 1, upTo(slow)) - (was === slow ? 0 : .1)) return slow;
@@ -374,13 +391,20 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       let next = choose(look);
       // M-067: a look at his watch, when he has nothing else to do.
       if (watch?.(now / 1000, next === 'Idle01' && look.mood === 'calm' && !plan && !look.carry && !look.ear && !look.cower && !look.listen && !look.ceiling && !look.slap)) next = 'IdleWatch';
+      root.updateWorldMatrix(true, false);
+      const yaw = Math.atan2(root.matrixWorld.elements[8], root.matrixWorld.elements[10]), sets = STANDS.includes(gait) && !STANDS.includes(next);
       if (next !== gait) { fade = gait === 'IdleWatch' ? .2 : .25; gait = next; }
       for (const [name, action] of actions) {
         const want = name === gait ? 1 : 0;
         const w = blend.get(name)! + Math.sign(want - blend.get(name)!) * Math.min(Math.abs(want - blend.get(name)!), dt / fade);
         blend.set(name, w);
         if (!w && name !== 'Idle01') { if (action.isScheduled()) action.stop(); continue; }
-        if (!action.isScheduled()) action.reset().play();
+        if (!action.isScheduled()) {
+          action.reset().play();
+          // M-138: he sets off with the foot on the side he goes to.
+          const up = name === gait && sets && lifts.get(name);
+          if (up) action.time = setoff.lead(yaw) > 0 ? up.left : up.right;
+        }
         action.setEffectiveWeight(w);
         const own = natural.get(name), slow = SLOW.includes(name);
         action.timeScale = own ? THREE.MathUtils.clamp(look.speed / own, slow ? PACE.least : .5, slow ? PACE.most : 1.6) : 1;
@@ -394,6 +418,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       }
       // The mixer writes a bone only when its mixed value changed (three's PropertyMixer): restore the bones the
       // procedural turns moved last frame, or a held pose would take the turn again every frame (the chest drifted).
+      setoff.restore();
       if (under.size) { for (const [bone, { q, p }] of under) { bone.quaternion.copy(q); bone.position.copy(p); } under.clear(); }
       for (const [bone, q] of rest) bone.quaternion.copy(q);
       layer.restore();
@@ -439,7 +464,11 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // themselves keep it.
       const upright = !look.ceiling && ceilingW < .05 && !look.limp;
       const free = !look.slap && !look.ear && !look.cower && !look.listen && gait !== 'Search' && gait !== 'IdleWatch';
-      layer.update(dt, { speed: look.speed, target: look.target, attention: state || look.carry ? .6 : 1,
+      // M-138: first where his head, chest and hips are on the way to where he goes, and his feet on that way.
+      const walks = !STANDS.includes(gait);
+      setoff.update(dt, { yaw, hips: 0, walks, steps: walks || gait === 'TurnLeft' || gait === 'TurnRight', ease: EASE,
+        free: !look.slap && !look.ear, jumped: look.jumped || !upright });
+      layer.update(dt, { steps: setoff.busy, turned: setoff.turned, lag: setoff.lag, speed: look.speed, target: look.target, attention: state || look.carry ? .6 : 1,
         look: upright && free, feet: upright, jumped: look.jumped });
       // The clothes and the forearms, to the pose as it is now.
       settle();
@@ -545,6 +574,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
         if (looks.has(m) && m.name !== EYES) m.emissive.setScalar(0);
       }
       paint();
+      setoff.restore();
       layer.release();
       mixer.stopAllAction();
       for (const mesh of morphs) mesh.morphTargetInfluences!.fill(0);

@@ -38,8 +38,60 @@ test('M-138: standing, the arms of Sebi and Rada hang down', async () => {
 });
 
 test('M-138: nobody else and no other clip is touched', async () => {
-  const { raw } = await arms('klax', false);
-  assert.equal(armsDown('klax', raw), raw);
+  const { raw } = await arms('alex', false);
+  assert.equal(armsDown('alex', raw), raw);
   const walk = new THREE.AnimationClip('Walk', 1, []);
   assert.equal(armsDown('sebi', walk), walk);
+});
+
+test('M-138: the hand to the hat starts from hanging arms and still gets there', async () => {
+  const { scene } = await load(PLAYER_MODELS.rada.phone), raw = (await load(MOVE_FILES.rada)).animations.find((it) => it.name === 'IdleHat')!;
+  const hands = (clip: THREE.AnimationClip, t: number) => {
+    const mixer = new THREE.AnimationMixer(scene);
+    mixer.clipAction(clip).play();
+    mixer.setTime(t);
+    scene.updateMatrixWorld(true);
+    return ['LeftHand', 'RightHand'].map((name) => scene.getObjectByName(name)!.getWorldPosition(new THREE.Vector3()).y);
+  };
+  const clip = armsDown('rada', raw);
+  for (const t of [0, .3, clip.duration - .01]) hands(clip, t).forEach((y, side) => assert.ok(y < .97, `hand ${side} at ${t}: ${y}`));
+  assert.ok(Math.abs(hands(clip, 2)[1] - hands(raw, 2)[1]) < .001, 'at the hat it is the film');
+});
+
+test('M-138: Klax looks at the floor while he stands; he does not bow, and nothing jumps', async () => {
+  const { scene } = await load(PLAYER_MODELS.klax.phone), raw = (await load(MOVE_FILES.klax)).animations.find((it) => it.name === 'Idle01')!;
+  const bow = (clip: THREE.AnimationClip) => {
+    const mixer = new THREE.AnimationMixer(scene), at = (name: string) => scene.getObjectByName(name)!.getWorldPosition(new THREE.Vector3()), all: number[] = [];
+    mixer.clipAction(clip).play();
+    // (Once round and over the seam.)
+    for (let i = 0; i < (clip.duration + .5) * 30; i++) { mixer.setTime(i / 30); scene.updateMatrixWorld(true); const v = at('UpperChest').sub(at('Hips')); all.push(Math.atan2(v.z, v.y) * 180 / Math.PI); }
+    mixer.stopAllAction();
+    return { far: Math.max(...all) - Math.min(...all), jump: Math.max(...all.slice(1).map((a, i) => Math.abs(a - all[i]))) };
+  };
+  const was = bow(raw), now = bow(armsDown('klax', raw));
+  assert.ok(was.far > 20, `the footage bows ${was.far}`);
+  assert.ok(now.far < 9 && now.jump < was.jump, `${now.far} ${now.jump}, was ${was.jump}`);
+});
+
+for (const who of ['rada', 'klax', 'marica'] as const) test(`M-138: ${who} stands upright, on the feet of the footage`, async () => {
+  const { scene } = await load(PLAYER_MODELS[who].phone), raw = (await load(MOVE_FILES[who])).animations.find((it) => it.name === 'Idle01')!;
+  const measure = (clip: THREE.AnimationClip) => {
+    const mixer = new THREE.AnimationMixer(scene), at = (name: string) => scene.getObjectByName(name)!.getWorldPosition(new THREE.Vector3()), feet: THREE.Vector3[] = [];
+    mixer.clipAction(clip).play();
+    let ahead = 0, knees = 0;
+    for (let i = 0; i < 20; i++) {
+      mixer.setTime(clip.duration * i / 20);
+      scene.updateMatrixWorld(true);
+      feet.push(at('LeftToes'), at('RightToes'));
+      ahead += (at('Neck').z - (at('LeftFoot').z + at('RightFoot').z) / 2) / 20;
+      for (const s of ['Left', 'Right']) knees += at(s + 'LowerLeg').sub(at(s + 'UpperLeg')).angleTo(at(s + 'Foot').sub(at(s + 'LowerLeg'))) * 180 / Math.PI / 40;
+    }
+    mixer.stopAllAction();
+    return { feet, ahead: Math.abs(ahead), knees };
+  };
+  const was = measure(raw), now = measure(armsDown(who, raw));
+  assert.ok(was.ahead > .1 && was.knees > 23, `the footage leans (${was.ahead}, ${was.knees})`);
+  assert.ok(now.ahead < .06 && now.knees < 18, `${now.ahead} ${now.knees}`);
+  // (Marica's stride of a stance is half as long: each foot 8 cm nearer, and just as still.)
+  now.feet.forEach((p, i) => { p.z += who === 'marica' ? (i % 2 ? -.08 : .08) : 0; assert.ok(p.distanceTo(was.feet[i]) < .015, `foot ${i}: ${p.distanceTo(was.feet[i])}`); });
 });
