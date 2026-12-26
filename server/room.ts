@@ -4,7 +4,7 @@ import { doorSide, radiatorStand, seatVisitors, shutOff, tvStand, wayOut } from 
 import { Items } from './items.ts';
 import { Lockup } from './lockup.ts';
 import { Finale } from './finale.ts';
-import { ANVIL, FINALE, GRIP } from '../shared/finale.ts';
+import { ANVIL, FINALE, GRIP, STUMBLE, TUG } from '../shared/finale.ts';
 import { Moment } from './moment.ts';
 import { Moments } from './moments.ts';
 import { Chase } from './chase.ts';
@@ -671,7 +671,7 @@ export class Room {
     this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed, levels: this.levels, visits: true, jailed: this.lockup?.used });
     if (slapless) this.sebi.slapless = true;
     this.red = place === 'dark' ? { thermostat: 'wall', drawn: drawClues(this.red.drawn), found: [], opened: false, alarm: false, wrong: 0 }
-      : { ...this.red, thermostat: place === 'home' ? 'hung' : 'hidden', at: undefined, ping: undefined, end: undefined, alarm: false };
+      : { ...this.red, thermostat: place === 'home' ? 'hung' : 'hidden', at: undefined, broken: undefined, ping: undefined, end: undefined, alarm: false };
     this.ghosts = [...dead];
     for (const s of this.sessions.values()) {
       if (!s.character) continue;
@@ -1748,7 +1748,7 @@ export class Room {
 
   /** TAKE from under his hammer: the moment begins, on every screen. */
   private grapple(player: Session) {
-    if (!this.finale || this.moment) return;
+    if (!this.finale || this.moment || this.red.broken) return;
     this.rise(player);
     player.pose = { ...freeNear(GRIP, this.closed), yaw: 0 };
     player.pose.yaw = Math.atan2(player.pose.x - ANVIL.x, player.pose.z - ANVIL.z);
@@ -1763,6 +1763,9 @@ export class Room {
     if (!m.end && (!player?.socket || player.ghost || this.red.thermostat !== 'table')) { this.moment = undefined; return; }
     if (!m.end) this.sebi?.wrestle(now);
     if (m.tick(now)) {
+      // Back, with it or without, as far as there is floor.
+      const back = STUMBLE[m.end!.won ? 'won' : 'lost'];
+      player!.pose = { ...player!.pose, ...freeNear({ x: GRIP.x - TUG.ux * back, z: GRIP.z - TUG.uz * back }, this.closed) };
       if (m.end!.won) {
         // His clothes fall out of their arms.
         if (player!.carrying === 'clothes') this.clothes.push({ id: ++this.piles, x: player!.pose.x, z: player!.pose.z, since: now });
@@ -1774,7 +1777,8 @@ export class Room {
     }
     // He stands there as long as the picture does.
     if (m.end?.won) this.sebi?.robbed();
-    if (m.over(now)) this.moment = undefined;
+    // The picture stays on the pieces.
+    if (m.over(now) && f.broke === undefined) this.moment = undefined;
   }
 
   /** THROW, let go: to whoever is nearest to the middle of their picture, or a few steps on. */
@@ -1803,7 +1807,9 @@ export class Room {
 
   /** His last blow: the thermostat is in pieces, and the round is lost. */
   private inPieces() {
-    if (!this.round.broken) return false;
+    const broke = this.finale?.broke;
+    if (broke === undefined || this.phase !== 'playing' || this.round.elapsed < broke + FINALE.brokenTicks) return false;
+    this.round.smash();
     this.phase = 'lost';
     // It is everybody's end, whoever let him have it.
     this.deaths.fell([...this.sessions.values()].filter((s) => s.character && !s.ghost && this.participants.has(s.character)).map((s) => s.character!));
@@ -1829,7 +1835,8 @@ export class Room {
       blow: () => {
         // The goal comes with the first blow: before it nothing says that he is there.
         if (++f.blows === 1) f.ask = { what: 'smash', tick: this.round.elapsed };
-        if (this.round.temperature <= FINALE.breaksAt) this.round.smash(); else this.round.chill();
+        if (this.round.temperature > FINALE.breaksAt) this.round.chill();
+        else if (!this.red.broken) { this.red.broken = true; f.broke = this.round.elapsed; }
       },
       open: () => { this.closed = this.closed.filter((id) => id !== LOCKUP.room); },
     };
@@ -3063,7 +3070,7 @@ export class Room {
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
       knock: this.knock, ...(this.firstKnock === undefined ? {} : { firstKnock: this.firstKnock }),
       ...(this.climb && this.phase === 'playing' ? { stairs: this.stairsView() } : {}),
-      red: this.round.act === 3 ? { thermostat: this.red.thermostat, at: this.red.at, drawn: [...this.red.drawn], found: [...this.red.found], wrong: this.red.wrong,
+      red: this.round.act === 3 ? { thermostat: this.red.thermostat, ...(this.red.broken ? { broken: true as const } : {}), at: this.red.at, drawn: [...this.red.drawn], found: [...this.red.found], wrong: this.red.wrong,
         opened: this.red.opened, ping: this.red.ping && this.red.ping.until > this.round.elapsed ? this.red.ping : undefined,
         ...(this.red.end ? { end: this.red.end } : {}), ...(this.redInside() ? { inside: this.redInside() } : {}) } : undefined,
       sebi: this.sebi?.snapshot(),

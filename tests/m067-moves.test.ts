@@ -24,8 +24,8 @@ const player = (more: Partial<Player> = {}): Player => ({ character: 'alex', con
 
 test('M-067: every body has its clips, small files, fingers only where the clip moves them', async () => {
   const everybody = ['Idle01', 'Walk', 'Sprint', 'MxArgue1', 'MxPoint1', 'MxNo', 'MxShrug', 'MxDisappointed', 'WalkCarry', 'Happy', 'Scared', 'IdleArms', 'PullVictim',
-    'SlipFallGetUp', 'PickUp', 'PickFromFloor', 'PutDown', 'Pour', 'Throw', 'OpenChest', 'FixKneeling', 'Interact', 'EarWalk', 'Hammer', HANDS];
-  const his = ['Idle01', 'IdleWatch', 'Search', 'Possessed', 'PossessedIdle', 'Scratch', 'WalkCarry', 'SlipFallGetUp', ...['Klax', 'Alex', 'Rada', 'Marica'].flatMap((name) => [`Pull_${name}`, `Ear_${name}`]), 'Smash', HANDS];
+    'SlipFallGetUp', 'PickUp', 'PickFromFloor', 'PutDown', 'Pour', 'Throw', 'OpenChest', 'FixKneeling', 'Interact', 'EarWalk', 'Hammer', 'Tug', HANDS];
+  const his = ['Idle01', 'IdleWatch', 'Search', 'Possessed', 'PossessedIdle', 'Scratch', 'WalkCarry', 'SlipFallGetUp', ...['Klax', 'Alex', 'Rada', 'Marica'].flatMap((name) => [`Pull_${name}`, `Ear_${name}`]), 'Smash', 'Resist', HANDS];
   for (const who of [...CHARACTERS, 'sebi'] as const) {
     const { all } = await clips(who);
     for (const name of who === 'sebi' ? his : [...everybody, ...who === 'rada' ? ['IdleHat'] : []]) assert.ok(all.has(name), `${who} ${name}`);

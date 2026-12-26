@@ -41,7 +41,7 @@ export class Moment {
     this.end = { tick: now, won };
     return true;
   }
-  over(now: number) { return !!this.end && now >= this.end.tick + MOMENT.afterTicks; }
+  over(now: number) { return !!this.end && now >= this.end.tick + (this.end.won ? MOMENT.afterTicks : MOMENT.lostTicks); }
 
   view(): MomentView {
     return { kind: this.kind, since: this.since, bar: Math.round(this.bar * 100) / 100, ...(this.who ? { who: this.who } : {}),

@@ -3,7 +3,7 @@
 // server/moment.ts, the bar and the full-screen page part in shared/momentbar.ts.
 import type { PerspectiveCamera } from 'three';
 import { HZ, type Character } from './constants.ts';
-import { ANVIL } from './finale.ts';
+import { ANVIL, FINALE, TUG } from './finale.ts';
 import type { RoomId } from './level/apartment.ts';
 import { struggleEye } from './level/struggle.ts';
 import type { ChaseView } from './chases.ts';
@@ -27,6 +27,8 @@ export const MOMENT = {
   idleTicks: 1.5 * HZ,
   /** How long the picture stays after it is decided; nobody moves yet, and a late tap does nothing. */
   afterTicks: .7 * HZ,
+  /** Lost: until after the blow (FINALE.strikeTicks). */
+  lostTicks: 1.5 * HZ,
 } as const;
 
 export type MomentKind = 'hammer';
@@ -45,30 +47,34 @@ export interface MomentView {
 /** A film camera: its room's feed shows it. `key`: another one is a cut. */
 export interface Shot { feed: RoomId; key: string; x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number }
 
-/** Low over the table, from the bench (the wall is right behind the camera): the thermostat, his face and the hammer over it. It creeps
- *  in while they pull (`near`, 0 to 1). */
-function hammer(key: string, near: number, shake: number): Shot {
-  return { feed: 'kitchen', key, x: ANVIL.x + .5 - .1 * near, y: 1.12 + shake, z: ANVIL.z - .85 + .14 * near, tx: ANVIL.x - .14, ty: 1.13 + shake * .6, tz: ANVIL.z + .55, fov: 62 };
-}
+/** His blows: low over the table, from the bench: the thermostat, his face and the hammer over it. */
+const blows = (): Shot => ({ feed: 'kitchen', key: 'hammer', x: ANVIL.x + .5, y: 1.12, z: ANVIL.z - .85, tx: ANVIL.x - .14, ty: 1.13, tz: ANVIL.z + .55, fov: 62 });
+/** The pull: from the wall beside the bench, both of them from head to knee with the thermostat in the middle. It creeps in (`near`, 0 to 1);
+ *  `lost`: it follows the thermostat back under the hammer. */
+const hold = (near: number, shake: number, lost: number): Shot => {
+  const to = { x: TUG.x - .25, y: 1.14, z: TUG.z }, on = (a: number, b: number) => a + (b - a) * lost;
+  return { feed: 'kitchen', key: 'hammer:hold', x: TUG.x - .3, y: 1.4 + .15 * lost + shake, z: TUG.z - 1.16 + .12 * near - .12 * lost, tx: on(to.x, ANVIL.x - .3), ty: on(to.y, 1.12) + shake * .6, tz: on(to.z, ANVIL.z + .25), fov: 66 - 3 * near + 9 * lost };
+};
 
 /** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and stays on them when he drags them off. */
 function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined {
   if (!it.stand) return undefined;
   const near = Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), { x, z, tx, tz } = struggleEye({ ...it.stand, far: it.stand.far * (1 - .1 * near) });
-  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.12 + shake * .5, tz, fov: 52 };
+  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.2 + shake * .5, tz, fov: 52 };
 }
 
+const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 /** The film camera of this tick, if any. `wall`: the TV: it goes there with his first blow already, while the phones still run to him. */
 export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi' | 'phase' | 'calm'>, tick: number, wall: boolean): Shot | undefined {
   if (state.phase !== 'playing') return undefined;
   const it = state.moment;
   // A short jolt after each thrust; none in a calm room.
   const jolt = (at?: number, size = .02) => { const t = at === undefined || state.calm ? 1 : (tick - at) / HZ; return t < 0 || t > .35 ? 0 : Math.sin(t * 60) * size * (1 - t / .35); };
-  if (it?.kind === 'hammer') return hammer('hammer:hold', Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), jolt(it.thrust));
+  if (it?.kind === 'hammer') return hold(Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), it.end && !it.end.won ? jolt(it.end.tick + FINALE.strikeTicks, .03) : jolt(it.thrust), it.end && !it.end.won ? smooth((tick - it.end.tick) / (.6 * HZ)) : 0);
   if (it?.kind === 'chase' && act2(it)) return act2Eye(it, tick);
   if (it?.kind === 'chase') return struggle(it, tick, jolt([...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said));
   const f = state.finale;
-  if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return hammer('hammer', 0, 0);
+  if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return blows();
   return undefined;
 }
 

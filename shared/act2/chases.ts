@@ -5,7 +5,7 @@ import type { ChaseScript } from '../chases.ts';
 
 /** `race`: both run for the living room's radiator. `redDoor`: he comes into his room and only looks towards the red door. */
 export type Act2Chase = 'race' | 'redDoor';
-export type Act2Word = 'run' | 'table' | 'light' | 'push' | 'bed' | 'curtain' | 'still' | 'hush';
+export type Act2Word = 'run' | 'table' | 'light' | 'push' | 'bed' | 'curtain' | 'hold' | 'hush';
 
 /** When each may begin: from this many degrees on (before 16), once in a game. */
 export const ACT2 = {
@@ -31,7 +31,7 @@ export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
     falls: { do: 'watch', ticks: 48, next: 'valve' },
     valve: { do: 'watch', ticks: 34, next: 'away' },
     // Beside the switch, flat against the wall: he runs past within reach, and shuts the radiator.
-    dark: { do: 'hold', ticks: 80, word: 'still', from: 20, next: 'past' },
+    dark: { do: 'hold', ticks: 80, word: 'hold', from: 20, next: 'past' },
     past: { do: 'watch', ticks: 60, next: 'away' },
     taken: { do: 'watch', ticks: 26, next: 'away' },
   } },
@@ -40,10 +40,10 @@ export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
     steps: { do: 'watch', ticks: 40, next: 'where' },
     where: { do: 'choose', ticks: 60, ways: [{ word: 'curtain', to: 'behind' }, { word: 'bed', to: 'under' }], silent: 1 },
     // His shoes, or his face, and nothing happens for five seconds.
-    under: { do: 'hold', ticks: 124, word: 'still', from: 40, next: 'underHush' },
+    under: { do: 'hold', ticks: 124, word: 'hold', from: 40, next: 'underHush' },
     underHush: { do: 'press', ticks: 40, word: 'hush', marks: [[22], [26]], next: 'underLeaves' },
     underLeaves: { do: 'watch', ticks: 56, next: 'away' },
-    behind: { do: 'hold', ticks: 124, word: 'still', from: 40, next: 'behindHush' },
+    behind: { do: 'hold', ticks: 124, word: 'hold', from: 40, next: 'behindHush' },
     behindHush: { do: 'press', ticks: 40, word: 'hush', marks: [[22], [26]], next: 'behindLeaves' },
     behindLeaves: { do: 'watch', ticks: 62, next: 'away' },
     found: { do: 'watch', ticks: 26, next: 'away' },
