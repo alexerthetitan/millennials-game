@@ -41,7 +41,7 @@ import { hammerOf, nailing } from './players/moves.ts';
 import { dropShades } from './players/parts.ts';
 import { createHammering } from './players/hammering.ts';
 import { createSaxing } from './players/saxing.ts';
-import { CHAIR_FELL, CHAIR_LIES, createWrestling } from './players/wrestling.ts';
+import { CHAIR_FELL, CHAIR_LIES, chairSettles, createWrestling } from './players/wrestling.ts';
 import { createStruggling } from './players/struggling.ts';
 import { shotOf, type Shot } from './moment.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
@@ -433,7 +433,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     }
   }
   /** M-115a: the chair he goes over, out of its place as long as the film camera is there, and for good once it lies (M-115c). `spot`: metres and radians from there; none: back. */
-  let toppled: THREE.Object3D | undefined;
+  let toppled: THREE.Object3D | undefined, settled = false;
   const chairBox = new THREE.Box3(), chairSize = new THREE.Vector3(), chairMid = new THREE.Vector3();
   function topple(spot?: { x: number; z: number; turn: number; tip: number }) {
     if (!spot) { if (toppled) { toppled.matrix.copy(toppled.userData.home as THREE.Matrix4); toppled.updateMatrixWorld(true); pulls.delete(TOPPLES); toppled = undefined; } return; }
@@ -679,7 +679,11 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const leads = me && !security && !spectator ? earHold.lower(state, roundNow(), me, eyePose, led, () => lobe) : led;
     const smack = struggle ?? grips ?? (attack && leads ? after(leads, attack) : attack ?? leads ?? wrestle);
     const struck = shotOf(state, state.tick, security)?.key.startsWith('hammer');
-    topple(state.closed.includes(CHAIR_DOWN) ? struck ? CHAIR_FELL : CHAIR_LIES : struck ? wrestle?.chair : undefined);
+    const chairDown = state.closed.includes(CHAIR_DOWN);
+    // M-115d: a page that comes in later has it in its last place at once; any other sees it go there never.
+    if (!chairDown || struck) settled = false;
+    else if (!settled) settled = chairSettles(sebi, toppled && !security ? eyePose ?? state.players.find((p) => p.character === me) : undefined);
+    topple(chairDown ? settled ? CHAIR_LIES : CHAIR_FELL : struck ? wrestle?.chair : undefined);
     jump(wrestle?.knock);
     // M-115a: on the table until it is in their hands.
     if (wrestle?.place && state.red?.thermostat === 'table' && red) {
