@@ -8,9 +8,9 @@
 // In each the body looks along its front at MIDDLE, the hips over the floor's 0 there. Run it again after pack.mjs.
 // Run: CMU=<folder with the .bvh files> GLTF=<tools/gltf with node_modules> node tools/moves/act1.mjs
 import { join } from 'node:path';
-import { ahead, film, EXTMeshoptCompression, io, lay, repo } from './tug.mjs';
+import { ahead, film, EXTMeshoptCompression, io, lay, repo } from './filmed.mjs';
 
-/** The front, in tug.mjs's terms: there the line is the model's x. */
+/** The front, in filmed.mjs's terms: there the line is the model's x. */
 const front = (actor, middle) => ahead(actor, middle) - Math.PI / 2;
 const takes = {
   Knock: { of: '82_16', FROM: 3.4, TO: 8, MIDDLE: 5, spread: .36 },

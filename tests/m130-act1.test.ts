@@ -16,7 +16,7 @@ import { HZ, type Character } from '../shared/constants.ts';
 import { doors, landmarks, radiators, roomAt, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { blocked, heaterInReach } from '../shared/level/motion.ts';
-import { aside, shotOf } from '../shared/moment.ts';
+import { leftOut, shotOf } from '../shared/moment.ts';
 import { chaseWords } from '../shared/strings.ro.ts';
 import { doorSide, radiatorStand } from '../server/navigation.ts';
 
@@ -169,7 +169,7 @@ test('in a game of 1, 2 and 4: the radiator begins it, the game stands still, ev
     assert.equal(g.view()?.id, 'bill', String(names.length));
     const s = g.room.snapshot();
     assert.ok(shotOf(s, s.tick, true) && shotOf(s, s.tick, false));
-    assert.deepEqual([...aside(s)].sort(), [...others].sort(), 'who only stands there is not in the picture');
+    assert.deepEqual([...leftOut(s)].sort(), [...others].sort(), 'who only stands there is not in the picture');
     const seconds = g.run(true) / HZ;
     assert.ok(seconds > 6 && seconds < 20, `${seconds} s`);
     assert.equal(g.room.snapshot().temperature, s.temperature);

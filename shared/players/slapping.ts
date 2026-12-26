@@ -20,6 +20,12 @@ export interface SlapPose { clip: SlapClip; t: number; weight: number; x: number
   work?: Handwork;
   /** M-130: what the mouth does meanwhile. */
   mouth?: Viseme;
+  /** M-115a: Sebi's hate, 0 to 1: the eyes redder still, the teeth bare and grinding. */
+  fury?: number;
+  /** M-115a: hit when he does not expect it, 0 to 1: the mouth open, the eyes wide. */
+  shock?: number;
+  /** And how far the jaw has slipped to the other side, 0 to 1. */
+  jaw?: number;
   /** M-061: another one on top (its place and turn are in this one's already). */
   over?: SlapPose }
 const { start, hit, end } = SLAP_CLIP;

@@ -84,7 +84,7 @@ export const roomNames = {
   sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', gaming: 'Camera lui Marică',
 };
 /** M-128: the words of the chases, one each. English, like the action buttons (Xer, 2026-12-26: Romanian ones take too much room); no choice says which way is better. */
-export const chaseWords = { pull: 'PULL', hold: 'HOLD',
+export const chaseWords = { pull: 'PULL', hold: 'HOLD', shove: 'PUSH HIM', take: 'TAKE IT', push: 'PUSH',
   // M-130, act 1: the presses, then the choices.
   cover: 'COVER', turn: 'BACK', run: 'RUN', duck: 'DUCK', voice: 'SING',
   blanket: 'COVER IT', sit: 'SIT ON IT', left: 'LEFT', right: 'RIGHT', sing: 'SING', lights: 'LIGHTS OFF' };
@@ -668,7 +668,7 @@ export const voice: Record<string, string> = {
 /** M-027: the items (design "Fun pass" §7). */
 export const itemNames: Record<string, string> = {
   zara: 'revista Zara', haine: 'hainele lui Sebi', siguranta: 'siguranța', ceai: 'ceaiul',
-  cheie: 'cheia de calorifer', ulei: 'uleiul',
+  cheie: 'cheia de calorifer', ulei: 'uleiul', saxofon: 'saxofonul',
   sclipici: 'sclipiciul', facalet: 'făcălețul Proprietarei', spray: 'sprayul de gândaci', lant: 'lanțul de bicicletă',
 };
 

@@ -5,9 +5,9 @@ import { HZ, type Character } from './constants.ts';
 import type { RoomId } from './level/apartment.ts';
 import { ACT1_CHASES, ACT1_DANGER, type Act1Chase, type Act1Word } from './chases-act1.ts';
 
-export type ChaseId = 'struggle' | Act1Chase;
+export type ChaseId = 'struggle' | 'hammer' | Act1Chase;
 /** The words on the screen: strings.ro.ts, `chase`. */
-export type ChaseWord = 'pull' | 'hold' | Act1Word;
+export type ChaseWord = 'pull' | 'shove' | 'take' | 'push' | 'hold' | Act1Word;
 
 /** How dangerous each one is, all in one place: Xer judges it after a playtest (2026-12-25). Every number may change without touching
  *  anything else. */
@@ -25,6 +25,8 @@ export const DANGER: Record<ChaseId, Danger> = {
   // After 16 °C, once Baia 2 is used up: the second miss is death.
   struggle: { kills: true, steps: 2, miss: 1, silent: 1, window: 5 },
   ...ACT1_DANGER,
+  // M-115a: under his hammer, every mistake is one blow: a degree, and at 16 °C the round.
+  hammer: { kills: false, steps: 1, miss: 1, silent: 1, window: 5 },
 };
 
 /** M-128, the struggle: torn loose, he takes nobody of them for so long. */
@@ -51,6 +53,16 @@ export const CHASES: Record<ChaseId, ChaseScript> = {
     taken: { do: 'watch', ticks: 26, next: 'away' },
   } },
   ...ACT1_CHASES,
+  // M-115a: he stands over the thermostat with the hammer up. A hand on it gets the hammer; a push at the right moment has him over the chair,
+  // and the thermostat is theirs. The room plays it inside the moment `hammer` (server/hammer.ts).
+  hammer: { first: 'choose', caught: 'hand', parts: {
+    choose: { do: 'choose', ticks: 70, ways: [{ word: 'shove', to: 'shove' }, { word: 'take', to: 'hand', costs: 1 }], silent: 1 },
+    // Over as soon as it is pressed: the push itself is the next part.
+    shove: { do: 'press', ticks: 1, word: 'push', marks: [[24], [30], [20]], next: 'fall' },
+    fall: { do: 'watch', ticks: 58, next: 'glare' },
+    glare: { do: 'watch', ticks: 48, next: 'away' },
+    hand: { do: 'watch', ticks: 48, next: 'away' },
+  } },
 };
 
 export const CHASE = {

@@ -14,6 +14,7 @@ import { likeIdle, type How } from '../characters/stances.ts';
 import { dress } from '../characters/person.ts';
 import { createSetOff, type Lifts } from '../characters/setoff.ts';
 import { groundSpeeds } from '../sebi/body.ts';
+import { HZ, ITEMS } from '../constants.ts';
 import { createDriver } from '../sebi/driver.ts';
 import { turnBone } from '../sebi/talk.ts';
 import { PLAYER_MODELS, prefetchPlayer, type PlayerProfile } from './models.ts';
@@ -21,8 +22,8 @@ import { isMouth, outfit } from './parts.ts';
 import type { Feeling } from './moods.ts';
 import { working } from './catching.ts';
 import type { SlapPose } from './slapping.ts';
+import { ACTS, SAX_CLIP } from './acts.ts';
 import { readClips } from './slaps.ts';
-import { ACTS } from './acts.ts';
 import { CARRY_MAX, chooseGait, createMoves, FOLD, isStep, pace, SCALE, type Doing, type Gait, type StepGait, type Strides } from './moves.ts';
 
 export interface PlayerLook {
@@ -48,11 +49,13 @@ const STANCES: Partial<Record<string, How>> = { Idle02: 'body', IdleF01: 'body',
 export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleArms', 'FixKneeling', 'SitDown', 'SitIdle', 'SitUp', ...Object.values(ACTS).map((act) => act.clip)];
 /** Seconds a clip takes to come in or go out: a gesture is gone this soon after the first step. M-067: the hands' work and the
  *  small life go sooner. */
+const FADE = .25;
+/** M-126: both hands have a long way up to it, and down. */
+const SAX_IN = ITEMS.saxLead / HZ, SAX_OUT = .45;
 /** A film picture's fill is for the dark: in a room as bright as `to` (characters/light.ts) only so much of it is left. */
 const FILL = { from: .03, to: .16, lit: .25 } as const, LUMA = new THREE.Vector3(.2126, .7152, .0722);
 /** Of the film picture's fill, what the eyes take of it. */
 const EYE_FILL = 1.7;
-const FADE = .25;
 const leaving = (clip: string | undefined) => SITTING.has(clip ?? '') ? SIT_FADE : clip === 'FixKneeling' || Object.values(ACTS).some((act) => act.clip === clip) ? .15 : clip === 'Happy' || clip === 'Scared' ? .2 : FADE;
 /** M-073: held at their end. SitDown and SitUp have the arms of their clips, SitIdle its own: a longer way between them. */
 const SITTING = new Set(['SitDown', 'SitIdle', 'SitUp']), SIT_FADE = .3;
@@ -153,6 +156,10 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     mesh.boundingSphere = ball.clone().applyMatrix4(mesh.matrixWorld.clone().invert());
     meshes.push(mesh);
   });
+  /** From the model's own space, as it stands in the rest pose, to a bone's. */
+  const stood = (name: string) => bones[name]?.matrixWorld.clone().invert().multiply(model.matrixWorld) ?? new THREE.Matrix4();
+  const stands = { chest: stood('UpperChest'), arm: stood('RightUpperArm') };
+  const upright = Object.values(bones).map((bone) => ({ bone, q: bone.quaternion.clone(), p: bone.position.clone() }));
   /** M-115b: the bones as they came, in the model's space; `root`: from there into the space the hips hang in (`rootQ`: that one's turn). */
   const inModel = model.matrixWorld.clone().invert(), hung = inModel.clone().multiply(bones.Hips?.parent?.matrixWorld ?? model.matrixWorld);
   const born = {
@@ -163,7 +170,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   /** M-040: the light of the spot they stand on. */
   const light = dress(model);
   // A player nobody sees keeps still: the renderer says who was drawn.
-  let drawn = true;
+  let drawn = true, turns = 0;
   for (const mesh of meshes) mesh.onBeforeRender = () => { drawn = true; };
 
   // Their own colours as self-light, at zero until asked for: the slot is there from the start, so nothing recompiles.
@@ -232,7 +239,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   if (idle) idle.time = Math.random() * lengths.Idle01;
   let gait: Gait = 'Idle', playing: string | undefined;
   let mouth: Viseme | null = null, feeling: Feeling | undefined;
-  let carry = 0, reach = 0, squeeze = 0, pacing = 0, steps = { scale: 1, share: 1 };
+  let carry = 0, reach = 0, squeeze = 0, pacing = 0, stepping = false, steps = { scale: 1, share: 1 };
   const rest = new Map(POSED.filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
   // M-058: the slap over it. `under`: the bones it has turned, as the clips left them; `legs`, `arms`: its share of those.
   const under = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
@@ -259,27 +266,47 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   }
 
   const rig = {
-    root, meshes, ground, light, face,
+    root, meshes, ground, light, face, stands,
     /** M-106: whoever poses them from outside puts the bones back before the next update, and has the clothes follow. */
     bones, settle, born,
     height: PLAYER_MODELS[character].top,
     /** Somebody drew them since the last update. */
     get drawn() { return drawn; },
+    /** How often they have moved on. */
+    get turns() { return turns; },
     /** M-072: 0 to 1, how much of the hammering is to be seen. */
     get hammering() { return weights.get('Hammer') ?? 0; },
+    /** M-126: and of the saxophone. */
+    get saxing() { return weights.get(SAX_CLIP) ?? 0; },
+    /** They are at it, and nobody has hold of them; `struck`: somebody has. */
+    get sounding() { return playing === SAX_CLIP && !slapped; },
+    get struck() { return slapped; },
+    /** Before somebody else turns a bone of theirs this frame: the next update puts it back as the clips left it. */
+    keep(bone: THREE.Object3D) { if (!under.has(bone)) under.set(bone, { q: (rest.get(bone) ?? bone.quaternion).clone(), p: bone.position.clone() }); },
+    /** While `work` runs they stand in the rest pose. */
+    standing<T>(work: () => T) {
+      const now = upright.map(({ bone }) => ({ q: bone.quaternion.clone(), p: bone.position.clone() }));
+      for (const { bone, q, p } of upright) { bone.quaternion.copy(q); bone.position.copy(p); }
+      root.updateMatrixWorld(true);
+      const it = work();
+      upright.forEach(({ bone }, i) => { bone.quaternion.copy(now[i].q); bone.position.copy(now[i].p); });
+      root.updateMatrixWorld(true);
+      return it;
+    },
     /** For the test scripts. */
     get state() { return { gait, playing, weights: Object.fromEntries([...weights].filter(([, w]) => w > 0)), carry, reach, ground, steps, setoff: setoff.state }; },
     update(dt: number, look: PlayerLook, now: number) {
       // Before any clip starts or stops: the mixer keeps a starting clip's bones as they are then, and gives them back at its end.
       fingers.back();
       drawn = false;
+      turns++;
       const { doing } = look;
-      const was = gait;
       // M-138: on the spot, their feet go round when their hips do, not when their look does.
       gait = chooseGait(look.speed, setoff.turn, gait, look.back, doing.chased && actions.has('Sprint'),
         doing.carry && actions.has('WalkCarry') ? ground.WalkCarry.at(-1)![1] * CARRY_MAX : 0);
       // The steps follow the speed smoothly: page and snapshot clocks jitter against each other.
-      pacing = isStep(was) ? pacing + (look.speed - pacing) * Math.min(1, dt * 5) : look.speed;
+      // (M-138: also while a walk fades out, or its steps would grow short in one frame.)
+      pacing = stepping ? pacing + (look.speed - pacing) * Math.min(1, dt * 5) : look.speed;
       // Any step ends it, and a dance ends with a turn of the head too.
       if (doing.act && (isStep(gait) || doing.act.loop && gait !== 'Idle')) ended = doing.act.key;
       const act = doing.act && doing.act.key !== ended && actions.has(doing.act.clip) ? doing.act : undefined;
@@ -313,7 +340,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         }
         // M-138: the arms fold and unfold in their own time, unless they walk off or get a fright.
         const folds = still && !doing.scared && (want === 'IdleArms' || !!weights.get('IdleArms'));
-        fade = sits ? SIT_FADE : folds ? FOLD : leaving(playing);
+        fade = sits ? SIT_FADE : want === SAX_CLIP ? SAX_IN : playing === SAX_CLIP ? SAX_OUT : folds ? FOLD : leaving(playing);
         playing = want;
       }
       // A new act with a clip that still plays, or fades out from last time: from its own first frame again.
@@ -331,11 +358,13 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         sum += w;
       }
       let short = 0;
+      stepping = false;
       for (const [name, action] of actions) {
         let w = sum ? weights.get(name)! / sum : 0;
         // (The one that just began has no weight yet when no time has passed: their first frame.)
         if (!w && action !== idle && name !== playing) { if (action.enabled && action.isScheduled()) action.stop(); continue; }
         if (isStep(name)) {
+          stepping = true;
           const at = pace(ground[name], pacing, name === 'WalkCarry' ? CARRY_MAX : SCALE.max);
           action.timeScale = at.scale * (look.back ? -1 : 1);
           short += w * (1 - at.share);

@@ -5,6 +5,7 @@ import { faceIn as faceBy } from '../act1/bill.ts';
 import { faceIn as faceAt } from '../act1/slipper.ts';
 import type { Mood } from '../characters/face.ts';
 import { HZ, type Character } from '../constants.ts';
+import { FINALE } from '../finale.ts';
 import { doors, roomAt } from '../level/apartment.ts';
 import { CATCH_HIT_TICKS, HIT_TICKS } from '../level/slap.ts';
 import type { Player, Snapshot } from '../protocol.ts';
@@ -46,7 +47,7 @@ export const MOOD_TABLE: Record<Reason, readonly Feeling[]> = TABLE;
 /** The win scene: in the dark before the lights, and then to its end. */
 export const WIN_MOODS = { dark: 'scared', party: 'happy' } as const satisfies Record<string, Mood>;
 
-/** M-115a: pulling at the thermostat. Low on purpose: at full strength the brows leave no eyes, seen from the film camera.
+/** M-115a: at his hammer. Low on purpose: at full strength the brows leave no eyes, seen from the film camera.
  *  Rada's brow is so light that any frown does it: a fright with the teeth showing. */
 const STRAIN: Feeling = { mood: 'angry', strength: .3 }, STRAINS: Partial<Record<Character, Feeling>> = { rada: { mood: 'scared', strength: .5 } };
 
@@ -117,7 +118,13 @@ export function createFeelings() {
     // M-130: the chases of act 1 have faces of their own.
     const it = state.moment?.kind === 'chase' && state.moment.who === player.character && state.phase === 'playing' ? state.moment : undefined, own = it?.id === 'bath' ? faceIn(it, state.tick) : it?.id === 'slipper' ? faceAt(it, state.tick) : it?.id === 'bill' ? faceBy(it, state.tick) : undefined;
     if (own) return own;
-    if (state.moment?.kind === 'hammer' && state.moment.who === player.character) return STRAINS[player.character] ?? STRAIN;
+    if (state.moment?.kind === 'hammer' && state.moment.who === player.character) {
+      const { end } = state.moment;
+      // The hammer has come down; or he looks up at them from the floor.
+      if (end && !end.won && state.tick >= end.tick + FINALE.strikeTicks) return { mood: 'pain', strength: .8 };
+      if (end?.won && state.tick >= end.tick + FINALE.grindTicks[0]) return { mood: 'scared', strength: .8 };
+      return STRAINS[player.character] ?? STRAIN;
+    }
     for (const why of ROWS) {
       let t = since(why, player, state);
       if (t === undefined) continue;
