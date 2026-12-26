@@ -84,15 +84,3 @@ test('a dropped phone does not hold the place; back again, both stay until one l
   assert.deepEqual(placeShut('andreiBed', state().players, state().rests, state().tick), { by: 'alex' });
   assert.equal(state().rests, undefined, 'not empty yet: no rest');
 });
-
-test('the red room: two in each place, the third is refused, and the rest waits for the last one out', () => {
-  const people = WHO.map((character) => ({ character, connected: true, hidden: undefined as string | undefined }));
-  people[0].hidden = 'redBed';
-  assert.equal(placeShut('redBed', people, undefined, 5), undefined);
-  assert.equal(placeShut('redBed', people, { redBed: 50 }, 5), undefined, 'a friend in there: no rest for the second');
-  people[1].hidden = 'redBed';
-  assert.deepEqual(placeShut('redBed', people, undefined, 5), { by: 'alex' });
-  assert.equal(placeShut('redCurtain', people, undefined, 5), undefined);
-  people[0].hidden = people[1].hidden = undefined;
-  assert.deepEqual(placeShut('redBed', people, { redBed: 50 }, 5), { rest: 45 });
-});

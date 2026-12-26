@@ -1,6 +1,7 @@
 // M-115a: what lies over the film camera of a moment (shared/moment.ts): the black bands of a film, and the bar they and Sebi pull at.
 // On a player's page the whole page is the button.
 import './moment.css';
+import type { ChaseView } from './chases.ts';
 import type { MomentKind, MomentView } from './moment.ts';
 
 /** `tap`: a player's page: one tap (false: it could not be sent), and the word on the button for each kind (`key`: the laptop's). */
@@ -28,7 +29,9 @@ export function createMomentBar(host: HTMLElement, tap?: { words: Record<MomentK
     /** A tap by the keyboard. */
     hit,
     /** Every frame. `film`: the film camera is on. */
-    frame(it: MomentView | undefined, film: boolean) {
+    frame(any: MomentView | ChaseView | undefined, film: boolean) {
+      // M-128: a chase has a picture and bands too, and its own buttons (chasebar.ts).
+      const it = any?.kind === 'chase' ? undefined : any;
       if (box.hidden === film) box.hidden = !film;
       open = !!it && !it.end;
       if (pull.hidden === !!it) pull.hidden = !it;

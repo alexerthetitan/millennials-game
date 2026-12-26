@@ -150,3 +150,37 @@ test('remote motion stays smooth with jitter and rejects snapshots with older ti
   assert.ok(positions.at(-1)!.x - positions[0].x > 1.1, 'remote interpolation must continue progressing');
   assert.ok(maxStep < 0.065, `unexpected ${maxStep} m remote step in one frame`);
 });
+
+test('a server whose ticks take longer than 50 ms does not run the pictures out of snapshots', (t) => {
+  for (const ms of [50, 51.2, 51.8, 52.5]) {
+    const clock = timeline(snapshot(0, 0), 1000), steps: number[] = [], late = (tick: number) => 1000 + tick * ms + jitter[tick % jitter.length] / 3;
+    let next = 1, was = 0;
+    for (let now = 1000; now < 181e3; now += frameMs) {
+      while (late(next) <= now) { clock.push(snapshot(next, next * .1), late(next)); next++; }
+      const { x } = clock.sample(now).players[0];
+      if (now > 1500) steps.push(x - was);
+      was = x;
+    }
+    const usual = .1 * frameMs / ms;
+    t.diagnostic(`${ms} ms: smallest step ${(Math.min(...steps) / usual).toFixed(2)}, largest ${(Math.max(...steps) / usual).toFixed(2)} of the usual one`);
+    assert.ok(Math.min(...steps) > .7 * usual && Math.max(...steps) < 1.3 * usual, `${ms} ms a tick: a picture stood still or jumped`);
+  }
+});
+
+test('a server that stood still for .3 s: smooth again within a second; one late packet moves nothing', () => {
+  const run = (arrival: (tick: number) => number) => {
+    const clock = timeline(snapshot(0, 0), 1000), steps: { at: number; step: number }[] = [];
+    let next = 1, was = 0;
+    for (let now = 1000; now < 9000; now += frameMs) {
+      while (arrival(next) <= now) { clock.push(snapshot(next, next * .1), arrival(next)); next++; }
+      const { x } = clock.sample(now).players[0];
+      steps.push({ at: now, step: (x - was) / (.1 * frameMs / 51.5) });
+      was = x;
+    }
+    return steps;
+  };
+  const stood = run((tick) => 1000 + tick * 51.5 + (tick > 40 ? 290 : 0) + jitter[tick % jitter.length] / 3);
+  for (const { at, step } of stood) if (at > 4300) assert.ok(step > .7 && step < 1.3, `${Math.round(at)} ms: ${step.toFixed(2)}`);
+  const spike = run((tick) => 1000 + tick * 51.5 + (tick >= 40 && tick < 43 ? 150 - (tick - 40) * 51.5 : 0));
+  for (const { at, step } of spike) if (at > 3400) assert.ok(step > .7 && step < 1.3, `${Math.round(at)} ms: ${step.toFixed(2)}`);
+});

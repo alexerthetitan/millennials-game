@@ -28,7 +28,7 @@ function act(round: ThermalRound, n: 1 | 2 | 3, temperature = n === 1 ? 0 : n ==
 }
 function world(round: ThermalRound, extra: Partial<World> = {}): World {
   return { round, closed: [], dark: [], windows: [], burned: [], noises: [], lures: [], fix: () => {}, players: [], found: () => [], hiding: () => undefined,
-    red: { thermostat: 'hung', cracks: 0, alarm: false, rip: () => {}, place: () => {} }, ...extra };
+    red: { thermostat: 'hung', rip: () => {}, place: () => {} }, ...extra };
 }
 /** The watch alerts below `temperature` already happened (a jump in temperature would fire them all at once). */
 function calm(sebi: Sebi, round: ThermalRound) {

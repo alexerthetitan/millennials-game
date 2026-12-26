@@ -154,7 +154,7 @@ test('wherever it is thrown, somebody can reach it', () => {
     const at = t.inside.red.at!, pose = { ...freeNear(at, t.inside.closed) };
     assert.ok(!blocked(at, t.inside.closed) && roomAt(at) !== 'andrei', `${id} ${i}`);
     const by = freeNear({ x: at.x + .5, z: at.z }, t.inside.closed);
-    assert.ok([by, pose].some((p) => allTargets(p, face(p, at), { red: { thermostat: 'floor', at, found: [] }, act: 3 }).some((o) => o.kind === 'take')), `${id} ${i} is out of reach`);
+    assert.ok([by, pose].some((p) => allTargets(p, face(p, at), { red: { thermostat: 'floor', at, hits: 0, searched: [] }, act: 3 }).some((o) => o.kind === 'take')), `${id} ${i} is out of reach`);
   }
 });
 
@@ -296,9 +296,9 @@ test('the bar is as fair for one as for four, a ghost taps too, and a machine th
   const t = setup(['alex', 'rada']);
   t.session('rada').ghost = true;
   t.table(); t.grab('alex');
-  const bar = t.at().moment!.bar;
+  const bar = () => { const it = t.at().moment!; assert.ok(it.kind === 'hammer'); return it.bar; }, was = bar();
   t.room.tap('p1');
-  assert.ok(t.at().moment!.bar > bar);
+  assert.ok(bar() > was);
 });
 
 test('whoever grabbed it loses the connection: the moment is over and the hammer goes on', () => {
