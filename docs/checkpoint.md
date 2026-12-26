@@ -7,6 +7,7 @@ Branch card/m-138 (logs/.wt/m-138), from card/m-137 2965d21. Not pushed, not joi
 - Step 2c, Rada, Klax and Marica stand upright, Klax without his bow: standing.ts `UPRIGHT`, solved by tools/moves/upright.ts.
 - Step 2d, the other stances (Idle02, IdleF01, IdleArms, Sebi's IdleWatch) upright on Idle01's feet: `shared/characters/stances.ts`.
 - Step 2e, Sebi at a corner: covered by `setoff.ts` already, a test added, no game code changed. Films and `logs/m138/FOR-CHECKER-6.md` are with the checker; then Xer's yes and the merge turn.
+- Step 2f, folded arms fold in 0.55 s, and the players' talking gestures stand on Idle01's feet (`feet` in `stances.ts`). Next: one film of a vote for the checker.
 - Step 3 (the lap when getting up from the back): not done, not cheap: M-137 found that drawing the shirt over the trousers makes it worse, so it needs the clip or the clothes changed.
 - Real page films: `bash logs/m138/film.sh stand|hat|sebi|go film now` in the worktree.
 
