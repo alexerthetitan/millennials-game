@@ -77,6 +77,7 @@ export async function inPage({ root, scenePath, who, pullL, heave, crash, pairA,
   const bind = (rig: Any) => { const q: Any = {}, p: Any = {}; rig.root.traverse((o: Any) => { if (o.isSkinnedMesh) o.skeleton.bones.forEach((b: Any, i: number) => { if (q[b.name]) return; const a = V(), r = Q(); o.skeleton.boneInverses[i].clone().invert().decompose(a, r, V()); q[b.name] = r; p[b.name] = a; }); }); return { q, p }; };
   // Metres over the floor, as each stands in shared/players/phone/<who>.glb (the skins' own bind places are in their packed units).
   const STANDS: Any = { klax: { hips: .871, ankle: .092 }, alex: { hips: .929, ankle: .098 }, rada: { hips: .966, ankle: .102 }, marica: { hips: .997, ankle: .105 } };
+  g.__elbow = who === 'klax' ? undefined : V(0, -1, .3);
   const from = bind(g.__players.get('klax').rig), to = bind(pr), kb = g.__players.get('klax').rig.bones, note: string[] = [];
   const lay = (M: Any) => { if (who === 'klax') return M; const names: string[] = M.bones, up = (n: string) => { let b = kb[n].parent; while (b && !names.includes(b.name)) b = b.parent; return b?.name; };
     // (What is between two filmed bones stays as it stands.)
