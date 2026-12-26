@@ -1,6 +1,6 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
-import { runAt, VERMIN } from './vermin.ts';
+import { CUTS, runAt, SQUAT, VERMIN } from './vermin.ts';
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
 import { FILM } from './possessed.ts';
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
@@ -22,8 +22,10 @@ import { CARTON, containerById, fusePoint, inHands } from './level/items.ts';
 import type { SoundName, Spot } from './sound.ts';
 
 /** M-129: the washing machine's film, by its own seconds: the door and the laundry, nothing that announces the rat; then all of it at once, and low. */
+/** The pictures are two ticks behind the sounds (interpolation.ts): with the picture of the leap, not before it. */
+const SCARE = CUTS.leap + .1;
 const WASHER_SOUNDS: readonly (readonly [number, SoundName, number])[] = [[.1, 'clothesDrop', .4], [1.72, 'cupboardOpen', .8], [3.7, 'laundry', 1],
-  [8.5, 'ratLeap', 1], [9.05, 'footstep', .8], [9.13, 'dropThud', .35], [9.16, 'ratPatter', .8], [9.28, 'footstep', .8], [9.7, 'footstep', .6], [9.8, 'ratPatter', .5], [10.4, 'ratPatter', .7]];
+  [SCARE, 'ratSting', 1], [SCARE, 'ratLeap', 1], [9.2, 'footstep', .8], [9.28, 'dropThud', .35], [9.31, 'ratPatter', .8], [9.43, 'footstep', .8], [9.85, 'footstep', .6], [9.95, 'ratPatter', .5], [10.55, 'ratPatter', .7]];
 export interface Cue { name: SoundName; volume: number; /** M-055: where from. */ spot?: Spot }
 
 /** How loud something at `at` is for a listener at `ear` (full volume within a metre, silent at `range`). */
@@ -202,7 +204,9 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   const { film, brush, run } = now.vermin ?? {}, old3 = before.vermin;
   if (film) {
     const at = (s: number) => now.tick - film.since >= s * HZ && (!old3?.film || before.tick - film.since < s * HZ);
-    for (const [s, name, volume] of WASHER_SOUNDS) if (at(s)) add(name, volume * (personal ? .8 : 1));
+    // Whole on the TV and for whoever it jumps at; the others hear what it is from where they are, without the scare.
+    const loud = !personal || film.who === me ? 1 : near(ear, SQUAT, 8) * .6;
+    for (const [s, name, volume] of WASHER_SOUNDS) if (at(s) && (loud === 1 || name !== 'ratSting')) add(name, volume * loud, loud === 1 ? undefined : from(SQUAT));
   }
   if (brush) {
     const at = now.players.find((p) => p.character === brush.who), own = brush.who === me, loud = own ? 1 : at ? near(ear, at, 8) * .7 : 0, on = now.tick - brush.since;

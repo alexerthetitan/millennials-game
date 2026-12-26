@@ -1,5 +1,5 @@
 // M-129: three small animals before 16 °C, each once in a story: cockroaches out of the kitchen drawer climb on whoever opens it (they tap
-// them off), a rat jumps out of the washing machine (a short film on every screen), a rat runs through the hall. Nobody dies, nothing is
+// them off), a rat jumps out of the washing machine at whoever opens it (a short film on the TV, their own eyes on their page), a rat runs through the hall. Nobody dies, nothing is
 // lost. When they come: server/vermin.ts.
 import { HZ, TICK_MS, type Character } from './constants.ts';
 import type { Snapshot } from './protocol.ts';
@@ -10,8 +10,8 @@ export const VERMIN = {
   /** What brings them: these two pieces, opened, and this many degrees with somebody in the hall who looks along its way;
    *  from `runAnyway` on it no longer waits for a look. */
   drawer: 'kitchenCounter', washer: 'washingMachine', runFrom: 13, runAnyway: 14.5,
-  /** The washing machine's film. */
-  filmTicks: Math.round(11.3 * HZ),
+  /** The washing machine: the TV's film, and as long they are at it. */
+  filmTicks: Math.round(11.45 * HZ),
   /** Where it leaves whoever opened the machine. */
   after: { x: 5.2, z: 4.12, yaw: -2.3 },
   /** After the drawer: they climb up, the player steps back, and from here on taps count. */
@@ -107,24 +107,28 @@ export function seesRun(who: Point & { yaw: number }): boolean {
 
 /** The washing machine's film: seconds at which one picture cuts to the next: the player opens it, a look into the drum, a hand among the laundry
  *  (an ordinary moment: nothing announces the rat, no sound, no light, no camera), the leap, the hall. */
-export const CUTS = { drum: 3.6, search: 5, leap: 8.5, hall: 8.85 } as const;
+export const CUTS = { drum: 3.6, search: 5, leap: 8.5, hall: 9 } as const;
+/** Seconds after the leap: it is in the lens, or in their face, and fills it until CUTS.hall. */
+export const LANDS = .24;
 /** Whether whoever opened it is in the picture: inside the drum they would squat where the camera is. */
 export const filmBody = (t: number) => t < CUTS.drum || t >= CUTS.search && t < CUTS.leap || t >= CUTS.hall;
 const smooth = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
+/** Low before the open porthole, where the rat comes out of. */
+const LEAP: Lens = [5.76, .5, 4.115, 6.4, .43, 4.1, 48];
 type Lens = readonly [x: number, y: number, z: number, tx: number, ty: number, tz: number, fov: number];
-/** Its camera at `t` seconds. `calm`: it does not shake. */
+/** Its camera at `t` seconds. It stands still or glides: one jolt as the rat lands on it, none for `calm` (Xer: it trembled all the time). */
 export function filmShot(t: number, calm = false): Shot {
-  const shot = (key: string, from: Lens, to: Lens, k: number, shake = 0): Shot => {
-    const [x, y, z, tx, ty, tz, fov] = from.map((v, i) => v + (to[i] - v) * k), n = (f: number, p: number) => calm ? 0 : shake * (Math.sin(t * f + p) * .6 + Math.sin(t * f * 2.3 + p * 2) * .4);
-    return { feed: 'hall', key: 'washer:' + key, x: x + n(19, 1), y: y + n(23, 2), z: z + n(17, 3), tx: tx + 1.4 * n(21, 4), ty: ty + 1.4 * n(27, 5), tz, fov };
+  const shot = (key: string, from: Lens, to: Lens, k: number, jolt = 0): Shot => {
+    const [x, y, z, tx, ty, tz, fov] = from.map((v, i) => v + (to[i] - v) * k), push = calm ? 0 : jolt;
+    return { feed: 'hall', key: 'washer:' + key, x: x - push, y: y + push * .4, z, tx, ty: ty + push * 1.6, tz, fov };
   };
-  if (t < CUTS.drum) return shot('opens', [6.02, .95, 3.2, 5.82, .71, 4.2, 63], [6.05, .86, 3.3, 5.88, .76, 4.15, 63], smooth((t - .2) / 3.2), .002);
-  const still = (key: string, lens: Lens) => shot(key, lens, lens, 0, .002);
+  if (t < CUTS.drum) return shot('opens', [6.02, .95, 3.2, 5.82, .71, 4.2, 63], [6.05, .86, 3.3, 5.88, .76, 4.15, 63], smooth((t - .2) / 3.2));
+  const still = (key: string, lens: Lens, jolt = 0) => shot(key, lens, lens, 0, jolt);
   if (t < CUTS.search) return still('drum', [5.62, .62, 4.12, 6.4, .42, 4.1, 46]);
   if (t < CUTS.leap) return still('search', [5.98, .9, 3.24, 5.98, .62, 4.2, 58]);
-  if (t < CUTS.hall) { const u = (t - CUTS.leap) / (CUTS.hall - CUTS.leap); return shot('leap', [5.93, .46, 4.105, 6.5, .42, 4.1, 44], [5.82, .47, 4.12, 6.4, .44, 4.1, 58], u, .02 * u); }
+  if (t < CUTS.hall) { const u = (t - CUTS.leap - LANDS) / .22; return still('leap', LEAP, u > 0 && u < 1 ? .035 * Math.sin(Math.PI * u) * (1 - u) : 0); }
   const s = t - CUTS.hall;
-  return shot('hall', [6.3, .36, 6.5, 5.68, .86, 4.4, 54], [6.28, .3, 6.55, 5.72, .68, 4.5, 52], smooth((s - .3) / 3.2), .02 * Math.exp(-s * 4) + .002);
+  return shot('hall', [6.3, .36, 6.5, 5.68, .86, 4.4, 54], [6.28, .3, 6.55, 5.72, .68, 4.5, 52], smooth((s - .3) / 3.2));
 }
 /** The TV while somebody brushes: from the window's end of the kitchen, between the table and the counter, on whoever has them on, from
  *  head to knee; nearer to it, still at the drawer, from the head down as far as it goes. It turns with them as they step back. */
@@ -142,6 +146,25 @@ export const FILM_DOOR = 'bath';
 /** The film's picture has these lamps on, whatever the switches say: in a dark hall there would be nothing to see. Only the picture: the round's stay as they are. */
 export const filmLit = <S extends Pick<Snapshot, 'vermin' | 'dark'>>(state: S): S =>
   state.vermin?.film && (state.dark.includes('hall') || state.dark.includes(FILM_DOOR)) ? { ...state, dark: state.dark.filter((room) => room !== 'hall' && room !== FILM_DOOR) } : state;
-/** How far the porthole is open in it (radians): the hand pulls, lets go at 2.1 s, and it swings on by itself; wide open once the picture has cut.
- *  The rat knocks it further round: standing out from the machine it would look like a shut one from the hall. */
-export const portholeAt = (t: number) => (t < CUTS.drum || t >= CUTS.search && t < CUTS.leap ? 74 * smooth((t - 1.75) / 1.3) : 95 + 60 * smooth((t - CUTS.leap - .1) / .45)) * Math.PI / 180;
+/** How far the porthole is open (radians): the hand pulls, lets go at 2.1 s, and it swings on by itself. In the film it is wide open once the
+ *  picture has cut, and the rat knocks it further round: standing out from the machine it would look like a shut one from the hall. For whoever
+ *  is there there are no cuts (`rest`: how far it stands open otherwise): it stays as it swung, the rat knocks it open. */
+export const portholeAt = (t: number, rest?: number) => {
+  const pulled = 74 * smooth((t - 1.75) / 1.3) * Math.PI / 180;
+  if (rest !== undefined) return pulled + (rest - pulled) * smooth((t - CUTS.leap) / .16);
+  return t < CUTS.drum || t >= CUTS.search && t < CUTS.leap ? pulled : (95 + 60 * smooth((t - CUTS.leap - .1) / .45)) * Math.PI / 180;
+};
+
+/** The eyes of whoever is at the washing machine: they bend down to the drum, stay there, and straighten up again after the rat. */
+export const BENT = { x: 5.74, y: 1, z: 4.13, from: .35, to: 2, up: .75, upTo: 1.95, /** How far they may look aside meanwhile (radians). */ turn: .45, nod: .3 } as const;
+/** What they look at: a little inside its mouth. */
+const DRUM = { x: 6.3, y: .42, z: 4.1 } as const;
+export const DRUM_LOOK = { yaw: Math.atan2(BENT.x - DRUM.x, BENT.z - DRUM.z), pitch: Math.atan2(DRUM.y - BENT.y, Math.hypot(DRUM.x - BENT.x, DRUM.z - BENT.z)) } as const;
+/** How far they are bent, 0 to 1, `t` seconds after they opened it; `down`: they have not straightened up yet. */
+export const bentAt = (t: number) => ({ down: smooth((t - BENT.from) / (BENT.to - BENT.from)), up: smooth((t - CUTS.leap - BENT.up) / (BENT.upTo - BENT.up)) });
+/** How much closer they come as they look for something in there (metres, on and down): in two goes. */
+export const leanAt = (t: number) => .08 * smooth((t - CUTS.search) / 1.1) + .07 * smooth((t - 6.9) / 1.2);
+/** Their head goes back as it lands in their face: once, radians. */
+export const flinchAt = (t: number) => { const u = (t - CUTS.leap - LANDS) / .3; return u > 0 && u < 1 ? .09 * Math.sin(Math.PI * u) * (1 - u) : 0; };
+/** Where the server has them meanwhile: at the machine, and after the rat where they stepped back to. */
+export const washerStand = (t: number): Point & { yaw?: number } => t < CUTS.leap + BENT.up ? SQUAT : VERMIN.after;

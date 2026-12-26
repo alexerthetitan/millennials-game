@@ -13,7 +13,8 @@ import { backWay } from '../server/vermin.ts';
 import { MORE } from '../shared/players/slaps.ts';
 import { shotOf } from '../shared/moment.ts';
 import { cues } from '../shared/cues.ts';
-import { backAt, BRUSH, CUTS, FILM_DOOR, filmLit, filmShot, flowing, inWay, RUN_LENGTH, runAt, SQUAT, VERMIN } from '../shared/vermin.ts';
+import { filmRat } from '../shared/vermin/scene.ts';
+import { backAt, BENT, BRUSH, CUTS, DRUM_LOOK, FILM_DOOR, filmLit, filmShot, flowing, inWay, LANDS, RUN_LENGTH, runAt, SQUAT, VERMIN } from '../shared/vermin.ts';
 
 type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; carrying?: string };
 type Inside = { sessions: Map<string, Session>; round: { temperature: number; elapsed: number }; closed: string[]; moments: { note(now: number, by: string): void }; items: { open: Set<string> }; phase: string };
@@ -74,20 +75,57 @@ test('nobody has to tap: they fall off by themselves, and nothing is lost', () =
   assert.equal(t.at().players.some((p) => p.ghost || p.held), false);
 });
 
-test('the washing machine: a film on every screen, nobody moves', () => {
+test('the washing machine: a film on the TV alone; whoever opened it is held there, the others walk on', () => {
   const t = setup();
   t.open('rada', VERMIN.washer);
   const was = t.at(), pose = { ...t.session('alex').pose };
   assert.equal(was.vermin?.film?.who, 'rada');
   assert.ok(shotOf(was, was.tick, true)?.key.startsWith('washer'));
-  t.tick(VERMIN.filmTicks - 1, 1);
-  assert.deepEqual(t.session('alex').pose, pose);
+  assert.equal(shotOf(was, was.tick, false), undefined, 'every phone keeps its own eyes');
+  assert.equal(shotOf({ ...was, sebi: { ...was.sebi!, state: 'Hunt' } }, was.tick, true), undefined, 'the TV is needed for its cameras');
+  t.tick(2 * HZ, 1);
+  assert.notDeepEqual(t.session('alex').pose, pose);
+  assert.ok(Math.hypot(t.session('rada').pose.x - SQUAT.x, t.session('rada').pose.z - SQUAT.z) < .02, 'at the machine');
+  // Their hands are full, and nobody shuts it on them.
+  t.room.use('p1', { kind: 'open', id: VERMIN.washer, yaw: SQUAT.yaw });
+  t.room.hide('p1', 'wardrobe');
+  assert.ok(t.inside.items.open.has(VERMIN.washer));
+  t.tick(VERMIN.filmTicks - 2 * HZ - 1, 1);
   assert.ok(t.at().vermin?.film);
   t.tick();
   assert.equal(t.at().vermin, undefined);
-  assert.equal(t.at().tick - was.tick, VERMIN.filmTicks);
-  assert.equal(t.at().temperature, was.temperature);
+  assert.ok(Math.hypot(t.session('rada').pose.x - VERMIN.after.x, t.session('rada').pose.z - VERMIN.after.z) < .02, 'a step back from it');
   assert.equal(blocked(t.session('rada').pose, t.at().closed), false);
+  const { x } = t.session('rada').pose;
+  t.tick(5, 1);
+  assert.notEqual(t.session('rada').pose.x, x, 'and they walk again');
+});
+
+test('its camera does not tremble: it glides, and jolts once as the rat lands on it', () => {
+  const at = (t: number, calm = false) => { const s = filmShot(t, calm); return [s.x, s.y, s.z, s.tx, s.ty, s.tz]; }, cuts = Object.values(CUTS);
+  for (const calm of [false, true]) {
+    let turns = 0;
+    for (let i = 2; i < VERMIN.filmTicks * 3; i++) {
+      const [a, b, c] = [i - 2, i - 1, i].map((k) => at(k / 60, calm));
+      if (cuts.some((cut) => cut > (i - 2) / 60 - 1e-6 && cut <= i / 60 + 1e-6)) continue;
+      // Back the way it came: once for the jolt, else never.
+      if (a.some((v, k) => (b[k] - v) * (c[k] - b[k]) < -1e-12)) { turns++; assert.ok(i / 60 > CUTS.leap + LANDS && i / 60 < CUTS.hall, `${i / 60} s`); }
+    }
+    assert.equal(turns, calm ? 0 : 1);
+  }
+});
+
+test('the rat comes out through the porthole and fills the eyes it jumps at, the lens and the player\'s', () => {
+  const shot = filmShot(CUTS.leap, true), own = { x: BENT.x, y: BENT.y, z: BENT.z, ...DRUM_LOOK };
+  for (const [eyes, x, y, z] of [[undefined, shot.x, shot.y, shot.z], [own, own.x, own.y, own.z]] as const) {
+    assert.equal(filmRat(CUTS.leap - .01, eyes), undefined);
+    for (let t = CUTS.leap; t < CUTS.leap + LANDS; t += .004) { const at = filmRat(t, eyes)!; if (Math.abs(at.x - 6.236) < .03) assert.ok(Math.hypot(at.y! + .04 - .43, at.z - 4.103) < .12, `${at.y}`); }
+    for (let t = CUTS.leap + LANDS; t < CUTS.hall; t += .03) { const at = filmRat(t, eyes)!; assert.ok(Math.hypot(at.x - x, at.y! - y, at.z - z) < .4 && at.size! > 2); }
+  }
+  // Down, and away along the hall, without a jump.
+  let last = filmRat(CUTS.leap + LANDS, own)!;
+  for (let t = CUTS.leap + LANDS; t < VERMIN.filmTicks / HZ; t += 1 / 60) { const at = filmRat(t, own); if (!at) break; assert.ok(Math.hypot(at.x - last.x, (at.y ?? 0) - (last.y ?? 0), at.z - last.z) < .16, `${t}`); last = at; }
+  assert.equal(roomAt(last), 'hall');
 });
 
 test('its camera stays in the hall, but for the first picture and the search, from the doorway of the bathroom', () => {
@@ -192,7 +230,11 @@ test('nothing in the film announces the rat: only the door and the laundry befor
     for (const { name } of cues(view(999 + i), view(1000 + i), 'klax')) heard.push([i / HZ, name]);
   }
   assert.deepEqual(new Set(heard.filter(([s]) => s < CUTS.leap).map(([, name]) => name)), new Set(['clothesDrop', 'cupboardOpen', 'laundry']));
-  assert.ok(heard.some(([s, name]) => name === 'ratLeap' && Math.abs(s - CUTS.leap) < .06));
+  // With the picture of it, two ticks behind the snapshots: never before.
+  for (const sound of ['ratSting', 'ratLeap']) assert.ok(heard.some(([s, name]) => name === sound && s >= CUTS.leap + .099 && s < CUTS.leap + .16), sound);
+  // The others, by the machine or not, hear the rat but not the scare.
+  const other = heard.length && [CUTS.leap + .05, CUTS.leap + .1, CUTS.leap + .15].flatMap((s) => { const view = (tick: number) => ({ ...was, tick, vermin: { film: { who: 'alex' as const, since: 1000 } } }), at = 1000 + Math.round(s * HZ); return cues(view(at - 1), view(at), 'rada').map(({ name }) => name); });
+  assert.ok(Array.isArray(other) && !other.includes('ratSting'));
 });
 
 test('every clip the three moments ask for is one the game loads', () => {

@@ -22,7 +22,7 @@ import { FINALE } from '../shared/finale.ts';
 import { aim as aimFilm, blackOut, flowing, shotOf } from '../shared/moment.ts';
 import { hammerOf } from '../shared/players/moves.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
-import { flowTick, VERMIN } from '../shared/vermin.ts';
+import { BENT, bentAt, CUTS, DRUM_LOOK, flinchAt, flowTick, leanAt, LANDS, VERMIN } from '../shared/vermin.ts';
 import { listening } from '../shared/door.ts';
 import { watchStill } from './still.ts';
 import { createChaseBar } from '../shared/chasebar.ts';
@@ -643,7 +643,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || gripping() || rooted || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || pc.playing || latest.paused || latest.moment || latest.vermin?.film || latest.vermin?.brush && brushing() || !menu.hidden || upright() || document.hidden
+    if (!online || gripping() || rooted || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || pc.playing || latest.paused || latest.moment || washing() || latest.vermin?.brush && brushing() || !menu.hidden || upright() || document.hidden
       || standStill(latest.stairs?.lift, latest.tick)) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
@@ -910,7 +910,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
         if (e.code === 'KeyE') { moment.hit(); choices.hit(); } else if (e.code === 'KeyA' || e.code === 'ArrowLeft') choices.pick(0); else if (e.code === 'KeyD' || e.code === 'ArrowRight') choices.pick(1);
         return;
       }
-      if (latest.vermin?.film || latest.vermin?.brush && brushing() && !e.code.startsWith('Digit')) { if (e.code === 'KeyE') moment.hit(); return; }
+      if (washing() || latest.vermin?.brush && brushing() && !e.code.startsWith('Digit')) { if (e.code === 'KeyE') moment.hit(); return; }
       if (blind() && !(e.code === 'KeyE' && swing())) return;
       const letters = performance.now() - sheetAt > 600;
       // M-028: a vote card up (and no lecture sheet of your own): the digits vote.
@@ -1000,6 +1000,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const choices = createChaseBar(root, chaseWords, { keys: desktop, send(what) { if (online) { socket.emit('chase', what); if (what.hold !== false) navigator.vibrate?.(12); } return online; } });
   /** M-129: the cockroaches are on this player. */
   function brushing() { const it = latest.vermin?.brush; return it?.who === me ? it : undefined; }
+  /** M-129: they are at the washing machine. */
+  function washing() { const it = latest.vermin?.film; return it?.who === me ? it : undefined; }
+  const wrapped = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (a: number, most: number) => Math.max(-most, Math.min(most, a));
+  /** Their eyes meanwhile: how far down, up again and jolted already; which way they looked as they opened it. */
+  const bend = { since: -1, down: 0, up: 0, yaw: 0, pitch: 0, hit: false };
   const interval = setInterval(send, TICK_MS);
 
   const lag = lateness();
@@ -1027,10 +1032,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (carol.on && !filmed) { yaw = -Math.PI / 2; pitch = 0; }
     if ((snatch.on || itself.on || carol.on) && !filmed) { reset(); voice.hush(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); pc.clear(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
     // M-115a: every screen goes to the film camera: whatever was held or open is let go.
-    if (state.moment && !latest.moment || state.vermin?.film && !latest.vermin?.film || state.vermin?.brush?.who === me && !brushing()) { reset(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); pc.clear(); tip.hidden = true; }
-    if (state.vermin?.film && !latest.vermin?.film) voice.hush();
-    // M-129: they look after the rat, as the film leaves them.
-    if (latest.vermin?.film?.who === me && !state.vermin?.film) { yaw = VERMIN.after.yaw; pitch = 0; }
+    if (state.moment && !latest.moment || state.vermin?.film?.who === me && !washing() || state.vermin?.brush?.who === me && !brushing()) { reset(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); pc.clear(); tip.hidden = true; }
     // M-081. (His face may come before the blood.)
     if (!last) dark.update(state, me, roundNow(), { held: grab.held, at: seen ? roundNow() + (omens.bloody ? HIT.grab * 1000 : 0) : undefined, calm: !!state.calm || !!state.noScares, late: late / 1000 });
     const mine = state.players.find((p) => p.character === me)!;
@@ -1236,11 +1238,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (!pressing) pin = undefined;
     aim = pin && !pin.live ? { yaw: pin.yaw, pitch: pin.pitch } : { yaw, pitch };
     const faces = aim.yaw, chased = latest.sebi?.target === me;
-    dot.hidden = held || ghost || !!hidden;
+    dot.hidden = held || ghost || !!hidden || !!washing();
     // The dot is the middle of the picture; the target is the best usable object around it. Hidden, the only action is to
     // come out: no outline, USE stays live.
     const kind = picked === undefined ? undefined : pocket[picked];
-    const options = held || ghost || inside || seat ? [] : allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying,
+    const options = held || ghost || inside || seat || washing() ? [] : allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying,
       me: me ?? undefined, act: latest.act, red: latest.red, sebi: approachable(latest.sebi) && !latest.finale && !latest.players.find((p) => p.character === me)?.talkRest ? latest.sebi : undefined, heat: latest.heat,
       items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs, closed: latest.closed, lockup: latest.lockup });
     // M-030 step 2: a held valve stays the target while it is still one in front (the server counts on it the same way).
@@ -1406,7 +1408,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const mine = seat && latest.players.find((p) => p.character === me);
     flow = flowing(flow, span * HZ, state.tick);
     // (Of the picture's own state, not the latest: the cut and the bodies come together.)
-    const shot = shotOf(state, state.vermin?.film ? flowTick(state.tick, roundNow()) : world.reel ?? flow, false);
+    const shot = shotOf(state, world.reel ?? flow, false);
     world.clearStools(!!shot?.key.startsWith('hammer'));
     const brush = brushing();
     moment.frame(latest.moment ?? (brush && state.tick >= brush.since + VERMIN.climbTicks ? brush : undefined), !!shot);
@@ -1415,7 +1417,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       root.classList.toggle('in-moment', !!shot);
       if (shot) lens = camera.fov; else { camera.fov = lens!; lens = undefined; camera.updateProjectionMatrix(); }
     }
-    const pinned = gripped ?? mine ?? (shot && !ghost ? latest.players.find((p) => p.character === me)
+    const atIt = state.vermin?.film?.who === me && !ghost ? state.vermin.film : undefined, theirs = atIt && state.players.find((p) => p.character === me);
+    const pinned = gripped ?? mine ?? theirs ?? (shot && !ghost ? latest.players.find((p) => p.character === me)
       // The server has them at the thermostat already, the picture cuts there a moment later: until then the eye stays.
       : latest.moment?.kind === 'hammer' && latest.moment.who === me && latest.phase === 'playing' && !ghost ? stood : undefined);
     const puzzle = state.stairs?.puzzle, grip = !ghost && puzzle?.kind === 'adverts' && puzzle.granny.grip, prey = grip && state.players.find((p) => p.character === grip.who);
@@ -1440,7 +1443,20 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       gaze.atX = player.x + gaze.x * (1 - way);
       gaze.atZ = player.z + gaze.z * (1 - way);
     }
+    // M-129: down to the drum with their hand in it, and up again after the rat. They still look about, a little.
+    const into = atIt ? (flowTick(state.tick, night) - atIt.since) / HZ : 0, bent = atIt && bentAt(into);
+    if (atIt && bend.since !== atIt.since) Object.assign(bend, { since: atIt.since, down: 0, up: 0, yaw: wrapped(DRUM_LOOK.yaw - yaw), pitch: DRUM_LOOK.pitch - pitch, hit: false });
+    if (bent) {
+      yaw += bend.yaw * (bent.down - bend.down) + wrapped(VERMIN.after.yaw - DRUM_LOOK.yaw) * (bent.up - bend.up);
+      pitch += bend.pitch * (bent.down - bend.down) - DRUM_LOOK.pitch * (bent.up - bend.up);
+      Object.assign(bend, bent);
+      if (bent.down === 1 && !bent.up) { yaw = DRUM_LOOK.yaw + clamp(wrapped(yaw - DRUM_LOOK.yaw), BENT.turn); pitch = DRUM_LOOK.pitch + clamp(pitch - DRUM_LOOK.pitch, BENT.nod); }
+      if (into >= CUTS.leap + LANDS && !bend.hit) { bend.hit = true; navigator.vibrate?.([160, 40, 90]); }
+    }
+    const stoop = bent ? bent.down * (1 - bent.up) : 0;
     const own = { x: gaze.atX, y: EYE_HEIGHT + (SEAT.eyes - EYE_HEIGHT) * lowness(now), z: gaze.atZ, yaw, pitch };
+    // (Closer still while they search.)
+    if (stoop) { const lean = leanAt(into); own.x += (BENT.x + lean - own.x) * stoop; own.y += (BENT.y - lean - own.y) * stoop; own.z += (BENT.z - own.z) * stoop; }
     // His check of this very place: the head follows his to the crack.
     const at = latest.sebi?.check, near = hidden && at && at.phase !== 'coming' && at.spot === hidden ? state.sebi : undefined;
     const den = away.frame(roundNow(), ghost ? undefined : hidden, world.nook, own,
@@ -1452,15 +1468,15 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       camera.lookAt(tx, CAMERA.aimHeight, tz);
     } else {
       // A leaf 2 cm from the eye must not be cut open.
-      const cut = den.nook ? .01 : NEAR;
+      const cut = den.nook || atIt ? .01 : NEAR;
       if (camera.near !== cut) { camera.near = cut; camera.updateProjectionMatrix(); }
       // M-081: pulled down by the ear; then on the floor, and up from it.
       const pull = den.nook ? 0 : see.pull;
       // M-102: on the steps, and a storey apart from the others.
       camera.position.set(den.view.x, den.view.y - FLOOR.sink * pull + heightOn(player, state.stairs, me), den.view.z);
       if (see.down) { const lie = floorEye(player); camera.position.lerp(low.set(lie.x, lie.y, lie.z), see.down); }
-      const push = tilt.at(now), jolt = blood.shake(roundNow());
-      camera.rotation.set(den.view.pitch * (1 - see.down) + push.pitch + jolt.pitch, den.view.yaw, push.roll + jolt.roll + FLOOR.pull * pull + FLOOR.roll * see.down, 'YXZ');
+      const push = tilt.at(now), jolt = blood.shake(roundNow()), hit = !atIt || latest.calm ? 0 : flinchAt(into);
+      camera.rotation.set(den.view.pitch * (1 - see.down) + push.pitch + jolt.pitch + hit, den.view.yaw, push.roll + jolt.roll + FLOOR.pull * pull + FLOOR.roll * see.down, 'YXZ');
     }
     updateAim(player, now);
     valve();

@@ -377,7 +377,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let eyeRoom: RoomId | undefined;
   let self: THREE.Object3D | undefined;
   /** Where this phone's own player stands and looks right now (predicted, not the snapshot). */
-  let eyePose: { x: number; z: number; yaw: number; pitch?: number } | undefined;
+  let eyePose: { x: number; y?: number; z: number; yaw: number; pitch?: number } | undefined;
   // Dev test hook: where the glass of this phone's mirrors is.
   if (import.meta.env?.DEV) hooks.push(hook('__world', { scene, double: showDouble, shade: showShade, mirrors: () => mirrors.map(({ room, glass }) => {
     const box = new THREE.Box3().setFromObject(glass), way = new THREE.Vector3(0, 0, 1).applyQuaternion(glass.quaternion);
@@ -559,7 +559,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   }
   /** `eye`: M-106, where this phone's player sees from in her grip. */
   function update(given: Snapshot, me?: Character, eye?: { x: number; y: number; z: number }) {
-    const state = last = filmLit(given);
+    // M-129: the TV, while it shows the washing machine's film. Nobody else is in a film: their own page goes on.
+    const washing = security && !!shotOf(given, given.tick, true)?.key.startsWith('washer:');
+    const state = last = washing ? filmLit(given) : given;
     stairs?.parlour.loose();
     darkRooms = state.dark;
     if ((state.act === 3) !== horror) setHorror(state.act === 3);
@@ -573,7 +575,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       }
     }
     holdDoor(state);
-    swings.update(state, roundNow());
+    swings.update(state, roundNow(), washing);
     wardrobes?.update(state, roundNow(), den, security ? undefined : me);
     if (inside) wardrobes?.inside(inside);
     curtains?.update(state, roundNow(), den?.id);
@@ -588,7 +590,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const [id, stream] of streams) stream.mesh.visible = stream.on = state.water.includes(id);
     heat.update(state, roundNow());
     house.update(state, roundNow(), sebiModel, eyePose && !security && !spectator ? { x: eyePose.x, y: 1.6, z: eyePose.z } : { x: lens.x, y: CAMERA.height, z: lens.z });
-    props.update(state, roundNow());
+    props.update(state, roundNow(), washing);
     tvs.update(state, horror);
     pc.update(state);
     const alive = me && !security && !spectator ? eyePose ?? state.players.find((p) => p.character === me) : undefined;
@@ -611,7 +613,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const sebi = state.sebi;
     // M-026: in the horror act the cameras lose him during a hunt (the TV only; the phones still see him).
     const lostOnCameras = security && horror && offCameras(sebi);
-    npcRoom = sebi && !sebi.away && !lostOnCameras && !state.vermin?.film ? roomAt(sebi) : undefined;
+    npcRoom = sebi && !sebi.away && !lostOnCameras && !washing ? roomAt(sebi) : undefined;
     // M-081: right behind the locked door of Baia 2 his head came through the leaf: whoever wakes up in there faces it.
     const boxed = !!alive && !!state.lockup?.shut && state.closed.includes(LOCKUP.room) && roomAt(alive) === LOCKUP.room && npcRoom !== LOCKUP.room;
     npc.group.visible = !!sebi && !sebi.away && !lostOnCameras && !boxed && state.moment?.kind !== 'door';
@@ -641,8 +643,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
     const wrestle = wrestling(state, roundNow(), drawnAt), smack = struggling(state, roundNow(), drawnAt) ?? (attack && led ? after(led, attack) : attack ?? led ?? wrestle);
     // M-129: the washing machine's film, and whoever brushes the cockroaches off.
-    critters?.update(state, roundNow());
-    const itch = critters?.pose(state, catchClips.clip, drawnAt), film = state.vermin?.film;
+    const mineToo = !security && !spectator && !!me && state.vermin?.film?.who === me;
+    critters?.update(state, roundNow(), washing, mineToo && eyePose?.y !== undefined ? { x: eyePose.x, y: eyePose.y, z: eyePose.z, yaw: eyePose.yaw, pitch: eyePose.pitch ?? 0 } : undefined);
+    const itch = critters?.pose(state, catchClips.clip, drawnAt), film = washing ? state.vermin?.film : undefined;
     starring = film?.who;
     // M-115a: between their hands while they pull.
     if (wrestle?.place && state.red?.thermostat === 'table' && red) {
@@ -692,7 +695,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // vanishes from the cameras. Only hiding takes a character out of the picture.
       // A ghost is out of the picture: Sebi and the cameras no longer see them.
       group.visible = !!player && id !== me && !player.hidden && !player.ghost && !away.includes(id) && (player.connected || state.phase === 'playing');
-      // M-129: nobody but them is in that film, and they are, on their own phone too.
+      // M-129: nobody but them is in that film.
       // (While the picture is inside the drum they squat where its camera is.)
       if (film) { const t = (flowTick(state.tick, roundNow()) - film.since) / HZ; group.visible = id === film.who && filmBody(t); }
       // Never drawn for its own phone, but the bathroom mirror shows it: keep it where the player stands.
@@ -701,9 +704,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         group.position.set(at.x, heightOn(at, state.stairs, id), at.z);
         group.rotation.y = at.yaw;
         material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
-        if (group === self || film) { embody(player, at); bodies.set(id, at); }
+        if (group === self) { embody(player, at); bodies.set(id, at); }
       }
-      if (!player || !group.visible || film && id === me) { if (film && id === me) { locations.set(id, 'hall'); continue; } if (group !== self) models.get(id)?.rest(); seating.drop(id); turning.drop(id); continue; }
+      if (!player || !group.visible ) { if (group !== self) models.get(id)?.rest(); seating.drop(id); turning.drop(id); continue; }
       locations.set(id, roomAt(player));
       const spot = { ...seating.at(player, player, now) };
       const held = holding?.place(id);
@@ -935,8 +938,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     }
   }
   /** Phones: the red room is only drawn for an eye that is inside it. */
-  function view(eye: { x: number; z: number }, yaw?: number, pitch?: number) {
-    eyePose = yaw === undefined ? undefined : { x: eye.x, z: eye.z, yaw, pitch };
+  function view(eye: { x: number; y?: number; z: number }, yaw?: number, pitch?: number) {
+    eyePose = yaw === undefined ? undefined : { x: eye.x, y: eye.y, z: eye.z, yaw, pitch };
     if (red) red.holder.visible = horror && inRed(eye);
     eyeRoom = roomAt(eye);
     lamp.aim(inRed(eye) ? undefined : eyeRoom, !horror && !!eyeRoom && !darkRooms.includes(eyeRoom));

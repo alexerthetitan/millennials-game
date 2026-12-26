@@ -67,13 +67,13 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
   const eased = (d: Door) => d.slam ? 1 - (1 - d.t) ** 2 : d.t * d.t * (3 - 2 * d.t);
 
   /** `now`: the round's clock (it stands still in a pause). */
-  function update(state: Pick<Snapshot, 'closed' | 'players' | 'sebi' | 'stairs' | 'slam' | 'lockup' | 'vermin'>, now: number) {
+  function update(state: Pick<Snapshot, 'closed' | 'players' | 'sebi' | 'stairs' | 'slam' | 'lockup'>, now: number, film = false) {
     const dt = last === undefined ? 0 : now - last;
     // The first picture, a page that slept, another floor of the climb: the doors just stand as they are.
-    const jump = last === undefined || dt > 1000 || dt < 0 || state.stairs?.floor !== floor || !!state.vermin?.film !== filmed;
+    const jump = last === undefined || dt > 1000 || dt < 0 || state.stairs?.floor !== floor || film !== filmed;
     last = now;
     floor = state.stairs?.floor;
-    filmed = !!state.vermin?.film;
+    filmed = film;
     const bodies = [...state.players.filter((p) => !p.hidden && !p.ghost), ...state.sebi && !state.sebi.away && !state.sebi.ceiling ? [state.sebi] : []];
     const shoved = state.lockup?.shut && state.lockup.bang !== undefined && state.lockup.bang !== bang;
     bang = state.lockup?.bang;

@@ -31,3 +31,12 @@ rasp = band(rasp, 200) ; rasp = rasp * shape(len(rasp), ((0, 0), (.05, 1), (.3, 
 metal = add(*[(at(dent, -25 - k), t) for k, t in enumerate((.11, .19, .26, .36, .47))])
 y = add((at(warm(sub, 5), -16), 0), (at(body, -12), 0), (at(drum, -12), .005), (at(dent, -14), .012), (metal, 0), (at(paws, -23), .08), (at(rasp, -23), .02))[:int(1.7 * R)]
 y = at(y, -6.5); y = low(np.tanh(y / db(-1.5)) * db(-1.5), 2300); write(OUT + 'ratLeap.m4a', fade(y, .001, .5), 96); print('ratLeap', round(loud(y), 1), 'peak', round(peak(y), 1))
+
+# The sting over it, on the TV and for whoever it jumps at: sharp on purpose. Xer asked for it (26 Dec 2026, "un din ala ascutit, ca in Until Dawn"): the one exception to the rule above.
+# A shriek of bowed metal and one of an aquaphone, whole from their first instant, over a hard low hit; gone in a second and a half.
+def full(x, share=.6):  # from where it is nearly at its loudest: no swell before it
+    e = np.sqrt(np.convolve(x ** 2, np.ones(480) / 480, 'same')); return x[max(0, int(np.argmax(e > e.max() * share)) - int(.004 * R)):]
+shriek = full(take('cinematic-horror-high-metallic-jump-scare-01')); bow = full(take('cinematic-stinger-aquaphone-fast-01')); weight = full(take('cinematic-horror-massive-jump-scare-04'))
+n = int(1.6 * R); shut = shape(n, ((0, 1), (.55, .9), (1.0, .4), (1.6, 0)))
+y = add((at(shriek, -12), 0), (at(bow, -14), 0), (at(rate(bow, .94), -17), .012), (at(weight, -11), 0))[:n] * shut[:n]
+y = at(y, -5); y = np.tanh(y / db(-1.2)) * db(-1.2); write(OUT + 'ratSting.m4a', fade(y, .001, .3), 112); print('ratSting', round(loud(y), 1), 'peak', round(peak(y), 1))

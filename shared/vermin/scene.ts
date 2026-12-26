@@ -10,22 +10,39 @@ import { prop } from '../redroom.ts';
 import type { SlapClip } from '../players/slaps.ts';
 import type { SlapPose } from '../players/slapping.ts';
 import { preload } from '../sound.ts';
-import { CUTS, flowTick, LATE, runAt, SQUAT, VERMIN } from '../vermin.ts';
+import { BENT, CUTS, DRUM_LOOK, filmShot, flowTick, LANDS, LATE, runAt, SQUAT, VERMIN } from '../vermin.ts';
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (x: number) => { const u = clamp(x); return u * u * (3 - 2 * u); };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k, ramp = (t: number, a: number, b: number) => smooth((t - a) / (b - a)), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const DEG = Math.PI / 180, RAT = 1.2, RUNNER = 1.7, ROACH = 1.7;
 
-/** Where the washing machine's rat is, `t` seconds into the film. `head`: 0 is +z, in degrees. */
-interface Beast { x: number; y?: number; z: number; head: number; pitch?: number; gait?: Gait; moving: boolean; gone: number; time?: number }
-export function filmRat(t: number): Beast | undefined {
+/** The eyes it jumps at: a place, and which way they look. */
+export interface Eyes { x: number; y: number; z: number; yaw: number; pitch: number }
+/** `head`: 0 is +z, in degrees. */
+interface Beast { size?: number; roll?: number; x: number; y?: number; z: number; head: number; pitch?: number; gait?: Gait; moving: boolean; gone: number; time?: number }
+/** The TV's lens as it comes out. */
+const LENS: Eyes = (() => { const s = filmShot(CUTS.leap, true), dx = s.tx - s.x, dy = s.ty - s.y, dz = s.tz - s.z; return { x: s.x, y: s.y, z: s.z, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.hypot(dx, dz)) }; })();
+/** How large it gets before them, and how far off its nose is (metres). */
+const FACE = { size: 2.9, nose: .02 } as const;
+/** Right before those eyes, its nose to theirs: its feet's place. */
+function inFace({ x, y, z, yaw, pitch }: Eyes, t: number) {
+  const ax = -Math.sin(yaw) * Math.cos(pitch), ay = Math.sin(pitch), az = -Math.cos(yaw) * Math.cos(pitch), far = FACE.nose + .112 * FACE.size + .012 * Math.sin(t * 31), low = .034 * FACE.size;
+  // (Up, as they see it.)
+  const ux = Math.sin(yaw) * Math.sin(pitch), uy = Math.cos(pitch), uz = Math.cos(yaw) * Math.sin(pitch);
+  return { x: x + ax * far - ux * low, y: y + ay * far - uy * low, z: z + az * far - uz * low, head: Math.atan2(-ax, -az) / DEG, pitch: -pitch / DEG };
+}
+/** Where the washing machine's rat is, `t` seconds after it was opened: out of the drum, into the eyes it jumps at, down and away along the hall.
+ *  Without `eyes`: the TV's film, which cuts to the hall as it falls. */
+export function filmRat(t: number, eyes?: Eyes): Beast | undefined {
   if (t < CUTS.leap) return undefined;
+  const to = inFace(eyes ?? LENS, t);
   if (t < CUTS.hall) {
-    const u = (t - CUTS.leap) / (CUTS.hall - CUTS.leap);
-    return { x: mix(6.45, 5.99, u ** .8), y: .35 + .045 * Math.sin(u * 1.7), z: 4.1 + .012 * u, head: -90, pitch: 12 - 12 * u, gait: 'run', moving: true, gone: .07 + .12 * u };
+    const u = clamp((t - CUTS.leap) / LANDS), k = u ** 1.25, by = (a: number, m: number, c: number) => mix(mix(a, m, k), mix(m, c, k), k), turn = ramp(k, .15, .9);
+    return { x: by(6.45, 6.16, to.x), y: by(.35, .45, to.y), z: by(4.1, 4.103, to.z), head: -90 + wrap((to.head + 90) * DEG) / DEG * turn, pitch: mix(10, to.pitch, turn), roll: u < 1 ? 0 : 7 * Math.sin((t - CUTS.leap - LANDS) * 24), size: mix(RAT, FACE.size, k * k), gait: 'run', moving: true, gone: .07 + (t - CUTS.leap) * 1.6 };
   }
-  const s = t - CUTS.hall, land = .27;
-  // Out low past the open porthole, down at their feet, under it and straight off along the hall; slower half way.
+  const s = t - CUTS.hall, land = eyes ? .34 : .27;
+  // Off their face, or out low past the open porthole; down at their feet, under it and straight off along the hall; slower half way.
+  if (s < land && eyes) { const u = s / land; return { x: mix(to.x, 5.9, u), y: to.y * (1 - u * u), z: mix(to.z, 4.12, u), head: to.head + wrap((-50 - to.head) * DEG) / DEG * u, pitch: mix(to.pitch, -4, ramp(u, 0, .8)), size: mix(FACE.size, RAT, ramp(u, 0, .7)), gait: 'run', moving: true, gone: .1 + u * .2 }; }
   if (s < land) { const u = s / land; return { x: mix(5.98, 5.9, u), y: Math.max(0, .42 + .3 * s - 6.9 * s * s), z: mix(4.1, 4.12, u), head: mix(-88, -50, u), pitch: mix(4, -28, u) + 24 * ramp(u, .8, 1), gait: 'run', moving: true, gone: .1 + u * .2 }; }
   const w = (s - land) / 1.95;
   if (w >= 1) return undefined;
@@ -74,13 +91,13 @@ export function createCritters(phone: boolean, real: Real) {
   let bugs: Bug[] = [], brush: { who: Character; since: number; ended?: number; /** How far their body is turned from where they look, not wrapped: looking round past half a turn must not swing it round. */ off?: number } | undefined, room: RoomId | undefined, bugRoom: RoomId | undefined, film = false;
   const matrix = new THREE.Matrix4(), right = new THREE.Vector3(), tall = new THREE.Vector3(), ahead = new THREE.Vector3(), up = new THREE.Vector3(), at = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), na = new THREE.Vector3(), nb = new THREE.Vector3();
 
-  function stand(it: Beast | undefined, size = RAT, lit = 1) {
+  function stand(it: Beast | undefined, size = it?.size ?? RAT, lit = 1) {
     fur.color.setScalar(FUR * lit);
     rat.visible = under.visible = !!it;
     room = it && roomAt(it);
     if (!it) return;
     rat.geometry = gaits[it.gait ?? 'walk'][poseAt('rat', { moving: it.moving, gone: it.gone / size, time: it.time ?? 0 }, it.gait ?? 'walk')];
-    rat.rotation.set(-(it.pitch ?? 0) * DEG, it.head * DEG, 0, 'YXZ');
+    rat.rotation.set(-(it.pitch ?? 0) * DEG, it.head * DEG, (it.roll ?? 0) * DEG, 'YXZ');
     rat.scale.setScalar(size);
     under.scale.set(.09 * size / RAT, 1, .16 * size / RAT);
     rat.position.set(it.x, it.y ?? 0, it.z);
@@ -132,16 +149,18 @@ export function createCritters(phone: boolean, real: Real) {
   }
 
   /** This picture's time, in ticks. */
-  let flow = 0;
+  let flow = 0, filming = false;
   return {
     group,
-    /** Milliseconds of the round's clock. The rat, for this picture. */
-    update(state: Snapshot, now: number) {
+    /** `now`: milliseconds of the round's clock. The rat, for this picture. `cuts`: this page shows the film (the TV); `eyes`: this page's own, if it is them it jumps at. */
+    update(state: Snapshot, now: number, cuts = false, eyes?: Eyes) {
       const it = state.vermin;
       flow = flowTick(state.tick, now);
-      if (it?.film && !film) preload('clothesDrop', 'cupboardOpen', 'laundry', 'ratLeap', 'footstep', 'dropThud');
+      if (it?.film && !film) preload('clothesDrop', 'cupboardOpen', 'laundry', 'ratLeap', 'ratSting', 'footstep', 'dropThud');
       film = !!it?.film;
-      if (it?.film) stand(filmRat((flow - it.film.since) / HZ));
+      filming = cuts;
+      // (For everybody else it jumps at where their eyes are.)
+      if (it?.film) stand(filmRat((flow - it.film.since) / HZ, cuts ? undefined : eyes ?? { x: BENT.x, y: BENT.y, z: BENT.z, ...DRUM_LOOK }));
       else if (it?.run) {
         const place = runAt((flow - it.run.since) / HZ, state.players.filter((p) => !p.ghost && !p.hidden));
         stand(place && { x: place.x, z: place.z, head: place.yaw / DEG, gait: place.moving ? 'run' : 'walk', moving: place.moving, gone: place.gone, time: now / 1000 }, RUNNER, state.dark.includes('hall') ? UNLIT : 1);
@@ -158,9 +177,19 @@ export function createCritters(phone: boolean, real: Real) {
     pose(state: Snapshot, clip: (who: Character, name: string) => SlapClip | undefined, at: (who: Character) => Intent | undefined): { who: Character; pose: SlapPose } | undefined {
       const it = state.vermin;
       if (it?.film) {
-        const { who } = it.film, t = (flow - it.film.since) / HZ, you = at(who), [name, from] = t < CUTS.search ? ['WasherOpen', 0] as const : t < CUTS.hall ? ['WasherSearch', CUTS.search] as const : ['WasherBack', CUTS.hall] as const, own = clip(who, name);
-        if (!you || !own) return undefined;
-        return { who, pose: { clip: own, t: t - from, weight: 1, x: SQUAT.x - you.x, z: SQUAT.z - you.z, turn: wrap(SQUAT.yaw - you.yaw), whole: true } };
+        const { who } = it.film, t = (flow - it.film.since) / HZ, you = at(who);
+        // For whoever is there it goes on without a cut: bent to it, and away from the rat, one clip into the next.
+        const parts = filming ? ([['WasherOpen', 0, 0], ['WasherSearch', CUTS.search, 0], ['WasherBack', CUTS.hall, 0]] as const) : ([['WasherOpen', 0, .4], ['WasherSearch', CUTS.search - .3, .3], ['WasherBack', CUTS.leap + .18, .14]] as const);
+        let pose: SlapPose | undefined;
+        const out = filming ? 1 : 1 - ramp(t, VERMIN.filmTicks / HZ - .5, VERMIN.filmTicks / HZ - .05);
+        if (!you) return undefined;
+        for (const [name, from, fade] of parts) {
+          const own = clip(who, name), weight = (fade ? ramp(t, from, from + fade) : 1) * out;
+          if (t < from || !own) continue;
+          const top: SlapPose = { clip: own, t: t - from, weight, x: (SQUAT.x - you.x) * weight, z: (SQUAT.z - you.z) * weight, turn: wrap(SQUAT.yaw - you.yaw) * weight, whole: true };
+          if (!pose || !fade || t >= from + fade) pose = top; else pose = { ...pose, over: { ...top, weight: weight / (out || 1) } };
+        }
+        return pose && { who, pose };
       }
       if (!it?.brush || !brush) return undefined;
       const { who } = it.brush, own = clip(who, 'Brush'), last = clip(who, 'BrushEnd'), t = (flow - brush.since) / HZ;

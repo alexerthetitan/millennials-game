@@ -789,7 +789,7 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
       if (state.moment?.kind === 'door' && listening(state.moment.door!, state.tick)) { if (random() < SKILL.fidget / HZ) room.tap(bot.socket); send(); return; }
       if (state.moment) { if (!state.moment.end && random() < SKILL.tapRate / HZ) room.tap(bot.socket); send(); return; }
       // M-129: the washing machine's film; the cockroaches on this one.
-      if (state.vermin?.film) { send(); return; }
+      if (state.vermin?.film?.who === CHARACTERS[i]) { send(); return; }
       if (state.vermin?.brush?.who === CHARACTERS[i]) { if (!state.vermin.brush.end && random() < SKILL.tapRate / HZ) room.tap(bot.socket); send(); return; }
       if (me.ghost) { send(); return; }
       // A lecture: answer after a second of thought.

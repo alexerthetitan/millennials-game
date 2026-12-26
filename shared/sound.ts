@@ -438,6 +438,8 @@ export const SOUNDS = {
   ratPatter: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 9; i++) grit(ctx, out, at + i * .055 + Math.random() * .015, .03, 420 + Math.random() * 500, .22 + .1 * Math.random()); } },
   /** Both from tools/sound/washer.py: nothing over 2.5 kHz (Xer: never a high sound here). */
   laundry: { mix: 'house', file: horror('laundry'), synth(ctx, out, at) { for (let i = 0; i < 8; i++) grit(ctx, out, at + 1.4 + i * .4, .22, 380 + 90 * (i % 3), .2); } },
+  /** The scare with it, sharp: Xer asked for this one, like in Until Dawn; nothing else in the game may be. */
+  ratSting: { mix: 'events', file: horror('ratSting'), synth(ctx, out, at) { grit(ctx, out, at, .7, 2600, .8); thump(ctx, out, at, 160, 50, .5, .8); } },
   ratLeap: { mix: 'events', file: horror('ratLeap'), synth(ctx, out, at) { thump(ctx, out, at, 120, 30, .6, 1); grit(ctx, out, at, .25, 420, .6); } },
   ratRun: { mix: 'events', synth(ctx, out, at) {
     for (let i = 0; i < 44; i++) grit(ctx, out, at + .4 + i * .055 + Math.random() * .04, .03, 1500 + Math.random() * 1400, .1 + .16 * Math.sin(i / 44 * Math.PI));

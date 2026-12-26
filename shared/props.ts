@@ -444,7 +444,8 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
   /** What update() wants shown; a TV feed (show()) hides further what is not in its rooms. */
   const want = (o: THREE.Object3D, v: boolean) => { o.userData.want = v; o.visible = v; };
   let last = roundNow(), tick = -Infinity, flat: number | undefined;
-  function update(state: Snapshot, now: number) {
+  /** `filming`: this page shows the washing machine's film (M-129). */
+  function update(state: Snapshot, now: number, filming = false) {
     const dt = Math.min(.1, (now - last) / 1000);
     last = now;
     const view = state.items;
@@ -466,7 +467,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
       const k = ease(o.t);
       // M-129: in the washing machine's film the porthole follows the hand that pulls it.
       const film = o.c.id === VERMIN.washer ? state.vermin?.film : undefined;
-      if (film) { o.t = 1; for (const part of o.parts) if (part.axis) part.pivot.quaternion.setFromAxisAngle(part.axis, Math.sign(part.angle!) * portholeAt((flowTick(state.tick, now) - film.since) / HZ)); continue; }
+      if (film) { o.t = 1; for (const part of o.parts) if (part.axis) part.pivot.quaternion.setFromAxisAngle(part.axis, Math.sign(part.angle!) * portholeAt((flowTick(state.tick, now) - film.since) / HZ, filming ? undefined : Math.abs(part.angle!))); continue; }
       for (const part of o.parts) {
         if (part.offset) part.pivot.position.copy(part.offset).multiplyScalar(k);
         else part.pivot.quaternion.setFromAxisAngle(part.axis!, part.angle! * k);

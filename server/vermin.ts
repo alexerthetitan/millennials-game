@@ -76,25 +76,22 @@ export class Vermin {
     return true;
   }
 
-  /** Every tick but the film's own. */
+  /** Their hands are full: with the cockroaches, or in the washing machine. */
+  holds(who: Character | null | undefined) { return !!who && (this.brush?.who === who || this.film?.who === who); }
+
+  /** Every tick. */
   tick(world: VerminWorld) {
     const { now, players } = world;
     // The flip is no place for them.
-    if (world.act === 3) this.brush = this.run = undefined;
+    if (world.act === 3) this.brush = this.film = this.run = undefined;
     if (this.brush) {
       // Caught, gone or off their phone: they are gone with it.
       if (!players.some((p) => p.who === this.brush!.who)) this.brush = undefined;
       else { this.brush.tick(now); if (this.brush.over(now)) this.brush = undefined; }
     }
+    if (this.film && (now >= this.film.since + VERMIN.filmTicks || !players.some((p) => p.who === this.film!.who))) this.film = undefined;
     if (this.run && now >= this.run.since + VERMIN.runTicks) this.run = undefined;
     if (world.temperature >= VERMIN.runFrom && this.may('run', world) && players.some((p) => p.hall && (world.temperature >= VERMIN.runAnyway || seesRun(p)))) { this.begin('run', world); this.run = { since: now }; }
-  }
-  /** The film's own ticks, while nothing else moves. Whoever was in it, once it is over. */
-  roll(now: number): Character | undefined {
-    if (!this.film || now < this.film.since + VERMIN.filmTicks) return undefined;
-    const { who } = this.film;
-    this.film = undefined;
-    return who;
   }
 
   view(): VerminView | undefined {

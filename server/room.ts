@@ -30,7 +30,7 @@ import { Shades } from './shades.ts';
 import { House } from './house.ts';
 import { LEAF, packAt } from '../shared/level/house.ts';
 import { backWay, Vermin, type VerminWorld } from './vermin.ts';
-import { backAt, BRUSH, VERMIN } from '../shared/vermin.ts';
+import { backAt, BRUSH, VERMIN, washerStand } from '../shared/vermin.ts';
 import { Chatter } from './chatter.ts';
 import { Plushes } from './plush.ts';
 import { hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
@@ -763,7 +763,7 @@ export class Room {
 
   use(socket: string, request: UseRequest) {
     const player = this.find(socket)?.[1];
-    if (!player?.character || player.ghost || !request || !Number.isFinite(request.yaw) || this.stopped || this.climb?.walk || this.moment || this.vermin.brush?.who === player.character || this.adverts?.has(player.character) || this.inBlack(player)) return;
+    if (!player?.character || player.ghost || !request || !Number.isFinite(request.yaw) || this.stopped || this.climb?.walk || this.moment || this.vermin.holds(player.character) || this.adverts?.has(player.character) || this.inBlack(player)) return;
     // M-115a: they catch it sitting down, and get up to throw it.
     if (player.seat && request.kind === 'throw') this.rise(player);
     if (player.seat && !this.seated(player, request)) return;
@@ -898,7 +898,7 @@ export class Room {
   /** Crawl under a bed or into a wardrobe within reach, or come out with `null`. */
   hide(socket: string, spot: string | null) {
     const player = this.find(socket)?.[1];
-    if (this.phase !== 'playing' || this.stopped || !player?.character || player.ghost || this.sebi?.frozen() === player.character || this.adverts?.has(player.character)) return;
+    if (this.phase !== 'playing' || this.stopped || this.vermin.holds(player?.character) || !player?.character || player.ghost || this.sebi?.frozen() === player.character || this.adverts?.has(player.character)) return;
     if (spot === null) {
       if (!player.hidden) return;
       // Coming out while he is looking at this very spot: he hears it. They stay put and are found when his look ends.
@@ -961,10 +961,10 @@ export class Room {
 
   /** Runs what the player did; Sebi notices a prank only if something actually changed in front of him. */
   private pranked(player: Session, act: () => void) {
-    const before = this.signature();
+    const before = this.signature(), { film } = this.vermin;
     act();
-    // M-129: what the washing machine's film has begun with is no prank.
-    if (this.signature() !== before && !this.vermin.film) {
+    // M-129: what the washing machine's rat has begun with is no prank.
+    if (this.signature() !== before && this.vermin.film === film) {
       const me = this.players().find((p) => p.character === player.character);
       if (me) this.sebi?.prank(me);
     }
@@ -1440,15 +1440,6 @@ export class Room {
       if (this.round.phase !== 'playing') this.settled();
       return;
     }
-    // M-129: the washing machine's film: the same.
-    if (this.vermin.film) {
-      this.round.elapsed++;
-      for (const s of this.sessions.values()) if (s.input) s.ack = s.input.seq;
-      const who = this.vermin.roll(this.round.elapsed), player = who && [...this.sessions.values()].find((s) => s.character === who);
-      // Where the film leaves them.
-      if (player) { player.pose = { ...freeNear(VERMIN.after, this.closed), yaw: VERMIN.after.yaw }; player.act = undefined; }
-      return;
-    }
     seatVisitors(this.closed);
     const held = { character: this.sebi?.frozen() };
     // From the flip until the thermostat hangs on Sebi's wall again nothing heats, and the flat slowly cools.
@@ -1491,6 +1482,12 @@ export class Room {
       if (this.vermin.brush?.who === player.character) {
         const { way, twice } = this.vermin, t = (this.round.elapsed - this.vermin.brush.since) / HZ, back = backAt(t, twice) - backAt(t - 1 / HZ, twice);
         player.pose = { ...back > 0 ? move(player.pose, way.x * back, way.z * back, this.closed) : player.pose, yaw };
+        continue;
+      }
+      // Or bent over the washing machine: a step to it, and one back after the rat.
+      if (this.vermin.film?.who === player.character) {
+        const goal = washerStand((this.round.elapsed - this.vermin.film.since) / HZ), dx = goal.x - player.pose.x, dz = goal.z - player.pose.z, k = Math.min(1, .045 / (Math.hypot(dx, dz) || 1));
+        player.pose = { ...move(player.pose, dx * k, dz * k, this.closed), yaw };
         continue;
       }
       if (rooted || this.inBlack(player)) { player.pose = { ...player.pose, yaw }; continue; }
@@ -2090,7 +2087,7 @@ export class Room {
     this.sebi?.spare(CHARACTERS, now + SNATCH.truceTicks);
   }
   /** The game stands still: only the scene runs (M-095, M-125: a film on every page; M-128: a chase; M-115b: the door). */
-  private get stopped() { return this.snatched || !!this.haunted.view || !!this.vermin.film || this.moment?.kind === 'chase' || this.moment?.kind === 'door'; }
+  private get stopped() { return this.snatched || !!this.haunted.view || this.moment?.kind === 'chase' || this.moment?.kind === 'door'; }
   /** M-095: the film, or the dark after it. M-127: or the film of the Santas. */
   private get snatched() { return snatching(this.climb?.taken, this.round.elapsed) || carolOn(this.santas, this.round.elapsed); }
 
@@ -2869,6 +2866,8 @@ export class Room {
         player.act!.yaw = Math.atan2(player.pose.x - leaf.x - leaf.w / 2, player.pose.z - leaf.z - leaf.d / 2);
         return;
       }
+      // M-129: nobody shuts the washing machine on somebody's arm.
+      if (id === VERMIN.washer && this.vermin.film) return;
       const how = this.items.toggle(id, now, running);
       const came = how === 'open' && !player.carrying && !player.seat ? this.vermin.opened(id, player.character!, this.critters()) : undefined;
       // He lets them brush in peace.
