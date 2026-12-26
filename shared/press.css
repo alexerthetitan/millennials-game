@@ -1,0 +1,72 @@
+/* M-142: choices and presses of the story moments (shared/press.ts): a small disc of the game's glass, a thin line round it, its word below
+   and no box (Xer: less, as in Until Dawn). Sizes in cqh / cqw of the box they lie in (.moment, .chase). Navy in acts 1 and 2, dark red in
+   act 3 (.horror on the page, phone and TV). */
+.g-ways, .g-press, .g-tube { --tint: rgb(13 26 60 / .3); --line: rgb(255 255 255 / .55); --ink: #fff6df; --lit: #ffd92e; --unlit: #0b1224; --time: #fff6df; --late: #ff4b3e; --rest: rgb(255 255 255 / .2); --blur: blur(6px) saturate(1.4); --ring: #fff6df; --shade: rgb(6 10 24 / .5) }
+.horror :is(.g-ways, .g-press, .g-tube) { --tint: rgb(60 8 14 / .34); --line: rgb(240 120 112 / .6); --lit: #fff0d8; --unlit: #3a060c; --time: #fff0d8; --rest: rgb(190 24 34 / .5); --ring: #ffe3cf; --shade: rgb(10 2 4 / .5) }
+/* A weak phone (client/blur.ts): no blur, a little more tint. */
+.no-blur :is(.g-ways, .g-press, .g-tube) { --blur: none; --tint: rgb(13 26 60 / .5) }
+.horror.no-blur :is(.g-ways, .g-press, .g-tube) { --tint: rgb(60 8 14 / .52) }
+:is(.g-ways, .g-press, .g-tube)[hidden] { display: none }
+
+/* The word: light and wide, on a soft shade of its own, so it reads on a white wall too. */
+:is(.g-ways, .g-press) span { position: relative; font-weight: 750; line-height: 1; letter-spacing: .13em; margin-right: -.13em; white-space: nowrap; color: var(--ink); text-shadow: 0 0 .9cqh rgb(0 0 0 / .7), 0 .2cqh .5cqh rgb(0 0 0 / .6) }
+.g-ways b::before, .g-press::before { content: ''; position: absolute; left: 50%; top: 50%; width: 40cqh; height: 40cqh; margin: -20cqh; border-radius: 50%; background: radial-gradient(closest-side, var(--shade), transparent) }
+/* The glass. */
+.g-ways i, .g-press b { box-sizing: border-box; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(180deg, rgb(255 255 255 / .22), transparent 55%), var(--tint); border: max(1px, .25cqh) solid var(--line); -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur) }
+/* In it a dot, or a laptop's key. */
+.g-ways i::after, .g-press b::after { content: ''; width: 24%; height: 24%; border-radius: 50%; background: var(--ink); opacity: .85 }
+:is(.g-ways i, .g-press b)[data-key]::after { content: attr(data-key); width: auto; height: auto; background: none; color: var(--ink); font: 800 4.4cqh/1 var(--font, sans-serif); opacity: 1 }
+/* The line round it: how much of the time is left, or of the holding is done. */
+.g-ways i::before, .g-press u { content: ''; position: absolute; border-radius: 50%; -webkit-mask: radial-gradient(closest-side, transparent calc(100% - .8cqh), #000 calc(100% - .7cqh)); mask: radial-gradient(closest-side, transparent calc(100% - .8cqh), #000 calc(100% - .7cqh)) }
+
+/* Two words, low and out at the sides, by the thumbs. The page's left and right half are the buttons. */
+.g-ways b { position: absolute; bottom: 14cqh; width: 40cqh; display: grid; justify-items: center; gap: 3.4cqh; font-size: 6.4cqh; transition: opacity .15s }
+.g-ways b:first-child { left: calc(22cqw - 20cqh) }
+.g-ways b:last-child { right: calc(22cqw - 20cqh) }
+.g-ways i { position: relative; width: 12cqh; height: 12cqh; transition: transform .15s }
+.g-ways i::before { inset: -2.1cqh; background: conic-gradient(var(--time) calc(var(--left, 1) * 1turn), transparent 0) }
+.g-ways.late i::before { background: conic-gradient(var(--late) calc(var(--left, 1) * 1turn), transparent 0) }
+.g-ways .on i, .g-press.hit b { background: var(--lit); border-color: #fff; box-shadow: 0 0 4cqh var(--lit); -webkit-backdrop-filter: none; backdrop-filter: none }
+.g-ways .on i { transform: scale(1.15) }
+:is(.g-ways .on i, .g-press.hit b)::after { background: var(--unlit) }
+:is(.g-ways .on i, .g-press.hit b)[data-key]::after { background: none; color: var(--unlit) }
+:is(.g-ways .on i, .g-ways .off i)::before { opacity: 0 }
+.g-ways .off { opacity: .28 }
+
+/* The one to press. Its middle, for all that lies round it, is the box's. */
+.g-press { position: absolute; width: 18cqh; height: 18cqh; left: calc(50% + 28cqw); bottom: 30cqh }
+.g-press b { position: absolute; inset: 0 }
+.g-press span { position: absolute; left: 50%; top: calc(100% + 8cqh); transform: translateX(-50%); font-size: 6.4cqh; margin-left: .065em }
+.g-press i { position: absolute; inset: 0; box-sizing: border-box; border-radius: 50%; border: .55cqh solid var(--ring); box-shadow: 0 0 .8cqh rgb(0 0 0 / .5); opacity: 0 }
+/* Closing on it: press when it is there. Wide open it just clears the word. */
+.g-press.ring:not(.hit, .miss) i:first-of-type { opacity: 1; transition: transform .05s linear }
+/* Tap, tap, tap: two echoes that beat. */
+.g-press.tap i { box-shadow: none; animation: press-beat .56s ease-out infinite }
+.g-press.tap i + i { animation-delay: .14s }
+@keyframes press-beat { from { transform: scale(1); opacity: .95 } to { transform: scale(1.6); opacity: 0 } }
+/* Held: the line goes all round. */
+.g-press u { inset: -2.6cqh; opacity: 0; background: conic-gradient(var(--lit) calc(var(--done, 0) * 1turn), var(--rest) 0) }
+.g-press.hold.hit u { opacity: 1 }
+/* Missed: the glass is cracked. */
+.g-press svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 1.2px; opacity: 0; clip-path: circle(50%) }
+.g-press.miss svg { opacity: .9 }
+.g-press.miss b { border-color: var(--late) }
+.g-press.miss b::after { opacity: 0 }
+.g-press.miss span { opacity: .45 }
+
+/* Who pulls harder: a thin line; light is theirs, red is his. */
+.g-tube { width: 100%; height: 1.3cqh; border-radius: 9em; overflow: hidden; background: rgb(200 26 36 / .75); box-shadow: 0 0 1.4cqh rgb(0 0 0 / .6) }
+.g-tube div, .g-tube i { display: block; height: 100% }
+.g-tube i { background: var(--lit); border-radius: 9em; transform: translateX(calc((var(--full, .4) - 1) * 100%)); transition: transform .06s linear }
+
+/* Only watching: the TV, and the pages of whoever is not in it: smaller, nearer the middle, no keys. */
+.watch .g-ways b { font-size: 4.6cqh; bottom: 13cqh; gap: 2.8cqh }
+.watch .g-ways b:first-child { left: calc(34cqw - 20cqh) }
+.watch .g-ways b:last-child { right: calc(34cqw - 20cqh) }
+.watch .g-ways i { width: 8.4cqh; height: 8.4cqh }
+.watch .g-ways i::before { inset: -1.6cqh }
+.watch .g-press { left: 50%; margin-left: -7cqh; bottom: 26cqh; width: 14cqh; height: 14cqh }
+.watch .g-press span { font-size: 4.6cqh; top: calc(100% + 6.4cqh) }
+.watch :is(.g-ways i, .g-press b)[data-key]::after { content: ''; width: 24%; height: 24%; background: var(--ink); opacity: .85 }
+.watch :is(.g-ways .on i, .g-press.hit b)[data-key]::after { background: var(--unlit) }
+@media (prefers-reduced-motion: reduce) { .g-press.tap i { animation: none; opacity: .7; transform: scale(1.28) } .g-press.tap i + i { opacity: .35; transform: scale(1.56) } }

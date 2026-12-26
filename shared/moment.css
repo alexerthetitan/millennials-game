@@ -8,26 +8,17 @@
 .moment.own .band { display: none }
 /* They can look round meanwhile: only the button takes the touch. */
 .moment.own { pointer-events: none }
-.moment.own b { pointer-events: auto }
-/* Its button and its bar are where the others are. */
+.moment.own .g-press b { pointer-events: auto }
+/* Its button and its tube are where the others are. */
 .play:has(> .moment.own:not([hidden])) :is(#use, #throw, #bag, #carry) { visibility: hidden }
-.moment.own .bar { background: rgb(22 36 53 / .75) }
 .moment .black { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .35s }
 .moment.fall .black { opacity: 1; transition: opacity .3s .5s }
-.moment.fall .bar { opacity: 0; transition: opacity .25s .35s }
-.moment.quiet .bar { opacity: .35; transition: opacity .25s }
-.moment.quiet b { opacity: 0; transition: opacity .12s }
-.moment .pull { position: absolute; left: 50%; bottom: 14cqh; width: min(62cqw, 110cqh); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 3cqh }
-.moment .bar { order: 2; width: 100%; height: 3.6cqh; border-radius: 2cqh; overflow: hidden; background: #a3121c; box-shadow: 0 0 0 .5cqh rgb(0 0 0 / .65) }
-.moment .bar i { display: block; height: 100%; background: #fff3cf; transform-origin: left; transform: scaleX(.4); transition: transform .06s linear }
-.moment.won .bar i { background: #ffb545 }
-.moment.lost .bar { background: #5a0a10 }
-.moment b { display: grid; place-items: center; width: 24cqh; height: 24cqh; border-radius: 50%; font-size: 6cqh; font-weight: 950; color: #162435; background: #fff3cf; border: .7cqh solid #fff; box-shadow: 0 1cqh 3cqh rgb(0 0 0 / .6);
-  /* Under the right thumb, off the middle: what they fight for is there. */
-  position: absolute; left: calc(50% + 27cqw); bottom: 6cqh }
-.moment b[data-key]::after { content: attr(data-key); position: absolute; right: -2cqh; top: -1cqh; display: grid; place-items: center; width: 7cqh; height: 7cqh; border-radius: 1.4cqh; background: #162435; color: #fff8df; font-size: 4cqh }
+.moment.fall .g-tube { opacity: 0; transition: opacity .25s .35s }
+.moment.quiet .g-tube { opacity: .35; transition: opacity .25s }
+.moment.quiet .g-press { opacity: 0; transition: opacity .12s }
+.moment .pull { position: absolute; left: 50%; bottom: 11.4cqh; width: min(52cqw, 110cqh); transform: translateX(-50%) }
 /* Decided: out of the picture before the hammer falls. */
 .moment.won .pull { opacity: 0; transition: opacity .2s .25s }
 .moment.lost .pull { opacity: 0; transition: opacity .2s .1s }
-.moment.won b, .moment.lost b { opacity: 0; transition: opacity .15s }
+.moment.won .g-press, .moment.lost .g-press { opacity: 0; transition: opacity .15s }
 .play.in-moment > :not(.moment, canvas, .view, .snatch-film) { visibility: hidden }

@@ -1503,3 +1503,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - M-129 cockroaches, the step back: it ends where the arms have room (`backWay`, server/vermin.ts), between the chair and the fridge, with the body turned towards the drawer. From the right end of the drawer that is up to about 1 m instead of .49, and there they step back twice (`twice`, everything after comes .85 s later); the other choice was an arm through the chair. The player's own look is not turned.
 - M-129 cockroaches: what lies in a drawer that slides is there from the first moment the drawer moves, both ways (before: from half open on); what is taller than the gap under the worktop is pressed flat under it and grows as it comes out (`standing`, shared/props.ts). For every such drawer, not only this one.
 - M-129 cockroaches, the player's own phone: every third tap or so throws one off the picture, the end throws off all that are left; none vanishes in view.
+
+## M-142 (2026-12-26)
+- Look A for choices and presses (Xer): clear glass, the time a hairline. One shared part (`shared/press.ts`), see `docs/cards/M-142-presses.md`.
+- One press in time shows a closing ring, fast tapping two beating echoes, HOLD fills all round: the kind is seen, the word only names it. TAP where it is really tapped fast (Xer's yes).
+- In act 3 the time is light and turns red when it runs out (it was red from the start and said nothing).
+- Later the same day (Xer): choices in English too, not Romanian, and a more minimal look after Until Dawn: the boxes of look A are gone. The ring starts nearer the button (1.9 instead of 2.5 times its size) so it clears the word; its time is the same.
