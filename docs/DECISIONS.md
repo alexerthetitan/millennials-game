@@ -8,8 +8,17 @@
 - **The bodies at the hammer (Xer: "Sebi is hunched, his hand looks broken, Alex's hand goes into his body").** No pose by hand any more.
   Sebi's blow is the players' `Hammer` (a man filmed while nailing, approved with M-072) turned onto his skeleton
   (`tools/moves/smash.mjs`, run it again after `pack.mjs`), wound to the server's tick, his back 9 to 17 degrees straighter than filmed.
-  The puller stands as in the walk with something heavy, leaning away. `shared/characters/arms.ts` puts the hands on the thermostat itself,
-  for any body and any point in the world: the door hold can use it too.
+  The pull is two people filmed while one drags the other by the hand (CMU motion capture, 18_03 and 19_03, free to use;
+  `tools/moves/tug.mjs`, also after `pack.mjs`): clip `Tug` for every player, `Resist` for Sebi, wound by the bar, so that hips and feet give
+  with it. As filmed, the player pulls with one hand. `shared/characters/arms.ts` puts the hands on the thermostat itself, for any body
+  and any point in the world: the door hold can use it too. An arm on its way to a grasp moves by its goal (`held`), and its elbow folds
+  only the way an elbow does.
+- Whoever stands with something in the arms has the arms of the filmed carrying walk (`LADEN` in shared/players/rig.ts), in the whole game: over
+  the idle's own arms the hands went to a face or into the body.
+- Limits of a body wherever hands are put on something (shared/characters/arms.ts): a wrist goes 17 degrees to the thumb and 28 to the little finger,
+  a head comes back toward the chest's front when turned, bent and leaning at once, the neck takes what the head is bent over 32 degrees, an upper arm
+  rolls 104 degrees at most. Nobody fidgets (idle habits) while pulled at or with something in the arms.
+- The pull has a film camera of its own (`hold` in shared/moment.ts, key `hammer:hold`): from the wall beside the bench, with both faces.
 - They pull in the air over the corner of the table (`TUG`), so that the two bodies stand 0.7 m apart. Robbed, Sebi stays upright at the
   table, his eyes on whoever has it, until he sets off.
 - Kept from them, the blow falls 7 ticks after the bar is lost (2 before), so that the filmed strike is seen landing on it. If his clip file does
@@ -1300,12 +1309,13 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Xer never wants to hear it again. The file and its recipe (tools/sebi/screech.sh) are deleted, so M-055's note on how it was made is history. tests/m136-screech.test.ts fails if the name or one of the old mixes comes back.
 - **It was hidden in other sounds too:** slowed in `omenHit`, and from there in shared/audio/horror/hit.m4a, the losing scene's visit.m4a and lose_cutscene.mp4, and in the 16 mixes of the snatch. `omenHit` is made without it (tools/scares/sounds.sh), the three finished mixes have the old one taken out and the new one put in (tools/sound/unscreech.py, the film's picture untouched), the snatch is mixed again.
 - **In its place** when the light hits him and twice in the snatch: `sebiGrowl`, the cry of U1 slow and low (1 % of it over 1500 Hz, the screech had 34 %). Xer can still say no to it.
+- M-115a (26 Dec): each blow leaves a crack and a flicker on the thermostat, the one that ends the round puts it out, and that is seen for 1.4 s before the losing scene (`brokenTicks`; nobody can take it any more) (the coordinator's call, easy to change: `HITS` in shared/redroom.ts). Whoever pulled ends .6 m (won) or .3 m (lost) further from the table, where the filmed steps leave them.
 
 ## M-130 (2026-12-25): act 1's three chases, script, rules and starts (no filmed movement yet)
 - The gas bill at the first radiator, the slipper in the kitchen, hot water behind the shut bathroom door. Data: shared/chases-act1.ts; when and where: server/act1.ts; who walks where, for any act: server/staging.ts.
 - **Nobody dies in them.** Caught is an ordinary catch before 16 °C (the ear and the talk, or the sweater). The switch is `kills` in shared/chases-act1.ts. There is no checkpoint before 16 °C yet: if they are to kill, act 1 needs one first (`place`).
 - **Nobody can run round the kitchen table** in Xer's layout: DREAPTA is a feint and the run for the door while he is in the bay by the fridge; STÂNGA is the plain run, he cuts it off and they turn back.
-- **Two extra words** besides the six choices: the button of a press needs one (ÎNAPOI, FUGI, JOS).
+- **Two extra words** besides the six choices: the button of a press needs one. Since 2026-12-26 presses are English like every action button (COVER, HOLD, BACK, RUN, DUCK, SING), the choices Romanian.
 - **The first knock from Andrei's room (M-118) waits** until the bathroom's chase was, or for act 2: at 7 °C act 1 has barely a minute left, and the two keep a minute between them.
 - **An ordinary catch gives 20 s of pause, not the whole minute** (`breathe`): he catches somebody about once a minute, and that kept the scenes out of most rounds. The landlady's visit still starts the minute.
 - **The next one goes to somebody else**; the same player only after a minute, or alone.

@@ -13,7 +13,7 @@ import type { ItemKind } from '../shared/level/items.ts';
 import { atHome, HOME, TOP } from '../shared/level/stairs.ts';
 
 type Session = { socket: string | null; character: Character | null; pose: { x: number; z: number; yaw: number }; ghost?: boolean; items?: ItemKind[]; carrying?: string };
-type Inside = { sessions: Map<string, Session>; round: ThermalRound; items: Items; closed: string[]; red: { thermostat: string; found: string[]; drawn: string[] }; climb?: { floor: number; home?: { items: Items } };
+type Inside = { sessions: Map<string, Session>; round: ThermalRound; items: Items; closed: string[]; red: { thermostat: string; found: string[]; drawn: string[]; broken?: boolean }; finale: { broke?: number }; climb?: { floor: number; home?: { items: Items } };
   sebi: { lockup: { used: boolean } }; notebook: { lies(place: string): boolean }; lose(s: Session): void; snatch(s: Session): void; arrive(floor: number): void; beginEnding(): void; inPieces(): boolean };
 
 function setup(characters: Character[] = ['alex', 'rada', 'klax'], clock = { now: 0 }) {
@@ -232,13 +232,17 @@ test('the ending: the last page lies in the open drawer by his bed; from 20 °C 
   t.run(2);
   assert.equal(t.room.snapshot().finale!.phase, 'chase');
   t.die('alex');
-  // His own last blow, as his tick gives it.
-  t.inside.round.smash();
+  // His own last blow, as his tick gives it; it is seen in pieces before the round is lost.
+  t.inside.red.broken = true;
+  t.inside.finale.broke = t.inside.round.elapsed;
+  assert.equal(t.inside.inPieces(), false);
+  t.inside.finale.broke = t.inside.round.elapsed - FINALE.brokenTicks;
   assert.equal(t.inside.inPieces(), true);
   const lost = t.room.snapshot();
   assert.deepEqual([lost.phase, lost.broken, lost.choices], ['lost', true, [{ n: 0, who: ['alex'] }, { n: 1, who: ['rada'] }]]);
   t.back(1);
   assert.deepEqual([t.ghosts(), t.room.snapshot().temperature], [['alex'], FINALE.rushTo]);
+  assert.equal(t.room.snapshot().red!.broken, undefined, 'whole again');
   t.run(2);
   assert.equal(t.room.snapshot().finale!.phase, 'chase', 'not the 20 s before it again');
 });

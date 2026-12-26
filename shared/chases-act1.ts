@@ -4,7 +4,7 @@ import type { ChaseScript, Danger } from './chases.ts';
 import { HZ } from './constants.ts';
 
 export type Act1Chase = 'bill' | 'slipper' | 'bath';
-export type Act1Word = 'blanket' | 'sit' | 'left' | 'right' | 'turn' | 'run' | 'duck' | 'sing' | 'flush';
+export type Act1Word = 'blanket' | 'sit' | 'left' | 'right' | 'sing' | 'flush' | /** On the button of a press. */ 'cover' | 'turn' | 'run' | 'duck' | 'voice';
 
 /** All three alike. `kills` false: caught is a scolding (his ear walk and the lecture, or the sweater), as any catch before 16 °C. Xer has
  *  not decided that yet (2026-12-25): true makes it a death, but act 1 needs a checkpoint of
@@ -21,9 +21,9 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     comes: { do: 'watch', ticks: 40, next: 'pick' },
     pick: { do: 'choose', ticks: 60, ways: [{ word: 'blanket', to: 'cover' }, { word: 'sit', to: 'sit' }], silent: 1 },
     // Over it, then pat the smoke down.
-    cover: { do: 'press', ticks: 64, word: 'blanket', marks: [[22, 46], [26, 50], [20, 44]], next: 'sniffs' },
+    cover: { do: 'press', ticks: 64, word: 'cover', marks: [[22, 46], [26, 50], [20, 44]], next: 'sniffs' },
     // Hot: let go and they jump up.
-    sit: { do: 'hold', ticks: 90, word: 'sit', from: 10, next: 'sniffs' },
+    sit: { do: 'hold', ticks: 90, word: 'hold', from: 10, next: 'sniffs' },
     sniffs: { do: 'watch', ticks: 56, next: 'away' },
     caught: { do: 'watch', ticks: 24, next: 'away' },
   } },
@@ -44,9 +44,9 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     handle: { do: 'watch', ticks: 56, next: 'pick' },
     pick: { do: 'choose', ticks: 60, ways: [{ word: 'sing', to: 'song' }, { word: 'flush', to: 'flush', costs: 1 }], silent: 1 },
     // On the beat; he joins in.
-    song: { do: 'press', ticks: 86, word: 'sing', marks: [[20, 40, 60], [20, 40, 70]], next: 'goes' },
+    song: { do: 'press', ticks: 86, word: 'voice', marks: [[20, 40, 60], [20, 40, 70]], next: 'goes' },
     // He counts the litres.
-    flush: { do: 'hold', ticks: 72, word: 'flush', from: 12, next: 'goes' },
+    flush: { do: 'hold', ticks: 72, word: 'hold', from: 12, next: 'goes' },
     goes: { do: 'watch', ticks: 44, next: 'away' },
     caught: { do: 'watch', ticks: 24, next: 'away' },
   } },

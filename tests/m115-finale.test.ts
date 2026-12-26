@@ -70,8 +70,14 @@ test('nobody comes: four blows from 20 °C, a degree each, the fifth breaks it a
   t.table();
   const start = t.at().tick, fell: number[] = [];
   let blows = 0;
-  t.until(() => { const f = t.at().finale; if (f && f.blows > blows) { blows = f.blows; fell.push(t.at().tick - start); assert.equal(t.at().temperature, 20 - blows); } return t.at().phase === 'lost'; }, 60);
-  assert.equal(fell.length, 4);
+  t.until(() => { const f = t.at().finale; if (f && f.blows > blows) { blows = f.blows; fell.push(t.at().tick - start); assert.equal(t.at().temperature, Math.max(FINALE.breaksAt, 20 - blows)); } return !!t.at().red!.broken; }, 60);
+  assert.equal(fell.length, 5);
+  // It is seen in pieces, and nobody takes it any more.
+  const broke = t.at().tick;
+  t.take('rada');
+  assert.equal(t.at().moment, undefined);
+  t.until(() => t.at().phase === 'lost', 5);
+  assert.equal(t.at().tick - broke, FINALE.brokenTicks);
   assert.ok(fell.every((at, i) => Math.abs(at - FINALE.firstTicks - i * FINALE.blowTicks) <= 1), fell.join());
   assert.equal(t.at().allOut, undefined);
 });

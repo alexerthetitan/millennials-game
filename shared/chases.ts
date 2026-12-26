@@ -7,7 +7,7 @@ import { ACT1_CHASES, ACT1_DANGER, type Act1Chase, type Act1Word } from './chase
 
 export type ChaseId = 'struggle' | Act1Chase;
 /** The words on the screen: strings.ro.ts, `chase`. */
-export type ChaseWord = 'pull' | Act1Word;
+export type ChaseWord = 'pull' | 'hold' | Act1Word;
 
 /** How dangerous each one is, all in one place: Xer judges it after a playtest (2026-12-25). Every number may change without touching
  *  anything else. */

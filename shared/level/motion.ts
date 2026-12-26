@@ -194,7 +194,7 @@ export interface Scene {
   lockup?: { shut?: true };
   /** 3 in the horror act: Andrei's door is the red door, and the thermostat is wherever `red` says. */
   act?: number;
-  red?: Pick<RedState, 'thermostat' | 'at' | 'found' | 'end'>;
+  red?: Pick<RedState, 'thermostat' | 'at' | 'found' | 'end' | 'broken'>;
   /** Whose view this is. */
   me?: string;
   /** What this player carries: with clothes in their arms the only action is to throw them down. */
@@ -414,7 +414,7 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     consider('take', 'thermostat', scene.red.at.x, scene.red.at.z);
   }
   // M-115a: from under his hammer.
-  if (place === 'table' && !scene.carrying && Math.hypot(ANVIL.x - pos.x, ANVIL.z - pos.z) <= FINALE.take && roomAt(pos) === 'kitchen') consider('take', 'thermostat', ANVIL.x, ANVIL.z);
+  if (place === 'table' && !scene.red?.broken && !scene.carrying && Math.hypot(ANVIL.x - pos.x, ANVIL.z - pos.z) <= FINALE.take && roomAt(pos) === 'kitchen') consider('take', 'thermostat', ANVIL.x, ANVIL.z);
   const stairs = scene.stairs;
   // M-051: always there on floors 0 to 3; what is still missing, the phone says. From floor 23 it goes down, once all is found.
   // M-102: free, there is nothing to press: they walk up.
