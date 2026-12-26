@@ -42,6 +42,8 @@ export interface MomentView {
 }
 
 /** A film camera: its room's feed shows it. `key`: another one is a cut. */
+/** Where a film camera stands and looks. */
+export type Frame = Omit<Shot, 'feed' | 'key'>;
 export interface Shot { feed: RoomId; key: string; x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number }
 
 /** His blows: low over the table, from the bench: the thermostat, his face and the hammer over it. */
@@ -68,6 +70,12 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi
   // A short jolt after each thrust; none in a calm room.
   const jolt = (at?: number, size = .02) => { const t = at === undefined || state.calm ? 1 : (tick - at) / HZ; return t < 0 || t > .35 ? 0 : Math.sin(t * 60) * size * (1 - t / .35); };
   if (it?.kind === 'hammer') return hold(Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), it.end && !it.end.won ? jolt(it.end.tick + FINALE.strikeTicks, .03) : jolt(it.thrust), it.end && !it.end.won ? smooth((tick - it.end.tick) / (.6 * HZ)) : 0);
+  // M-140: his hand on somebody's ear: the TV only, the phones play on.
+  const grab = state.sebi?.grab?.film;
+  if (wall && grab && !it && tick >= grab.since && tick < grab.until) {
+    const k = smooth((tick - grab.since) / (grab.until - grab.since)), at = (name: keyof Frame) => grab.from[name] + (grab.to[name] - grab.from[name]) * k;
+    return { feed: grab.room, key: 'grab' + grab.since, x: at('x'), y: at('y'), z: at('z'), tx: at('tx'), ty: at('ty'), tz: at('tz'), fov: at('fov') };
+  }
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return blows();
   return undefined;

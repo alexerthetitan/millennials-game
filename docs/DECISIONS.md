@@ -1300,3 +1300,11 @@ Part 0, before the checkpoints themselves: skipping, and the losing scene's word
 - M-115a (26 Dec): the pull's film begins with the thermostat already in both their hands; before, it flew there from the table by itself. The cut hides the step
 - M-115a (26 Dec): alone, the thermostat heats a degree in 7 s in the hand, not 10 (`soloHoldTicks`): after the step back from a won pull a lone bot won 8 of 100 endings, now 47, when the spot it runs off from after a won pull is scattered by up to 20 cm; from the exact spot it runs the same way into the same dead end nearly every time (1 of 100). Two and four players as before. A longer pause or a slower Sebi did not help steadily. To tune when a person has played it alone.
 - M-115a (26 Dec): on the TV's cameras in act 3 a lit room (the ending from 16 to 20 °C, and the fuse) has a look of its own, `CAMERA_LIT` in shared/level/look.ts: the lamps' light held down under the night grade, some of it on the door leaves. White walls and black doors before. Dark rooms, film pictures, phones and Bunica's living room are as they were (Claude's choice, easy to change).
+
+## M-140 (2026-12-26): the ear catch
+- **He or the player steps into place** (server/grab.ts, up to 1 m): the pair's clips need them at .72 m to his right, so the server looks for a spot where that is free. Where none is, the old catch stays.
+- **He stands and pulls for .9 s** (1.7 s with the film) before the walk: a catch before 16 °C is that much longer. `GRAB` in shared/level/ear.ts.
+- **The whole TV page once a round**, the first catch, for about 2 s: at every catch the others would lose their cameras too often.
+- **The caught phone's view turns to Sebi**, for the ear only. M-061 said it is never turned; without it the hand comes from out of sight. Calm mode: less roll and tug.
+- **On that phone he stays where the slap has him**, though the server has them side by side: hand on an ear nobody can see beats a jump. The hand's way up is the slap's own filmed clip backwards; the last centimetres are IK.
+- **They cry out over anybody**: Sebi's sentence breaks off (`say.off`), a friend's in the same room too, and the 25 s between one player's lines do not count here. His own line comes after theirs.

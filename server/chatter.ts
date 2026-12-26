@@ -14,6 +14,8 @@ export interface Speaker extends Point {
   connected: boolean;
   hidden: boolean;
   held?: 'slap' | 'ear' | 'lecture';
+  /** M-140: they cry out as the hand has their ear. */
+  atOnce?: boolean;
   /** Reading a page, or anything else they would not talk over. */
   busy: boolean;
 }
@@ -74,6 +76,10 @@ export class Chatter {
     this.due.push({ moment, from: now + after, until: now + after + wait, ...who });
   }
 
+  /** Who is saying something. */
+  get speakers() { return this.lines.map((line) => line.by); }
+  /** M-140: the tick of the last cry over whatever Sebi was saying. */
+  cried = -Infinity;
   /** M-095: whatever anybody was saying, or about to, is over. */
   hush() { this.lines = []; this.due = []; }
 
@@ -96,7 +102,8 @@ export class Chatter {
     this.due = this.due.filter((due) => {
       if (now < due.from) return true;
       if (now > due.until || !this.goesOn(due, stage)) return false;
-      if (stage.talking || stage.hush) return now < due.until;
+      const cry = due.moment === 'ear' && stage.living.some((p) => p.who === due.who && p.atOnce);
+      if (stage.talking && !cry || stage.hush) return now < due.until;
       this.speak(due, stage);
       return false;
     });
@@ -128,7 +135,7 @@ export class Chatter {
         // In the hall, seen from a room by somebody he is not after.
         if (danger && placeAt(sebi) === 'hall' && placeAt(p) !== 'hall' && sebi.chasing !== p.who && !this.resting('T5', now) && !this.due.some((d) => d.moment === 'T5')) this.note('T5', now, { who: p.who });
       }
-      if (p.held === 'ear' && !this.ears.has(p.who)) this.note('ear', now, { who: p.who, after: CHATTER.earTicks, wait: CHATTER.waitTicks, still: 'ear' });
+      if (p.held === 'ear' && !this.ears.has(p.who)) this.note('ear', now, { who: p.who, after: p.atOnce ? CHATTER.grabTicks : CHATTER.earTicks, wait: CHATTER.waitTicks, still: 'ear' });
       if (p.held === 'ear') this.ears.add(p.who); else if (!p.held) this.ears.delete(p.who);
     }
     if (sebi?.chasing && sebi.chasing !== this.chased) this.note('T3', now, { near: living.find((p) => p.who === sebi.chasing), except: sebi.chasing, wait: CHATTER.waitTicks, still: 'chase' });
@@ -159,6 +166,15 @@ export class Chatter {
     const all = IDS.filter((id) => PLAYER_LINES[id].who === by.who && PLAYER_LINES[id].moment === moment && this.count(id) < CHATTER.repeats);
     const least = Math.min(...all.map((id) => this.count(id))), fresh = all.filter((id) => this.count(id) === least);
     if (!fresh.length) return;
+    // Whoever was speaking in that room breaks off.
+    if (moment === 'ear' && by.atOnce) this.cried = now;
+    if (moment === 'ear' && by.atOnce) this.lines = this.lines.filter((line) => {
+      const other = living.find((q) => q.who === line.by);
+      if (!other || placeAt(other) !== placeAt(by)) return true;
+      const entry = this.log.findLast((one) => one.id === line.id);
+      if (entry) entry.cut = true;
+      return false;
+    });
     this.say(fresh[Math.floor(this.random() * fresh.length)], now);
     this.rested.set(this.rests(moment, by.who), now + CHATTER.rest[moment]);
   }
@@ -167,7 +183,10 @@ export class Chatter {
 
   /** The budget. */
   private may(p: Speaker, moment: Moment | 'talk', now: number, living: readonly Speaker[]) {
-    if (now < (this.last.get(p.who) ?? -Infinity) + CHATTER.ownGap || this.spoken(p.who) >= CHATTER.most) return false;
+    if (this.spoken(p.who) >= CHATTER.most) return false;
+    // M-140: a cry waits for nobody: not for what they said before it, nor for a friend's sentence.
+    if (moment === 'ear' && p.atOnce) return true;
+    if (now < (this.last.get(p.who) ?? -Infinity) + CHATTER.ownGap) return false;
     if (!(AT_ONCE as readonly string[]).includes(moment) && now < this.lastAny + CHATTER.anyGap) return false;
     return !this.lines.some((line) => { const other = living.find((q) => q.who === line.by); return other && placeAt(other) === placeAt(p); });
   }

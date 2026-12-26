@@ -1085,7 +1085,7 @@ export class Room {
     // A ghost is no body: it does not hold a door open.
     return [...this.sessions.values()].some((s) => s.character && !s.ghost && (!moved.includes(s) && distanceTo(s.pose, box) < RADIUS
       || !s.hidden && !s.seat && inSweep(id, s.pose, RADIUS) && !stepAside(id, s.pose, [...this.closed, id])))
-      || !!this.sebi && distanceTo(this.sebi.snapshot(), box) < RADIUS;
+      || !!this.sebi && (distanceTo(this.sebi.snapshot(), box) < RADIUS || this.sebi.reaching.some((at) => distanceTo(at, box) < RADIUS));
   }
 
   /** Shut a door at once and hard, whoever does it (both screens swing it fast; it is heard like a slammed piece of
@@ -1342,7 +1342,7 @@ export class Room {
     if (this.visit.sent) for (const s of this.sessions.values()) if (s.seat?.pc && PCS[s.seat.id] === 'andrei') s.seat.pc = false;
     // M-052: he does not come up before the door of 23 is open.
     if (!this.atLift && !this.climb?.walk) this.sebi?.tick({ round: this.round, closed: this.closed, locked, dark: this.dark, windows, burned: this.burned, noises: this.noises,
-      ...this.search(), solo: this.solo, chance: this.chance, lockIn: (who) => this.lockIn(who), rise: (who) => this.riseFor(who), unbar: (room) => this.items.unlock(room), lures: this.lures(), fix: (lure) => this.fix(lure),
+      ...this.search(), solo: this.solo, chat: this.chatter.speakers, chance: this.chance, lockIn: (who) => this.lockIn(who), rise: (who) => this.riseFor(who), unbar: (room) => this.items.unlock(room), lures: this.lures(), fix: (lure) => this.fix(lure),
       players: this.players().filter((p) => !p.hidden && !p.ghost && p.held !== 'granny'), chained: this.items.chain?.door, found: (spot) => this.found(spot),
       hiding: (character) => [...this.sessions.values()].find((s) => s.character === character)?.hidden,
       red: { thermostat: this.red.thermostat, cracks: this.red.found.length, alarm: this.red.alarm, occupied: this.redOccupied(),
@@ -1442,11 +1442,12 @@ export class Room {
       now, act, temperature: this.round.temperature, heating: this.round.heating, closed: this.closed,
       living: [...this.sessions.values()].filter((s) => s.character && !s.ghost && this.participants.has(s.character)).map((s) => ({
         who: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw, connected: !!s.socket, hidden: !!s.hidden, busy: !!s.page?.open,
-        ...(s.character === frozen ? { held: sebi.lecture ? 'lecture' as const : sebi.slapping ? 'slap' as const : 'ear' as const } : {}) })),
+        ...(s.character === frozen ? { held: sebi.lecture ? 'lecture' as const : sebi.slapping ? 'slap' as const : 'ear' as const } : {}), ...(he.grab?.who === s.character ? { atOnce: true } : {}) })),
       ...(he.away ? {} : { sebi: { x: he.x, z: he.z, hunting: sebi.hunting, easy: sebi.easy, chasing: sebi.chasing, heading: he.heading } }),
       talking: sebi.talking || !!this.climb?.adita.view(now)?.line,
       hush: this.atLift || this.scares.brewing || sebi.staring || sebi.aloft || !!this.climb && standStill(this.climb.lift, now),
     });
+    if (this.chatter.cried === now) sebi.cryOut();
   }
   private lastWord() {
     if (this.phase === 'won' || this.phase === 'lost') this.film = createFilmClock(this.phase, this.now, ++this.films);

@@ -100,7 +100,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
   /** M-068: whom he follows with his head, and where that head is. */
   let follows: string | undefined;
   const target = new THREE.Vector3();
-  let speed = 0, turn = 0, heardN = -1, spokenAt = -Infinity, shown = '';
+  let speed = 0, turn = 0, heardN = -1, off = -1, spokenAt = -Infinity, shown = '';
   /** The voice usually starts before the world shows the line (it plays on arrival, the world ~120 ms later). */
   let early: { id: string; at: number; seconds: number } | undefined;
   return {
@@ -148,7 +148,8 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         }
         early = undefined;
       }
-      const s = sebi.state, armed = s === 'Smash' || !!slap?.work;
+      if (say?.off !== undefined && off !== say.n) { off = say.n; rig.hush(); }
+      const s = sebi.state, armed = s === 'Smash' || !!slap?.work && !slap.work.bare;
       const stat = state.heat?.thermostat;
       const carry = s === 'Carry' || state.red?.thermostat === 'sebi'
         || !!stat?.carried && !state.players.some((p) => p.carrying === 'thermostat');
