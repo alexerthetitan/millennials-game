@@ -60,9 +60,9 @@ const choice = (near: number, shake: number, lost: number): Shot => {
   return { feed: 'kitchen', key: 'hammer:choice', x: on(SMITH.x - .55, ANVIL.x - .35), y: 1.42 + .1 * lost + shake, z: ANVIL.z - .85 + .1 * near, tx: on(SMITH.x - .5, ANVIL.x - .22), ty: on(1.2, .98) + shake * .6, tz: on(SMITH.z - .1, ANVIL.z + .2), fov: 74 - 3 * near - 8 * lost };
 };
 /** Pushed: over the counter, along the way he falls; just past the end of the cooker's hood. */
-const falls = (u: number, shake: number): Shot => ({ feed: 'kitchen', key: 'hammer:fall', x: SMITH.x - .7, y: 1.66 + shake, z: SMITH.z + .32, tx: SMITH.x + .42, ty: 1.16 - .66 * smooth(u / .6) + shake, tz: SMITH.z - .02, fov: 60 });
+const falls = (u: number, shake: number): Shot => ({ feed: 'kitchen', key: 'hammer:fall', x: SMITH.x - .7, y: 1.66 + shake, z: SMITH.z + .32, tx: SMITH.x + .42, ty: 1.25 - .75 * smooth((u - .2) / .45) + shake, tz: SMITH.z - .02, fov: 62, light: .65 });
 /** On the floor: from where they stand, down at him; it creeps in on his face. */
-const hate = (near: number): Shot => ({ feed: 'kitchen', key: 'hammer:hate', x: SMITH.x - .42 + .2 * near, y: 1.3 - .1 * near, z: SMITH.z + .06, tx: SMITH.x + .55, ty: .74, tz: SMITH.z - .16, fov: 44 - 8 * near, light: .5 });
+const hate = (near: number): Shot => ({ feed: 'kitchen', key: 'hammer:hate', x: SMITH.x - .42 + .2 * near, y: 1.3 - .1 * near, z: SMITH.z + .06, tx: SMITH.x + .55, ty: .74, tz: SMITH.z - .16, fov: 44 - 8 * near, light: .42 });
 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 /** A clock that runs on between two of the server's ticks, `by` ticks further than before: the pictures come oftener than
