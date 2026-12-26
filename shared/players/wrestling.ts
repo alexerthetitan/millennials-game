@@ -22,9 +22,9 @@ const SHOVE = { ready: .1, meets: .42, out: .55, down: .64 } as const;
 /** Seconds from the press until the hands are on him: the film runs from `ready` to `meets`. */
 export const MEETS = SHOVE.meets - SHOVE.ready;
 /** Pushed over, seconds since the press: what he does, and the second of which film it is. He sits up slowly, bent toward them as long as the
- *  picture is there; `rises`: it is gone. */
-const RISES = (FINALE.lieTicks) / HZ;
-const STAGGER = [[MEETS - .03, .1], [MEETS + .36, .55]] as const, FALL = [[MEETS + .28, .13], [MEETS + .7, .515]] as const, SITS = [[MEETS + .72, .3], [MEETS + 1.5, .42], [2.6, .58], [RISES, .8], [RISES + 1.86, 2.66]] as const;
+ *  picture is there, and still looks at them when it is gone; `RISES`: he gets up, and is on his feet when he may go (FINALE.graceTicks). */
+const RISES = FINALE.lieTicks / HZ + 2.1;
+const STAGGER = [[MEETS - .03, .1], [MEETS + .36, .55]] as const, FALL = [[MEETS + .28, .13], [MEETS + .7, .515]] as const, SITS = [[MEETS + .72, .3], [MEETS + 1.5, .42], [2.6, .58], [FINALE.lieTicks / HZ, .75], [RISES, .8], [RISES + 1.86, 2.66]] as const;
 /** He is on his feet, and goes after them. */
 export const UP = RISES + 1.86;
 /** From his place at the table to where he sits (metres), his front to whoever pushed him: between the table and the counter. */
@@ -32,7 +32,7 @@ export const DOWN = { x: .61, z: -.17, yaw: Math.PI / 2 };
 /** Narrow there: he steps back a little over his turn, sits a little under it (radians); and as he goes down he comes away
  *  from the table (metres). He gets up turned to its corner, `rises` radians under it: that way he fits, as measured on his skin. */
 const FITS = { steps: .16, sits: -.2, falls: .05, rises: -.7 } as const;
-/** Seconds since the picture is gone, and metres from his line at the table to the counter. */
+/** Seconds since he begins to get up, and metres from his line at the table to the counter. */
 const CLEAR = [[0, DOWN.z + FITS.falls], [.4, -.02], [.6, .13], [.8, .29], [1, .38], [1.2, .36], [1.6, .21]] as const;
 /** Sitting there: his left hand on his knee, the elbow at his side and not in the cupboard. */
 const knee = (): Grasp => ({ at: [SMITH.x + .3, .47, SMITH.z - .02], fingers: [-1, -.1, 0], palm: [0, -1, 0], elbow: [.4, -1, 0] });
@@ -101,7 +101,7 @@ export function pushing(on = 0): Record<'Left' | 'Right', Grasp> {
   return { Left: hand(-1, 1.3), Right: hand(1, 1.27) };
 }
 /** The right hand on the thermostat, from the corner of the table; `up`, 0 to 1: it comes away with it. */
-export const taking = (up = 0): Grasp => ({ at: [ANVIL.x - .02 - .16 * up, ANVIL.y + .055 + .2 * up, ANVIL.z + .01 + .06 * up], fingers: [1, 0, -.35], palm: [0, -1, 0], elbow: [-.6, -.8, .5] });
+export const taking = (up = 0): Grasp => ({ at: [ANVIL.x - .02 - .16 * up, ANVIL.y + .055 + .2 * up, ANVIL.z + .01 + .06 * up], fingers: [1, 0, -.35], palm: [0, -1, 0], elbow: [-.1, -.7, 1] });
 
 export interface Wrestling extends Catching { place?: { x: number; y: number; z: number; turn: number }; still: true;
   /** The chair behind him, moved from its place, as long as the film camera is there. */

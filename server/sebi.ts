@@ -1799,6 +1799,7 @@ export class Sebi {
   /** Every tick he lies there. */
   robbed() { this.grace = this.lastTick + FINALE.graceTicks; this.floored = this.lastTick + 2; this.going = ''; }
 
+  private face(to: Point) { this.pose.yaw = Math.atan2(-(to.x - this.pose.x), -(to.z - this.pose.z)); }
   private head(state: SebiState, to: Point, pace: number, key: string) {
     this.pace = pace;
     // Who or what moves is looked for again and again.
@@ -1871,13 +1872,13 @@ export class Sebi {
       this.holding = false;
       this.trail = [];
       this.head('EjectPlayer', player, it.alone ? FINALE.soloChase : FINALE.chase, it.holder);
-      if (now < this.grace) return;
+      if (now < this.grace) { this.face(player); return; }
       if (Math.hypot(player.x - this.pose.x, player.z - this.pose.z) <= EJECT.grab && !this.cut(player)) { this.led = 0; this.catch(player, world); return; }
       this.walk(world.closed, true);
     } else if (it.at) {
       this.target = null;
       this.head('Hunt', it.at, FINALE.chase, place);
-      if (now < this.grace) return;
+      if (now < this.grace) { this.face(it.at); return; }
       this.walk(world.closed, true);
       if (place === 'floor' && Math.hypot(it.at.x - this.pose.x, it.at.z - this.pose.z) <= EJECT.grab && !this.cut(it.at)) it.seize();
     }
