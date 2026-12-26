@@ -1,6 +1,23 @@
 # Why the TV needs 35 s from START to the flat (2026-12-26, main 350ea6d)
 
-Looked for the cause only; the game is unchanged. Repairs 1 and 2 were tried in a scratch copy.
+**Repaired in M-144:** repairs 1 and 2 below, and the warm-up now has the same pictures as the feeds (it had one instead of four, so none
+of its work could be used again). Four players, built version, preset high, everybody READY 6 s after the loading screen came:
+
+| Seconds after START | Before | After |
+|---|---|---|
+| Flat ready, Chrome used before | 33.0 and 33.6 | 8.6 to 9.7 (seven runs) |
+| Opening scene ready | 34.7 and 35.2 | 9.8 to 10.8 in six runs, 17.2 in one |
+| Flat ready, shaders this Mac has never seen | 89.0 | 25.3 |
+| Opening scene ready, never seen | 98.6 | 38.0 |
+| Material builds | 7,684 | 1,593 |
+| Main thread per frame in play, ms | 19.6 and 18.6 | 17.7 to 19.2, once 23.5 |
+
+The opening scene now plays with that early READY (six of seven; before never, the TV showed the video instead). In the seventh the scene's
+preparation took 8.7 s instead of 1.1; not explained, it did not come again in five runs. On a never-seen start the video still comes.
+Nothing more is compiled in play than before (from ready to the end of a test with act 3 and a film: 7 pipelines, before 108).
+The picture was compared with two equal old walls beside the new one, same server, same moments: it differs from the old no more than the two old
+ones from each other. The rest of this note is how it was found, with the old numbers.
+
 
 **Cause.** The TV's eight cameras each make their own `sceneOutputs()` (`shared/gpu/wall.ts`: once per feed, once more in `warm()`).
 three.js keeps finished materials by the id of that object, so nothing is reused between cameras, nor from the warm-up:
