@@ -1482,3 +1482,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **On the caught phone his hand goes down at their side as he sets off** (`DOWN`, shared/players/earhold.ts): it swept through the camera and was cut open by it. Ended early (the rolling pin) it only lets go.
 - **While he leads them his fingers stay closed** (the clip has them open and flat), on every screen; **on the caught one's own phone his arm is stretched back to them with the hand under the eye, below the picture** (`lower`, `UNDER`, shared/players/earhold.ts): a hand that holds nothing was in plain view. The same after 16 °C, wherever he leads somebody by the ear.
 - **A mirror on that phone shows his arm the way the other screens do** (`mirrored` in shared/characters/arms.ts, shared/sebi/sides.ts): the stretched arm is made for one pair of eyes, and from the side it held nothing. The second pose is worked out only while a mirror is drawn. Where there is no room for the pair's own clip, his hand goes to the ear as it is drawn. No mirror is drawn from behind its glass any more.
+
+## M-144 (2026-12-26)
+- The TV's loading: all cameras and the warm-up share one `sceneOutputs()`, and the warm-up has the feeds' own pictures; both are part of how three finds a finished material again.
+- On WebGPU a wall behind the loading screen does not draw before it is prepared. A wall rebuilt in the middle of a round and WebGL draw from the start, as before.
+- Preparing the wall in the lobby (repair 3) is not done: numbers and reasons in `docs/tv-loading.md`.
