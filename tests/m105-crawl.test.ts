@@ -63,3 +63,17 @@ test('the cockroaches come from outside the picture, cross it and leave it', () 
     assert.ok(Math.abs(by[0]) < 1.4 && Math.abs(by[1]) < .8);
   }
 });
+
+test('M-129: every few taps throw one off the picture, and with the last tap all of them fly', () => {
+  const said: string[] = [];
+  const it = { on: true, keep: (n: number) => said.push('keep ' + n), fling: (all: boolean) => { said.push(all ? 'all' : 'one'); return true; }, stop: () => said.push('stop'), frame: () => {} };
+  const crawl = createCrawl(() => it as unknown as Crawlers, () => {});
+  let now = 0;
+  const frame = (brush?: CrawlNow['brush']) => { now += .03; crawl.frame({ aspect: 1.8 } as PerspectiveCamera, now, { brush, eye: { x: 0, z: 0, yaw: 0 }, free: true } as CrawlNow); };
+  for (let taps = 0; taps <= 18; taps++) for (let i = 0; i < 10; i++) frame({ on: true, left: 1 - taps * .055 });
+  assert.equal(said.filter((s) => s === 'one').length, 6);
+  for (let i = 0; i < 20; i++) frame({ on: false, left: 0 });
+  assert.equal(said.filter((s) => s === 'all').length, 1);
+  frame();
+  assert.equal(said.at(-1), 'stop');
+});

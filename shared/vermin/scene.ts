@@ -10,7 +10,7 @@ import { prop } from '../redroom.ts';
 import type { SlapClip } from '../players/slaps.ts';
 import type { SlapPose } from '../players/slapping.ts';
 import { preload } from '../sound.ts';
-import { CUTS, flowTick, runAt, SQUAT, VERMIN } from '../vermin.ts';
+import { CUTS, flowTick, LATE, runAt, SQUAT, VERMIN } from '../vermin.ts';
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (x: number) => { const u = clamp(x); return u * u * (3 - 2 * u); };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k, ramp = (t: number, a: number, b: number) => smooth((t - a) / (b - a)), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -71,7 +71,7 @@ export function createCritters(phone: boolean, real: Real) {
   const steps = real.animal('roach').map((geometry) => { const mesh = new THREE.InstancedMesh(geometry, skin, 48); mesh.frustumCulled = false; mesh.count = 0; mesh.visible = false; group.add(mesh); return mesh; });
   rat.frustumCulled = under.frustumCulled = false;
   let ways: Record<string, Way[]> | undefined, asked = false, gone = false;
-  let bugs: Bug[] = [], brush: { who: Character; since: number; ended?: number } | undefined, room: RoomId | undefined, bugRoom: RoomId | undefined, film = false;
+  let bugs: Bug[] = [], brush: { who: Character; since: number; ended?: number; /** How far their body is turned from where they look, not wrapped: looking round past half a turn must not swing it round. */ off?: number } | undefined, room: RoomId | undefined, bugRoom: RoomId | undefined, film = false;
   const matrix = new THREE.Matrix4(), right = new THREE.Vector3(), tall = new THREE.Vector3(), ahead = new THREE.Vector3(), up = new THREE.Vector3(), at = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), na = new THREE.Vector3(), nb = new THREE.Vector3();
 
   function stand(it: Beast | undefined, size = RAT, lit = 1) {
@@ -165,15 +165,25 @@ export function createCritters(phone: boolean, real: Real) {
       if (!it?.brush || !brush) return undefined;
       const { who } = it.brush, own = clip(who, 'Brush'), last = clip(who, 'BrushEnd'), t = (flow - brush.since) / HZ;
       if (!own) return undefined;
-      const lay = (clip: SlapClip, t: number, weight: number, over?: SlapPose): SlapPose => ({ clip, t, weight, x: 0, z: 0, turn: 0, whole: true, ...over ? { over } : {} });
-      const round = (t: number): SlapPose => {
+      const you = at(who), ended = brush.ended === undefined ? -1 : t - brush.ended;
+      if (you) brush.off = (brush.off ?? 0) + wrap(it.brush.faces - you.yaw - (brush.off ?? 0));
+      const turn = you ? brush.off! * ramp(t, VERMIN.turnFrom, VERMIN.turnTo) * (1 - ramp(ended, VERMIN.returnFrom, VERMIN.returnTo)) : 0;
+      const lay = (clip: SlapClip, t: number, weight: number, over?: SlapPose): SlapPose => ({ clip, t, weight, x: 0, z: 0, turn, whole: true, ...over ? { over } : {} });
+      const twice = it.brush.twice;
+      const round = (now: number): SlapPose => {
+        // Two steps back: the first one's end runs on under the second's start.
+        const again = twice ? now - VERMIN.againTo : -1, t = again < 0 ? now : now - LATE;
+        if (again >= 0 && again < VERMIN.againFade) return lay(own, now, 1, lay(own, t, smooth(again / VERMIN.againFade)));
         if (t < AGAIN.to) return lay(own, t, smooth(t / .2));
         const long = AGAIN.to - AGAIN.from, u = (t - AGAIN.to) % long, k = smooth(u / AGAIN.fade);
         return k < 1 ? lay(own, AGAIN.to + u, 1, lay(own, AGAIN.from + u, k)) : lay(own, AGAIN.from + u, 1);
       };
       if (brush.ended === undefined || !last) return { who, pose: round(t) };
       const s = t - brush.ended, out = 1 - smooth((s - 1.75) / .45);
-      return { who, pose: s < END_FADE ? { ...round(t), over: lay(last, s, smooth(s / END_FADE)) } : lay(last, s, out) };
+      if (s >= END_FADE) return { who, pose: lay(last, s, out) };
+      // The end may come in the middle of another fade: over that one too.
+      const now = round(t), end = lay(last, s, smooth(s / END_FADE));
+      return { who, pose: { ...now, over: now.over ? { ...now.over, over: end } : end } };
     },
     /** After the bodies are posed: the cockroaches on this one (its bones). Without `bones`: that body is not in this picture. */
     crawlOver(state: Snapshot, bones: Readonly<Record<string, THREE.Object3D>> | undefined) {
@@ -182,13 +192,13 @@ export function createCritters(phone: boolean, real: Real) {
       bugRoom = you && roomAt(you);
       if (it && brush && you && bones) {
         if (!bugs.length && ways) hatch(brush.who);
-        const t = (flow - brush.since) / HZ;
+        const t = (flow - brush.since) / HZ, late = it.twice ? LATE : 0;
         for (const bug of bugs) {
           if (bug.last && bug.on === Infinity && (it.bar >= LAST.bar || it.end)) bug.on = it.end ? t - LAST.run : t;
           if (t < bug.on) continue;
           // Tapped off as the bar fills, or at the end by themselves.
           if (bug.last) { if (!bug.gone && brush.ended !== undefined && crawl(bug, t, bones) !== false && (t - brush.ended > LAST.wait || underHand(bug.limb, bones, LAST.palm))) bug.gone = { t, p: at.clone(), n: up.clone() }; }
-          else if (!bug.gone && (it.bar >= bug.share || it.end)) { bug.due ??= Math.max(t, BRUSHING); if (crawl(bug, t, bones) !== false && (it.end || (bug.limb in STAMP ? stamps(bug.limb, t) > stamps(bug.limb, bug.due) : t - bug.due > WAIT) || underHand(bug.limb, bones))) bug.gone = { t: t + (it.end ? bug.share * .5 : 0), p: at.clone(), n: up.clone() }; }
+          else if (!bug.gone && (it.bar >= bug.share || it.end)) { bug.due ??= Math.max(t, BRUSHING + late); if (crawl(bug, t, bones) !== false && (it.end || (bug.limb in STAMP ? stamps(bug.limb, t - late) > stamps(bug.limb, bug.due - late) : t - bug.due > WAIT) || underHand(bug.limb, bones))) bug.gone = { t: t + (it.end ? bug.share * .5 : 0), p: at.clone(), n: up.clone() }; }
           const off = bug.gone;
           if (!off || t < off.t) { const far = crawl(bug, t, bones); if (far !== false) add({ moving: true, gone: far, time: t + bug.phase }); continue; }
           const s = t - off.t, vx = bug.toss[0] + off.n.x * .9, vz = bug.toss[2] + off.n.z * .9, vy = bug.toss[1], land = (vy + Math.sqrt(vy ** 2 + 19.6 * Math.max(0, off.p.y - .01))) / 9.8, f = Math.min(s, land);

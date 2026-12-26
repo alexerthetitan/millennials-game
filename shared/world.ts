@@ -57,7 +57,7 @@ import { createSill } from './sill.ts';
 import { createReactions } from './reactions.ts';
 import { airOf, beamOf, createTorchlight, shines } from './torchlight.ts';
 import { loadAdita, type Adita } from './adita/model.ts';
-import { filmBody, filmLit, flowTick, SQUAT, VERMIN } from './vermin.ts';
+import { filmBody, filmLit, flowTick, inWay, SQUAT, VERMIN } from './vermin.ts';
 import { createCritters, type Critters } from './vermin/scene.ts';
 import { createWasher } from './vermin/washer.ts';
 import { unseen } from './granny/attack.ts';
@@ -682,7 +682,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const hands = slapping.update(state, now, drawnAt);
     // (As the round has it: the film's lamps going out again frighten nobody.)
     feelings.update(given);
-    const away = unseen(state, me, security), tale = security && (filmed || !!telling(state));
+    // M-129: whoever stands before the lens while another brushes is left out of the picture.
+    const onThem = filming?.key === 'brush' ? filming : undefined;
+    const away = [...unseen(state, me, security), ...onThem ? state.players.filter((p) => p.character !== state.vermin!.brush!.who && inWay(p, onThem)).map((p) => p.character) : []], tale = security && (filmed || !!telling(state));
     for (const [id, { group, material }] of characters) {
       const player = state.players.find((p) => p.character === id);
       if (player) enlist?.(id);
@@ -905,7 +907,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const [character, { group }] of characters) {
       // (M-129: in the washing machine's film they are drawn at the machine, not where they stood when they opened it.)
       const at = character === starring ? SQUAT : group.position;
-      group.visible = near(locations.get(character)) && !(eye && Math.hypot(at.x - eye.x, at.z - eye.z) < .75);
+      group.visible = near(locations.get(character)) && !(eye && Math.hypot(at.x - eye.x, at.z - eye.z) < .75 && !(shot?.key === 'brush' && character === last?.vermin?.brush?.who));
     }
     // M-117: the camera at the foot of the bed creeps past whoever is in there: their shadow lay on the wall until they stood too near to be drawn.
     if (security && horror) for (const { group } of characters.values()) lamp.caster(group, shot?.key !== 'red:sits');

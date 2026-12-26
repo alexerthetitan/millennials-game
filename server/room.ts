@@ -1489,7 +1489,7 @@ export class Room {
       if (this.moment) continue;
       // M-129: they are at the cockroaches.
       if (this.vermin.brush?.who === player.character) {
-        const { way } = this.vermin, t = (this.round.elapsed - this.vermin.brush.since) / HZ, back = backAt(t) - backAt(t - 1 / HZ);
+        const { way, twice } = this.vermin, t = (this.round.elapsed - this.vermin.brush.since) / HZ, back = backAt(t, twice) - backAt(t - 1 / HZ, twice);
         player.pose = { ...back > 0 ? move(player.pose, way.x * back, way.z * back, this.closed) : player.pose, yaw };
         continue;
       }
@@ -2872,7 +2872,7 @@ export class Room {
       const how = this.items.toggle(id, now, running);
       const came = how === 'open' && !player.carrying && !player.seat ? this.vermin.opened(id, player.character!, this.critters()) : undefined;
       // He lets them brush in peace.
-      if (came === 'roaches') this.vermin.way = backWay(player.pose, this.closed);
+      if (came === 'roaches') Object.assign(this.vermin, backWay(player.pose, this.closed));
       if (came === 'roaches') this.sebi?.spare([player.character!], now + VERMIN.climbTicks + BRUSH.ticks + VERMIN.spareTicks);
       if (came === 'film') this.sebi?.spare([player.character!], now + VERMIN.filmTicks + VERMIN.spareTicks);
       if (came) return;

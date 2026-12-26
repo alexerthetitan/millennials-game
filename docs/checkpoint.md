@@ -5,7 +5,10 @@ Branch card/m-129b (logs/.wt/m-129b), from card/m-129 f96d6bb. Not pushed, not j
 - Check round 1: FAIL, but close (legs, left hand on right forearm, ending). All three redone, film gandacii-9.mp4; npm run check 1214 pass, 1 fail (M-067, size of the packed .glb, as before).
 - NOW: round 2 of the animation check (M-135); then the M-129 session packs the .glb. Xer sees the clip only after the check.
 - DONE: 1c5efe8 (packed clips) joined; filmed on the real host and player pages (`logs/m129/page/film.sh`, `cut.py`), film "13 Gandacii in joc.mp4"; brushing no longer stutters between ticks. npm run check passes.
-- NOW: round 4 of the animation check, FOR-CHECKER.md. Open: the rat and the washing machine film still go by the whole tick (M-129).
+- Check round 4: FAIL by two small things (arm through the chair, last roach vanishes on his own phone). Both redone; the TV shows the brushing full screen (card/m-115a 6b34f6b joined for its light).
+- DONE: film "14 Gandacii pe tot televizorul.mp4" (logs/m129/out), with 00c781f of card/m-115a picked for the eyes on the TV (7e9dc31 left out: it changes the packed clips).
+- DONE: round 5 of the animation check: PASS. After it: a drawer's things are there from its first moment, two steps back from the drawer's far end, the film light of card/m-115a (34795e0, 490a90f, b99019f picked). npm run check passes. The clip for Xer: logs/m129/out/9 Gandacii.mp4.
+- NOW: waits for Xer's word on the clip, then the join. Joining M-115a and M-129: the four packed .glb files have to be packed again with both the pull and the brushing. Open: the rat and the washing machine film still go by the whole tick (M-129).
 
 # Run (2026-12-25): M-129 three small animal moments · IN PROGRESS
 Branch card/m-129 (logs/.wt/m-129), on top of card/m-115a (34ddfa2) and main 0a52f66: M-115a joins main first. Not pushed; no joining into main before the coordinator's word. Choices: docs/DECISIONS.md, M-129.
@@ -15,7 +18,7 @@ Branch card/m-129 (logs/.wt/m-129), on top of card/m-115a (34ddfa2) and main 0a5
 - DONE: the running rat passed (round 7). The arm that lets go of the porthole is calmer (018c3b9), all four players packed again.
 - DONE: the arm (round 8 passed on all four), Klax's shirt under both arms, one perf pass, the TV's stops at the film's cuts.
 - NOW: Xer's two changes (2026-12-26): an ordinary search in the laundry before the leap (`WasherSearch`, `CUTS.search`), no sign of the rat, no high sound (tools/sound/washer.py). Trial: logs/m129 (`bakeall.sh`, then tools/moves/vermin.mjs; DONE for all four, committed); the game's own sound: `REC=11.3` with look.ts. Clip 1 uploaded; waits for the checker (FOR-CHECKER.md, round 10) and Xer's yes. The Opus reviewer has read this part (one bug, fixed). At the join, once the coordinator says M-115b is in main: take M-141's dropThud.m4a if M-141 is there, and run its tool for the new sounds.
-- THEN, after Xer's yes and the merge turn (after card/m-137): join main, a few bot runs, `npm run check`.
+- DONE (2026-12-26): main dcfde1a and card/m-129b d08adca joined, the players' .glb packed again on main's (logs/m129/motion holds every clip). NEXT: Xer's yes on the clip, then the merge turn.
 - NEXT: the checker's word, the clips to Xer, the coordinator's turn to join main (after M-137).
 - For the join with M-112: its drawers open in `snatch()` through `this.items.open`; `moments` is the same field in both.
 
