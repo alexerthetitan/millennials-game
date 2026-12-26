@@ -150,3 +150,19 @@ test('remote motion stays smooth with jitter and rejects snapshots with older ti
   assert.ok(positions.at(-1)!.x - positions[0].x > 1.1, 'remote interpolation must continue progressing');
   assert.ok(maxStep < 0.065, `unexpected ${maxStep} m remote step in one frame`);
 });
+
+test('a server whose ticks take longer than 50 ms does not run the pictures out of snapshots', (t) => {
+  for (const ms of [50, 51.2, 51.8, 52.5]) {
+    const clock = timeline(snapshot(0, 0), 1000), steps: number[] = [], late = (tick: number) => 1000 + tick * ms + jitter[tick % jitter.length] / 3;
+    let next = 1, was = 0;
+    for (let now = 1000; now < 181e3; now += frameMs) {
+      while (late(next) <= now) { clock.push(snapshot(next, next * .1), late(next)); next++; }
+      const { x } = clock.sample(now).players[0];
+      if (now > 1500) steps.push(x - was);
+      was = x;
+    }
+    const usual = .1 * frameMs / ms;
+    t.diagnostic(`${ms} ms: smallest step ${(Math.min(...steps) / usual).toFixed(2)}, largest ${(Math.max(...steps) / usual).toFixed(2)} of the usual one`);
+    assert.ok(Math.min(...steps) > .7 * usual && Math.max(...steps) < 1.3 * usual, `${ms} ms a tick: a picture stood still or jumped`);
+  }
+});
