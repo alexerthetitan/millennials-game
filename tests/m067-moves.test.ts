@@ -24,8 +24,8 @@ const player = (more: Partial<Player> = {}): Player => ({ character: 'alex', con
 
 test('M-067: every body has its clips, small files, fingers only where the clip moves them', async () => {
   const everybody = ['Idle01', 'Walk', 'Sprint', 'MxArgue1', 'MxPoint1', 'MxNo', 'MxShrug', 'MxDisappointed', 'WalkCarry', 'Happy', 'Scared', 'IdleArms', 'PullVictim',
-    'SlipFallGetUp', 'PickUp', 'PickFromFloor', 'PutDown', 'Pour', 'Throw', 'OpenChest', 'FixKneeling', 'Interact', 'EarWalk', 'Hammer', 'Tug', HANDS];
-  const his = ['Idle01', 'IdleWatch', 'Search', 'Possessed', 'PossessedIdle', 'Scratch', 'WalkCarry', 'SlipFallGetUp', ...['Klax', 'Alex', 'Rada', 'Marica'].flatMap((name) => [`Pull_${name}`, `Ear_${name}`]), 'Smash', 'Resist', HANDS];
+    'SlipFallGetUp', 'PickUp', 'PickFromFloor', 'PutDown', 'Pour', 'Throw', 'OpenChest', 'FixKneeling', 'Interact', 'EarWalk', 'Hammer', 'Shove', 'Reach', 'Stumble', 'Reel', HANDS];
+  const his = ['Idle01', 'IdleWatch', 'Search', 'Possessed', 'PossessedIdle', 'Scratch', 'WalkCarry', 'SlipFallGetUp', ...['Klax', 'Alex', 'Rada', 'Marica'].flatMap((name) => [`Pull_${name}`, `Ear_${name}`]), 'Smash', 'GetUpBack', 'SlipFallBack', HANDS];
   for (const who of [...CHARACTERS, 'sebi'] as const) {
     const { all } = await clips(who);
     for (const name of who === 'sebi' ? his : [...everybody, ...who === 'rada' ? ['IdleHat'] : []]) assert.ok(all.has(name), `${who} ${name}`);
@@ -34,7 +34,7 @@ test('M-067: every body has its clips, small files, fingers only where the clip 
       assert.equal(fingers, [HANDS, 'PickUp', 'Throw', 'Interact', 'Sprint', 'EarWalk', 'Hammer', 'Smash'].includes(name) || name.startsWith('Ear_') ? 30 : 0, `${who} ${name}`);
       if (name !== HANDS) assert.ok(clip.tracks.some((track) => track.name === 'Hips.position') && clip.tracks.filter((track) => track.name.endsWith('.quaternion')).length >= 22, `${who} ${name}`);
     }
-    assert.ok(statSync(new URL(MOVE_FILES[who])).size < 5.9e5, who);
+    assert.ok(statSync(new URL(MOVE_FILES[who])).size < 6.1e5, who);
   }
   assert.deepEqual([...(await clips('adita')).all.keys()].sort(), ['CrawlStairs', 'LiftScene', 'MxArgue1', 'MxTalk2']);
 });

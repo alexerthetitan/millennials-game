@@ -7,6 +7,7 @@ import { Sebi } from '../server/sebi.ts';
 import { ThermalRound } from '../server/thermal.ts';
 import { ACTS, CATCH_SLAP, HABIT, HZ, ITEMS, type Act, type Character } from '../shared/constants.ts';
 import { cues } from '../shared/cues.ts';
+import { GRAB } from '../shared/level/ear.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { CATCH_CLIP_TICKS, CATCH_HIT_TICKS, smacked } from '../shared/level/slap.ts';
 import type { Intent, Player, Snapshot } from '../shared/protocol.ts';
@@ -64,18 +65,20 @@ test('M-061: the first catch of an act: 16 ticks still, then the ear', () => {
   assert.equal(CATCH_SLAP.ticks, 16);
 });
 
-test('M-061: after the slap it is the same walk, lecture and line, 16 ticks later', () => {
+test('M-061, M-140: after the slap he pulls at the ear, then it is the same walk to the same lecture', () => {
   const run = (slap: boolean) => {
-    const t = setup({ slap }), log: string[] = [];
+    const t = setup({ slap });
     t.caught();
-    if (slap) for (let i = 0; i < CATCH_SLAP.ticks; i++) t.step();
-    for (let i = 0; i < 20 * HZ && !t.sebi.lecture; i++) { log.push([t.here.pose.x, t.here.pose.z, t.alex.x, t.alex.z].map((v) => v.toFixed(6)).join()); t.step(); }
+    let ticks = 0, far = 0, was = { ...t.here.pose };
+    for (; ticks < 20 * HZ && !t.sebi.lecture; ticks++) { t.step(); const { x, z } = t.here.pose; far = Math.max(far, Math.hypot(x - was.x, z - was.z)); was = { ...t.here.pose }; }
     assert.ok(t.sebi.lecture);
-    return log;
+    return { ticks, far, at: [t.here.pose.x, t.here.pose.z, t.alex.x, t.alex.z] };
   };
-  const before = run(false), after = run(true);
-  assert.equal(after.length, before.length);
-  assert.deepEqual(after, before);
+  const before = run(false), after = run(true), more = after.ticks - before.ticks - CATCH_SLAP.ticks;
+  assert.deepEqual(after.at, before.at);
+  assert.ok(after.far < .2, 'never a jump');
+  // (He may have stepped a little further from the kitchen, or nearer.)
+  assert.ok(more > GRAB.reach + GRAB.stand - 20 && more < GRAB.reach + GRAB.stand + 25, `${more} ticks more`);
 });
 
 test('M-061: the second catch of an act: the slap, then the sweater', () => {
@@ -108,7 +111,7 @@ test('M-061: no slap when they came to talk, on the floors, from 16 °C on, or w
   assert.equal(smacked({ tick: 0, sebi: before } as unknown as Snapshot, { tick: at.slap!.tick + CATCH_HIT_TICKS + 2, sebi: at } as unknown as Snapshot), undefined);
 });
 
-test('M-061: found in a hiding spot he says it after the slap; a pause stops the clock', () => {
+test('M-061: found in a hiding spot he says it after the slap, and after them; a pause stops the clock', () => {
   const t = setup();
   const inner = t.sebi as unknown as { startChase(p: Player): void; catch(p: Player, w: unknown, line?: string): void };
   t.step();
@@ -117,7 +120,7 @@ test('M-061: found in a hiding spot he says it after the slap; a pause stops the
   // The round stands still: so do they.
   for (let i = 0; i < 100; i++) t.sebi.tick(t.w);
   assert.equal(t.sebi.slapping, 'alex');
-  for (let i = 1; i < CATCH_SLAP.ticks; i++) assert.notEqual(t.step().say?.id, 'L16');
+  for (let i = 1; i < CATCH_SLAP.ticks + GRAB.reach + GRAB.says; i++) assert.notEqual(t.step().say?.id, 'L16');
   assert.equal(t.step().say?.id, 'L16');
 });
 
@@ -164,9 +167,9 @@ test('M-061: in the room: held at once, what they carry falls, the ear, its soun
   assert.equal(t.alex().carrying, undefined);
   assert.equal(t.alex().yaw, .4);
   const seen = [t.room.snapshot()], first = seen[0].sebi!.slap!.tick;
-  for (let i = 0; i < CATCH_CLIP_TICKS + 2; i++) { t.room.tick(); seen.push(t.room.snapshot()); }
+  for (let i = 0; i < CATCH_SLAP.ticks + GRAB.reach + 4; i++) { t.room.tick(); seen.push(t.room.snapshot()); }
   const heard = (me?: Character) => seen.slice(1).flatMap((now, i) => cues(seen[i], now, me).filter((c) => c.name === 'slap' || c.name === 'earGrab').map((c) => [c.name, now.tick - first, c.volume] as const));
-  assert.deepEqual(heard('alex').map(([name, at]) => [name, at]), [['slap', CATCH_HIT_TICKS + 2], ['earGrab', CATCH_SLAP.ticks]]);
+  assert.deepEqual(heard('alex').map(([name, at]) => [name, at]), [['slap', CATCH_HIT_TICKS + 2], ['earGrab', CATCH_SLAP.ticks + GRAB.reach]]);
   assert.equal(heard('alex')[0][2], 1);
   assert.deepEqual(heard().map(([name]) => name), ['slap', 'earGrab']);
   assert.deepEqual(seen.slice(1).map((now, i) => smacked(seen[i], now)).filter(Boolean), ['alex']);

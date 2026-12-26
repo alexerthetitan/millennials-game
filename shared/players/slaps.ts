@@ -59,12 +59,12 @@ export const slapClip = (side: SlapSide, to?: Character) => side === 'face' ? to
 export const pullClip = (who: Character) => `Pull_${who[0].toUpperCase()}${who.slice(1)}`, PULLED_CLIP = 'PullVictim', SCRATCH_CLIP = 'Scratch', SLIP_CLIP = 'SlipFallGetUp';
 /** M-072: the walk by the ear, his for each of them and theirs. */
 export const earClip = (who: Character) => `Ear_${who[0].toUpperCase()}${who.slice(1)}`, EARWALK_CLIP = 'EarWalk';
-/** M-115a: his hammer; and the two who pull at the thermostat, filmed together (tools/moves/tug.mjs), and the steps back of whoever has won it. */
 /** M-131: the race (shared/act2/racing.ts, tools/moves/race.mjs); the red door (shared/act2/bodies.ts, tools/moves/door.mjs). */
 export const RACE = { push: 'RacePush', dive: 'RaceDive', grope: 'RaceGrope' } as const;
 export const DOOR = { look: 'DoorLook', dive: 'DoorDive', hush: 'DoorHush', bend: 'DoorBend', grab: 'DoorGrab' } as const;
-export const SMASH_CLIP = 'Smash', RESIST_CLIP = 'Resist', PULLER_CLIP = 'Tug', REEL_CLIP = 'Reel';
-const MORE = /^(Pull|Door|Race|Scratch$|SlipFallGetUp$|Ear|Smash$|Resist$|Tug$|Reel$|Scared$)/;
+/** M-115a: his hammer, how he goes over the chair and gets up again; theirs: the push, the hand on the thermostat, the steps back. */
+export const SMASH_CLIP = 'Smash', STAGGER_CLIP = 'Stagger', FALL_CLIP = 'Topple', RISE_CLIP = 'GetUpBack', SHOVE_CLIP = 'Shove', REACH_CLIP = 'Reach', STUMBLE_CLIP = 'Stumble';
+const MORE = /^(Pull|Door|Race|Scratch$|SlipFall(GetUp|Back)$|GetUpBack$|Ear|Smash$|Shove$|Reach$|Stumble$|Stagger$|Topple$|Scared$)/;
 const catches = async (who: Catcher): Promise<SlapClips> => {
   const [slap, moves] = await Promise.all([fetchClips(CATCH_FILES[who]), moveClips(who)]);
   // His attacks hold them both for a second: without them nothing would show.
