@@ -225,7 +225,9 @@ const freshStats = () => ({ /** M-123: deaths, and the ticks from each checkpoin
   // M-053: warnings and visits per floor, lectures that came of them.
   warned: [0, 0, 0], visits: [0, 0, 0], caught: 0, sweep: undefined as string | undefined,
   /** M-110: since when the wrench is on; oil poured, and how often he slipped on it. */
-  wrench: 0, oil: 0, fell: 0, dazed: 0 });
+  wrench: 0, oil: 0, fell: 0, dazed: 0,
+  /** M-145: the chases: which, the way through it, whether they got away. */
+  chases: [] as { id: string; since: number; parts: string[]; won?: boolean }[] });
 type Stats = ReturnType<typeof freshStats>;
 
 /** M-030: the bots, attachable to any Room with a round running: `sockets[i]` plays CHARACTERS[i]. Each server tick:
@@ -1035,6 +1037,13 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
       intent = walk(bot, pose, landmarks.patrol[quiet as RoomId]);
       send();
     });
+    if (state.moment?.kind === 'chase') {
+      const it = state.moment;
+      if (stats.chases.at(-1)?.since !== it.since) stats.chases.push({ id: it.id, since: it.since, parts: [] });
+      const seen = stats.chases.at(-1)!;
+      if (seen.parts.at(-1) !== it.part) seen.parts.push(it.part);
+      if (it.end) seen.won = it.end.won;
+    }
     if (!(state.act === 3 && offCameras(sebi))) lastSeen = { x: sebi.x, z: sebi.z };
     if (process.env.TRACE2 === String(index) && tick % (10 * HZ) === 0) {
       console.log(min(tick), state.temperature + '°', sebi.state, roomAt(sebi), JSON.stringify(state.heat), 'win', state.windows.join(','), '|',
@@ -1221,6 +1230,11 @@ console.log('scares in ' + scared.length + ' rounds: ' + hits.length + ' (' + ki
   + ') · false alarms ' + falses.length + ' (' + kindsOf(falses) + ') · Adiță ' + scared.filter((s) => s.hits.some((h) => h.id === 'adita')).length
   + ' · Marică\'s PC ' + scared.filter((s) => s.hits.some((h) => h.id === 'pc')).length
   + ' · shortest gap before one, s: ' + Math.min(...scared.flatMap((s) => s.clock.flatMap((c, i) => i && KINDS.includes(c.by as Scare) && s.clock[i - 1].by !== 'catch' ? [(c.tick - s.clock[i - 1].tick) / HZ] : []))).toFixed(0));
+for (const id of ['struggle', 'race', 'redDoor', 'bookcase']) {
+  const all = results.flatMap((r) => r.chases.filter((c) => c.id === id)), last = new Map<string, number>();
+  for (const { parts } of all) last.set(parts.at(-1)!, (last.get(parts.at(-1)!) ?? 0) + 1);
+  console.log('chase ' + id + ': ' + all.length + ' in ' + results.filter((r) => r.chases.some((c) => c.id === id)).length + ' of ' + results.length + ' rounds, lost ' + all.filter((c) => c.won === false).length + ', ends at ' + [...last].map(([part, n]) => part + ' ' + n).join(', '));
+}
 // M-085: what the players said (server/chatter.ts), and Sebi's share of new lines.
 const logs = results.map((r) => r.chatter!.log), spoken = logs.flat();
 const momentOf = (id: string) => /^D/.test(id) ? 'exchange' : PLAYER_LINES[id].moment;
