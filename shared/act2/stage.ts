@@ -110,7 +110,7 @@ export const EDGE = { x: 1.42, z: 2.56 }, TEAR = { from: .5, over: .45 } as cons
 export const tears = (t: number) => {
   const part = (from: number, over: number) => { const u = Math.max(0, Math.min(1, (t - from) / over)); return u * u * (3 - 2 * u); };
   // It comes to his hands a little as they shut on it, then goes.
-  return { x: 0, z: .1 * part(.12, .25) - .72 * part(TEAR.from, TEAR.over) };
+  return { x: 0, z: .1 * part(.34, .16) - .72 * part(TEAR.from, TEAR.over) };
 };
 /** Where the cloth hangs for a camera that sees somebody behind it: metres from its own place, and turned (about its middle). From behind,
  *  its edge is in the picture; from the side it stands a little open to the camera, or it would be a post. `t`: seconds he has been at it. */

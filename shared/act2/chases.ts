@@ -55,6 +55,6 @@ export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
     foundUnder: { do: 'watch', ticks: 40, next: 'away' },
     // He was down there already: the same shot goes on.
     foundLow: { do: 'watch', ticks: 40, next: 'away' },
-    foundBehind: { do: 'watch', ticks: 28, next: 'away' },
+    foundBehind: { do: 'watch', ticks: 25, next: 'away' },
   } },
 };

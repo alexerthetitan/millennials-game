@@ -134,10 +134,10 @@ export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip 
           Left: { share: 1, held: was ? 1 : smooth((g - .5) / .5), loose: .3, grasp: { at: LEANS, fingers: [-.3, -.1, -1], palm: [0, -1, 0], elbow: [-.8, .5, .3] } } } };
       } else if (g >= 0) {
         // His right hand closes round the edge of the cloth, where the camera sees it, and flings it aside; then he looks at them.
-        const holds = smooth(g / .35), lets = TEAR.from + TEAR.over * .7, off = smooth((g - lets) / .35), z = EDGE.z + Math.max(-.4, tears(g).z);
+        const holds = smooth(g / .35), lets = TEAR.from + TEAR.over * .7, off = smooth((g - lets) / 1.2), z = EDGE.z + Math.max(-.4, tears(g).z);
         his = pose('sebi', DOOR.grab, g < .8 ? g * 1.1 : .88 + (g - .8) * .25, smooth(g / .25));
         if (his) his.work = { bare: true, upright: 0, look: { at: [1.12, 1.45, 2.63], share: smooth((g - .1) / .2) },
-          holds: { Right: g < .27 || g > lets + .1 ? 'Open' : 'Fist' }, hands: {
+          holds: { Right: g < .27 ? 'Open' : 'Fist' }, hands: {
           Right: { share: 1, held: holds * (1 - .5 * off), grasp: { at: [EDGE.x - .06, 1.36, z + .03], fingers: [-.2, .75, .65], palm: [-1, 0, -.1], elbow: [.2, -1, -.6] } } } };
       }
     }

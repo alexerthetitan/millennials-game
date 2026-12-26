@@ -1340,6 +1340,6 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **His hand under the bed lies on the floor** (put there over the filmed body, 77_08) and he bends 26 degrees lower than the filmed man, who had no bed before him.
 - **Found under the bed**: his hand comes to the camera, opens and shuts, and the camera is pulled 20 cm towards him; then the cut to the game's ordinary catch.
 - **The curtain before a camera has its own light** (`shared/curtains.ts` litFromFront): its wall side is baked black, so there it takes the light of one fold on the room's side; and only the outsides of the cloth are drawn. As it hangs in the game it looks as before.
-- **He tears it aside with one hand**, the one next to it, and the part ends as soon as he looks at them (1.4 s).
+- **He tears it aside with one hand**, the one next to it, and the part ends as soon as he looks at them (1.25 s).
 - **Found at HUSH under the bed has its own part** (`foundLow`): the shot goes on, he is down there already.
 - **From behind the curtain its edge is in the picture** (this replaces "the camera stands just before the cloth"), and it goes aside in his shut hands.

@@ -61,8 +61,8 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
         b.classList.toggle('off', it!.picked !== undefined && it!.picked !== i);
       });
       if (part.do === 'choose') ways.style.setProperty('--left', String(Math.max(0, 1 - t / part.ticks)));
-      // The ring to press comes before how the last one went.
-      const mark = it.marks?.find((m) => m.hit === undefined && tick >= m.at - CHASE.lead && tick <= m.at + slack) ?? it.marks?.findLast((m) => tick < (m.hit === undefined ? m.at + slack : m.said ?? m.at) + SHOWN && (m.hit !== undefined || tick > m.at)), holds = part.do === 'hold';
+      // The ring to press comes before how the last one went. One gone by stays until the server has said so, or it would go out for a moment.
+      const mark = it.marks?.find((m) => m.hit === undefined && tick >= m.at - CHASE.lead && tick <= m.at + slack) ?? it.marks?.findLast((m) => m.hit === undefined ? tick > m.at : tick < (m.said ?? m.at) + SHOWN), holds = part.do === 'hold';
       press.hidden = !mark && !(holds && t >= 0);
       if (press.hidden) return;
       if (part.do === 'press' || part.do === 'hold') text(word, words[part.word]);
