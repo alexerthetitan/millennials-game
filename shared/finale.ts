@@ -29,7 +29,7 @@ export const FINALE = {
   /** A door barred against him holds so long. */
   barTicks: 8 * HZ,
   /** Alone, with nobody to throw it to: he runs slower and strikes less often, and it heats faster. */
-  soloChase: 1.4, soloBlowTicks: 16 * HZ, soloHoldTicks: 10 * HZ,
+  soloChase: 1.4, soloBlowTicks: 16 * HZ, soloHoldTicks: 7 * HZ,
   /** How long a goal stays on the screens. */
   askTicks: 3 * HZ,
 } as const;
@@ -41,7 +41,7 @@ export const GRIP = { x: 0, z: 0 };
 /** Where it is while they pull, in the air over that corner; `ux`, `uz`: the way from whoever grabs it. */
 export const TUG = { x: 0, y: 1.04, z: 0, ux: 1, uz: 0 };
 /** Metres whoever pulled stumbles back from GRIP: with it, or without (players/wrestling.ts plays the steps). */
-export const STUMBLE = { won: .6, lost: .3 } as const;
+export const STUMBLE = { won: .6, lost: .6 } as const;
 const onTable = () => {
   const { x, z, d } = furniture.find((f) => f.id === 'kitchenTable')!.box;
   Object.assign(SMITH, { x: x + .24, z: z + d + .29 });

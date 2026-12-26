@@ -42,8 +42,9 @@ import { ANOMALIES, DIGIT_ROOMS, floorOf, HOME, PADLOCK, SEARCHED, TOP, GRANNY }
 import { ANVIL, FINALE } from '../shared/finale.ts';
 import { clearLine } from '../shared/level/plush.ts';
 import { climbTo as overStairs } from './climb.ts';
-import { clues, redPoints } from '../shared/level/red.ts';
+import { nooks, redPoints, type NookId } from '../shared/level/red.ts';
 import { partOf, type ChaseView } from '../shared/chases.ts';
+import { listening } from '../shared/door.ts';
 
 const rounds = Number(process.argv[2]) || 20;
 // FROM=<n>: start at round n (the same seeds as in one long series), to split a series over several processes.
@@ -55,8 +56,8 @@ if (process.env.PACE) (PACE as unknown as number[])[players - 1] = Number(proces
 /** M-108: SEARCH=20: seconds at each clue of the red room; people take longer than a bot's 7. */
 const SKILL = {
   /** M-115a: how long until it throws, how far off (radians, both sides together), how long until it takes it. */
-  tapRate: +(process.env.TAPS ?? 4.5), /** M-128: how often a press of a chase comes in time, and a choice at all. */ pressHit: +(process.env.CHASE ?? .85), answers: .95, throwTicks: .7 * HZ, throwOff: .5, grabTicks: .4 * HZ,
-  wrongClue: .2, searchTicks: +(process.env.SEARCH ?? 7) * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
+  tapRate: +(process.env.TAPS ?? 4.5), /** M-115b: touches a second in the quiet, by mistake. */ fidget: +(process.env.FIDGET ?? .06), /** M-128: how often a press of a chase comes in time, and a choice at all. */ pressHit: +(process.env.CHASE ?? .85), answers: .95, throwTicks: .7 * HZ, throwOff: .5, grabTicks: .4 * HZ,
+  searchTicks: +(process.env.SEARCH ?? 7) * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
   /** How often the team catches the TV naming the thermostat's new room in its 2 s. */
   catchShown: .6,
   /** Act 3 hunts: the cameras lose him; a bot still hears/sees him this close. */
@@ -217,7 +218,7 @@ interface Bot {
 }
 
 const freshStats = () => ({ /** M-123: deaths, and the ticks from each checkpoint to the loss that was played again. */ deaths: 0, again: [] as { place: string; ticks: number }[], ten: 0, flip: 0, ice: 0, broken: 0, hung: 0, end: 0, lectures: 0, captures: [] as Capture[], ghosts: 0, wrong: 0, windows: 0, lures: 0,
-  opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', scares: undefined as Room['scares'] | undefined, shades: undefined as Room['shades'] | undefined, chatter: undefined as Room['chatter'] | undefined, sebiLines: [] as string[], result: 'clock' as string,
+  opened: 0, offs: 0, moves: 0, radiatorTicks: 0, polls: 0, stars: undefined as number | undefined, changes: '', scares: undefined as Room['scares'] | undefined, house: '', shades: undefined as Room['shades'] | undefined, chatter: undefined as Room['chatter'] | undefined, sebiLines: [] as string[], result: 'clock' as string,
   // M-032: the tick the climb first showed each floor (0 = the front door opens), when it ended (the door shuts),
   // whether the top floor sent them back, the last floor reached, and why a lost round was lost.
   pages: 0, slips: [0, 0, 0], /** M-119: her evening: adverts, looks, attacks at the end, throws. */ hers: { breaks: 0, glances: 0, ends: 0, grips: 0 }, floorAt: [] as number[], climbEnd: 0, slam: 0, all: 0, floor: -1, lost: '',
@@ -739,7 +740,7 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
     const sebi = state.sebi!;
     const red = state.red;
     const hunting = sebi.state === 'GoToThermostat' || sebi.state === 'EjectPlayer';
-    const iceBroken = (red?.found.length ?? 0) >= REDROOM.need;
+    const iceBroken = (red?.hits ?? 0) >= REDROOM.blows;
     if (state.temperature >= 10 && !stats.ten) stats.ten = tick;
     if (state.act === 3 && !stats.flip) stats.flip = tick;
     if (red?.thermostat === 'ice' && !stats.ice) stats.ice = tick;
@@ -784,6 +785,8 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
       const send = () => room.input(bot.socket, { ...intent, seq: ++bot.seq, hold, breath });
       // M-115a: everybody taps, `tapRate` times a second, ghosts and whoever is locked up too.
       if (state.moment?.kind === 'chase') { chased(state.moment, bot.socket, CHARACTERS[i], state.tick); send(); return; }
+      // M-115b: still while he listens; once in a while somebody's thumb goes on a second too long.
+      if (state.moment?.kind === 'door' && listening(state.moment.door!, state.tick)) { if (random() < SKILL.fidget / HZ) room.tap(bot.socket); send(); return; }
       if (state.moment) { if (!state.moment.end && random() < SKILL.tapRate / HZ) room.tap(bot.socket); send(); return; }
       if (me.ghost) { send(); return; }
       // A lecture: answer after a second of thought.
@@ -846,10 +849,10 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
       const hideHere = () => {
         if (onStairs(pose)) return false;
         const here = inRed(pose) ? 'red' : roomAt(pose);
-        const spots = hideSpots.filter((s) => inRed(pose) ? s.id.startsWith('red') : !s.id.startsWith('red') && spotRoom.get(s.id) === here);
+        const spots = hideSpots.filter((s) => spotRoom.get(s.id) === here);
         const spot = spots.filter((s) => !room.placeShut(s.id)).sort((a, b) => far(middle(a.box), pose) - far(middle(b.box), pose))[0];
         if (!spot) return false;
-        const at = inRed(pose) ? { x: middle(spot.box).x, z: middle(spot.box).z + (spot.id === 'redBed' ? 1.3 : 0) } : approach(spot.box, here as never);
+        const at = approach(spot.box, here as never);
         intent = walk(bot, pose, at, true);
         room.hide(bot.socket, spot.id);
         bot.away = 2 * HZ;
@@ -858,7 +861,6 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
 
       // ── Inside the red room ──
       if (inRed(pose)) {
-        if (sebi.state === 'RedCheck' || sebi.check?.spot === 'red') { hideHere(); send(); return; }
         // M-055: whoever carried it was caught in here: it lies where they stood.
         if (red?.thermostat === 'floor' && red.at && inRed(red.at) && !me.carrying) {
           intent = walk(bot, pose, red.at);
@@ -871,20 +873,25 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
           intent = walk(bot, pose, redPoints.stand);
           if (far(pose, redPoints.stand) < .35) room.use(bot.socket, { kind: 'take', yaw: face(pose, redPoints.ice), id: 'thermostat' });
         } else {
-          if (!bot.clue || red!.found.includes(bot.clue)) {
-            const wrong = random() < SKILL.wrongClue;
-            const left = clues.filter((c) => red!.drawn.includes(c.id) !== wrong && !red!.found.includes(c.id));
-            bot.clue = left[Math.floor(random() * left.length)]?.id;
+          // M-117: one place after the other until the hammer turns up, then the ice.
+          if (red!.hammer) bot.clue = undefined;
+          else if (!bot.clue || red!.searched.includes(bot.clue as NookId)) {
+            const left = nooks.filter((nook) => !red!.searched.includes(nook.id));
+            bot.clue = (left.find((nook) => nook.id === red!.glint) ?? left[Math.floor(random() * left.length)])?.id;
             bot.search = SKILL.searchTicks;
           }
-          const clue = clues.find((c) => c.id === bot.clue);
-          if (clue && --bot.search <= 0) {
-            const stand = standBy(clue);
+          const nook = nooks.find((n) => n.id === bot.clue);
+          if (red!.hammer) {
+            intent = walk(bot, pose, redPoints.stand);
+            if (far(pose, redPoints.stand) < .35) room.use(bot.socket, { kind: 'ice', yaw: face(pose, redPoints.ice), id: 'ice' });
+          } else if (nook && --bot.search <= 0) {
+            const stand = standBy(nook);
             intent = walk(bot, pose, stand);
             if (far(pose, stand) < .3) {
-              room.use(bot.socket, { kind: 'clue', yaw: face(pose, clue), id: clue.id });
-              if (!red!.drawn.includes(clue.id)) stats.wrong++;
-              bot.clue = undefined;
+              // Close by, but the place itself may still be out of reach: the last steps slowly.
+              hold = far(pose, nook) < nook.reach - .05;
+              const step = march(pose, nook), slow = hold ? 0 : .4;
+              intent = { ...step, x: step.x * slow, z: step.z * slow, yaw: face(pose, nook) };
             }
           }
         }
@@ -1109,6 +1116,8 @@ function simulate(index: number) {
   room.navigate('select');
   room.navigate(1);
   if (process.env.LIFT !== '0') room.prepared('tv', true);
+  // M-123: MERCY=1: whoever he catches after Baia 2 has been used goes in there again, as in the game until M-128's struggle is on.
+  room.mercy = process.env.MERCY === '1';
   let bots = drive(room, sockets, index);
   const story = room as unknown as { deaths: { safe?: { place: unknown } } };
   let place: unknown, since = 0;
@@ -1136,6 +1145,7 @@ function simulate(index: number) {
   Math.random = real;
   bots.stats.scares = room.scares;
   bots.stats.shades = room.shades;
+  bots.stats.house = Object.keys(room.house.view() ?? {}).join('+');
   bots.stats.chatter = room.chatter;
   bots.stats.sebiLines = said;
   return bots.stats;
@@ -1205,9 +1215,11 @@ console.log('captures per round ' + (all.length / rounds).toFixed(2) + ' · firs
 const scared = results.flatMap((r) => r.scares && r.flip ? [r.scares] : []), hits = scared.flatMap((s) => s.hits.filter((h) => KINDS.includes(h.id as Scare))), falses = scared.flatMap((s) => s.falses);
 const kindsOf = (list: { id: string }[]) => KINDS.map((k) => k + ' ' + list.filter((h) => h.id === k).length).join(', ');
 const sighted = results.flatMap((r) => r.shades && r.flip ? [r.shades.seen] : []), sightings = sighted.flat();
-console.log('silhouettes in ' + sighted.length + ' rounds: ' + sightings.length + ' (per round ' + [0, 1, 2, 3, 4].map((n) => n + '×' + sighted.filter((s) => s.length === n).length).join(' ') + '), ' + sightings.filter((s) => !s.who).length + ' on the TV, ' + sightings.filter((s) => s.omen).length + ' meant to have a scare after them');
-console.log('scares in ' + scared.length + ' rounds: ' + hits.length + ' (' + kindsOf(hits) + '; per round ' + [0, 1, 2, 3].map((n) => n + '×' + scared.filter((s) => s.hits.filter((h) => KINDS.includes(h.id as Scare)).length === n).length).join(' ')
+console.log("the house's own events (M-112): " + ['peek', 'eyes', 'crawl'].map((id) => id + ' ' + results.filter((r) => r.house?.includes(id)).length).join(', ') + ' of ' + results.length + ' rounds');
+console.log('silhouettes in ' + sighted.length + ' rounds: ' + sightings.length + ' (per round ' + [0, 1, 2, 3, 4].map((n) => n + '×' + sighted.filter((s) => s.length === n).length).join(' ') + '), ' + sightings.filter((s) => !s.who).length + ' on the TV');
+console.log('scares in ' + scared.length + ' rounds: ' + hits.length + ' (' + kindsOf(hits) + '; per round ' + [0, 1, 2, 3, 4].map((n) => n + '×' + scared.filter((s) => s.hits.filter((h) => KINDS.includes(h.id as Scare)).length === n).length).join(' ')
   + ') · false alarms ' + falses.length + ' (' + kindsOf(falses) + ') · Adiță ' + scared.filter((s) => s.hits.some((h) => h.id === 'adita')).length
+  + ' · Marică\'s PC ' + scared.filter((s) => s.hits.some((h) => h.id === 'pc')).length
   + ' · shortest gap before one, s: ' + Math.min(...scared.flatMap((s) => s.clock.flatMap((c, i) => i && KINDS.includes(c.by as Scare) && s.clock[i - 1].by !== 'catch' ? [(c.tick - s.clock[i - 1].tick) / HZ] : []))).toFixed(0));
 // M-085: what the players said (server/chatter.ts), and Sebi's share of new lines.
 const logs = results.map((r) => r.chatter!.log), spoken = logs.flat();

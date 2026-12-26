@@ -13,8 +13,10 @@ const WAIT_MS = 500;
 const RATTLE = .03, RATTLE_MS = 260;
 /** M-055: forced from inside, it jumps further. */
 const SHOVE = .055;
+/** M-115a: in the film camera's picture it swings this much wider, out past the edge, and is gone only there. */
+const WIDER = 1.25;
 
-interface Door { id: string; pivot: THREE.Group; turn: number; /** 0 shut … 1 open. */ t: number; open: boolean; since: number; slam: boolean; rattle: number; shove?: boolean }
+interface Door { id: string; pivot: THREE.Group; leaf: THREE.Object3D; turn: number; /** 0 shut … 1 open. */ t: number; open: boolean; since: number; slam: boolean; rattle: number; shove?: boolean; /** The film camera has the picture: clear(). */ filmed?: boolean }
 
 export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent: THREE.Object3D) {
   const list: Door[] = [];
@@ -46,7 +48,7 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
     leaf.updateMatrix();
     // Rotation about y that takes `along` to `out`.
     const turn = h.max * Math.sign(h.along.z * h.out.x - h.along.x * h.out.z);
-    list.push({ id, pivot, turn, t: 0, open: false, since: -Infinity, slam: false, rattle: 0 });
+    list.push({ id, pivot, leaf, turn, t: 0, open: false, since: -Infinity, slam: false, rattle: 0 });
   }
   let last: number | undefined, floor: number | undefined, bang: number | undefined;
 
@@ -57,6 +59,10 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
     const slip = h.tuck * (smooth(angle, 0, .07) - smooth(angle, .42, .7)), c = Math.cos(turned) * slip, s = Math.sin(turned) * slip;
     d.pivot.position.set(h.x - h.along.x * c - h.out.x * s, 0, h.z - h.along.z * c - h.out.z * s);
   };
+  /** Where it is drawn: as it swings (eased), or wider for the film camera. */
+  const wide = (d: Door) => eased(d) * (d.filmed ? WIDER : 1);
+  /** M-115b: pushed in from behind by so many radians, though it is shut. */
+  let leant: { id: string; by: number } | undefined;
   const eased = (d: Door) => d.slam ? 1 - (1 - d.t) ** 2 : d.t * d.t * (3 - 2 * d.t);
 
   /** `now`: the round's clock (it stands still in a pause). */
@@ -72,7 +78,7 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
     for (const d of list) {
       // M-108: the red door lets Sebi out; it stays shut in `closed`.
       const open = !state.closed.includes(d.id) || d.id === RED.door && state.sebi?.door === 'red';
-      if (jump) { Object.assign(d, { open, t: open ? 1 : 0, rattle: 0 }); pose(d, d.t); continue; }
+      if (jump) { Object.assign(d, { open, t: open ? 1 : 0, rattle: 0 }); pose(d, wide(d)); continue; }
       if (open !== d.open) {
         Object.assign(d, { open, since: now, slam: !open && state.slam === d.id, rattle: 0 });
         // The two kinds of swing ease differently: start from the angle it stands at.
@@ -87,7 +93,8 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
         if (!d.t && d.slam) Object.assign(d, { rattle: now, shove: false });
       } else if (shoved && d.id === LOCKUP.room && !open) Object.assign(d, { rattle: now, shove: true });
       const shake = d.rattle && now - d.rattle < RATTLE_MS ? 1 - (now - d.rattle) / RATTLE_MS : 0;
-      pose(d, eased(d) + (shake ? (d.shove ? SHOVE : RATTLE) * shake * Math.abs(Math.sin((now - d.rattle) / 28)) : 0));
+      if (leant?.id === d.id && leant.by) { pose(d, 0); d.pivot.rotation.y = Math.sign(d.turn) * leant.by; continue; }
+      pose(d, wide(d) + (shake ? (d.shove ? SHOVE : RATTLE) * shake * Math.abs(Math.sin((now - d.rattle) / 28)) : 0));
     }
   }
   /** Is this body between the leaf's last place and its next one? */
@@ -100,10 +107,14 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
 
   return {
     update,
+    /** Before `update`: it gives by so much, or no longer. */
+    lean(id: string, by: number) { leant = by ? { id, by } : undefined; },
     /** Stand still at once: 0 shut, 1 open. */
     set(id: string, t: number) { for (const d of list) if (d.id === id) { d.t = t; d.open = t > .5; pose(d, t); } },
     /** A TV feed draws only the doors of the rooms in its picture. */
     show(seen: ReadonlySet<RoomId>) { for (const d of list) d.pivot.visible = DOOR_ROOMS.get(d.id)!.some((room) => seen.has(room)); },
+    /** M-115a: a wide open leaf that stands in the film camera's picture, out of it (and back). */
+    clear(id: string, on: boolean) { for (const d of list) if (d.id === id) { if (on !== !!d.filmed) { d.filmed = on; pose(d, wide(d)); } d.leaf.visible = !(on && d.t === 1); } },
     ids: list.map((d) => d.id),
   };
 }

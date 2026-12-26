@@ -6,22 +6,83 @@ Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66
 - Step 2, part 2 DONE (26 Dec): the red door with filmed motion, both misses, sounds; card/m-128 daa948f joined. Films: `logs/m131/film30.sh NAME SCENES WHO` (30 a second, TV and phone, CHECK=1 with M-135's body.ts), sound `mix.py`. Waits for the checker (logs/m131/FOR-CHECKER.md).
 - Step 2, part 3 DONE (26 Dec, aee7ab1): round 2 of the red door after the checker's FAIL (round 3, fd7b003, passed, then taken back: the whole film is judged in round 4): the hand under the bed (not found, found), the curtain torn aside, a missed HUSH that is seen, Sebi's walk from M-138 (8983453: grounded.ts, stances.ts, standing.ts as they are there). At the join with M-138 the line `Object.assign(TREADS` in shared/sebi/rig.ts goes out: its setoff.ts plants his feet when he turns.
 - Step 2, part 4 DONE (26 Dec): round 4 of the red door: his fist stays on the edge of the cloth until the cut with a straight wrist, the cloth keeps its bulge while he tears; a hidden player keeps both hands at their mouth to the end; Sebi does not talk with his hands in a chase of act 2 (`handsBusy`). Tool: film30.ts stops the pages before it holds the server (else everybody stutters for seconds). The film is made by logs/m131/xer19.sh; waits for the checker (logs/m131/FOR-CHECKER.md). Round 5: the checker failed only the getting up after "bed, not found" (his arm through his knee): he is .22 s further up when he turns (`AHEAD`, bodies.ts); film logs/m131/out/x/19 Usa rosie 5.mp4. NEXT: the race the same way (begun: shared/act2/racing.ts, tools/moves/race.mjs).
-- NEXT: the race the same way, after the check; the falling table waits for M-128's falling case.
-- Next: build the motions in and film every miss, only after the coordinator says that Xer likes number 6; then the checker (card/m-135, body.ts) and a FOR-CHECKER.md.
+- The red door PASSED (round 5). The race: round 2 failed on two short moments (his hand through the living room door, a fist at the catch); both repaired, and his knee on the rug.
+- 26 Dec: main 350ea6d (M-142's new look) joined.
+- NEXT: "24 Cursa.mp4" whole with the new look, the short film for the checker (logs/m131/FOR-CHECKER.md); into main on the coordinator's word.
+
+# Run (2026-12-25): M-117 the red room, the hammer and the body in the bed · IN PROGRESS
+Branch card/m-117 (logs/.wt/m-117), main d448034 and card/m-128 5e833a6 (with M-123, M-115a a3b9275) joined. Not pushed; into main only on the coordinator's word. Card: vault Handoff/Task 117. Choices: docs/DECISIONS.md, M-117.
+Xer refused the first clip (neck, anatomy); repaired: head and back in shared/bedlook.ts (limits of a neck, never fast), hands on the thighs, stands up all the way, new blanket (tools/redbed). Clips in real time: main folder, `logs/m117/films.sh NAME klax:me:.28:0 klax:tv:0:0`. Round 4 failed on Alex's sway, the head while bending and the last pose; all three repaired (DECISIONS). Round 5 failed on the TV clip (a shadow and the blanket at a cut), repaired; M-115a's film light up to 490a90f joined. Round 6 asked for.
+- DONE, step 1, the rules: shared/possessed.ts, shared/level/red.ts, server/bed.ts, `visiting()`/`caughtInRed()` in server/room.ts, bots. Tests: tests/m117-redroom.test.ts.
+- DONE, steps 2 and 3, the pictures: shared/redbed.ts (tools/redbed), `possessed()` in shared/moment.ts, the black (`blackOut`), `hammerModel`/`carry` in shared/players/hammering.ts, client/hand.ts. Tests: tests/m117-redbed.test.ts. Real pages: main folder, `logs/m117/run.sh NAME room|live|perf SECONDS 23900` (`WHO=`, `LAP=1`, `FLEE=1`, `BODY=1`).
+- DONE, step 4, checks: Opus review (9 findings, all fixed), bots 20 rounds each with 1 to 4 players (no round stuck; in and out with the thermostat in 35 s, 55 s at worst; sim-run's own walk to the bed place repaired).
+- Checker's round 7: PASS (all of it). The pages' clock repaired for the whole game (`timeline()` in shared/interpolation.ts); an ordinary walk filmed with it (main folder, `logs/m117/run.sh NAME walk 400 24900`), bots 120/120 and 20/20.
+- NEXT: the coordinator looks at the clips; then join M-115a's last commit, into main on the coordinator's word; report.
+# Run (2026-12-25): M-115b the ending's door · IN PROGRESS, not in main
+Branch card/m-115b (logs/.wt/m-115b), card/m-128 (5e833a6) joined. Not pushed; nothing goes into main before Xer has said yes to the look (the old clip was withdrawn; the new movement passed the check with one, the clip with four comes next). What is where: docs/cards/M-115b.md. Choices: docs/DECISIONS.md, M-115b. Tests: tests/m115b-door.test.ts.
+- DONE: rules, bodies, camera, lamp, bar, sounds, sensor, bots' taps.
+- DONE since: new filmed movement (pushing.ts), the TV's wall no longer burnt out, m-137 (trousers; main d448034 with it) joined. The Santas' film stays seen after a return to a checkpoint.
+- DONE since: reviewer, palms by their own skin, card/m-137 4f03c8c joined, all 15 line-ups of the game measured (logs/m115b/every.sh).
+- DONE since: the door shut in the first picture, a blow that hits and dies away, film pictures drawn every time on a slow TV; card/m-115a's 00c781f, 34795e0, 490a90f picked (eyes, scalp, Sebi's skin after a film).
+- card/m-115a 6b34f6b joined: the TV's shot has the shared film light (FILM); the door's own lamp (HOLD) is only for ghosts' phones now.
+- NEXT: the film from the real TV page is made (logs/m115b/real/all.sh, picture by picture, with sound): animation checker round 7, Xer's yes, report. Never film for Xer on the stage (shoot2.mjs): its materials are not the game's.
 
 # Run (2026-12-25): M-128 chases with choices · the machine and the short struggle are built, not in main
 Branch card/m-128 (logs/.wt/m-128), card/m-123 (de8fc99) joined: goes into main right after it. The struggle took the place of `Room.mercy`; after a return it is easier (`returns` in server/chase.ts). Not pushed. What is where, how to add one: docs/cards/M-128-chases.md. Choices: docs/DECISIONS.md, M-128. Plan of all twelve: vault Codex/Notes/Plan - Chases with choices 2026-12-25.
 - Real pages: `WHO=rada TREE=$PWD bash logs/m128/run.sh tussle tussle 400`, pictures in logs/m128/out/tussle.
 - NEXT: a new trial clip of number 6 (Xer: the movement needs work, no high-pitched sound; logs/m128/shot, play.ts). Number 6 goes into the game only after Xer's yes to the clip.
+# Run (2026-12-25): M-125 Marică's PC, a retro game and one scare · BUILT AND CHECKED, waits for the coordinator's turn
+Branch card/m-125 (logs/.wt/m-125), main 3c87259 (with M-112) joined. Not pushed. Merge only on the coordinator's word. Choices: docs/DECISIONS.md, M-125.
+- The little game: shared/arcade (`game.ts` rules, `draw.ts`, `sound.ts`), on the player's page in client/pc.ts, on the monitor in the room in shared/pc.ts. The three tips and server/pc.ts are gone.
+- When: server/haunted.ts, `haunting()` in server/room.ts; 45 s apart by `room.moments`. In the snapshot: `haunted`, `smashed`.
+- On every page: shared/arcade/film.ts (the full page, and `createFingers`), used by client/play.ts and host/main.ts.
+- Tests: tests/m125-arcade.test.ts. Real pages: `logs/m125/run.sh NAME wired 420 31000` from the main folder. Bots: scripts/sim-run.ts prints how often it came.
+- The gaming chair has no back in the picture of who sits on it (shared/seat-back.ts, tests/m125-seat-back.test.ts).
+- NEXT: Xer hears the film without scream and hit (whispers with the fingers, the glass stays), Xer's yes, then the merge. Film: `logs/slot.py M-125 timeout 600 node logs/m125/clip.ts` (ROOT, OUT, PORT_SHIFT=31000), then `logs/m125/cut.py OUT.mp4` in its folder. The clips' tools: tools/arcade.
 
 # Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · DONE, waits for its turn to join main
 **Round 3 of the repairs (26 Dec).** The checker's round 2 said FAIL (the pull, both endings, the TV's light). Done since 2b35c2b: a filmed pull with both hands (CMU 18_06) in heaves, filmed steps back (76_11, clip `Reel`) after a win and one after a loss, a visible loss (he drags it back, the camera follows, the blow comes 17 ticks later, the picture stays 1.5 s), one real light for every film picture on the TV (`lamp.film`), cracks and a flicker with each blow, Sebi off the cupboard (`STAND`).
-Next: stills to the checker, then the numbers and films for all four players. The join with main d448034 is at refs/join/m-115a (made on 2b35c2b): do it again on the final commit.
-Branch card/m-115a (logs/.wt/m-115a), main 0a52f66 (M-136) joined. Not pushed, not in main yet: round 2 of the animation checker (logs/m115/pose/FOR-CHECKER.md), then Xer on the new clip, then the coordinator gives the turn. Choices: docs/DECISIONS.md, M-115a.
+
+**Now:** the animation checker said PASS on 6f47d6a; main d448034 is joined after it (f45eaef), check and bots done (docs/DECISIONS.md), Xer's clip "17 Ciocanul.mp4" is with the coordinator (films: logs/m115/clip17.sh, cut17.py). Waits for Xer's yes, then the coordinator's turn, before M-123. The last review's findings are all repaired and looked at in the real pages (logs/m115/look8.sh). Then the TV's burnt out cameras from 16 to 20 °C (found by M-139): `CAMERA_LIT` in shared/level/look.ts; stills: logs/m115/light.sh.
+
+Branch card/m-115a (logs/.wt/m-115a), main d448034 (M-056b, M-109b, M-112, M-127, M-136) joined. Not pushed, not in main yet. 26 Dec: light 6b34f6b, 00c781f, 34795e0 (M-115b, M-117, M-128, M-129 take them); after it the bigger heaves, the wreck, the smooth clock. Review, bots, measurements of all eight cases (logs/m115/check/r4-all.txt) and films (logs/m115/send/r4) are done; the checker's full round failed by three things in the pull (it flew to the hands, the loser looked at the ceiling, Sebi's grip), repaired; a short round on these is asked for. After PASS: join main, check, one look in a browser, last clips to the coordinator, vault report; merge only on the coordinator's turn. Before: round 2 of the animation checker (logs/m115/pose/FOR-CHECKER.md), then Xer on the new clip, then the coordinator gives the turn. Choices: docs/DECISIONS.md, M-115a.
 - DONE: rules (shared/finale.ts, server/finale.ts, `ending()` in server/room.ts and server/sebi.ts, shared/level/throw.ts), phone, TV, sounds, texts, bots (`finale()` in scripts/sim-run.ts). Tests: tests/m115-finale.test.ts. Bots, the ending only: `node logs/m115/end.mjs ROUNDS PLAYERS`.
 - The hammer is a full-screen moment with taps (shared/moment.ts, server/moment.ts, shared/momentbar.ts): docs/cards/M-115-moment.md. Real pages and clips of it: `logs/m115/look3.sh`. The filmed pull: tools/moves/tug.mjs (again after pack.mjs).
 - Reviewed, findings fixed. Pictures: `logs/m115/look.sh` (its copy of the game: logs/m115/shot; `fit.sh` fits the blow). Report: vault Codex/Reports/M-115a - report.md.
 - NEXT, M-115b: the door goes into `home()` in server/room.ts, as a second moment.
+
+# Run (2026-12-26): M-138 standing and setting off · steps 1 and 2 DONE, waiting for the animation check (logs/m138/FOR-CHECKER-5.md)
+Branch card/m-138 (logs/.wt/m-138), from card/m-137 2965d21. Not pushed, not joined. Choices: docs/DECISIONS.md, M-138.
+- Step 1, arms down in the standing clip of Sebi and Rada: shared/characters/standing.ts, tools/moves/hang.ts, tests/m138-standing.test.ts.
+- Step 1b DONE, Rada's hand to his hat (`IdleHat`) begins and ends with the same hanging arms: `CLIPS` in the same file. Then taken out of the game (DECISIONS): Rada no longer plays it.
+- Step 2, no more turning on the spot in three frames: shared/characters/setoff.ts, called from both rig.ts; tests/m138-setoff.test.ts.
+- Step 2b, stops as in main (three tries at a last step failed the check), and no flash on the TV's wall of cameras (shared/players/actor.ts).
+- Step 2c, Rada, Klax and Marica stand upright, Klax without his bow: standing.ts `UPRIGHT`, solved by tools/moves/upright.ts.
+- Step 2d, the other stances (Idle02, IdleF01, IdleArms, Sebi's IdleWatch) upright on Idle01's feet: `shared/characters/stances.ts`.
+- Step 2e, Sebi at a corner: covered by `setoff.ts` already, a test added, no game code changed. Films and `logs/m138/FOR-CHECKER-6.md` are with the checker; then Xer's yes and the merge turn.
+- Step 2f, folded arms fold in 0.55 s; the players' MxPoint1, MxShrug and MxDisappointed stand on Idle01's feet (`feet` in `stances.ts`); MxArgue1 and MxNo are out of the vote. The checker has passed the rest.
+- Step 2g, Sebi's Walk comes down to the floor at load: `shared/characters/grounded.ts`, called in `shared/sebi/rig.ts`. When M-131 joins: leave out its `close`. Next: the checker, Xer's yes, the merge turn, right after M-137.
+- Step 3 (the lap when getting up from the back): not done, not cheap: M-137 found that drawing the shirt over the trousers makes it worse, so it needs the clip or the clothes changed.
+- Real page films: `bash logs/m138/film.sh stand|hat|sebi|go film now` in the worktree.
+# Run (2026-12-26): M-112 the house's own events · BUILT, waits for Xer's yes to the ceiling clip, then the merge turn
+Branch card/m-112 (logs/.wt/m-112), main d448034 joined. Not pushed. Merges on the coordinator's turn, after Xer's yes to the clip. The drawers open in server/room.ts `snatch`, in `items.open`. Choices: docs/DECISIONS.md, M-112. Moments: vault Codex/Notes/M-112 - The house's own events 2026-12-25.
+- 26 Dec: he hangs on the ceiling as they come home from floor 23 (`back`, server/house.ts; the slam: `slammed`, server/room.ts). Bots: `logs/m112/come/count.sh TREE ROUNDS PLAYERS [1: they look at what they see]`.
+Ceiling, fourth repair: life in the corner (`LIFE` in shared/sebi/haunter.ts, `cling(walked, eye, t, gone)`), a longer shirt for this figure (shared/sebi/hem.ts), feet 3 cm further in. The timing is in shared/level/house.ts (`run`, `LEAF.shut`). card/m-137 2b1e4f0 joined: merges after it. Fifth check passed; then the legs' turning capped (`TURN`). Waits for Xer's yes to the clip and for its turn to merge.
+- DONE: the shape at the frame, the eyes, Sebi on the ceiling (server/house.ts, shared/level/house.ts, shared/house.ts, shared/sebi/haunter.ts, client/house.ts, tests/m112-house.test.ts), a minute between moments (server/moments.ts), the first knock at 10 °C.
+- DONE too: the scares and silhouettes at fixed moments (server/scares.ts, server/shades.ts), the drawers (room.ts `snatch`), the eyes of the last act (`PACK`), sim-run prints the house's events.
+- DONE again (Xer, 19:29, and the animation check's round 1): Sebi hangs in the hall's corner, goes only when somebody looks up, over the ceiling and out by the front door; a filmed crawl (tools/sebi/crawl.mjs, shared/sebi/crawl.json).
+- NEXT: the stricter check, Xer's yes, the TV's full page (M-115a's shared/moment.ts, once in main), then the merge on the coordinator's turn.
+- Real pages: `EJECTS=1 TAP=1 logs/m112/slot.sh clip3.ts 900`, then `logs/m112/cut3.sh` (without EJECTS=1 the house does not tick).
+
+# Run (2026-12-25): M-137 trousers no longer through the shirt · DONE
+Branch card/m-137 (logs/.wt/m-137). Not pushed, not joined. Choices and what is left: docs/DECISIONS.md, M-137. Test: tests/m137-waist.test.ts.
+- What: shared/characters/waist.ts, called from `dress()` and `patch()` in shared/characters/person.ts, `PersonMaterial.deeper` in shared/gpu/person.ts, `Standing.tucked` in shared/characters/light.ts. No .glb touched: it reads each model when it is loaded, so changed model files join as they are while their meshes keep their names (`Alex_Trousers`, `Klax_Jeans`, `Rada_Shorts`, `*_Tee` …).
+
+# Run (2026-12-25): M-127 the film of the Santas at the building's door · DONE, joined into main
+Branch card/m-127 (logs/.wt/m-127). Choices: docs/DECISIONS.md, M-127.
+- Times, door, black parts: shared/santas/story.ts. Playing: shared/santas/film.ts. The door's look: shared/santas/door.ts. Rules: `carol`, `skipCarol` in server/room.ts. Files: shared/santas/film. Tests: tests/m127-santas.test.ts.
+- Real pages: `logs/m127/run.sh film.ts` in the worktree (`PHONE=1`, `MODE=calm|spared`, `TIMES=`, `AGAIN=1`: reload, pause, skip).
+- Not checked: a real phone, the sound by ear, bots.
 
 # Run (2026-12-25): M-136 Sebi's screech out of the whole game · DONE
 Branch card/m-136 (logs/.wt/m-136), from main c434868. Not pushed. What and where: docs/DECISIONS.md, M-136. Test: tests/m136-screech.test.ts. An older branch that joins main: take main's files for every sound the test names, and `sebiGrowl` for the old name.
@@ -37,13 +98,15 @@ Branch card/m-119 (logs/.wt/m-119), main 4fda60e (M-105b) joined. Not pushed. Ch
 Branch card/m-105b (logs/.wt/m-105), main 2f840a4 joined. Not pushed. When: client/crawl.ts (`CRAWL`), pictures: shared/crawlers.ts, sounds `faceRoach`, `faceRat`. Choices: docs/DECISIONS.md, M-105b.
 - Real pages: `ONLY=crawl logs/m105/run.sh NAME look 580`; frame times: `WHAT=perf CARVE=1`.
 
-# Run (2026-12-25): M-123 checkpoints instead of the clock · BUILT AND CHECKED, waits for its turn after M-115a
+# Run (2026-12-25): M-123 checkpoints instead of the clock · BUILT AND CHECKED, main d448034 joined, goes in right behind M-115a (which it contains, at a3b9275)
 Branch card/m-123 (logs/.wt/m-123), card/m-115a (a3b9275) joined. Not pushed, Part A not in main. Plan: vault Codex/Notes/Plan - Checkpoints instead of the clock 2026-12-25.md. Choices: docs/DECISIONS.md, M-123.
 - Part 0 (in main): `host/skip.ts`, the losing scene whole every time with "Încearcă din nou". Films again: main folder, `logs/m123/all.sh`, then `encode.sh`.
 - Part A: server/deaths.ts (who died, from where on), `mark()` and `again()` in server/room.ts, `lockup.used`, `LEVELS` by act, server/notebook.ts, the choice on the TV in shared/levels.ts. Tests: tests/m123-story.test.ts. Reviewed, findings fixed.
 - Bots: `scripts/sim-run.ts` returns after a loss from the first death. Logs: logs/m123/p*-*mercy.log.
 - A minute at home after the power cut (9685575): `REDROOM.homeTicks`, `quietTicks`, `homeMost`; `quietTill` in server/sebi.ts. Tests: tests/m123-home.test.ts. Bots: logs/m123/home1.log, home2.log, home4.log. Not tied to M-112's and M-125's moments: whoever joins second does that.
-- Needs M-109b (b93b5e2) in main before it or with it: without it floor 1 sometimes never ends, and there is no clock any more to end the round.
+- NEXT: when the coordinator sends M-115a's last commit (the hammer passed, Xer's yes): join it, `npm run check`, bots, then the merge turn. Never before M-115a: this branch brings its ending along.
+- After the trial join (M-139): phones stay dark on going on until the flat and the bodies are in (`waking`, client/play.ts); the Santas test checks that nothing moves during the film. At the real merge also take logs/.wt/m-139/logs/m139/again.patch (`again()` left the thermostat broken after a hammer loss).
+- Bots on the join: logs/m123/join*-mercy.log, join*-deaths12.log.
 - Real pages checked (TV and two phones). The TV keeps its wall over a loss; a disposed round leaves nothing in the phone's memory.
 - Open: a real phone. The door of the ending is M-115b.
 
@@ -51,6 +114,13 @@ Branch card/m-123 (logs/.wt/m-123), card/m-115a (a3b9275) joined. Not pushed, Pa
 Branch card/m-110 (logs/.wt/m-110), main aa11cad joined. Not pushed. Choices: docs/DECISIONS.md, M-110.
 - Rules: shared/level/items.ts, shared/level/picked.ts, `useItem`/`place` in server/room.ts. Seen and heard: shared/reactions.ts, shared/players/handlamp.ts, `BEAM` in shared/level/look.ts, shared/cues.ts. Tests: tests/m110-items.test.ts.
 - Bots: logs/m110/before-*.txt, after-*.txt (`THINGS=0`: nobody uses the wrench and the oil). Pages: `logs/m110/page/run.sh items.ts` (`MODE=phone`, `ONLY=cheie,ulei`), `beams.ts`.
+
+# Run (2026-12-25): M-115a the ending, first half: hammer, chase, throw · DONE, waits for its turn to join main
+Branch card/m-115a (logs/.wt/m-115a), main aa11cad (M-105, M-122b) joined. Not pushed, not in main yet: waits for Xer's yes. Choices: docs/DECISIONS.md, M-115a.
+- DONE: rules (shared/finale.ts, server/finale.ts, `ending()` in server/room.ts and server/sebi.ts, shared/level/throw.ts), phone, TV, sounds, texts, bots (`finale()` in scripts/sim-run.ts). Tests: tests/m115-finale.test.ts. Bots, the ending only: `node logs/m115/end.mjs ROUNDS PLAYERS`.
+- The hammer is a full-screen moment with taps (shared/moment.ts, server/moment.ts, shared/momentbar.ts): docs/cards/M-115-moment.md. Real pages and clips of it: `logs/m115/look3.sh`.
+- Reviewed, findings fixed. Pictures: `logs/m115/look.sh` (its copy of the game: logs/m115/shot; `fit.sh` fits the blow). Report: vault Codex/Reports/M-115a - report.md.
+- NEXT, M-115b: the door goes into `home()` in server/room.ts, as a second moment.
 
 # Run (2026-12-25): M-122b icons instead of "Calorifere" and "Geamuri" · DONE, joined into main
 Branch card/m-122b (logs/.wt/m-122b), main 313799d (M-105) joined. Not pushed. Choices: docs/DECISIONS.md, M-122b. Real pages: logs/m122b/run.sh.
@@ -164,6 +234,7 @@ Card: vault Handoff/Task 33 - Realistic horror look and jumpscares.md. Base comm
 # Run (unattended night run, 2026-12-22): M-033 part A, realistic horror look · DONE (part B: above)
 Card: vault Handoff/Task 33 - Realistic horror look and jumpscares.md. Base commit 8a6d794, branch night/horror. Not pushed. Report: vault Codex/Reports/M-033 - report.md. Choices: docs/DECISIONS.md, M-033. `logs/m033/c.sh "message"` checks and commits.
 - Steps 1 and 2 (the flat): 5a9bb89. shared/decor/horror.ts (HOME_MARKS, TONES), `WET` and `NIGHT_CAP` in shared/level/look.ts, `wetPatch()` and `TORCH_SHINE` in shared/level/model.ts, `torch()` in shared/level/keylight.ts.
+- Step 2c, Rada, Klax and Marica stand upright, Klax without his bow: standing.ts `UPRIGHT`, solved by tools/moves/upright.ts.
 - Step 3 (red room, floor 3): b83e499. RED_MARKS and RED_SET in horror.ts, GORE_FLOOR in floors.ts, `goreShape()` in dresser.ts, tools/blender/gore_set.py.
 - Step 4 (Sebi) and `?blood=red`: a380f20. `soakedShader()` in shared/characters/person.ts, host/gpu/person.ts, host/redblood.ts, tools/blender/sebi_blood.py.
 - Review fixes: de1f4de, 74bd862. `setLook(horror, dark, night)`: night false = the old dark (win scene, probes); `setCleanFloor()` = the climb's floors without blood.
@@ -204,6 +275,7 @@ Card: vault Handoff/Task 56 - Plush animals that stalk you.md. Base commit b87b9
 Card: vault Handoff/Task 55 - Horror lecture, keep him in sight.md. Base commit 10bbda2. Not pushed. Report: vault Codex/Reports/M-055 - report.md. Choices: docs/DECISIONS.md, M-055. `logs/c.sh "message"` checks and commits.
 - Steps 1 and 2 (server: lock-up, watch, light, hunt; plain phone texts and FORCE): DONE. server/lockup.ts, `guarding()` in server/sebi.ts, `lockIn()` in server/room.ts, LOCKUP in shared/constants.ts. Tests: tests/m055-lockup.test.ts.
 - Step 4 (checks): DONE. Bots `escape()`, `rescue()` in scripts/sim-run.ts; `logs/m055/fast.sh NAME`: 20 rounds for 1 to 4 players in 20 s; `ser.sh NAME DIR`: 60 rounds for 2 to 4. Wins 20/16/14/15 (main: 20/17/16/18), 60 rounds 17.3/15.7/16.7 of 20 (main: 17.0/16.3/18.7). 85 % of first captures end free without help (target 60 to 70): the bots' 65 % of earlier was a bot standing 1 cm out of reach of the wardrobe. LOCK='{"spareTicks":..}' tries other numbers. f200d99.
+- Step 2c, Rada, Klax and Marica stand upright, Klax without his bow: standing.ts `UPRIGHT`, solved by tools/moves/upright.ts.
 - Step 3 (look and sound): DONE. shared/torchlight.ts, shared/sill.ts, `cower` and `listen` in shared/sebi/rig.ts, `Spot` in shared/sound.ts, client/hits.ts, tools/sebi/screech.sh. Tests: tests/m055-look.test.ts. Real page: `logs/m055/run.sh NAME look|pose PORT SECONDS`.
 - Real pages: `logs/m055/run.sh NAME both|look|pose|perf|stereo PORT SECONDS` (both = a TV and two phones). Opus review fixes: 3aca290. For M-033 B: `onCaught()`, `onGhost()` in client/hits.ts are empty. Nothing to resume.
 
@@ -228,6 +300,7 @@ Card: vault Handoff/Task 57 - Sebi's possessed voice, new style.md. Base commit 
 Card: vault Handoff/Task 53 - Sebi searches the floors.md. Base commit 54bfab5. Not pushed. Report: vault Codex/Reports/M-053 - report.md. Choices: docs/DECISIONS.md, M-053.
 - Steps 1 and 2 (the visit, fair on every floor; one commit, they are one state machine): 4c4e51e. Bots and first visits by floor: dbd6de2. Louder steps: c39a609. Opus review fixes: 5c1e5a4.
 - Code: SWEEP in shared/constants.ts; `patrol()`, `enter()`, `nextRoom()`, `sweeping()`, `leaveFloor()`, `goDown()`, `about` in server/sebi.ts; `search()`, `hers` in server/room.ts; `sweep` and `steps` in the snapshot; `stairStep` in shared/sound.ts. Tests: tests/m053-sweep.test.ts.
+- Step 2c, Rada, Klax and Marica stand upright, Klax without his bow: standing.ts `UPRIGHT`, solved by tools/moves/upright.ts.
 - Step 3 (the chase down): built, failed two rounds of sims, not in the repo. It is kept as logs/m053/chase-down.patch (git-ignored, this Mac only).
 - For M-033: `sebiNear()` is gone from server/room.ts; the director's `hunting` is true from the warning until his steps are gone.
 - Scripts and raw logs: logs/m053/ (fast.sh NAME: 20 rounds for 1 to 4 players in about 15 s; run.sh NAME real PORT SECONDS with FLOORS=1|2|3 or N=1: real pages; walks.ts: ways to the hiding places). Nothing to resume.
@@ -236,6 +309,7 @@ Card: vault Handoff/Task 53 - Sebi searches the floors.md. Base commit 54bfab5. 
 Card: vault Handoff/Task 51 - New floor puzzles and floor 23.md. Base commit 51dd7b3. Not pushed. Report: vault Codex/Reports/M-051 - report.md. Choices: docs/DECISIONS.md, M-051.
 - Step 1 (no secrets, a ghost's help per floor): DONE, 1f33022.
 - Step 2 (floor 1, the rainbow floor): DONE. `Rainbow` in server/puzzles.ts, RAINBOW in shared/constants.ts, shared/rainbow.ts and shared/rainbow-floor.ts (the look), shared/announce.ts (the big line on every screen).
+- Step 2c, Rada, Klax and Marica stand upright, Klax without his bow: standing.ts `UPRIGHT`, solved by tools/moves/upright.ts.
 - Step 3 (floor 3, cockroaches and rats): DONE. `Lock` in server/puzzles.ts, ROACHES and RATS in shared/constants.ts, shared/level/digits.ts (where, who lights it), shared/roaches.ts (the look, the torches).
 - Steps 4 and 5 (Sebi takes the thermostat, the hiding places, floor 23, one commit): DONE. `snatch()`, `taking()`, `searched()`, `slamTop()`, `breaks()`, `last()` in server/room.ts, `snatch()` in server/sebi.ts, SNATCH, SEARCH, LAST in shared/constants.ts, shared/level/hideouts.ts and shared/hideouts.ts (the three places), ANOMALIES in shared/level/stairs.ts and shared/wrong.ts (the wrong things). The round's clock gets 5 min for the climb (was 3).
 - Step 6 (the opening messages, the small line that stays): DONE. `hello` in shared/strings.ro.ts, `playing()` and `announce()` in shared/announce.ts, `stay` in client/play.ts.
@@ -582,6 +656,7 @@ settings switch with uniforms only (no shader compile at the flip).
   3 MeshBasic) exactly as HEAD did (~190 ms frame, pre-existing). Longest flip frame TV 183–191 ms (HEAD 185–192),
   phone 42–58 ms (HEAD 51–75).
 
+- Step 2c, Rada, Klax and Marica stand upright, Klax without his bow: standing.ts `UPRIGHT`, solved by tools/moves/upright.ts.
 - Step 3 (shadows): `shared/level/keylight.ts`. Tester-3: shadows and pools per feed, phone catcher, mirrors and red
   room fine, 0 errors; flip +3 WebGPU pipelines (HEAD +5), switch +0, first caster mid-round +0; longest flip frame TV
   242–250 ms vs 200–225 at step 1 (noisy, to watch); TV act 1 fps 74–76 vs 86–88.
@@ -633,6 +708,7 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
   chips, TV watch row + Sebi subtitles. Tester (logs/m024/tester-2/): 13 new tests, sims 20/20 rounds no stuck
   (checks per act 0/51/133), browser checks a–e pass, phone 120 fps. Reviewer: 5 fixes applied.
 
+- Step 2c, Rada, Klax and Marica stand upright, Klax without his bow: standing.ts `UPRIGHT`, solved by tools/moves/upright.ts.
 - Step 3 (lures): clothes from Sebi's dresser, running water in both bathrooms, a light he sees; `Distracted` state,
   30 s per-kind cooldown from the pull, 8 s gap, lures still work in the act 3 hunt. Tester (logs/m024/tester-3/):
   13 new tests, sims 20/20 no stuck (74 lures fixed, 33 dropped for an alert or the flip, none left open), browser
@@ -688,3 +764,11 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 ## Next
 - M-025 (lighting and atmosphere) by one subagent, brief in `logs/m025/brief.md`: steps 0, 1, 3, 4, 5, 6;
   step 2 (lightmap re-bake) waits for Xer to arrange the furniture with the F2 editor.
+
+## M-142 (choices and presses in glass): minimal look, Xer's yes (2026-12-26, 15:51); ready to merge
+- DONE: shared/press.ts + press.css, used by chasebar.ts and momentbar.ts; docs/cards/M-142-presses.md says how another card takes it over.
+- Checked on the real pages with the minimal look: phone, laptop, TV, bright (act 1) and dark (act 3): choice, chosen, ring, hit, HOLD, the door's TAP, the old hammer's TAP; the laptop's picture squeezed to 350 kbit/s stays readable. No page errors, no word over the picture before the cut.
+- A miss was reached on the real page (its state was there), but no still caught the cracked glass in this look; its picture is from the look page.
+- Frame time, emulated phone, a choice up: 3.70 ms with blur, 3.55 without, 3.55 with nothing. No real phone yet.
+- Bots, 6 rounds each with 1, 2, 4 players: none lost. (Nothing on the server changed.)
+- Not in main, not pushed.

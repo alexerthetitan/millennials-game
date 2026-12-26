@@ -13,8 +13,8 @@ import type { ItemKind } from '../shared/level/items.ts';
 import { atHome, HOME, TOP } from '../shared/level/stairs.ts';
 
 type Session = { socket: string | null; character: Character | null; pose: { x: number; z: number; yaw: number }; ghost?: boolean; items?: ItemKind[]; carrying?: string };
-type Inside = { sessions: Map<string, Session>; round: ThermalRound; items: Items; closed: string[]; red: { thermostat: string; found: string[]; drawn: string[]; broken?: boolean }; finale: { broke?: number }; climb?: { floor: number; home?: { items: Items } };
-  sebi: { lockup: { used: boolean } }; notebook: { lies(place: string): boolean }; lose(s: Session): void; snatch(s: Session): void; arrive(floor: number): void; beginEnding(): void; inPieces(): boolean };
+type Inside = { sessions: Map<string, Session>; round: ThermalRound; items: Items; closed: string[]; red: { thermostat: string; found: string[]; drawn: string[]; broken?: true }; climb?: { floor: number; home?: { items: Items } };
+  sebi: { lockup: { used: boolean } }; notebook: { lies(place: string): boolean }; lose(s: Session): void; snatch(s: Session): void; arrive(floor: number): void; beginEnding(): void; inPieces(): boolean; finaleWorld(): { blow(): void } };
 
 function setup(characters: Character[] = ['alex', 'rada', 'klax'], clock = { now: 0 }) {
   const room = new Room('BACK', () => clock.now, { ejects: false });
@@ -231,16 +231,20 @@ test('the ending: the last page lies in the open drawer by his bed; from 20 °C 
   t.inside.round.temperature = FINALE.rushTo;
   t.run(2);
   assert.equal(t.room.snapshot().finale!.phase, 'chase');
+  // M-139: the eyes of M-112 stay for the whole ending, not only while it hangs.
+  t.inside.red.thermostat = 'table';
+  assert.equal(t.room.snapshot().house?.pack, 3);
   t.die('alex');
-  // His own last blow, as his tick gives it; it is seen in pieces before the round is lost.
-  t.inside.red.broken = true;
-  t.inside.finale.broke = t.inside.round.elapsed;
+  // His own last blow, as his tick gives it; the pieces are looked at first.
+  t.inside.finaleWorld().blow();
+  for (t.inside.round.temperature = FINALE.breaksAt; !t.inside.red.broken;) t.inside.finaleWorld().blow();
   assert.equal(t.inside.inPieces(), false);
-  t.inside.finale.broke = t.inside.round.elapsed - FINALE.brokenTicks;
+  t.inside.round.elapsed += FINALE.brokenTicks;
   assert.equal(t.inside.inPieces(), true);
   const lost = t.room.snapshot();
   assert.deepEqual([lost.phase, lost.broken, lost.choices], ['lost', true, [{ n: 0, who: ['alex'] }, { n: 1, who: ['rada'] }]]);
   t.back(1);
+  assert.equal(t.room.snapshot().red!.broken, undefined, 'the thermostat is whole again');
   assert.deepEqual([t.ghosts(), t.room.snapshot().temperature], [['alex'], FINALE.rushTo]);
   assert.equal(t.room.snapshot().red!.broken, undefined, 'whole again');
   t.run(2);
@@ -289,4 +293,18 @@ test('stars: none lost for a return that was not needed; a new game counts from 
   assert.deepEqual([t.room.snapshot().phase, t.room.snapshot().recap!.stars], ['won', 1]);
   assert.ok(t.room.navigate('replay').ok);
   assert.equal(t.room.snapshot().again, undefined);
+});
+
+test('M-139: on from a death: what the house, the scares and the silhouette have shown does not come again; a new game begins anew', () => {
+  const t = setup(['alex', 'rada']);
+  t.dark();
+  const { room } = t, now = room.snapshot().tick;
+  room.scares.record('tv', now);
+  room.shades.seen.push({ spot: 'hall-west', from: now, until: now + 1 });
+  room.house.eyes = now;
+  (room.house as unknown as { events: object }).events = { eyes: { since: now, out: now, seen: 9, looked: 99 }, crawl: { since: now, seen: 0, looked: 0 } };
+  t.die('alex', 'rada');
+  t.back(0);
+  assert.deepEqual([room.scares.hits.map((hit) => hit.id), room.shades.seen.length, room.house.eyes], [['tv'], 1, now]);
+  assert.deepEqual(Object.keys(room.house.view()!), ['eyes'], 'what was still waiting comes anew');
 });
