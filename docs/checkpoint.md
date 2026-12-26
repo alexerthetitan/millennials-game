@@ -1,4 +1,4 @@
-# Run (2026-12-25): M-126 the saxophone as an item · repaired after the animation check (round 3), waits for round 4 (logs/m126/FOR-CHECKER.md)
+# Run (2026-12-25): M-126 the saxophone as an item · passed round 4, then four last repairs (hands, strap, arms, way round the arm); see logs/m126/FOR-CHECKER.md. card/m-126-m138 is this with M-137 and M-138 joined
 Branch card/m-126 (logs/.wt/m-126), main d448034 joined. Not pushed. Choices: docs/DECISIONS.md, M-126.
 - Rules: `playSax`, `saxTick` in server/room.ts, `dance` in server/sebi.ts, `ITEMS.sax*`. Picture: shared/players/saxing.ts, catching.ts, client/hand.ts. Sound: shared/saxsound.ts. Tests: tests/m126-sax.test.ts.
 - Clips: `tools/sax/play.ts` (players), `tools/sax/dance.ts` (Sebi) → `tools/sax/pack.mjs`; sources in logs/m126/src (project files design/santa-cutscene/sax-item). Checker without a browser: logs/m126/nodecheck.ts. Joining: main's move files first, then `node tools/sax/pack.mjs logs/m126/clips`. Without a browser: logs/m126/sim.ts (the rig and saxing.ts, pictures and M-135's numbers). Film in the real game: `logs/m126/film.sh WHO film 600`.

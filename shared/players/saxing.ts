@@ -23,42 +23,71 @@ const BODY: Record<Character, { back: number; side: number; hips: number; should
   klax: { back: .19, side: .2, hips: .87, shoulder: 1.38 }, alex: { back: .16, side: .19, hips: .93, shoulder: 1.45 },
   rada: { back: .17, side: .2, hips: .97, shoulder: 1.53 }, marica: { back: .19, side: .245, hips: 1, shoulder: 1.55 },
 };
-/** Seconds: the hand to it, then round the body; together ITEMS.saxLead; `back`: round it again, no hurry. `gone`: the hand lets go of it when somebody lays hands on them. */
-const TAKE = .3, SWING = .7, BACK = .95, GONE = .12;
+/** Seconds: the hand to it, then round the body, which starts slowly while the hand closes (`HELD` of its way); together ITEMS.saxLead; `back`: round it again, no hurry. `gone`: the hand lets go of it when somebody lays hands on them. */
+const TAKE = .3, SWING = .8, BACK = 1.15, GONE = .12, HELD = .67;
 /** On the saxophone: where the strap hooks in, the wrist of the hand that takes hold beside the bell, and the way its palm looks. */
 const RING = new THREE.Vector3(-.034, .4, 0), BELL = new THREE.Vector3(.2, .265, .01), INTO = new THREE.Vector3(-1, -.1, 0).normalize();
 const D = Math.PI / 180, mix = THREE.MathUtils.lerp, soft = THREE.MathUtils.smoothstep;
-/** `fold`: how far round a point of the strap, and how high over it, the cloth counts as a fold that lifts it. */
-const STRAP = { points: 44, wide: .013, off: .011, fold: .034, folds: 14 };
+/** `fold`: how high over it the cloth beside it counts as a fold that lifts it. */
+const STRAP = { points: 44, wide: .013, off: .011, fold: .034 };
 
-type Skin = { mesh: THREE.SkinnedMesh; i: number };
-type Laid = Skin & { r: number; at: THREE.Vector3; folds: Skin[] };
-/** Down from the left shoulder, under the right arm and back up: the outermost skin all the way round. `stands`: from the world to the body as it stands upright. */
+/** A spot on the skin: in a triangle, `w` of each corner. */
+type Skin = { mesh: THREE.SkinnedMesh; i: readonly number[]; w: readonly number[] };
+type Laid = Skin & { folds: Skin[] };
+const corner = new THREE.Vector3();
+/** Where it is now, in the world. */
+function skinAt({ mesh, i, w }: Skin, into: THREE.Vector3) {
+  into.set(0, 0, 0);
+  for (let k = 0; k < 3; k++) if (w[k]) into.addScaledVector(mesh.getVertexPosition(i[k], corner), w[k]);
+  return into.applyMatrix4(mesh.matrixWorld);
+}
+/** Down from the left shoulder, under the right arm and back up: the outermost cloth all the way round. `stands`: from the world to the body as it stands upright. */
 function strapOn(rig: PlayerRig, who: Character, stands: THREE.Matrix4) {
   const { side, hips, shoulder } = BODY[who], top = new THREE.Vector3(.1, shoulder, 0), low = new THREE.Vector3(-side, hips + .16, 0);
   const along = low.clone().sub(top).normalize(), across = new THREE.Vector3(-along.y, along.x, 0), middle = top.clone().add(low).multiplyScalar(.5), p = new THREE.Vector3(), of = new THREE.Matrix4();
-  const best: Laid[] = [], cloth: (Skin & { at: THREE.Vector3 })[] = [];
+  // Cuts through the clothes, side by side over the strap's width; round each of them twice as many spots as the strap has.
+  const cuts = [0, -STRAP.wide, -STRAP.wide / 2, STRAP.wide / 2, STRAP.wide], steps = STRAP.points * 2, best = cuts.map(() => [] as (Skin & { r: number })[]);
   for (const mesh of rig.meshes) {
-    const { position, skinIndex, skinWeight } = mesh.geometry.attributes;
+    const { position, skinIndex, skinWeight } = mesh.geometry.attributes, corners = mesh.geometry.index, us: number[] = [], vs: number[] = [], zs: number[] = [], fits: boolean[] = [];
     of.multiplyMatrices(stands, mesh.matrixWorld);
     for (let i = 0; i < position.count; i++) {
       let w = 0, bone = '';
       for (let k = 0; k < 4; k++) if (skinWeight.getComponent(i, k) > w) { w = skinWeight.getComponent(i, k); bone = mesh.skeleton.bones[skinIndex.getComponent(i, k)].name; }
-      if (!/^(Hips|Spine|Chest|UpperChest|LeftShoulder|RightShoulder|LeftUpperArm)$/.test(bone)) continue;
+      fits.push(/^(Hips|Spine|Chest|UpperChest|LeftShoulder|RightShoulder|LeftUpperArm|Neck)$/.test(bone));
       mesh.getVertexPosition(i, p).applyMatrix4(of).sub(middle);
-      if (Math.abs(p.dot(across)) < STRAP.fold) cloth.push({ mesh, i, at: p.clone() });
-      if (bone === 'LeftUpperArm') continue;
-      if (Math.abs(p.dot(across)) > .014) continue;
-      const u = p.dot(along), r = Math.hypot(u, p.z), n = Math.floor((Math.atan2(p.z, u) / Math.PI / 2 + .5) * STRAP.points) % STRAP.points;
-      if (!best[n] || best[n].r < r) best[n] = { mesh, i, r, at: p.clone(), folds: [] };
+      us.push(p.dot(along)); vs.push(p.dot(across)); zs.push(p.z);
+    }
+    for (let t = 0; t < (corners?.count ?? position.count); t += 3) {
+      const i = [0, 1, 2].map((k) => corners ? corners.getX(t + k) : t + k);
+      if (!i.every((k) => fits[k])) continue;
+      cuts.forEach((cut, c) => {
+        // Where two of its sides cross the cut.
+        const ends: { w: number[]; u: number; z: number }[] = [];
+        for (let k = 0; k < 3; k++) {
+          const a = i[k], b = i[(k + 1) % 3], da = vs[a] - cut, db = vs[b] - cut;
+          if (da < 0 === db < 0) continue;
+          const f = da / (da - db), w = [0, 0, 0];
+          w[k] = 1 - f; w[(k + 1) % 3] = f;
+          ends.push({ w, u: mix(us[a], us[b], f), z: mix(zs[a], zs[b], f) });
+        }
+        if (ends.length < 2) return;
+        const [a, b] = ends, from = Math.atan2(a.z, a.u), turn = Math.atan2(Math.sin(Math.atan2(b.z, b.u) - from), Math.cos(Math.atan2(b.z, b.u) - from)), one = Math.PI * 2 / steps;
+        for (let n = Math.ceil(Math.min(from, from + turn) / one); n * one <= Math.max(from, from + turn); n++) {
+          const x = Math.cos(n * one), y = Math.sin(n * one), da = a.u * y - a.z * x, db = b.u * y - b.z * x, f = da === db ? 0 : da / (da - db), r = mix(a.u, b.u, f) * x + mix(a.z, b.z, f) * y, at = (n + steps * 2) % steps;
+          if (r > (best[c][at]?.r ?? 0)) best[c][at] = { mesh, i, w: a.w.map((v, k) => mix(v, b.w[k], f)), r };
+        }
+      });
     }
   }
-  const skin = best.filter(Boolean);
-  // The cloth beside it, the outermost first.
-  for (const one of skin) one.folds = cloth.filter((c) => c.at.distanceTo(one.at) < STRAP.fold && c.i !== one.i).sort((a, b) => b.at.lengthSq() - a.at.lengthSq()).slice(0, STRAP.folds);
+  const skin: Laid[] = [];
+  for (let n = 0; n < steps; n += 2) if (best[0][n]) skin.push({ ...best[0][n], folds: [...best.slice(1).map((cut) => cut[n]), best[0][n + 1], best[0][(n + steps - 1) % steps]].filter(Boolean) });
   return { across, skin };
 }
 
+/** Past the right arm: a little lower, further out and behind it (`by`), nearly upright (`lean`, degrees), the elbow away from it (from `rest` to `elbow`); from `lips` of the way on to the mouth.
+ *  Tried out in numbers: on the short way it went 7 cm deep through the elbow. */
+const PASS = { from: .05, to: .72, by: new THREE.Vector3(-.09, -.085, -.1), lean: 14, lips: .4, rest: new THREE.Vector3(-1, .1, -.45), elbow: new THREE.Vector3(-1, -.07, -.2) };
+const passing = (k: number) => Math.sin(Math.PI * THREE.MathUtils.clamp((k - PASS.from) / (PASS.to - PASS.from), 0, 1)) ** 2;
 const CURLED = ['Index', 'Middle', 'Ring', 'Little'].flatMap((finger) => ['Proximal', 'Intermediate'].map((part) => `Right${finger}${part}`));
 /** The right hand's own axes, turned to: across, along the fingers, out of the palm. */
 function holdOf(bones: Record<string, THREE.Object3D>) {
@@ -97,14 +126,15 @@ export function createSaxing() {
   /** On its way round the body, `k` of it, in the rest pose's space: +z their front, +x their left. */
   function carried(who: Character, k: number) {
     const { back, side, hips, shoulder: top } = BODY[who], a = Math.PI - (Math.PI - 35 * D) * k, sideways = Math.max(0, a - Math.PI / 2);
-    // Flat on the body, the bell ahead; on its way it tips over forwards, below the armpit.
+    // Flat on the body, the bell ahead; on its way it stays nearly upright, outside the arm.
     z.set(-Math.cos(sideways), 0, -Math.sin(sideways));
     x.set(-Math.sin(sideways), 0, Math.cos(sideways));
-    const lean = mix(8, 56, Math.sin(Math.min(1, k * 1.45) * Math.PI / 2)) * D;
+    const lean = mix(8, PASS.lean, Math.sin(Math.min(1, k * 1.45) * Math.PI / 2)) * D;
     y.set(0, Math.cos(lean), 0).addScaledVector(x, Math.sin(lean));
     x.crossVectors(y, z);
     turn.setFromRotationMatrix(basis.makeBasis(x, y, z));
     spot.set(-Math.sin(a) * (side + .085) - .05 * (1 - k) ** 2, mix(Math.min(hips + .27, top - .3), hips + .17, Math.sin(Math.min(1, k * 1.45) * Math.PI / 2)), -.02 + Math.cos(a) * (back + mix(-.005, .06, Math.min(1, k * 2))));
+    spot.addScaledVector(PASS.by, passing(k));
     spot.sub(tip.copy(RING).setX(0).applyQuaternion(turn));
   }
   /** Turns a bone by `by`, a turn of the world. */
@@ -163,7 +193,7 @@ export function createSaxing() {
   function buckle() {
     if (!worn?.skin.length) return;
     const { skin, across } = worn, n = skin.length, at = loop;
-    for (let i = 0; i < n; i++) skin[i].mesh.getVertexPosition(skin[i].i, at[i]).applyMatrix4(skin[i].mesh.matrixWorld).applyMatrix4(to);
+    for (let i = 0; i < n; i++) skinAt(skin[i], at[i]).applyMatrix4(to);
     for (let i = 0; i < n; i++) skins[i].copy(at[i]);
     // Taut over the folds.
     for (let pass = 0; pass < 3; pass++) {
@@ -175,17 +205,22 @@ export function createSaxing() {
     for (let i = 0; i < n; i++) elbow.addScaledVector(at[i], 1 / n);
     let near = Infinity;
     tip.copy(RING).applyQuaternion(horn.quaternion).add(horn.position);
+    for (let j = 0; j < n; j++) {
+      const up = ups[j].crossVectors(x.copy(at[(j + 1) % n]).sub(at[(j + n - 1) % n]), way).normalize();
+      if (up.dot(x.copy(at[j]).sub(elbow)) < 0) up.negate();
+      // Never under what it lies on, nor under a fold beside it.
+      lifts[j] = Math.max(0, x.copy(skins[j]).sub(at[j]).dot(up));
+      for (const fold of skin[j].folds) {
+        const high = skinAt(fold, x).applyMatrix4(to).sub(at[j]).dot(up);
+        if (high > lifts[j] && high < STRAP.fold) lifts[j] = high;
+      }
+    }
+    // It goes up to a fold and down again, no step.
+    for (let pass = 0; pass < 4; pass++) for (let j = 0; j < n; j++) lifts[j] = Math.max(lifts[j], (lifts[(j + 1) % n] + lifts[(j + n - 1) % n]) / 2);
     for (let i = 0; i < rows; i++) {
       const j = Math.min(i, n) % n;
-      z.crossVectors(x.copy(at[(j + 1) % n]).sub(at[(j + n - 1) % n]), way).normalize();
-      if (z.dot(x.copy(at[j]).sub(elbow)) < 0) z.negate();
-      // Never under what it lies on, nor under a fold beside it.
-      let lift = Math.max(0, x.copy(skins[j]).sub(at[j]).dot(z));
-      for (const { mesh, i: v } of skin[j].folds) {
-        const up = mesh.getVertexPosition(v, x).applyMatrix4(mesh.matrixWorld).applyMatrix4(to).sub(at[j]).dot(z);
-        if (up > lift && up < STRAP.fold) lift = up;
-      }
-      y.copy(at[j]).addScaledVector(z, STRAP.off + lift);
+      z.copy(ups[j]);
+      y.copy(at[j]).addScaledVector(z, STRAP.off + lifts[j]);
       const far = y.distanceTo(tip);
       if (far < near) { near = far; goal.copy(y); }
       for (let k = 0; k < 6; k += 3) { p.copy(y).addScaledVector(way, k ? STRAP.wide : -STRAP.wide).toArray(spots, i * 6 + k); z.toArray(outs, i * 6 + k); }
@@ -195,7 +230,7 @@ export function createSaxing() {
     cord.quaternion.setFromUnitVectors(y.set(0, 1, 0), z.copy(tip).sub(goal).normalize());
     cord.scale.set(1, Math.max(.001, near), 1);
   }
-  const loop = Array.from({ length: STRAP.points }, () => new THREE.Vector3()), skins = loop.map((at) => at.clone());
+  const loop = Array.from({ length: STRAP.points }, () => new THREE.Vector3()), skins = loop.map((at) => at.clone()), ups = loop.map((at) => at.clone()), lifts = loop.map(() => 0);
 
   return {
     parts,
@@ -228,8 +263,10 @@ export function createSaxing() {
       turns = rig.turns;
       const dt = Math.min(.1, Math.max(0, now - last) / 1000), plays = rig.sounding;
       last = now;
-      if (plays && hand < 1) hand = Math.min(1, hand + dt / TAKE);
-      else if (plays) round = Math.min(1, round + dt / SWING);
+      if (plays) {
+        if (hand >= HELD) round = Math.min(1, round + dt / SWING);
+        hand = Math.min(1, hand + dt / TAKE);
+      }
       else {
         if (fresh) hand = Math.min(1, hand + dt / GONE);
         if (round) round = Math.max(0, round - dt / BACK);
@@ -241,7 +278,7 @@ export function createSaxing() {
       parent.updateWorldMatrix(true, false);
       to.copy(parent.matrixWorld).invert();
       const bone = (name: string, into: THREE.Quaternion) => { bones[name].updateWorldMatrix(true, false); it.multiplyMatrices(to, bones[name].matrixWorld).decompose(p, into, one); };
-      const k = soft(round, 0, 1), lips = soft(k, .42, 1);
+      const k = soft(round, 0, 1), lips = soft(k, PASS.lips, 1);
       bone('UpperChest', q);
       body.multiplyMatrices(it, rig.stands.chest);
       if (lips < 1) {
@@ -273,7 +310,7 @@ export function createSaxing() {
         goal.copy(BELL).lerp(p, soft(k, .3, .9)).applyQuaternion(horn.quaternion).add(horn.position).applyMatrix4(parent.matrixWorld);
         goal.lerpVectors(wrist, way.copy(goal), hold);
         const own = hold * (1 - lips);
-        pole.copy(elbow).sub(shoulder).normalize().multiplyScalar(1 - own).addScaledVector(way.set(-1, .1, -.45).transformDirection(body).transformDirection(parent.matrixWorld), own);
+        pole.copy(elbow).sub(shoulder).normalize().multiplyScalar(1 - own).addScaledVector(way.copy(PASS.rest).lerp(PASS.elbow, passing(k)).transformDirection(body).transformDirection(parent.matrixWorld), own);
         reach(rig, own);
         grip(rig, own);
         if (lips) {

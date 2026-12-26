@@ -52,9 +52,9 @@ const off = (p: T.Vector3) => {
 
 // ── A hand on the hip ──────────────────────────────────────────────────────────────────────────────────────────────
 /** Above the hip bone, on the side: the fingers to the front and a little down, the thumb behind, the elbow out. */
-const HIP = { y: .1, down: -.4 };
-/** Lying on a shirt no finger is spread or bent far. */
-const LOW = [...Array(4).fill([0, -10, 0]).flat(), -22, -24, -18, -4], HIGH = [...Array(4).fill([48, 10, 60]).flat(), 22, 24, 22, 34];
+const HIP = { y: .1, down: -.65 };
+/** Lying on a shirt no finger is bent far; they lie side by side, the thumb along the first of them. */
+const LOW = [...Array(4).fill([0, -16, -10]).flat(), -45, -54, -36, -9], HIGH = [...Array(4).fill([48, 16, 40]).flat(), 45, 54, 45, 40], BESIDE = .024;
 const F0 = [...Array(4).fill([14, 0, 16]).flat(), 0, 0, 10, 10];
 function rests(side: Side, other?: N) {
   const s = S[side], y = at0('Hips').y + HIP.y * M, ring = trunk.filter((t) => Math.abs(t.p.y - y) < .03 * M && t.p.x * s > 0), x = Math.max(...ring.map((t) => t.p.x * s)) * s, mid = ring.reduce((a, t) => a + t.p.z, 0) / ring.length;
@@ -66,12 +66,16 @@ function rests(side: Side, other?: N) {
     e.push(...pad.clone().sub(goal).divideScalar(M).multiply(v3(20, 60, 60)).toArray(), ...f.sub(fwd).multiplyScalar(2).toArray(), ...n.sub(into).multiplyScalar(1.5).toArray(), 250 * (off(pad) - .001));
     for (const name of [...FN, 'Thumb']) { const d = off(PAD[side + name + 'Distal'].clone().applyMatrix4(Ri[side + name + 'Distal']).applyMatrix4(P[side + name + 'Distal'])); e.push((name === 'Middle' || name === 'Thumb' ? 200 : 40) * (d - .001), 600 * Math.max(0, -.002 - d)); }
     for (const name in P) if (!name.endsWith('Distal')) e.push(300 * Math.max(0, .01 - off(p1.setFromMatrixPosition(P[name]))));
+    const joint = (n: string) => v3(0, 0, 0).setFromMatrixPosition(P[side + n]), ray = (f: string, a = 'Proximal', b = 'Intermediate') => joint(f + b).sub(joint(f + a)).normalize(), first = ray('Index');
+    for (let k = 1; k < 4; k++) e.push(...ray(FN[k]).sub(ray(FN[k - 1])).multiplyScalar(4).toArray());
+    const thumb = joint('ThumbDistal').sub(joint('IndexProximal')), beside = thumb.clone().addScaledVector(first, -thumb.dot(first)).length() / M;
+    e.push(...ray('Thumb', 'Intermediate', 'Distal').sub(first).multiplyScalar(3).toArray(), 120 * (beside - BESIDE));
     const E = v3(0, 0, 0).setFromMatrixPosition(o[2]), H = v3(0, 0, 0).setFromMatrixPosition(o[3]);
     for (const [c, need] of [[E, .1], [E.clone().lerp(H, .5), .06], [H, .03]] as const) e.push(40 * Math.max(0, need - off(c)));
     // The elbow out to the side and a little back.
     e.push(30 * Math.max(0, .34 - E.x * s / M), 6 * Math.max(0, E.z / M - .02), 30 * Math.max(0, -.18 - E.z / M));
     e.push(p[0] * .03, p[1] * .03, p[6] * .01, p[7] * .8, p[8] * 1.2, p[9] * 1.2, ...strain(side, o));
-    for (let k = 0; k < 16; k++) e.push((p[10 + k] - F0[k]) / 30 * (k % 3 === 1 && k < 12 ? .8 : .3)); for (let k = 1; k < 4; k++) e.push((p[10 + k * 3] - p[7 + k * 3]) / 30 * 5, (p[12 + k * 3] - p[9 + k * 3]) / 30 * 5);
+    for (let k = 0; k < 16; k++) e.push((p[10 + k] - F0[k]) / 30 * (k < 12 ? k % 3 === 1 ? .2 : .8 : .15)); for (let k = 1; k < 4; k++) e.push((p[10 + k * 3] - p[7 + k * 3]) / 30 * 5, (p[12 + k * 3] - p[9 + k * 3]) / 30 * 5);
     return e;
   };
   let best: { p: N; cost: number } | undefined;
@@ -89,6 +93,9 @@ const right = rests('Right'), hold: Record<Side, ReturnType<typeof rests>> = { L
 const centre = (patch: P[]) => patch.reduce((a, p) => a.add(at(p)), v3(0, 0, 0)).divideScalar(patch.length), rest0 = Object.fromEntries(SIDES.map((side) => [side, centre(hold[side].patch)])) as Record<Side, T.Vector3>;
 relaxHands(bones, moves);
 const eased: Record<string, T.Quaternion> = Object.fromEntries(Object.entries(bones).map(([n, b]) => [n, b.quaternion.clone()]));
+
+/** How a raised arm comes down, in frames: the middle of it after the hand has left the air, how far round it, how soft. */
+const FALL = { at: 0, near: 5, far: 16, wide: 4 };
 
 // ── The dances ─────────────────────────────────────────────────────────────────────────────────────────────────────
 const clips: Record<string, unknown> = {};
@@ -134,6 +141,14 @@ for (const clip of dances) {
       const r = { ...arm(side, p), ...{} } as Record<string, T.Quaternion>, f = fingers(side, it.p.slice(10));
       for (const b of names) { const own = Q[b]?.[i] ?? eased[b], held = local(b, f[b] ?? r[b.slice(side.length)]); (made[b] ??= []).push(own.clone().slerp(held, w)); }
     }
+  }
+  // Read off a video, raised arms drop within .2 s (6 m/s): they come down as far, but take their time.
+  for (const side of SIDES) {
+    const falls: N = []; high[side].forEach((_, i) => { if (i && high[side][i - 1] > .3 && high[side][i] <= .3 && Math.max(...high[side].slice(Math.max(0, i - 12), i)) > .4) { falls.push(i + FALL.at); console.log(clip.name, side, 'comes down', (i / FPS).toFixed(2)); } });
+    const wide = high[side].map((_, i) => falls.reduce((a, c) => Math.max(a, FALL.wide * (1 - T.MathUtils.smootherstep(Math.abs(i - c), FALL.near, FALL.far))), 0));
+    for (const b in made) if (b.startsWith(side)) { const was = made[b].map((q) => q.clone()); made[b] = was.map((q, i) => { if (wide[i] < .3) return q; const sum = [0, 0, 0, 0];
+      for (let j = -Math.ceil(3 * wide[i]); j <= 3 * wide[i]; j++) { const o = was[Math.min(n - 1, Math.max(0, i + j))], g = Math.exp(-j * j / 2 / wide[i] ** 2) * (o.dot(q) < 0 ? -1 : 1); o.toArray().forEach((v, k) => { sum[k] += v * g; }); }
+      return new T.Quaternion().fromArray(sum).normalize(); }); }
   }
   Object.assign(Q, made);
 
