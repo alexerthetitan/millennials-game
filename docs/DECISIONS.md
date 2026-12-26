@@ -1202,7 +1202,7 @@ Numbers: `LEVELS` in shared/constants.ts, from the vault note "Plan - After the 
 ## M-125 (2026-12-25): Marică's PC, a retro game and one scare (trial)
 - **The flat in the game is read from `level/apartment.ts`** and the layout file, never drawn by hand.
 - **One stick, no button, no words**: a radiator opens by standing at it, walking into a bed hides under it.
-- **The tune does not change when the figure appears**: nothing announces it (M-116). The only loud thing is the glass.
+- **The tune does not change when the figure appears**: nothing announces it (M-116). The only loud thing is the glass. Nothing is shrill (Xer, 2026-12-26): the glass is M-116's low hit under a short crack of wood, with dull glass after it, all under 1.5 kHz; the little game's "seen" and "won" are two octaves lower.
 - **Nobody at the PC after 16 °C (proposal)**: it waits 20 s for somebody to sit down, then the same moment comes on every screen with the figure behind whoever is furthest from the others. Not during a chase and not with somebody in the red room.
 - **Always before the thermostat is torn away, never in the ending**: 20 s after 16 °C, or at once when the thermostat is within reach. A chase, somebody held or in the red room and a film stop the clock; if they last until it is torn away, the scare does not come.
 - **When you turn round: only black fingers, no shape (Xer, after seeing both)**: the room is empty, black fingers grip the edges of that player's own picture with the scream, and let go; off it in .7 s (shared/arcade/fingers.ts).
