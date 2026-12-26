@@ -1,3 +1,8 @@
+# Run (2026-12-26): M-143 the snatch films without dark bands · IN PROGRESS
+Branch card/m-143 (logs/.wt/m-143), main 07e8af7 joined. Not pushed, not in main. Tools and pictures: logs/m143 (not in git); FOR-CHECKER.md there.
+- DONE: causes; other films looked through (clean); the hall's mirror on the cameras (GLASS_NIGHT); one film, alex-rada-marica-klax, sent to Xer and the checker.
+- WAITING: Xer's yes. Only then the other 31: logs/m143/film.sh with one job per cast (variants.py), encoding as in render.py but crf 26, into shared/snatch/film. The sound is card/m-141's, not here.
+
 
 # Run (2026-12-25): M-117 the red room, the hammer and the body in the bed · IN PROGRESS
 Branch card/m-117 (logs/.wt/m-117), main d448034 and card/m-128 5e833a6 (with M-123, M-115a a3b9275) joined. Not pushed; into main only on the coordinator's word. Card: vault Handoff/Task 117. Choices: docs/DECISIONS.md, M-117.
