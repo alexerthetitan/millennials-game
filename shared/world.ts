@@ -33,7 +33,7 @@ import { createTvs } from './tvs.ts';
 import { createPc } from './pc.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
-import { createCatchClips, createSlapClips } from './players/slaps.ts';
+import { createBookClips, createCatchClips, createSlapClips } from './players/slaps.ts';
 import { createCatching, over } from './players/catching.ts';
 import { after, createEarWalk } from './players/earwalk.ts';
 import { hammerOf, nailing } from './players/moves.ts';
@@ -44,6 +44,8 @@ import { createRugLight } from './act2/rug.ts';
 import { createStruggling } from './players/struggling.ts';
 import { createDoorBodies } from './act2/bodies.ts';
 import { createRaceBodies } from './act2/racing.ts';
+import { createBookcase } from './act3/bookcase.ts';
+import { createWreck } from './act3/case.ts';
 import { act2, clothAt, COFFEE_TABLE, goesIn, hisEyes, seenHiding, tableAt } from './act2/stage.ts';
 import { shotOf, type Shot } from './moment.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
@@ -183,6 +185,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // M-061: and Sebi's, once useCatches() was called.
   let noCatch: (() => void) | undefined;
   const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), earWalk = createEarWalk(catchClips.clip), wrestling = createWrestling(catchClips.clip), struggling = createStruggling(catchClips.clip), doorBodies = createDoorBodies(catchClips.clip), raceBodies = createRaceBodies(catchClips.clip);
+  // M-145: the bookcase's, and what it does to the room.
+  const bookClips = createBookClips(), bookcase = createBookcase((who, name) => (name.startsWith('Book') ? bookClips : catchClips).clip(who, name));
+  let wreck: ReturnType<typeof createWreck> | undefined, leafAt: number | undefined;
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
   const hammering = createHammering(), handlamps = createHandlamps(CHARACTERS);
   let enlist: ((who: Character) => void) | undefined;
@@ -477,6 +482,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     props.attach(loaded);
     // After the red copy and the stairwell (they take Sebi's and the front door's leaf as modelled).
     swings = createDoors(loaded.leaves, loaded.root);
+    wreck = loaded.bookcase && createWreck(scene, loaded.bookcase, !security);
     wardrobes = createWardrobes(loaded.root);
     curtains = createCurtains(loaded.root);
     airing = createWindows(loaded.root);
@@ -644,9 +650,14 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     else flicker(signs, signs ? flickerLevel(roundNow(), state.calm && STEADY_DIM.room) : 1);
     const drawnAt = (who: Character) => who === me && eyePose || state.players.find((p) => p.character === who);
     if (noCatch && state.phase === 'playing') for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) catchClips.want(who);
+    if (noCatch && state.phase === 'playing' && (state.act === 3 || state.temperature >= 15)) for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) bookClips.want(who);
     // M-072: by the ear, and whatever led to it over that until it has faded.
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
-    const wrestle = wrestling(state, roundNow(), drawnAt), smack = struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt) ?? (attack && led ? after(led, attack) : attack ?? led ?? wrestle);
+    const wrestle = wrestling(state, roundNow(), drawnAt), smack = struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt) ?? bookcase(state, roundNow(), drawnAt) ?? (attack && led ? after(led, attack) : attack ?? led ?? wrestle);
+    const fallen = bookcase.wreck();
+    wreck?.(fallen);
+    // (Their hands are on the leaf: it stands where they have it.)
+    if (leafAt !== fallen.door) { if (fallen.door === undefined) { swings.lean('gaming', 0); swings.set('gaming', state.closed.includes('gaming') ? 0 : 1); } else swings.lean('gaming', Math.max(.001, fallen.door)); leafAt = fallen.door; }
     // After the bodies: he has the cloth in his hand.
     curtains?.update(state, roundNow(), den?.id, chase && clothAt(chase, doorBodies.tearing()));
     // M-115a: between their hands while they pull.

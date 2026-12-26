@@ -72,6 +72,16 @@ const catches = async (who: Catcher): Promise<SlapClips> => {
   return new Map([...slap, ...readClips(moves.filter((clip) => MORE.test(clip.name)))]);
 };
 
+/** M-145: the bookcase's chase (shared/act3/bookcase.ts), in files of its own: asked for shortly before it can come. */
+export const BOOK_FILES: Record<Catcher, string> = {
+  sebi: new URL('../act3/moves/sebi.glb', import.meta.url).href,
+  alex: new URL('../act3/moves/alex.glb', import.meta.url).href,
+  rada: new URL('../act3/moves/rada.glb', import.meta.url).href,
+  marica: new URL('../act3/moves/marica.glb', import.meta.url).href,
+  klax: new URL('../act3/moves/klax.glb', import.meta.url).href,
+};
+export const createBookClips = (load = (who: Catcher) => fetchClips(BOOK_FILES[who])) => createClips<Catcher>(load, 'no clips for the bookcase, they walk and run through it');
+
 /** One round's: who has theirs. */
 export const createSlapClips = (load = (who: Character) => fetchClips(SLAP_FILES[who])) => createClips<Character>(load, 'no slap clips, nobody slaps with them');
 /** M-061. `failed`: one of them is not coming: this round's catches go without the slap. */

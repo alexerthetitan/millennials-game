@@ -1,5 +1,6 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
+import { chaseSounds } from './act3/sounds.ts';
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
 import { FILM } from './possessed.ts';
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
@@ -217,10 +218,11 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
     // M-131: over the coffee table.
-    if (it.part === 'falls' && now.sebi) {
+    if (it.id === 'race' && it.part === 'falls' && now.sebi) {
       const had = prior?.part === 'falls' ? before.tick - prior.at : -1, has = now.tick - it.at;
       for (const [at, what] of [[4, 'clothesDrop'], [17, 'slipThud']] as const) if (had < at && has >= at) add(what, .9, from(now.sebi));
     }
+    if (it.id === 'bookcase') chaseSounds(it, now.tick, prior, before.tick, (name, volume, at) => add(name, volume, from(at)));
     // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
     if (it.id === 'redDoor') {
       const begins = prior?.part !== it.part;

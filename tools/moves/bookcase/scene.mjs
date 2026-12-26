@@ -1,0 +1,12 @@
+// M-145: the scene of the clip that passed the animation check (docs/cards/M-128-biblioteca-clip.ts.txt), opened up for the bake.
+import { readFileSync, writeFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
+const root = new URL('../../../', import.meta.url).pathname;
+export function writeScene(to) {
+  let s = readFileSync(root + 'docs/cards/M-128-biblioteca-clip.ts.txt', 'utf8');
+  // (Its cameras, its film and its checks stay behind.)
+  const end = s.lastIndexOf('  return { end: 24.8'), views = s.indexOf('  const VIEW: Any');
+  s = s.slice(0, views) + `  g.__b = { none, shots, miss, pair, heave, path, ramp, lerp, S, K, V, Q, UP, swing, PX, open0, shutAt, tilt: (v: number | undefined) => v === undefined ? tilt : (tilt = v) };\n` + s.slice(end);
+  writeFileSync(to, s);
+}
+export const filmed = Object.fromEntries(['pullR', 'pullL', 'heave', 'crash', 'pairA', 'pairB'].map((n) => { try { return [n, JSON.parse(gunzipSync(readFileSync(new URL(`./${n}.json.gz`, import.meta.url))))]; } catch { return [n]; } }));

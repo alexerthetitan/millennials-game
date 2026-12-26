@@ -123,7 +123,7 @@ export const unseeing = (it: ChaseView) => it.id === 'race' && (it.part === 'dar
 export const hisEyes = (it: ChaseView) => it.id === 'redDoor' && it.part === 'where';
 /** Whoever hides is in the picture all the same. */
 /** Going in under or behind it, a tick before they are hidden: the camera is already where they are. */
-export const goesIn = (it: ChaseView) => it.id === 'redDoor' && (it.part === 'under' || it.part === 'behind');
+export const goesIn = (it: ChaseView) => it.id === 'redDoor' && (it.part === 'under' || it.part === 'behind') || it.id === 'bookcase' && it.part === 'under';
 export const seenHiding = (it: ChaseView) => it.id === 'redDoor' && ['behindHush', 'behindStare', 'behindLeaves'].includes(it.part);
 /** The edge of the cloth nearest to him in the shots from behind it; and how it goes aside in his hands, so many seconds after he is there. */
 export const EDGE = { x: 1.42, z: 2.56 } as const;

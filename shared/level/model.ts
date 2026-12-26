@@ -17,6 +17,7 @@ import { BALCONY, RED, CLOTHES_FROM, DOOR_ROOMS, doors, PLAN, rooms, straddlers,
 import { hideSpots } from './motion.ts';
 import { PC_SEAT, seats } from './seats.ts';
 import { COFFEE_TABLE, onCoffeeTable } from '../act2/stage.ts';
+import { hingeCase } from '../act3/case.ts';
 import { hinges } from './swing.ts';
 import { containers } from './items.ts';
 import { fitKitchen } from './kitchen.ts';
@@ -107,6 +108,8 @@ export interface ApartmentModel {
   thermostat: THREE.Mesh[];
   /** M-073: the chairs that come out from under a table for who sits on them, by seat id. */
   chairs: Map<string, THREE.Object3D>;
+  /** M-145: the gaming room's bookcase with all that stands on it, on its hinge. */
+  bookcase?: THREE.Object3D;
   /** M-115b: Sebi's dresser and what stands on it. */
   dresser: THREE.Object3D[];
   /** M-030 step 7: the moving parts of the pieces that open (by container id), and the skin of a piece without any. */
@@ -1130,6 +1133,9 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     chair.traverse((it) => { it.userData.loose = true; });
     chairs.set(seat.id, chair);
   }
+  // M-145: the bookcase that falls on him.
+  const bookcase = editable ? undefined : hingeCase(root);
+  if (bookcase) nodesByRoom.get('gaming')?.push(bookcase);
   // M-115b: where the second row sits at the door stands Sebi's dresser: out of the picture as long as they hold it.
   const dresser: THREE.Object3D[] = [];
   const stand = defaultBox('sebiDresser'), spot = new THREE.Vector3();
@@ -1511,6 +1517,6 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (sheets) sheets.visible = on;
     return !!sheets && (!dark || !!night);
   }
-  return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, chairs, dresser, mirrors, lightmaps: [...textures.values()], setDark, showView, views: [picture, night].filter((t) => !!t), useProbes, paintDoor,
+  return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, chairs, bookcase, dresser, mirrors, lightmaps: [...textures.values()], setDark, showView, views: [picture, night].filter((t) => !!t), useProbes, paintDoor,
     dispose, movables: editable ? movables : [], openParts, skins, surfaces, coat, relight };
 }
