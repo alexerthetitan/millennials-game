@@ -410,7 +410,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (shot) chosen.lens(cameras[solo], regions[solo].h);
       canvas.dataset.focus = String(focus.index);
       for (const [index] of cameras.entries()) {
-        const stride = index !== focus.index && chosen.name === 'webgpu' ? quality.others ?? quality.stride : quality.stride;
+        // (M-115b: a film picture is one camera, not nine: a slow TV draws it every time too.)
+        const stride = shot ? 1 : index !== focus.index && chosen.name === 'webgpu' ? quality.others ?? quality.stride : quality.stride;
         if (offscreen && !full && (index + frames) % stride) continue;
         if (shot && index !== solo) continue;
         world.showRoom(feeds[index].id, shot && index === solo ? shot : undefined, index === focus.index);

@@ -1,13 +1,15 @@
 // M-115b: one who stands and pushes the door shut with the back. The steps are filmed (dragged.ts): a man who drags something heavy
 // backwards, his feet driving away in front of him. Here the back cannot go anywhere, so the feet do: they hold, slip when he strikes, and
 // are set back under the body one after the other. A blow runs the film to where the feet are far out; then comes the step.
-import { doorGap, HINGE, SIDE } from '../../door.ts';
+import { doorGap, HINGE, SIDE, struck } from '../../door.ts';
 import { smooth, SIDES, type Bracer, type Side, type Turn } from './bracing.ts';
 import { DRAGGED, WAITING } from './dragged.ts';
 
 export interface Blow { t: number; hard: number }
 export interface Beat { blows: readonly Blow[]; quiet: readonly (readonly [number, number])[] }
 export const pulse = (d: number, up: number, stay: number, down: number) => d < 0 ? 0 : smooth(0, up, d) * (1 - smooth(up + stay, up + stay + down, d));
+/** The same for what a blow does to them. */
+const jolt = (d: number, up: number, down: number) => d < 0 ? 0 : struck(d, up) * (1 - smooth(up * .6, up + down, d));
 /** From the left foot's step to the right one's, in the film: its first row, rows. A step is in the air for the first part of it. */
 const FROM = 10.5, HALF = 41.25, AIR = .42, STEP = 1 / 30;
 /** The film at `u` steps, round and round. */
@@ -44,7 +46,7 @@ export function createPusher(body: Bracer, x: number, i: number, hushed: (t: num
     strained += strain * STEP;
     const last = blows.findLast((b) => t >= b.t + late), since = last ? t - last.t - late : 99;
     const push = strain * Math.max(0, Math.sin(strained * beat + phase)) ** 2 * .55 + Math.max(0, -w[1]) * 5 + sum((d, hard) => hard * pulse(d - .3, .2, .3, .5));
-    const hit = sum((d, hard) => hard * pulse(d, .1, .05, .4)), snap = sum((d, hard) => hard * (pulse(d - .05, .1, .05, .4) - .35 * pulse(d - .5, .15, .1, .3)));
+    const hit = sum((d, hard) => hard * jolt(d, .17, .4)), snap = sum((d, hard) => hard * (jolt(d - .04, .17, .4) - .35 * pulse(d - .5, .15, .1, .3)));
     // ── the clock of the steps ──
     const part = u % 1, real = 1 / HALF;
     let go = 0;

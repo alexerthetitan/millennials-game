@@ -244,7 +244,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   if (import.meta.env?.DEV) hooks.push(hook('__key', lamp));
   if (import.meta.env?.DEV) hooks.push(hook('__look', (on: boolean) => { setOldLook(on); setHorror(horror); if (last) update(last); }));
   /** M-115b: everybody at the door (players/door/holding.ts), fetched when the ending begins. */
-  let holding: Holding | undefined, asked = false, cleared = false, bracing = false;
+  let holding: Holding | undefined, asked = false, cleared = false, bracing = false, shutFor: number | undefined;
   function holdDoor(state: Snapshot) {
     if (state.finale && !asked) {
       asked = true;
@@ -254,6 +254,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const moment = state.moment?.kind === 'door' ? state.moment : undefined;
     holding?.update(moment, state.tick, roundNow());
     if (bracing !== !!moment) { bracing = !!moment; beam(); }
+    // It is shut in the first picture already: they lean on it, it does not swing through them.
+    if (moment && moment.since !== shutFor) swings.set(DOOR_ID, 0);
+    shutFor = moment?.since;
     swings.lean(DOOR_ID, holding?.gap ?? 0);
     if (model && (cleared || moment)) { cleared = !!moment; for (const node of model.dresser) node.visible = !cleared; }
   }

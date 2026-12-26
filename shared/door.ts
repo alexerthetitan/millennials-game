@@ -69,10 +69,12 @@ export function doorRows(who: readonly Character[]): DoorPlace[] {
 export const HINGE = .41, SIDE = .561;
 
 const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+/** A hit: all its speed at the first moment, none at the end (`up` seconds). A soft start and a stop read as a jerk. */
+export const struck = (d: number, up: number) => 1 - (1 - Math.max(0, Math.min(1, d / up))) ** 2;
 /** How far the leaf stands open (radians) at `t` seconds: in at once, pushed back slowly. */
 export function doorGap(t: number, blows: readonly { t: number; hard: number }[]) {
   let open = 0;
-  for (const { t: at, hard } of blows) { const d = t - at; if (d >= 0) open = Math.max(open, hard * .13 * smooth(0, .11, d) * (1 - smooth(.15, .75 + .35 * hard, d))); }
+  for (const { t: at, hard } of blows) { const d = t - at; if (d >= 0) open = Math.max(open, hard * .16 * struck(d, .18) * (1 - smooth(.12, .75 + .35 * hard, d))); }
   return open;
 }
 
