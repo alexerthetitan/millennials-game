@@ -217,7 +217,9 @@ test('the struggle: his steps are the clips\' own, and nobody gets further than 
     const page = createShouldered(clip);
     plays(presses, false, (view, tick) => {
     const it = page({ phase: 'playing', tick, moment: view, sebi: body } as unknown as Snapshot, tick * 50, () => body as never)!, path = view.part === 'held' ? HELD : [...HELD, ...view.part === 'loose' ? LOOSE : TAKEN];
-    for (const [who, pose, file] of [['sebi', it.sebi, 'shared/sebi/phone/sebi.glb'], ['alex', it.caught!, 'shared/players/phone/alex.glb']] as const) for (const p of posed(file, pose))
+    const his = posed('shared/sebi/phone/sebi.glb', it.sebi), on = shoulder('shared/sebi/phone/sebi.glb', it.sebi), dx = it.rides ? (on.x - it.rides.at[0]) * it.rides.weight : 0, dz = it.rides ? (on.z - it.rides.at[2]) * it.rides.weight : 0;
+    // (They hang on his shoulder wherever it is, as shared/world.ts has them.)
+    for (const [who, list] of [['sebi', his], ['alex', posed('shared/players/phone/alex.glb', it.caught!).map((p) => ({ ...p, x: p.x + dx, z: p.z + dz }))]] as const) for (const p of list)
       assert.ok(path.some(([left, ahead]) => Math.hypot(left - p.x, ahead - p.z) < .16), `${presses} ${nth} ${returns}, ${who} ${p.name} at ${tick.toFixed(1)}: ${p.x.toFixed(2)} ${p.z.toFixed(2)}`);
     }, { nth, returns });
   }
@@ -234,6 +236,12 @@ function posed(file: string, pose: SlapPose) {
   }
   root.updateMatrixWorld(true);
   return ['Head', 'LeftHand', 'RightHand', 'LeftFoot', 'RightFoot'].map((name) => { const v = root.getObjectByName(name)!.getWorldPosition(new Vector3()); return { name, x: v.x + pose.x, z: v.z + pose.z }; });
+}
+
+/** His right shoulder as he is posed now: what they ride on. */
+function shoulder(file: string, pose: SlapPose) {
+  const at = (name: string) => models.get(file)!.getObjectByName(name)!.getWorldPosition(new Vector3()), v = at('RightUpperArm').lerp(at('Neck'), .12);
+  return { x: v.x + pose.x, z: v.z + pose.z };
 }
 
 type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; ghost?: boolean };

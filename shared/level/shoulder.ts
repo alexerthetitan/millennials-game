@@ -19,14 +19,18 @@ export const REELS = [{ long: .7, rate: .8, left: .13, ahead: -.65 }, { long: 1.
 const IN = .16, OUT = .3;
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 
-export interface Told { /** Seconds since the scene began. */ t: number; /** Each ring: when it began to close, and how it went and when. */ rings: readonly { from: number; hit?: boolean; at?: number }[]; /** The hit that freed them. */ loose?: number }
+/** Seconds from the press to the knee in his chest: the leg is drawn back by then, and he staggers from there. */
+export const LANDS = .11;
+/** The last ring missed, and only that one: so long after it one more knee gets them off. */
+const SLIPS = .24;
+export interface Told { /** Seconds since the scene began. */ t: number; /** Each ring: when it began to close, and how it went and when (a hit: when the knee lands). */ rings: readonly { from: number; hit?: boolean; at?: number; /** No press: every page knows of it beforehand. */ sure?: true }[]; /** The hit that freed them. */ loose?: number }
 /** The scene as seconds and presses. `t`: seconds since it began. */
 export function told(it: ChaseView, t: number): Told {
   const s = (tick: number) => (tick - it.since) * TICK_MS / 1000;
-  const list = ((it.part === 'held' ? it.marks : it.before) ?? []).map(({ at, from, hit, said }) => ({ from: s(from ?? at - CHASE.lead), hit, at: hit === undefined ? undefined : s(said ?? at) }));
+  const list = ((it.part === 'held' ? it.marks : it.before) ?? []).map(({ at, from, hit, said }) => ({ from: s(from ?? at - CHASE.lead), hit, at: hit === undefined ? undefined : s(said ?? at) + (hit ? LANDS : 0) }));
   // The last press frees them there and then, not when the part is over. (The last one missed, and only that one: they slip off after it.)
-  const last = list.at(-1), late = it.part === 'loose' && !last?.hit, loose = late ? s(it.at) : last?.hit ? last.at : undefined;
-  return { t, rings: late ? [...list, { from: loose!, hit: true, at: loose }] : list, loose };
+  const last = list.at(-1), late = it.part === 'loose' && !last?.hit, loose = late ? s(it.at) + SLIPS : last?.hit ? last.at : undefined;
+  return { t, rings: late ? [...list, { from: s(it.at), hit: true, at: loose, sure: true }] : list, loose };
 }
 const halted = (from: number, till: number, t: number) => Math.min(smooth((t - from) / IN), till === Infinity ? 1 : 1 - smooth((t - till + OUT) / OUT));
 /** The second of the carry he is at, and each stagger so far: which, how long ago, and how much of him is in it. He stands while one lasts
@@ -85,9 +89,10 @@ export function clear(on: Stand, closed: string[]) {
   });
 }
 /** It fits there, with the doors as they are now: heads and hands over low furniture, feet not, and nobody on the fallen bookcase.
- *  (`short`: less floor: they run off out of the picture.) */
+ *  (`short`: no room where they
+ *  are said to stand afterwards; the way they run in the picture is free all the same.) */
 export const fits = (on: Stand, closed: string[]) => [...Object.values(shouldering(on)), ...on.short ? [] : Object.values(parted(on))].every((p) => !blocked(p, closed)) && Object.values(shouldering(on)).every((p) => within(p, on.room))
-  && clearPath(on, HELD, closed, on.room) && clearPath(on, FEET, closed, undefined, 0) && clearPath(on, TAKEN, closed) && (!!on.short || clearPath(on, LOOSE, closed) && clearPath(on, FEET_OFF, closed, undefined, 0))
+  && clearPath(on, HELD, closed, on.room) && clearPath(on, FEET, closed, undefined, 0) && clearPath(on, TAKEN, closed) && clearPath(on, LOOSE, closed) && clearPath(on, FEET_OFF, closed, undefined, 0)
   && along(on, FEET).every((p) => !onCase(p, closed)) && clear(on, closed);
 /** Where they are once the picture is over: as far along their way as there is floor, and he where he got up. */
 export function freed(on: Stand, closed: string[]) {
