@@ -1562,6 +1562,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **What falls stays fallen** (Xer): the case and its books lie there for the rest of the game, for whoever reconnects and after any checkpoint, also one from before it fell. Only two things stand it up: a new game, and taking back a death in the scene itself (it is played again then). `CASE_DOWN` in the snapshot's `closed` list.
 - The fallen case shuts off half the room (wardrobe, bed, radiator), and there is no gap wide enough beside it. So nobody is stopped by it: players, Sebi and bots step up on it (.4 m) and down again, at their usual pace. What lay or stood under it is put beside it; what is dropped on it lies on it.
 - His catch (Xer): the clip's was let go by its own limits again after it closed. Now one hand reaches, comes down on the forearm, closes, and pulls only then; his trunk and face turn to whom he holds. Same filmed pull as before.
+- While a staged chase goes on he neither hangs his possessed head nor feels his way in the dark (`handsBusy`): he sees them.
+- A cut inside a part falls on a whole tick (`cutsBy`, shared/act2/stage.ts), bodies and camera together; nobody is drawn in their next place before the cut (shared/interpolation.ts).
 - When the scene is over the door they pulled shut stays shut and he takes nobody of them for 15 s.
 
 ## M-140 (2026-12-26): the ear catch

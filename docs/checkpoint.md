@@ -1,4 +1,4 @@
-# Run (2026-12-26): M-145 the bookcase's chase (number 6) · IN PROGRESS, not in main
+# Run (2026-12-26): M-145 the bookcase's chase (number 6) · BUILT, with the checker, not in main
 Branch card/m-145 (logs/.wt/m-145), card/m-131's red-door head d563246d (main 6b4c8ad, M-147) joined: may go into main once that is in. Not pushed. Choices: docs/DECISIONS.md, M-145.
 - Step 1 DONE (75b2bc5): rules, script, places, cameras on the server; tests/m145-bookcase.test.ts.
 - Step 2 DONE: the picture (what is where: docs/cards/M-145-bookcase.md), reviewed (7 findings, repaired), all four players' movement extracted and packed.
@@ -8,7 +8,8 @@ Branch card/m-145 (logs/.wt/m-145), card/m-131's red-door head d563246d (main 6b
 - (b) DONE: `CASE_DOWN` in the snapshot's `closed` list, seen on the TV and a phone, walked over.
 - (a) DONE: tools/moves/bookcase/catch.ts.txt with M-128's clasp.ts (bad6fb07); baked and packed for all four, seen in the game.
 - 27 Dec: card/m-131 d563246d (only the red door is played: `ACT2.plays`) and main 6b4c8ad joined. What fell is in `FALLEN` (apartment.ts), `Room.fallen`.
-- THEN: films (`logs/m145/final.sh`), logs/m145/FOR-CHECKER.md, its path to the coordinator, report in the vault's Codex/Reports.
+- DONE 27 Dec: films of every way (two hand-in films in logs/m145/out/hand), measures, stays fallen on the TV after a checkpoint and a reload, stands in a new game. logs/m145/FOR-CHECKER.md is with the checker (M-135).
+- NEXT: the checker's word, then Xer's, then main.
 
 # Run (2026-12-25): M-131 the chases of act 2 · IN PROGRESS
 Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66) joined. Not pushed, not in main. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.
