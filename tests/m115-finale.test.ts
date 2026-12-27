@@ -8,9 +8,9 @@ import type { Sebi } from '../server/sebi.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, HZ, LOCKUP, ROUND, type Character } from '../shared/constants.ts';
 import { ANVIL, FINALE, SMITH } from '../shared/finale.ts';
-import { mountPoint, landmarks, roomAt, rooms, type Point } from '../shared/level/apartment.ts';
+import { CHAIR_DOWN, mountPoint, landmarks, roomAt, rooms, type Point } from '../shared/level/apartment.ts';
 import { blocked, freeNear } from '../shared/level/motion.ts';
-import { seats } from '../shared/level/seats.ts';
+import { seats, takenSeats, TOPPLES } from '../shared/level/seats.ts';
 import { allTargets } from '../shared/level/items.ts';
 import { chaseOf, shotOf, type MomentView } from '../shared/moment.ts';
 import { catcher } from '../shared/level/throw.ts';
@@ -413,4 +413,24 @@ test('a bar: who tapped once and stopped does not hold the others back', () => {
     return m.end.won;
   };
   assert.ok(won([]) && won(['rada']) && won(['rada', 'marica', 'klax']));
+});
+
+test('M-115c: the chair he goes over lies there for the rest of the game, for everybody, and nobody sits on it', () => {
+  const t = setup(), lies = () => t.at().closed.includes(CHAIR_DOWN), seat = seats.find((s) => s.id === TOPPLES)!;
+  t.table(); t.grab('rada'); t.choose(1);
+  assert.ok(!lies(), 'a hand on the thermostat moves no chair');
+  push(t, 'rada', 'p1');
+  assert.ok(!lies(), 'the scene moves it as long as it runs');
+  t.until(() => !t.at().moment, 12);
+  assert.equal(t.at().closed.filter((id) => id === CHAIR_DOWN).length, 1);
+  // Whoever comes back sees the same list.
+  t.room.disconnect('p0'); t.tick(5); t.room.join('p0b', 'FINA');
+  assert.ok(lies());
+  assert.deepEqual(takenSeats([{ seat: 'andreiChair' }], t.at().closed), ['andreiChair', TOPPLES]);
+  const rada = t.session('rada') as Session & { seat?: unknown };
+  rada.carrying = undefined; rada.pose = { ...freeNear(seat, t.inside.closed), yaw: 0 };
+  t.room.use('p1', { kind: 'sit', yaw: 0, id: TOPPLES });
+  assert.equal(rada.seat, undefined);
+  // Nobody's way is another: what was free still is.
+  for (let x = 8.8; x < 12.7; x += .1) for (let z = 4.8; z < 7.2; z += .1) assert.equal(blocked({ x, z }, [CHAIR_DOWN]), blocked({ x, z }, []));
 });
