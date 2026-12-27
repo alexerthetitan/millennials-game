@@ -326,7 +326,10 @@ test('the curtain he tears aside stays torn: for whoever comes in, after a death
   assert.ok(!safe.room.snapshot().closed.includes(CURTAIN_TORN), 'he went past it: it hangs as before');
   const t = setup('redDoor');
   assert.deepEqual(hides(t), [true, true]);
-  t.tick(60 * HZ);
+  // Out of his room again, and the place has rested. (Waiting for it, he might be at a lecture just then, and no chase begins in one.)
+  t.tick();
+  t.session('rada').pose = { ...freeNear(landmarks.patrol.gaming, []), yaw: 0 };
+  (t.room as unknown as { rests: Record<string, number> }).rests = {};
   t.begin();
   // A phone that dropped while its player was behind it.
   t.session('rada').hidden = 'sebiCurtain';
