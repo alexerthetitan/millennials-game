@@ -136,12 +136,12 @@ export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip 
         const on = CLEAR * smooth((when - .5) / .38);
         his.x -= Math.sin(DIVE.yaw) * on; his.z -= Math.cos(DIVE.yaw) * on;
         his.work = { bare: true, upright: 0, holds: { Left: 'Open', Right: 'Open' }, ...(sees ? { look: { ...sees, share: .8 * smooth((gone - FALLS.at - .14) / .15) * (1 - smooth((when - .6) / .2)) } } : {}), hands: {} };
-        // Both hands on the floor beside him; or, if he has them, on their shins.
+        // Both hands on the floor beside him; or, if he has them, one on their thigh.
         const hip = his.clip.find((b) => b.bone === 'Hips' && b.what === 'position')?.at(when), held = smooth((s - .86) / .2), [fx, fz] = [-Math.sin(DIVE.yaw), -Math.cos(DIVE.yaw)];
         if (hip && held > 0) {
           // (The clip's x and z are the model's, turned round.)
           const ax = -hip[0] * FAR, az = -hip[2] * FAR, hx = DIVE.x + ax * -fz - az * fx + fx * on, hz = DIVE.z + ax * fx - az * fz + fz * on;
-          const down = (side: 1 | -1) => ({ share: 1, held, grasp: { at: (name === 'floored' && you ? [you.x + (hx - you.x) * .55 + fz * .1 * side, .16, you.z + (hz - you.z) * .55 - fx * .1 * side] : [hx + fz * .3 * side - fx * .05, .04, hz - fx * .3 * side - fz * .05]) as [number, number, number],
+          const down = (side: 1 | -1) => ({ share: 1, held, grasp: { at: (name === 'floored' && you && side > 0 ? [you.x + .02, .31, you.z - .2] : [hx + fz * .3 * side - fx * .05, .04, hz - fx * .3 * side - fz * .05]) as [number, number, number],
             fingers: [fx, -.1, fz] as const, palm: [0, -1, 0] as const, elbow: [fz * .8 * side - fx * .3, .3, -fx * .8 * side - fz * .3] as const } });
           his.work.hands = { Left: down(1), Right: down(-1) };
         }
