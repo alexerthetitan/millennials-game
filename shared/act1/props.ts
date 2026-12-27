@@ -6,7 +6,7 @@ import { roomAt, type RoomId } from '../level/apartment.ts';
 import { HZ } from '../constants.ts';
 import type { Snapshot } from '../protocol.ts';
 import { createBathAir } from './steam.ts';
-import { FLIES, GRABS, LANDS, reaches } from './slipper.ts';
+import { FLIES, GRABS, LANDS, LIFTS, PICKS, reaches } from './slipper.ts';
 import { fellow, lands, waits } from './left.ts';
 import { crooked, FLIGHT, TAKES, released } from './bill.ts';
 import { foldedAt, FOLDED, HUNG, radiatorAt, type Lie } from './blanket.ts';
@@ -236,6 +236,14 @@ export function createAct1Props() {
       shoe.position.copy(palm);
       shoe.position.y += .03;
       shoe.quaternion.copy(turn);
+      // Off the floor, and into it.
+      const up = beat - it.at + (it.part === 'pick' ? PICKS : 0) - GRABS;
+      if ((it.part === 'aims' || it.part === 'pick') && up < LIFTS) {
+        flat(other, waits());
+        shoe.position.lerpVectors(other.position, step.copy(shoe.position), up / LIFTS);
+        shoe.quaternion.slerpQuaternions(other.quaternion, turn, up / LIFTS);
+        flat(other, fellow());
+      }
     }
   }
   return {

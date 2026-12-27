@@ -1,7 +1,7 @@
 // M-130: the chases of act 1, the comedy: he is angry like a flatmate, and nobody dies. Data only: scripts and danger; where they stand
 // and walk is in server/act1.ts, when each one begins too.
 import { ARIA, STORM } from './act1/bath.ts';
-import { LANDS, REACH } from './act1/slipper.ts';
+import { LANDS, PICKS, REACH } from './act1/slipper.ts';
 import type { ChaseScript, Danger } from './chases.ts';
 import { HZ } from './constants.ts';
 
@@ -36,7 +36,7 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
   // He picks a slipper up by the door. (Nobody gets round the table in this kitchen: right is a feint, left the plain run for the door.) When
   // his arm comes down and when it flies: shared/act1/slipper.ts; a throw is over before its part is.
   slipper: { first: 'aims', caught: 'caught', parts: {
-    aims: { do: 'watch', ticks: 36, next: 'pick' },
+    aims: { do: 'watch', ticks: PICKS, next: 'pick' },
     pick: { do: 'choose', ticks: 60, ways: [{ word: 'left', to: 'cut', costs: 1 }, { word: 'right', to: 'round' }], silent: 0 },
     // (Long enough to see it hit them, and what they make of it.)
     cut: { do: 'press', ticks: 62, word: 'turn', marks: [[24], [28]], next: 'low' },

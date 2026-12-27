@@ -6,7 +6,11 @@ import { doors, type Point } from '../level/apartment.ts';
 
 type At = Pick<ChaseView, 'part' | 'marks' | 'at'>;
 /** Ticks into `aims`: he bends for it; his hand is at it; he is up again. */
-export const BENDS = 9, GRABS = 36, UP = 58;
+export const BENDS = 9, GRABS = 34, UP = 58;
+/** Ticks from the floor into his hand: it comes up with it. */
+export const LIFTS = 4;
+/** Ticks into `aims` at which they may choose (`pick` begins). */
+export const PICKS = 36;
 /** Ticks after a mark at which his arm comes down where they stood, and at which the slipper is at their head: a press at its last moment, from
  *  a slow phone, still has them away in time. (`SWAT`: no press at all is a miss some 15 ticks after the mark, and it hits them after that.) */
 export const SWAT = 18, REACH = 16;
