@@ -1,3 +1,8 @@
+# Run (2026-12-27): M-173 bandaged friends at the party · IN PROGRESS
+Branch card/m-173 from b3bc3f67. Choices in docs/DECISIONS.md, M-173.
+- DONE: TV props and last-death table, Vite preview in tools/bandages, switch and disposal test. No changes to the models, server or win scene.
+- NEXT: review the queued contact sheets in MAIN/logs/m173 and finish the M-159 handoff.
+
 # Run (2026-12-27): M-148 light and shadows · DONE, in local main (27 Dec)
 Branch card/m-148 (logs/.wt/m-148) from c5c7397b. Choices: docs/DECISIONS.md, M-148. Off with `?light=none`, or one by one: `?light=-haze,-torch,-window,-screen`.
 - DONE: no haze by day; one form for every torch; the windows' light in the shape of the window (cast.ts); a TV that is on lights its room (screens.ts); the rooms' lamp colours in kelvin.
