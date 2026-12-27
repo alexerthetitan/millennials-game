@@ -913,5 +913,6 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - DONE: round 3 PASS; the sketch film (saved, then missed) is with Xer. Local main f5399ba7 joined, `npm run check` green.
 - Xer refused the sketch (2026-12-28): the run is too fast, being pulled through the banister makes no sense.
 - DONE: the new sketch after Xer's own idea (Sebi trips them; kick and over the railing, or a fall): scene baked, chase data, cameras, sounds, KICK, tests; `npm run check` green. Whole scene measured for all three ways (logs/m168/node/whole.sh).
-- NEXT: film it (logs/m168/film.sh NAME saved,missed,second), look, repair, then FOR-CHECKER.
+- DONE: filmed three ways (logs/m168/out/new3), looked at; cameras moved so the bars cut no head; both kicks now reach his face (82faa00c). Handed to the checker: `logs/m168/FOR-CHECKER.md`.
+- NEXT: the checker's verdict, then Xer. Other players, phone and sound only after Xer's yes; at the end use `spare` instead of `leaveBe`.
 - Not in main, not pushed.
