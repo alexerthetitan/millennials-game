@@ -891,3 +891,5 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 4. Caught: cover hair and neck too, the head last (`onto` in man.ts `update`; the head's joint sits inside the hair).
 5. Sound in the film: `logs/m167/film30.ts` steps the page, so sound can't be recorded live as it is. A way to record what reaches the speakers: `logs/.wt/m-140/logs/m140/clock.js`; a stepped film with sound: `logs/.wt/m-128/logs/m128/tusscheck.ts`.
 6. Before handing in: whole-body skin check on Alex both ways (`tools/check/body.ts` in m-135; used in a film in `logs/.wt/m-131/logs/m131/film30.ts`), contacts.ts, moves.mjs, then FOR-CHECKER.md and its path to the coordinator.
+
+**M-167 round 2 handed to the check (2026-12-27).** All five points of round 1 are done: the fall, the torch, the burst, the covered head, sound. Film `logs/m167/sketch-m167-2.mp4` and the measurements in `logs/m167/FOR-CHECKER.md` (worktree m-167). Open: the skin check still finds faults in the filmed fall and in RUN's arms (listed there); no real phone measured. Chosen: he holds the torch unlit until LIGHT; the rustle is heard only once the man has been seen.
