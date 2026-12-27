@@ -75,10 +75,12 @@ export function alex(g: number, end: End): Body {
   if (g < over) return { p, on, free: 0 };
   const e = g - over;
   if (end === 'saved') { const last = back(pushing(A, over, end, t)), c = take(A, 'HighA', 11 + e * 1.35), c0 = take(A, 'HighA', 11), n = plate(A, 'Left', over, end).n, off = moved({ q: c.q, h: c.h.clone().sub(c0.h).setY(c.h.y) }, look(-n.x, -n.z, true), last.h.x - .32 * sm((e - .1) / .6), last.h.z);
-    return { p: mix(last, off, sm(e / .3)), on: 1 - sm(e / .16), free: 0 }; }
+    // It is down: the arms sink, and they look to the way out.
+    const rest = moved(take(A, 'Idle01', 1 + e), look(-.2, -.98), last.h.x - .3, last.h.z + .02);
+    return { p: mix(mix(last, off, sm(e / .3)), rest, sm((e - .42) / .6)), on: 1 - sm(e / .16), free: 0 }; }
   // Nothing holds against them any more: after the fridge, down on hands and knees, the left arm under it.
   const last = back(pushing(A, over, end, t)), r = 3.7 - 1.3 * sm(e / .55) + (e > .8 ? .05 * Math.sin((e - .8) * 5.2) * sm((e - .8) / .3) : 0), f = take(A, 'Rise', r), lies = moved(f, look(.985, -.17), 9.5, 6.1);
-  return { p: mix(last, lies, sm(e / .4)), on: 1 - sm(e / .34), free: sm(e / .22), after() { const w = sm((e - .16) / .44); if (w > 0) reach(A, arm('Left'), V(9.72, .03, 5.53), w); } };
+  return { p: mix(last, lies, sm(e / .4)), on: 1 - sm(e / .2), free: sm(e / .22), after() { const w = sm((e - .16) / .44); if (w > 0) reach(A, arm('Left'), V(9.72, .03, 5.53), w); } };
 }
 /** Where he comes from: round the table; and back there when he lets go. */
 const FROM = V(10.98, 0, 6.42), BACK = V(11.12, 0, 6.4);
@@ -89,7 +91,7 @@ const walking = (far: number, from: THREE.Vector3, x: number, z: number, faces =
 export function sebi(g: number, end: End): Body {
   const over = FILM.lets[end], hit = FILM.shove, t = 2.5 + (g - hit) * 1.05;
   if (g < over) {
-    const push = pushing(S, Math.max(g, hit), end, g < hit ? Math.max(1.9, t) : t); if (g > hit + .1) return { p: push, on: 1, free: 0 };
+    const push = pushing(S, Math.max(g, hit), end, g < hit ? Math.max(1.9, t) : t); if (g > hit + .1) return { p: push, on: end === 'saved' ? 1 - sm((g - over + .24) / .2) : 1, free: 0 };
     const way = push.h.clone().sub(FROM).setY(0), long = way.length() - .1; way.normalize(); const walk = walking(long * clamp(g / hit + .02), FROM, way.x, way.z), w = sm((g - hit + .42) / .4);
     return { p: mix(walk, push, w), on: sm((g - hit + .34) / .34), free: 1 - sm((w - .3) / .5) };
   }
@@ -101,10 +103,10 @@ export function sebi(g: number, end: End): Body {
   }
   // The door comes down on him: backwards, on his back, and there he lies.
   const c = take(S, 'SlipFallGetUp', Math.min(1.9, .12 + e * 1.42)), n = plate(S, 'Left', over, end).n, d = moved(c, look(mixn(-n.x, -1, sm(e / .6)), mixn(-n.z, .06, sm(e / .6))), mixn(last.h.x, 10.5, 1 - (1 - clamp(e / .7)) ** 2), mixn(last.h.z, 5.93, sm(e / .6)));
-  return { p: mix(last, d, sm(e / .26)), on: 1 - sm(e / .32), free: sm(e / .2) };
+  return { p: mix(last, d, sm(e / .26)), on: 0, free: sm(e / .2) };
 }
 /** Out of the kitchen and down the hall, as fast as the filmed sprint goes (`e`: seconds). */
-const WAY = new THREE.QuadraticBezierCurve3(V(8.95, 0, 6.2), V(7.62, 0, 6.12), V(8.02, 0, 10.1)), LONG = WAY.getLength();
+const WAY = new THREE.QuadraticBezierCurve3(V(8.95, 0, 6.12), V(7.62, 0, 6), V(8.02, 0, 10.1)), LONG = WAY.getLength();
 const SPRINT = (() => { const L = A.clips.get('Sprint').len, all: { y: number; v: number }[] = []; for (let i = 0; i < 60; i++) for (const s of SIDES) { put(A, take(A, 'Sprint', i * L / 60, true)); const a = pos(A, s + 'Toes'); put(A, take(A, 'Sprint', i * L / 60 + .01, true)); all.push({ y: a.y, v: (a.z - pos(A, s + 'Toes').z) / .01 }); } const low = Math.min(...all.map((x) => x.y)), v = all.filter((x) => x.y < low + .02).map((x) => x.v).sort((x, y) => x - y); return v[v.length >> 1]; })();
 export function away(e: number): Body { const far = Math.min(LONG, SPRINT * (.72 * e + .14 * e * e)), u = far / LONG, at = WAY.getPointAt(u), way = WAY.getTangentAt(u); return { p: moved(take(A, 'Sprint', far / SPRINT, true), look(way.x, way.z), at.x, at.z), on: 0, free: 1 }; }
 type Foot = { x: number; z: number; from?: { x: number; z: number; g: number } };

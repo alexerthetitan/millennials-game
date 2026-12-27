@@ -1724,3 +1724,5 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - One miss is not death (`DANGER.fridge`: two steps); after two he lets go and it falls on their left arm. Saying nothing at the choice costs nothing.
 - One film with two ends, the same until the first ring is known; bodies, door and fridge run on one clock (shared/act5/fridge/fall.ts), so the palms stay on the door.
 - It comes to lie on the edge of the bench at 74 degrees. The two stools on that side are not drawn during the scene.
+- Nothing is drawn in the fridge while the chase plays (items there are random: one stood right before the first camera). The items themselves are untouched.
+- Sounds: only recordings the game has, none before he hits the door.

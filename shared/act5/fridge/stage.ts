@@ -22,13 +22,14 @@ const EYES: Record<string, Eye> = {
   what: { ...SIDE, end: { over: 3.4, at: [9.33, 1.34, 6.95], to: [9.3, 1.24, 5.9] } },
   push: PUSHING,
   // From the table: it comes down towards the picture.
-  over: { key: 'table', at: [11.3, 1.5, 6.55], to: [9.7, .95, 5.85], fov: 54, end: { after: .4, over: .7, to: [9.85, .7, 5.85] } },
+  over: { key: 'table', at: [11.3, 1.5, 6.55], to: [9.7, 1.1, 5.85], fov: 58, end: { after: .4, over: .7, to: [9.8, .96, 5.85] } },
+  // From the front door: they run at the picture, and it is over as they reach it.
   out: { key: 'hall', room: 'hall', at: [7.52, 1.35, 10.2], to: [7.95, 1, 6.6], fov: 48 },
   // From the counter, low: their face, and the arm that is under it.
   under: { key: 'floor', at: [10.2, .85, 6.6], to: [9.35, .42, 5.85], fov: 62, end: { after: 1.3, over: 2.2, at: [10.16, .78, 6.56], to: [9.42, .36, 5.8], fov: 54 } },
 };
 /** Seconds the first camera stays: he is at the door then. And how long one sees him let go before the cut to the floor. */
-const CUT = FILM.shove + .06, LETS_GO = .75;
+const CUT = FILM.shove + .06, LETS_GO = .65;
 export function fridgeEye(it: ChaseView, tick = it.at) {
   const sec = (tick - it.at) / HZ, { key, room = 'kitchen', at, to, fov, end } = it.part === 'meets' && sec < CUT ? SHELF : it.part === 'under' && sec < LETS_GO ? PUSHING : EYES[it.part] ?? SIDE;
   const u = end ? Math.max(0, Math.min(1, (sec - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
@@ -48,5 +49,5 @@ export function secondOf(it: ChaseView, tick: number, from: number) {
     const [one, two] = (it.marks ?? []).map((mark) => (mark.at - it.at) / HZ), leg = (a: number, b: number, A: number, B: number) => A + (B - A) * (sec - a) / Math.max(.05, b - a);
     return one === undefined || two === undefined ? from + sec : sec < one ? leg(0, one, from, FILM.first) : sec < two ? leg(one, two, FILM.first, FILM.second) : FILM.second + sec - two;
   }
-  return Math.max(from, FILM.second) + sec + (it.part === 'out' ? 40 / HZ : 0);
+  return Math.max(from, FILM.second) + sec + (it.part === 'out' ? 34 / HZ : 0);
 }

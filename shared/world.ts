@@ -820,9 +820,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const held = holding?.place(id);
       if (held) Object.assign(spot, atDoor(held.x, held.seated ? .55 : .2), { yaw: doorYaw(), still: true });
       group.position.set(spot.x, heightOn(spot, state.stairs, id), spot.z);
-      // (M-169: put at the fridge, they stand there at once.)
-      if (tipped?.victim === id) turning.drop(id);
-      else if (!held) spot.yaw += turning.at(player, spot.yaw, now);
+      if (!held) spot.yaw += turning.at(player, spot.yaw, now);
       group.rotation.y = spot.yaw;
       material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
       material.emissive.set(COLORS[id]).multiplyScalar(horror && (security || spectator) ? .22 : 0);

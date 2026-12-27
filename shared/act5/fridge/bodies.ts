@@ -53,7 +53,7 @@ export function createFridgeBodies() {
     const share = other ? smooth((g - other.g) / OVER) : 1, you = drawn(it.who) ?? state.players.find((p) => p.character === it.who), was = share < 1 ? other!.end : undefined;
     const pose = (who: Catcher, body: Intent): SlapPose | undefined => {
       const out = it.part === 'out' && who !== 'sebi', mine = clip(who, out ? 'FridgeOut' : CLIP[end]), before = was && !out ? clip(who, CLIP[was]) : undefined;
-      return mine && { clip: before ? between(before, mine, share) : mine, t: out ? Math.max(0, tick - it.at) / HZ : g, weight: 1, x: SPOT.x - body.x, z: SPOT.z - body.z, turn: wrap(Math.PI - body.yaw), whole: true };
+      return mine && { clip: before ? between(before, mine, share) : mine, t: out ? Math.max(0, tick - it.at) / HZ : g, weight: 1, eased: true, x: SPOT.x - body.x, z: SPOT.z - body.z, turn: wrap(Math.PI - body.yaw), whole: true };
     };
     const his = pose('sebi', sebi), theirs = you && pose(it.who, you);
     if (!his || !theirs) return undefined;

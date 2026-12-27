@@ -12,8 +12,8 @@ export const FRIDGE_CHASE: ChaseScript = { first: 'meets', caught: 'under', part
   what: { do: 'choose', ticks: 60, ways: [{ word: 'fridge', to: 'push' }, { word: 'door', to: 'push', costs: 1 }], silent: 0 },
   // It rocks; it goes. Over as soon as the second one is known.
   push: { do: 'press', ticks: 1, word: 'push', marks: [[26, 56], [28, 60], [24, 52]], next: 'over', slow: true },
-  over: { do: 'watch', ticks: 40, next: 'out' },
-  out: { do: 'watch', ticks: 17, next: 'away' },
+  over: { do: 'watch', ticks: 34, next: 'out' },
+  out: { do: 'watch', ticks: 11, next: 'away' },
   // He lets go: it takes them along.
   under: { do: 'watch', ticks: 74, next: 'away' },
 } };

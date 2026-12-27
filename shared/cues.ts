@@ -1,5 +1,6 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
+import { fridgeSounds } from './act5/fridge/sounds.ts';
 import { hunting } from './moment.ts';
 import { CUTS, runAt, SQUAT, VERMIN } from './vermin.ts';
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
@@ -266,6 +267,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
       const had = prior?.part === 'falls' ? before.tick - prior.at : -1, has = now.tick - it.at;
       for (const [at, what] of [[4, 'clothesDrop'], [17, 'slipThud']] as const) if (had < at && has >= at) add(what, .9, from(now.sebi));
     }
+    // M-169: the fridge.
+    if (it.id === 'fridge') for (const [name, volume] of fridgeSounds(it, prior?.id === it.id && prior.part === it.part ? before.tick - prior.at : -1, now.tick - it.at)) add(name, volume);
     // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
     if (it.id === 'redDoor') {
       const begins = prior?.part !== it.part;

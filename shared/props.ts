@@ -511,6 +511,8 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     for (const thing of view?.things ?? []) {
       // M-129: what lies in the washing machine would hide the rat: it is there once the film is over.
       if (state.vermin?.film && thing.in === VERMIN.washer) continue;
+      // M-169: nor does anything stand in the fridge while they fight over its door: right before the first camera, and it goes over.
+      if (thing.in === FRIDGE && state.moment?.kind === 'chase' && state.moment.id === 'fridge') continue;
       const o = thing.in ? openings.get(thing.in) : undefined;
       // In a drawer that slides it lies from the first moment it moves, both ways.
       if (o && !o.carton && (o.slide ? o.t <= 0 : o.t < .5)) continue;
