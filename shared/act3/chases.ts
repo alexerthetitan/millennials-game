@@ -17,7 +17,7 @@ export const ACT3 = {
 } as const;
 
 const heave = (n: 1 | 2 | 3, ticks: number, next: string, marks: readonly (readonly number[])[]) => ({
-  [`pull${n}`]: { do: 'press', ticks, word: 'pull', marks, next, missed: `slip${n}` },
+  [`pull${n}`]: { do: 'press', ticks, word: 'pull', marks, next, missed: `slip${n}`, slow: true },
   // Their hand slips off, the case rocks back; he is a step nearer, and they take hold again.
   [`slip${n}`]: { do: 'watch', ticks: 16, next: `pull${n}` },
 } as const);
@@ -30,8 +30,8 @@ export const ACT3_CHASES: Record<Act3Chase, ChaseScript> = {
     in: { do: 'watch', ticks: 23, next: 'where' },
     where: { do: 'choose', ticks: 60, // Left and right as they are in the picture.
       ways: [{ word: 'shelf', to: 'pull1' }, { word: 'bed', to: 'dive', costs: 1 }], silent: 0 },
-    // Three heaves at the case; a missed one is done again.
-    ...heave(1, 22, 'pull2', [[16], [17]]), ...heave(2, 22, 'pull3', [[17], [16]]), ...heave(3, 32, 'falls', [[16], [17]]),
+    // Three heaves at the case; a missed one is done again. While the ring closes the film is slow (slowmo.ts): the ring is where its own pull is.
+    ...heave(1, 32, 'pull2', [[24], [25]]), ...heave(2, 28, 'pull3', [[21], [20]]), ...heave(3, 37, 'falls', [[22], [21]]),
     falls: { do: 'watch', ticks: 40, next: 'out' },
     out: { do: 'watch', ticks: 17, next: 'door' },
     door: { do: 'choose', ticks: 52, ways: [{ word: 'run', to: 'flee', costs: 1 }, { word: 'door', to: 'shut' }], silent: 1 },

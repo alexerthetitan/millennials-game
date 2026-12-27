@@ -1,6 +1,6 @@
 // M-145: the filmed movements of the bookcase's chase, baked from the clip that passed the animation check (tools/moves/bookcase): both bodies
-// of a part stand in one place of the world, whatever the walk under them does. The heaves go as they are pressed: the film waits at the ring
-// until the server has said how it went. The bed and the arm he holds are act 2's (bodies.ts, struggling.ts), put into this room.
+// of a part stand in one place of the world, whatever the walk under them does. The heaves run on through their rings, in slow motion (slowmo.ts):
+// nobody ever waits in a pose. The bed and the arm he holds are act 2's (bodies.ts, struggling.ts), put into this room.
 // Worked out by every screen for itself from the snapshot. Where the two stand, and the cameras: stage.ts; the case itself: case.ts.
 import { HZ, TICK_MS, type Character } from '../constants.ts';
 import { createDoorBodies } from '../act2/bodies.ts';
@@ -25,6 +25,8 @@ const HEAVE = { from: [0, 1.05, 1.85], hit: [.75, 1.6, 2.45], to: [1.05, 1.85, 3
 const NEAR = { 1: 2.35, 2: 1.6 } as Record<number, number>, MOST = 2.45;
 /** Seconds of a hand that slips; from one filmed piece to the next in the same picture. */
 const SLIP = .8, BLEND = .16;
+/** Seconds the film of a heave may run on past its ring until the server has said how it went; and all there is of the last one. */
+const WAITS = .2, LAST = 3.4;
 /** The film of the choice goes on slowly (in the bake already); of the door held, from where the choice is over. */
 const WHERE = 1.15, DOOR = .85, HELD = 2.85, UP = 3.4;
 /** Where its film goes back to when they let go, and in how many seconds. */
@@ -62,7 +64,7 @@ export function createBookcase(clip: Clip) {
   const low = createDoorBodies(clip), arm = createStruggling(clip);
   let key = '', from = 0, since = 0, last = 0, wreck = STILL, before = 0;
   /** The heave: when its press was known here and how it went; his own film; how many steps were gone when the door was held. */
-  let said: { at: number; hit: boolean } | undefined, his = 0, start = 0;
+  let said: { at: number; hit: boolean; film?: number } | undefined, his = 0, start = 0;
   /** The door held: where its film is, how many steps were gone, where it is torn back from. */
   let shut = 0, steps0 = 0, torn: { at: number; from: number } | undefined;
   /** What was drawn in the part before, to go on from there. */
@@ -120,26 +122,31 @@ export function createBookcase(clip: Clip) {
 
     const n = Number(/^(?:pull|slip)([123])$/.exec(it.part)?.[1] ?? 0) - 1;
     if (n >= 0) {
-      const mark = it.marks?.[0], ring = mark ? (mark.at - it.at) / HZ : .8, steps = DANGER.bookcase.steps + (it.eased ? 1 : 0), slips = it.part.startsWith('slip');
+      const mark = it.marks?.[0], steps = DANGER.bookcase.steps + (it.eased ? 1 : 0), slips = it.part.startsWith('slip');
       // (A page that comes in only now: it was pressed when the server says.)
-      if (mark?.hit !== undefined && !said) said = { at: Math.max(ago(mark.said ?? mark.at), since + ring * 1000, now - 150), hit: mark.hit };
+      if (mark?.hit !== undefined && !said) said = { at: Math.max(ago(mark.said ?? mark.at), since, now - 150), hit: mark.hit };
       if (slips && !said) said = { at: since, hit: false };
-      // (Pressed early: it is seen at the ring.)
-      const known = said && now >= said.at ? said : undefined, gone = known ? (now - known.at) / 1000 : 0, begins = start ? Math.min(start, HEAVE.hit[n]) : HEAVE.from[n];
+      const known = said && now >= said.at ? said : undefined, gone = known ? (now - known.at) / 1000 : 0, begins = start ? Math.min(start, HEAVE.hit[n] - .3) : HEAVE.from[n];
+      // The film runs on by the picture's time; one that began further on goes a little slower, to be at the ring with it.
+      const pace = (HEAVE.hit[n] - begins) / (HEAVE.hit[n] - HEAVE.from[n]), upTo = HEAVE.hit[n] - HEAVE.from[n], runs = t < upTo ? begins + t * pace : HEAVE.hit[n] + t - upTo;
       let film: number, piece = 'Pull', when: number;
       if (known && !known.hit) {
+        known.film ??= slips ? HEAVE.hit[n] : Math.min(runs, HEAVE.hit[n] + WAITS);
         piece = 'Slip' + (n + 1); film = HEAVE.from[n]; when = Math.min(SLIP, gone);
-        wreck = { tilt: mix(heaved(HEAVE.hit[n]), heaved(HEAVE.from[n]), ramp(gone, .05, .3)) };
+        wreck = { tilt: mix(heaved(known.film), heaved(HEAVE.from[n]), ramp(gone, .05, .3)) };
       } else {
-        film = when = known ? Math.min(HEAVE.to[n], HEAVE.hit[n] + gone) : mix(begins, HEAVE.hit[n], Math.min(1, t / ring));
+        film = when = known ? Math.min(n === 2 ? LAST : HEAVE.to[n] + WAITS, runs) : Math.min(HEAVE.hit[n] + WAITS, runs);
         wreck = { tilt: heaved(film), ...(film > 2.6 ? { mess: film - 2.6, lands: 9 } : {}) };
       }
       // He comes on by himself, never back, and nearer with every mistake; the case takes him with it.
       const spare = NEAR[steps - it.closer] ?? 0, falls = n === 2 && known?.hit, goal = falls ? HEAVE.to[2] : Math.min(MOST, Math.max(spare, slips || known && !known.hit ? HEAVE.hit[n] + .2 : HEAVE.to[n]));
       if (!his) his = Math.max(HEAVE.from[n], Math.min(MOST, spare));
-      his = falls ? Math.max(his, film) : Math.min(Math.max(his, goal), his + dt * (his < spare ? 1 : .8));
+      his = falls ? Math.max(his, Math.min(film, LAST, his + dt * 3)) : Math.min(Math.max(his, goal), his + dt * (his < spare ? 1 : .8));
       drawn = { you: [piece, when], him: ['Pull', his] };
-      return both(onward(pose(it.who, piece, when, you), it.who, left.you?.[0] === 'Pull' || left.you?.[0].startsWith('Slip') ? left.you[0] === piece ? undefined : left.you : undefined), pose('sebi', 'Pull', his, sebi));
+      // Their hands come off it in the middle of the heave: out of that very picture.
+      const off = known?.film !== undefined && !slips && gone < BLEND ? clip(it.who, 'BookPull') : undefined, mine = pose(it.who, piece, when, you);
+      if (off && mine) return both({ ...mine, over: { clip: off, t: known!.film!, weight: 1 - smooth(gone / BLEND), x: 0, z: 0, turn: 0, whole: true } }, pose('sebi', 'Pull', his, sebi));
+      return both(onward(mine, it.who, left.you?.[0] === 'Pull' || left.you?.[0].startsWith('Slip') ? left.you[0] === piece ? undefined : left.you : undefined), pose('sebi', 'Pull', his, sebi));
     }
     his = 0;
     const plain = (piece: string, when: number) => { drawn = { you: [piece, when], him: [piece, when] }; return both(pose(it.who, piece, when, you), pose('sebi', piece, when, sebi)); };

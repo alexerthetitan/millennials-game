@@ -12,7 +12,7 @@
   // (The wardrobe beside it stands out to z 9.36, x 2.86: nothing of them is in there.)
   const TWO = { head: 165, gone: 140, y: [1.4, 1.2], back: [.68, .92], turn: -14, lean: 25, sits: .07, feet: [[2.72, 9.77, 160], [3.0, 9.5, 172]], ...g.__two };
   /** Seconds of Yank at each second of the heaves: they reach, take hold and try it, and then three goes, each a little longer; at the end they are let go of backwards. */
-  const GO = [[0, .02], [.3, .3], [.5, .46], [.74, .31], [1.02, .62], [1.4, .36], [1.58, .36], [1.88, .66], [2.24, .38], [2.42, .4], [2.74, .74], [3.3, 1.3]];
+  const GO = [[0, .02], [.3, .3], [.5, .46], [.74, .31], [1.02, .62], [1.4, .36], [1.58, .36], [1.88, .66], [2.24, .38], [2.42, .4], [2.74, .74], [3.45, 1.45]];
   const goes = (t: number) => path(t, GO)[1];
   /** `f`: seconds of Yank; `l`, `r`: how far each hand has hold; `off`: metres back from it; `feet`: 1 they stand where they brace. */
   const two = (f: number, l: number, r: number, off = 0, feet = 1, head = TWO.head) => { K.reset(); K.play('Yank1', f, 1, undefined, false); K.play('HandGrip_L', .8, l, FING('Left')); K.play('HandGrip_R', .8, r, FING('Right'));

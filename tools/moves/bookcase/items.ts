@@ -9,7 +9,7 @@ export async function bake({ fps }: Any) {
   const shot = (i: number) => shots[i][2];
   // [name, seconds, draw, whose, where their clip's 0 is: x, z, heading]
   const items: [string, number, (t: number) => void, string, [number, number, number]][] = [
-    ['Hall', 2.4, shot(0), 'KS', [5.9, 6, 0]], ['In', 4.6, shot(1), 'KS', [4, 10, 0]], ['Pull', 3.22, shot(2), 'KS', [4, 10, 0]],
+    ['Hall', 2.4, shot(0), 'KS', [5.9, 6, 0]], ['In', 4.6, shot(1), 'KS', [4, 10, 0]], ['Pull', 3.4, shot(2), 'KS', [4, 10, 0]],
     ['Slip1', .8, slip(0), 'K', [4, 10, 0]], ['Slip2', .8, slip(1), 'K', [4, 10, 0]], ['Slip3', .8, slip(2), 'K', [4, 10, 0]],
     ['Falls', 2, shot(3), 'KS', [4, 10, 0]], ['Out', 3.9, shot(4), 'KS', [5, 10, 0]], ['Shut', 3.5, shot(5), 'KS', [5, 10, 0]],
     ['Drag', 1.6, (t) => { miss(1.4 + t); }, 'KS', [4, 10, 0]],

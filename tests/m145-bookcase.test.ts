@@ -8,6 +8,8 @@ import { radiatorStand, route, seatVisitors } from '../server/navigation.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACT3 } from '../shared/act3/chases.ts';
+import { chaseSounds } from '../shared/act3/sounds.ts';
+import { onFilm } from '../shared/slowmo.ts';
 import { createBookcase } from '../shared/act3/bookcase.ts';
 import { cues } from '../shared/cues.ts';
 import { timeline } from '../shared/interpolation.ts';
@@ -170,7 +172,7 @@ test('every way through ends, with any press missed, and a phone that goes is wa
   }
 });
 
-test('the bodies: he never goes back, theirs waits at the ring and runs on, everything stays a number', () => {
+test('the bodies: he never goes back, theirs runs on through the ring, everything stays a number', () => {
   const clip = (who: string, name: string) => ({ name, who }) as unknown as SlapClip;
   for (const press of [true, (n: number) => n !== 1, false] as const) for (const then of [0, 1] as const) {
     const { room, enter, run } = setup(['klax', 'rada']), bodies = createBookcase(clip);
@@ -179,7 +181,8 @@ test('the bodies: he never goes back, theirs waits at the ring and runs on, ever
     const { parts } = run({ way: 0, then, press }, () => {
       const s = room.snapshot(), it = s.moment as ChaseView;
       for (const by of [0, 25]) {
-        const got = bodies(s, s.tick * 50 + by, () => undefined), tilt = bodies.wreck().tilt;
+        // (Drawn by the picture's time, slow while a ring closes.)
+        const film = onFilm(s, s.tick + by / 50), got = bodies(film.state, film.tick * 50, () => undefined), tilt = bodies.wreck().tilt;
         assert.ok(Number.isFinite(tilt) && tilt >= 0 && tilt <= 90, `${it.part}: the case at ${tilt}`);
         for (const body of [got?.sebi, got?.caught]) if (body) for (const v of [body.x, body.z, body.turn, body.t]) assert.ok(Number.isFinite(v), `${it.part}: a number`);
         if (!/^(pull|slip)/.test(it.part)) continue;
@@ -405,4 +408,13 @@ test('torn loose in front of the bed they stay where they are: nobody goes into 
   }
   const [, x, z] = SCENES.bookcase.parts.pull1.you!.legs![0];
   assert.ok(!blocked({ x, z }, []) && within({ x, z }, 'gaming') && x > board + .3);
+});
+
+test('how a press went is heard once, also while the scene waits for a phone', () => {
+  const heard: string[] = [], add = (name: string) => { heard.push(name); }, mark = { at: 24, hit: true, said: 23 }, it = { part: 'pull1', at: 0, since: 0, marks: [mark] } as unknown as ChaseView;
+  const on = (by: number) => ({ ...it, at: by, since: by, marks: [{ ...mark, at: 24 + by, said: 23 + by }] }) as ChaseView;
+  chaseSounds(it, 24, { ...it, marks: [{ at: 24 }] } as ChaseView, 23, add);
+  assert.equal(heard.length, 2);
+  for (let k = 1; k < 9; k++) chaseSounds(on(k), 24 + k, on(k - 1), 23 + k, add);
+  assert.equal(heard.length, 2);
 });
