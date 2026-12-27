@@ -2,7 +2,8 @@
 // Filmed clips joined; the held ankle goes one given way, the leg and his arm reach to it. Bakes Ankle* for both.
 import { figure, draw, sheet, type Fig } from './figure.ts'; import * as THREE from 'three'; import { writeFileSync, mkdirSync } from 'node:fs';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (v: number) => { const u = clamp(v); return u * u * (3 - 2 * u); }, mixn = (a: number, b: number, u: number) => a + (b - a) * u;
-export const A = await figure('alex'), S = await figure('sebi');
+/** Whom he has (`WHO`, else Alex). His own part is the same for all four: the ankle goes the same way, only the body on it is another. */
+export const VICTIM = process.env.WHO ?? 'alex', A = await figure(VICTIM), S = await figure('sebi');
 export type P = { q: Record<string, THREE.Quaternion>; h: THREE.Vector3 };
 const names = (F: Fig) => Object.keys(F.rest).filter((b) => /^(Hips|Spine|Chest|UpperChest|Neck|Head|(Left|Right)(Shoulder|UpperArm|LowerArm|Hand|UpperLeg|LowerLeg|Foot|Toes))$/.test(b));
 const NA = { [A.who]: names(A), [S.who]: names(S) };
@@ -30,6 +31,9 @@ const speed = (F: Fig) => { const L = F.clips.get('Sprint').len, all: { y: numbe
 export const LA = A.clips.get('Sprint').len, LS = S.clips.get('Sprint').len, VA = speed(A), VS = speed(S);
 console.log('sprint', LA.toFixed(3), LS.toFixed(3), 'm/s', VA.toFixed(2), VS.toFixed(2), 'hips parent', A.bones.Hips.parent.getWorldQuaternion(Q()).toArray().map((v: number) => v.toFixed(2)).join());
 export const LEG = (() => { A.reset(); A.root.updateMatrixWorld(true); return pos(A, 'RightUpperLeg').distanceTo(pos(A, 'RightLowerLeg')) + pos(A, 'RightLowerLeg').distanceTo(pos(A, 'RightFoot')); })();
+
+/** Their hips' height as they run into it. */
+const RUNS = (() => { A.reset(); A.root.updateMatrixWorld(true); return pos(A, 'Hips').y - .049; })();
 
 /** Seconds: the hold on the floor begins, the choice is made, the kick, and what comes of it. */
 export const T = { from: -.55, cut: .2, hold: 1, act: 3.2, kick: 4.3, strike: 5.1, end: 9 } as const;
@@ -80,7 +84,7 @@ export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; /** 0 t
   if (g <= 0) { p = sprint(g); put(A, p); const f = pos(A, 'RightFoot'); const o = take(A, 'Sprint', .36 * LA / .433, true); put(A, o); const f0 = pos(A, 'RightFoot'); p = at(p, p.h.clone().add(V(SWINGS - f0.x, 0, -f0.z + VA * g))); return { p, low: 'free', after() {} }; }
   // Falling: his upper body as filmed, pitched so that the held foot is where it is; the hips go round the ankle and down.
   const flop = (t: number) => { const q = take(A, 'Flop', t); return spun(q, Y, -heading(A, take(A, 'Flop', 2.2))); };
-  const y = Math.max(.13, .88 - .5 * 9 * g * g * .95), dz = Math.sqrt(Math.max(.05, (LEG * .97) ** 2 - (y - a.y) ** 2)), HX = .28;
+  const y = Math.max(.13, RUNS - .5 * 9 * g * g * .95), dz = Math.sqrt(Math.max(.05, (LEG * .97) ** 2 - (y - a.y) ** 2)), HX = .28;
   const fall = () => { const q = flop(mixn(1.42, 1.72, sm(g / .4))), pitch = -.75 * (1 - sm((g - .05) / .36)); return at(spun(q, X, pitch), V(HX, y, a.z + mixn(.38, dz, sm(g / .25)))); };
   const lie = (t: number) => { const q = take(A, 'Rise', t); return at(q, V(HX + q.h.x, .13 + Math.max(0, q.h.y - .06), a.z + LEG * STRETCHED + q.h.z)); };
   if (g < .42) { p = mix(sprint(g * .6), fall(), sm(g / .16)); p.h = fall().h; }
@@ -135,6 +139,18 @@ export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; /** 0 t
 /** His wrist beside the ankle: he reaches across from the inner side, the palm on the back of it, the fingers over the outer edge, the thumb inside. */
 const E = (k: string, v: number) => +(process.env[k] ?? v);
 export const WRIST = V(E('WX', .088), E('WY', .078), E('WZ', .008)), SIDE = E('SIDE', .5), DIST = E('DIST', .395);
+/** His right arm's bones turned about their own length as the game's grip turns them (characters/clasp.ts: 104 degrees and none), so much of the way:
+ *  else the arm rolls right round wherever the one goes over into the other. */
+function rolls(w: number) {
+  const about = (b: string, next: string, to: number) => {
+    const bone = S.bones[b], axis = S.bones[next].position.clone().normalize(), q = S.rest[b].q.clone().invert().multiply(bone.quaternion), is = 2 * Math.atan2(V(q.x, q.y, q.z).dot(axis), q.w), by = Math.atan2(Math.sin(to - is), Math.cos(to - is));
+    bone.quaternion.multiply(Q().setFromAxisAngle(axis, by * w)); bone.updateWorldMatrix(false, true); };
+  const [u, l, h] = arm('Right'), hand = S.bones[h].getWorldQuaternion(Q()), way = pos(S, h).sub(pos(S, l));
+  about(u, l, 104 / 57.3); turnTo(S, l, pos(S, h).sub(pos(S, l)), way); about(l, h, 0);
+  const bone = S.bones[h]; bone.quaternion.copy(bone.parent.getWorldQuaternion(Q()).invert().multiply(hand)); S.root.updateMatrixWorld(true);
+}
+/** His hand on the wrist as the grip has it. */
+const GRIPS = new THREE.Quaternion(0, -.552, -.207, .808).normalize();
 /** His elbow, as elbowAt in shared/act5/ankle.ts has it: down as he lies and reaches (up or inward it looks broken: Xer, 27 Dec), out to his right as he stands. */
 const DOWN = V(E('PX', -.35), E('PY', -1), E('PZ', -.15));
 export function sebi(g: number, r: Route): { p: P; low: 'lift' | 'free'; after: () => void } {
@@ -142,7 +158,7 @@ export function sebi(g: number, r: Route): { p: P; low: 'lift' | 'free'; after: 
   const leapAt = (t: number) => take(S, 'Leap', t); put(S, leapAt(LEAPS)); const s0 = pos(S, 'RightUpperArm'), base = V(SIDE - s0.x, 0, -.96 - s0.z), back = (at: number) => KEEPS * Math.min(0, at + .12);
   const leapNow = (at: number) => { const l = leapAt(FROM + (at - off) * RATE); return at === at ? { q: l.q, h: l.h.clone().add(V(base.x, 0, base.z + back(at))) } : l; };
   // His arm goes out for it while he still runs.
-  const comes = () => { reach(S, arm('Right'), ankle(0, r).add(WRIST), .5 * sm((g + .52) / .42), DOWN, sm((g + .52) / .42)); };
+  const comes = () => { reach(S, arm('Right'), ankle(0, r).add(WRIST), .5 * sm((g + .52) / .42), DOWN, sm((g + .52) / .42)); rolls(sm((g + .52) / .42)); };
   if (g < off + .1) { const from = leapNow(off).h, q = take(S, 'Sprint', (g - off) + .1, true), run = at(q, V(from.x, q.h.y, from.z + (g - off) * VS)); return { p: g < off ? run : mix(run, leapNow(g), sm((g - off) / .1)), low: 'free', after() { if (g > -.52) comes(); } }; }
   // Down on his chest behind them, a little to his right, the left arm under him.
   const YAW = E('YAW', -.12), prone = (t: number, dist: number) => { const q = spun(take(S, 'Rise', t), Y, YAW); put(S, at(q, V(0, .14 + Math.max(0, q.h.y - .06), 0))); const s = pos(S, 'RightUpperArm'); return at(q, V(SIDE - s.x, .14 + Math.max(0, q.h.y - .06), w.z - dist - s.z)); };
@@ -164,7 +180,7 @@ export function sebi(g: number, r: Route): { p: P; low: 'lift' | 'free'; after: 
   }
   return { p, low, after() {
     if (r.end === 'drag' && e > .2) for (let k = 0; k < 40 && pos(S, 'RightUpperArm').distanceTo(w) > ARM * mixn(1.2, .97, sm((e - .7) / .3)); k++) for (const b of ['Spine', 'Chest', 'UpperChest']) twist(S, b, .012);
-    if (share > 0 && !free) reach(S, arm('Right'), w, share, elbow, 1);
+    if (share > 0 && !free) { reach(S, arm('Right'), w, share, elbow, 1); rolls(1); S.bones.RightHand.quaternion.slerp(GRIPS, sm((g + .1) / .15)); S.root.updateMatrixWorld(true); }
     // Bent over and hauling, the free arm hangs clear of his belly: the film's man stood straighter.
     if (r.end === 'drag' && e > .3) {
       const lo = pos(S, 'Hips'), hi = pos(S, 'UpperChest'), ax = hi.clone().sub(lo), len = ax.length(); ax.divideScalar(len); let far = 0; const way = V(), hand = pos(S, 'LeftHand'), el = pos(S, 'LeftLowerArm');
@@ -174,9 +190,9 @@ export function sebi(g: number, r: Route): { p: P; low: 'lift' | 'free'; after: 
     // Hit: the hand flies open and off to his right, the arm nearly straight, then he lies there with it.
     // By way of the hold: from the film's own bent arm straight to there the forearm would turn right round.
     if (free) {
-      const off = sm((e - .1) / .2), k = 1 - .1 * sm((e - .5) / .6), film = arm('Right').map((b) => S.bones[b].quaternion.clone());
-      reach(S, arm('Right'), w, 1, elbow, 1); reach(S, arm('Right'), w.clone().add(V(-.06 * off, .05 * Math.sin(Math.PI * off) - .1 * off, -.13 * off)), 1, elbow, 1);
-      arm('Right').forEach((b, i) => { const { quaternion } = S.bones[b]; if (i < 2) quaternion.copy(film[i].slerp(quaternion, k)); }); S.root.updateMatrixWorld(true);
+      const off = sm((e - .1) / .2);
+      reach(S, arm('Right'), w, 1, elbow, 1); reach(S, arm('Right'), w.clone().add(V(-.06 * off, .05 * Math.sin(Math.PI * off) - .1 * off, -.13 * off - .13 * sm((e - .15) / .3))), 1, elbow.clone().add(V(0, .4 * off, -.4 * off)), 1); rolls(1);
+      S.bones.RightHand.quaternion.copy(GRIPS).slerp(S.rest.RightHand.q, .6 * off); S.root.updateMatrixWorld(true);
     }
   } };
 }

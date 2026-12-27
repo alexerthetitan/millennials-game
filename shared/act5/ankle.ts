@@ -81,7 +81,7 @@ export function elbowAt(g: number, part: string): [number, number, number] {
   return [ELBOW[0] + (HAULS[0] - ELBOW[0]) * k, ELBOW[1] + (HAULS[1] - ELBOW[1]) * k, ELBOW[2] + (HAULS[2] - ELBOW[2]) * k];
 }
 
-function statAt(g: number, part: string, threw: boolean): Stat {
+export function statAt(g: number, part: string, threw: boolean): Stat {
   const lies = inHall(LIES.x, LIES.z), floor = .03;
   // Out of the hand as they land: it goes ahead of them and turns.
   const drops = smooth((g - DROPS[0]) / (DROPS[1] - DROPS[0]));
