@@ -93,9 +93,16 @@ export function createBookcase(clip: Clip) {
     if (LOWS[it.part] || ARMS[it.part]) {
       drawn = {}; wreck = it.part === 'grabbed' || it.part === 'torn' ? { tilt: DOWN, mess: 9 } : STILL;
       const same = LOWS[it.part], on = it.part in HAULED ? HAULED[it.part as keyof typeof HAULED] : undefined;
-      // He has just taken hold: the film begins as far back as it goes, with their whole weight against him.
-      // (On Rada's arm one finger stood up; with the knuckles 2 cm further over it all of them close.)
-      if (!same) { const got = arm({ ...state, moment: { ...it, id: 'struggle', part: ARMS[it.part], stand: on ?? GRIP, ...on ? { at: it.at - UNDERWAY * HZ, before: [{ at: it.at - 2 * HZ, hit: true }] } : {} } }, now, at); return got && { ...got, clasp: { ...got.clasp!, ...on && it.who === 'rada' ? { past: .065 } : {} } }; }
+      if (!same) {
+        // Dragged off (`on`): the film begins as far back as it goes, with their whole weight against him. In front of the bed two presses do
+        // what takes three elsewhere (one is given), and they stay where they tear loose: behind them is the window, and the next is the case.
+        const given = { at: it.at - 2 * HZ, hit: true }, short = !on && it.part !== 'hauled', marks = short && it.marks ? [given, ...it.marks] : it.marks;
+        const torn = it.part === 'loose' && (it.before ?? []).every((mark) => mark.hit) ? it.before! : [{ at: it.at, hit: true }];
+        const got = arm({ ...state, moment: { ...it, id: 'struggle', part: ARMS[it.part], stand: on ?? (short ? { ...GRIP, short } : GRIP), marks,
+          ...on ? { at: it.at - UNDERWAY * HZ, before: [given] } : it.part === 'loose' ? { before: [given, ...torn] } : it.before ? { before: [given, ...it.before] } : {} } }, now, at);
+        // (On Rada's arm one finger stood up; with the knuckles 2 cm further over it all of them close.)
+        return got && { ...got, clasp: { ...got.clasp!, ...on && it.who === 'rada' ? { past: .065 } : {} } };
+      }
       const got = low({ ...state, moment: { ...it, id: 'redDoor', part: same }, sebi: there(sebi), players: state.players.map(there) }, now, (who) => { const p = at(who); return p && there(p); });
       return got && { ...got, sebi: turned(got.sebi), ...(got.caught ? { caught: turned(got.caught) } : {}) };
     }

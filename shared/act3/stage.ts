@@ -89,7 +89,7 @@ export const BOOKCASE_EYES: Record<string, (who: Character) => Eye> = {
   dive: () => ({ feed: 'gaming', at: [4.55, 1.05, 10.45], to: [2.9, .6, 10.6], fov: 60 }),
   // It is pulled along as his hand shuts.
   under: () => ({ ...LOW, end: { after: 1.5, over: .6, to: [2.917, .4, 10.22], fov: 68 }, pulled: { after: 3, over: .4, by: [-.03, .06, -.2] } }),
-  gripped: () => grip, loose: () => grip, hauled: () => grip,
+  gripped: () => grip, loose: () => ({ ...grip, gone: 2.9 }), hauled: () => grip,
   flee: () => ({ ...CORRIDOR, end: { after: 1.45, over: .8, to: [7.4, 1.15, 5.9], fov: 58 } }),
   gone: () => ({ ...CORRIDOR, to: [7.4, 1.15, 5.9], fov: 58, end: { after: .2, over: .8, to: [6.1, 1.35, 7], fov: 50 } }),
   // Over their shoulder, on the arm that hangs on to the case, from the side his fingers close on.

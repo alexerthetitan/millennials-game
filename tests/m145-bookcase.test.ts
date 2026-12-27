@@ -14,7 +14,7 @@ import { timeline } from '../shared/interpolation.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import type { SlapClip } from '../shared/players/slaps.ts';
 import { act2Eye, SCENES } from '../shared/act2/stage.ts';
-import { HAULED } from '../shared/act3/stage.ts';
+import { GRIP, HAULED } from '../shared/act3/stage.ts';
 import { AT, HIM, SHORT } from '../shared/players/struggling.ts';
 import { clear } from '../shared/level/struggle.ts';
 import { HZ, type Character, REDROOM } from '../shared/constants.ts';
@@ -375,4 +375,34 @@ test('on the fallen case his feet stand on it, not on the floor under it', () =>
     assert.ok(Math.abs(toe() - was - up) < .03, `${toe() - was} m up, the case is ${up}`);
     group.position.set(0, 0, 0); layer.release(); group.updateMatrixWorld(true);
   }
+});
+
+test('torn loose in front of the bed they stay where they are: nobody goes into the window behind them, and the next is free floor', async () => {
+  // Without the stumble backwards, whoever it is and however they pressed.
+  for (const press of [true, (n: number) => n !== 0, (n: number) => n !== 1]) {
+    const { room, enter, run } = setup(), bodies = createBookcase(() => []), over: (string | undefined)[] = [];
+    enter();
+    run({ way: 1, then: 0, press }, (it) => {
+      const state = room.snapshot(), got = bodies(state, state.tick * 1000 / HZ, (who) => state.players.find((p) => p.character === who));
+      if (it.part === 'loose') { const tears = got?.caught?.over; assert.ok(tears || state.tick === it.at, 'they tear at his hand'); over.push(tears?.over && 'stumbles'); }
+    });
+    if (press === true) assert.equal(over.length, CHASES.bookcase.parts.loose.ticks);
+    assert.ok(over.every((it) => !it), 'they stumble back into the window');
+  }
+  // One shot: the camera goes on from where the presses left it.
+  const { ticks } = CHASES.bookcase.parts.gripped, eye = (part: string, t: number) => act2Eye({ kind: 'chase', id: 'bookcase', who: 'alex', since: 0, part, at: 0, closer: 0 }, t), a = eye('gripped', ticks), b = eye('loose', 0);
+  assert.ok(a.key === b.key && Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < .01 && Math.abs(a.fov - b.fov) < .1);
+  // The board under the window ends at 2.03 (apartment.glb), the radiator at 1.94: a body's own width clear of both, all the way.
+  const board = 2.03, turn = 55 * Math.PI / 180, points = ['Head', 'Hips', 'LeftUpperLeg', 'RightUpperLeg', 'LeftLowerLeg', 'RightLowerLeg', 'LeftFoot', 'RightFoot', 'LeftHand', 'LeftLowerArm'].map((bone) => [bone, 0] as const);
+  for (const who of ['alex', 'klax', 'rada', 'marica'] as const) {
+    const root = skeleton(`shared/players/tv/${who}.glb`), films = await clips(`shared/players/moves/${who}.glb`);
+    // (The pull lies turned and moved over the drag: TURN and BRACE in players/struggling.ts.)
+    const tug = pathOf(root, films, 'Tug', 0, .5, points).map(({ t, left, ahead }) => ({ t, left: left * Math.cos(turn) + ahead * Math.sin(turn) + .05, ahead: ahead * Math.cos(turn) - left * Math.sin(turn) - .85 }));
+    for (const { t, left, ahead } of [...tug, ...pathOf(root, films, 'PullVictim', AT[3], AT[1], points)]) {
+      const at = { x: GRIP.x + ahead, z: GRIP.z - left };
+      assert.ok(at.x > board + .15 && within(at, 'gaming') && !blocked(at, [], .05, OVER), `${who} at ${t.toFixed(2)} s: ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`);
+    }
+  }
+  const [, x, z] = SCENES.bookcase.parts.pull1.you!.legs![0];
+  assert.ok(!blocked({ x, z }, []) && within({ x, z }, 'gaming') && x > board + .3);
 });
