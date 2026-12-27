@@ -906,3 +906,5 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 **M-167, while Xer looks at the sketch (film "31 Omul din gandaci, schita.mp4"; the check passed round 2, 2026-12-27).** Repaired in code, NOT filmed yet (one film after Xer's answer): he is darker in the hall and only those in the torch's beam are lit; the hand with the torch goes up without the jump and is a closed fist; when he bursts a third of them run off along the wall, and at the door they do not gather again (that shot is half a second longer). Left alone: the right leg folded for five pictures in the fall (it is the filmed fall). To look at first in the next film: the colour, it was set by calculation.
 
 **Xer said "ok" to the sketch (2026-12-27, 22:05).** The scene stays as it is; now the repaired film, then the other players, the phone, the swollen eye.
+
+Handover for the finished version: vault, Handoff/Task 167 - Handover.md
