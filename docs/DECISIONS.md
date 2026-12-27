@@ -1717,3 +1717,10 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - In act 3 the measured light of a spot is not what bodies are lit by, so there the room's switch decides (dark: all of it, lit: none).
 - A ghost's phone shows a filmed scene with the TV's light, without the glow it has for walking about in the dark.
 - Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
+
+## M-167: chase 9, the tall man made of cockroaches (sketch, 27 Dec)
+- He stands in the hall before the front door: the way out is behind him. Both ways, LIGHT and RUN, get past him; neither is worse.
+- TAP three times at the door takes them off; a miss lets him come a step nearer, the second miss is death (Xer's rule: the first one does not kill here). Saying nothing at the choice counts as one.
+- Caught: they pour over the player, who goes down. No blood, no wound.
+- He is as tall as the ceiling allows (about 2.2 m), thin, his arms as filmed. He makes no sound of his own yet.
+- The TV draws him with the phones' cockroach: at that number nobody sees the difference, and the TV's has three times the triangles.

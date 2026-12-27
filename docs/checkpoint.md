@@ -1,3 +1,8 @@
+# Run (2026-12-27): M-167 chase 9, the tall man made of cockroaches · SKETCH IN WORK, not in main
+Branch card/m-167 (logs/.wt/m-167) from 2e4a3045 with M-128's three commits. How it is built: docs/cards/M-167-roachman.md. Choices: docs/DECISIONS.md, M-167.
+- DONE: the clips, his body, the chase on server and screens, tests/m167-roachman.test.ts.
+- NEXT: the film (logs/m167/film.sh), measuring, logs/m167/FOR-CHECKER.md. After a yes: the other players, phones, where the game begins it, the swollen black eye.
+
 # Run (2026-12-27): M-162 two small signs in act 1 · DONE, in local main (27 Dec), with Xer's ok to the scratches
 Branch card/m-162 (logs/.wt/m-162) from c5c7397b. Choices: docs/DECISIONS.md, M-162.
 - DONE: the line O3 (server/sebi.ts `parting`), scratches on the left forearm (shared/sebi/scratches.ts), tests/m162-parting.test.ts.
