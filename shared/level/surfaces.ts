@@ -6,20 +6,23 @@
 //   wear    dirt along the skirting, hand marks beside the doors, floors dulled where people walk
 //   shine   no reflections in dark corners, no glitter from small bumps far away   (TV and laptop)
 //   coat    varnish and glaze: a clear layer over parquet, doors and tiles          (laptop; on the TV the parquet)
-// Each is a number (0 or 1): ?surfaces=none, or a list of what is on. ?surfaces=off leaves the code out of the shaders too.
+// ?surfaces=strong: version B, see STRONG. Each is a number (0 or 1): ?surfaces=none, or a list of what is on. ?surfaces=off leaves the code out of the shaders too.
 import * as THREE from 'three';
-import { DOOR_ROOMS, doors, furniture, rooms, walls, type Rect } from './apartment.ts';
+import { DOOR_ROOMS, doors, furniture, heaters, rooms, walls, type Rect } from './apartment.ts';
 import { DETAIL } from './look.ts';
 
 export const SURFACE = { grain: { value: 1 }, large: { value: 1 }, wear: { value: 1 }, shine: { value: 1 }, coat: { value: 1 } };
 export function surfaces(list: string | null) {
   if (list === null) return;
   const on = new Set(list.split(','));
-  for (const key of Object.keys(SURFACE) as (keyof typeof SURFACE)[]) SURFACE[key].value = on.has('all') || on.has(key) ? 1 : 0;
+  for (const key of Object.keys(SURFACE) as (keyof typeof SURFACE)[]) SURFACE[key].value = on.has('all') || on.has('strong') || on.has(key) ? 1 : 0;
 }
 const wanted = new URLSearchParams(globalThis.location?.search ?? '').get('surfaces');
 surfaces(wanted);
 export const SURFACES_OFF = wanted === 'off';
+/** Version B (?surfaces=strong), for Xer to compare: grime one sees from 2 m, soot over the radiators, dark corners, trodden floors,
+ *  deeper relief. Decided at load: version A's shaders do not carry it. One of the two goes when Xer has chosen. */
+export const STRONG = wanted === 'strong';
 if ((import.meta as { env?: { DEV?: boolean } }).env?.DEV) (globalThis as { __surfaces?: typeof surfaces }).__surfaces = surfaces;
 
 export type Kind = 'plaster' | 'cloth' | 'wood' | 'planks' | 'tile' | 'leather' | 'plain';
@@ -50,7 +53,8 @@ export function skinOf(m: THREE.MeshStandardMaterial): Skin | undefined {
     : !kind && WOOD.test(name + map) ? 'wood' : 'plain';
   // A smooth screen or case has no bumps and no patches.
   const sleek = of === 'plain' && /plastic|lacquer|gloss/.test(name + map);
-  return { kind: of, ...SKINS[of], ...sleek && { grain: 0, relief: 0, large: 0 } };
+  const skin = { kind: of, ...SKINS[of], ...sleek && { grain: 0, relief: 0, large: 0 } };
+  return STRONG ? { ...skin, grain: skin.grain * 1.5, relief: skin.relief * 2, wear: Math.min(1, skin.wear * 1.4) } : skin;
 }
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -102,7 +106,8 @@ export function sheetOf(kind: Kind, size: number) {
   return sheets.get(key)!;
 }
 
-/** The flat from above, 5 cm a dot. Red: near a wall or the foot of a piece of furniture (dust stays there). Green: where people walk. Blue: beside a door. */
+/** The flat from above, 5 cm a dot. Red: near a wall or the foot of a piece of furniture (dust stays there). Green: where people walk. Blue: beside a door or a light switch.
+ *  Alpha: at a radiator. Where the wall itself is (nobody walks there) green is how near the room's corner is: only version B reads these two. */
 export const WORN = { size: 256, metres: 12.8 };
 let worn: THREE.DataTexture | undefined;
 export function wornMap() {
@@ -120,7 +125,14 @@ export function wornMap() {
     let wall = Infinity, door = Infinity;
     for (const r of solid) wall = Math.min(wall, far(r, x, z));
     for (const d of doors) door = Math.min(door, far(d.box, x, z));
-    data.set([255 * Math.exp(-wall / .11), 255 * Math.exp(-((way(x, z) / .38) ** 2)), 255 * Math.exp(-((door / .24) ** 2)), 255], (j * size + i) * 4);
+    let hot = Infinity, corner = Infinity;
+    for (const { box } of heaters) hot = Math.min(hot, far(box, x, z));
+    for (const { areas, switch: at } of rooms) {
+      if (STRONG && at) door = Math.min(door, 1.3 * Math.hypot(x - at.x, z - at.z));
+      for (const a of areas) for (const cx of [a.x, a.x + a.w]) for (const cz of [a.z, a.z + a.d]) corner = Math.min(corner, Math.hypot(x - cx, z - cz));
+    }
+    const walks = Math.exp(-((way(x, z) / .38) ** 2));
+    data.set([255 * Math.exp(-wall / .11), 255 * (STRONG && wall < .08 ? Math.exp(-corner / .32) : walks), 255 * Math.exp(-((door / .24) ** 2)), STRONG ? 255 * Math.exp(-((hot / .14) ** 2)) : 255], (j * size + i) * 4);
   }
   worn = new THREE.DataTexture(data, size, size);
   worn.name = 'surface worn';
@@ -136,7 +148,8 @@ export function lampOf(box: { min: THREE.Vector3; max: THREE.Vector3 }) {
   return lamps.get(key)!;
 }
 /** How strong, on every page. Heights in metres. */
-export const WEAR = { large: .24, dirt: .55, foot: .5, hands: .34, hand: 1.08, reach: .3, walked: .2 };
+export const WEAR = STRONG ? { large: .3, dirt: .95, foot: .95, hands: .85, hand: 1.08, reach: .34, walked: -.22, low: .2, soot: .95, corner: .9, bend: .4, least: .5, most: 1.6 }
+  : { large: .24, dirt: .55, foot: .5, hands: .34, hand: 1.08, reach: .3, walked: .2, low: .16, soot: 0, corner: 0, bend: .7, least: .7, most: 1.3 };
 
 /** Phones: grain, large patches and wear in the flat's own picture, and the relief from the room's lamp and the torch. Comes after
  *  torchPatch (model.ts), whose plain grain it replaces; all of it is the first thing a slow phone loses (DETAIL). */
@@ -172,14 +185,15 @@ float surfaceTorch = 1.0;`);
 		vec3 surfaceBent = normalize( surfaceN - ( surfaceFlat ? vec3( surfaceSteep.x, 0.0, surfaceSteep.y ) : surfaceSide ? vec3( 0.0, surfaceSteep.y, surfaceSteep.x ) : vec3( surfaceSteep, 0.0 ) ) );
 		vec3 surfaceTo = normalize( surfaceLamp - surfaceHome ), surfaceEye = normalize( cameraPosition - surfaceAt );
 		// Exactly 1 where nothing is bent, also on what faces away from the lamp.
-		float surfaceLit = clamp( ( max( dot( surfaceBent, surfaceTo ), 0.0 ) + 0.7 ) / ( max( dot( surfaceN, surfaceTo ), 0.0 ) + 0.7 ), 0.7, 1.3 );
-		surfaceTorch = clamp( ( max( dot( surfaceBent, surfaceEye ), 0.0 ) + 0.6 ) / ( max( dot( surfaceN, surfaceEye ), 0.0 ) + 0.6 ), 0.7, 1.3 ) / surfaceLit;
+		float surfaceLit = clamp( ( max( dot( surfaceBent, surfaceTo ), 0.0 ) + ${WEAR.bend} ) / ( max( dot( surfaceN, surfaceTo ), 0.0 ) + ${WEAR.bend} ), ${WEAR.least}, ${WEAR.most} );
+		surfaceTorch = clamp( ( max( dot( surfaceBent, surfaceEye ), 0.0 ) + ${(WEAR.bend - .1).toFixed(1)} ) / ( max( dot( surfaceN, surfaceEye ), 0.0 ) + ${(WEAR.bend - .1).toFixed(1)} ), ${WEAR.least}, ${WEAR.most} ) / surfaceLit;
 		vec2 surfaceFrom = surfaceHome.xz / ${WORN.metres.toFixed(1)};
-		vec3 surfaceWorn = texture2D( wornMap, surfaceFrom ).rgb;
+		vec4 surfaceWorn = texture2D( wornMap, surfaceFrom );
 		float surfaceHand = ( surfaceAt.y - ${WEAR.hand} ) / ${WEAR.reach.toFixed(2)};
-		float surfaceFloor = surfaceFlat && surfaceAt.y < 0.06 ? 1.0 : 0.0, surfaceNoise = clamp( surfacePatch * 2.2 + 0.6, 0.0, 1.0 );
-		float surfaceDirt = surfaceFloor * surfaceWorn.r * ${WEAR.dirt} + ( 1.0 - surfaceFloor ) * ( surfaceAt.y < 2.0 ? 1.0 : 0.0 ) * ( ${WEAR.foot} * exp( - max( surfaceAt.y, 0.0 ) / 0.16 )
-			+ ${WEAR.hands.toFixed(2)} * surfaceWorn.b * exp( - surfaceHand * surfaceHand ) );
+		float surfaceFloor = surfaceFlat && surfaceAt.y < 0.06 ? 1.0 : 0.0, surfaceNoise = clamp( surfacePatch * 2.2 + ${STRONG ? 0.75 : 0.6}${STRONG ? ' + ( texture2D( surfaceMap, surfaceUv * 0.71 ).a - 0.5 ) * 2.6' : ''}, 0.0, 1.0 );
+		float surfaceDirt = surfaceFloor * surfaceWorn.r * ${WEAR.dirt} + ( 1.0 - surfaceFloor ) * ( surfaceAt.y < 2.0 ? 1.0 : 0.0 ) * ( ${WEAR.foot} * exp( - max( surfaceAt.y, 0.0 ) / ${WEAR.low.toFixed(2)} )
+			+ ${WEAR.hands.toFixed(2)} * surfaceWorn.b * exp( - surfaceHand * surfaceHand )${STRONG ? `
+			+ ${WEAR.soot} * surfaceWorn.a * smoothstep( 0.6, 0.95, surfaceAt.y ) * exp( - max( surfaceAt.y - 0.95, 0.0 ) / 0.45 ) ) + ( 1.0 - surfaceFloor ) * ${WEAR.corner} * surfaceWorn.g * step( 0.3, surfaceWorn.r` : ''} );
 		diffuseColor.rgb *= ( 1.0 + surfaceTexel.b * 2.0 * surfaceSkin.x * surfaceNear ) * ( 1.0 + surfacePatch * 2.0 * surfaceLargeOf * surfaceLarge ) * surfaceLit
 			* mix( vec3( 1.0 ), vec3( 0.42, 0.36, 0.29 ), surfaceDirt * surfaceNoise * surfaceSkin.w * surfaceWear )
 			* ( 1.0 + surfaceFloor * surfaceWorn.g * surfaceNoise * ${WEAR.walked.toFixed(2)} * surfaceSkin.w * surfaceWear );
