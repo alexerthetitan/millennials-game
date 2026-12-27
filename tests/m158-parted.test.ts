@@ -13,8 +13,9 @@ type Session = { character: string; pose: Point & { yaw: number }; hidden?: stri
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; scares: Scares; arrive(floor: number): void; red: { thermostat: string; found: string[] }; leave(s: Session, creak: boolean): void;
   sebi: { state: string; pose: Point; sweep?: { checks: number; over: boolean } } };
 
-/** Floor `floor`, everybody in a hiding place; `checks`: how many places he has already looked into when he comes in. */
-function visit(floor: number, hiding: Record<string, string>, checks: number) {
+/** Floor `floor`, everybody in a hiding place; `checks`: how many places he has already looked into when he comes in;
+ *  `quiet`: the last moment (here 16 °C) is more than a minute ago, as in any real climb. Else it is seconds old when he goes. */
+function visit(floor: number, hiding: Record<string, string>, checks: number, quiet = true) {
   const names = ['alex', 'rada', 'marica'], room = new Room('PART'), inside = room as unknown as Inside;
   names.forEach((c, i) => { room.join('p' + i, 'PART'); room.pick('p' + i, c); });
   room.start();
@@ -36,6 +37,7 @@ function visit(floor: number, hiding: Record<string, string>, checks: number) {
     names.forEach((c, i) => room.input('p' + i, { x: 0, z: 0, yaw: session(c).pose.yaw, seq: ++seq, breath: true }));
     if (inside.sebi.sweep && !inside.sebi.sweep.over) inside.sebi.sweep.checks = checks;
     room.tick();
+    if (!left) inside.scares.clock[0].tick = inside.round.elapsed - (quiet ? 2 : .5) * SCARES.gap;
     if (!left && inside.sebi.state === 'Leave') left = { tick: inside.round.elapsed, at: { ...inside.sebi.pose } };
     if (left && inside.round.elapsed > left.tick + SCARES.leave + SCARES.silence[1] + HZ) break;
   }
@@ -53,5 +55,13 @@ test('a visit without one look into a hiding place: the nearest of the hidden ge
 });
 
 test('the rules stay: nothing on floor 3, too close to Adiță', () => {
-  assert.equal(visit(3, hiding, SWEEP.spots).hits.length, 0);
+  const { left, hits } = visit(3, hiding, SWEEP.spots);
+  assert.ok(left);
+  assert.equal(hits.length, 0);
+});
+
+test('nor within a minute of the last moment', () => {
+  const { left, hits } = visit(1, hiding, SWEEP.spots, false);
+  assert.ok(left);
+  assert.equal(hits.length, 0);
 });
