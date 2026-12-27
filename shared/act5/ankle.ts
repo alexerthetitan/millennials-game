@@ -16,11 +16,13 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 /** Each part: its clip, where on the scene's clock that begins (seconds; 0: his hand is on it), and its length. */
 const CLIPS: Record<string, { clip: string; from: number; long: number; /** Round and round, so much slower: time nearly stands while they choose, and never quite. */ loops?: number }> = {
   run: { clip: 'Ankle', from: -.9, long: 2.9 }, held: { clip: 'AnkleHold', from: 1.9, long: 1.7, loops: .45 },
-  throw: { clip: 'AnkleThrow', from: 3.1, long: 1.2 }, keep: { clip: 'AnkleKeep', from: 3.1, long: 1.2 }, kick: { clip: 'AnkleKick', from: 4.3, long: .8 },
-  free: { clip: 'AnkleFree', from: 5, long: 2.4 }, drag: { clip: 'AnkleDrag', from: 5, long: 4 },
+  throw: { clip: 'AnkleThrow', from: 3.1, long: 1.2 }, keep: { clip: 'AnkleKeep', from: 3.1, long: 1.2 }, kick: { clip: 'AnkleKick', from: 4.3, long: 1.1 },
+  free: { clip: 'AnkleFree', from: 5, long: 2.4 }, drag: { clip: 'AnkleDrag', from: 5.25, long: 3.75 },
 };
 /** Seconds one piece takes to go over into the next. */
 const OVER = .2;
+/** The kick goes by its ring: on the scene's clock the heel is here as that closes, and so much faster it goes on past, if nobody pressed. */
+const LANDS = 5.04, PAST = 1.6;
 /** On the scene's clock: his fingers close, and the heel has knocked them off. */
 const SHUTS = [-.02, .14] as const, OPENS = [5.12, 5.36] as const;
 /** His elbow: up and to the kitchen's side while he lies; once he stands and hauls, out to his own right. (The other way his shoulder would have to turn too far, and the arm flips.) */
@@ -59,7 +61,8 @@ export function createAnkleBodies(clip: (who: Catcher, name: string) => SlapClip
     const piece = CLIPS[it.part], sec = Math.max(0, (tick - it.at) / HZ);
     if (!piece) return undefined;
     if (part !== it.part) { was = part ? last : undefined; part = it.part; if (part === 'throw') threw = true; }
-    const t = piece.loops ? sec * piece.loops % piece.long : Math.min(piece.long - .001, sec), g = piece.from + (piece.loops ? 0 : t);
+    const ring = it.part === 'kick' ? it.marks?.[0] : undefined, left = ring ? (ring.at - tick) / HZ : 0, whole = ring ? (ring.at - it.at) / HZ : 1;
+    const t = ring ? Math.min(piece.long - .001, Math.max(0, LANDS - piece.from - (left > 0 ? left / whole * (LANDS - piece.from) : left * PAST))) : piece.loops ? sec * piece.loops % piece.long : Math.min(piece.long - .001, sec), g = piece.from + (piece.loops ? 0 : t);
     last = { name: piece.clip, t };
     const share = was ? smooth(sec / OVER) : 1, you = at(it.who) ?? state.players.find((p) => p.character === it.who);
     const pose = (who: Catcher, body: Intent): SlapPose | undefined => {
