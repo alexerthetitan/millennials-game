@@ -58,10 +58,12 @@ export function stands(to: Float32Array, { x, z, yaw, t, lean = 0, reach = 0 }: 
 export function lies(to: Float32Array, { x, z, yaw, t }: Stance) {
   const all = joints.down, at = clamp(t * FPS, 0, all.length - 1.001), i = Math.floor(at), k = at - i, c = Math.cos(yaw), s = Math.sin(yaw);
   for (let j = 0; j < N; j++) { const px = mix(all[i][j * 3], all[i + 1][j * 3], k) / 1000, py = mix(all[i][j * 3 + 1], all[i + 1][j * 3 + 1], k) / 1000, pz = mix(all[i][j * 3 + 2], all[i + 1][j * 3 + 2], k) / 1000; to[j * 3] = x + px * c + pz * s; to[j * 3 + 1] = Math.max(.03, py); to[j * 3 + 2] = z + pz * c - px * s; }
+  // The skull after them: its middle, then its half sides.
+  for (let n = 0; n < 4; n++) { const [px, py, pz] = [0, 1, 2].map((d) => mix(joints.skull[i][n * 3 + d], joints.skull[i + 1][n * 3 + d], k) / 1000), o = (N + n) * 3; to[o] = px * c + pz * s + (n ? 0 : x); to[o + 1] = py; to[o + 2] = pz * c - px * s + (n ? 0 : z); }
 }
 /** The middle of his chest. */
 export const chest = (body: Float32Array, to: THREE.Vector3) => to.fromArray(body, J.UpperChest * 3);
-export const newBody = () => new Float32Array(N * 3);
+export const newBody = () => new Float32Array((N + 4) * 3);
 
 // ── The cockroaches ──────────────────────────────────────────────────────────────────────────────────────────────────────
 /** The hall he stands in: its walls, the cabinets along one, the front door's wall. */
@@ -74,7 +76,7 @@ const back = (v: number, a: number, b: number, k: number) => v < a ? Math.min(b,
 const fold = (v: number, a: number, b: number) => { const w = b - a, u = (((v - a) % (2 * w)) + 2 * w) % (2 * w); return a + (u < w ? u : 2 * w - u); };
 /** The way up him: the pieces from a foot to where one belongs. */
 const chains = LIMBS.map((_, i) => { const list: number[] = []; for (let k = i; k >= 0; k = LIMBS[k].on) list.unshift(k); return list; });
-interface Bug { limb: number; u: number; turn: number; out: number; size: number; /** What it comes out of: the wall (its height) or the floor's edge. */ wall: number; side: number; from: number; late: number; pace: number; phase: number; way: number; toss: [number, number, number]; chain: number[]; /** Where on somebody he pours over it goes: some of those off his legs over their hair and neck, or those stay bare. */ over: number; /** On the floor round his feet: never on him. */ low: boolean }
+interface Bug { limb: number; u: number; turn: number; out: number; size: number; /** What it comes out of: the wall (its height) or the floor's edge. */ wall: number; side: number; from: number; late: number; pace: number; phase: number; way: number; toss: [number, number, number]; chain: number[]; /** Where on somebody he pours over it goes: some of those off his legs over their head, or it stays bare. */ over: number; /** On the floor round his feet: never on him. */ low: boolean }
 function hatch(count: number): Bug[] {
   let seed = 7;
   const random = () => (seed = seed * 16807 % 2147483647) / 2147483647, F = joints.zombie[0];
@@ -87,7 +89,7 @@ function hatch(count: number): Bug[] {
     // Half of them come up the other leg.
     if (chain.includes(LEGS[0]) && chain.length > 4 && second) chain = [...chains[LEGS[1]], ...chain.slice(chain.indexOf(BELLY))];
     return { limb: on, u: random(), turn: random() * Math.PI * 2, out: random(), size: mix(1.75, 3, random() ** 1.6), wall: random() < .45 ? random() * 2.3 : 0, side: random(), from: random(), late: random(), pace: mix(2.2, 3.4, random()), phase: random() * 20, way: random() * Math.PI * 2,
-      toss: [(random() - .5) * 2, random(), (random() - .5) * 2], chain, over: i % 4 === 2 && /Leg|Foot/.test(joints.joints[LIMBS[on].b]) ? NECK + (i % 12 === 2 ? 1 : 2) : on, low };
+      toss: [(random() - .5) * 2, random(), (random() - .5) * 2], chain, over: i % 4 === 2 && /Leg|Foot/.test(joints.joints[LIMBS[on].b]) ? NECK + 2 : on, low };
   });
 }
 
@@ -127,6 +129,15 @@ function home(body: Float32Array, bug: Bug, t: number, wide = 1, on = bug.limb) 
   onLimb(body, l, clamp(bug.u + Math.cos(w) * .09), bug.turn + Math.sin(w * 1.3) * .035 / r, bug.out * .016, wide);
   one.ahead.copy(A).multiplyScalar(-Math.sin(w) * .09).addScaledVector(Z.crossVectors(one.up, A), Math.cos(w * 1.3) * .06);
   one.moving = !still; one.gone = w * .1 / bug.size; one.size = bug.size;
+}
+/** All over their head, wherever it looks. */
+function onSkull(body: Float32Array, bug: Bug, t: number) {
+  const w = t * .9 * (.6 + bug.late) + bug.phase, y = 2 * ((bug.u + bug.phase * 7.3) % 1) - 1, a = bug.turn + Math.sin(w) * .25, r = Math.sqrt(1 - y * y), o = N * 3;
+  X.fromArray(body, o + 3); Y.fromArray(body, o + 6); Z.fromArray(body, o + 9);
+  one.at.copy(X).multiplyScalar(Math.cos(a) * r).addScaledVector(Y, y).addScaledVector(Z, Math.sin(a) * r);
+  one.up.copy(X).multiplyScalar(Math.cos(a) * r / X.lengthSq()).addScaledVector(Y, y / Y.lengthSq()).addScaledVector(Z, Math.sin(a) * r / Z.lengthSq()).normalize();
+  one.at.add(P.fromArray(body, o)).addScaledVector(one.up, .004 + bug.out * .012);
+  one.ahead.copy(X).multiplyScalar(-Math.sin(a)).addScaledVector(Z, Math.cos(a)).multiplyScalar(Math.cos(w) < 0 ? -1 : 1); one.moving = Math.abs(Math.cos(w)) > .3; one.gone = Math.sin(w) * .03 / bug.size; one.size = bug.size;
 }
 /** On the floor round his feet: they run about there. */
 function round(body: Float32Array, bug: Bug, t: number) {
@@ -210,7 +221,7 @@ export function createMan(count: number, geometries: readonly THREE.BufferGeomet
         if (onto && onto.much > 0 && !bug.low) {
           // The highest first: he pours down over them.
           const head = bug.over > NECK && bug.over <= NECK + 2, k = smooth((onto.much * 1.6 - (1 - clamp(one.at.y / 2.3)) * .5 - bug.late * .1 - (head ? .25 : 0)) / (head ? .8 : 1));
-          if (k > 0) { O.copy(one.at); W.copy(one.up); home(onto.body, bug, t, head ? 1.3 : 1.12, bug.over); one.at.lerpVectors(O, P.copy(one.at), k); one.at.y += Math.sin(k * Math.PI) * .12; one.up.lerpVectors(W, P.copy(one.up), k).normalize(); if (k > .5) settled = false; }
+          if (k > 0) { O.copy(one.at); W.copy(one.up); if (bug.over === NECK + 2) onSkull(onto.body, bug, t); else home(onto.body, bug, t, head ? 1.2 : 1.12, bug.over); one.at.lerpVectors(O, P.copy(one.at), k); one.at.y += Math.sin(k * Math.PI) * .12; one.up.lerpVectors(W, P.copy(one.up), k).normalize(); if (k > .5) settled = false; }
         }
         if (settled && !bug.low) there[bug.limb]++;
         put();
