@@ -30,6 +30,7 @@ import { createDriver, type SebiDriver } from './driver.ts';
 import { createSides } from './sides.ts';
 import { createSebiLayer, SEBI_LAYER } from './layer.ts';
 import { stepHeight } from '../level/apartment.ts';
+import { onCase } from '../level/motion.ts';
 import { createDouble, type Double } from './double.ts';
 import { applyProcedural, driveTalk, evalPlan, planLine, setupTalkActions, turnBone, type Plan, type TalkPhase, type TalkState } from './talk.ts';
 
@@ -71,6 +72,8 @@ export interface SebiLook {
   jumped?: boolean;
   /** A whole-body clip has him (`slap.whole`): no look, no feet. */
   limp?: boolean;
+  /** M-145: what is shut or lies on the floor: the fallen bookcase is floor to his feet. */
+  closed?: readonly string[];
 }
 type Cue = [number, string];
 type LineSync = { phase: string; pool?: string; d: number; c: Cue[]; f: number; e: number[] };
@@ -296,7 +299,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   actions.get('Idle01')?.setEffectiveWeight(1);
   // M-068: head, eyes and feet over the clips. Measured standing in the idle pose.
   mixer.update(0);
-  const layer = createSebiLayer(model, bones, (x, z) => stepHeight({ x, z }));
+  let closed: readonly string[] = [];
+  const layer = createSebiLayer(model, bones, (x, z) => stepHeight({ x, z }) + onCase({ x, z }, closed));
   let fade = .25;
   const old = LOCOMOTION.filter((name) => !fresh.some((clip) => clip.name === name));
   const blend = new Map<Gait, number>(LOCOMOTION.map((g) => [g, g === 'Idle01' ? 1 : 0]));
@@ -514,6 +518,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       const walks = !STANDS.includes(gait);
       setoff.update(dt, { yaw, hips: 0, walks, steps: walks || gait === 'TurnLeft' || gait === 'TurnRight', ease: EASE,
         free: !look.slap && !look.ear, jumped: look.jumped || !upright });
+      closed = look.closed ?? [];
       layer.update(dt, { steps: setoff.busy, turned: setoff.turned, lag: setoff.lag, speed: look.speed, target: look.target, attention: state || look.carry ? .6 : 1,
         look: upright && free, feet: upright, jumped: look.jumped });
       // The clothes and the forearms, to the pose as it is now.

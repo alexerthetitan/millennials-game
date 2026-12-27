@@ -1,5 +1,6 @@
 // M-131: where the chased player and Sebi are in every part of act 2's chases, where the coffee table goes, and the cameras. The server
 // walks them along these ways (server/act2.ts), so every screen draws the same with the movements they always have; the clips of the
+import type { Character } from '../constants.ts';
 // filmed version come on top. Metres on the plan. The cameras follow the rules of number 6 (docs/cards/M-131-act2.md).
 import { HZ } from '../constants.ts';
 import type { ChaseView } from '../chases.ts';
@@ -164,7 +165,7 @@ const HAS = {
   round: { feed: 'living', at: [11.2, 1.45, 3.4], to: [9.25, 1.15, 2.65], fov: 54, end: { over: 1, fov: 46 } },
   room: { feed: 'living', at: [9.75, 1.4, 4.4], to: [8.2, 1.2, 4.05], fov: 52, end: { over: 1, fov: 44 } },
 } satisfies Record<string, Eye>;
-const EYES: Record<StagedChase, Record<string, () => Eye>> = {
+const EYES: Record<StagedChase, Record<string, (who: Character) => Eye>> = {
   bookcase: BOOKCASE_EYES,
   race: {
     // It turns after them as they come round the corner.
@@ -202,8 +203,8 @@ export const cutsBy = (it: { at: number }, tick: number, after: number) => (Math
 /** The camera of this part. The same `key`: no cut. */
 export function act2Eye(it: ChaseView & { id: StagedChase }, tick = it.at, you?: Point, calm = false) {
   // Before the picture parts, whoever is caught is seen where they are.
-  const part = it.part, whole: Eye = part === 'taken' && you ? HAS[you.z < 2.9 && you.z > 1.5 ? 'round' : you.z < 2.9 ? 'table' : you.z > 4.1 ? 'wall' : 'room'] : EYES[it.id][part](), cut = whole.then && cutsBy(it, tick, whole.then.after), eye = cut ? whole.then!.eye : whole, { end } = eye;
-  const t = (tick - it.at) / HZ - (cut ? whole.then!.after : 0) + (eye.gone ?? 0);
+  const part = it.part, whole: Eye = part === 'taken' && you ? HAS[you.z < 2.9 && you.z > 1.5 ? 'round' : you.z < 2.9 ? 'table' : you.z > 4.1 ? 'wall' : 'room'] : EYES[it.id][part](it.who), later = (eye: Eye, from: number): [Eye, number] => eye.then && cutsBy(it, tick, from + eye.then.after - 1e-6) ? later(eye.then.eye, from + eye.then.after) : [eye, from], [eye, from] = later(whole, 0), { end } = eye;
+  const t = (tick - it.at) / HZ - from + (eye.gone ?? 0);
   const u = end ? Math.max(0, Math.min(1, (t - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const [x, y, z] = eye.at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = eye.to.map((v, i) => mix(v, end?.to?.[i]));
   const { pulled, jolt } = eye, p = pulled ? Math.max(0, Math.min(1, (t - pulled.after) / pulled.over)) ** 2 : 0, [px, by, pz] = pulled?.by ?? [0, 0, 0];

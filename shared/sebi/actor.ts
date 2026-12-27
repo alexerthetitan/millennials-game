@@ -186,6 +186,8 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         cower: s === 'Flee' || zapped, smash: armed, filmed, strip: filmed && !!state.sebi?.grab?.film, listen: s === 'Watch' && speed < .2, slap,
         possessed: horror, search: dark && LOOKING.has(s),
         target: player && target, jumped, limp: wholeBody(slap),
+        // (In a staged chase he stands at height 0, world.ts.)
+        closed: state.moment?.kind === 'chase' && act2(state.moment) ? [] : state.closed,
       }, now);
       // M-115a: his hammer.
       if (armed && !hammer) hammer = heldHammer(rig.root);

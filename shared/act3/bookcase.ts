@@ -12,7 +12,7 @@ import type { SlapPose } from '../players/slapping.ts';
 import { createStruggling } from '../players/struggling.ts';
 import type { Handwork } from '../characters/arms.ts';
 import { DOORWAY, tiltIn } from './film.ts';
-import { GRIP, HAULED } from './stage.ts';
+import { GRIP, HAULED, UNDERWAY } from './stage.ts';
 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a: number, b: number, w: number) => a + (b - a) * w;
@@ -94,7 +94,7 @@ export function createBookcase(clip: Clip) {
       drawn = {}; wreck = it.part === 'grabbed' || it.part === 'torn' ? { tilt: DOWN, mess: 9 } : STILL;
       const same = LOWS[it.part], on = it.part in HAULED ? HAULED[it.part as keyof typeof HAULED] : undefined;
       // He has just taken hold: the film begins as far back as it goes, with their whole weight against him.
-      if (!same) return arm({ ...state, moment: { ...it, id: 'struggle', part: ARMS[it.part], stand: on ?? GRIP, ...on ? { before: [{ at: it.at - 2 * HZ, hit: true }] } : {} } }, now, at);
+      if (!same) return arm({ ...state, moment: { ...it, id: 'struggle', part: ARMS[it.part], stand: on ?? GRIP, ...on ? { at: it.at - UNDERWAY * HZ, before: [{ at: it.at - 2 * HZ, hit: true }] } : {} } }, now, at);
       const got = low({ ...state, moment: { ...it, id: 'redDoor', part: same }, sebi: there(sebi), players: state.players.map(there) }, now, (who) => { const p = at(who); return p && there(p); });
       return got && { ...got, sebi: turned(got.sebi), ...(got.caught ? { caught: turned(got.caught) } : {}) };
     }

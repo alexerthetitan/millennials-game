@@ -48,10 +48,10 @@ export const ACT3_CHASES: Record<Act3Chase, ChaseScript> = {
     gone: { do: 'watch', ticks: 26, next: 'away' },
     // He has them: at the case, in the hall, through the door they could not hold, and by the arm already.
     // (His fingers have shut: cut to the pull itself, with the arm level.)
-    dragged: { do: 'watch', ticks: 15, next: 'hauls' },
-    hauls: { do: 'watch', ticks: 40, next: 'away' },
-    grabbed: { do: 'watch', ticks: 40, next: 'away' },
-    torn: { do: 'watch', ticks: 40, next: 'away' },
+    dragged: { do: 'watch', ticks: 18, next: 'hauls' },
+    hauls: { do: 'watch', ticks: 34, next: 'away' },
+    grabbed: { do: 'watch', ticks: 34, next: 'away' },
+    torn: { do: 'watch', ticks: 34, next: 'away' },
     hauled: { do: 'watch', ticks: 26, next: 'away' },
   } },
 };
