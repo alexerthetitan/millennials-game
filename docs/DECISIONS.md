@@ -1460,6 +1460,11 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Broken off in the middle: the blanket as it lay, the slipper beside him.
 - **Main 61bb1ea joined**: my clips are laid with M-131's tools/moves/filmed.mjs (`spot` added: a run on the spot). M-128's clasp.ts is not needed here: nobody grabs anybody in these three.
 
+## M-130 (2026-12-27): the place behind the bathroom's door
+- They face along the open leaf, not into it: between wall and leaf there is half a metre, and a hand at the mouth pushed the elbow through the wood. They look past its edge; the other arm hangs close; they stand still (their idle sways 16 cm).
+- The leaf opens .2 rad less in this scene, and each stands their own few centimetres from the wall (`aside`, shared/players/bathing.ts).
+- Sebi's hand lies flat on his own side of the leaf and comes to it from a little away.
+
 ## M-130 (2026-12-26): the bathroom's chase is filmed, the first of the three
 - **One bathroom.** The scene is only in Baie. Baia 2 has a wooden door (no Sebi to see through it), no button to press and one place for a camera.
 - **Takes** (CMU mocap, free, and Sebi's own clips): Sebi bangs on the glass 82_16, sings along 120_04, flings the door open and points `MxAngryPoint`; the player bends over the water 02_10, sings with gestures 26_04 (at 1.4 times its speed: in a hurry), presses the button 111_17, shrugs `MxShrug`, flinches `Scared`. Packed by tools/moves/act1.mjs. `spread` turns whole arms outwards: on narrower shoulders than the actor's the wrists crossed before the face.
@@ -1803,6 +1808,19 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **TV and mirror: left as they are.** Without their waits, and with somebody in Baia 2 not shutting them out, they still came 0 times in 10 rounds each with 1, 2 and 4 bots. In the flat there is hardly ever a minute without a moment between 16 °C and the climb: each catch starts it anew, then Marică's PC has its turn. Coming home from floor 23 is quiet, but that moment is Sebi's on the ceiling. A place for them needs a decision.
 - **For M-128:** with the struggle on, no catch after the first Baia 2 brings the scare of the catch (`taken()`), and each starts the minute anew: with four bots it came 0 times in 10 rounds, against 10.
 
+## M-128, slow motion (2026-12-27)
+- Only the picture is slow. The ring, the press's window, the server and the scene's length stay in real time, so it is as hard as before.
+- It is worked out from the snapshot on every page alike; the server only adds how far the picture had fallen behind when a part began (`lost`).
+- Sound is not stretched: the high end goes off everything while the picture is slow (18 kHz to 420 Hz) and comes back at the press. Nothing announces it.
+- Only parts that ask for it (`slow`). The struggle has it; the approved scenes (hammer, race, red door) are as they were.
+- A `hold` part is slow while they are asked to hold and do not, and runs in real time once the finger is down. After a miss it is at full speed for a moment, so that the miss is seen, then slow again. A `watch` part may name a stretch (`slow: [from, till]`, from M-131).
+
+## M-128, one rule of light for filmed scenes (2026-12-27)
+- The room lights the whole person, face and body alike. Only where a person would be lost in the dark do they get a soft light of their own (`LIFT.fill`), from the hat to the shoes, on the TV and on phones; in a lit room none. It replaces the light on faces alone (M-115a) and the exception for act 2's chases in the dark.
+- `LIFT.fill` is .03: at .05 black clothes in the dark went grey and flat, at .03 they read as black and the face can still be read. Judged on stills of the hammer scene.
+- In act 3 the measured light of a spot is not what bodies are lit by, so there the room's switch decides (dark: all of it, lit: none).
+- A ghost's phone shows a filmed scene with the TV's light, without the glow it has for walking about in the dark.
+- Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
 ## M-148, light and shadows (2026-12-27)
 - Every step is a number in `shared/level/lighting.ts`: `?light=none`, `?light=-haze,-torch`. Nothing compiles when one changes.
 - **Haze by day.** M-146's window light was the same from every side, .4 for each metre before the tone, so from the window, with the eye in its brightest part, a black sofa lay in grey haze. White walls hid it. Now it depends on the way one looks, as dust does: full against the window, 4 % with the window straight behind the eye (`SHAFTS.day.away`). The moon's in act 3 is as it was: a tenth as strong, and approved.
