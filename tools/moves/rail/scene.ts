@@ -4,6 +4,8 @@
 import { figure, draw, sheet, type Fig } from './figure.ts'; import * as THREE from 'three';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (v: number) => { const u = clamp(v); return u * u * (3 - 2 * u); }, mixn = (a: number, b: number, u: number) => a + (b - a) * u;
 export const A = await figure('alex'), S = await figure('sebi');
+/** A number to try another value of from outside. */
+const E = (k: string, v: number) => +(process.env[k] ?? v);
 export type P = { q: Record<string, THREE.Quaternion>; h: THREE.Vector3 };
 const X = V(1), Y = V(0, 1), Z = V(0, 0, 1);
 const names = (F: Fig) => Object.keys(F.rest).filter((b) => /^(Hips|Spine|Chest|UpperChest|Neck|Head|(Left|Right)(Shoulder|UpperArm|LowerArm|Hand|UpperLeg|LowerLeg|Foot|Toes))$/.test(b));
@@ -44,6 +46,19 @@ function folds(F: Fig, k = 1) {
     const keep = F.bones[l].getWorldQuaternion(Q()); twist(F, u, up, by / 57.3); const b = F.bones[l]; b.quaternion.copy(b.parent.getWorldQuaternion(Q()).invert().multiply(keep)); b.updateWorldMatrix(false, true);
   }
 }
+/** How a hand lies at rest: along it, and out of its back. */
+const HAND = Object.fromEntries((['Left', 'Right'] as const).map((s) => { A.reset(); A.root.updateMatrixWorld(true); const w = pos(A, s + 'Hand'), along = pos(A, s + 'MiddleProximal').sub(w).normalize(), back = pos(A, s + 'IndexProximal').sub(pos(A, s + 'LittleProximal')).cross(along).multiplyScalar(s === 'Left' ? 1 : -1).normalize(); return [s, { along, back }]; }));
+/** The hand as the film has it on its forearm; the forearm rolls until the back of the hand is towards `back`; then the wrist gives, no more than `most` degrees, to lie along `along`. */
+function lays(s: 'Left' | 'Right', own: THREE.Quaternion, back: THREE.Vector3, along: THREE.Vector3, most: number, k = 1) {
+  const hand = A.bones[s + 'Hand'], low = A.bones[s + 'LowerArm'], R = REST[A.who][s + 'Hand'].q.clone().invert(), was = [low.quaternion.clone(), hand.quaternion.clone()] as const;
+  const now = (v: THREE.Vector3) => v.clone().applyQuaternion(hand.getWorldQuaternion(Q()).multiply(R)), flat = (v: THREE.Vector3, axis: THREE.Vector3) => v.addScaledVector(axis, -v.dot(axis)).normalize();
+  hand.quaternion.copy(own); hand.updateWorldMatrix(false, true);
+  const axis = pos(A, s + 'Hand').sub(pos(A, s + 'LowerArm')).normalize(), a = flat(now(HAND[s].back), axis), b = flat(back.clone(), axis); twist(A, s + 'LowerArm', axis, Math.atan2(a.clone().cross(b).dot(axis), a.dot(b)));
+  const to = Q().setFromRotationMatrix(frame(along, back)).multiply(Q().setFromRotationMatrix(frame(HAND[s].along, HAND[s].back)).invert()).multiply(REST[A.who][s + 'Hand'].q), goal = low.getWorldQuaternion(Q()).invert().multiply(to), far = hand.quaternion.angleTo(goal) * 57.3;
+  hand.quaternion.slerp(goal, Math.min(1, most / Math.max(far, 1e-3)));
+  if (k < 1) { low.quaternion.copy(was[0].slerp(low.quaternion, k)); hand.quaternion.copy(was[1].slerp(hand.quaternion, k)); } low.updateWorldMatrix(false, true);
+}
+const frame = (along: THREE.Vector3, back: THREE.Vector3) => { const z = along.clone().normalize(), x = back.clone().cross(z).normalize(); return new THREE.Matrix4().makeBasis(x, z.clone().cross(x), z); };
 const REACH = long(A, arm('Left'));
 export const LEG = long(A, leg('Left')), ARM = long(S, arm('Right'));
 
@@ -116,6 +131,8 @@ function aside(k: number, only?: string) {
 }
 /** The same, but also how far they are clear of it (below 0). */
 const clear = (F: Fig, of: RegExp, floor: (z: number) => number) => { F.skin(); let w = -9; for (const q of F.parts) for (let i = 0; i < q.n; i++) if (of.test(q.dom[i]) && q.out[i * 3] < .02) w = Math.max(w, floor(q.out[i * 3 + 2]) - q.out[i * 3 + 1]); return w; };
+/** Where the left elbow goes while they are hauled: out and up, the hand in front of it. */
+const OUT = V(.7, .6, 0);
 /** Dragged up the flight: hips and chest lie on the edges and go up a little over each one, the hands scrape along the treads. */
 function dragged(k: number, held: () => void) {
   const edge = (z: number) => .028 * Math.abs(Math.sin(Math.PI * (GAP - z) / RUN)) ** 2;
@@ -124,7 +141,7 @@ function dragged(k: number, held: () => void) {
     twist(A, 'Hips', side, clamp((h - c + edge(hip.z) - edge(hip.z + .35)) / far, -.5, .5) * k * .9);
     A.bones.Hips.position.y += (clear(A, TRUNK, nose) + edge(pos(A, 'Hips').z)) * k; A.root.updateMatrixWorld(true); held();
   }
-  for (const s of ['Left', 'Right']) for (let i = 0; i < 3; i++) { const d = clear(A, new RegExp(`^${s}(Hand|Thumb|Index|Middle|Ring|Little)`), (z) => tread(GAP - z)); reach(A, arm(s), pos(A, s + 'Hand').add(V(0, clamp(d, -.3, .3) * k, 0)), 1, V(s === 'Left' ? -.1 : -.6, .8, s === 'Left' ? -.6 : -.2), .5 * k); }
+  for (const s of ['Left', 'Right']) for (let i = 0; i < 3; i++) { const d = clear(A, new RegExp(`^${s}(Hand|Thumb|Index|Middle|Ring|Little)`), (z) => tread(GAP - z)); reach(A, arm(s), pos(A, s + 'Hand').add(V(0, clamp(d, -.3, .3) * k, 0)), 1, s === 'Left' ? V(-.1, .8, -.6) : V(-.6, .8, -.2), .5 * k); }
 }
 /** Lying on the steps, by `k`: the trunk on the noses, then head, arms and the free leg out of them. */
 function lies(k: number, held: () => void, hauls = 0) {
@@ -132,7 +149,7 @@ function lies(k: number, held: () => void, hauls = 0) {
   // Hauled up, the held leg goes over the edges too, not through them.
   for (let i = 0; i < 2 && hauls > 0; i++) { const d = deep(A, /^Left(UpperLeg|LowerLeg)/, (z) => tread(GAP - z)); if (d < .02) break; A.bones.Hips.position.y += Math.min(.015 + .03 * sm((-pos(A, 'Hips').z + .54) / .15), d - .015) * hauls; A.root.updateMatrixWorld(true); held(); }
   for (let i = 0; i < 2; i++) { const h = deep(A, /^(Head|Neck|Jaw|.*Eye)$/, nose); if (h > .002) { twist(A, 'Neck', X, -h * 2.2 * k); twist(A, 'Head', X, -h * 1.6 * k); } }
-  for (const s of ['Left', 'Right']) for (let i = 0; i < 3; i++) { const el = deep(A, new RegExp(`^${s}(LowerArm|Hand|Thumb|Index|Middle|Ring|Little)`), hauls > 0 ? (z) => mixn(nose(z), tread(GAP - z), hauls) : nose); reach(A, arm(s), pos(A, s + 'Hand').add(V(0, Math.max(0, el) * k, 0)), 1, V(s === 'Left' ? -.1 : -.6, .8, s === 'Left' ? -.6 : -.2), k); }
+  for (const s of ['Left', 'Right']) for (let i = 0; i < 3; i++) { const el = deep(A, new RegExp(`^${s}(LowerArm|Hand|Thumb|Index|Middle|Ring|Little)`), hauls > 0 ? (z) => mixn(nose(z), tread(GAP - z), hauls) : nose); reach(A, arm(s), pos(A, s + 'Hand').add(V(0, Math.max(0, el) * k, 0)), 1, s === 'Left' ? V(-.1, .8, -.6) : V(-.6, .8, -.2), k); }
   aside(k);
   for (let i = 0; i < 3; i++) { const d = deep(A, /^Right(UpperLeg|LowerLeg|Foot|Toes)/, nose); if (d > .003) reach(A, leg('Right'), pos(A, 'RightFoot').add(V(-.02, d * k, 0)), 1, V(-1, .3, 0), .4 * k); }
 }
@@ -176,35 +193,41 @@ export function alex(g: number, r: Route) {
     { const up = .025 * (1 + rocks(g, r)) * sm((e - .45) / .3); p.h.x += .02 * tugs(g, r); p.h.z -= up; p.h.y += .02 * sm((e - .45) / .3) + 1.5 * up; }
     const c = g - T.second; if (c > 0 && !r.waits) {
       // Hauled up to the bars by the leg; the arms claw at the steps.
-      const w = hauled(c), claw = take(A, 'Frog', 5 + .9 * (c < 1.35 ? c : 2.7 - c)); p = mix(p, claw, .8 * sm(c / .3), /^(Left|Right)(Shoulder|UpperArm|LowerArm|Hand)/);
+      const w = hauled(c), claw = take(A, 'Frog', 5 + .9 * (c < 1.35 ? c : 2.7 - c)); p = mix(p, claw, .8 * sm(c / .3), /^Right(Shoulder|UpperArm|LowerArm|Hand)/);
       const turn = -.55 * w; p = at(spun(p, Y, turn), V(mixn(p.h.x, -.2, w), mixn(p.h.y, .95, w), mixn(p.h.z, .2, w)));
     }
   }
-  put(A, p);
+  put(A, p); const own = { Left: p.q.LeftHand.clone(), Right: p.q.RightHand.clone() };
   // Their hands claw at the step they lie on, and are dragged off it with straight arms as the long pull goes on.
-  const clings = down && !r.waits ? .85 * sm((g - T.second - .25) / .3) : 0;
+  const clings = down && !r.waits ? .85 * sm((g - T.second - .25) / .3) : 0, grabs = down && !r.waits ? sm((g - T.second) / .4) : 0;
   // The chest works against the leg, the head goes with it.
   if (g > 0) { const k = sways(g, r), t = tugs(g, r); for (const b of ['Spine', 'Chest', 'UpperChest']) twist(A, b, Y, .07 * k + .1 * t); twist(A, 'Chest', X, .06 * rocks(g, r)); twist(A, 'Head', X, -.12 * rocks(g, r)); twist(A, 'Neck', Y, -.08 * k); twist(A, 'Head', Y, -.12 * k - .28 * t); twist(A, 'Head', X, .1 * pulls(g, r)); }
+  // Held back by the leg, the chest stays up, off the railing: the arm has room to hold on.
+  if (rail > 0 && !down) { const k = sm(g / .4) * rail; for (const b of ['Spine', 'Chest']) twist(A, b, X, -E('UP', .16) * k); twist(A, 'Spine', Z, E('AS', .12) * k); for (const b of ['Neck', 'Head']) twist(A, b, X, .15 * k); twist(A, 'RightUpperArm', Z, -.4 * k); }
   if (planted > 0) {
     // From where the run has it, under them, to three steps lower.
     const u = clamp(g / .27), to = swing().lerp(front, sm(u)); if (u < 1) { to.y += .08 * Math.sin(Math.PI * u); to.y = Math.max(to.y, tread(GAP - to.z - .1) + .07); }
     reach(A, leg('Right'), to, g < .24 ? 1 : planted);
   }
-  if (rail > 0) { const hand = V(.015, 1.115, GAP + .02); part(A, arm('Left'), rail, () => reach(A, arm('Left'), hand, 1, V(-.55, .3, -.7), 1)); }
+  // The left hand has the railing from above, close to its end: the palm on it, the fingers over it, the elbow back beside them.
+  if (rail > 0) part(A, arm('Left'), rail, () => { const z = GAP + E('RZ', -.13); reach(A, arm('Left'), V(E('RX', -.07), .95 + .607 * (GAP - z) + E('RY', .078), z), 1, V(E('PX', -.4), E('PY', -.4), E('PZ', -.8)), 1); lays('Left', own.Left, V(-.1, .85, .5), V(.75, -.3, .55), E('RM', 35)); });
   if (holds > 0) {
     part(A, leg('Left'), holds, () => { const knee = V(0, -1, .45).lerp(V(0, 0, .8).applyQuaternion(A.bones.Hips.getWorldQuaternion(Q()).multiply(REST[A.who].Hips.q.clone().invert())).add(V(-.45, .25, 0)), down ? sm(e / .3) : 0).lerp(V(-1, .5, 0), down ? KNEE * sm((g - T.second) / .3) : 0); reach(A, leg('Left'), a, 1, knee, .8 * sm(g / .3)); if (down) lies(sm((e - .02) / .2), () => { reach(A, leg('Left'), a, 1, knee, .8); }, r.waits ? 0 : sm((g - T.second + .1) / .3)); hangs(sm(g / .15)); toes(sm(g / .15)); hangs(sm(g / .15)); });
   }
   if (r.way === 'jump' && !down && e > .1) aside(sm((e - .1) / .15), 'LeftFoot');
-  if (clings > 0) for (const [s, x, z] of [['Left', -.2, 1.16], ['Right', -.82, 1.1]] as const) {
+  // (The left hand stays on its forearm as the film has it: one that kept its own way in the room would be folded under.)
+  const claws = () => lays('Left', own.Left, V(.25, .5, .8), V(-.1, -.8, .55), 25, grabs);
+  if (grabs > 0) for (const [s, x, z] of [['Left', -.2, 1.16], ['Right', -.82, 1.1]] as const) {
     const to = V(x, tread(GAP - z) + .07, z), up = pos(A, s + 'UpperArm'), far = to.distanceTo(up), most = .97 * REACH; if (far > most) { to.lerp(up, 1 - most / far); to.y = Math.max(to.y, tread(GAP - to.z - .08) + .06); }
-    reach(A, arm(s), to, clings, V(s === 'Left' ? .3 : -1, .6, 0), .5 * clings);
+    reach(A, arm(s), to, s === 'Left' ? grabs : clings, s === 'Left' ? OUT : V(-1, .6, 0), s === 'Left' ? grabs : .5 * clings); if (s === 'Left') claws();
     for (let i = 0; i < 3; i++) { const d = clear(A, new RegExp(`^${s}(Hand|Thumb|Index|Middle|Ring|Little)`), (z) => tread(GAP - z)); if (d > .003) reach(A, arm(s), pos(A, s + 'Hand').add(V(0, d, 0)), 1); }
   }
+  // Down, a hand that kept its way in the room while its arm was moved goes back towards how the film has it on its forearm.
+  if (down) for (const s of ['Left', 'Right'] as const) { const b = A.bones[s + 'Hand'], far = b.quaternion.angleTo(own[s]) * 57.3; if (far > 25) { b.quaternion.slerp(own[s], (1 - 25 / far) * sm(e / .1)); b.updateWorldMatrix(false, true); } }
   void feet; folds(A, sm((g + .1) / .2)); return read(A);
 }
 
 /** Where he stands on the flight below, and how his wrist lies on the leg: from the south, over it, the palm down. */
-const E = (k: string, v: number) => +(process.env[k] ?? v);
 const HIS = V(E('HX', .31), 0, E('HZ', .28)), WRIST = V(.085, .09, .035);
 export function sebi(g: number, r: Route): P & { short: number; off: THREE.Vector3 } {
   // Never further back than his arm is long: the hand has to lie round the leg, a little bent at the elbow.
