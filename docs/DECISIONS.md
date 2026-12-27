@@ -1577,6 +1577,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - M-128 (27 Dec): the struggle's camera goes with them only where no wall comes into the picture anywhere on the way; elsewhere it stands still and turns after them (`still`), and where neither works the next place is taken. The parts of a chase hand on the presses of the part before (`before`), so that a page that joins late draws the same.
 - M-128 (27 Dec): the struggle's place is chosen by where heads and hands really get to in the clips, not by the floor under the feet (shared/level/clearance.ts, for every filmed scene). He drags them 20 cm less far, so that his face stays clear of the wall. Caught in a bath or the kitchen, the picture is of the next room: there is no floor for it in there.
 - M-128 (27 Dec): sounds of the struggle, all from the game's own: cloth at a hit, a thud at a miss and as he drags them off, a snap as they tear loose. Nothing high (Xer).
+- M-128 (27 Dec): the red door's own glow (for the TV in the dark hall) goes down to .06 while a scene is filmed (`glow` of paintDoor, shared/redroom.ts): with the scene's light on top the leaf was one flat red.
 
 ## M-147 (2026-12-27)
 - **The solid things that stand still are drawn from one recording per camera** (`shared/gpu/still.ts`), decided by itself at every draw. Nobody marks anything; a thing that ever moved is left out.
