@@ -23,15 +23,15 @@ def cap(a,b,ra,rb):
     a,b=V(*a),V(*b); d=b-a; t=np.clip(((AX-a[0])*d[0]+(Y-a[1])*d[1]+(Z-a[2])*d[2])/d.dot(d),0,1)
     return np.sqrt((AX-a[0]-t*d[0])**2+(Y-a[1]-t*d[1])**2+(Z-a[2]-t*d[2])**2)-(ra+(rb-ra)*t)
 # The skull and the snout: rat.py's own loft, drawn to a wedge from the eyes on, so that both meet at the neck.
-EYES=V(.93,4.2,9.08); BALL=.33
+EYES=V(.93,4.2,9.1); BALL=.25
 lo=R.L(np.clip(zs,-9.1,11.1)); thin=np.interp(zs,[7.6,8.8,10.2,11.1],[1,.93,.74,.62]); cy,rx,ry=lo[:,0]+(1-thin)*.12,lo[:,1]*thin,lo[:,2]*thin
 y=Y-cy; k0=np.sqrt((AX/rx)**2+(y/ry)**2); F=(k0-1)*np.minimum(rx,ry); over=np.maximum(zs-11.1,0); F=np.where(over>0,np.sqrt(np.maximum(F,0)**2+over**2)+.02,F)
 F=smin(F,ell((.95,3.3,7.8),(.7,.8,1.0)),.35)
 F=smin(F,ell((.98,4.36,8.55),(.56,.56,.62)),.2)                            # the lids' bulge, behind the eye
 F=smin(F,ell(EYES-V(.03,.02,.17),(BALL+.05,)*3),.1)                        # the lids round it
 F=smax(F,-ell(EYES,(BALL+.012,)*3),.03)                                    # the eye's socket
-for a,b,ra,rb,k in (((.5,4.22,9.42),(.92,4.53,9.24),.05,.06,.07),((.92,4.53,9.24),(1.27,4.42,8.9),.06,.05,.07)): F=smin(F,cap(a,b,ra,rb),k) # a heavy frown over its top, down towards the nose
-F=smin(F,cap((.66,3.86,9.22),(1.15,3.88,9.02),.03,.03),.06)                 # and the lower lid drawn up
+for a,b,ra,rb,k in (((.5,4.04,9.46),(.9,4.38,9.28),.055,.07,.07),((.9,4.38,9.28),(1.2,4.42,8.95),.07,.05,.07)): F=smin(F,cap(a,b,ra,rb),k) # a heavy frown over its top, down towards the nose
+F=smin(F,cap((.7,3.93,9.24),(1.12,3.95,9.06),.03,.03),.06)                 # and the lower lid drawn up
 for i in range(4): z0=9.75+.24*i; F=smax(F,-cap((.1,3.62-.17*i,z0+.12),(.42,3.3-.15*i,z0),.012,.02),.05) # the snout wrinkled in a snarl
 F=smin(F,ell((.27,2.86,10.35),(.3,.3,.62)),.12)                            # whisker pads: two cushions, close together
 F=smax(F,-cap((0,2.5,11.05),(0,2.1,10.6),.05,.1),.06)                      # the split lip
@@ -40,8 +40,10 @@ nose=smin(ell((0,3.0,11.16),(.115,.105,.15)),ell((.085,2.98,11.12),(.075,.08,.13
 hole=smin(cap((.052,2.985,11.29),(.125,3.02,11.23),.026,.022),cap((.125,3.02,11.23),(.18,2.95,11.1),.024,.012),.012); F=smax(F,-hole,.012)
 cleft=cap((0,2.98,11.33),(0,2.5,11.04),.02,.034); F=smax(F,-cleft,.02)
 # The lower jaw is torn wide open; the mouth is hollowed out between both, back to the throat, its corners drawn back.
-jaw=smin(cap((.72,2.1,7.7),(.34,.55,9.35),.5,.2),cap((0,1.75,7.9),(0,.52,9.42),.48,.25),.3); F=smin(F,jaw,.3)
-hollow=smin(ell((0,1.72,9.6),(.64,.86,1.2),-.55),ell((0,1.95,8.75),(.66,.58,.85),-.45),.2); hollow=smin(hollow,ell((0,2.32,10.35),(.34,.24,.55)),.12); F=smax(F,-hollow,.07)
+jaw=smin(cap((.85,2.35,7.2),(.34,.55,9.35),.55,.2),cap((0,1.75,7.9),(0,.52,9.42),.48,.25),.3); F=smin(F,jaw,.3)
+F=smin(F,ell((0,2.25,7.55),(1.0,1.0,1.3)),.25)                             # the hinge under the ears: the throat's back wall
+F=smin(F,cap((.74,2.72,8.6),(.74,1.6,8.35),.17,.17),.22)                   # the cheeks' skin, from the corners of the lip down to the jaw
+hollow=smin(ell((0,1.72,9.6),(.64,.86,1.2),-.55),ell((0,1.95,8.75),(.66,.58,.85),-.45),.2); hollow=smin(hollow,cap((0,2.42,10.56),(0,2.32,8.4),.3,.64),.12); F=smax(F,-hollow,.07)
 tongue=ell((0,1.12,8.95),(.27,.13,.75),-.72); groove=cap((0,1.45,8.6),(0,.86,9.5),.03,.03); tongue=smax(tongue,-groove,.05); F=smin(F,tongue,.03)
 def look(A): return lambda p: map_coordinates(A,[(np.abs(p[:,0])-xs[0])/h,(p[:,1]-ys[0])/h,(p[:,2]-zs[0])/h],order=1,mode='nearest')
 field,at_nose,at_hole,at_mouth,at_tongue,at_cleft=look(F),look(nose),look(hole),look(hollow),look(tongue),look(cleft)
@@ -118,7 +120,7 @@ def whiskers(rows,each,rings):
                 out.append(tube(np.array(P),r,r,3,lambda q,n: mix(np.tile(rgb('#2f2620'),(len(q),1)),rgb('#a89c90'),step(q,0,.22))*(.65+.45*np.clip(n[:,1],0,1))[:,None],across=V(0,1,0)))
     return out
 def hair(v,f,count,wide,long):
-    a,b,c=v[f[:,0]],v[f[:,1]],v[f[:,2]]; ar=np.linalg.norm(np.cross(b-a,c-a),axis=1); ce=(a+b+c)/3; no,ho,mo,to=parts_of(ce); bald=np.maximum.reduce([step(-at_nose(ce),-.03,-.01),ho,step(-at_mouth(ce),-.11,-.05)]); lids=lid(ce)
+    a,b,c=v[f[:,0]],v[f[:,1]],v[f[:,2]]; ar=np.linalg.norm(np.cross(b-a,c-a),axis=1); ce=(a+b+c)/3; no,ho,mo,to=parts_of(ce); bald=np.maximum.reduce([step(-at_nose(ce),-.03,-.01),ho,step(-at_mouth(ce),-.24,-.13)]); lids=lid(ce)
     ar=ar*(1-bald)*(lids>BALL+.09)*(ce[:,2]>NECK-.25)*(1+1.6*step(ce[:,2],8.6,10.4))
     pick=rng.choice(len(f),count,p=ar/ar.sum()); r=np.sqrt(rng.random(count)); s=rng.random(count); p=a[pick]*(1-r)[:,None]+b[pick]*(r*(1-s))[:,None]+c[pick]*(r*s)[:,None]
     n=normals(p); flow=np.tile(V(0,-.1,-1),(count,1)); flow[:,0]+=np.sign(p[:,0])*.35*step(p[:,2],9,10.6); flow[:,1]+=np.where(p[:,1]<2.7,-.5,.12); flow+=(noise(p,1.7,11)[:,None]-.5)*V(.9,.7,0)+rng.normal(0,.17,(count,3)); flow-=(flow*n).sum(1,keepdims=True)*n; flow/=np.linalg.norm(flow,axis=1,keepdims=True); side=np.cross(n,flow)
@@ -147,7 +149,7 @@ def make(file,screen,tris,hairs,wide,long,fine):
     parts.append(hair(v,fix(v,f),hairs,wide,long)); rings,sides=(14,12) if fine else (9,8)
     for s in (-1,1):
         parts+=[eye(s,*((40,28) if fine else (28,20)))]
-        parts.append(tooth([(s*.088,2.6,10.5),(s*.088,2.36,10.78),(s*.082,2.02,10.88),(s*.07,1.68,10.8)],.08,.08,'#5a2c08','#8f6a30',rings,sides))
+        parts.append(tooth([(s*.088,2.78,10.54),(s*.088,2.56,10.76),(s*.082,2.33,10.84),(s*.07,2.1,10.79)],.08,.08,'#5a2c08','#8f6a30',rings,sides))
         parts.append(tooth([(s*.075,.66,9.35),(s*.074,.92,9.62),(s*.066,1.2,9.72),(s*.05,1.46,9.68)],.064,.064,'#653a10','#967640',rings,sides))
     parts+=whiskers(*((5,4,10) if fine else (4,3,7)))
     o=0; out=[[] for _ in range(6)]
