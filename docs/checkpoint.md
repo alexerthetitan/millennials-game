@@ -879,6 +879,7 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - Bots, 6 rounds each with 1, 2, 4 players: none lost. (Nothing on the server changed.)
 - Not in main, not pushed.
 
-## M-166 (chase 8, the stairs): round 2 is filmed, waits for the checker
+## M-166 (chase 8, the stairs): round 3 is filmed, waits for the checker
 - DONE: round 1 (failed by the checker) and all its points repaired: the fall, the wait, the grab, his way round the half-landing, both cameras, the clock; filmed again; `npm run check` passes.
 - NEXT: the checker's word on `logs/m166/FOR-CHECKER.md`, then Xer. Nothing more before that.
+- Round 3: the hold done again (fists in the shirt, elbows low, `holds` on SlapPose), knees over the landing, both move to the black, UP at the left on the stairs. Film: logs/m166/out/nine, clip and note as before. Next: the checker's verdict; after it passes, join local main (f5399ba7 or later). Later: at a chase's end on the climb use `spare`, `leaveBe` pulls Sebi off the stairs.

@@ -1723,3 +1723,4 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Saved: the left palm on the landing and on they go; Sebi stops at the top. Missed twice: down with the knees on the first step and the palms on the landing, he bends over them, both hands on the waist, black.
 - The first miss does not kill (three steps: RUN costs one, each miss one).
 - Round 2: the run up is seen from the side; the camera goes round to the side for the grab; the lamp's timer waits during this chase, only LIGHT puts it out; the hold lasts about 1 s before black.
+- Round 3: his fists close on the shirt at the waist and stay on one spot of it; elbows low, he stands upright and leans back to pull. UP stands at the left on the stairs only (`data-chase` on the bar), because the hands are in the middle of that picture.

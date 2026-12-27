@@ -65,6 +65,8 @@
 .watch .g-ways i { width: 8.4cqh; height: 8.4cqh }
 .watch .g-ways i::before { inset: -1.6cqh }
 .watch .g-press { left: 50%; margin-left: -7cqh; bottom: 26cqh; width: 14cqh; height: 14cqh }
+/* M-166: on the stairs whoever is down has their hands in the middle. */
+.watch[data-chase=stairs] .g-press { left: 16% }
 .watch .g-press span { font-size: 4.6cqh; top: calc(100% + 6.4cqh) }
 .watch :is(.g-ways i, .g-press b)[data-key]::after { content: ''; width: 24%; height: 24%; background: var(--ink); opacity: .85 }
 .watch :is(.g-ways .on i, .g-press.hit b)[data-key]::after { background: var(--unlit) }

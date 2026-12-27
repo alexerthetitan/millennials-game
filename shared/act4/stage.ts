@@ -39,9 +39,9 @@ const EYES: Record<string, Eye> = {
   // Past the camera, and it stays on whoever comes after them.
   over: { key: 'upper', at: LAND, to: [0, .2, .2], fov: 48, end: { after: .15, over: .75, to: [0, 1.2, 0], fov: 52 } },
   // Round to the side while they are down, so that he is seen taking hold.
-  down: { key: 'upper', at: LAND, to: [0, .2, .2], fov: 48, end: { over: .85, at: ABOVE, to: [0, .22, -.15], fov: 56 } },
+  down: { key: 'upper', at: LAND, to: [0, .2, .2], fov: 48, end: { over: .85, at: ABOVE, to: [0, .3, -.25], fov: 58 } },
   flee: { key: 'upper', at: ABOVE, to: [0, .5, 0], fov: 56 },
-  taken: { key: 'upper', at: ABOVE, to: [0, .22, -.15], fov: 56, end: { over: .4, to: [0, .28, -.3], fov: 50 } },
+  taken: { key: 'upper', at: ABOVE, to: [0, .3, -.25], fov: 58, end: { over: .4, to: [0, .35, -.4], fov: 53 } },
 };
 /** How high the steps are there: the tread under them. */
 export function treadAt(shot: ShotName, x: number) { const { y } = SHOTS[shot], past = shot === 'upper' ? x - WELL.x : SHOTS.lower.x - x; return y - (past <= 0 ? 0 : Math.min(WELL.rise, STEP.rise * Math.ceil(past / STEP.run))); }
