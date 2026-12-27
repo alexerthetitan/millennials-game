@@ -116,6 +116,8 @@ const REST_AT = Object.fromEntries([A, S].map((F) => { F.reset(); return [F.who,
 function ankles(F: Fig) { for (const [b, most] of Object.entries(MOSTS)) { const q = F.bones[b].quaternion, r0 = REST_AT[F.who][b], far = q.angleTo(r0) * 57.3; if (far > most) { q.slerp(r0, 1 - most / far); F.bones[b].updateWorldMatrix(false, true); } } }
 /** The steps under a foot: turned until it is in none. */
 function toes(side: string, floor = (z: number) => tread(GAP - z)) { for (let i = 0; i < 6; i++) { const d = deep(A, new RegExp(`^${side}(Foot|Toes)`), floor); if (d < .004) break; twist(A, side + 'Foot', X, -Math.min(.25, d * 4)); } }
+/** Alex looks at something: the neck a third of it, the head the rest, as far as they go. */
+function looks(to: THREE.Vector3, w: number) { for (const [b, k] of [['Neck', .35], ['Head', 1]] as const) { const f = V(0, 0, 1).applyQuaternion(A.bones.Head.getWorldQuaternion(Q()).multiply(REST[A.who].Head.q.clone().invert())), t = to.clone().sub(pos(A, 'Head')).normalize(); turnTo(A, b, f, f.clone().lerp(t, k * w)); A.bones[b].updateWorldMatrix(false, true); } }
 const railY = (z: number) => .95 + .607 * (GAP - z);
 /** The left hand on the railing from above: the palm on it, the wrist as the film has it. */
 const onRail = (z: number, w: number, own: THREE.Quaternion, pole = V(-.4, -.4, -.8), along = V(.75, -.3, .55)) => { if (w > 0) part(A, arm('Left'), w, () => { reach(A, arm('Left'), V(-.07, railY(z) + .078, z), 1, pole, 1); lays('Left', own, V(-.1, .85, .5), along, 35); }); };
@@ -152,7 +154,7 @@ function trips(g: number): P {
   twist(A, 'RightUpperArm', V(1, 0, .4), -.7 * k); twist(A, 'RightUpperArm', Z, -.35 * k);
   reach(A, leg('Right'), V(LANE - .12, tread(LAST) + FLAT + .05 * sm((go - .15) / .3), GAP - LAST + .02 * go), 1);
   const shin = V(LANE + .1, .69 + .02 * k, .5 - .07 * k); reach(A, leg('Left'), pos(A, 'LeftFoot').lerp(shin, sm(g / .13)), 1, V(0, -.2, 1), .5 * k);
-  onRail(.92, sm((g - .05) / .2), own); folds(A, k); for (const f of ['Left', 'Right']) toes(f); ankles(A); return read(A);
+  onRail(.92, sm((g - .05) / .2), own); looks(HEAD, .75 * sm((g - .06) / .25)); folds(A, k); for (const f of ['Left', 'Right']) toes(f); ankles(A); return read(A);
 }
 /** Where the foot meets his head, and how the ankle lies then. */
 const HEAD = V(.2, .88, .6), ANKLE = V(-.02, .87, .6);
@@ -168,7 +170,7 @@ function kicks(k: number): P {
   reach(A, leg('Left'), goal, 1, V(.5, 1, .1), .7);
   // The sole towards him.
   { const w = sm((k - .16) / .14) * (1 - sm((k - hit - .1) / .2)), b = A.bones.LeftFoot, to = Q().setFromAxisAngle(Z, 1.25).multiply(Q().setFromAxisAngle(Y, Math.PI / 2)).multiply(REST[A.who].LeftFoot.q), l = b.parent.getWorldQuaternion(Q()).invert().multiply(to); b.quaternion.slerp(l, .75 * w); b.updateWorldMatrix(false, true); }
-  onRail(.92 - .04 * sm(k / .3), 1, own, V(-.5, -.6, .4), V(.9, -.1, .2)); folds(A, 1); for (const f of ['Right', 'Left']) toes(f); ankles(A); return read(A);
+  onRail(.92 - .04 * sm(k / .3), 1, own, V(-.5, -.6, .4), V(.9, -.1, .2)); looks(HEAD.clone().lerp(V(.95, .1, .4), sm((k - .4) / .4)), .8); folds(A, 1); for (const f of ['Right', 'Left']) toes(f); ankles(A); return read(A);
 }
 /** On his flight they land here; from there they run on down. */
 const LANDS = V(.62, below(GAP + .1), -.1), LANDED = .98;
