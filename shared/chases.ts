@@ -43,7 +43,8 @@ export type Part =
   /** Two words, left and right. No answer in time: `silent` (0 left, 1 right). */
   | { do: 'choose'; ticks: number; ways: readonly [Way, Way]; silent: 0 | 1 }
   /** Presses at `marks` ticks into the part; several lists: the next time round another one, never by chance. */
-  | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** Another way on when one was missed. */ missed?: string }
+  | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** Another way on when one was missed. */ missed?: string;
+    /** Slow motion while a ring closes (shared/slowmo.ts). */ slow?: true }
   /** Hold from `from` to the end and do not let go. */
   | { do: 'hold'; ticks: number; word: ChaseWord; from: number; next: string };
 export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; /** Another one, by the part they were caught in. */ caughtIn?: Readonly<Record<string, string>>; parts: Readonly<Record<string, Part>> }
@@ -51,7 +52,7 @@ export interface ChaseScript { first: string; /** The part once he has them; the
 export const CHASES: Record<ChaseId, ChaseScript> = {
   // He has them by the arm. A few seconds only: it may come several times in a game.
   struggle: { first: 'held', caught: 'taken', parts: {
-    held: { do: 'press', ticks: 82, word: 'pull', marks: [[26, 50, 74], [26, 48, 76], [30, 54, 76]], next: 'loose' },
+    held: { do: 'press', ticks: 82, word: 'pull', marks: [[26, 50, 74], [26, 48, 76], [30, 54, 76]], next: 'loose', slow: true },
     loose: { do: 'watch', ticks: 26, next: 'away' },
     taken: { do: 'watch', ticks: 34, next: 'away' },
   } },
@@ -100,13 +101,15 @@ export interface ChaseView {
   /** The choice made: 0 left, 1 right. */
   picked?: 0 | 1;
   /** The presses of this part: at which tick, how it went, and since which tick that is known. */
-  marks?: { at: number; hit?: boolean; said?: number }[];
+  marks?: { at: number; hit?: boolean; said?: number; /** Its ring slows the picture down. */ slow?: true }[];
   /** M-123, after a return: a press may be so many ticks further off than DANGER says. */
   eased?: number;
   held?: true;
   /** Their phone is gone, it waits. */
   waits?: true;
   end?: { tick: number; won: boolean };
+  /** Ticks the picture had fallen behind when this part began: slow motion before it (shared/slowmo.ts). */
+  lost?: number;
   /** The presses of the part before this one: where they had got to when it began. */
   before?: ChaseView['marks'];
 }

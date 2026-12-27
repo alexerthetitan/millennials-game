@@ -80,7 +80,7 @@ export function createStruggling(clip: (who: Catcher, name: string) => SlapClip 
       const go = (to: number, start: number) => { const k = smooth((t - start) / STEPS); when += (AT[to] - when) * k; brace += (Number(to === 3) - brace) * k; };
       broke = undefined;
       for (const mark of it.marks ?? []) if (mark.hit !== undefined) {
-        const said = ((mark.said ?? mark.at) - it.at) * TICK_MS / 1000, its = mark.at - it.at;
+        const said = ((mark.said ?? mark.at) - it.at) * TICK_MS / 1000, its = Math.round((mark.at - it.at) * 100);
         if (!seen.has(its)) seen.set(its, t - said < .3 ? Math.max(t, said) : said);
         const start = seen.get(its)!;
         if (mark.hit && far === 3) broke = since + start * 1000;
