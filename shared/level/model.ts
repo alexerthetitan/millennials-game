@@ -62,11 +62,11 @@ export interface DoorLight { first: { value: THREE.Vector3 }; second: { value: T
   night: { value: number } }
 const DOOR_PARS = 'uniform vec3 doorFirst;\nuniform vec3 doorSecond;\nvarying float vDoorSide;\n';
 const DOOR_NOW = 'mix( doorFirst, doorSecond, smoothstep( -0.05, 0.05, vDoorSide ) )';
-function doorSides(shader: THREE.WebGLProgramParametersWithUniforms, door: DoorLight) {
+function doorSides(shader: THREE.WebGLProgramParametersWithUniforms, door: DoorLight, normals = true) {
   Object.assign(shader.uniforms, { doorFirst: door.first, doorSecond: door.second, doorPlane: { value: door.plane } });
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nuniform vec4 doorPlane;\nvarying float vDoorSide;')
-    .replace('#include <project_vertex>', '#include <project_vertex>\nvDoorSide = dot( doorPlane, modelMatrix * vec4( transformed, 1.0 ) ) + 0.06 * dot( doorPlane.xyz, normalize( mat3( modelMatrix ) * normal ) );');
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvDoorSide = dot( doorPlane, modelMatrix * vec4( transformed, 1.0 ) )' + (normals ? ' + 0.06 * dot( doorPlane.xyz, normalize( mat3( modelMatrix ) * normal ) )' : '') + ';');
 }
 
 /** MeshStandardMaterial or a TV kit's node material with the same properties. */
@@ -397,10 +397,11 @@ export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, roo
 	outgoingLight += lantern( vGrain * 0.5, normalize( cross( dFdx( vGrain ), dFdy( vGrain ) ) ) ) * ( diffuseColor.rgb * 0.75 + 0.25 * dot( diffuseColor.rgb, vec3( 0.3, 0.5, 0.2 ) ) );
 	#include <envmap_fragment>`);
   if (!door) return;
-  doorSides(shader, door);
+  // A phone's matte parts have no normals: which way a face looks is taken from the picture.
+  doorSides(shader, door, false);
   shader.uniforms.doorNight = door.night;
-  shader.fragmentShader = shader.fragmentShader.replace('uniform float torch;', DOOR_PARS + 'uniform float doorNight;\nuniform float torch;')
-    .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n\treflectedLight.indirectDiffuse = mix( reflectedLight.indirectDiffuse * doorNight, ${DOOR_NOW}, newLook );`);
+  shader.fragmentShader = shader.fragmentShader.replace('uniform float torch;', DOOR_PARS + 'uniform vec4 doorPlane;\nuniform float doorNight;\nuniform float torch;')
+    .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n\treflectedLight.indirectDiffuse = mix( reflectedLight.indirectDiffuse * doorNight, ${DOOR_NOW.replace('vDoorSide', 'vDoorSide + 0.06 * dot( doorPlane.xyz, normalize( cross( dFdx( vGrain ), dFdy( vGrain ) ) ) )')}, newLook );`);
 }
 
 /** After torchPatch: the material's own light times `level` (read in every frame) and `share`, under the torch and the afterglow.
