@@ -15,7 +15,7 @@ import { act5, ANKLE, inHall } from './stage.ts';
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); }, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Each part: its clip, where on the scene's clock that begins (seconds; 0: his hand is on it), and its length. */
 const CLIPS: Record<string, { clip: string; from: number; long: number; /** Round and round, so much slower: time nearly stands while they choose, and never quite. */ loops?: number }> = {
-  run: { clip: 'Ankle', from: -.9, long: 2.9 }, held: { clip: 'AnkleHold', from: 1.9, long: 1.7, loops: .45 },
+  run: { clip: 'Ankle', from: -.55, long: 2.55 }, held: { clip: 'AnkleHold', from: 1.9, long: 1.7, loops: .45 },
   throw: { clip: 'AnkleThrow', from: 3.1, long: 1.2 }, keep: { clip: 'AnkleKeep', from: 3.1, long: 1.2 }, kick: { clip: 'AnkleKick', from: 4.3, long: 1.1 },
   free: { clip: 'AnkleFree', from: 5, long: 2.4 }, drag: { clip: 'AnkleDrag', from: 5.25, long: 3.75 },
 };
@@ -87,7 +87,7 @@ function statAt(g: number, part: string, threw: boolean): Stat {
   const drops = smooth((g - DROPS[0]) / (DROPS[1] - DROPS[0]));
   if (drops < 1) return { hand: 1 - drops, ...lies, y: floor, turn: .5 - 1.6 * (1 - drops) };
   if (threw && g > PUSH[0]) {
-    // Along the floor to the front door and past the camera.
+    // Along the floor and past the camera.
     const u = Math.max(0, g - PUSH[0]), far = Math.min(2.6, 3.4 * u - .55 * u * u), to = inHall(LIES.x - .06 * far, LIES.z + far);
     return { hand: 0, x: to.x, y: floor, z: to.z, turn: .5 + 3.2 * u };
   }

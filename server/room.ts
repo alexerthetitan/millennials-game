@@ -1855,9 +1855,10 @@ export class Room {
     else if ((view.part === 'falls' || view.part === 'valve') && view.waits) sebi.lies();
   }
   // ── M-165: chase 12, held by the ankle (shared/act5). A sketch: no rule of the game begins it yet ──────────
-  /** They run for the front door with him behind. False: something else has the screens. */
+  /** They run out of the bathroom with him behind. False: something else has the screens. */
   ankle(player: Session) {
     if (!this.sebi || !this.chase('ankle', player)) return false;
+    if (!this.open.includes('bath')) { this.open.push('bath'); this.openedAt.set('bath', this.round.elapsed); }
     player.pose = { ...player.pose, ...PLACES.you };
     player.act = undefined;
     this.sebi.stand({ ...PLACES.him }, player.pose);
