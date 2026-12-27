@@ -15,7 +15,7 @@ import { pieceRoom, RADIUS, spotRoom } from './level/motion.ts';
 import type { Snapshot } from './protocol.ts';
 import { offCameras, SIGN_ROOMS } from './haunt.ts';
 import { CAMERA, feeds, feedView } from './level/cameras.ts';
-import { AMBIENT, BEAM, BEAMS, CAMERA_LIT, dayFog, lampsOn, eyesNight, fill, setWatching, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setCleanFloor, setLook, setOldLook, setTheme, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
+import { AIR, AMBIENT, BEAM, BEAMS, CAMERA_LIT, dayFog, lampsOn, eyesNight, fill, setWatching, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setCleanFloor, setLook, setOldLook, setTheme, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
 import { PERSON, STUDIO_ON } from './characters/person.ts';
 import type { Double } from './sebi/double.ts';
 import { createHouse } from './house.ts';
@@ -27,6 +27,8 @@ import { CURTAINS, fromNook, nookOf, type Nook } from './level/hiding.ts';
 import { createWardrobes, type Wardrobes } from './wardrobes.ts';
 import { createCurtains, type Curtains } from './curtains.ts';
 import { createWindows, type Windows } from './windows.ts';
+import { createDust } from './dust.ts';
+import { createShafts } from './shafts.ts';
 import { createPile, HEAP_DIM } from './clothes/pile.ts';
 import { loadClothes } from './clothes/models.ts';
 import { createTvs } from './tvs.ts';
@@ -404,6 +406,13 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // M-110: what the items do.
   const reactions = createReactions(), handsAt = new THREE.Vector3(), brow = new THREE.Vector3();
   scene.add(reactions.group);
+  // M-146
+  const shafts = createShafts(security);
+  scene.add(shafts.group);
+  scene.userData.air = shafts.air;
+  const dust = security ? undefined : createDust();
+  if (dust) scene.add(dust.mesh);
+  if (import.meta.env?.DEV) hooks.push(hook('__air', (on: boolean) => { AIR.value = on ? 1 : 0; }));
   // M-074: the doors of the hiding places, and what is close around the own phone's eye in one.
   let wardrobes: Wardrobes | undefined, curtains: Curtains | undefined, airing: Windows | undefined, den: { id?: string; calm?: boolean; shut?: boolean } | undefined;
   const headAt = new THREE.Vector3();
@@ -556,6 +565,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
           if (self) self.visible = true;
           // M-056: the plush animals are not in it: behind somebody's back they walk, and here it would be seen.
           stairs?.reflect(false);
+          shafts.reflect(false);
           // M-033 B: nor is he, except in here.
           const him = doubled === 'mirror' ? double : undefined, wet = SOAKED_NOW.value;
           // As small as he is in there, the torch on his damp face is a white blot: his eyes have to show.
@@ -568,6 +578,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
           if (shade && shaded === 'mirror') shade.root.visible = false;
           if (him) { him.root.visible = false; SOAKED_NOW.value = wet; }
           stairs?.reflect(true);
+          shafts.reflect(true);
           if (self) self.visible = false;
         };
         const shape = arch ? new THREE.ShapeGeometry(outline, 16) : new THREE.PlaneGeometry(w, h), own = eyesKit()?.mirror(shape, reflect);
@@ -876,6 +887,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     saxing.fill();
     for (const part of [...hammering.parts, ...saxing.parts, ...handlamps.parts]) { part.visible = true; scene.add(part); }
     reactions.prepare();
+    // The night: by day a phone has none, and they are to be drawn once before the flip.
+    shafts.show(true, 1);
     if (sill) sill.group.visible = true;
     for (const { glass } of mirrors) glass.visible = true;
     // The phone's shadow catcher and lamp pools too (also in the mirrors' variant).
@@ -1014,6 +1027,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
     props.show(seen);
     reactions.show(seen);
+    shafts.show(horror, security ? 1 : .6, out || behind || horror && !watched(id) ? NOTHING : seen, airing?.rolled);
     swings.show(seen);
     stairs?.show(seen, out || id === 'hall');
     critters?.show(seen);
@@ -1049,6 +1063,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const before = ({ position: at, rotation }: THREE.Object3D) => Math.sin(rotation.y) * (eye.x - at.x) + Math.cos(rotation.y) * (eye.z - at.z) > 0;
     for (const { room, glass, ends } of mirrors) glass.visible = room === eyeRoom && before(glass) && !onStairs(eye) && !covers?.hides(eye, ...ends);
     fogFor(eyeRoom, inRed(eye));
+    shafts.show(horror, .6, inRed(eye) || last?.stairs ? NOTHING : undefined, airing?.rolled);
+    if (yaw !== undefined) dust?.look({ x: eye.x, y: eye.y ?? 1.53, z: eye.z }, yaw, pitch ?? 0, TORCH.value, horror, performance.now(), shafts.air.walls > 0, shafts.at(eyeRoom));
+    else if (dust) dust.mesh.visible = false;
   }
   /** M-031: load Sebi's final model into his group (the world keeps the capsule until it is in). */
   function useSebi(profile: 'tv' | 'phone', renderer: ThreeRenderer, transcoder: string) {
@@ -1152,6 +1169,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const living = SEEN_FROM.get('living')!;
     const stay = new Set<THREE.Object3D>([flat.root, lamp.light, lamp.light.target, sun, sky]);
     for (const child of scene.children) if (!stay.has(child)) child.visible = false;
+    shafts.show(horror, 1, NOTHING);
     for (const [room, nodes] of flat.byRoom) for (const node of nodes) node.visible = living.has(room);
     for (const id of swings.ids) swings.set(id, 0);
     swings.show(living);
@@ -1336,6 +1354,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     saxing.dispose();
     handlamps.dispose();
     reactions.dispose();
+    shafts.dispose();
+    dust?.dispose();
     for (const actor of models.values()) actor.dispose();
     lamp.dispose();
     double?.dispose();

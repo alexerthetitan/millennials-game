@@ -21,7 +21,7 @@ import { hinges } from './swing.ts';
 import { containers } from './items.ts';
 import { fitKitchen } from './kitchen.ts';
 import { loadView, NIGHT_PICTURE, VIEW_NIGHT, viewMaterial, viewSheets } from './view.ts';
-import { AMBIENT, CAMERA_LIT, GLASS_NIGHT, BEAM, BEAM_GLSL, beamUniforms, BOUNCE, BOUNCE_GLSL, WET, DETAIL, LANTERN, LANTERN_GLSL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, eyesNight, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, setTaking, TONE, type RoomLight, TORCH_TINT } from './look.ts';
+import { TORCH_CONE, torchUniforms, AMBIENT, CAMERA_LIT, GLASS_NIGHT, BEAM, BEAM_GLSL, beamUniforms, BOUNCE, BOUNCE_GLSL, WET, DETAIL, LANTERN, LANTERN_GLSL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, eyesNight, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, setTaking, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { doorLight } from '../characters/light.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 import { CURTAINS, DOORED } from './hiding.ts';
@@ -318,7 +318,7 @@ export function grainTexture() {
 }
 /** M-033, act 3 on phones: the torch's own reflection (GGX), in view space. The torch is in the right hand, so its highlight
  *  slides over a surface as the player turns; it is as wide as a real lens, so even a mirror shows a spot, not a point. */
-export const TORCH_SHINE = `uniform float wet;
+export const TORCH_SHINE = `${TORCH_CONE}uniform float wet;
 float torchShine( const in vec3 at, const in vec3 n, const in float rough ) {
 	vec3 v = normalize( - at ), l = normalize( vec3( 0.16, - 0.2, 0.05 ) - at ), h = normalize( l + v );
 	float a = max( rough * rough, 0.012 ), a2 = a * a, nh = saturate( dot( n, h ) ), lh = saturate( dot( l, h ) );
@@ -354,6 +354,7 @@ const OWN_LIGHT = '// (own light)';
 /** `room`: whose lightmap curve (look.ts) the material's lightmap goes through; none = as baked. */
 export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, room?: RoomId, sheen = 0, door?: DoorLight, weave = 0) {
   shader.uniforms.torch = TORCH;
+  Object.assign(shader.uniforms, torchUniforms());
   shader.uniforms.afterglow = AFTERGLOW;
   shader.uniforms.detail = DETAIL;
   shader.uniforms.wet = WET;
@@ -384,8 +385,7 @@ export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, roo
 	}`)
     .replace('#include <envmap_fragment>', `${OWN_LIGHT}
 	float torchDistance = length( vTorch );
-	float torchAxis = - vTorch.z / max( torchDistance, 1e-4 );
-	float torchBeam = smoothstep( 0.78, 0.96, torchAxis ) / ( 1.0 + 0.2 * torchDistance * torchDistance );
+	float torchBeam = torchCone( vTorch ) / ( 1.0 + 0.2 * torchDistance * torchDistance );
 	// Dimmer on what is right in front of the lens: a wall at arm's length must not burn out to white.
 	torchBeam *= mix( 0.42, 1.0, smoothstep( 0.3, 1.6, torchDistance ) );
 	outgoingLight += diffuseColor.rgb * ( torch * ( torchBeam * ( 1.35 - 0.4 * wet ) + wet * 0.035 / ( 1.0 + 0.5 * torchDistance * torchDistance ) ) + afterglow * ( 1.0 - smoothstep( 0.3, 1.9, torchDistance ) ) ) * torchTint;
@@ -490,7 +490,7 @@ function byTorch(material: THREE.MeshStandardMaterial) {
   };
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);
-    Object.assign(shader.uniforms, { torch: TORCH, afterglow: AFTERGLOW, torchTint: TORCH_TINT, wet: WET });
+    Object.assign(shader.uniforms, { torch: TORCH, afterglow: AFTERGLOW, torchTint: TORCH_TINT, wet: WET }, torchUniforms());
     let out = shader.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin);
     const sun = 'getDirectionalLightInfo( directionalLight, directLight );', sky = 'irradiance += getHemisphereLightIrradiance(';
     out = put(out, sun, `${sun}\n\t\tdirectLight.color = vec3( 0.0 );`);
@@ -499,7 +499,7 @@ function byTorch(material: THREE.MeshStandardMaterial) {
     shader.fragmentShader = put(out, '#include <opaque_fragment>', `if ( torch + afterglow > 0.0 ) {
 		vec3 torchAt = - vViewPosition, torchTo = normalize( vViewPosition );
 		float torchDistance = length( torchAt );
-		float torchBeam = smoothstep( 0.78, 0.96, torchTo.z ) / ( 1.0 + 0.2 * torchDistance * torchDistance );
+		float torchBeam = torchCone( torchAt ) / ( 1.0 + 0.2 * torchDistance * torchDistance );
 		torchBeam *= mix( 0.42, 1.0, smoothstep( 0.3, 1.6, torchDistance ) );
 		float relief = clamp( ( dot( normal, torchTo ) + 0.3 ) / ( max( dot( nonPerturbedNormal, torchTo ), 0.0 ) + 0.3 ), 0.6, 1.4 );
 		outgoingLight += diffuseColor.rgb * relief * ( torch * ( torchBeam * ( 1.35 - 0.4 * wet ) + wet * 0.035 / ( 1.0 + 0.5 * torchDistance * torchDistance ) ) + afterglow * ( 1.0 - smoothstep( 0.3, 1.9, torchDistance ) ) ) * torchTint;

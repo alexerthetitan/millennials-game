@@ -1638,6 +1638,15 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **The rat that runs through the hall is on** (`VERMIN.plays`): Xer saw its clip on 2026-12-27 and left it small and easy to miss. Leaving a name out of `plays` switches that one off.
 - **The machine is taken** while somebody has an arm in it: nobody else can shut it or take what lies in it (`busy`, shared/level/motion.ts).
 
+## M-146 (2026-12-26)
+- The light at the windows is one slanted box per window, 8 looks along the ray, no shadowed light: real volumetric fog needs one, for eight cameras, and does not run on phones. Shells one inside the other were tried first: hard steps, and white windows on phones, which add light after the tone.
+- By day the wedge is soft and grey: the window photo shows an overcast sky, so no sharp sun rays.
+- The TV's own shadowed torch and other people's torches keep the old form for now (M-148).
+- Laptops and the TV add it in the finished picture, before TAA, as far as the picture's depth: no line where furniture stands in it, and nothing more to draw for the processor.
+- Phones and the WebGL TV have no window light by day: hardly seen there, and it ended in a line on the bed.
+- Sebi's window is on the shut balcony: its light ends at the wall to his room. The kitchen's blind, when down, lets a third through (`SHAFTS.blind`).
+- On WebGPU a speck of dust is nearly clear and twenty times as bright: the same sum, and the wall behind it keeps its own data for the effects.
+
 ## M-147 (2026-12-27)
 - **The solid things that stand still are drawn from one recording per camera** (`shared/gpu/still.ts`), decided by itself at every draw. Nobody marks anything; a thing that ever moved is left out.
 - **The recording is played before everything else in the pass.** three plays recordings last, over the glass, the blood and the beams, which leave no depth behind.

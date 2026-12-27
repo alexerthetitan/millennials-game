@@ -1,3 +1,14 @@
+# Run (2026-12-26): M-146 air and a real torch · DONE, in local main (27 Dec), Xer's yes to both on 27 Dec ("da, top")
+Branch card/m-146 (logs/.wt/m-146) from 87286ed. Off with `?air=0`. Vault: Handoff/Task 146, "Plan - Techniques in the game 2026-12-26".
+- DONE: the torch's form and its lag (shared/level/look.ts, shared/gpu/torch.ts, model.ts, person.ts, granny/light.ts), dust (shared/dust.ts); its own commit, window light (shared/shafts.ts, shared/gpu/air.ts, wall.ts). Main 61bb1ea joined. Off with `?air=0`. `npm run check` passes.
+- DONE: pictures (main folder, logs/m146/look3) and TV speed (perf2.out): act 3, four players, 18.8 ms before, 19.1 after; act 1 too noisy to tell.
+- DONE: the line on furniture: laptops and the TV add the window light to the finished picture, up to its depth. A phone keeps the box: faint there.
+- DONE: main 6b4c8adc (M-147) joined. Pictures logs/m146/look4: no line on the bed (laptop). TV after the join (perf4.out), four players, high: 60 pictures a second; main thread act 1 8.8 ms without, 8.6 with; act 3 8.2 and 8.5; graphics chip act 1 5.5 and 5.6, act 3 4.7 and 5.2.
+- Phones have no window light by day: hardly seen, and a line on the bed.
+- DONE: an Opus review, ten points, all repaired (691a89e1), tests/m146-air.test.ts; main 8e2e7a85 joined after it.
+- DONE: pictures after the repairs, logs/m146/look5 (phone, laptop, TV) and look5gl (WebGL TV): right.
+- Open: a real phone, a slower laptop. Next cards: vault, "Plan - Techniques in the game 2026-12-26".
+
 # Run (2026-12-25): M-129 the cockroaches once more · DONE, in local main (27 Dec) with Xer's yes
 Branch card/m-129b (logs/.wt/m-129b), from card/m-129 f96d6bb. Not pushed. Choices: docs/DECISIONS.md, "M-129, the cockroaches once more".
 - DONE: the motion, solved and measured without a browser (logs/m129/node: `brush.ts` the scene, `chk.ts WHO 3` the numbers, `bake.ts WHO...` the clips), REACH and the palm rule (shared/vermin/scene.ts), the scared face (shared/players/moods.ts).
