@@ -14,6 +14,7 @@ import { Chase } from './chase.ts';
 import { Act2 } from './act2.ts';
 import { ACT2, LIGHT_OFF, TURNED } from '../shared/act2/chases.ts';
 import { act2, SCENES } from '../shared/act2/stage.ts';
+import { act4, PLACES } from '../shared/act4/stage.ts';
 import { Door } from './door.ts';
 import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
@@ -1814,6 +1815,7 @@ export class Room {
     this.back = undefined;
     if (it.id === 'struggle') this.sebi?.struggled(!player || !it.dead);
     else if (act2(it)) this.act2Ends(it, player);
+    else if (act4(it)) this.flightEnds(it, player);
     else if (player && it.dead) this.lose(player);
     // (A struggle has no entry of its own: whoever is in the red room keeps theirs.)
     if (it.id !== 'struggle') this.deaths.over();
@@ -1851,6 +1853,20 @@ export class Room {
     if (view.part === 'valve' && now - view.at === TURNED.on || view.part === 'past' && now - view.at === TURNED.off) this.act2Turns(view.part, view.who);
     if (view.part === 'falls' && now === view.at) sebi.tumble(now, him.yaw);
     else if ((view.part === 'falls' || view.part === 'valve') && view.waits) sebi.lies();
+  }
+  // ── M-166: chase 8, the stairs (shared/act4). A sketch: no rule of the game begins it yet ──────────
+  /** They are on the way up and he comes from below. False: something else has the screens. */
+  flight(player: Session) {
+    if (!this.sebi || !this.climb || !this.chase('stairs', player)) return false;
+    player.pose = { ...player.pose, ...PLACES.you };
+    player.act = undefined;
+    this.sebi.stand({ ...PLACES.him }, player.pose);
+    return true;
+  }
+  /** Past the landing he lets them go; else he has them. */
+  private flightEnds(it: Chase, player: Session | undefined) {
+    if (player && it.dead) this.lose(player);
+    this.sebi?.leaveBe(it.who, this.round.elapsed + ACT2.spareTicks);
   }
   /** The radiator is whose way it was. */
   private act2Turns(part: string, who: Character) {
