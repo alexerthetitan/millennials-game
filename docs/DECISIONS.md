@@ -1677,3 +1677,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - M-115d: it goes there only when he is away from it and that phone looks elsewhere (`chairSettles`; each screen for itself); until then it stays as it fell. A page that comes in later has it there at once, if he is away.
 - Nobody's way changes: it lies where the table already stops everybody. Nobody can sit on it.
 - The TV's kitchen camera does not see it there, the table is in front. In the aisle it would be seen, but that is the only way to the radiator.
+
+## M-157 (2026-12-27): no thigh skin inside Sebi's shorts
+- Xer said yes to hiding it in the whole game. The holes under his buttocks were the skin of his thighs winning over the cloth; hidden legs close them. `hideThighs` (shared/sebi/thighs.ts) leaves out of the legs' triangles those whose middle is above .68 m at rest (the shorts end at .56). Done once in `loadSebi`, so the double, the mirrors, the shadows and every look of his have it. The model file is unchanged.
+- .68 out of .62 to .70, measured over all his clips from 32 sides: lower hides hardly more, but more of the shorts' inside shows from below; at .70 holes stay.
+- **Left:** from knee height and very near, looking up his shorts in a wide stance, a thin sliver of blue (the inside of his shirt) shows above the thigh where there was skin.

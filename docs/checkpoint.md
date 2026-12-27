@@ -572,6 +572,9 @@ reports in the vault: Codex/Reports/M-030 - report.md and Codex/Reports/M-031.md
 Waiting for Xer's review; do not start another card.
 
 
+## M-157: no thigh skin through Sebi's shorts (2026-12-27): DONE, in local main (27 Dec) with Xer's yes
+Branch card/m-157 from main c948f5a4. shared/sebi/thighs.ts, one call in shared/sebi/rig.ts, tests/m157-thighs.test.ts. Details: docs/DECISIONS.md, M-157.
+
 ## Working notes from the run (history, not a to-do)
 
 Lead: Claude Code, Opus 5.5 · high. Keep `public/levels/apartment-layout.json` (Xer's F2 layout, 776a144) intact.
