@@ -88,7 +88,7 @@ export const flowing = (was: number, by: number, tick: number) => Math.max(tick,
 const CUTS = { fall: .24, lands: .88, hate: 1.95 } as const;
 
 /** Metres the two of them have gone his way, by how far they have got (-1 to 2); dragged off; and torn loose. */
-const WENT = [.5, 0, -.35, -.4], DRAGGED = 1.45, AWAY = -.75;
+const WENT = [.5, 0, -.35, -.4], DRAGGED = 1.45, AWAY = -.55;
 /** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and goes with them at every step. */
 function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined {
   if (!it.stand) return undefined;
@@ -105,7 +105,7 @@ function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined 
   }
   const near = Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), { x, z, tx, tz } = struggleEye({ ...it.stand, far: it.stand.far * (1 - .05 * near) }, went);
   // (Dragged his way they come nearer to it as well.)
-  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.12 + shake * .5, tz, fov: 64 + 8 * Math.max(0, went) };
+  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.18 + shake * .5, tz, fov: 64 + 8 * Math.max(0, went) };
 }
 
 /** M-117, in the red room (the real one's coordinates). While it sits there: from the foot of the bed, low, creeping in as it bends forward. Getting up: from

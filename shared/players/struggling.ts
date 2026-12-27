@@ -16,7 +16,7 @@ const STEPS = .5, DRAGS = .8;
 /** Seconds of Tug: low over the bent knees; and the arm is out of his hand. */
 const BRACED = .08, TORN = .36;
 /** Seconds of the escape: the heave, from when and how long his hand slips open, and they go over into the steps back. */
-const HEAVE = .3, SLIPS = .14, OPENS = .18, STUMBLE = .5, OVER = .2;
+const HEAVE = .3, SLIPS = .14, OPENS = .18, STUMBLE = .4, OVER = .2;
 /** Seconds of the drag again: he is pulled along by the heave, then falls a step back with nothing in his hand. */
 const DRAWN = 1.2, FALLS = 1.55;
 /** Those two clips as they lie over the drag: turned so far from the way they were filmed, and moved (metres of the model, its left and its
@@ -24,6 +24,8 @@ const DRAWN = 1.2, FALLS = 1.55;
 const TURN = 55 * Math.PI / 180, BRACE = [.05, -.85] as const, STEP = [.35, -.08] as const;
 /** He stands so much nearer than filmed (the same axes): his arm is short. */
 const HIM = [.08, -.08] as const;
+/** Metres the heave throws him back, or his empty hand would stay where their body still is. */
+const THROWN = .18;
 /** Where his hand closes on the forearm, from elbow to wrist; how far round it his palm is (his own wrist allows little else); and how far
  *  over it his knuckles go, so that the fingers come round. */
 const WRIST = .86, ROUND = 130 * Math.PI / 180, PAST = .045;
@@ -39,8 +41,10 @@ function laid(clip: SlapClip, [dx, dz]: readonly [number, number]): SlapClip {
     return [c * v[0] + s * v[2], c * v[1] + s * v[3], c * v[2] - s * v[0], c * v[3] - s * v[1]];
   } });
 }
+/** Their other arm stays out for balance: in the film of the pull it comes over the held one, sleeve in sleeve, and hides his hand. */
+const oneArm = (clip: SlapClip) => clip.filter((track) => !/^Right(Shoulder|UpperArm|LowerArm|Hand)$/.test(track.bone));
 const kept = new WeakMap<SlapClip, SlapClip>();
-const once = (clip: SlapClip, by: readonly [number, number]) => { let it = kept.get(clip); if (!it) kept.set(clip, it = laid(clip, by)); return it; };
+const once = (clip: SlapClip, by: readonly [number, number]) => { let it = kept.get(clip); if (!it) kept.set(clip, it = laid(by === BRACE ? oneArm(clip) : clip, by)); return it; };
 const REELS = (([x, z]) => [x + BRACE[0], z + BRACE[1]] as const)(turned(...STEP));
 
 export function createStruggling(clip: (who: Catcher, name: string) => SlapClip | undefined) {
@@ -90,6 +94,6 @@ export function createStruggling(clip: (who: Catcher, name: string) => SlapClip 
     const pose = (mine: SlapClip, body: Intent, [x, z]: readonly [number, number]): SlapPose => ({ clip: mine, t: when + strains, weight: 1, x: on.x - x * cos - z * sin - body.x, z: on.z + x * sin - z * cos - body.z, turn: wrap(on.yaw - body.yaw), whole: true });
     const over = brace > 0 ? { clip: once(tug, BRACE), t: Math.max(0, pulls + strains * 1.5), weight: brace, x: 0, z: 0, turn: 0, rise: .12 * brace * (1 - brace),
       ...off > 0 ? { over: { clip: once(reel, REELS), t: e - STUMBLE, weight: off, x: 0, z: 0, turn: 0 } } : {} } satisfies SlapPose : undefined;
-    return { victim: it.who, sebi: pose(his, sebi, HIM), caught: { ...pose(theirs, you, [0, 0]), ...over ? { over } : {} }, clasp: { along: WRIST, round: ROUND, past: PAST, closed: 1 - smooth((e - SLIPS) / OPENS) } };
+    return { victim: it.who, sebi: pose(his, sebi, [HIM[0], HIM[1] + THROWN * smooth((e - SLIPS) / .25)]), caught: { ...pose(theirs, you, [0, 0]), ...over ? { over } : {} }, clasp: { along: WRIST, round: ROUND, past: PAST, closed: 1 - smooth((e - SLIPS) / OPENS) } };
   };
 }
