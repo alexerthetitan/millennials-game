@@ -79,7 +79,8 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       if (at.still) vx = vz = turn = 0;
       // M-130: put on their mark behind the cut to a scene: the walk they were in, and the step to the mark, are over with the first picture.
       const played = state.moment?.kind === 'chase' && !!state.moment.stand?.eye && state.moment.who === player.character;
-      if (played && !staged) { vx = vz = turn = 0; jumped = true; }
+      const placed = played && !staged;
+      if (placed) { vx = vz = turn = 0; jumped = true; }
       staged = played;
       last = { x: at.x, z: at.z, yaw: at.yaw, at: now };
       since += dt;
@@ -87,8 +88,8 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       // (Not one frame, but a while: a screen that is drawn every second frame still sees them turn.)
       // This frame may be drawn, though: in the pose they have, so facing as they did when they got it.
       if (held) rig.root.rotation.y = held = 0;
-      // (But for whoever a film's clip is on: the first picture after a cut is already theirs.)
-      if (!rig.drawn && !fresh && !sight.slap?.whole) {
+      // (But for whoever a film's clip is on, or has just been put on their mark: the first picture after a cut is already theirs.)
+      if (!rig.drawn && !fresh && !placed && !sight.slap?.whole) {
         if (since > .3) jumped = true;
         else if (!rig.hammering) rig.root.rotation.y = held = Math.atan2(Math.sin(posed - at.yaw), Math.cos(posed - at.yaw));
         return;
