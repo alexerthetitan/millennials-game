@@ -66,6 +66,9 @@ test('M-149: the phones\' shader takes the patch, and the old grain is back when
   surfacePatch(shader, made('paint_living'), lampOf(probeBox('living')));
   assert.match(shader.fragmentShader, /surfaceTorch \* \( torch \*/);
   assert.equal(shader.uniforms.weave!.value, 0);
+  // pow() of a negative number is undefined on phones (everything below a hand's height); an unbent surface must keep its light exactly.
+  assert.doesNotMatch(shader.fragmentShader.slice(shader.fragmentShader.indexOf('surfaceHome =')).split('surfaceWear );')[0]!, /pow\(/);
+  assert.match(shader.fragmentShader, /max\( dot\( surfaceBent, surfaceTo \), 0\.0 \) \+ 0\.7 \) \/ \( max\( dot\( surfaceN, surfaceTo \), 0\.0 \) \+ 0\.7 \)/);
   surfaces('none'); assert.equal(shader.uniforms.weave!.value, .1); surfaces('all');
   assert.throws(() => surfacePatch({ uniforms: { weave: { value: 0 } }, vertexShader: '', fragmentShader: '' } as unknown as THREE.WebGLProgramParametersWithUniforms, made('paint_living'), new THREE.Vector3()), /torchPatch/);
 });

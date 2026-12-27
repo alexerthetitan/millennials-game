@@ -6,7 +6,7 @@
 // Probe swaps (light switches) only change a PMREMNode's texture: no shader rebuild mid-round.
 import * as THREE from 'three/webgpu';
 import {
-  cameraWorldMatrix, materialLightMap, materialReference, normalView, normalViewGeometry, normalWorld, pmremTexture, positionViewDirection, positionWorld,
+  cameraWorldMatrix, materialLightMap, materialReference, normalView, normalWorld, pmremTexture, positionViewDirection, positionWorld,
   atan, cameraPosition, dot, float, mix, roughness, smoothstep, step, texture, uniform, vec2, vec3,
 } from 'three/tsl';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -16,7 +16,7 @@ import { VIEW, VIEW_NIGHT } from '../level/view.ts';
 import { leafLight, GLASS_NIGHT, AMBIENT, BEAM, BEAMS, BOUNCE, eyesNight, fill, LANTERN, LANTERN_ROOM, NIGHT_STUDIO, TONE, type RoomLight } from '../level/look.ts';
 import { live, shared, sharedBy } from './still.ts';
 import { EYES, torchLight } from './torch.ts';
-import { type Surface, surface } from './surface.ts';
+import { smoothView, type Surface, surface } from './surface.ts';
 
 type Builder = { context: Record<string, unknown> };
 type PMREM = ReturnType<typeof pmremTexture>;
@@ -62,7 +62,7 @@ function boxProjected(box: ProbeBox, bare = false) {
   const newLook: AnyNode = box.glass ? uniform(1) : newLookNow();
   const at: AnyNode = mix(positionWorld, positionWorld.clamp(lo, hi), newLook);
   // M-149, `bare`: a clear coat, smooth over the bumps.
-  const mirror = positionViewDirection.negate().reflect(bare ? normalViewGeometry : normalView);
+  const mirror = positionViewDirection.negate().reflect(bare ? smoothView : normalView);
   const r = (bare ? mirror : roughness.pow4().mix(mirror, normalView)).normalize().transformDirection(cameraWorldMatrix);
   // No division by an exact zero component: |r| at least 1e-5, keeping its sign (sign(0) counts as +).
   const d = r.abs().max(1e-5).mul(r.sign().add(.5).sign());
@@ -181,7 +181,7 @@ const onDoor = (door: DoorLight, baked = false) => Object.assign(new OnDoor(), {
 /** M-149: the clear coat over a surface, for its probe. */
 function layered(m: BakedMaterial | ProbeLitMaterial, probe: THREE.Texture) {
   const box = m instanceof BakedMaterial ? m.box : undefined;
-  m.coat = m.surface?.layer?.(probe, box ? boxProjected(box, true) : (positionViewDirection as AnyNode).negate().reflect(normalViewGeometry).transformDirection(cameraWorldMatrix));
+  m.coat = m.surface?.layer?.(probe, box ? boxProjected(box, true) : (positionViewDirection as AnyNode).negate().reflect(smoothView).transformDirection(cameraWorldMatrix));
 }
 const curveOf = sharedBy<RoomLight>(() => 1, (light) => light.curve.value), tintOf = sharedBy<RoomLight>(() => new THREE.Color(1, 1, 1), (light) => light.tint.value), capOf = sharedBy<RoomLight>(() => 0, (light) => light.cap.value);
 function litOf(light: RoomLight): AnyNode {
@@ -264,12 +264,12 @@ export function perFeedLight(light: THREE.SpotLight) {
 }
 
 export const gpuKit: TvKit = {
-  baked(source, box, light, door) {
+  baked(source, box, light, door, moves) {
     const material = copyStandard(new BakedMaterial(), source);
     material.box = box;
     material.light = light;
     material.door = door;
-    material.surface = surface(material, source, box);
+    material.surface = surface(material, source, box, moves);
     return material as unknown as THREE.MeshStandardMaterial;
   },
   // The same lookup as view.ts's GLSL.

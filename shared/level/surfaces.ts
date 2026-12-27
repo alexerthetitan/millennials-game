@@ -162,7 +162,7 @@ uniform float surfaceLargeOf, surfaceDetail, surfaceGrain, surfaceLarge, surface
 float surfaceTorch = 1.0;`);
   put('#include <map_fragment>', `#include <map_fragment>
 	if ( surfaceDetail > 0.0 ) {
-		vec3 surfaceAt = vGrain * 0.5, surfaceN = normalize( cross( dFdx( vGrain ), dFdy( vGrain ) ) ), surfaceA = abs( surfaceN );
+		vec3 surfaceAt = vGrain * 0.5, surfaceHome = vec3( surfaceAt.x > 29.0 ? surfaceAt.x - 30.0 : surfaceAt.x, surfaceAt.yz ), surfaceN = normalize( cross( dFdx( vGrain ), dFdy( vGrain ) ) ), surfaceA = abs( surfaceN );
 		bool surfaceFlat = surfaceA.y > max( surfaceA.x, surfaceA.z ), surfaceSide = surfaceA.x > surfaceA.z;
 		vec2 surfaceUv = surfaceFlat ? vGrain.xz : surfaceSide ? vGrain.zy : vGrain.xy;
 		vec3 surfaceTexel = texture2D( surfaceMap, surfaceUv * surfaceSkin.z ).rgb - 0.5;
@@ -170,14 +170,16 @@ float surfaceTorch = 1.0;`);
 		float surfaceNear = surfaceGrain * ( 1.0 - smoothstep( 1.2, 4.5, - vTorch.z ) );
 		vec2 surfaceSteep = surfaceTexel.rg * 2.0 * surfaceSkin.y * surfaceNear;
 		vec3 surfaceBent = normalize( surfaceN - ( surfaceFlat ? vec3( surfaceSteep.x, 0.0, surfaceSteep.y ) : surfaceSide ? vec3( 0.0, surfaceSteep.y, surfaceSteep.x ) : vec3( surfaceSteep, 0.0 ) ) );
-		vec3 surfaceTo = normalize( surfaceLamp - surfaceAt ), surfaceEye = normalize( cameraPosition - surfaceAt );
-		float surfaceLit = clamp( ( dot( surfaceBent, surfaceTo ) + 0.7 ) / ( max( dot( surfaceN, surfaceTo ), 0.0 ) + 0.7 ), 0.7, 1.3 );
-		surfaceTorch = clamp( ( dot( surfaceBent, surfaceEye ) + 0.6 ) / ( max( dot( surfaceN, surfaceEye ), 0.0 ) + 0.6 ), 0.7, 1.3 ) / surfaceLit;
-		vec2 surfaceFrom = vec2( surfaceAt.x > 29.0 ? surfaceAt.x - 30.0 : surfaceAt.x, surfaceAt.z ) / ${WORN.metres.toFixed(1)};
+		vec3 surfaceTo = normalize( surfaceLamp - surfaceHome ), surfaceEye = normalize( cameraPosition - surfaceAt );
+		// Exactly 1 where nothing is bent, also on what faces away from the lamp.
+		float surfaceLit = clamp( ( max( dot( surfaceBent, surfaceTo ), 0.0 ) + 0.7 ) / ( max( dot( surfaceN, surfaceTo ), 0.0 ) + 0.7 ), 0.7, 1.3 );
+		surfaceTorch = clamp( ( max( dot( surfaceBent, surfaceEye ), 0.0 ) + 0.6 ) / ( max( dot( surfaceN, surfaceEye ), 0.0 ) + 0.6 ), 0.7, 1.3 ) / surfaceLit;
+		vec2 surfaceFrom = surfaceHome.xz / ${WORN.metres.toFixed(1)};
 		vec3 surfaceWorn = texture2D( wornMap, surfaceFrom ).rgb;
+		float surfaceHand = ( surfaceAt.y - ${WEAR.hand} ) / ${WEAR.reach.toFixed(2)};
 		float surfaceFloor = surfaceFlat && surfaceAt.y < 0.06 ? 1.0 : 0.0, surfaceNoise = clamp( surfacePatch * 2.2 + 0.6, 0.0, 1.0 );
 		float surfaceDirt = surfaceFloor * surfaceWorn.r * ${WEAR.dirt} + ( 1.0 - surfaceFloor ) * ( surfaceAt.y < 2.0 ? 1.0 : 0.0 ) * ( ${WEAR.foot} * exp( - max( surfaceAt.y, 0.0 ) / 0.16 )
-			+ ${WEAR.hands.toFixed(2)} * surfaceWorn.b * exp( - pow( ( surfaceAt.y - ${WEAR.hand} ) / ${WEAR.reach.toFixed(2)}, 2.0 ) ) );
+			+ ${WEAR.hands.toFixed(2)} * surfaceWorn.b * exp( - surfaceHand * surfaceHand ) );
 		diffuseColor.rgb *= ( 1.0 + surfaceTexel.b * 2.0 * surfaceSkin.x * surfaceNear ) * ( 1.0 + surfacePatch * 2.0 * surfaceLargeOf * surfaceLarge ) * surfaceLit
 			* mix( vec3( 1.0 ), vec3( 0.42, 0.36, 0.29 ), surfaceDirt * surfaceNoise * surfaceSkin.w * surfaceWear )
 			* ( 1.0 + surfaceFloor * surfaceWorn.g * surfaceNoise * ${WEAR.walked.toFixed(2)} * surfaceSkin.w * surfaceWear );

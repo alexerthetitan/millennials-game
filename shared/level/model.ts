@@ -42,7 +42,7 @@ export interface TvKit {
   /** Baked surface: lightmap for diffuse light, reflections from its room's probe only (box-projected). */
   /** `light`: the room's lightmap curve (look.ts), read every render. */
   /** `door`: a door's jamb, which the bake left black behind the shut leaf. */
-  baked(source: THREE.MeshStandardMaterial, box: ProbeBox, light: RoomLight, door?: DoorLight): THREE.MeshStandardMaterial;
+  baked(source: THREE.MeshStandardMaterial, box: ProbeBox, light: RoomLight, door?: DoorLight, moves?: boolean): THREE.MeshStandardMaterial;
   /** M-040: the view outside the windows (view.ts). */
   view(map: THREE.Texture, night: THREE.Texture): THREE.Material;
   /** Unbaked part (door leaf, no lightmap UV): diffuse light and reflections from a room's probe. */
@@ -977,7 +977,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   /** M-050: what each baked surface was made from, for coat(). */
   const origins = new Map<THREE.Material, { source: THREE.MeshStandardMaterial; room: RoomId }>();
   /** The material a surface is drawn with: its own light, its room's switch, reflections and torch, on this renderer. */
-  function build(sourceMaterial: THREE.MeshStandardMaterial, room: RoomId | undefined, door?: string, lightRoom = room, between?: DoorLight, glass?: ProbeBox) {
+  function build(sourceMaterial: THREE.MeshStandardMaterial, room: RoomId | undefined, door?: string, lightRoom = room, between?: DoorLight, glass?: ProbeBox, moves = false) {
     // CC0 exports sometimes mark matte plastic as metal (the rubber duck): metal at roughness 1 renders black.
     // roughnessOf: a detail-kind metal has roughness factor 1 under its roughness map (M-021).
     if (sourceMaterial.metalness >= .5 && roughnessOf(sourceMaterial) > .8) sourceMaterial.metalness = 0;
@@ -985,7 +985,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       ? new THREE.MeshBasicMaterial({ map: sourceMaterial.map, color: phoneColour(sourceMaterial),
         transparent: sourceMaterial.transparent, opacity: sourceMaterial.opacity, side: sourceMaterial.side,
         alphaTest: sourceMaterial.alphaTest, vertexColors: sourceMaterial.vertexColors })
-      : kit && room ? kit.baked(sourceMaterial, glass ?? probeBox(room), roomLight(room), between)
+      : kit && room ? kit.baked(sourceMaterial, glass ?? probeBox(room), roomLight(room), between, moves)
       : kit && (door || lightRoom) ? kit.probeLit(sourceMaterial, between)
       : sourceMaterial.clone();
     // TV: the lightmap carries all diffuse light; the environment would add a flat floor of light on matte
@@ -1001,8 +1001,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     }
     const gloss = profile === 'phone' && lightRoom ? phoneGloss(sourceMaterial) : undefined;
     if (material instanceof THREE.MeshBasicMaterial) {
-      material.onBeforeCompile = (shader) => { torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial)); if (room) surfacePatch(shader, sourceMaterial, lampOf(probeBox(room))); };
-      material.customProgramCacheKey = () => 'phone-torch' + (between ? '-door' : '') + (room ? surfaceKey(sourceMaterial) : '');
+      material.onBeforeCompile = (shader) => { torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial)); if (room && !moves) surfacePatch(shader, sourceMaterial, lampOf(probeBox(room))); };
+      material.customProgramCacheKey = () => 'phone-torch' + (between ? '-door' : '') + (room && !moves ? surfaceKey(sourceMaterial) : '');
     }
     if (gloss && material instanceof THREE.MeshBasicMaterial) {
       const box = probeBox(lightRoom!);
@@ -1010,8 +1010,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       material.onBeforeCompile = (shader) => { torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial));
         // M-113: what has no bake stood in the dark as bright as its own colour. Door leaves have their own number (lightDoors).
         dimOwnLight(shader, { get value() { return between || door || (material as THREE.MeshBasicMaterial).lightMap || !darkNow.includes(lightRoom!) ? 1 : eyesNight('metal'); } });
-        phoneReflect(shader, box, gloss.blur, gloss.fresnel, phoneMetal(sourceMaterial)); if (room) surfacePatch(shader, sourceMaterial, lampOf(box)); };
-      material.customProgramCacheKey = () => 'phone-torch-probe' + (between ? '-door' : '') + (room ? surfaceKey(sourceMaterial) : '');
+        phoneReflect(shader, box, gloss.blur, gloss.fresnel, phoneMetal(sourceMaterial)); if (room && !moves) surfacePatch(shader, sourceMaterial, lampOf(box)); };
+      material.customProgramCacheKey = () => 'phone-torch-probe' + (between ? '-door' : '') + (room && !moves ? surfaceKey(sourceMaterial) : '');
       material.combine = gloss.combine;
       material.reflectivity = gloss.reflectivity;
       phoneGlossy.push({ material, room: lightRoom!, source: sourceMaterial, base: material.color.clone() });
@@ -1073,8 +1073,12 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     const jamb = !door ? /^shell__[a-z0-9]+__jamb_([a-z0-9]+)_/i.exec(named.name)?.[1] : undefined;
     const between = lightOf(door ?? jamb);
     const glass = profile === 'tv' && !eyes && room && named.name === `${room}__decor__mirror` ? mirrorBox(room) : undefined;
-    const id = `${sourceMaterial.uuid}:${room ?? '-'}:${door ?? '-'}:${lightRoom ?? '-'}:${jamb ?? '-'}${glass ? ':glass' : ''}`;
-    if (!clones.has(id)) clones.set(id, build(sourceMaterial, room, door, lightRoom, between, glass));
+    // M-149: what is later marked loose below, by the same names: its surface may not hang on its place in the flat.
+    let moves = false;
+    for (let it: THREE.Object3D | null = node; it && it !== root && !moves; it = it.parent) moves = /__open_/.test(it.name) || isAired(it.name)
+      || Object.values(CURTAINS).some((name) => name.test(it!.name)) || it.userData?.furniture === COFFEE_TABLE || seats.some((seat) => seat.pull && seat.piece === it!.userData?.furniture);
+    const id = `${sourceMaterial.uuid}:${room ?? '-'}:${door ?? '-'}:${lightRoom ?? '-'}:${jamb ?? '-'}${glass ? ':glass' : ''}${moves ? ':moves' : ''}`;
+    if (!clones.has(id)) clones.set(id, build(sourceMaterial, room, door, lightRoom, between, glass, moves));
     sources_.set(sourceMaterial.uuid, sourceMaterial);
     node.material = clones.get(id)!;
     node.matrixAutoUpdate = false;

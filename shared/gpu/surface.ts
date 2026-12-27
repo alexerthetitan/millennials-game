@@ -3,8 +3,8 @@
 // its bumps: the relief here is how much more or less of the room's lamp a bump gets than the flat surface around it.
 import * as THREE from 'three/webgpu';
 import {
-  cameraPosition, cameraViewMatrix, float, materialColor, materialNormal, materialRoughness, mix, normalView, normalViewGeometry, normalWorldGeometry,
-  pmremTexture, positionViewDirection, positionWorld, smoothstep, texture, uniform, uv, vec2, vec3,
+  cameraPosition, cameraViewMatrix, float, materialColor, materialNormal, materialRoughness, mix, negateOnBackSide, normalView, normalViewGeometry, normalWorldGeometry,
+  pmremTexture, positionViewDirection, positionWorld, smoothstep, texture, uniform, uv, vec3,
 } from 'three/tsl';
 import type { ProbeBox } from '../level/probes.ts';
 import { AMBIENT, TONE } from '../level/look.ts';
@@ -16,6 +16,9 @@ type AnyNode = any;
 const grain = shared(1, () => SURFACE.grain.value), large = shared(1, () => SURFACE.large.value), wear = shared(1, () => SURFACE.wear.value),
   shine = shared(1, () => SURFACE.shine.value), coat = shared(1, () => SURFACE.coat.value);
 const newLook = shared(0, () => TONE.value), coatLevel = shared(1, () => TONE.value ? 1 : AMBIENT.horrorEnvironment);
+
+/** The surface without its bumps, turned to the eye on the back of a two-sided one, as three does with normalView. */
+export const smoothView: AnyNode = negateOnBackSide(normalViewGeometry as AnyNode);
 
 /** What kit.ts's materials do with a surface beside their own colour, bumps and roughness. */
 export interface Surface {
@@ -33,7 +36,7 @@ function lying(): { at: AnyNode; world(steep: AnyNode): AnyNode } {
   return { at: flat.select(p.xz, side.select(p.zy, p.xy)), world: (s) => flat.select(vec3(s.x, 0, s.y), side.select(vec3(0, s.y, s.x), vec3(s.x, s.y, 0))) };
 }
 
-/** Changes `material` (made from `source`) and says what is left to do. `moves`: a door leaf, whose place in the flat changes. */
+/** Changes `material` (made from `source`) and says what is left to do. `moves`: a door leaf, a drawer, a curtain, a chair: its place in the flat changes, so nothing may hang on that place. */
 export function surface(material: THREE.MeshStandardNodeMaterial, source: THREE.MeshStandardMaterial, box: ProbeBox | undefined, moves = false): Surface | undefined {
   if (SURFACES_OFF) return undefined;
   // The TV draws eight cameras that hang metres away: no grain or relief there, walls and floors only get patches and wear, and
@@ -64,8 +67,8 @@ export function surface(material: THREE.MeshStandardNodeMaterial, source: THREE.
     high = light(texture(own, here)).div(light((texture(own, here) as AnyNode).level(9)).max(.02)).sub(1).clamp(-1, 1);
   }
   const patch: AnyNode = moves ? float(0) : (texture(sheet, at.mul(.13).add(.37)) as AnyNode).a.sub(.5).toVar();
-  // Wear, from the flat seen from above. The red room is Andrei's, 30 m further (apartment.ts RED).
-  const from: AnyNode = vec2(p.x.greaterThan(29).select(p.x.sub(30), p.x), p.z).div(WORN.metres), worn: AnyNode = (texture(wornMap(), from) as AnyNode).toVar();
+  // Wear, from the flat seen from above. The red room is a copy 30 m further (apartment.ts RED), with the same materials.
+  const home: AnyNode = vec3(p.x.greaterThan(29).select(p.x.sub(30), p.x), p.y, p.z), from: AnyNode = home.xz.div(WORN.metres), worn: AnyNode = (texture(wornMap(), from) as AnyNode).toVar();
   const floor: AnyNode = (normalWorldGeometry as AnyNode).y.greaterThan(.9).and(p.y.lessThan(.06)).select(float(1), 0).toVar(), noise: AnyNode = patch.mul(2.2).add(.6).clamp();
   const hand: AnyNode = p.y.sub(WEAR.hand).div(WEAR.reach), below: AnyNode = p.y.lessThan(2).select(float(1), 0);
   const marks: AnyNode = moves ? below.mul(p.y.max(0).div(.16).negate().exp().mul(WEAR.foot))
@@ -84,13 +87,13 @@ export function surface(material: THREE.MeshStandardNodeMaterial, source: THREE.
 
   let relief: AnyNode = float(1);
   if (box && !tv) {
-    const to: AnyNode = (cameraViewMatrix as AnyNode).transformDirection((uniform(lampOf(box)) as AnyNode).sub(p).normalize());
-    relief = mix(float(1), (normalView as AnyNode).dot(to).add(.7).div((normalViewGeometry as AnyNode).dot(to).max(0).add(.7)).clamp(.7, 1.3), grain());
+    const to: AnyNode = (cameraViewMatrix as AnyNode).transformDirection((uniform(lampOf(box)) as AnyNode).sub(home).normalize());
+    relief = mix(float(1), (normalView as AnyNode).dot(to).max(0).add(.7).div(smoothView.dot(to).max(0).add(.7)).clamp(.7, 1.3), grain());
   }
   if (!skin.coat || tv && kind !== 'planks') return { relief, seen };
   return { relief, seen, layer(probe, towards) {
     // Looked up nearly sharp and around the smooth surface, not the bumps under the coat; worn away where people walk and hold.
-    const picture: AnyNode = pmremTexture(probe, towards, float(.12)), edge: AnyNode = (normalViewGeometry as AnyNode).dot(positionViewDirection).clamp().oneMinus().pow(5).mul(.96).add(.04);
+    const picture: AnyNode = pmremTexture(probe, towards, float(.12)), edge: AnyNode = smoothView.dot(positionViewDirection).clamp().oneMinus().pow(5).mul(.96).add(.04);
     return { probe: picture, light: picture.mul(edge).mul(skin.coat).mul(coat()).mul(coatLevel()).mul(walked.mul(1.2).add(dirt).oneMinus().max(0)) };
   } };
 }
