@@ -9,6 +9,7 @@ import type { WebGPURenderer } from 'three/webgpu';
 import {
   aimProbes, boxProject, PHONE_PROBE_TOOLS, phoneReflect, mirrorBox, probeBox, renderProbes, type ProbeBox, type ProbeState, type ProbeTools, type Probes,
 } from './probes.ts';
+import { lampOf, surfaceKey, surfacePatch } from './surfaces.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -999,8 +1000,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     }
     const gloss = profile === 'phone' && lightRoom ? phoneGloss(sourceMaterial) : undefined;
     if (material instanceof THREE.MeshBasicMaterial) {
-      material.onBeforeCompile = (shader) => torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial));
-      material.customProgramCacheKey = () => 'phone-torch' + (between ? '-door' : '');
+      material.onBeforeCompile = (shader) => { torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial)); if (room) surfacePatch(shader, sourceMaterial, lampOf(probeBox(room))); };
+      material.customProgramCacheKey = () => 'phone-torch' + (between ? '-door' : '') + (room ? surfaceKey(sourceMaterial) : '');
     }
     if (gloss && material instanceof THREE.MeshBasicMaterial) {
       const box = probeBox(lightRoom!);
@@ -1008,8 +1009,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       material.onBeforeCompile = (shader) => { torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial));
         // M-113: what has no bake stood in the dark as bright as its own colour. Door leaves have their own number (lightDoors).
         dimOwnLight(shader, { get value() { return between || door || (material as THREE.MeshBasicMaterial).lightMap || !darkNow.includes(lightRoom!) ? 1 : eyesNight('metal'); } });
-        phoneReflect(shader, box, gloss.blur, gloss.fresnel, phoneMetal(sourceMaterial)); };
-      material.customProgramCacheKey = () => 'phone-torch-probe' + (between ? '-door' : '');
+        phoneReflect(shader, box, gloss.blur, gloss.fresnel, phoneMetal(sourceMaterial)); if (room) surfacePatch(shader, sourceMaterial, lampOf(box)); };
+      material.customProgramCacheKey = () => 'phone-torch-probe' + (between ? '-door' : '') + (room ? surfaceKey(sourceMaterial) : '');
       material.combine = gloss.combine;
       material.reflectivity = gloss.reflectivity;
       phoneGlossy.push({ material, room: lightRoom!, source: sourceMaterial, base: material.color.clone() });

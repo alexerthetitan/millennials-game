@@ -6,7 +6,7 @@
 // Probe swaps (light switches) only change a PMREMNode's texture: no shader rebuild mid-round.
 import * as THREE from 'three/webgpu';
 import {
-  cameraWorldMatrix, materialLightMap, materialReference, normalView, normalWorld, pmremTexture, positionViewDirection, positionWorld,
+  cameraWorldMatrix, materialLightMap, materialReference, normalView, normalViewGeometry, normalWorld, pmremTexture, positionViewDirection, positionWorld,
   atan, cameraPosition, dot, float, mix, roughness, smoothstep, step, texture, uniform, vec2, vec3,
 } from 'three/tsl';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -16,6 +16,7 @@ import { VIEW, VIEW_NIGHT } from '../level/view.ts';
 import { leafLight, GLASS_NIGHT, AMBIENT, BEAM, BEAMS, BOUNCE, eyesNight, fill, LANTERN, LANTERN_ROOM, NIGHT_STUDIO, TONE, type RoomLight } from '../level/look.ts';
 import { live, shared, sharedBy } from './still.ts';
 import { EYES, torchLight } from './torch.ts';
+import { type Surface, surface } from './surface.ts';
 
 type Builder = { context: Record<string, unknown> };
 type PMREM = ReturnType<typeof pmremTexture>;
@@ -54,14 +55,15 @@ class RadianceOnly extends THREE.EnvironmentNode {
  *  projection), so reflections line up with the walls. Same as the WebGL path (PROBE_PARALLAX in probes.ts applied
  *  after three's own roughness bend): the mirror direction is bent toward the normal by roughness^4 first, so matte
  *  surfaces sample the probe around their normal, not the walls and windows along the mirror ray. */
-function boxProjected(box: ProbeBox) {
+function boxProjected(box: ProbeBox, bare = false) {
   const probe = uniform(box.position), lo = uniform(box.min), hi = uniform(box.max);
   // M-040, acts 1-2: what hangs outside the room's box (the mirror on the hall's divider) looks from the box's edge:
   // from outside it saw only the back of its own wall, black.
   const newLook: AnyNode = box.glass ? uniform(1) : newLookNow();
   const at: AnyNode = mix(positionWorld, positionWorld.clamp(lo, hi), newLook);
-  const mirror = positionViewDirection.negate().reflect(normalView);
-  const r = roughness.pow4().mix(mirror, normalView).normalize().transformDirection(cameraWorldMatrix);
+  // M-149, `bare`: a clear coat, smooth over the bumps.
+  const mirror = positionViewDirection.negate().reflect(bare ? normalViewGeometry : normalView);
+  const r = (bare ? mirror : roughness.pow4().mix(mirror, normalView)).normalize().transformDirection(cameraWorldMatrix);
   // No division by an exact zero component: |r| at least 1e-5, keeping its sign (sign(0) counts as +).
   const d = r.abs().max(1e-5).mul(r.sign().add(.5).sign());
   const far = hi.sub(at).div(d).max(lo.sub(at).div(d));
@@ -176,12 +178,25 @@ class OnDoor extends ShadedByKey {
 }
 const onDoor = (door: DoorLight, baked = false) => Object.assign(new OnDoor(), { door, baked });
 
+/** M-149: the clear coat over a surface, for its probe. */
+function layered(m: BakedMaterial | ProbeLitMaterial, probe: THREE.Texture) {
+  const box = m instanceof BakedMaterial ? m.box : undefined;
+  m.coat = m.surface?.layer?.(probe, box ? boxProjected(box, true) : (positionViewDirection as AnyNode).negate().reflect(normalViewGeometry).transformDirection(cameraWorldMatrix));
+}
 const curveOf = sharedBy<RoomLight>(() => 1, (light) => light.curve.value), tintOf = sharedBy<RoomLight>(() => new THREE.Color(1, 1, 1), (light) => light.tint.value), capOf = sharedBy<RoomLight>(() => 0, (light) => light.cap.value);
+function litOf(light: RoomLight): AnyNode {
+  const texel: AnyNode = (materialLightMap as AnyNode).div(materialReference('lightMapIntensity', 'float')).max(0);
+  const lit: AnyNode = texel.pow(vec3(curveOf(light))).mul(tintOf(light));
+  // Reflections are built where three swaps every picture's coordinates for the reflection's direction: not this one's.
+  return lit.div(lit.mul(capOf(light)).add(1)).context({ getUV: null, getTextureLevel: null });
+}
 class BakedMaterial extends THREE.MeshStandardNodeMaterial {
   probe: PMREM | null = null;
   box!: ProbeBox;
   light!: RoomLight;
   door?: DoorLight;
+  surface?: Surface;
+  coat?: ReturnType<NonNullable<Surface['layer']>>;
   /** Rooms differ only in uniforms the lightmap node reads: keep their builds apart (they would share one). */
   customProgramCacheKey() {
     return super.customProgramCacheKey() + '|look:' + this.light.id + (this.box.glass ? '|glass' : '') + (this.door ? '|door:' + this.door.plane.toArray().join() : '');
@@ -191,32 +206,29 @@ class BakedMaterial extends THREE.MeshStandardNodeMaterial {
   }
   /** M-062: a player's torch. */
   setupLighting(builder: THREE.NodeBuilder) {
-    const light: AnyNode = super.setupLighting(builder);
+    const own: AnyNode = super.setupLighting(builder), light: AnyNode = this.coat ? own.add(this.coat.light.mul(this.lightMap ? this.surface!.seen(litOf(this.light)) : 1)) : own;
     return EYES.on ? light.add(torchLight(true)) : light;
   }
   setupEnvironment() {
     if (!this.probe) return null;
-    const seen: AnyNode = (this.probe as AnyNode).mul(probeGain()), { glass } = this.box;
+    const bare: AnyNode = (this.probe as AnyNode).mul(probeGain()), { glass } = this.box, seen = this.surface && this.lightMap ? bare.mul(this.surface.seen(litOf(this.light))) : bare;
     return new RadianceOnly(glass ? seen.mul(glassNow(glass)) : seen);
   }
   /** M-025 step 1: the lightmap through the room's curve (look.ts), as on the phones and the WebGL path. The
    *  uniforms follow the shared values every render: the flip changes numbers, not the pipeline. */
   setupLightMap(builder: THREE.NodeBuilder): THREE.Node {
     if (!(builder as unknown as { material: THREE.Material & { lightMap?: unknown } }).material.lightMap) return null as unknown as THREE.Node;
-    const light = this.light;
-    const curve = curveOf(light);
-    const tint = tintOf(light);
-    const intensity: AnyNode = materialReference('lightMapIntensity', 'float');
-    const texel: AnyNode = (materialLightMap as AnyNode).div(intensity).max(0);
-    const cap: AnyNode = capOf(light), lit: AnyNode = texel.pow(vec3(curve)).mul(tint);
     // As light: the lightmap's own scale is in `intensity`.
-    return new THREE.IrradianceNode(lit.div(lit.mul(cap).add(1)).mul(intensity).add(bounced()));
+    const light: AnyNode = litOf(this.light).mul(materialReference('lightMapIntensity', 'float')).add(bounced());
+    return new THREE.IrradianceNode(this.surface ? light.mul(this.surface.relief) : light);
   }
 }
 
 class ProbeLitMaterial extends THREE.MeshStandardNodeMaterial {
   probe: PMREM | null = null;
   door?: DoorLight;
+  surface?: Surface;
+  coat?: ReturnType<NonNullable<Surface['layer']>>;
   customProgramCacheKey() {
     return super.customProgramCacheKey() + (this.door ? '|door:' + this.door.plane.toArray().join() : '');
   }
@@ -224,7 +236,7 @@ class ProbeLitMaterial extends THREE.MeshStandardNodeMaterial {
     return this.door ? onDoor(this.door) : super.setupLightingModel();
   }
   setupLighting(builder: THREE.NodeBuilder) {
-    const light: AnyNode = super.setupLighting(builder);
+    const own: AnyNode = super.setupLighting(builder), light: AnyNode = this.coat ? own.add(this.coat.light.mul(this.door ? .35 : .2)) : own;
     return EYES.on ? light.add(torchLight(true)) : light;
   }
   setupEnvironment(builder: THREE.NodeBuilder) {
@@ -257,6 +269,7 @@ export const gpuKit: TvKit = {
     material.box = box;
     material.light = light;
     material.door = door;
+    material.surface = surface(material, source, box);
     return material as unknown as THREE.MeshStandardMaterial;
   },
   // The same lookup as view.ts's GLSL.
@@ -276,16 +289,18 @@ export const gpuKit: TvKit = {
   probeLit(source, door) {
     const material = copyStandard(new ProbeLitMaterial(), source);
     material.door = door;
+    material.surface = surface(material, source, undefined, true);
     return material as unknown as THREE.MeshStandardMaterial;
   },
   setProbe(material, texture) {
     const m = material as unknown as BakedMaterial | ProbeLitMaterial;
     if (!(m instanceof BakedMaterial || m instanceof ProbeLitMaterial)) return;
-    if (m.probe) { m.probe.value = texture; return; }
+    if (m.probe) { m.probe.value = texture; if (m.coat) m.coat.probe.value = texture; return; }
     // First probe: the environment node is built once (at load, before the shaders are compiled).
     m.probe = m instanceof BakedMaterial
       ? pmremTexture(texture, boxProjected(m.box))
       : pmremTexture(texture);
+    layered(m, texture);
     m.needsUpdate = true;
   },
   environment(renderer: ThreeRenderer) {
