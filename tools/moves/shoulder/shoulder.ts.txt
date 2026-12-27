@@ -1,0 +1,38 @@
+  /** Onto his shoulder and off, on a floor of its own: he comes along +z, they stand before him with their face to him. Everything hangs on one
+   *  joint: their belly lies on his right shoulder from `on`, and his right hand on the back of their thighs. Seconds from the cut. */
+  const LIFT = { on: .62, low: .55, up: 1.45, go: 1.5, from: .55, tip: 44, legs: 28, along: .6, gap: .03, turn: -12, out: .05, shut: .075, heft: [.48, 1.05], ...g.__lift };
+  const thighs = () => { const p = (b: string) => K.bones[b].getWorldPosition(V()), L = LIFT; return p('LeftUpperLeg').lerp(p('LeftLowerLeg'), L.along).add(p('RightUpperLeg').lerp(p('RightLowerLeg'), L.along)).multiplyScalar(.5); };
+  const shoulder = () => { const p = S.bones.RightUpperArm.getWorldPosition(V()), n = S.bones.Neck.getWorldPosition(V()); return p.lerp(n, .12).add(V(-LIFT.out, 0, 0)); };
+  const X1 = V(1, 0, 0);
+  /** His body at `u`, without the arm: down from the knees, up with the weight (slower than the man in the film), and away. */
+  const hisAt = (u: number, x = 0, z = 0) => { const L = LIFT; S.reset();
+    const heft = u < L.low ? lerp(.0, .7, ramp(u, 0, L.low)) : lerp(.7, 1.32, ramp(u, L.low, L.up)), w = ramp(u, L.go - .12, L.go + .2);
+    S.play('Heft', heft, 1, undefined, false); if (w > 0) S.play('Haul', Math.max(0, u - L.go) * .9, w, undefined, false);
+    S.at(x, z, 0); };
+  /** Theirs: bends over him as he comes up under them, then hangs; fists on his back by turns, the legs kick. Behind his own moves by a little: weight. */
+  const theirsAt = (u: number) => { const L = LIFT, f = ramp(u, L.on - .22, L.on + .62), hang = ramp(u, L.on, L.up);
+    K.reset(); K.play('Fold', lerp(.3, 1.5, f) + (u > L.up ? .16 * Math.sin((u - L.up) * 5.2) : 0), 1, undefined, false);
+    const beat = ramp(u, L.up - .1, L.up + .3); K.play('Pound', Math.max(0, u - L.up + .1) * 1.15, beat * .85, /^(Left|Right)(Shoulder|UpperArm|LowerArm|Hand)$/, true); for (const s of ['Left', 'Right']) K.play('HandFist_' + s[0], .8, beat, FING(s));
+    K.play('Dash', .1 + Math.max(0, u - L.on) * .8, .4 * ramp(u, L.on + .1, L.up), /(UpperLeg|LowerLeg|Foot)$/, true);
+    // (Caught out: their arms come up at him before he has them.)
+    K.play('Scared', .15 + u, .8 * (1 - ramp(u, L.on - .15, L.on + .2)), /^(Left|Right)(Shoulder|UpperArm|LowerArm|Hand)$|^(Neck|Head|UpperChest)$/, true);
+    K.at(0, 0, 180); K.turn('Hips', X1, -L.tip * hang); K.turn('LeftUpperLeg', X1, L.legs * hang); K.turn('RightUpperLeg', X1, L.legs * hang); };
+  /** The legs come together over his chest as he takes them up: each knee under its own hip, no wider than `shut` from the middle. */
+  const close = (w: number) => { if (w <= 0) return; for (let i = 0; i < 2; i++) for (const [s, k] of [['Left', -1], ['Right', 1]] as [string, number][]) { const h = K.bones[s + 'UpperLeg'].getWorldPosition(V()), n = K.bones[s + 'LowerLeg'].getWorldPosition(V()), f = K.bones[s + 'Foot'].getWorldPosition(V()), mid = K.bones.Hips.getWorldPosition(V()).x;
+    const long = Math.max(.15, Math.hypot(n.x - h.x, n.y - h.y)), off = mid + k * LIFT.shut - n.x; K.turn(s + 'UpperLeg', V(0, 0, 1), Math.sign(h.y - n.y || 1) * Math.asin(cl(off / long, -.9, .9)) * 57.3 * w);
+    const n2 = K.bones[s + 'LowerLeg'].getWorldPosition(V()), f2 = K.bones[s + 'Foot'].getWorldPosition(V()), low = Math.max(.15, Math.hypot(f2.x - n2.x, f2.y - n2.y)), o2 = mid + k * (LIFT.shut + .03) - f2.x; K.turn(s + 'LowerLeg', V(0, 0, 1), Math.sign(n2.y - f2.y || 1) * Math.asin(cl(o2 / low, -.9, .9)) * 57.3 * w); void f; } };
+  const belly = () => { const h = K.bones.Hips.getWorldPosition(V()), s = K.bones.Chest.getWorldPosition(V()), m = h.clone().lerp(s, .45), up = s.sub(h).normalize(), side = K.bones.LeftUpperLeg.getWorldPosition(V()).sub(K.bones.RightUpperLeg.getWorldPosition(V())).normalize(); return m.addScaledVector(side.cross(up).normalize(), .1); };
+  let meet: Any;
+  const carry = (u: number) => { const L = LIFT;
+    // Where he has to stand for his shoulder to meet them where they stand.
+    if (!meet) { theirsAt(L.on); K.at(0, L.from, 180); sole(K); const b = belly(); hisAt(L.on); S.holder.updateMatrixWorld(true); const s = shoulder(); meet = { x: b.x - s.x, z: b.z - s.z, up: b.y - s.y }; g.__meet = meet; }
+    // (What he does with his hips reaches them a little later: his step up, their back swings after.)
+    const hip = (v: number) => { hisAt(Math.max(L.on, v)); return S.bones.Hips.getWorldPosition(V()); }, h1 = hip(u - .1), h2 = hip(u - .26), sway = ramp(u, L.on, L.up);
+    const back = 1 - ramp(u, 0, L.on); hisAt(u, meet.x, meet.z - .35 * back); S.turn('Neck', V(0, 0, 1), L.turn * ramp(u, L.on, L.up)); sole(S); S.holder.updateMatrixWorld(true);
+    theirsAt(u); K.at(0, L.from, 180); close(ramp(u, L.on, L.on + .45)); K.turn('Spine', X1, cl((h1.y - h2.y) * 130, -9, 9) * sway); K.turn('Chest', V(0, 0, 1), cl((h1.x - h2.x) * 110, -8, 8) * sway); const own = K.holder.position.clone(), on = ramp(u, L.on - .12, L.on + .1);
+    if (on < 1) sole(K); { const to = shoulder().add(V(0, .075 + L.gap, 0)).sub(belly()); own.copy(K.holder.position).addScaledVector(to, on); K.holder.position.copy(own); K.holder.updateMatrixWorld(true); }
+    // Round the thighs from outside, the palm on the back of them.
+    const t = thighs(), hold = ramp(u, L.heft[0] - .25, L.on + .05); S.play('HandGrip_R', .5, hold, FING('Right')); S.ik('Right', t.clone().add(V(-.02, 0, .15)), hold, { aim: V(1, .1, -.1).normalize(), thumb: V(0, 1, 0), pole: V(-1, -.4, .3) });
+    const left = ramp(u, L.on - .2, L.on) * (1 - ramp(u, L.up - .1, L.up + .35)); S.ik('Left', t.clone().add(V(.1, -.12, .13)), left, { aim: V(-.9, .1, -.2).normalize(), thumb: V(0, 1, 0), pole: V(1, -.4, 0) });
+    if (u > L.up - .1) S.play('Walk', u, ramp(u, L.up - .1, L.up + .4), /^Left(Shoulder|UpperArm|LowerArm|Hand)$/, true);
+    S.done(); K.done(); };
