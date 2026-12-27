@@ -56,12 +56,15 @@ function lay(F: Fig, s: Side, g: number, end: End, w: number) {
   const want = Q().setFromRotationMatrix(m).multiply(bind), to = hand.getWorldQuaternion(Q()).slerp(want, w); hand.quaternion.copy(hand.parent.getWorldQuaternion(Q()).invert().multiply(to)); hand.updateWorldMatrix(false, true);
   F.play(`Hand${FLAT}_${s[0]}`, 9, w, new RegExp(`^${s}(Index|Middle|Ring|Little|Thumb)`)); F.root.updateMatrixWorld(true);
   const key = F.who + s, back = fingers.clone().multiplyScalar(-.085); let off = OFF.get(key) ?? .04;
-  for (let i = 0; i < 2; i++) { reach(F, arm(s), on.at.clone().add(back).addScaledVector(on.n, off), w); if (w < 1) break; const d = gap(F, s, on); off -= Math.min(d.palm, d.tips) + .001; OFF.set(key, off); }
+  for (let i = 0; i < 2; i++) { reach(F, arm(s), on.at.clone().add(back).addScaledVector(on.n, off), w); 
+    // On its way there or off: never through it.
+    if (w < 1) { if (end === 'saved' && g > FILM.hold) break; const d = gap(F, s, on), deep = Math.min(d.palm, d.tips); if (deep < .002) reach(F, arm(s), pos(F, s + 'Hand').addScaledVector(on.n, .003 - deep)); continue; }
+    const d = gap(F, s, on); off -= Math.min(d.palm, d.tips) + .001; OFF.set(key, off); }
 }
 
 // ── The two of them ──
 const HOLD = FILM.hold, meanHands = (F: Fig, p: P) => { put(F, p); return pos(F, 'LeftHand').add(pos(F, 'RightHand')).multiplyScalar(.5); };
-interface Body { p: P; /** 0 to 1: how much of each palm is on the door. */ on: number; /** What they look at. */ eyes?: { at: THREE.Vector3; w: number }; /** The feet are on their own (in the air, lying, running). */ free: number; after?: () => void }
+interface Body { p: P; /** 0 to 1: how much of each palm is on the door. */ on: number; /** What they look at. */ eyes?: { at: THREE.Vector3; w: number }; /** The feet are on their own (in the air, lying, running). */ free: number; after?: () => void; /** These hands stay on their side of the door. */ clear?: readonly Side[] }
 /** So far do the hands of the filmed push stand in the door, and the body behind them. */
 function pushing(F: Fig, g: number, end: End, t: number, extra = 0): P {
   const l = plate(F, 'Left', g, end), r = plate(F, 'Right', g, end), at = l.at.clone().add(r.at).multiplyScalar(.5), n = l.n.clone().setY(0).normalize(), p = take(F, 'HighA', t), c = meanHands(F, take(F, 'HighA', Math.max(2.5, t))), yaw = look(-n.x, -n.z, true) + extra;
@@ -77,13 +80,13 @@ export function alex(g: number, end: End): Body {
   if (end === 'saved') { const last = back(pushing(A, over, end, t)), c = take(A, 'HighA', 11 + e * 1.35), c0 = take(A, 'HighA', 11), n = plate(A, 'Left', over, end).n, off = moved({ q: c.q, h: c.h.clone().sub(c0.h).setY(c.h.y) }, look(-n.x, -n.z, true), last.h.x - .32 * sm((e - .1) / .6), last.h.z);
     // It goes: the arms sink with it, their eyes on it, and then on the way out.
     const rest = moved(take(A, 'Idle01', 1 + e), look(mixn(.9, -.2, sm((e - .7) / .5)), mixn(-.3, -.98, sm((e - .7) / .5))), last.h.x - .3, last.h.z + .02);
-    return { p: mix(mix(last, off, sm(e / .3)), rest, sm((e - .16) / .5)), on: 1 - sm(e / .16), free: 0, eyes: { at: V(mixn(HIS.x, 10.2, sm(e / .5)), mixn(HIS.y, .5, sm(e / .5)), 5.95), w: .85 * (1 - sm((e - .75) / .4)) } }; }
+    return { p: mix(mix(last, off, sm(e / .3)), rest, sm((e - .1) / .4)), on: 1 - sm(e / .16), free: 0, eyes: { at: V(mixn(HIS.x, 10.2, sm(e / .5)), mixn(HIS.y, .5, sm(e / .5)), 5.95), w: .85 * (1 - sm((e - .75) / .4)) } }; }
   // Their arms give: back from the door on their heels, the hands up before them. He has the shirt and pulls: they come up to him and hang back again.
   const last = back(pushing(A, over, end, t)), pull = tug(g), r = .15 * sm(e / .5) + .015 * Math.sin(e * 5) * sm(e / .5) - .1 * pull, p1 = moved(take(A, 'SlipFallGetUp', Math.max(.02, r)), look(1, 0), 8.95 + .1 * pull, 6.3);
-  return { p: mix(last, p1, sm(e / .42)), on: 1 - sm(e / .2), free: 0, eyes: { at: HIS.clone().lerp(HIM, sm(e / .6)), w: .85 }, after() {
+  return { p: mix(last, p1, sm(e / .42)), on: 1 - sm(e / .2), free: 0, clear: e < .7 ? SIDES : ['Left'], eyes: { at: HIS.clone().lerp(HIM, sm(e / .6)), w: .85 }, after() {
     // The left hand up between them, the right one back at their side, for balance: so his fists are seen.
     const w = sm((e - .04) / .4), c = pos(A, 'UpperChest');
-    hand(A, 'Left', V(c.x + .17 - .05 * pull, c.y + .1 + .02 * Math.sin(g * 7), 6.05), V(.25, 1, -.15), V(1, -.1, .25), w, 'Open');
+    hand(A, 'Left', V(c.x + .17 - .05 * pull, c.y - .03 + .02 * Math.sin(g * 7), 6.05), V(.25, 1, -.15), V(1, -.1, .25), w, 'Open');
     hand(A, 'Right', V(8.76 + .1 * pull, 1, 6.53 + .12 * (1 - w)), V(-.25, -1, .1), V(-1, .2, -.2), w, 'Open'); } };
 }
 /** Where the other one's eyes are: over the door, and when he has them. */
@@ -114,10 +117,16 @@ export function sebi(g: number, end: End): Body {
   }
   const e = g - over, last = pushing(S, over, end, t);
   if (end === 'missed') {
-    // Round the end of the door in one step, both hands into their shirt, and he pulls.
+    // One step to the end of the door: his right hand takes its edge and pulls it aside, the left goes round it; then both are in their shirt, and he pulls.
     const grip = SHIRT(g), mid = grip.Left.clone().add(grip.Right).multiplyScalar(.5), calm = Math.min(t, 7.4 + (t - 7.4) * .4), q = take(S, 'HighA', calm), c = meanHands(S, q), holds = moved({ q: q.q, h: q.h.clone().sub(V(c.x, 0, c.z)) }, look(-1, -.04, true), mid.x + .1 + .03 * tug(g), mid.z), w = sm(e / .36);
     holds.h.z = Math.min(holds.h.z, 6.4);
-    return { p: mix(last, holds, sm(e / .68)), on: 1 - sm(e / .16), free: 0, eyes: { at: V(8.95, 1.55, 6.28), w: .75 }, after() { for (const s of SIDES) hand(S, s, grip[s].clone().add(V(.13, .01, 0)), V(-1, .05, s === 'Left' ? -.12 : .12), V(0, -1, 0), w, 'Open', sm((g - FILM.grabs + .1) / .2)); } };
+    const steps = mix(last, holds, sm(e / .6)); steps.h.x = mixn(last.h.x, holds.h.x, sm((e - .5) / .38));
+    return { p: steps, on: 1 - sm(e / .16), free: 0, clear: e < .3 ? SIDES : [], eyes: { at: V(8.95, 1.55, 6.28), w: .75 }, after() {
+      const a = leafAt(g, end), along = V(-Math.cos(a), 0, Math.sin(a)), off = V(Math.sin(a), 0, Math.cos(a)), edge = V(HINGE.x, 1.42, HINGE.z).addScaledVector(along, .665).addScaledVector(off, LEAF.outer + .06);
+      const shirt = (s: Side) => grip[s].clone().add(V(.142, .01, 0)), ahead = (s: Side) => V(-1, .05, s === 'Left' ? -.12 : .12), closes = sm((g - FILM.grabs + .1) / .2), goes = sm((e - .44) / .5), round = sm((e - .5) / .38);
+      const by = V(9.6, 1.2, 6.44), past = V(HINGE.x, 1.36, HINGE.z + .16).addScaledVector(along, .75), way = edge.clone().lerp(past, goes).lerp(past.clone().lerp(shirt('Right'), goes), goes);
+      hand(S, 'Left', by.clone().lerp(shirt('Left'), round), V(-.4, 1, 0).lerp(ahead('Left'), round), V(-1, -.4, 0).lerp(V(0, -1, 0), round), sm(e / .3), 'Open', closes);
+      hand(S, 'Right', way, along.clone().lerp(ahead('Right'), goes), off.clone().negate().lerp(V(0, -1, 0), goes), sm(e / .34), goes < .3 ? 'Grip' : 'Open', closes); } };
   }
   // The door comes down on him: backwards, on his back, and there he lies.
   const c = take(S, 'SlipFallGetUp', Math.min(1.9, .12 + e * 1.42)), n = plate(S, 'Left', over, end).n, d = moved(c, look(mixn(-n.x, -1, sm(e / .6)), mixn(-n.z, .06, sm(e / .6))), mixn(last.h.x, 10.5, 1 - (1 - clamp(e / .7)) ** 2), mixn(last.h.z, 5.93, sm(e / .6)));
@@ -142,7 +151,7 @@ export function run(F: Fig, who: typeof alex, a: number, b: number, end: End, ea
     // As low as both legs need to reach.
     for (let k = 0; k < 6; k++) { let short = 0; for (const s of SIDES) { const j = pos(F, s + 'UpperLeg'), L = j.distanceTo(pos(F, s + 'LowerLeg')) + pos(F, s + 'LowerLeg').distanceTo(pos(F, s + 'Foot')); short = Math.max(short, j.distanceTo(goals[s]) - L * .99); } if (short < .001 || it.free >= 1) break; F.bones.Hips.position.y -= short; F.root.updateMatrixWorld(true); }
     if (it.free < 1) for (const s of SIDES) reach(F, leg(s), goals[s]);
-    for (const s of SIDES) lay(F, s, g, end, it.on); it.after?.(); if (it.eyes) gaze(F, it.eyes.at, it.eyes.w); F.root.updateMatrixWorld(true);
+    for (const s of SIDES) lay(F, s, g, end, it.on); it.after?.(); for (const s of it.clear ?? []) { const on = plate(F, s, g, end), d = gap(F, s, on), deep = Math.min(d.palm, d.tips); if (deep < .004) reach(F, arm(s), pos(F, s + 'Hand').addScaledVector(on.n, .005 - deep)); } if (it.eyes) gaze(F, it.eyes.at, it.eyes.w); F.root.updateMatrixWorld(true);
     if (it.free > 0) { F.settle(); F.skin(); let lo = 9; for (const q of F.parts) for (let k = 1; k < q.out.length; k += 3) lo = Math.min(lo, q.out[k]); low.push(lo < .003 ? .003 - lo : it.free >= 1 && F.bones.Hips.position.y < .7 ? .003 - lo : 0); } else low.push(0);
     out.push({ t: g, p: read(F) }); each?.(g, i); }
   // Whoever is off their feet is on the floor, not in it.

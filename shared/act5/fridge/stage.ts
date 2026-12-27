@@ -26,7 +26,7 @@ const EYES: Record<string, Eye> = {
   // From the front door: they run at the picture, and it is over as they reach it.
   out: { key: 'hall', room: 'hall', at: [7.52, 1.35, 10.2], to: [7.95, 1, 6.6], fov: 48 },
   // The same picture goes on and widens: he comes round the door into it, both of his hands on them.
-  under: { ...PUSHING, end: { after: .55, over: .7, at: [9.31, 1.36, 6.95], to: [9.27, 1.28, 5.9], fov: 78 } },
+  under: { ...PUSHING, end: { after: .4, over: .55, at: [9.31, 1.36, 6.95], to: [9.27, 1.28, 5.9], fov: 78 } },
 };
 /** Seconds the first camera stays: he is at the door then, and both palms lie on it. */
 const CUT = FILM.shove + .17;

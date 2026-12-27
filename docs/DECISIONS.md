@@ -1728,3 +1728,4 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Sounds: only recordings the game has, none before he hits the door.
 - Round 2: a miss no longer drops the fridge on anybody. It rocks and stands again, their arms give, he takes them by the shirt with both hands, black while he holds. So the fridge stays down for the rest of the game only after a saved run.
 - The box and the bottles on the fridge are hidden while the chase plays (they stayed glued to it as it tipped). The inside is one painted picture with shelves and food.
+- Round 3: on a miss Sebi pulls the open door aside to the table's side with his far hand. It does not swing shut: whoever is chased stands in that way.

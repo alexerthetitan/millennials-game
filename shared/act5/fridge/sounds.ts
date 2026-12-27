@@ -9,7 +9,7 @@ const ticks = (sec: number) => Math.round(sec * HZ);
 const HEARD: [string, number, SoundName, number][] = [
   ['meets', ticks(FILM.shove), 'doorShove', 1], ['meets', ticks(FILM.shove), 'omenSlam', .6], ['meets', ticks(FILM.hold) + 3, 'sebiGrowl', .6],
   ['over', ticks(GOES - FILM.second), 'omenCreak', .9], ['over', ticks(LANDS - FILM.second) - 5, 'bodyFall', .7], ['over', ticks(LANDS - FILM.second), 'hammerSmash', 1], ['over', ticks(LANDS - FILM.second), 'omenHit', .6],
-  // It stands again; the door knocked aside; his fists in their shirt.
+  // It stands again; the door pulled aside; his fists in their shirt.
   ['under', 2, 'omenCreak', .9], ['under', ticks(FILM.stands - FILM.second), 'dropThud', 1], ['under', ticks(FILM.leaves - FILM.second) + 5, 'doorShove', .7], ['under', ticks(FILM.grabs - FILM.second), 'clothesDrop', 1], ['under', ticks(FILM.grabs - FILM.second) + 2, 'gasp', .8], ['under', ticks(FILM.grabs - FILM.second) + 9, 'sebiGrowl', .8],
   ['out', 1, 'footstep', .9], ['out', 5, 'footstep', .9], ['out', 9, 'footstep', 1],
 ];
