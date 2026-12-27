@@ -36,7 +36,8 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
     const shakes = (s: number, weight: number): Act => ({ clip: fume, t: Math.max(0, Math.min(1.96, s)), weight, top: true, work: looks(you, .7) });
     if (it.part === 'aims' || it.part === 'pick') {
       const s = (it.part === 'pick' ? t + 36 / HZ : t) - BENDS / HZ, up = (UP - BENDS) / HZ;
-      return [{ clip: clip('sebi', 'Lift'), t: mix(LIFT.from, LIFT.to, Math.max(0, Math.min(1, s / up))), weight: smooth((s + .1) / .3) * (1 - smooth((s - up + .15) / .35)), work: GRIP }, shakes(s - up, smooth((s - up) / .35) * (1 - smooth((s - up - 1.7) / .3)))];
+      // (Until he bends the arms are the clip's too: those of his line reach through the open door's leaf.)
+      return [{ clip: clip('sebi', 'Lift'), t: LIFT.from, weight: s < .2 ? 1 : 0, top: true }, { clip: clip('sebi', 'Lift'), t: mix(LIFT.from, LIFT.to, Math.max(0, Math.min(1, s / up))), weight: smooth((s + .1) / .3) * (1 - smooth((s - up + .15) / .35)), work: GRIP }, shakes(s - up, smooth((s - up) / .35) * (1 - smooth((s - up - 1.7) / .3)))];
     }
     // The flat of it, from the side, at where they stood.
     if (it.part === 'cut' && mark) {
