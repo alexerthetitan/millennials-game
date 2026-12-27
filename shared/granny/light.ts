@@ -2,7 +2,7 @@
 // materials. Real lamps would make every material of the flat compile again. The same sum runs on WebGL (here) and on the
 // WebGPU wall (shared/gpu/granny.ts).
 import * as THREE from 'three';
-import { TORCH_TINT } from '../level/look.ts';
+import { TORCH_CONE, TORCH_TINT, torchUniforms } from '../level/look.ts';
 import { TORCH } from '../level/model.ts';
 
 /** Three lamps: where they are in the flat, their colour times their strength, and what comes from everywhere. */
@@ -20,9 +20,9 @@ export function useGrannyKit(it: GrannyKit | undefined) { kit = it; }
 export function litBy(source: THREE.MeshStandardMaterial, light: GrannyLight): THREE.MeshStandardMaterial {
   if (kit) return kit(source, light);
   source.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { grannyAt: { value: light.at }, grannyColour: { value: light.colour }, grannyFill: { value: light.fill }, torch: TORCH, torchTint: TORCH_TINT });
+    Object.assign(shader.uniforms, { grannyAt: { value: light.at }, grannyColour: { value: light.colour }, grannyFill: { value: light.fill }, torch: TORCH, torchTint: TORCH_TINT }, torchUniforms());
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 grannyAt[3];\nuniform vec3 grannyColour[3];\nuniform vec3 grannyFill;\nuniform float torch;\nuniform vec3 torchTint;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 grannyAt[3];\nuniform vec3 grannyColour[3];\nuniform vec3 grannyFill;\nuniform float torch;\nuniform vec3 torchTint;\n' + TORCH_CONE)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
 	vec3 grannyLight = grannyFill;
 	for ( int i = 0; i < 3; i ++ ) {
@@ -32,7 +32,7 @@ export function litBy(source: THREE.MeshStandardMaterial, light: GrannyLight): T
 	}
 	// The torch, as on the walls (level/model.ts), a little softer: a face at arm's length must not burn out.
 	float torchFar = length( vViewPosition );
-	float torchOn = smoothstep( 0.78, 0.96, vViewPosition.z / max( torchFar, 1e-4 ) ) / ( 1.0 + 0.2 * torchFar * torchFar ) * mix( 0.35, 1.0, smoothstep( 0.3, 1.8, torchFar ) );
+	float torchOn = torchCone( - vViewPosition ) / ( 1.0 + 0.2 * torchFar * torchFar ) * mix( 0.35, 1.0, smoothstep( 0.3, 1.8, torchFar ) );
 	grannyLight += torch * torchOn * 0.8 * torchTint * max( 0.0, ( dot( normal, vViewPosition / max( torchFar, 1e-4 ) ) + 0.3 ) / 1.3 );
 	totalEmissiveRadiance += diffuseColor.rgb * grannyLight;`);
   };

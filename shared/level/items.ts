@@ -286,7 +286,7 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
     if (distanceTo(pos, box) <= ITEMS.reach && !throughWall(pos, box)) consider('search', searching.id, at);
   }
   for (const c of containers) {
-    if (searching && c.piece === searching.piece) continue;
+    if (searching && c.piece === searching.piece || c.id === scene.busy) continue;
     if (c.room !== room || distanceTo(pos, c.box) > ITEMS.reach || throughWall(pos, c.box)) continue;
     // Open, it shuts from left of its middle; its items lie right of it (tester M-027: a piece with an item in the
     // middle could not be shut).
@@ -310,7 +310,7 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
     || within === FRIDGE && distanceTo(pos, containerById(FRIDGE)!.box) <= ITEMS.reach;
   for (const thing of view.things) {
     // A full bag takes nothing more: no pick target (USE then shuts the piece).
-    if (scene.full || thing.thrown || thing.in && !view.open.includes(thing.in)) continue;
+    if (scene.full || thing.thrown || thing.in && thing.in === scene.busy || thing.in && !view.open.includes(thing.in)) continue;
     const spot = { x: thing.x, z: thing.z, w: 0, d: 0 };
     if (roomAt(thing) !== room || !inReach(thing, thing.in) || throughWall(pos, spot)) continue;
     // In front of its furniture: it wins over shutting the doors again.
@@ -319,7 +319,7 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
   // M-044: a page needs no room in the bag. In a narrow piece it lies on an item's spot: then the item goes first, as if
   // there were no page (with a full bag there is nothing to pick, and the page is free).
   for (const page of view.pages ?? []) {
-    if (!view.open.includes(page.in) || roomAt(page) !== room || !inReach(page, page.in)
+    if (!view.open.includes(page.in) || page.in === scene.busy || roomAt(page) !== room || !inReach(page, page.in)
       || throughWall(pos, { x: page.x, z: page.z, w: 0, d: 0 })) continue;
     const crowded = !scene.full && view.things.some((t) => t.in === page.in && !t.thrown && Math.hypot(t.x - page.x, t.z - page.z) < NOTEBOOK.beside);
     consider('page', String(page.id), page, crowded ? 0 : -.1, [page.y, page.y + .05]);

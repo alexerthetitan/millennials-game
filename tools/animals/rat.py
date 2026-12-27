@@ -4,7 +4,8 @@ import numpy as np, json, sys, base64
 import os; OUT=os.environ.get('OUT','.')  # where the models go
 from skimage.measure import marching_cubes
 from scipy.ndimage import map_coordinates, gaussian_filter
-import fast_simplification
+try: import fast_simplification
+except ImportError: pass
 rng=np.random.default_rng(5)
 V=lambda *a: np.array(a,float)
 # --- bones: name, from, to
