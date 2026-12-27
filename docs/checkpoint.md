@@ -913,3 +913,4 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - Round 3: PASS as a sketch.
 - NEXT: wait for Xer's word on the sketch, then the final, by the vault's `Handoff/Task 165 - Handover for the final.md`. Not in main, not pushed.
 - Round 4 (27 Dec, after Xer's word that the arm looks broken): elbow down, arm nearly straight, the held leg at a slant; filmed (logs/m165/ankle-arm-4.mp4, out/f10), npm run check passes, at the checker. NEXT: join main b3bc3f67 or newer, then the other three players, thermostat at KEEP, sounds, what begins it in a game.
+- Round 5 (27 Dec, checker's m165-4): the cut on the kick after picture 253, the arm's roll at the release cured; main f5399ba7 joined; filmed (logs/m165/ankle-arm-5.mp4, r5-cut, out/f11), npm run check passes, at the checker. Next: thermostat at KEEP; no film of the four before Xer's yes to the arm.
