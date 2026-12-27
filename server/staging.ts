@@ -90,6 +90,9 @@ export class Staging {
     // Their phone is gone: they stand.
     if (it.waits) return;
     if (it.part !== this.part) { if (this.part === 'pick') this.chose = it.part; this.part = it.part; this.begun.clear(); }
+    // (In slow motion a tick is only a part of one.)
+    const pass = this.last === undefined ? 1 : Math.max(0, Math.min(1, now - this.last));
+    this.last = now;
     const cues = this.stage.parts[`${it.part}:${this.chose}`] ?? this.stage.parts[it.part] ?? [], t = now - it.at;
     for (const cue of cues) {
       const press = cue.ring ?? cue.on, mark = press === undefined ? undefined : it.marks?.[press], from = press === undefined ? it.at : cue.if && mark?.hit !== (cue.if === 'hit') ? undefined : cue.ring === undefined ? mark?.said : mark?.at;
@@ -99,17 +102,20 @@ export class Staging {
     const starts = (one: Take) => one.ring === undefined ? one.at : (it.marks?.[one.ring]?.at ?? Infinity) - it.at + one.at;
     const take = (this.stage.takes[`${it.part}:${this.chose}`] ?? this.stage.takes[it.part])?.findLast((one) => starts(one) <= t);
     if (take && take.key !== this.eye?.key && take.on) {
-      const { from: f, ticks = 1 } = take, him = this.poses[take.on], pace = { x: him.x - this.was.x, z: him.z - this.was.z }, at = (t: number): Frame => {
+      const { from: f, ticks = 1 } = take, him = this.poses[take.on], pace = { x: (him.x - this.was.x) / (this.passed || 1), z: (him.z - this.was.z) / (this.passed || 1) }, at = (t: number): Frame => {
         const dx = him.x + pace.x * t - f.x, dz = him.z + pace.z * t - f.z, far = Math.hypot(dx, dz) || 1;
         return { ...f, tx: f.x + dx / far * 2, tz: f.z + dz / far * 2 };
       };
       this.eye = { since: it.at + starts(take), key: take.key, from: at(0), to: at(ticks), ticks };
     } else if (take && take.key !== this.eye?.key) this.eye = { since: it.at + starts(take), key: take.key, from: take.from, ...(take.to ? { to: take.to, ticks: take.ticks } : {}), ...(take.room ? { room: take.room } : {}) };
     this.was = { x: this.poses.sebi.x, z: this.poses.sebi.z };
-    for (const who of ['you', 'sebi'] as const) this.step(who, it.closer);
+    this.passed = pass;
+    for (const who of ['you', 'sebi'] as const) this.step(who, it.closer, pass);
   }
 
-  private step(who: Actor, closer: number) {
+  private last?: number;
+  private passed = 1;
+  private step(who: Actor, closer: number, pass: number) {
     const walk = this.walks[who], me = this.poses[who], other = this.poses[OTHER[who]];
     if (!walk) return;
     const { cue } = walk;
@@ -118,7 +124,7 @@ export class Staging {
       walk.path = cue.to === OTHER[who] ? this.upTo(me, other, Math.max(cue.least ?? LEAST, (cue.short ?? 1.5) - CLOSER * closer)) : way(me, this.stage.marks[cue.to], this.closed);
     }
     const rest = [me, ...walk.path].reduce((sum, p, i, all) => i ? sum + far(all[i - 1], p) : 0, 0);
-    let left = cue.over ? Math.min(rest / Math.max(1, cue.over - walk.t++), PACE.run / HZ) : (cue.pace ?? PACE.walk) / HZ, aim: number | undefined;
+    let left = (cue.over ? Math.min(rest / Math.max(1, cue.over - walk.t), PACE.run / HZ) : (cue.pace ?? PACE.walk) / HZ) * pass, aim: number | undefined;
     while (left > 1e-6 && walk.path.length) {
       const [next] = walk.path, d = far(me, next);
       if (d > .01 && !cue.back) aim = facing(me, next);
@@ -127,11 +133,12 @@ export class Staging {
       me.z += (next.z - me.z) / d * left;
       left = 0;
     }
+    walk.t += pass;
     if (aim === undefined && cue.look) {
       const at = cue.look === OTHER[who] ? other : this.stage.marks[cue.look] ?? this.stage.sights![cue.look];
       if (far(me, at) > .05) aim = facing(me, at);
     }
-    if (aim !== undefined) { const off = wrap(aim - me.yaw); const most = cue.turn ? cue.turn / HZ : TURN; me.yaw = wrap(me.yaw + Math.max(-most, Math.min(most, off))); }
+    if (aim !== undefined) { const off = wrap(aim - me.yaw); const most = (cue.turn ? cue.turn / HZ : TURN) * pass; me.yaw = wrap(me.yaw + Math.max(-most, Math.min(most, off))); }
   }
   /** As far as `keep` metres before them; he never steps back for it. */
   private upTo(me: Point, other: Point, keep: number): Point[] {

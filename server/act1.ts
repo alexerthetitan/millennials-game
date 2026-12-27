@@ -287,8 +287,8 @@ const LINES: Record<Act1Chase, Record<string, { at: number; ids: readonly string
 /** In a bathroom where no water runs: nothing about water, nor what he says before a hunt or after one. */
 const DRY: (typeof LINES)[Act1Chase] = { handle: { at: 20, ids: ['B2'] }, dark: { at: INSIDE + 2, ids: ['D2'] }, found: { at: PULLS + 4, ids: ['C6', 'C1'] }, goes: { at: 6, ids: ['D1'] }, caught: { at: OPENS + 3, ids: ['C6', 'C1'] } };
 /** `dry`: no tap runs where they are. */
-export function linesAt(it: Pick<ChaseView, 'id' | 'part' | 'at' | 'waits' | 'stand'>, now: number, dry = false) {
+export function linesAt(it: Pick<ChaseView, 'id' | 'part' | 'waits' | 'stand'>, comes: (at: number) => boolean, dry = false) {
   // (He has said it inside.)
   const say = it.waits || it.id === 'bath' && it.part === 'goes' && it.stand?.chose === 'dark' ? undefined : (dry && it.id === 'bath' ? DRY : LINES[it.id as Act1Chase])?.[it.part];
-  return say && now - it.at === say.at ? say.ids : undefined;
+  return say && comes(say.at) ? say.ids : undefined;
 }

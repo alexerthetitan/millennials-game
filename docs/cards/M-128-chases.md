@@ -29,3 +29,6 @@ A full-screen scene on every phone, laptop and the TV. One player is chased: onl
 - When: from 16 °C he catches somebody who has had their time in Baia 2 (`doomed` in `server/sebi.ts`). `World.struggle(who)` begins it, `sebi.struggled(loose)` gets the answer. It waits while a vote is open; he holds on to them.
 - Three presses in about four seconds, one miss allowed. Loose: he falls, and leaves them alone for 20 s. Lost: `lose([who])`, a ghost, as before. M-123 puts its own death there.
 - It is played on the nearest floor with room for both and the camera (`struggleAt`, `shared/level/struggle.ts`).
+
+## Slow motion
+While a ring closes the picture can run in slow motion, without ever stopping: `slow: true` on the part. How, and what the scene has to bring: [M-128-slow-motion.md](M-128-slow-motion.md).

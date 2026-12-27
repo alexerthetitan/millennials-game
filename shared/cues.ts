@@ -1,6 +1,7 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
 import { hunting } from './moment.ts';
+import { onFilm } from './slowmo.ts';
 import { CUTS, runAt, SQUAT, VERMIN } from './vermin.ts';
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
 import { FILM } from './possessed.ts';
@@ -270,17 +271,21 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) if (it.part === 'song') { if (!mark.hit) add('songOff', .9, spot); } else if (mark.hit || it.id !== 'slipper' || !throws(it.part) && it.part !== 'cut') add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
     if (it.id === 'bath' && !prior && now.water.length <= before.water.length) add('waterRun', .4, spot);
+    // M-130: what happens in the picture is heard when it is seen: by the picture's time.
+    const film = onFilm(now, now.tick), it2 = film.state.moment as typeof it, seen = film.tick - it2.at, reel = onFilm(before, before.tick), seenBefore = prior && prior.part === it.part ? reel.tick - (reel.state.moment as typeof it).at : -1;
     if (it.id === 'bath' && !it.waits) {
-      if (it.part === 'dark' && now.tick - it.at >= LIGHT && before.tick - it.at < LIGHT) add('lightSwitch', .9, spot);
-      // Let go in the dark: something falls, and he bangs again.
-      if (it.part === 'dark' && prior?.part === 'dark' && it.closer > prior.closer) { add('dropThud', .9, spot); add('fistKnock', .8, spot); }
+      if (it.part === 'dark' && seen >= LIGHT && seenBefore < LIGHT) add('lightSwitch', .9, spot);
+      // Let go in the dark: something falls.
+      if (it.part === 'dark' && prior?.part === 'dark' && it.closer > prior.closer) add('dropThud', .9, spot);
     }
     // M-130: the slipper lands; every step closer is a bang on the bathroom door.
-    const falls = it.id === 'slipper' && !it.waits ? heard(it) : undefined;
-    if (falls !== undefined && now.tick - it.at >= falls && before.tick - it.at < falls) add('dropThud', 1, spot);
+    const falls = it.id === 'slipper' && !it.waits ? heard(it2) : undefined;
+    if (falls !== undefined && seen >= falls && seenBefore < falls) add('dropThud', 1, spot);
     // (While it waits for their phone its clock stands still: the same knock would come again and again.)
     if (it.id === 'bath' && !it.waits && fists(it, now.tick - it.at).some((n) => it.at + n > before.tick)) add('fistKnock', .8, spot);
     if (it.id === 'bath' && !it.waits && it.part === 'caught' && now.tick - it.at >= OPENS && before.tick - it.at < OPENS) add('doorBang', 1, spot);
+    // (The miss that ends it is in the part before: it is over in the same tick.)
+    if (it.part === 'taken' && prior && prior.part !== it.part) add('dropThud', 1, spot);
     // M-131: over the coffee table.
     if (it.part === 'falls' && now.sebi) {
       const had = prior?.part === 'falls' ? before.tick - prior.at : -1, has = now.tick - it.at;

@@ -96,7 +96,8 @@ export interface ApartmentModel {
   leaves: Map<string, THREE.Object3D>;
   /** Repaint a door's leaf (the red door), or give it its own colour back with no colour. Only colour values
    *  change: no new material, nothing to compile. */
-  paintDoor(door: string, colour?: THREE.ColorRepresentation): void;
+  /** `glow`: how much of its own light it has (1: to be seen on the TV in the dark hall). */
+  paintDoor(door: string, colour?: THREE.ColorRepresentation, glow?: number): void;
   /** Outline target shapes from the real meshes, in world space, keyed like shapeKey() in highlight.ts. */
   shapes: Map<string, THREE.BufferGeometry>;
   /** Top-level nodes by the room they belong to (door leaves are not in it: they stay drawn). TV feeds draw only
@@ -969,7 +970,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   const byDoor = new Map<string, { material: THREE.MeshBasicMaterial | THREE.MeshStandardMaterial; base: THREE.Color }[]>();
   const doorLevel = new Map<string, number>();
   const ownPaint = new Map<THREE.Material, { base: THREE.Color; glow?: THREE.Color }>();
-  function paintDoor(door: string, colour?: THREE.ColorRepresentation) {
+  function paintDoor(door: string, colour?: THREE.ColorRepresentation, glow = 1) {
     for (const { material, base } of byDoor.get(door) ?? []) {
       const glows = isStandard(material);
       if (!ownPaint.has(material)) ownPaint.set(material, { base: base.clone(), glow: glows ? material.emissive.clone() : undefined });
@@ -978,7 +979,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       else base.set(colour);
       material.color.copy(base).multiplyScalar(doorLevel.get(door) ?? 1);
       // A faint glow of its own on the TV, so the red reads in the dark hall.
-      if (glows && own.glow) material.emissive.copy(colour === undefined ? own.glow : own.glow.clone().set('#8a0a12'));
+      if (glows && own.glow) material.emissive.copy(colour === undefined ? own.glow : own.glow.clone().set('#8a0a12').multiplyScalar(glow));
     }
   }
   const doorLights = new Map<string, DoorLight>();

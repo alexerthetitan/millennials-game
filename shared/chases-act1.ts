@@ -26,12 +26,12 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     comes: { do: 'watch', ticks: 40, next: 'pick' },
     pick: { do: 'choose', ticks: 60, ways: [{ word: 'blanket', to: 'cover' }, { word: 'sit', to: 'sit' }], silent: 1 },
     // Up from the floor with it, over the radiator, then pat it straight (when they have it: shared/act1/bill.ts).
-    cover: { do: 'press', ticks: 114, word: 'cover', marks: [[48, 86], [52, 90], [46, 82]], next: 'sniffs', lands: 14 },
+    cover: { do: 'press', ticks: 114, word: 'cover', marks: [[48, 86], [52, 90], [46, 82]], next: 'sniffs', lands: 14, slow: true, film: true },
     // Hot: let go and they jump up.
-    sit: { do: 'hold', ticks: 90, word: 'hold', from: 10, next: 'sniffs' },
+    sit: { do: 'hold', ticks: 90, word: 'hold', from: 10, next: 'sniffs', slow: true, film: true },
     sniffs: { do: 'watch', ticks: 67, next: 'away' },
     // (Over as he reaches them.)
-    caught: { do: 'watch', ticks: 14, next: 'away' },
+    caught: { do: 'watch', ticks: 17, next: 'away' },
   } },
   // He picks a slipper up by the door. (Nobody gets round the table in this kitchen: right is a feint, left the plain run for the door.) When
   // his arm comes down and when it flies: shared/act1/slipper.ts; a throw is over before its part is.
@@ -39,11 +39,11 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     aims: { do: 'watch', ticks: PICKS, next: 'pick' },
     pick: { do: 'choose', ticks: 60, ways: [{ word: 'left', to: 'cut', costs: 1 }, { word: 'right', to: 'round' }], silent: 0 },
     // (Long enough to see it hit them, and what they make of it.)
-    cut: { do: 'press', ticks: 62, word: 'turn', marks: [[24], [28]], next: 'low' },
-    low: { do: 'press', ticks: 45, word: 'duck', marks: [[20]], next: 'over', lands: LANDED_ON },
+    cut: { do: 'press', ticks: 62, word: 'turn', marks: [[24], [28]], next: 'low', slow: true, film: true },
+    low: { do: 'press', ticks: 45, word: 'duck', marks: [[20]], next: 'over', lands: LANDED_ON, slow: true, film: true },
     over: { do: 'watch', ticks: 46, next: 'away' },
-    round: { do: 'press', ticks: 58, word: 'run', marks: [[22, 46], [26, 48]], next: 'door' },
-    door: { do: 'press', ticks: 56, word: 'duck', marks: [[28]], next: 'thud', lands: LANDED_ON },
+    round: { do: 'press', ticks: 58, word: 'run', marks: [[22, 46], [26, 48]], next: 'door', slow: true, film: true },
+    door: { do: 'press', ticks: 56, word: 'duck', marks: [[28]], next: 'thud', lands: LANDED_ON, slow: true, film: true },
     thud: { do: 'watch', ticks: 36, next: 'away' },
     // (Over an arm's length before he reaches them: nearer, his face would be in theirs.)
     caught: { do: 'watch', ticks: 8, next: 'away' },
@@ -52,11 +52,11 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
   bath: { first: 'handle', caught: 'caught', caughtIn: { dark: 'found' }, parts: {
     handle: { do: 'watch', ticks: 64, next: 'pick' },
     pick: { do: 'choose', ticks: 60, ways: [{ word: 'sing', to: 'song' }, { word: 'lights', to: 'dark' }], silent: 1 },
-    // Pretend to be in the shower: on the notes of the recording (ARIA in shared/act1/bath.ts); he joins in.
+    // (Not slow: their song is heard, and their mouth is in the picture.) Pretend to be in the shower: on the notes of the recording (ARIA in shared/act1/bath.ts); he joins in.
     song: { do: 'press', ticks: ARIA.ticks, word: 'voice', marks: [ARIA.marks], next: 'goes' },
     // Pretend nobody is there: the water off, the light out (LIGHT), and not a sound.
     // Behind the door, and he comes in (ENTERS).
-    dark: { do: 'hold', ticks: 184, word: 'hold', from: 84, next: 'goes' },
+    dark: { do: 'hold', ticks: 184, word: 'hold', from: 84, next: 'goes', slow: true, film: true },
     found: { do: 'watch', ticks: 34, next: 'away' },
     goes: { do: 'watch', ticks: 56, next: 'away' },
     // The door flies open (OPENS in shared/act1/bath.ts).

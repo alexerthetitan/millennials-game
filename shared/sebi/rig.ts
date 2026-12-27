@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { createCuff } from './cuff.ts';
 import { hideThighs } from './thighs.ts';
 import { createArms, WORKED } from '../characters/arms.ts';
+import { createClasp, type Arm, type Clasping } from '../characters/clasp.ts';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
 import { sampleLike } from '../characters/looks.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
@@ -168,6 +169,8 @@ export interface SebiRig {
   say(id: string, variant: 'normal' | 'horror', start: number, duration?: number): void;
   hush(): void;
   possess(on: boolean): void;
+  /** M-128: once they too stand as they are drawn this frame: his right hand closes round their forearm. */
+  clasp(arm: Arm, how: Clasping): void;
   /** M-123: his own colours with no camera lift for a scene of standIn()s; what it returns puts the round's back. */
   lend(): () => void;
   /** M-037: hands the model to the win scene, which poses it itself from then on: clips stopped, face at rest, his own
@@ -245,7 +248,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   relaxHands(bones, fresh);
   const mixer = new THREE.AnimationMixer(model);
   // `clips`: his own, for his talk, the win scene and the double of the scares. M-067: the new ones move him in the round.
-  const clips = gltf.animations, moving = withMoves(clips, fresh), fingers = createFingers(bones, clips), arms = createArms(model, bones);
+  const clips = gltf.animations, moving = withMoves(clips, fresh), fingers = createFingers(bones, clips), arms = createArms(model, bones), clasp = createClasp(bones, clips, arms);
   const actions = new Map<Gait, THREE.AnimationAction>();
   for (const name of LOCOMOTION) {
     const found = moving.find((c) => c.name === name);
@@ -330,6 +333,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     .filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
   /** M-061: the bones the slap turned last frame, as they were. */
   const under = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
+  /** M-128: the fingers of the hand that holds somebody, as they were before it closed. */
+  const clasped = new Map<THREE.Object3D, THREE.Quaternion>();
   const goal = new THREE.Quaternion();
   function overlay({ clip, t, weight, reach = 1, rise = 0 }: SlapPose) {
     for (const { bone: name, what, at } of clip) {
@@ -425,6 +430,10 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     },
     update(dt, look, now) {
       // Before any clip starts or stops: the mixer keeps a starting clip's bones as they are then, and gives them back at its end.
+      // M-128: the closed hand first, it was put on over all the others.
+      for (const [bone, q] of clasped) bone.quaternion.copy(q);
+      if (!clasped.size) clasp.loose();
+      clasped.clear();
       fingers.back();
       lastLook = look;
       mood = look.mood;
@@ -614,6 +623,12 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       });
     },
     hush() { lineEnd = 0; },
+    clasp(arm, how) {
+      for (const bone of clasp.turned('Right')) clasped.set(bone, bone.quaternion.clone());
+      for (const name of WORKED) { const bone = bones[name]; if (bone && !rest.has(bone) && !under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() }); }
+      clasp.hold('Right', arm, how);
+      settle();
+    },
     possess(on) {
       if (on === possessed) return;
       possessed = on;

@@ -18,6 +18,7 @@ import { doors, furniture, landmarks, radiators, roomAt, walls, type Point, type
 import { useLayout } from '../shared/level/layout.ts';
 import { blocked, distanceTo, heaterInReach } from '../shared/level/motion.ts';
 import { leftOut, shotOf } from '../shared/moment.ts';
+import { onFilm } from '../shared/slowmo.ts';
 import { chaseWords } from '../shared/strings.ro.ts';
 import { doorSide, radiatorStand } from '../server/navigation.ts';
 
@@ -36,16 +37,18 @@ function stages(): { id: Act1Chase; stage: Stage; closed: string[] }[] {
 /** Plays one with the choice `way`, pressing right, wrong or not at all. */
 function play(id: Act1Chase, stage: Stage, closed: string[], way: 0 | 1 | undefined, good: boolean) {
   const it = new Chase(id, 'alex', 0), staging = new Staging(stage, closed), seen: { shut: string[]; part: string; sebi: Point; you: Point }[] = [];
-  let now = 0;
+  let now = 0, before: { part: string; t: number } | undefined;
   for (; now < 60 * HZ; now++) {
     const v = it.view();
     if (way !== undefined && v.part === 'pick' && now === v.at + 20) it.act({ part: v.part, at: now, pick: way }, now);
     if (good) { for (const m of v.marks ?? []) if (m.hit === undefined && m.at === now) it.act({ part: v.part, at: now }, now); it.act({ part: v.part, at: now, hold: true }, now); }
     const over = it.tick(now, true);
-    // The door he throws open (server/room.ts does it).
-    if (stage.opens && it.view().part === stage.opens.part && now - it.view().at >= stage.opens.at) staging.closed = staging.closed.filter((door) => door !== stage.opens!.door);
-    for (const turn of stage.turns ?? []) if (turn.what === 'door' && it.view().part === turn.part && now - it.view().at === turn.at) staging.closed = turn.on ? staging.closed.filter((door) => door !== turn.id) : [...staging.closed, turn.id];
-    staging.tick(it.view(), now);
+    // The door he throws open, by the picture's time (server/room.ts does it).
+    const film = onFilm({ tick: now, phase: 'playing', moment: it.view() }, now), view = film.state.moment as ChaseView, t = film.tick - view.at, was = before?.part === view.part ? before.t : -1;
+    before = { part: view.part, t };
+    if (stage.opens && view.part === stage.opens.part && t >= stage.opens.at) staging.closed = staging.closed.filter((door) => door !== stage.opens!.door);
+    for (const turn of stage.turns ?? []) if (turn.what === 'door' && view.part === turn.part && t >= turn.at && was < turn.at) staging.closed = turn.on ? staging.closed.filter((door) => door !== turn.id) : [...staging.closed, turn.id];
+    staging.tick(view, film.tick);
     seen.push({ shut: staging.closed, part: it.view().part, sebi: { ...staging.poses.sebi }, you: { ...staging.poses.you } });
     if (over) break;
   }
@@ -114,7 +117,7 @@ test('when: a room with an open radiator after 45 s, the kitchen from 4 °C, a b
   assert.equal(first(bath), 'bath');
   for (const over of [{ act: 2 }, { closed: [] }, { water: [] }, { closed: [], water: ['bathSink'] }, { players: alex(door('bath')) }]) assert.equal(first({ ...bath, ...over }), 'bath', JSON.stringify(over));
   for (const over of [{ temperature: 6.9 }, { players: alex(at('living')) }, { water: [], players: alex(door('bath')) }]) assert.equal(first({ ...bath, ...over }), undefined, JSON.stringify(over));
-  const said = (dry: boolean) => linesAt({ id: 'bath', part: 'handle', at: 0 }, 20, dry);
+  const said = (dry: boolean) => linesAt({ id: 'bath', part: 'handle' }, (at) => at === 20, dry);
   assert.ok(said(false)!.includes('W01') && !said(true)!.includes('W01'), 'nothing about water where none runs');
   // An ordinary catch: 20 s, no whole minute.
   const c = new Act1();
@@ -381,4 +384,23 @@ test('the blanket and the slippers stay where they came to lie: at the next chec
   (g.room as unknown as { phase: string }).phase = 'lobby';
   assert.ok(g.room.start().ok);
   assert.equal(g.room.snapshot().left, undefined);
+});
+
+test('a part on the film\'s ticks: rings as far apart in the picture as written, and all of its film is shown, however well they press', () => {
+  for (const [id, to] of [['bill', 'cover'], ['slipper', 'round'], ['slipper', 'low']] as const) for (const late of [0, 5, 99]) {
+    const script = { ...ACT1_CHASES[id], first: to }, part = script.parts[to], it = new Chase(id, 'alex', 0, { script, danger: { ...ACT1_DANGER[id], steps: 99 } });
+    assert.ok(part.do === 'press' && part.film);
+    let shown = 0, last = 0;
+    for (let now = 0; now < 400; now++) {
+      for (const m of it.view().marks ?? []) if (m.hit === undefined && now === m.at + late) it.act({ part: to, at: now }, now);
+      it.tick(now, true);
+      const v = it.view(), film = onFilm({ tick: now, phase: 'playing', moment: v }, now);
+      if (v.part !== to) break;
+      const seen = film.state.moment as ChaseView;
+      assert.ok(film.tick - seen.at >= last - 1e-6, 'never back'); last = film.tick - seen.at;
+      shown = last;
+      if (seen.marks!.every((m) => m.hit !== undefined)) seen.marks!.forEach((m, i) => assert.ok(Math.abs(m.at - seen.at - part.marks[0][i]) < 1, `${id} ${to} ${late} ring ${i}: ${m.at - seen.at}`));
+    }
+    assert.ok(shown > part.ticks - 1.5, `${id} ${to} ${late}: ${shown} of ${part.ticks}`);
+  }
 });

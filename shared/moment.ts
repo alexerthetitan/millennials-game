@@ -7,7 +7,7 @@ import { HZ, REDROOM, type Character } from './constants.ts';
 import { ANVIL, FINALE, SMITH } from './finale.ts';
 import { RED, roomAt, type RoomId } from './level/apartment.ts';
 import { FILM, type BedView } from './possessed.ts';
-import { struggleEye } from './level/struggle.ts';
+import { gone, struggleEye } from './level/struggle.ts';
 import { heard } from './act1/slipper.ts';
 import { act2, act2Eye } from './act2/stage.ts';
 import { atDoor, type DoorView } from './door.ts';
@@ -91,7 +91,7 @@ export const flowing = (was: number, by: number, tick: number) => Math.max(tick,
 /** Seconds after the push: the cut to his fall, he hits the floor, the cut to his face. */
 const CUTS = { fall: .24, lands: .88, hate: 1.95 } as const;
 
-/** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and stays on them when he drags them off. */
+/** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and goes with them at every step. */
 function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined {
   if (!it.stand) return undefined;
   // M-130: a chase in its own place brings its shots.
@@ -100,8 +100,9 @@ function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined 
     const { from, to = from } = eye, share = Math.max(0, Math.min(1, (tick - eye.since) / (eye.ticks ?? 1))), k = share * share * (3 - 2 * share), at = (name: keyof Frame) => from[name] + (to[name] - from[name]) * k;
     return { feed: eye.room ?? it.stand.room, key: it.id + it.since + eye.key, x: at('x'), y: at('y') + shake, z: at('z'), tx: at('tx'), ty: at('ty') + shake * .5, tz: at('tz'), fov: at('fov') };
   }
-  const near = Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), { x, z, tx, tz } = struggleEye({ ...it.stand, far: it.stand.far * (1 - .1 * near) });
-  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.2 + shake * .5, tz, fov: 52 };
+  const near = Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), went = gone(it, tick), { x, z, tx, tz } = struggleEye({ ...it.stand, far: it.stand.far * (1 - .05 * near) }, went);
+  // (Dragged his way they come nearer to it as well.)
+  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.42 + shake, z, tx, ty: 1.27 + shake * .5, tz, fov: 64 + 8 * Math.max(0, went) };
 }
 
 /** M-117, in the red room (the real one's coordinates). While it sits there: from the foot of the bed, low, creeping in as it bends forward. Getting up: from

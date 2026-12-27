@@ -1,7 +1,11 @@
 // M-128: a chase on the server (shared/chases.ts): which part it is in, what the chased player did, and how close he is. The Room says
 // what it means that they got away or were caught.
 import type { Character } from '../shared/constants.ts';
+import { asked, lostIn, SLOW, stretch } from '../shared/slowmo.ts';
 import { CHASE, CHASES, DANGER, type ChaseAct, type ChaseId, type ChaseScript, type ChaseView, type Danger, type Part, type Stand } from '../shared/chases.ts';
+
+/** What a ring takes from the picture until its press, and after one that is in time. */
+const OWN = lostIn([{ at: CHASE.lead, slow: true }], 0, CHASE.lead), BACK = lostIn([{ at: CHASE.lead, said: CHASE.lead, slow: true }], CHASE.lead, CHASE.lead + SLOW.out);
 
 export class Chase {
   readonly kind = 'chase';
@@ -10,9 +14,12 @@ export class Chase {
   private part: string;
   private at: number;
   private picked?: { way: 0 | 1; tick: number };
-  private marks: { at: number; hit?: boolean; said?: number }[] = [];
+  private marks: NonNullable<ChaseView['marks']> = [];
+  private before: NonNullable<ChaseView['marks']> = [];
+  private asks: NonNullable<ChaseView['asks']> = [];
   private held = false;
   private slack = 0;
+  private lost = 0;
   private gone = 0;
   /** This very tick: it stands still for their phone. */
   private waits = false;
@@ -35,19 +42,45 @@ export class Chase {
   }
 
   private get it(): Part { return this.script.parts[this.part]; }
+  /** Ticks the picture has fallen behind since this part began. */
+  private late(now: number) { return lostIn([...this.before, ...asked(this.asks), ...this.marks], this.at, now); }
+  /** M-130: a part whose ticks are the film's: every ring comes as much later as the picture has fallen behind by then. */
+  private retime(now: number) {
+    const it = this.it;
+    if (it.do !== 'press' || !it.film) return;
+    const said = this.marks.filter((mark) => mark.hit !== undefined);
+    let lag = lostIn([...this.before, ...said], this.at, Math.max(now, ...said.map((mark) => mark.said! + SLOW.out)));
+    it.marks[this.nth % it.marks.length].forEach((t, i) => {
+      const mark = this.marks[i];
+      if (mark.hit !== undefined) return;
+      // (Never a ring that is on the picture already.)
+      if (now === this.at || mark.at - CHASE.lead > now) mark.at = Math.round(this.at + t + lag + OWN);
+      lag += OWN + BACK;
+    });
+  }
   private enter(part: string, now: number) {
+    this.lost = Math.round((this.lost + lostIn([...this.before, ...this.marks, ...asked(this.asks), ...stretch(this.script.parts[this.part], this.at)], this.at, now)) * 1000) / 1000;
+    this.answer(now);
+    // (The last one may still be on its way back to full speed.)
+    this.asks = this.asks.filter(({ to }) => to! > now - SLOW.out);
     this.part = part;
     this.at = now;
     this.picked = undefined;
     this.slack = 0;
     const it = this.it;
-    this.marks = it.do === 'press' ? it.marks[this.nth % it.marks.length].map((t) => ({ at: now + t })) : [];
+    // (A ring nobody came to any more is none.)
+    this.before = this.marks.filter((mark) => mark.hit !== undefined);
+    this.marks = it.do === 'press' ? it.marks[this.nth % it.marks.length].map((t) => ({ at: now + t, ...it.slow ? { slow: true as const } : {} })) : [];
+    this.retime(now);
   }
+
+  /** They hold, or it is too late: the picture is back at full speed. */
+  private answer(now: number) { const last = this.asks.at(-1); if (last && last.to === undefined) last.to = now; }
 
   /** Something the chased player did, by the tick their picture showed. */
   act(what: ChaseAct, now: number) {
     if (!what || this.end) return;
-    if (typeof what.hold === 'boolean') { this.held = what.hold; return; }
+    if (typeof what.hold === 'boolean') { this.held = what.hold; if (this.held) this.answer(now); return; }
     if (what.part !== this.part || !Number.isFinite(what.at)) return;
     const at = Math.max(now - CHASE.late, Math.min(now, what.at)), it = this.it;
     if (it.do === 'choose') {
@@ -65,6 +98,7 @@ export class Chase {
     mark.hit = hit;
     mark.said = now;
     if (!hit) this.closer += this.danger.miss;
+    this.retime(now);
   }
   private pick(way: 0 | 1, now: number, costs: number) {
     this.picked = { way, tick: now };
@@ -81,10 +115,11 @@ export class Chase {
       this.at++;
       this.since++;
       if (this.picked) this.picked.tick++;
-      for (const mark of this.marks) { mark.at++; if (mark.said !== undefined) mark.said++; }
+      for (const mark of [...this.before, ...this.marks]) { mark.at++; if (mark.said !== undefined) mark.said++; }
+      for (const ask of this.asks) { ask.from++; if (ask.to !== undefined) ask.to++; }
       return false;
     }
-    const it = this.it, t = now - this.at, last = !!this.end;
+    const it = this.it, last = !!this.end, late = 'film' in it && it.film ? this.late(now) : 0, t = now - this.at - late;
     if (it.do === 'choose') {
       if (!this.picked) {
         if (!there) this.pick((it.ways[0].costs ?? 0) <= (it.ways[1].costs ?? 0) ? 0 : 1, now, 0);
@@ -95,12 +130,18 @@ export class Chase {
         if (!there) { if (now >= mark.at) this.decide(mark, true, now); }
         else if (now > mark.at + this.danger.window + CHASE.late) this.decide(mark, false, now);
       }
-    } else if (it.do === 'hold' && there && t >= it.from && t < it.ticks) {
-      this.slack = this.held ? 0 : this.slack + 1;
-      if (this.slack >= CHASE.slack) { this.slack = 0; this.closer += this.danger.miss; }
+    } else if (it.do === 'hold') {
+      if (!there || t >= it.ticks) this.answer(now);
+      else {
+        const last = this.asks.at(-1);
+        // (Let go or missed: at full speed first, for as long as it took to get there.)
+        if (it.slow && !this.held && t >= it.from - CHASE.lead && (!last || last.to !== undefined && now >= last.to + 2 * SLOW.out)) this.asks.push({ from: now });
+        if (t >= it.from) this.slack = this.held ? 0 : this.slack + 1;
+        if (this.slack >= CHASE.slack) { this.slack = 0; this.closer += this.danger.miss; this.answer(now); }
+      }
     }
     // What is in the air already lands first.
-    if (this.closer >= this.danger.steps && it.do === 'press' && this.marks.some((mark) => mark.hit === false && now < mark.at + (it.lands ?? 0))) return false;
+    if (this.closer >= this.danger.steps && it.do === 'press' && this.marks.some((mark) => mark.hit === false && now - late < mark.at - (late ? lostIn([...this.before, ...this.marks], this.at, mark.at) : 0) + (it.lands ?? 0))) return false;
     if (this.closer >= this.danger.steps && !last) {
       // A choice still parts ways first: they see what they chose.
       if (!this.picked || now >= this.picked.tick + CHASE.cut) { this.enter(this.script.caughtIn?.[this.part] ?? this.script.caught, now); this.end = { tick: now, won: false }; }
@@ -123,6 +164,8 @@ export class Chase {
   view(): ChaseView {
     return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}),
       ...(this.picked ? { picked: this.picked.way } : {}), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
-      ...(this.eased ? { eased: this.eased } : {}), ...(this.held ? { held: true as const } : {}), ...(this.waits ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
+      ...(this.before.length ? { before: this.before.map((mark) => ({ ...mark })) } : {}),
+      ...(this.asks.length ? { asks: this.asks.map((ask) => ({ ...ask })) } : {}),
+      ...(this.lost ? { lost: this.lost } : {}), ...(this.eased ? { eased: this.eased } : {}), ...(this.held ? { held: true as const } : {}), ...(this.waits ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
   }
 }

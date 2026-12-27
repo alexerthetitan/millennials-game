@@ -11,15 +11,17 @@ import { Hammer } from './hammer.ts';
 import { APART, Moments } from './moments.ts';
 import { Act1, linesAt, wet } from './act1.ts';
 import { Staging, type Stage } from './staging.ts';
+import { onFilm } from '../shared/slowmo.ts';
 import { Chase } from './chase.ts';
 import { Act2 } from './act2.ts';
 import { ACT2, LIGHT_OFF, TURNED } from '../shared/act2/chases.ts';
 import { act2, SCENES } from '../shared/act2/stage.ts';
 import { Door } from './door.ts';
-import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
+import { within } from '../shared/level/clearance.ts';
+import { struggleAt, struggling } from '../shared/level/struggle.ts';
 import { ACT1 } from '../shared/chases-act1.ts';
 import { Leaving } from '../shared/act1/left.ts';
-import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
+import type { ChaseAct, ChaseId, ChaseView, Stand } from '../shared/chases.ts';
 import { atDoor, DOOR_ID, doorRows, doorYaw } from '../shared/door.ts';
 import { catcher } from '../shared/level/throw.ts';
 import { Visit } from './visit.ts';
@@ -1854,29 +1856,34 @@ export class Room {
     const { x, z } = stage.marks[stage.start.you];
     if (!this.chase(id, player, { x, z, yaw: 0, room: stage.room, side: 1, far: 0 })) return false;
     this.staging = new Staging(stage, this.closed);
+    this.reeled = undefined;
     this.direct(this.moment as Chase, player);
     return true;
   }
   /** Every tick of it: where they are now, and what he says. */
+  private reeled?: { part: string; t: number };
   private direct(it: Chase, player: Session) {
     if (!this.staging) return;
-    const now = this.round.elapsed, view = it.view(), { opens } = this.staging.stage;
-    if (opens && view.part === opens.part && now - view.at >= opens.at && this.closed.includes(opens.door)) {
+    // (By the picture's time: in slow motion their ways, the leaves and what he says are slow too.)
+    const now = this.round.elapsed, film = onFilm({ tick: now, phase: 'playing', moment: it.view() }, now), view = film.state.moment as ChaseView, t = film.tick - view.at, { opens } = this.staging.stage;
+    const was = this.reeled?.part === view.part ? this.reeled.t : -Infinity, comes = (at: number) => t >= at - 1e-6 && was < at - 1e-6;
+    this.reeled = { part: view.part, t };
+    if (opens && view.part === opens.part && t >= opens.at && this.closed.includes(opens.door)) {
       this.staging.closed = this.closed = this.closed.filter((id) => id !== opens.door);
       // The scene has them on marks clear of its leaf: nobody is pushed aside by it afterwards.
       this.shutBefore = this.shutBefore?.filter((id) => id !== opens.door);
     }
-    for (const turn of this.staging.stage.turns ?? []) if (view.part === turn.part && now - view.at === turn.at && !view.waits) {
+    for (const turn of this.staging.stage.turns ?? []) if (view.part === turn.part && comes(turn.at) && !view.waits) {
       if (turn.what === 'water') { if (turn.on) this.water.set(turn.id, now); else this.water.delete(turn.id); }
       else if (turn.what === 'door') { this.staging.closed = this.closed = turn.on ? this.closed.filter((id) => id !== turn.id) : [...new Set([...this.closed, turn.id])]; if (turn.on) this.shutBefore = this.shutBefore?.filter((id) => id !== turn.id); }
       else this.dark = turn.on ? this.dark.filter((id) => id !== turn.id) : [...new Set([...this.dark, turn.id])];
     }
-    this.staging.tick(view, now);
+    this.staging.tick(view, film.tick);
     const { poses: { sebi, you }, eye, chose } = this.staging;
     if (it.stand && (it.stand.eye !== eye || it.stand.chose !== chose)) it.stand = { ...it.stand, eye, ...(chose ? { chose } : {}) };
     player.pose = { ...you };
-    this.litter.tick(view, now, sebi, you, this.closed);
-    this.sebi?.play(now, sebi, linesAt(view, now, !wet(roomAt(you), [...this.water.keys()])));
+    this.litter.tick(view, film.tick, sebi, you, this.closed);
+    this.sebi?.play(now, sebi, linesAt(view, comes, !wet(roomAt(you), [...this.water.keys()])));
   }
   /** M-130: act 1's three chases, once a round each, in a quiet minute while he is about his own business; two of them in act 2 as well. */
   private comedy() {
@@ -1915,7 +1922,9 @@ export class Room {
   private act2Plays(it: Chase, player: Session) {
     const view = it.view(), now = this.round.elapsed, sebi = this.sebi;
     if (!sebi || !act2(view)) return;
-    const { you, him, hides } = this.act2.place(view, now, player.pose, sebi.snapshot());
+    // (M-128: in slow motion their way through the room is slow too.)
+    const film = onFilm({ tick: now, phase: 'playing', moment: view }, now);
+    const { you, him, hides } = this.act2.place(film.state.moment as typeof view, film.tick, player.pose, sebi.snapshot());
     player.pose = you;
     sebi.stand(him, you);
     // They go through the doors as they come to them.

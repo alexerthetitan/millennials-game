@@ -40,22 +40,23 @@ export const STRUGGLE = { spareTicks: 20 * HZ } as const;
 export interface Way { word: ChaseWord; to: string; costs?: number }
 /** `next`, `to`: another part's name, or 'away': they got away and the scene is over. */
 export type Part =
-  /** Nothing to do. */
-  | { do: 'watch'; ticks: number; next: string }
+  /** Nothing to do. `slow`: slow motion from this tick to that, without a ring (shared/slowmo.ts). */
+  | { do: 'watch'; ticks: number; next: string; slow?: readonly [number, number] }
   /** Two words, left and right. No answer in time: `silent` (0 left, 1 right). */
   | { do: 'choose'; ticks: number; ways: readonly [Way, Way]; silent: 0 | 1 }
   /** Presses at `marks` ticks into the part; several lists: the next time round another one, never by chance. */
-  | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** M-130: so many ticks after a missed mark until it has hit them: caught waits for that. */ lands?: number; /** Another way on when one was missed. */ missed?: string }
-  /** Hold from `from` to the end and do not let go. */
-  | { do: 'hold'; ticks: number; word: ChaseWord; from: number; next: string };
+  | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** M-130: so many ticks after a missed mark until it has hit them: caught waits for that. */ lands?: number; /** Another way on when one was missed. */ missed?: string;
+    /** Slow motion while a ring closes (shared/slowmo.ts). */ slow?: true; /** M-130: `ticks`, `marks` and `lands` are the film's: it takes as much longer as the picture is slow. */ film?: true }
+  /** Hold from `from` to the end and do not let go. `slow`: slow motion as long as they are asked to and do not. `film`: as above. */
+  | { do: 'hold'; ticks: number; word: ChaseWord; from: number; next: string; slow?: true; film?: true };
 export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; /** Another one, by the part they were caught in. */ caughtIn?: Readonly<Record<string, string>>; parts: Readonly<Record<string, Part>> }
 
 export const CHASES: Record<ChaseId, ChaseScript> = {
   // He has them by the arm. A few seconds only: it may come several times in a game.
   struggle: { first: 'held', caught: 'taken', parts: {
-    held: { do: 'press', ticks: 88, word: 'pull', marks: [[26, 50, 74], [26, 48, 76], [30, 54, 76]], next: 'loose' },
-    loose: { do: 'watch', ticks: 12, next: 'away' },
-    taken: { do: 'watch', ticks: 26, next: 'away' },
+    held: { do: 'press', ticks: 82, word: 'pull', marks: [[26, 50, 74], [26, 48, 76], [30, 54, 76]], next: 'loose', slow: true },
+    loose: { do: 'watch', ticks: 26, next: 'away' },
+    taken: { do: 'watch', ticks: 34, next: 'away' },
   } },
   ...ACT1_CHASES,
   // M-115a: he stands over the thermostat with the hammer up. A hand on it gets the hammer; a push at the right moment has him over the chair,
@@ -87,7 +88,7 @@ export const CHASE = {
 } as const;
 
 /** Where it is played: on the floor of `room`, `side` 1 or -1 the one the camera stands on (`far` metres), for a chase that has no place of its own. */
-export interface Stand { x: number; z: number; yaw: number; room: RoomId; side: 1 | -1; far: number;
+export interface Stand { x: number; z: number; yaw: number; room: RoomId; side: 1 | -1; far: number; /** Less floor than it would take: the way off is cut short. */ short?: true; /** No room for the camera to go with them: it only turns after them. */ still?: true;
   /** M-130: its own camera, `side` and `far` do not count. */ eye?: Eye; /** The part they chose. */ chose?: string }
 export interface Frame { x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number }
 /** One shot, from tick `since` on. Another `key` is a cut. `to`: it creeps there in `ticks`. `room`: it stands in another one than the scene. */
@@ -107,13 +108,19 @@ export interface ChaseView {
   /** The choice made: 0 left, 1 right. */
   picked?: 0 | 1;
   /** The presses of this part: at which tick, how it went, and since which tick that is known. */
-  marks?: { at: number; hit?: boolean; said?: number }[];
+  marks?: { at: number; hit?: boolean; said?: number; /** Its ring slows the picture down. */ slow?: true }[];
   /** M-123, after a return: a press may be so many ticks further off than DANGER says. */
   eased?: number;
   held?: true;
+  /** A slow part to hold in: from when to when they did not hold (no `to`: they still do not). */
+  asks?: { from: number; to?: number }[];
   /** Their phone is gone, it waits. */
   waits?: true;
   end?: { tick: number; won: boolean };
+  /** Ticks the picture had fallen behind when this part began: slow motion before it (shared/slowmo.ts). */
+  lost?: number;
+  /** The presses of the part before this one: where they had got to when it began. */
+  before?: ChaseView['marks'];
 }
 /** From the chased player's page. `at`: the tick their picture showed. */
 export interface ChaseAct { part: string; at: number; pick?: 0 | 1; hold?: boolean }
