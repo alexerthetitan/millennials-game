@@ -5,7 +5,10 @@
 // clothes and forearms follow the pose (driver.ts).
 // The world keeps the capsule until this is in, and for good if it fails to load.
 import * as THREE from 'three';
+import { PARTING } from '../constants.ts';
+import type { SlapClip } from '../players/slaps.ts';
 import { createCuff } from './cuff.ts';
+import { createSleeve, PULL_SECONDS, pullClip, pulling, SCRATCHES } from './sleeve.ts';
 import { hideThighs } from './thighs.ts';
 import { createArms, WORKED } from '../characters/arms.ts';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
@@ -56,6 +59,8 @@ export interface SebiLook {
   /** M-140: the film of the ear in his hand (cuff.ts). */
   strip?: boolean;
   listen?: boolean;
+  /** M-162: his sleeve is down over the scratches. */
+  sleeve?: boolean;
   /** M-131: he goes on talking, but not with his hands: they belong to a chase. */
   handsBusy?: boolean;
   /** Upside down on the ceiling (M-029): his face turns up to the lens. */
@@ -196,7 +201,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   root.name = 'sebi-model';
   // In the rest pose still.
   hideThighs(model);
-  const settle = createDriver(model), sides = createSides(model), cuff = createCuff(model), standing = new Map<string, THREE.Quaternion>();
+  const settle = createDriver(model), sides = createSides(model), cuff = createCuff(model), sleeve = createSleeve(model), standing = new Map<string, THREE.Quaternion>();
   const spots = new Map<string, THREE.Vector3>();
   model.traverse((o) => { if ((o as THREE.Bone).isBone) { standing.set(o.name, o.quaternion.clone()); spots.set(o.name, o.position.clone()); } });
   // glTF faces +z; the game's actors face -z.
@@ -214,9 +219,9 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       const material = mesh.material as THREE.MeshStandardMaterial;
       worn.add(material);
       const part = PARTS[material.name];
-      if (!part) console.warn(`sebi: a material nobody knows, ${material.name}`);
-      mesh.castShadow = !part?.inside;
-      if (part?.inside) mesh.userData.noCast = true;
+      if (!part && material.name !== SCRATCHES) console.warn(`sebi: a material nobody knows, ${material.name}`);
+      mesh.castShadow = !part?.inside && material.name !== SCRATCHES;
+      if (!mesh.castShadow) mesh.userData.noCast = true;
       // The lashes: one pass (both sides of a see-through mesh would be drawn in two, with a change of shader each).
       material.forceSinglePass = true;
       // The skinned bounds lag the pose (a raised arm, the ceiling): never culled by a stale box. (The TV draws him
@@ -317,6 +322,9 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
 
   // Talking.
   let lineId = '', seed = 1, asked = 0;
+  /** M-162: when he starts to pull his sleeve down (performance.now() ms), and with what. */
+  let tug = -Infinity, tugs: SlapClip = [];
+  void pullClip().then((clip) => { tugs = clip; });
   let plan: Plan | undefined, planStart = 0, cues: Cue[] | undefined, lineEnd = 0, fakeNext = 0, fakeShape = 'X';
   let variantNow: 'normal' | 'horror' = 'normal';
   let blinkAt = 0, blinkT = -1;
@@ -329,7 +337,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   /** M-061: the bones the slap turned last frame, as they were. */
   const under = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
   const goal = new THREE.Quaternion();
-  function overlay({ clip, t, weight, reach = 1, rise = 0 }: SlapPose) {
+  function overlay({ clip, t, weight, reach = 1, rise = 0 }: Pick<SlapPose, 'clip' | 't' | 'weight' | 'reach' | 'rise'>) {
     for (const { bone: name, what, at } of clip) {
       const bone = bones[name];
       if (!bone || weight < .001) continue;
@@ -497,6 +505,10 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
         turnBone(model, bones.Neck, 0, 34 * listenW, 0);
         turnBone(model, bones.Head, 0, 38 * listenW, 8 * listenW);
       }
+      // M-162: his sleeve.
+      const tugged = (now - tug) / 1000, tugging = tugged < PULL_SECONDS && !look.slap && !look.ear && !look.carry && !look.cower, tugAt = pulling(tugged);
+      if (tugging) overlay({ clip: tugs, t: tugAt.at, weight: tugAt.weight });
+      sleeve(tugging ? tugAt.down : look.sleeve ? 1 : 0, !possessed);
       // M-061: his slap over all of that. M-072: the walk by the ear first, so it is there already when the slap fades.
       for (let it = look.slap; it; it = it.over) overlay(it);
       // M-068: his eyes and head to a player, his feet on the floor, over every pose of this frame. The poses that turn his head
@@ -518,7 +530,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       } else sides.pose();
       settle();
       // M-066: what his hands hold: the thermostat. (The slap, the ear walk and the hammering bring their own fingers.)
-      fingers.lay(dt, look.slap ? look.slap.work?.holds : look.carry ? { Left: 'Grip', Right: 'Grip' } : look.smash ? { Right: 'Grip' } : {});
+      fingers.lay(dt, look.slap ? look.slap.work?.holds : look.carry ? { Left: 'Grip', Right: 'Grip' } : look.smash || tugging && tugAt.weight > .5 ? { Right: 'Grip' } : {});
       // Mouth: the cue at this moment; a line with no cues opens and closes on a rough syllable rhythm.
       let shape = 'X';
       if (cues && now < lineEnd) {
@@ -586,6 +598,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // The same line again (re-timed to its sound): the same gestures, only shifted.
       if (id !== lineId) seed = (Math.random() * 1e9) | 0;
       lineId = id;
+      if (id === PARTING.line) tug = start + PARTING.pull * 1000;
       const mine = ++asked;
       void lipsync(variant).then((all) => {
         // A newer line (or re-timing) came while this one's cues loaded.
