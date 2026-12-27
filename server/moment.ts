@@ -2,18 +2,26 @@
 import { HZ, type Character } from '../shared/constants.ts';
 import { MOMENT, type MomentKind, type MomentView } from '../shared/moment.ts';
 
+/** What a kind has of its own, over MOMENT. */
+type Rules = Partial<Record<'start' | 'tap' | 'ticks' | 'afterTicks' | 'lostTicks', number>>;
+
 export class Moment {
-  bar: number = MOMENT.start;
+  bar: number;
   end?: MomentView['end'];
   private thrust?: number;
   /** Who has tapped, when last, and the taps they have left. */
   private readonly hands = new Map<Character, { left: number; at: number }>();
-  /** `strength`: how hard he pulls: 1 as in MOMENT, less is easier. */
+  /** `strength`: how hard he pulls: 1 as in MOMENT, less is easier, 0 not at all. */
   readonly kind: Exclude<MomentKind, 'door'>;
   readonly since: number;
   readonly who?: Character;
   private readonly strength: number;
-  constructor(kind: Exclude<MomentKind, 'door'>, since: number, who?: Character, strength = 1) { this.kind = kind; this.since = since; this.who = who; this.strength = strength; }
+  private readonly rules: Required<Rules>;
+  constructor(kind: Exclude<MomentKind, 'door'>, since: number, who?: Character, strength = 1, rules: Rules = {}) {
+    this.kind = kind; this.since = since; this.who = who; this.strength = strength;
+    this.rules = { start: MOMENT.start, tap: MOMENT.tap, ticks: MOMENT.ticks, afterTicks: MOMENT.afterTicks, lostTicks: rules.afterTicks ?? MOMENT.lostTicks, ...rules };
+    this.bar = this.rules.start;
+  }
 
   tap(who: Character, now: number) {
     if (this.end) return;
@@ -24,24 +32,24 @@ export class Moment {
     if (hand.left < 1) return;
     hand.left--;
     const pulling = [...this.hands.values()].filter((h) => now - h.at <= MOMENT.idleTicks).length;
-    this.bar = Math.min(1, this.bar + MOMENT.tap / pulling);
+    this.bar = Math.min(1, this.bar + this.rules.tap / pulling);
   }
 
   /** Every tick; true once: it has just been decided. */
   tick(now: number) {
     if (this.end) return false;
     const his = this.strength, t = now - this.since;
-    if (this.bar < 1) {
+    if (this.bar < 1 && his) {
       this.bar -= MOMENT.pull * his / HZ;
       if (t > 0 && t % MOMENT.thrustTicks === 0) { this.bar -= MOMENT.thrust * his; this.thrust = now; }
     }
     const won = this.bar >= 1;
-    if (!won && this.bar > 0 && t < MOMENT.ticks) return false;
+    if (!won && (this.bar > 0 || !his) && t < this.rules.ticks) return false;
     this.bar = won ? 1 : Math.max(0, this.bar);
     this.end = { tick: now, won };
     return true;
   }
-  over(now: number) { return !!this.end && now >= this.end.tick + (this.end.won ? MOMENT.afterTicks : MOMENT.lostTicks); }
+  over(now: number) { return !!this.end && now >= this.end.tick + (this.end.won ? this.rules.afterTicks : this.rules.lostTicks); }
 
   view(): MomentView {
     return { kind: this.kind, since: this.since, bar: Math.round(this.bar * 100) / 100, ...(this.who ? { who: this.who } : {}),

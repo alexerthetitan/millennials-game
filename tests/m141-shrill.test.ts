@@ -30,8 +30,9 @@ const ALLOWED: Record<string, string> = {
   'shared/granny/audio/show.m4a': 'her TV show: people singing and talking; its single high tones are out',
   'shared/audio/arcade/tune.m4a': 'the old PC game\'s tune (M-125): its first note is 1.56 kHz for .18 s',
   'shared/audio/sfx/thermostatRip.m4a': OLD, 'shared/audio/sfx/radiatorTurn.m4a': OLD, 'shared/audio/sfx/doorOpen.m4a': OLD, ratRun: OLD, tvOff: OLD,
+  'shared/audio/horror/ratSting.m4a': 'the washing machine\'s rat (M-129): Xer chose the sharp one, for this scare only',
   'shared/audio/sfx/saxTune1.m4a': 'the saxophone, approved by Xer (M-126)', 'shared/audio/sfx/saxSquawk.m4a': 'the saxophone, approved by Xer (M-126)',
-  'shared/audio/sfx/faceRoach.m4a': CHOSEN, 'shared/audio/sfx/skitter.m4a': CHOSEN,
+  'shared/audio/sfx/faceRoach.m4a': CHOSEN, 'shared/audio/sfx/skitter.m4a': CHOSEN, 'shared/audio/sfx/bugRustle.m4a': CHOSEN,
   'shared/santas/film/sound.m4a': 'the carol, approved by Xer (M-127)',
 };
 

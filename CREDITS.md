@@ -16,5 +16,5 @@ Sources that must be named, or that limit what may be done with the game. They a
 - The carol is a commercial recording and some of the sounds are library previews: for private play only. **Replace them before the game is published.**
 
 ## The scare's hit, hammer, ghosts' signal, glitter, rats and roaches (M-141)
-- shared/audio/horror/hit.m4a, sfx/hammerSmash, hammerBlow, ghostPing, ratRun, and the hit in the lost game's film: library previews, for private play only. **License or replace them before the game is published.**
-- sfx/glitter, faceRoach, skitter: made with Magnific.
+- shared/audio/horror/hit.m4a, sfx/hammerSmash, hammerBlow, ghostPing, ratRun, ratPatter, and the hit in the lost game's film: library previews, for private play only. **License or replace them before the game is published.**
+- sfx/glitter, faceRoach, skitter, bugRustle: made with Magnific.

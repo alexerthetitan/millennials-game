@@ -253,6 +253,8 @@ export function createWindows(root: THREE.Object3D) {
       for (const w of list) for (const { mesh, whole } of w.panes) { mesh.geometry = whole; whole.dispose(); }
       for (const geometry of made) geometry.dispose();
     },
+    /** How far the kitchen's blind is up: 0 to 1. */
+    get rolled() { return Math.max(0, rolled); },
     /** For the tests. */
     list,
   };

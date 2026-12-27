@@ -22,6 +22,7 @@ import { FINALE } from '../shared/finale.ts';
 import { aim as aimFilm, blackOut, chaseOf, flowing, shotOf } from '../shared/moment.ts';
 import { hammerOf } from '../shared/players/moves.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
+import { BENT, bentAt, CUTS, DRUM_LOOK, flinchAt, flowTick, leanAt, LANDS, VERMIN } from '../shared/vermin.ts';
 import { listening } from '../shared/door.ts';
 import { watchStill } from './still.ts';
 import { createChaseBar } from '../shared/chasebar.ts';
@@ -218,7 +219,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const eerie = createHaunt(), house = createHouseSound();
   /** M-116: where this page's ear is drawn. */
   let ear = { x: 0, z: 0 };
-  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'skitter', 'faceRoach', 'ratRun');
+  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'skitter', 'faceRoach', 'ratRun', 'bugRustle', 'ratPatter');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
@@ -645,7 +646,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || gripping() || rooted || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || pc.playing || latest.paused || latest.moment || !menu.hidden || upright() || document.hidden
+    if (!online || gripping() || rooted || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || pc.playing || latest.paused || latest.moment || latest.vermin?.film && washing() || latest.vermin?.brush && brushing() || !menu.hidden || upright() || document.hidden
       || standStill(latest.stairs?.lift, latest.tick)) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
@@ -916,6 +917,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
         if (e.code === 'KeyE') { moment.hit(); choices.hit(); } else if (e.code === 'KeyA' || e.code === 'ArrowLeft') choices.pick(0); else if (e.code === 'KeyD' || e.code === 'ArrowRight') choices.pick(1);
         return;
       }
+      if (latest.vermin?.film && washing() || latest.vermin?.brush && brushing() && !e.code.startsWith('Digit')) { if (e.code === 'KeyE') moment.hit(); return; }
       if (blind() && !(e.code === 'KeyE' && swing())) return;
       const letters = performance.now() - sheetAt > 600;
       // M-028: a vote card up (and no lecture sheet of your own): the digits vote.
@@ -995,7 +997,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     },
   });
   /** M-115a: the film camera and its bar; the whole page is the button. */
-  const moment = createMomentBar(root, { words: { hammer: controls.pull, door: controls.push }, ...(desktop ? { key: 'E' } : {}), tap() { if (online) { socket.emit('tap', drawnTick); navigator.vibrate?.(12); } return online; } });
+  const moment = createMomentBar(root, { words: { hammer: controls.pull, door: controls.push, brush: controls.brush }, ...(desktop ? { key: 'E' } : {}), tap() { if (online) { socket.emit('tap', drawnTick); navigator.vibrate?.(12); } return online; } });
   /** The tick of the picture in front of them. */
   let drawnTick = 0;
   /** M-115b: he listens: whoever moves is heard, whoever touches the page too (the moment's own tap). */
@@ -1003,6 +1005,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   watchStill(listens, () => { if (online) socket.emit('tap', drawnTick, true); }, controller.signal, desktop);
   /** M-128: the choices and presses of a chase: this page's when its player is the one chased. */
   const choices = createChaseBar(root, chaseWords, { keys: desktop, send(what) { if (online) { socket.emit('chase', what); if (what.hold !== false) navigator.vibrate?.(12); } return online; } });
+  /** M-129: the cockroaches are on this player. */
+  function brushing() { const it = latest.vermin?.brush; return it?.who === me ? it : undefined; }
+  /** M-129: they are at the washing machine. */
+  function washing() { const it = latest.vermin?.film; return it?.who === me ? it : undefined; }
+  const wrapped = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), clamp = (a: number, most: number) => Math.max(-most, Math.min(most, a));
+  /** Their eyes meanwhile: how far down, up again and jolted already; which way they looked as they opened it. */
+  const bend = { since: -1, down: 0, up: 0, yaw: 0, pitch: 0, hit: false };
   const interval = setInterval(send, TICK_MS);
 
   const lag = lateness();
@@ -1030,7 +1039,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (carol.on && !filmed) { yaw = -Math.PI / 2; pitch = 0; }
     if ((snatch.on || itself.on || carol.on) && !filmed) { reset(); voice.hush(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); pc.clear(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
     // M-115a: every screen goes to the film camera: whatever was held or open is let go.
-    if (state.moment && !latest.moment) { reset(); if (!desktop) sheet.close(); pad.close(); pc.clear(); tip.hidden = true; }
+    if (state.moment && !latest.moment || state.vermin?.film?.who === me && !washing() || state.vermin?.brush?.who === me && !brushing()) { reset(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); pc.clear(); tip.hidden = true; }
     // M-081. (His face may come before the blood.)
     if (!last) dark.update(state, me, roundNow(), { held: grab.held, at: seen ? roundNow() + (omens.bloody ? HIT.grab * 1000 : 0) : undefined, calm: !!state.calm || !!state.noScares, late: late / 1000 });
     const mine = state.players.find((p) => p.character === me)!;
@@ -1240,13 +1249,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (!pressing) pin = undefined;
     aim = pin && !pin.live ? { yaw: pin.yaw, pitch: pin.pitch } : { yaw, pitch };
     const faces = aim.yaw, chased = latest.sebi?.target === me;
-    dot.hidden = held || ghost || !!hidden;
+    dot.hidden = held || ghost || !!hidden || !!washing();
     // The dot is the middle of the picture; the target is the best usable object around it. Hidden, the only action is to
     // come out: no outline, USE stays live.
     const kind = picked === undefined ? undefined : pocket[picked];
-    const options = held || ghost || inside || seat ? [] : allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying,
+    const busy = latest.vermin?.film ? VERMIN.washer : undefined;
+    const options = held || ghost || inside || seat || washing() ? [] : allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying,
       me: me ?? undefined, act: latest.act, red: latest.red, sebi: approachable(latest.sebi) && !latest.finale && !latest.players.find((p) => p.character === me)?.talkRest ? latest.sebi : undefined, heat: latest.heat,
-      items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs, closed: latest.closed, lockup: latest.lockup });
+      items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs, closed: latest.closed, lockup: latest.lockup, busy });
     // M-030 step 2: a held valve stays the target while it is still one in front (the server counts on it the same way).
     // M-091: and so does everything else that was pressed.
     // M-119: the aerial stays in their hand whichever way they turn.
@@ -1259,11 +1269,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (!closedOne && selected?.kind === 'radiator' && pressing && pin?.live) stuck = -Infinity;
     if (closedOne && !pressing) { stuck += Math.min(250, looked - stuckAt); if (stuck > STUCK_MS) hint('radiator'); }
     stuckAt = looked;
-    if (selected?.kind === 'pick') hint(desktop ? 'itemKey' : 'item');
+    if (selected?.kind === 'pick' && !brushing()) hint(desktop ? 'itemKey' : 'item');
     // M-030 step 5: a full bag in front of an item says so (it used to be a grey "USE").
     const full = !selected && !held && !ghost && !hidden && !seat && pocket.length >= ITEMS.slots
       && allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying, me: me ?? undefined, act: latest.act, red: latest.red, heat: latest.heat,
-        items: latest.items, selected: kind, stairs: latest.stairs, closed: latest.closed })[0]?.kind === 'pick';
+        items: latest.items, selected: kind, stairs: latest.stairs, closed: latest.closed, busy })[0]?.kind === 'pick';
     // M-055: Baia 2, locked: it gives from inside and from the hall.
     forcing = selected?.kind === 'door' && selected.id === LOCKUP.room && !!latest.lockup?.shut && !hidden && !held && !inRed(player) && !onStairs(player)
       && [LOCKUP.room as string, 'hall'].includes(roomAt(player));
@@ -1290,6 +1300,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       && maySlap(latest, me, { ...player, yaw: faces }, friend.character) ? friend.character : undefined;
     // M-073: last of all a seat. Not between two slaps: a friend on their feet comes before it.
     if (!options.length && !selected && !action && !full && !held && !ghost && !hidden && !standing) selected = seating(player);
+    // M-129: with an arm in the washing machine there is nothing else to do.
+    if (latest.vermin?.film && washing()) { selected = action = cheek = undefined; prying = forcing = false; }
     // M-091: something else than what was pressed: nothing, until the finger is up.
     const does = [selected && nameOf(selected), action?.kind, action && picked, cheek].join();
     if (!pin) doing = does;
@@ -1412,13 +1424,15 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // (Of the picture's own state, not the latest: the cut and the bodies come together.)
     const shot = shotOf(state, world.reel ?? flow, false);
     world.clearStools(!!shot?.key.startsWith('hammer'));
-    moment.frame(latest.moment, !!shot);
+    const brush = brushing();
+    moment.frame(latest.moment ?? (brush && state.tick >= brush.since + VERMIN.climbTicks ? brush : undefined), !!shot);
     choices.frame(chaseOf(latest.moment), state.tick, latest.moment?.who === me);
     if (shot ? lens === undefined : lens !== undefined) {
       root.classList.toggle('in-moment', !!shot);
       if (shot) lens = camera.fov; else { camera.fov = lens!; lens = undefined; camera.updateProjectionMatrix(); }
     }
-    const pinned = gripped ?? mine ?? (shot && !ghost ? latest.players.find((p) => p.character === me)
+    const atIt = state.vermin?.film?.who === me && !ghost ? state.vermin.film : undefined, theirs = atIt && state.players.find((p) => p.character === me);
+    const pinned = gripped ?? mine ?? theirs ?? (shot && !ghost ? latest.players.find((p) => p.character === me)
       // The server has them at the thermostat already, the picture cuts there a moment later: until then the eye stays.
       : latest.moment?.kind === 'hammer' && latest.moment.who === me && latest.phase === 'playing' && !ghost ? stood : undefined);
     const puzzle = state.stairs?.puzzle, grip = !ghost && puzzle?.kind === 'adverts' && puzzle.granny.grip, prey = grip && state.players.find((p) => p.character === grip.who);
@@ -1443,7 +1457,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       gaze.atX = player.x + gaze.x * (1 - way);
       gaze.atZ = player.z + gaze.z * (1 - way);
     }
-    const tugged = ghost || shot ? undefined : world.ear;
+    const tugged = ghost || shot || atIt ? undefined : world.ear;
     if (!tugged) drag = undefined;
     else {
       if (!drag) { const off = Math.atan2(player.x - tugged.at.x, player.z - tugged.at.z) - yaw; drag = { yaw: Math.atan2(Math.sin(off), Math.cos(off)), pitch: -pitch, k: 0 };
@@ -1456,7 +1470,22 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       const off = Math.atan2(player.x - tugged.at.x, player.z - tugged.at.z) - yaw;
       yaw += Math.atan2(Math.sin(off), Math.cos(off)) * (latest.calm ? 0 : tugged.led) * (1 - Math.exp(-span * 6));
     }
+    // M-129: down to the drum with their hand in it, and up again after the rat. They still look about, a little.
+    const into = atIt ? (flowTick(state.tick, night) - atIt.since) / HZ : 0, bent = atIt && bentAt(into);
+    if (atIt && bend.since !== atIt.since) Object.assign(bend, { since: atIt.since, down: 0, up: 0, yaw: wrapped(DRUM_LOOK.yaw - yaw), pitch: DRUM_LOOK.pitch - pitch, hit: false });
+    if (bent) {
+      yaw += bend.yaw * (bent.down - bend.down) + wrapped(VERMIN.after.yaw - DRUM_LOOK.yaw) * (bent.up - bend.up);
+      pitch += bend.pitch * (bent.down - bend.down) - DRUM_LOOK.pitch * (bent.up - bend.up);
+      Object.assign(bend, bent);
+      if (bent.down === 1 && !bent.up) { yaw = DRUM_LOOK.yaw + clamp(wrapped(yaw - DRUM_LOOK.yaw), BENT.turn); pitch = DRUM_LOOK.pitch + clamp(pitch - DRUM_LOOK.pitch, BENT.nod); }
+      if (into >= CUTS.leap + LANDS && !bend.hit) { bend.hit = true; navigator.vibrate?.([160, 40, 90]); }
+    }
+    // It ended before the rat was gone (the line dropped, act 3 began): the head comes up again by itself.
+    if (!atIt && bend.down > bend.up) { const up = Math.min(bend.down - bend.up, span * 2.5); pitch -= DRUM_LOOK.pitch * up; bend.up += up; }
+    const stoop = bent ? bent.down * (1 - bent.up) : 0;
     const own = { x: gaze.atX, y: EYE_HEIGHT + (SEAT.eyes - EYE_HEIGHT) * lowness(now), z: gaze.atZ, yaw, pitch };
+    // (Closer still while they search.)
+    if (stoop) { const lean = leanAt(into); own.x += (BENT.x + lean - own.x) * stoop; own.y += (BENT.y - lean - own.y) * stoop; own.z += (BENT.z - own.z) * stoop; }
     // His check of this very place: the head follows his to the crack.
     const at = latest.sebi?.check, near = hidden && at && at.phase !== 'coming' && at.spot === hidden ? state.sebi : undefined;
     const den = away.frame(roundNow(), ghost ? undefined : hidden, world.nook, own,
@@ -1468,7 +1497,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       camera.lookAt(tx, CAMERA.aimHeight, tz);
     } else {
       // A leaf 2 cm from the eye must not be cut open.
-      const cut = den.nook ? .01 : NEAR;
+      const cut = den.nook || atIt ? .01 : NEAR;
       if (camera.near !== cut) { camera.near = cut; camera.updateProjectionMatrix(); }
       // M-081: pulled down by the ear; then on the floor, and up from it.
       const pull = den.nook ? 0 : see.pull;
@@ -1480,8 +1509,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
         const dx = tugged.at.x - player.x, dz = tugged.at.z - player.z, by = PULLED.near * mild * (tugged.pull + tugged.tug * .3) / (Math.hypot(dx, dz) || 1);
         camera.position.x += dx * by; camera.position.z += dz * by;
       }
-      const push = tilt.at(now), jolt = blood.shake(roundNow());
-      camera.rotation.set(den.view.pitch * (1 - see.down) + push.pitch + jolt.pitch, den.view.yaw, push.roll + jolt.roll + aside + FLOOR.pull * pull + FLOOR.roll * see.down, 'YXZ');
+      const push = tilt.at(now), jolt = blood.shake(roundNow()), hit = !atIt || latest.calm ? 0 : flinchAt(into);
+      camera.rotation.set(den.view.pitch * (1 - see.down) + push.pitch + jolt.pitch + hit, den.view.yaw, push.roll + jolt.roll + aside + FLOOR.pull * pull + FLOOR.roll * see.down, 'YXZ');
     }
     updateAim(player, now);
     valve();
@@ -1499,7 +1528,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     tone(renderer);
     // M-105: over their own face, on floor 3.
     const taken = blind() || snatched() || pollOpen || pad.open || sheetOpen || leaf.open || pc.open || held || !!hidden || announcer.open;
-    crawl.frame(camera, night / 1000, { puzzle: latest.stairs?.floor === 3 && latest.phase === 'playing' && !latest.noScares && !ghost ? latest.stairs.puzzle : undefined, eye: { x: player.x, z: player.z, yaw },
+    crawl.frame(camera, night / 1000, { brush: brush && { on: !brush.end && state.tick - brush.since > HZ, left: 1 - brush.bar }, puzzle: latest.stairs?.floor === 3 && latest.phase === 'playing' && !latest.noScares && !ghost ? latest.stairs.puzzle : undefined, eye: { x: player.x, z: player.z, yaw },
       free: !taken && !black && !den.nook && !latest.paused && latest.sebi?.target !== me && !(latest.stairs?.mistake?.kind === 'lock' && latest.tick - latest.stairs.mistake.tick < RATS.darkTicks) });
     if (black) { renderer.clear(); drawn = 0; } else if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else renderer.render(world.scene, camera);
     guest?.removeFromParent();

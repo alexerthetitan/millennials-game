@@ -25,6 +25,8 @@ put(S / 'glitter.m4a', band(take('glitter-1.mp3', 0, 1.4), 0, 6000), -20.7)
 put(S / 'ratRun.m4a', take('animal-rat-run-trample-fast-scrape-03', 0, 2.4), -26, .3, .35)  # every torch dies first
 roaches = band(take('roaches-1.mp3', 0, 2.4), 0, 6000)
 put(S / 'faceRoach.m4a', roaches[:int(1.9 * R)], -32); put(S / 'skitter.m4a', roaches[:int(.8 * R)], -33, .15)
+# M-129's scenes: the cockroaches on one's clothes (once a second), the rat over the floor (twice a second).
+put(S / 'bugRustle.m4a', roaches[int(.6 * R):int(1.65 * R)], -33, .1); put(S / 'ratPatter.m4a', take('animal-rat-run-trample-fast-scrape-03', 0, .52), -34, .06)
 TAPS = 48
 def fir(a, y):
     n, N = len(a) + TAPS, 1 << 18
