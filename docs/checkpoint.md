@@ -1,9 +1,9 @@
-# Run (2026-12-27): M-149 surfaces that look real · built, reviewed, waits for Xer's yes on the pictures
+# Run (2026-12-27): M-149 surfaces that look real · Xer chose the strong version with weaker grime by day; review, bots and the join are left
 Branch card/m-149 (logs/.wt/m-149), local main 6259aeea joined. Not in main, not pushed. Choices: docs/DECISIONS.md, M-149.
 - Steps 1 to 5 DONE (grain with relief, large patches, wear, no shine in dark corners, clear coat). Steps 6 and 7 (rounded edges, parallax) not done, reasons in DECISIONS.
 - DONE: npm run check, bots 30 of 30, Opus review (5 faults, repaired), TV speed. Pictures: logs/m149/g-*.jpg. Tools: logs/m149 (run.sh, look.ts, perf.sh, pages.sh).
-- Version B (?surfaces=strong, STRONG in shared/level/surfaces.ts) built, measured, not reviewed. Comparison: logs/m149/ab-*.jpg. Report: vault Codex/Reports/M-149.
-- NEXT: Xer chooses A or B; take the other one's code out, review B if chosen (its lamp reflection on the parquet is blotchy), bots, then the join into main.
+- 27 Dec: Xer chose ("ultima varianta"): the strong version, grime at 40 % by day (WEAR.day); the weak version and its switch are out. Comparison: logs/m149/ab-*.jpg, chosen: c4-*.jpg. Report: vault Codex/Reports/M-149.
+- NEXT: Opus review of the strong version, bots, main with M-146 (the coordinator sends the commit), torch pictures again, then send the head; the merge thread joins it into main.
 
 # Run (2026-12-25): M-131 the chases of act 2 · the RED DOOR is DONE, in local main (27 Dec), Xer's yes on 26 Dec ("ok 19 usa rosie"); the race is in the code but off (ACT2.plays), IN PROGRESS
 Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66) joined. Not pushed. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.

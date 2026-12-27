@@ -8,14 +8,14 @@ import {
 } from 'three/tsl';
 import type { ProbeBox } from '../level/probes.ts';
 import { AMBIENT, TONE } from '../level/look.ts';
-import { lampOf, sheetOf, SURFACE, SURFACES_OFF, skinOf, STRONG, WEAR, WORN, wornMap } from '../level/surfaces.ts';
+import { lampOf, sheetOf, SURFACE, SURFACES_OFF, skinOf, WEAR, WORN, wornMap } from '../level/surfaces.ts';
 import { shared } from './still.ts';
 import { EYES } from './torch.ts';
 
 type AnyNode = any;
 const grain = shared(1, () => SURFACE.grain.value), large = shared(1, () => SURFACE.large.value), wear = shared(1, () => SURFACE.wear.value),
   shine = shared(1, () => SURFACE.shine.value), coat = shared(1, () => SURFACE.coat.value);
-const newLook = shared(0, () => TONE.value), coatLevel = shared(1, () => TONE.value ? 1 : AMBIENT.horrorEnvironment);
+const newLook = shared(0, () => TONE.value), /* by day less grime, or white walls look mouldy */ dayDirt = shared(1, () => TONE.value ? WEAR.day : 1), coatLevel = shared(1, () => TONE.value ? 1 : AMBIENT.horrorEnvironment);
 
 /** The surface without its bumps, turned to the eye on the back of a two-sided one, as three does with normalView. */
 export const smoothView: AnyNode = negateOnBackSide(normalViewGeometry as AnyNode);
@@ -69,14 +69,14 @@ export function surface(material: THREE.MeshStandardNodeMaterial, source: THREE.
   const patch: AnyNode = moves ? float(0) : (texture(sheet, at.mul(.13).add(.37)) as AnyNode).a.sub(.5).toVar();
   // Wear, from the flat seen from above. The red room is a copy 30 m further (apartment.ts RED), with the same materials.
   const home: AnyNode = vec3(p.x.greaterThan(29).select(p.x.sub(30), p.x), p.y, p.z), from: AnyNode = home.xz.div(WORN.metres), worn: AnyNode = (texture(wornMap(), from) as AnyNode).toVar();
-  const floor: AnyNode = (normalWorldGeometry as AnyNode).y.greaterThan(.9).and(p.y.lessThan(.06)).select(float(1), 0).toVar(), smear: AnyNode = STRONG && !moves ? (texture(sheet, at.mul(1.1)) as AnyNode).a.sub(.5).toVar() : float(0), noise: AnyNode = patch.mul(2.2).add(STRONG ? .75 : .6).add(smear.mul(2.6)).clamp();
+  const floor: AnyNode = (normalWorldGeometry as AnyNode).y.greaterThan(.9).and(p.y.lessThan(.06)).select(float(1), 0).toVar(), smear: AnyNode = !moves ? (texture(sheet, at.mul(1.1)) as AnyNode).a.sub(.5).toVar() : float(0), noise: AnyNode = patch.mul(2.2).add(.75).add(smear.mul(2.6)).clamp();
   const hand: AnyNode = p.y.sub(WEAR.hand).div(WEAR.reach), below: AnyNode = p.y.lessThan(2).select(float(1), 0);
-  // Version B: soot over a radiator, dark corners.
-  const more: AnyNode = STRONG && !moves ? worn.a.mul(smoothstep(.6, .95, p.y)).mul(p.y.sub(.95).max(0).div(.45).negate().exp()).mul(WEAR.soot).add(worn.g.mul(worn.r.greaterThan(.3).select(float(1), 0)).mul(WEAR.corner)) : float(0);
+  // Soot over a radiator, dark corners.
+  const more: AnyNode = !moves ? worn.a.mul(smoothstep(.6, .95, p.y)).mul(p.y.sub(.95).max(0).div(.45).negate().exp()).mul(WEAR.soot).add(worn.g.mul(worn.r.greaterThan(.3).select(float(1), 0)).mul(WEAR.corner)) : float(0);
   const marks: AnyNode = moves ? below.mul(p.y.max(0).div(WEAR.low).negate().exp().mul(WEAR.foot))
     : below.mul(p.y.max(0).div(WEAR.low).negate().exp().mul(WEAR.foot).add(worn.b.mul(hand.mul(hand).negate().exp()).mul(WEAR.hands))).add(more);
-  const share: AnyNode = wear().mul(skin.wear), dirt: AnyNode = mix(marks, worn.r.mul(WEAR.dirt), floor).mul(noise).mul(share).toVar();
-  const walked: AnyNode = floor.mul(worn.g).mul(noise).mul(share).toVar();
+  const share: AnyNode = wear().mul(skin.wear), dirt: AnyNode = mix(marks, worn.r.mul(WEAR.dirt), floor).mul(noise).mul(share).mul(dayDirt()).toVar();
+  const walked: AnyNode = floor.mul(worn.g).mul(noise).mul(share).mul(dayDirt()).toVar();
 
   material.colorNode = (materialColor as AnyNode).mul(high.mul(skin.grain).mul(fine).add(1)).mul(patch.mul(2 * skin.large * WEAR.large).mul(large()).add(1))
     .mul(mix(vec3(1), vec3(.42, .36, .29), dirt)).mul(walked.mul(WEAR.walked).add(1));
@@ -84,7 +84,7 @@ export function surface(material: THREE.MeshStandardNodeMaterial, source: THREE.
     const steep: AnyNode = world(texel.rg.sub(.5).mul(2 * skin.relief).mul(fine));
     material.normalNode = (materialNormal as AnyNode).sub((cameraViewMatrix as AnyNode).transformDirection(steep.add(vec3(1e-6))).mul(steep.length())).normalize();
   }
-  material.roughnessNode = calm((materialRoughness as AnyNode).add(high.mul(-.06).mul(fine)).add(patch.mul(.18 * skin.large).mul(large())).add(dirt.mul(.6)).add(walked.mul(STRONG ? .4 : .16)).add(smear.mul(.16)).clamp(.04, 1));
+  material.roughnessNode = calm((materialRoughness as AnyNode).add(high.mul(-.06).mul(fine)).add(patch.mul(.18 * skin.large).mul(large())).add(dirt.mul(.6)).add(walked.mul(.4)).add(smear.mul(.16)).clamp(.04, 1));
   material.customProgramCacheKey = () => key() + '|surface:' + kind + (moves ? '|moves' : '') + (own ? '|own' : '') + (tv ? '|tv' : '');
 
   let relief: AnyNode = float(1);
