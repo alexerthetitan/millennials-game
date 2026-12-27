@@ -63,12 +63,13 @@ export function createShouldered(clip: (who: Catcher, name: string) => SlapClip 
   const carrying = createCarrying(clip), kept = new WeakMap<SlapClip, { down: SlapClip; turn: SlapClip; run: SlapClip }>();
   let since = 0, key = '';
   const seen = new Map<number, number>();
-  /** Down his front, back and round, and off: one after the other from where the lift had them standing. */
+  /** Down his front, back and round, and off: one after the other from where the lift had them standing. (The feet as they come down on
+   *  the floor: the lift flicks them, and backwards at this speed that was a snap.) */
   const escape = (up: SlapClip, turn: SlapClip, run: SlapClip) => {
     let it = kept.get(up);
     if (!it) {
       const [x, , z] = hipsAt(up, LOW), round = laid(turn, faces(up, LOW) - faces(turn, TURNS.from), TURNS.from, { x, z }), [ex, , ez] = hipsAt(round, TURNS.to);
-      kept.set(up, it = { down: up, turn: round, run: laid(run, faces(round, TURNS.to) - faces(run, 0), 0, { x: ex, z: ez }) });
+      kept.set(up, it = { down: up.map((track) => /^(Left|Right)(Foot|Toes)$/.test(track.bone) ? { ...track, at: () => track.at(LOW) } : track), turn: round, run: laid(run, faces(round, TURNS.to) - faces(run, 0), 0, { x: ex, z: ez }) });
     }
     return it;
   };
@@ -120,7 +121,7 @@ export function createShouldered(clip: (who: Catcher, name: string) => SlapClip 
       caught = { ...flat, clip: swung, t: 0, weight: 1, over: kicks };
     } else {
       const go = escape(first, turn, run), k = Math.min(1, Math.max(0, e - .06) / (DOWN - .06)), fell = HIGH + (LOW - HIGH) * (.35 * k + .65 * k * k), turning = TURNS.from + Math.max(0, e - DOWN) * TURNS.rate, off = DOWN + (TURNS.to - TURNS.from) / TURNS.rate - RUNS.in;
-      caught = { ...flat, clip: go.down, t: fell, weight: smooth(e / .12), over: { ...flat, clip: go.turn, t: Math.min(TURNS.to, turning), weight: smooth((e - DOWN + TURNS.in / 2) / TURNS.in), over: { ...flat, clip: go.run, t: Math.min(1, Math.max(0, e - off) * RUNS.rate), weight: smooth((e - off) / RUNS.in), over: kicks } } };
+      caught = { ...flat, clip: go.down, t: fell, weight: smooth(e / .2), over: { ...flat, clip: go.turn, t: Math.min(TURNS.to, turning), weight: smooth((e - DOWN + TURNS.in / 2) / TURNS.in), over: { ...flat, clip: go.run, t: Math.min(1, Math.max(0, e - off) * RUNS.rate), weight: smooth((e - off) / RUNS.in), over: kicks } } };
     }
     // (Free, his place goes back with his steps: theirs stays where they came down.)
     const free = e < 0 ? undefined : wrestled(stand, { ...story, t: loose! }, (n) => clip('sebi', n)), theirOn = free ? { ...free.on } : on;
