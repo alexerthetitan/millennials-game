@@ -1,3 +1,8 @@
+# Run (2026-12-27): M-162 two small signs in act 1 · DONE on its branch, waits for Xer's look at the scratches
+Branch card/m-162 (logs/.wt/m-162) from c5c7397b, not joined into main. Choices: docs/DECISIONS.md, M-162.
+- DONE: the line O3 (server/sebi.ts `parting`), scratches on the left forearm (shared/sebi/scratches.ts), tests/m162-parting.test.ts.
+- LEFT OUT: the pull of the sleeve, no motion fits. Pictures: logs/m162/c in the worktree.
+
 # Run (2026-12-27): M-149 surfaces that look real · DONE, in local main (27 Dec): the strong version with weaker grime by day, Xer's choice
 Branch card/m-149 (logs/.wt/m-149), choices: docs/DECISIONS.md, M-149.
 - Steps 1 to 5 DONE (grain with relief, large patches, wear, no shine in dark corners, clear coat). Steps 6 and 7 (rounded edges, parallax) not done, reasons in DECISIONS.

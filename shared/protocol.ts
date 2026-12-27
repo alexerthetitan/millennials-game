@@ -570,8 +570,6 @@ export interface SebiSnapshot extends Intent {
   state: SebiState;
   /** M-029 step 4: he is on the ceiling of `room`, staring at its camera; `zoom` while the TV fills the screen with it. */
   ceiling?: { room: RoomId; zoom: boolean };
-  /** M-162: his sleeve is down over the scratches on his forearm. */
-  sleeve?: true;
   /** M-032: a floor below, out of sight. */
   away?: boolean;
   /** M-053, floors 1 to 3: he is on the stairs on his way here (the warning), in the flat, or on his way off. */

@@ -2420,7 +2420,7 @@ export class Sebi {
     this.travel('Routine', this.destination);
   }
 
-  /** M-162: he has said PARTING.line; his sleeve is down over the scratches. Once a game: the room carries it over a checkpoint. */
+  /** M-162: he has said PARTING.line. Once a game: the room carries it over a checkpoint. */
   hinted = false;
   /** Setting off to another room, in the calm of act 1, somebody near: over his shoulder, once. No such moment before 10 °C: never. */
   private parting(world: World, now: number) {
@@ -2756,7 +2756,7 @@ export class Sebi {
     const sweep = this.sweep, stairs = this.state === 'Stairs';
     const haunt = this.haunt, here = haunt ? !stairs : sweep ? this.about : this.coming <= STAIRS.stepsTicks;
     const way = haunt && this.about ? haunt.sign?.way ?? haunt.way : undefined, door = this.leaf;
-    return { ...this.pose, ...(stairs && !here ? { away: true } : {}), ...(this.hinted ? { sleeve: true } : {}),
+    return { ...this.pose, ...(stairs && !here ? { away: true } : {}),
       ...(way ? { way } : {}), ...(door ? { door } : {}), ...(haunt?.far && this.lastTick - haunt.far.tick < 3 * HZ ? { far: haunt.far } : {}),
       ...(sweep && (here || way) ? { sweep: stairs && !sweep.going ? 'warn' as const : stairs || this.state === 'Leave' ? 'leave' as const : 'here' as const } : {}),
       ...(sweep && here && stairs && !haunt ? { steps: Math.round((sweep.going ? .7 * sweep.going / SWEEP.goneTicks : 1 - .7 * this.coming / SWEEP.warnTicks) * 100) / 100 } : {}), state: this.state, variant: this.variant, activity: this.destination.activity,

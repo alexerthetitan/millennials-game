@@ -182,7 +182,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
           : s === 'Lecture' || s === 'Debate' || s === 'EjectPlayer' ? 'annoyed' : 'calm',
         dark, near, carry: carry || !!has, ear: s === 'EjectPlayer' || s === 'LockUp' && leads, ceiling: up,
         cower: s === 'Flee' || zapped, smash: armed, filmed, strip: filmed && !!state.sebi?.grab?.film, listen: s === 'Watch' && speed < .2, slap,
-        possessed: horror, sleeve: sebi.sleeve, search: dark && LOOKING.has(s),
+        possessed: horror, search: dark && LOOKING.has(s),
         target: player && target, jumped, limp: wholeBody(slap),
       }, now);
       // M-115a: his hammer.
