@@ -1,7 +1,7 @@
 # Run (2026-12-27): M-128 the struggle on Sebi's shoulder · SKETCH, Alex only, round 2 for the checker, not in main
 Branch card/m-128 (logs/.wt/m-128), local main 2e4a3045 joined. Not pushed. Choices: docs/DECISIONS.md, "M-128, the struggle on his shoulder".
 - DONE: the checker's four points in code (222d6c0e): knee that lands and folds him, jump off backwards, quick turn, run with free floor, he comes after them. `npm run check` passes after the join.
-- NEXT: films TV and phone (`bash logs/m128/film5.sh alex`, `PHONE=1`), M-135's moves.mjs, logs/m128/check-shoulder/FOR-CHECKER.md, then the coordinator and the checker look, then Xer.
+- DONE: films of d096fd2d, TV and phone (`bash logs/m128/film5.sh alex`, `PHONE=1`), measures; logs/m128/check-shoulder/FOR-CHECKER.md, round 2. WAITS for the checker and the coordinator, then Xer.
 - Later, after Xer's yes: Rada, Marica, Klax (carry files from M-145 first), Opus review, `mercy` off as a commit of its own. M-145's repaired carry clip comes as a commit: then `struggle.mjs`, the floor tables, films again.
 
 # Run (2026-12-26): M-145 the bookcase's chase (number 6) · BUILT, with the checker, not in main
