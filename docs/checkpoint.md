@@ -1,3 +1,6 @@
+# M-160 · The red door breaks · Step A in progress
+Branch card/m-160 from b3bc3f67. The TV sketch module is in tools/reddoor. Only the original Alex and Sebi are cast. The single M-160 queue request for camera marks has been submitted. Check MAIN/logs/m160 and the queue before any further work. Film, contact sheet and checker handoff still pending. No game integration.
+
 # Run (2026-12-27): M-148 light and shadows · DONE, in local main (27 Dec)
 Branch card/m-148 (logs/.wt/m-148) from c5c7397b. Choices: docs/DECISIONS.md, M-148. Off with `?light=none`, or one by one: `?light=-haze,-torch,-window,-screen`.
 - DONE: no haze by day; one form for every torch; the windows' light in the shape of the window (cast.ts); a TV that is on lights its room (screens.ts); the rooms' lamp colours in kelvin.
