@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'; import { execFileSync } from 'node:child_process';
 import * as THREE from 'three'; import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'; import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { createDriver } from '../../../shared/sebi/driver.ts';
+import { closed } from '../../../shared/characters/seam.ts';
 type Any = any; const REPO = import.meta.dirname + '/../../../', V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z); (globalThis as Any).self ??= globalThis;
 async function read(file: string) { const b = readFileSync(file), n = b.readUInt32LE(12), j = JSON.parse(b.subarray(20, 20 + n).toString()); for (const k of ['textures', 'images', 'samplers']) delete j[k]; const no = /ktx2|basisu|webp|texture|materials/i;
   j.materials = (j.materials ?? []).map((m: Any) => ({ name: m.name })); for (const k of ['extensionsUsed', 'extensionsRequired']) j[k] = (j[k] ?? []).filter((x: string) => !no.test(x));
@@ -11,7 +12,7 @@ export async function figure(who: string) {
   await (MeshoptDecoder as Any).ready; const g = await read(who === "sebi" ? `${REPO}shared/sebi/phone/sebi.glb` : `${REPO}shared/players/phone/${who}.glb`), moves = await read(`${REPO}logs/m165/films/${who}.glb`), model = g.scene, root = new THREE.Group(); root.add(model); root.updateMatrixWorld(true);
   const settle = createDriver(model), bones: Record<string, Any> = {}, meshes: Any[] = []; model.traverse((o: Any) => { if (o.isBone) bones[o.name] = o; if (o.isSkinnedMesh) meshes.push(o); });
   const rest: Any = {}; for (const b in bones) rest[b] = { q: bones[b].quaternion.clone(), p: bones[b].position.clone() };
-  const clips = new Map<string, Any>(); for (const c of [...moves.animations, ...g.animations]) if (!clips.has(c.name)) clips.set(c.name, { len: c.duration, tr: c.tracks.map((t: Any) => { const [b, w] = t.name.split('.'); return { b, w, f: t.createInterpolant() }; }).filter((x: Any) => bones[x.b] && (x.w === 'quaternion' || x.w === 'position' && x.b === 'Hips')) });
+  const clips = new Map<string, Any>(); for (const c of [...moves.animations, ...g.animations].map((one: Any) => closed(one) as Any)) if (!clips.has(c.name)) clips.set(c.name, { len: c.duration, tr: c.tracks.map((t: Any) => { const [b, w] = t.name.split('.'); return { b, w, f: t.createInterpolant() }; }).filter((x: Any) => bones[x.b] && (x.w === 'quaternion' || x.w === 'position' && x.b === 'Hips')) });
   // Skin: one long list of points.
   const parts = meshes.map((m) => { const p = m.geometry.getAttribute('position'), si = m.geometry.getAttribute('skinIndex'), sw = m.geometry.getAttribute('skinWeight'), n = p.count, base = new Float32Array(n * 3), I = new Uint16Array(n * 4), W = new Float32Array(n * 4), v = V(); for (let i = 0; i < n; i++) { v.fromBufferAttribute(p, i); base.set([v.x, v.y, v.z], i * 3); let s = 0; for (let k = 0; k < 4; k++) { I[i * 4 + k] = si.getComponent(i, k); s += W[i * 4 + k] = sw.getComponent(i, k); } for (let k = 0; k < 4; k++) W[i * 4 + k] /= s || 1; }
     const morphs = (m.geometry.morphAttributes.position ?? []).map((a: Any) => { const o = new Float32Array(n * 3); for (let i = 0; i < n; i++) { v.fromBufferAttribute(a, i); o.set([v.x, v.y, v.z], i * 3); } return o; });

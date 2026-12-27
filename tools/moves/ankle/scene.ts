@@ -37,17 +37,19 @@ export type Way = 'throw' | 'keep'; export type End = 'free' | 'drag';
 export interface Route { way: Way; end: End; /** Seconds of the hold while they choose: both go on pulling, round and round (SWAY seconds). */ sway?: number }
 export const SWAY = 1.7, HELD = 1.9;
 /** 0 to 1 and back; `by`: seconds later. */
-const pulls = (r: Route, by = 0) => r.sway === undefined ? 0 : (1 - Math.cos((r.sway - by) * 2 * Math.PI / SWAY)) / 2 - (1 - Math.cos(-by * 2 * Math.PI / SWAY)) / 2;
+/** From the choice to the heel he pulls once more, slower. */
+const swaying = (g: number, r: Route) => r.sway ?? (g > T.act - .1 && g < T.strike - .1 ? (g - T.act + .1) / (T.strike - T.act) * SWAY : undefined);
+const pulls = (g: number, r: Route, by = 0) => { const t = swaying(g, r); return t === undefined ? 0 : (1 - Math.cos((t - by) * 2 * Math.PI / SWAY)) / 2 - (1 - Math.cos(-by * 2 * Math.PI / SWAY)) / 2; };
 const twist = (F: Fig, b: string, by: number) => { const k = F.bones[b], u = k.parent.getWorldQuaternion(Q()); k.quaternion.premultiply(u.clone().invert().multiply(Q().setFromAxisAngle(X, by)).multiply(u)); k.updateWorldMatrix(false, true); };
 const ARM = (() => { S.reset(); S.root.updateMatrixWorld(true); return pos(S, 'RightUpperArm').distanceTo(pos(S, 'RightLowerArm')) + pos(S, 'RightLowerArm').distanceTo(pos(S, 'RightHand')); })();
 /** The step he has been dragged, his hands' height, in the drag: read off his own clip. */
-const HAUL = 2, STAND = 1.45;
+const HAUL = 1.45, STAND = 1.45;
 /** The held ankle. */
 export function ankle(g: number, r: Route): THREE.Vector3 {
   const down = sm(g / .4), p = V(0, mixn(.2, .115, down), .3 * (1 - (1 - clamp(g / .55)) ** 2));
   // He pulls at it: in the hold twice, once more before the kick.
   for (const [t, by] of [[1.2, .1], [1.65, .07], [4.5, .09]]) p.z -= by * sm((g - t) / .22);
-  p.z -= .045 * pulls(r);
+  p.z -= .045 * pulls(g, r);
   if (r.end === 'drag' && g > T.strike) { const e = g - T.strike; p.z -= .22 * sm((e - .3) / .3); p.y += .4 * sm((e - .75) / .9); p.z -= pulled(e); }
   return p;
 }
@@ -67,7 +69,7 @@ export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; after: 
   if (g < .42) { p = mix(sprint(g * .6), fall(), sm(g / .16)); p.h = fall().h; }
   else {
     const land = flop(mixn(1.72, 1.98, clamp((g - .42) / .3))); const down = at(land, V(HX, .13, a.z + LEG * .96));
-    const up = .8 + .62 * sm((g - .85) / 1) - .16 * pulls(r, .25);
+    const up = .8 + .62 * sm((g - .85) / 1) - .16 * pulls(g, r, .25);
     p = mix(down, lie(up), sm((g - .55) / .45));
     // The choice: his right arm sends it along the floor to the door, or both draw it in under him.
     const u = g - T.act, on = sm(u / .3) * (1 - sm((u - .85) / .3));
@@ -104,7 +106,7 @@ export function sebi(g: number, r: Route): { p: P; low: 'lift' | 'free'; after: 
   let p: P, share = 1, low: 'lift' | 'free' = 'lift', elbow = V(E('PX', .6), E('PY', 1), E('PZ', 0));
   // Off his feet with the arm out before him, down on his chest as he has them.
   const air = g + .12, fly = air < 0 ? leapNow(g) : (() => { const l = leapAt(LEAPS + .06 * sm(air / .2)); return at(l, leapAt(LEAPS).h.add(V(base.x, 0, base.z))); })();
-  const crawl = 1 + .42 * sm((g - .9) / .95) - .14 * pulls(r, -.1);
+  const crawl = 1 + .42 * sm((g - .9) / .95) - .14 * pulls(g, r, -.1);
   if (air <= 0) return { p: fly, low: 'free', after: comes };
   { const lies = prone(crawl, DIST), u = sm(air / .34), tall = Math.max(lies.h.y, fly.h.y + .3 * air - 4.7 * air * air), z = mixn(fly.h.z + FLY * air, lies.h.z, sm(air / .3)); p = mix(fly, lies, u); p.h.y = tall; p.h.z = z; if (air < .36) low = 'free'; share = .5 + .5 * sm(air / .1); }
   if (free) { share = 1 - sm((e - .1) / .12); }
