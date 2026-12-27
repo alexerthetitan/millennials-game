@@ -1,3 +1,8 @@
+# Run (2026-12-27): M-147 speed, the TV's main thread at half · DONE, in local main (27 Dec, joined from 4010c42c as a repair with the same picture)
+Branch card/m-147 (logs/.wt/m-147). Not pushed. Numbers, switches and the rule for new materials: docs/frame-budget.md. Choices: docs/DECISIONS.md, M-147.
+- New: shared/gpu/still.ts, shared/speed.ts, `stepDown` in shared/quality.ts. Tests: tests/m147-speed.test.ts.
+- Tools (not in git): logs/m147: run.sh NAME perf (frame times), run.sh NAME cmp (pictures before and after; needs a second worktree of the old main).
+
 # Run (2026-12-27): M-115c the kitchen chair stays fallen, and M-115d it no longer jumps to its last place · DONE, in local main (27 Dec), Xer's own wish of 26 Dec
 Branches card/m-115c (from main f8eaa25) and card/m-115d (from a7f8192f). Not pushed. Choices: docs/DECISIONS.md, M-115c. `CHAIR_DOWN` in the snapshot's `closed` list. Joins with card/m-145 (same list, same line in `Room.again`).
 
