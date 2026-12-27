@@ -51,7 +51,7 @@ import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
 import { canSit, maySit, PC_SEAT, PCS, SEAT, seatById, standUp, takenSeats, TOPPLES, type Seat } from '../shared/level/seats.ts';
 import { AERIAL_ID, allTargets, atAerial, canChain, containerById, containers, FRIDGE, FRIDGE_DOOR, fusePoint, placeOf, scatter, type ItemKind } from '../shared/level/items.ts';
-import { FIRST_KNOCK, PARTING, CHARACTERS, CHATTER, CHECK, paceFor, BARE, type Level, type Levels, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, KEY, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, RUN, SANTAS, SEARCH, SLAP, SNATCH, LAMP, LAST, STAIRS, STARS, WALK_SPEED, type Character, WALK } from '../shared/constants.ts';
+import { FIRST_KNOCK, PARTING, CHARACTERS, CHATTER, CHECK, paceFor, BARE, type Level, type Levels, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, KEY, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, RUN, SANTAS, SEARCH, SLAP, SNATCH, SWEEP, LAMP, LAST, STAIRS, STARS, WALK_SPEED, type Character, WALK } from '../shared/constants.ts';
 import { CHAIR_DOWN, CURTAIN_TORN, FALLEN, frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, covers, freeAlong, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, pastBalcony, RADIUS, stepAside, targetsInView, throughWall,
@@ -1893,7 +1893,9 @@ export class Room {
       const others = this.living().filter((s) => s !== player), at = stairPoints.arrive.find((p) => others.every((s) => Math.hypot(s.pose.x - p.x, s.pose.z - p.z) >= 2 * RADIUS)) ?? stairPoints.arrive[0];
       player.pose = { ...player.pose, ...at, yaw: Math.PI };
     }
-    this.sebi?.leaveBe(it.who, this.round.elapsed + ACT2.spareTicks);
+    // He is on the stairs (`roachBegins`) and stays there: no warning of his right after it.
+    this.sebi?.spare([it.who], this.round.elapsed + ACT2.spareTicks);
+    this.sebi?.delay(Math.max(0, ROACH_STARTS.sebi + SWEEP.warnTicks - this.sebi.due));
   }
   /** The radiator is whose way it was. */
   private act2Turns(part: string, who: Character) {

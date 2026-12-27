@@ -89,6 +89,7 @@ test('M-167: he comes for the first one who heads out, once, and lets the winner
   assert.ok(parts.has('light') && !parts.has('through'), 'only the chased one chooses');
   assert.ok(!t.who('alex').ghost && onStairs(t.who('alex').pose));
   assert.ok(t.inside.closed.includes(FRONT_OPEN), 'the others can follow');
+  assert.equal(t.room.snapshot().sebi?.state, 'Stairs', 'Sebi is still out of the flat');
   t.inside.moments = new Moments();
   t.who('rada').pose = { ...toDoor }; t.who('alex').pose = { ...toDoor };
   t.run(3, 1);

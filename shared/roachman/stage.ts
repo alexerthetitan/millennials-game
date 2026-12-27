@@ -1,5 +1,5 @@
 // M-167: where chase 9 is in the flat, and its cameras. The player's ways through the hall are filmed ones (joints.json, `way`).
-import { HZ } from '../constants.ts';
+import { HZ, type Character } from '../constants.ts';
 import type { ChaseView } from '../chases.ts';
 import type { RoomId } from '../level/apartment.ts';
 import type { RoachChase } from './chases.ts';
@@ -10,8 +10,8 @@ export const PLACE = { x: 7.9, z: 7.4, yaw: Math.PI } as const;
 export const FELL = { x: 7.9, z: 9 } as const;
 /** When it begins, in ticks after the padlock is open: `after` it for whoever heads for the front door (M-105b's cockroaches over the face are
  *  gone by then), but whoever is already at the door (`door`, metres) from `least` on, or they would be out. `apart`: then so long after the
- *  last scare is enough, not the whole minute. */
-export const STARTS = { after: 6 * HZ, least: 1 * HZ, door: 9.2, apart: 20 * HZ } as const;
+ *  last scare is enough, not the whole minute. `sebi`: his warning on the stairs comes no sooner than that after it. */
+export const STARTS = { after: 6 * HZ, least: 1 * HZ, door: 9.2, apart: 20 * HZ, sebi: 15 * HZ } as const;
 /** On the way out: in the front half of the hall and looking to the door. */
 export const leaves = ({ x, z, yaw }: { x: number; z: number; yaw: number }) => {
   const dx = 8.1 - x, dz = 10.2 - z;
@@ -40,11 +40,15 @@ const EYES: Record<string, readonly Eye[]> = {
   out: [{ key: 'hall', at: [7.72, 1.5, 6.3], to: [7.9, 1.25, 10], fov: 46 }],
   taken: [{ key: 'door', at: DOOR, to: [7.86, 1.35, 8.3], fov: 58, end: { after: .3, over: 1.1, to: [7.85, .55, 9], fov: 62 } }],
 };
+/** Metres their eyes (Rada: the hat too) are above Alex's. */
+const HIGHER: Partial<Record<Character, number>> = { rada: .17, marica: .14 };
 export function roachEye(it: ChaseView, tick = it.at) {
   const t = Math.max(0, tick - it.at) / HZ, list = EYES[it.part] ?? EYES.stands, eye = list.find((e) => e.till === undefined || t < e.till) ?? list[list.length - 1], { key, at, to, fov, end } = eye;
   const u = end ? Math.max(0, Math.min(1, (t - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const [x, y, z] = at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = to.map((v, i) => mix(v, end?.to?.[i]));
-  return { feed: 'hall' as RoomId, key: 'roachman:' + key, x, y, z, tx, ty, tz, fov: mix(fov, end?.fov) };
+  // Face to face at the door: up with the taller ones, or their heads are cut off. (Down again with whoever falls.)
+  const up = key === 'door' ? HIGHER[it.who] ?? 0 : 0;
+  return { feed: 'hall' as RoomId, key: 'roachman:' + key, x, y: y + up, z, tx, ty: ty + up * (it.part === 'taken' ? 1 - k : 1), tz, fov: mix(fov, end?.fov) };
 }
 /** He is far from the film's light in the shots through the hall: so much brighter there, or he is black before a dark door. */
 export const shines = (key: string) => key.endsWith('behind') || key.endsWith('hall') ? 2.4 : 1;
