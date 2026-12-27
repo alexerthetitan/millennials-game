@@ -1075,6 +1075,8 @@ export class Sebi {
     return this.ejects && !this.busy && !this.reading && !this.guard && !this.sweep && !this.haunt && !this.pen && !this.slap && !this.grip && !this.held && !this.nabbed && !this.shaken && this.stunned <= 0
       && this.cycle === 'calm' && (this.state === 'Routine' || this.state === 'Investigate');
   }
+  /** M-165, the ending: he is on his feet and after whoever has the thermostat, with nobody in his hands. */
+  get afoot() { return this.loose && this.stunned <= 0 && this.floored < this.lastTick && this.lastTick >= this.grace; }
   /** Over something in his way, on his back (`tick`: the round's clock, his own stands still meanwhile). */
   tumble(tick: number, yaw: number) { this.pose.yaw = yaw; this.slip = { tick, x: this.pose.x, z: this.pose.z, yaw, far: 0 }; }
   /** It is over and they got away: on with what he does, and he lets them be until then (the round's clock: his own stood still). */

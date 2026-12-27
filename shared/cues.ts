@@ -7,6 +7,8 @@ import { FILM } from './possessed.ts';
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
 import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
+import { ankleSounds } from './act5/sounds.ts';
+import { ANKLE } from './act5/stage.ts';
 import { DOOR, DOOR_ID } from './door.ts';
 import { ANVIL, FINALE } from './finale.ts';
 import { hideout } from './level/hideouts.ts';
@@ -259,12 +261,17 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-128: how a press went; and torn loose.
   if (it?.kind === 'chase') {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
-    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
+    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined && !(it.id === 'ankle' && mark.hit)) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
     // M-131: over the coffee table.
     if (it.part === 'falls' && now.sebi) {
       const had = prior?.part === 'falls' ? before.tick - prior.at : -1, has = now.tick - it.at;
       for (const [at, what] of [[4, 'clothesDrop'], [17, 'slipThud']] as const) if (had < at && has >= at) add(what, .9, from(now.sebi));
+    }
+    // M-165: held by the ankle; and their heart while the kick is to come.
+    if (it.id === 'ankle') {
+      for (const [, name, volume] of ankleSounds(before, now)) add(name, volume, from(ANKLE));
+      if (it.part === 'kick' && every(HZ * .8, now.tick - it.at)) add('heartbeat', personal ? .8 : .45);
     }
     // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
     if (it.id === 'redDoor') {

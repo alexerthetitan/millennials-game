@@ -1,5 +1,5 @@
 // M-165: chase 12, "held by the ankle", as data: he throws himself after them in the hall and has them by the right ankle. How deadly:
-// DANGER in shared/chases.ts. Where it is and the cameras: stage.ts; the bodies: ankle.ts. A sketch: nothing in a game begins it yet (server/room.ts, `ankle`).
+// DANGER in shared/chases.ts. Where it is and the cameras: stage.ts; the bodies: ankle.ts. Begun in the ending: server/room.ts, `ankleBegins`.
 import type { ChaseScript } from '../chases.ts';
 
 export type Act5Chase = 'ankle';

@@ -14,7 +14,7 @@ import { Chase } from './chase.ts';
 import { Act2 } from './act2.ts';
 import { ACT2, LIGHT_OFF, TURNED } from '../shared/act2/chases.ts';
 import { act2, SCENES } from '../shared/act2/stage.ts';
-import { act5, PLACES } from '../shared/act5/stage.ts';
+import { act5, CLUTCH, inHall, PLACES } from '../shared/act5/stage.ts';
 import { Door } from './door.ts';
 import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
@@ -1781,6 +1781,7 @@ export class Room {
     // While they choose the hammer hangs over it.
     f.next = this.red.thermostat !== 'table' ? undefined : this.moment && !this.moment.end ? now + HZ / 2 : this.sebi?.nextBlow;
     // With nobody to throw it to it does not burn.
+    if (this.ankleBegins(f, holder)) return;
     if (!this.moment && f.heat(holder?.character ?? undefined, this.hands().length > 1)) this.letFall(holder!, freeNear(holder!.pose, this.closed));
   }
 
@@ -1807,7 +1808,7 @@ export class Room {
     const now = this.round.elapsed, player = [...this.sessions.values()].find((s) => s.character === it.who);
     // A page that was loaded anew is there once it sends again, and has had a second to draw the flat.
     if (player && !(player.socket && player.input)) this.drawing = HZ; else if (this.drawing) this.drawing--;
-    if (player && !it.tick(now, !this.drawing)) { this.act2Plays(it, player); return; }
+    if (player && !it.tick(now, !this.drawing)) { this.act2Plays(it, player); if (this.finale && it.id === 'ankle' && it.view().part === 'throw') this.finale.threw = true; return; }
     this.moment = undefined;
     this.drawing = 0;
     this.moments.note(now, 'chase');
@@ -1854,7 +1855,15 @@ export class Room {
     if (view.part === 'falls' && now === view.at) sebi.tumble(now, him.yaw);
     else if ((view.part === 'falls' || view.part === 'valve') && view.waits) sebi.lies();
   }
-  // ── M-165: chase 12, held by the ankle (shared/act5). A sketch: no rule of the game begins it yet ──────────
+  // ── M-165: chase 12, held by the ankle (shared/act5) ───────────────────────────────────────────────────────
+  /** In the ending, from 22.5 °C on and on the way to its wall: whoever carries it through the hall, a minute after the last scare at the least. */
+  private ankleBegins(f: Finale, holder: Session | undefined) {
+    if (f.gripped || !holder?.socket || this.red.thermostat !== 'carried' || this.round.temperature < CLUTCH.from || !this.sebi?.afoot
+      || this.sebi.frozen() || !this.moments.free(this.round.elapsed) || !this.mayChase(holder) || roomAt(holder.pose) !== 'hall') return false;
+    if (!this.ankle(holder)) return false;
+    f.gripped = true;
+    return true;
+  }
   /** They run out of the bathroom with him behind. False: something else has the screens. */
   ankle(player: Session) {
     if (!this.sebi || !this.chase('ankle', player)) return false;
@@ -1866,8 +1875,23 @@ export class Room {
   }
   /** Loose, he lies there and lets them go; missed, he has dragged them off. */
   private ankleEnds(it: Chase, player: Session | undefined) {
+    const now = this.round.elapsed, f = this.finale, threw = f?.threw && player?.carrying === 'thermostat';
+    // Thrown, it is on its way along the floor to whoever is nearest to the door; alone, it lies there.
+    if (f && player && threw) {
+      f.threw = false;
+      const from = inHall(CLUTCH.x, CLUTCH.slides), to = this.hands().filter((s) => s !== player).sort((a, b) => Math.hypot(a.pose.x - from.x, a.pose.z - from.z) - Math.hypot(b.pose.x - from.x, b.pose.z - from.z))[0];
+      player.carrying = undefined;
+      if (to) {
+        this.red.thermostat = 'air';
+        this.red.at = undefined;
+        f.air = { from, to: { x: to.pose.x, z: to.pose.z }, who: to.character!, tick: now, ticks: Math.max(FINALE.leastTicks, Math.ceil(Math.hypot(to.pose.x - from.x, to.pose.z - from.z) / FINALE.flight * HZ)) };
+      } else { this.red.thermostat = 'floor'; this.red.at = freeNear(from, this.closed); }
+    }
     if (player && it.dead) this.lose(player);
-    this.sebi?.leaveBe(it.who, this.round.elapsed + ACT2.spareTicks);
+    else if (player) player.pose = { ...freeNear(inHall(CLUTCH.x, CLUTCH.runs), this.closed), yaw: Math.PI };
+    this.sebi?.leaveBe(it.who, now + ACT2.spareTicks);
+    // The heel has thrown him off: the ending's few seconds without him.
+    if (f && !it.dead) this.sebi?.robbed();
   }
   /** The radiator is whose way it was. */
   private act2Turns(part: string, who: Character) {

@@ -67,7 +67,7 @@ export function ankle(g: number, r: Route): THREE.Vector3 {
 const pulled = (e: number) => { const t = Math.max(0, e - STAND) * HAUL, c = take(S, 'Haul', Math.min(t, 7.7)).h, o = take(S, 'Haul', 0).h; return Math.max(0, o.z - c.z) + .12 * sm((e - 1.1) / .4); };
 
 /** How far fingertips and elbows go to either side, the scene's metres: the hall is 1.36 m wide there. */
-const WALLS = [-.24, .94] as const;
+const WALLS = [VICTIM === 'alex' ? -.24 : -.21, .94] as const;
 /** Fingers and elbows out of the walls, and the hands off the face: the filmed man had room, and no thermostat to fall over. */
 function tidy(face: number) {
   for (const s of ['Left', 'Right']) {
