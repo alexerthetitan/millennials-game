@@ -31,6 +31,8 @@ export interface Clasping {
   away?: number;
   /** M-165: the side his elbow is on, else as the clip has it. An arm that hangs nearly straight has none of its own, and it would flip. */
   elbow?: V3;
+  /** M-165: how much further than round a forearm the thumb may come over: an ankle is thinner, and it stood off it. */
+  thumb?: number;
 }
 const FINGERS = ['Index', 'Middle', 'Ring', 'Little', 'Thumb'], JOINTS = ['Proximal', 'Intermediate', 'Distal'];
 /** Metres from a finger's bone to its skin, a little pressed in; how far the knuckles go past the middle of the arm, and
@@ -119,7 +121,7 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
     /** Every bone it turns, for whoever puts them back. */
     turned: (side: Side) => hands[side].flat().map(({ bone }) => bone),
     /** Gives how many metres the arm was too short. */
-    hold(side: Side, arm: Arm, { closed, palm, round: further = 0, over, turn, along, past = PAST, slant = SLANT, away = 0, elbow: bow }: Clasping) {
+    hold(side: Side, arm: Arm, { closed, palm, round: further = 0, over, turn, along, past = PAST, slant = SLANT, away = 0, elbow: bow, thumb: comes = 1 }: Clasping) {
       if (closed <= 0) { delete holds[side]; return 0; }
       const hand = bones[side + 'Hand'], middle = bones[side + 'MiddleProximal'], index = bones[side + 'IndexProximal'], little = bones[side + 'LittleProximal'];
       hand.updateWorldMatrix(true, true); arm.bones[arm.side + (arm.limb ?? FOREARM)[0]].updateWorldMatrix(true, true);
@@ -175,7 +177,7 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
             bend(); if (!free()) { at.splice(0, at.length, ...was); bend(); break; }
           }
           // The fist of the clip leaves the thumb beside it: here it comes over to the arm.
-          if (thumb) finger.forEach((joint, i) => { for (let turn = 0; turn < OVER[i]; turn += 3) {
+          if (thumb) finger.forEach((joint, i) => { for (let turn = 0; turn < OVER[i] * comes; turn += 3) {
             const { bone } = joint, was = bone.quaternion.clone(), axis = inwards(joint);
             bone.quaternion.premultiply(q.setFromAxisAngle(axis, Math.PI / 60)); bone.updateWorldMatrix(false, true);
             if (!free()) { bone.quaternion.copy(was); bone.updateWorldMatrix(false, true); break; }

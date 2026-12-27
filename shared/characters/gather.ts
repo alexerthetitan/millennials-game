@@ -5,7 +5,7 @@ import type { Side } from './fingers.ts';
 
 /** Metres: as thick as an ankle is with the cloth pressed on it, and how much of what stands out further is left; the fist's half width, and
  *  how far beyond it the cloth still gives; how deep the folds are that run out of it. */
-const ANKLE = .045, LEFT = .08, FIST = .055, GIVES = .19, FOLD = .0045;
+const ANKLE = .045, LEFT = .08, FIST = .055, GIVES = .27, FOLD = .0045;
 /** Where on the shin it is taken, from knee (0) to ankle (1). */
 export const TAKEN = .85;
 

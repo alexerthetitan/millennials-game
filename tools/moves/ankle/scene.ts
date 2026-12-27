@@ -149,7 +149,7 @@ export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; /** 0 t
       own?.forEach((q, i) => { const { quaternion } = A.bones[leg('Right')[i]]; quaternion.copy(q.slerp(quaternion, hold)); }); A.root.updateMatrixWorld(true);
     }
     // The heel onto his hand; missed, short of it, on the floor.
-    const s = sm((e + .14) / .2) * (1 - sm((e - .16) / .26)); if (s > 0) reach(A, leg('Left'), a.clone().add(r.end === 'free' ? V(.05, .13, -.09) : V(.16, 0, .58)), s);
+    const s = sm((e + .14) / .2) * (1 - sm((e - .16) / .26)); if (s > 0) reach(A, leg('Left'), a.clone().add(r.end === 'free' ? V(.09, .13, -.06) : V(.16, 0, .58)), s);
     // The filmed man threw his head back as he fell; so far no neck goes.
     const ease = .6 * sm((g - .08) / .12) * (1 - sm((g - .6) / .35)); if (ease > 0) { for (const b of ['Neck', 'Head']) A.bones[b].quaternion.slerp(A.rest[b].q, ease); A.root.updateMatrixWorld(true); }
     // Dragged on his belly, the hands stay beside him.
