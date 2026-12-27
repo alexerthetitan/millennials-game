@@ -172,6 +172,8 @@ export function alex(g: number, r: Route) {
     q = spun(q, X, pitch); const y0 = HIPS.y - 4.9 * e * e, y = Math.max(.52, y0);
     q = at(q, V(HIPS.x - .06 - .1 * sm(e / .3), y, z));
     p = mix(p, q, sm(e / .2)); p.h.y = y; p.h.z = z; rail = 1 - sm(e / .12); planted = 0; feet = 0;
+    // Every tug takes the whole body along: over towards the bars and up the steps, and back.
+    { const up = .025 * (1 + rocks(g, r)) * sm((e - .45) / .3); p.h.x += .02 * tugs(g, r); p.h.z -= up; p.h.y += .02 * sm((e - .45) / .3) + 1.5 * up; }
     const c = g - T.second; if (c > 0 && !r.waits) {
       // Hauled up to the bars by the leg; the arms claw at the steps.
       const w = hauled(c), claw = take(A, 'Frog', 5 + .9 * (c < 1.35 ? c : 2.7 - c)); p = mix(p, claw, .8 * sm(c / .3), /^(Left|Right)(Shoulder|UpperArm|LowerArm|Hand)/);
@@ -211,14 +213,14 @@ export function sebi(g: number, r: Route): P & { short: number; off: THREE.Vecto
 function stands(g: number, r: Route, nearer: THREE.Vector3) {
   const a = ankle(Math.max(0, g), r), e = g - T.strike, free = !r.missed && e > .03, c = r.missed && !r.waits ? g - T.second : -1;
   const lean = E('LEAN', 1.65) + .1 * sm((g - .1) / .4) - .28 * pulls(g, r, -.1) - .12 * tugs(g, r) - .3 * (free ? sm((e - .5) / .9) : 0) - (r.missed ? .3 * sm(e / .2) - .2 * sm((e - .5) / .5) : 0);
-  const w = take(S, 'Reaches', mixn(1.2, lean, sm((g + .42) / .4))); let p = spun(w, Y, -Math.PI / 2), back = .05 * sm((g - .1) / .3) + .1 * pulls(g, r, -.05) + .05 * tugs(g, r) + (free ? .2 * sm((e - .5) / .9) : 0) + (r.missed ? .07 * sm(e / .2) : 0);
+  const w = take(S, 'Reaches', mixn(1.2, lean, sm((g + .42) / .4))); let p = spun(w, Y, -Math.PI / 2), back = .05 * sm((g - .1) / .3) + .1 * pulls(g, r, -.05) + .08 * tugs(g, r) + (free ? .2 * sm((e - .5) / .9) : 0) + (r.missed ? .07 * sm(e / .2) : 0);
   // Crouched two steps down, under the edge of their flight, until the hand comes: then up in one go.
   const comes = sm((g + .3) / .3), d0 = mixn(1.6, GAP - HIS.z, comes);
   if (c > 0) { const k = sm(c / .3), h = spun(take(S, 'Haul', .4 + c * .9), Y, -Math.PI / 2); p = mix(p, h, .45 * k); back += .2 * sm(c / .4) + .62 * hauled(c); }
   const y = mixn(-(.607 * d0 + .085), -.57, comes), along = r.missed ? .1 * sm(e / .3) : 0;
   put(S, at(p, V(HIS.x + back + nearer.x, y + (c > 0 ? mixn(w.h.y, p.h.y, 1) : w.h.y) - .035 + (c > 0 ? .12 * sm(c / .4) : 0) - .32 * (1 - comes), GAP - d0 - along + nearer.z)));
   // The shoulder goes after the arm, the face stays with them.
-  { const k = .13 * sm((g + .3) / .4) * (free ? 1 - .6 * sm((e - .1) / .4) : 1); for (const b of ['Spine', 'Chest', 'UpperChest']) twist(S, b, Y, k); twist(S, 'Head', Y, -k * 1.5 + .1 * sways(g, r) + .2 * tugs(g, r)); for (const b of ['Spine', 'Chest']) twist(S, b, X, .05 * sways(g, r)); }
+  { const k = .13 * sm((g + .3) / .4) * (free ? 1 - .6 * sm((e - .1) / .4) : 1); for (const b of ['Spine', 'Chest', 'UpperChest']) twist(S, b, Y, k); twist(S, 'Head', Y, -k * 1.5 + .1 * sways(g, r) + .2 * tugs(g, r)); for (const b of ['Spine', 'Chest']) twist(S, b, X, .05 * sways(g, r) + .07 * rocks(g, r)); }
   // He leans back into it, and works from side to side.
   if (c > 0) for (const b of ['Spine', 'Chest']) { twist(S, b, Z, -.2 * sm(c / .4)); twist(S, b, Y, .06 * Math.sin(c * 7) * sm(c / .4)); }
   // Each foot on its own step: the left one higher.
