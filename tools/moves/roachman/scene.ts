@@ -62,6 +62,8 @@ for (const [name, list] of PARTS) { const lows = list.map((p) => { put(p); A.set
   // Going down, only up out of the floor.
   else { const need = lows.map((_, i) => Math.max(0, ...lows.slice(Math.max(0, i - 3), i + 4).map((l) => -l))); list.forEach((p, i) => { const near = need.slice(Math.max(0, i - 3), i + 4); p.h.y += near.reduce((a, b) => a + b) / near.length; }); }
   let jump = 0, where = ''; list.forEach((p, i) => { if (i) for (const b of NAMES) { const d = 2 * Math.acos(Math.min(1, Math.abs(p.q[b].dot(list[i - 1].q[b])))) * 57.3; if (d > jump) { jump = d; where = `${b} ${(i / FPS).toFixed(2)}`; } } }); console.log(name, list.length, 'lowest', Math.min(...lows).toFixed(3), 'most in a frame', jump.toFixed(0) + '°', where); }
+// Both ways end as far from the door, for the camera there.
+{ const from = through[0].h.z, k = (light.at(-1)!.h.z - from) / (through.at(-1)!.h.z - from); for (const p of through) p.h.z = from + (p.h.z - from) * k; }
 const way = Object.fromEntries(PARTS.map(([name, list]) => [name, list.flatMap((p) => [+p.h.x.toFixed(3), +p.h.z.toFixed(3)])]));
 mkdirSync('shared/roachman/moves', { recursive: true });
 await write('shared/roachman/moves/alex.glb', PARTS.map(([name, list]) => [name, { hips: list.map((p) => [0, p.h.y, 0]), q: Object.fromEntries(NAMES.map((b) => [b, list.map((p) => p.q[b].toArray())])) }]));

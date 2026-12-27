@@ -38,12 +38,18 @@ export const WALKS = (FRAMES - 1) / FPS;
 /** How far he has walked `t` seconds into his film (metres, at his size). */
 export function walked(t: number) { const x = clamp(t * FPS, 0, FRAMES - 1.001), i = Math.floor(x); return mix(gone[i], gone[i + 1], x - i) * TALL; }
 /** Where he stands (`z`: his hips), which way he looks (0: to +z), and the second of his film. */
-export interface Stance { x: number; z: number; yaw: number; t: number; /** Bent forward from the hips (radians). */ lean?: number }
+export interface Stance { x: number; z: number; yaw: number; t: number; /** Bent forward from the hips (radians). */ lean?: number; /** 0: his arms hang as at the start of his film, 1: as he has them in it. */ reach?: number }
+const ARM = /(Left|Right)(LowerArm|Hand|MiddleDistal)/, FORE = 1.16;
 /** His joints there, into `to`. */
-export function stands(to: Float32Array, { x, z, yaw, t, lean = 0 }: Stance) {
+export function stands(to: Float32Array, { x, z, yaw, t, lean = 0, reach = 0 }: Stance) {
   const at = clamp(t * FPS, 0, FRAMES - 1.001), i = Math.floor(at), k = at - i, c = Math.cos(yaw), s = Math.sin(yaw), hip = mix(still[i * N * 3 + 1], still[(i + 1) * N * 3 + 1], k) * TALL, cl = Math.cos(lean), sl = Math.sin(lean);
   for (let j = 0; j < N; j++) {
-    const o = (i * N + j) * 3, p = o + N * 3, px = mix(still[o], still[p], k) * TALL; let py = mix(still[o + 1], still[p + 1], k) * TALL, pz = mix(still[o + 2], still[p + 2], k) * TALL;
+    const o = (i * N + j) * 3, p = o + N * 3; let px = mix(still[o], still[p], k) * TALL, py = mix(still[o + 1], still[p + 1], k) * TALL, pz = mix(still[o + 2], still[p + 2], k) * TALL;
+    if (ARM.test(joints.joints[j])) {
+      // From his shoulder; and his forearms longer than anybody's.
+      const s = joints.joints[j].startsWith('Left') ? J.LeftUpperArm : J.RightUpperArm, a = (i * N + s) * 3, b = a + N * 3, own = (n: number) => { const sh = mix(still[a + n], still[b + n], k); return (sh + mix(still[j * 3 + n] - still[s * 3 + n], mix(still[o + n], still[p + n], k) - sh, reach) * FORE) * TALL; };
+      px = own(0); py = own(1); pz = own(2);
+    }
     if (lean && !/Leg|Foot|Toes|Hips/.test(joints.joints[j])) { const h = py - hip; py = hip + h * cl - pz * sl; pz = h * sl + pz * cl; }
     to[j * 3] = x + px * c + pz * s; to[j * 3 + 1] = py; to[j * 3 + 2] = z + pz * c - px * s;
   }
@@ -58,6 +64,8 @@ export const newBody = () => new Float32Array(N * 3);
 // ── The cockroaches ──────────────────────────────────────────────────────────────────────────────────────────────────────
 /** The hall he stands in: its walls, the cabinets along one, the front door's wall. */
 const HALL = { left: 7.58, right: 8.33, front: 10.22, back: 4.85 } as const;
+/** None of them falls onto the lens at the door. */
+const LANDS = 9.75;
 /** The way up him: the pieces from a foot to where one belongs. */
 const chains = LIMBS.map((_, i) => { const list: number[] = []; for (let k = i; k >= 0; k = LIMBS[k].on) list.unshift(k); return list; });
 interface Bug { limb: number; u: number; turn: number; out: number; size: number; /** What it comes out of: the wall (its height) or the floor's edge. */ wall: number; side: number; from: number; late: number; pace: number; phase: number; way: number; toss: [number, number, number]; chain: number[]; /** On the floor round his feet: never on him. */ low: boolean }
@@ -121,7 +129,7 @@ function round(body: Float32Array, bug: Bug, t: number) {
   one.up.set(0, 1, 0); one.ahead.set(-Math.sin(a) * Math.cos(w), 0, Math.cos(a) * Math.cos(w)); one.moving = Math.abs(Math.cos(w)) > .3; one.gone = Math.sin(w) * far * .5 / bug.size; one.size = bug.size;
 }
 /** `s` metres of its way done, from `from` on the floor (or a wall above it) to its home. False: it is there. */
-function comes(body: Float32Array, bug: Bug, from: THREE.Vector3, wall: number, s: number, t: number) {
+function comes(body: Float32Array, bug: Bug, from: THREE.Vector3, wall: number, s: number, t: number, grown: number) {
   one.moving = true; one.size = bug.size; one.gone = s / bug.size;
   if (s < wall) { const right = bug.side < .7; one.at.copy(from); one.at.y = wall - s; one.up.set(right ? -1 : 0, 0, right ? 0 : -1); one.ahead.set(0, -1, 0); return true; }
   s -= wall;
@@ -130,7 +138,8 @@ function comes(body: Float32Array, bug: Bug, from: THREE.Vector3, wall: number, 
   W.y = 0; Q.copy(W).sub(from).setY(0);
   const way = Q.length();
   if (bug.low) { if (s >= way - .3) { round(body, bug, t); return false; } } else if (s >= way) {
-    s -= way;
+    // No higher than he has grown: they carry each other.
+    s = Math.min(s - way, Math.max(0, grown - bug.late * .22) + Math.sin(t * 5 + bug.phase) * .02 + .02);
     // Up him, round and round a little.
     for (const i of bug.chain) {
       const l = LIMBS[i], far = i === bug.limb ? long(body, l) * bug.u : long(body, l);
@@ -163,9 +172,9 @@ export function createMan(count: number, geometries: readonly THREE.BufferGeomet
     home(body, bug, 0);
     const wait = bug.late * .16, t = ago - wait, g = 9.8, v = W.copy(one.up).multiplyScalar(.5 + bug.toss[1] * 1.3); v.x += bug.toss[0] * .7 + push[0]; v.y += .3 + bug.toss[1] * 1.2 + push[1]; v.z += bug.toss[2] * .8 + push[2] * (.4 + bug.from);
     const down = (v.y + Math.sqrt(v.y * v.y + 2 * g * one.at.y)) / g, u = clamp(t, 0, down);
-    O.set(clamp(one.at.x + v.x * down, HALL.left, HALL.right), .002, clamp(one.at.z + v.z * down, HALL.back, HALL.front));
+    O.set(clamp(one.at.x + v.x * down, HALL.left, HALL.right), .002, clamp(one.at.z + v.z * down, HALL.back, LANDS));
     if (t >= down) return false;
-    if (t > 0) { one.at.set(clamp(one.at.x + v.x * u, HALL.left, HALL.right), Math.max(.002, one.at.y + v.y * u - g * u * u / 2), clamp(one.at.z + v.z * u, HALL.back, HALL.front)); const spin = u * (6 + bug.toss[1] * 14); one.up.applyAxisAngle(A.set(bug.toss[2], .2, bug.toss[0]).normalize(), spin); one.ahead.applyAxisAngle(A, spin); one.moving = true; one.gone = u * .6; }
+    if (t > 0) { one.at.set(clamp(one.at.x + v.x * u, HALL.left, HALL.right), Math.max(.002, one.at.y + v.y * u - g * u * u / 2), clamp(one.at.z + v.z * u, HALL.back, LANDS)); const spin = u * (6 + bug.toss[1] * 14); one.up.applyAxisAngle(A.set(bug.toss[2], .2, bug.toss[0]).normalize(), spin); one.ahead.applyAxisAngle(A, spin); one.moving = true; one.gone = u * .6; }
     return true;
   }
   return {
@@ -179,17 +188,17 @@ export function createMan(count: number, geometries: readonly THREE.BufferGeomet
         if (broke) {
           // Down: this way and that for a moment, then off to where he stands up again.
           const since = broke.ago - REST - bug.late * .5, s = Math.max(0, since) * bug.pace * 1.25;
-          if (since <= 0) { one.at.copy(O); const a = bug.way + Math.min(0, since) * 2; one.up.set(0, 1, 0); one.ahead.set(Math.cos(a), 0, Math.sin(a)); one.moving = true; one.gone = broke.ago * .5; one.size = bug.size; } else settled = !comes(body, bug, O, 0, s, t);
+          if (since <= 0) { one.at.copy(O); const a = bug.way + Math.min(0, since) * 2; one.up.set(0, 1, 0); one.ahead.set(Math.cos(a), 0, Math.sin(a)); one.moving = true; one.gone = broke.ago * .5; one.size = bug.size; } else settled = !comes(body, bug, O, 0, s, t, (broke.ago - REST - .5) * 3);
         } else if (gathers === Infinity) { if (bug.low) round(body, bug, t); else home(body, bug, t); settled = true; } else {
           const s = (gathers - bug.late * .75) * bug.pace; if (s < 0) continue;
           // Out of the wall beside him or over the door, or from under the cabinets.
-          const right = bug.side < .7; if (bug.wall) O.set(right ? HALL.right + .02 : mix(HALL.left, HALL.right, bug.from), 0, right ? mix(7.6, HALL.front, bug.from) : HALL.front); else O.set(bug.side < .6 ? HALL.left - .02 : HALL.right, 0, mix(7.2, HALL.front - .2, bug.from));
-          settled = !comes(body, bug, O, bug.wall, s, t);
+          const right = bug.side < .7; if (bug.wall) O.set(right ? HALL.right + .02 : mix(HALL.left, HALL.right, bug.from), 0, right ? mix(7.1, 8.5, bug.from) : HALL.front); else O.set(bug.side < .6 ? HALL.left - .02 : HALL.right, 0, mix(7.2, HALL.front - .2, bug.from));
+          settled = !comes(body, bug, O, bug.wall, s, t, (gathers - .8) * 2.7);
         }
         if (onto && onto.much > 0 && !bug.low) {
           // The highest first: he pours down over them.
           const k = smooth((onto.much * 1.6 - (1 - clamp(one.at.y / 2.3)) * .5 - bug.late * .1));
-          if (k > 0) { O.copy(one.at); W.copy(one.up); home(onto.body, bug, t, .82); one.at.lerpVectors(O, P.copy(one.at), k); one.at.y += Math.sin(k * Math.PI) * .12; one.up.lerpVectors(W, P.copy(one.up), k).normalize(); if (k > .5) settled = false; }
+          if (k > 0) { O.copy(one.at); W.copy(one.up); home(onto.body, bug, t, 1.12); one.at.lerpVectors(O, P.copy(one.at), k); one.at.y += Math.sin(k * Math.PI) * .12; one.up.lerpVectors(W, P.copy(one.up), k).normalize(); if (k > .5) settled = false; }
         }
         if (settled && !bug.low) there[bug.limb]++;
         put();

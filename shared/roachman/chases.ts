@@ -12,8 +12,8 @@ export const ROACH_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts: 
   run: { do: 'watch', ticks: 78, next: 'stands', slow: [52, 75] },
   // No answer is one step of his: they run.
   stands: { do: 'choose', ticks: 60, ways: [{ word: 'light', to: 'light' }, { word: 'run', to: 'through' }], silent: 1 },
-  light: { do: 'watch', ticks: 46, next: 'brush' },
-  through: { do: 'watch', ticks: 46, next: 'brush' },
+  light: { do: 'watch', ticks: 43, next: 'brush' },
+  through: { do: 'watch', ticks: 43, next: 'brush' },
   // At the door, some still on them, and he stands up again behind.
   brush: { do: 'press', ticks: 88, word: 'tap', marks: [[26, 50, 74], [26, 48, 76], [30, 54, 76]], next: 'out', slow: true },
   out: { do: 'watch', ticks: 44, next: 'away' },
