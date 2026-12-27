@@ -1,3 +1,8 @@
+# Run (2026-12-27): M-159 the new ending · storyboard DONE, nothing built, waits for Xer
+Branch card/m-159 (logs/.wt/m-159) from 54b7551e. Plan: vault Codex/Notes, "Plan - Story in the style of Until Dawn 2026-12-27".
+- DONE: eight pictures, tools/ending/storyboard.ts (board(stage, 1..8)); runner and sheet in the main folder, logs/m159 (go.sh, s2.ts). Dark stage: 1, 2, 4, 5, 6, 7; day: 3, 8.
+- NEXT: Xer's answer to the storyboard. Then host/win, one beat after the other, each through the M-135 check.
+
 # Run (2026-12-27): M-158 the scares that did not come · DONE, in local main (27 Dec)
 Branch card/m-158 (logs/.wt/m-158) from 1918a99f. Choices: docs/DECISIONS.md, M-158. Probes and bot outputs: logs/m158 in the worktree.
 - DONE: the scare of the hiding place at the end of a visit (server/room.ts, server/sebi.ts), tests/m158-parted.test.ts; sim-run.ts follows the game's `mercy`.
