@@ -8,14 +8,18 @@ import * as THREE from 'three/webgpu';
 import {
   cameraWorldMatrix, materialLightMap, materialReference, normalView, normalWorld, pmremTexture, positionViewDirection, positionWorld,
   atan, cameraPosition, dot, float, mix, roughness, smoothstep, step, texture, uniform, vec2, vec3,
+  Fn, If, positionView, vec4,
 } from 'three/tsl';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { type DoorLight, KEY_SHADE, type ThreeRenderer, type TvKit } from '../level/model.ts';
 import type { ProbeBox } from '../level/probes.ts';
 import { VIEW, VIEW_NIGHT } from '../level/view.ts';
-import { leafLight, GLASS_NIGHT, AMBIENT, BEAM, BEAMS, BOUNCE, eyesNight, fill, LANTERN, LANTERN_ROOM, NIGHT_STUDIO, TONE, type RoomLight } from '../level/look.ts';
+import { leafLight, GLASS_NIGHT, AMBIENT, BEAM, BEAMS, BOUNCE, eyesNight, fill, LANTERN, LANTERN_ROOM, NIGHT_STUDIO, TONE, TORCH_ANGLE, type RoomLight } from '../level/look.ts';
+import { LIGHT } from '../level/lighting.ts';
+import { CAST, CAST_MAP, CAST_MIST, CAST_SOFT, CAST_TAPS, type RoomCast } from '../level/cast.ts';
+import { SCREEN, type RoomScreen } from '../level/screens.ts';
 import { live, shared, sharedBy } from './still.ts';
-import { EYES, torchLight } from './torch.ts';
+import { EYES, torchLight, spread } from './torch.ts';
 import { smoothView, type Surface, surface } from './surface.ts';
 
 type Builder = { context: Record<string, unknown> };
@@ -133,15 +137,17 @@ const torches = Array.from({ length: BEAMS }, (_, i) => {
   const four = (of: { value: THREE.Vector4[] }) => shared(new THREE.Vector4(), () => of.value[i]);
   return { at: four(BEAM.at), way: four(BEAM.to), area: four(BEAM.area), side: shared(0, () => BEAM.side.value[i]), level: shared(0, () => i < BEAM.count.value ? 1 : 0) };
 });
+const formed = shared(1, () => LIGHT.torch.value);
 function beamed(): AnyNode {
   const here: AnyNode = positionWorld;
   let sum: AnyNode = float(0);
   for (let i = 0; i < BEAMS; i++) {
     const torch = torches[i], at = torch.at(), way = torch.way(), area = torch.area(), side = torch.side(), level = torch.level();
     const to: AnyNode = here.sub(at.xyz), far: AnyNode = to.length(), along: AnyNode = to.dot(way.xyz);
+    const form: AnyNode = spread(far.mul(far).sub(along.mul(along)).max(0).sqrt().div(along.max(1e-3))).mul(step(1e-3, along));
     const inside: AnyNode = step(area.x, here.x).mul(step(area.y, here.z)).mul(step(here.x, area.z)).mul(step(here.z, area.w));
     const round: AnyNode = (smoothstep(side.mul(.6), side.add(1e-3), far.mul(far).sub(along.mul(along)).max(0).sqrt()) as AnyNode).oneMinus().mul(step(1e-3, side));
-    sum = sum.add(level.mul(at.w).mul(inside.max(round)).mul(smoothstep(.82, .95, along.div(far.max(1e-3)))).mul((smoothstep(way.w.add(.2), way.w.add(.6), along) as AnyNode).oneMinus())
+    sum = sum.add(level.mul(at.w).mul(inside.max(round)).mul(mix(smoothstep(.82, .95, along.div(far.max(1e-3))), form, formed())).mul((smoothstep(way.w.add(.2), way.w.add(.6), along) as AnyNode).oneMinus())
       .div(far.mul(far).mul(.12).add(1)).mul((normalWorld as AnyNode).dot(way.xyz).mul(-.7).add(.3).max(0)));
   }
   return vec3(1, .95, .84).mul(sum);
@@ -162,6 +168,44 @@ function bounced(): AnyNode {
   const from: AnyNode = bounceAt(), level: AnyNode = bounceLevel();
   const to: AnyNode = from.sub(positionWorld), far: AnyNode = to.dot(to);
   return vec3(1, .95, .88).mul(level).mul((normalWorld as AnyNode).dot(to).div(far.max(1e-4).sqrt()).mul(.4).add(.6)).div(far.mul(.6).add(1)).add(beamed()).add(lantern(positionWorld, normalWorld)).mul(Math.PI);
+}
+/** M-148: the light of the room's window (cast.ts CAST_GLSL, the same sums). */
+const castInto = sharedBy<RoomCast>(() => new THREE.Matrix4(), (cast) => cast.into.value), castLight = sharedBy<RoomCast>(() => new THREE.Color(0, 0, 0), (cast) => cast.light.value);
+const castWay = sharedBy<RoomCast>(() => new THREE.Vector3(), (cast) => cast.way.value), castTile = sharedBy<RoomCast>(() => new THREE.Vector2(), (cast) => cast.tile.value), castSoft = shared(new THREE.Vector2(), () => CAST_SOFT.value);
+function windowCast(cast: RoomCast): AnyNode {
+  const light: AnyNode = castLight(cast), tile: AnyNode = castTile(cast), soft: AnyNode = castSoft();
+  return (Fn as AnyNode)(() => {
+    const sum: AnyNode = float(0).toVar();
+    (If as AnyNode)(light.b.greaterThan(0), () => {
+      const p: AnyNode = castInto(cast).mul(vec4(positionWorld, 1)).xyz.toVar(), facing: AnyNode = (normalWorld as AnyNode).dot(castWay(cast)).negate().add(CAST.round).div(1 + CAST.round).toVar();
+      // By day: one lookup in the blurred copy (its first row is the lowest).
+      const { size, edge, least, fade, leak } = CAST.mist, whole = size + 2 * edge, near: AnyNode = p.xy.mul(size).add(edge).div(whole).clamp(.004, .996);
+      (If as AnyNode)(soft.x.lessThan(0).and(facing.greaterThan(0)).and(p.z.lessThan(1)), () => {
+        const seen: AnyNode = (texture(CAST_MIST.value, vec2(tile.x.add(near.x.mul(tile.y)), near.y)) as AnyNode).level(0).rg.toVar();
+        const past: AnyNode = p.z.sub(.5).sub(seen.r).max(0), varies: AnyNode = seen.g.sub(seen.r.mul(seen.r)).max(least);
+        const on = (at: AnyNode): AnyNode => smoothstep(-fade, fade, at.sub(.5).abs().negate().add(.5));
+        sum.assign(smoothstep(leak, 1, varies.div(varies.add(past.mul(past)))).mul(facing).mul(on(p.x)).mul(on(p.y)));
+      });
+      const wide: AnyNode = soft.y.mul(p.z).mul(CAST.far).add(soft.x).div(CAST.size).toVar();
+      (If as AnyNode)(soft.x.greaterThan(0).and(facing.greaterThan(0)).and(p.z.lessThan(1)).and(p.x.sub(.5).abs().max(p.y.sub(.5).abs()).lessThan(wide.add(.5))), () => {
+        for (const [x, y] of CAST_TAPS) {
+          const q: AnyNode = p.xy.add(vec2(x, y).mul(wide)).toVar(), inside: AnyNode = step(vec2(0), q).mul(step(q, vec2(1)));
+          // A picture taken here has its first row at the top.
+          const seen: AnyNode = (texture(CAST_MAP.value, vec2(tile.x.add(q.x.clamp(.002, .998).mul(tile.y)), q.y.oneMinus())) as AnyNode).level(0);
+          sum.addAssign(inside.x.mul(inside.y).mul(step(p.z.sub(CAST.bias / CAST.far), seen.r.add(seen.g.div(255)))));
+        }
+        sum.mulAssign(facing.div(CAST_TAPS.length));
+      });
+    });
+    return light.mul(sum);
+  })();
+}
+/** M-148: the light of the room's TV (screens.ts SCREEN_GLSL, the same sums). */
+const screenAt = sharedBy<RoomScreen>(() => new THREE.Vector3(), (it) => it.at.value), screenWay = sharedBy<RoomScreen>(() => new THREE.Vector3(), (it) => it.way.value);
+const screenLight = sharedBy<RoomScreen>(() => new THREE.Color(0, 0, 0), (it) => it.light.value), screenArea = sharedBy<RoomScreen>(() => 1, (it) => it.area.value);
+function screenCast(it: RoomScreen): AnyNode {
+  const area: AnyNode = screenArea(it), from: AnyNode = screenAt(it).sub(positionWorld), far: AnyNode = from.dot(from), to: AnyNode = from.div(far.max(1e-4).sqrt());
+  return screenLight(it).mul(area).mul(to.dot(screenWay(it)).negate().max(0)).mul((normalWorld as AnyNode).dot(to).add(SCREEN.soft).div(1 + SCREEN.soft).max(0)).div(far.mul(Math.PI).add(area));
 }
 class OnDoor extends ShadedByKey {
   door!: DoorLight;
@@ -219,7 +263,7 @@ class BakedMaterial extends THREE.MeshStandardNodeMaterial {
   setupLightMap(builder: THREE.NodeBuilder): THREE.Node {
     if (!(builder as unknown as { material: THREE.Material & { lightMap?: unknown } }).material.lightMap) return null as unknown as THREE.Node;
     // As light: the lightmap's own scale is in `intensity`.
-    const light: AnyNode = litOf(this.light).mul(materialReference('lightMapIntensity', 'float')).add(bounced());
+    const light: AnyNode = litOf(this.light).mul(materialReference('lightMapIntensity', 'float')).add(bounced()).add(windowCast(this.light.cast).add(screenCast(this.light.screen)).mul(Math.PI));
     return new THREE.IrradianceNode(this.surface ? light.mul(this.surface.relief) : light);
   }
 }
@@ -257,6 +301,12 @@ class FeedSpotLightNode extends THREE.SpotLightNode {
   constructor(light: THREE.SpotLight) {
     super(light);
     this.updateType = 'render';
+  }
+  /** M-148: a torch has its form (look.ts TORCH_ANGLE). */
+  getSpotAttenuation(builder: AnyNode, angle: AnyNode): AnyNode {
+    const cos: AnyNode = (this as AnyNode).coneCosNode, plain: AnyNode = (THREE.SpotLightNode.prototype as AnyNode).getSpotAttenuation.call(this, builder, angle);
+    const form = spread(angle.mul(angle).oneMinus().max(0).sqrt().div(angle.max(1e-3))).mul(step(0, angle));
+    return cos.sub(Math.cos(TORCH_ANGLE)).abs().lessThan(2e-5).select(form, plain);
   }
 }
 export function perFeedLight(light: THREE.SpotLight) {
@@ -308,6 +358,11 @@ export const gpuKit: TvKit = {
     const texture = pmrem.fromScene(new RoomEnvironment(), .04).texture;
     pmrem.dispose();
     return texture;
+  },
+  depth() {
+    const material = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false, toneMapped: false }), far: AnyNode = positionView.z.negate().div(CAST.far).clamp(0, 1).mul(255);
+    material.colorNode = vec4(far.floor().div(255), far.fract(), 0, 1);
+    return material;
   },
   tools: {
     cubeTarget: (size) => new THREE.CubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false }),

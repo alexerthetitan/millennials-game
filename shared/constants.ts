@@ -162,8 +162,9 @@ export const TALK = { gapTicks: 20 * HZ, horrorGapTicks: 40 * HZ, repeatTicks: 2
    *  `horrorShort` seconds (of its normal take) when it has one (the talk budget itself is halved since M-026: horrorGapTicks). */
   fakeGapTicks: 15 * HZ, horrorShort: 3 } as const;
 
-/** M-162: what Sebi says once in act 1 as he leaves a room, with somebody this near (m). */
-export const PARTING = { line: 'O3', near: 5 } as const;
+/** M-162: what Sebi says once in act 1, to somebody this near (m). Not before `fromTicks`, nor this
+ *  soon after a scare or a strange moment (`apartTicks`), nor before a hunt (`beforeTicks`). */
+export const PARTING = { line: 'O3', near: 5, fromTicks: 60 * HZ, apartTicks: 10 * HZ, beforeTicks: 10 * HZ } as const;
 
 /** M-118: Sebi in act 2 (server/dread.ts): his walk to an open radiator, times his own; how long he looks at the red door, how long it
  *  is before the next look in passing, and how near he then is (m). */

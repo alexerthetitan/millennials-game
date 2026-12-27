@@ -22,6 +22,8 @@ import { hinges } from './swing.ts';
 import { containers } from './items.ts';
 import { fitKitchen } from './kitchen.ts';
 import { loadView, NIGHT_PICTURE, VIEW_NIGHT, viewMaterial, viewSheets } from './view.ts';
+import { depthShader, shineNone, takeCast } from './cast.ts';
+import { screensOff } from './screens.ts';
 import { TORCH_CONE, torchUniforms, AMBIENT, CAMERA_LIT, GLASS_NIGHT, BEAM, BEAM_GLSL, beamUniforms, BOUNCE, BOUNCE_GLSL, WET, DETAIL, LANTERN, LANTERN_GLSL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, eyesNight, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, setTaking, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { doorLight } from '../characters/light.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
@@ -52,6 +54,8 @@ export interface TvKit {
   setProbe(material: THREE.Material, texture: THREE.Texture): void;
   /** The studio environment (RoomEnvironment) for what has no room: the actors. */
   environment(renderer: ThreeRenderer): THREE.Texture;
+  /** M-148: how far along the light a dot of a window's picture is (cast.ts depthShader). */
+  depth(): THREE.Material;
   tools: ProbeTools;
 }
 
@@ -393,6 +397,8 @@ export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, roo
 	outgoingLight += diffuseColor.rgb * ( torch * ( torchBeam * ( 1.35 - 0.4 * wet ) + wet * 0.035 / ( 1.0 + 0.5 * torchDistance * torchDistance ) ) + afterglow * ( 1.0 - smoothstep( 0.3, 1.9, torchDistance ) ) ) * torchTint;
 	// M-110: the others' torches.
 	outgoingLight += diffuseColor.rgb * beamed( vGrain * 0.5, vec3( 0.0 ), 0.0 );
+	// M-148: the light of the room's window and of its TV.
+	outgoingLight += diffuseColor.rgb * ( windowCast( vGrain * 0.5, normalize( cross( dFdx( vGrain ), dFdy( vGrain ) ) ) ) + screenCast( vGrain * 0.5, normalize( cross( dFdx( vGrain ), dFdy( vGrain ) ) ) ) );
 	// M-109: the coloured lamp. A little of it whatever the colour under it: a blue lamp shows on a yellow wall too.
 	outgoingLight += lantern( vGrain * 0.5, normalize( cross( dFdx( vGrain ), dFdy( vGrain ) ) ) ) * ( diffuseColor.rgb * 0.75 + 0.25 * dot( diffuseColor.rgb, vec3( 0.3, 0.5, 0.2 ) ) );
 	#include <envmap_fragment>`);
@@ -444,7 +450,7 @@ function bakedOnly(material: THREE.MeshStandardMaterial, room: RoomId, door?: Do
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float newLook;\n' + BOUNCE_GLSL + CURVE_PARS)
       .replace('#include <lights_fragment_begin>', 'float keyShade = 1.0;\n' + keyShades())
       .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace(IBL_DIFFUSE, '')
-        .replace('lightMapTexel.rgb * lightMapIntensity', curved('lightMapTexel.rgb') + ' * lightMapIntensity * keyShade + bounced( vProbeWorld, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) * PI'))
+        .replace('lightMapTexel.rgb * lightMapIntensity', curved('lightMapTexel.rgb') + ' * lightMapIntensity * keyShade + ( bounced( vProbeWorld, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) + windowCast( vProbeWorld, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) + screenCast( vProbeWorld, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) ) * PI'))
       // Rough paint and wood reflect a third of the room only, as on the WebGPU wall (kit.ts probeGain).
       .replace('#include <lights_fragment_end>', `radiance *= mix( 1.0, ${ROUGH_SHARE}, newLook * smoothstep( 0.4, 0.7, material.roughness ) );\n#include <lights_fragment_end>`);
     // M-021: reflections come from the room's own probe, box-projected onto its walls (probes.ts).
@@ -1370,9 +1376,19 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     material.dispose();
   }
 
+  /** M-148: what stands in the windows' light: nothing one sees through, no cloth, no leaf that opens, no blind that rolls up. */
+  function stands(mesh: THREE.Mesh) {
+    if (mesh === sheets || (mesh.material as THREE.Material).transparent) return false;
+    for (let it: THREE.Object3D | null = mesh; it && it !== root; it = it.parent) if (/^door__|roller_blind|curtain|__glass/i.test(it.name)) return false;
+    return true;
+  }
   /** `again`: after a restored GPU context the probe targets are empty: render them once more. */
   function useProbes(renderer: ThreeRenderer, environment?: THREE.Texture, background?: THREE.Color, again = false) {
     if (probes && !again) return;
+    // M-148: the windows' pictures, and none of their light, nor a TV's, in the reflections.
+    shineNone();
+    screensOff();
+    takeCast(renderer, root, kit?.depth() ?? depthShader(), stands);
     if (probes) {
       // Drop the old cubes from every material first: the captures must not read them.
       for (const { material } of phoneGlossy) material.envMap = null;

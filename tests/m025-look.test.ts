@@ -151,7 +151,7 @@ for (const profile of ['phone', 'tv'] as const) {
         assert.equal(shader.uniforms.torch, TORCH, 'torch still patched in');
       } else {
         assert.ok(!fragment.includes('#include <lights_fragment_maps>'), 'chunk inlined');
-        assert.ok(fragment.includes(`vec3 lightMapIrradiance = ${CURVED} * lightMapIntensity * keyShade + bounced(`), `${id}: curved line`);
+        assert.ok(fragment.includes(`vec3 lightMapIrradiance = ${CURVED} * lightMapIntensity * keyShade + ( bounced(`), `${id}: curved line`);
         assert.ok(!fragment.includes(STANDARD_LINE), `${id}: original line gone`);
         assert.ok(!fragment.includes('iblIrradiance += getIBLIrradiance( geometryNormal );'), 'environment diffuse still dropped');
       }

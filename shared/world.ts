@@ -28,6 +28,7 @@ import { createWardrobes, type Wardrobes } from './wardrobes.ts';
 import { createCurtains, type Curtains } from './curtains.ts';
 import { createWindows, type Windows } from './windows.ts';
 import { createDust } from './dust.ts';
+import { setLighting } from './level/lighting.ts';
 import { createShafts } from './shafts.ts';
 import { createPile, HEAP_DIM } from './clothes/pile.ts';
 import { loadClothes } from './clothes/models.ts';
@@ -415,6 +416,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const dust = security ? undefined : createDust();
   if (dust) scene.add(dust.mesh);
   if (import.meta.env?.DEV) hooks.push(hook('__air', (on: boolean) => { AIR.value = on ? 1 : 0; }));
+  if (import.meta.env?.DEV) hooks.push(hook('__light', setLighting));
   // M-074: the doors of the hiding places, and what is close around the own phone's eye in one.
   let wardrobes: Wardrobes | undefined, curtains: Curtains | undefined, airing: Windows | undefined, beyond: ReturnType<typeof createOutside>, den: { id?: string; calm?: boolean; shut?: boolean } | undefined;
   const headAt = new THREE.Vector3();
