@@ -398,7 +398,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const reactions = createReactions(), handsAt = new THREE.Vector3(), brow = new THREE.Vector3();
   scene.add(reactions.group);
   // M-146
-  const shafts = createShafts();
+  const shafts = createShafts(security);
   scene.add(shafts.group);
   scene.userData.air = shafts.air;
   const dust = security ? undefined : createDust();
@@ -540,6 +540,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
           if (self) self.visible = true;
           // M-056: the plush animals are not in it: behind somebody's back they walk, and here it would be seen.
           stairs?.reflect(false);
+          shafts.reflect(false);
           // M-033 B: nor is he, except in here.
           const him = doubled === 'mirror' ? double : undefined, wet = SOAKED_NOW.value;
           // As small as he is in there, the torch on his damp face is a white blot: his eyes have to show.
@@ -552,6 +553,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
           if (shade && shaded === 'mirror') shade.root.visible = false;
           if (him) { him.root.visible = false; SOAKED_NOW.value = wet; }
           stairs?.reflect(true);
+          shafts.reflect(true);
           if (self) self.visible = false;
         };
         const shape = arch ? new THREE.ShapeGeometry(outline, 16) : new THREE.PlaneGeometry(w, h), own = eyesKit()?.mirror(shape, reflect);
@@ -835,7 +837,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     saxing.fill();
     for (const part of [...hammering.parts, ...saxing.parts, ...handlamps.parts]) { part.visible = true; scene.add(part); }
     reactions.prepare();
-    shafts.show(false, 1);
+    // The night: by day a phone has none, and they are to be drawn once before the flip.
+    shafts.show(true, 1);
     if (sill) sill.group.visible = true;
     for (const { glass } of mirrors) glass.visible = true;
     // The phone's shadow catcher and lamp pools too (also in the mirrors' variant).
@@ -970,7 +973,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
     props.show(seen);
     reactions.show(seen);
-    shafts.show(horror, security ? 1 : .6, out || behind || horror && !watched(id) ? NOTHING : seen);
+    shafts.show(horror, security ? 1 : .6, out || behind || horror && !watched(id) ? NOTHING : seen, airing?.rolled);
     swings.show(seen);
     stairs?.show(seen, out || id === 'hall');
   }
@@ -1004,8 +1007,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const before = ({ position: at, rotation }: THREE.Object3D) => Math.sin(rotation.y) * (eye.x - at.x) + Math.cos(rotation.y) * (eye.z - at.z) > 0;
     for (const { room, glass, ends } of mirrors) glass.visible = room === eyeRoom && before(glass) && !onStairs(eye) && !covers?.hides(eye, ...ends);
     fogFor(eyeRoom, inRed(eye));
-    shafts.show(horror, .6, inRed(eye) || last?.stairs ? NOTHING : undefined);
-    if (yaw !== undefined) dust?.look({ x: eye.x, y: 1.6, z: eye.z }, yaw, pitch ?? 0, TORCH.value, horror, performance.now(), shafts.at(eyeRoom));
+    shafts.show(horror, .6, inRed(eye) || last?.stairs ? NOTHING : undefined, airing?.rolled);
+    if (yaw !== undefined) dust?.look({ x: eye.x, y: eye.y ?? 1.53, z: eye.z }, yaw, pitch ?? 0, TORCH.value, horror, performance.now(), shafts.air.walls > 0, shafts.at(eyeRoom));
+    else if (dust) dust.mesh.visible = false;
   }
   /** M-031: load Sebi's final model into his group (the world keeps the capsule until it is in). */
   function useSebi(profile: 'tv' | 'phone', renderer: ThreeRenderer, transcoder: string) {
@@ -1109,6 +1113,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const living = SEEN_FROM.get('living')!;
     const stay = new Set<THREE.Object3D>([flat.root, lamp.light, lamp.light.target, sun, sky]);
     for (const child of scene.children) if (!stay.has(child)) child.visible = false;
+    shafts.show(horror, 1, NOTHING);
     for (const [room, nodes] of flat.byRoom) for (const node of nodes) node.visible = living.has(room);
     for (const id of swings.ids) swings.set(id, 0);
     swings.show(living);

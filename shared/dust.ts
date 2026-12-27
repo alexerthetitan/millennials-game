@@ -22,6 +22,11 @@ function speck() {
   return map;
 }
 
+/** On WebGPU a speck is nearly clear and that much brighter, the same sum: what covers less than a tenth leaves the wall behind it as it
+ *  was for the effects (gpu/wall.ts, sceneOutputs). A phone cannot: a colour ends at 1 there. */
+const CLEAR = .05;
+const TINT = { night: new THREE.Color('#fff0d6'), day: new THREE.Color('#f4f8ff') };
+
 export function createDust() {
   const map = speck(), dust = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }), MOTES.count);
   dust.setColorAt(0, new THREE.Color());
@@ -35,17 +40,21 @@ export function createDust() {
     mesh: dust,
     /** A player's eye, once a picture: the torch comes a moment after the look, and the dust. `torch`: how bright it is;
      *  `window`: how bright the light of a window is at a place. */
-    look(eye: { x: number; y: number; z: number }, yaw: number, pitch: number, torch: number, night: boolean, now: number, window?: (x: number, y: number, z: number) => number) {
+    look(eye: { x: number; y: number; z: number }, yaw: number, pitch: number, torch: number, night: boolean, now: number, gpu: boolean, window?: (x: number, y: number, z: number) => number) {
       const dt = last ? Math.min(.1, Math.max(0, (now - last.at) / 1000)) : 0, aim = TORCH_AIM.value;
       if (last && dt) {
         // It hangs back by what the look turned, at most 14 degrees, and is there again in a quarter of a second.
         const dy = Math.atan2(Math.sin(yaw - last.yaw), Math.cos(yaw - last.yaw)), left = Math.exp(-dt / .085);
         aim.x = THREE.MathUtils.clamp((aim.x + dy * .75) * left, -.25, .25);
         aim.y = THREE.MathUtils.clamp((aim.y - (pitch - last.pitch) * .75) * left, -.25, .25);
+        // Put somewhere else, or a cut in a film: not a turn.
+        if (Math.abs(dy) > .6 || Math.abs(pitch - last.pitch) > .6) aim.set(0, 0);
       }
       last = { yaw, pitch, at: now };
-      dust.visible = AIR.value > 0;
+      dust.visible = AIR.value > 0 && (torch > 0 || !!window);
       if (!dust.visible) return;
+      const tint = TINT[night ? 'night' : 'day'], gain = gpu ? 1 / CLEAR : 1;
+      (dust.material as THREE.Material).opacity = gpu ? CLEAR : 1;
       turn.setFromEuler(way.set(pitch, yaw, 0));
       back.copy(turn).invert();
       const t = now / 1000, box = MOTES.far, wrap = (v: number, c: number) => v - Math.round((v - c) / (2 * box)) * 2 * box;
@@ -59,7 +68,7 @@ export function createDust() {
         const there = THREE.MathUtils.smoothstep(far, MOTES.near, MOTES.near + .3) * (1 - THREE.MathUtils.smoothstep(far, box * .75, box)) * (.4 + .6 * Math.sin(t * (.5 + hash(s + 6)) + s) ** 2);
         const size = lit * there > .004 ? MOTES.size * (.6 + hash(s + 7)) * Math.max(1, far * .8) : 0;
         dust.setMatrixAt(i, matrix.compose(at, turn, scale.setScalar(size)));
-        dust.setColorAt(i, colour.set(night ? '#fff0d6' : '#f4f8ff').multiplyScalar(lit * there));
+        dust.setColorAt(i, colour.copy(tint).multiplyScalar(lit * there * gain));
       }
       dust.instanceMatrix.needsUpdate = dust.instanceColor!.needsUpdate = true;
     },
