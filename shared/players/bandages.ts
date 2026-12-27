@@ -31,7 +31,7 @@ const FIT: Record<Character, Fit> = {
   rada: {
     arm: [[-3, 0, 54, 57], [-4, -4, 50, 50], [-3, 0, 45, 44]],
     leg: [[12, 16, 70, 76], [10, 21, 66, 69], [7, 16, 53, 57]],
-    head: [94, 125, 39, 1.24, [110, 110, 105, 107, 108, 108, 112, 111, 110, 107, 103, 106], [110, 110, 104, 109, 114, 115, 116, 117, 116, 112, 104, 105]],
+    head: [110, 155, 28, 1.25, [116, 109, 105, 111, 110, 99, 98, 100, 113, 116, 108, 111], [84, 85, 90, 106, 113, 106, 107, 108, 116, 111, 93, 86]],
     eye: [34, 77, 158, 27, 21],
   },
   marica: {
@@ -83,8 +83,8 @@ function headband(who: Character) {
     const at = (a * 6 / Math.PI + 12) % 12, i = Math.floor(at);
     const radius = (r: number[]) => lerp(r[i], r[(i + 1) % 12], at - i);
     const r = lerp(radius(bottom), radius(top), t) * (1 - inset);
-    // Slip under the peak of Rada's cap. A slight slant on the others.
-    const tilt = who === 'rada' ? -19 * Math.sin(a) ** 2 : 5 * Math.sin(a);
+    // Wrap the crown above Rada's sloping brim, which hides the forehead.
+    const tilt = who === 'rada' ? .42 * r * Math.cos(a) : 5 * Math.sin(a);
     return [r * Math.sin(a), lerp(low, high, t) + tilt, z + depth * r * Math.cos(a)];
   });
 }

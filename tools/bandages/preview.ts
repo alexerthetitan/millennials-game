@@ -87,7 +87,10 @@ function frame(now: number) {
     if (detail.checked) {
       if (injury === 'leg') at.lerpVectors(body.spot('LeftLowerLeg'), body.spot('LeftFoot'), .5);
       else if (injury === 'arm') at.lerpVectors(body.spot('LeftLowerArm'), body.spot('LeftHand'), .55);
-      else at.copy(body.spot('Head')).y += .067;
+      else {
+        at.copy(body.spot('Head')).addScaledVector(body.ahead(), .055);
+        at.y += .067;
+      }
     }
     camera.position.copy(at).z += 4;
     for (const other of players) other.body.root.visible = other.body === body;
@@ -95,6 +98,6 @@ function frame(now: number) {
     renderer.setScissor(i * cell, 0, cell, height);
     renderer.render(scene, camera);
   }
-  requestAnimationFrame(frame);
 }
-requestAnimationFrame(frame);
+// One pose per renderer frame. WebGPU shares a skeleton update across the four views.
+void renderer.setAnimationLoop(frame);

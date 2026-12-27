@@ -1,7 +1,8 @@
-# Run (2026-12-27): M-173 bandaged friends at the party · IN PROGRESS
+# Run (2026-12-27): M-173 bandaged friends at the party · visual follow-up pending
 Branch card/m-173 from b3bc3f67. Choices in docs/DECISIONS.md, M-173.
 - DONE: TV props and last-death table, Vite preview in tools/bandages, switch and disposal test. No changes to the models, server or win scene.
-- NEXT: review the queued contact sheets in MAIN/logs/m173 and finish the M-159 handoff.
+- Reviewed MAIN/logs/m173/fit-poses.jpg (WebGL) and fit-injuries.jpg (WebGPU). The first WebGPU capture shows displaced props. The capture requested two poses within one renderer frame. Use the renderer loop for the preview and keep one pose through the capture.
+- 28 Dec: moved Rada's wrap over the hat brim. Checked both casts numerically at six times per clip for all four guests, including M-159 at 843da1a0. New visual check pending. Integration lines in the vault report.
 
 # Run (2026-12-27): M-148 light and shadows · DONE, in local main (27 Dec)
 Branch card/m-148 (logs/.wt/m-148) from c5c7397b. Choices: docs/DECISIONS.md, M-148. Off with `?light=none`, or one by one: `?light=-haze,-torch,-window,-screen`.
