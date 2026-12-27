@@ -10,8 +10,8 @@ export const GAP = 1.17;
 /** Where he stands to look out. */
 const LOOKS = { x: .56, z: 1.37 };
 
-/** Where they get up onto the boxes from, where they crouch behind them, and where he looks over them from. */
-const CLIMBS = 2.14, PEERS = 1.98;
+/** Where he looks over the boxes from, and where they crouch behind them. */
+const PEERS = 1.98;
 export const NOOK = { x: .33, z: 3.83 } as const;
 /** The stack of boxes stands the other way round here, the low ones to the door, and off the end wall, with room behind it for somebody. Turned
  *  half round, a place of the flat at x, z is at `x` less x, `z` less z. */
@@ -20,7 +20,8 @@ export const STACK = { x: 1, z: 7.19 } as const;
 export const BALCONY_SCENE: Scene = { room: 'sebi', you: { x: 5.6, z: 4.6, yaw: Math.PI / 2 }, him: { x: 5.75, z: 6.6, yaw: 0 }, parts: {
   runs: { you: { legs: [[.17, 4.9, 4.33], [.34, 4.2, 4.1], [.66, 3, 3.4], [1.02, 1.8, 2.4], [1.27, 1, 1.95]] }, him: { legs: [[.75, 4.9, 4.36], [1.3, 3.9, 3.95]] } },
   where: { you: { legs: [[.18, .52, 1.8]], look: { x: .5, z: .5 } }, him: { legs: [[.8, 3.1, 3.4]] } },
-  boxes: { you: { legs: [[.22, .5, CLIMBS]], look: { x: .5, z: 4 } }, him: { legs: [[1.15, 2, 2.75]] } },
+  // (Where they get up from is the pose's: a body that turned under it would swing it round.)
+  boxes: { him: { legs: [[1.15, 2, 2.75]] } },
   low: { you: { legs: [[.04, NOOK.x, NOOK.z]], look: { x: NOOK.x + .95, z: NOOK.z + .3 } }, him: { legs: [[.45, 1.3, 2.05], [.95, .6, 1.9], [1.3, .52, PEERS]], look: { x: .5, z: 4.4 } } },
   lowLeaves: { him: { legs: [[.4, .52, PEERS], [.8, .62, 1.8], [1.3, 1.25, 2], [2.4, 2.7, 3.1]], look: { x: 7, z: 5 } } },
   found: { him: { legs: [[.35, .5, 2.12]], look: { x: .5, z: 4.4 } } },
