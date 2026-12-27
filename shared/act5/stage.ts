@@ -25,11 +25,11 @@ const EYES: Record<string, Eye> = {
   keep: { key: 'door', at: [5.59, .3, 9.60], to: [5.92, .3, 7.73], fov: 42 },
   // His hand on it, from above and behind (lower, the shoe hides the fingers and one looks up into the shirt); the heel comes down across the picture.
   kick: { key: 'hand', at: [5.55, 1, 6.17], to: [5.86, .17, 6.90], fov: 42, end: { over: 1.2, to: [5.87, .15, 6.87], fov: 35 } },
-  free: { key: 'door:free', at: [5.40, .42, 9.83], to: [5.96, .4, 7.43], fov: 46, end: { after: 1, over: .6, to: [5.96, .95, 7.43], fov: 52 } },
+  free: { key: 'door:free', at: [5.40, .42, 9.83], to: [5.96, .4, 7.43], fov: 46, end: { after: .9, over: .6, to: [5.96, .95, 7.43], fov: 52 } },
   drag: { key: 'door:drag', at: LOW, to: [5.96, .42, 7.23], fov: 46, end: { after: .8, over: 1.4, to: [6.06, .7, 6.34], fov: 46 } },
 };
-/** Seconds the picture stays at the hand once the kick was right: the heel lands, his fingers open. Only then their face. */
-const HITS = .5;
+/** Seconds the picture stays at the hand once the kick was right: the heel lands. No longer: his arm folds badly as he lets go. */
+const HITS = .3;
 export function ankleEye(it: ChaseView, tick = it.at) {
   const lands = it.part === 'free' && (tick - it.at) / HZ < HITS;
   const { key, at, to, fov, end } = lands ? { ...EYES.kick, to: EYES.kick.end!.to!, fov: EYES.kick.end!.fov!, end: undefined } : EYES[it.part] ?? EYES.held, u = end ? Math.max(0, Math.min(1, ((tick - it.at) / HZ - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;

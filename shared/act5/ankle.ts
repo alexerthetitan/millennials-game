@@ -28,7 +28,7 @@ const SHUTS = [-.02, .14] as const, OPENS = [5.12, 5.36] as const;
 /** His elbow: up and to the kitchen's side while he lies; once he stands and hauls, out to his own right. (The other way his shoulder would have to turn too far, and the arm flips.) */
 const ELBOW = [.5, .7, 0] as const, HAULS = [-1, 0, 0] as const, RISES = [5.7, 6.2] as const;
 /** The thermostat: it slips from their hand as they land, lies there (the scene's metres), and goes along the floor or under them. */
-const DROPS = [.2, .5] as const, LIES = { x: 0, z: 1.75 }, PUSH = [3.42, 3.62] as const;
+const DROPS = [.2, .5] as const, LIES = { x: 0, z: 1.75 }, PUSH = [3.51, 3.71] as const;
 
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
 /** Two clips of the same bones as one: `share` of the second, each at its own second. */

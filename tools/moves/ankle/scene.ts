@@ -115,7 +115,7 @@ export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; /** 0 t
       own?.forEach((q, i) => { const { quaternion } = A.bones[leg('Right')[i]]; quaternion.copy(q.slerp(quaternion, hold)); }); A.root.updateMatrixWorld(true);
     }
     // The heel onto his hand; missed, short of it, on the floor.
-    const s = sm((e + .14) / .2) * (1 - sm((e - .16) / .26)); if (s > 0) reach(A, leg('Left'), a.clone().add(r.end === 'free' ? V(.05, .13, -.09) : V(.14, 0, .47)), s);
+    const s = sm((e + .14) / .2) * (1 - sm((e - .16) / .26)); if (s > 0) reach(A, leg('Left'), a.clone().add(r.end === 'free' ? V(.05, .13, -.09) : V(.16, 0, .58)), s);
     // The filmed man threw his head back as he fell; so far no neck goes.
     const ease = .6 * sm((g - .08) / .12) * (1 - sm((g - .6) / .35)); if (ease > 0) { for (const b of ['Neck', 'Head']) A.bones[b].quaternion.slerp(A.rest[b].q, ease); A.root.updateMatrixWorld(true); }
     // Dragged on his belly, the hands stay beside him.
@@ -145,7 +145,9 @@ export function sebi(g: number, r: Route): { p: P; low: 'lift' | 'free'; after: 
   let p: P, share = 1, low: 'lift' | 'free' = 'lift', elbow = V(E('PX', .6), E('PY', 1), E('PZ', 0));
   // Off his feet with the arm out before him, down on his chest as he has them.
   const air = g + .12, fly = air < 0 ? leapNow(g) : (() => { const l = leapAt(LEAPS + .06 * sm(air / .2)); return at(l, leapAt(LEAPS).h.add(V(base.x, 0, base.z))); })();
-  const crawl = 1 + .42 * sm((g - .9) / .95) - .14 * pulls(g, r, -.1);
+  const crawl = 1 + .42 * sm((g - .9) / .95) - .14 * pulls(g, r, -.1)
+    // Kicked off, he lies there and breathes, and comes up a little after them.
+    + (free ? .16 * sm((e - .3) / 1.6) - .07 * (1 - Math.cos((e - .1) * 2 * Math.PI / 1.1)) : 0);
   if (air <= 0) return { p: fly, low: 'free', after: comes };
   { const lies = prone(crawl, DIST), u = sm(air / .34), tall = Math.max(lies.h.y, fly.h.y + .3 * air - 4.7 * air * air), z = mixn(fly.h.z + FLY * air, lies.h.z, sm(air / .3)); p = mix(fly, lies, u); p.h.y = tall; p.h.z = z; if (air < .36) low = 'free'; share = .5 + .5 * sm(air / .1); }
   if (free) { share = 1 - sm((e - .1) / .12); }

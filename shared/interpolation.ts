@@ -61,8 +61,8 @@ export function timeline(first: Snapshot, now = performance.now()) {
     const [a, b] = queue;
     if (!b || cursor <= a.tick) return a;
     const t = (cursor - a.tick) / (b.tick - a.tick);
-    // M-115a: a film begins or ends with the later one: nobody is in their new place before the cut.
-    const cut = a.moment?.since !== b.moment?.since, between = <T extends Intent>(from: T | undefined, to: T) => cut && from ? { ...to, x: from.x, z: from.z, yaw: from.yaw } : interpolate(from, to, t);
+    // M-115a: a film begins or ends with the later one: nobody is in their new place before the cut. M-165: nor dead, nor without what they hold.
+    const cut = a.moment?.since !== b.moment?.since, between = <T extends Intent>(from: T | undefined, to: T) => cut && from ? from : interpolate(from, to, t);
     return { ...a,
       ...(a.red?.bed ? { red: bed(a.red, b.red, t) } : {}),
       sebi: b.sebi && between(a.sebi, b.sebi),
