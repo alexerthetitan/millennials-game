@@ -887,4 +887,5 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
   - The KICK's leg goes by its ring; the hit is seen (HITS in stage.ts), the miss lands short. On KEEP his hand draws the thermostat in.
   - Checks without a browser: `zsh logs/m165/both.sh`; on a film: logs/m165/node/film-skin.ts.
 - Round 2 of the checker: FAIL, four short things. Round 3 DONE, filmed (logs/m165/ankle-*-3.mp4), at the checker. A cut now takes the players from the older snapshot too (shared/interpolation.ts), for every film.
-- NEXT: the checker's and the coordinator's word on `logs/m165/FOR-CHECKER.md`, then Xer's. Not in main, not pushed.
+- Round 3: PASS as a sketch.
+- NEXT: wait for Xer's word on the sketch, then the final, by the vault's `Handoff/Task 165 - Handover for the final.md`. Not in main, not pushed.
