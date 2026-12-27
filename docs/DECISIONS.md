@@ -1597,4 +1597,5 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Only the picture is slow. The ring, the press's window, the server and the scene's length stay in real time, so it is as hard as before.
 - It is worked out from the snapshot on every page alike; the server only adds how far the picture had fallen behind when a part began (`lost`).
 - Sound is not stretched: the high end goes off everything while the picture is slow (18 kHz to 420 Hz) and comes back at the press. Nothing announces it.
-- Only `press` parts, and only those with `slow: true`. The struggle has it; the approved scenes (hammer, race, red door) are as they were.
+- Only parts that ask for it (`slow`). The struggle has it; the approved scenes (hammer, race, red door) are as they were.
+- A `hold` part is slow while they are asked to hold and do not, and runs in real time once the finger is down. After a miss it is at full speed for a moment, so that the miss is seen, then slow again. A `watch` part may name a stretch (`slow: [from, till]`, from M-131).

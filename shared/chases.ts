@@ -38,15 +38,15 @@ export const STRUGGLE = { spareTicks: 20 * HZ } as const;
 export interface Way { word: ChaseWord; to: string; costs?: number }
 /** `next`, `to`: another part's name, or 'away': they got away and the scene is over. */
 export type Part =
-  /** Nothing to do. */
-  | { do: 'watch'; ticks: number; next: string }
+  /** Nothing to do. `slow`: slow motion from this tick to that, without a ring (shared/slowmo.ts). */
+  | { do: 'watch'; ticks: number; next: string; slow?: readonly [number, number] }
   /** Two words, left and right. No answer in time: `silent` (0 left, 1 right). */
   | { do: 'choose'; ticks: number; ways: readonly [Way, Way]; silent: 0 | 1 }
   /** Presses at `marks` ticks into the part; several lists: the next time round another one, never by chance. */
   | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** Another way on when one was missed. */ missed?: string;
     /** Slow motion while a ring closes (shared/slowmo.ts). */ slow?: true }
-  /** Hold from `from` to the end and do not let go. */
-  | { do: 'hold'; ticks: number; word: ChaseWord; from: number; next: string };
+  /** Hold from `from` to the end and do not let go. `slow`: slow motion as long as they are asked to and do not. */
+  | { do: 'hold'; ticks: number; word: ChaseWord; from: number; next: string; slow?: true };
 export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; /** Another one, by the part they were caught in. */ caughtIn?: Readonly<Record<string, string>>; parts: Readonly<Record<string, Part>> }
 
 export const CHASES: Record<ChaseId, ChaseScript> = {
@@ -105,6 +105,8 @@ export interface ChaseView {
   /** M-123, after a return: a press may be so many ticks further off than DANGER says. */
   eased?: number;
   held?: true;
+  /** A slow part to hold in: from when to when they did not hold (no `to`: they still do not). */
+  asks?: { from: number; to?: number }[];
   /** Their phone is gone, it waits. */
   waits?: true;
   end?: { tick: number; won: boolean };
