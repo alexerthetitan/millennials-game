@@ -266,6 +266,6 @@ export function createCritters(phone: boolean, real: Real) {
     get film() { return film; },
     /** world.prepare(): in the picture once, to compile and upload. */
     prepare() { rat.visible = under.visible = true; for (const mesh of steps) { mesh.count = 1; mesh.setMatrixAt(0, matrix.makeTranslation(6, -3, 6)); mesh.visible = true; } },
-    dispose() { gone = true; for (const mesh of steps) mesh.dispose(); for (const list of [gaits.walk, gaits.run, steps.map((m) => m.geometry)]) for (const g of list) g.dispose(); dark.dispose(); (under.material as THREE.Material).dispose(); fur.dispose(); skin.dispose(); },
+    dispose() { gone = true; for (const mesh of steps) mesh.dispose(); for (const list of [gaits.walk, gaits.run, faces, steps.map((m) => m.geometry)]) for (const g of list) g.dispose(); dark.dispose(); (under.material as THREE.Material).dispose(); fur.dispose(); skin.dispose(); },
   };
 }

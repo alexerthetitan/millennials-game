@@ -1595,9 +1595,10 @@ export class Room {
       this.haunting(quiet);
     }
     for (const last of [this.scares.clock.at(-1), this.scares.falses.at(-1)]) if (last) this.moments.note(last.tick, 'scare');
-    if (!this.finale) { this.votes(); this.knocking(); this.act2Begins(); }
-    // After M-131: the red door and the running rat both wait in the hall from 13 °C, and the large scene goes first.
+    if (!this.finale) { this.votes(); this.act2Begins(); }
+    // M-131's red door and the running rat both wait in the hall from 13 °C: the large scene goes first. The first knock comes last, it holds the animals.
     this.vermin.tick(this.critters());
+    if (!this.finale) this.knocking();
     this.reading();
     // M-073: his signs put the PC off too, once: they are in the room behind it.
     const phase = this.sebi?.snapshot().cycle?.phase, warned = phase === 'signs' && this.lastPhase !== 'signs';
