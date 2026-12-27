@@ -1,7 +1,7 @@
 // M-049: what is heard of Bunica: her two films (always from here, never from the video elements), her neck, her voice, the
 // laugh and the door. On a phone it comes from her corner, full in the living room, dull through the open door in the
 // hall, duller through the shut one, and nowhere else. The TV plays it low, louder while somebody is in there.
-import { GRANNY_FILMS, HZ, KEY } from '../constants.ts';
+import { HZ, KEY } from '../constants.ts';
 import { doors, roomAt, type Point } from '../level/apartment.ts';
 import { GRANNY } from '../level/stairs.ts';
 import { roundNow } from '../pause.ts';
@@ -10,16 +10,15 @@ import type { Character } from '../constants.ts';
 import type { Snapshot } from '../protocol.ts';
 import { audio, MIX, play, sounding } from '../sound.ts';
 import { createDoorTalk } from './door-sound.ts';
-import { filmAt, heardAt, tickClock, type Adverts } from './act.ts';
+import { heardAt, tickClock, type Adverts } from './act.ts';
 import { momentsOf, musicAt } from './attack.ts';
 import { beatsOf } from './beats.ts';
+import { createShowSound } from './show-sound.ts';
 import { atHers, createSong, SONG } from './song.ts';
 
 const files = import.meta.glob('./audio/*.m4a', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
 const LEVEL = { film: .5, neck: .8, voice: .8, laugh: .9, slam: .85, giggle: .95, grumble: .8, snow: .16, pop: .5 } as const;
 const leaf = doors.find((door) => door.id === 'living')!.box, DOOR = { x: leaf.x + leaf.w / 2, z: leaf.z + leaf.d / 2 };
-/** Out of step with the picture by this much: it starts again at the right place. */
-const DRIFT = .25;
 /** An event this old (a page that came back, a tab that slept) is not played any more. */
 const LATE = .5;
 /** M-106: the picture runs this far behind the snapshots (shared/interpolation.ts); and how soon a sound may be laid ahead. */
@@ -77,28 +76,7 @@ export function createGrannySound({ positional }: { positional: boolean }) {
     it.panner.positionZ.setTargetAtTime(at.z, t, .06);
   }
 
-  let film: { key: string; source: AudioBufferSourceNode; gain: GainNode; at: number; from: number } | undefined;
-  function stopFilm(seconds = .06) {
-    if (!film) return;
-    const { source, gain } = film, t = audio().context.currentTime;
-    gain.gain.setTargetAtTime(0, t, seconds / 3);
-    source.stop(t + seconds + .05);
-    film = undefined;
-  }
-  function drive(p: Adverts, s: number) {
-    const ctx = audio().context, { film: name, at } = filmAt(p, s - p.film.at / HZ), long = GRANNY_FILMS[name], buffer = decoded.get(name);
-    if (!buffer || !tv || !sounding()) return;
-    const key = name + p.film.at;
-    if (film) {
-      const off = Math.abs((film.from + ctx.currentTime - film.at) % long - at);
-      if (film.key === key && Math.min(off, long - off) < DRIFT) return;
-      stopFilm();
-    }
-    const source = new AudioBufferSourceNode(ctx, { buffer, loop: true, loopStart: 0, loopEnd: Math.min(long, buffer.duration) }), gain = new GainNode(ctx, { gain: LEVEL.film });
-    source.connect(gain).connect(tv.filter);
-    source.start(0, at);
-    film = { key, source, gain, at: ctx.currentTime, from: at };
-  }
+  const show = createShowSound(LEVEL.film, (name) => decoded.get(name));
 
   // ── M-119: the picture's snow, the aerial, her string ──────────────────────────────────────────────────────────
   let hiss: AudioBuffer | undefined, snow: { source: AudioBufferSourceNode; gain: GainNode } | undefined, poorAt = 0, popAt = 0;
@@ -121,7 +99,7 @@ export function createGrannySound({ positional }: { positional: boolean }) {
   function picture(p: Adverts, near: number) {
     if (!tv || !sounding()) return;
     const ctx = audio().context, t = ctx.currentTime, poor = p.tv === 'show' ? 1 - p.signal : 0;
-    if (film) film.gain.gain.setTargetAtTime(LEVEL.film * (1 - .8 * poor), t, .08);
+    show.poor(poor);
     if (poor > .02 && !snow) {
       const source = new AudioBufferSourceNode(ctx, { buffer: grain(ctx), loop: true }), band = new BiquadFilterNode(ctx, { type: 'bandpass', frequency: 2400, Q: .4 }), gain = new GainNode(ctx, { gain: 0 });
       source.connect(band).connect(gain).connect(tv.filter);
@@ -205,7 +183,7 @@ export function createGrannySound({ positional }: { positional: boolean }) {
   function leave() {
     was = undefined;
     stopSnow();
-    stopFilm();
+    show.stop();
     quiet();
     score(0);
     song.leave();
@@ -233,7 +211,7 @@ export function createGrannySound({ positional }: { positional: boolean }) {
       const { level, top } = positional && ear ? heardAt(ear, shut) : { level: somebody ? .5 : .22, top: 18000 }, outside = positional && !!ear && roomAt(ear) !== 'living';
       set(tv, GRANNY.set, level, top, outside);
       set(her, g, level, top, outside);
-      if (p.tv === 'off') { if (film) stopFilm(.02); } else drive(p, s);
+      if (p.tv === 'off') show.stop(.02); else show.update(p, s, tv.filter);
       picture(p, positional && ear && level === 1 ? Math.max(0, 1 - Math.hypot(ear.x - GRANNY.set.x, ear.z - GRANNY.set.z) / 2.6) : 0);
       if (was && was.tv !== p.tv) quiet();
       if (was?.tv === 'show' && p.tv === 'off') play('tvOff', level, positional ? { x: GRANNY.set.x, z: GRANNY.set.z, dull: level < .5 } : undefined);

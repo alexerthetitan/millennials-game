@@ -1,3 +1,7 @@
+# Run (2026-12-27): M-172 her TV's sound keeps up without starting again · waits for the merge
+Branch card/m-172 on top of card/m-171. Choices: docs/DECISIONS.md, M-172.
+- DONE: shared/granny/show-sound.ts and pace.ts, tests/m172-show.test.ts. Nothing to be seen; not heard by a person yet.
+
 # Run (2026-12-27): M-171 the music of Proprietara's flat · waits for Xer's ear and the merge
 Branch card/m-171 from b3bc3f67. Choices: docs/DECISIONS.md, M-171; sources: CREDITS.md.
 - DONE: the song from the first step in (shared/granny/song.ts), the chase track, tests/m171-song.test.ts. Open: a real phone, heard by a person.
