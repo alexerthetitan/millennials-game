@@ -2,6 +2,7 @@
 // down to the street. Only the chase shows any of it. A sketch: plain wall, plain windows.
 import * as THREE from 'three';
 import type { Snapshot } from '../protocol.ts';
+import { loadView, NIGHT_PICTURE } from '../level/view.ts';
 import { outsideOf, paneAt } from './stage.ts';
 
 const WINDOW = /^shell__sebi__window\d+_(?:frame|glass)$/;
@@ -44,8 +45,8 @@ export function createOutside(root: THREE.Object3D) {
   // The house: the wall around this one window, the same window on the floors below, and the street.
   const house = new THREE.Group();
   house.name = 'balcony_outside'; house.visible = false;
-  const wall = new THREE.MeshStandardMaterial({ color: '#6f6a62', roughness: 1 }), dark = new THREE.MeshStandardMaterial({ color: '#0b1018', roughness: .3 }), lit = new THREE.MeshBasicMaterial({ color: '#6b4a22', fog: false }), frame = new THREE.MeshStandardMaterial({ color: '#b9b7b0', roughness: .7 }), street = new THREE.MeshBasicMaterial({ color: '#0d1016', fog: false });
-  made.push(wall, dark, lit, frame, street);
+  const wall = new THREE.MeshStandardMaterial({ color: '#6f6a62', roughness: 1 }), dark = new THREE.MeshStandardMaterial({ color: '#0b1018', roughness: .3 }), lit = new THREE.MeshBasicMaterial({ color: '#6b4a22', fog: false }), frame = new THREE.MeshStandardMaterial({ color: '#b9b7b0', roughness: .7 });
+  made.push(wall, dark, lit, frame);
   /** Seen from the west. */
   const face = (z0: number, z1: number, y0: number, y1: number, x: number, material: THREE.Material) => {
     const geometry = new THREE.PlaneGeometry(z1 - z0, y1 - y0), mesh = new THREE.Mesh(geometry, material);
@@ -60,24 +61,20 @@ export function createOutside(root: THREE.Object3D) {
     face(z - .06, z + w + .06, y - .06, y + max.y - min.y + .06, west - .004, frame);
     for (const half of [0, 1]) face(z + .03 + half * w / 2, z + w / 2 - .03 + half * w / 2, y + .03, y + max.y - min.y - .03, west - .008, floor === 3 && k === 1 ? lit : dark);
   }
-  // The lens sees 24 m far (client/stage.ts) and the street is further: all of it is drawn nearer and as much smaller, about where the
-  // cameras are, which looks the same from there.
-  const below = new THREE.Group(), near = .45, lens = new THREE.Vector3(-1.1, 1.56, -.26);
-  below.scale.setScalar(near); below.position.copy(lens).multiplyScalar(1 - near); house.add(below);
-  const ground = new THREE.PlaneGeometry(60, 60), road = new THREE.Mesh(ground, street);
-  road.rotation.x = -Math.PI / 2; road.position.set(-29.9, STREET, 3); made.push(ground);
-  below.add(road);
-  // What tells how far down it is: the lamps' light on the ground.
-  const tone = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
-  made.push(tone);
-  for (const z of [-7, 6, 19, 32]) {
-    const disc = new THREE.CircleGeometry(5.5, 32), n = disc.getAttribute('position').count, colors = new Float32Array(n * 3), pool = new THREE.Mesh(disc, tone), rim = new THREE.Color('#0d1016'), heart = new THREE.Color('#4a3216');
-    for (let i = 0; i < n; i++) (i ? rim : heart).toArray(colors, i * 3);
-    disc.setAttribute('color', new THREE.BufferAttribute(colors, 3)); made.push(disc);
-    pool.rotation.x = -Math.PI / 2; pool.position.set(-6.5, STREET + .02, z); below.add(pool);
+  // The street across, by night, all around: the windows' photo, laid so that every way a camera here looks there is some of it, and wider
+  // than the windows have it. The lens sees 24 m far (client/stage.ts), so it is near; the cameras are close enough to its middle.
+  const sky = new THREE.MeshBasicMaterial({ color: '#000000', fog: false, side: THREE.DoubleSide }), dome = new THREE.BufferGeometry(), at: number[] = [], uv: number[] = [], faces: number[] = [], ACROSS = 48, UP = 28;
+  for (let j = 0; j <= UP; j++) for (let i = 0; i <= ACROSS; i++) {
+    const side = -1.85 + 3.7 * i / ACROSS, up = -1.5 + 2.6 * j / UP;
+    at.push(-18 * Math.cos(up) * Math.cos(side), 18 * Math.sin(up), 18 * Math.cos(up) * Math.sin(side));
+    uv.push(.85 - .4 * side, up < 0 ? .37 * Math.exp(up * 1.6) : 1 - .63 * Math.exp(-up * 1.4));
+    if (i < ACROSS && j < UP) { const k = j * (ACROSS + 1) + i; faces.push(k, k + 1, k + ACROSS + 1, k + 1, k + ACROSS + 2, k + ACROSS + 1); }
   }
-  // The street across, as the windows have it: looked up by its direction, so any shell around does.
-  if (sheet) { const dome = new THREE.SphereGeometry(48, 32, 16), sky = new THREE.Mesh(dome, sheet.material); (sky.geometry as THREE.BufferGeometry).scale(-1, 1, 1); sky.position.set(-1, 0, 2); made.push(dome); below.add(sky); }
+  dome.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); dome.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); dome.setIndex(faces); dome.computeVertexNormals();
+  const night = new THREE.Mesh(dome, sky);
+  night.position.set(-.4, 1.5, 1.4); house.add(night); made.push(sky, dome);
+  let gone = false;
+  void loadView(NIGHT_PICTURE).then((map) => { if (!map) return; if (gone) { map.dispose(); return; } made.push(map); sky.map = map; sky.color.setScalar(.75); sky.needsUpdate = true; });
   house.traverse((o) => { o.userData.noCast = true; });
   root.add(house);
   let on = false, seen = false;
@@ -102,6 +99,6 @@ export function createOutside(root: THREE.Object3D) {
     /** With everything shown once, ahead of the round. */
     prepare() { house.visible = true; },
     rest() { house.visible = on; },
-    dispose() { for (const { mesh, whole } of panes) mesh.geometry = whole; for (const it of made) it.dispose(); },
+    dispose() { gone = true; for (const { mesh, whole } of panes) mesh.geometry = whole; for (const it of made) it.dispose(); },
   };
 }

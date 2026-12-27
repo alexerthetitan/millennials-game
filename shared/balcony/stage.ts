@@ -12,12 +12,13 @@ const LOOKS = { x: .56, z: 1.37 };
 
 export const BALCONY_SCENE: Scene = { room: 'sebi', you: { x: 5.6, z: 4.6, yaw: Math.PI / 2 }, him: { x: 5.75, z: 6.6, yaw: 0 }, parts: {
   runs: { you: { legs: [[.17, 4.9, 4.33], [.34, 4.2, 4.1], [.66, 3, 3.4], [1.02, 1.8, 2.4], [1.27, 1, 1.95]] }, him: { legs: [[.75, 4.9, 4.36], [1.3, 3.9, 3.95]] } },
-  where: { you: { legs: [[.18, .46, 1.8]], look: { x: .5, z: .5 } }, him: { legs: [[.8, 3.1, 3.4]] } },
+  where: { you: { legs: [[.18, .52, 1.8]], look: { x: .5, z: .5 } }, him: { legs: [[.8, 3.1, 3.4]] } },
   boxes: { you: { legs: [[.5, .5, 3.4]] }, him: { legs: [[1, 1.6, 2.2]] } },
-  climb: { you: { legs: [[.22, .5, 1.25]], look: { x: -3, z: 1.25 } }, him: { legs: [[1.1, 1.9, 2.5], [2.1, 1.35, 1.98]] } },
-  hang: { him: { legs: [[.45, .95, 1.92], [1.05, LOOKS.x, 1.65], [1.3, LOOKS.x, LOOKS.z]], look: { x: -4, z: 1.1 } } },
+  climb: { you: { legs: [[.22, .5, 1.25]], look: { x: -3, z: 1.25 } }, him: { legs: [[2.1, 2.6, 3.1]] } },
+  over: { him: { legs: [[1.1, 1.9, 2.5]] } },
+  hang: { him: { legs: [[.35, 1.35, 1.98], [.62, .95, 1.92], [1.1, LOOKS.x, 1.65], [1.35, LOOKS.x, LOOKS.z]], look: { x: -4, z: 1.1 } } },
   slip: { him: { look: { x: -4, z: 1.1 } } },
-  leaves: { him: { legs: [[.35, LOOKS.x, LOOKS.z], [.8, .6, 1.75], [1.25, 1.1, 1.95], [2.4, 2.6, 3.1]], look: { x: -4, z: 1.1 } } },
+  leaves: { him: { legs: [[.35, LOOKS.x, LOOKS.z], [.8, .6, 1.75], [1.25, 1.1, 1.95], [2.4, 2.6, 3.1]], look: { x: 7, z: 5 } } },
   drops: { him: { look: { x: -4, z: 1.1 } } },
 } };
 
@@ -37,6 +38,8 @@ export const BALCONY_EYES: Record<string, () => Eye> = {
   boxes: () => ({ feed: 'sebi', at: [.72, 1.72, .6], to: [.42, 1.1, 2.6], fov: 62 }),
   // Along the window: the sill is the lower edge of the picture.
   climb: () => ({ feed: 'sebi', at: [.66, 1.5, 2.95], to: [.22, 1.42, 1.15], fov: 50, end: { after: .7, over: 1.1, to: [.18, 1.56, 1.15] } }),
+  // From the other side of him, so that he goes on the same way as inside.
+  over: () => ({ feed: 'sebi', at: [-1.1, 1.55, 2.55], to: [-.14, 1.08, 1.16], fov: 48, end: { after: .5, over: .7, to: [-.14, .88, 1.16] } }),
   hang: () => OUT,
   // Nearer: the hand that goes.
   slip: () => NEAR,

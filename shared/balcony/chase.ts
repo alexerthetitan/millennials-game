@@ -10,7 +10,9 @@ export const BALCONY_CHASE: ChaseScript = { first: 'runs', caught: 'drops', part
   runs: { do: 'watch', ticks: 26, next: 'where' },
   where: { do: 'choose', ticks: 60, ways: [{ word: 'boxes', to: 'boxes' }, { word: 'window', to: 'climb' }], silent: 1, slow: true },
   boxes: { do: 'watch', ticks: 20, next: 'away' },
-  climb: { do: 'watch', ticks: 42, next: 'hang' },
+  climb: { do: 'watch', ticks: 42, next: 'over' },
+  // Outside, down over the edge until they hang.
+  over: { do: 'watch', ticks: 23, next: 'hang' },
   hang: { do: 'hold', ticks: 62, word: 'hold', from: 26, next: 'slip', slow: true },
   slip: { do: 'press', ticks: 40, word: 'grab', marks: [[26], [28]], next: 'leaves', slow: true },
   leaves: { do: 'watch', ticks: 60, next: 'away' },
