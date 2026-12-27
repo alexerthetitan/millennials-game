@@ -1,5 +1,5 @@
 # Run (2026-12-26): M-145 the bookcase's chase (number 6) · IN PROGRESS, not in main
-Branch card/m-145 (logs/.wt/m-145), card/m-131 a015751 joined: goes into main only after it. Not pushed. Choices: docs/DECISIONS.md, M-145.
+Branch card/m-145 (logs/.wt/m-145), card/m-131's red-door head d563246d (main 6b4c8ad, M-147) joined: may go into main once that is in. Not pushed. Choices: docs/DECISIONS.md, M-145.
 - Step 1 DONE (75b2bc5): rules, script, places, cameras on the server; tests/m145-bookcase.test.ts.
 - Step 2 DONE: the picture (what is where: docs/cards/M-145-bookcase.md), reviewed (7 findings, repaired), all four players' movement extracted and packed.
 - Step 3 DONE: bots with 1, 2 and 4 players. They showed that the scene could never begin by itself (a visit's own plan, `sweep`, ruled it out); repaired, tested on a real visit. `VISIT=5 node scripts/sim-run.ts 10 2` meets it.
@@ -7,7 +7,7 @@ Branch card/m-145 (logs/.wt/m-145), card/m-131 a015751 joined: goes into main on
 - Xer said yes to the clip, with two changes: (a) his catch by the hand looks odd, (b) what falls stays fallen all game.
 - (b) DONE: `CASE_DOWN` in the snapshot's `closed` list, seen on the TV and a phone, walked over.
 - (a) DONE: tools/moves/bookcase/catch.ts.txt with M-128's clasp.ts (bad6fb07); baked and packed for all four, seen in the game.
-- 27 Dec: card/m-131 2835ed3 and main 1667d57 (the saxophone, the chair that stays down) joined.
+- 27 Dec: card/m-131 d563246d (only the red door is played: `ACT2.plays`) and main 6b4c8ad joined. What fell is in `FALLEN` (apartment.ts), `Room.fallen`.
 - THEN: films (`logs/m145/final.sh`), logs/m145/FOR-CHECKER.md, its path to the coordinator, report in the vault's Codex/Reports.
 
 # Run (2026-12-25): M-131 the chases of act 2 · IN PROGRESS
@@ -23,7 +23,14 @@ Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66
 - After the join the player turned round in one picture where a scene's pose takes over from the run: repaired (SlapPose.eased, setoff.ts `fades`); the red door filmed again, as good as before. Then main 87286ed (M-142b, M-144) joined.
 - 27 Dec: "24 Cursa.mp4" and the short film (839eb3f, logs/m131/out/race7) with the checker, FOR-CHECKER.md round 3.
 - 27 Dec: main f8eaa25 (hammer, ear, stopping) joined. tools/moves/filmed.mjs is the one library (tug.mjs hands it on); after pack.mjs: shove, fall, door, race. The moves files are main's with this card's eight clips laid on again, the same to the last number; their limit in tests/m067-moves.test.ts is 610 KB (Rada's: 600).
-- NEXT: look at the red door and the race once in the joined game; the torn curtain and the shoved table stay so (as M-145's bookcase: an id in `closed`); a head with only the red door for main.
+- 27 Dec: the red door filmed in the joined game: as before. The race, round 3: FAIL for one shot (Sebi's shorts from behind at the radiator): filmed from before him now, to be shown again.
+- 27 Dec: the curtain he tears stays torn (`CURTAIN_TORN`, `FALLEN`). `ACT2.plays`: only the red door until the race has passed. Main 61bb1ea (the saxophone) and fe9acd93, then 6b4c8adc (speed, the fallen chair) joined, the eight clips laid on again (door.mjs, race.mjs).
+- NEXT: this head (red door only) into main on the coordinator's word; the race's new shot to the checker; the shoved table and what is swept off it stay so.
+
+# Run (2026-12-27): M-147 speed, the TV's main thread at half · DONE, in local main (27 Dec, joined from 4010c42c as a repair with the same picture)
+Branch card/m-147 (logs/.wt/m-147). Not pushed. Numbers, switches and the rule for new materials: docs/frame-budget.md. Choices: docs/DECISIONS.md, M-147.
+- New: shared/gpu/still.ts, shared/speed.ts, `stepDown` in shared/quality.ts. Tests: tests/m147-speed.test.ts.
+- Tools (not in git): logs/m147: run.sh NAME perf (frame times), run.sh NAME cmp (pictures before and after; needs a second worktree of the old main).
 
 # Run (2026-12-27): M-115c the kitchen chair stays fallen, and M-115d it no longer jumps to its last place · DONE, in local main (27 Dec), Xer's own wish of 26 Dec
 Branches card/m-115c (from main f8eaa25) and card/m-115d (from a7f8192f). Not pushed. Choices: docs/DECISIONS.md, M-115c. `CHAIR_DOWN` in the snapshot's `closed` list. Joins with card/m-145 (same list, same line in `Room.again`).

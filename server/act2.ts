@@ -2,7 +2,7 @@
 // chase are server/chase.ts; its data shared/act2. M-145: and act 3's (shared/act3), which begins on one of his visits. The Room says what it means that they got away or were caught.
 import { HZ, type Character } from '../shared/constants.ts';
 import type { ChaseView } from '../shared/chases.ts';
-import { ACT2 } from '../shared/act2/chases.ts';
+import { ACT2, type Act2Chase } from '../shared/act2/chases.ts';
 import { APART, FOUND, NEARER, GRABS, INSIDE, REACH, SCENES, type StagedChase, type Way } from '../shared/act2/stage.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
 import { caseStands } from '../shared/level/motion.ts';
@@ -26,6 +26,8 @@ const angle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const facing = (from: Point, to: Point) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
 
 export class Act2 {
+  private readonly plays: readonly Act2Chase[];
+  constructor(plays = ACT2.plays) { this.plays = plays; }
   private last?: Character;
   private since = new Map<StagedChase, number>();
   private readonly done = new Set<StagedChase>();
@@ -33,7 +35,7 @@ export class Act2 {
   /** Whom which one would be for now, if anybody. */
   wanted(flat: Flat): { id: StagedChase; who: Character } | undefined {
     if (!flat.idle) return undefined;
-    for (const id of ['race', 'redDoor', 'bookcase'] as const) {
+    for (const id of [...this.plays, 'bookcase'] as const) {
       if (this.done.has(id) || (id === 'bookcase' ? flat.act !== 3 : flat.act !== 2 || flat.temperature < ACT2.from[id]) || !this.ready(id, flat)) continue;
       const able = flat.living.filter((p) => p.connected && !p.busy && this.there(id, p.pose) && !flat.living.some((o) => o !== p && this.inTheWay(id, o)));
       if (!able.length) continue;

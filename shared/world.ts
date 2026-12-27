@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { CHARACTERS, COLORS, HZ, LOCKUP, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { AFTERGLOW, TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
-import { CASE_DOWN, CHAIR_DOWN, DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
+import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
 import { createRedRoom } from './redroom.ts';
 import { createStairwell } from './stairwell.ts';
 import { heightOn, SEARCHED, TOP } from './level/stairs.ts';
@@ -708,7 +708,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // (Their hands are on the leaf: it stands where they have it.)
     if (leafAt !== fallen.door) { if (fallen.door === undefined) { swings.lean('gaming', 0); swings.set('gaming', state.closed.includes('gaming') ? 0 : 1); } else swings.lean('gaming', Math.max(.001, fallen.door)); leafAt = fallen.door; }
     // After the bodies: he has the cloth in his hand.
-    curtains?.update(state, roundNow(), den?.id, chase && clothAt(chase, doorBodies.tearing()));
+    curtains?.update(state, roundNow(), den?.id, chase && clothAt(chase, doorBodies.tearing()), state.closed.includes(CURTAIN_TORN));
     const struck = shotOf(state, state.tick, security)?.key.startsWith('hammer');
     const chairDown = state.closed.includes(CHAIR_DOWN);
     // M-115d: a page that comes in later has it in its last place at once; any other sees it go there never.

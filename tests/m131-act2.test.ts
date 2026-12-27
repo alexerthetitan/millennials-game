@@ -6,15 +6,16 @@ import { CHASE, CHASES, DANGER } from '../shared/chases.ts';
 import { readLayout } from '../server/layout.ts';
 import { APART as QUIET } from '../server/moments.ts';
 import { Room } from '../server/room.ts';
+import { Act2 } from '../server/act2.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACT2, type Act2Chase } from '../shared/act2/chases.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { createDoorBodies } from '../shared/act2/bodies.ts';
 import { act2Eye, APART, SCENES, seenHiding, tableAt } from '../shared/act2/stage.ts';
 import { HZ, type Character } from '../shared/constants.ts';
-import { furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
+import { CURTAIN_TORN, furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
 import { useLayout } from '../shared/level/layout.ts';
-import { blocked, freeNear } from '../shared/level/motion.ts';
+import { blocked, freeNear, standSpot, targetsInView } from '../shared/level/motion.ts';
 import { chaseWords } from '../shared/strings.ro.ts';
 
 useLayout(readLayout('public/levels/apartment-layout.json'));
@@ -28,6 +29,8 @@ function setup(id: Act2Chase, names: Character[] = ['alex', 'rada']) {
   const room = new Room('ACTU');
   names.forEach((c, i) => { room.join('p' + i, 'ACTU'); room.pick('p' + i, c); });
   room.start();
+  // Both, whichever of them the game plays now.
+  (room as unknown as { act2: Act2 }).act2 = new Act2(['race', 'redDoor']);
   const inside = room as unknown as Inside, session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;
   let seq = 0;
   const tick = (n = 1) => { while (n--) { names.forEach((c, i) => { if (session(c).socket) room.input('p' + i, { x: 0, z: 0, yaw: session(c).pose.yaw, seq: ++seq }); }); room.tick(); } };
@@ -304,4 +307,46 @@ test('the filmed bodies: a page that comes in late shows what the others show, a
     for (let k = 1; k <= 40; k++) still = shown(all, at(way + 'Stare', tick + HUSH + k, tick + HUSH + 11 + k));
     assert.ok(Math.abs(still.sebi.t - before) < 1e-6, way);
   }
+});
+
+test('the curtain he tears aside stays torn: for whoever comes in, after a death, not in a new game; nobody hides there', () => {
+  const hides = (t: ReturnType<typeof setup>) => {
+    const at = { ...standSpot('sebiCurtain', { x: 3, z: 3 }), yaw: 0 }, { closed } = t.room.snapshot();
+    at.yaw = Math.atan2(at.x - 1.15, at.z - 2.65);
+    t.session('rada').pose = at;
+    const seen = targetsInView(at, at.yaw, { closed } as never).some((target) => target.id === 'sebiCurtain');
+    t.room.hide('p1', 'sebiCurtain');
+    const inside = t.session('rada').hidden === 'sebiCurtain';
+    if (inside) t.room.hide('p1', null);
+    return [seen, inside];
+  };
+  const safe = setup('redDoor');
+  safe.begin();
+  safe.run({ way: 0 });
+  assert.ok(!safe.room.snapshot().closed.includes(CURTAIN_TORN), 'he went past it: it hangs as before');
+  const t = setup('redDoor');
+  assert.deepEqual(hides(t), [true, true]);
+  t.tick(60 * HZ);
+  t.begin();
+  // A phone that dropped while its player was behind it.
+  t.session('rada').hidden = 'sebiCurtain';
+  assert.equal(t.run({ way: 0, press: false, hold: false }).parts.at(-1), 'foundBehind');
+  assert.ok(t.room.snapshot().closed.includes(CURTAIN_TORN));
+  assert.equal(t.session('rada').hidden, undefined);
+  t.tick(20 * HZ);
+  assert.ok(t.room.snapshot().closed.includes(CURTAIN_TORN));
+  t.session('alex').hidden = undefined;
+  assert.deepEqual(hides(t), [false, false]);
+  // On from a checkpoint of before it.
+  const deaths = t.room as unknown as { phase: string; choices(): { n: number }[]; deaths: { back(n: number): unknown }; mark(place: string): { flat: { closed: string[] } }; };
+  const mark = deaths.mark('dark');
+  mark.flat.closed = mark.flat.closed.filter((id) => id !== CURTAIN_TORN);
+  deaths.choices = () => [{ n: 0 }];
+  deaths.deaths.back = () => ({ mark, dead: [] });
+  deaths.phase = 'lost';
+  assert.ok(t.room.again(0).ok);
+  assert.equal(t.room.snapshot().closed.filter((id) => id === CURTAIN_TORN).length, 1);
+  deaths.phase = 'lobby';
+  assert.ok(t.room.start().ok);
+  assert.ok(!t.room.snapshot().closed.includes(CURTAIN_TORN), 'a new game is tidy');
 });

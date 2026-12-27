@@ -1449,6 +1449,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - M-115a (26 Dec): the pull's film begins with the thermostat already in both their hands; before, it flew there from the table by itself. The cut hides the step
 - M-115a (26 Dec): alone, the thermostat heats a degree in 7 s in the hand, not 10 (`soloHoldTicks`): after the step back from a won pull a lone bot won 8 of 100 endings, now 47, when the spot it runs off from after a won pull is scattered by up to 20 cm; from the exact spot it runs the same way into the same dead end nearly every time (1 of 100). Two and four players as before. A longer pause or a slower Sebi did not help steadily. To tune when a person has played it alone.
 - M-115a (26 Dec): on the TV's cameras in act 3 a lit room (the ending from 16 to 20 °C, and the fuse) has a look of its own, `CAMERA_LIT` in shared/level/look.ts: the lamps' light held down under the night grade, some of it on the door leaves. White walls and black doors before. Dark rooms, film pictures, phones and Bunica's living room are as they were (Claude's choice, easy to change).
+- **What he tears down stays down** (Xer, 26 Dec): the curtain by the red door is `CURTAIN_TORN` in the round's `closed` list from the end of the scene in which he finds them behind it. One mechanism for everything of the kind: `FALLEN` in shared/level/apartment.ts, `fallen` in server/room.ts (put back after every checkpoint, empty in a new game). It hangs half off its rod, and **nobody can hide behind it any more** (nor does Sebi look there); hung as before when he went past it. The rings stay on the rod.
+- **`ACT2.plays`** (shared/act2/chases.ts) says which of the two chases the game plays.
 - **The race, round 3**: coming through the living room door his left arm stays at his side (its leaf stands open there); at a catch his open hand goes out as soon as he has turned to them, so the run's fist never reaches them; getting up after the somersault he is lifted by what the filmed man's knee sank in.
 - M-115a (26 Dec, Xer: pulling with both hands is "too human" for somebody possessed): at the hammer whoever comes chooses, ÎMPINGE-L or IA TERMOSTATUL; the pull of both men is gone. IA TERMOSTATUL: the hammer comes down on the hand. ÎMPINGE-L: one press at the right moment, he goes over the chair and looks up at them, teeth grinding, eyes redder. How we read it: a hand on it, a missed press and no answer cost one blow each (a degree, as every blow), then the scene ends and whoever presses TAKE next chooses again. Numbers: `CHASES.hammer`, `FINALE.*Ticks`.
 - M-115a (26 Dec, Xer, through the lead: texts on actions and choices in English and short): the two choices at the hammer read PUSH HIM and TAKE IT (were ÎMPINGE-L, IA TERMOSTATUL). Spoken lines and subtitles stay Romanian.
@@ -1586,6 +1588,13 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The TV's loading: all cameras and the warm-up share one `sceneOutputs()`, and the warm-up has the feeds' own pictures; both are part of how three finds a finished material again.
 - On WebGPU a wall behind the loading screen does not draw before it is prepared. A wall rebuilt in the middle of a round and WebGL draw from the start, as before.
 - Preparing the wall in the lobby (repair 3) is not done: numbers and reasons in `docs/tv-loading.md`.
+
+## M-147 (2026-12-27)
+- **The solid things that stand still are drawn from one recording per camera** (`shared/gpu/still.ts`), decided by itself at every draw. Nobody marks anything; a thing that ever moved is left out.
+- **The recording is played before everything else in the pass.** three plays recordings last, over the glass, the blood and the beams, which leave no depth behind.
+- **A slow graphics chip first gets 90 % and 80 % of the resolution**, then `medium`. It never goes back up in a round, as before.
+- **three.js stays at 0.187**, and nothing was joined or made lighter: reasons in `docs/frame-budget.md`.
+- **`GPU_PROBE_MS` stays at 6.** With WebGPU at half the cost, more laptops could have the better wall, but that changes the picture they get: a question for Xer.
 
 ## M-115c (2026-12-27): the chair Sebi goes over stays down
 - `CHAIR_DOWN` in the snapshot's `closed` list, as M-145 does it for the bookcase (`CASE_DOWN`): for whoever reconnects, and after any checkpoint, also one from before the fall. Only a new game stands it up.
