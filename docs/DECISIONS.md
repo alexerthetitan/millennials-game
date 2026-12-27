@@ -1464,6 +1464,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - They face along the open leaf, not into it: between wall and leaf there is half a metre, and a hand at the mouth pushed the elbow through the wood. They look past its edge; the other arm hangs close; they stand still (their idle sways 16 cm).
 - The leaf opens .2 rad less in this scene, and each stands their own few centimetres from the wall (`aside`, shared/players/bathing.ts).
 - Sebi's hand lies flat on his own side of the leaf and comes to it from a little away.
+- Every chase of act 1 begins with the lamps on in the rooms it is filmed in: he turns lights off on his rounds, and the slipper once flew through a dark hall.
+- They run at 2.6 m/s at most (measured in the traces; a real person runs 3.5 to 4).
 
 ## M-130 (2026-12-26): the bathroom's chase is filmed, the first of the three
 - **One bathroom.** The scene is only in Baie. Baia 2 has a wooden door (no Sebi to see through it), no button to press and one place for a camera.

@@ -112,6 +112,8 @@ const LEFT = 20;
 const NEAR = 1.25, /** Not nearer to their back than about this with the bill: an arm's length for the paper. */ STOPS = 1;
 /** The kitchen's radiator is behind the table: nobody gets a blanket over it. Baia 2 has no floor for two and a camera, Baia's is a ladder to the ceiling nobody sits on (and it has a chase of its own), in the hall no camera sees the radiator and him. */
 const REACHED = new Set<RoomId>(heaters.filter((h) => !('reach' in h) && h.room !== 'bath2' && h.room !== 'bath' && h.room !== 'hall').map((h) => h.room));
+/** The lamps are on where it is played, whatever he turned off on his rounds: behind the cut to its picture. */
+const lit = (part: string, ...ids: RoomId[]) => ids.map((id) => ({ part, at: 0, what: 'light' as const, id, on: true }));
 const RUN = PACE.run;
 const caught: Cue = { who: 'sebi', at: 0, to: 'you', short: .8, pace: RUN, look: 'you' };
 const you = (at: number, to?: string, look = 'sebi', pace?: number): Cue => ({ who: 'you', at, to, look, pace });
@@ -154,7 +156,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     const side = find({ ...all, who: [theirs, near], y: 1.4, of: between(theirs, near, .5), near: 1.3, far: 2.2, apart: [theirs, near], not: low, see: [dot(theirs, HEAD, 2), dot(near, HEAD, 2), dot(hot, .6, .5)] });
     // Too much the same: no cut for it when they sit down.
     const turned = Math.abs(Math.atan2(both.x - theirs.x, both.z - theirs.z) - Math.atan2(side.x - theirs.x, side.z - theirs.z)), cut = Math.min(turned, 2 * Math.PI - turned) > .6;
-    return { room, marks: { you: theirs, seat, over, door: freeNear(door, shut), far: begins }, sights: { hot, pile: folded, away: seatAt(hot, 3) }, start: { sebi: 'far', you: 'you' }, parts: {
+    return { room, turns: lit('comes', room), marks: { you: theirs, seat, over, door: freeNear(door, shut), far: begins }, sights: { hot, pile: folded, away: seatAt(hot, 3) }, start: { sebi: 'far', you: 'you' }, parts: {
       comes: [you(0, undefined, 'hot'), { ...he(0, small ? 'door' : 'you', 'you', undefined, NEAR), over: until }],
       pick: [you(6)],
       // To the blanket on the floor, and round with it. (Room to bend over it: a step back, if they stood close to its warmth.)
@@ -195,7 +197,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     // (He may be hidden behind them until they duck.)
     const flight = find({ room: 'hall', closed, who: [], y: 1.1, of: passes, near: 1.4, far: 2.2, wish: { x: 8.2, z: 9.95 }, way: [turn, flees, sill], apart: [passes, sill], see: [dot(passes, .6, 2), dot(passes, 1.6, 2), dot(flees, 1.8, 3), dot(flees, .5, 2), dot(sill, HEAD, 3), dot(sill, CHEST, 2)] });
     const hops = long('slipper', 'aims') + long('slipper', 'pick');
-    return { room, marks: { ...marks, strikes, threw: stepped(back, duck), thrown: stepped(sill, flees) }, start: { sebi: 'hall', you: 'end' }, faces: 'away', sights: { out: { x: flees.x + .15, z: flees.z + 3 }, away: { x: end.x + 2, z: end.z }, aside: { x: end.x - .6, z: end.z - 1 } }, parts: {
+    return { room, turns: lit('aims', room, 'hall'), marks: { ...marks, strikes, threw: stepped(back, duck), thrown: stepped(sill, flees) }, start: { sebi: 'hall', you: 'end' }, faces: 'away', sights: { out: { x: flees.x + .15, z: flees.z + 3 }, away: { x: end.x + 2, z: end.z }, aside: { x: end.x - .6, z: end.z - 1 } }, parts: {
       // He takes it up inside the door, then nearer and nearer. They hear it first, then they look.
       aims: [you(0, undefined, 'away'), { ...he(0, 'shoe'), over: BENDS }],
       pick: [you(4, undefined, 'aside'), { ...he(UP - long('slipper', 'aims'), 'steps'), over: 12 }, { ...he(UP - long('slipper', 'aims') + 12, 'waits'), over: hops - UP - 4 }],
@@ -218,7 +220,8 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       low: [shot('low', low)],
       over: [shot('low', low), shot('alone', alone, { at: LEFT, to: nearer(alone, .12), ticks: long('slipper', 'over') - LEFT })],
       round: [shot('run', run)],
-      door: [shot('flight', flight, { at: 9, room: 'hall' })],
+      // (Cut before they are so near that only a neck is in the picture.)
+      door: [shot('flight', flight, { at: 4, room: 'hall' })],
     } };
   },
   // One picture from over the tub for all of it: their face before the camera, and he behind them in the frosted glass, coming, banging,
@@ -249,7 +252,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     const breath = find({ ...all, who: [hide], y: 1.6, of: hide, near: .6, far: 1, hangs: .48, wish: { x: 5.32, z: 2.45 }, way: [hide], see: [dot(hide, HEAD, 3), dot(hide, HEAD + .14, 2), dot(hide, 1.35, 2)] });
     const close = nearer(both, .14), here = { x: back.x - .24, z: back.z - .22 };
     return { room, opens: { part: 'caught', at: OPENS, door: room }, finds: room, turns: [
-      { part: 'handle', at: 0, what: 'light', id: room, on: true }, { part: 'handle', at: 0, what: 'water', id: tub.id, on: true },
+      ...lit('handle', room, 'hall'), { part: 'handle', at: 0, what: 'water', id: tub.id, on: true },
       { part: 'dark', at: TAP, what: 'water', id: tub.id, on: false }, { part: 'dark', at: LIGHT, what: 'light', id: room, on: false }, { part: 'dark', at: ENTERS, what: 'door', id: room, on: true }, { part: 'dark', at: SHUTS + 9, what: 'door', id: room, on: false },
       // (The hall's light falls in at the open door; the switch he finds after the film: server/room.ts.)
       { part: 'goes', at: 50, what: 'water', id: tub.id, on: false }, { part: 'caught', at: STORM, what: 'water', id: tub.id, on: false },

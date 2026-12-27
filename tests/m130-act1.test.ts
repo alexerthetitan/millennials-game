@@ -70,6 +70,8 @@ for (const [name, lay] of plans) test(`${name}: every way through each: on free 
         if (['both', 'side', 'low'].includes(key) && stage.start.you === 'you') assert.equal(hidden(eye, theirs, blocks(room, closed)), false, `${label} ${key}: sees them`);
       }
       assert.equal(stage.takes[ACT1_CHASES[id].first]![0].at, 0);
+      // Whatever he turned off on his rounds: every room with a camera is lit from the first picture on.
+      for (const room of new Set(Object.values(stage.takes).flatMap((takes) => takes.map((take) => take.room ?? stage.room)))) assert.ok(stage.turns?.some((turn) => turn.what === 'light' && turn.on && turn.id === room && turn.part === ACT1_CHASES[id].first && turn.at === 0), `${label}: ${room} is lit`);
       for (const way of [0, 1, undefined] as const) for (const good of [true, false]) {
         const { it, seen } = play(id, stage, closed, way, good);
         assert.equal(it.end!.won, good || it.closer < ACT1_DANGER[id].steps, `${label} ${way} ${good}`);
