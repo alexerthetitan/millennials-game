@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { probeBox } from '../level/probes.ts';
 import type { RoomId } from '../level/apartment.ts';
+import { TOP } from '../level/stairs.ts';
+import { fillLevel } from './level.ts';
 import type { Snapshot } from '../protocol.ts';
 import { illuminate, lighting, LIGHT } from './light.ts';
 import type { Fx } from './textures.ts';
@@ -54,11 +56,83 @@ void main() { vec3 v = normalize(cameraPosition - at);
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.set(x, y, z);
   mesh.renderOrder = 3;
-  return { mesh, update(state: Snapshot, on: boolean) {
-    if (on) {
+  const bath = id === 'bathtub' ? surface(fx, u) : undefined;
+  const group = new THREE.Group();
+  group.add(mesh);
+  if (bath) group.add(bath.mesh);
+  return { mesh: group, update(state: Snapshot, on: boolean) {
+    const wet = bath?.update(state, on) ?? false;
+    mesh.visible = on;
+    if (on || wet) {
       illuminate(u, state.dark.includes(room), security);
       u.sky.value = fx.probe(room) ?? sky;
     }
-    return on;
+    return on || wet;
+  } };
+}
+
+
+type Water = ReturnType<typeof lighting> & {
+  map: { value: THREE.Texture }; sky: { value: THREE.Texture }; size: { value: THREE.Vector2 };
+};
+
+const world = 'varying vec3 at; void main() { vec4 w = modelMatrix * vec4(position, 1.); at = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
+
+function surface(fx: Fx, water: Water) {
+  const box = { x: 4.98, z: 1.14, w: 1.66, d: .63 };
+  const [x, y, z, bottom] = mouths.bathtub;
+  const uniforms = { ...water, hit: { value: new THREE.Vector2(x, z) }, run: { value: 1 }, depth: { value: .2 },
+    rim: { value: .15 }, tub: { value: new THREE.Vector4(box.x, box.z, box.x + box.w, box.z + box.d) }, black: { value: 0 } };
+  const material = new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, premultipliedAlpha: true, defines: fx.phone ? { PHONE: 1 } : {},
+    vertexShader: world, fragmentShader: LIGHT + REFLECT + /* glsl */ `
+varying vec3 at; uniform sampler2D map; uniform vec2 hit; uniform float run, depth, black, rim; uniform vec4 tub;
+// First the tub's own white side above the water, then the room.
+vec3 seen(vec3 from, vec3 r) { vec2 d = mix(r.xz, vec2(1e-4), step(abs(r.xz), vec2(1e-4))), t = max((tub.zw - from.xz) / d, (tub.xy - from.xz) / d);
+  float up = r.y * min(t.x, t.y); vec3 hit = from + r * min(t.x, t.y);
+  return mix(vec3(.62, .62, .60) * (room + beamAt(hit)), mirrored(from, r), smoothstep(rim - .012, rim + .012, up)); }
+void main() {
+  vec2 p = at.xz; float slow = mix(1., .35, black);
+  vec4 a = texture2D(map, p * 1.1 + vec2(.021, .013) * time * slow);
+  vec2 s = a.xy - .5;
+  s += texture2D(map, p.yx * mix(1.9, .8, black) - vec2(.017, .026) * time * slow).yx - .5;
+  s *= mix(.16 + .22 * run, .060, black);
+  // Rings from where the water falls in; black water breathes by itself.
+  vec2 off = p - hit; float d = length(off);
+  s += run * .42 * off / max(d, .01) * cos(d * 95. - time * 15.) * exp(-4.5 * d) * smoothstep(.0, .05, d);
+  s += black * .07 * off / max(d, .01) * cos(d * 26. - time * 1.7) * exp(-1.6 * d);
+  vec3 n = normalize(vec3(-s.x, 1., -s.y)), v = normalize(cameraPosition - at);
+  float face = clamp(dot(n, v), 0., 1.), fresnel = mix(.05, .075, black) + .95 * pow(1. - face, 5.);
+  vec3 light = room + beamAt(at);
+  float thick = depth / max(.35, v.y), cover = mix(1. - exp(-1.2 * thick), .97, black);
+  vec3 body = mix(vec3(.40, .62, .62), vec3(.004, .005, .007), black) * light;
+#ifndef PHONE
+  vec2 q = (p - v.xz / max(.35, v.y) * depth * .6) * 1.5 + s * .16; float lace = min(texture2D(map, q + time * .012).b, texture2D(map, q.yx * 1.1 - time * .015).b + .25);
+#else
+  float lace = a.b;
+#endif
+  vec3 colour = body * cover + (1. - black) * vec3(.85, 1., .97) * light * lace * lace * .055 * (1. - fresnel);
+  float foam = run * (1. - smoothstep(.0, .10, d + (a.a - .5) * .07)) * (.45 + .55 * a.a);
+  colour = colour * (1. - fresnel) + seen(at, reflect(-v, n)) * fresnel * mix(1., 1.6, black);
+  // The lens of the torch itself, where a ripple turns to the eye.
+  colour += torch * pow(clamp(dot(n, normalize(v + vec3(0., .55, 0.))), 0., 1.), 260.) * vec3(.8, .85, .9);
+  colour = mix(colour, vec3(.92, .97, 1.) * light, foam * .75);
+  gl_FragColor = show(colour, 1. - (1. - cover) * (1. - fresnel) * (1. - foam * .75));
+}` });
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(box.w, box.d).rotateX(-Math.PI / 2).translate(box.x + box.w / 2, 0, box.z + box.d / 2), material);
+  mesh.renderOrder = 2;
+  const level = fillLevel();
+  return { mesh, update(state: Snapshot, on: boolean) {
+    const top = state.stairs?.floor === TOP;
+    // The existing find still owns the model underneath, its outline and the fire after USE.
+    const black = top && !!state.stairs?.odd?.includes('tub');
+    const height = level(state.tick, on, top);
+    mesh.visible = black || height > 0;
+    mesh.position.y = black ? .546 : bottom + height;
+    water.size.value.y = y - mesh.position.y;
+    uniforms.run.value = on && !black ? 1 : 0;
+    uniforms.depth.value = mesh.position.y - bottom;
+    uniforms.rim.value = .55 - mesh.position.y;
+    uniforms.black.value = Number(black);
+    return mesh.visible;
   } };
 }

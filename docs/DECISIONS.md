@@ -1721,3 +1721,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
   At first he said it only when setting off to another room: 1 bot round in 30. "From the middle of act 1 on" gave 7 in 30, because the second half of act 1 is nearly all hunt and tea. As it is now: 30 in 30 (1, 2 and 4 players, 10 each), at minute 1.0 to 1.4 in 28 of them, 2.4 and 2.8 in the other two.
 - **The scratches** (shared/sebi/scratches.ts; Xer's ok on 27 Dec): left forearm, half under the cuff, always there while he is himself, hidden while possessed. No model file changed: a piece of the forearm's own skin drawn once more, 0.6 mm out. On the TV he is too small for them to be seen; they are for the phones.
 - **He does not pull his sleeve over them.** Tried and taken out: no filmed pull fits (165 CMU takes on disk scanned; 80_41, a man rubbing his arms, has 0.4 s of it), and one stroke of the players' `Brush` lifted both arms stiffly to the chest, far too big for a sign one should half notice. Not on disk and not tried: CMU 79_23, 79_24, 80_11, 80_15 (putting on a jacket or a sweater).
+
+## M-065 · Water, ice and candle
+- The tub fills 25 cm in 10 seconds and drains in about 16. Integrate the round tick even out of sight. A newly connected page knows only which taps are on, so it starts observing then. No server, timing or protocol changes.
+- Floor 23 already has a black tub. Its surface follows the existing outstanding find and leaves the original mesh to burn on USE. The other floors keep their own decorations.
+- Use the four existing spouts, including the wall mixer over the second shower tray. M-051's cold spots stay as drawn. Only the dresser gets new frost and vapour. The ice follows red.hits (three visible cracks, the fourth hit breaks it).
