@@ -44,8 +44,8 @@ export const ACT3_CHASES: Record<Act3Chase, ChaseScript> = {
     // (Cut soon after the second press: torn loose there, they have nowhere to go but the case.)
     gripped: { do: 'press', ticks: 58, word: 'pull', marks: [[24, 50], [22, 46]], next: 'loose' },
     loose: { do: 'watch', ticks: 12, next: 'pull1' },
-    // On down the hall: he is up again, behind them.
-    flee: { do: 'press', ticks: 46, word: 'run', marks: [[16, 36], [18, 37]], next: 'gone' },
+    // On down the hall: he is up again, behind them. (Slow at the rings, at their full pace before, between and after them.)
+    flee: { do: 'press', ticks: 48, word: 'run', marks: [[18, 38], [19, 38]], next: 'gone', slow: true },
     gone: { do: 'watch', ticks: 26, next: 'away' },
     // He has them: at the case, in the hall, through the door they could not hold, and by the arm already.
     // (His fingers have shut: cut to the pull itself, with the arm level.)

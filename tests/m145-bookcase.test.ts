@@ -418,3 +418,12 @@ test('how a press went is heard once, also while the scene waits for a phone', (
   for (let k = 1; k < 9; k++) chaseSounds(on(k), 24 + k, on(k - 1), 23 + k, add);
   assert.equal(heard.length, 2);
 });
+
+test('a last press that went wrong is heard as they come loose, and as what it was', () => {
+  const marks = [{ at: 24, hit: true, said: 24 }, { at: 50 }], prior = { part: 'gripped', at: 0, since: 0, marks } as unknown as ChaseView;
+  for (const hit of [true, false]) {
+    const heard: string[] = [], next = { part: 'loose', at: 58, since: 0, before: [marks[0], { at: 50, hit, said: 58 }] } as unknown as ChaseView;
+    chaseSounds(next, 58, prior, 57, (name) => { heard.push(name); });
+    assert.equal(heard.filter((name) => name === 'dropThud').length, hit ? 0 : 1, String(heard));
+  }
+});

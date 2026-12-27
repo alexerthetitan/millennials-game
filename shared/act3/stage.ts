@@ -58,8 +58,9 @@ export const BOOKCASE: Scene = { room: 'gaming', you: { x: 5.86, z: 6.1, yaw: Ma
   dive: { you: { legs: [[0, BED.dive.x, BED.dive.z], [.7, BED.dive.x, 10.55]] }, him: { legs: [[.7, 5.05, 9.7]] } },
   under: { hides: { spot: 'gamingBed', at: .05 }, him: { legs: [[1.4, BED.stand.x, BED.stand.z]], look: BED.front } },
   gripped: {}, loose: {}, hauled: {},
-  flee: { you: { legs: [[0, 5.85, 9], [1.55, 5.95, 6.2], [1.85, 6.4, 5.6], [2.3, 7.35, 5.42]], going: true }, him: { legs: [[0, 5.3, 9.7], [.45, 5.8, 9.15], [2.3, 5.68, 6.7]], nearer: true, going: true } },
-  gone: { you: { legs: [[.5, 8.05, 5.4], [.9, 8.2, 6.1]] }, him: { legs: [[1, 6.05, 6]], look: { x: 7.6, z: 5.4 } } },
+  // (Seconds of the film, which is slow while a ring closes: 1.4 of the 2.4. A missed ring takes more: then they are not so far when it ends.)
+  flee: { you: { legs: [[0, 5.85, 9], [.75, 5.95, 6.2], [.95, 6.4, 5.6], [1.22, 7.35, 5.42]], going: true }, him: { legs: [[0, 5.3, 9.7], [.25, 5.8, 9.15], [1.25, 5.68, 6.7]], nearer: true, going: true } },
+  gone: { you: { legs: [[.2, 8.05, 5.4], [.4, 8.2, 6.1]], pace: 3.6 }, him: { legs: [[1, 6.05, 6]], look: { x: 7.6, z: 5.4 } } },
   dragged: { you: { legs: [[0, 2.72, 9.72]] }, him: { legs: [[.5, 3.6, 10]] } },
   hauls: hauledOff(HAULED.hauls), grabbed: hauledOff(HAULED.grabbed), torn: hauledOff(HAULED.torn),
 } };
@@ -90,7 +91,7 @@ export const BOOKCASE_EYES: Record<string, (who: Character) => Eye> = {
   // It is pulled along as his hand shuts.
   under: () => ({ ...LOW, end: { after: 1.5, over: .6, to: [2.917, .4, 10.22], fov: 68 }, pulled: { after: 3, over: .4, by: [-.03, .06, -.2] } }),
   gripped: () => grip, loose: () => ({ ...grip, gone: 2.9 }), hauled: () => ({ ...grip, gone: 2.9 }),
-  flee: () => ({ ...CORRIDOR, end: { after: 1.45, over: .8, to: [7.4, 1.15, 5.9], fov: 58 } }),
+  flee: () => ({ ...CORRIDOR, end: { after: .75, over: .5, to: [7.4, 1.15, 5.9], fov: 58 } }),
   gone: () => ({ ...CORRIDOR, to: [7.4, 1.15, 5.9], fov: 58, end: { after: .2, over: .8, to: [6.1, 1.35, 7], fov: 50 } }),
   // Over their shoulder, on the arm that hangs on to the case, from the side his fingers close on.
   dragged: () => CAUGHT,

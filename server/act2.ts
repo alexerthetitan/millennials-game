@@ -83,6 +83,7 @@ export class Act2 {
   private lead = 0;
   /** How close he was when the part began, and since when he has heard them. */
   private closer = 0;
+  private way?: Way;
   private heard?: number;
 
   /** Where the two are at `now`. */
@@ -93,11 +94,12 @@ export class Act2 {
       // Taken out of the lead he has: it is laid over his way again below.
       this.from = { you: { ...you }, him: { ...him } };
       this.lead = 0;
+      this.way = paced(part.you, you);
       this.closer = it.closer;
       this.heard = undefined;
       this.to = it.end && !it.end.won && !part.him ? FOUND[it.part] ? { ...reaching(him, FOUND[it.part], FOUND[it.part].far), look: FOUND[it.part].look } : it.part === 'taken' ? reaching(him, you, GRABS, you.z < 4.6 && him.z > INSIDE.z + .05 ? INSIDE : undefined) : reaching(him, you) : past(part.him, him);
     }
-    const t = (now - it.at) / HZ, mine = step(this.from.you, you, it.part === 'taken' ? { look: him } : part.you, t);
+    const t = (now - it.at) / HZ, mine = step(this.from.you, you, it.part === 'taken' ? { look: him } : this.way, t);
     if (it.closer > this.closer) { this.closer = it.closer; this.heard = now; }
     const listens = this.to?.hears && this.heard !== undefined && now - this.heard < 1.4 * HZ ? { ...this.to, look: this.to.hears } : this.to;
     const next = step(this.from.him, him, listens, t);
@@ -111,6 +113,12 @@ export class Act2 {
   }
 }
 
+/** By their pace: the seconds of each leg out of how far it is. */
+function paced(way: Way | undefined, from: Point): Way | undefined {
+  if (!way?.pace) return way;
+  let at = from, t = 0;
+  return { ...way, legs: way.legs?.map(([, x, z]) => { t += Math.hypot(x - at.x, z - at.z) / way.pace!; at = { x, z }; return [t, x, z] as const; }) };
+}
 /** In at the door already (his mistakes brought him nearer): not back to it first. */
 function past(way: Way | undefined, him: Point): Way | undefined {
   const [first, ...rest] = way?.legs ?? [], door = SCENES.redDoor.parts.dive.him!.legs![0];

@@ -21,6 +21,8 @@ export interface Way {
   look?: Point & { from?: number };
   /** The picture cuts to it: they are on their way already, no turning round first. */
   going?: true;
+  /** The player: the legs one after the other at so many m/s from wherever they are, whatever seconds they say. */
+  pace?: number;
   /** Sebi: a mistake here he hears: he turns to this. */
   hears?: Point;
   /** Sebi: the mistakes bring him nearer here. */
