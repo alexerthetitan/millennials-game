@@ -1,14 +1,14 @@
 // M-130: the bathroom's chase on both bodies: he bangs on the door and then sings along behind it, they come up from the water,
 // sing or shut the water and put the light out, and on the last miss he stands in the open door. Filmed people (tools/moves/act1.mjs), worked out by every
 // screen for itself from the snapshot; who walks where is the server's (server/act1.ts).
-import { AGAIN, ARIA, KNOCK, knockAt, LIGHT, LOOP, OPENS, STORM, sung, SWITCH, TAP, vowel } from '../act1/bath.ts';
+import { AGAIN, ARIA, KNOCK, knockAt, LIGHT, LOOP, OPENS, sung, SWITCH, TAP, vowel } from '../act1/bath.ts';
 import type { ChaseView } from '../chases.ts';
 import { HZ, type Character } from '../constants.ts';
 import { doors, furniture, rooms } from '../level/apartment.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
 import type { Catching } from './catching.ts';
 import { facing, missed, pose, smooth, swell, type Act } from './layers.ts';
-import { catchClip, type Catcher, type SlapClip } from './slaps.ts';
+import { type Catcher, type SlapClip } from './slaps.ts';
 import type { SlapPose } from './slapping.ts';
 
 export const HIS_CLIPS = ['Knock', 'Croon', 'Fume'], THEIR_CLIPS = ['Sing', 'Bathe', 'Flush', 'MxShrug', 'Scared'];
