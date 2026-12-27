@@ -1717,3 +1717,10 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - In act 3 the measured light of a spot is not what bodies are lit by, so there the room's switch decides (dark: all of it, lit: none).
 - A ghost's phone shows a filmed scene with the TV's light, without the glow it has for walking about in the dark.
 - Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
+
+## M-169 (2026-12-27): chase 11, the kitchen and the fridge (a sketch)
+- They push the open fridge door from both sides; the fridge goes over to the table's side with the door on it. The kitchen's door is shut, the light in the fridge lights the scene.
+- The choice is FRIDGE or DOOR (the plan had a table: it stands behind him). In the sketch both lead to the same press; DOOR costs a step.
+- One miss is not death (`DANGER.fridge`: two steps); after two he lets go and it falls on their left arm. Saying nothing at the choice costs nothing.
+- One film with two ends, the same until the first ring is known; bodies, door and fridge run on one clock (shared/act5/fridge/fall.ts), so the palms stay on the door.
+- It comes to lie on the edge of the bench at 74 degrees. The two stools on that side are not drawn during the scene.

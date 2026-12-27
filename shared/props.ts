@@ -6,9 +6,10 @@ import { roundNow } from './pause.ts';
 import * as THREE from 'three';
 import { HZ, ITEMS, NOTEBOOK } from './constants.ts';
 import { DOOR_ROOMS, doors, furniture, roomAt, type RoomId } from './level/apartment.ts';
+import { toRoom } from './act5/fridge/fall.ts';
 import { onCoffeeTable, sweptOff, tableAt } from './act2/stage.ts';
 import { itemModel, loadItems } from './items/models.ts';
-import { containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind } from './level/items.ts';
+import { containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind, FRIDGE } from './level/items.ts';
 import { CARTON_SIZE, createCarton, type Carton } from './carton.ts';
 import { SEARCHED, TOP } from './level/stairs.ts';
 import { coverSwitch } from './level/kitchen.ts';
@@ -448,6 +449,18 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
   /** What update() wants shown; a TV feed (show()) hides further what is not in its rooms. */
   const want = (o: THREE.Object3D, v: boolean) => { o.userData.want = v; o.visible = v; };
   let last = roundNow(), tick = -Infinity, flat: number | undefined;
+  /** M-169: the fridge in its chase: how far its door is open (1: all the way), and the whole of it over its foot (radians). */
+  let fridge: { open: number; tilt: number } | undefined;
+  function lean(to?: { open: number; tilt: number }) {
+    const o = openings.get(FRIDGE);
+    if (!o || !to && !fridge) return;
+    fridge = to;
+    // What shines in it goes with it.
+    const f = frontPoint(o.c), at = toRoom({ x: f.x, y: o.c.low, z: f.z + .004 }, to?.tilt ?? 0);
+    o.root.position.set(at.x, at.y, at.z); o.root.rotation.z = -(to?.tilt ?? 0);
+    // (After update(): the door is where the hands are in the same picture.)
+    if (to) for (const part of o.parts) if (part.axis) part.pivot.quaternion.setFromAxisAngle(part.axis, part.angle! * to.open);
+  }
   /** `filming`: this page shows the washing machine's film (M-129). */
   function update(state: Snapshot, now: number, fine = state.tick, filming = false) {
     const dt = Math.min(.1, (now - last) / 1000);
@@ -468,7 +481,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
       }
       const step = dt * 1000 / ITEMS.swingMs;
       o.t = Math.max(0, Math.min(1, o.t + (o.open ? step : -step)));
-      const k = ease(o.t);
+      const k = o.c.id === FRIDGE && fridge ? fridge.open : ease(o.t);
       // M-129: in the washing machine's film the porthole follows the hand that pulls it.
       const film = o.c.id === VERMIN.washer ? state.vermin?.film : undefined;
       if (film) { o.t = 1; for (const part of o.parts) if (part.axis) part.pivot.quaternion.setFromAxisAngle(part.axis, Math.sign(part.angle!) * portholeAt((flowTick(state.tick, now) - film.since) / HZ, filming ? undefined : Math.abs(part.angle!))); continue; }
@@ -748,5 +761,5 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     }
   }
 
-  return { group, update, show, shapes, drawer, dispose, attach };
+  return { group, update, lean, show, shapes, drawer, dispose, attach };
 }

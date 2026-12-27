@@ -48,6 +48,10 @@ import { createRugLight } from './act2/rug.ts';
 import { createStruggling } from './players/struggling.ts';
 import { createDoorBodies } from './act2/bodies.ts';
 import { createRaceBodies } from './act2/racing.ts';
+import { createFridgeBodies } from './act5/fridge/bodies.ts';
+import { OPEN } from './act5/fridge/fall.ts';
+import { createFridge } from './act5/fridge/prop.ts';
+import { atFridge } from './act5/fridge/stage.ts';
 import { act2, clothAt, COFFEE_TABLE, goesIn, hisEyes, seenHiding, tableAt } from './act2/stage.ts';
 import { shotOf, type Shot } from './moment.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
@@ -193,6 +197,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // M-061: and Sebi's, once useCatches() was called.
   let noCatch: (() => void) | undefined;
   const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), aside = createAside(), earWalk = createEarWalk(catchClips.clip), earHold = createEarHold(catchClips.clip), wrestling = createWrestling(catchClips.clip), struggling = createStruggling(catchClips.clip), doorBodies = createDoorBodies(catchClips.clip), raceBodies = createRaceBodies(catchClips.clip);
+  // M-169: chase 11, and the fridge that goes over in it.
+  const fridgeBodies = createFridgeBodies();
+  let fridge: ReturnType<typeof createFridge> | undefined;
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
   const hammering = createHammering(), saxing = createSaxing(), handlamps = createHandlamps(CHARACTERS);
   let enlist: ((who: Character) => void) | undefined;
@@ -438,7 +445,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   function pullChairs(state: Snapshot) {
     // M-115a: the one behind whoever pulls would stand before their legs in the film camera's picture.
     const shot = shotOf(state, state.tick, security);
-    clearStools(!!shot?.key.startsWith('hammer') || cleared);
+    clearStools(!!shot?.key.startsWith('hammer') || shot?.key.startsWith('fridge') || cleared);
     const now = performance.now(), step = Math.min(.1, (now - pulledAt) / 1000) / .35;
     pulledAt = now;
     for (const [id, chair] of model!.chairs) {
@@ -511,6 +518,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const leaf of leaves.values()) leaf.parent?.removeFromParent();
     for (const mesh of [frame, ...leaves.values(), ...surfaces.values()]) { mesh.geometry.dispose(); mesh.material.dispose(); }
     scene.add(loaded.root);
+    fridge = loaded.fridge && createFridge(loaded.fridge);
     if (!security) {
       const seat = seatById(PC_SEAT);
       loaded.root.updateMatrixWorld(true);
@@ -713,7 +721,11 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-072: by the ear, and whatever led to it over that until it has faded.
     filmed = security && !!shotOf(state, state.tick, true);
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
-    const wrestle = wrestling(state, roundNow(), drawnAt), struggle = struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
+    if (state.phase === 'playing' && state.act === 3) for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) fridgeBodies.want(who);
+    const tipped = fridgeBodies.update(state, roundNow(), drawnAt);
+    props.lean(tipped && { open: tipped.leaf / OPEN, tilt: tipped.tilt });
+    fridge?.(tipped?.tilt ?? 0, roundNow());
+    const wrestle = wrestling(state, roundNow(), drawnAt), struggle = tipped ?? struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
     // M-140: past an open leaf he keeps to one side.
     const off = sebi && !sebi.ceiling && !onStairs(sebi) ? aside(sebi, state.closed, roundNow()) : undefined, share = off ? freeOf(had) : 0;
     const grips = me && !security && !spectator ? earHold.update(state, roundNow(), me, eyePose, attack, led, off && { x: off.x * share, z: off.z * share }, () => lobe) : undefined;
@@ -764,7 +776,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const drawn = !!sebi && npc.group.visible && sebiModel?.ready;
     reactions.update(state, roundNow(), drawn ? { head: sebiModel!.headPoint(brow), hands: sebiModel!.holdPoint(handsAt), has: sebiModel!.has, yaw: sebi.yaw } : undefined);
     locations.clear();
-    const duo = state.moment?.kind === 'chase' && act2(state.moment) ? state.moment : undefined;
+    const duo = state.moment?.kind === 'chase' && (act2(state.moment) || atFridge(state.moment)) ? state.moment : undefined;
     const bodies = new Map<Character, { x: number; z: number; yaw: number }>();
     const own = me && state.players.find((p) => p.character === me);
     self = me && own && eyeRoom && mirrors.some((mirror) => mirror.room === eyeRoom) && !own.hidden && !own.ghost

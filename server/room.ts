@@ -14,6 +14,7 @@ import { Chase } from './chase.ts';
 import { Act2 } from './act2.ts';
 import { ACT2, LIGHT_OFF, TURNED } from '../shared/act2/chases.ts';
 import { act2, SCENES } from '../shared/act2/stage.ts';
+import { atFridge, PLACES as FRIDGE_PLACES } from '../shared/act5/fridge/stage.ts';
 import { Door } from './door.ts';
 import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
@@ -1806,7 +1807,7 @@ export class Room {
     const now = this.round.elapsed, player = [...this.sessions.values()].find((s) => s.character === it.who);
     // A page that was loaded anew is there once it sends again, and has had a second to draw the flat.
     if (player && !(player.socket && player.input)) this.drawing = HZ; else if (this.drawing) this.drawing--;
-    if (player && !it.tick(now, !this.drawing)) { this.act2Plays(it, player); return; }
+    if (player && !it.tick(now, !this.drawing)) { this.act2Plays(it, player); this.fridgePlays(it); return; }
     this.moment = undefined;
     this.drawing = 0;
     this.moments.note(now, 'chase');
@@ -1814,9 +1815,30 @@ export class Room {
     this.back = undefined;
     if (it.id === 'struggle') this.sebi?.struggled(!player || !it.dead);
     else if (act2(it)) this.act2Ends(it, player);
+    else if (atFridge(it)) this.fridgeEnds(it, player);
     else if (player && it.dead) this.lose(player);
     // (A struggle has no entry of its own: whoever is in the red room keeps theirs.)
     if (it.id !== 'struggle') this.deaths.over();
+  }
+  // ── M-169: chase 11, the kitchen and the fridge (shared/act5/fridge). A sketch: no rule of the game begins it yet ──
+  /** They stand at the open fridge, the kitchen's door is shut. False: something else has the screens. */
+  toFridge(player: Session) {
+    if (!this.sebi || !this.chase('fridge', player)) return false;
+    player.pose = { ...player.pose, ...FRIDGE_PLACES.you };
+    player.act = undefined;
+    this.sebi.stand({ ...FRIDGE_PLACES.him }, player.pose);
+    this.fridge = undefined;
+    if (!this.closed.includes(FRIDGE_DOOR)) this.closed = [...this.closed, FRIDGE_DOOR];
+    this.items.open.add(FRIDGE);
+    return true;
+  }
+  private fridgePlays(it: Chase) {
+    if (it.id === 'fridge' && it.view().part === 'out') this.closed = this.closed.filter((id) => id !== FRIDGE_DOOR);
+  }
+  private fridgeEnds(it: Chase, player: Session | undefined) {
+    if (player && it.dead) this.lose(player);
+    else if (player) player.pose = { ...player.pose, x: 7.86, z: 9.6 };
+    this.sebi?.leaveBe(it.who, this.round.elapsed + ACT2.spareTicks);
   }
   // ── M-131: act 2's two (server/act2.ts) ────────────────────────────────────
   private act2Begins() {

@@ -17,6 +17,7 @@ import { contactShadow, disposeShadow, shadowUnder } from './body.ts';
 import type { Double } from './double.ts';
 import { inHands } from '../level/items.ts';
 import { act2, unseeing } from '../act2/stage.ts';
+import { atFridge } from '../act5/fridge/stage.ts';
 import { loadSebi, type SebiProfile, type SebiRig } from './rig.ts';
 
 /** M-067: he looks for somebody (or for what is wrong). */
@@ -176,7 +177,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       if (player) target.set(player.x, FOLLOW.head, player.z);
       leads = state.players.some((p) => p.held === 'ear');
       rig.update(dt, {
-        handsBusy: state.moment?.kind === 'chase' && act2(state.moment),
+        handsBusy: state.moment?.kind === 'chase' && (act2(state.moment) || atFridge(state.moment)),
         speed: up ? 0 : speed, turn: up ? 0 : turn,
         mood: horror && (s === 'Hunt' || s === 'Stare' || s === 'Ceiling' || s === 'Watch' || s === 'LockUp' || up) ? 'stare'
           : s === 'Lecture' || s === 'Debate' || s === 'EjectPlayer' ? 'annoyed' : 'calm',

@@ -1,3 +1,8 @@
+# Run (2026-12-27): M-169 chase 11, the kitchen and the fridge · SKETCH on its branch, not in main
+Branch card/m-169 (logs/.wt/m-169) from 2e4a3045. Choices: docs/DECISIONS.md, M-169. Vault: Handoff/Task 169. Pictures: logs/m169 in the worktree.
+- DONE: the filmed bodies (tools/moves/fridge), the fridge that goes over, cameras, choice and rings (shared/act5/fridge), tests/m169-fridge.test.ts. Nothing in a game begins it (`Room.toFridge`).
+- OPEN: filmed on the TV page (logs/m169/film.sh), then the checker and the coordinator look, then Xer. Not made: the other players, sound, the fridge lying there afterwards.
+
 # Run (2026-12-27): M-162 two small signs in act 1 · DONE, in local main (27 Dec), with Xer's ok to the scratches
 Branch card/m-162 (logs/.wt/m-162) from c5c7397b. Choices: docs/DECISIONS.md, M-162.
 - DONE: the line O3 (server/sebi.ts `parting`), scratches on the left forearm (shared/sebi/scratches.ts), tests/m162-parting.test.ts.
