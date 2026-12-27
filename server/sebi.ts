@@ -1063,6 +1063,8 @@ export class Sebi {
   /** The game stands still for a tick: so does his time away from Baia 2. */
   still() { if (this.lockup.shut) this.lockup.until++; }
   struggled(loose: boolean) { if (this.grip) this.grip.loose = loose; }
+  /** M-168: in a scene on the stairs, though he is not about there otherwise. */
+  shown = false;
   /** Where the scene has them both. */
   stand(his: Point & { yaw: number }, theirs: Point & { yaw: number }) {
     Object.assign(this.pose, his);
@@ -2756,7 +2758,7 @@ export class Sebi {
     const sweep = this.sweep, stairs = this.state === 'Stairs';
     const haunt = this.haunt, here = haunt ? !stairs : sweep ? this.about : this.coming <= STAIRS.stepsTicks;
     const way = haunt && this.about ? haunt.sign?.way ?? haunt.way : undefined, door = this.leaf;
-    return { ...this.pose, ...(stairs && !here ? { away: true } : {}),
+    return { ...this.pose, ...(stairs && !here && !this.shown ? { away: true } : {}),
       ...(way ? { way } : {}), ...(door ? { door } : {}), ...(haunt?.far && this.lastTick - haunt.far.tick < 3 * HZ ? { far: haunt.far } : {}),
       ...(sweep && (here || way) ? { sweep: stairs && !sweep.going ? 'warn' as const : stairs || this.state === 'Leave' ? 'leave' as const : 'here' as const } : {}),
       ...(sweep && here && stairs && !haunt ? { steps: Math.round((sweep.going ? .7 * sweep.going / SWEEP.goneTicks : 1 - .7 * this.coming / SWEEP.warnTicks) * 100) / 100 } : {}), state: this.state, variant: this.variant, activity: this.destination.activity,

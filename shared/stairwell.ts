@@ -24,6 +24,7 @@ import { plushSofa } from './decor/shapes.ts';
 import { createStreet } from './santas/door.ts';
 import { canvas } from './redroom.ts';
 import type { Intent, Snapshot } from './protocol.ts';
+import { act4 } from './act4/stage.ts';
 import { LIFT, liftDoors, liftLight, liftShake } from './adita/story.ts';
 import { stairwell as text } from './strings.ro.ts';
 
@@ -441,9 +442,9 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     tube.color.set('#d8ffe6').multiplyScalar(CABIN.value * (phone ? 1 : .8));
     wrong.update(state, time);
     hideouts.update(state, time);
-    // The timer starts again when he is out.
+    // The timer starts again when he is out. (M-168: it does not run out in the middle of the chase on the stairs.)
     const scripted = t === undefined ? undefined : liftLight(t, !!state.calm);
-    const level = !s ? state.visit?.phase === 'slam' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1 : scripted ?? timerLight(state.tick, Math.max(s.since, walk?.since ?? 0, from === undefined ? 0 : from + LIFT.light * HZ));
+    const level = !s ? state.visit?.phase === 'slam' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1 : scripted ?? (state.moment?.kind === 'chase' && act4(state.moment) ? 1 : timerLight(state.tick, Math.max(s.since, walk?.since ?? 0, from === undefined ? 0 : from + LIFT.light * HZ)));
     lamp = level;
     // M-113: for a player the lamp is weaker than it was painted.
     LAMP.value = phone ? level * eyesNight('stairs') : level;

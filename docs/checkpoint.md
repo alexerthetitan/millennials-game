@@ -881,5 +881,6 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 
 ## M-168 (chase 10, the hand through the banister): a sketch on card/m-168 (2026-12-27)
 - DONE: the filmed scene for both bodies on the real steps, baked; the game's code (shared/act4, `Room.rail`), tests, `npm run check` green (2ed95619). Contacts measured without a browser.
-- NEXT: film it on the TV, saved and missed (`logs/m168/film.sh`, through the queue), look at the grip enlarged, `logs/m168/FOR-CHECKER.md`, tell the coordinator. The checker and the coordinator look before Xer.
+- DONE: filmed twice; Sebi shown, light kept on, the hand closes (the leg is measured with the cloth already tight). After the second film: his arm no longer flips in the haul, fall camera, no PARTER sign: NOT filmed yet.
+- NEXT: `bash logs/m168/film.sh f3 missed`, look at the haul; then the checker and the coordinator (`logs/m168/FOR-CHECKER.md`), before Xer.
 - Not in main, not pushed.

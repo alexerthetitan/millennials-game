@@ -78,12 +78,15 @@ export function createRailBodies(clip: (who: Catcher, name: string) => SlapClip 
 interface Rig { bones: Record<string, THREE.Object3D>; meshes: readonly THREE.Object3D[] }
 /** Once both bodies are drawn: the cloth goes together, then his fingers close on it; and where the thermostat is. */
 export function createRailDress() {
-  let on: { rig: Rig; set: (much: number) => void } | undefined;
+  let on: { rig: Rig; set: (much: number) => void; /** His hand is on it, and has the measure of the leg. */ has?: boolean } | undefined;
   return function dress(scene: RailScene | undefined, rig: Rig | undefined, clasp: ((arm: Arm, how: Clasping) => void) | undefined, stat: THREE.Object3D | undefined) {
     if (!scene || !rig) { on?.set(0); on = undefined; return; }
     if (on?.rig !== rig) { on?.set(0); on = { rig, set: createGather(rig.bones, rig.meshes, 'Left').set }; }
-    on.set(scene.gathers);
+    // (He measures the leg once, as his fingers begin to close: with the cloth already tight. As wide as it hangs, his hand would lie flat on nothing.)
+    on.set(scene.clasp && clasp && !on.has ? 1 : scene.gathers);
     if (scene.clasp) clasp?.({ bones: rig.bones, meshes: rig.meshes, side: 'Left', limb: ['LowerLeg', 'Foot'] }, scene.clasp);
+    on.has = !!scene.clasp && !!clasp;
+    on.set(scene.gathers);
     if (!stat) return;
     const palm = rig.bones.RightMiddleProximal ?? rig.bones.RightHand, there = onStage(LIES.x, LIES.z);
     palm.updateWorldMatrix(true, false); palmAt.setFromMatrixPosition(palm.matrixWorld);

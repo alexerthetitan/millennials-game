@@ -19,15 +19,15 @@ interface Eye { key: string; at: Spot; to: Spot; fov: number; end?: { after?: nu
 export const CUT = 1.734;
 /** From the half-landing up; then from the landing at home, low, up the last flight: the banister on the right of the picture, and what is behind it. */
 const ABOVE: Eye = { key: 'above', at: [.35, 2.35, -2.62], to: [.8, 2.95, -.4], fov: 52, end: { over: 1.7, to: [.75, 2.6, -1.2] } };
-const LANDING: Eye = { key: 'foot', at: [-1.1, .62, 3.1], to: [-.25, 1.45, -.6], fov: 48, end: { after: .5, over: 1.2, at: [-1.08, .58, 2.95], to: [-.12, .98, .3], fov: 43 } };
+const LANDING: Eye = { key: 'foot', at: [-1.1, .62, 3.1], to: [-.25, 1.45, -.6], fov: 48, end: { after: .5, over: 1.2, at: [-1.08, .58, 2.95], to: [-.12, 1.1, .3], fov: 47 } };
 const EYES: Record<string, Eye> = {
   // It creeps in on them as long as they think.
-  held: { key: 'foot', at: [-1.08, .58, 2.95], to: [-.12, .98, .3], fov: 43, end: { over: 3.4, at: [-1.02, .58, 2.7], fov: 39 } },
+  held: { key: 'foot', at: [-1.08, .58, 2.95], to: [-.12, 1.1, .3], fov: 47, end: { over: 3.4, at: [-1.03, .58, 2.8], fov: 45 } },
   // His hand on the leg, and his face between the bars.
-  jump: { key: 'hand', at: [-.78, 1.24, .5], to: [-.1, .98, .02], fov: 44, end: { over: 1.2, fov: 38 } },
-  pull: { key: 'hand', at: [-.78, 1.24, .5], to: [-.1, .98, .02], fov: 44, end: { over: 1.2, fov: 38 } },
+  jump: { key: 'hand', at: [-.78, 1.24, .5], to: [-.1, .9, .02], fov: 44, end: { over: 1.2, fov: 38 } },
+  pull: { key: 'hand', at: [-.78, 1.24, .5], to: [-.1, .9, .02], fov: 44, end: { over: 1.2, fov: 38 } },
   leap: { key: 'leap', at: [-1.2, .62, 3.6], to: [-.3, 1.05, .7], fov: 50, end: { over: .9, to: [-.35, 1, 1.4], fov: 54 } },
-  down: { key: 'low', at: [-1, .42, 2.9], to: [-.2, .7, .5], fov: 46, end: { after: .5, over: 1.4, to: [-.2, .62, .5], fov: 41 } },
+  down: { key: 'low', at: [-1, .42, 2.9], to: [-.2, .98, .5], fov: 48, end: { after: .1, over: 1, to: [-.2, .62, .5], fov: 41 } },
   taken: { key: 'low', at: [-1, .42, 2.9], to: [-.2, .62, .5], fov: 42, end: { over: 2.2, to: [-.15, .75, .3], fov: 38 } },
 };
 export function railEye(it: ChaseView, tick = it.at) {

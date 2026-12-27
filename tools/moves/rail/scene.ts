@@ -161,9 +161,9 @@ export function sebi(g: number, r: Route) {
   const w = take(S, 'Reaches', mixn(1.2, lean, sm((g + .42) / .4))); let p = spun(w, Y, -Math.PI / 2), back = .05 * sm((g - .1) / .3) + .04 * pulls(g, r, -.05) + (r.missed ? .07 * sm(e / .2) : 0);
   // From below, two steps up, as they come past: until then he is under the picture.
   const comes = sm((g + .75) / .5), d0 = mixn(2.0, GAP - HIS.z, comes);
-  if (c > 0) { const k = sm(c / .3), h = spun(take(S, 'Haul', .4 + c * .9), Y, -Math.PI / 2); p = mix(p, h, .75 * k); back += .17 * sm(c / .4) + .22 * hauled(c); }
+  if (c > 0) { const k = sm(c / .3), h = spun(take(S, 'Haul', .4 + c * .9), Y, -Math.PI / 2); p = mix(p, h, .45 * k); back += .17 * sm(c / .4) + .22 * hauled(c); }
   const y = mixn(-(.607 * d0 + .085), -.57, comes), along = r.missed ? .1 * sm(e / .3) : 0;
-  put(S, at(p, V(HIS.x + back, y + (c > 0 ? mixn(w.h.y, p.h.y, 1) : w.h.y) - .035, GAP - d0 - along)));
+  put(S, at(p, V(HIS.x + back, y + (c > 0 ? mixn(w.h.y, p.h.y, 1) : w.h.y) - .035 + (c > 0 ? .12 * sm(c / .4) : 0), GAP - d0 - along)));
   // The shoulder goes after the arm, the face stays with them.
   { const k = .13 * sm((g + .3) / .4) * (free ? 1 - .6 * sm((e - .1) / .4) : 1); for (const b of ['Spine', 'Chest', 'UpperChest']) twist(S, b, Y, k); twist(S, 'Head', Y, -k * 1.5); }
   // Each foot on its own step: the left one higher.

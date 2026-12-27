@@ -34,6 +34,7 @@ function play(way: 0 | 1 | undefined, hits: readonly boolean[]) {
   for (; view() && n < 40 * HZ; n++) {
     const it = last = view()!, now = room.snapshot().tick;
     if (parts.at(-1) !== it.part) parts.push(it.part);
+    assert.ok(!room.snapshot().sebi!.away, 'he is seen');
     if (it.part === 'held' && way !== undefined && it.picked === undefined && now >= it.at + 20) room.chaseAct('p0', { part: it.part, at: now, pick: way });
     if (it.marks?.some((mark) => mark.hit === undefined && mark.at === now) && left.shift()) room.chaseAct('p0', { part: it.part, at: now });
     room.input('p0', { x: 0, z: 0, yaw: alex.pose.yaw, seq: ++seq }); room.input('p1', { x: 0, z: 0, yaw: 0, seq });

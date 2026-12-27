@@ -1861,12 +1861,15 @@ export class Room {
     player.pose = { ...player.pose, ...PLACES.you };
     player.act = undefined;
     this.sebi.stand({ ...PLACES.him }, player.pose);
+    this.sebi.shown = true;
     return true;
   }
   /** Loose, they are on the landing and he leaves them alone for a while; missed twice, he has them. */
   private railEnds(it: Chase, player: Session | undefined) {
     if (player && it.dead) this.lose(player);
-    this.sebi?.leaveBe(it.who, this.round.elapsed + ACT2.spareTicks);
+    if (!this.sebi) return;
+    this.sebi.shown = false;
+    this.sebi.leaveBe(it.who, this.round.elapsed + ACT2.spareTicks);
   }
   /** The radiator is whose way it was. */
   private act2Turns(part: string, who: Character) {
