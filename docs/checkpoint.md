@@ -879,6 +879,6 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - Bots, 6 rounds each with 1, 2, 4 players: none lost. (Nothing on the server changed.)
 - Not in main, not pushed.
 
-## M-166 (chase 8, the stairs): the sketch, in progress
-- DONE: both bodies baked (`tools/moves/stairs`), chase data, cameras, server part; `npm run check` passes.
-- NEXT: film saved and missed on the TV page (`logs/m166/film.sh`), look at the contact moments, `logs/m166/FOR-CHECKER.md`, tell the coordinator. Xer sees it only after the checker.
+## M-166 (chase 8, the stairs): the sketch is filmed, waits for the checker
+- DONE: both bodies baked, chase data, cameras, server part, filmed saved and missed on the TV page; `npm run check` passes.
+- NEXT: the checker's word on `logs/m166/FOR-CHECKER.md`, then Xer. Nothing more before that.

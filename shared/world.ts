@@ -687,12 +687,13 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const sebi = state.sebi;
     // M-026: in the horror act the cameras lose him during a hunt (the TV only; the phones still see him).
     const lostOnCameras = security && horror && offCameras(sebi);
-    npcRoom = sebi && !sebi.away && !lostOnCameras && !washing ? roomAt(sebi) : undefined;
+    // M-166: in the chase on the stairs he is there, wherever his own rounds have got to.
+    const gone = !!sebi?.away && !(state.moment?.kind === 'chase' && state.moment.id === 'stairs');
+    npcRoom = sebi && !gone && !lostOnCameras && !washing ? roomAt(sebi) : undefined;
     // M-081: right behind the locked door of Baia 2 his head came through the leaf: whoever wakes up in there faces it.
     const boxed = !!alive && !!state.lockup?.shut && state.closed.includes(LOCKUP.room) && roomAt(alive) === LOCKUP.room && npcRoom !== LOCKUP.room;
     // M-131: and not while the picture is what he himself sees.
-    // M-166: on the stairs he is there, wherever his own rounds have got to.
-    npc.group.visible = !!sebi && (!sebi.away || state.moment?.kind === 'chase' && state.moment.id === 'stairs') && !lostOnCameras && !boxed && !(state.moment?.kind === 'chase' && hisEyes(state.moment)) && state.moment?.kind !== 'door';
+    npc.group.visible = !!sebi && !gone && !lostOnCameras && !boxed && !(state.moment?.kind === 'chase' && hisEyes(state.moment)) && state.moment?.kind !== 'door';
     // M-026: the signs of a hunt: the lights of the room he stands in flicker (or go dim, M-036).
     const signs = sebi?.cycle?.phase === 'signs' ? sebi.way ? SIGN_ROOMS[sebi.way] : roomAt(sebi) : undefined;
     // M-049: Bunica's lamp fails: for that second it goes before his signs.

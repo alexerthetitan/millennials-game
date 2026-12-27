@@ -9,3 +9,4 @@ He comes up from below between floors 1 and 2. Alex only, the TV only; nothing i
 - He takes them by the waist with both hands, never by the hand or wrist; the picture goes black there. The shoulder (M-145) comes later.
 - `slow` on a `choose` is M-164's, copied word for word.
 - Not there: the other players, the way LIGHT, getting up after the second UP (`flee` borrows `over`), sounds, the rule that begins it.
+- Sebi is drawn here also while his own rounds have him `away` (`gone` in shared/world.ts): `npcRoom` decides it for every camera, not only `npc.group.visible`.
