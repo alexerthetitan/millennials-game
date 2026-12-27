@@ -1598,3 +1598,4 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **The WebGL wall and a WebGL laptop stay as they were.**
 - **Switches:** `?surfaces=none`, a list (`?surfaces=grain,wear`), or `?surfaces=off`, which leaves the code out of the shaders too.
 - **Not done:** rounded edges (they need data about each edge in the model files) and parallax depth (the difference is small at this strength, and it costs several picture lookups a dot).
+- **Version B** (`?surfaces=strong`) is decided at load, so version A's shaders do not carry it. One of the two goes when Xer has chosen.
