@@ -93,7 +93,7 @@ function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined 
   if (!it.stand) return undefined;
   const near = Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), went = gone(it, tick), { x, z, tx, tz } = struggleEye({ ...it.stand, far: it.stand.far * (1 - .05 * near) }, went);
   // (Dragged his way they come nearer to it as well.)
-  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.18 + shake * .5, tz, fov: 64 + 8 * Math.max(0, went) };
+  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.42 + shake, z, tx, ty: 1.27 + shake * .5, tz, fov: 64 + 8 * Math.max(0, went) };
 }
 
 /** M-117, in the red room (the real one's coordinates). While it sits there: from the foot of the bed, low, creeping in as it bends forward. Getting up: from

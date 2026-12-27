@@ -3,7 +3,7 @@
 import type { ChaseView, Stand } from '../chases.ts';
 import { HZ } from '../constants.ts';
 import { inRed, onStairs, roomAt, type Point, type RoomId } from './apartment.ts';
-import { clearPath, HEAD, within, type Path } from './clearance.ts';
+import { along, clearPath, HEAD, within, type Path } from './clearance.ts';
 import { blocked, freeAlong, freeNear } from './motion.ts';
 
 /** From the middle: he stands this far ahead, they this far behind (his filmed grip, the clips Pull_* and PullVictim). */
@@ -56,11 +56,15 @@ export function struggleEye({ x, z, yaw, side, far, still }: Stand, went = 0) {
 const INSIDE = { x: 8, z: 9 };
 /** Here the hall has room for it with every door shut. */
 const HALL = { x: 5.67, z: 5.62 };
+/** His face and theirs, held and at the end of the drag (on the whole floor, on little of it): nothing may stand between them and the camera. */
+const FACES = { held: [[-.3, .98], [-.36, -.4]], whole: [[-.3, 1.95], [-.88, .74]], short: [[-.35, 1.57], [-.72, .42]] } as const;
+const sees = (eye: Point, at: Point, closed: string[]) => Array.from({ length: 24 }, (_, i) => i / 24).every((k) => !blocked({ x: eye.x + (at.x - eye.x) * k, z: eye.z + (at.z - eye.z) * k }, closed, .06, EYE_OVER));
 /** The picture is free of walls from one end of it to the other: every place it is taken from, and everything between that and them. */
 export function clear(stand: Stand, closed: string[]) {
   const from = stand.short ? WENT[3] : AWAY, to = stand.short ? BIT : DRAGGED;
   return Array.from({ length: 9 }, (_, i) => from + (to - from) * i / 8).every((went) => {
-    const { x, z, tx, tz } = struggleEye(stand, went);
+    const { x, z, tx, tz } = struggleEye(stand, went), end = FACES[stand.short ? 'short' : 'whole'], k = Math.max(0, went / to);
+    if (along(stand, FACES.held.map(([left, ahead], i) => [left + (end[i][0] - left) * k, ahead + (end[i][1] - ahead) * k] as const)).some((p) => !sees({ x, z }, p, closed))) return false;
     // (A wall that stands inside the hall's rectangle is a solid, not an edge.)
     if (blocked({ x, z }, closed, HEAD, EYE_OVER)) return false;
     return [[EDGE, 0], [-EDGE, 0], [0, EDGE], [0, -EDGE]].every(([dx, dz]) => within({ x: x + dx, z: z + dz }, stand.room))
