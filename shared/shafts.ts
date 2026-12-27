@@ -76,10 +76,12 @@ function airMaterial(shown: THREE.Color, tv: boolean) {
 /** `tv`: the page of the room cameras. */
 export function createShafts(tv: boolean) {
   const group = new THREE.Group(), shown = new THREE.Color(), box = new THREE.BoxGeometry(1, 2, 2).translate(.5, 0, 0), material = airMaterial(shown, tv);
+  // The kitchen's own: its blind.
+  const behind = new THREE.Color(), dim = airMaterial(behind, tv);
   group.name = 'shafts';
   const air: Air = { into: panes.map((pane) => lean(pane).invert()), level: panes.map(() => 0), light: new THREE.Color(), walls: 0 };
   const beams = panes.map((pane) => {
-    const mesh = new THREE.Mesh(box, material);
+    const mesh = new THREE.Mesh(box, pane.room === 'kitchen' ? dim : material);
     mesh.matrixAutoUpdate = false;
     mesh.matrix.copy(lean(pane));
     mesh.visible = false;
@@ -99,6 +101,7 @@ export function createShafts(tv: boolean) {
       shown.set(from.colour);
       if (tv) shown.multiplyScalar(from.level * gain * AIR.value);
       else shown.convertLinearToSRGB().multiplyScalar(from.shown * gain * AIR.value);
+      behind.copy(shown).multiplyScalar(blind);
       panes.forEach((pane, i) => {
         const on = AIR.value > 0 && (!rooms || rooms.has(pane.room));
         air.level[i] = on ? from.level * gain * AIR.value * (pane.room === 'kitchen' ? blind : 1) : 0;
@@ -112,6 +115,6 @@ export function createShafts(tv: boolean) {
     },
     /** A phone's mirror gets its tone later than the page: no boxes in it. */
     reflect(on: boolean) { group.visible = on; },
-    dispose() { box.dispose(); material.dispose(); },
+    dispose() { box.dispose(); material.dispose(); dim.dispose(); },
   };
 }

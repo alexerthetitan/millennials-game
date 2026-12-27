@@ -6,7 +6,8 @@ Branch card/m-146 (logs/.wt/m-146) from 87286ed. Not pushed; into main only afte
 - DONE: main 6b4c8adc (M-147) joined. Pictures logs/m146/look4: no line on the bed (laptop). TV after the join (perf4.out), four players, high: 60 pictures a second; main thread act 1 8.8 ms without, 8.6 with; act 3 8.2 and 8.5; graphics chip act 1 5.5 and 5.6, act 3 4.7 and 5.2.
 - Phones have no window light by day: hardly seen, and a line on the bed.
 - DONE: an Opus review, ten points, all repaired (691a89e1), tests/m146-air.test.ts; main 8e2e7a85 joined after it.
-- NEXT: look at logs/m146/look5 and look5gl (WebGL TV), then Xer's answer. The torch and dust (863deec, and the torch.ts lines in the join) and the window light can go in one without the other.
+- DONE: pictures after the repairs, logs/m146/look5 (phone, laptop, TV) and look5gl (WebGL TV): right.
+- NEXT: Xer's answer. The torch and dust (863deec, and the torch.ts lines in the join) and the window light can go in one without the other.
 
 # Run (2026-12-25): M-131 the chases of act 2 · the RED DOOR is DONE, in local main (27 Dec), Xer's yes on 26 Dec ("ok 19 usa rosie"); the race is in the code but off (ACT2.plays), IN PROGRESS
 Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66) joined. Not pushed. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.
