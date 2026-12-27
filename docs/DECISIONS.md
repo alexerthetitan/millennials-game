@@ -1678,6 +1678,17 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Nobody's way changes: it lies where the table already stops everybody. Nobody can sit on it.
 - The TV's kitchen camera does not see it there, the table is in front. In the aisle it would be seen, but that is the only way to the radiator.
 
+## M-149 (2026-12-27): surfaces that look real up close
+- **Everything is made in the page** (shared/level/surfaces.ts): three small tileable pictures and one map of the flat from above for the wear. No downloads, no new licences.
+- **Relief is a ratio.** The lightmap knows no direction, so bumps never showed on baked surfaces. Now a bump gets as much more or less light than the flat surface around it as the room's lamp (or one's own torch) would give it. A surface without bumps keeps its light exactly.
+- **The TV leaves out grain, relief and most of the clear coat**: its cameras hang metres away. It gets patches, wear, no shine in dark corners and the parquet's varnish.
+- **What moves gets nothing that hangs on its place in the flat** (drawers, windows, curtains, chairs that are pulled, the coffee table, door leaves): it would slide over it.
+- **Phones have no clear coat and no "no shine in dark corners"**; the rest goes with `DETAIL`, the first thing a slow phone loses.
+- **The WebGL wall and a WebGL laptop stay as they were.**
+- **Switches:** `?surfaces=none`, a list (`?surfaces=grain,wear`), or `?surfaces=off`, which leaves the code out of the shaders too.
+- **Not done:** rounded edges (they need data about each edge in the model files) and parallax depth (the difference is small at this strength, and it costs several picture lookups a dot).
+- **Xer chose (27 Dec):** the stronger version (grime at doors, switches, skirting, radiators and corners, trodden parquet, deeper relief) in every room, with the grime at 40 % by day (`WEAR.day`): in full, white walls looked mouldy. The first, weaker version and its switch are gone.
+
 ## M-157 (2026-12-27): no thigh skin inside Sebi's shorts
 - Xer said yes to hiding it in the whole game. The holes under his buttocks were the skin of his thighs winning over the cloth; hidden legs close them. `hideThighs` (shared/sebi/thighs.ts) leaves out of the legs' triangles those whose middle is above .68 m at rest (the shorts end at .56). Done once in `loadSebi`, so the double, the mirrors, the shadows and every look of his have it. The model file is unchanged.
 - .68 out of .62 to .70, measured over all his clips from 32 sides: lower hides hardly more, but more of the shorts' inside shows from below; at .70 holes stay.
