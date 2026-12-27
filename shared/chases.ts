@@ -3,10 +3,11 @@
 // what lies over the picture in shared/chasebar.ts, the cameras in shared/moment.ts. How to add one: docs/cards/M-128-chases.md.
 import { HZ, type Character } from './constants.ts';
 import type { RoomId } from './level/apartment.ts';
+import { ACT2_CHASES, type Act2Chase, type Act2Word } from './act2/chases.ts';
 
-export type ChaseId = 'struggle' | 'hammer';
+export type ChaseId = 'struggle' | 'hammer' | Act2Chase;
 /** The words on the screen: strings.ro.ts, `chase`. */
-export type ChaseWord = 'pull' | 'shove' | 'take' | 'push';
+export type ChaseWord = 'pull' | 'shove' | 'take' | 'push' | Act2Word;
 
 /** How dangerous each one is, all in one place: Xer judges it after a playtest (2026-12-25). Every number may change without touching
  *  anything else. */
@@ -25,6 +26,10 @@ export const DANGER: Record<ChaseId, Danger> = {
   struggle: { kills: true, steps: 2, miss: 1, silent: 1, window: 5 },
   // M-115a: under his hammer, every mistake is one blow: a degree, and at 16 °C the round.
   hammer: { kills: false, steps: 1, miss: 1, silent: 1, window: 5 },
+  // M-131, act 2, before 16 °C: caught is the ear and a scolding (`kills: true` would make it death, but there is no
+  // checkpoint before 16 °C to come back to: M-123's places need one first).
+  race: { kills: false, steps: 3, miss: 1, silent: 1, window: 5 },
+  redDoor: { kills: false, steps: 3, miss: 1, silent: 1, window: 6 },
 };
 
 /** M-128, the struggle: torn loose, he takes nobody of them for so long. */
@@ -38,10 +43,10 @@ export type Part =
   /** Two words, left and right. No answer in time: `silent` (0 left, 1 right). */
   | { do: 'choose'; ticks: number; ways: readonly [Way, Way]; silent: 0 | 1 }
   /** Presses at `marks` ticks into the part; several lists: the next time round another one, never by chance. */
-  | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string }
+  | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** Another way on when one was missed. */ missed?: string }
   /** Hold from `from` to the end and do not let go. */
   | { do: 'hold'; ticks: number; word: ChaseWord; from: number; next: string };
-export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; parts: Readonly<Record<string, Part>> }
+export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; /** Another one, by the part they were caught in. */ caughtIn?: Readonly<Record<string, string>>; parts: Readonly<Record<string, Part>> }
 
 export const CHASES: Record<ChaseId, ChaseScript> = {
   // He has them by the arm. A few seconds only: it may come several times in a game.
@@ -60,6 +65,7 @@ export const CHASES: Record<ChaseId, ChaseScript> = {
     glare: { do: 'watch', ticks: 48, next: 'away' },
     hand: { do: 'watch', ticks: 48, next: 'away' },
   } },
+  ...ACT2_CHASES,
 };
 
 export const CHASE = {

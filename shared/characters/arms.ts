@@ -8,6 +8,8 @@ type V3 = readonly [number, number, number];
  *  goes to (else as the clip has it). */
 export interface Grasp { at: V3; fingers: V3; palm: V3; elbow?: V3 }
 export interface Handwork {
+  /** Nothing in his hand (Sebi's is his hammer's, else). */
+  bare?: true;
   /** Degrees the back is taken up from the clip's own bend. */
   upright: number;
   /** M-140, 0 to 1: how much of what is too far for a neck is taken back (else all of it). */
@@ -16,8 +18,6 @@ export interface Handwork {
   look?: { at: V3; share: number };
   /** `share` 0 to 1 (over 1: whole before the pose is). Without a `grasp`: the clip's own hand, moved by `shift` metres (as if the back had not been taken up). */
   hands: Partial<Record<Side, { share: number; shift?: V3; /** 0 to 1: how far the hand turns along with the forearm. */ loose?: number; grasp?: Grasp; /** 0 to 1: how far it has gone from the clip's own to the `grasp` (all the way, unless said). */ held?: number }>>;
-  /** M-140: no hammer in his hand. */
-  bare?: true;
   /** What the fingers do, where the clip does not know. */
   holds: Holds;
   /** M-140: what a mirror shows of them instead: they are put there for one pair of eyes, and a mirror looks from the side. Asked for as the mirror is drawn. */
