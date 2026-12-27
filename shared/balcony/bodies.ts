@@ -31,7 +31,7 @@ const aside = (t: number) => .02 + .24 * smooth((t - 1.2) / .9);
 const onRail = (side: 'Left' | 'Right'): Grasp => ({ at: [.028, RAIL.y + .012, AT[side]], fingers: [.93, .36, side === 'Left' ? .08 : -.08], palm: [.36, -.93, 0], elbow: [-.5, -.8, side === 'Left' ? -.5 : .5] });
 
 export function createBalconyBodies(clip: (who: Catcher, name: string) => SlapClip | undefined) {
-  let swung = 0, loose = false, part = '', from = 0, since = 0, said: { at: number; hit: boolean } | undefined, hangs: number = HANG.still, went: number = HANG.still;
+  let swung = 0, glanced = 0, loose = false, part = '', from = 0, since = 0, said: { at: number; hit: boolean } | undefined, hangs: number = HANG.still, went: number = HANG.still;
   return Object.assign(function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): Catching | undefined {
     const it: ChaseView | undefined = state.phase === 'playing' && state.moment?.kind === 'chase' && state.moment.id === 'balcony' ? state.moment : undefined;
     const { sebi } = state;
@@ -67,13 +67,14 @@ export function createBalconyBodies(clip: (who: Catcher, name: string) => SlapCl
         theirs.work = { upright: -40 * on, holds: { Left: 'Open', Right: 'Open' }, look: { at: [.5, .8, 3.8], share: .5 }, hands: { Left: { share: 1, held: w, grasp: hand(.68) }, Right: { share: 1, held: w, grasp: hand(.27) } } };
       }
     } else if (name === 'low' || name === 'lowLeaves' || name === 'found') {
-      // On one knee, a hand flat on the wall beside them, one look back at him now and then; up at him when he has found them.
-      const breath = Math.sin(now / 520), up = name === 'found' ? smooth((t - .25) / .5) : 0, glance = (.5 - .5 * Math.cos(now / 900)) * (1 - up);
+      // On one knee, a hand flat on the wall beside them, one look back as he comes, and after him when he goes; up at him when he has found them.
+      const breath = Math.sin(now / 520), up = name === 'found' ? smooth((t - .25) / .5) : 0, glances = name === 'low' ? smooth((t - 1) / .6) * (1 - smooth((t - 2.6) / .7)) : name === 'lowLeaves' ? smooth((t - .7) / .6) : glanced * (1 - up);
+      if (name === 'low') glanced = glances;
       theirs = pose(it.who, 'WasherSearch', .4 + 1.4 * (.5 - .5 * Math.cos(now / 1500)), 1, { ...NOOK, yaw: Math.atan2(-.95, -.3) }, you);
       if (theirs) {
         theirs.eased = undefined;
         theirs.rise = .055;
-        theirs.work = { upright: 9 + 2 * breath, holds: { Left: 'Open' }, look: { at: [.9 - .3 * up, .85 + .9 * up + .12 * glance, 4.4 - 1.6 * up - .55 * glance], share: .6 },
+        theirs.work = { upright: 9 + 2 * breath, holds: { Left: 'Open' }, look: { at: [.9 - .3 * up, .85 + .9 * up + .12 * glances, 4.4 - 1.6 * up - .55 * glances], share: .6 },
           hands: { Left: { share: 1, held: 1, grasp: { at: [.848, .84 * tall, NOOK.z - .05], fingers: [0, .96, -.25], palm: [1, 0, 0], elbow: [-.2, -1, -.4] } } } };
       }
     } else if (name === 'climb') {
