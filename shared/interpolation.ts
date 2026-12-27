@@ -70,5 +70,7 @@ export function timeline(first: Snapshot, now = performance.now()) {
       players: b.players.map((p) => between(a.players.find((prior) => prior.character === p.character), p)),
     };
   }
-  return { push, sample };
+  return { push, sample,
+    /** Where in time the last sample was, with the part of the tick: a camera by the whole tick moves only 20 times a second. */
+    get at() { return cursor; } };
 }

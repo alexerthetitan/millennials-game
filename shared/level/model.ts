@@ -16,6 +16,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { BALCONY, RED, CLOTHES_FROM, DOOR_ROOMS, doors, PLAN, rooms, straddlers, taps, unwiden, WIDEN, widen, type RoomId } from './apartment.ts';
 import { hideSpots } from './motion.ts';
 import { PC_SEAT, seats } from './seats.ts';
+import { COFFEE_TABLE, onCoffeeTable } from '../act2/stage.ts';
 import { hinges } from './swing.ts';
 import { containers } from './items.ts';
 import { fitKitchen } from './kitchen.ts';
@@ -1121,7 +1122,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   });
   // M-073: and the chairs that move with who sits on them.
   const chairs = new Map<string, THREE.Object3D>();
-  for (const seat of seats) {
+  // (M-131: and the coffee table, which is shoved into his way.)
+  for (const seat of [...seats, { id: COFFEE_TABLE, piece: COFFEE_TABLE, pull: 1 }]) {
     const node = seat.pull && root.children.flatMap((child) => [child, ...child.children]).find((it) => it.userData?.furniture === seat.piece);
     if (!node) continue;
     // Around the whole piece, in the flat's own axes, whatever its layout did to it.
@@ -1134,7 +1136,9 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     chair.attach(node);
     node.updateMatrix();
     chair.userData.home = chair.matrix.clone();
-    node.traverse((it) => { it.userData.loose = true; });
+    // The TV's remote lies on it.
+    if (seat.id === COFFEE_TABLE) for (const it of root.getObjectsByProperty('isObject3D', true)) if (/^living__decor__/.test(it.name) && onCoffeeTable(it.getWorldPosition(new THREE.Vector3()))) { chair.attach(it); it.updateMatrix(); }
+    chair.traverse((it) => { it.userData.loose = true; });
     chairs.set(seat.id, chair);
   }
   // M-115a: what jumps as Sebi hits the kitchen's floor, each in the flat's own axes and inside its piece (it is hidden with the room).

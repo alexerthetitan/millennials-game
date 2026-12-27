@@ -5,7 +5,25 @@ Branch card/m-146 (logs/.wt/m-146) from 87286ed. Not pushed; into main only afte
 - DONE: the line on furniture: laptops and the TV add the window light to the finished picture, up to its depth. A phone keeps the box: faint there.
 - DONE: main 6b4c8adc (M-147) joined. Pictures logs/m146/look4: no line on the bed (laptop). TV after the join (perf4.out), four players, high: 60 pictures a second; main thread act 1 8.8 ms without, 8.6 with; act 3 8.2 and 8.5; graphics chip act 1 5.5 and 5.6, act 3 4.7 and 5.2.
 - Phones have no window light by day: hardly seen, and a line on the bed.
-- NEXT: Xer's answer. The torch and dust (863deec, and the torch.ts lines in the join) and the window light can go in one without the other.
+- DONE: an Opus review, ten points, all repaired (691a89e1), tests/m146-air.test.ts; main 8e2e7a85 joined after it.
+- NEXT: look at logs/m146/look5 and look5gl (WebGL TV), then Xer's answer. The torch and dust (863deec, and the torch.ts lines in the join) and the window light can go in one without the other.
+
+# Run (2026-12-25): M-131 the chases of act 2 · the RED DOOR is DONE, in local main (27 Dec), Xer's yes on 26 Dec ("ok 19 usa rosie"); the race is in the code but off (ACT2.plays), IN PROGRESS
+Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66) joined. Not pushed. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.
+- Step 1 DONE: scripts, places, rules, tests, reviewed, bots, seen on the TV and a phone (logs/m131/out).
+- The race DONE in code (shared/act2/racing.ts): filmed, measured for all four players, reviewed; its film goes to the checker next. The red door, round 5, waits for the checker.
+- Step 2, part 1 DONE: cameras, words, rhythm by number 6's rules; the filmed motions are chosen (table in docs/cards/M-131-act2.md), not built in.
+- Step 2, part 2 DONE (26 Dec): the red door with filmed motion, both misses, sounds; card/m-128 daa948f joined. Films: `logs/m131/film30.sh NAME SCENES WHO` (30 a second, TV and phone, CHECK=1 with M-135's body.ts), sound `mix.py`. Waits for the checker (logs/m131/FOR-CHECKER.md).
+- Step 2, part 3 DONE (26 Dec, aee7ab1): round 2 of the red door after the checker's FAIL (round 3, fd7b003, passed, then taken back: the whole film is judged in round 4): the hand under the bed (not found, found), the curtain torn aside, a missed HUSH that is seen, Sebi's walk from M-138 (8983453: grounded.ts, stances.ts, standing.ts as they are there). At the join with M-138 the line `Object.assign(TREADS` in shared/sebi/rig.ts goes out: its setoff.ts plants his feet when he turns.
+- Step 2, part 4 DONE (26 Dec): round 4 of the red door: his fist stays on the edge of the cloth until the cut with a straight wrist, the cloth keeps its bulge while he tears; a hidden player keeps both hands at their mouth to the end; Sebi does not talk with his hands in a chase of act 2 (`handsBusy`). Tool: film30.ts stops the pages before it holds the server (else everybody stutters for seconds). The film is made by logs/m131/xer19.sh; waits for the checker (logs/m131/FOR-CHECKER.md). Round 5: the checker failed only the getting up after "bed, not found" (his arm through his knee): he is .22 s further up when he turns (`AHEAD`, bodies.ts); film logs/m131/out/x/19 Usa rosie 5.mp4. NEXT: the race the same way (begun: shared/act2/racing.ts, tools/moves/race.mjs).
+- The red door PASSED (round 5). The race: round 2 failed on two short moments (his hand through the living room door, a fist at the catch); both repaired, and his knee on the rug.
+- 26 Dec: main 350ea6d (M-142's new look) joined.
+- After the join the player turned round in one picture where a scene's pose takes over from the run: repaired (SlapPose.eased, setoff.ts `fades`); the red door filmed again, as good as before. Then main 87286ed (M-142b, M-144) joined.
+- 27 Dec: "24 Cursa.mp4" and the short film (839eb3f, logs/m131/out/race7) with the checker, FOR-CHECKER.md round 3.
+- 27 Dec: main f8eaa25 (hammer, ear, stopping) joined. tools/moves/filmed.mjs is the one library (tug.mjs hands it on); after pack.mjs: shove, fall, door, race. The moves files are main's with this card's eight clips laid on again, the same to the last number; their limit in tests/m067-moves.test.ts is 610 KB (Rada's: 600).
+- 27 Dec: the red door filmed in the joined game: as before. The race, round 3: FAIL for one shot (Sebi's shorts from behind at the radiator): filmed from before him now, to be shown again.
+- 27 Dec: the curtain he tears stays torn (`CURTAIN_TORN`, `FALLEN`). `ACT2.plays`: only the red door until the race has passed. Main 61bb1ea (the saxophone) and fe9acd93, then 6b4c8adc (speed, the fallen chair) joined, the eight clips laid on again (door.mjs, race.mjs).
+- NEXT: this head (red door only) into main on the coordinator's word; the race's new shot to the checker; the shoved table and what is swept off it stay so.
 
 # Run (2026-12-27): M-147 speed, the TV's main thread at half · DONE, in local main (27 Dec, joined from 4010c42c as a repair with the same picture)
 Branch card/m-147 (logs/.wt/m-147). Not pushed. Numbers, switches and the rule for new materials: docs/frame-budget.md. Choices: docs/DECISIONS.md, M-147.
