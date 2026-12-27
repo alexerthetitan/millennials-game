@@ -157,7 +157,7 @@ function trips(g: number): P {
   onRail(.92, sm((g - .05) / .2), own); looks(HEAD, .75 * sm((g - .06) / .25)); folds(A, k); for (const f of ['Left', 'Right']) toes(f); ankles(A); return read(A);
 }
 /** Where the foot meets his head, and how the ankle lies then. */
-const HEAD = V(.2, .88, .6), ANKLE = V(-.02, .87, .6);
+const HEAD = V(.2, .88, .6), ANKLE = V(.035, .87, .6);
 function kicks(k: number): P {
   const from = trips(FROM.kick + k * .3), hit = HIT.kick;
   // Back on the standing foot, round to him, the knee up, and the sole through the gap.
@@ -285,7 +285,9 @@ function struck(from: P, h: number): P {
 }
 /** They are down: he feels for the foot, through the same gap. */
 function gropes(f: number): P {
-  const p = lunges(FROM.fall + f * .4), w = sm(f / .3); put(S, p); const own = S.bones.RightHand.quaternion.clone();
+  const p = lunges(FROM.fall + f * .4), w = sm(f / .3), low = sm((f - .3) / .6); put(S, p); const feet = { Left: pos(S, 'LeftFoot'), Right: pos(S, 'RightFoot') };
+  // He crouches to the bars after the leg: his face comes down to where a foot can reach it.
+  put(S, at(p, p.h.clone().add(V(-.1 * low, -.14 * low, .05 * low)))); for (const s of ['Left', 'Right'] as const) reach(S, leg(s), feet[s], 1); const own = S.bones.RightHand.quaternion.clone();
   reach(S, arm('Right'), ARM_AT.clone().lerp(V(-.34 + .06 * Math.sin(f * 6), .73 + .03 * Math.cos(f * 5), .62 + .04 * Math.sin(f * 4.2)), w), 1, V(.1, -1, -.2), .6); S.bones.RightHand.quaternion.copy(own); S.bones.RightHand.updateWorldMatrix(false, true);
   twist(S, 'Chest', Y, .06 * Math.sin(f * 6)); twist(S, 'Head', Y, .15 * w + .05 * Math.sin(f * 4)); folds(S, 1); ankles(S); lifts(); return read(S);
 }
