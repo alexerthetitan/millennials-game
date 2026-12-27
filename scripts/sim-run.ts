@@ -1123,8 +1123,8 @@ function simulate(index: number) {
   room.navigate('select');
   room.navigate(1);
   if (process.env.LIFT !== '0') room.prepared('tv', true);
-  // M-123: MERCY=1: whoever he catches after Baia 2 has been used goes in there again, as in the game until M-128's struggle is on.
-  room.mercy = process.env.MERCY === '1';
+  // M-123/M-158: the game's own setting (`mercy` in server/room.ts), unless told otherwise: MERCY=0 is M-128's struggle, MERCY=1 Baia 2 every time.
+  if (process.env.MERCY) room.mercy = process.env.MERCY === '1';
   let bots = drive(room, sockets, index);
   const story = room as unknown as { deaths: { safe?: { place: unknown } } };
   let place: unknown, since = 0;
