@@ -882,11 +882,8 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 ## M-165 (chase 12, held by the ankle): the sketch, in progress
 - DONE: the scene of both bodies baked (`tools/moves/ankle`), the grip, chase data, cameras, bodies, server part; `npm run check` passes.
 - DONE: filmed saved and missed (logs/m165/ankle-*.mp4), looked at close, movement check clean but for the cut into the scene.
-- Round 1 of the checker: FAIL (logs/.wt/m-135/logs/check/m-165-1.md). Round 2 IN WORK, not filmed yet:
-  - The scene stands at x 7.62, z 5.3 now (wider, empty); cameras moved by the same (-.06, -1.65), NOT looked at. The living room's door must be open for the run and the drag: not checked.
-  - `tidy` in scene.ts keeps fingers and elbows out of the walls and hands off the face; Sebi's free arm is held clear of his belly in the drag.
-  - The KICK's leg goes by its ring (LANDS, PAST in shared/act5/ankle.ts), a miss passes and goes on; NOT looked at.
-  - Body and wall check without a browser: `WAY=keep|throw END=drag|free node logs/m165/node/skin.ts`.
-  - The new spot is NOT right yet (skin.ts, WALL lines): Sebi's left side up to 18 cm in the living room door's east frame and wall (0 to 7 s), Alex's right arm 12 cm in the cube shelf (-.1 s), his toes in it later. Between the shelf (z 5.13) and the shoe cupboard (z 7.18), with the open kitchen doorway (z 5.77 to 6.61) on Sebi's left, is worth a try: ANKLE.z about 6, cameras along with it.
-  - Right hand out of the chin: done by the numbers. Still open there: the neck past its reach (.23 to .60 s), and in KEEP's drag Alex's right hand 7 cm in himself (7.1 s), the left 4 cm (6.8 s).
-- NEXT: find the spot, then read skin.ts again, film both (`logs/m165/film.sh f5 ...`), look at the cameras, the door and the missed kick, run the checker's m-165-skin.ts on the films, renew FOR-CHECKER.md, send its path to the coordinator.
+- Round 1 of the checker: FAIL (logs/.wt/m-135/logs/check/m-165-1.md). Round 2 DONE, filmed (logs/m165/ankle-*-2.mp4) and at the checker:
+  - The scene stands outside the bathroom (ANKLE x 5.7, z 6.78), they run out of its door; nobody is in a wall. Cameras moved with it.
+  - The KICK's leg goes by its ring; the hit is seen (HITS in stage.ts), the miss lands short. On KEEP his hand draws the thermostat in.
+  - Checks without a browser: `zsh logs/m165/both.sh`; on a film: logs/m165/node/film-skin.ts.
+- NEXT: the checker's and the coordinator's word on `logs/m165/FOR-CHECKER.md`, then Xer's. Not in main, not pushed.

@@ -86,10 +86,10 @@ export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; /** 0 t
     const land = flop(mixn(1.72, 1.98, clamp((g - .42) / .3))); const down = at(land, V(HX, .13, a.z + LEG * STRETCHED));
     const up = .8 + .62 * sm((g - .85) / 1) - .16 * pulls(g, r, .25);
     p = mix(down, lie(up), sm((g - .55) / .45));
-    // The choice: his right arm sends it along the floor to the door, or both draw it in under him.
+    // The choice: his right arm sends it along the floor to the door, or it draws it in under him (`after`).
     const u = g - T.act, on = sm(u / .3) * (1 - sm((u - .85) / .3));
     sends = on;
-    if (on > 0) { const f = take(A, 'Frog', r.way === 'throw' ? 2.95 + clamp((u - .1) / .55) * .75 : .75 + clamp(u / .9) * .75); p = mix(p, f, on * (r.way === 'throw' ? 1 : .8), r.way === 'throw' ? /^Right(Shoulder|UpperArm|LowerArm|Hand)/ : /^(Left|Right)(Shoulder|UpperArm|LowerArm|Hand)/); }
+    if (on > 0 && r.way === 'throw') { const f = take(A, 'Frog', 2.95 + clamp((u - .1) / .55) * .75); p = mix(p, f, on, /^Right(Shoulder|UpperArm|LowerArm|Hand)/); }
     // The left leg is drawn up and kicks.
     const k = g - T.kick, bent = sm(k / .5); if (bent > 0) { const f = take(A, 'Frog', 1.25 + .1 * sm(k / .7) + Math.max(0, e) * 1.2); p = mix(p, f, bent * (free ? 1 - sm((e - .2) / .3) : r.end === 'drag' ? 1 - .75 * sm((e - .35) / .4) : 1), /^Left(UpperLeg|LowerLeg|Foot|Toes)/); }
     if (free) {
@@ -105,7 +105,7 @@ export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; /** 0 t
   const tight = sm((g - .6) / .4) * (e > 0 ? 1 - sm(e / .35) : 1);
   if (tight > 0) { put(A, p); const j = pos(A, 'RightUpperLeg'), y = j.y + .06 + .13 * sm((g - T.kick) / .4), z = a.z + Math.sqrt((LEG * TIGHT) ** 2 - (j.x - a.x) ** 2 - (y - a.y) ** 2); p = at(p, p.h.clone().add(V(0, 0, (z - j.z) * tight))); }
   const carries = sm((g - 1.1) / .4) * (1 - (e > 0 ? sm((e - .1) / .3) : 0));
-  return { p, low, plant: { Left: carries * (r.way === 'keep' ? 1 - sends : 1), Right: carries * (1 - sends) }, after() {
+  return { p, low, plant: { Left: carries, Right: carries * (1 - sends) }, after() {
     if (hold > 0 && g > 0) {
       // On his belly the knee goes out to the side: down, it would lift all of him off the floor. The foot is stretched, so the toes stay on it.
       const flat = sm((g - .3) / .3) * (1 - (r.end === 'drag' ? sm((e - .75) / .6) : 0)); const own = free ? leg('Right').map((b) => A.bones[b].quaternion.clone()) : undefined;
@@ -121,10 +121,13 @@ export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; /** 0 t
     // Dragged on his belly, the hands stay beside him.
     if (r.end === 'drag' && e > .3) for (const s of ['Left', 'Right']) {
       const side = s === 'Left' ? 1 : -1, lo = pos(A, 'Hips'), hi = pos(A, 'UpperChest'), ax = hi.clone().sub(lo), len = ax.length(); ax.divideScalar(len); let far = 0;
-      for (const b of ['Hand', 'MiddleDistal', 'ThumbDistal']) { const d = pos(A, s + b).sub(lo), al = d.dot(ax); d.addScaledVector(ax, -al); far = Math.max(far, (.24 - side * d.x) * (1 - sm((al - len + .1) / .3))); }
-      if (far > 0) reach(A, arm(s), pos(A, s + 'Hand').add(V(side * Math.min(far, .25) * sm((e - .3) / .4), 0, 0)), 1);
+      for (const b of ['Hand', 'MiddleDistal', 'ThumbDistal']) { const d = pos(A, s + b).sub(lo), al = d.dot(ax); d.addScaledVector(ax, -al); far = Math.max(far, (.3 - side * d.x) * (1 - sm((al - len + .1) / .3))); }
+      if (far > 0) reach(A, arm(s), pos(A, s + 'Hand').add(V(side * Math.min(far, .3) * sm((e - .3) / .4), 0, 0)), 1);
     }
-    if (g > 0) tidy(sm((g - .1) / .15) * (1 - sm((g - 1) / .4)));
+    // Kept: his right hand on the thermostat, and in with it (its way: statAt in shared/act5/ankle.ts).
+    const u = g - T.act, has = r.way === 'keep' ? sm(u / .28) * (1 - sm((u - .75) / .3)) : 0, k = sm((g - 3.35) / .4);
+    if (has > 0) reach(A, arm('Right'), V(-.04 + .02 * k, .12, 1.61 - .5 * k), has, V(-1, .5, -.3), .6 * has);
+    if (g > 0) tidy(Math.max(sm((g - .1) / .15) * (1 - sm((g - 1) / .4)), r.end === 'drag' ? sm((e - .5) / .5) : 0));
   } };
 }
 /** His wrist beside the ankle: he reaches across from the inner side, the palm on the back of it, the fingers over the outer edge, the thumb inside. */

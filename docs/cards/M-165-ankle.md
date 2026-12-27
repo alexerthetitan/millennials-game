@@ -1,6 +1,6 @@
 # M-165: chase 12, held by the ankle (a sketch)
 
-He throws himself after them in the entrance hall and has them by the right ankle. Alex only, the TV only; nothing in a game begins it yet (`Room.ankle(player)` does, for the film).
+He throws himself after them in the hall outside the bathroom and has them by the right ankle. Alex only, the TV only; nothing in a game begins it yet (`Room.ankle(player)` does, for the film).
 
 - Data: `shared/act5/chases.ts`: run → THROW or KEEP (the thermostat) → KICK, one ring in slow motion → free, or he drags them off. `DANGER.ankle`: the first miss kills. Saying nothing at the choice keeps it and costs nothing.
 - Place and cameras: `shared/act5/stage.ts`. Bodies, thermostat, how the hand lies: `shared/act5/ankle.ts`.
