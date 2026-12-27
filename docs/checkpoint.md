@@ -7,6 +7,20 @@ Branch card/m-130 (logs/.wt/m-130), stands on card/m-128 62db1c5. Not pushed. Ch
 - The bathroom again (Xer, 26 Dec): its door is solid wood in the whole game (`woodDoor`, shared/level/model.ts); hot water, STINGE LUMINA instead of TRAGE APA, opera.
 - The bathroom again is DONE (d5804f7, 75c793c). The bill in filmed movement (`logs/m130/film.sh blanket`, blanketmiss, sit, sitmiss, sitcaught; ROOM=living): built, reviewed (shared/players/billing.ts, shared/act1/bill.ts).
 - NEXT: films of all ways with sound, fresh viewers, clip 20 anew with its note, one FOR-CHECKER.md for slipper and bill. Then delete logs/m130/out. When main joins: its tests/m056-plush.test.ts mends the one that fails by chance here.
+
+# Run (2026-12-27): M-147 speed, the TV's main thread at half · DONE, in local main (27 Dec, joined from 4010c42c as a repair with the same picture)
+Branch card/m-147 (logs/.wt/m-147). Not pushed. Numbers, switches and the rule for new materials: docs/frame-budget.md. Choices: docs/DECISIONS.md, M-147.
+- New: shared/gpu/still.ts, shared/speed.ts, `stepDown` in shared/quality.ts. Tests: tests/m147-speed.test.ts.
+- Tools (not in git): logs/m147: run.sh NAME perf (frame times), run.sh NAME cmp (pictures before and after; needs a second worktree of the old main).
+
+# Run (2026-12-27): M-115c the kitchen chair stays fallen, and M-115d it no longer jumps to its last place · DONE, in local main (27 Dec), Xer's own wish of 26 Dec
+Branches card/m-115c (from main f8eaa25) and card/m-115d (from a7f8192f). Not pushed. Choices: docs/DECISIONS.md, M-115c. `CHAIR_DOWN` in the snapshot's `closed` list. Joins with card/m-145 (same list, same line in `Room.again`).
+
+# Run (2026-12-27): M-143 the snatch films without dark bands · DONE, in local main (27 Dec), Xer's yes on 26 Dec ("top")
+Branch card/m-143 (logs/.wt/m-143). Not pushed. Tools and pictures: logs/m143 (not in git); all.py makes every film again.
+- DONE: causes; the hall's mirror on the cameras (GLASS_NIGHT); one film with the checker's PASS and Xer's yes ("top", 26 Dec); then all 32 made from main f8eaa25 and each looked at, 24 pictures a film. Main 61bb1ea joined after that.
+- The films are silent videos, as before; the game plays shared/snatch/sound with them. card/m-141 (not in main yet) brings softer versions of those 16 sounds.
+
 # Run (2026-12-25): M-126 the saxophone as an item · DONE, in local main (27 Dec), Xer: Ok. From 16 °C on it is only a loud noise; any moment (chase, hammer, door, PC) ends the tune and the dance
 Branch card/m-126 (logs/.wt/m-126), main d448034 joined. Not pushed. Choices: docs/DECISIONS.md, M-126.
 - Rules: `playSax`, `saxTick` in server/room.ts, `dance` in server/sebi.ts, `ITEMS.sax*`. Picture: shared/players/saxing.ts, catching.ts, client/hand.ts. Sound: shared/saxsound.ts. Tests: tests/m126-sax.test.ts.

@@ -2,7 +2,7 @@ import { redBlood, redFilter } from './redblood.ts';
 import { PerspectiveCamera, WebGLRenderer } from 'three';
 import { startApartment } from '../shared/level/loading.ts';
 import { tone, useTone } from '../shared/level/tone.ts';
-import { cpuProbe, pickBackend, pickQuality, shouldStepDown, STEP_DOWN, type Quality } from '../shared/quality.ts';
+import { cpuProbe, pickBackend, pickQuality, shouldStepDown, STEP_DOWN, stepDown, type Quality } from '../shared/quality.ts';
 import { createPost } from './post.ts';
 import { metrics } from '../shared/metrics.ts';
 import type { Connection } from '../shared/connection.ts';
@@ -18,6 +18,7 @@ import { usePersonKit } from '../shared/characters/person.ts';
 import { useGrannyKit } from '../shared/granny/light.ts';
 import { ACTS, HZ } from '../shared/constants.ts';
 import { createStatic } from '../shared/static.ts';
+import { SPEED, speed } from '../shared/speed.ts';
 import { nextFocus, type Focus } from './focus.ts';
 import { createBanner } from './votes.ts';
 import type { Recorder } from './recorder.ts';
@@ -68,6 +69,8 @@ interface Backend {
   /** Compile everything for the round while the loading bar is still up. `pause`/`resume`: the animation loop. */
   prepare(pause: () => void, resume: () => void): Promise<void>;
   /** Draws are kept between frames (a skipped feed keeps its picture) only when offscreen; WebGPU always. */
+  /** M-147: the cameras' recordings, for the test scripts. */
+  still?: unknown;
   keeps(quality: Quality, model: boolean): boolean;
   calls(): number;
   dispose(): void;
@@ -89,7 +92,7 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
   perFeedLight(world.keyLight);
   world.setSkyGain(SKY_GAIN);
   return {
-    name: 'webgpu', renderer, kit: gpuKit,
+    name: 'webgpu', renderer, kit: gpuKit, still: wall.still,
     configure: (quality, regions, width, height, solo) => wall.configure(quality, regions, width, height, solo),
     draw: (index, _region, _offscreen, focus) => wall.draw(index, focus),
     finish: () => wall.present(),
@@ -241,12 +244,17 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   let wasOffscreen = false;
   let captured = false;
 
+  /** M-147: of the preset's resolution (stepDown). */
+  let share = 1;
+
   function resize() {
     if (!backend) return;
     // Each feed is a third of the screen; the preset scales the internal resolution of all eight.
-    const dpr = Math.min(devicePixelRatio, 1, 1920 / innerWidth, 1080 / innerHeight) * quality.scale;
-    const width = overlay.width = Math.round(innerWidth * dpr);
-    const height = overlay.height = Math.round(innerHeight * dpr);
+    const dpr = Math.min(devicePixelRatio, 1, 1920 / innerWidth, 1080 / innerHeight) * quality.scale * share;
+    const width = Math.round(innerWidth * dpr), height = Math.round(innerHeight * dpr);
+    // Setting a canvas's size empties it, the same size too, and the labels are painted again only when something in them changes.
+    if (overlay.width !== width) overlay.width = width;
+    if (overlay.height !== height) overlay.height = height;
     backend.renderer.setSize(width, height, false);
     feeds.forEach(({ slot }, i) => {
       const column = slot % 3;
@@ -351,7 +359,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     let focus: Focus = { index: 0, since: -Infinity };
     let windowStart = 0, settledAt = 0, previous = 0, slow = 0;
     const window_: number[] = [];
-    let cpuSum = 0;
+    let cpuSum = 0, windowCpu = 0;
     const loop = (now: number) => {
       if (idling) return;
       const begin = performance.now();
@@ -365,12 +373,16 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
         else window_.push(now - previous);
         if (now - windowStart > STEP_DOWN.windowMs) {
           slow = shouldStepDown(window_) ? slow + 1 : 0;
-          if (slow >= STEP_DOWN.windows && quality.lower) {
-            slow = 0;
-            quality = quality.lower;
+          const step = slow >= STEP_DOWN.windows ? stepDown(quality, share, windowCpu / window_.length, SPEED.steps && chosen.name === 'webgpu') : undefined;
+          if (step) {
+            // After a small step one slow window is enough for the next.
+            slow = step.quality === quality ? STEP_DOWN.windows - 1 : 0;
+            ({ quality, share } = step);
             canvas.dataset.quality = quality.name;
+            canvas.dataset.share = String(share);
             resize();
           }
+          windowCpu = 0;
           windowStart = now;
           window_.length = 0;
         }
@@ -462,6 +474,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       // Main-thread ms per frame spent drawing the wall (mean of the last 60 frames): the TV's CPU cost.
       const spent = performance.now() - begin;
       cpuSum += spent;
+      windowCpu += spent;
       // M-028: the whole frame's CPU time on a frame that took a recap still, against the running mean (review).
       if (captured) { canvas.dataset.recapFrameMs = spent.toFixed(2); captured = false; }
       if (frames % 60 === 0) { canvas.dataset.cpu = (cpuSum / 60).toFixed(2); cpuSum = 0; }
@@ -478,7 +491,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (!held) chosen.renderer.setAnimationLoop(loop);
     };
     // Dev only: the perf runs read the renderer's counters (draw calls, triangles, textures).
-    if (import.meta.env?.DEV) unhook = hook('__renderer', chosen.renderer);
+    // (M-147: and compare what makes a frame cheaper, on one page: __speed('none'), __speed('bundles'), __speed('all').)
+    if (import.meta.env?.DEV) { const off = [hook('__renderer', chosen.renderer), hook('__speed', speed), hook('__still', chosen.still)]; unhook = () => { for (const it of off) it(); }; }
   }, (error: unknown) => {
     console.error('monitor: no renderer', error);
     app.textContent = controls.noGraphics;

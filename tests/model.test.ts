@@ -37,7 +37,7 @@ test('TV quality: ?quality= overrides, auto starts high and steps down to medium
   assert.equal(QUALITIES.low.lower, undefined);
   assert.ok(QUALITIES.low.scale < QUALITIES.medium.scale && QUALITIES.medium.scale < QUALITIES.high.scale);
   const monitor = readFileSync('host/monitor.ts', 'utf8');
-  assert.match(monitor, /slow = shouldStepDown\(window_\) \? slow \+ 1 : 0;\s+if \(slow >= STEP_DOWN\.windows && quality\.lower\)/,
+  assert.match(monitor, /slow = shouldStepDown\(window_\) \? slow \+ 1 : 0;\s+const step = slow >= STEP_DOWN\.windows \? stepDown\(quality,/,
     'auto steps down after STEP_DOWN.windows slow or hitchy windows in a row (M-021)');
   assert.match(monitor, /useTone\(renderer, 'aces'\)/, 'the WebGL wall keeps ACES for act 3 (M-040: AgX before it)');
 });
