@@ -32,6 +32,16 @@ export function shouldStepDown(deltas: readonly number[]) {
 }
 export const QUALITIES = { high, medium, low };
 
+/** M-147: a slow graphics chip first gets a slightly smaller picture and keeps every effect; only then a lower preset, which drops the
+ *  contact shadows and reflections at once. `cpuMs`: a main thread that needs this much itself gains nothing from fewer pixels. */
+export const FINER = { steps: [1, .9, .8], cpuMs: 11 } as const;
+/** What a TV that is too slow draws next: the preset and its share of the resolution. Undefined: it is at the bottom. */
+export function stepDown(quality: Quality, share: number, cpuMs: number, small: boolean): { quality: Quality; share: number } | undefined {
+  const next = FINER.steps.find((step) => step < share);
+  if (small && next && cpuMs < FINER.cpuMs && quality.name === 'high') return { quality, share: next };
+  return quality.lower && { quality: quality.lower, share: 1 };
+}
+
 export function pickQuality(search: string): Quality {
   const wanted = new URLSearchParams(search).get('quality');
   return wanted === 'medium' ? medium : wanted === 'low' ? low : high;
