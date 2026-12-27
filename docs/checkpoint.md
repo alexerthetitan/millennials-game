@@ -1,11 +1,12 @@
-# Run (2026-12-27): M-164 chase 7, the balcony · SKETCH, round 3 filmed, with the checker
+# Run (2026-12-27): M-164 chase 7, the balcony · SKETCH passed the checker (round 3), waits for Xer
 Branch card/m-164 (logs/.wt/m-164) from 2e4a3045, with card/m-128's slow motion and light rule picked in. Choices: docs/DECISIONS.md, M-164.
 - DONE: data, stage, bodies, window and house wall (shared/balcony), clips for Alex (tools/moves/balcony.mjs). Nothing in the game starts it.
 - DONE: filmed (logs/m164/run.sh, sketch.sh), measured, logs/m164/FOR-CHECKER.md.
 - DONE: round 1 was a FAIL (../m-135/logs/check/m-164-1.md); its five points repaired, filmed again (run f), FOR-CHECKER.md is for round 2.
 - DONE: round 2 was a FAIL (m-164-2.md there), four points repaired, filmed again (run h), FOR-CHECKER.md is for round 3.
 - BEFORE THE FINAL, not now: join main b3bc3f67 (lights, shared/level/model.ts).
-- NEXT: the checker's and the coordinator's answer, then Xer's. Nothing else before that.
+- FOR THE FINAL (film seconds): 6.0-6.1 / 22.4-22.5 right hand under the chin, holding nothing; 5.43-5.47 / 21.83-21.87 hands crowded at the pane.
+- NEXT: Xer's answer to the sketch. Nothing else before that.
 
 # Run (2026-12-27): M-162 two small signs in act 1 · DONE, in local main (27 Dec), with Xer's ok to the scratches
 Branch card/m-162 (logs/.wt/m-162) from c5c7397b. Choices: docs/DECISIONS.md, M-162.
