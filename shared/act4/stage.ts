@@ -18,18 +18,18 @@ interface Eye { key: string; at: Spot; to: Spot; fov: number; end?: { after?: nu
 /** Seconds into `run` the picture goes from the upper flight to the last one (the clip jumps there too). */
 export const CUT = 1.7;
 /** From the half-landing up; then from the floor of the landing at home up the last flight: so low that nothing of him is seen before he comes up beside it. */
-const ABOVE: Eye = { key: 'above', at: [.35, 2.35, -2.62], to: [.8, 2.95, -.4], fov: 52, end: { over: 1.7, to: [.75, 2.95, -1] } };
-const LANDING: Eye = { key: 'foot', at: [-.25, .27, 3.7], to: [-.3, 1.65, -.6], fov: 47, end: { after: .3, over: 1.1, at: [-.2, .27, 3.45], to: [-.16, 1.12, .3], fov: 46 } };
+const ABOVE: Eye = { key: 'above', at: [.35, 2.35, -2.62], to: [.8, 3.1, -.4], fov: 60, end: { over: 1.7, to: [.75, 3.15, -1] } };
+const LANDING: Eye = { key: 'foot', at: [-.25, .27, 3.7], to: [-.3, 1.65, -.6], fov: 47, end: { after: .3, over: 1.1, at: [-.2, .27, 3.45], to: [-.85, 1.25, .3], fov: 50 } };
 const EYES: Record<string, Eye> = {
   // The same shot goes on and creeps in: the arm, the stumble, his face and theirs.
-  trip: { key: 'foot', at: [-.2, .27, 3.45], to: [-.16, 1.12, .3], fov: 46, end: { over: .8, at: [-.12, .32, 3], to: [-.12, 1.1, .45], fov: 44 } },
+  trip: { key: 'foot', at: [-.2, .27, 3.45], to: [-.85, 1.25, .3], fov: 50, end: { over: .8, at: [-.16, .32, 3.15], to: [-.95, 1.3, .45], fov: 54 } },
   // From the other side of the railing's end: the foot, his head, and the way over him.
-  kick: { key: 'over', at: [.72, 1.2, 3.7], to: [.1, .95, .5], fov: 43 },
-  vault: { key: 'over', at: [.72, 1.2, 3.7], to: [.1, .95, .5], fov: 43, end: { over: .3, at: [.7, 1.35, 3.95], to: [.2, 1, .3], fov: 57 } },
+  kick: { key: 'over', at: [.72, 1.2, 3.7], to: [.1, 1.12, .5], fov: 51 },
+  vault: { key: 'over', at: [.72, 1.2, 3.7], to: [.1, 1.12, .5], fov: 51, end: { over: .3, at: [.7, 1.35, 3.95], to: [.2, 1.12, .3], fov: 62 } },
   fall: { key: 'low', at: [-1.15, .85, 3.95], to: [-.15, .85, .9], fov: 46, end: { over: .7, at: [-1.12, .9, 3.95], to: [-.12, .5, 1], fov: 44 } },
   stomp: { key: 'low', at: [-1.12, .9, 3.95], to: [-.12, .5, 1], fov: 44, end: { over: .5, at: [-1.05, .9, 3.8], fov: 40 } },
   // (Him alone, as he goes down: meanwhile they get to their feet.)
-  him: { key: 'him', at: [.95, .75, 2.9], to: [.8, .1, .4], fov: 36, end: { over: .6, to: [.88, -.25, .4] } },
+  him: { key: 'him', at: [1.25, .85, 2.9], to: [1.12, .38, .4], fov: 38, end: { over: .6, to: [1.12, -.08, .4] } },
   taken: { key: 'low', at: [-1.12, .9, 3.95], to: [-.12, .5, 1], fov: 44, end: { over: 1.4, at: [-1.15, 1.05, 3.98], to: [0, .5, 1.5], fov: 50 } },
 };
 /** Seconds into `stomp` the picture goes over to him. */
