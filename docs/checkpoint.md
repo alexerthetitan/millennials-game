@@ -10,6 +10,9 @@ Branch card/m-130 (logs/.wt/m-130), stands on card/m-128 62db1c5. Not pushed. Ch
 - Main 6259aeea (red door) joined (c1ffff86), M-128's clearance.ts on top (04fbd10d). What falls stays (left.ts). Steam on the wooden door.
 - 27 Dec: the checker's verdicts on bathroom (one shot), slipper and bill: repaired (docs/DECISIONS.md, "repairs after the checker's three verdicts"), measured on the host page. All ways filmed again from a frozen copy.
 - NEXT: look at the films, hand them in scene by scene (bathroom first) with a note each; a short film with Rada, Marica, Klax and the phone; Klax's mouth when M-129 and M-139 are in main. Then delete logs/m130/out.
+# Run (2026-12-27): M-131, only the sprint's seam · DONE, in local main (27 Dec)
+One commit of card/m-131b (3f6b9381): shared/characters/seam.ts, for all five. The rest of M-131b is not in main; the race stays off (`ACT2.plays`).
+
 # Run (2026-12-27): M-149 surfaces that look real · DONE, in local main (27 Dec): the strong version with weaker grime by day, Xer's choice
 Branch card/m-149 (logs/.wt/m-149), choices: docs/DECISIONS.md, M-149.
 - Steps 1 to 5 DONE (grain with relief, large patches, wear, no shine in dark corners, clear coat). Steps 6 and 7 (rounded edges, parallax) not done, reasons in DECISIONS.
