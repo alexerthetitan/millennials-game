@@ -36,7 +36,12 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
   function his(t: number, it: ChaseView, you: Intent): Act[] {
     const mark = it.marks?.[it.part === 'round' ? 1 : 0], fume = clip('sebi', 'Fume'), at = clock(it, t);
     // Shaken at them while he comes: from the moment he is up.
-    const shakes = (s: number, weight: number): Act => ({ clip: fume, t: Math.max(0, Math.min(1.96, s)), weight, top: true, work: looks(you, .7) });
+    const shakes = (s: number, weight: number, work = looks(you, .7)): Act => ({ clip: fume, t: Math.max(0, Math.min(1.96, s)), weight, top: true, work });
+    // Off his trunk, once the throw is `s` seconds from his hand: the left one from the start, the right one as it comes down.
+    const thrown = (s: number, share: number): SlapPose['work'] => {
+      const falls = smooth((s - .3) / .3), clear = (side: number, k: number) => ({ share: smooth(k * 3), shift: [side * OFF.side * 1.4 * k, 0, OFF.on * .6 * k] as [number, number, number], own: true as const });
+      return { ...looks(you, share)!, hands: { Left: clear(1, smooth((s + LETS - WINDS) / .25)), Right: clear(-1, falls) } };
+    };
     if (it.part === 'aims' || it.part === 'pick') {
       const s = (it.part === 'pick' ? t + PICKS / HZ : t) - BENDS / HZ, up = (UP - BENDS) / HZ, grabs = (GRABS - BENDS) / HZ;
       // (Up again his forearms would be in his belly.)
@@ -52,12 +57,11 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
       return [{ clip: clip('sebi', catchClip(it.who)), t: s < BACK - hit ? BACK * Math.max(0, 1 + (s - BACK + hit) / DRAWS) : Math.min(end, hit + s), weight: smooth((s - BACK + hit + DRAWS) / .35) * (1 - smooth((s - .35) / .4)), top: true, work: looks(you, .5) }];
     }
     // From above, after them, as they run past: the door's leaf is beside him.
-    if (it.part === 'round' && mark) { const s = t - (mark.at - it.at + GRASP) / HZ; return [{ clip: clip('sebi', 'Toss'), t: Math.max(0, Math.min(TOSSED, LETS + s)), weight: smooth((s + LETS - WINDS) / .25) * (1 - smooth((s - .5) / .3)), top: true, work: looks(you, .7) }]; }
+    if (it.part === 'round' && mark) { const s = t - (mark.at - it.at + GRASP) / HZ; return [{ clip: clip('sebi', 'Toss'), t: Math.max(0, Math.min(TOSSED, LETS + s)), weight: smooth((s + LETS - WINDS) / .25) * (1 - smooth((s - .5) / .3)), top: true, work: thrown(s, .7) }]; }
     if (throws(it.part) && mark) {
       // (Shaken before him as he runs after them, too: the arm of the run swings behind him into the door's frame.)
       const s = t - (mark.at - it.at + REACH - FLIES) / HZ;
-      const falls = smooth((s - .3) / .3), clear = (side: number) => ({ share: smooth(falls * 3), shift: [side * OFF.side * 1.4 * falls, 0, OFF.on * .6 * falls] as [number, number, number], own: true as const });
-      return [...(it.part === 'low' ? [shakes(t + .2, smooth(t / .25))] : it.part === 'door' ? [shakes(t - .45, smooth((t - .45) / .3))] : []), { clip: clip('sebi', 'Toss'), t: Math.max(0, Math.min(TOSSED, LETS + s)), weight: smooth((s + LETS - WINDS) / .25) * (1 - smooth((s - TOSSED + LETS) / .3)), work: { ...looks(you, .6)!, hands: { Left: clear(1), Right: clear(-1) } } }];
+      return [...(it.part === 'low' ? [shakes(t + .2, smooth(t / .25), thrown(s, .7))] : it.part === 'door' ? [shakes(t - .45, smooth((t - .45) / .3), thrown(s, .7))] : []), { clip: clip('sebi', 'Toss'), t: Math.max(0, Math.min(TOSSED, LETS + s)), weight: smooth((s + LETS - WINDS) / .25) * (1 - smooth((s - TOSSED + LETS) / .3)), work: thrown(s, .6) }];
     }
     // It missed: his empty hand after it.
     if (it.part === 'over' || it.part === 'thud') { const s = threw === undefined ? t : (at - threw) / HZ - 1.1; return [shakes(s, smooth((t - .05) / .3) * (1 - smooth((t - 1.1) / .4)))]; }
