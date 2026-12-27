@@ -16,8 +16,9 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 /** Each part: its clip, where on the scene's clock that begins (seconds; 0: his hand is on the leg), and its length. */
 const CLIPS: Record<string, { clip: string; from: number; long: number; /** Round and round, so much slower: time nearly stands while they choose, and never quite. */ loops?: number }> = {
   run: { clip: 'Rail', from: -2.6, long: 3.6 }, held: { clip: 'RailHold', from: 1, long: 1.8, loops: .8 },
-  jump: { clip: 'RailStrain', from: 1.5, long: .9 }, pull: { clip: 'RailStrain', from: 1.5, long: .9 },
-  leap: { clip: 'RailLeap', from: 2.3, long: 1.7 }, down: { clip: 'RailDown', from: 2.3, long: 2.3 }, taken: { clip: 'RailTaken', from: 4.5, long: 2.2 },
+  // (Quicker, for the slow motion of the ring; round and round, so that they fight until the answer comes.)
+  jump: { clip: 'RailHold', from: 1.5, long: 1.8, loops: 2.6 }, pull: { clip: 'RailHold', from: 1.5, long: 1.8, loops: 2.6 },
+  leap: { clip: 'RailLeap', from: 2.3, long: 1.7 }, down: { clip: 'RailDown', from: 2.3, long: 3.5 }, taken: { clip: 'RailTaken', from: 4.5, long: 2.2 },
 };
 /** Seconds one piece takes to go over into the next. */
 const OVER = .2;
@@ -33,6 +34,10 @@ const GRIP = { slant: .95, palm: [0, -1, -.3], over: [0, -.2, -1] } as const;
 const HAULS = { slant: .6, over: [.9, -.2, -.5] } as const;
 
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), palmAt = new THREE.Vector3();
+const va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3(), along = new THREE.Vector3(), across = new THREE.Vector3(), out = new THREE.Vector3(), inHand = new THREE.Quaternion(), frame = new THREE.Matrix4();
+const world = (bone: THREE.Object3D, to: THREE.Vector3) => { bone.updateWorldMatrix(true, false); return to.setFromMatrixPosition(bone.matrixWorld); };
+/** How the thermostat lies in the hand (across it, along it, out of the palm; metres from the middle finger's root), fitted to the skin: logs/m168/node/pinch.ts. */
+const HOLDS_STAT = { at: [.013, -.06, .109], turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(1.364, -1.295, .13)) } as const;
 /** Two clips of the same bones as one: `share` of the second, each at its own second. */
 function between(a: SlapClip, ta: number, b: SlapClip, tb: number, share: number): SlapClip {
   return b.map((track, i) => {
@@ -93,7 +98,12 @@ export function createRailDress() {
     if (!stat) return;
     const palm = rig.bones.RightMiddleProximal ?? rig.bones.RightHand, there = onStage(LIES.x, LIES.z);
     palm.updateWorldMatrix(true, false); palmAt.setFromMatrixPosition(palm.matrixWorld);
+    // Between the thumb and the fingertips, as the hand is half closed in every clip: on the skin of each, in none of them.
+    const wrist = world(rig.bones.RightHand, va), index = world(rig.bones.RightIndexProximal ?? palm, vb), little = world(rig.bones.RightLittleProximal ?? palm, vc);
+    along.subVectors(palmAt, wrist).normalize(); out.subVectors(index, little).cross(along).normalize(); across.crossVectors(along, out);
+    palmAt.addScaledVector(across, HOLDS_STAT.at[0]).addScaledVector(along, HOLDS_STAT.at[1]).addScaledVector(out, HOLDS_STAT.at[2]);
+    inHand.setFromRotationMatrix(frame.makeBasis(across, along, out)).multiply(HOLDS_STAT.turn);
     stat.position.set(there.x, .03, there.z).lerp(palmAt, scene.stat); stat.position.y += .25 * Math.sin(Math.PI * scene.stat);
-    stat.rotation.set(-Math.PI / 2, 0, .5 - 1.6 * scene.stat);
+    stat.rotation.set(-Math.PI / 2, 0, .5); stat.quaternion.slerp(inHand, scene.stat);
   };
 }

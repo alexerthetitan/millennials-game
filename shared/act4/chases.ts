@@ -7,8 +7,8 @@ export type Act4Chase = 'rail';
 export type Act4Word = 'jump';
 
 export const RAIL_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts: {
-  // They run down two flights. Slow as the hand comes out and closes; nothing says it is there before.
-  run: { do: 'watch', ticks: 92, next: 'held', slow: [44, 74] },
+  // They run down two flights. Slow once the hand has closed: nothing says before that it is there, the slow motion neither.
+  run: { do: 'watch', ticks: 94, next: 'held', slow: [52, 84] },
   // Over the last steps, or the foot out of his hand. No answer costs nothing: they pull.
   held: { do: 'choose', ticks: 60, ways: [{ word: 'jump', to: 'jump' }, { word: 'pull', to: 'pull' }], silent: 1 },
   jump: { do: 'press', ticks: 1, word: 'jump', marks: [[26], [30], [24]], next: 'leap', missed: 'down', slow: true },

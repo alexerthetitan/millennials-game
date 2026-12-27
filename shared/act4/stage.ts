@@ -23,9 +23,9 @@ const LANDING: Eye = { key: 'foot', at: [-1.1, .62, 3.1], to: [-.25, 1.45, -.6],
 const EYES: Record<string, Eye> = {
   // It creeps in on them as long as they think.
   held: { key: 'foot', at: [-1.08, .58, 2.95], to: [-.12, 1.1, .3], fov: 47, end: { over: 3.4, at: [-1.03, .58, 2.8], fov: 45 } },
-  // His hand on the leg, and his face between the bars.
-  jump: { key: 'hand', at: [-.78, 1.24, .5], to: [-.1, .9, .02], fov: 44, end: { over: 1.2, fov: 38 } },
-  pull: { key: 'hand', at: [-.78, 1.24, .5], to: [-.1, .9, .02], fov: 44, end: { over: 1.2, fov: 38 } },
+  // The same shot goes on and creeps in: both of them fight while the ring closes.
+  jump: { key: 'foot', at: [-1.03, .58, 2.8], to: [-.12, 1.1, .3], fov: 45, end: { over: 1.2, at: [-1, .66, 2.5], to: [-.1, 1.12, .3], fov: 43 } },
+  pull: { key: 'foot', at: [-1.03, .58, 2.8], to: [-.12, 1.1, .3], fov: 45, end: { over: 1.2, at: [-1, .66, 2.5], to: [-.1, 1.12, .3], fov: 43 } },
   leap: { key: 'leap', at: [-1.2, .62, 3.6], to: [-.3, 1.05, .7], fov: 50, end: { over: .9, at: [-1.24, .8, 3.85], to: [-.4, 1.2, 1.5], fov: 58 } },
   down: { key: 'low', at: [-1, .42, 2.9], to: [-.2, .98, .5], fov: 48, end: { after: .1, over: 1, to: [-.2, .62, .5], fov: 41 } },
   taken: { key: 'low', at: [-1, .42, 2.9], to: [-.2, .62, .5], fov: 42, end: { over: 2.2, to: [-.15, .75, .3], fov: 38 } },
