@@ -1,10 +1,10 @@
-// M-145: onto Sebi's shoulder and off as clips: shoulder<who>.json (items.ts with `part: 'shoulder'`) cut into ShoulderUp (the lift, to the first
-// step) and ShoulderWalk (two double steps, a loop, the way he goes taken out of it), and the table of where his shoulder is in each picture.
+// M-145: onto Sebi's shoulder and off as clips: shoulder<who>.json (items.ts with `part: 'shoulder'`) cut into ShoulderUp (the lift and his first
+// steps) and ShoulderWalk (two double steps, a loop, the way he goes taken out of it), and the table of where his shoulder is in each picture.
 // node tools/moves/shoulder/pack.mjs FOLDER
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FPS, repo, write } from '../bookcase/write.mjs';
-const from = process.argv[2], WHO = ['alex', 'rada', 'marica', 'klax'].filter((who) => existsSync(join(from, `shoulder${who}.json`))), UP = 60, LOOP = 81, SEAM = 9;
+const from = process.argv[2], WHO = ['alex', 'rada', 'marica', 'klax'].filter((who) => existsSync(join(from, `shoulder${who}.json`))), UP = 80, LOOP = 88, SEAM = 9;
 const got = Object.fromEntries(WHO.map((who) => [who, JSON.parse(readFileSync(join(from, `shoulder${who}.json`), 'utf8'))]));
 const smooth = (v) => v * v * (3 - 2 * v), mix = (a, b, w) => a.map((v, i) => v + (b[i] - v) * w), round = (v) => Math.round(v * 1e5) / 1e5;
 const turn = (a, b, w) => { const s = a.reduce((n, v, i) => n + v * b[i], 0) < 0 ? -1 : 1, q = a.map((v, i) => v + (b[i] * s - v) * w), n = Math.hypot(...q); return q.map((v) => v / n); };

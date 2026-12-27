@@ -8,7 +8,7 @@ export async function bake({ fps, part }: Any) {
   const slip = (n: number) => (u: number) => { tilt(lerp(tiltAt(HIT[n]), tiltAt(FROM[n]), ramp(u, .05, .3))); slipped(n, u); K.light(2.7, 9.8); K.done(); };
   const shot = (i: number) => shots[i][2];
   // [name, seconds, draw, whose, where their clip's 0 is: x, z, heading]
-  const items: [string, number, (t: number) => void, string, [number, number, number]][] = part === 'shoulder' ? [['Shoulder', 4.7, (t) => { carry(t); }, 'KS', [0, 0, 0]]] : [
+  const items: [string, number, (t: number) => void, string, [number, number, number]][] = part === 'shoulder' ? [['Shoulder', 5.7, (t) => { carry(t); }, 'KS', [0, 0, 0]]] : [
     ['Hall', 2.4, shot(0), 'KS', [5.9, 6, 0]], ['In', 4.6, shot(1), 'KS', [4, 10, 0]], ['Pull', 3.4, shot(2), 'KS', [4, 10, 0]],
     ['Slip1', .8, slip(0), 'K', [4, 10, 0]], ['Slip2', .8, slip(1), 'K', [4, 10, 0]], ['Slip3', .8, slip(2), 'K', [4, 10, 0]],
     ['Falls', 2, shot(3), 'KS', [4, 10, 0]], ['Out', 3.9, shot(4), 'KS', [5, 10, 0]], ['Shut', 3.5, shot(5), 'KS', [5, 10, 0]],
