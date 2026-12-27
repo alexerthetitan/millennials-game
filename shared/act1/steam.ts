@@ -70,7 +70,7 @@ export function createBathAir() {
       clear *= Math.max(aside, THREE.MathUtils.smoothstep(Math.abs(far + on.z), .15, .4));
     }
     const door = leaf.copy(wood).applyMatrix4(camera.matrixWorldInverse), share = far / -door.z;
-    if (door.z < 0 && share < 1.05) clear *= .3 + .7 * THREE.MathUtils.smoothstep(Math.abs(seen.x - door.x * share) - it.scale.x / 2 - d.w / 2 * share, -.15, .2);
+    if (door.z < 0 && share < 1.05) clear *= .06 + .94 * THREE.MathUtils.smoothstep(Math.abs(seen.x - door.x * share) - it.scale.x / 2 - d.w / 2 * share, -.05, .25);
     it.material.opacity = Math.min(.8, thick[i] * (phone ? ON_PHONE.thick : 1)) * clear * THREE.MathUtils.smoothstep(far, .3, .8);
   };
   const skull = new THREE.Vector3();
