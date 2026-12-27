@@ -1737,3 +1737,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **After a stall no burst:** ticks up to 200 ms late (`LOST`) are made up for, four at most, one after another; past that the time is lost and the round goes on from now, as it did before.
 - A tick is still a fixed step of 50 ms. Only how often it comes has changed: everything counted in ticks now takes the seconds it was written for, 2 to 3 % less than on the busy Mac before.
 - What was built for the slow clock stays as the safety net: the pages' learned `drift` (shared/interpolation.ts) and the sounds' pace (shared/granny/pace.ts).
+
+## M-065 · Water, ice and candle
+- The tub fills 25 cm in 10 seconds and drains in about 16. Integrate the round tick even out of sight. A newly connected page knows only which taps are on, so it starts observing then. No server, timing or protocol changes.
+- Floor 23 already has a black tub. Its surface follows the existing outstanding find and leaves the original mesh to burn on USE. The other floors keep their own decorations.
+- Use the four existing spouts, including the wall mixer over the second shower tray. M-051's cold spots stay as drawn. Only the dresser gets new frost and vapour. The ice follows red.hits (three visible cracks, the fourth hit breaks it).
