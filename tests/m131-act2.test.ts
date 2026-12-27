@@ -45,7 +45,7 @@ function setup(id: Act2Chase, names: Character[] = ['alex', 'rada']) {
   const enter = (who = names[0], ticks = 40) => { for (let n = 0; n < ticks && !view(); n++) { free(); session(who).pose = { ...START[id], yaw: 0 }; tick(); } return view(); };
   const begin = (who = names[0]) => { inside.round.temperature = ACT2.from[id]; assert.equal(enter(who)?.id, id); };
   /** Plays it to the end: `way` chosen (none: no answer), presses in time or not at all, holding or not. */
-  const run = ({ way, press = true, hold = true, by = 'p0' }: { way?: 0 | 1; press?: boolean | ((n: number) => boolean); hold?: boolean; by?: string }, each: (it: ChaseView) => void = () => {}) => {
+  const run = ({ way, press = true, hold = true, by = 'p0', early = 0 }: { way?: 0 | 1; press?: boolean | ((n: number) => boolean); hold?: boolean; by?: string; early?: number }, each: (it: ChaseView) => void = () => {}) => {
     const parts: string[] = [];
     let last: ChaseView | undefined, pressed = 0, n = 0;
     for (; view() && n < 60 * HZ; n++) {
@@ -54,7 +54,7 @@ function setup(id: Act2Chase, names: Character[] = ['alex', 'rada']) {
       each(it);
       if (part.do === 'choose' && way !== undefined && it.picked === undefined && now >= it.at + 10) room.chaseAct(by, { part: it.part, at: now, pick: way });
       if (part.do === 'hold' && hold && !it.held) room.chaseAct(by, { part: it.part, at: now, hold: true });
-      for (const m of it.marks ?? []) if (m.hit === undefined && m.at === now && (typeof press === 'function' ? press(pressed++) : press)) room.chaseAct(by, { part: it.part, at: now });
+      for (const m of it.marks ?? []) if (m.hit === undefined && m.at === now + early && (typeof press === 'function' ? press(pressed++) : press)) room.chaseAct(by, { part: it.part, at: now });
       tick();
     }
     assert.ok(n < 60 * HZ, 'it ends');
@@ -117,7 +117,7 @@ function watched(t: ReturnType<typeof setup>, id: Act2Chase) {
   return { get nearest() { return nearest; }, each: (it: ChaseView) => {
     const you = t.session(it.who), him = t.inside.sebi.pose, d = Math.hypot(you.pose.x - him.x, you.pose.z - him.z);
     // (He goes over the coffee table.)
-    for (const [name, p] of [['you', you.pose], ['him', him]] as const) if (name === 'you' || !/^(out|floored)$/.test(it.part)) assert.equal(blocked(p, []), false, `${id} ${it.part} ${name} ${p.x.toFixed(2)} ${p.z.toFixed(2)}`);
+    for (const [name, p] of [['you', you.pose], ['him', him]] as const) if (name === 'you' || !/^(leap|out|floored)$/.test(it.part)) assert.equal(blocked(p, []), false, `${id} ${it.part} ${name} ${p.x.toFixed(2)} ${p.z.toFixed(2)}`);
     if (was) for (const [name, a, b] of [['you', was.you, you.pose], ['him', was.him, him]] as const) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) * HZ < 6.2, `${id} ${it.part}: ${name} jumps ${(Math.hypot(a.x - b.x, a.z - b.z) * HZ).toFixed(1)} m/s`);
     if (!you.hidden) nearest = Math.min(nearest, d);
     was = { part: it.part, you: { ...you.pose }, him: { ...him } };
@@ -168,6 +168,28 @@ test('the race: the hand slips and it goes on; no dodge, and he has them, with t
   assert.deepEqual(parts.slice(3), ['turn', 'turned', 'lap', 'leap', 'floored']);
   assert.equal(last.end?.won, false);
   assert.ok(s.inside.open.includes('living'));
+});
+
+test('the race: DODGE far too early is a miss, but he lands when he would have; afterwards nothing is left of his fall', () => {
+  for (const early of [16, 10, 6]) {
+    const t = setup('race'), w = watched(t, 'race');
+    t.begin();
+    let leapt = 0;
+    const { parts, last } = t.run({ early }, (it) => { w.each(it); if (it.part === 'leap') leapt++; });
+    if (parts.includes('floored')) {
+      assert.ok(leapt >= 18, `${early} ${leapt}`);
+      assert.equal(last.end?.won, false);
+      t.tick(2);
+      assert.equal(t.inside.sebi.snapshot().slip, undefined);
+    } else assert.notEqual(early, 16);
+  }
+});
+
+test('the race waits while somebody stands on their way round the table', () => {
+  const t = setup('race');
+  t.inside.round.temperature = ACT2.from.race;
+  t.session('rada').pose = { x: 9.05, z: 1.9, yaw: 0 };
+  assert.equal(t.enter(), undefined);
 });
 
 test('slow motion: while the rings close and in his flight; time never stands still or runs back, on the pages as on the server', () => {

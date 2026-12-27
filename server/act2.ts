@@ -67,7 +67,7 @@ export class Act2 {
     const { you, him, parts } = SCENES[id];
     return [you, him].some((from, i) => {
       let at: Point = from;
-      return Object.values(parts).some((part) => ((i ? part.him : part.you)?.legs ?? []).some(([, x, z]) => { const near = between(o.pose, at, { x, z }) < CLEAR; at = { x, z }; return near; }));
+      return Object.values(parts).some((part) => { const way = i ? part.him : part.you; return (way?.course?.through ?? way?.legs?.map(([, x, z]) => [x, z] as const) ?? []).some(([x, z]) => { const near = between(o.pose, at, { x, z }) < CLEAR; at = { x, z }; return near; }); });
     });
   }
 

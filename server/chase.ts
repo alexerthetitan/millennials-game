@@ -72,9 +72,10 @@ export class Chase {
     const mark = open[0];
     if (mark && at >= mark.at - CHASE.lead) this.decide(mark, Math.abs(at - mark.at) <= this.danger.window, now);
   }
-  private decide(mark: { hit?: boolean; said?: number }, hit: boolean, now: number) {
+  private decide(mark: { at: number; hit?: boolean; said?: number }, hit: boolean, now: number) {
     mark.hit = hit;
-    mark.said = now;
+    // (Where a miss `costs` more, the picture stays slow until the ring would have closed: only then it happens, below.)
+    mark.said = !hit && this.it.do === 'press' && this.it.costs ? Math.max(now, mark.at) : now;
     if (!hit) this.closer += this.it.do === 'press' && this.it.costs || this.danger.miss;
   }
   private pick(way: 0 | 1, now: number, costs: number) {
@@ -115,6 +116,8 @@ export class Chase {
         if (this.slack >= CHASE.slack) { this.slack = 0; this.closer += this.danger.miss; this.answer(now); }
       }
     }
+    // (Pressed far too early where it `costs` more: it still happens when the ring would have closed, or he would be on them too soon.)
+    if (it.do === 'press' && it.costs && this.marks.some((mark) => mark.hit === false && now < mark.at)) return false;
     if (this.closer >= this.danger.steps && !last) {
       // A choice still parts ways first: they see what they chose.
       if (!this.picked || now >= this.picked.tick + CHASE.cut) { this.enter(this.script.caughtIn?.[this.part] ?? this.script.caught, now); this.end = { tick: now, won: false }; }

@@ -73,8 +73,8 @@ export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip 
     const you = at(it.who) ?? state.players.find((p) => p.character === it.who), ago = (tick: number) => now - (state.tick - tick) * TICK_MS;
     if (part !== it.part) {
       trunk = undefined;
-      // How long the leap was on this page: a missed ring keeps it going longer.
-      leapt = part === 'leap' ? Math.max(LEAPT, (ago(it.at) - since) / 1000) : LEAPT;
+      // How long the leap was on this page: a missed ring keeps it going longer, an early press makes it shorter.
+      leapt = part === 'leap' ? Math.max(0, (ago(it.at) - since) / 1000) : LEAPT;
       part = it.part; left = was; from = it.at; since = ago(it.at); there = dodged = undefined; nearing = 0; nearAt = now;
     } else if (from !== it.at) {
       // The scene waits for somebody (server/chase.ts): so do they.

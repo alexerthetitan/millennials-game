@@ -1603,6 +1603,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The radiator first, then once round the table, he leaps, they duck out from under him and are gone. Two presses, TURN and DODGE; no choice of a side, no feint.
 - A missed TURN only costs time; a missed DODGE is the end (the scolding), with the radiator on: that was done already.
 - A missed DODGE knocks them down in the middle of the run, beside him and not under him: bodies on each other went through each other (up to 14 cm).
+- DODGE pressed far too early is a miss, but it happens when the ring would have closed: at once, he was not in the air yet and they ran through the table.
+- The race waits while a friend stands on the way round the table.
 - The sprint of all five gets the step its loop had lost (shared/characters/seam.ts): 11 poses, 24 a second, so a round is 11/24 s.
 - He begins to come up from the floor at once but slowly: he is on his knee when they are out of the door, and never sits and watches.
 
