@@ -56,7 +56,7 @@ export interface SebiLook {
   /** M-140: the film of the ear in his hand (cuff.ts). */
   strip?: boolean;
   listen?: boolean;
-  /** M-131: he goes on talking, but not with his hands: they belong to a chase. */
+  /** M-131: he goes on talking, but not with his hands: they belong to a chase. M-145: nor does he hang his head in it, wherever he stands still. */
   handsBusy?: boolean;
   /** Upside down on the ceiling (M-029): his face turns up to the lens. */
   ceiling: boolean;
@@ -304,7 +304,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
    *  ±.15 m/s hysteresis so interpolation jitter does not flip the gait back and forth. */
   const RUN_FROM = 2.15, SPRINT_FROM = 3.0, HYST = .15;
   function choose(look: SebiLook): Gait {
-    const v = look.speed, was = gait, lost = look.possessed && !look.ceiling;
+    const v = look.speed, was = gait, lost = look.possessed && !look.ceiling && !look.handsBusy;
     if (v < .15) return Math.abs(setoff.turn) > 1.2 ? (setoff.turn > 0 ? 'TurnLeft' : 'TurnRight') : lost && actions.has('PossessedIdle') ? 'PossessedIdle' : 'Idle01';
     // M-067: the slow walks, as far as their own speed goes; above it his own as ever.
     const slow = look.carry ? 'WalkCarry' : lost ? 'Possessed' : look.search ? 'Search' : undefined;

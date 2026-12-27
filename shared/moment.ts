@@ -84,7 +84,7 @@ const hate = (near: number): Shot => ({ feed: 'kitchen', key: 'hammer:hate', x: 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 /** A clock that runs on between two of the server's ticks, `by` ticks further than before: the pictures come oftener than
  *  the ticks, and what moves by the whole tick stands still in two of three. It never leaves the tick it is in. */
-export const flowing = (was: number, by: number, tick: number) => Math.max(tick, Math.min(tick + 1, was + Math.max(0, by)));
+export const flowing = (was: number, by: number, tick: number) => Math.max(tick, Math.min(tick + .999, was + Math.max(0, by)));
 
 /** Seconds after the push: the cut to his fall, he hits the floor, the cut to his face. */
 const CUTS = { fall: .24, lands: .88, hate: 1.95 } as const;

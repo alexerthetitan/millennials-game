@@ -196,10 +196,12 @@ const EYES: Record<StagedChase, Record<string, () => Eye>> = {
     foundBehind: () => { const { at, to } = behind(); return { feed: 'sebi', at, to, fov: 58, end: { after: .1, over: .5, to: [to[0], 1.4, to[2]], fov: 64 } }; },
   },
 };
+/** M-145: a cut inside a part falls on a whole tick of the server's: the bodies change with it, in the same picture (the phone's camera runs on between two). */
+export const cutsBy = (it: { at: number }, tick: number, after: number) => (Math.floor(tick) - it.at) / HZ >= after;
 /** The camera of this part. The same `key`: no cut. */
 export function act2Eye(it: ChaseView & { id: StagedChase }, tick = it.at, you?: Point, calm = false) {
   // Before the picture parts, whoever is caught is seen where they are.
-  const part = it.part, whole: Eye = part === 'taken' && you ? HAS[you.z < 2.9 && you.z > 1.5 ? 'round' : you.z < 2.9 ? 'table' : you.z > 4.1 ? 'wall' : 'room'] : EYES[it.id][part](), cut = whole.then && (tick - it.at) / HZ >= whole.then.after, eye = cut ? whole.then!.eye : whole, { end } = eye;
+  const part = it.part, whole: Eye = part === 'taken' && you ? HAS[you.z < 2.9 && you.z > 1.5 ? 'round' : you.z < 2.9 ? 'table' : you.z > 4.1 ? 'wall' : 'room'] : EYES[it.id][part](), cut = whole.then && cutsBy(it, tick, whole.then.after), eye = cut ? whole.then!.eye : whole, { end } = eye;
   const t = (tick - it.at) / HZ - (cut ? whole.then!.after : 0) + (eye.gone ?? 0);
   const u = end ? Math.max(0, Math.min(1, (t - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const [x, y, z] = eye.at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = eye.to.map((v, i) => mix(v, end?.to?.[i]));
