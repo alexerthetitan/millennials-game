@@ -10,7 +10,8 @@
 // render call, so each feed gets its own); a phone keeps it in the room its eye is in.
 import * as THREE from 'three';
 import { rooms, WALL_HEIGHT, type RoomId } from './apartment.ts';
-import { BOUNCE, fill, TONE, WET } from './look.ts';
+import { LIGHT } from './lighting.ts';
+import { BOUNCE, fill, TONE, TORCH_ANGLE, WET } from './look.ts';
 
 export interface Key {
   /** Model node of the room's main ceiling lamp; none: the middle of the room's largest area. */
@@ -63,7 +64,7 @@ export const SHADOW = { size: 1024, radius: 4, bias: -.0004, normalBias: .025, n
 
 /** M-033, the TV in act 3: the torch of a player in the room, from their hand: candela, half-angle, how far it reaches. Its
  *  shadows only on the feed in focus. */
-export const TORCHES = { colour: '#fff3e0', intensity: 1.3, angle: 32, penumbra: .85, decay: 1.1, reach: 6.5, hand: 1.28, ahead: .3, side: .17, down: .3, bounce: .075 } as const;
+export const TORCHES = { colour: '#fff3e0', intensity: 1.3, angle: 32, penumbra: .85, decay: 1.1, reach: 6.5, hand: 1.28, /** M-148: how much of the wide spill its shadows cover: all but the weakest rim. */ focus: .72, ahead: .3, side: .17, down: .3, bounce: .075 } as const;
 
 /** M-078, the TV in act 3: the weak light of the night cameras themselves, so that an empty room still shows its doors and its
  *  furniture: BOUNCE of this level from `back` metres behind the camera and `up` over it (far off: near and far get almost the
@@ -164,7 +165,7 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
   /** Light the room `id`, or nothing (`on` false: a dark room or the horror act). Only numbers change. */
   function aim(id: RoomId | undefined, on = true) {
     BOUNCE.level.value = 0;
-    if (held) { held = false; Object.assign(light, { distance: SHADOW.reach, decay: 2, penumbra: .6 }); light.shadow.intensity = 1; }
+    if (held) { held = false; light.shadow.focus = 1; Object.assign(light, { distance: SHADOW.reach, decay: 2, penumbra: .6 }); light.shadow.intensity = 1; }
     const key = id && on ? placed.get(id) : undefined;
     light.intensity = key ? key.intensity * scale * fill().key : 0;
     // Off: no shadow map renders and no catcher draws. Neither is part of a program or pipeline key.
@@ -202,7 +203,9 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
     const dx = -Math.sin(at.yaw), dz = -Math.cos(at.yaw);
     held = true;
     light.color.set(TORCHES.colour);
-    Object.assign(light, { distance: reach, decay, penumbra, angle: THREE.MathUtils.degToRad(angle), intensity: intensity * gain * scale * WET.value });
+    const form = LIGHT.torch.value > 0;
+    light.shadow.focus = form ? TORCHES.focus : 1;
+    Object.assign(light, { distance: reach, decay, penumbra, angle: form ? TORCH_ANGLE : THREE.MathUtils.degToRad(angle), intensity: intensity * gain * scale * WET.value });
     // One light for both: the camera's own stays, unless there is none.
     if (BOUNCE.level.value) BOUNCE.level.value *= NIGHT_LIGHT.torch;
     else {

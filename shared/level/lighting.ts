@@ -3,6 +3,10 @@
 export const LIGHT = {
   /** The windows' light in the air by day is seen against the window, hardly from it. */
   haze: { value: 1 },
+  /** The others' torches, and the one that lights a room on the TV, have the form of one's own (M-146): a hot spot, a rim, a weak spill. */
+  torch: { value: 1 },
+  /** The windows' light lies on the floor and the walls in the shape of the window (cast.ts). */
+  window: { value: 1 },
 };
 export type LightStep = keyof typeof LIGHT;
 const steps = Object.keys(LIGHT) as LightStep[];
