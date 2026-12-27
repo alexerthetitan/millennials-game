@@ -1588,3 +1588,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - M-115d: it goes there only when he is away from it and that phone looks elsewhere (`chairSettles`; each screen for itself); until then it stays as it fell. A page that comes in later has it there at once, if he is away.
 - Nobody's way changes: it lies where the table already stops everybody. Nobody can sit on it.
 - The TV's kitchen camera does not see it there, the table is in front. In the aisle it would be seen, but that is the only way to the radiator.
+
+## M-131 (2026-12-27): the race again, as a feint (sketch)
+- He does not hop back from the table, he dives over it (the filmed dive of the old race): on the floor he is out of it long enough for the radiator and the run.
+- The table only jolts (4.5 cm and back), nothing on it falls.
+- A missed FAKE is not the end: he comes round one step closer, and it is tried again. Three faults and he has them.
+- Slow motion is a function of the part's own time (`story`), the same for the server's ways, the bodies and the cameras; the ring runs in real time.

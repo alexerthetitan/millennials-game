@@ -11,7 +11,7 @@ import { Hammer } from './hammer.ts';
 import { Moments } from './moments.ts';
 import { Chase } from './chase.ts';
 import { Act2 } from './act2.ts';
-import { ACT2, LIGHT_OFF, TURNED } from '../shared/act2/chases.ts';
+import { ACT2, TURNED } from '../shared/act2/chases.ts';
 import { act2, SCENES } from '../shared/act2/stage.ts';
 import { Door } from './door.ts';
 import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
@@ -1805,18 +1805,16 @@ export class Room {
     player.pose = you;
     sebi.stand(him, you);
     // They go through the doors as they come to them.
-    if (view.part === 'door' || view.part === 'run' && now - view.at >= 28 || view.id === 'redDoor' && !view.end) this.closed = this.closed.filter((id) => id !== (view.id === 'race' ? 'living' : 'sebi'));
+    if (view.part === 'into' || view.part === 'run' && now - view.at >= 28 || view.id === 'redDoor' && !view.end) this.closed = this.closed.filter((id) => id !== (view.id === 'race' ? 'living' : 'sebi'));
     if (hides && !player.hidden && !view.end) { player.hidden = hides; this.resting(); }
-    if (view.part === 'dark' && now - view.at === LIGHT_OFF && !this.dark.includes('living')) { this.dark = [...this.dark, 'living']; this.bait.delete('living'); this.did(player, 'use'); }
     // As their hands turn it (shared/act2/racing.ts).
-    if (view.part === 'valve' && now - view.at === TURNED.on || view.part === 'past' && now - view.at === TURNED.off) this.act2Turns(view.part, view.who);
-    if (view.part === 'falls' && now === view.at) sebi.tumble(now, him.yaw);
-    else if ((view.part === 'falls' || view.part === 'valve') && view.waits) sebi.lies();
+    if (view.part === 'valve' && now - view.at === TURNED.on) this.act2Turns(view.part, view.who);
+    if (view.part === 'leap' && now === view.at) sebi.tumble(now, him.yaw);
+    else if ((view.part === 'leap' || view.part === 'valve') && view.waits) sebi.lies();
   }
   /** The radiator is whose way it was. */
   private act2Turns(part: string, who: Character) {
     if (part === 'valve') { if (!this.open.includes('living')) { this.open.push('living'); this.openedAt.set('living', this.round.elapsed); } this.openedBy.set('living', who); }
-    if (part === 'past') this.open = this.open.filter((room) => room !== 'living');
   }
   private act2Ends(it: Chase, player: Session | undefined) {
     const sebi = this.sebi, who = it.who, won = !player || !!it.end?.won, last = it.view().part, hiding = !!player?.hidden;

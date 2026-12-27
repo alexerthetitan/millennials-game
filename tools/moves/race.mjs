@@ -4,9 +4,11 @@
 // Sebi: RaceDive (128_11, running, goes head first over something, rolls and sits up), RaceGrope (20_13, blind man's buff: arms out).
 // Run: CMU=<folder with the .bvh> node tools/moves/race.mjs   (again after pack.mjs)
 import { ahead, film, lay } from './filmed.mjs';
+// 77_16 (gets up from the floor, ready for anything): its first frame has the hips down there; as tall as in another film of the same man.
+const LAID = film('77_16').tall - film('77_04').tall;
 const CLIPS = {
-  you: { RacePush: ['81_06', 1, 2.6, { fps: 15 }] },
-  sebi: { RaceDive: ['128_11', .2, 2.3, { lies: true }], RaceGrope: ['20_13', 1.4, 2] },
+  you: { RacePush: ['81_06', 1, 2.6, { fps: 15 }], RaceFeint: ['77_16', 4.6, 5.4, { floor: LAID }] },
+  sebi: { RaceDive: ['128_11', .2, 2.3, { lies: true }], RaceGrope: ['20_13', 1.4, 2], RaceFeint: ['77_16', 4.6, 5.4, { floor: LAID }] },
 };
 async function all(clips, model, file) {
   for (const [name, [from, FROM, TO, more]] of Object.entries(clips)) {

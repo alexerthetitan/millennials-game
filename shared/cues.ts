@@ -233,9 +233,9 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
     // M-131: over the coffee table.
-    if (it.part === 'falls' && now.sebi) {
-      const had = prior?.part === 'falls' ? before.tick - prior.at : -1, has = now.tick - it.at;
-      for (const [at, what] of [[4, 'clothesDrop'], [17, 'slipThud']] as const) if (had < at && has >= at) add(what, .9, from(now.sebi));
+    if (it.part === 'leap' && now.sebi) {
+      const had = prior?.part === 'leap' ? before.tick - prior.at : -1, has = now.tick - it.at;
+      for (const [at, what] of [[4, 'dropThud'], [8, 'clothesDrop'], [30, 'slipThud']] as const) if (had < at && has >= at) add(what, .9, from(now.sebi));
     }
     // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
     if (it.id === 'redDoor') {

@@ -5,7 +5,7 @@ import type { ChaseScript } from '../chases.ts';
 
 /** `race`: both run for the living room's radiator. `redDoor`: he comes into his room and only looks towards the red door. */
 export type Act2Chase = 'race' | 'redDoor';
-export type Act2Word = 'run' | 'table' | 'light' | 'push' | 'bed' | 'curtain' | 'hold' | 'hush';
+export type Act2Word = 'run' | 'left' | 'right' | 'fake' | 'bed' | 'curtain' | 'hold' | 'hush';
 
 /** When each may begin: from this many degrees on (before 16), once in a game. */
 export const ACT2 = {
@@ -18,25 +18,29 @@ export const ACT2 = {
   spareTicks: 15 * HZ,
 } as const;
 
-/** Ticks into the part `dark` at which the light goes off. */
-export const LIGHT_OFF = 13;
-/** Ticks into `valve` and `past` at which the radiator is on, and off. */
-export const TURNED = { on: 24, off: 52 } as const;
+/** Ticks into `valve` at which the radiator is on. */
+export const TURNED = { on: 24 } as const;
 
 export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
   race: { first: 'seen', caught: 'taken', parts: {
     // He is behind them in the inner hall, and both know where to.
     seen: { do: 'watch', ticks: 20, next: 'run' },
-    run: { do: 'press', ticks: 46, word: 'run', marks: [[16, 37], [18, 38]], next: 'door' },
-    door: { do: 'choose', ticks: 60, // Left and right as they are in the picture.
-      ways: [{ word: 'light', to: 'dark' }, { word: 'table', to: 'table' }], silent: 0 },
-    // The coffee table into his way: he goes over it, and the radiator is theirs. He gets up and says nothing.
-    table: { do: 'press', ticks: 49, word: 'push', marks: [[28], [30]], next: 'falls' },
-    falls: { do: 'watch', ticks: 28, next: 'valve' },
-    valve: { do: 'watch', ticks: 39, next: 'away' },
-    // Beside the switch, flat against the wall: he runs past within reach, and shuts the radiator.
-    dark: { do: 'hold', ticks: 80, word: 'hold', from: 20, next: 'past' },
-    past: { do: 'watch', ticks: 60, next: 'away' },
+    run: { do: 'watch', ticks: 46, next: 'into' },
+    // Round behind the coffee table; he stops on the other side of it.
+    into: { do: 'watch', ticks: 38, next: 'circle' },
+    // He leans to one side, to come round there: away from him. Left and right as they are in the picture.
+    circle: { do: 'choose', ticks: 60, ways: [{ word: 'left', to: 'lap' }, { word: 'right', to: 'wrong', costs: 1 }], silent: 1 },
+    lap: { do: 'watch', ticks: 25, next: 'fake' },
+    wrong: { do: 'watch', ticks: 40, next: 'fake' },
+    // As if they shoved the table at him. Over as soon as it is pressed.
+    fake: { do: 'press', ticks: 1, word: 'fake', marks: [[36], [40]], next: 'leap', missed: 'round' },
+    // He does not fall for it, and comes round.
+    round: { do: 'watch', ticks: 66, next: 'fake' },
+    // He does: over a table that never moved.
+    leap: { do: 'watch', ticks: 40, next: 'valve' },
+    valve: { do: 'watch', ticks: 44, next: 'flee' },
+    flee: { do: 'press', ticks: 1, word: 'run', marks: [[24], [27]], next: 'out' },
+    out: { do: 'watch', ticks: 34, next: 'away' },
     taken: { do: 'watch', ticks: 36, next: 'away' },
   } },
   redDoor: { first: 'steps', caught: 'foundUnder', caughtIn: { underHush: 'foundLow', behind: 'foundBehind', behindHush: 'foundBehind' }, parts: {
@@ -62,3 +66,15 @@ export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
     foundBehind: { do: 'watch', ticks: 25, next: 'away' },
   } },
 };
+
+/** Slow motion, a part's own (SKETCH; M-128's shared one takes its place): from so many seconds on, until, at this rate; it eases in and out. */
+const SLOW: Readonly<Record<string, { from: number; till: number; rate: number }>> = { fake: { from: .9, till: 9, rate: .25 }, leap: { from: .36, till: 1.35, rate: .27 }, flee: { from: .35, till: 9, rate: .3 } };
+const RAMP = .16;
+/** Seconds of the scene after `t` real seconds of a part. */
+export function story(it: { id: string; part: string }, t: number) {
+  const slow = it.id === 'race' ? SLOW[it.part] : undefined;
+  if (!slow || t <= slow.from) return t;
+  // How long it has been slow, the ramps by half.
+  const ramp = (u: number) => u <= 0 ? 0 : u < RAMP ? u * u / 2 / RAMP : u - RAMP / 2;
+  return t - (1 - slow.rate) * (ramp(t - slow.from) - ramp(t - slow.till));
+}

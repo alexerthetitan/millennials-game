@@ -13,7 +13,9 @@ Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66
 - 27 Dec: main f8eaa25 (hammer, ear, stopping) joined. tools/moves/filmed.mjs is the one library (tug.mjs hands it on); after pack.mjs: shove, fall, door, race. The moves files are main's with this card's eight clips laid on again, the same to the last number; their limit in tests/m067-moves.test.ts is 610 KB (Rada's: 600).
 - 27 Dec: the red door filmed in the joined game: as before. The race, round 3: FAIL for one shot (Sebi's shorts from behind at the radiator): filmed from before him now, to be shown again.
 - 27 Dec: the curtain he tears stays torn (`CURTAIN_TORN`, `FALLEN`). `ACT2.plays`: only the red door until the race has passed. Main 61bb1ea (the saxophone) and fe9acd93, then 6b4c8adc (speed, the fallen chair) joined, the eight clips laid on again (door.mjs, race.mjs).
-- NEXT: this head (red door only) into main on the coordinator's word; the race's new shot to the checker; the shoved table and what is swept off it stay so.
+- 27 Dec: Xer does not like the race with the light and the shoved table: both are out. New idea (theirs): round the table, a FEINT of a shove, Sebi jumps for nothing, radiator on, RUN. Branch card/m-131b from main c948f5a4; the old race stays on card/m-131 (e93559bc).
+- SKETCH DONE (27 Dec): "24 Cursa, schita.mp4" (logs/m131/n.sh RUN films, sketch.sh RUN NAME joins), Alex only, not shown to the checker. `story()` in shared/act2/chases.ts is a stand-in for M-128's slow motion.
+- NEXT: Xer's answer to the sketch. Then: all four players, he must not pass through them in the dive, the player moves while RUN closes, M-128's slow motion, the checker. The race stays off (`ACT2.plays`).
 
 # Run (2026-12-27): M-147 speed, the TV's main thread at half · DONE, in local main (27 Dec, joined from 4010c42c as a repair with the same picture)
 Branch card/m-147 (logs/.wt/m-147). Not pushed. Numbers, switches and the rule for new materials: docs/frame-budget.md. Choices: docs/DECISIONS.md, M-147.
