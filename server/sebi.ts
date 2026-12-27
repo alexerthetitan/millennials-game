@@ -1,4 +1,4 @@
-import { DREAD, VISIT, HAUNT, CHARACTERS, ACTS, CATCH_SLAP, CHASE_SPAN, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, REDROOM, SEBI, SEBI_TV, SHUT, SLIP_FAR, STAIRS, STRIKE, STRIKE_OUT, SWEEP, TALK, VOTE, HORROR, type Level, type Levels, BARE, type Act, type Character } from '../shared/constants.ts';
+import { DREAD, VISIT, HAUNT, CHARACTERS, ACTS, CATCH_SLAP, CHASE_SPAN, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, PARTING, REDROOM, SEBI, SEBI_TV, SHUT, SLIP_FAR, STAIRS, STRIKE, STRIKE_OUT, SWEEP, TALK, VOTE, HORROR, type Level, type Levels, BARE, type Act, type Character } from '../shared/constants.ts';
 import { isPossessed, LINE_SECONDS, lineSeconds } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck } from './lecture.ts';
 import { Lockup } from './lockup.ts';
@@ -165,6 +165,8 @@ export interface World {
   about?: readonly Point[];
   barred?: readonly RoomId[];
   still?: boolean;
+  /** M-162: a scare or a strange moment was just now, or is about to come. */
+  tense?: boolean;
   /** The round started with one player. */
   solo?: boolean;
   /** Which of the players are saying something. */
@@ -926,6 +928,9 @@ export class Sebi {
   sweaters = 0;
   /** The round clock at his last tick (prank() comes from the Room, between ticks). */
   private lastTick = 0;
+  /** M-158: true once: a visit is over, he has just turned to go. */
+  takeParted() { const parted = this.parted; this.parted = false; return parted; }
+  private parted = false;
   takeReleased() {
     const list = this.released;
     this.released = [];
@@ -1733,6 +1738,7 @@ export class Sebi {
   private leaveFloor() {
     const sweep = this.sweep!;
     sweep.over = true;
+    this.parted = true;
     this.check = this.lure = undefined;
     this.cycle = 'calm';
     this.huntRoom = undefined;
@@ -2422,6 +2428,32 @@ export class Sebi {
     this.travel('Routine', this.destination);
   }
 
+  /** M-162: he has said PARTING.line. Once a game: the room carries it over a checkpoint. */
+  hinted = false;
+  /** While he says it: to whom, until when, and how he stood before. */
+  private aside?: { to: Character; until: number; back: number };
+  /** Act 1, in the calm or at his tea: to the first player near him in plain sight he stops, turns and says it, once. No such moment
+   *  before 10 °C: never. True while he stands turned to them. */
+  private parting(world: World, now: number) {
+    const calm = this.act === 1 && (this.cycle === 'calm' || this.cycle === 'release') && (this.state === 'Routine' || this.state === 'Distracted' || this.state === 'Tea') && !this.sweep && !this.guard && !this.pen, near = (p: Player) => Math.hypot(p.x - this.pose.x, p.z - this.pose.z);
+    if (!this.aside && calm && !this.hinted && !this.freeTalk && now >= PARTING.fromTicks && !this.reading && !world.still && !world.tense && !world.chat?.length
+      && !(this.cycle === 'calm' && this.keen && this.cycleLeft < PARTING.beforeTicks)) {
+      // (Who is in his room gets told off, and soon caught.)
+      const to = world.players.filter((p) => p.connected && roomAt(p) !== 'sebi' && near(p) < PARTING.near && sees(this.pose, p, world.closed, [], PARTING.near, Math.PI)).sort((a, b) => near(a) - near(b))[0];
+      if (to && this.say(PARTING.line, now)) { this.hinted = true; this.aside = { to: to.character, until: this.quietUntil, back: this.pose.yaw }; }
+    }
+    const { aside } = this;
+    if (!aside) return false;
+    if (!calm || now >= aside.until || this.line?.id !== PARTING.line) {
+      if (calm) this.pose.yaw = aside.back;
+      this.aside = undefined;
+      return false;
+    }
+    const to = world.players.find((p) => p.connected && p.character === aside.to);
+    if (to) { const turn = Math.atan2(-(to.x - this.pose.x), -(to.z - this.pose.z)) - this.pose.yaw; this.pose.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * .2; }
+    return true;
+  }
+
   /** A door that swings towards him opens while he is still out of its leaf's reach: is it that close on his way? */
   private ahead(door: typeof doors[number]) {
     const { distance, angle } = fromHinge(door.id, this.pose);
@@ -2577,9 +2609,10 @@ export class Sebi {
     if (this.state === 'Lecture') this.lecturing(world);
     if (round.act === 3 && this.state === 'EjectPlayer' && this.holding && !this.blocked && ++this.led > LOCKUP.walkTicks) this.cutShort(world);
     this.looks = this.dread.tick(this.pose, this.dreading, now, this.dreading && !this.reading);
+    const aside = this.parting(world, now);
     // The bill's time runs on.
-    if (this.looks && this.arrived) this.remaining--;
-    const pulling = this.pulling(world, now), still = this.heeding() || this.looks || pulling;
+    if ((this.looks || aside) && this.arrived) this.remaining--;
+    const pulling = this.pulling(world, now), still = this.heeding() || this.looks || aside || pulling;
     // (Not before he goes: the clips have them at his hand already.)
     if (this.holding && this.pull > 0 && !pulling) this.pull = Math.max(0, this.pull - 2);
     else if (!still) {
@@ -2754,7 +2787,7 @@ export class Sebi {
       ...(sweep && (here || way) ? { sweep: stairs && !sweep.going ? 'warn' as const : stairs || this.state === 'Leave' ? 'leave' as const : 'here' as const } : {}),
       ...(sweep && here && stairs && !haunt ? { steps: Math.round((sweep.going ? .7 * sweep.going / SWEEP.goneTicks : 1 - .7 * this.coming / SWEEP.warnTicks) * 100) / 100 } : {}), state: this.state, variant: this.variant, activity: this.destination.activity,
       ...(this.pen && this.locked.includes(this.pen) ? { shut: this.pen } : {}), ...(this.bang.tick ? { bang: this.bang.tick } : {}),
-      moving: this.path.length > 0 && !this.blocked && !haunt?.heed && !this.looks && this.stunned <= 0 || stairs && here, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
+      moving: this.path.length > 0 && !this.blocked && !haunt?.heed && !this.looks && !this.aside && this.stunned <= 0 || stairs && here, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
       visits: this.visits, seen: [...this.seen], ejections: this.ejections, lectures: this.lectures, target: this.target,
       ...(this.ear && this.lastTick < Math.max(this.ear.view.until, this.ear.view.film?.until ?? 0) ? { grab: this.ear.view } : {}),
       ...(this.smack ? { slap: { ...this.smack } } : {}), ...(this.slip ? { slip: this.slip } : {}), ...(this.jig && this.stunned > 0 ? { dance: this.jig } : {}), ...(check ? { check } : {}), ...(this.line ? { say: this.line } : {}),

@@ -1,6 +1,8 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
 import { chaseSounds } from './act3/sounds.ts';
+import { hunting } from './moment.ts';
+import { CUTS, runAt, SQUAT, VERMIN } from './vermin.ts';
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
 import { FILM } from './possessed.ts';
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
@@ -21,7 +23,15 @@ import { carolOn } from './santas/story.ts';
 import { CARTON, containerById, fusePoint, inHands } from './level/items.ts';
 import type { SoundName, Spot } from './sound.ts';
 
-export interface Cue { name: SoundName; volume: number; /** M-055: where from. */ spot?: Spot }
+/** M-129: the washing machine's film, by its own seconds: the door and the laundry, nothing that announces the rat; then all of it at once, and low. */
+/** The pictures are two ticks behind the sounds (interpolation.ts): with the picture of the leap, not before it. */
+const SCARE = CUTS.leap + .1;
+const WASHER_SOUNDS: readonly (readonly [number, SoundName, number])[] = [[.1, 'clothesDrop', .4], [1.72, 'cupboardOpen', .8], [3.7, 'laundry', 1],
+  [SCARE, 'ratSting', 1], [SCARE, 'ratLeap', .6], [9.2, 'footstep', .8], [9.28, 'dropThud', .35], [9.31, 'ratPatter', .8], [9.43, 'footstep', .8], [9.85, 'footstep', .6], [9.95, 'ratPatter', .5], [10.55, 'ratPatter', .7]];
+export interface Cue { name: SoundName; volume: number; /** M-055: where from. */ spot?: Spot; /** Seconds until it is heard. */ wait?: number }
+
+/** M-141: Sebi has somebody for good: the blood closes in on them for so long, then his face is there. */
+export const CLOSING = .8;
 
 /** How loud something at `at` is for a listener at `ear` (full volume within a metre, silent at `range`). */
 export function near(ear: { x: number; z: number } | undefined, at: { x: number; z: number }, range: number) {
@@ -132,7 +142,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     }
     // M-054: the sweater goes over a head: wool over the ears for the one in it.
     if (player.sweater && was && !was.sweater) add('clothesDrop', player.character === me ? 1 : near(ear, player, 8) * .6);
-    if (player.ghost && !was?.ghost) add('ghostTurn', player.character === me ? 1 : .5);
+    // Their own screen turns after his face. The others in the room hear it with the face, not before it (M-141).
+    if (player.ghost && !was?.ghost) list.push({ name: 'ghostTurn', ...(player.character === me ? { volume: 1 } : { volume: .5, wait: CLOSING }) });
     // Out of the red room before the ice broke: the door was forced. Not whoever was caught in there (M-117).
     if (was && !player.ghost && inRed(was) && !inRed(player) && !player.held && (before.red?.hits ?? 0) < REDROOM.blows && now.red?.caught?.tick === before.red?.caught?.tick) add('redDoorCreak', .9);
   }
@@ -148,7 +159,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (items && prior && !arrived) {
     for (const id of [...items.open.filter((c) => !prior.open.includes(c)), ...prior.open.filter((c) => !items.open.includes(c))]) {
       const piece = containerById(id);
-      if (!piece || items.slam?.id === id && items.slam.tick !== prior.slam?.tick) continue;
+      // M-129: the washing machine's film has its own.
+      if (!piece || id === VERMIN.washer && now.vermin?.film || items.slam?.id === id && items.slam.tick !== prior.slam?.tick) continue;
       const opened = items.open.includes(id), volume = near(ear, middle(piece.box), 6), spot = from(middle(piece.box));
       if (piece.style === 'drawer') add(opened ? 'drawerOpen' : 'drawerClose', volume, spot);
       else if (opened && now.items!.untaped && !prior.untaped && id === CARTON) add('boxOpen', volume, spot);
@@ -197,6 +209,23 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (wasEnd?.air && !end.air && now.red?.thermostat === 'carried') { const by = now.players.find((p) => p.carrying === 'thermostat'); if (by) add('catchIt', near(ear, by, 9), from(by)); }
     if (mine && (mine.hot ?? 0) >= FINALE.glowTicks / FINALE.burnTicks && mine.carrying && every(HZ / 2)) add('handSizzle', mine.hot!);
   }
+
+  // M-129: the three small animals.
+  const { film, brush, run } = now.vermin ?? {}, old3 = before.vermin;
+  if (film) {
+    const at = (s: number) => now.tick - film.since >= s * HZ && (!old3?.film || before.tick - film.since < s * HZ);
+    // Whole on the TV and for whoever it jumps at; the others hear what it is from where they are, without the scare.
+    const loud = !personal || film.who === me ? 1 : near(ear, SQUAT, 8) * .6;
+    // Sebi is after somebody: the TV shows its cameras, not the film, and a scare without its rat is only noise.
+    if (personal || !hunting(now.sebi)) for (const [s, name, volume] of WASHER_SOUNDS) if (at(s) && (loud === 1 || name !== 'ratSting')) add(name, volume * loud, loud === 1 ? undefined : from(SQUAT));
+  }
+  if (brush) {
+    const at = now.players.find((p) => p.character === brush.who), own = brush.who === me, loud = own ? 1 : at ? near(ear, at, 8) * .7 : 0, on = now.tick - brush.since;
+    if (old3?.brush?.since !== brush.since) add('dropThud', loud * .5);
+    if (!brush.end && every(HZ)) add('bugRustle', loud * (on < VERMIN.climbTicks ? .9 : .9 - .6 * brush.bar), at && from(at));
+    if (brush.bar > (old3?.brush?.bar ?? 0)) add('brushOff', loud * .8, at && from(at));
+  }
+  if (run && every(HZ / 2)) { const at = runAt((now.tick - run.since) / HZ); if (at?.moving) add('ratPatter', personal ? near(ear, at, 9) : .6, from(at)); }
 
   const it = now.moment, was2 = before.moment?.kind === 'chase' ? undefined : before.moment;
   if (it?.kind === 'hammer') {
@@ -262,10 +291,9 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     const t = red.bed?.t ?? 0, was = old?.bed?.t ?? 0;
     if (inside && red.bed && old?.bed) {
       if (was <= 0 && t > 0) add('clothesDrop', .5);
-      if (was < FILM.out && t >= FILM.out) add('omenBreath', .8);
-      if (was < FILM.sat && t >= FILM.sat) add('omenCreak', .8);
-      if (was <= FILM.lean && t > FILM.lean) add('omenBreath', 1);
-      if (red.bed.up && !old.bed.up) add('omenCreak', 1);
+      // M-141: once it gets up it is on its way to them, and nothing is heard of it until it has them.
+      if (!red.bed.up && was < FILM.out && t >= FILM.out) add('omenBreath', .8);
+      if (!red.bed.up && was < FILM.sat && t >= FILM.sat) add('omenCreak', .8);
     }
     if (red.caught && red.caught.tick !== old?.caught?.tick) add('doorShove', me && red.caught.who !== me ? .4 : 1);
     if (red.thermostat !== old?.thermostat) {
@@ -340,11 +368,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     // (His steps in the flat: M-116, client/tread.ts.) From the flip on his teeth too, now and then: every second may be it.
     if (now.act === 3 && every(HZ) && chance(now.tick) < .24) add('teethGrind', near(ear, sebi, 7), from(sebi));
   }
-  if (personal && mine?.hidden && sebi?.check?.phase === 'hold' && (sebi.check.spot === mine.hidden)) {
-    if (every(HZ)) add('heartbeat', 1);
-    // M-116: he stands there: no step, and then his breath.
-    if (was?.check?.phase === 'warn') add('sebiBreath', 1, from(sebi));
-  }
+  // (M-141: no heartbeat and no breath while he stands at a hiding place: they told that something was coming.)
   // M-108: he is on his way, and by which door is heard from there: at the front door steps, then the lock; the red door creaks; it
   // knocks in the bathroom's pipes. Heard in the whole flat, and in the red room.
   if (sebi?.way && sebi.cycle?.phase === 'signs') {

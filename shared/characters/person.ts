@@ -6,7 +6,7 @@
 //   cloth   rough, a little light caught at its edges
 //   hair    (what is nearly black on a head, dark cloth too) hardly any shine
 import * as THREE from 'three';
-import { TONE, TORCH_TINT, SOAKED_NOW } from '../level/look.ts';
+import { TONE, torchUniforms, TORCH_TINT, SOAKED_NOW } from '../level/look.ts';
 import { TORCH, TORCH_SHINE } from '../level/model.ts';
 import { createStanding, type Standing } from './light.ts';
 import { deeperVertex, tuck, type Deeper } from './waist.ts';
@@ -122,7 +122,7 @@ function patch(material: THREE.MeshStandardMaterial, light: Standing, soaked?: S
       shader.fragmentShader = frostShader(shader.fragmentShader, rime, frost!);
     }
     if (!part) return;
-    Object.assign(shader.uniforms, { wet: SOAKED_NOW, torch: TORCH, torchOnHim: TORCH_ON_HIM, torchTint: TORCH_TINT, bloodMap: { value: soaked!.map }, unlit: soaked!.unlit });
+    Object.assign(shader.uniforms, { wet: SOAKED_NOW, torch: TORCH, torchOnHim: TORCH_ON_HIM, torchTint: TORCH_TINT, bloodMap: { value: soaked!.map }, unlit: soaked!.unlit }, torchUniforms());
     shader.fragmentShader = soakedShader(shader.fragmentShader, part);
   };
   material.customProgramCacheKey = () => (deeper ? `deeper-${deeper}-` : '') + (part ? `person-soaked-${part.channel}-${part.skin}-${part.eyes}` : rime ? `person-frost-${rime === RIME.hair}-${frost}` : 'person');
@@ -174,7 +174,7 @@ export function soakedShader(fragment: string, { channel, skin, eyes }: SoakedPa
   return out.replace('#include <opaque_fragment>', `if ( wet * torch > 0.0 ) {
 		vec3 torchAt = - vViewPosition;
 		float torchFar = length( torchAt );
-		vec3 torchHere = torchTint * torch * smoothstep( 0.78, 0.96, vViewPosition.z / max( torchFar, 1e-4 ) ) / ( 1.0 + 0.2 * torchFar * torchFar );
+		vec3 torchHere = torchTint * torch * torchCone( torchAt ) / ( 1.0 + 0.2 * torchFar * torchFar );
 		outgoingLight += torchHere * diffuseColor.rgb * torchOnHim * mix( 0.35, 1.0, smoothstep( 0.3, 1.8, torchFar ) )
 			* max( 0.0, ( dot( normal, vViewPosition / max( torchFar, 1e-4 ) ) + 0.3 ) / 1.3 );
 		outgoingLight += torchHere

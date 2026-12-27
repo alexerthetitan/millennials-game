@@ -17,7 +17,74 @@ Branch card/m-145 (logs/.wt/m-145), local main 6259aee joined (27 Dec). Not push
 - Round 4 PASS (27 Dec). "18 Biblioteca.mp4" is in the project files.
 - 27 Dec, from the coordinator: Xer turned down the short struggle (bodies side by side, frozen while the ring closes) and wants slow motion there. M-128 builds it as a shared part of the moment machine and restages the struggle. Here: no slow motion of our own.
 - 27 Dec, SKETCH (Alex only) 48c6d882, M-128's slow motion b41e1c06 joined: filmed run in and out (CMU 104_57), both hands on the case (CMU 18_06), the three pulls `slow: true`. "18 Biblioteca, schita.mp4" is with Xer; WAIT for the answer. Klax, Rada, Marica still have their OLD clips under the new timings: do not join before they are baked.
+- 27 Dec, Xer: the sketch is good, but he lifts them onto his shoulder and carries them off; the struggle moves onto the shoulder (M-128). One shared part: shared/players/carrying.ts, clips in shared/players/carry, made by tools/moves/shoulder (pose, bake, pack.mjs, steps.mjs). Alex and Sebi DONE (5750688f), with the checker of M-135, round 2 (logs/check-carry2).
+- 27 Dec: local main beffaeb7 joined (the sprint's seam, M-129, M-146, M-149, M-162); `Tug` laid on main's files with tools/moves/carry-over.mjs. Check green.
+- NEXT: bake the shoulder for Klax, Rada, Marica (after the checker's word on Alex), then put it into the bookcase in place of the hold by the hand.
 - NEXT, after Xer's yes: tools/moves/bookcase/films.mjs for the other three (logs/m145/films), bake all, pack.mjs, all four on TV and phone, checker of M-135. In the pull: knees less bent, Sebi not in front of the case in the third one. RUN in the hall has its slow motion and its sprint (done, filmed with Alex). HOLD waits for M-128's `slow` on `hold` parts, BED for its new struggle (the coordinator sends both commits). Then main (the old race goes out), the light rule, bots, report.
+
+# Run (2026-12-27): M-162 two small signs in act 1 · DONE, in local main (27 Dec), with Xer's ok to the scratches
+Branch card/m-162 (logs/.wt/m-162) from c5c7397b. Choices: docs/DECISIONS.md, M-162.
+- 27 Dec, second round, in local main: the line comes in 30 of 30 bot rounds (was 1). server/sebi.ts `parting`, `PARTING`, `tense` in server/room.ts. npm run check passes, looked at on the TV (logs/m162/d).
+- DONE: the line O3 (server/sebi.ts `parting`), scratches on the left forearm (shared/sebi/scratches.ts), tests/m162-parting.test.ts.
+- LEFT OUT: the pull of the sleeve, no motion fits. Pictures: logs/m162/c in the worktree.
+
+# Run (2026-12-27): M-131, only the sprint's seam · DONE, in local main (27 Dec)
+One commit of card/m-131b (3f6b9381): shared/characters/seam.ts, for all five. The rest of M-131b is not in main; the race stays off (`ACT2.plays`).
+
+# Run (2026-12-27): M-149 surfaces that look real · DONE, in local main (27 Dec): the strong version with weaker grime by day, Xer's choice
+Branch card/m-149 (logs/.wt/m-149), choices: docs/DECISIONS.md, M-149.
+- Steps 1 to 5 DONE (grain with relief, large patches, wear, no shine in dark corners, clear coat). Steps 6 and 7 (rounded edges, parallax) not done, reasons in DECISIONS.
+- DONE: npm run check, bots 30 of 30, Opus review (5 faults, repaired), TV speed. Pictures: logs/m149/g-*.jpg. Tools: logs/m149 (run.sh, look.ts, perf.sh, pages.sh).
+- 27 Dec: Xer chose ("ultima varianta"): the strong version, grime at 40 % by day (WEAR.day); the weak version and its switch are out. Comparison: logs/m149/ab-*.jpg, chosen: c4-*.jpg. Report: vault Codex/Reports/M-149.
+- Reviewed twice, bots 30 of 30, TV with M-146's torch: the graphics chip about 0.3 ms more. Pictures with the new torch: logs/m149/d1-*.jpg.
+
+# Run (2026-12-27): M-158 the scares that did not come · DONE, in local main (27 Dec)
+Branch card/m-158 (logs/.wt/m-158) from 1918a99f. Choices: docs/DECISIONS.md, M-158. Probes and bot outputs: logs/m158 in the worktree.
+- DONE: the scare of the hiding place at the end of a visit (server/room.ts, server/sebi.ts), tests/m158-parted.test.ts; sim-run.ts follows the game's `mercy`.
+- LEFT OUT: TV and mirror, no simple way within the minute of quiet. Open: the coordinator and Xer decide.
+
+# Run (2026-12-27): M-141 the sound sweep · DONE, in local main (27 Dec), with the sounds Xer chose
+Branch card/m-141 (logs/.wt/m-141). Choices and limits: docs/DECISIONS.md, M-141. Report: vault Codex/Reports, M-141.
+- DONE: the sweep; Xer's answer to clip 22: 1, 3, 9 keep the new sound, 4, 5, 6, 8, 11 are the old ones again.
+- DONE (27 Dec): Xer's picks from clip 25 are in (tools/sound/chosen.py), main c948f5a4 joined.
+- DONE: main 1918a99f joined (M-129, M-146); ratSting is a named exception; M-129's roaches and rat play the chosen recordings.
+- After any join: `node tools/sound/shrill.ts`, then `npm run check`.
+
+# Run (2026-12-26): M-146 air and a real torch · DONE, in local main (27 Dec), Xer's yes to both on 27 Dec ("da, top")
+Branch card/m-146 (logs/.wt/m-146) from 87286ed. Off with `?air=0`. Vault: Handoff/Task 146, "Plan - Techniques in the game 2026-12-26".
+- DONE: the torch's form and its lag (shared/level/look.ts, shared/gpu/torch.ts, model.ts, person.ts, granny/light.ts), dust (shared/dust.ts); its own commit, window light (shared/shafts.ts, shared/gpu/air.ts, wall.ts). Main 61bb1ea joined. Off with `?air=0`. `npm run check` passes.
+- DONE: pictures (main folder, logs/m146/look3) and TV speed (perf2.out): act 3, four players, 18.8 ms before, 19.1 after; act 1 too noisy to tell.
+- DONE: the line on furniture: laptops and the TV add the window light to the finished picture, up to its depth. A phone keeps the box: faint there.
+- DONE: main 6b4c8adc (M-147) joined. Pictures logs/m146/look4: no line on the bed (laptop). TV after the join (perf4.out), four players, high: 60 pictures a second; main thread act 1 8.8 ms without, 8.6 with; act 3 8.2 and 8.5; graphics chip act 1 5.5 and 5.6, act 3 4.7 and 5.2.
+- Phones have no window light by day: hardly seen, and a line on the bed.
+- DONE: an Opus review, ten points, all repaired (691a89e1), tests/m146-air.test.ts; main 8e2e7a85 joined after it.
+- DONE: pictures after the repairs, logs/m146/look5 (phone, laptop, TV) and look5gl (WebGL TV): right.
+- Open: a real phone, a slower laptop. Next cards: vault, "Plan - Techniques in the game 2026-12-26".
+
+# Run (2026-12-25): M-129 the cockroaches once more · DONE, in local main (27 Dec) with Xer's yes
+Branch card/m-129b (logs/.wt/m-129b), from card/m-129 f96d6bb. Not pushed. Choices: docs/DECISIONS.md, "M-129, the cockroaches once more".
+- DONE: the motion, solved and measured without a browser (logs/m129/node: `brush.ts` the scene, `chk.ts WHO 3` the numbers, `bake.ts WHO...` the clips), REACH and the palm rule (shared/vermin/scene.ts), the scared face (shared/players/moods.ts).
+- DONE: the trial film logs/m129/out/gandacii-7.mp4, FOR-CHECKER.md.
+- Check round 1: FAIL, but close (legs, left hand on right forearm, ending). All three redone, film gandacii-9.mp4; npm run check 1214 pass, 1 fail (M-067, size of the packed .glb, as before).
+- NOW: round 2 of the animation check (M-135); then the M-129 session packs the .glb. Xer sees the clip only after the check.
+- DONE: 1c5efe8 (packed clips) joined; filmed on the real host and player pages (`logs/m129/page/film.sh`, `cut.py`), film "13 Gandacii in joc.mp4"; brushing no longer stutters between ticks. npm run check passes.
+- Check round 4: FAIL by two small things (arm through the chair, last roach vanishes on his own phone). Both redone; the TV shows the brushing full screen (card/m-115a 6b34f6b joined for its light).
+- DONE: film "14 Gandacii pe tot televizorul.mp4" (logs/m129/out), with 00c781f of card/m-115a picked for the eyes on the TV (7e9dc31 left out: it changes the packed clips).
+- DONE: round 5 of the animation check: PASS. After it: a drawer's things are there from its first moment, two steps back from the drawer's far end, the film light of card/m-115a (34795e0, 490a90f, b99019f picked). npm run check passes. The clip for Xer: logs/m129/out/9 Gandacii.mp4.
+- NOW: waits for Xer's word on the clip, then the join. Joining M-115a and M-129: the four packed .glb files have to be packed again with both the pull and the brushing. Open: the rat and the washing machine film still go by the whole tick (M-129).
+
+# Run (2026-12-25): M-129 three small animal moments · DONE, in local main (27 Dec) with Xer's yes to all three; nobody speaks at the washing machine
+Branch card/m-129 (logs/.wt/m-129), on top of card/m-115a (34ddfa2) and main 0a52f66: M-115a joins main first. Not pushed. Choices: docs/DECISIONS.md, M-129.
+- DONE: rules, bar, bots, pictures, sounds, the filmed motion of all four players (packed with card/m-129b's cockroaches by tools/moves/vermin.mjs, 640 KB a player). Reviewed. Tests: tests/m129-vermin.test.ts.
+- DONE: seen on the real pages: `flowTick` (everything moves in every picture), `filmLit` (the film in a dark hall), the notebook page out of the drum, the porthole knocked wide. M-115a's film light is in as 6b34f6b and 00c781f, picked one by one: that card's own join brings them again. `lamp.film` only when WET is on (shared/world.ts).
+- DONE: the washing machine passed the animation check (round 6) and was filmed for Xer. M-115a's light commits 34795e0, 490a90f and b99019f are in as well, picked one by one.
+- DONE: the running rat passed (round 7). The arm that lets go of the porthole is calmer (018c3b9), all four players packed again.
+- DONE: the arm (round 8 passed on all four), Klax's shirt under both arms, one perf pass, the TV's stops at the film's cuts.
+- NOW: Xer's two changes (2026-12-26): an ordinary search in the laundry before the leap (`WasherSearch`, `CUTS.search`), no sign of the rat, no high sound (tools/sound/washer.py). Trial: logs/m129 (`bakeall.sh`, then tools/moves/vermin.mjs; DONE for all four, committed); the game's own sound: `REC=11.3` with look.ts. Clip 1 uploaded; passed the checker (round 10), waits for Xer's yes. The Opus reviewer has read this part (one bug, fixed). At the join, once the coordinator says M-115b is in main: take M-141's dropThud.m4a if M-141 is there, and run its tool for the new sounds.
+- DONE (2026-12-26): main dcfde1a and card/m-129b d08adca joined, the players' .glb packed again on main's (logs/m129/motion holds every clip). Then main 350ea6d (M-142's buttons; the cockroaches' says TAP, its touch area covers ring and word, tried with real touches). NEXT: Xer's yes on the clip, then the merge turn.
+- NOW (2026-12-26): Xer's third word on clip 1: no cutscene for the players, the rat in their face, a camera that stands still, a sharp sting. Built, main f8eaa25 joined (c9ae32f), reviewed (5 findings, all fixed). Choices: docs/DECISIONS.md, "the washing machine without a cutscene". Filming: `logs/m129/n1.sh` (own, tv, watch; SOUND=1 records both stings). Round 12 (2026-12-27, aefbc2cc): the rat's own close-up head, the opener's rise, the sting without its ringing; main 1667d57c joined. NEXT: the checker's word, then Xer's yes and choice of sting (1a or 1b); no join into main before that.
+- NOW (2026-12-27): the rat's head passed the checker (round 14, 0e773a99). Local main 8e2e7a85 (M-147, the red door) joined; the four .glb are main's with this card's five clips laid on (tools/moves/vermin.mjs). NEXT: Xer's yes and choice of sting, then the merge turn.
+- For the join with M-112: its drawers open in `snatch()` through `this.items.open`; `moments` is the same field in both.
 
 # Run (2026-12-25): M-131 the chases of act 2 · the RED DOOR is DONE, in local main (27 Dec), Xer's yes on 26 Dec ("ok 19 usa rosie"); the race is in the code but off (ACT2.plays), IN PROGRESS
 Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66) joined. Not pushed. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.
@@ -558,6 +625,9 @@ reports in the vault: Codex/Reports/M-030 - report.md and Codex/Reports/M-031.md
 Waiting for Xer's review; do not start another card.
 
 
+## M-157: no thigh skin through Sebi's shorts (2026-12-27): DONE, in local main (27 Dec) with Xer's yes
+Branch card/m-157 from main c948f5a4. shared/sebi/thighs.ts, one call in shared/sebi/rig.ts, tests/m157-thighs.test.ts. Details: docs/DECISIONS.md, M-157.
+
 ## Working notes from the run (history, not a to-do)
 
 Lead: Claude Code, Opus 5.5 · high. Keep `public/levels/apartment-layout.json` (Xer's F2 layout, 776a144) intact.
@@ -831,6 +901,8 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 ## Next
 - M-025 (lighting and atmosphere) by one subagent, brief in `logs/m025/brief.md`: steps 0, 1, 3, 4, 5, 6;
   step 2 (lightmap re-bake) waits for Xer to arrange the furniture with the F2 editor.
+
+- M-129 cockroaches, round 3: return to standing blended over .45 s, one last roach on the left sleeve. Movement film gandacii-12 is from the trial page. NEXT: the M-129 session packs `logs/m129/motion/*-Brush*.baked.json`, then the whole scene is filmed on the real host and player pages.
 
 ## M-142 (choices and presses in glass): minimal look, Xer's yes (2026-12-26, 15:51); ready to merge
 - DONE: shared/press.ts + press.css, used by chasebar.ts and momentbar.ts; docs/cards/M-142-presses.md says how another card takes it over.

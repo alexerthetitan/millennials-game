@@ -227,6 +227,8 @@ export interface Scene {
   closed?: readonly string[];
   /** M-055: Baia 2 is somebody's prison: no chain on it (M-103). */
   lockup?: { shut?: true };
+  /** M-129: somebody has their arm in this piece: nobody else gets at it, nor at what lies in it. */
+  busy?: string;
   /** 3 in the horror act: Andrei's door is the red door, and the thermostat is wherever `red` says. */
   act?: number;
   red?: Pick<RedState, 'thermostat' | 'at' | 'hits' | 'searched' | 'hammer' | 'end' | 'broken'>;

@@ -16,7 +16,7 @@ const WIDE = .27, HIGH = .34, FLEE = .75;
 const matrix = new THREE.Matrix4(), right = new THREE.Vector3(), up = new THREE.Vector3(), tall = new THREE.Vector3(), ahead = new THREE.Vector3(), at = new THREE.Vector3();
 
 /** One mesh for each pose (poseAt()), and last the dark under them all. */
-function animals(real: Real, kind: AnimalKind, gait: Gait, count: number, material: THREE.Material, dark: THREE.Material) {
+function animals(real: Real, kind: Exclude<AnimalKind, 'ratface'>, gait: Gait, count: number, material: THREE.Material, dark: THREE.Material) {
   return [...real.animal(kind, gait), underneath(kind)].map((geometry, i, all) => {
     const mesh = new THREE.InstancedMesh(geometry, i < all.length - 1 ? material : dark, count);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);

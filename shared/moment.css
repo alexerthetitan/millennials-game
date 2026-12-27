@@ -4,6 +4,15 @@
 .moment.mine { pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none }
 .moment .band { position: absolute; left: 0; right: 0; top: 0; height: 9cqh; background: #000 }
 .moment .band + .band { top: auto; bottom: 0 }
+/* M-129: one player's own, over the normal picture. */
+.moment.own .band { display: none }
+/* They can look round meanwhile: only the button takes the touch. */
+.moment.own { pointer-events: none }
+.moment.own .g-press b { pointer-events: auto }
+/* A fast finger lands beside the small disc, or on its word: they count too. */
+.moment.own .g-press b::before { content: ''; position: absolute; inset: -6cqh -6cqh -17cqh }
+/* Its button and its tube are where the others are. */
+.play:has(> .moment.own:not([hidden])) :is(#use, #throw, #bag, #carry) { visibility: hidden }
 .moment .black { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity .35s }
 .moment.fall .black { opacity: 1; transition: opacity .3s .5s }
 .moment.fall .g-tube { opacity: 0; transition: opacity .25s .35s }
