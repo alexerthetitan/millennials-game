@@ -176,7 +176,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     const shut = [...closed], inside = freeNear(doorSide(room).inside, shut), { x, z, w, d } = furniture.find((f) => f.id === 'kitchenTable')!.box;
     const spot = (px: number, pz: number) => reachableNear({ x: px, z: pz }, inside);
     // Along the counter: the far end, before it, the middle, the corner by the fridge; the bay west of the table.
-    const south = z + d + .28, marks = { door: inside, hall: along(freeNear({ x: doorSide(room).hall.x, z: doorSide(room).hall.z }, shut), landmarks.patrol.hall, .3), end: spot(x + w * .6, south), duck: spot(x + w * .25, south), middle: spot(x - .1, south), corner: spot(x - 1.05, south - CLEAR), bay: spot(x - 1.08, z + .08), /** (Clear of the open door's leaf, for the arm behind him.) */ nearer: spot(x - .9, z + .36), slips: spot(x - 1.05, south), past: spot(x - 1.4, south - .1), shoe: spot(pair().stands.x, pair().stands.z), feint: spot(x + w + .1, south), back: spot(x - 1.5, south - .1), /** (With the slippers up again: out of the doorway first, clear of the open leaf on his left, then on.) */ steps: spot(x - 1.85, south), waits: spot(x - 1.05, south), /** (Beside their way, to be seen past them.) */ sill: freeNear({ x: 7.5, z: 6.25 }, shut), /** (An arm's swing from the shoe cabinets on their right.) */ turn: freeNear({ x: 7.97, z: 6.9 }, shut), flees: freeNear({ x: 7.97, z: 8.5 }, shut) };
+    const south = z + d + .28, marks = { door: inside, hall: along(freeNear({ x: doorSide(room).hall.x, z: doorSide(room).hall.z }, shut), landmarks.patrol.hall, .3), end: spot(x + w * .6, south), duck: spot(x + w * .25, south), middle: spot(x - .1, south), corner: spot(x - 1.05, south - CLEAR), bay: spot(x - 1.08, z + .08), /** (Clear of the open door's leaf, for the arm behind him.) */ nearer: spot(x - .9, z + .36), slips: spot(x - 1.05, south), past: spot(x - 1.4, south - .1), shoe: spot(pair().stands.x, pair().stands.z), feint: spot(x + w + .1, south), back: spot(x - 1.5, south - .1), /** (With the slippers up again: out of the doorway first, clear of the open leaf on his left, then on.) */ steps: spot(x - 1.85, south - .12), /** (His arm swings clear of the worktop.) */ waits: spot(x - 1.3, south - CLEAR), /** (Beside their way, to be seen past them.) */ sill: freeNear({ x: 7.5, z: 6.25 }, shut), /** (An arm's swing from the shoe cabinets on their right.) */ turn: freeNear({ x: 7.97, z: 6.9 }, shut), flees: freeNear({ x: 7.97, z: 8.5 }, shut) };
     // Where his throw takes him: a long step, to his left (TOSSES in shared/act1/slipper.ts).
     const stepped = (at: Point, to: Point): Point => { const l = from(at, to), fx = (to.x - at.x) / l, fz = (to.z - at.z) / l; return { x: at.x + fx * TOSSES.on + fz * TOSSES.left, z: at.z + fz * TOSSES.on - fx * TOSSES.left }; };
     const { door, end, duck, middle, corner, bay, sill, turn, flees, back } = marks, strikes = along(middle, corner, HITS), all = { room, closed };
@@ -218,7 +218,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       low: [shot('low', low)],
       over: [shot('low', low), shot('alone', alone, { at: LEFT, to: nearer(alone, .12), ticks: long('slipper', 'over') - LEFT })],
       round: [shot('run', run)],
-      door: [shot('flight', flight, { at: 16, room: 'hall' })],
+      door: [shot('flight', flight, { at: 9, room: 'hall' })],
     } };
   },
   // One picture from over the tub for all of it: their face before the camera, and he behind them in the frosted glass, coming, banging,

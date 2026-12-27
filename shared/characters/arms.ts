@@ -66,7 +66,11 @@ export function createArms(model: THREE.Object3D, bones: Record<string, THREE.Ob
   /** Which way the hips are turned: while the feet step round, the model itself turns in jumps. */
   function heads(out: THREE.Quaternion) {
     if (!bones.Hips || !hipsRest) return model.getWorldQuaternion(out);
-    front.set(0, 0, 1).applyQuaternion(out.copy(hipsRest).invert()).applyQuaternion(bones.Hips.getWorldQuaternion(new THREE.Quaternion()));
+    const now = bones.Hips.getWorldQuaternion(new THREE.Quaternion());
+    front.set(0, 0, 1).applyQuaternion(out.copy(hipsRest).invert()).applyQuaternion(now);
+    // Bent far over, their front points at the floor and says nothing of where they face: then it is square to their left.
+    const steep = front.y ** 4, left = new THREE.Vector3(1, 0, 0).applyQuaternion(out).applyQuaternion(now);
+    front.x -= left.z * steep; front.z += left.x * steep;
     return out.setFromAxisAngle(UP, Math.atan2(front.x, front.z));
   }
   const chest = bones.UpperChest ?? bones.Chest, chestRest = restOf(chest), headRest = restOf(bones.Head);
