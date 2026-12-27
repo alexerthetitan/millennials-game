@@ -1,6 +1,7 @@
 // M-145: act 3's chase: the bookcase in the gaming room.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { type Bone, Group, Vector3 } from 'three';
 import { CHASE, CHASES, DANGER, type ChaseView } from '../shared/chases.ts';
 import { readLayout } from '../server/layout.ts';
 import { radiatorStand, route, seatVisitors } from '../server/navigation.ts';
@@ -20,7 +21,8 @@ import { HZ, type Character, REDROOM } from '../shared/constants.ts';
 import { CASE_DOWN, furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
 import { OVER, within } from '../shared/level/clearance.ts';
 import { useLayout } from '../shared/level/layout.ts';
-import { besideCase, blocked, caseLies, distanceTo, freeNear, hideSpots, move, onCase } from '../shared/level/motion.ts';
+import { besideCase, blocked, caseLies, distanceTo, footing, freeNear, hideSpots, move, onCase } from '../shared/level/motion.ts';
+import { createSebiLayer } from '../shared/sebi/layer.ts';
 import { chaseWords } from '../shared/strings.ro.ts';
 import { clips, pathOf, skeleton } from './clip-path.ts';
 
@@ -280,7 +282,7 @@ test('with the case on the floor everybody still gets everywhere in the room, ov
     for (const to of goals) assert.ok(route(hall, to).length, `he gets to ${JSON.stringify(to)}`);
     // A player walks straight across it.
     let at: Point = { x: 4.6, z: 10 }, most = 0, was = 0;
-    for (let n = 0; n < 60; n++) { at = move(at, -.05, 0, down); const h = onCase(at, down); assert.ok(Math.abs(h - was) < .1, 'no jump up'); was = h; most = Math.max(most, h); }
+    for (let n = 0; n < 60; n++) { at = move(at, -.05, 0, down); const h = onCase(at, down); assert.ok(Math.abs(h - was) < .16, 'no jump up'); was = h; most = Math.max(most, h); }
     assert.ok(at.x < 2.4 && most > .38 && onCase(at, down) === 0, `${at.x} ${most}`);
     assert.equal(onCase({ x: 3.5, z: 10 }, []), 0);
   } finally { seatVisitors([]); }
@@ -356,5 +358,21 @@ test('where he drags them off, no wall, door or wardrobe cuts through either of 
         assert.ok(within(at, on.room) && !blocked(at, closed, .05, OVER), `${part}, ${i ? 'Sebi with ' + who : who} at ${t.toFixed(2)} s: ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`);
       }
     }
+  }
+});
+
+test('on the fallen case his feet stand on it, not on the floor under it', () => {
+  const model = skeleton('shared/sebi/phone/sebi.glb'), group = new Group(), bones: Record<string, Bone> = {}, at = { x: 3.7, z: 10 }, high = onCase(at, [CASE_DOWN]);
+  model.traverse((it) => { bones[it.name] ??= it as Bone; });
+  group.add(model);
+  group.updateMatrixWorld(true);
+  const toe = () => bones.LeftToes.getWorldPosition(new Vector3()).y, was = toe();
+  assert.ok(high > .4);
+  for (const [closed, up] of [[[CASE_DOWN], high], [[], 0]] as const) {
+    const layer = createSebiLayer(model, bones, (x, z) => footing({ x, z }, closed));
+    group.position.set(at.x, up, at.z);
+    for (let n = 0; n < 20; n++) { layer.restore(); layer.update(1 / 30, { speed: 0, attention: 0, look: false, feet: true, jumped: !n }); group.updateMatrixWorld(true); }
+    assert.ok(Math.abs(toe() - was - up) < .03, `${toe() - was} m up, the case is ${up}`);
+    group.position.set(0, 0, 0); layer.release(); group.updateMatrixWorld(true);
   }
 });

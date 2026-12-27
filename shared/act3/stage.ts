@@ -27,22 +27,17 @@ const hauledOff = (on: Stand) => {
   return { you: go(victim), him: go(sebi) };
 };
 /** Beside them, on the side of the arm he has, at its height; it goes with them. It begins close on the hold and opens out: what comes before
- *  it has them elsewhere and otherwise. `after`: seconds of the part that are gone when it begins. */
-const OPENS = { over: .5, fov: 14, y: 1.03 } as const;
-const hauledEye = (on: Stand, after = 0): Eye => {
-  const goes = (t: number) => struggleEye(on, HAUL.from + (HAUL.to - HAUL.from) * Math.min(1, t / HAUL.over)), a = goes(after), m = goes(after + OPENS.over), b = goes(HAUL.over), key = `hauls ${on.x} ${on.z}`;
-  const wide = { at: [m.x, 1.42, m.z] as const, to: [m.tx, 1.25, m.tz] as const, fov: 57 };
-  return { feed: on.room, key, at: [a.x, 1.42, a.z], to: [a.tx, OPENS.y, a.tz], fov: OPENS.fov, end: { over: OPENS.over, ...wide },
-    then: { after: OPENS.over, eye: { feed: on.room, key, ...wide, end: { over: HAUL.over - OPENS.over - after, at: [b.x, 1.42, b.z], to: [b.tx, 1.25, b.tz], fov: 62 } } } };
+ *  it has them elsewhere. Wider for a sleeve, on which a hand looks only laid from near by; higher for the tall ones. */
+const OPENS = { over: .5, y: 1.03, fov: { klax: 14, alex: 14, rada: 14, marica: 27 }, head: { klax: 1.25, alex: 1.25, rada: 1.33, marica: 1.33 } } as const;
+const hauledEye = (on: Stand, who: Character): Eye => {
+  const goes = (t: number) => struggleEye(on, HAUL.from + (HAUL.to - HAUL.from) * Math.min(1, t / HAUL.over)), a = goes(0), m = goes(OPENS.over), b = goes(HAUL.over), key = `hauls ${on.x} ${on.z}`, y = OPENS.head[who];
+  const wide = { at: [m.x, 1.42, m.z] as const, to: [m.tx, y, m.tz] as const, fov: 57 };
+  return { feed: on.room, key, at: [a.x, 1.42, a.z], to: [a.tx, OPENS.y, a.tz], fov: OPENS.fov[who], end: { over: OPENS.over, ...wide },
+    then: { after: OPENS.over, eye: { feed: on.room, key, ...wide, end: { over: HAUL.over - OPENS.over, at: [b.x, 1.42, b.z], to: [b.tx, y, b.tz], fov: 62 } } } };
 };
-/** First the face of whom he has, as the jerk goes through them: in the shot before they hang on to the case with their back to us and the arm
- *  up, in the one after they are round and the arm is down. Metres ahead of their feet and to their left, and how high by who it is. */
-const FACE = { for: .35, ahead: .2, left: -.38, y: { klax: 1.46, alex: 1.51, rada: 1.6, marica: 1.6 }, sinks: .05, fov: 24 } as const;
-const yanked = (on: Stand, who: Character): Eye => {
-  const { victim } = struggling(on), sin = Math.sin(on.yaw), cos = Math.cos(on.yaw), e = struggleEye(on, HAUL.from);
-  const face = (d: number, down = 0) => [victim.x - sin * (d + FACE.ahead) - cos * FACE.left, FACE.y[who] - down, victim.z - cos * (d + FACE.ahead) + sin * FACE.left] as const, goes = (HAUL.to - HAUL.from) / HAUL.over * FACE.for;
-  return { feed: on.room, at: [e.x, 1.5, e.z], to: face(HAUL.from), fov: FACE.fov, end: { over: FACE.for, to: face(HAUL.from + goes, FACE.sinks) }, then: { after: FACE.for, eye: hauledEye(on, FACE.for) } };
-};
+/** His hand comes down on their arm and shuts. Then from behind them, low: they are torn off the case and round, their own back before the two
+ *  hands while those cross; so near that the other arm is out of the picture (one would see into its sleeve). */
+const CAUGHT: Eye = { feed: 'gaming', at: [2.3, 1.92, 10.3], to: [3.1, 1.27, 9.38], fov: 34, then: { after: .9, eye: { feed: 'gaming', at: [2.02, .7, 9.62], to: [3.2, 1.32, 9.56], fov: 38 } } };
 const IN = { x: 5.92, z: 9.3 }, CASE = { x: 3.6, z: 9.1 }, DOOR = { x: 5.25, z: 9.7 };
 
 export const BOOKCASE: Scene = { room: 'gaming', you: { x: 5.86, z: 6.1, yaw: Math.PI }, him: { x: 5.74, z: 3.95, yaw: Math.PI }, parts: {
@@ -63,7 +58,7 @@ export const BOOKCASE: Scene = { room: 'gaming', you: { x: 5.86, z: 6.1, yaw: Ma
   dive: { you: { legs: [[0, BED.dive.x, BED.dive.z], [.7, BED.dive.x, 10.55]] }, him: { legs: [[.7, 5.05, 9.7]] } },
   under: { hides: { spot: 'gamingBed', at: .05 }, him: { legs: [[1.4, BED.stand.x, BED.stand.z]], look: BED.front } },
   gripped: {}, loose: {}, hauled: {},
-  flee: { you: { legs: [[0, 5.85, 9], [1.55, 5.95, 6.2], [1.85, 6.4, 5.6], [2.3, 7.35, 5.42]], going: true }, him: { legs: [[0, 5.3, 9.7], [.45, 5.85, 9.15], [2.3, 5.95, 6.7]], nearer: true, going: true } },
+  flee: { you: { legs: [[0, 5.85, 9], [1.55, 5.95, 6.2], [1.85, 6.4, 5.6], [2.3, 7.35, 5.42]], going: true }, him: { legs: [[0, 5.3, 9.7], [.45, 5.8, 9.15], [2.3, 5.68, 6.7]], nearer: true, going: true } },
   gone: { you: { legs: [[.5, 8.05, 5.4], [.9, 8.2, 6.1]] }, him: { legs: [[1, 6.05, 6]], look: { x: 7.6, z: 5.4 } } },
   dragged: { you: { legs: [[0, 2.72, 9.72]] }, him: { legs: [[.5, 3.6, 10]] } },
   hauls: hauledOff(HAULED.hauls), grabbed: hauledOff(HAULED.grabbed), torn: hauledOff(HAULED.torn),
@@ -98,6 +93,6 @@ export const BOOKCASE_EYES: Record<string, (who: Character) => Eye> = {
   flee: () => ({ ...CORRIDOR, end: { after: 1.45, over: .8, to: [7.4, 1.15, 5.9], fov: 58 } }),
   gone: () => ({ ...CORRIDOR, to: [7.4, 1.15, 5.9], fov: 58, end: { after: .2, over: .8, to: [6.1, 1.35, 7], fov: 50 } }),
   // Over their shoulder, on the arm that hangs on to the case, from the side his fingers close on.
-  dragged: () => ({ feed: 'gaming', at: [2.3, 1.92, 10.3], to: [3.1, 1.27, 9.38], fov: 34 }),
-  hauls: (who) => yanked(HAULED.hauls, who), grabbed: () => hauledEye(HAULED.grabbed), torn: () => hauledEye(HAULED.torn),
+  dragged: () => CAUGHT,
+  hauls: (who) => hauledEye(HAULED.hauls, who), grabbed: (who) => hauledEye(HAULED.grabbed, who), torn: (who) => hauledEye(HAULED.torn, who),
 };

@@ -94,7 +94,8 @@ export function createBookcase(clip: Clip) {
       drawn = {}; wreck = it.part === 'grabbed' || it.part === 'torn' ? { tilt: DOWN, mess: 9 } : STILL;
       const same = LOWS[it.part], on = it.part in HAULED ? HAULED[it.part as keyof typeof HAULED] : undefined;
       // He has just taken hold: the film begins as far back as it goes, with their whole weight against him.
-      if (!same) return arm({ ...state, moment: { ...it, id: 'struggle', part: ARMS[it.part], stand: on ?? GRIP, ...on ? { at: it.at - UNDERWAY * HZ, before: [{ at: it.at - 2 * HZ, hit: true }] } : {} } }, now, at);
+      // (Nearer the wrist Rada's arm is so thin that one finger finds nothing to lie on, and stands up.)
+      if (!same) { const got = arm({ ...state, moment: { ...it, id: 'struggle', part: ARMS[it.part], stand: on ?? GRIP, ...on ? { at: it.at - UNDERWAY * HZ, before: [{ at: it.at - 2 * HZ, hit: true }] } : {} } }, now, at); return got && { ...got, clasp: { ...got.clasp!, ...on && it.who === 'rada' ? { along: .76 } : {} } }; }
       const got = low({ ...state, moment: { ...it, id: 'redDoor', part: same }, sebi: there(sebi), players: state.players.map(there) }, now, (who) => { const p = at(who); return p && there(p); });
       return got && { ...got, sebi: turned(got.sebi), ...(got.caught ? { caught: turned(got.caught) } : {}) };
     }

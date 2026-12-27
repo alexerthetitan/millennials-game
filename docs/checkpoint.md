@@ -12,7 +12,8 @@ Branch card/m-145 (logs/.wt/m-145), local main 6259aee joined (27 Dec). Not push
 - 27 Dec, checker: round 1 FAILED on the catch; quick test 1 failed, quick test 2 passed its first half only (the turn after it: hands through arms). Main c948f5a4 and card/m-128 b47c2d2b joined (BED has M-128's passed struggle now).
 - 27 Dec, quick test 3: the catch cut in two shots, the second is M-128's pull. Klax filmed and measured; note logs/m145/FOR-CHECKER-grab.md.
 - 27 Dec, test 3: the hold PASSED, the cut failed. The cut now goes by the player's face. Filmed: the catch at the case and in the hall with all four, shelf with the three others, a phone looking on while Rada and Sebi walk over the fallen case (that film showed Sebi sunk in it to the thighs: repaired in shared/sebi/rig.ts).
-- NEXT: the checker's word on round 2 (logs/m145/FOR-CHECKER.md); then the report, Xer's look, main on the coordinator's word.
+- 27 Dec, round 2: SHELF with the three others PASSED; the cut by the face failed, the one by a shot from behind PASSED with Klax (logs/m145/out/hand/25i). Repaired after it: the free sleeve, his arm at the hall's corner, Rada's finger, Marica's hold (wider), the step off the case. All four filmed again (logs/m145/round3.sh, films in out/v-*).
+- NEXT: the checker's word on round 3 (logs/m145/FOR-CHECKER.md); then "18 Biblioteca.mp4" to Xer, the report, main on the coordinator's word.
 
 # Run (2026-12-25): M-131 the chases of act 2 · the RED DOOR is DONE, in local main (27 Dec), Xer's yes on 26 Dec ("ok 19 usa rosie"); the race is in the code but off (ACT2.plays), IN PROGRESS
 Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66) joined. Not pushed. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.

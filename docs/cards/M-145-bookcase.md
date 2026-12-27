@@ -10,7 +10,7 @@ Hall, into the gaming room. SHELF or BED. SHELF: three PULLs, the case comes dow
 - `shared/act3/moves/*.glb`: the movement, read off the clip that passed: `tools/moves/bookcase/` (`pack.mjs` refuses a body through the floor).
 - When it begins: `Sebi.prowls`, `Room.act2Begins`, `server/act2.ts`. After a death: `caseDeath` in server/room.ts.
 - The case on the floor afterwards: `caseFalls`, `caseDown` in server/room.ts, `CASE_DOWN` in the `closed` list, `onCase`, `besideCase`, `caseLies` in shared/level/motion.ts, `LIES` in bookcase.ts.
-- His catch, first shot (`dragged`): tools/moves/bookcase/catch.ts.txt, put in the place of the clip's by scene.mjs; bake and pack again after a change. Second shot (`hauls`, in the hall `grabbed`, `torn`): M-128's struggle, played at `HAULED` in stage.ts; nothing to bake. The cut: `FACE` (the player's face between the shots, its height by player), `OPENS` (the hold, then the camera opens), `UNDERWAY` (seconds the pull is already going) in stage.ts.
+- His catch, first shot (`dragged`): tools/moves/bookcase/catch.ts.txt, put in the place of the clip's by scene.mjs; bake and pack again after a change. Second shot (`hauls`, in the hall `grabbed`, `torn`): M-128's struggle, played at `HAULED` in stage.ts; nothing to bake. The cut: `CAUGHT` (`then`: the shot from behind; how far they are torn round there is `Drag` in tools/moves/bookcase/items.ts, baked), `OPENS` (the hold, then the camera opens; by player), `UNDERWAY` (seconds the pull is already going) in stage.ts.
 
 ## A small change
 Words: `chaseWords` in shared/strings.ro.ts. Rings and lengths: chases.ts. A camera: stage.ts. How far the door opens on a slip: AJAR in bookcase.ts. Colours of the books: COLOURS in case.ts.

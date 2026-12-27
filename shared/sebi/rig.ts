@@ -29,8 +29,7 @@ import { groundSpeeds } from './body.ts';
 import { createDriver, type SebiDriver } from './driver.ts';
 import { createSides } from './sides.ts';
 import { createSebiLayer, SEBI_LAYER } from './layer.ts';
-import { stepHeight } from '../level/apartment.ts';
-import { onCase } from '../level/motion.ts';
+import { footing } from '../level/motion.ts';
 import { createDouble, type Double } from './double.ts';
 import { applyProcedural, driveTalk, evalPlan, planLine, setupTalkActions, turnBone, type Plan, type TalkPhase, type TalkState } from './talk.ts';
 
@@ -300,7 +299,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   // M-068: head, eyes and feet over the clips. Measured standing in the idle pose.
   mixer.update(0);
   let closed: readonly string[] = [];
-  const layer = createSebiLayer(model, bones, (x, z) => stepHeight({ x, z }) + onCase({ x, z }, closed));
+  const layer = createSebiLayer(model, bones, (x, z) => footing({ x, z }, closed));
   let fade = .25;
   const old = LOCOMOTION.filter((name) => !fresh.some((clip) => clip.name === name));
   const blend = new Map<Gait, number>(LOCOMOTION.map((g) => [g, g === 'Idle01' ? 1 : 0]));
