@@ -26,7 +26,7 @@ export interface SlapPose { clip: SlapClip; t: number; weight: number; x: number
   /** And how far the jaw has slipped to the other side, 0 to 1. */
   jaw?: number;
   /** M-061: another one on top (its place and turn are in this one's already). */
-  over?: SlapPose }
+  over?: SlapPose; /** M-166: the floor's height there, for the shadow, where it is not the group's own (stairs). */ floor?: (x: number, z: number) => number }
 const { start, hit, end } = SLAP_CLIP;
 /** Seconds: in, out, and gone when it is broken off (or missed). */
 const FADE_IN = .12, FADE_OUT = .25, BREAK = .1;

@@ -7,7 +7,7 @@ import type { Catching } from '../players/catching.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
 import type { Catcher, SlapClip } from '../players/slaps.ts';
 import type { SlapPose } from '../players/slapping.ts';
-import { act4, SHOTS, shotNow } from './stage.ts';
+import { act4, SHOTS, shotNow, treadAt } from './stage.ts';
 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); }, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** The clips, and where on their scene's clock they begin and end (tools/moves/stairs/bake.ts). */
@@ -49,11 +49,11 @@ export function createStairsBodies(clip: (who: Catcher, name: string) => SlapCli
       was = same && before.clip !== piece.clip ? { clip: before.clip, from: on!.from, at: on!.at } : undefined;
       on = { part: it.part, at: it.at, from };
     }
-    const on_ = on!, sec = Math.max(0, (tick - it.at) / HZ), within = (name: Name, g: number) => Math.max(0, Math.min(CLIPS[name][1] - .001, g) - CLIPS[name][0]);
-    const t = within(piece.clip, on_.from + sec), share = was ? smooth(sec / OVER) : 1, place = SHOTS[shotNow(it.part)], you = at(it.who) ?? state.players.find((p) => p.character === it.who);
+    const shot = shotNow(it.part), on_ = on!, sec = Math.max(0, (tick - it.at) / HZ), within = (name: Name, g: number) => Math.max(0, Math.min(CLIPS[name][1] - .001, g) - CLIPS[name][0]);
+    const t = within(piece.clip, on_.from + sec), share = was ? smooth(sec / OVER) : 1, place = SHOTS[shot], you = at(it.who) ?? state.players.find((p) => p.character === it.who);
     const pose = (who: Catcher, body: Intent): SlapPose | undefined => {
       const mine = clip(who, piece.clip), before = was && share < 1 ? clip(who, was.clip) : undefined;
-      return mine && { clip: before ? between(before, within(was!.clip, was!.from + (tick - was!.at) / HZ), mine, t, share) : mine, t, weight: 1, x: place.x - body.x, z: place.z - body.z, turn: wrap(place.yaw - body.yaw), whole: true };
+      return mine && { clip: before ? between(before, within(was!.clip, was!.from + (tick - was!.at) / HZ), mine, t, share) : mine, t, weight: 1, x: place.x - body.x, z: place.z - body.z, turn: wrap(place.yaw - body.yaw), whole: true, floor: (x) => treadAt(shot, x) };
     };
     const his = pose('sebi', sebi), theirs = you && pose(it.who, you);
     return his && theirs ? { victim: it.who, sebi: his, caught: theirs } : undefined;

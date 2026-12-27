@@ -102,7 +102,7 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       jumped = false;
       // Its shadow slides along (a flat disc in the group).
       const { slap } = sight, c = Math.cos(at.yaw), s = Math.sin(at.yaw);
-      if (shadow && (slap?.whole || rig.hammering)) shadowUnder(shadow, body ??= rig.root.getObjectByName('Hips'));
+      if (shadow && (slap?.whole || rig.hammering)) shadowUnder(shadow, body ??= rig.root.getObjectByName('Hips'), slap?.floor);
       else if (shadow) { shadow.position.x = slap ? slap.x * c - slap.z * s : 0; shadow.position.z = slap ? slap.x * s + slap.z * c : 0; }
       rig.light.at(roomAt(at), at.x, at.z, sight.dark, step);
       if (TONE.value) rig.paint(1, sight.glow && sight.dark ? DARK_LIFT : 0, sight.grey, ...sight.fill ? [sight.fill] : []);

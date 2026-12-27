@@ -2,7 +2,7 @@
 // upper one onto the landing. In a scene's own metres both look along +z up the flight, z 0 is the edge of the landing above it, x to their left.
 import { HZ } from '../constants.ts';
 import type { ChaseView } from '../chases.ts';
-import { LANDING, WELL, type RoomId } from '../level/apartment.ts';
+import { LANDING, STEP, WELL, type RoomId } from '../level/apartment.ts';
 import { BLACK, type Act4Chase } from './chases.ts';
 
 const HALF = (WELL.middle - LANDING.z) / 2;
@@ -35,6 +35,8 @@ const EYES: Record<string, Eye> = {
   flee: { key: 'upper', at: LAND, to: [0, .5, 0], fov: 50 },
   taken: { key: 'upper', at: LAND, to: [0, .4, 0], fov: 42 },
 };
+/** How high the steps are there: the tread under them. */
+export function treadAt(shot: ShotName, x: number) { const { y } = SHOTS[shot], past = shot === 'upper' ? x - WELL.x : SHOTS.lower.x - x; return y - (past <= 0 ? 0 : Math.min(WELL.rise, STEP.rise * Math.ceil(past / STEP.run))); }
 /** From a scene's own metres to the building's. */
 export function inWell(shot: ShotName, x: number, z: number) { const { yaw, ...at } = SHOTS[shot], a = yaw - Math.PI, c = Math.cos(a), s = Math.sin(a); return { x: at.x + x * c + z * s, z: at.z - x * s + z * c }; }
 export function stairsEye(it: ChaseView, tick = it.at) {

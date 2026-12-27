@@ -209,7 +209,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       }
       // The disc is the floor's: not on the ceiling.
       shadow.visible = !up;
-      if (slap?.whole) shadowUnder(shadow, hips ??= rig.root.getObjectByName('Hips'));
+      if (slap?.whole) shadowUnder(shadow, hips ??= rig.root.getObjectByName('Hips'), slap.floor);
       else shadow.position.x = shadow.position.z = 0;
     },
     heard(id, horror, seconds) {

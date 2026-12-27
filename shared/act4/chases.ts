@@ -13,7 +13,7 @@ export const STAIRS_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts:
   flight: { do: 'watch', ticks: 23, next: 'trip' },
   // The toe against the landing. Over as soon as it is pressed: what their hands do is the next part.
   trip: { do: 'press', ticks: 1, word: 'up', marks: [[22], [24], [20]], next: 'over', missed: 'down', slow: true },
-  over: { do: 'watch', ticks: 44, next: 'away' },
+  over: { do: 'watch', ticks: 36, next: 'away' },
   down: { do: 'press', ticks: 1, word: 'up', marks: [[24], [22], [27]], next: 'flee', slow: true },
   flee: { do: 'watch', ticks: 34, next: 'away' },
   taken: { do: 'watch', ticks: 26, next: 'away' },
