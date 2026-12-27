@@ -47,6 +47,7 @@ import type { AditaShow } from '../shared/adita/show.ts';
 import { liftShot } from '../shared/adita/story.ts';
 import { createStory } from '../shared/granny/story.ts';
 import { RED } from '../shared/level/apartment.ts';
+import { freeCast } from '../shared/level/cast.ts';
 
 /** M-039: ms from the wall being ready to loading Adiță (after the win scene's people have begun). */
 const ADITA_AFTER = 6000;
@@ -182,7 +183,7 @@ function webglBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof create
     // frames); straight to the screen only for the blockout.
     keeps: (q, model) => model && (q.post || q.stride > 1),
     calls: () => renderer.info.render.calls,
-    dispose() { post.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
+    dispose() { post.dispose(); freeCast(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 }
 
