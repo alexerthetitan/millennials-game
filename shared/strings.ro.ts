@@ -665,7 +665,7 @@ export const voice: Record<string, string> = {
 /** M-027: the items (design "Fun pass" §7). */
 export const itemNames: Record<string, string> = {
   zara: 'revista Zara', haine: 'hainele lui Sebi', siguranta: 'siguranța', ceai: 'ceaiul',
-  cheie: 'cheia de calorifer', ulei: 'uleiul',
+  cheie: 'cheia de calorifer', ulei: 'uleiul', saxofon: 'saxofonul',
   sclipici: 'sclipiciul', facalet: 'făcălețul Proprietarei', spray: 'sprayul de gândaci', lant: 'lanțul de bicicletă',
 };
 

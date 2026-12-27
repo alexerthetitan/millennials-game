@@ -25,12 +25,16 @@ const LENS: Eyes = (() => { const s = filmShot(CUTS.leap, true), dx = s.tx - s.x
 /** How large it gets before them, and how far off its nose is (metres), before the TV's lens and before a player's eyes: always beyond what each cuts off
  *  (.04 and .01), or one sees into its head; and as far as shows its eyes, nose and open mouth in one picture.
  *  `up`: its nose over the middle of the picture (metres). `down`: how far it is bent down (degrees). `tip`: its nose from its feet's place, at size 1. */
-const FACE = { size: 4.6, tv: .135, own: .08, up: .004, down: 0, tip: { y: .034, z: .115 } } as const;
+const FACE = { size: 4.6, tv: .135, own: .08, up: .018, down: 0, tip: { y: .0341, z: .114 } } as const;
+/** How far it has run, `t` seconds after the machine was opened: its stride. */
+const galloped = (t: number) => .07 + (Math.min(t, CUTS.hall) - CUTS.leap) * 1.6;
 /** Right before those eyes, its nose to theirs: its feet's place. */
 function inFace({ x, y, z, yaw, pitch }: Eyes, t: number, nose: number) {
   const far = nose + .012 * Math.sin(t * 31), tilt = -pitch - FACE.down * DEG, out = Math.cos(pitch) * far - Math.sin(pitch) * FACE.up, over = Math.sin(pitch) * far + Math.cos(pitch) * FACE.up;
   // It is held by its nose, not by its feet: bent, its face stays where it is.
-  const back = out + (FACE.tip.z * Math.cos(tilt) - FACE.tip.y * Math.sin(tilt)) * FACE.size, high = (FACE.tip.y * Math.cos(tilt) + FACE.tip.z * Math.sin(tilt)) * FACE.size;
+  // (Its gallop carries its head round in a small ring: held against that, or its mouth leaves the picture with every stride.)
+  const ring = poseAt('ratface', { moving: true, gone: galloped(t) / FACE.size, time: 0 }, 'run') / 4 * Math.PI, tip = { y: FACE.tip.y + .0045 * Math.sin(ring), z: FACE.tip.z - .0057 * Math.cos(ring) };
+  const back = out + (tip.z * Math.cos(tilt) - tip.y * Math.sin(tilt)) * FACE.size, high = (tip.y * Math.cos(tilt) + tip.z * Math.sin(tilt)) * FACE.size;
   return { x: x - Math.sin(yaw) * back, y: y + over - high, z: z - Math.cos(yaw) * back, head: Math.atan2(Math.sin(yaw), Math.cos(yaw)) / DEG, pitch: tilt / DEG };
 }
 /** Where the washing machine's rat is, `t` seconds after it was opened: out of the drum, into the eyes it jumps at, down and away along the hall.
@@ -46,11 +50,11 @@ export function filmRat(t: number, eyes?: Eyes | 'aside'): Beast | undefined {
   const to = inFace(eyes ?? LENS, t, eyes ? FACE.own : FACE.tv);
   if (t < CUTS.hall) {
     const u = clamp((t - CUTS.leap) / LANDS), k = u ** 1.25, by = (a: number, m: number, c: number) => mix(mix(a, m, k), mix(m, c, k), k), turn = ramp(k, .15, .9);
-    return { x: by(6.45, 6.16, to.x), y: by(.35, .45, to.y), z: by(4.1, 4.103, to.z), head: -90 + wrap((to.head + 90) * DEG) / DEG * turn, pitch: mix(10, to.pitch, turn), roll: u < 1 ? 0 : 7 * Math.sin((t - CUTS.leap - LANDS) * 24), close: true, size: mix(RAT, FACE.size, k * k), gait: 'run', moving: true, gone: .07 + (t - CUTS.leap) * 1.6 };
+    return { x: by(6.45, 6.16, to.x), y: by(.35, .45, to.y), z: by(4.1, 4.103, to.z), head: -90 + wrap((to.head + 90) * DEG) / DEG * turn, pitch: mix(10, to.pitch, turn), roll: u < 1 ? 0 : 7 * Math.sin((t - CUTS.leap - LANDS) * 24), close: true, size: mix(RAT, FACE.size, k * k), gait: 'run', moving: true, gone: galloped(t) };
   }
   const s = t - CUTS.hall, land = eyes ? .34 : .27;
   // Off their face, or out low past the open porthole; down at their feet, under it and straight off along the hall; slower half way.
-  if (s < land && eyes) { const u = s / land; return { x: mix(to.x, 5.9, u), y: to.y * (1 - u * u), z: mix(to.z, 4.12, u), head: to.head + wrap((-50 - to.head) * DEG) / DEG * u, pitch: mix(to.pitch, -4, ramp(u, 0, .8)), close: true, size: mix(FACE.size, RAT, ramp(u, 0, .7)), gait: 'run', moving: true, gone: .1 + u * .2 }; }
+  if (s < land && eyes) { const u = s / land; return { x: mix(to.x, 5.9, u), y: to.y * (1 - u * u), z: mix(to.z, 4.12, u), head: to.head + wrap((-50 - to.head) * DEG) / DEG * u, pitch: mix(to.pitch, -4, ramp(u, 0, .8)), close: true, size: mix(FACE.size, RAT, ramp(u, 0, .7)), gait: 'run', moving: true, gone: galloped(t) + u * .2 }; }
   if (s < land) { const u = s / land; return { x: mix(5.98, 5.9, u), y: Math.max(0, .42 + .3 * s - 6.9 * s * s), z: mix(4.1, 4.12, u), head: mix(-88, -50, u), pitch: mix(4, -28, u) + 24 * ramp(u, .8, 1), gait: 'run', moving: true, gone: .1 + u * .2 }; }
   const w = (s - land) / 1.95;
   if (w >= 1) return undefined;

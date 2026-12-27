@@ -100,6 +100,8 @@ export interface ItemsView {
   /** M-110: the radiator the wrench is on, since `tick`; what has just got Sebi (drawn on him while it lasts). */
   hot?: { room: string; tick: number };
   dazed?: { by: 'fuse' | 'glitter' | 'oil'; tick: number; until: number };
+  /** M-126: `by` plays the saxophone from `tick` to `until`, after they have brought it up: which tune (0: it only squawks). */
+  tune?: { by: Character; tick: number; until: number; take: 0 | 1 | 2 };
   /** The fuse is in: every light is on until this tick. */
   fuse?: number;
   /** M-044: pages of Sebi's notebook still lying in the furniture. Which page it is, nobody knows before taking it. */
@@ -600,6 +602,8 @@ export interface SebiSnapshot extends Intent {
     strike?: Strike };
   /** M-067: he slipped on the oil at `tick`, standing there; getting up takes him `far` metres on. For the picture only. */
   slip?: { tick: number; x: number; z: number; yaw: number; far: number };
+  /** M-126: he dances to the saxophone since `tick`, standing there, for `ticks` at most: which of his two dances. */
+  dance?: { tick: number; x: number; z: number; yaw: number; take: 1 | 2; ticks: number };
   /** The hiding spot he is walking to or checking: `warn` is the second before everyone inside must hold their breath. */
   check?: { spot: string; phase: 'coming' | 'warn' | 'hold' };
   /** His latest voice line (id from the voice manifest) and its running number, so each is played once. */
