@@ -1,3 +1,8 @@
+# Run (2026-12-27) · M-174 · Alex at the washer · in review
+Branch card/m-174 from b3bc3f67. Isolated trial in tools/faces, no game integration.
+- DONE: single take measured, Alex calibrated, A/B page and packed track, first export in MAIN/logs/m174.
+- NEXT: inspect the queued output, make the close-up sheet and prepare the checker handoff.
+
 # Run (2026-12-27): M-148 light and shadows · DONE, in local main (27 Dec)
 Branch card/m-148 (logs/.wt/m-148) from c5c7397b. Choices: docs/DECISIONS.md, M-148. Off with `?light=none`, or one by one: `?light=-haze,-torch,-window,-screen`.
 - DONE: no haze by day; one form for every torch; the windows' light in the shape of the window (cast.ts); a TV that is on lights its room (screens.ts); the rooms' lamp colours in kelvin.

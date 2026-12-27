@@ -1721,3 +1721,10 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
   At first he said it only when setting off to another room: 1 bot round in 30. "From the middle of act 1 on" gave 7 in 30, because the second half of act 1 is nearly all hunt and tea. As it is now: 30 in 30 (1, 2 and 4 players, 10 each), at minute 1.0 to 1.4 in 28 of them, 2.4 and 2.8 in the other two.
 - **The scratches** (shared/sebi/scratches.ts; Xer's ok on 27 Dec): left forearm, half under the cuff, always there while he is himself, hidden while possessed. No model file changed: a piece of the forearm's own skin drawn once more, 0.6 mm out. On the TV he is too small for them to be seen; they are for the phones.
 - **He does not pull his sleeve over them.** Tried and taken out: no filmed pull fits (165 CMU takes on disk scanned; 80_41, a man rubbing his arms, has 0.4 s of it), and one stroke of the players' `Brush` lifted both arms stiffly to the chest, far too big for a sign one should half notice. Not on disk and not tried: CMU 79_23, 79_24, 80_11, 80_15 (putting on a jacket or a sweater).
+
+## M-174 (2026-12-27) · Alex at the washer, isolated face trial
+
+- Proposed cut at 9.00 s, just after the existing half-second leap. Hold until 11.40 s (72 frames at 30 Hz). This would take nearly all of the current hall shot. Preserve the existing game edit pending review.
+- Use the view from the drum, 0.79 m in front of Alex's eye midpoint, 24 mm below it, aiming 12 mm below it with 23° vertical field of view. Both halves share the same fixed TV model, camera and studio lighting. Only the existing facial morphs move. No new poses or eye bones.
+- A uses the actual washer and rat mood rows, including instant panic. The isolated clock starts at washer opening with Alex's normal seed. In a live round his blink and dart times depend on what went before.
+- B uses one continuous take. Normalize the sampled blink to full closure, amplify changes relative to the performer's starting expression and hold each gaze between short jumps. Keep head channels at zero for a shapes-only comparison. See tools/faces/LICENSES.md for provenance.
