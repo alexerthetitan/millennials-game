@@ -58,6 +58,6 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     dark: { do: 'hold', ticks: 132, word: 'hold', from: 44, next: 'goes' },
     goes: { do: 'watch', ticks: 56, next: 'away' },
     // The door flies open (OPENS in shared/act1/bath.ts).
-    caught: { do: 'watch', ticks: STORM + 8, next: 'away' },
+    caught: { do: 'watch', ticks: STORM + 5, next: 'away' },
   } },
 };

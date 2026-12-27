@@ -81,9 +81,8 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
       // One more bang, a hand down to the handle, and it flies open. He walks in: only chest and arms are the clip's.
       return [off(1 - smooth((t - open + .05) / .3)), ...bang(1 - smooth((t - .16) / .32)), { clip: fume, top: true, t: Math.max(0, Math.min(1.96, t - open)), weight: smooth((t - open - .05) / .35), on: { x: sebi.x, z: sebi.z, yaw: sebi.yaw },
         // (The take hangs its head at first: his eyes are on them.)
-        work: { upright: 0, look: { at: [you.x, 1.6, you.z], share: .8 }, hands: {}, holds: {} } },
-        // As he comes at them his arm goes up already, as in the slap that follows.
-        { clip: clip('sebi', catchClip(it.who)), t: Math.max(0, t - STORM / HZ) * .7, weight: smooth((t - STORM / HZ + .1) / .25), top: true }];
+        // (Both arms low as he comes at them: a raised one read as a greeting.)
+        work: { upright: 0, look: { at: [you.x, 1.6, you.z], share: .8 }, hands: {}, holds: {} } }];
     }
     return [];
   }
