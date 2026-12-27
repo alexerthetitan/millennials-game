@@ -40,3 +40,8 @@ project was obtained from mocap.cs.cmu.edu. The database was created with fundin
 ## host/win/moves/*.glb (M-159, the new ending)
 Parts of subjects 15 (trial 04), 20 (01), 21 (01), 22 (05), 23 (05), 76 (05), 79 (69) and 142 (05) of the CMU Graphics Lab Motion Capture
 Database (mocap.cs.cmu.edu), the same conversion and terms as above. Laid on the models by `node tools/moves/ending.mjs`.
+
+## host/win/acted.json (M-159, his face as he lifts his head)
+Only numbers: turns of the head and the eyes and shape weights, measured from about seven seconds of "The Last Man on Earth" (1964),
+archive.org item `lastmanonearth-1964`, marked Public Domain Mark 1.0 there (the uploader's statement; its status outside the USA was not
+checked: look at it again before publishing). No picture, sound or likeness of an actor is in it. Packed by `node tools/sebi/pack-face.mjs`.

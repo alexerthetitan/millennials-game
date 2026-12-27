@@ -100,9 +100,10 @@ function beginning({ scene, camera, set }: Screen, { players, before: more, prop
     mesh.castShadow = !/Eye|Mouth|Short/.test((mesh.material as THREE.Material).name);
   }
   for (const [character, puppet] of players) if (who.includes(character)) bodies.set(character, new Body(puppet, more.clips.get(character)!, () => puppet.clothes?.()));
+  more.fire.wear(sebi);
   root.add(sebi.root);
-  const mine = new Set<THREE.Object3D>([sebi.root, more.party.root, ...[...bodies.values()].map((body) => body.root)]);
-  const stage: Before = { cast: who, people: bodies, sebi, party: more.party, camera, room: set.room, leaf: set.leaf, dim: set.dim, hour: set.hour, key: set.key, possess: set.sebi.possess, bill: props.bill, lamps() {} };
+  const mine = new Set<THREE.Object3D>([sebi.root, more.party.root, more.fire.root, ...[...bodies.values()].map((body) => body.root)]);
+  const stage: Before = { cast: who, people: bodies, sebi, party: more.party, fire: more.fire, camera, room: set.room, leaf: set.leaf, dim: set.dim, hour: set.hour, key: set.key, possess: set.sebi.possess, bill: props.bill, lamps() {} };
   // Two lamps hang low over the floor they dance on: tied up under the ceiling for the party, and lit in its colour. The chairs are out.
   const lamps: THREE.Mesh[] = [], chairs: THREE.Object3D[] = [], others = new Map<THREE.Object3D, boolean>();
   scene.traverse((o) => {

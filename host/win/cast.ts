@@ -17,6 +17,7 @@ import { createDriver } from '../../shared/sebi/driver.ts';
 import { lipsync } from '../../shared/sebi/rig.ts';
 import { createProps as createLossProps, noseOf, type LossProps } from '../losing/props.ts';
 import { dropScore as dropLossScore, loadScore as loadLossScore } from '../losing/score.ts';
+import { createFire, type Fire } from './fire.ts';
 import { createParty, type Party } from './party.ts';
 import { createProps, type SceneProps } from './props.ts';
 import { Puppet } from './puppet.ts';
@@ -49,7 +50,7 @@ export function createCast(renderer: object, transcoder: string) {
   const noses = new Map<Character, THREE.Vector3>();
   /** M-159: the party and everybody's filmed clips, when the win begins with them. */
   const fresh = freshEnding(), filmed = new Map<Character | 'sebi', THREE.AnimationClip[]>();
-  let party: Party | undefined;
+  let party: Party | undefined, fire: Fire | undefined;
   async function film(loader: GLTFLoader, who: Character | 'sebi') {
     if (fresh && !filmed.has(who)) filmed.set(who, (await loader.loadAsync(FILMED[who])).animations);
   }
@@ -152,6 +153,8 @@ export function createCast(renderer: object, transcoder: string) {
       if (fresh && !party) {
         party = createParty();
         lay(party.root);
+        fire = createFire();
+        lay(fire.root);
       }
       await film(loader, 'sebi');
       for (const who of players.keys()) await film(loader, who);
@@ -241,10 +244,10 @@ export function createCast(renderer: object, transcoder: string) {
       for (const puppet of players.values()) stage.add(puppet.root);
       const him = wakeReady() ? wake : undefined;
       if (him) stage.add(him.puppet.root);
-      if (party) stage.add(party.root);
+      if (party) stage.add(party.root, fire!.root);
       stage.traverse((o) => { o.visible = true; });
       /** M-159: for the new beginning, or nothing. */
-      const before = party && { party, sebi: filmed.get('sebi')!, clips: new Map([...players].map(([who, puppet]) => [who, [...withMoves(puppet.own, clips.get(who) ?? []), ...filmed.get(who) ?? []]])) };
+      const before = party && { party, fire: fire!, sebi: filmed.get('sebi')!, clips: new Map([...players].map(([who, puppet]) => [who, [...withMoves(puppet.own, clips.get(who) ?? []), ...filmed.get(who) ?? []]])) };
       return { stage, players, adita: adita!, props: props!, sync: sync!, wake: him, before };
     },
     /** M-083: the same for the losing scene; the win scene's own things stay behind. */
@@ -263,6 +266,7 @@ export function createCast(renderer: object, transcoder: string) {
       loss?.dispose();
       props?.dispose();
       party?.dispose();
+      fire?.dispose();
       adita?.dispose();
       wake?.dispose();
       late.length = 0;
