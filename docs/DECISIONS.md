@@ -1724,3 +1724,6 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The first miss has them down on the steps with one more try, the second is death: the leg is hauled through the bars. The plaster leg in the ending is not built.
 - In the sketch both ways that work show the same leap; a scene of its own for PULL waits for Xer's yes to the idea.
 - The thermostat stays in the right hand, and falls to the landing when they go down.
+- While a choice or a press waits both go on tugging (the held loops play at .8 of their speed); nobody stands still.
+- The leap ends after 26 ticks, before the camera has his back and before the end wall.
+- Sounds (`shared/act4/sounds.ts`): steps, cloth, thuds and his breath, all low and already in the game. None before the hand comes, no voice of the player after it.

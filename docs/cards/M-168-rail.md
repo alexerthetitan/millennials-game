@@ -9,3 +9,4 @@ On the way down from 23 his hand comes out between the bars of the last flight b
 - `bake` spreads any turn of more than 19° a picture over its neighbours, never over the cut between the two flights.
 - The grip is M-165's (`characters/clasp.ts`, `characters/gather.ts`), taken over word for word: whichever card is joined second finds them there.
 - Not filmed yet: PULL that works and the second ring that works use the leap of JUMP.
+- Sounds: `shared/act4/sounds.ts` (`railSounds`), called from `shared/cues.ts`.
