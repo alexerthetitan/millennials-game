@@ -191,6 +191,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let noCatch: (() => void) | undefined;
   const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), aside = createAside(), earWalk = createEarWalk(catchClips.clip), earHold = createEarHold(catchClips.clip), wrestling = createWrestling(catchClips.clip), struggling = createStruggling(catchClips.clip), doorBodies = createDoorBodies(catchClips.clip), raceBodies = createRaceBodies(catchClips.clip);
   // M-145: the bookcase's, and what it does to the room.
+  const nape = new THREE.Vector3(), drift = new THREE.Vector3();
   const bookClips = createBookClips(), bookcase = createBookcase((who, name) => (name.startsWith('Book') ? bookClips : catchClips).clip(who, name));
   let wreck: ReturnType<typeof createWreck> | undefined, leafAt: number | undefined;
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
@@ -796,6 +797,15 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (smack?.clasp && smack.victim && sebi && npc.group.visible && characters.get(smack.victim)!.group.visible) {
       const theirs = models.get(smack.victim)?.rig;
       if (theirs) sebiModel?.clasp({ bones: theirs.bones, meshes: theirs.meshes, side: 'Left' }, smack.clasp);
+    }
+    // M-145: they hang on his shoulder: where it is now, with whatever plays on him.
+    if (smack?.rides && smack.victim && npc.group.visible && characters.get(smack.victim)!.group.visible) {
+      const hips = models.get(smack.victim)?.rig?.bones.Hips, { at: [x, y, z], weight } = smack.rides, on = sebiModel?.shoulder(nape);
+      if (hips?.parent && on) {
+        on.sub(drift.set(x, y + npc.group.position.y, z)).multiplyScalar(weight);
+        hips.updateWorldMatrix(true, false);
+        hips.position.copy(hips.parent.worldToLocal(drift.setFromMatrixPosition(hips.matrixWorld).add(on)));
+      }
     }
     const smith = hammerOf(state.red);
     hammering.carry(smith, smith && smith !== me ? models.get(smith)?.rig : undefined);

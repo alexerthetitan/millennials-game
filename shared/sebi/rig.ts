@@ -170,6 +170,8 @@ export interface SebiRig {
   possess(on: boolean): void;
   /** M-128: once they too stand as they are drawn this frame: his right hand closes round their forearm. */
   clasp(arm: Arm, how: Clasping): void;
+  /** M-145: where his right shoulder carries somebody, in the world, as he is drawn. */
+  shoulder(into: THREE.Vector3): THREE.Vector3 | undefined;
   /** M-123: his own colours with no camera lift for a scene of standIn()s; what it returns puts the round's back. */
   lend(): () => void;
   /** M-037: hands the model to the win scene, which poses it itself from then on: clips stopped, face at rest, his own
@@ -333,7 +335,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   /** M-061: the bones the slap turned last frame, as they were. */
   const under = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
   /** M-128: the fingers of the hand that holds somebody, as they were before it closed. */
-  const clasped = new Map<THREE.Object3D, THREE.Quaternion>();
+  const clasped = new Map<THREE.Object3D, THREE.Quaternion>(), nape = new THREE.Vector3();
   const goal = new THREE.Quaternion();
   function overlay({ clip, t, weight, reach = 1, rise = 0 }: SlapPose) {
     for (const { bone: name, what, at } of clip) {
@@ -628,6 +630,12 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       for (const name of WORKED) { const bone = bones[name]; if (bone && !rest.has(bone) && !under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() }); }
       clasp.hold('Right', arm, how);
       settle();
+    },
+    shoulder(into) {
+      const { RightUpperArm: arm, Neck: neck } = bones;
+      if (!arm || !neck) return undefined;
+      arm.updateWorldMatrix(true, false); neck.updateWorldMatrix(true, false);
+      return into.setFromMatrixPosition(arm.matrixWorld).lerp(nape.setFromMatrixPosition(neck.matrixWorld), .12);
     },
     possess(on) {
       if (on === possessed) return;
