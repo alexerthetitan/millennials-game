@@ -8,13 +8,14 @@ import type { Snapshot } from '../protocol.ts';
 import { createBathAir } from './steam.ts';
 import { FLIES, GRABS, LANDS, LIFTS, PICKS, reaches } from './slipper.ts';
 import { fellow, lands, waits } from './left.ts';
-import { crooked, FLIGHT, TAKES, released } from './bill.ts';
+import { crooked, FLIGHT, lifted, TAKES, released } from './bill.ts';
 import { foldedAt, FOLDED, HUNG, radiatorAt, type Lie } from './blanket.ts';
 
 /** How high it passes: over somebody who ducks. */
 const OVER = 1.42, HEAD = 1.58;
 /** Ticks until nothing is left of the bundle in the air. */
 const LOOSE = 3;
+const mix = (a: number, b: number, k: number) => a + (b - a) * k;
 const EDGE = .02, UP = new THREE.Vector3(0, 1, 0);
 
 /** The gas bill: red head, lines, the sum in a box. (No canvas: the node tests have none.) */
@@ -32,6 +33,8 @@ function paper() {
   const sheet = new THREE.PlaneGeometry(.21, .297, 1, 8), at = sheet.attributes.position;
   // Folded in three: it never hangs flat.
   for (let i = 0; i < at.count; i++) at.setZ(i, .018 * Math.abs(Math.sin((at.getY(i) / .297 + .5) * Math.PI * 1.5)));
+  // Held by its lower edge.
+  sheet.translate(0, .297 / 2 - .022, 0);
   sheet.computeVertexNormals();
   return new THREE.Mesh(sheet, new THREE.MeshStandardMaterial({ map, side: THREE.DoubleSide, roughness: .9 }));
 }
@@ -145,7 +148,7 @@ export function createAct1Props() {
   const to = { x: 0, z: 0 };
   /** The blanket between their hands: where it is, how it lay in the end. */
   const held = new THREE.Vector3(), right = new THREE.Vector3(), left = new THREE.Vector3();
-  let lop: number | undefined, aimed = false;
+  let lop: number | undefined, aimed = false, /** The way the one who carries it is drawn to face. */ faces = 0;
   const flat = (one: THREE.Object3D, at: Lie) => { one.visible = true; one.position.set(at.x, .016, at.z); one.rotation.set(0, at.yaw, 0); };
   const colours = [cloth, ...[shoe, other].flatMap((one) => one.children.map((part) => (part as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>).material))].map((material) => ({ material, own: material.color.clone() }));
   /** The rooms of what lies about after a chase; `dims`: how bright it is in a room without light. */
@@ -181,15 +184,20 @@ export function createAct1Props() {
       bill.visible = !!hand;
       // Between his fingers, its face up to him.
       bill.position.copy(palm);
-      bill.position.y += .06;
       bill.rotation.set(-.5, (state.sebi?.yaw ?? 0), .12, 'YXZ');
       // Where they stood for it, wherever they have gone since (server/act1.ts keeps it there).
       const hot = radiatorAt(room, it.stand!), lies = foldedAt(room, it.stand!, state.closed), covers = it.stand!.chose === 'cover', since = beat - it.at, flew = released(it, beat);
       if (it.part === 'comes' || it.part === 'pick' || it.part === 'cover' && flew < 0) { lop = undefined; aimed = false; }
       if (it.part === 'cover' && flew >= 0) lop = crooked(it, beat);
       // Between their hands: from the floor into them, and from there over the radiator.
-      if (theirs) { theirs[0].getWorldPosition(held); theirs[1].getWorldPosition(right); held.add(right).multiplyScalar(.5); held.y -= FOLDED.h * .75; }
-      else held.set(you.x - Math.sin(you.yaw) * .3, .9, you.z - Math.cos(you.yaw) * .3);
+      if (theirs) { theirs[0].getWorldPosition(held); theirs[1].getWorldPosition(right); 
+        // Between them at first, then on them: the way they reach is ahead.
+        const { under } = lifted(since), ahead = step.set(right.z - held.z, 0, held.x - right.x).normalize();
+        faces = Math.atan2(-ahead.x, -ahead.z);
+        held.add(right).multiplyScalar(.5).addScaledVector(ahead, .035 + .025 * under);
+        held.y = Math.max(0, held.y + mix(-FOLDED.h * .45 - .06, .07, under));
+      }
+      else { held.set(you.x - Math.sin(you.yaw) * .3, .9, you.z - Math.cos(you.yaw) * .3); faces = you.yaw; }
       if (covers && (lop !== undefined || it.part !== 'cover')) {
         spread.visible = true;
         spread.position.set(hot.x, 0, hot.z);
@@ -206,8 +214,8 @@ export function createAct1Props() {
       pile.visible = true;
       pile.scale.setScalar(1);
       pile.position.set(lies.x, 0, lies.z).lerp(held, taken);
-      bundle.hang(taken);
-      pile.rotation.y = lies.yaw + Math.atan2(Math.sin(you.yaw - lies.yaw), Math.cos(you.yaw - lies.yaw)) * taken;
+      bundle.hang(.6 * taken);
+      pile.rotation.y = lies.yaw + Math.atan2(Math.sin(faces - lies.yaw), Math.cos(faces - lies.yaw)) * taken;
       return;
     }
     const hits = reaches(it), t = state.tick - it.at, age = hits === undefined ? -1 : t - (hits - FLIES);

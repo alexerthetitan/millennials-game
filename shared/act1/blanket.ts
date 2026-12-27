@@ -23,5 +23,6 @@ export function foldedAt(room: RoomId, you: Point, closed: readonly string[] = [
     const off = (p.x - hot.x) * out.x + (p.z - hot.z) * out.z, bad = (blocked(p, [...closed]) || roomAt(p) !== room ? 9 : 0) + Math.abs(off - .7);
     if (bad < least - 1e-6) { least = bad; best = p; }
   }
-  return { x: best.x, z: best.z, yaw: hot.yaw };
+  // (Its sides to their hands.)
+  return { x: best.x, z: best.z, yaw: Math.atan2(you.x - best.x, you.z - best.z) };
 }

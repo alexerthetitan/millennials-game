@@ -16,7 +16,7 @@ export interface Handwork {
   neck?: number;
   /** Where the face turns to, and how much of the way. */
   look?: { at: V3; share: number };
-  /** `share` 0 to 1 (over 1: whole before the pose is). Without a `grasp`: the clip's own hand, moved by `shift` metres (as if the back had not been taken up); `own`: to the body's left, up and ahead of it, not the world's: a body turns later than it is told to. */
+  /** `share` 0 to 1 (over 1: whole before the pose is). Without a `grasp`: the clip's own hand, moved by `shift` metres (as if the back had not been taken up); `own`: to the body's left, up and ahead of it, not the world's: a body turns later than it is told to. A `grasp` too: from where it stands, the way its hips are turned. */
   hands: Partial<Record<Side, { share: number; shift?: V3; own?: true; /** 0 to 1: how far the hand turns along with the forearm. */ loose?: number; grasp?: Grasp; /** 0 to 1: how far it has gone from the clip's own to the `grasp` (all the way, unless said). */ held?: number }>>;
   /** What the fingers do, where the clip does not know. */
   holds: Holds;
@@ -62,6 +62,13 @@ export function createArms(model: THREE.Object3D, bones: Record<string, THREE.Ob
   }
   const axis = new THREE.Vector3(), nape = [bones.Neck, bones.Head].map((bone) => bone && new THREE.Vector3(0, 1, 0).applyQuaternion(model.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(bone.getWorldQuaternion(new THREE.Quaternion())).invert()));
   const restOf = (bone?: THREE.Object3D) => bone && model.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(bone.getWorldQuaternion(new THREE.Quaternion()));
+  const hipsRest = restOf(bones.Hips), UP = new THREE.Vector3(0, 1, 0), front = new THREE.Vector3();
+  /** Which way the hips are turned: while the feet step round, the model itself turns in jumps. */
+  function heads(out: THREE.Quaternion) {
+    if (!bones.Hips || !hipsRest) return model.getWorldQuaternion(out);
+    front.set(0, 0, 1).applyQuaternion(out.copy(hipsRest).invert()).applyQuaternion(bones.Hips.getWorldQuaternion(new THREE.Quaternion()));
+    return out.setFromAxisAngle(UP, Math.atan2(front.x, front.z));
+  }
   const chest = bones.UpperChest ?? bones.Chest, chestRest = restOf(chest), headRest = restOf(bones.Head);
   /** Turned, bent and leaning at once, a head gets less far than with one of them: beyond `REACH` it comes back toward the chest's front. */
   function reachable(weight: number) {
@@ -120,9 +127,10 @@ export function createArms(model: THREE.Object3D, bones: Record<string, THREE.Ob
       if (it.grasp && held > 0) {
         f.set(...it.grasp.fingers).normalize();
         p.set(...it.grasp.palm);
+        if (it.own) { heads(q); f.applyQuaternion(q); p.applyQuaternion(q); }
         p.addScaledVector(f, -p.dot(f)).normalize();
         turn.slerp(q.setFromRotationMatrix(basis.makeBasis(f, p, side3.crossVectors(f, p))).multiply(own), held);
-        to.lerp(side3.set(...it.grasp.at).addScaledVector(f, -reach * hand.getWorldScale(size).x).addScaledVector(p, -PALM), held);
+        to.lerp((it.own ? side3.set(...it.grasp.at).applyQuaternion(heads(q)).add(model.getWorldPosition(size)) : side3.set(...it.grasp.at)).addScaledVector(f, -reach * hand.getWorldScale(size).x).addScaledVector(p, -PALM), held);
       }
       upper.getWorldPosition(s); lower.getWorldPosition(e); hand.getWorldPosition(w);
       const a = s.distanceTo(e), b = e.distanceTo(w), d = Math.max(Math.abs(a - b) + .01, Math.min((a + b) * STRETCH, way.copy(to).sub(s).length()));

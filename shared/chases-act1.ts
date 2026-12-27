@@ -45,8 +45,8 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     round: { do: 'press', ticks: 58, word: 'run', marks: [[22, 46], [26, 48]], next: 'door' },
     door: { do: 'press', ticks: 56, word: 'duck', marks: [[28]], next: 'thud', lands: LANDED_ON },
     thud: { do: 'watch', ticks: 36, next: 'away' },
-    // (Over as he reaches them.)
-    caught: { do: 'watch', ticks: 11, next: 'away' },
+    // (Over an arm's length before he reaches them: nearer, his face would be in theirs.)
+    caught: { do: 'watch', ticks: 8, next: 'away' },
   } },
   // Hot water runs; he comes to the door and wants to know who uses it up.
   bath: { first: 'handle', caught: 'caught', parts: {

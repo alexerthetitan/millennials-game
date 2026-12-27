@@ -11,6 +11,11 @@ export const STOOPS = 4, TAKES = 20, TURNS = 32, UPRIGHT = 38;
 export const LETS_GO = 4, FLIGHT = 9;
 /** Ticks after the second at which their hands are on it. */
 export const PATS = 4;
+const soft = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
+/** The folded blanket in their arms, `s` ticks into `cover`: how far they have it (0 on the floor, 1 before the belly), and how far their hands have come from its two short sides to under it. */
+export const lifted = (s: number) => ({ up: soft((s - TAKES) / (UPRIGHT - TAKES)), under: soft((s - TAKES - 5) / 9) });
+/** Metres: before them on the floor and once carried; the height of its underside then, for somebody 1.76 m tall. */
+export const CARRIED = { floor: .55, out: .31, high: .98 };
 /** Ticks into `sniffs`: he turns away; they jump up from the hot radiator, or shrug. Something went wrong before: he looks at it, and then at
  *  them, for so many ticks longer. */
 const LEAVES = 32, JUMPS = 37;

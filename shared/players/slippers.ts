@@ -57,7 +57,7 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
       return [{ clip: clip('sebi', catchClip(it.who)), t: s < BACK - hit ? BACK * Math.max(0, 1 + (s - BACK + hit) / DRAWS) : Math.min(end, hit + s), weight: smooth((s - BACK + hit + DRAWS) / .35) * (1 - smooth((s - .35) / .4)), top: true, work: looks(you, .5) }];
     }
     // From above, after them, as they run past: the door's leaf is beside him.
-    if (it.part === 'round' && mark) { const s = t - (mark.at - it.at + GRASP) / HZ; return [{ clip: clip('sebi', 'Toss'), t: Math.max(0, Math.min(TOSSED, LETS + s)), weight: smooth((s + LETS - WINDS) / .25) * (1 - smooth((s - .5) / .3)), top: true, work: thrown(s, .7) }]; }
+    if (it.part === 'round' && mark) { const s = t - (mark.at - it.at + GRASP) / HZ; /* (The film leans far back for it: behind the door's leaf only his belly was left.) */ const leans = swell(s + LETS - WINDS + .1, .3, LETS - WINDS + .1, .35); return [{ clip: clip('sebi', 'Toss'), t: Math.max(0, Math.min(TOSSED, LETS + s)), weight: smooth((s + LETS - WINDS) / .25) * (1 - smooth((s - .5) / .3)), top: true, work: { ...thrown(s, .7)!, upright: -26 * leans } }]; }
     if (throws(it.part) && mark) {
       // (Shaken before him as he runs after them, too: the arm of the run swings behind him into the door's frame.)
       const s = t - (mark.at - it.at + REACH - FLIES) / HZ;

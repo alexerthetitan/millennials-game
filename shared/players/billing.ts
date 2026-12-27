@@ -1,8 +1,8 @@
 // M-130: the bill's chase on both bodies: he comes in reading it, shakes it at them when something goes wrong, has a sniff and goes; they throw the
 // blanket over the hot radiator and pat it straight, or sit on it until it burns. Filmed people (tools/moves/act1.mjs), worked out by every
 // screen for itself from the snapshot; who walks where is the server's (server/act1.ts), and when what happens is in shared/act1/bill.ts.
-import { jumps, leaves, LETS_GO, PATS, SEAT, seatAt, STOOPS, TAKES, TURNS, UPRIGHT } from '../act1/bill.ts';
-import { radiatorAt } from '../act1/blanket.ts';
+import { CARRIED, jumps, leaves, LETS_GO, lifted, PATS, SEAT, seatAt, STOOPS, TAKES, TURNS, UPRIGHT } from '../act1/bill.ts';
+import { FOLDED, radiatorAt } from '../act1/blanket.ts';
 import type { ChaseView } from '../chases.ts';
 import { ACT1_CHASES } from '../chases-act1.ts';
 import { HZ, type Character } from '../constants.ts';
@@ -10,6 +10,7 @@ import type { Intent, Snapshot } from '../protocol.ts';
 import type { Catching } from './catching.ts';
 import { mix, pose, smooth, swell, type Act } from './layers.ts';
 import { catchClip, type Catcher, type SlapClip } from './slaps.ts';
+import { PLAYER_MODELS } from './models.ts';
 import type { SlapPose } from './slapping.ts';
 
 export const BILL_HIS = ['Lift', 'Fume'], BILL_THEIRS = ['Flush', 'Spread', 'Perch', 'Reel', 'Scared', 'MxShrug'];
@@ -33,14 +34,14 @@ export function createBilling(clip: (who: Catcher, name: string) => SlapClip | u
   function his(t: number, it: ChaseView, you: Intent, sebi: Intent, tick: number): Act[] {
     const fume = clip('sebi', 'Fume'), lift = clip('sebi', 'Lift'), ahead = (d: number, y: number): [number, number, number] => [sebi.x - Math.sin(sebi.yaw) * d, y, sebi.z - Math.cos(sebi.yaw) * d];
     // At them, shaking it; the film ends before he has them, and the game's own catch follows.
-    if (it.part === 'caught') return [{ clip: fume, t: Math.min(1.96, t + .15), weight: smooth(t / .25), top: true, work: { upright: 0, look: { at: [you.x, 1.6, you.z], share: .8 }, hands: {}, holds: { Right: 'Grip' } } }];
+    if (it.part === 'caught') return [{ clip: fume, t: Math.min(1.96, t + .15), weight: smooth(t / .25), top: true, work: { upright: 0, look: { at: [you.x, 1.6, you.z], share: .8 }, /* (As he runs his thigh comes up to it.) */ hands: { Right: { share: 1, shift: [-.04, .14, .1], own: true } }, holds: { Right: 'Grip' } } }];
     // The paper up before his eyes, his hand never quite still; every few lines a look at them.
     const since = (tick - it.since) / HZ, peek = it.part === 'comes' ? 0 : swell((since + 1.2) % 2.6, .3, .8, .3) * (it.part === 'sniffs' ? 1 - smooth(t / .3) : 1);
     // (The film's hands are so near the chest that his forearms would be in it.)
     const off = { share: 1, shift: [0, -.05, OFF] as [number, number, number], own: true as const };
-    const reads: Act = { clip: lift, t: READS + .1 * Math.sin(since * 1.7), weight: 1, top: true, work: { upright: STOOPED, look: peek > .5 ? { at: [you.x, 1.5, you.z], share: .7 * (peek * 2 - 1) } : { at: ahead(.5, 1.1), share: .7 * (1 - peek * 2) }, hands: { Left: off, Right: off }, holds: { Right: 'Grip' } } };
     // (Something else goes wrong meanwhile: he goes on, and does not begin anew.)
     const s = (tick - it.since - cross) / HZ, angry = it.part === 'sniffs' ? 0 : smooth(s / .25) * (1 - smooth(((tick - it.since - slip) / HZ - 1.3) / .4));
+    const reads: Act = { clip: lift, t: READS + .1 * Math.sin(since * 1.7), weight: 1, top: true, work: { upright: STOOPED, look: peek > .5 ? { at: [you.x, 1.5, you.z], share: .7 * (peek * 2 - 1) } : { at: ahead(.5, 1.1), share: .7 * (1 - peek * 2) }, hands: { Left: off, /* (Held at them lower down, it comes near his knee.) */ Right: { ...off, shift: [-.03 * angry, -.05 + .16 * angry, OFF] } }, holds: { Right: 'Grip' } } };
     const shakes: Act = { clip: fume, t: s < 1.5 ? Math.max(0, s) : 1.5 + .4 * Math.sin((s - 1.5) * 3), weight: angry, top: true, work: { upright: 16, look: { at: [you.x, 1.5, you.z], share: .7 }, hands: {}, holds: { Right: 'Grip' } } };
     if (it.part !== 'sniffs') return [reads, shakes];
     // His nose over it, down and up; a look at them, a long one after something went wrong; then off, reading again. (His head is his own again before he turns.)
@@ -57,6 +58,12 @@ export function createBilling(clip: (who: Catcher, name: string) => SlapClip | u
       const flat = (way: 1 | -1) => ({ share: 1, held, grasp: { at: [hot.x + out.x * far - out.z * side * way, y, hot.z + out.z * far + out.x * side * way] as [number, number, number], fingers: [-out.x * .4, -1, -out.z * .4] as [number, number, number], palm: [-out.x, 0, -out.z] as [number, number, number] } });
       return { upright: LEANS * held * near, look: { at: [hot.x, .7, hot.z], share: .6 }, hands: { Left: flat(1), Right: flat(-1) }, holds: {} };
     };
+    // The folded blanket: taken by its two short sides, and as they come up it lies on their hands. (props.ts has it where the hands are.) `lets`: when they let go.
+    const carries = (weight: number, lets: number): SlapPose['work'] => {
+      const { up, under } = lifted(s), swings = smooth((s - lets + 7) / 7), high = CARRIED.high * PLAYER_MODELS[who].height / 1.76, y = mix(FOLDED.h * .45, 0, under) + high * up + .04 * swings + .006 * Math.sin(t * 5) * up, out = mix(CARRIED.floor, CARRIED.out, up) + .14 * swings;
+      const flat = (way: 1 | -1) => ({ share: 1 / weight, own: true as const, held: smooth((s - TAKES + 9) / 8) * (1 - smooth((s - lets - 1) / 4)), grasp: { at: [way * mix(FOLDED.w / 2, .15, under), y, out + .03] as [number, number, number], fingers: [-way * .3 * under, mix(-.7, .05, under), mix(.7, 1, under)] as [number, number, number], palm: [-way * mix(1, .3, under), under, 0] as [number, number, number] } });
+      return { upright: 0, look: { at: [hot.x, .7, hot.z], share: .6 * smooth((s - TURNS) / 8) / weight }, hands: { Left: flat(1), Right: flat(-1) }, holds: { Left: 'Open', Right: 'Open' } };
+    };
     // Warming their hands over it; then he is there.
     if (it.part === 'comes') return [{ clip: spread, t: SPREAD.warm + .12 * Math.sin(t * 2.2), weight: 1 - smooth((t - 1) / .35), top: true, work: over(LOWER) }, { clip: clip(who, 'Scared'), t: .25 + Math.max(0, Math.min(1.4, t - .9)), weight: .7 * swell(t - .9, .2, .8, .5), top: true, work: at }];
     if (it.part === 'cover') {
@@ -67,8 +74,9 @@ export function createBilling(clip: (who: Catcher, name: string) => SlapClip | u
       const arms = s < lets - 7 ? held : s < lets ? mix(held, SPREAD.out, (s - lets + 7) / 7) : s < pats - 8 ? Math.min(SPREAD.back + waits * smooth((s - lets - 10) / 6), SPREAD.out + (s - lets) / HZ) : s < pats ? mix(SPREAD.back + waits, SPREAD.pat, (s - pats + 8) / 8) : Math.min(SPREAD.end, SPREAD.pat + Math.max(0, s - pats - 8) / HZ);
       // (While the picture is on him: server/act1.ts.)
       const leant = smooth((s - lets - 4) / 7);
-      return [{ clip: clip(who, 'Flush'), t: Math.min(STOOP.up, down), weight: smooth((s - STOOPS) / 6) * (1 - smooth((s - UPRIGHT + 6) / 8)) },
-        { clip: spread, t: arms, weight: smooth((s - TURNS) / 9) * (1 - smooth((s - pats - 12) / 8)), top: true, work: leant > 0 ? rests(leant, smooth((s - pats) / 9), .05 * swell((s - pats + 7) / HZ, .2, .3, .15) + .14 * smooth((s - pats - 8) / 6) + .004 * (1 + Math.sin(t * 5))) : over(0) }];
+      const bent = smooth((s - STOOPS) / 6) * (1 - smooth((s - UPRIGHT + 6) / 8)), stands = smooth((s - TURNS) / 9);
+      return [{ clip: clip(who, 'Flush'), t: Math.min(STOOP.up, down), weight: bent, work: carries(Math.max(.02, bent), lets) },
+        { clip: spread, t: arms, weight: stands * (1 - smooth((s - pats - 12) / 8)), top: true, work: leant > 0 ? rests(leant, smooth((s - pats) / 9), .05 * swell((s - pats + 7) / HZ, .2, .3, .15) + .14 * smooth((s - pats - 8) / 6) + .004 * (1 + Math.sin(t * 5))) : carries(Math.max(.02, stands), lets) }];
     }
     const chose = it.stand!.chose, seated = (on: number): Act['on'] => ({ ...seatAt(hot, mix(SEAT.feet, SEAT.hips, on)), yaw: hot.yaw + Math.PI });
     const perch = (seconds: number, weight: number): Act => {
