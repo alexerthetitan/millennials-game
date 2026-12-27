@@ -4,8 +4,14 @@
 /** The three ways the losing scene ends (host/losing/timeline.ts). */
 export const VISITS = ['side', 'low', 'over'] as const;
 export type Visit = typeof VISITS[number];
+/** M-159: which way a win ends, on the TV and on the phones together: from the burning and the party on (true), or as before. True once the
+ *  rendered films (client/film/win.mp4, host/win/win-cutscene.mp4) show the new beginning too, and the places that count in the old film's seconds add BEFORE: host/win/video.ts, host/celebration.ts,
+ *  afterFailure() in host/win/timeline.ts, client/film.ts. */
+export const NEW_ENDING: boolean = false;
+/** What the new beginning puts before the film from Sebi with the bill on, against the old beginning: seconds. */
+export const BEFORE = 33.4;
 /** How long each one lasts, seconds. */
-export const FILM_SECONDS = { won: 79.433, lost: 22.2 } as const;
+export const FILM_SECONDS = { won: 79.433 + (NEW_ENDING ? BEFORE : 0), lost: 22.2 };
 /** No TV has begun it by then (its page is in the background, or gone): the players' pages begin by themselves, ms. */
 export const FILM_WAIT_MS = 1500;
 /** A TV that begins later than this joins in alone: the others are not sent back to the start, ms. */

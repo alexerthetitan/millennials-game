@@ -1,7 +1,9 @@
 # Run (2026-12-27): M-159 the new ending · storyboard approved, building
 Branch card/m-159 (logs/.wt/m-159) from 54b7551e. Plan: vault Codex/Notes, "Plan - Story in the style of Until Dawn 2026-12-27".
 - DONE: eight pictures, tools/ending/storyboard.ts (board(stage, 1..8)); runner and sheet in the main folder, logs/m159 (go.sh, s2.ts). Dark stage: 1, 2, 4, 5, 6, 7; day: 3, 8.
-- Xer said yes to the storyboard (27 Dec, 17:50). NOW: step 1 of the card, order and cuts (vault Handoff, Task 159).
+- Xer said yes to the storyboard (27 Dec, 17:50). Main c5c7397b joined.
+- Steps 1 to 3 written: host/win/before.ts (the pictures), party.ts (dots, bottles, cake), lamps.ts, moves/*.glb (tools/moves/ending.mjs), sound tables in score.ts, switch NEW_ENDING (false) and `?ending=new`. Runner: main folder, logs/m159 (win.ts, win.sh: T= pictures or FILM=from,to,fps; mix.mjs adds the sound).
+- NOW: film of 0 to 42 s, measure, FOR-CHECKER.md, tell the coordinator; Xer sees it only after the checker. THEN steps 4 to 7 (smoke, heap, bandages, rendered films and the switch).
 
 # Run (2026-12-27): M-149 surfaces that look real · DONE, in local main (27 Dec): the strong version with weaker grime by day, Xer's choice
 Branch card/m-149 (logs/.wt/m-149), choices: docs/DECISIONS.md, M-149.

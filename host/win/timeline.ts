@@ -1,6 +1,18 @@
 // M-037: the win cutscene's one clock, in seconds. The 3D scene and the fallback video share it (the video is the
 // reference the scene was built from), so a scene that fails half way hands its time over to the video.
+import { NEW_ENDING } from '../../shared/film.ts';
 import { WAKE } from './wake/data.ts';
+
+/** M-159: the new ending plays on this page. In development `?ending=new` or `old` in the TV's address chooses one. */
+export function freshEnding() {
+  const asked = import.meta.env?.DEV && typeof location !== 'undefined' ? /[?&]ending=(new|old)\b/.exec(location.search)?.[1] : undefined;
+  return asked ? asked === 'new' : NEW_ENDING;
+}
+/** M-159, the new beginning's own clock, from its first picture: he burns in the light from the room, he runs, the four hear the quiet,
+ *  they dance, nearer, the door creaks, once more and they turn, the music is cut and he stands there, he comes in, he lifts his head,
+ *  they pull him in, they dance with him, the morning; at `film` the old one goes on where he reads the bill (SHOTS.reading). */
+export const BEATS = { burn: 0, flee: 4.2, quiet: 5.8, party: 10, near: 13, creak: 15.6, again: 17.2, turn: 19.2, cut: 21, enters: 23.6, face: 26, pulled: 27.4,
+  cake: 30.9, side: 34.5, morning: 38, film: 42 } as const;
 
 /** Shot 1 is the last of the horror; here the lights come on and the song starts. */
 export const LIGHTS_AT = 1.9;

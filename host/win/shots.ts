@@ -40,6 +40,8 @@ export interface Stage {
   headless(on: boolean): void;
   /** M-045: Adiță for the scene after the credits; without him the still stays to the end. */
   wake?: Wake;
+  /** M-159: after the new beginning they sit on the sofa until he is done reading, and do not jump. */
+  seated?(t: number): void;
   /** No scares in this room. */
   spared: boolean;
   /** The lobby's switch against flashing lights. */
@@ -172,7 +174,7 @@ function jumping(s: Stage, t: number) {
 /** 3, 4, 5 · He reads the bill: his face, the sheet through his eyes, his face again. */
 function reading(s: Stage, t: number) {
   const { sebi, props: { bill } } = s;
-  everyone(s, (c, i, who) => cheer(s, c, i, who, t));
+  if (s.seated) s.seated(t); else everyone(s, (c, i, who) => cheer(s, c, i, who, t));
   sebi.place(SEBI.x, SEBI.z, .1);
   sebi.clip('Idle01', (t - 3.2) * .7);
   const shock = ease(12.5, 12.9, t);
@@ -223,7 +225,7 @@ function cry(s: Stage, t: number) {
 function knees(s: Stage, t: number) {
   const { sebi, props } = s;
   const down = ease(14.2, 14.75, t), stop = ease(14.7, 15.3, t);
-  everyone(s, (c, i, who) => {
+  if (s.seated) s.seated(t); else everyone(s, (c, i, who) => {
     cheer(s, c, i, who, Math.min(t, 14.8 + i * .1), 1 - stop);
     c.look(V(SEBI.x, 1.2, SEBI.z), stop);
   });

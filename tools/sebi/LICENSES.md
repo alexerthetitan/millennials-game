@@ -36,3 +36,7 @@ THE SOFTWARE.
 One cycle (4.58 to 6.08 s) of subject 133, trial 02 "Walk Crawl" of the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), in the
 BVH conversion of github.com/una-dinosauria/cmu-mocap. Free for research and commercial use, no restrictions. "The data used in this
 project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217." Made by `node tools/sebi/crawl.mjs`.
+
+## host/win/moves/*.glb (M-159, the new ending)
+Parts of subjects 15 (trial 04), 20 (01), 21 (01), 22 (05), 23 (05), 76 (05), 79 (69) and 142 (05) of the CMU Graphics Lab Motion Capture
+Database (mocap.cs.cmu.edu), the same conversion and terms as above. Laid on the models by `node tools/moves/ending.mjs`.

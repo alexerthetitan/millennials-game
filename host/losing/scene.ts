@@ -6,13 +6,14 @@ import { FROST } from '../../shared/characters/person.ts';
 import type { createWorld } from '../../shared/world.ts';
 import type { Cast } from '../win/cast.ts';
 import { runFilm } from '../win/film.ts';
+import { shine } from '../win/lamps.ts';
 import { Puppet } from '../win/puppet.ts';
 import type { Screen } from '../win/scene.ts';
 import type { Playing } from '../win/video.ts';
 import { Body } from '../opening/body.ts';
 import { createLook } from './look.ts';
 import { playScore } from './score.ts';
-import { pose, type Lamp, type Stage } from './shots.ts';
+import { pose, type Stage } from './shots.ts';
 import { LOSS_SECONDS, seats, SLAM, type Visit } from './timeline.ts';
 
 /** `spared`: no scares in this room. */
@@ -39,29 +40,11 @@ export function playLoss(panel: HTMLElement, screen: LossScreen, people: ReturnT
   }
   people.stage.add(sebi.root);
   scene.add(people.stage);
-  const all = [...bodies.values(), adita, sebi], way = new THREE.Vector3(), colour = new THREE.Color();
+  const all = [...bodies.values(), adita, sebi];
   const stage: Stage = {
     people: bodies, seats: seats(who), noses: people.noses, sebi, adita, props, camera, visit, spared,
     hour: set.hour, studio: set.studio, door: set.swing, possess: set.possess,
-    lamps(list: readonly Lamp[], dark: boolean) {
-      for (const body of all) {
-        const light = body.puppet.light;
-        if (!light || !body.root.visible) continue;
-        const { rest, lamp: ceiling } = light;
-        const chest = body.spot('UpperChest');
-        // place() has just written the light of a room with its lamp on.
-        if (dark) for (const v of ceiling) v.set(0, 0, 0);
-        if (dark) for (const v of rest) v.multiplyScalar(.15);
-        for (const lamp of list) {
-          way.set(...lamp.at).sub(chest);
-          const far = Math.max(.3, way.length());
-          // What a white surface there sends back.
-          colour.copy(lamp.colour).multiplyScalar(lamp.candela / (Math.PI * far * far));
-          way.divideScalar(far);
-          [.5, .5 * way.x, .5 * way.y, .5 * way.z].forEach((share, i) => { rest[i].x += colour.r * share; rest[i].y += colour.g * share; rest[i].z += colour.b * share; });
-        }
-      }
-    },
+    lamps(list, dark) { shine(all, list, dark ? .15 : undefined); },
     mouth({ id, horror }, t) {
       const line = sync[horror ? 'horror' : 'normal'][id];
       if (!line) return { loud: 0 };

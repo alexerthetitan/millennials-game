@@ -1699,3 +1699,15 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **`scripts/sim-run.ts` plays with the game's own `mercy`** (server/room.ts). `MERCY=0` is M-128's struggle. Until now the bots played with the struggle on, which the game has switched off.
 - **TV and mirror: left as they are.** Without their waits, and with somebody in Baia 2 not shutting them out, they still came 0 times in 10 rounds each with 1, 2 and 4 bots. In the flat there is hardly ever a minute without a moment between 16 °C and the climb: each catch starts it anew, then Marică's PC has its turn. Coming home from floor 23 is quiet, but that moment is Sebi's on the ceiling. A place for them needs a decision.
 - **For M-128:** with the struggle on, no catch after the first Baia 2 brings the scare of the catch (`taken()`), and each starts the minute anew: with four bots it came 0 times in 10 rounds, against 10.
+
+## M-159 (2026-12-27): the new ending
+- **The song is a commercial recording** (`host/win/audio/party-song.m4a`: 42 to 56 s and 68.7 to 80.7 s of the file Xer bought). Fine for private play; replace it before publishing, like the two of M-037.
+- **The switch:** `NEW_ENDING` in shared/film.ts, false until the phones' and the TV's rendered films show the new beginning too. In development the TV's address `?ending=new` or `old` chooses.
+- **The old film is not touched from second 8.6 on** (he reads the bill): the new beginning lies before it, 33.4 s longer in all, and `scene.ts` hands the old shots their old time. Only the friends sit on the sofa until "Pff... bine", instead of dancing behind him.
+- **No new light.** The party is the kitchen's own baked light in the party's colour, the one key spotlight, and numbers in the people's measured light (`host/win/lamps.ts`, taken out of the losing scene). The colour takes 3.6 s for each change. The dots are worked out each frame against the room's walls, its big furniture and the people.
+- The kitchen's two hanging lamps are tied up under the ceiling for the party: they hang at 1.62 m, at the height of the faces. Two chairs are out of the way.
+- His blood and the possessed look go at the cut to his face (26 s), so nobody sees them vanish.
+- His face in the new beginning is one function (`his()` in `host/win/before.ts`), so that acted face motion can replace it.
+- Every movement is filmed (CMU, tools/moves/ending.mjs) or already the game's own. The arms of "Cheer" stop at 75° because the shirts tear above that.
+- M-159: arms are lifted out of the own and other trunks picture by picture (`host/win/clear.ts`): the filmed people are slimmer than ours and stood further apart. The four dance on the kitchen's real free floor (x 9.2 to 10.8), checked against furniture and walls.
+- M-159: the acted face (M-163, `sebi_lifts_head`) comes in the round after the rough film; `his()` in `host/win/before.ts` is its place.

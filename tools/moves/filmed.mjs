@@ -71,6 +71,28 @@ function hinge({ bones, rest }, side, i, turns) {
   shin.updateMatrixWorld(true);
   for (const bone of [thigh, shin]) { const all = turns.get(bone.name), last = q().fromArray(all, Math.max(0, i * 4 - 4)); if (i && bone.quaternion.dot(last) < 0) bone.quaternion.set(...bone.quaternion.toArray().map((n) => -n)); bone.quaternion.toArray(all, i * 4); }
 }
+/** Degrees an elbow folds, and past it no more. */
+const FOLD = 146;
+function unfold({ bones }, side, i, turns) {
+  const upper = bones[side + 'UpperArm'], lower = bones[side + 'LowerArm'], hand = bones[side + 'Hand'], q = () => new THREE.Quaternion();
+  const a = at(lower).sub(at(upper)).normalize(), b = at(hand).sub(at(lower)).normalize(), folded = a.angleTo(b) * 180 / Math.PI;
+  if (folded <= FOLD) return;
+  const less = q().setFromAxisAngle(a.clone().cross(b).normalize(), (FOLD - folded) * Math.PI / 180);
+  lower.quaternion.copy(upper.getWorldQuaternion(q()).invert().multiply(less).multiply(lower.getWorldQuaternion(q())));
+  lower.updateMatrixWorld(true);
+  const all = turns.get(lower.name), last = q().fromArray(all, Math.max(0, i * 4 - 4));
+  if (i && lower.quaternion.dot(last) < 0) lower.quaternion.set(...lower.quaternion.toArray().map((n) => -n));
+  lower.quaternion.toArray(all, i * 4);
+}
+/** A bone's turns evened out over `soft` pictures on either side: a suit's jumps, not the person's. */
+function even(all, soft) {
+  const was = all.slice(), q = new THREE.Quaternion(), sum = new THREE.Vector4(), count = all.length / 4;
+  for (let i = 0; i < count; i++) {
+    sum.set(0, 0, 0, 0);
+    for (let k = -soft; k <= soft; k++) { q.fromArray(was, THREE.MathUtils.clamp(i + k, 0, count - 1) * 4); sum.addScaledVector(new THREE.Vector4(q.x, q.y, q.z, q.w), soft + 1 - Math.abs(k)); }
+    sum.normalize().toArray(all, i * 4);
+  }
+}
 /** Degrees a hand may turn on its forearm. */
 const TURN = 75;
 function unwind({ bones, rest }, side, all) {
@@ -92,8 +114,9 @@ function unwind({ bones, rest }, side, all) {
  *  floor (a sandal deep in a squat: less, its tip turns up). `joints`: the film's own turns of a thigh and a hand about their length are
  *  not believed past what a joint does (deep down, the suit slides): the thigh is rolled to where its knee folds, a hand's turn on its
  *  forearm is made smaller, all of the clip alike.
+ *  `soft`: arms and hands evened out over so many pictures before and after.
  *  `spread`: both whole arms turned outwards (radians), for shoulders narrower than the person's; or `left`, `right`. `fps`: pictures of the film kept a second. `line`: the way to the other, in the film. `mirror`: left for right, and the other way round the line. */
-export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, fps = FPS, spread = 0, left = spread, right = spread, roll = false, floor, lies = false, joints = false, tip = .07 }) {
+export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, fps = FPS, spread = 0, left = spread, right = spread, roll = false, floor, lies = false, joints = false, soft = 0, tip = .07 }) {
   const it = await skeleton(model), y = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion().setFromAxisAngle(y, -line + Math.PI), scale = it.tall / (actor.tall - (floor ?? 0));
   const from = Object.fromEntries(Object.entries(BONES).map(([a, b]) => [mirror ? b.replace(/^(Left|Right)/, (s) => s === 'Left' ? 'Right' : 'Left') : b, a]));
   const order = []; it.root.traverse((bone) => { if (it.bones[bone.name] === bone && from[bone.name]) order.push(bone); });
@@ -134,7 +157,7 @@ export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mi
       bone.quaternion.toArray(all, i * 4);
       bone.updateMatrixWorld(true);
     }
-    if (joints) for (const side of ['Left', 'Right']) hinge(it, side, i, turns);
+    if (joints) for (const side of ['Left', 'Right']) { hinge(it, side, i, turns); unfold(it, side, i, turns); }
     lows.push(Math.min(...soles.map(([bone, sole]) => bone.localToWorld(sole.clone()).y)));
     hands.push(at(it.bones[mirror ? 'LeftHand' : 'RightHand']));
   }
@@ -144,6 +167,7 @@ export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mi
   if (floor !== undefined) lows.fill(lows[0]);
   if (lies) lows.fill(Math.min(...lows.slice(0, 5)));
   for (let i = 0; i < count; i++) { const near = lows.map((_, k) => Math.min(...lows.slice(Math.max(0, k - 2), k + 3))).slice(Math.max(0, i - 2), i + 3); way[i * 3 + 1] -= near.reduce((a, b) => a + b) / near.length / size; }
+  if (soft) for (const [bone, all] of turns) if (/Arm$|Hand$/.test(bone)) even(all, soft);
   if (joints) for (const side of ['Left', 'Right']) unwind(it, side, turns.get(side + 'Hand'));
   const doc = await io.read(join(repo, file)), root = doc.getRoot(), buffer = root.listBuffers()[0];
   for (const old of root.listAnimations()) if (old.getName() === name) { for (const x of [...old.listChannels(), ...old.listSamplers()]) x.dispose(); old.dispose(); }
