@@ -36,7 +36,7 @@ export const on = (level: number) => ({ z: -RUN * level + BALL, y: -RISE * level
 interface Shoe { flat: THREE.Quaternion; toes: THREE.Quaternion; /** Ankle and toe tip and heel from the ball, standing. */ ankle: THREE.Vector3; tip: number; heel: number; high: number; x: number }
 const SHOES = Object.fromEntries([A, S].map((F) => { F.reset(); F.root.updateMatrixWorld(true); return [F.who, Object.fromEntries(SIDES.map((s) => { const b = pos(F, s + 'Toes'), a = pos(F, s + 'Foot'); return [s, { flat: F.bones[s + 'Foot'].getWorldQuaternion(Q()), toes: F.bones[s + 'Toes'].getWorldQuaternion(Q()), ankle: a.sub(b), tip: .112, heel: -.2, high: b.y - .001, x: b.x }]; }))]; })) as Record<string, Record<Side, Shoe>>;
 /** Radians the heel is up (a shoe turned about its ball), as the pose has it. */
-const FWD = V(), pitchOf = (F: Fig, s: Side) => { const q = F.bones[s + 'Foot'].getWorldQuaternion(Q()).multiply(SHOES[F.who][s].flat.clone().invert()); FWD.set(0, 0, 1).applyQuaternion(q); return Math.atan2(-FWD.y, Math.hypot(FWD.x, FWD.z)); };
+const FWD = V(), pitchOf = (F: Fig, s: Side, yaw = 0) => { const q = F.bones[s + 'Foot'].getWorldQuaternion(Q()).multiply(SHOES[F.who][s].flat.clone().invert()); FWD.set(0, 0, 1).applyQuaternion(q); const a = Math.atan2(-FWD.y, FWD.x * Math.sin(yaw) + FWD.z * Math.cos(yaw)); return a < -2 ? a + 2 * Math.PI : a; };
 
 // ── The gait: contacts, and the filmed body between them ──
 export interface Step { t: number; foot: Side; z: number; y: number; /** 1: steps, 0: flat ground. */ w: number; x?: number; yaw?: number; /** When it leaves the ground (else: as in the film). */ off?: number; /** The hips over the ground there, and before (−) the ball. */ hip?: number; back?: number; /** The hips sideways, if not over that shoe. */ mid?: number }
@@ -60,7 +60,7 @@ export function gait(F: Fig, plan: Plan) {
   const raw = (g: number): P => { const { i, u } = at(g), c = clamp(u, -1, 1), w = mixn(st[i].w, st[i + 1].w, sm(u)), run = take(F, 'Sprint', phase(st[i].foot, c, sp), true); let p = run;
     if (w > 0) { const up = climbing(F, phase(st[i].foot, c, CLIMB)); p = mix(mix(run, up, w), run, 1 - w * .35, /Spine|Chest|Neck|Head|Shoulder|Arm|Hand/); }
     const bob = (run.h.y - sp.high) * (1 - w); p = { q: p.q, h: V(xs(g) + lane + p.h.x * .6, y(g) + bob, z(g)) }; const turn = yaw(g); if (turn) p = spun(p, Y, turn); return plan.body ? plan.body(g, p) : p; };
-  const has = new Map<number, Record<Side, { ball: THREE.Vector3; pitch: number }>>(), film = (g: number) => { const k = Math.round(g * 1e4); let r = has.get(k); if (!r) { put(F, raw(g)); r = Object.fromEntries(SIDES.map((s) => [s, { ball: pos(F, s + 'Toes'), pitch: pitchOf(F, s) }])) as any; has.set(k, r!); } return r!; };
+  const has = new Map<number, Record<Side, { ball: THREE.Vector3; pitch: number }>>(), film = (g: number) => { const k = Math.round(g * 1e4); let r = has.get(k); if (!r) { put(F, raw(g)); r = Object.fromEntries(SIDES.map((s) => [s, { ball: pos(F, s + 'Toes'), pitch: pitchOf(F, s, yaw(g)) }])) as any; has.set(k, r!); } return r!; };
   const off = (n: number) => { const s = st[n]; if (s.off !== undefined) return s.off; const next = st[n + 1]; return next ? mixn(s.t + Math.min(sp[s.foot + 'Down'], (next.t - s.t) * .8), next.t + .015, s.w) : 99; };
   const where = (s: Step, side: Side) => V(lane + (s.x ?? 0) + SHOES[F.who][side].x * .72, s.y + SHOES[F.who][side].high, s.z);
   const lifts = new Map<number, [number, number][]>();

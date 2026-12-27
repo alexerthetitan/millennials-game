@@ -1,0 +1,11 @@
+# M-166: chase 8, the stairs (a sketch)
+
+He comes up from below between floors 1 and 2. Alex only, the TV only; nothing in a game begins it yet (`Room.flight(player)` does, for the film).
+
+- Data: `shared/act4/chases.ts`: run (he is behind them from the first picture) → LIGHT or RUN, in slow motion → the upper flight, the toe against the landing → UP. Missed: down on the steps, UP once more. `DANGER.stairs`: three steps; RUN costs one, each miss one: the first miss never kills. LIGHT is only a place for it.
+- Place, cameras, black: `shared/act4/stage.ts`. Bodies: `shared/act4/stairs.ts`; a press comes when it comes, so the clock of a shot goes on from wherever the part before had got to (`on`).
+- The movement: free CMU clips laid on our bodies (`films.mjs`), joined on one clock (`plans.ts`, solver `scene.ts`), baked into `shared/act4/moves/<who>.glb`. To bake again: films first (`logs/m166/films`, not in git), then `GLTF=<tools/gltf> node tools/moves/stairs/bake.ts`.
+- Feet: every contact is planned (which shoe, which step, when). The shoe stands on its ball there and does not move; in the air it goes as filmed, lifted only where it would go through an edge. The filmed shoe's angle has to be read past the vertical (`pitchOf`), or the foot whips round in every stride.
+- He takes them by the waist with both hands, never by the hand or wrist; the picture goes black there. The shoulder (M-145) comes later.
+- `slow` on a `choose` is M-164's, copied word for word.
+- Not there: the other players, the way LIGHT, getting up after the second UP (`flee` borrows `over`), sounds, the rule that begins it.

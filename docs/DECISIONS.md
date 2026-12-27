@@ -1717,3 +1717,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - In act 3 the measured light of a spot is not what bodies are lit by, so there the room's switch decides (dark: all of it, lit: none).
 - A ghost's phone shows a filmed scene with the TV's light, without the glow it has for walking about in the dark.
 - Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
+
+## M-166: chase 8, the stairs, a sketch (2026-12-27)
+- Chosen by Claude, for Xer to judge: only the way RUN is filmed; one word, UP, for both presses; two steps at a time; a cut hides most of the turn on the half-landing.
+- Saved: the left palm on the landing and on they go; Sebi stops at the top. Missed twice: down with the knees on the first step and the palms on the landing, he bends over them, both hands on the waist, black.
+- The first miss does not kill (three steps: RUN costs one, each miss one).
