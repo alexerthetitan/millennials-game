@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { RoomId } from './level/apartment.ts';
 import { CAST, panes, shine, travel, type Pane } from './level/cast.ts';
 import { LIGHT } from './level/lighting.ts';
-import { AIR } from './level/look.ts';
+import { AIR, unlit } from './level/look.ts';
 
 export const SHAFTS = {
   /** How many times a ray is looked at. (How far in it goes: cast.ts.) */
@@ -103,7 +103,7 @@ export function createShafts(tv: boolean) {
       behind.copy(shown).multiplyScalar(blind);
       panes.forEach((pane, i) => {
         const here = !rooms || rooms.has(pane.room), on = AIR.value > 0 && here;
-        shine(pane, night, here ? (!night ? 1 : tv ? CAST.wall : gain) * (pane.room === 'kitchen' ? blind : 1) : 0);
+        shine(pane, night, here ? (!night ? 1 : tv ? CAST.wall : gain) * (pane.room === 'kitchen' ? blind : 1) : 0, unlit(pane.room));
         air.level[i] = on ? from.level * gain * AIR.value * (pane.room === 'kitchen' ? blind : 1) : 0;
         beams[i].visible = on && from.shown > 0 && !air.walls;
       });

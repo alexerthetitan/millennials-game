@@ -236,6 +236,8 @@ export const cameraNight = () => cameras && horrorLook && nightLook && !old;
 export const watched = (id: RoomId) => cameraNight() && darkLook.includes(id);
 /** M-115a: those lamps, in the flat as it is (Bunica's living room has its own light). */
 export const lampsOn = (id: RoomId) => cameraNight() && !theme && !darkLook.includes(id);
+/** M-148: acts 1-2, room `id` with its lamps off. */
+export const unlit = (id: RoomId) => !horrorLook && darkLook.includes(id);
 /** Of the light measured on the door leaves (their rooms' lamps on or off): act 3 has none, but on those cameras. */
 export const leafLight = () => rooms.some(({ id }) => lampsOn(id)) ? CAMERA_LIT.doors : 0;
 /** The look now: act 3 or not, and the rooms switched off. */

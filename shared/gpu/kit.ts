@@ -16,7 +16,7 @@ import type { ProbeBox } from '../level/probes.ts';
 import { VIEW, VIEW_NIGHT } from '../level/view.ts';
 import { leafLight, GLASS_NIGHT, AMBIENT, BEAM, BEAMS, BOUNCE, eyesNight, fill, LANTERN, LANTERN_ROOM, NIGHT_STUDIO, TONE, TORCH_ANGLE, type RoomLight } from '../level/look.ts';
 import { LIGHT } from '../level/lighting.ts';
-import { CAST, CAST_MAP, CAST_SOFT, CAST_TAPS, type RoomCast } from '../level/cast.ts';
+import { CAST, CAST_MAP, CAST_MIST, CAST_SOFT, CAST_TAPS, type RoomCast } from '../level/cast.ts';
 import { SCREEN, type RoomScreen } from '../level/screens.ts';
 import { live, shared, sharedBy } from './still.ts';
 import { EYES, torchLight, spread } from './torch.ts';
@@ -178,8 +178,16 @@ function windowCast(cast: RoomCast): AnyNode {
     const sum: AnyNode = float(0).toVar();
     (If as AnyNode)(light.b.greaterThan(0), () => {
       const p: AnyNode = castInto(cast).mul(vec4(positionWorld, 1)).xyz.toVar(), facing: AnyNode = (normalWorld as AnyNode).dot(castWay(cast)).negate().add(CAST.round).div(1 + CAST.round).toVar();
+      // By day: one lookup in the blurred copy (its first row is the lowest).
+      const { size, edge, least, fade, leak } = CAST.mist, whole = size + 2 * edge, near: AnyNode = p.xy.mul(size).add(edge).div(whole).clamp(.004, .996);
+      (If as AnyNode)(soft.x.lessThan(0).and(facing.greaterThan(0)).and(p.z.lessThan(1)), () => {
+        const seen: AnyNode = (texture(CAST_MIST.value, vec2(tile.x.add(near.x.mul(tile.y)), near.y)) as AnyNode).level(0).rg.toVar();
+        const past: AnyNode = p.z.sub(.5).sub(seen.r).max(0), varies: AnyNode = seen.g.sub(seen.r.mul(seen.r)).max(least);
+        const on = (at: AnyNode): AnyNode => smoothstep(-fade, fade, at.sub(.5).abs().negate().add(.5));
+        sum.assign(smoothstep(leak, 1, varies.div(varies.add(past.mul(past)))).mul(facing).mul(on(p.x)).mul(on(p.y)));
+      });
       const wide: AnyNode = soft.y.mul(p.z).mul(CAST.far).add(soft.x).div(CAST.size).toVar();
-      (If as AnyNode)(facing.greaterThan(0).and(p.z.lessThan(1)).and(p.x.sub(.5).abs().max(p.y.sub(.5).abs()).lessThan(wide.add(.5))), () => {
+      (If as AnyNode)(soft.x.greaterThan(0).and(facing.greaterThan(0)).and(p.z.lessThan(1)).and(p.x.sub(.5).abs().max(p.y.sub(.5).abs()).lessThan(wide.add(.5))), () => {
         for (const [x, y] of CAST_TAPS) {
           const q: AnyNode = p.xy.add(vec2(x, y).mul(wide)).toVar(), inside: AnyNode = step(vec2(0), q).mul(step(q, vec2(1)));
           // A picture taken here has its first row at the top.
