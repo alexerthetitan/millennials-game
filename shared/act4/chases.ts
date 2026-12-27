@@ -13,7 +13,7 @@ export const RAIL_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts: {
   held: { do: 'choose', ticks: 60, ways: [{ word: 'jump', to: 'jump' }, { word: 'pull', to: 'pull' }], silent: 1 },
   jump: { do: 'press', ticks: 1, word: 'jump', marks: [[26], [30], [24]], next: 'leap', missed: 'down', slow: true },
   pull: { do: 'press', ticks: 1, word: 'pull', marks: [[26], [30], [24]], next: 'leap', missed: 'down', slow: true },
-  leap: { do: 'watch', ticks: 30, next: 'away' },
+  leap: { do: 'watch', ticks: 26, next: 'away' },
   // The first miss does not kill: down on the steps, and one more try.
   down: { do: 'press', ticks: 1, word: 'pull', marks: [[44], [48], [42]], next: 'leap', slow: true },
   taken: { do: 'watch', ticks: 46, next: 'away' },

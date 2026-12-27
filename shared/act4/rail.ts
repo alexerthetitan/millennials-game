@@ -29,6 +29,8 @@ const DROPS = [2.45, 2.85] as const, LIES = { x: -.62, z: 1.75 };
 const HOLDS = TAKEN + .02, LYING = TAKEN - .02;
 /** How his hand lies: the palm from above, the fingers over to the far side. In the house's directions. */
 const GRIP = { slant: .95, palm: [0, -1, -.3], over: [0, -.2, -1] } as const;
+/** The same once the leg comes through the bars toward him. */
+const HAULS = { slant: .6, over: [.9, -.2, -.5] } as const;
 
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), palmAt = new THREE.Vector3();
 /** Two clips of the same bones as one: `share` of the second, each at its own second. */
@@ -70,8 +72,9 @@ export function createRailBodies(clip: (who: Catcher, name: string) => SlapClip 
     const his = pose('sebi', sebi), theirs = you && pose(it.who, you);
     if (!his || !theirs) return undefined;
     const holds = smooth((g - SHUTS[0]) / (SHUTS[1] - SHUTS[0])) * (it.part === 'leap' ? 1 - smooth((g - OPENS[0]) / (OPENS[1] - OPENS[0])) : 1);
+    const haul = it.part === 'taken' ? smooth(sec / .5) : 0;
     const stat = it.part === 'taken' ? 0 : it.part === 'down' ? 1 - smooth((g - DROPS[0]) / (DROPS[1] - DROPS[0])) : 1;
-    return { victim: it.who, sebi: his, caught: theirs, gathers: holds, stat, ...(holds > 0 ? { clasp: { closed: holds, along: HOLDS + (LYING - HOLDS) * (it.part === 'taken' ? 1 : it.part === 'down' ? smooth((g - DROPS[0]) / (DROPS[1] - DROPS[0])) : 0), ...GRIP } as Clasping } : {}) };
+    return { victim: it.who, sebi: his, caught: theirs, gathers: holds, stat, ...(holds > 0 ? { clasp: { closed: holds, along: HOLDS + (LYING - HOLDS) * (it.part === 'taken' ? 1 : it.part === 'down' ? smooth((g - DROPS[0]) / (DROPS[1] - DROPS[0])) : 0), ...GRIP, ...(it.part === 'taken' ? { slant: GRIP.slant + (HAULS.slant - GRIP.slant) * haul, over: GRIP.over.map((v, i) => v + (HAULS.over[i] - v) * haul) as [number, number, number] } : {}) } as Clasping } : {}) };
   };
 }
 

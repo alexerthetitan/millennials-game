@@ -26,7 +26,7 @@ const EYES: Record<string, Eye> = {
   // His hand on the leg, and his face between the bars.
   jump: { key: 'hand', at: [-.78, 1.24, .5], to: [-.1, .9, .02], fov: 44, end: { over: 1.2, fov: 38 } },
   pull: { key: 'hand', at: [-.78, 1.24, .5], to: [-.1, .9, .02], fov: 44, end: { over: 1.2, fov: 38 } },
-  leap: { key: 'leap', at: [-1.2, .62, 3.6], to: [-.3, 1.05, .7], fov: 50, end: { over: .9, to: [-.35, 1, 1.4], fov: 54 } },
+  leap: { key: 'leap', at: [-1.2, .62, 3.6], to: [-.3, 1.05, .7], fov: 50, end: { over: .9, at: [-1.24, .8, 3.85], to: [-.4, 1.2, 1.5], fov: 58 } },
   down: { key: 'low', at: [-1, .42, 2.9], to: [-.2, .98, .5], fov: 48, end: { after: .1, over: 1, to: [-.2, .62, .5], fov: 41 } },
   taken: { key: 'low', at: [-1, .42, 2.9], to: [-.2, .62, .5], fov: 42, end: { over: 2.2, to: [-.15, .75, .3], fov: 38 } },
 };
