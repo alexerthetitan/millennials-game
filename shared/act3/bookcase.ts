@@ -12,8 +12,7 @@ import type { SlapPose } from '../players/slapping.ts';
 import { createStruggling } from '../players/struggling.ts';
 import type { Handwork } from '../characters/arms.ts';
 import { DOORWAY, tiltIn } from './film.ts';
-import { cutsBy } from '../act2/stage.ts';
-import { DRAG_CUT, GRIP, PAIR } from './stage.ts';
+import { GRIP, PAIR } from './stage.ts';
 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a: number, b: number, w: number) => a + (b - a) * w;
@@ -150,9 +149,7 @@ export function createBookcase(clip: Clip) {
       }
       case 'dragged': {
         wreck = { tilt: before * (1 - ramp(t, 0, .4)) };
-        // Its film has a cut: with the camera's, and nothing drawn of the way between the two.
-        const film = cutsBy(it, state.tick, DRAG_CUT) ? Math.max(t, DRAG_CUT) : Math.min(t, DRAG_CUT - 1 / 30);
-        return both(onward(pose(it.who, 'Drag', film, you), it.who, left.you), onward(pose('sebi', 'Drag_' + it.who, film, sebi), 'sebi', left.him, .3));
+        return both(onward(pose(it.who, 'Drag', t, you), it.who, left.you), onward(pose('sebi', 'Drag_' + it.who, t, sebi), 'sebi', left.him, .3));
       }
       case 'grabbed': case 'torn': wreck = { tilt: DOWN, mess: 9 }; return pair(PAIR[it.part]);
       // Down the hall they run as they always do.

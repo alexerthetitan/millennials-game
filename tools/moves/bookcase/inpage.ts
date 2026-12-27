@@ -73,6 +73,11 @@ export async function inPage({ root, scenePath, who, pullL, heave, crash, pairA,
     // The wrist as the check reads it: bent, to the side, twisted; and how far the back is off upright.
     A.wrist = (s: string) => { const H = s + 'Hand', inv = R0[H].clone().invert(), of = (n: string) => P0[s + n].clone().sub(P0[H]).applyQuaternion(inv), f = of('MiddleProximal').normalize(), a = of('IndexProximal').sub(of('LittleProximal')); a.addScaledVector(f, -a.dot(f)).normalize(); const p = f.clone().cross(a).normalize(), w = bones[H].getWorldPosition(V()).sub(bones[s + 'LowerArm'].getWorldPosition(V())).normalize().applyQuaternion(wq(H).invert());
       const D = delta(H, s + 'LowerArm'), f0 = P0[H].clone().sub(P0[s + 'LowerArm']).normalize(), tw = 2 * Math.atan2(V(D.x, D.y, D.z).dot(f0), D.w) * DEG; return [Math.atan2(-w.dot(p), w.dot(f)) * DEG, asin(-w.dot(a)), tw > 180 ? tw - 360 : tw < -180 ? tw + 360 : tw]; };
+    /** The pose the other way round: left is right. Filmed movement stays filmed; it only takes the other arm. */
+    A.mirror = () => { const flip = (D: Any) => Q().set(D.x, -D.y, -D.z, D.w), other = (n: string) => n.startsWith('Left') ? 'Right' + n.slice(4) : n.startsWith('Right') ? 'Left' + n.slice(5) : n, list: [string, string | undefined, Any][] = [], turned = holder.getWorldQuaternion(Q());
+      bones.Hips.traverse((b: Any) => { if (!R0[b.name] || bones[b.name] !== b) return; let p = b.parent; while (p && !(R0[p.name] && bones[p.name] === p)) p = p.parent; list.push([b.name, p?.name, flip(p ? delta(b.name, p.name) : turned.clone().invert().multiply(wq(b.name)).multiply(R0[b.name].clone().invert()))]); });
+      const at = holder.worldToLocal(bones.Hips.getWorldPosition(V())); at.x *= -1; bones.Hips.position.copy(bones.Hips.parent.worldToLocal(holder.localToWorld(at)));
+      for (const [n, p, D] of list) { const o = other(n); if (p) set(o, other(p), D); else put(o, turned.clone().multiply(D).multiply(R0[o])); } holder.updateMatrixWorld(true); };
     A.done = () => { holder.updateMatrixWorld(true); A.ease(); settle(); };
     return A; };
   const pr = g.__players.get(who).rig;

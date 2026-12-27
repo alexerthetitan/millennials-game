@@ -13,11 +13,14 @@ import { timeline } from '../shared/interpolation.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import type { SlapClip } from '../shared/players/slaps.ts';
 import { act2Eye, SCENES } from '../shared/act2/stage.ts';
+import { PAIR } from '../shared/act3/stage.ts';
 import { HZ, type Character, REDROOM } from '../shared/constants.ts';
 import { CASE_DOWN, furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
+import { OVER, within } from '../shared/level/clearance.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { besideCase, blocked, caseLies, distanceTo, freeNear, hideSpots, move, onCase } from '../shared/level/motion.ts';
 import { chaseWords } from '../shared/strings.ro.ts';
+import { clips, pathOf, skeleton } from './clip-path.ts';
 
 useLayout(readLayout('public/levels/apartment-layout.json'));
 
@@ -334,4 +337,17 @@ test('nobody is drawn in their new place before the picture cuts to it; a step i
   assert.equal(between('grabbed', 6), 7);
   assert.equal(between('grabbed', 5), 7);
   assert.ok(Math.abs(between('gone', 7.2) - 7.1) < .06, String(between('gone', 7.2)));
+});
+
+test('in the hall no wall, door or wardrobe cuts through either of them while he drags them, whoever they are', async () => {
+  const points = [['Head', .12], ['Head', 0], ['LeftHand', 0], ['RightHand', 0], ['LeftLowerArm', 0], ['RightLowerArm', 0], ['LeftFoot', 0], ['RightFoot', 0]] as const;
+  const sebi = skeleton('shared/sebi/phone/sebi.glb'), his = await clips('shared/act3/moves/sebi.glb');
+  for (const who of ['alex', 'klax', 'rada', 'marica'] as const) for (const part of ['grabbed', 'torn'] as const) {
+    const { x, z, yaw } = PAIR[part], till = CHASES.bookcase.parts[part].ticks / HZ;
+    const paths = [pathOf(skeleton(`shared/players/tv/${who}.glb`), await clips(`shared/act3/moves/${who}.glb`), 'BookPair', 0, till, points), pathOf(sebi, his, 'BookPair_' + who, 0, till, points)];
+    for (const [i, path] of paths.entries()) for (const { t, left, ahead } of path) {
+      const at = { x: x + Math.cos(yaw) * left + Math.sin(yaw) * ahead, z: z - Math.sin(yaw) * left + Math.cos(yaw) * ahead };
+      assert.ok(within(at, 'hall') && !blocked(at, ['gaming:case'], .05, OVER), `${part}, ${i ? 'Sebi with ' + who : who} at ${t.toFixed(2)} s: ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`);
+    }
+  }
 });
