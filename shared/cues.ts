@@ -1,6 +1,7 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
 import { hunting } from './moment.ts';
+import { HEARD } from './roachman/chases.ts';
 import { CUTS, runAt, SQUAT, VERMIN } from './vermin.ts';
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
 import { FILM } from './possessed.ts';
@@ -259,8 +260,13 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-128: how a press went; and torn loose.
   if (it?.kind === 'chase') {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
-    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
+    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? it.id === 'roachman' ? 'brushOff' : 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
+    // M-167: their steps and the cockroaches.
+    if (it.id === 'roachman') {
+      const had = prior?.at === it.at ? before.tick - it.at : -1, has = now.tick - it.at;
+      for (const [what, ticks] of Object.entries(HEARD[it.part] ?? {}) as [SoundName, readonly number[]][]) if (ticks.some((at) => had < at && has >= at)) add(what, what === 'footstep' ? .7 : .9);
+    }
     // M-131: over the coffee table.
     if (it.part === 'falls' && now.sebi) {
       const had = prior?.part === 'falls' ? before.tick - prior.at : -1, has = now.tick - it.at;

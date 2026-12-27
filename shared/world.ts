@@ -338,13 +338,18 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   }
   /** M-110: the torch in each hand that is drawn, once the bodies stand, and on a player's page what the others' light up, as far
    *  as the wall in front of each; one's own is the beam above. The cameras have the light of whoever is in the room (showRoom). */
-  function shine(state: Snapshot, bodies: ReadonlyMap<Character, { x: number; z: number; yaw: number }>, me?: Character) {
+  function shine(state: Snapshot, bodies: ReadonlyMap<Character, { x: number; z: number; yaw: number }>, me?: Character, scene?: { victim: Character; torch?: { level: number; x: number; z: number; to: THREE.Vector3 } }) {
     BEAM.count.value = 0;
     const puzzle = state.stairs?.puzzle;
     for (const it of state.players) {
       const body = bodies.get(it.character), rig = models.get(it.character)?.rig, n = BEAM.count.value;
       // (M-115a: both hands on the thermostat, M-115b: or behind them, on the door; its cone would lie over Sebi in the picture.)
       const on = horror && body && shines(it) && state.moment?.who !== it.character && state.moment?.kind !== 'door';
+      if (rig && body && scene?.torch && scene.victim === it.character) {
+        // M-167: in their fist, on the man of cockroaches.
+        const { level, to, ...here } = scene.torch; rig.root.updateWorldMatrix(true, true);
+        handlamps.follow(it.character, rig, { turn: 0, to, level, busy: false, air: ({ x, z }, far, wide) => airOf(here, { x, z, yaw: Math.atan2(x - to.x, z - to.z) }, state.closed, far, wide) }); continue;
+      }
       if (!on) { if (rig) handlamps.follow(it.character, rig); continue; }
       const at = { x: body.x, z: body.z, yaw: it.character === me ? body.yaw : it.yaw }, { reach, area, leaves } = beamOf(at, state.closed);
       // (Hers go out for whoever is in her room, on the cameras too.)
@@ -827,7 +832,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     hammering.carry(smith, smith && smith !== me ? models.get(smith)?.rig : undefined);
     // M-106: her hand on somebody's throat, once both bodies stand.
     stairs?.parlour.seize(state.players, (who) => { const { group } = characters.get(who)!; return group.visible ? models.get(who)?.rig : undefined; }, eye, me);
-    shine(state, bodies, me);
+    shine(state, bodies, me, roaches);
     if (film) npc.group.visible = false;
     const itchy = state.vermin?.brush?.who, crawled = itchy && characters.get(itchy)!.group;
     if (crawled) crawled.updateMatrixWorld(true);

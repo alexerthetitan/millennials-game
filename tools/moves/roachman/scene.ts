@@ -55,6 +55,9 @@ const at = (list: P[]) => list.at(-1)!.h; console.log('meet ends', meet.at(-1)!.
 const out = part([{ at: 0, clip: 'Brush', from: 6 }, { at: .1, clip: 'Sprint', rate: PACE, from: 0, fade: .25 }], 1.2, V());
 const down = part([{ at: 0, clip: 'Brush', from: 6 }, { at: .05, clip: 'Down', from: .35, rate: 1.15, fade: .35 }], 3, V());
 const PARTS: [string, P[]][] = [['RoachMeet', meet], ['RoachLight', light], ['RoachThrough', through], ['RoachOut', out], ['RoachDown', down]];
+/** The torch in the right hand: the fist of the filmed hammer, the wrist too while the arm is up with it; let go of once the camera has cut to the door. */
+const FIST = ['Index', 'Thumb'].flatMap((f) => ['Proximal', 'Intermediate', 'Distal'].map((b) => `Right${f}${b}`)); A.reset(); const loose = FIST.map((b) => A.bones[b].quaternion.clone()); A.play('Hammer', .3); const grip = FIST.map((b) => A.bones[b].quaternion.clone()), wrist = A.bones.RightHand.quaternion.clone();
+for (const [name, list] of [['', meet], ['light', light], ['through', through]] as const) list.forEach((p, i) => { const t = i / FPS, hold = name ? 1 - sm((t - .97) / .25) : 1; FIST.forEach((b, k) => { p.q[b] = loose[k].clone().slerp(grip[k], hold); }); if (name === 'light') p.q.RightHand.slerp(wrist, sm((t + .05) / .2) * (1 - sm((t - .8) / .25))); });
 /** The floor under the lower shoe: a fade lifts or sinks both. */
 const soles = A.parts.map((q) => Uint32Array.from(q.dom.flatMap((d: string, i: number) => /Foot|Toes/.test(d) ? [i] : [])));
 for (const [name, list] of PARTS) { const lows = list.map((p) => { put(p); A.settle(); A.skin(soles); let low = 9; A.parts.forEach((q, k) => { for (const i of soles[k]) low = Math.min(low, q.out[i * 3 + 1]); }); return low; });
@@ -66,7 +69,7 @@ for (const [name, list] of PARTS) { const lows = list.map((p) => { put(p); A.set
 { const from = through[0].h.z, k = (light.at(-1)!.h.z - from) / (through.at(-1)!.h.z - from); for (const p of through) p.h.z = from + (p.h.z - from) * k; }
 const way = Object.fromEntries(PARTS.map(([name, list]) => [name, list.flatMap((p) => [+p.h.x.toFixed(3), +p.h.z.toFixed(3)])]));
 mkdirSync('shared/roachman/moves', { recursive: true });
-await write('shared/roachman/moves/alex.glb', PARTS.map(([name, list]) => [name, { hips: list.map((p) => [0, p.h.y, 0]), q: Object.fromEntries(NAMES.map((b) => [b, list.map((p) => p.q[b].toArray())])) }]));
+await write('shared/roachman/moves/alex.glb', PARTS.map(([name, list]) => [name, { hips: list.map((p) => [0, p.h.y, 0]), q: Object.fromEntries(Object.keys(list[0].q).map((b) => [b, list.map((p) => p.q[b].toArray())])) }]));
 // The tall man: joints only, millimetres, from where he stands at the start. And the player's, going down, for what covers them.
 const JOINTS = ['Hips', 'Spine', 'UpperChest', 'Neck', 'Head', ...['Left', 'Right'].flatMap((s) => ['UpperArm', 'LowerArm', 'Hand', 'MiddleDistal', 'UpperLeg', 'LowerLeg', 'Foot', 'Toes'].map((b) => s + b))];
 const EVERY = 15, points = (F: Fig) => JOINTS.flatMap((b) => pos(F, b).toArray().map((v) => Math.round(v * 1000)));

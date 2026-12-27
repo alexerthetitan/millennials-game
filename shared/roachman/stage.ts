@@ -33,7 +33,7 @@ export function roachEye(it: ChaseView, tick = it.at) {
   const t = Math.max(0, tick - it.at) / HZ, list = EYES[it.part] ?? EYES.stands, eye = list.find((e) => e.till === undefined || t < e.till) ?? list[list.length - 1], { key, at, to, fov, beam, end } = eye;
   const u = end ? Math.max(0, Math.min(1, (t - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const [x, y, z] = at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = to.map((v, i) => mix(v, end?.to?.[i]));
-  return { feed: 'hall' as RoomId, key: 'roachman:' + key, x, y, z, tx, ty, tz, fov: mix(fov, end?.fov), ...beam === undefined ? {} : { light: 1 + 1.6 * Math.max(0, Math.min(1, (t - beam) / .12)) } };
+  return { feed: 'hall' as RoomId, key: 'roachman:' + key, x, y, z, tx, ty, tz, fov: mix(fov, end?.fov), ...beam === undefined ? {} : { light: 1 + .5 * Math.max(0, Math.min(1, (t - beam) / .12)) } };
 }
 /** He is far from the film's light in the shots through the hall: so much brighter there, or he is black before a dark door. */
 export const shines = (key: string) => key.endsWith('behind') || key.endsWith('hall') ? 3.4 : 1;

@@ -7,6 +7,12 @@ export type RoachWord = 'tap';
 
 /** Ticks into `brush` at which the door gives, and into `out` at which it falls shut behind them. */
 export const DOOR = { gives: 70, shuts: 11 } as const;
+/** What is heard on the server's ticks of a part: their feet as they come down (tools/moves/roachman), the rustle once he has been seen, never before. */
+export const HEARD: Readonly<Record<string, Readonly<Partial<Record<'footstep' | 'bugRustle' | 'dropThud', readonly number[]>>>>> = {
+  run: { footstep: [3, 9, 13, 18, 25, 34, 44], bugRustle: [22, 42, 62] }, stands: { bugRustle: [4, 24, 44] },
+  light: { footstep: [14, 16, 19, 26, 32, 41], bugRustle: [5, 24] }, through: { footstep: [8, 11, 18, 27], bugRustle: [11, 28] },
+  brush: { bugRustle: [6, 26, 46, 66, 86] }, out: { footstep: [5, 10, 16, 21], dropThud: [27], bugRustle: [28] }, taken: { bugRustle: [4, 18, 32, 46], dropThud: [18] },
+};
 export const ROACH_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts: {
   // To the front door; they come out of the cracks and pile up before it. Slow once he stands there and lifts his head.
   run: { do: 'watch', ticks: 78, next: 'stands', slow: [52, 75] },
