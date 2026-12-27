@@ -35,7 +35,7 @@ import { createTvs } from './tvs.ts';
 import { createPc } from './pc.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
-import { createCatchClips, createSlapClips } from './players/slaps.ts';
+import { createCatchClips, createRoachClips, createSlapClips } from './players/slaps.ts';
 import { createAside, freeOf, createCatching, over } from './players/catching.ts';
 import { createEarHold } from './players/earhold.ts';
 import { after, createEarWalk } from './players/earwalk.ts';
@@ -47,6 +47,8 @@ import { CHAIR_FELL, CHAIR_LIES, chairSettles, createWrestling } from './players
 import { createRugLight } from './act2/rug.ts';
 import { createStruggling } from './players/struggling.ts';
 import { createDoorBodies } from './act2/bodies.ts';
+import { createRoachBodies, createRoachMan } from './roachman/bodies.ts';
+import { roachChase } from './roachman/stage.ts';
 import { createRaceBodies } from './act2/racing.ts';
 import { act2, clothAt, COFFEE_TABLE, goesIn, hisEyes, seenHiding, tableAt } from './act2/stage.ts';
 import { shotOf, type Shot } from './moment.ts';
@@ -192,6 +194,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const feelings = createFeelings();
   // M-061: and Sebi's, once useCatches() was called.
   let noCatch: (() => void) | undefined;
+  // M-167: the tall man of cockroaches.
+  const roachClips = createRoachClips(), roachBodies = createRoachBodies((who, name) => roachClips.clip(who, name) ?? catchClips.clip(who, name)), roachMan = createRoachMan(!security);
+  scene.add(roachMan.group);
   const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), aside = createAside(), earWalk = createEarWalk(catchClips.clip), earHold = createEarHold(catchClips.clip), wrestling = createWrestling(catchClips.clip), struggling = createStruggling(catchClips.clip), doorBodies = createDoorBodies(catchClips.clip), raceBodies = createRaceBodies(catchClips.clip);
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
   const hammering = createHammering(), saxing = createSaxing(), handlamps = createHandlamps(CHARACTERS);
@@ -713,6 +718,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-072: by the ear, and whatever led to it over that until it has faded.
     filmed = security && !!shotOf(state, state.tick, true);
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
+    if (state.phase === 'playing' && state.act === 3) { roachMan.want(); for (const { character } of state.players) roachClips.want(character); }
+    const roaches = roachBodies(state, roundNow(), drawnAt);
+    roachMan.update(roaches);
+    if (roaches) npc.group.visible = false;
     const wrestle = wrestling(state, roundNow(), drawnAt), struggle = struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
     // M-140: past an open leaf he keeps to one side.
     const off = sebi && !sebi.ceiling && !onStairs(sebi) ? aside(sebi, state.closed, roundNow()) : undefined, share = off ? freeOf(had) : 0;
@@ -764,7 +773,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const drawn = !!sebi && npc.group.visible && sebiModel?.ready;
     reactions.update(state, roundNow(), drawn ? { head: sebiModel!.headPoint(brow), hands: sebiModel!.holdPoint(handsAt), has: sebiModel!.has, yaw: sebi.yaw } : undefined);
     locations.clear();
-    const duo = state.moment?.kind === 'chase' && act2(state.moment) ? state.moment : undefined;
+    const duo = state.moment?.kind === 'chase' && (act2(state.moment) || roachChase(state.moment)) ? state.moment : undefined;
     const bodies = new Map<Character, { x: number; z: number; yaw: number }>();
     const own = me && state.players.find((p) => p.character === me);
     self = me && own && eyeRoom && mirrors.some((mirror) => mirror.room === eyeRoom) && !own.hidden && !own.ghost
@@ -823,6 +832,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const itchy = state.vermin?.brush?.who, crawled = itchy && characters.get(itchy)!.group;
     if (crawled) crawled.updateMatrixWorld(true);
     critters?.crawlOver(state, crawled && crawled.visible && itchy !== me ? models.get(itchy)?.rig?.bones : undefined);
+    if (roaches) { const { group } = characters.get(roaches.victim)!; if (group.visible) { group.updateMatrixWorld(true); roachMan.crawl(roaches, models.get(roaches.victim)?.rig?.bones); } }
     /** M-038: the model does what the snapshot says. */
     function embody(player: Snapshot['players'][number], at: { x: number; z: number; yaw: number; still?: boolean }) {
       const actor = models.get(player.character);
@@ -833,7 +843,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       actor.update(player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? door ? LIFT.film : shot ? LIFT.scene : LIFT.ghost : 0,
         ...(shot ? { fill: LIFT.fill } : {}), grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
-        slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : itch?.who === player.character ? itch.pose : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
+        slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : roaches?.caught && roaches.victim === player.character ? roaches.caught : itch?.who === player.character ? itch.pose : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
       saxing.follow(player.character, actor.rig, !!player.items?.includes('saxofon'), now);
       // M-115a: from the table it goes where the hand goes that has closed on it, and only then between both.
@@ -1372,6 +1382,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     red?.dispose();
     stairs?.dispose();
     critters?.dispose();
+    roachMan.dispose();
     washer?.dispose();
     curtains?.dispose();
     airing?.dispose();

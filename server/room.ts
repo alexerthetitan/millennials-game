@@ -14,6 +14,8 @@ import { Chase } from './chase.ts';
 import { Act2 } from './act2.ts';
 import { ACT2, LIGHT_OFF, TURNED } from '../shared/act2/chases.ts';
 import { act2, SCENES } from '../shared/act2/stage.ts';
+import { DOOR as ROACH_DOOR } from '../shared/roachman/chases.ts';
+import { PLACE as ROACH_PLACE, roachChase } from '../shared/roachman/stage.ts';
 import { Door } from './door.ts';
 import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
@@ -1806,7 +1808,7 @@ export class Room {
     const now = this.round.elapsed, player = [...this.sessions.values()].find((s) => s.character === it.who);
     // A page that was loaded anew is there once it sends again, and has had a second to draw the flat.
     if (player && !(player.socket && player.input)) this.drawing = HZ; else if (this.drawing) this.drawing--;
-    if (player && !it.tick(now, !this.drawing)) { this.act2Plays(it, player); return; }
+    if (player && !it.tick(now, !this.drawing)) { this.act2Plays(it, player); this.roachPlays(it); return; }
     this.moment = undefined;
     this.drawing = 0;
     this.moments.note(now, 'chase');
@@ -1814,6 +1816,7 @@ export class Room {
     this.back = undefined;
     if (it.id === 'struggle') this.sebi?.struggled(!player || !it.dead);
     else if (act2(it)) this.act2Ends(it, player);
+    else if (roachChase(it)) this.roachEnds(it, player);
     else if (player && it.dead) this.lose(player);
     // (A struggle has no entry of its own: whoever is in the red room keeps theirs.)
     if (it.id !== 'struggle') this.deaths.over();
@@ -1851,6 +1854,28 @@ export class Room {
     if (view.part === 'valve' && now - view.at === TURNED.on || view.part === 'past' && now - view.at === TURNED.off) this.act2Turns(view.part, view.who);
     if (view.part === 'falls' && now === view.at) sebi.tumble(now, him.yaw);
     else if ((view.part === 'falls' || view.part === 'valve') && view.waits) sebi.lies();
+  }
+  // ── M-167: chase 9, the tall man made of cockroaches (shared/roachman). A sketch: no rule of the game begins it yet ──────────
+  /** They run for the front door, and he piles up before it. False: something else has the screens. */
+  roachman(player: Session) {
+    if (!this.chase('roachman', player)) return false;
+    player.pose = { ...player.pose, ...ROACH_PLACE };
+    player.act = undefined;
+    return true;
+  }
+  private frontGave = false;
+  /** The front door gives as the last ring closes, and falls shut behind them. */
+  private roachPlays(it: Chase) {
+    const view = it.view(), t = this.round.elapsed - view.at;
+    if (!roachChase(view)) return;
+    if (view.part === 'brush' && t === ROACH_DOOR.gives && !this.closed.includes(FRONT_OPEN)) { this.closed = [...this.closed, FRONT_OPEN]; this.frontGave = true; }
+    if (view.part === 'taken' || view.part === 'out' && t >= ROACH_DOOR.shuts) this.frontShut();
+  }
+  private frontShut() { if (this.frontGave) { this.frontGave = false; this.closed = this.closed.filter((id) => id !== FRONT_OPEN); } }
+  private roachEnds(it: Chase, player: Session | undefined) {
+    this.frontShut();
+    if (player && it.dead) this.lose(player);
+    if (this.sebi) this.sebi.leaveBe(it.who, this.round.elapsed + ACT2.spareTicks);
   }
   /** The radiator is whose way it was. */
   private act2Turns(part: string, who: Character) {

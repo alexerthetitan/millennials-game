@@ -1,0 +1,75 @@
+// M-167: the player's side of chase 9 as clips (30 a second), and the tall man's joints. Filmed pieces joined; nothing is posed by hand.
+// Model space, looking along +z (to the front door). The way through the hall is taken off the hips into `way`, so that the body stands where the
+// snapshot's clock has it (shared/roachman/stage.ts). Run: node --disable-warning=ExperimentalWarning tools/moves/roachman/scene.ts [sheet]
+import { figure, draw, sheet, type Fig } from './figure.ts'; import * as THREE from 'three'; import { mkdirSync, writeFileSync } from 'node:fs'; import { write } from './write.mjs';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), sm = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); }, FPS = 30;
+type P = { q: Record<string, THREE.Quaternion>; h: THREE.Vector3 };
+const A = await figure('alex'), S = await figure('sebi');
+const NAMES = Object.keys(A.rest).filter((b) => /^(Hips|Spine|Chest|UpperChest|Neck|Head|(Left|Right)(Shoulder|UpperArm|LowerArm|Hand|UpperLeg|LowerLeg|Foot|Toes))$/.test(b));
+/** At the push-off the film loses a foot for some frames (it spins round): from the last good frame to the next one instead. */
+const FEET: Record<string, Map<string, THREE.Quaternion[]>> = {};
+for (const clip of ['Stop', 'Back', 'Down']) { FEET[clip] = new Map(); for (const b of ['LeftFoot', 'RightFoot', 'LeftToes', 'RightToes']) { const n = Math.floor(A.clips.get(clip).len * FPS), q: THREE.Quaternion[] = []; for (let i = 0; i <= n; i++) { A.reset(); A.play(clip, i / FPS); q.push(A.bones[b].quaternion.clone()); }
+  const home = A.rest[b].q, bad = q.map((x, i) => x.angleTo(home) > 1.05 || !!i && x.angleTo(q[i - 1]) > .7), wide = bad.map((_, i) => bad.slice(Math.max(0, i - 1), i + 2).some(Boolean));
+  for (let i = 0; i <= n; i++) if (wide[i]) { let a = i, z = i; while (a >= 0 && wide[a]) a--; while (z <= n && wide[z]) z++; q[i] = a < 0 ? z > n ? home.clone() : q[z].clone() : z > n ? q[a].clone() : q[a].clone().slerp(q[z], (i - a) / (z - a)); } FEET[clip].set(b, q); } }
+/** Its line through the hall is a little off his front. */
+const SPIN: Record<string, number> = { Stop: -.15, Back: .36 };
+const take = (clip: string, t: number, loop = false): P => { A.reset(); A.play(clip, t, 1, undefined, loop);
+  for (const [b, q] of FEET[clip] ?? []) { const x = Math.max(0, Math.min(q.length - 1.001, t * FPS)), i = Math.floor(x); A.bones[b].quaternion.copy(q[i]).slerp(q[Math.min(q.length - 1, i + 1)], x - i); }
+  if (SPIN[clip]) { const y = new THREE.Quaternion().setFromAxisAngle(V(0, 1), SPIN[clip]); A.bones.Hips.quaternion.premultiply(y); A.bones.Hips.position.applyQuaternion(y); } return { q: Object.fromEntries(NAMES.map((b) => [b, A.bones[b].quaternion.clone()])), h: A.bones.Hips.position.clone() }; };
+const put = (p: P) => { A.reset(); for (const b in p.q) A.bones[b].quaternion.copy(p.q[b]); A.bones.Hips.position.copy(p.h); A.root.updateMatrixWorld(true); };
+const pos = (F: Fig, b: string) => F.bones[b].getWorldPosition(V());
+const long = (clip: string) => A.clips.get(clip).len;
+/** How fast a clip on the spot runs over the ground: the foot that is down goes back as fast. */
+const speed = (clip: string) => { const L = long(clip), all: { y: number; v: number }[] = []; for (let i = 0; i < 60; i++) for (const s of ['Left', 'Right']) { put(take(clip, i * L / 60, true)); const a = pos(A, s + 'Toes'); put(take(clip, i * L / 60 + .01, true)); all.push({ y: a.y, v: (a.z - pos(A, s + 'Toes').z) / .01 }); } const low = Math.min(...all.map((x) => x.y)), v = all.filter((x) => x.y < low + .02).map((x) => x.v).sort((x, y) => x - y); return v[v.length >> 1]; };
+const RUN = speed('Sprint'), LOOP = long('Sprint'); console.log('sprint', RUN.toFixed(2), 'm/s', LOOP.toFixed(3), 's');
+const UPPER = /Chest|Shoulder|Arm|Hand|Neck|Head/;
+/** One piece: from `at` on (seconds of the part), the clip from `from`, `rate` times as fast, over the last one in `fade`. `arms`: another clip's upper body over it. */
+interface Piece { at: number; clip: string; from: number; rate?: number; fade?: number; arms?: { clip: string; from: number; rate?: number; in: number; out?: number; only?: RegExp }[] }
+const isRun = (clip: string) => clip === 'Sprint';
+function pose(k: Piece, t: number): P { const u = (t - k.at) * (k.rate ?? 1), p = take(k.clip, k.from + u, isRun(k.clip));
+  if (isRun(k.clip)) p.h.z += RUN * u;
+  for (const a of k.arms ?? []) { const w = sm((t - a.in) / .2) * (a.out === undefined ? 1 : 1 - sm((t - a.out) / .25)); if (w <= 0) continue; const o = take(a.clip, a.from + (t - a.in) * (a.rate ?? 1)); for (const b of NAMES) if ((a.only ?? UPPER).test(b)) p.q[b].slerp(o.q[b], w); }
+  return p; }
+/** The phase of the run whose legs are nearest to that pose, with both going the same way. */
+function phase(clip: string, t: number) { const legs = (c: string, t: number, loop: boolean) => { put({ ...take(c, t, loop) }); const h = pos(A, 'Hips'); return ['LeftFoot', 'RightFoot', 'LeftLowerLeg', 'RightLowerLeg'].flatMap((b) => pos(A, b).sub(h).toArray()); }; const x = legs(clip, t, false), y = legs(clip, t + .05, false); let best = 0, least = 1e9;
+  for (let i = 0; i < 48; i++) { const s = i * LOOP / 48, a = legs('Sprint', s, true), b = legs('Sprint', s + .05, true), d = a.reduce((sum, v, k) => sum + (v - x[k]) ** 2 + (b[k] - y[k]) ** 2, 0); if (d < least) { least = d; best = s; } } return best; }
+/** A part's poses: the pieces one after the other, each set down where the last one was in the middle of the fade. */
+function part(pieces: Piece[], end: number, start = V()) {
+  const off: THREE.Vector3[] = [];
+  pieces.forEach((k, i) => { const m = k.at + (k.fade ?? .2) / 2, mine = pose(k, i ? m : k.at).h; off.push(i ? pose(pieces[i - 1], m).h.add(off[i - 1]).sub(mine).setY(0) : start.clone().sub(mine).setY(0)); });
+  const out: P[] = []; for (let f = 0; f <= Math.round(end * FPS); f++) { const t = f / FPS; let p: P | undefined;
+    pieces.forEach((k, i) => { if (t < k.at) return; const n = pose(k, t); n.h.add(off[i]); const w = i ? sm((t - k.at) / (k.fade ?? .2)) : 1; if (!p || w >= 1) p = n; else { for (const b of NAMES) p.q[b].slerp(n.q[b], w); p.h.lerp(n.h, w); } });
+    // The lower shoe on the floor, out of the two clips' middle.
+    out.push(p!); } return out; }
+const X = 7.98, PACE = .8;
+const stop = phase('Stop', .42), go = (clip: string, t: number) => phase(clip, t);
+const MEET = 3.8, RUNS = .6, HALT = RUNS;
+const meet = part([{ at: 0, clip: 'Sprint', rate: PACE, from: ((stop - RUNS * PACE - .05) % LOOP + LOOP) % LOOP }, { at: HALT, clip: 'Stop', from: .36, fade: .12 }, { at: HALT + 1.35, clip: 'Back', from: .6, rate: .9, fade: .4 }], MEET, V(X, 0, 1.4));
+const FROM = 3.3, from = meet[Math.round(FROM * FPS)].h;
+// Both ways begin out of the steps backward.
+const tail = (t: number): Piece => ({ at: 0, clip: 'Back', from: .6 + (FROM - HALT - 1.35) * .9, rate: .9, ...t ? {} : {} });
+const ENDS = 2.3;
+const light = part([{ ...tail(0), arms: [{ clip: 'Fend', from: 2.55, in: 0, only: /Right(Shoulder|UpperArm|LowerArm|Hand)/ }] }, { at: .62, clip: 'Sprint', rate: PACE, from: go('Back', 2.6), fade: .22, arms: [{ clip: 'Fend', from: 3.17, in: .42, out: .8, only: /Right(Shoulder|UpperArm|LowerArm|Hand)/ }] }, { at: .84, clip: 'Stop', from: .08, fade: .14 }], ENDS, V(from.x, 0, from.z));
+const through = part([tail(0), { at: .08, clip: 'Sprint', rate: PACE, from: go('Back', 2.2), fade: .22, arms: [{ clip: 'Scare', from: 3, in: .12, out: 1 }] }, { at: .42, clip: 'Stop', from: .38, fade: .14, arms: [{ clip: 'Scare', from: 3.4, in: .22, out: 1.0 }] }], ENDS, V(from.x, 0, from.z));
+const at = (list: P[]) => list.at(-1)!.h; console.log('meet ends', meet.at(-1)!.h.toArray().map((v) => v.toFixed(2)).join(), 'choice', from.toArray().map((v) => v.toFixed(2)).join(), 'light', at(light).toArray().map((v) => v.toFixed(2)).join(), 'through', at(through).toArray().map((v) => v.toFixed(2)).join());
+const out = part([{ at: 0, clip: 'Brush', from: 6 }, { at: .1, clip: 'Sprint', rate: PACE, from: 0, fade: .25 }], 1.2, V());
+const down = part([{ at: 0, clip: 'Brush', from: 6 }, { at: .05, clip: 'Down', from: .35, rate: 1.15, fade: .35 }], 3, V());
+const PARTS: [string, P[]][] = [['RoachMeet', meet], ['RoachLight', light], ['RoachThrough', through], ['RoachOut', out], ['RoachDown', down]];
+/** The floor under the lower shoe: a fade lifts or sinks both. */
+const soles = A.parts.map((q) => Uint32Array.from(q.dom.flatMap((d: string, i: number) => /Foot|Toes/.test(d) ? [i] : [])));
+for (const [name, list] of PARTS) { const lows = list.map((p) => { put(p); A.settle(); A.skin(soles); let low = 9; A.parts.forEach((q, k) => { for (const i of soles[k]) low = Math.min(low, q.out[i * 3 + 1]); }); return low; });
+  if (name !== 'RoachDown') list.forEach((p, i) => { const near = lows.slice(Math.max(0, i - 2), i + 3); const low = near.reduce((a, b) => a + b) / near.length; if (low < 0 || !/Sprint/.test('')) p.h.y -= Math.min(low, .02); });
+  // Going down, only up out of the floor.
+  else { const need = lows.map((_, i) => Math.max(0, ...lows.slice(Math.max(0, i - 3), i + 4).map((l) => -l))); list.forEach((p, i) => { const near = need.slice(Math.max(0, i - 3), i + 4); p.h.y += near.reduce((a, b) => a + b) / near.length; }); }
+  let jump = 0, where = ''; list.forEach((p, i) => { if (i) for (const b of NAMES) { const d = 2 * Math.acos(Math.min(1, Math.abs(p.q[b].dot(list[i - 1].q[b])))) * 57.3; if (d > jump) { jump = d; where = `${b} ${(i / FPS).toFixed(2)}`; } } }); console.log(name, list.length, 'lowest', Math.min(...lows).toFixed(3), 'most in a frame', jump.toFixed(0) + '°', where); }
+const way = Object.fromEntries(PARTS.map(([name, list]) => [name, list.flatMap((p) => [+p.h.x.toFixed(3), +p.h.z.toFixed(3)])]));
+mkdirSync('shared/roachman/moves', { recursive: true });
+await write('shared/roachman/moves/alex.glb', PARTS.map(([name, list]) => [name, { hips: list.map((p) => [0, p.h.y, 0]), q: Object.fromEntries(NAMES.map((b) => [b, list.map((p) => p.q[b].toArray())])) }]));
+// The tall man: joints only, millimetres, from where he stands at the start. And the player's, going down, for what covers them.
+const JOINTS = ['Hips', 'Spine', 'UpperChest', 'Neck', 'Head', ...['Left', 'Right'].flatMap((s) => ['UpperArm', 'LowerArm', 'Hand', 'MiddleDistal', 'UpperLeg', 'LowerLeg', 'Foot', 'Toes'].map((b) => s + b))];
+const EVERY = 15, points = (F: Fig) => JOINTS.flatMap((b) => pos(F, b).toArray().map((v) => Math.round(v * 1000)));
+const zombie: number[][] = []; { const L = S.clips.get('Zombie').len; let o: THREE.Vector3 | undefined; for (let i = 0; i / EVERY <= L; i++) { S.reset(); S.play('Zombie', i / EVERY); S.root.updateMatrixWorld(true); o ??= pos(S, 'Hips').setY(0); zombie.push(points(S).map((v, k) => Math.round(v - o!.getComponent(k % 3) * 1000))); } }
+const lies = down.filter((_, i) => i % 2 === 0).map((p) => { put({ q: p.q, h: V(0, p.h.y, 0) }); return points(A); });
+writeFileSync('shared/roachman/joints.json', JSON.stringify({ joints: JOINTS, fps: EVERY, zombie, down: lies, way }));
+console.log('joints.json', JSON.stringify({ zombie, lies, way }).length >> 10, 'KB; tall one', Math.max(...zombie[0].filter((_, i) => i % 3 === 1)), 'walks', zombie.filter((_, i) => i % 15 === 0).map((f) => (f[2] / 1000).toFixed(2)).join(' '));
+for (const [name, list] of PARTS) { const every = Math.max(1, Math.floor(list.length / 12)), pics: Uint8Array[] = []; for (let i = 0; i < list.length && pics.length < 12; i += every) { put({ q: list[i].q, h: V(0, list[i].h.y, 0) }); A.settle(); A.skin(); pics.push(draw(A, 210, 260, V(3.4, 1.2, 1.2), V(0, .85, 0), 32)); } sheet(`logs/m167/out/c-${name}.jpg`, pics, 210, 260, 12); }

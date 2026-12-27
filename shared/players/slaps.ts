@@ -15,6 +15,9 @@ export const SLAP_FILES: Record<Character, string> = {
   klax: new URL('./slap/klax.glb', import.meta.url).href,
 };
 
+/** M-167: chase 9's (tools/moves/roachman): a sketch, only Alex so far. */
+export const ROACH_FILES: Partial<Record<Character, string>> = { alex: new URL('../roachman/moves/alex.glb', import.meta.url).href };
+
 /** One clip as it is read: each bone's turn (and the hips' place) at a time. */
 export interface SlapTrack { bone: string; what: 'quaternion' | 'position'; at: (t: number) => ArrayLike<number> }
 export type SlapClip = readonly SlapTrack[];
@@ -78,6 +81,8 @@ const catches = async (who: Catcher): Promise<SlapClips> => {
 export const createSlapClips = (load = (who: Character) => fetchClips(SLAP_FILES[who])) => createClips<Character>(load, 'no slap clips, nobody slaps with them');
 /** M-061. `failed`: one of them is not coming: this round's catches go without the slap. */
 export const createCatchClips = (failed: () => void, load = catches) => createClips<Catcher>(load, 'no catch clip, he catches without a slap', failed);
+
+export const createRoachClips = (load = (who: Character) => ROACH_FILES[who] ? fetchClips(ROACH_FILES[who]) : Promise.resolve<SlapClips>(new Map())) => createClips<Character>(load, 'no clips for the man of cockroaches');
 
 function createClips<Who extends string>(load: (who: Who) => Promise<SlapClips>, without: string, failed?: () => void) {
   const have = new Map<Who, SlapClips>(), asked = new Set<Who>();
