@@ -180,7 +180,8 @@ const EYES: Record<Act2Chase, Record<string, () => Eye>> = {
     round: () => ({ feed: 'living', ...SIDE }), across: () => ({ feed: 'living', ...SIDE, end: { over: 1.1, ...NEARER_SIDE } }),
     kick: () => ({ feed: 'living', ...SIDE, ...NEARER_SIDE }), kicked: () => ({ feed: 'living', ...SIDE, ...NEARER_SIDE }),
     out: () => ({ feed: 'living', ...SIDE, ...NEARER_SIDE, end: { over: .9, to: [9.7, .75, 2.75], fov: 62 } }),
-    grabbed: () => ({ feed: 'living', ...SIDE, ...NEARER_SIDE, end: { over: .7, to: [9.95, 1.05, 2.1], fov: 41 } }),
+    // From between the two, on the same side: his whole arm and the fist on their shirt.
+    grabbed: () => ({ feed: 'living', at: [8.2, 1.5, 2.75], to: [10.15, 1.13, 2.2], fov: 46, end: { over: 1.6, to: [10.15, 1.16, 2.15], fov: 42 } }),
     taken: () => HAS.wall,
   },
   redDoor: {
