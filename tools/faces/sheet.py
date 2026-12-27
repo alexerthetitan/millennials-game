@@ -18,7 +18,7 @@ tiles = []
 for item in sys.argv[1:]:
     side, i = item[0], int(item[1:])
     x = 320 if side == 'A' else 960
-    face = frames[i][228:588, x-203:x+203]
+    face = frames[i][258:618, x-203:x+203]
     tile = np.full((400, 406, 3), (33, 27, 21), np.uint8)
     tile[2:362] = face
     color = (157, 194, 255) if side == 'A' else (203, 231, 131)

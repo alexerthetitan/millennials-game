@@ -1,7 +1,7 @@
-# Run (2026-12-27) · M-174 · Alex at the washer · in review
+# Run (2026-12-28) · M-174 · Alex at the washer · DONE, pending Claude's check
 Branch card/m-174 from b3bc3f67. Isolated trial in tools/faces, no game integration.
-- DONE: single take measured, Alex calibrated, A/B page and packed track, first export in MAIN/logs/m174.
-- NEXT: inspect the queued output, make the close-up sheet and prepare the checker handoff.
+- DONE: measured all 24 Alex shapes, fitted one take and compared with the game's rat panic. MP4, enlarged sheet and FOR-CHECKER.md in MAIN/logs/m174.
+- DONE: second pass closes both eyes at frame 26. The brows dip with the blink. Studio only, no phone or in-game cut. See docs/DECISIONS.md and tools/faces/README.md.
 
 # Run (2026-12-27): M-148 light and shadows · DONE, in local main (27 Dec)
 Branch card/m-148 (logs/.wt/m-148) from c5c7397b. Choices: docs/DECISIONS.md, M-148. Off with `?light=none`, or one by one: `?light=-haze,-torch,-window,-screen`.

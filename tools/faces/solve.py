@@ -91,6 +91,14 @@ for axis, key, pair in [(0, 'gx', ['look_L', 'look_R']), (1, 'gy', ['look_U', 'l
         travel = max(.13, abs(effect(name, key)))
         weights[name] = np.clip(sign*gaze[:, axis]/travel, 0, .52)
 
+# On Alex, both raised-brow morphs also separate the lids. At the blink
+# trough, leave only the two unit blink shapes around his eyes. The gaze
+# target in degrees stays fixed while hidden. Fade the coupled morphs back
+# with the recorded reopening, without adding another blink or moving its peak.
+release = 1 - blink**2 * (3 - 2*blink)
+for name in ('brows_scared', 'brows_up', 'look_L', 'look_R', 'look_U', 'look_D'):
+    weights[name] *= release
+
 angles = np.degrees(np.arcsin(2.5*gaze))
 frames = [dict(head=[0, 0, 0], eye=[round(y, 3), round(x, 3)],
                s={k: round(float(v[i]), 4) for k, v in weights.items()})

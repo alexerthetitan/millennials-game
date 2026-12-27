@@ -37,6 +37,15 @@ for (const [i, row] of rows.entries()) {
     assert(Math.abs(v - row[j]) <= range[j][1] / 510 + .00001);
   });
 }
+// A unit blink alone is insufficient if either brow is still opening the lids.
+const shut = frames.findIndex(f => f.s.blink_L === 1 && f.s.blink_R === 1);
+assert(shut >= 0);
+const closed = sample(shut / fps).shapes;
+assert.equal(closed.blink_L, 1);
+assert.equal(closed.blink_R, 1);
+for (const name of ['eyes_wide', 'brows_up', 'brows_scared', 'look_L', 'look_R', 'look_U', 'look_D']) {
+  assert.equal(closed[name], 0);
+}
 const file = JSON.stringify(track) + '\n';
 writeFileSync(new URL('./alex-rat.json', import.meta.url), file);
 console.log({ count, channels: range.length, bytes: raw.length, json: file.length, gzip: gzipSync(file).length });
