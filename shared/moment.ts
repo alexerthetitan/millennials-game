@@ -8,6 +8,7 @@ import { ANVIL, FINALE, SMITH } from './finale.ts';
 import { RED, type RoomId } from './level/apartment.ts';
 import { FILM, type BedView } from './possessed.ts';
 import { struggleEye } from './level/struggle.ts';
+import { act2, act2Eye } from './act2/stage.ts';
 import { atDoor, type DoorView } from './door.ts';
 import type { Snapshot } from './protocol.ts';
 import { brushShot, filmShot } from './vermin.ts';
@@ -93,7 +94,7 @@ const CUTS = { fall: .24, lands: .88, hate: 1.95 } as const;
 function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined {
   if (!it.stand) return undefined;
   const near = Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), { x, z, tx, tz } = struggleEye({ ...it.stand, far: it.stand.far * (1 - .1 * near) });
-  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.12 + shake * .5, tz, fov: 52 };
+  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.35 + shake, z, tx, ty: 1.2 + shake * .5, tz, fov: 52 };
 }
 
 /** M-117, in the red room (the real one's coordinates). While it sits there: from the foot of the bed, low, creeping in as it bends forward. Getting up: from
@@ -126,7 +127,7 @@ const HUNTS: ReadonlySet<string | undefined> = new Set(['Hunt', 'EjectPlayer', '
 /** Sebi is after somebody, or about to be: the TV is needed for its cameras and its warning. */
 export const hunting = (sebi: Snapshot['sebi']) => HUNTS.has(sebi?.state) || sebi?.cycle?.phase === 'signs' || sebi?.cycle?.phase === 'hunt';
 /** The film camera of this tick (or between two of them), if any. `wall`: the TV: it goes there with his first blow already, while the phones still run to him. */
-export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'red' | 'sebi' | 'phase' | 'calm' | 'players'>, tick: number, wall: boolean): Shot | undefined {
+export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'red' | 'sebi' | 'phase' | 'calm'> & Partial<Pick<Snapshot, 'players'>>, tick: number, wall: boolean): Shot | undefined {
   if (state.phase !== 'playing') return undefined;
   const it = state.moment;
   if (state.red?.broken) return pieces();
@@ -145,6 +146,7 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
     return { feed: grab.room, key: 'grab' + grab.since, x: at('x'), y: at('y'), z: at('z'), tx: at('tx'), ty: at('ty'), tz: at('tz'), fov: at('fov') };
   }
   if (it?.kind === 'door' && it.door) return door(it.door, tick, !!state.calm);
+  if (it?.kind === 'chase' && act2(it)) return act2Eye(it, tick, state.players?.find((p) => p.character === it.who));
   if (it?.kind === 'chase') return struggle(it, tick, jolt([...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said));
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return blows();
@@ -152,7 +154,7 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
   if (wall && blackOut(state.red, tick)) return { ...possessed({ who: 'klax', t: FILM.up, up: true }), key: 'red:black' };
   // M-129: the washing machine and the cockroaches, on the TV only: the game goes on for everybody else, so once Sebi is after somebody the cameras are back.
   if (wall && state.vermin?.film && !hunting(state.sebi)) return filmShot((tick - state.vermin.film.since) / HZ, state.calm);
-  const brush = state.vermin?.brush, on = wall && brush && !hunting(state.sebi) ? state.players.find((p) => p.character === brush.who) : undefined;
+  const brush = state.vermin?.brush, on = wall && brush && !hunting(state.sebi) ? state.players?.find((p) => p.character === brush.who) : undefined;
   if (on) return brushShot(on);
   return undefined;
 }
