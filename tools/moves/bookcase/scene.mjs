@@ -6,7 +6,7 @@ export function writeScene(to) {
   let s = readFileSync(root + 'docs/cards/M-128-biblioteca-clip.ts.txt', 'utf8');
   // (Its cameras, its film and its checks stay behind.)
   const end = s.lastIndexOf('  return { end: 24.8'), views = s.indexOf('  const VIEW: Any');
-  s = s.slice(0, views) + readFileSync(new URL('./moves.ts.txt', import.meta.url), 'utf8') + `  g.__THREE = THREE; g.__b = { LIFT, carry, anchor, deep, hinge, slipped, none, shots, miss, pair, heave, path, ramp, lerp, S, K, V, Q, UP, swing, PX, open0, shutAt, tilt: (v: number | undefined) => v === undefined ? tilt : (tilt = v) };\n` + s.slice(end);
+  s = s.slice(0, views) + readFileSync(new URL('./moves.ts.txt', import.meta.url), 'utf8') + `  g.__THREE = THREE; g.__b = { LIFT, carry, anchor, deep, probe, hinge, slipped, none, shots, miss, pair, heave, path, ramp, lerp, S, K, V, Q, UP, swing, PX, open0, shutAt, tilt: (v: number | undefined) => v === undefined ? tilt : (tilt = v) };\n` + s.slice(end);
   // (After everything it uses.)
   s = s.replace('  g.__THREE = THREE;', () => readFileSync(new URL('../shoulder/shoulder.ts.txt', import.meta.url), 'utf8') + '  g.__THREE = THREE;');
   // The hand on the leaf: the film leaves Klax's elbow under the arm, the longer arms' over it. Theirs is told: down and out.

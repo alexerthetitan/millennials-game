@@ -53,7 +53,7 @@ export async function inPage({ root, scenePath, who, films, pullL, heave, crash,
       spin(a, B0.clone().sub(A0), B1.clone().sub(A0)); spin(b, P(c).sub(P(b)), C1.clone().sub(P(b)));
       // The knee is a hinge: thigh and shin turn about themselves until it folds straight ahead.
       const roll = (n: Any, name: string, along: Any) => { const ax = along.clone().normalize(), f = flatFoot[side].front[name].clone().applyQuaternion(n.getWorldQuaternion(Q())), p2 = pole.clone(); f.addScaledVector(ax, -f.dot(ax)).normalize(); p2.addScaledVector(ax, -p2.dot(ax)).normalize(); const an = Math.atan2(f.clone().cross(p2).dot(ax), f.dot(p2)) * w; const pq = n.parent.getWorldQuaternion(Q()), wq = n.getWorldQuaternion(Q()); n.quaternion.copy(pq.invert().multiply(Q().setFromAxisAngle(ax, an).multiply(wq))); n.updateMatrixWorld(true); };
-      roll(a, 'UpperLeg', B1.clone().sub(A0)); roll(b, 'LowerLeg', P(c).sub(P(b)));
+      roll(a, 'UpperLeg', B1.clone().sub(A0)); spin(b, P(c).sub(P(b)), C1.clone().sub(P(b))); /* (the thigh's own turn took the foot along) */ roll(b, 'LowerLeg', P(c).sub(P(b)));
       const want = wq0.slerp(Q().setFromAxisAngle(UP, yaw * Math.PI / 180).multiply(flatFoot[side].q), flat); c.quaternion.copy(c.parent.getWorldQuaternion(Q()).invert().multiply(want)); c.updateMatrixWorld(true); };
     A.save = () => { const o: Any = { p: holder.position.clone(), q: holder.quaternion.clone(), h: A.head, b: {} }; for (const b in rest) o.b[b] = [bones[b].quaternion.clone(), bones[b].position.clone()]; return o; };
     /** From a saved pose (w 0) to the present one (w 1). */
