@@ -27,8 +27,8 @@ const PULLED = .72;
 /** How far the bathroom's leaf stands open (radians) while the scene has it; undefined: as doors do. */
 export function leafAt(it: Pick<ChaseView, 'part' | 'at'> & { stand?: { chose?: string; room: string } }, tick: number): number | undefined {
   const t = tick - it.at, wide = hinges.get('bath')!.max, ease = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
-  if (it.part === 'dark') return wide * ease((t - ENTERS) / 18) * (1 - ease((t - SHUTS) / 10));
-  if (it.part === 'found') return wide - PULLED * ease((t - PULLS) / 12);
+  if (it.part === 'dark') return (wide - .2) * ease((t - ENTERS) / 18) * (1 - ease((t - SHUTS) / 10));
+  if (it.part === 'found') return wide - .2 - PULLED * ease((t - PULLS) / 12);
   return undefined;
 }
 /** A point of the leaf, so many metres from its hinge, when it stands open by `angle`. */

@@ -244,7 +244,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     const sings = { x: outside.x, z: outside.z + .24 }, choir = find({ ...out, who: [sings], y: 1.45, of: sings, near: 1.3, far: 1.9, face: { x: sings.x + .5, z: sings.z + 1.5 }, way: [sings, along(outside, landmarks.patrol.hall, 1)], see: [dot(sings, HEAD, 3), dot(sings, 1.05, 3), dot(sings, 1.95), dot({ x: leaf.x, z: leaf.z + .1 }, 1.4)] });
     const feet = find({ ...out, who: [], y: .4, of: slit, near: .9, far: 1.5, wish: { x: outside.x - .9, z: outside.z + .1 }, see: [dot({ x: leaf.x - .4, z: slit.z }, .02, 3), dot({ x: leaf.x + .2, z: slit.z }, .02, 3), dot(outside, .05, 3), dot(outside, .5)] });
     // Behind the door: the leaf from its edge, they on one side of it, he on the other in the light from the hall; and their face.
-    const hide = { x: 5.17, z: 3.24 }, mid = { x: 5.92, z: 2.98 }, pulls = { x: 5.95, z: 2.42 };
+    const hide = { x: 5.19, z: 3.2 }, mid = { x: 5.92, z: 2.98 }, pulls = { x: 5.95, z: 2.42 };
     const cut = find({ ...all, who: [hide], y: 1.5, of: { x: 5.55, z: 3 }, near: 1.1, far: 1.75, hangs: .48, wish: { x: 5.5, z: 1.5 }, way: [plate], apart: [hide, mid], see: [dot(hide, HEAD, 3), dot(hide, 1.1, 2), dot(mid, HEAD, 3), dot(mid, 1.1), dot(leaf, HEAD, 2)] });
     const breath = find({ ...all, who: [hide], y: 1.6, of: hide, near: .6, far: 1, hangs: .48, wish: { x: 5.32, z: 2.45 }, way: [hide], see: [dot(hide, HEAD, 3), dot(hide, HEAD + .14, 2), dot(hide, 1.35, 2)] });
     const close = nearer(both, .14), here = { x: back.x - .24, z: back.z - .22 };
@@ -253,7 +253,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       { part: 'dark', at: TAP, what: 'water', id: tub.id, on: false }, { part: 'dark', at: LIGHT, what: 'light', id: room, on: false }, { part: 'dark', at: ENTERS, what: 'door', id: room, on: true }, { part: 'dark', at: SHUTS + 9, what: 'door', id: room, on: false },
       // (The hall's light falls in at the open door; the switch he finds after the film: server/room.ts.)
       { part: 'goes', at: 50, what: 'water', id: tub.id, on: false }, { part: 'caught', at: STORM, what: 'water', id: tub.id, on: false },
-    ], marks: { you: theirs, back, plate, hide, mid, pulls, start: here, outside, aside, hall: far, sill, at: { x: theirs.x + .6, z: theirs.z + .46 } }, sights: { gap: { x: hide.x + 1, z: hide.z - .45 }, tub: { x: mid.x - .1, z: mid.z - 1.6 }, edge: { x: 5.55, z: 2.85 }, front: { x: back.x + .7, z: back.z - 1.3 }, leaf, water, lamp, beside: { x: back.x + 1, z: back.z + .3 } }, start: { sebi: 'hall', you: 'you' }, faces: 'water', parts: {
+    ], marks: { you: theirs, back, plate, hide, mid, pulls, start: here, outside, aside, hall: far, sill, at: { x: theirs.x + .6, z: theirs.z + .46 } }, sights: { gap: { x: hide.x + .35, z: hide.z - 1 }, tub: { x: mid.x - .1, z: mid.z - 1.6 }, edge: { x: 5.55, z: 2.85 }, front: { x: back.x + .7, z: back.z - 1.3 }, leaf, water, lamp, beside: { x: back.x + 1, z: back.z + .3 } }, start: { sebi: 'hall', you: 'you' }, faces: 'water', parts: {
       // Bent over the water; his fists bring them up.
       handle: [you(0, undefined, 'water'), { ...he(0, 'outside', 'leaf'), over: 28 }],
       pick: [{ ...you(8, 'back', 'front'), over: 13, back: true, turn: 2.2 }],
