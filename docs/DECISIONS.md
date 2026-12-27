@@ -1741,3 +1741,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Caught: they pour over the player, who goes down. No blood, no wound.
 - He is as tall as the ceiling allows (about 2.2 m), thin, his arms as filmed. He makes no sound of his own yet.
 - The TV draws him with the phones' cockroach: at that number nobody sees the difference, and the TV's has three times the triangles.
+- Final version (27 Dec). He comes on floor 3 for the first one who heads out after the padlock, once per visit of the floor. A minute of quiet is kept before him, but whoever is already at the door meets him after 20 s of quiet: otherwise most would be out before he comes.
+- Caught is death as in the other chases, and the dead begin floor 3 again; the scene has no checkpoint of its own.
+- The front door is shut in the scene even though it stands open on the floors: he stands before it, and the three TAPs need a door that gives.
+- After him no cockroaches on the face and no rat on that floor: he is the floor's roach scare.
+- Sound: one low brush as he comes apart, and the chased one's heart on their own phone while they choose and at the door. Still no voice of his own.
+- On phones he is darker and has 950 cockroaches instead of 750: he looked thin and orange beside the TV's.

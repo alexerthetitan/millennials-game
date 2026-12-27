@@ -1,9 +1,13 @@
-# M-167: chase 9, the tall man made of cockroaches (a sketch: Alex only, nothing in a game begins it)
+# M-167: chase 9, the tall man made of cockroaches (all four players)
 
-Floor 3, after the padlock, on the way out. `shared/roachman/`: `chases.ts` (the parts), `stage.ts` (places, cameras), `man.ts` (him), `bodies.ts` (the player's clips, his clock, what loads). Begun by `Room.roachman(player)`.
+Floor 3, after the padlock, on the way out. `shared/roachman/`: `chases.ts` (the parts), `stage.ts` (places, cameras), `man.ts` (him), `bodies.ts` (the player's clips, his clock, what loads). Begun by `Room.roachBegins`.
+
+- When: floor 3 with its padlock open. The first one who walks towards the front door in the hall meets him: from 6 s after the padlock if the last scare is a minute old, or from 1 s after it if they are at the door already and the last scare is 20 s old (`STARTS`). Once per visit of the floor. All screens show it, only the chased one chooses.
+- The front door is shut in the scene, whatever it was, gives at the last ring, and afterwards is as it was before. The winner stands on the landing; the dead lie in the hall and begin floor 3 again like every death there.
+- After him the floor has no cockroaches on the face and no rat any more.
 
 - run: to the front door; they come out of the walls and from under the cabinets and pile up. LIGHT / RUN. light: he falls apart in the beam; through: he bursts as they run into him. brush: at the door, TAP three times, while he stands up again behind. out / taken.
 - `DANGER.roachman`: steps 2, miss 1: the first miss only lets him come nearer, the second is death. No answer is RUN and costs a step.
 - His joints are a filmed walk (CMU 120_22 on Sebi's bones, `joints.json`) at 1.36 times the size. Each cockroach has a place on a piece of him; where it is follows from the scene's clock alone. A dark body inside, or one looks through him.
-- Budget: `COUNT` in bodies.ts, 1700 on the TV and 750 on phones, both with the phones' cockroach (774 triangles).
-- The player's clips: `tools/moves/roachman` (films.mjs, then scene.ts).
+- Budget: `COUNT` in bodies.ts, 1700 on the TV and 950 on phones, both with the phones' cockroach (774 triangles).
+- The players' clips: `tools/moves/roachman` (films.mjs, then scene.ts), one file for each player; ways, falls and skulls by player in `joints.json`. How the fall is pulled away from the furniture: `PULLED` in bodies.ts, fitted for each.

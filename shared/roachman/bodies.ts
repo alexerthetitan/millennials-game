@@ -40,7 +40,7 @@ const TORCH: Record<string, number> = { run: 99, stands: 99, light: .95, through
 /** The shoe rack stands out into their way: round it. */
 const RACK = { z: 8.25, wide: .9, by: { light: .17, through: .1 } } as const;
 /** How many he is made of. (Measured: docs/cards/M-167-roachman.md.) */
-export const COUNT = { tv: 1700, phone: 750 } as const;
+export const COUNT = { tv: 1700, phone: 950 } as const;
 
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
 function between(a: SlapClip, ta: number, b: SlapClip, tb: number, share: number): SlapClip {
@@ -115,7 +115,7 @@ export function createRoachBodies(clip: (who: Character, name: string) => SlapCl
 /** Him, and those on the player. Loads the cockroach the phones have: there are too many for the TV's. */
 export function createRoachMan(phone: boolean) {
   const group = new THREE.Group(), shell = phone ? prop({ vertexColors: true }, true, .45) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: 0 }), dark = phone ? prop({ color: '#0a0504' }, true, .3) : new THREE.MeshStandardMaterial({ color: '#070302', roughness: 1 });
-  const own = phone ? 1.4 : 1.7;
+  const own = phone ? .95 : 1.7;
   let man: ReturnType<typeof createMan> | undefined, asked = false, gone = false, ways: Record<string, Way[]> | undefined;
   const a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(), ahead = new THREE.Vector3();
   return {
