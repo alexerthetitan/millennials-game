@@ -6,7 +6,9 @@ Branch card/m-164 (logs/.wt/m-164) from 2e4a3045, with card/m-128's slow motion 
 - DONE: round 2 was a FAIL (m-164-2.md there), four points repaired, filmed again (run h), FOR-CHECKER.md is for round 3.
 - DONE: main b3bc3f67 joined (lights). The light in the scene has not been looked at since.
 - FOR THE FINAL (film seconds): 6.0-6.1 / 22.4-22.5 right hand under the chin, holding nothing; 5.43-5.47 / 21.83-21.87 hands crowded at the pane.
-- NEXT: the final, in the order of the vault's task note (section Handover). A fresh thread does it.
+- DONE (5184c573): the light looked at, good; BOXES built (climb over the stack, crouch, he looks over it); clips for the other three; sounds; the start in a real game (his second visit after 16 °C); tests/m164-balcony.test.ts.
+- NOW: film run i (Alex: boxes, found, saved, missed, CHECK=1), then FOR-CHECKER.md for BOXES to the coordinator. `logs/m164/only` says what film30 films.
+- NEXT: the other three on film and the chased one's phone; the two hand points above; check, Opus review, one speed measurement; one film with all four.
 
 # Run (2026-12-27): M-148 light and shadows · DONE, in local main (27 Dec)
 Branch card/m-148 (logs/.wt/m-148) from c5c7397b. Choices: docs/DECISIONS.md, M-148. Off with `?light=none`, or one by one: `?light=-haze,-torch,-window,-screen`.
