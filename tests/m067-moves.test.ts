@@ -31,10 +31,10 @@ test('M-067: every body has its clips, small files, fingers only where the clip 
     for (const name of who === 'sebi' ? his : [...everybody, ...who === 'rada' ? ['IdleHat'] : []]) assert.ok(all.has(name), `${who} ${name}`);
     for (const [name, clip] of all) {
       const fingers = clip.tracks.filter((track) => FINGER.test(track.name)).length;
-      assert.equal(fingers, [HANDS, 'PickUp', 'Throw', 'Interact', 'Sprint', 'EarWalk', 'Hammer', 'Smash', 'PlaySax'].includes(name) || /^(Ear_|Dance)/.test(name) ? 30 : 0, `${who} ${name}`);
+      assert.equal(fingers, [HANDS, 'PickUp', 'Throw', 'Interact', 'Sprint', 'EarWalk', 'Hammer', 'Smash', 'WasherOpen', 'WasherSearch', 'WasherBack', 'Brush', 'BrushEnd', 'PlaySax'].includes(name) || /^(Ear_|Dance)/.test(name) ? 30 : 0, `${who} ${name}`);
       if (name !== HANDS) assert.ok(clip.tracks.some((track) => track.name === 'Hips.position') && clip.tracks.filter((track) => track.name.endsWith('.quaternion')).length >= 22, `${who} ${name}`);
     }
-    assert.ok(statSync(new URL(MOVE_FILES[who])).size < 7e5, who);
+    assert.ok(statSync(new URL(MOVE_FILES[who])).size < 8.3e5, who);
   }
   assert.deepEqual([...(await clips('adita')).all.keys()].sort(), ['CrawlStairs', 'LiftScene', 'MxArgue1', 'MxTalk2']);
 });

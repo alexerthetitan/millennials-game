@@ -1,6 +1,7 @@
 // M-027: what the players open and carry, drawn over the baked flat: a door leaf that swings, a drawer that slides
 // out, a lid that lifts (the baked piece stays as it is, a dark opening covers its front while it is open); the items
 // as small icons (in an open piece, or lying loose); the toolbox and the fuse box.
+import { flowTick, portholeAt, VERMIN } from './vermin.ts';
 import { roundNow } from './pause.ts';
 import * as THREE from 'three';
 import { HZ, ITEMS, NOTEBOOK } from './constants.ts';
@@ -62,6 +63,13 @@ interface Opening {
   /** M-075: the balcony's top carton draws itself. */
   carton?: Carton;
 }
+
+/** Of 1: how tall a thing may stand on a drawer that is `k` open and has come `out` metres. What stands higher than the worktop over it is
+ *  pressed under it until it is clear of the front, and grows as it comes out. `deep`: how far behind the front it stands. */
+export const standing = (tall: number, room: number, out: number, deep: number, k: number) => {
+  const low = Math.min(1, Math.max(.08, room / tall));
+  return low + (1 - low) * ease(Math.min(1, Math.max(0, (out - deep) / .08, (k - .75) / .25)));
+};
 
 /** One moving part: a pivot group the GLB node now hangs from (at its hinge line, or at the origin for a drawer). */
 export interface Part { pivot: THREE.Group; offset?: THREE.Vector3; axis?: THREE.Vector3; angle?: number }
@@ -432,10 +440,16 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     return { shape, material };
   })();
 
+  /** `standing` for a thing `tall` from `base` up, at `at` in that piece's drawer. */
+  function pressed(o: Opening, slide: THREE.Vector3, at: { x: number; z: number }, tall: number, base: number) {
+    const k = ease(o.t), n = o.c.front, f = frontPoint(o.c), lid = furniture.find((it) => it.id === o.c.id)?.height ?? o.c.high;
+    return standing(tall, lid - base - .01, slide.length() * k, (f.x - at.x) * n.x + (f.z - at.z) * n.z, k);
+  }
   /** What update() wants shown; a TV feed (show()) hides further what is not in its rooms. */
   const want = (o: THREE.Object3D, v: boolean) => { o.userData.want = v; o.visible = v; };
   let last = roundNow(), tick = -Infinity, flat: number | undefined;
-  function update(state: Snapshot, now: number, fine = state.tick) {
+  /** `filming`: this page shows the washing machine's film (M-129). */
+  function update(state: Snapshot, now: number, fine = state.tick, filming = false) {
     const dt = Math.min(.1, (now - last) / 1000);
     last = now;
     const view = state.items;
@@ -455,6 +469,9 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
       const step = dt * 1000 / ITEMS.swingMs;
       o.t = Math.max(0, Math.min(1, o.t + (o.open ? step : -step)));
       const k = ease(o.t);
+      // M-129: in the washing machine's film the porthole follows the hand that pulls it.
+      const film = o.c.id === VERMIN.washer ? state.vermin?.film : undefined;
+      if (film) { o.t = 1; for (const part of o.parts) if (part.axis) part.pivot.quaternion.setFromAxisAngle(part.axis, Math.sign(part.angle!) * portholeAt((flowTick(state.tick, now) - film.since) / HZ, filming ? undefined : Math.abs(part.angle!))); continue; }
       for (const part of o.parts) {
         if (part.offset) part.pivot.position.copy(part.offset).multiplyScalar(k);
         else part.pivot.quaternion.setFromAxisAngle(part.axis!, part.angle! * k);
@@ -476,8 +493,11 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     // M-131: what lies on the coffee table goes with it.
     const shoved = state.moment?.kind === 'chase' ? tableAt(state.moment, fine) : undefined, off = shoved?.z && state.moment?.kind === 'chase' ? sweptOff(state.moment, fine) : undefined;
     for (const thing of view?.things ?? []) {
+      // M-129: what lies in the washing machine would hide the rat: it is there once the film is over.
+      if (state.vermin?.film && thing.in === VERMIN.washer) continue;
       const o = thing.in ? openings.get(thing.in) : undefined;
-      if (o && !o.carton && o.t < .5) continue;
+      // In a drawer that slides it lies from the first moment it moves, both ways.
+      if (o && !o.carton && (o.slide ? o.t <= 0 : o.t < .5)) continue;
       const key = thing.kind + thing.id;
       seen.add(key);
       let sprite = sprites.get(key);
@@ -505,6 +525,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
           sprite = new THREE.Sprite(icon(thing.kind));
           sprite.scale.setScalar(.2);
         }
+        sprite.userData.size = { tall: new THREE.Box3().setFromObject(sprite).getSize(new THREE.Vector3()).y, y: sprite.scale.y };
         sprites.set(key, sprite);
         group.add(sprite);
       }
@@ -515,7 +536,8 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
       const sink = (sprite as THREE.Sprite).isSprite ? 0 : .09;
       // In a drawer, it rides out with it. Behind a door it would sit under the dark inside (a plane on the front),
       // so it floats just in front of it; in a box it sits in the open mouth, over the lid's hole.
-      const style = o?.c.style;
+      const style = o?.c.style, { tall, y: full } = sprite.userData.size as { tall: number; y: number };
+      sprite.scale.y = full * (o?.slide ? pressed(o, o.slide, thing, tall, (o.top ?? thing.y) - .02) : 1);
       if (o?.slide) {
         // M-030: in a real drawer, on its bottom, riding out with it.
         const k = ease(o.t);
@@ -544,7 +566,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     const lying = new Set<number>();
     for (const page of view?.pages ?? []) {
       const o = openings.get(page.in);
-      if (!o || !o.carton && o.t < .5) continue;
+      if (!o || !o.carton && (o.slide || o.upper ? o.t <= 0 : o.t < .5) || state.vermin?.film && page.in === VERMIN.washer) continue;
       lying.add(page.id);
       let leaf = pages.get(page.id);
       if (!leaf) {
@@ -555,7 +577,9 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
       }
       if (o.carton) { want(leaf, o.carton.placePage(leaf)); roomOf.set(leaf, o.c.room); continue; }
       const n = o.c.front, k = ease(o.t), at = leaf.position, drawer = o.slide ? { slide: o.slide, top: o.top ?? page.y } : o.upper;
-      if (drawer) at.set(page.x + drawer.slide.x * k, drawer.top + .1, page.z + drawer.slide.z * k);
+      const stands = drawer ? pressed(o, drawer.slide, page, .2, drawer.top) : 1;
+      leaf.scale.y = stands;
+      if (drawer) at.set(page.x + drawer.slide.x * k, drawer.top + .1 * stands, page.z + drawer.slide.z * k);
       else if (o.c.id === 'fridge' && o.parts.length) at.set(page.x + n.x * .2, o.c.low + .34, page.z + n.z * .2);
       else {
         const out = o.c.style === 'drawer' ? k * .32 : o.c.style === 'doors' ? .18 : 0;

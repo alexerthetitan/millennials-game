@@ -33,6 +33,8 @@ export interface ChatStage {
   talking: boolean;
   /** Nobody says anything: the lift, a scare building up, his stare at 16 °C. */
   hush: boolean;
+  /** M-129: the washing machine's film: nobody begins to say anything, only an ear pull still makes them cry out. */
+  quiet?: boolean;
 }
 interface Due { moment: Moment; from: number; until: number; who?: Character; near?: Point; except?: Character; still?: 'ear' | 'chase' }
 interface Said { id: string; n: number; tick: number; by: Character; until: number }
@@ -103,7 +105,7 @@ export class Chatter {
       if (now < due.from) return true;
       if (now > due.until || !this.goesOn(due, stage)) return false;
       const cry = due.moment === 'ear' && stage.living.some((p) => p.who === due.who && p.atOnce);
-      if (stage.talking && !cry || stage.hush) return now < due.until;
+      if (stage.talking && !cry || stage.hush || stage.quiet && due.moment !== 'ear') return now < due.until;
       this.speak(due, stage);
       return false;
     });
@@ -204,7 +206,7 @@ export class Chatter {
   /** Two alone in a room, for a while, and all is calm: one says something, the other answers. */
   private exchanges(stage: ChatStage) {
     const { now, living, sebi } = stage, rooms = new Map<Place, Speaker[]>();
-    if (!stage.hush && (!sebi || sebi.easy)) for (const p of living) rooms.set(placeAt(p), [...rooms.get(placeAt(p)) ?? [], p]);
+    if (!stage.hush && !stage.quiet && (!sebi || sebi.easy)) for (const p of living) rooms.set(placeAt(p), [...rooms.get(placeAt(p)) ?? [], p]);
     const current = new Map<string, Pair>();
     for (const [place, people] of rooms) {
       if (people.length !== 2 || place === 'red' || place === 'landing' || !people.every((p) => this.free(p) && !p.held) || sebi && nextTo(placeAt(sebi), place)) continue;

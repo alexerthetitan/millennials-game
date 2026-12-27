@@ -29,6 +29,31 @@ export const DETAIL = { value: 1 }, GLOSS = { value: 1 };
 /** AgX at +1 stop, as the reference pictures. */
 export const EXPOSURE = 2;
 
+/** M-146: 1: the torch is a real one's light (its hot spot, a ring, a weak spill, and it comes a moment after the eye), and dust hangs in it
+ *  (shared/dust.ts), and the windows' light stands in the air (shared/shafts.ts). 0: as before. A number: nothing compiles when it changes. */
+export const AIR = { value: typeof location !== 'undefined' && /[?&]air=0\b/.test(location.search) ? 0 : 1 };
+/** Where the torch points, off the middle of the picture: across and up, metres for each metre ahead. */
+export const TORCH_AIM = { value: new THREE.Vector2() };
+/** Radii for each metre ahead, and how much of the light: `hot` the spot, `body` the round field, `ring` its rim, `spill` round it. */
+export const TORCH_FORM = { hot: [.3, .8], body: [.36, .68, .5], ring: [.55, .06, .05], spill: [.55, 1.15, .12] } as const;
+const n3 = (n: number) => n.toFixed(3);
+/** GLSL: how much of the torch goes towards `at` (view space); before M-146 a plain cone. */
+export const TORCH_CONE = `uniform float air;
+uniform vec2 torchAim;
+float torchCone( const in vec3 at ) {
+	float plain = smoothstep( 0.78, 0.96, - at.z / max( length( at ), 1e-4 ) );
+	vec2 off = at.xy / max( - at.z, 1e-3 ) - torchAim;
+	float r = length( off ) * step( 1e-3, - at.z ) + 9.0 * step( - at.z, 1e-3 );
+	float hot = r / ${n3(TORCH_FORM.hot[0])}, ring = ( r - ${n3(TORCH_FORM.ring[0])} ) / ${n3(TORCH_FORM.ring[1])};
+	float form = ${n3(TORCH_FORM.hot[1])} * exp( - hot * hot ) + ${n3(TORCH_FORM.body[2])} * ( 1.0 - smoothstep( ${n3(TORCH_FORM.body[0])}, ${n3(TORCH_FORM.body[1])}, r ) )
+		+ ${n3(TORCH_FORM.ring[2])} * exp( - ring * ring ) + ${n3(TORCH_FORM.spill[2])} * ( 1.0 - smoothstep( ${n3(TORCH_FORM.spill[0])}, ${n3(TORCH_FORM.spill[1])}, r ) );
+	// The lens is not clean: a faint, uneven field.
+	form *= 1.0 + 0.07 * sin( off.x * 23.0 + 1.3 * sin( off.y * 17.0 ) ) * sin( off.y * 19.0 + 0.7 );
+	return mix( plain, form, air );
+}
+`;
+export const torchUniforms = () => ({ air: AIR, torchAim: TORCH_AIM });
+
 export interface RoomLook {
   /** Exponent on the lightmap texel (1 = as baked). */
   curve: number;

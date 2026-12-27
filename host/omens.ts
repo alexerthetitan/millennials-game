@@ -164,7 +164,8 @@ export function createOmens(host: HTMLElement, world: World, cameras: readonly P
         shown = part.shot;
         stop?.();
         stop = undefined;
-        if (shown === 'snow' && !calm) stop = sound('staticBurst', .5);
+        // M-141: not before his face: a crackle would say it is coming.
+        if (shown === 'snow' && !calm && !plan!.some((next) => next.from > t && next.shot === 'lens')) stop = sound('staticBurst', .5);
         if (shown === 'lens') sound('omenHit');
         canvas.classList.toggle('full', !!part.full);
         // The held picture is the one from before the cut.

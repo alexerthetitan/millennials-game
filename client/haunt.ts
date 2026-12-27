@@ -67,15 +67,15 @@ export function createHaunt() {
 
   return {
     /** Every frame. `alive`: this player sees and hears the flat (no ghost, no film). `busy`: he has them, is after them, or stands before
-     *  their hiding place: then there is enough to hear. */
-    frame(now: number, state: Snapshot, eye: Point & { yaw: number }, alive: boolean, busy: boolean, checked: boolean) {
+     *  their hiding place: then nothing of this comes; the quiet itself does not change, it would tell of him (M-141). */
+    frame(now: number, state: Snapshot, eye: Point & { yaw: number }, alive: boolean, busy: boolean) {
       if (state.act !== 3 || state.phase !== 'playing' || state.paused || !alive) { rest(); return; }
       const s = now / 1000;
       if (!on) { on = true; next = s + between(HAUNT.first); drain = s + between(HAUNT.full); back = 0; bed.set(HAUNT.bed, 4); }
       // The quiet itself drains now and then, mostly for nothing.
       if (s >= drain) { back = s + between(HAUNT.empty); drain = back + between(HAUNT.full); }
       const after = s - hit;
-      bed.set(checked || after < 3.5 || s < back ? HAUNT.drained : HAUNT.bed, after < .5 ? .15 : checked ? 1 : s < back ? 2.5 : 3.5);
+      bed.set(after < 3.5 || s < back ? HAUNT.drained : HAUNT.bed, after < .5 ? .15 : s < back ? 2.5 : 3.5);
       if (hum && roomAt(eye) === hum.room) { hum.stop(); hum = undefined; }
       if (s < next) return;
       next = s + between(HAUNT.gap);
