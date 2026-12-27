@@ -244,7 +244,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     const sings = { x: outside.x, z: outside.z + .24 }, choir = find({ ...out, who: [sings], y: 1.45, of: sings, near: 1.3, far: 1.9, face: { x: sings.x + .5, z: sings.z + 1.5 }, way: [sings, along(outside, landmarks.patrol.hall, 1)], see: [dot(sings, HEAD, 3), dot(sings, 1.05, 3), dot(sings, 1.95), dot({ x: leaf.x, z: leaf.z + .1 }, 1.4)] });
     const feet = find({ ...out, who: [], y: .4, of: slit, near: .9, far: 1.5, wish: { x: outside.x - .9, z: outside.z + .1 }, see: [dot({ x: leaf.x - .4, z: slit.z }, .02, 3), dot({ x: leaf.x + .2, z: slit.z }, .02, 3), dot(outside, .05, 3), dot(outside, .5)] });
     // Behind the door: the leaf from its edge, they on one side of it, he on the other in the light from the hall; and their face.
-    const hide = { x: 5.19, z: 3.2 }, mid = { x: 5.92, z: 2.98 }, pulls = { x: 5.95, z: 2.42 };
+    const hide = { x: 5.19, z: 3.2 }, mid = { x: 5.95, z: 3.1 }, pulls = { x: 5.95, z: 2.42 };
     const cut = find({ ...all, who: [hide], y: 1.5, of: { x: 5.55, z: 3 }, near: 1.1, far: 1.75, hangs: .48, wish: { x: 5.5, z: 1.5 }, way: [plate], apart: [hide, mid], see: [dot(hide, HEAD, 3), dot(hide, 1.1, 2), dot(mid, HEAD, 3), dot(mid, 1.1), dot(leaf, HEAD, 2)] });
     const breath = find({ ...all, who: [hide], y: 1.6, of: hide, near: .6, far: 1, hangs: .48, wish: { x: 5.32, z: 2.45 }, way: [hide], see: [dot(hide, HEAD, 3), dot(hide, HEAD + .14, 2), dot(hide, 1.35, 2)] });
     const close = nearer(both, .14), here = { x: back.x - .24, z: back.z - .22 };
