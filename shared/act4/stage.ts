@@ -18,7 +18,7 @@ interface Eye { key: string; at: Spot; to: Spot; fov: number; end?: { after?: nu
 /** Seconds into `run` the picture goes from the upper flight to the last one (the clip jumps there too). */
 export const CUT = 1.734;
 /** From the half-landing up; then from the landing at home, low, up the last flight: the banister on the right of the picture, and what is behind it. */
-const ABOVE: Eye = { key: 'above', at: [.35, 2.35, -2.62], to: [.8, 2.95, -.4], fov: 52, end: { over: 1.7, to: [.75, 2.6, -1.2] } };
+const ABOVE: Eye = { key: 'above', at: [.35, 2.35, -2.62], to: [.8, 2.95, -.4], fov: 52, end: { over: 1.7, to: [.75, 2.95, -1.2] } };
 const LANDING: Eye = { key: 'foot', at: [-1.1, .62, 3.1], to: [-.25, 1.45, -.6], fov: 48, end: { after: .5, over: 1.2, at: [-1.08, .58, 2.95], to: [-.12, 1.1, .3], fov: 47 } };
 const EYES: Record<string, Eye> = {
   // It creeps in on them as long as they think.
@@ -30,11 +30,14 @@ const EYES: Record<string, Eye> = {
   down: { key: 'low', at: [-1, .42, 2.9], to: [-.2, .98, .5], fov: 48, end: { after: .1, over: 1, to: [-.2, .62, .5], fov: 41 } },
   taken: { key: 'low', at: [-1, .42, 2.9], to: [-.2, .62, .5], fov: 42, end: { over: 2.2, to: [-.15, .75, .3], fov: 38 } },
 };
+/** Caught: the picture goes black with the leg still in his hand (seconds into `taken`), and stays so to the end. */
+const DARK = 2.1;
+export const RAIL_DARK = 'rail:dark';
 export function railEye(it: ChaseView, tick = it.at) {
   let sec = (tick - it.at) / HZ, eye = EYES[it.part] ?? LANDING;
   if (it.part === 'run') { eye = sec < CUT ? ABOVE : LANDING; if (sec >= CUT) sec -= CUT; }
   const { key, at, to, fov, end } = eye, u = end ? Math.max(0, Math.min(1, (sec - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const [x, y, z] = at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = to.map((v, i) => mix(v, end?.to?.[i])), from = onStage(x, z), aim = onStage(tx, tz);
   // (The camera of the red door is the stairwell's as long as they climb.)
-  return { feed: RED.door as RoomId, key: 'rail:' + key, x: from.x, y, z: from.z, tx: aim.x, ty, tz: aim.z, fov: mix(fov, end?.fov) };
+  return { feed: RED.door as RoomId, key: it.part === 'taken' && sec >= DARK ? RAIL_DARK : 'rail:' + key, x: from.x, y, z: from.z, tx: aim.x, ty, tz: aim.z, fov: mix(fov, end?.fov) };
 }

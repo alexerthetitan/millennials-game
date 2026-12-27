@@ -16,5 +16,5 @@ export const RAIL_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts: {
   leap: { do: 'watch', ticks: 26, next: 'away' },
   // The first miss does not kill: down on the steps, and one more try.
   down: { do: 'press', ticks: 1, word: 'pull', marks: [[44], [48], [42]], next: 'leap', slow: true },
-  taken: { do: 'watch', ticks: 46, next: 'away' },
+  taken: { do: 'watch', ticks: 54, next: 'away' },
 } };

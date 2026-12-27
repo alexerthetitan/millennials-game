@@ -27,6 +27,7 @@ import type { Recorder } from './recorder.ts';
 import { createInset } from './inset.ts';
 import { drawSlow, onFilm } from '../shared/slowmo.ts';
 import { muffle } from '../shared/sound.ts';
+import { RAIL_DARK } from '../shared/act4/stage.ts';
 import { chaseOf, aim, blackOut, flowing, shotOf, type Shot } from '../shared/moment.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { createChaseBar } from '../shared/chasebar.ts';
@@ -423,7 +424,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (wide) resize();
       if (cut) host.classList.toggle('film', !!film);
       host.classList.toggle('possessed', !!next?.key.startsWith('red'));
-      host.classList.toggle('blackout', state.phase === 'playing' && blackOut(state.red, state.tick));
+      host.classList.toggle('blackout', state.phase === 'playing' && (blackOut(state.red, state.tick) || next?.key === RAIL_DARK));
       if (cut || state.act !== aimedAct || !!state.stairs !== aimedStairs) {
         // The flip moves Andrei's camera behind the red door.
         aimedAct = state.act;
