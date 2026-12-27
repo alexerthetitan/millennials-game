@@ -25,13 +25,20 @@ const OVER = .2, WAY = 30;
 const BREAKS: Record<string, number> = { light: .24, through: .53 }, LONG = 2.15;
 /** He is up again, and comes: on the clock that began with the choice. */
 const COMES = 2.05, UP = 1.1;
-/** Going down they are pulled round and along, clear of the cabinet, the rack and the radiator, the head most of all: [second, radians, metres, metres]. */
-const PULLED = [[0, 0, 0, 0], [.4, -.4, .15, 0], [.8, -1.3, .22, -.01], [1.2, -1.83, .18, -.14], [1.7, -1.63, .12, -.26], [2.3, -1.73, -.05, -.24]] as const;
-function pulled(t: number) { let i = 0; while (i < PULLED.length - 2 && t > PULLED[i + 1][0]) i++; const a = PULLED[i], b = PULLED[i + 1], k = smooth((t - a[0]) / (b[0] - a[0])); return { turn: a[1] + (b[1] - a[1]) * k, x: a[2] + (b[2] - a[2]) * k, z: a[3] + (b[3] - a[3]) * k }; }
+/** Going down they are pulled round and along, clear of the cabinet, the rack and the radiator, the head most of all: [second, radians, metres,
+ *  metres]. Fitted to each one's real skin: whoever is taller needs another way. */
+type Pull = readonly (readonly [number, number, number, number])[];
+const PULLED: Record<Character, Pull> = {
+  alex: [[0, 0, 0, 0], [.4, -.57, .15, -.07], [.8, -1.54, .27, -.33], [1.2, -1.86, .21, -.47], [1.7, -1.65, .18, -.31], [2.3, -1.76, -.06, -.09]],
+  rada: [[0, 0, 0, 0], [.4, -.31, .18, -.35], [.8, -1.67, .24, -.65], [1.2, -1.63, .18, -.53], [1.7, -1.61, .21, -.37], [2.3, -1.71, -.05, -.2]],
+  marica: [[0, 0, 0, 0], [.4, -.35, .22, -.35], [.8, -1.66, .28, -.66], [1.2, -1.81, .15, -.39], [1.7, -1.5, .26, -.32], [2.3, -1.72, -.03, -.21]],
+  klax: [[0, 0, 0, 0], [.4, -.68, .15, -.13], [.8, -1.59, .25, -.3], [1.2, -1.65, .19, -.49], [1.7, -1.64, .17, -.28], [2.3, -1.74, -.05, -.04]],
+};
+function pulled(who: Character, t: number) { const way = PULLED[who]; let i = 0; while (i < way.length - 2 && t > way[i + 1][0]) i++; const a = way[i], b = way[i + 1], k = smooth((t - a[0]) / (b[0] - a[0])); return { turn: a[1] + (b[1] - a[1]) * k, x: a[2] + (b[2] - a[2]) * k, z: a[3] + (b[3] - a[3]) * k }; }
 /** The torch is in their hand until the camera has cut to the door (seconds of the part), and burns from here on in LIGHT. */
 const TORCH: Record<string, number> = { run: 99, stands: 99, light: .95, through: .8 }, BURNS = .1;
 /** The shoe rack stands out into their way: round it. */
-const RACK = { z: 8.25, wide: .9, by: .13 };
+const RACK = { z: 8.25, wide: .9, by: { light: .17, through: .1 } } as const;
 /** How many he is made of. (Measured: docs/cards/M-167-roachman.md.) */
 export const COUNT = { tv: 1700, phone: 750 } as const;
 
@@ -46,7 +53,7 @@ function between(a: SlapClip, ta: number, b: SlapClip, tb: number, share: number
     } };
   });
 }
-function wayAt(clip: string, t: number) { const w = (joints.way as Record<string, number[]>)[clip], x = clamp(t * WAY, 0, w.length / 2 - 1.001), i = Math.floor(x), k = x - i; return { x: w[i * 2] + (w[i * 2 + 2] - w[i * 2]) * k, z: w[i * 2 + 1] + (w[i * 2 + 3] - w[i * 2 + 1]) * k }; }
+function wayAt(who: Character, clip: string, t: number) { const w = (joints.of[who].way as Record<string, number[]>)[clip], x = clamp(t * WAY, 0, w.length / 2 - 1.001), i = Math.floor(x), k = x - i; return { x: w[i * 2] + (w[i * 2 + 2] - w[i * 2]) * k, z: w[i * 2 + 1] + (w[i * 2 + 3] - w[i * 2 + 1]) * k }; }
 
 export interface RoachScene { victim: Character; caught?: SlapPose; doing: Doing; /** The clock he crawls by. */ t: number; /** How bright he is in this shot. */ shine: number; /** Those on the player: how many of the three strokes have taken theirs off, since when; undefined: none on them. */ skin?: { off: (number | undefined)[] }; /** The torch in their fist: how bright, where they stand, and where it points. */ torch?: { level: number; x: number; z: number; to: THREE.Vector3 } }
 type Way = { on: string; way: [string, number, number, number, number, number, number][] };
@@ -65,13 +72,13 @@ export function createRoachBodies(clip: (who: Character, name: string) => SlapCl
     const t = clamp((piece.from ?? 0) + sec * (piece.rate ?? 1), 0, piece.long - .001);
     const spot = (from: { x: number; z: number }) => {
       if (piece.way === 'none') return from;
-      const p = wayAt(piece.clip, t); if (piece.way === 'hall') return it.part === 'light' || it.part === 'through' ? { x: p.x + RACK.by * smooth(1 - Math.abs(p.z - RACK.z) / RACK.wide), z: p.z } : p;
-      const { turn: a, x, z } = it.part === 'taken' ? pulled(sec) : { turn: 0, x: 0, z: 0 }; return { x: from.x + p.x * Math.cos(a) + p.z * Math.sin(a) + x, z: from.z + p.z * Math.cos(a) - p.x * Math.sin(a) + z };
+      const p = wayAt(it.who, piece.clip, t); if (piece.way === 'hall') return it.part === 'light' || it.part === 'through' ? { x: p.x + RACK.by[it.part] * smooth(1 - Math.abs(p.z - RACK.z) / RACK.wide), z: p.z } : p;
+      const { turn: a, x, z } = it.part === 'taken' ? pulled(it.who, sec) : { turn: 0, x: 0, z: 0 }; return { x: from.x + p.x * Math.cos(a) + p.z * Math.sin(a) + x, z: from.z + p.z * Math.cos(a) - p.x * Math.sin(a) + z };
     };
     if (part !== it.part) {
       const fresh = !part; was = fresh ? undefined : last; part = it.part;
       if (it.part === 'light' || it.part === 'through') chose = it.part; else if (it.part === 'run') chose = ''; else if (it.part !== 'stands') chose ||= 'light';
-      if (fresh && piece.way !== 'hall') { here = wayAt(chose === 'through' ? 'RoachThrough' : 'RoachLight', 9); w = LONG + (it.part === 'brush' ? 0 : 2.4); }
+      if (fresh && piece.way !== 'hall') { here = wayAt(it.who, chose === 'through' ? 'RoachThrough' : 'RoachLight', 9); w = LONG + (it.part === 'brush' ? 0 : 2.4); }
       before = it.part === chose ? 0 : w; clockWas = clock;
       // Where they were, over into where this part has them.
       const to = spot(here); off = fresh || piece.way !== 'hall' ? { x: 0, z: 0 } : { x: here.x - to.x, z: here.z - to.z };
@@ -81,7 +88,7 @@ export function createRoachBodies(clip: (who: Character, name: string) => SlapCl
     w = before + sec; clock = clockWas + sec;
     const k = 1 - smooth(sec / .9), p = spot(base); here = { x: p.x + off.x * k, z: p.z + off.z * k };
     const share = was ? smooth(sec / OVER) : 1, you = at(it.who) ?? state.players.find((o) => o.character === it.who), mine = clip(it.who, piece.clip), old = was && share < 1 ? clip(it.who, was.name) : undefined;
-    const twist = it.part === 'taken' ? pulled(sec).turn : 0;
+    const twist = it.part === 'taken' ? pulled(it.who, sec).turn : 0;
     const caught = you && mine && { clip: old ? between(old, was!.t, mine, t, share) : mine, t, weight: 1, x: here.x - you.x, z: here.z - you.z, turn: wrap(Math.PI + twist - you.yaw), whole: true } as SlapPose;
     // Him, first before the door. (His head comes up and he takes his first step only once he stands.)
     const his = Math.max(0, it.part === 'run' ? sec - 2.2 : it.part === 'stands' ? .9 + sec * .2 : 1.3) * .5, one = (h: number) => stands(first, { ...HIM.first, z: HIM.first.z - walked(h), t: h });
@@ -95,7 +102,7 @@ export function createRoachBodies(clip: (who: Character, name: string) => SlapCl
       const z = Math.min(limit, HIM.again.z + walked(h) - walked(UP) + near * .3 + (it.part === 'taken' ? .5 * smooth(sec / .6) : 0) + (it.part === 'out' ? 2.2 * sec * sec : 0));
       stands(again, { ...HIM.again, z, t: h, reach: it.part === 'taken' || it.part === 'out' ? smooth(sec / .4) : smooth(near - .4) * .8, lean: it.part === 'taken' ? .5 * smooth(sec / .9) : it.part === 'out' ? .25 * smooth(sec / .5) : 0 });
       doing = { body: again, gathers: Infinity, broke: { ago: w - BREAKS[chose], body: first, push: chose === 'through' ? [0, .3, 1.1] : [0, 0, .5] } };
-      if (it.part === 'taken') { lies(down, { x: here.x, z: here.z, yaw: twist, t }); doing.onto = { body: down, much: clamp((sec - .25) / 1.5) }; }
+      if (it.part === 'taken') { lies(down, it.who, { x: here.x, z: here.z, yaw: twist, t }); doing.onto = { body: down, much: clamp((sec - .25) / 1.5) }; }
       // He comes too late: against the shut door.
       if (it.part === 'out' && sec > 1.35) doing = { body: again, gathers: -1, broke: { ago: sec - 1.35, body: again, push: [0, .2, 1.4], over: true } };
     }

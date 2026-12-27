@@ -696,7 +696,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const sebi = state.sebi;
     // M-026: in the horror act the cameras lose him during a hunt (the TV only; the phones still see him).
     const lostOnCameras = security && horror && offCameras(sebi);
-    npcRoom = sebi && !sebi.away && !lostOnCameras && !washing ? roomAt(sebi) : undefined;
+    // (M-167: nor in the chase he has no part in: a camera's own list would have him back.)
+    npcRoom = sebi && !sebi.away && !lostOnCameras && !washing && !(state.moment?.kind === 'chase' && roachChase(state.moment)) ? roomAt(sebi) : undefined;
     // M-081: right behind the locked door of Baia 2 his head came through the leaf: whoever wakes up in there faces it.
     const boxed = !!alive && !!state.lockup?.shut && state.closed.includes(LOCKUP.room) && roomAt(alive) === LOCKUP.room && npcRoom !== LOCKUP.room;
     // M-131: and not while the picture is what he himself sees.

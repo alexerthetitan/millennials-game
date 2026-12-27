@@ -3,6 +3,7 @@
 // he stands, crawling on him, falling as he breaks, along the floor to where he gathers again. So every screen sees the same one.
 import * as THREE from 'three';
 import joints from './joints.json' with { type: 'json' };
+import type { Character } from '../constants.ts';
 import { poseAt } from '../real/models.ts';
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smooth = (v: number) => { const u = clamp(v); return u * u * (3 - 2 * u); }, mix = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -55,11 +56,11 @@ export function stands(to: Float32Array, { x, z, yaw, t, lean = 0, reach = 0 }: 
   }
 }
 /** The player on the floor under him, `t` seconds into going down, in the same joints. */
-export function lies(to: Float32Array, { x, z, yaw, t }: Stance) {
-  const all = joints.down, at = clamp(t * FPS, 0, all.length - 1.001), i = Math.floor(at), k = at - i, c = Math.cos(yaw), s = Math.sin(yaw);
+export function lies(to: Float32Array, who: Character, { x, z, yaw, t }: Stance) {
+  const { down: all, skull } = joints.of[who], at = clamp(t * FPS, 0, all.length - 1.001), i = Math.floor(at), k = at - i, c = Math.cos(yaw), s = Math.sin(yaw);
   for (let j = 0; j < N; j++) { const px = mix(all[i][j * 3], all[i + 1][j * 3], k) / 1000, py = mix(all[i][j * 3 + 1], all[i + 1][j * 3 + 1], k) / 1000, pz = mix(all[i][j * 3 + 2], all[i + 1][j * 3 + 2], k) / 1000; to[j * 3] = x + px * c + pz * s; to[j * 3 + 1] = Math.max(.03, py); to[j * 3 + 2] = z + pz * c - px * s; }
   // The skull after them: its middle, then its half sides.
-  for (let n = 0; n < 4; n++) { const [px, py, pz] = [0, 1, 2].map((d) => mix(joints.skull[i][n * 3 + d], joints.skull[i + 1][n * 3 + d], k) / 1000), o = (N + n) * 3; to[o] = px * c + pz * s + (n ? 0 : x); to[o + 1] = py; to[o + 2] = pz * c - px * s + (n ? 0 : z); }
+  for (let n = 0; n < 4; n++) { const [px, py, pz] = [0, 1, 2].map((d) => mix(skull[i][n * 3 + d], skull[i + 1][n * 3 + d], k) / 1000), o = (N + n) * 3; to[o] = px * c + pz * s + (n ? 0 : x); to[o + 1] = py; to[o + 2] = pz * c - px * s + (n ? 0 : z); }
 }
 /** The middle of his chest. */
 export const chest = (body: Float32Array, to: THREE.Vector3) => to.fromArray(body, J.UpperChest * 3);
