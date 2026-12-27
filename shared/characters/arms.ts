@@ -16,8 +16,8 @@ export interface Handwork {
   neck?: number;
   /** Where the face turns to, and how much of the way. */
   look?: { at: V3; share: number };
-  /** `share` 0 to 1 (over 1: whole before the pose is). Without a `grasp`: the clip's own hand, moved by `shift` metres (as if the back had not been taken up). */
-  hands: Partial<Record<Side, { share: number; shift?: V3; /** 0 to 1: how far the hand turns along with the forearm. */ loose?: number; grasp?: Grasp; /** 0 to 1: how far it has gone from the clip's own to the `grasp` (all the way, unless said). */ held?: number }>>;
+  /** `share` 0 to 1 (over 1: whole before the pose is). Without a `grasp`: the clip's own hand, moved by `shift` metres (as if the back had not been taken up); `own`: to the body's left, up and ahead of it, not the world's: a body turns later than it is told to. */
+  hands: Partial<Record<Side, { share: number; shift?: V3; own?: true; /** 0 to 1: how far the hand turns along with the forearm. */ loose?: number; grasp?: Grasp; /** 0 to 1: how far it has gone from the clip's own to the `grasp` (all the way, unless said). */ held?: number }>>;
   /** What the fingers do, where the clip does not know. */
   holds: Holds;
   /** M-140: what a mirror shows of them instead: they are put there for one pair of eyes, and a mirror looks from the side. Asked for as the mirror is drawn. */
@@ -115,7 +115,7 @@ export function createArms(model: THREE.Object3D, bones: Record<string, THREE.Ob
       if (!it || it.share < .001) return;
       const share = Math.min(1, it.share * weight), was = [upper, lower, hand].map((bone) => bone.quaternion.clone()), turn = clips[i].turn.clone();
       to.copy(clips[i].at);
-      if (it.shift) to.add(side3.set(...it.shift));
+      if (it.shift) { side3.set(...it.shift); if (it.own) side3.applyQuaternion(model.getWorldQuaternion(q)); to.add(side3); }
       const held = it.grasp ? it.held ?? 1 : 0;
       if (it.grasp && held > 0) {
         f.set(...it.grasp.fingers).normalize();

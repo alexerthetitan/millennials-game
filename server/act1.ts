@@ -105,7 +105,7 @@ const HITS = .66;
 /** And how much further from the cooker he stands than they do: his arm with the slipper swings out over that side. */
 const CLEAR = .28;
 /** Ticks after the throw's mark at which the picture is back on them: it lies (the bodies are drawn a little late), and the next ring has not begun. */
-const BACK = 18;
+const BACK = 18, AWAY = LETS_GO - 3;
 /** Ticks into `over` at which he turns to go: from there on the picture is on them, not on his back. */
 const LEFT = 20;
 /** How near he comes with the bill. */
@@ -147,7 +147,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     // Low, along the wall: the hands on the blanket, and his legs that come nearer.
     const low = find({ ...all, who: [theirs, near], y: .85, near: 1.2, far: 2, face: hot, not: both, apart: [theirs, near], see: [dot(hot, .5, 2), dot(theirs, HEAD, 2), dot(over, HEAD), dot(folded, .3), dot(near, HEAD), dot(mid, HEAD, 2)] });
     // While the blanket falls: he, reading, with the bill. (Folded cloth that opens over a window sill cannot be shown without going through it.)
-    const left = long('bill', 'cover') - (ACT1_CHASES.bill.parts.cover as Extract<Part, { do: 'press' }>).marks[0][0] - LETS_GO, chosen = long('bill', 'comes') + long('bill', 'pick') / 2;
+    const left = long('bill', 'cover') - (ACT1_CHASES.bill.parts.cover as Extract<Part, { do: 'press' }>).marks[0][0] - AWAY, chosen = long('bill', 'comes') + long('bill', 'pick') / 2;
     const falls = onWay(near, begins, length(near, begins) * (1 - chosen / until) * left / long('bill', 'cover'));
     const reads = find({ ...all, who: [falls], y: 1.5, of: falls, near: 1.3, far: 2, face: theirs, see: [dot(falls, HEAD, 3), dot(falls, CHEST, 2)] });
     // From the side: nose to nose.
@@ -165,8 +165,8 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       caught: [caught],
     }, takes: {
       comes: [shot('both', both, { to: nearer(both, .25), ticks: long('bill', 'comes') + long('bill', 'pick') })],
-      // Off them as it leaves their hands, and back before the second ring begins.
-      cover: [shot('low', low, { to: nearer(low, .12), ticks: long('bill', 'cover') }), shot('reads', reads, { ring: 0, at: LETS_GO, on: 'sebi', ticks: BACK - LETS_GO }), shot('low', low, { ring: 0, at: BACK, to: nearer(low, .12), ticks: long('bill', 'cover') })],
+      // Off them just before it leaves their hands, and back before the second ring begins.
+      cover: [shot('low', low, { to: nearer(low, .12), ticks: long('bill', 'cover') }), shot('reads', reads, { ring: 0, at: AWAY, on: 'sebi', ticks: BACK - AWAY }), shot('low', low, { ring: 0, at: BACK, to: nearer(low, .12), ticks: long('bill', 'cover') })],
       // Not before he is near enough for it.
       ...(cut ? { sit: [shot('side', side, { at: 50, to: nearer(side, .15), ticks: long('bill', 'sit') })] } : {}),
       sniffs: [shot('side', side, { to: nearer(side, .15), ticks: long('bill', 'sniffs') })],

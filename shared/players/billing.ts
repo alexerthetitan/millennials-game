@@ -24,7 +24,7 @@ const RESTS = { out: .095, y: [.63, .54], side: [.15, .24] } as const, LEANS = -
 /** Up from the hot radiator: how fast, how long until they sit down again, and until they sit (seconds): before that nothing has them up anew. */
 const UPS = 2.3, STANDS = .85, SEATED = 1.6, RISEN = (PERCH.stands - PERCH.rises) / UPS;
 /** How fast they sit down; degrees he bends over the paper: the film's hips do, his walk. */
-const SITS = .9, STOOPED = -14, /** Metres his hands are further from him than in the film. */ OFF = .09;
+const SITS = .9, STOOPED = -14, /** Metres his hands are further from him than in the film. */ OFF = .17;
 
 export function createBilling(clip: (who: Catcher, name: string) => SlapClip | undefined) {
   /** `slip`: when the last thing went wrong, in ticks of the scene (`since` waits with it when a phone is gone). */
@@ -37,8 +37,8 @@ export function createBilling(clip: (who: Catcher, name: string) => SlapClip | u
     // The paper up before his eyes, his hand never quite still; every few lines a look at them.
     const since = (tick - it.since) / HZ, peek = it.part === 'comes' ? 0 : swell((since + 1.2) % 2.6, .3, .8, .3) * (it.part === 'sniffs' ? 1 - smooth(t / .3) : 1);
     // (The film's hands are so near the chest that his forearms would be in it.)
-    const off: [number, number, number] = [-Math.sin(sebi.yaw) * OFF, -.05, -Math.cos(sebi.yaw) * OFF];
-    const reads: Act = { clip: lift, t: READS + .1 * Math.sin(since * 1.7), weight: 1, top: true, work: { upright: STOOPED, look: peek > .5 ? { at: [you.x, 1.5, you.z], share: .7 * (peek * 2 - 1) } : { at: ahead(.5, 1.1), share: .7 * (1 - peek * 2) }, hands: { Left: { share: 1, shift: off }, Right: { share: 1, shift: off } }, holds: { Right: 'Grip' } } };
+    const off = { share: 1, shift: [0, -.05, OFF] as [number, number, number], own: true as const };
+    const reads: Act = { clip: lift, t: READS + .1 * Math.sin(since * 1.7), weight: 1, top: true, work: { upright: STOOPED, look: peek > .5 ? { at: [you.x, 1.5, you.z], share: .7 * (peek * 2 - 1) } : { at: ahead(.5, 1.1), share: .7 * (1 - peek * 2) }, hands: { Left: off, Right: off }, holds: { Right: 'Grip' } } };
     // (Something else goes wrong meanwhile: he goes on, and does not begin anew.)
     const s = (tick - it.since - cross) / HZ, angry = it.part === 'sniffs' ? 0 : smooth(s / .25) * (1 - smooth(((tick - it.since - slip) / HZ - 1.3) / .4));
     const shakes: Act = { clip: fume, t: s < 1.5 ? Math.max(0, s) : 1.5 + .4 * Math.sin((s - 1.5) * 3), weight: angry, top: true, work: { upright: 16, look: { at: [you.x, 1.5, you.z], share: .7 }, hands: {}, holds: { Right: 'Grip' } } };
