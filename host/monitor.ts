@@ -415,7 +415,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       flowed = now;
       // M-128: slow motion: the picture has its own time, the rings and everything else the real one.
       // (M-130: act 1's scenes move between two ticks by the clock itself.)
-      const played = state.moment?.kind === 'chase' && !act2(state.moment), reel = onFilm(state, played ? Math.max(state.tick, clock.at) : flow);
+      const played = state.moment?.kind === 'chase' && !act2(state.moment), reel = onFilm(state, played ? chaseOf(state.moment)?.waits ? state.tick : Math.max(state.tick, clock.at) : flow);
       muffle(reel.rate);
       const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(reel.state, state.vermin?.film ? flowTick(state.tick, roundNow()) : played ? reel.tick : world.reel ?? reel.tick, true) ?? story(state);
       const next: Shot | undefined = lift ? { ...lift, feed: RED.door, key: 'lift' + lift.fov } : film;

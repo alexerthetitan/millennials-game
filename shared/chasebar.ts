@@ -4,6 +4,7 @@ import './chase.css';
 import { createPress, createWays } from './press.ts';
 import { CHASE, DANGER, partOf, type ChaseAct, type ChaseView, type ChaseWord } from './chases.ts';
 import { HZ } from './constants.ts';
+import { onFilm } from './slowmo.ts';
 
 /** How long it is seen how a press went. */
 const SHOWN = .35 * HZ;
@@ -55,7 +56,9 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
       box.dataset.it = it.id;
       box.classList.toggle('mine', yours);
       box.classList.toggle('watch', !yours);
-      const part = partOf(it), t = tick - it.at, slack = DANGER[it.id].window + (it.eased ?? 0);
+      const part = partOf(it), reel = part.do === 'hold' && part.film ? onFilm({ tick, phase: 'playing', moment: it }, tick) : undefined,
+        // (A hold on the film's ticks is full when the film is.)
+        t = reel ? reel.tick - (reel.state.moment as ChaseView).at : tick - it.at, slack = DANGER[it.id].window + (it.eased ?? 0);
       ways.frame(part.do === 'choose' && t >= 0 ? { words: [words[part.ways[0].word], words[part.ways[1].word]], left: Math.max(0, 1 - t / part.ticks), picked: it.picked } : undefined);
       // Over, and he has them: no ring any more, the cracked glass stays until the picture goes.
       if (it.end && !it.end.won) { press.frame(last && { ...last, miss: true, broken: true }); return; }

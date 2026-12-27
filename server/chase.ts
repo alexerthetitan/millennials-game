@@ -141,7 +141,8 @@ export class Chase {
       }
     }
     // What is in the air already lands first.
-    if (this.closer >= this.danger.steps && it.do === 'press' && this.marks.some((mark) => mark.hit === false && now - late < mark.at - (late ? lostIn([...this.before, ...this.marks], this.at, mark.at) : 0) + (it.lands ?? 0))) return false;
+    const air = (mark: { at: number }) => it.do === 'press' && !!it.lands && now - late < mark.at - (late ? lostIn([...this.before, ...this.marks], this.at, mark.at) : 0) + it.lands;
+    if (this.closer >= this.danger.steps && this.marks.some((mark) => mark.hit === false && air(mark))) return false;
     if (this.closer >= this.danger.steps && !last) {
       // A choice still parts ways first: they see what they chose.
       if (!this.picked || now >= this.picked.tick + CHASE.cut) { this.enter(this.script.caughtIn?.[this.part] ?? this.script.caught, now); this.end = { tick: now, won: false }; }
@@ -151,7 +152,8 @@ export class Chase {
       if (this.picked && now >= this.picked.tick + CHASE.cut) return this.go(it.ways[this.picked.way].to, now);
       return false;
     }
-    if (t < it.ticks || this.marks.some((mark) => mark.hit === undefined)) return false;
+    // (Pressed early, the picture is at full speed sooner, and the throw comes later in the film.)
+    if (t < it.ticks || this.marks.some((mark) => mark.hit === undefined || late && air(mark))) return false;
     return last || this.go(it.do === 'press' && it.missed && this.marks.some((mark) => !mark.hit) ? it.missed : it.next, now);
   }
   private go(to: string, now: number) {

@@ -1416,7 +1416,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     flow = flowing(flow, span * HZ, state.tick);
     // M-128: slow motion: the picture has its own time, the rings and everything else the real one.
     // (M-130: act 1's scenes move between two ticks by the clock itself.)
-    const played = state.moment?.kind === 'chase', reel = onFilm(state, played ? Math.max(state.tick, clock.at) : flow);
+    const played = state.moment?.kind === 'chase', reel = onFilm(state, played ? chaseOf(state.moment)?.waits ? state.tick : Math.max(state.tick, clock.at) : flow);
     muffle(reel.rate);
     const wish = intent(), night = roundNow();
     if (wish.x || wish.z || pressing) dark.move(night);

@@ -404,3 +404,19 @@ test('a part on the film\'s ticks: rings as far apart in the picture as written,
     assert.ok(shown > part.ticks - 1.5, `${id} ${to} ${late}: ${shown} of ${part.ticks}`);
   }
 });
+
+test('a ducked slipper lands before the part is over, however early the press', () => {
+  for (const early of [0, 4, 6, 8, 15]) {
+    const it = new Chase('slipper', 'alex', 0); let landed = 0;
+    for (let now = 1; now < 600; now++) {
+      const v = it.view();
+      if (v.part === 'pick') it.act({ part: v.part, at: now, pick: 0 }, now);
+      const mark = v.marks?.find((m) => m.hit === undefined);
+      if (mark && now >= mark.at - (v.part === 'low' ? early : 0)) it.act({ part: v.part, at: now }, now);
+      const before = onFilm({ tick: now, phase: 'playing', moment: it.view() }, now), was = before.state.moment;
+      if (it.tick(now, true)) break;
+      if (was.part === 'low' && it.view().part !== 'low') { landed = 1; const next = onFilm({ tick: now, phase: 'playing', moment: was }, now); assert.ok(next.tick >= was.marks![0].at + (ACT1_CHASES.slipper.parts.low as { lands: number }).lands - 1, `${early} early: over at ${next.tick - was.at}`); }
+    }
+    assert.ok(landed, 'low was played');
+  }
+});
