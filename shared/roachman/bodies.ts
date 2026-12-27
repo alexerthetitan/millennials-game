@@ -97,10 +97,11 @@ export function createRoachBodies(clip: (who: Character, name: string) => SlapCl
       doing = { body: again, gathers: Infinity, broke: { ago: w - BREAKS[chose], body: first, push: chose === 'through' ? [0, .3, 1.1] : [0, 0, .5] } };
       if (it.part === 'taken') { lies(down, { x: here.x, z: here.z, yaw: twist, t }); doing.onto = { body: down, much: clamp((sec - .25) / 1.5) }; }
       // He comes too late: against the shut door.
-      if (it.part === 'out' && sec > 1.35) doing = { body: again, gathers: -1, broke: { ago: sec - 1.35, body: again, push: [0, .2, 1.4] } };
+      if (it.part === 'out' && sec > 1.35) doing = { body: again, gathers: -1, broke: { ago: sec - 1.35, body: again, push: [0, .2, 1.4], over: true } };
     }
     const lit = it.part === 'light' && sec < TORCH.light ? smooth((sec - BURNS) / .06) : 0, skin = it.part === 'brush' || it.part === 'taken' || it.part === 'out' || !!chose && w > 1.1 ? { off: [0, 1, 2].map((i) => { const mark = it.part === 'brush' ? it.marks?.[i] : undefined; return it.part === 'out' ? sec + .5 : mark?.hit && mark.said !== undefined && tick >= mark.said ? (tick - mark.said) / HZ : undefined; }) } : undefined;
-    return { victim: it.who, caught, doing, t: clock, shine: shines(roachEye(it, tick).key) * (1 + 1.3 * lit), skin, torch: sec < (TORCH[it.part] ?? 0) ? { level: lit, x: here.x, z: here.z, to: chest(first, aim) } : undefined };
+    const torch = sec < (TORCH[it.part] ?? 0) ? { level: lit, x: here.x, z: here.z, to: chest(first, aim) } : undefined; doing.beam = torch;
+    return { victim: it.who, caught, doing, t: clock, shine: shines(roachEye(it, tick).key), skin, torch };
   };
 }
 

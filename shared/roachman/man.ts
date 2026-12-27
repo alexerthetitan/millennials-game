@@ -70,6 +70,8 @@ export const newBody = () => new Float32Array((N + 4) * 3);
 const HALL = { left: 7.58, right: 8.33, front: 10.22, back: 4.85 } as const;
 /** None of them falls onto the lens at the door. */
 const LANDS = 9.75;
+/** On the wall they keep over the radiator and under the ceiling. */
+const SILL = .8, CEILING = 2.4;
 /** Back from a wall by a part of what it went too far. */
 const back = (v: number, a: number, b: number, k: number) => v < a ? Math.min(b, a + (a - v) * k) : v > b ? Math.max(a, b - (v - b) * k) : v;
 /** There and back between two walls. */
@@ -99,15 +101,21 @@ export interface Doing {
   /** Seconds since the first came out for this standing. */
   gathers: number;
   /** He broke: so long ago, out of this body, thrown by this much more (metres a second). */
-  broke?: { ago: number; body: Float32Array; push: readonly [number, number, number] };
+  broke?: { ago: number; body: Float32Array; push: readonly [number, number, number]; /** He does not stand up again: they keep running. */ over?: boolean };
   /** They go over onto somebody: 0 none, 1 all of them. */
   onto?: { body: Float32Array; much: number };
+  /** A torch on him: from where to where, and how bright; only those in its beam are lit. */
+  beam?: { x: number; z: number; to: THREE.Vector3; level: number };
 }
+/** The torch: how high it is held, how much brighter those in the middle of its beam are, and how wide it is there and per metre. */
+const LAMP = { y: 1.45, gain: 1.4, wide: .1, grows: .15 } as const;
 /** Seconds: how long after he breaks the first of them set off for the next place. */
-const REST = .75;
+const REST = .75, WHITE = new THREE.Color(1, 1, 1), TINT = new THREE.Color();
 const O = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Vector3(), A = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), W = new THREE.Vector3(), M = new THREE.Matrix4();
 /** One of them, worked out: its place, its back, where its head points, and its step. */
 const one = { at: new THREE.Vector3(), up: new THREE.Vector3(), ahead: new THREE.Vector3(), moving: true, gone: 0, size: 1 };
+/** How high on the wall the last one worked out by falls() is; 0: it is on the floor. */
+let high = 0;
 const REF = new THREE.Vector3(.31, .12, .94).normalize();
 
 /** A place on a piece of him, into `one`. `fat`: how thick he is there yet. */
@@ -173,7 +181,8 @@ function comes(body: Float32Array, bug: Bug, from: THREE.Vector3, wall: number, 
 const MORE = 48;
 /** `count` of them; `geometries`: their poses (shared/real/models.ts); `material`: what they shine with. */
 export function createMan(count: number, geometries: readonly THREE.BufferGeometry[], material: THREE.Material, inside: THREE.Material) {
-  const bugs = hatch(count), group = new THREE.Group(), meshes = geometries.map((g) => { const m = new THREE.InstancedMesh(g, material, count + MORE); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.visible = false; group.add(m); return m; });
+  const bugs = hatch(count), group = new THREE.Group(), meshes = geometries.map((g) => { const m = new THREE.InstancedMesh(g, material, count + MORE); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.count = 0; m.visible = false; m.setColorAt(0, WHITE); m.instanceColor!.setUsage(THREE.DynamicDrawUsage); group.add(m); return m; });
+  let beam: Doing['beam'];
   // The dark in him: without it one looks through between them.
   const flesh = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 7, 1), inside, LIMBS.length), balls = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 7, 5), inside, LIMBS.length);
   for (const m of [flesh, balls]) { m.frustumCulled = false; m.castShadow = true; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.count = 0; group.add(m); }
@@ -181,19 +190,31 @@ export function createMan(count: number, geometries: readonly THREE.BufferGeomet
   const there = new Float32Array(LIMBS.length), all = new Float32Array(LIMBS.length); for (const b of bugs) if (!b.low) all[b.limb]++;
   function put() {
     const { at, up, ahead, size } = one; ahead.addScaledVector(up, -ahead.dot(up)); if (ahead.lengthSq() < 1e-9) ahead.set(up.y, up.z, up.x).addScaledVector(up, -(up.y * up.x + up.z * up.y + up.x * up.z)); ahead.normalize(); X.crossVectors(up, ahead);
-    const m = meshes[poseAt('roach', { moving: one.moving, gone: one.gone, time: one.gone * 9 })]; if (m && m.count < count + MORE) m.setMatrixAt(m.count++, M.makeBasis(X.multiplyScalar(size), Y.copy(up).multiplyScalar(size), Z.copy(ahead).multiplyScalar(size)).setPosition(at));
+    const m = meshes[poseAt('roach', { moving: one.moving, gone: one.gone, time: one.gone * 9 })]; if (!m || m.count >= count + MORE) return;
+    let lit = 1; if (beam) { A.set(beam.to.x - beam.x, beam.to.y - LAMP.y, beam.to.z - beam.z).normalize(); W.set(at.x - beam.x, at.y - LAMP.y, at.z - beam.z); const far = W.dot(A), off = W.addScaledVector(A, -far).length() / (LAMP.wide + LAMP.grows * Math.max(0, far)); if (far > 0) lit += LAMP.gain * beam.level * Math.exp(-off * off); }
+    m.setColorAt(m.count, TINT.setScalar(lit)); m.setMatrixAt(m.count++, M.makeBasis(X.multiplyScalar(size), Y.copy(up).multiplyScalar(size), Z.copy(ahead).multiplyScalar(size)).setPosition(at));
   }
   /** Where this one came down after he broke, into O; and into `one` while it falls. True: it still falls. */
-  function falls(bug: Bug, { ago, body, push }: NonNullable<Doing['broke']>) {
+  function falls(bug: Bug, { ago, body, push, over }: NonNullable<Doing['broke']>) {
+    high = 0;
     if (bug.low) { round(body, bug, 0); O.copy(one.at); return ago < 0; }
     home(body, bug, 0);
     const wait = bug.late * .16, t = ago - wait, g = 9.8, v = W.copy(one.up).multiplyScalar(.5 + bug.toss[1] * 1.3); v.x += bug.toss[0] * .7 + push[0]; v.y += .3 + bug.toss[1] * 1.2 + push[1]; v.z += bug.toss[2] * .8 + push[2] * (.4 + bug.from);
     const down = (v.y + Math.sqrt(v.y * v.y + 2 * g * one.at.y)) / g, u = clamp(t, 0, down);
+    const rests = over ? Infinity : REST + bug.late * .5 - wait;
+    // A third of them hit the wall beside him, over the radiator, and run off along it.
+    const hits = .16 + bug.late * .26, y = one.at.y + v.y * hits - g * hits * hits / 2;
+    if (bug.side < .35 && y > SILL && hits < down) {
+      if (t < hits) { if (t > 0) { one.at.set(mix(one.at.x, HALL.right, t / hits), one.at.y + v.y * t - g * t * t / 2, clamp(one.at.z + v.z * t, HALL.back, LANDS)); one.up.lerp(P.set(-1, 0, 0), t / hits).normalize(); one.moving = true; one.gone = t * .6; } return true; }
+      const far = Math.min(t - hits, Math.max(0, rests - hits)) * (.7 + bug.pace * .35), a = Math.sin(bug.way) * .6, on = Math.cos(bug.way) < 0 ? -1 : 1, z = clamp(one.at.z + v.z * hits, HALL.back, LANDS) + Math.cos(a) * far * on, up = Math.min(y, CEILING) + Math.sin(a) * far;
+      O.set(HALL.right, 0, fold(z, HALL.back, LANDS)); high = fold(up, SILL, CEILING); W.set(0, Math.sin(a) * (Math.abs(fold(up + .001, SILL, CEILING) - high - .001) < 1e-4 ? 1 : -1), Math.cos(a) * on * (Math.abs(fold(z + .001, HALL.back, LANDS) - O.z - .001) < 1e-4 ? 1 : -1));
+      return false;
+    }
     // It comes down somewhere on the free floor and flies straight there: held at a wall, they would hang in one upright line.
     O.set(back(one.at.x + v.x * down, HALL.left, HALL.right, .2 + bug.from * .7), .002, back(one.at.z + v.z * down, HALL.back, LANDS, .3 + bug.side * .6));
     if (t >= down) {
       // And runs, until it sets off for where he stands up again.
-      const far = Math.min(t - down, Math.max(0, REST + bug.late * .5 - wait - down)) * (.5 + bug.pace * .4), a = bug.way, x = O.x + Math.cos(a) * far, z = O.z + Math.sin(a) * far;
+      const far = Math.min(t - down, Math.max(0, rests - down)) * (.5 + bug.pace * .4), a = bug.way, x = O.x + Math.cos(a) * far, z = O.z + Math.sin(a) * far;
       O.x = fold(x, HALL.left, HALL.right); O.z = fold(z, HALL.back, LANDS); W.set(Math.cos(a) * (Math.abs(fold(x + .001, HALL.left, HALL.right) - O.x - .001) < 1e-4 ? 1 : -1), 0, Math.sin(a) * (Math.abs(fold(z + .001, HALL.back, LANDS) - O.z - .001) < 1e-4 ? 1 : -1));
       return false;
     }
@@ -203,15 +224,16 @@ export function createMan(count: number, geometries: readonly THREE.BufferGeomet
   return {
     group, count,
     /** Draws him as he is. `t`: the scene's clock, for the crawling. */
-    update({ body, gathers, broke, onto }: Doing, t: number) {
+    update({ body, gathers, broke, onto, beam: torch }: Doing, t: number) {
+      beam = torch && torch.level > 0 ? torch : undefined;
       for (const m of meshes) m.count = 0; there.fill(0);
       for (const bug of bugs) {
         let settled = false;
         if (broke && falls(bug, broke)) { put(); continue; }
         if (broke) {
           // Down: off along the floor for a moment, then to where he stands up again.
-          const since = broke.ago - REST - bug.late * .5, s = Math.max(0, since) * bug.pace * 1.25;
-          if (since <= 0) { one.at.copy(O); one.up.set(0, 1, 0); if (bug.low) one.ahead.set(Math.cos(bug.way), 0, Math.sin(bug.way)); else one.ahead.copy(W); one.moving = true; one.gone = broke.ago * bug.pace * .4 / bug.size; one.size = bug.size; } else settled = !comes(body, bug, O, 0, s, t, (broke.ago - REST - .5) * 3);
+          const since = broke.over ? -1 : broke.ago - REST - bug.late * .5, s = Math.max(0, since) * bug.pace * 1.25;
+          if (since <= 0) { one.at.copy(O).setY(high || O.y); if (high) one.up.set(-1, 0, 0); else one.up.set(0, 1, 0); if (bug.low) one.ahead.set(Math.cos(bug.way), 0, Math.sin(bug.way)); else one.ahead.copy(W); one.moving = true; one.gone = broke.ago * bug.pace * .4 / bug.size; one.size = bug.size; } else settled = !comes(body, bug, O, high, s, t, (broke.ago - REST - .5) * 3);
         } else if (gathers === Infinity) { if (bug.low) round(body, bug, t); else home(body, bug, t); settled = true; } else {
           const s = (gathers - bug.late * .75) * bug.pace; if (s < 0) continue;
           // Out of the wall beside him or over the door, or from under the cabinets.
@@ -235,11 +257,11 @@ export function createMan(count: number, geometries: readonly THREE.BufferGeomet
         const big = l.ra > l.rb ? P : Q, br = Math.max(l.ra, l.rb) * THIN * TALL * .93 * full; balls.setMatrixAt(n++, M.makeScale(br, br, br).setPosition(big));
       });
       flesh.count = balls.count = n; flesh.instanceMatrix.needsUpdate = balls.instanceMatrix.needsUpdate = true; flesh.visible = balls.visible = n > 0;
-      for (const m of meshes) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.visible; }
+      for (const m of meshes) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor!.needsUpdate = m.visible; }
     },
     /** One more, on somebody's skin: after update(), then sent(). */
     more(at: THREE.Vector3, up: THREE.Vector3, ahead: THREE.Vector3, size: number, s: number) { one.at.copy(at); one.up.copy(up).normalize(); one.ahead.copy(ahead); one.size = size; one.moving = Math.cos(s * 3) > -.6; one.gone = s * .12; put(); },
-    sent() { for (const m of meshes) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.visible; } },
+    sent() { for (const m of meshes) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor!.needsUpdate = m.visible; } },
     clear() { for (const m of [...meshes, flesh, balls]) { m.count = 0; m.visible = false; } },
     dispose() { for (const m of [...meshes, flesh, balls]) { m.geometry.dispose(); m.dispose(); } },
   };
