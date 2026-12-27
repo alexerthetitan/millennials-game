@@ -53,13 +53,25 @@ function between(a: SlapClip, ta: number, b: SlapClip, tb: number, share: number
     } };
   });
 }
+/** Marica's open jacket tears at the front with the whole reach of the filmed brushing, most of all by the right upper arm: so much of each
+ *  bone's turn goes back to how he stood at the choice (3.09 s into RoachMeet). */
+const SOFT: Partial<Record<Character, Readonly<Record<string, number>>>> = {
+  marica: { Spine: .8, Chest: .8, UpperChest: .8, LeftShoulder: .8, RightShoulder: .8, LeftUpperArm: .5, RightUpperArm: .5 },
+};
+function softer(clip: SlapClip, calm: SlapClip, much: Readonly<Record<string, number>>): SlapClip {
+  return clip.map((track) => {
+    const share = much[track.bone], rest = share && track.what !== 'position' ? calm.find((it) => it.bone === track.bone && it.what === track.what) : undefined;
+    return rest ? { bone: track.bone, what: track.what, at: (t: number) => { const to = Array.from(rest.at(3.09)); return qa.fromArray(Array.from(track.at(t))).slerp(qb.fromArray(to), share).toArray(); } } : track;
+  });
+}
 function wayAt(who: Character, clip: string, t: number) { const w = (joints.of[who].way as Record<string, number[]>)[clip], x = clamp(t * WAY, 0, w.length / 2 - 1.001), i = Math.floor(x), k = x - i; return { x: w[i * 2] + (w[i * 2 + 2] - w[i * 2]) * k, z: w[i * 2 + 1] + (w[i * 2 + 3] - w[i * 2 + 1]) * k }; }
 
 export interface RoachScene { victim: Character; caught?: SlapPose; doing: Doing; /** The clock he crawls by. */ t: number; /** How bright he is in this shot. */ shine: number; /** Those on the player: how many of the three strokes have taken theirs off, since when; undefined: none on them. */ skin?: { off: (number | undefined)[] }; /** The torch in their fist: how bright, where they stand, and where it points. */ torch?: { level: number; x: number; z: number; to: THREE.Vector3 } }
 type Way = { on: string; way: [string, number, number, number, number, number, number][] };
 const LIMB: Record<string, number> = { Left: 0, Neck: 1, Trunk: 2, Right: 2, LeftLeg: 2, RightLeg: 2 };
 
-export function createRoachBodies(clip: (who: Character, name: string) => SlapClip | undefined) {
+export function createRoachBodies(from: (who: Character, name: string) => SlapClip | undefined) {
+  const clip = (who: Character, name: string) => { const it = from(who, name), much = name === 'Brush' ? SOFT[who] : undefined, calm = much && from(who, 'RoachMeet'); return it && calm ? softer(it, calm, much!) : it; };
   const first = newBody(), again = newBody(), down = newBody(), aim = new THREE.Vector3();
   let seen = { tick: -1, now: 0 }, part = '', was: { name: string; t: number } | undefined, last: { name: string; t: number } | undefined, chose = '', w = 0, before = 0, clock = 0, clockWas = 0, near = 0, nearAt = 0;
   let here = { x: 0, z: 0 }, off = { x: 0, z: 0 }, base = { x: 0, z: 0 };

@@ -1748,3 +1748,20 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Sound: one low brush as he comes apart, and the chased one's heart on their own phone while they choose and at the door. Still no voice of his own.
 - He does not come while Sebi is on the floor or his warning runs, and Sebi's next warning comes 15 s after the scene at the earliest: no line right after a scare.
 - On phones he is darker and has 950 cockroaches instead of 750: he looked thin and orange beside the TV's.
+- Checker's round (28 Dec): Marica brushes with about half the reach of his arms (`SOFT`, shared/roachman/bodies.ts), because his open jacket tore at the front, mostly by the right upper arm; his model stays as it is. The low camera stands in front of the player's feet, no longer under them. Before Rada the door camera sinks while he brushes, so his face shows under the hat; the man behind him is hidden for a while there.
+
+## M-171: the song of Proprietara's flat (2026-12-27)
+- Xer's song plays in all of her flat from the moment somebody enters it, on the TV and on the pages of the players who are inside; not on the stairs. On the TV it takes the place of act 3's music (`bunica.scored`).
+- Every page is at the same place in the song: it counts from `stairs.hello`, the tick of the first step inside, and keeps up with it by playing up to 3 % slower or faster, changed so slowly that nobody hears it (shared/granny/pace.ts). It never jumps while it is heard: the round's clock runs up to 2 % slower than a sound card under load, and the first version, which started again when it was .12 s off, did so every few seconds. After a chase it starts anew, unheard, at the right place.
+- **It tells nothing.** Its level depends on the room alone (3 dB less in the living room, where her TV is heard: about 8 dB under it on a player's page). It does not react to the adverts, to the TV going out, or to her standing in the dark (`lurk`). It stops at the tick she comes, which is the scare itself, and is back a while after the door is shut. It lies under the scares' hush like all other music, goes down while she speaks, and is silent under Sebi's chase.
+- The loop: 100 s, the ringing end of the song laid over its beginning; the files hold half a second more on both sides (`SONG.pad`), because AAC adds silence at the ends. Two files: stereo for the TV, mono at 24 kHz for a player's page (10 MB of memory instead of 39).
+- **Her chase has its own music now** (audio/chase.m4a; Xer left the choice to us): "Right Behind You", faster version, the 26 s where it is strongest, 5 dB less above 2.6 kHz so that its strings are not shrill. The song does not go on under it. When and how loud: as M-106 made it (`musicAt`, `score`).
+
+## M-172: her TV's sound does not start again (2026-12-27)
+- The show and the adverts had the rule that M-171's song had at first: .25 s off the round's clock, and the sound started again at the right place. They keep up by their speed now, with the same code (shared/granny/pace.ts). They start again only when the server starts another film, or more than 2 s off (the page slept). The picture (parlour.ts) still jumps when it is .4 s off: it is silent.
+
+## M-175: the server's ticks keep real time (2026-12-27)
+- `setInterval(50)` gives a tick every 51 to 52 ms, on the busy Mac a round 2.5 to 3 % slow (237.6 s of game in 243.7 s). M-171's song followed that clock down to its limit of 3 %, half a semitone low, for half of a round. Now every tick waits for the moment it is due (`server/ticker.ts`); measured beside each other for 40 s: 3.13 % slow and 0.00 %.
+- **After a stall no burst:** ticks up to 200 ms late (`LOST`) are made up for, four at most, one after another; past that the time is lost and the round goes on from now, as it did before.
+- A tick is still a fixed step of 50 ms. Only how often it comes has changed: everything counted in ticks now takes the seconds it was written for, 2 to 3 % less than on the busy Mac before.
+- What was built for the slow clock stays as the safety net: the pages' learned `drift` (shared/interpolation.ts) and the sounds' pace (shared/granny/pace.ts).
