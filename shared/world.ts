@@ -654,6 +654,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // Before the bed: its blanket is shaped for this picture's camera.
     filming = security ? shotOf(state, state.tick, true) : undefined;
     filmed = !!filming;
+    const shot = security ? filmed : !!shotOf(state, state.tick, false);
     if (red) {
       const at = red.update(state, me, roundNow());
       propRoom = at && roomAt(at);
@@ -809,8 +810,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const door = holding?.place(player.character), wood = door && atDoor(door.x, 0);
       if (door) holding!.gaze(player.character);
       actor.update(player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
-        glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? door ? LIFT.film : LIFT.ghost : 0,
-        ...(filmed ? { fill: LIFT.face * (dark && state.moment?.kind === 'chase' && act2(state.moment) ? 0 : 1) } : {}), grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
+        glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? door ? LIFT.film : shot ? LIFT.scene : LIFT.ghost : 0,
+        ...(shot ? { fill: LIFT.fill } : {}), grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
         slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
       saxing.follow(player.character, actor.rig, !!player.items?.includes('saxofon'), now);
