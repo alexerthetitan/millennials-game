@@ -1,8 +1,8 @@
-# Run (2026-12-27): M-167 chase 9, the tall man made of cockroaches · FINAL VERSION IN WORK, not in main
+# Run (2026-12-27): M-167 chase 9, the tall man made of cockroaches · FINAL VERSION WAITS FOR THE CHECK, not in main
 Branch card/m-167 (logs/.wt/m-167) from 2e4a3045 with M-128's three commits. How it is built: docs/cards/M-167-roachman.md. Choices: docs/DECISIONS.md, M-167. Xer said ok to the sketch (27 Dec); that is not a yes to merge.
 - DONE: all four players (clips, ways, falls), the start in a game on floor 3 (server/room.ts, `roachBegins`), phone and sound. 92 bot games past the padlock: he came in 85; after the last guard 57 of 62.
 - DONE: Opus review and its repairs; a trial film of all four on floor 3 (two faults found there and repaired: Sebi spoke right after it, Rada's and Marica's heads were cut off); speed, with him and without: TV page 14.2 and 11.7 ms a picture, phone page 10.5 and 9.3, on this Mac under load; no real phone.
-- NEXT: the last film (`logs/m167/film.sh h`, joined by `logs/m167/cut.sh`), logs/m167/FOR-CHECKER.md, its path to the coordinator. The black eye belongs to M-159.
+- DONE: the film with all four (`logs/m167/film-m167.mp4`), logs/m167/FOR-CHECKER.md. WAITS for the checker, the coordinator, then Xer; the merge needs Xer's yes. The black eye belongs to M-159.
 # Run (2026-12-27): M-148 light and shadows · DONE, in local main (27 Dec)
 Branch card/m-148 (logs/.wt/m-148) from c5c7397b. Choices: docs/DECISIONS.md, M-148. Off with `?light=none`, or one by one: `?light=-haze,-torch,-window,-screen`.
 - DONE: no haze by day; one form for every torch; the windows' light in the shape of the window (cast.ts); a TV that is on lights its room (screens.ts); the rooms' lamp colours in kelvin.
