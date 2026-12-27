@@ -9,6 +9,18 @@ Branch card/m-164 (logs/.wt/m-164) from 2e4a3045, with card/m-128's slow motion 
 - DONE (5184c573): the light looked at, good; BOXES built (climb over the stack, crouch, he looks over it); clips for the other three; sounds; the start in a real game (his second visit after 16 °C); tests/m164-balcony.test.ts.
 - NOW: film run i (Alex: boxes, found, saved, missed, CHECK=1), then FOR-CHECKER.md for BOXES to the coordinator. `logs/m164/only` says what film30 films.
 - NEXT: the other three on film and the chased one's phone; the two hand points above; check, Opus review, one speed measurement; one film with all four.
+# Run (2026-12-27): M-175 the server's ticks keep real time · DONE, in local main (27 Dec)
+Branch card/m-139-turn31 on top of card/m-172. Choices: docs/DECISIONS.md, M-175.
+- DONE: server/ticker.ts, tests/m175-ticks.test.ts; the check gives the tests 240 s (scripts/check.ts). A real round, TV and two phone pages: 243.6 s of game in 243.6 s, M-171's song at 0.999 to 1.000 of its speed (before: 2.5 % slow, at its 3 % limit half of the time).
+- Seen once, not again: about 2 s lost in the minute after a chase, on every page at once; the song started again there. Cause not known. Open: a real phone.
+
+# Run (2026-12-27): M-172 her TV's sound keeps up without starting again · DONE, in local main (27 Dec)
+Branch card/m-172 on top of card/m-171. Choices: docs/DECISIONS.md, M-172.
+- DONE: shared/granny/show-sound.ts and pace.ts, tests/m172-show.test.ts. Nothing to be seen; not heard by a person yet.
+
+# Run (2026-12-27): M-171 the music of Proprietara's flat · DONE, in local main (27 Dec); Xer said yes to the piece
+Branch card/m-171 from b3bc3f67. Choices: docs/DECISIONS.md, M-171; sources: CREDITS.md.
+- DONE: the song from the first step in (shared/granny/song.ts), the chase track, tests/m171-song.test.ts. Open: a real phone, heard by a person.
 
 # Run (2026-12-27): M-148 light and shadows · DONE, in local main (27 Dec)
 Branch card/m-148 (logs/.wt/m-148) from c5c7397b. Choices: docs/DECISIONS.md, M-148. Off with `?light=none`, or one by one: `?light=-haze,-torch,-window,-screen`.
