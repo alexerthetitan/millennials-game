@@ -183,7 +183,8 @@ test('you cannot hide while Sebi holds you by the ear or lectures you', () => {
 test('other players and the TV world never draw a hidden player or a ghost', async () => {
   const source = await import('node:fs').then((fs) => fs.readFileSync('shared/world.ts', 'utf8'));
   // M-024 step 4: a ghost is out of the picture too.
-  assert.match(source, /group\.visible = !!player && id !== me && !player\.hidden && !player\.ghost && !away\.includes\(id\) && \(player\.connected \|\| state\.phase === 'playing'\)/);
+  // M-131: but for the shot along the curtain, where the scene shows them behind it.
+  assert.match(source, /group\.visible = !!player && id !== me && \(!player\.hidden \|\| !!duo && seenHiding\(duo\)\) && !player\.ghost && !away\.includes\(id\) && \(player\.connected \|\| state\.phase === 'playing'\)/);
 });
 
 test('no hiding through a wall: the hall wardrobe from Bath 2 and Andrei\'s bed from the gaming room', () => {

@@ -230,8 +230,21 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-128: how a press went; and torn loose.
   if (it?.kind === 'chase') {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
-    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : 'dropThud', .9, spot);
+    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
+    // M-131: over the coffee table.
+    if (it.part === 'falls' && now.sebi) {
+      const had = prior?.part === 'falls' ? before.tick - prior.at : -1, has = now.tick - it.at;
+      for (const [at, what] of [[4, 'clothesDrop'], [17, 'slipThud']] as const) if (had < at && has >= at) add(what, .9, from(now.sebi));
+    }
+    // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
+    if (it.id === 'redDoor') {
+      const begins = prior?.part !== it.part;
+      if (begins && /^(dive|slip)$/.test(it.part)) add('clothesDrop', .8);
+      if (begins && /Stare$|^found/.test(it.part)) add('sebiGrowl', it.part.startsWith('found') ? 1 : .7);
+      if (begins && it.part === 'foundBehind') add('clothesDrop', 1);
+      if (/^(under|behind)(Hush|Stare)?$/.test(it.part) && every(HZ)) add('heartbeat', .8);
+    }
   }
 
   const red = now.red, old = before.red;

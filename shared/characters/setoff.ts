@@ -16,6 +16,8 @@ export interface SetOffInput {
   steps?: boolean;
   /** Nothing else has the body (a slap, a seat, something the hands do, the ceiling). */
   free: boolean;
+  /** Not free, but what has the body comes in slowly (SlapPose.eased): the feet go over to it, not there at once. */
+  fades?: boolean;
   /** Standing, they turn their head and chest this far before the feet follow (radians). */
   ease: number;
   /** Put somewhere else, or not drawn for a while: nothing carries over. */
@@ -209,7 +211,7 @@ export function createSetOff(model: THREE.Object3D, bones: Record<string, THREE.
     /** Before anything else touches the bones in a frame: this file's turns off again. */
     restore() { if (touched) { for (const [bone, pose] of mine) bone.quaternion.copy(pose); bones.Hips.position.copy(sat); } touched = false; },
     /** Last of the poses, before the clothes. */
-    update(dt: number, { yaw, hips: aside, walks: steppingClip, steps: stepping = false, free, ease, jumped }: SetOffInput) {
+    update(dt: number, { yaw, hips: aside, walks: steppingClip, steps: stepping = false, free, fades, ease, jumped }: SetOffInput) {
       if (!works) return;
       // How fast they really go: the clip goes on for a moment after they have stopped.
       root.updateWorldMatrix(true, false);
@@ -246,7 +248,8 @@ export function createSetOff(model: THREE.Object3D, bones: Record<string, THREE.
       let begins = false;
       // They stop: no step of ours. The walk goes over into the stance as the clips do, and what the feet still were from it fades.
       if (stops) { gliding = busy && Math.abs(d) < GLIDES; if (gliding) for (const foot of feet) { foot.down = true; foot.u = 1; foot.arc = 0; } }
-      if (starts || !free) { if (gliding) busy = false; gliding = false; }
+      if (fades && busy && !gliding) { gliding = true; for (const foot of feet) { foot.down = true; foot.u = 1; foot.arc = 0; } }
+      if (!fades && (starts || !free)) { if (gliding) busy = false; gliding = false; }
       if (free && !jumped && !busy && (starts || Math.abs(d) > (steppingClip || stood < STOOD ? GLIDES : .12))) {
         busy = begins = true;
         busyFor = 0;
@@ -254,7 +257,7 @@ export function createSetOff(model: THREE.Object3D, bones: Record<string, THREE.
         for (const foot of feet) foot.before.setFromMatrixPosition(foot.toe.matrixWorld);
       }
       busyFor += dt;
-      if (!free) busy = false;
+      if (!free && !fades) busy = false;
       if (!busy) low = 0;
       if (!busy && stood > 1 && !homed) {
         homed = true;
@@ -302,6 +305,11 @@ export function createSetOff(model: THREE.Object3D, bones: Record<string, THREE.
       }
       // The foot on the side they turn to goes first.
       const order = d <= 0 ? feet : [feet[1], feet[0]];
+      // The legs' way is another one at once (a walk aside that ends): the feet are still where they were, and step round, or go over from there.
+      if (gliding && Math.abs(moved) > .15) {
+        if (free) gliding = false;
+        else for (const foot of feet) { foot.off.subVectors(foot.lock, foot.at); foot.spin = wrap(foot.faces - front); }
+      }
       if (gliding) for (const foot of feet) {
         const less = Math.exp(-dt * GLIDE);
         foot.off.multiplyScalar(less);
