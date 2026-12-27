@@ -4,7 +4,7 @@ import { ANOMALIES, atHome, CELLAR, DRUNKARD, TOP, VISITORS } from './stairs.ts'
 import { downstairs, isBelow, STREET } from '../santas/story.ts';
 import { LIFT, LIFT_SCENE, talkPoint } from '../adita/story.ts';
 import { ANVIL, FINALE } from '../finale.ts';
-import { BALCONY, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, laneGates, landingWalls, wellWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, livingScreen, taps, toRed, walls, windows,
+import { BALCONY, CURTAIN_TORN, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, laneGates, landingWalls, wellWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, livingScreen, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
 import { inSweep, openLeaves } from './swing.ts';
 import { handlePlace, LAMP_DOOR, lampSpot } from './lamp.ts';
@@ -125,6 +125,8 @@ const curtains = [
 const hideable = () => [...furniture.filter((piece) => (piece.kind === 'bed' || piece.kind === 'wardrobe') && !piece.hidden),
   ...curtains.filter((spot) => spot.id !== 'bathCurtain' || !tub.hidden)];
 export const hideSpots = [...hideable()];
+/** It still covers somebody: a curtain he has torn down does not. */
+export const covers = (id: string, closed: readonly string[] = []) => id !== 'sebiCurtain' || !closed.includes(CURTAIN_TORN);
 
 /** Where to aim at the tub: at its taps for the water, at the curtain's half to hide (metres along it from its middle). */
 const AIM = { tap: -.75, curtain: .3 } as const;
@@ -513,7 +515,7 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   if (open) consider('window', open.room, clamp(pos.x, open.box.x, open.box.x + open.box.w), clamp(pos.z, open.box.z, open.box.z + open.box.d), 0, undefined, [open.sill, open.top]);
   for (const spot of hideSpots) {
     const b = spot.box;
-    if (!canHide(pos, spot.id)) continue;
+    if (!canHide(pos, spot.id) || !covers(spot.id, scene.closed)) continue;
     // Aim at a point half a metre in from the nearest edge: under the mattress, or the wardrobe doors.
     const nx = clamp(pos.x, b.x, b.x + b.w), nz = clamp(pos.z, b.z, b.z + b.d);
     const cx = b.x + b.w / 2 - nx, cz = b.z + b.d / 2 - nz;

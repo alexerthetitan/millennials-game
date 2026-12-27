@@ -24,6 +24,7 @@ import { createBanner } from './votes.ts';
 import type { Recorder } from './recorder.ts';
 import { createInset } from './inset.ts';
 import { chaseOf, aim, blackOut, flowing, shotOf, type Shot } from '../shared/moment.ts';
+import { act2 } from '../shared/act2/stage.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { createChaseBar } from '../shared/chasebar.ts';
 import { createOmens } from './omens.ts';
@@ -392,7 +393,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       // One feed has the whole screen, from a film camera. M-052: the lift, M-115a: a moment, M-119: the end of her evening.
       flow = flowing(flow, (now - flowed) / 1000 * HZ, state.tick);
       flowed = now;
-      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(state, state.moment?.kind === 'chase' ? Math.max(state.tick, clock.at) : world.reel ?? flow, true) ?? story(state);
+      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(state, state.moment?.kind === 'chase' && !act2(state.moment) ? Math.max(state.tick, clock.at) : world.reel ?? flow, true) ?? story(state);
       const next: Shot | undefined = lift ? { ...lift, feed: RED.door, key: 'lift' + lift.fov } : film;
       const cut = next?.key !== shot?.key, one = next ? feeds.findIndex((f) => f.id === next.feed) : -1, wide = one !== solo;
       shot = next;

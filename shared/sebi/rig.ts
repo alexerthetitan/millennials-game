@@ -55,6 +55,8 @@ export interface SebiLook {
   /** M-140: the film of the ear in his hand (cuff.ts). */
   strip?: boolean;
   listen?: boolean;
+  /** M-131: he goes on talking, but not with his hands: they belong to a chase. */
+  handsBusy?: boolean;
   /** Upside down on the ceiling (M-029): his face turns up to the lens. */
   ceiling: boolean;
   /** M-061: he slaps whom he has caught. M-072: or walks them out by the ear. */
@@ -451,7 +453,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       const t = (now - planStart) / 1000;
       if (plan) {
         if (t > plan.dur + 1.2) { plan = undefined; driveTalk(talk, { chunks: [] }); }
-        else { state = evalPlan(plan, t); driveTalk(talk, state, dt); }
+        else { state = evalPlan(plan, t); driveTalk(talk, look.handsBusy ? { chunks: [] } : state, dt); }
       }
       // The mixer writes a bone only when its mixed value changed (three's PropertyMixer): restore the bones the
       // procedural turns moved last frame, or a held pose would take the turn again every frame (the chest drifted).

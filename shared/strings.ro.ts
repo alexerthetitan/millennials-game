@@ -83,11 +83,13 @@ export const roomNames = {
   bath: 'Baie', bath2: 'Baia 2',
   sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', gaming: 'Camera lui Marică',
 };
-/** M-128: the words of the chases, one each. English, like the action buttons (Xer, 2026-12-26: Romanian ones take too much room); no choice says which way is better. */
+/** The words of the chases (M-128, M-130, M-131) and the two ways at the hammer (M-115a), one each. English, like the action buttons (Xer, 2026-12-26: Romanian ones take too much room); no choice says which way is better. */
 export const chaseWords = { pull: 'PULL', hold: 'HOLD', shove: 'PUSH HIM', take: 'TAKE IT', push: 'PUSH',
   // M-130, act 1: the presses, then the choices.
   cover: 'COVER', turn: 'BACK', run: 'RUN', duck: 'DUCK', voice: 'SING',
-  blanket: 'COVER IT', sit: 'SIT ON IT', left: 'LEFT', right: 'RIGHT', sing: 'SING', lights: 'LIGHTS OFF' };
+  blanket: 'COVER IT', sit: 'SIT ON IT', left: 'LEFT', right: 'RIGHT', sing: 'SING', lights: 'LIGHTS OFF',
+  // M-131, act 2.
+  hush: 'QUIET', table: 'TABLE', light: 'LIGHT', bed: 'BED', curtain: 'CURTAIN' };
 /** The short texts ON the action buttons are English (AGENTS.md); lines, hints and aria labels are Romanian. */
 export const controls = {
   heat: 'Pornește căldura de la termostat', hold: 'HOLD', start: 'TURN ON', turn: 'TURN',

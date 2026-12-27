@@ -84,7 +84,7 @@ export class Chase {
       for (const mark of this.marks) { mark.at++; if (mark.said !== undefined) mark.said++; }
       return false;
     }
-    const it = this.it, t = now - this.at, last = this.part === this.script.caught;
+    const it = this.it, t = now - this.at, last = !!this.end;
     if (it.do === 'choose') {
       if (!this.picked) {
         if (!there) this.pick((it.ways[0].costs ?? 0) <= (it.ways[1].costs ?? 0) ? 0 : 1, now, 0);
@@ -103,7 +103,7 @@ export class Chase {
     if (this.closer >= this.danger.steps && it.do === 'press' && this.marks.some((mark) => mark.hit === false && now < mark.at + (it.lands ?? 0))) return false;
     if (this.closer >= this.danger.steps && !last) {
       // A choice still parts ways first: they see what they chose.
-      if (!this.picked || now >= this.picked.tick + CHASE.cut) { this.enter(this.script.caught, now); this.end = { tick: now, won: false }; }
+      if (!this.picked || now >= this.picked.tick + CHASE.cut) { this.enter(this.script.caughtIn?.[this.part] ?? this.script.caught, now); this.end = { tick: now, won: false }; }
       return false;
     }
     if (it.do === 'choose') {
@@ -111,7 +111,7 @@ export class Chase {
       return false;
     }
     if (t < it.ticks || this.marks.some((mark) => mark.hit === undefined)) return false;
-    return last || this.go(it.next, now);
+    return last || this.go(it.do === 'press' && it.missed && this.marks.some((mark) => !mark.hit) ? it.missed : it.next, now);
   }
   private go(to: string, now: number) {
     if (to === 'away') { this.end ??= { tick: now, won: true }; return true; }

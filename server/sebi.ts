@@ -16,7 +16,7 @@ import { redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { feeds } from '../shared/level/cameras.ts';
 import { checkSpot, gapSpot } from '../shared/level/hiding.ts';
 import { STRUGGLE } from '../shared/chases.ts';
-import { distanceTo, freeAlong, freeNear, hideSpots, mountStand, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
+import { covers, distanceTo, freeAlong, freeNear, hideSpots, mountStand, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
 import type { GrabView, Intent, Player, SebiSnapshot, SebiState, Strike } from '../shared/protocol.ts';
 import { CATCH_CLIP_TICKS } from '../shared/level/slap.ts';
 import { doorSide, reachableNear, route, sees } from './navigation.ts';
@@ -1085,6 +1085,34 @@ export class Sebi {
     Object.assign(this.pose, his);
     if (this.grip) this.grip.player = { ...this.grip.player, ...theirs };
   }
+  /** M-131, act 2's chases: he is on his ordinary way and may be taken from it. */
+  get takeable() {
+    return this.ejects && !this.busy && !this.reading && !this.guard && !this.sweep && !this.haunt && !this.pen && !this.slap && !this.grip && !this.held && !this.nabbed && !this.shaken && this.stunned <= 0
+      && this.cycle === 'calm' && (this.state === 'Routine' || this.state === 'Investigate');
+  }
+  /** Over something in his way, on his back (`tick`: the round's clock, his own stands still meanwhile). */
+  tumble(tick: number, yaw: number) { this.pose.yaw = yaw; this.slip = { tick, x: this.pose.x, z: this.pose.z, yaw, far: 0 }; }
+  /** It is over and they got away: on with what he does, and he lets them be until then (the round's clock: his own stood still). */
+  leaveBe(who: Character, until: number) {
+    this.slip = undefined;
+    this.shake(0);
+    this.spare([who], until);
+  }
+  /** The scene waits for a phone: so does his fall. */
+  lies() { if (this.slip) this.slip.tick++; }
+  /** He has them, `hiding`: out of a hiding place. The rest is an ordinary catch, at his next tick. */
+  nab(who: Character, hiding: boolean) { this.nabbed = { who, hiding }; }
+  private nabbed?: { who: Character; hiding: boolean };
+  private nabs(world: World) {
+    const { who, hiding } = this.nabbed!, player = world.players.find((p) => p.character === who);
+    this.nabbed = undefined;
+    // Gone meanwhile: a new way from where he stands now.
+    if (!player) { this.shake(0); return false; }
+    this.shaken = false;
+    this.startChase(player, true);
+    this.catch(player, world, hiding);
+    return true;
+  }
   /** What becomes of whom he has. */
   private keep(player: Player, world: World, wrap: boolean) {
     // M-055: from 16 °C on, Baia 2; once that is used up, the end.
@@ -1587,7 +1615,7 @@ export class Sebi {
       this.cycle = 'calm';
       return;
     }
-    this.grip = this.slap = this.smack = this.slip = undefined;
+    this.grip = this.slap = this.smack = this.slip = this.nabbed = undefined;
     this.resumeThermostat = false;
     this.held = this.guard = this.sweep = this.haunt = undefined;
     this.lockup.clear(this.lastTick);
@@ -2315,7 +2343,7 @@ export class Sebi {
       const spot = standSpot(id, this.pose);
       return Math.hypot(spot.x - this.pose.x, spot.z - this.pose.z);
     };
-    const spots = hideSpots.filter((spot) => spotRoom.get(spot.id) === room && !spot.id.startsWith('red')).map((spot) => spot.id)
+    const spots = hideSpots.filter((spot) => spotRoom.get(spot.id) === room && !spot.id.startsWith('red') && covers(spot.id, world.closed)).map((spot) => spot.id)
       .sort((a, b) => Number(world.burned.includes(b)) - Number(world.burned.includes(a)) || near(a) - near(b));
     if (!spots.length) return false;
     // M-053: a sweep has time for one here, any of them (else the second one of a room would always be safe).
@@ -2470,6 +2498,7 @@ export class Sebi {
       this.slapped(world);
     }
     if (this.grip) { this.fight(world); return; }
+    if (this.nabbed && this.nabs(world)) return;
     // M-055: out of the light, he hunts whoever held it.
     const quarry = this.guard?.stage === 'hunt' && world.players.find((p) => p.connected && p.character === this.guard!.quarry);
     if (quarry && this.seen.includes(quarry.character)) this.quarryAt = { x: quarry.x, z: quarry.z };

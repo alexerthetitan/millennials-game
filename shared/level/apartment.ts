@@ -52,6 +52,11 @@ export const fromRed = <T extends Point>(at: T): T => ({ ...at, x: at.x - RED.dx
 export const LANDING = { x: 7.258, z: 10.318, w: 3, d: 2.98 } as const;
 /** In the round's `closed` list: the front door stands open (it is the one door that is shut by default). */
 export const FRONT_OPEN = 'front:open';
+/** What was torn down or knocked over stays so for the rest of the game (Xer, 26 Dec): in the round's `closed` list from then on, so in
+ *  every snapshot and checkpoint after it, for whoever comes in later too (server/room.ts, `fallen`). The other floors' flats have their own.
+ *  M-131: Sebi's south balcony curtain, half off its rod: nobody can hide behind it any more. */
+export const CURTAIN_TORN = 'sebi:curtain';
+export const FALLEN: readonly string[] = [CURTAIN_TORN];
 /** M-048, in the `closed` list a ghost moves with: no door of the flat stops it, shut or open. */
 export const NO_DOORS = 'doors:none';
 /** M-075: in a list of shut doors: the balcony door's leaf is only a picture (the red room, a copy where it never moves). */

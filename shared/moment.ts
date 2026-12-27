@@ -8,6 +8,7 @@ import { ANVIL, FINALE, SMITH } from './finale.ts';
 import { RED, roomAt, type RoomId } from './level/apartment.ts';
 import { FILM, type BedView } from './possessed.ts';
 import { struggleEye } from './level/struggle.ts';
+import { act2, act2Eye } from './act2/stage.ts';
 import { atDoor, type DoorView } from './door.ts';
 import type { Snapshot } from './protocol.ts';
 
@@ -127,7 +128,7 @@ function door(it: DoorView, tick: number, calm: boolean): Shot {
 const FAR = [2.75, 2.85, 2.95, 3.15];
 
 /** The film camera of this tick (or between two of them), if any. `wall`: the TV: it goes there with his first blow already, while the phones still run to him. */
-export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi' | 'phase' | 'calm'>, tick: number, wall: boolean): Shot | undefined {
+export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi' | 'phase' | 'calm'> & Partial<Pick<Snapshot, 'players'>>, tick: number, wall: boolean): Shot | undefined {
   if (state.phase !== 'playing') return undefined;
   const it = state.moment;
   if (state.red?.broken) return pieces();
@@ -146,6 +147,7 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi
     return { feed: grab.room, key: 'grab' + grab.since, x: at('x'), y: at('y'), z: at('z'), tx: at('tx'), ty: at('ty'), tz: at('tz'), fov: at('fov') };
   }
   if (it?.kind === 'door' && it.door) return door(it.door, tick, !!state.calm);
+  if (it?.kind === 'chase' && act2(it)) return act2Eye(it, tick, state.players?.find((p) => p.character === it.who));
   if (it?.kind === 'chase') return struggle(it, tick, jolt([...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said));
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return blows();
