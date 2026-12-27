@@ -1450,6 +1450,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **After a miss he looks at the radiator, then at them, half a second longer** (`STARES`), so that a miss does not end like none. Never nearer than a metre to their back.
 - **He goes round the kitchen's open door** and shakes the slipper before him, else the arm of his run goes through the frame.
 - **Hands against doors and walls**: tests/m130-reach.test.ts, with M-128's clearance.ts; and measured on the real host page, every picture (logs/m130/many.sh, read.ts; not in git).
+- Later the same day: with the slippers up again he first steps out of the doorway and waits a step from the open leaf (his left hand went through it); the hall's camera stands lower, so that the one who ducks stays in the picture.
+- Bathroom, caught: no raised arm as he comes in (a fresh viewer read it as "hi"); the film ends 3 ticks earlier. After a film in the dark the lamp comes on 1.2 s later, not in the same picture (`FINDS`, server/room.ts).
 
 ## M-130 (2026-12-27): what the chases knock about stays there
 - **The blanket and the slippers lie where the scene left them for the rest of the game** (Xer: what has come down stays so). shared/act1/left.ts works it out on the server, tick by tick; the Room keeps it outside of what a checkpoint puts back; `left` in the snapshot, so also for a phone that comes later. A new game is tidy.

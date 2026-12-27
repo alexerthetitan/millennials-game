@@ -156,6 +156,8 @@ interface Session {
 /** How long a door's swing pushes people aside (the screens' SWING_MS). */
 /** M-112: the one on the ceiling has just fled down the stairs: so much later the real Sebi comes up them. */
 const FLED_TICKS = 15 * HZ;
+/** M-130: ticks after a film in the dark until he has found the switch. */
+const FINDS = 1.2 * HZ;
 const SWING_TICKS = Math.ceil(SWING_MS / 1000 * HZ);
 
 export class Room {
@@ -175,6 +177,8 @@ export class Room {
   /** M-130. */
   private act1 = new Act1();
   private staging?: Staging;
+  /** The switch he finds after a film in the dark, and when. */
+  private finds?: { id: string; at: number };
   /** What its chases left lying about: for the whole game, whichever checkpoint it goes on from. */
   private litter = new Leaving();
   /** M-128: which chases there were this game, and whose the last one was. */
@@ -590,7 +594,7 @@ export class Room {
     if (!this.players().some((p) => p.connected)) return { ok: false, error: 'needPlayer' };
     this.closed = [];
     this.fallen = [];
-    this.shutBefore = this.slam = this.fridge = undefined;
+    this.shutBefore = this.slam = this.fridge = this.finds = undefined;
     this.dark = [];
     this.windows = [];
     this.clothes = [];
@@ -1441,6 +1445,7 @@ export class Room {
       this.chasing(this.moment);
       return;
     }
+    if (this.finds && this.round.elapsed >= this.finds.at) { const { id } = this.finds; this.finds = undefined; if (this.round.act === 1) this.dark = this.dark.filter((it) => it !== id); }
     // M-125: the same, for as long as the PC is on by itself.
     if (this.haunted.view) {
       this.round.elapsed++;
@@ -1799,7 +1804,8 @@ export class Room {
       // (Whoever left the room in the middle of it does not leave its tap running.)
       for (const turn of this.staging.stage.turns ?? []) if (turn.what === 'water') this.water.delete(turn.id);
       const { finds } = this.staging.stage;
-      if (finds && it.end && !it.end.won) this.dark = this.dark.filter((id) => id !== finds);
+      // (Not in the picture after the film: the room is still dark on the cameras for a moment.)
+      if (finds && it.end && !it.end.won) this.finds = { id: finds, at: now + FINDS };
       this.sebi?.relayout(this.closed);
       // A leaf that was pushing them aside before it looks anew from where they stand now.
       if (player) for (const swing of this.swinging) swing.to.delete(player);
