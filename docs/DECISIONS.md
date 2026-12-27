@@ -1714,3 +1714,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **Left out: capsule shadows on phones.** Players and Sebi have a contact disc under them already (`shared/sebi/body.ts`).
 - **Light leaking through walls in the bakes:** looked for by eye along floors and corners in the pictures of the living room and Sebi's, Andrei's rooms, none seen; no measurement, and the other rooms only at the size of the TV's pictures.
 - **Waits: the film scenes' lamp one can see.** The chase cards are changing those scenes now.
+
+## M-162: two small signs in act 1 (2026-12-27)
+- **The line** (Xer's pick, recording 30a), O3 "Băi... și să nu dormiți cu ușa deschisă, da?": once a game, act 1, as he sets off from a calm stop to another room with a player within `PARTING.near` (5 m) in the same room. It uses the normal talk budget; never in a chase, lecture, sweep, or over a player's line. No such moment before 10 °C: never. A checkpoint does not bring it back.
+- **The scratches** (shared/sebi/scratches.ts; Xer's ok on 27 Dec): left forearm, half under the cuff, always there while he is himself, hidden while possessed. No model file changed: a piece of the forearm's own skin drawn once more, 0.6 mm out. On the TV he is too small for them to be seen; they are for the phones.
+- **He does not pull his sleeve over them.** Tried and taken out: no filmed pull fits (165 CMU takes on disk scanned; 80_41, a man rubbing his arms, has 0.4 s of it), and one stroke of the players' `Brush` lifted both arms stiffly to the chest, far too big for a sign one should half notice. Not on disk and not tried: CMU 79_23, 79_24, 80_11, 80_15 (putting on a jacket or a sweater).

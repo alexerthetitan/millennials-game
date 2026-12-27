@@ -1,4 +1,4 @@
-import { DREAD, VISIT, HAUNT, CHARACTERS, ACTS, CATCH_SLAP, CHASE_SPAN, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, REDROOM, SEBI, SEBI_TV, SHUT, SLIP_FAR, STAIRS, STRIKE, STRIKE_OUT, SWEEP, TALK, VOTE, HORROR, type Level, type Levels, BARE, type Act, type Character } from '../shared/constants.ts';
+import { DREAD, VISIT, HAUNT, CHARACTERS, ACTS, CATCH_SLAP, CHASE_SPAN, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, PARTING, REDROOM, SEBI, SEBI_TV, SHUT, SLIP_FAR, STAIRS, STRIKE, STRIKE_OUT, SWEEP, TALK, VOTE, HORROR, type Level, type Levels, BARE, type Act, type Character } from '../shared/constants.ts';
 import { isPossessed, LINE_SECONDS, lineSeconds } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck } from './lecture.ts';
 import { Lockup } from './lockup.ts';
@@ -2420,6 +2420,15 @@ export class Sebi {
     this.travel('Routine', this.destination);
   }
 
+  /** M-162: he has said PARTING.line. Once a game: the room carries it over a checkpoint. */
+  hinted = false;
+  /** Setting off to another room, in the calm of act 1, somebody near: over his shoulder, once. No such moment before 10 °C: never. */
+  private parting(world: World, now: number) {
+    const to = this.path.at(-1), here = roomAt(this.pose);
+    if (this.hinted || this.act !== 1 || this.freeTalk || this.cycle !== 'calm' || this.sweep || this.guard || this.pen || world.still || world.chat?.length || !to || roomAt(to) === here) return;
+    if (world.players.some((p) => p.connected && roomAt(p) === here && Math.hypot(p.x - this.pose.x, p.z - this.pose.z) < PARTING.near)) this.hinted = this.say(PARTING.line, now);
+  }
+
   /** A door that swings towards him opens while he is still out of its leaf's reach: is it that close on his way? */
   private ahead(door: typeof doors[number]) {
     const { distance, angle } = fromHinge(door.id, this.pose);
@@ -2658,7 +2667,7 @@ export class Sebi {
             if (round.act === 2 && !this.dread.due(now) && this.startCheck(roomAt(this.pose), world)) break;
           }
           this.pose.yaw = stop.yaw;
-          if (--this.remaining <= 0) this.advance(world);
+          if (--this.remaining <= 0) { this.advance(world); this.parting(world, now); }
           break;
         }
         // The interactions that enter these states belong to later cards.
