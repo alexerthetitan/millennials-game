@@ -1861,7 +1861,7 @@ export class Room {
   /** Every tick of floor 3 until it was: the first one who heads for the front door meets him. */
   private roachBegins(living: Session[]) {
     const c = this.climb!, now = this.round.elapsed, sebi = this.sebi;
-    if (c.tall || c.done === undefined || !(c.puzzle instanceof Lock) || !this.scares.on || now < c.done + ROACH_STARTS.least || sebi?.frozen() || sebi?.snapshot().target) return;
+    if (c.tall || c.done === undefined || !(c.puzzle instanceof Lock) || !this.scares.on || now < c.done + ROACH_STARTS.least || sebi?.frozen() || sebi?.about || sebi?.snapshot().target) return;
     const settled = now >= c.done + ROACH_STARTS.after && this.moments.free(now), last = this.moments.free(now, ROACH_STARTS.apart);
     const first = living.filter((s) => s.socket && s.input && !s.hidden && !s.seat && !s.valve && !s.exiting && roomAt(s.pose) === 'hall' && leaves(s.pose) && (settled || last && s.pose.z > ROACH_STARTS.door))
       .sort((a, b) => b.pose.z - a.pose.z).find((s) => (s.moved ?? 0) > 0);

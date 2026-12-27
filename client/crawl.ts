@@ -41,7 +41,7 @@ export function createCrawl(crawlers: () => Crawlers | undefined, sound: (name: 
         for (const d of read) if (!bare.has(d.room)) { bare.add(d.room); if (lights(eye, d)) roach ??= now + CRAWL.burnt; }
         if (puzzle.open && !bare.has('open')) { bare.add('open'); roach ??= now + CRAWL.open; rat ??= now + CRAWL.open + CRAWL.apart; }
         if (bare.size > 1) rat ??= now + CRAWL.rat;
-        if (tall) roach = rat = Infinity;
+        if (tall) { roach = rat = Infinity; it.stop(); }
         if (!free) {
           // Cut off before they had seen it: again, later.
           if (!tall && it.on && now - since < CRAWL.seen) { if (last === 'rat') rat = now; else roach = now; }

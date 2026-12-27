@@ -61,11 +61,11 @@ const LIMB: Record<string, number> = { Left: 0, Neck: 1, Trunk: 2, Right: 2, Lef
 
 export function createRoachBodies(clip: (who: Character, name: string) => SlapClip | undefined) {
   const first = newBody(), again = newBody(), down = newBody(), aim = new THREE.Vector3();
-  let seen = { tick: -1, now: 0 }, part = '', was: { name: string; t: number } | undefined, last: { name: string; t: number } | undefined, chose = '', w = 0, before = 0, clock = 0, clockWas = 0, near = 0;
+  let seen = { tick: -1, now: 0 }, part = '', was: { name: string; t: number } | undefined, last: { name: string; t: number } | undefined, chose = '', w = 0, before = 0, clock = 0, clockWas = 0, near = 0, nearAt = 0;
   let here = { x: 0, z: 0 }, off = { x: 0, z: 0 }, base = { x: 0, z: 0 };
   return function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): RoachScene | undefined {
     const it: ChaseView | undefined = state.phase === 'playing' && state.moment?.kind === 'chase' && roachChase(state.moment) ? state.moment : undefined;
-    if (!it) { part = ''; was = last = undefined; chose = ''; near = 0; return undefined; }
+    if (!it) { part = ''; was = last = undefined; chose = ''; near = nearAt = 0; return undefined; }
     if (state.tick !== seen.tick) seen = { tick: state.tick, now };
     const tick = state.tick + clamp((now - seen.now) / TICK_MS), piece = CLIPS[it.part], sec = Math.max(0, (tick - it.at) / HZ);
     if (!piece) return undefined;
@@ -97,7 +97,7 @@ export function createRoachBodies(clip: (who: Character, name: string) => SlapCl
     else {
       one(.62);
       // Then behind them: every miss lets him come nearer.
-      near += (it.closer - near) * .06;
+      near = nearAt ? near + (it.closer - near) * (1 - Math.exp(-3.7 * Math.max(0, now - nearAt) / 1000)) : it.closer; nearAt = now;
       const comes = Math.max(0, w - COMES), hurry = it.part === 'out' ? sec * 1.1 : 0, h = UP + comes + hurry, limit = it.part === 'out' ? 9.75 : here.z - .55;
       const z = Math.min(limit, HIM.again.z + walked(h) - walked(UP) + near * .3 + (it.part === 'taken' ? .5 * smooth(sec / .6) : 0) + (it.part === 'out' ? 2.2 * sec * sec : 0));
       stands(again, { ...HIM.again, z, t: h, reach: it.part === 'taken' || it.part === 'out' ? smooth(sec / .4) : smooth(near - .4) * .8, lean: it.part === 'taken' ? .5 * smooth(sec / .9) : it.part === 'out' ? .25 * smooth(sec / .5) : 0 });
@@ -116,7 +116,7 @@ export function createRoachBodies(clip: (who: Character, name: string) => SlapCl
 export function createRoachMan(phone: boolean) {
   const group = new THREE.Group(), shell = phone ? prop({ vertexColors: true }, true, .45) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .38, metalness: 0 }), dark = phone ? prop({ color: '#0a0504' }, true, .3) : new THREE.MeshStandardMaterial({ color: '#070302', roughness: 1 });
   const own = phone ? .95 : 1.7;
-  let man: ReturnType<typeof createMan> | undefined, asked = false, gone = false, ways: Record<string, Way[]> | undefined;
+  let man: ReturnType<typeof createMan> | undefined, asked = false, gone = false, drawn = 0, ways: Record<string, Way[]> | undefined;
   const a = new THREE.Vector3(), b = new THREE.Vector3(), up = new THREE.Vector3(), ahead = new THREE.Vector3();
   return {
     group,
@@ -125,7 +125,12 @@ export function createRoachMan(phone: boolean) {
       void keepTrying('roachman', async () => { const [roach, skin] = await Promise.all([fetch(FILES.roach[1]), fetch(new URL('../vermin/ways.json', import.meta.url).href)]); if (!roach.ok || !skin.ok) throw new Error(`${roach.status}`); return [await roach.json(), await skin.json()]; },
         ([file, skin]) => { ways = skin; man = createMan(phone ? COUNT.phone : COUNT.tv, poses('roach', { bones: file.bones, mesh: file.phone }, 'walk'), shell, dark); group.add(man.group); }, () => gone);
     },
-    update(it: RoachScene | undefined) { group.visible = !!it; if (it) shell.color.setScalar(own * it.shine); if (it) man?.update(it.doing, it.t); },
+    update(it: RoachScene | undefined) {
+      // Behind the round, far under the floor, for some frames (a feed of the camera wall may be drawn every second one only).
+      if (man && !it && drawn < 8) { if (!drawn++) man.first(); group.position.y = -40; group.visible = true; return; }
+      if (man && drawn === 8) { drawn++; man.clear(); }
+      group.position.y = 0; group.visible = !!it; if (it) shell.color.setScalar(own * it.shine); if (it) man?.update(it.doing, it.t);
+    },
     /** After their body stands: those crawling over them. */
     crawl(it: RoachScene | undefined, bones: Readonly<Record<string, THREE.Object3D>> | undefined) {
       if (!man || !it?.skin || !bones) return;

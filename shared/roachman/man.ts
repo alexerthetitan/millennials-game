@@ -263,6 +263,8 @@ export function createMan(count: number, geometries: readonly THREE.BufferGeomet
     /** One more, on somebody's skin: after update(), then sent(). */
     more(at: THREE.Vector3, up: THREE.Vector3, ahead: THREE.Vector3, size: number, s: number) { one.at.copy(at); one.up.copy(up).normalize(); one.ahead.copy(ahead); one.size = size; one.moving = Math.cos(s * 3) > -.6; one.gone = s * .12; put(); },
     sent() { for (const m of meshes) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = m.instanceColor!.needsUpdate = m.visible; } },
+    /** One of each, wherever `group` is: so that nothing of him is built when he is first seen. */
+    first() { for (const m of [...meshes, flesh, balls]) { m.setMatrixAt(0, M.identity()); m.count = 1; m.visible = m.instanceMatrix.needsUpdate = true; } },
     clear() { for (const m of [...meshes, flesh, balls]) { m.count = 0; m.visible = false; } },
     dispose() { for (const m of [...meshes, flesh, balls]) { m.geometry.dispose(); m.dispose(); } },
   };

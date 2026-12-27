@@ -266,7 +266,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
     // M-167: their steps and the cockroaches.
     if (it.id === 'roachman') {
-      const had = prior?.at === it.at ? before.tick - it.at : -1, has = now.tick - it.at;
+      // (By the part, not its start: that moves on while the scene waits for a phone.)
+      const had = prior?.id === it.id && prior.part === it.part ? before.tick - prior.at : -1, has = now.tick - it.at;
       for (const [what, ticks] of Object.entries(HEARD[it.part] ?? {}) as [SoundName, readonly number[]][]) if (ticks.some((at) => had < at && has >= at)) add(what, what === 'footstep' ? .7 : .9);
       // On the phone of the one he is after, their own heart too, once he stands there.
       if (me === it.who && /^(stands|brush)$/.test(it.part) && every(HZ)) add('heartbeat', .7);

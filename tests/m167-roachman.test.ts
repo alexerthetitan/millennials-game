@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { Room } from '../server/room.ts';
 import type { Lock } from '../server/puzzles.ts';
 import { Moments } from '../server/moments.ts';
+import { cues } from '../shared/cues.ts';
 import { STARTS } from '../shared/roachman/stage.ts';
 import { ACTS } from '../shared/constants.ts';
 import { FRONT_OPEN, landmarks, onStairs } from '../shared/level/apartment.ts';
@@ -70,7 +71,7 @@ function opened() {
   room.unlock('p0', inside.climb!.puzzle!.code);
   assert.notEqual(inside.climb!.done, undefined);
   /** The scene to its end; `miss`: every ring. */
-  const play = (miss: boolean) => { let first = true; for (let i = 0; i < 1500 && inside.moment; i++) { const v = inside.moment.view(), now = inside.round.elapsed; if (v.part === 'stands' && now === v.at + 20) room.chaseAct('p0', { part: v.part, at: now, pick: 0 }); if (!miss) for (const m of v.marks ?? []) if (m.at === now) room.chaseAct('p0', { part: v.part, at: now }); if (first) room.chaseAct('p1', { part: v.part, at: now, pick: 1 }); first = false; run(1); } };
+  const play = (miss: boolean) => { const parts = new Set<string>(); for (let i = 0; i < 1500 && inside.moment; i++) { const v = inside.moment.view(), now = inside.round.elapsed; if (v.part === 'stands' && now === v.at + 10) room.chaseAct('p1', { part: v.part, at: now, pick: 1 }); if (v.part === 'stands' && now === v.at + 20) room.chaseAct('p0', { part: v.part, at: now, pick: 0 }); if (!miss) for (const m of v.marks ?? []) if (m.at === now) room.chaseAct('p0', { part: v.part, at: now }); parts.add(v.part); run(1); } return parts; };
   const chase = () => inside.moment?.view();
   return { room, inside, who, run, play, chase };
 }
@@ -84,7 +85,8 @@ test('M-167: he comes for the first one who heads out, once, and lets the winner
   assert.equal(t.chase()?.id, 'roachman');
   assert.equal(t.chase()?.who, 'alex');
   assert.ok(!t.inside.closed.includes(FRONT_OPEN), 'the front door is shut in it');
-  t.play(false);
+  const parts = t.play(false);
+  assert.ok(parts.has('light') && !parts.has('through'), 'only the chased one chooses');
   assert.ok(!t.who('alex').ghost && onStairs(t.who('alex').pose));
   assert.ok(t.inside.closed.includes(FRONT_OPEN), 'the others can follow');
   t.inside.moments = new Moments();
@@ -111,4 +113,15 @@ test('M-167: soon after another scare only whoever is at the door already meets 
   t.who('alex').pose = { ...toDoor, z: 9.4 };
   t.run(2, 1);
   assert.equal(t.chase()?.id, 'roachman');
+});
+test('M-167: while the scene waits for a phone that is gone, no sound plays again', () => {
+  const t = opened();
+  t.run(STARTS.after + 5);
+  t.who('alex').pose = { ...toDoor };
+  t.run(48, 1);
+  t.room.disconnect('p0');
+  let heard = 0, before = t.room.snapshot();
+  for (let i = 0; i < 40; i++) { t.room.tick(); const now = t.room.snapshot(); heard += cues(before, now).filter((c) => c.name === 'footstep' || c.name === 'bugRustle').length; before = now; }
+  assert.ok(t.chase(), 'it waits');
+  assert.equal(heard, 0);
 });
