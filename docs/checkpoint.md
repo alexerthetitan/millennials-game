@@ -1,5 +1,28 @@
+# Run (2026-12-27): M-175 the server's ticks keep real time · DONE, in local main (27 Dec)
+Branch card/m-139-turn31 on top of card/m-172. Choices: docs/DECISIONS.md, M-175.
+- DONE: server/ticker.ts, tests/m175-ticks.test.ts; the check gives the tests 240 s (scripts/check.ts). A real round, TV and two phone pages: 243.6 s of game in 243.6 s, M-171's song at 0.999 to 1.000 of its speed (before: 2.5 % slow, at its 3 % limit half of the time).
+- Seen once, not again: about 2 s lost in the minute after a chase, on every page at once; the song started again there. Cause not known. Open: a real phone.
+
+# Run (2026-12-27): M-172 her TV's sound keeps up without starting again · DONE, in local main (27 Dec)
+Branch card/m-172 on top of card/m-171. Choices: docs/DECISIONS.md, M-172.
+- DONE: shared/granny/show-sound.ts and pace.ts, tests/m172-show.test.ts. Nothing to be seen; not heard by a person yet.
+
+# Run (2026-12-27): M-171 the music of Proprietara's flat · DONE, in local main (27 Dec); Xer said yes to the piece
+Branch card/m-171 from b3bc3f67. Choices: docs/DECISIONS.md, M-171; sources: CREDITS.md.
+- DONE: the song from the first step in (shared/granny/song.ts), the chase track, tests/m171-song.test.ts. Open: a real phone, heard by a person.
+
+# Run (2026-12-27): M-148 light and shadows · DONE, in local main (27 Dec)
+Branch card/m-148 (logs/.wt/m-148) from c5c7397b. Choices: docs/DECISIONS.md, M-148. Off with `?light=none`, or one by one: `?light=-haze,-torch,-window,-screen`.
+- DONE: no haze by day; one form for every torch; the windows' light in the shape of the window (cast.ts); a TV that is on lights its room (screens.ts); the rooms' lamp colours in kelvin.
+- LEFT OUT: softer shadows with distance (built, no difference to be seen on the TV), capsule shadows (contact discs are there). WAITS for the chase cards: the film scenes' visible lamp.
+- DONE: two Opus reviews, all repaired but one rare case (cast.ts, CAST_MAP); pictures logs/m148/f1, h2 and gl1 (WebGL TV). No bots: no rule changed.
+- Speed, by turns on one page: TV with four players 60 pictures a second, graphics chip +0.35 ms by day, +0.2 in the dark, main thread +0.15 and +0.05; phone page no difference (p1.out, w1.out, w2.out).
+- DONE, found before the merge: by day with Sebi's lamp off the light on his bed glared, with steps in its edge. One blurred lookup now, weaker where the lamps are off; an Opus review, its three small points repaired; pictures logs/m148/r2 (all five rooms, lamp on and off) and r3 (the last code). Speed not measured again: by day one lookup instead of five.
+- Open: a real phone.
+
 # Run (2026-12-27): M-162 two small signs in act 1 · DONE, in local main (27 Dec), with Xer's ok to the scratches
 Branch card/m-162 (logs/.wt/m-162) from c5c7397b. Choices: docs/DECISIONS.md, M-162.
+- 27 Dec, second round, in local main: the line comes in 30 of 30 bot rounds (was 1). server/sebi.ts `parting`, `PARTING`, `tense` in server/room.ts. npm run check passes, looked at on the TV (logs/m162/d).
 - DONE: the line O3 (server/sebi.ts `parting`), scratches on the left forearm (shared/sebi/scratches.ts), tests/m162-parting.test.ts.
 - LEFT OUT: the pull of the sleeve, no motion fits. Pictures: logs/m162/c in the worktree.
 

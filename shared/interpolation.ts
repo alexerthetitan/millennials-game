@@ -43,8 +43,8 @@ export function timeline(first: Snapshot, now = performance.now()) {
       epoch += error;
       cursor = state.tick;
     } else {
-      // M-117: the server's timer takes 51 to 52 ms for a tick of 50. Without `drift` this clock ran ahead of it, was out of snapshots within
-      // seconds, and everything on it went on at 20 steps a second.
+      // M-117: the server's timer took 51 to 52 ms for a tick of 50 (until M-175; a net now). Without `drift` this clock ran ahead of it, was
+      // out of snapshots within seconds, and everything on it went on at 20 steps a second.
       const nudge = Math.max(-2, Math.min(2, error * .05));
       drift = Math.max(-5, Math.min(5, drift + nudge * .015));
       epoch += nudge + drift;
