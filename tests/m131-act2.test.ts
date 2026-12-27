@@ -12,11 +12,11 @@ import type { ThermalRound } from '../server/thermal.ts';
 import { ACT2, type Act2Chase } from '../shared/act2/chases.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { createDoorBodies } from '../shared/act2/bodies.ts';
-import { act2Eye, SCENES, seenHiding } from '../shared/act2/stage.ts';
+import { act2Eye, COFFEE_TABLE, OUT_OF_SOFA, SCENES, seenHiding } from '../shared/act2/stage.ts';
 import { HZ, type Character } from '../shared/constants.ts';
 import { CURTAIN_TORN, furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
 import { useLayout } from '../shared/level/layout.ts';
-import { blocked, freeNear, standSpot, targetsInView } from '../shared/level/motion.ts';
+import { blocked, freeNear, RADIUS, standSpot, targetsInView } from '../shared/level/motion.ts';
 import { chaseWords } from '../shared/strings.ro.ts';
 
 useLayout(readLayout('public/levels/apartment-layout.json'));
@@ -111,13 +111,15 @@ test('the second one goes to somebody else, for a minute; alone it is theirs at 
   assert.equal(t.view()?.who, 'rada');
 });
 
+/** The coffee table where it stands during the race. */
+const atTable = (p: Point) => { const { x, z, w, d } = furniture.find((f) => f.id === COFFEE_TABLE)!.box, n = z + OUT_OF_SOFA; return Math.hypot(p.x - Math.max(x, Math.min(x + w, p.x)), p.z - Math.max(n, Math.min(n + d, p.z))) < RADIUS; };
 /** Nobody goes through furniture, a wall or the other, and nobody jumps; seen every tick. */
 function watched(t: ReturnType<typeof setup>, id: Act2Chase) {
   let was: { part: string; you: Point; him: Point } | undefined, nearest = Infinity;
   return { get nearest() { return nearest; }, each: (it: ChaseView) => {
     const you = t.session(it.who), him = t.inside.sebi.pose, d = Math.hypot(you.pose.x - him.x, you.pose.z - him.z);
     // (He goes over the coffee table.)
-    for (const [name, p] of [['you', you.pose], ['him', him]] as const) if (name === 'you' || !/^(leap|out|floored)$/.test(it.part)) assert.equal(blocked(p, []), false, `${id} ${it.part} ${name} ${p.x.toFixed(2)} ${p.z.toFixed(2)}`);
+    for (const [name, p] of [['you', you.pose], ['him', him]] as const) if (name === 'you' || !/^(leap|out|floored)$/.test(it.part)) assert.equal(id === 'race' ? blocked(p, [], undefined, .45) || atTable(p) : blocked(p, []), false, `${id} ${it.part} ${name} ${p.x.toFixed(2)} ${p.z.toFixed(2)}`);
     if (was) for (const [name, a, b] of [['you', was.you, you.pose], ['him', was.him, him]] as const) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) * HZ < 6.2, `${id} ${it.part}: ${name} jumps ${(Math.hypot(a.x - b.x, a.z - b.z) * HZ).toFixed(1)} m/s`);
     if (!you.hidden) nearest = Math.min(nearest, d);
     was = { part: it.part, you: { ...you.pose }, him: { ...him } };

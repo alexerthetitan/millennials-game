@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { elbowsOut } from '../act2/elbows.ts';
 import { moveClips } from '../characters/moves.ts';
 import type { Character } from '../constants.ts';
 import type { SlapSide } from './slap/table.ts';
@@ -73,7 +74,7 @@ const catches = async (who: Catcher): Promise<SlapClips> => {
   const [slap, moves] = await Promise.all([fetchClips(CATCH_FILES[who]), moveClips(who)]);
   // His attacks hold them both for a second: without them nothing would show.
   if (who === 'sebi' && !moves.some((clip) => clip.name === SCRATCH_CLIP)) throw new Error('no attack clips');
-  return new Map([...slap, ...readClips(moves.filter((clip) => MORE.test(clip.name)))]);
+  return new Map([...slap, ...readClips(moves.filter((clip) => MORE.test(clip.name)).map((clip) => who === 'sebi' ? elbowsOut(clip) : clip))]);
 };
 
 /** One round's: who has theirs. */

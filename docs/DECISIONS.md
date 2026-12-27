@@ -1607,6 +1607,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The race waits while a friend stands on the way round the table.
 - The sprint of all five gets the step its loop had lost (shared/characters/seam.ts): 11 poses, 24 a second, so a round is 11/24 s.
 - He begins to come up from the floor at once but slowly: he is on his knee when they are out of the door, and never sits and watches.
+- After the checker's round 1: the coffee table stands 30 cm further from the sofa while the race lasts (`OUT_OF_SOFA`), because their legs swing back into the lane. Nobody sees it move: it is there from the scene's first picture and back after its last.
+- The slow motion at TURN shows the reach itself: the hand goes out as the ring appears and closes on the knob as the ring does (`REACH`). A pose that is already finished stands still however slowly time runs.
+- Sebi's arms in RaceLeft and RaceRight are turned out to where his own run has them, one fixed turn per joint (`elbows.ts`); the footage's swing stays.
 
 ## M-128, slow motion (2026-12-27)
 - Only the picture is slow. The ring, the press's window, the server and the scene's length stay in real time, so it is as hard as before.

@@ -27,10 +27,12 @@ export interface Scene { room: RoomId; you: Point & { yaw: number }; him: Point 
 const redDoor = (() => { const { box } = doors.find((d) => d.id === RED.door)!; return { x: box.x + box.w / 2, z: box.z + box.d / 2 }; })();
 /** In front of the living room's radiator, at the end with the knob (shared/heaters.ts). */
 export const VALVE = { x: 11.02, z: 2.9 }, GLASS = { x: 11.82, z: 2.85 }, KNOB = [11.765, .735, 3.2] as const;
+/** The race: the coffee table stands so much further from the sofa (metres), as long as the scene lasts: their legs swing back into the lane between. */
+export const OUT_OF_SOFA = .3;
 /** Where the filmed dive would begin, and which way it goes: across the table, from the sofa's side towards the door. */
-export const DIVE = { x: 10.62, z: .84, yaw: Math.PI - .6 };
+export const DIVE = { x: 10.62, z: .84 + OUT_OF_SOFA, yaw: Math.PI - .6 };
 /** Where he comes down (the filmed dive is drawn; this is where he is afterwards). */
-const LANDS: Way = { course: { through: [[9.65, 2.45]], over: .7 } };
+const LANDS: Way = { course: { through: [[9.65, 2.45 + OUT_OF_SOFA]], over: .7 } };
 /** Where he stands in front of the bed (first a little further off), in front of the curtain, and with his face at the cloth. */
 const BED = { x: 2.88, z: 3.92 }, NIGH = { x: 2.95, z: 4 }, CURTAIN = { x: 2.4, z: 2.96 }, CLOTH = { x: 2.08, z: 2.94 };
 /** Behind the curtain, between it and the wall. */
@@ -43,7 +45,7 @@ export const FOUND: Readonly<Record<string, Point & { far: number; look: Point }
 const OUT = [4.35, 4.3] as const, HALL = [5.45, 4.35] as const;
 
 export const SCENES: Record<Act2Chase, Scene> = {
-  race: { room: 'living', you: { x: 5.55, z: 8.6, yaw: Math.PI }, him: { x: 5.95, z: 10.15, yaw: 0 }, parts: {
+  race: { room: 'living', you: { x: 5.55, z: 8.6, yaw: 0 }, him: { x: 5.95, z: 10.15, yaw: 0 }, parts: {
     // He stands for a moment: then he runs too.
     seen: { you: { course: { through: [[5.6, 7.5]], over: .7, ends: [.4, -3.6] } }, him: { course: { through: [[5.95, 9.5]], over: .7, ends: [0, -2.6] } } },
     run: { you: { course: { through: [[5.95, 6.15], [6.6, 5.6], [7.35, 5.46], [7.86, 5.05], [7.98, 4.35]], over: 1.1, ends: [.9, -3.4] } }, him: { course: { through: [[5.95, 8.4], [5.98, 7.2], [6.1, 6.35]], over: 1.1, ends: [1.2, -3.2] } } },
@@ -51,12 +53,12 @@ export const SCENES: Record<Act2Chase, Scene> = {
     turn: { you: { look: GLASS }, him: { course: { through: [[7.98, 4.4], [8.3, 3.85]], over: .47, ends: [1.8, -2.2] } } },
     turned: { you: { look: GLASS }, him: { course: { through: [[8.9, 3.35], [9.55, 3.06]], over: .6, ends: [2.6, -.6] } } },
     slips: { you: { look: GLASS }, him: { course: { through: [[8.9, 3.35], [9.7, 3.02]], over: .7, ends: [2.6, -.6] } } },
-    lap: { you: { course: { through: [[11.05, 2.2], [10.92, 1.55], [10.3, 1.4], [9.5, 1.42], [9.05, 1.9], [9.25, 2.6], [10.05, 2.78], [10.8, 2.55], [11.03, 1.95], [10.75, 1.45], [10.2, 1.4]], over: 2.7, ends: [-3.3, 0] } },
-      him: { course: { through: [[10.2, 2.88], [10.85, 2.5], [11.03, 1.95], [10.72, 1.43], [10.1, 1.4], [9.45, 1.43], [9.06, 1.95], [9.3, 2.6], [10.1, 2.78], [10.85, 2.5], [11.02, 1.9]], over: 2.7, ends: [-.4, -3.2] } } },
+    lap: { you: { course: { through: [[11.05, 2.35], [10.92, 1.79], [10.3, 1.65], [9.5, 1.66], [9.05, 2.15], [9.25, 2.9], [10.05, 3.08], [10.8, 2.85], [11.03, 2.2], [10.75, 1.71], [10.2, 1.65]], over: 2.7, ends: [-3.3, 0] } },
+      him: { course: { through: [[10.2, 3.05], [10.85, 2.75], [11.03, 2.2], [10.72, 1.72], [10.1, 1.67], [9.45, 1.68], [9.06, 2.2], [9.3, 2.9], [10.1, 3.08], [10.85, 2.8], [11.02, 2.15]], over: 2.7, ends: [-.4, -3.2] } } },
     // They come round the last corner, he leaves it out.
-    leap: { you: { course: { through: [[9.5, 1.42], [9.08, 1.75], [9, 2.12]], over: .5, ends: [-.4, 3.2] } }, him: { course: { through: [[10.85, 1.5], [10.4, 1.3]], over: .36, ends: [-.6, .8] } } },
-    out: { you: { course: { through: [[8.5, 2.5], [8.15, 3.4], [7.95, 4.5], [7.9, 4.95], [7.45, 5.5]], over: 1.25, ends: [-3, 1] } }, him: LANDS },
-    floored: { you: { course: { through: [[9.4, 3.34]], over: .4 } }, him: LANDS },
+    leap: { you: { course: { through: [[9.5, 1.66], [9.08, 1.99], [9, 2.36]], over: .5, ends: [-.4, 3.2] } }, him: { course: { through: [[10.85, 1.79], [10.4, 1.68]], over: .36, ends: [-.6, .8] } } },
+    out: { you: { course: { through: [[8.5, 2.75], [8.15, 3.4], [7.95, 4.5], [7.9, 4.95], [7.45, 5.5]], over: 1.25, ends: [-3, 1] } }, him: LANDS },
+    floored: { you: { course: { through: [[9.4, 3.34 + OUT_OF_SOFA]], over: .4 } }, him: LANDS },
     taken: {},
   } },
   redDoor: { room: 'sebi', you: { x: 2.9, z: 4.1, yaw: -Math.PI / 2 }, him: { x: 5.9, z: 5.6, yaw: 0 }, parts: {
@@ -93,8 +95,8 @@ export function onCoffeeTable(p: Point & { y: number }) {
   const { x, z, w, d } = furniture.find((f) => f.id === COFFEE_TABLE)!.box;
   return p.y > .3 && p.x > x && p.x < x + w && p.z > z && p.z < z + d;
 }
-/** It stays where it is. */
-export const tableAt = (_it: ChaseView, _tick: number): Point => ({ x: 0, z: 0 });
+/** Metres from its place. */
+export const tableAt = (it: Pick<ChaseView, 'id'>, _tick: number): Point => ({ x: 0, z: it.id === 'race' ? OUT_OF_SOFA : 0 });
 /** What lies on it stays there. */
 export const sweptOff = (_it: ChaseView, _tick: number) => ({ far: 0, down: 0 });
 
@@ -143,7 +145,7 @@ const HAS = {
 /** From the window's corner: their hand on the radiator, and behind them the door he comes in at. */
 const WINDOW: Omit<Eye, 'feed'> = { at: [11.6, 1.55, .85], to: [9.2, .85, 3.2], fov: 64 };
 /** From before the television, high: the table and the two of them round it; lower on them as he leaps, and after them as they go. One shot. */
-const ABOVE = { at: [10.4, 2.05, 4.1] as Spot, to: [10.05, .55, 1.9] as Spot, fov: 68 }, FLIGHT = { to: [9.7, .95, 1.85] as Spot, fov: 60 };
+const ABOVE = { at: [10.4, 2.05, 4.3] as Spot, to: [10.05, .55, 2.1] as Spot, fov: 68 }, FLIGHT = { to: [9.7, .95, 1.85 + OUT_OF_SOFA] as Spot, fov: 60 };
 /** Their hand on the radiator, and him in the door behind. */
 const HAND: Omit<Eye, 'feed'> = { at: [11.62, 1.62, 4.18], to: [10.72, .8, 3.12], fov: 76 };
 /** Close: the knob and the hand on it. */
@@ -155,7 +157,7 @@ const EYES: Record<Act2Chase, Record<string, () => Eye>> = {
     into: () => ({ feed: 'living', ...WINDOW, end: { after: .3, over: .7, to: [10.1, .9, 3.3] } }),
     turn: () => ({ feed: 'living', ...HAND }), turned: KNOBS, slips: KNOBS,
     lap: () => ({ feed: 'living', ...ABOVE }), leap: () => ({ feed: 'living', ...ABOVE, end: { over: .3, ...FLIGHT } }),
-    floored: () => ({ feed: 'living', ...ABOVE, ...FLIGHT, end: { over: .6, to: [9.35, .3, 2.75], fov: 60 } }),
+    floored: () => ({ feed: 'living', ...ABOVE, ...FLIGHT, end: { over: .6, to: [9.35, .3, 2.75 + OUT_OF_SOFA], fov: 60 } }),
     out: () => ({ feed: 'living', ...ABOVE, ...FLIGHT, end: { after: .1, over: .8, to: [8.6, .75, 3], fov: 70 } }),
     taken: () => HAS.wall,
   },
