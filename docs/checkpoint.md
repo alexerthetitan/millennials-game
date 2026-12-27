@@ -1,4 +1,4 @@
-# Run (2026-12-27): M-162 two small signs in act 1 · DONE on its branch, waits for Xer's look at the scratches
+# Run (2026-12-27): M-162 two small signs in act 1 · DONE on its branch, Xer's ok to the scratches on 27 Dec, ready to join into main
 Branch card/m-162 (logs/.wt/m-162) from c5c7397b, not joined into main. Choices: docs/DECISIONS.md, M-162.
 - DONE: the line O3 (server/sebi.ts `parting`), scratches on the left forearm (shared/sebi/scratches.ts), tests/m162-parting.test.ts.
 - LEFT OUT: the pull of the sleeve, no motion fits. Pictures: logs/m162/c in the worktree.
