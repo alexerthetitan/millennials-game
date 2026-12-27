@@ -122,11 +122,17 @@ export function wornMap() {
     let wall = Infinity, door = Infinity;
     for (const r of solid) wall = Math.min(wall, far(r, x, z));
     for (const d of doors) door = Math.min(door, far(d.box, x, z));
-    let hot = Infinity, corner = Infinity;
+    let hot = Infinity, corner = Infinity, nearest = Infinity;
     for (const { box } of heaters) hot = Math.min(hot, far(box, x, z));
     for (const { areas, switch: at } of rooms) {
       if (at) door = Math.min(door, 1.3 * Math.hypot(x - at.x, z - at.z));
-      for (const a of areas) for (const cx of [a.x, a.x + a.w]) for (const cz of [a.z, a.z + a.d]) corner = Math.min(corner, Math.hypot(x - cx, z - cz));
+      // Only the corners of the room this side of the wall belongs to: those behind it would lie in the middle of this one.
+      for (const a of areas) {
+        const away = far(a, x, z);
+        if (away >= nearest) continue;
+        nearest = away;
+        corner = Math.min(...[a.x, a.x + a.w].flatMap((cx) => [a.z, a.z + a.d].map((cz) => Math.hypot(x - cx, z - cz))));
+      }
     }
     const walks = Math.exp(-((way(x, z) / .38) ** 2));
     data.set([255 * Math.exp(-wall / .11), 255 * (wall < .08 ? Math.exp(-corner / .32) : walks), 255 * Math.exp(-((door / .24) ** 2)), 255 * Math.exp(-((hot / .14) ** 2))], (j * size + i) * 4);
@@ -189,10 +195,10 @@ float surfaceTorch = 1.0;`);
 		float surfaceFloor = surfaceFlat && surfaceAt.y < 0.06 ? 1.0 : 0.0, surfaceNoise = clamp( surfacePatch * 2.2 + 0.75 + ( texture2D( surfaceMap, surfaceUv * 0.71 ).a - 0.5 ) * 2.6, 0.0, 1.0 );
 		float surfaceDirt = surfaceFloor * surfaceWorn.r * ${WEAR.dirt} + ( 1.0 - surfaceFloor ) * ( surfaceAt.y < 2.0 ? 1.0 : 0.0 ) * ( ${WEAR.foot} * exp( - max( surfaceAt.y, 0.0 ) / ${WEAR.low.toFixed(2)} )
 			+ ${WEAR.hands.toFixed(2)} * surfaceWorn.b * exp( - surfaceHand * surfaceHand )
-			+ ${WEAR.soot} * surfaceWorn.a * smoothstep( 0.6, 0.95, surfaceAt.y ) * exp( - max( surfaceAt.y - 0.95, 0.0 ) / 0.45 ) ) + ( 1.0 - surfaceFloor ) * ${WEAR.corner} * surfaceWorn.g * step( 0.3, surfaceWorn.r );
+			+ ${WEAR.soot} * surfaceWorn.a * smoothstep( 0.6, 0.95, surfaceAt.y ) * exp( - max( surfaceAt.y - 0.95, 0.0 ) / 0.45 ) ) + ( 1.0 - surfaceFloor ) * ${WEAR.corner} * surfaceWorn.g * smoothstep( 0.5, 0.65, surfaceWorn.r );
 		// By day less, or white walls look mouldy and the parquet stained.
 		float surfaceDay = mix( 1.0, ${WEAR.day}, newLook );
-		surfaceDirt *= surfaceDay;
+		surfaceDirt = min( surfaceDirt, 1.0 ) * surfaceDay;
 		diffuseColor.rgb *= ( 1.0 + surfaceTexel.b * 2.0 * surfaceSkin.x * surfaceNear ) * ( 1.0 + surfacePatch * 2.0 * surfaceLargeOf * surfaceLarge ) * surfaceLit
 			* mix( vec3( 1.0 ), vec3( 0.42, 0.36, 0.29 ), surfaceDirt * surfaceNoise * surfaceSkin.w * surfaceWear )
 			* ( 1.0 + surfaceFloor * surfaceWorn.g * surfaceNoise * surfaceDay * ${WEAR.walked.toFixed(2)} * surfaceSkin.w * surfaceWear );

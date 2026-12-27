@@ -72,10 +72,10 @@ export function surface(material: THREE.MeshStandardNodeMaterial, source: THREE.
   const floor: AnyNode = (normalWorldGeometry as AnyNode).y.greaterThan(.9).and(p.y.lessThan(.06)).select(float(1), 0).toVar(), smear: AnyNode = !moves ? (texture(sheet, at.mul(1.1)) as AnyNode).a.sub(.5).toVar() : float(0), noise: AnyNode = patch.mul(2.2).add(.75).add(smear.mul(2.6)).clamp();
   const hand: AnyNode = p.y.sub(WEAR.hand).div(WEAR.reach), below: AnyNode = p.y.lessThan(2).select(float(1), 0);
   // Soot over a radiator, dark corners.
-  const more: AnyNode = !moves ? worn.a.mul(smoothstep(.6, .95, p.y)).mul(p.y.sub(.95).max(0).div(.45).negate().exp()).mul(WEAR.soot).add(worn.g.mul(worn.r.greaterThan(.3).select(float(1), 0)).mul(WEAR.corner)) : float(0);
+  const more: AnyNode = !moves ? worn.a.mul(smoothstep(.6, .95, p.y)).mul(p.y.sub(.95).max(0).div(.45).negate().exp()).mul(WEAR.soot).add(worn.g.mul(smoothstep(.5, .65, worn.r)).mul(WEAR.corner)) : float(0);
   const marks: AnyNode = moves ? below.mul(p.y.max(0).div(WEAR.low).negate().exp().mul(WEAR.foot))
     : below.mul(p.y.max(0).div(WEAR.low).negate().exp().mul(WEAR.foot).add(worn.b.mul(hand.mul(hand).negate().exp()).mul(WEAR.hands))).add(more);
-  const share: AnyNode = wear().mul(skin.wear), dirt: AnyNode = mix(marks, worn.r.mul(WEAR.dirt), floor).mul(noise).mul(share).mul(dayDirt()).toVar();
+  const share: AnyNode = wear().mul(skin.wear), dirt: AnyNode = mix(marks, worn.r.mul(WEAR.dirt), floor).min(1).mul(noise).mul(share).mul(dayDirt()).toVar();
   const walked: AnyNode = floor.mul(worn.g).mul(noise).mul(share).mul(dayDirt()).toVar();
 
   material.colorNode = (materialColor as AnyNode).mul(high.mul(skin.grain).mul(fine).add(1)).mul(patch.mul(2 * skin.large * WEAR.large).mul(large()).add(1))
@@ -84,7 +84,7 @@ export function surface(material: THREE.MeshStandardNodeMaterial, source: THREE.
     const steep: AnyNode = world(texel.rg.sub(.5).mul(2 * skin.relief).mul(fine));
     material.normalNode = (materialNormal as AnyNode).sub((cameraViewMatrix as AnyNode).transformDirection(steep.add(vec3(1e-6))).mul(steep.length())).normalize();
   }
-  material.roughnessNode = calm((materialRoughness as AnyNode).add(high.mul(-.06).mul(fine)).add(patch.mul(.18 * skin.large).mul(large())).add(dirt.mul(.6)).add(walked.mul(.4)).add(smear.mul(.16)).clamp(.04, 1));
+  material.roughnessNode = calm((materialRoughness as AnyNode).add(high.mul(-.06).mul(fine)).add(patch.mul(.18 * skin.large).mul(large())).add(dirt.mul(.6)).add(walked.mul(.4)).add(smear.mul(.16).mul(large())).clamp(.04, 1));
   material.customProgramCacheKey = () => key() + '|surface:' + kind + (moves ? '|moves' : '') + (own ? '|own' : '') + (tv ? '|tv' : '');
 
   let relief: AnyNode = float(1);

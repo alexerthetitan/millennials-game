@@ -75,3 +75,10 @@ test('M-149: the phones\' shader takes the patch, and the old grain is back when
   surfaces('none'); assert.equal(shader.uniforms.weave!.value, .1); surfaces('all');
   assert.throws(() => surfacePatch({ uniforms: { weave: { value: 0 } }, vertexShader: '', fragmentShader: '' } as unknown as THREE.WebGLProgramParametersWithUniforms, made('paint_living'), new THREE.Vector3()), /torchPatch/);
 });
+
+test('M-149: dark corners lie in the room’s own corners, not in the middle of a wall with a corner behind it', () => {
+  const data = wornMap().image.data!, area = rooms.find((r) => r.id === 'living')!.areas[0]!;
+  const near = (x: number, z: number) => data[(Math.floor(z / WORN.metres * WORN.size) * WORN.size + Math.floor(x / WORN.metres * WORN.size)) * 4 + 1]! / 255;
+  assert.ok(near(area.x + .02, area.z + .06) > .7);
+  for (let z = area.z + 1; z < area.z + area.d - 1; z += .1) assert.ok(near(area.x + .02, z) < .1, `at ${z}`);
+});
