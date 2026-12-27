@@ -2,14 +2,16 @@
 // model's front with the hips at 0 at the start.
 // The player: RacePush (81_06, bends to something as high as a table and pushes it with both hands).
 // Both, running round a corner, on the spot (they go as fast as the scene has them): RaceRight (16_53: two steps, .12 s after its start to .62,
-// then again), RaceLeft (the same in a mirror). The player: RaceDodge (16_54, a sharp one to the right); RaceDuck (77_09, ducks from something that comes flying).
-// Sebi: RaceDive (128_11, running, goes head first over something, rolls and sits up), RaceGrope (20_13, blind man's buff: arms out).
+// then again), RaceLeft (the same in a mirror).
+// RaceKick (144_05, a kick to the front with the right foot; that leg lower than the film's: a coffee table's edge); RaceWary (76_03, keeps out of an attacker's reach: arms up, from foot to foot).
+// Sebi: RaceShift (78_31, a basketball player on one foot: a long step in to one side, and back); RaceDive (128_11, running, goes head first over something, rolls and sits up).
 // Run: CMU=<folder with the .bvh> node tools/moves/race.mjs   (again after pack.mjs)
 import { ahead, film, lay } from './filmed.mjs';
 const RIGHT = ['16_53', .37, 1.02, { course: true }], LEFT = ['16_53', .37, 1.02, { course: true, mirror: true }];
 const CLIPS = {
-  you: { RaceRight: RIGHT, RaceLeft: LEFT, RaceDodge: ['16_54', .13, 1.09, { course: true }], RaceDuck: ['77_09', 1.75, 2.3], RacePush: ['81_06', 1, 2.6, { fps: 15 }] },
-  sebi: { RaceRight: RIGHT, RaceLeft: LEFT, RaceDive: ['128_11', .2, 2.3, { lies: true }], RaceGrope: ['20_13', 1.4, 2] },
+  you: { RaceRight: RIGHT, RaceLeft: LEFT, RacePush: ['81_06', 1, 2.6, { fps: 15 }],
+    RaceKick: ['144_05', .8, 2.1, { low: { RightUpperLeg: [[.1, 0], [.25, 14], [.35, 29], [.5, 30], [.75, 0]], RightLowerLeg: [[.1, 0], [.25, 0], [.4, 14], [.5, 12], [.7, 0]] } }], RaceWary: ['76_03', 1.9, 4.9] },
+  sebi: { RaceRight: RIGHT, RaceLeft: LEFT, RaceDive: ['128_11', .2, 2.3, { lies: true }], RaceShift: ['78_31', 1, 3.8] },
 };
 async function all(clips, model, file) {
   for (const [name, [from, FROM, TO, more]] of Object.entries(clips)) {

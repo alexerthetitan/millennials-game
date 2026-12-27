@@ -1812,13 +1812,13 @@ export class Room {
     if (view.part === 'into' || view.part === 'run' && now - view.at >= 8 || view.id === 'redDoor' && !view.end) this.closed = this.closed.filter((id) => id !== (view.id === 'race' ? 'living' : 'sebi'));
     if (hides && !player.hidden && !view.end) { player.hidden = hides; this.resting(); }
     // As their hands turn it (shared/act2/racing.ts).
-    if (view.part === 'lap' && now === view.at || view.part === 'turned' && now - view.at === 6) this.act2Turns(view.part, view.who);
-    if (view.part === 'leap' && now === view.at) sebi.tumble(now, him.yaw);
-    else if ((view.part === 'leap' || view.part === 'out') && view.waits) sebi.lies();
+    if (view.part === 'round' && now === view.at || view.part === 'turned' && now - view.at === 6) this.act2Turns(view.part, view.who);
+    if (view.part === 'kicked' && now === view.at) sebi.tumble(now, him.yaw);
+    else if ((view.part === 'kicked' || view.part === 'out') && view.waits) sebi.lies();
   }
   /** The radiator is whose way it was. */
   private act2Turns(part: string, who: Character) {
-    if (part === 'lap' || part === 'turned') { if (!this.open.includes('living')) { this.open.push('living'); this.openedAt.set('living', this.round.elapsed); } this.openedBy.set('living', who); }
+    if (part === 'round' || part === 'turned') { if (!this.open.includes('living')) { this.open.push('living'); this.openedAt.set('living', this.round.elapsed); } this.openedBy.set('living', who); }
   }
   private act2Ends(it: Chase, player: Session | undefined) {
     const sebi = this.sebi, who = it.who, won = !player || !!it.end?.won, last = it.view().part, hiding = !!player?.hidden;

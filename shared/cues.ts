@@ -2,6 +2,7 @@
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
 import { FILM } from './possessed.ts';
+import { KICKED } from './act2/chases.ts';
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
 import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
@@ -234,11 +235,11 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
     // (The miss that ends it is in the part before: it is over in the same tick.)
     if (it.part === 'taken' && prior && prior.part !== it.part) add('dropThud', 1, spot);
-    // M-131: over the coffee table, and down on the other side.
-    if (/^(out|floored)$/.test(it.part) && prior && prior.part !== it.part && now.sebi) add('slipThud', 1, from(now.sebi));
-    if (it.part === 'leap' && now.sebi) {
-      const had = prior?.part === 'leap' ? before.tick - prior.at : -1, has = now.tick - it.at;
-      for (const [at, what] of [[2, 'clothesDrop']] as const) if (had < at && has >= at) add(what, .9, from(now.sebi));
+    // M-131: the kick on the coffee table, and him over it and down on the other side; or his hands on their shirt.
+    if (it.id === 'race' && it.part === 'grabbed' && prior?.part !== it.part) add('clothesDrop', 1);
+    if (it.id === 'race' && (it.part === 'kicked' || it.part === 'out') && now.sebi) {
+      const since = (view: typeof it | undefined, tick: number) => view?.part === 'kicked' ? tick - view.at : view?.part === 'out' ? KICKED + tick - view.at : -1, had = since(prior, before.tick), has = since(it, now.tick);
+      for (const [at, what, loud] of [[3, 'doorShove', 1], [14, 'slipThud', 1]] as const) if (had < at && has >= at) add(what, loud, from(now.sebi));
     }
     // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
     if (it.id === 'redDoor') {

@@ -1624,3 +1624,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - In act 3 the measured light of a spot is not what bodies are lit by, so there the room's switch decides (dark: all of it, lit: none).
 - A ghost's phone shows a filmed scene with the TV's light, without the glow it has for walking about in the dark.
 - Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
+
+## M-131 (2026-12-27): the race, sketch 3: the two sides of the table and KICK (Xer's order)
+- Xer did not like the run round the table. They now stop on opposite sides of it: the player behind it (the sofa at their back), Sebi before the television. He steps in and leans over it with both arms; KICK (in DODGE's place) sends the table into his legs, he goes over it, and they run round its other end and out.
+- They kick from the sofa's side, because the way out is on his side: he must come over to theirs.
+- The old end of a missed press (he lands on them, they sit on the floor) does not fit: the sofa is right behind them. Missed, he has them by the shirt across the table, with the two tugs of `taken`. Never by the hand or wrist.
+- In the sketch the table is back in its place after the scene. That it stays kicked until a new game is ready on card/m-131 (e93559bc: `TABLE_SHOVED`, `SHOVED`, `swept`) and comes with the final.

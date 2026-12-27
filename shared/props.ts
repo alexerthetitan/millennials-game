@@ -529,7 +529,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
         const lift = style === 'box' ? (o!.top ?? o!.c.high) - thing.y + .07 : thing.in ? .08 : .1;
         sprite.position.set(thing.x + (o ? o.c.front.x * out : 0), thing.y + lift - sink, thing.z + (o ? o.c.front.z * out : 0));
         if (shoved?.z && !thing.in && !thing.thrown && onCoffeeTable(thing)) {
-          sprite.position.x += shoved.x; sprite.position.z += shoved.z - off!.far;
+          sprite.position.x += shoved.x + off!.aside; sprite.position.z += shoved.z - off!.far;
           sprite.position.y = Math.max(lift - sink, sprite.position.y - off!.down);
         }
       }

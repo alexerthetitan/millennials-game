@@ -93,8 +93,9 @@ function unwind({ bones, rest }, side, all) {
  *  not believed past what a joint does (deep down, the suit slides): the thigh is rolled to where its knee folds, a hand's turn on its
  *  forearm is made smaller, all of the clip alike.
  *  `course`: a run round a corner, on the spot: every frame by where it is on its way then, and the way it goes there (evened out).
+ *  `low`: a leg kept lower than the film's, as { LeftUpperLeg: [[seconds, degrees], ...] }.
  *  `spread`: both whole arms turned outwards (radians), for shoulders narrower than the person's; or `left`, `right`. `fps`: pictures of the film kept a second. `line`: the way to the other, in the film. `mirror`: left for right, and the other way round the line. */
-export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, fps = FPS, spread = 0, left = spread, right = spread, roll = false, floor, lies = false, joints = false, course = false, tip = .07 }) {
+export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, fps = FPS, spread = 0, left = spread, right = spread, roll = false, floor, lies = false, joints = false, course = false, tip = .07, low }) {
   const it = await skeleton(model), y = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion().setFromAxisAngle(y, -line + Math.PI), scale = it.tall / (actor.tall - (floor ?? 0));
   const from = Object.fromEntries(Object.entries(BONES).map(([a, b]) => [mirror ? b.replace(/^(Left|Right)/, (s) => s === 'Left' ? 'Right' : 'Left') : b, a]));
   const order = []; it.root.traverse((bone) => { if (it.bones[bone.name] === bone && from[bone.name]) order.push(bone); });
@@ -128,6 +129,8 @@ export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mi
       actor.bones[from[bone.name]].getWorldQuaternion(q).multiply(up.copy(actor.rest[from[bone.name]]).invert()).premultiply(turn);
       if (mirror) q.set(q.x, -q.y, -q.z, q.w);
       if ((left || right) && /(Upper|Lower)Arm$|Hand$/.test(bone.name)) q.premultiply(out.setFromAxisAngle(y, bone.name.startsWith('Left') ? left : -right));
+      const sinks = low?.[bone.name], next = sinks?.findIndex(([t]) => t > times[i]);
+      if (sinks) { const [a, b] = next < 1 ? [sinks.at(next), sinks.at(next)] : [sinks[next - 1], sinks[next]], u = THREE.MathUtils.smoothstep(times[i], a[0], Math.max(a[0] + 1e-6, b[0])); q.premultiply(out.setFromAxisAngle(new THREE.Vector3(1, 0, 0), (a[1] + (b[1] - a[1]) * u) * Math.PI / 180)); }
       q.multiply(it.rest[bone.name]);
       const part = roll && /^(Left|Right)(UpperArm|LowerArm)$/.exec(bone.name);
       if (part) q.multiply(out.setFromAxisAngle(along(bone.name, part[1] + (part[2] === 'UpperArm' ? 'LowerArm' : 'Hand')), rolled[part[1]] * share[part[2]]));

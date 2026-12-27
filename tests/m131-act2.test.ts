@@ -12,7 +12,7 @@ import type { ThermalRound } from '../server/thermal.ts';
 import { ACT2, type Act2Chase } from '../shared/act2/chases.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { createDoorBodies } from '../shared/act2/bodies.ts';
-import { act2Eye, COFFEE_TABLE, OUT_OF_SOFA, SCENES, seenHiding } from '../shared/act2/stage.ts';
+import { act2Eye, COFFEE_TABLE, OUT_OF_SOFA, SCENES, seenHiding, tableAt } from '../shared/act2/stage.ts';
 import { HZ, type Character } from '../shared/constants.ts';
 import { CURTAIN_TORN, furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
 import { useLayout } from '../shared/level/layout.ts';
@@ -119,20 +119,20 @@ function watched(t: ReturnType<typeof setup>, id: Act2Chase) {
   return { get nearest() { return nearest; }, each: (it: ChaseView) => {
     const you = t.session(it.who), him = t.inside.sebi.pose, d = Math.hypot(you.pose.x - him.x, you.pose.z - him.z);
     // (He goes over the coffee table.)
-    for (const [name, p] of [['you', you.pose], ['him', him]] as const) if (name === 'you' || !/^(leap|out|floored)$/.test(it.part)) assert.equal(id === 'race' ? blocked(p, [], undefined, .45) || atTable(p) : blocked(p, []), false, `${id} ${it.part} ${name} ${p.x.toFixed(2)} ${p.z.toFixed(2)}`);
+    for (const [name, p] of [['you', you.pose], ['him', him]] as const) if (name === 'you' || !/^(kicked|out)$/.test(it.part)) assert.equal(id === 'race' ? blocked(p, [], undefined, .45) || atTable(p) : blocked(p, []), false, `${id} ${it.part} ${name} ${p.x.toFixed(2)} ${p.z.toFixed(2)}`);
     if (was) for (const [name, a, b] of [['you', was.you, you.pose], ['him', was.him, him]] as const) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) * HZ < 6.2, `${id} ${it.part}: ${name} jumps ${(Math.hypot(a.x - b.x, a.z - b.z) * HZ).toFixed(1)} m/s`);
     if (!you.hidden) nearest = Math.min(nearest, d);
     was = { part: it.part, you: { ...you.pose }, him: { ...him } };
   } };
 }
 
-test('the race: the radiator first, once round the table, he leaps, they dodge and are gone; he leaves them alone', () => {
+test('the race: the radiator first, the table between them, they kick it at him, he goes over it and they are gone; he leaves them alone', () => {
   const t = setup('race');
   t.inside.closed = ['living'];
   t.begin();
   let fell = false, on: string | undefined;
   const w = watched(t, 'race'), { parts, last, seconds } = t.run({}, (it) => { w.each(it); fell ||= !!t.inside.sebi.snapshot().slip; if (t.inside.open.includes('living')) on ??= it.part; });
-  assert.deepEqual(parts, ['seen', 'run', 'into', 'turn', 'turned', 'lap', 'leap', 'out']);
+  assert.deepEqual(parts, ['seen', 'run', 'into', 'turn', 'turned', 'round', 'across', 'kick', 'kicked', 'out']);
   assert.ok(seconds >= 8 && seconds <= 15, String(seconds));
   assert.ok(fell && on === 'turned', `${fell} ${on}`);
   assert.equal(last.closer, 0);
@@ -142,44 +142,48 @@ test('the race: the radiator first, once round the table, he leaps, they dodge a
   assert.equal(t.inside.sebi.snapshot().slip, undefined);
 });
 
-test('the race: round every corner they run on, neither slower nor on the spot', () => {
-  const t = setup('race'), was: Record<string, Point & { yaw: number }> = {}, slow: string[] = [];
+test('the race: they stop on opposite sides of the table, facing each other; the kick sends it into his legs, and it never runs back', () => {
+  const t = setup('race'), { x, z, w, d } = furniture.find((f) => f.id === COFFEE_TABLE)!.box;
+  let far = 0, ended = 0;
   t.begin();
   t.run({}, (it) => {
-    const now = { you: { ...t.session('alex').pose }, him: { ...t.inside.sebi.pose } }, at = t.room.snapshot().tick - it.at;
-    for (const who of ['you', 'him'] as const) {
-      const a = was[who], b = now[who];
-      if (process.env.SHOW) console.log(it.part, at, who, b.x.toFixed(2), b.z.toFixed(2), a ? (Math.hypot(a.x - b.x, a.z - b.z) * HZ).toFixed(1) : '', Math.hypot(now.you.x - now.him.x, now.you.z - now.him.z).toFixed(2));
-      if (a && it.part === 'lap' && at > 8) { const v = Math.hypot(a.x - b.x, a.z - b.z) * HZ; if (v < 2.3 || v > 4.8) slow.push(`${who} ${at} ${v.toFixed(1)}`); }
-      was[who] = b;
+    const { pose: you } = t.session('alex'), him = t.inside.sebi.pose, now = t.room.snapshot().tick, by = tableAt(it, now).z;
+    if (process.env.SHOW) console.log(it.part, now - it.at, you.x.toFixed(2), you.z.toFixed(2), him.x.toFixed(2), him.z.toFixed(2), by.toFixed(2), you.yaw.toFixed(2), him.yaw.toFixed(2));
+    assert.ok(by >= far - 1e-9, `${it.part} ${by}`);
+    far = by;
+    if (it.part === 'kick') {
+      for (const p of [you, him]) assert.ok(p.x > x && p.x < x + w, `${p.x}`);
+      assert.ok(you.z < z + OUT_OF_SOFA && him.z > z + d + OUT_OF_SOFA, `${you.z} ${him.z}`);
+      for (const [a, b] of [[you, him], [him, you]]) assert.ok(-Math.sin(a.yaw) * (b.x - a.x) - Math.cos(a.yaw) * (b.z - a.z) > .95 * Math.hypot(b.x - a.x, b.z - a.z), 'they face each other');
     }
+    if (it.part === 'out') ended = by;
   });
-  assert.deepEqual(slow, []);
+  assert.ok(ended > OUT_OF_SOFA + .4, String(ended));
 });
 
-test('the race: the hand slips and it goes on; no dodge, and he has them, with the radiator on', () => {
+test('the race: the hand slips and it goes on; no kick, and he has them, with the radiator on', () => {
   const t = setup('race'), w = watched(t, 'race');
   t.inside.closed = ['living'];
   t.begin();
   const once = t.run({ press: (n) => n > 0 }, w.each);
-  assert.deepEqual(once.parts.slice(3), ['turn', 'slips', 'lap', 'leap', 'out']);
+  assert.deepEqual(once.parts.slice(3), ['turn', 'slips', 'round', 'across', 'kick', 'kicked', 'out']);
   assert.equal(once.last.end?.won ?? true, true);
   const s = setup('race'), v = watched(s, 'race');
   s.begin();
   const { parts, last } = s.run({ press: (n) => n < 1 }, v.each);
-  assert.deepEqual(parts.slice(3), ['turn', 'turned', 'lap', 'leap', 'floored']);
+  assert.deepEqual(parts.slice(3), ['turn', 'turned', 'round', 'across', 'kick', 'grabbed']);
   assert.equal(last.end?.won, false);
   assert.ok(s.inside.open.includes('living'));
 });
 
-test('the race: DODGE far too early is a miss, but he lands when he would have; afterwards nothing is left of his fall', () => {
+test('the race: KICK far too early is a miss, but he has them when he would have; afterwards nothing is left of his fall', () => {
   for (const early of [16, 10, 6]) {
     const t = setup('race'), w = watched(t, 'race');
     t.begin();
-    let leapt = 0;
-    const { parts, last } = t.run({ early }, (it) => { w.each(it); if (it.part === 'leap') leapt++; });
-    if (parts.includes('floored')) {
-      assert.ok(leapt >= 18, `${early} ${leapt}`);
+    let kicks = 0;
+    const { parts, last } = t.run({ early }, (it) => { w.each(it); if (it.part === 'kick') kicks++; });
+    if (parts.includes('grabbed')) {
+      assert.ok(kicks >= 18, `${early} ${kicks}`);
       assert.equal(last.end?.won, false);
       t.tick(2);
       assert.equal(t.inside.sebi.snapshot().slip, undefined);
@@ -187,14 +191,14 @@ test('the race: DODGE far too early is a miss, but he lands when he would have; 
   }
 });
 
-test('the race waits while somebody stands on their way round the table', () => {
+test('the race waits while somebody stands where they go behind the table', () => {
   const t = setup('race');
   t.inside.round.temperature = ACT2.from.race;
-  t.session('rada').pose = { x: 9.05, z: 1.9, yaw: 0 };
+  t.session('rada').pose = { x: 10.1, z: 1.6, yaw: 0 };
   assert.equal(t.enter(), undefined);
 });
 
-test('slow motion: while the rings close and in his flight; time never stands still or runs back, on the pages as on the server', () => {
+test('slow motion: while the rings close; time never stands still or runs back, on the pages as on the server', () => {
   const t = setup('race'), slowest: Record<string, number> = {};
   t.begin();
   let was: { real: number; film: number } | undefined;
@@ -204,7 +208,7 @@ test('slow motion: while the rings close and in his flight; time never stands st
     was = { real: state.tick, film: film.tick };
     slowest[it.part] = Math.min(slowest[it.part] ?? 1, film.rate);
   });
-  for (const [part, rate] of Object.entries(slowest)) assert.equal(rate < .3, ['turn', 'leap'].includes(part), `${part} ${rate}`);
+  for (const [part, rate] of Object.entries(slowest)) assert.equal(rate < .3, ['turn', 'kick'].includes(part), `${part} ${rate}`);
   assert.equal(onFilm(t.room.snapshot(), t.room.snapshot().tick).lag, 0, 'over: the real time');
 });
 
@@ -254,7 +258,8 @@ test('mistakes bring him nearer; at none left he has them: the ear, not death; w
     const { x, z } = t.inside.sebi.pose, you = t.session('alex');
     const apart = Math.hypot(you.pose.x - x, you.pose.z - z);
     // (Out of a hiding place it is his ordinary catch that puts them right.)
-    assert.ok(apart > (id === 'race' ? .65 : .4) && apart < 1.1, `${id}: he stands before them, not in them (${apart})`);
+    // (In the race he has them by the shirt across the table.)
+    assert.ok(apart > (id === 'race' ? 1.5 : .4) && apart < (id === 'race' ? 2 : 1.1), `${id}: he stands before them, not in them (${apart})`);
     t.tick(3);
     assert.deepEqual([you.ghost, you.hidden], [undefined, undefined]);
     assert.equal(t.inside.sebi.target, 'alex');
@@ -281,7 +286,7 @@ test('every way through ends, wherever it goes wrong; the others and their butto
 });
 
 test('their phone goes in the middle: it waits, then goes on the safer way; the flat is as it was', () => {
-  for (const [id, part] of [['race', 'run'], ['race', 'leap'], ['race', 'lap'], ['redDoor', 'where'], ['redDoor', 'under'], ['redDoor', 'behindLeaves']] as const) {
+  for (const [id, part] of [['race', 'run'], ['race', 'kicked'], ['race', 'round'], ['redDoor', 'where'], ['redDoor', 'under'], ['redDoor', 'behindLeaves']] as const) {
     const t = setup(id), way = part === 'under' ? 1 : 0;
     t.begin();
     for (let m = 0; t.view()?.part !== part && m < 60 * HZ; m++) {
@@ -292,10 +297,10 @@ test('their phone goes in the middle: it waits, then goes on the safer way; the 
       t.tick();
     }
     assert.equal(t.view()?.part, part);
-    t.tick(20);
+    t.tick(part === 'kicked' ? 4 : 20);
     t.room.disconnect('p0');
-    if (part === 'leap') { t.tick(5 * HZ); assert.ok(t.room.snapshot().tick - (t.inside.sebi.snapshot().slip as { tick: number }).tick < 25, 'he lies there as long as it waits'); }
-    let n = part === 'leap' ? 5 * HZ : 0;
+    if (part === 'kicked') { t.tick(5 * HZ); assert.ok(t.room.snapshot().tick - (t.inside.sebi.snapshot().slip as { tick: number }).tick < 25, 'he lies there as long as it waits'); }
+    let n = part === 'kicked' ? 5 * HZ : 0;
     while (t.view() && n++ < 60 * HZ) t.tick();
     assert.ok(n > CHASE.waits && n < 60 * HZ);
     assert.equal(t.session('alex').ghost, undefined);

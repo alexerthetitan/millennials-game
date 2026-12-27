@@ -5,7 +5,7 @@ import type { ChaseScript } from '../chases.ts';
 
 /** `race`: both run for the living room's radiator. `redDoor`: he comes into his room and only looks towards the red door. */
 export type Act2Chase = 'race' | 'redDoor';
-export type Act2Word = 'turn' | 'dodge' | 'bed' | 'curtain' | 'hold' | 'hush';
+export type Act2Word = 'turn' | 'kick' | 'bed' | 'curtain' | 'hold' | 'hush';
 
 /** When each may begin: from this many degrees on (before 16), once in a game. */
 export const ACT2 = {
@@ -18,23 +18,28 @@ export const ACT2 = {
   spareTicks: 15 * HZ,
 } as const;
 
+/** Ticks from the press until they set off. */
+export const KICKED = 9;
+
 export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
-  race: { first: 'seen', caught: 'taken', caughtIn: { leap: 'floored' }, parts: {
+  race: { first: 'seen', caught: 'taken', caughtIn: { kick: 'grabbed' }, parts: {
     // He sees them in the inner hall, and both know where to; they have the start of him.
     seen: { do: 'watch', ticks: 14, next: 'run' },
     run: { do: 'watch', ticks: 22, next: 'into' },
     into: { do: 'watch', ticks: 20, next: 'turn' },
     // The radiator on, while he comes in at the door. Missed: the hand slips, it takes longer, and he is nearer.
     turn: { do: 'press', ticks: 1, word: 'turn', marks: [[18]], next: 'turned', missed: 'slips', slow: true },
-    turned: { do: 'watch', ticks: 12, next: 'lap' },
-    slips: { do: 'watch', ticks: 14, next: 'lap' },
-    // Round the coffee table, he after them.
-    lap: { do: 'watch', ticks: 54, next: 'leap' },
-    // Over it, at them. Missed, he has them.
-    leap: { do: 'press', ticks: 1, word: 'dodge', marks: [[18]], next: 'out', costs: 3, slow: true },
-    // Past him and out in one go; he gets up when they are gone.
-    out: { do: 'watch', ticks: 30, next: 'away' },
-    floored: { do: 'watch', ticks: 40, next: 'away' },
+    turned: { do: 'watch', ticks: 12, next: 'round' },
+    slips: { do: 'watch', ticks: 14, next: 'round' },
+    // Round behind the coffee table; he stops on the other side of it. Neither stands still: he comes at them on one side, they give way.
+    round: { do: 'watch', ticks: 18, next: 'across' },
+    across: { do: 'watch', ticks: 22, next: 'kick' },
+    // He leans over it with both hands out for them. Missed, he has them.
+    kick: { do: 'press', ticks: 1, word: 'kick', marks: [[18]], next: 'kicked', costs: 3, slow: true },
+    // The table into his legs, he goes over it; they round the other end of it and out. He gets up when they are gone.
+    kicked: { do: 'watch', ticks: KICKED, next: 'out' },
+    out: { do: 'watch', ticks: 34, next: 'away' },
+    grabbed: { do: 'watch', ticks: 36, next: 'away' },
     taken: { do: 'watch', ticks: 36, next: 'away' },
   } },
   redDoor: { first: 'steps', caught: 'foundUnder', caughtIn: { underHush: 'foundLow', behind: 'foundBehind', behindHush: 'foundBehind' }, parts: {

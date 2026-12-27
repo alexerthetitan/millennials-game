@@ -46,7 +46,7 @@ import { createRugLight } from './act2/rug.ts';
 import { createStruggling } from './players/struggling.ts';
 import { createDoorBodies } from './act2/bodies.ts';
 import { createRaceBodies } from './act2/racing.ts';
-import { act2, clothAt, COFFEE_TABLE, goesIn, hisEyes, seenHiding, tableAt } from './act2/stage.ts';
+import { act2, clothAt, COFFEE_TABLE, goesIn, hisEyes, seenHiding, sweptOff, tableAt } from './act2/stage.ts';
 import { shotOf, type Shot } from './moment.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
 import { createFeelings } from './players/moods.ts';
@@ -438,14 +438,28 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     }
   }
   /** M-131: the coffee table in Sebi's way, and back where it was once the picture is gone. */
-  let shoved = 0;
+  let shoved = 0, fallen = 0;
   const rugLight = createRugLight(scene);
   function shove(state: Snapshot, table: THREE.Object3D) {
     const { x, z } = state.moment?.kind === 'chase' && state.phase === 'playing' ? tableAt(state.moment, raceBodies.tick(state, roundNow())) : { x: 0, z: 0 };
-    if (shoved === z) return;
-    shoved = z;
+    const off = z ? sweptOff(state.moment as Parameters<typeof sweptOff>[0], raceBodies.tick(state, roundNow())) : undefined;
+    if (shoved === z && fallen === (off?.down ?? 0)) return;
+    shoved = z; fallen = off?.down ?? 0;
     rugLight(z > .25);
     table.matrix.copy(table.userData.home as THREE.Matrix4).multiply(shift.makeTranslation(x, 0, z));
+    table.updateMatrixWorld(true);
+    // Mugs and papers: over the edge before him, onto their side, and on the floor.
+    for (const it of table.children) if (/^living__decor__/.test(it.name)) {
+      const home = (it.userData.home ??= it.matrix.clone()) as THREE.Matrix4;
+      const tall = (it.userData.tall ??= new THREE.Box3().setFromObject(it).getSize(new THREE.Vector3()).y > .07) as boolean;
+      it.matrixAutoUpdate = false;
+      it.matrix.copy(home);
+      if (off?.far) {
+        const at = new THREE.Vector3().setFromMatrixPosition(home).applyMatrix4(table.matrixWorld), rolls = tall ? Math.min(1, off.down / .3) * 1.45 : 0;
+        const world = new THREE.Matrix4().makeTranslation(at.x + off.aside, Math.max(.04, at.y - off.down), at.z - off.far).multiply(new THREE.Matrix4().makeRotationX(-rolls)).multiply(new THREE.Matrix4().makeTranslation(-at.x, -at.y, -at.z));
+        it.matrix.premultiply(table.matrixWorld).premultiply(world).premultiply(new THREE.Matrix4().copy(table.matrixWorld).invert());
+      }
+    }
     table.updateMatrixWorld(true);
   }
   /** M-115a: the chair he goes over, out of its place as long as the film camera is there, and for good once it lies (M-115c). `spot`: metres and radians from there; none: back. */

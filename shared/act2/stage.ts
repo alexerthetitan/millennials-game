@@ -5,12 +5,14 @@ import { HZ } from '../constants.ts';
 import type { ChaseView } from '../chases.ts';
 import { doors, furniture, RED, type Point, type RoomId } from '../level/apartment.ts';
 import { fromNook, nookOf } from '../level/hiding.ts';
-import type { Act2Chase } from './chases.ts';
+import { KICKED, type Act2Chase } from './chases.ts';
 
 /** Be at `x`, `z` this many seconds into the part. */
 export type Leg = readonly [seconds: number, x: number, z: number];
 export interface Way {
   legs?: readonly Leg[];
+  /** They look at `look` as they go, too. */
+  faces?: true;
   /** Or a run: one smooth line through these, on from how they come into the part and never slower in a corner, over so many seconds
    *  (of the picture); at its end they go on that way (`ends`, metres a second), or stand. */
   course?: { through: readonly (readonly [x: number, z: number])[]; over: number; ends?: readonly [x: number, z: number] };
@@ -27,12 +29,18 @@ export interface Scene { room: RoomId; you: Point & { yaw: number }; him: Point 
 const redDoor = (() => { const { box } = doors.find((d) => d.id === RED.door)!; return { x: box.x + box.w / 2, z: box.z + box.d / 2 }; })();
 /** In front of the living room's radiator, at the end with the knob (shared/heaters.ts). */
 export const VALVE = { x: 11.02, z: 2.9 }, GLASS = { x: 11.82, z: 2.85 }, KNOB = [11.765, .735, 3.2] as const;
-/** The race: the coffee table stands so much further from the sofa (metres), as long as the scene lasts: their legs swing back into the lane between. */
+/** The race: the coffee table stands so much further from the sofa (metres), as long as the scene lasts: there is room to kick behind it. */
 export const OUT_OF_SOFA = .3;
-/** Where the filmed dive would begin, and which way it goes: across the table, from the sofa's side towards the door. */
-export const DIVE = { x: 10.62, z: .84 + OUT_OF_SOFA, yaw: Math.PI - .6 };
+/** Behind the table, where their hips are as they kick it, and where the filmed dodging before it begins (racing.ts); he on the other side:
+ *  where his long step begins and where his hips are after it. */
+export const KICKS = { x: 9.85, z: 1.37 }, WARY = { x: 10.08, z: 1.6 }, STEPS = { x: 10.4, z: 3.65 }, ACROSS = { x: 10.23, z: 3.22 };
+/** Where the filmed dive would begin, and which way it goes: over the table, down beside where they stood. */
+export const DIVE = { x: 10.2, z: 3.65, yaw: 0 };
+/** The foot is at the table so many seconds after the press; how far (metres) the table has gone after so many more: by the filmed foot, then it slides out. */
+export const HIT = .145;
+const PUSHED = [[0, 0], [.05, .22], [.08, .31], [.12, .41], [.15, .46], [.22, .5]] as const;
 /** Where he comes down (the filmed dive is drawn; this is where he is afterwards). */
-const LANDS: Way = { course: { through: [[9.65, 2.45 + OUT_OF_SOFA]], over: .7 } };
+const LANDS: Way = { course: { through: [[10.35, 1.6]], over: .6 } };
 /** Where he stands in front of the bed (first a little further off), in front of the curtain, and with his face at the cloth. */
 const BED = { x: 2.88, z: 3.92 }, NIGH = { x: 2.95, z: 4 }, CURTAIN = { x: 2.4, z: 2.96 }, CLOTH = { x: 2.08, z: 2.94 };
 /** Behind the curtain, between it and the wall. */
@@ -51,14 +59,15 @@ export const SCENES: Record<Act2Chase, Scene> = {
     run: { you: { course: { through: [[5.95, 6.15], [6.6, 5.6], [7.35, 5.46], [7.86, 5.05], [7.98, 4.35]], over: 1.1, ends: [.9, -3.4] } }, him: { course: { through: [[5.95, 8.4], [5.98, 7.2], [6.1, 6.35]], over: 1.1, ends: [1.2, -3.2] } } },
     into: { you: { course: { through: [[8.55, 3.5], [9.5, 3], [10.4, 2.88], [VALVE.x, VALVE.z]], over: 1, ends: [.4, 0] }, look: GLASS }, him: { course: { through: [[6.55, 5.65], [7.35, 5.42], [7.85, 5]], over: 1, ends: [.9, -2.9] } } },
     turn: { you: { look: GLASS }, him: { course: { through: [[7.98, 4.4], [8.3, 3.85]], over: .47, ends: [1.8, -2.2] } } },
-    turned: { you: { look: GLASS }, him: { course: { through: [[8.9, 3.35], [9.55, 3.06]], over: .6, ends: [2.6, -.6] } } },
-    slips: { you: { look: GLASS }, him: { course: { through: [[8.9, 3.35], [9.7, 3.02]], over: .7, ends: [2.6, -.6] } } },
-    lap: { you: { course: { through: [[11.05, 2.35], [10.92, 1.79], [10.3, 1.65], [9.5, 1.66], [9.05, 2.15], [9.25, 2.9], [10.05, 3.08], [10.8, 2.85], [11.03, 2.2], [10.75, 1.71], [10.2, 1.65]], over: 2.7, ends: [-3.3, 0] } },
-      him: { course: { through: [[10.2, 3.05], [10.85, 2.75], [11.03, 2.2], [10.72, 1.72], [10.1, 1.67], [9.45, 1.68], [9.06, 2.2], [9.3, 2.9], [10.1, 3.08], [10.85, 2.8], [11.02, 2.15]], over: 2.7, ends: [-.4, -3.2] } } },
-    // They come round the last corner, he leaves it out.
-    leap: { you: { course: { through: [[9.5, 1.66], [9.08, 1.99], [9, 2.36]], over: .5, ends: [-.4, 3.2] } }, him: { course: { through: [[10.85, 1.79], [10.4, 1.68]], over: .36, ends: [-.6, .8] } } },
-    out: { you: { course: { through: [[8.5, 2.75], [8.15, 3.4], [7.95, 4.5], [7.9, 4.95], [7.45, 5.5]], over: 1.25, ends: [-3, 1] } }, him: LANDS },
-    floored: { you: { course: { through: [[9.4, 3.34 + OUT_OF_SOFA]], over: .4 } }, him: LANDS },
+    turned: { you: { look: GLASS }, him: { course: { through: [[8.9, 3.76], [9.5, 3.74]], over: .6, ends: [2.4, 0] } } },
+    slips: { you: { look: GLASS }, him: { course: { through: [[8.9, 3.76], [9.55, 3.74]], over: .7, ends: [2.4, 0] } } },
+    // They round the table's end; he after them, and sees that they are behind it.
+    round: { you: { course: { through: [[11.1, 2.3], [10.95, 1.8], [10.5, 1.7], [WARY.x, WARY.z]], over: .9, ends: [-.35, .7] } }, him: { course: { through: [[10.05, 3.78], [STEPS.x, STEPS.z]], over: .75, ends: [.25, -1.1] } } },
+    across: { you: { legs: [[1.1, KICKS.x, KICKS.z]], look: ACROSS, faces: true }, him: { legs: [[.9, ACROSS.x, ACROSS.z]], look: KICKS, faces: true } },
+    kick: { you: { look: ACROSS }, him: { look: KICKS } },
+    kicked: { you: { look: ACROSS }, him: { look: KICKS } },
+    out: { you: { course: { through: [[9.25, 1.55], [8.72, 2.15], [8.3, 3.2], [7.98, 4.3], [7.88, 4.95], [7.45, 5.5]], over: 1.5, ends: [-3, 1] } }, him: LANDS },
+    grabbed: { you: { look: ACROSS }, him: { look: KICKS } },
     taken: {},
   } },
   redDoor: { room: 'sebi', you: { x: 2.9, z: 4.1, yaw: -Math.PI / 2 }, him: { x: 5.9, z: 5.6, yaw: 0 }, parts: {
@@ -95,10 +104,22 @@ export function onCoffeeTable(p: Point & { y: number }) {
   const { x, z, w, d } = furniture.find((f) => f.id === COFFEE_TABLE)!.box;
   return p.y > .3 && p.x > x && p.x < x + w && p.z > z && p.z < z + d;
 }
-/** Metres from its place. */
-export const tableAt = (it: Pick<ChaseView, 'id'>, _tick: number): Point => ({ x: 0, z: it.id === 'race' ? OUT_OF_SOFA : 0 });
-/** What lies on it stays there. */
-export const sweptOff = (_it: ChaseView, _tick: number) => ({ far: 0, down: 0 });
+/** Metres from its place: out from the sofa, and then as far as it has been kicked. */
+export function tableAt(it: Pick<ChaseView, 'id' | 'part' | 'at'>, tick: number): Point {
+  if (it.id !== 'race') return { x: 0, z: 0 };
+  // Missed, he pushes it at them with his legs as he throws himself over it.
+  if (it.part === 'grabbed') { const k = Math.max(0, Math.min(1, (tick - it.at) / HZ / .28)); return { x: 0, z: OUT_OF_SOFA - .18 * k * k * (3 - 2 * k) }; }
+  const s = it.part === 'kicked' ? (tick - it.at) / HZ - HIT : it.part === 'out' ? 9 : -1, i = PUSHED.findIndex(([at]) => at > s);
+  if (i < 0) return { x: 0, z: OUT_OF_SOFA + PUSHED.at(-1)![1] };
+  if (i === 0) return { x: 0, z: OUT_OF_SOFA };
+  const [a, from] = PUSHED[i - 1], [b, to] = PUSHED[i];
+  return { x: 0, z: OUT_OF_SOFA + from + (to - from) * (s - a) / (b - a) };
+}
+/** What lies on it goes over the edge before him: how far along (metres), how far to the side, and how much lower; seconds since his hands are at it. */
+export function sweptOff(it: Pick<ChaseView, 'id' | 'part' | 'at'>, tick: number) {
+  const s = it.id !== 'race' ? 0 : it.part === 'kicked' ? Math.max(0, (tick - it.at) / HZ - .3) : it.part === 'out' ? KICKED / HZ - .3 + (tick - it.at) / HZ : 0;
+  return { far: 2.3 * Math.min(s, .27), aside: -1.1 * Math.min(s, .27), down: Math.max(0, 4.9 * s * s - .4 * s) };
+}
 
 /** He runs past them, or stands before them, and does not see them: his head follows nobody. */
 export const unseeing = (it: ChaseView) => it.id === 'redDoor' && !it.part.startsWith('found');
@@ -144,8 +165,8 @@ const HAS = {
 } satisfies Record<string, Eye>;
 /** From the window's corner: their hand on the radiator, and behind them the door he comes in at. */
 const WINDOW: Omit<Eye, 'feed'> = { at: [11.6, 1.55, .85], to: [9.2, .85, 3.2], fov: 64 };
-/** From before the television, high: the table and the two of them round it; lower on them as he leaps, and after them as they go. One shot. */
-const ABOVE = { at: [10.4, 2.05, 4.3] as Spot, to: [10.05, .55, 2.1] as Spot, fov: 68 }, FLIGHT = { to: [9.7, .95, 1.85 + OUT_OF_SOFA] as Spot, fov: 60 };
+/** Across the table from the desk's side: they on the left, he on the right, the table between them. One shot to the end. */
+const SIDE = { at: [7.55, 1.5, 1.05] as Spot, to: [10.1, .85, 2.35] as Spot, fov: 54 }, NEARER_SIDE = { to: [10, .93, 2.25] as Spot, fov: 48 };
 /** Their hand on the radiator, and him in the door behind. */
 const HAND: Omit<Eye, 'feed'> = { at: [11.62, 1.62, 4.18], to: [10.72, .8, 3.12], fov: 76 };
 /** Close: the knob and the hand on it. */
@@ -156,9 +177,10 @@ const EYES: Record<Act2Chase, Record<string, () => Eye>> = {
     seen: () => CORRIDOR, run: () => ({ ...CORRIDOR, end: { after: .85, over: 1, to: [7.9, 1.15, 5.2], fov: 58 } }), 
     into: () => ({ feed: 'living', ...WINDOW, end: { after: .3, over: .7, to: [10.1, .9, 3.3] } }),
     turn: () => ({ feed: 'living', ...HAND }), turned: KNOBS, slips: KNOBS,
-    lap: () => ({ feed: 'living', ...ABOVE }), leap: () => ({ feed: 'living', ...ABOVE, end: { over: .3, ...FLIGHT } }),
-    floored: () => ({ feed: 'living', ...ABOVE, ...FLIGHT, end: { over: .6, to: [9.35, .3, 2.75 + OUT_OF_SOFA], fov: 60 } }),
-    out: () => ({ feed: 'living', ...ABOVE, ...FLIGHT, end: { after: .1, over: .8, to: [8.6, .75, 3], fov: 70 } }),
+    round: () => ({ feed: 'living', ...SIDE }), across: () => ({ feed: 'living', ...SIDE, end: { over: 1.1, ...NEARER_SIDE } }),
+    kick: () => ({ feed: 'living', ...SIDE, ...NEARER_SIDE }), kicked: () => ({ feed: 'living', ...SIDE, ...NEARER_SIDE }),
+    out: () => ({ feed: 'living', ...SIDE, ...NEARER_SIDE, end: { over: .9, to: [9.7, .75, 2.75], fov: 62 } }),
+    grabbed: () => ({ feed: 'living', ...SIDE, ...NEARER_SIDE, end: { over: .7, to: [9.95, 1.05, 2.1], fov: 41 } }),
     taken: () => HAS.wall,
   },
   redDoor: {

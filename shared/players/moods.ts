@@ -102,7 +102,7 @@ export function createFeelings() {
     switch (why) {
       case 'lost': return on(state.phase === 'lost');
       case 'ghost': return on(player.ghost);
-      case 'race': case 'taken': { const it = state.moment; return on(it?.kind === 'chase' && it.id === 'race' && it.who === player.character && (why === 'race' ? it.part === 'seen' || it.part === 'run' : it.part === 'taken' || it.part === 'floored')); }
+      case 'race': case 'taken': { const it = state.moment; return on(it?.kind === 'chase' && it.id === 'race' && it.who === player.character && (why === 'race' ? it.part === 'seen' || it.part === 'run' : it.part === 'taken' || it.part === 'grabbed')); }
       case 'attack': if (player.held === 'granny') { const g = state.stairs?.puzzle?.kind === 'adverts' ? state.stairs.puzzle.granny : undefined; return g?.grip?.who === player.character ? from(g.since) : undefined; }
         return player.held === 'slap' && sebi?.slap?.strike && sebi.slap.victim === player.character ? from(sebi.slap.tick) : undefined;
       case 'ear': return on(player.held === 'ear');

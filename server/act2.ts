@@ -110,7 +110,7 @@ export class Act2 {
       this.into = { you: { ...this.speed.you }, him: { ...this.speed.him } };
       this.closer = it.closer;
       this.heard = undefined;
-      this.to = it.end && !it.end.won && it.part !== 'floored' ? FOUND[it.part] ? { ...reaching(him, FOUND[it.part], FOUND[it.part].far), look: FOUND[it.part].look } : it.part === 'taken' ? reaching(him, you, GRABS, you.z < 4.6 && him.z > INSIDE.z + .05 ? INSIDE : undefined) : reaching(him, you) : past(part.him, him);
+      this.to = it.end && !it.end.won && it.part !== 'grabbed' ? FOUND[it.part] ? { ...reaching(him, FOUND[it.part], FOUND[it.part].far), look: FOUND[it.part].look } : it.part === 'taken' ? reaching(him, you, GRABS, you.z < 4.6 && him.z > INSIDE.z + .05 ? INSIDE : undefined) : reaching(him, you) : past(part.him, him);
     }
     const t = (now - it.at) / HZ, ran = { you: part.you?.course, him: this.to?.course }, mine = ran.you ? this.runs('you', ran.you, you, t) : step(this.from.you, you, it.part === 'taken' ? { look: him } : part.you, t);
     if (it.closer > this.closer) { this.closer = it.closer; this.heard = now; }
@@ -170,7 +170,7 @@ function step(from: Pose, was: Pose, way: Way | undefined, t: number): Pose {
     at = { x, z };
     before = seconds;
   }
-  if (!going && way?.look && t >= (way.look.from ?? 0)) to = facing(at, way.look);
+  if ((!going || way?.faces) && way?.look && t >= (way.look.from ?? 0)) to = facing(at, way.look);
   const turn = angle(to - was.yaw);
   return { x: at.x, z: at.z, yaw: angle(was.yaw + Math.max(-TURN, Math.min(TURN, turn * .5))) };
 }
