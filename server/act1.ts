@@ -2,7 +2,7 @@
 // shared/chases-act1.ts. The Room asks `next` every tick and plays what it gets.
 import type { ChaseView, Frame, Part } from '../shared/chases.ts';
 import { foldedAt, radiatorAt } from '../shared/act1/blanket.ts';
-import { FLIGHT, leaves, LETS_GO, SEAT, seatAt, STARES, TURNS } from '../shared/act1/bill.ts';
+import { leaves, LETS_GO, SEAT, seatAt, STARES, TURNS } from '../shared/act1/bill.ts';
 import { LIGHT, OPENS, STORM, SWITCH, TAP } from '../shared/act1/bath.ts';
 import { BENDS, LANDED, pair, SWAT, TOSSES, UP } from '../shared/act1/slipper.ts';
 import { ACT1, ACT1_CHASES, type Act1Chase } from '../shared/chases-act1.ts';
@@ -139,8 +139,11 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     // Low, along the wall: the hands on the blanket, and his legs that come nearer.
     const low = find({ ...all, who: [theirs, near], y: .85, near: 1.2, far: 2, face: hot, not: both, apart: [theirs, near], see: [dot(hot, .5, 2), dot(theirs, HEAD, 2), dot(over, HEAD), dot(folded, .3), dot(near, HEAD), dot(mid, HEAD, 2)] });
     // While the blanket falls: he, reading, with the bill. (Folded cloth that opens over a window sill cannot be shown without going through it.)
-    const falls = along(near, begins, length(near, begins) * (long('bill', 'cover') - (ACT1_CHASES.bill.parts.cover as Extract<Part, { do: 'press' }>).marks[0][0] - LETS_GO - FLIGHT) / until);
-    const reads = find({ ...all, who: [falls], y: 1.5, of: falls, near: 1, far: 1.8, face: theirs, see: [dot(falls, HEAD, 3), dot(falls, CHEST, 2)] });
+    const left = long('bill', 'cover') - (ACT1_CHASES.bill.parts.cover as Extract<Part, { do: 'press' }>).marks[0][0], goes = length(near, begins) / until;
+    const falls = along(near, begins, goes * (left - LETS_GO)), lies = along(near, begins, goes * (left - BACK));
+    const reads = find({ ...all, who: [falls], y: 1.5, of: falls, near: 1.2, far: 2, face: theirs, see: [dot(falls, HEAD, 3), dot(falls, CHEST, 2)] });
+    // It goes along with him (and with a step more, once the throw went wrong).
+    const gone = { x: (lies.x - falls.x) * 1.3, z: (lies.z - falls.z) * 1.3 }, goesAlong: Frame = { ...reads, x: reads.x + gone.x, z: reads.z + gone.z, tx: reads.tx + gone.x, tz: reads.tz + gone.z };
     // From the side: nose to nose.
     const side = find({ ...all, who: [theirs, near], y: 1.4, of: between(theirs, near, .5), near: 1.3, far: 2.2, apart: [theirs, near], not: low, see: [dot(theirs, HEAD, 2), dot(near, HEAD, 2), dot(hot, .6, .5)] });
     // Too much the same: no cut for it when they sit down.
@@ -157,7 +160,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     }, takes: {
       comes: [shot('both', both, { to: nearer(both, .25), ticks: long('bill', 'comes') + long('bill', 'pick') })],
       // Off them as it leaves their hands, and back before the second ring begins.
-      cover: [shot('low', low, { to: nearer(low, .12), ticks: long('bill', 'cover') }), shot('reads', reads, { ring: 0, at: LETS_GO, to: nearer(reads, .08), ticks: BACK - LETS_GO }), shot('low', low, { ring: 0, at: BACK, to: nearer(low, .12), ticks: long('bill', 'cover') })],
+      cover: [shot('low', low, { to: nearer(low, .12), ticks: long('bill', 'cover') }), shot('reads', reads, { ring: 0, at: LETS_GO, to: goesAlong, ticks: BACK - LETS_GO }), shot('low', low, { ring: 0, at: BACK, to: nearer(low, .12), ticks: long('bill', 'cover') })],
       // Not before he is near enough for it.
       ...(cut ? { sit: [shot('side', side, { at: 50, to: nearer(side, .15), ticks: long('bill', 'sit') })] } : {}),
       sniffs: [shot('side', side, { to: nearer(side, .15), ticks: long('bill', 'sniffs') })],

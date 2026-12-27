@@ -20,7 +20,7 @@ const READS = 2.8, SNIFF = .5;
 /** Metres the hands are lower than in the film: the radiator is lower than what that person was at. */
 const LOWER = -.2;
 /** Palms on the blanket: metres before the radiator's front, over the floor and to each side, before and after it is patted; degrees they bend for it. */
-const RESTS = { out: .18, y: [.7, .57], side: [.17, .26] } as const, LEANS = -38;
+const RESTS = { out: .095, y: [.63, .54], side: [.15, .24] } as const, LEANS = -48;
 /** Up from the hot radiator: how fast, how long until they sit down again, and until they sit (seconds): before that nothing has them up anew. */
 const UPS = 2.3, STANDS = .85, SEATED = 1.6, RISEN = (PERCH.stands - PERCH.rises) / UPS;
 /** How fast they sit down; degrees he bends over the paper: the film's hips do, his walk. */
@@ -53,8 +53,8 @@ export function createBilling(clip: (who: Catcher, name: string) => SlapClip | u
     const over = (down: number): SlapPose['work'] => ({ upright: 0, look: { at: [hot.x, .7, hot.z], share: .6 }, hands: { Left: { share: 1, shift: [0, down, 0] }, Right: { share: 1, shift: [0, down, 0] } }, holds: {} });
     // Bent over it, the palms flat on its front below the edge (the window sill stands out over the radiator): `down`: smoothed down and out, `off`: lifted from it (and away from the sill before the arms fall).
     const rests = (held: number, down: number, off: number): SlapPose['work'] => {
-      const out = { x: Math.sin(hot.yaw), z: Math.cos(hot.yaw) }, side = mix(...RESTS.side, down), y = mix(...RESTS.y, down) + off * .5, far = RESTS.out + off;
-      const near = Math.min(1, Math.hypot(you.x - hot.x, you.z - hot.z) / SEAT.throws) ** 2, flat = (way: 1 | -1) => ({ share: 1, held, grasp: { at: [hot.x + out.x * far - out.z * side * way, y, hot.z + out.z * far + out.x * side * way] as [number, number, number], fingers: [-out.x * .2, -1, -out.z * .2] as [number, number, number], palm: [-out.x, 0, -out.z] as [number, number, number] } });
+      const out = { x: Math.sin(hot.yaw), z: Math.cos(hot.yaw) }, side = mix(...RESTS.side, down), y = mix(...RESTS.y, down) + off * .1, near = Math.min(1, Math.hypot(you.x - hot.x, you.z - hot.z) / SEAT.throws), far = RESTS.out + off + .2 * (1 - near);
+      const flat = (way: 1 | -1) => ({ share: 1, held, grasp: { at: [hot.x + out.x * far - out.z * side * way, y, hot.z + out.z * far + out.x * side * way] as [number, number, number], fingers: [-out.x * .4, -1, -out.z * .4] as [number, number, number], palm: [-out.x, 0, -out.z] as [number, number, number] } });
       return { upright: LEANS * held * near, look: { at: [hot.x, .7, hot.z], share: .6 }, hands: { Left: flat(1), Right: flat(-1) }, holds: {} };
     };
     // Warming their hands over it; then he is there.

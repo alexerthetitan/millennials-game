@@ -88,7 +88,13 @@ test('the blanket: whoever holds it, no hand and no finger goes through the wind
         assert.ok(!(out < SILL.out && v.y > SILL.low && v.y < SILL.high), `${who} ${off} ${part} ${name} at ${t.toFixed(1)}: ${out.toFixed(3)} ${v.y.toFixed(3)}`);
         if (part === 'cover' && t > first + 18 && t < second && name.endsWith('Hand')) low.y = Math.min(low.y, v.y);
       }
+      // The forearms between elbow and hand too, with some flesh on them.
+      if (part === 'cover' && t > first + 16) for (const side of ['Left', 'Right']) for (const k of [.3, .5, .7, .85]) {
+        v.lerpVectors(bones[side + 'LowerArm'].getWorldPosition(new THREE.Vector3()), bones[side + 'Hand'].getWorldPosition(new THREE.Vector3()), k);
+        const out = (v.x - hot.x) * Math.sin(hot.yaw) + (v.z - hot.z) * Math.cos(hot.yaw);
+        assert.ok(!(out < SILL.out + .02 && v.y > SILL.low && v.y < SILL.high), `${who} ${off} ${side} forearm at ${t.toFixed(1)}: ${out.toFixed(3)} ${v.y.toFixed(3)}`);
+      }
     }
-    assert.ok(low.y < .85, `${who} ${off}: ${low.y}`);
+    assert.ok(low.y < .81, `${who} ${off}: ${low.y}`);
   }
 });
