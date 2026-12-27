@@ -711,9 +711,10 @@ export class Room {
     this.haunted = this.haunted.again(place === 'dark');
     this.visit = Object.assign(new Visit(), { sent: this.visit.sent, over: true });
     // A TV that cannot show his slaps said so once, for the whole game.
-    const slapless = this.sebi?.slapless;
+    const slapless = this.sebi?.slapless, hinted = this.sebi?.hinted;
     this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed, levels: this.levels, visits: true, jailed: this.lockup?.used });
     if (slapless) this.sebi.slapless = true;
+    if (hinted) this.sebi.hinted = true;
     this.red = place === 'dark' ? { thermostat: 'wall', opened: false }
       : { ...this.red, thermostat: place === 'home' ? 'hung' : 'hidden', at: undefined, end: undefined, broken: undefined, caught: undefined };
     this.ghosts = [...dead];

@@ -614,6 +614,8 @@ export const voice: Record<string, string> = {
   U1: 'Au! Cine a pus ulei pe jos?! Știi cât costă uleiul?',
   U2: 'Ciorapii mei... Serios?',
   O1: 'Totul e în regulă, doamnă. Vă jur.', O2: 'Bine.',
+  // M-162: over his shoulder, in act 1.
+  O3: 'Băi... și să nu dormiți cu ușa deschisă, da?',
   S1: 'Gata, acum nu mai ai scuză. Fără căldură.',
   S2: 'Ridică mâinile. Așa. Și nu te scărpina.',
   S3: 'E de la mama. Îl porți până îl speli.',

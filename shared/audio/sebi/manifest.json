@@ -1350,6 +1350,18 @@
    }
   },
   {
+   "id": "O3",
+   "bank": "v5",
+   "pool": "parting",
+   "phase": "below16",
+   "text": "Băi... și să nu dormiți cu ușa deschisă, da?",
+   "duration_s": 4.0,
+   "files": {
+    "ogg": "ogg/O3.ogg",
+    "m4a": "m4a/O3.m4a"
+   }
+  },
+  {
    "id": "S1",
    "bank": "v3",
    "pool": "sweater_on",

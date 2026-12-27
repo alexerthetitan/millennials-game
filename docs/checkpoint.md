@@ -1,3 +1,8 @@
+# Run (2026-12-27): M-162 two small signs in act 1 · DONE, in local main (27 Dec), with Xer's ok to the scratches
+Branch card/m-162 (logs/.wt/m-162) from c5c7397b. Choices: docs/DECISIONS.md, M-162.
+- DONE: the line O3 (server/sebi.ts `parting`), scratches on the left forearm (shared/sebi/scratches.ts), tests/m162-parting.test.ts.
+- LEFT OUT: the pull of the sleeve, no motion fits. Pictures: logs/m162/c in the worktree.
+
 # Run (2026-12-27): M-131, only the sprint's seam · DONE, in local main (27 Dec)
 One commit of card/m-131b (3f6b9381): shared/characters/seam.ts, for all five. The rest of M-131b is not in main; the race stays off (`ACT2.plays`).
 
