@@ -55,14 +55,15 @@ export function distanceTo({ x, z }: Point, r: Rect) {
 /** The red room: its door shut, its balcony's open and only a picture. */
 const RED_DOORS = ['sebi', NO_BALCONY];
 
-export function blocked(at: Point, closed: string[]): boolean {
+/** `room`: metres kept from everything. `over`: only what is higher than this (a head goes over a table, not through a wardrobe). */
+export function blocked(at: Point, closed: string[], room = RADIUS, over = 0): boolean {
   // The red room: Sebi's room again, with its door shut for good (the way out is USE on that door).
-  if (inRed(at)) return roomAt(fromRed(at)) !== 'sebi' || blocked(fromRed(at), RED_DOORS);
-  return solidsIn(closed).some((box) => distanceTo(at, box) < RADIUS - 1e-8)
-    || !closed.includes(FRONT_OPEN) && distanceTo(at, frontDoor) < RADIUS - 1e-8
-    || laneGates.some(({ id, box }) => !closed.includes(id) && distanceTo(at, box) < RADIUS - 1e-8)
-    || [...VISITORS, DRUNKARD, CELLAR].some(({ id, box }) => closed.includes(id) && distanceTo(at, box) < RADIUS - 1e-8)
-    || !closed.includes(NO_DOORS) && doors.some((door) => solidLeaf(door.id, closed) && distanceTo(at, leafBox(door, closed)) < RADIUS - 1e-8);
+  if (inRed(at)) return roomAt(fromRed(at)) !== 'sebi' || blocked(fromRed(at), RED_DOORS, room, over);
+  return solidsIn(closed).some((box) => distanceTo(at, box) < room - 1e-8 && !(over && furniture.some((piece) => piece.box === box && piece.height <= over)))
+    || !closed.includes(FRONT_OPEN) && distanceTo(at, frontDoor) < room - 1e-8
+    || laneGates.some(({ id, box }) => !closed.includes(id) && distanceTo(at, box) < room - 1e-8)
+    || [...VISITORS, DRUNKARD, CELLAR].some(({ id, box }) => closed.includes(id) && distanceTo(at, box) < room - 1e-8)
+    || !closed.includes(NO_DOORS) && doors.some((door) => solidLeaf(door.id, closed) && distanceTo(at, leafBox(door, closed)) < room - 1e-8);
 }
 const solidLeaf = (id: string, closed: readonly string[]) => id !== BALCONY || !closed.includes(NO_BALCONY);
 const balcony = doors.find((door) => door.id === BALCONY)!.box;
@@ -112,9 +113,9 @@ function slide(point: Point, r: Rect) {
 }
 
 /** M-067: metres of free floor from `at` in a straight line the way `yaw` looks, `most` of them at most. */
-export function freeAlong(at: Point, yaw: number, most: number, closed: string[]) {
+export function freeAlong(at: Point, yaw: number, most: number, closed: string[], room = RADIUS, over = 0) {
   for (let d = .05; d < most + .049; d += .05) {
-    if (blocked({ x: at.x - Math.sin(yaw) * Math.min(d, most), z: at.z - Math.cos(yaw) * Math.min(d, most) }, closed)) return Math.max(0, d - .05);
+    if (blocked({ x: at.x - Math.sin(yaw) * Math.min(d, most), z: at.z - Math.cos(yaw) * Math.min(d, most) }, closed, room, over)) return Math.max(0, d - .05);
   }
   return most;
 }
