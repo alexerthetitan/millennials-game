@@ -1746,4 +1746,5 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The front door is shut in the scene even though it stands open on the floors: he stands before it, and the three TAPs need a door that gives.
 - After him no cockroaches on the face and no rat on that floor: he is the floor's roach scare.
 - Sound: one low brush as he comes apart, and the chased one's heart on their own phone while they choose and at the door. Still no voice of his own.
+- He does not come while Sebi is on the floor or his warning runs, and Sebi's next warning comes 15 s after the scene at the earliest: no line right after a scare.
 - On phones he is darker and has 950 cockroaches instead of 750: he looked thin and orange beside the TV's.
