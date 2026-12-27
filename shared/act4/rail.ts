@@ -15,7 +15,7 @@ import { act4, CUT, onStage, RAIL } from './stage.ts';
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); }, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Each part: its clip, where on the scene's clock that begins (seconds; 0: his hand is on the leg), and its length. */
 const CLIPS: Record<string, { clip: string; from: number; long: number; /** Round and round, so much slower: time nearly stands while they choose, and never quite. */ loops?: number }> = {
-  run: { clip: 'Rail', from: -2.6, long: 3.6 }, held: { clip: 'RailHold', from: 1, long: 1.8, loops: .45 },
+  run: { clip: 'Rail', from: -2.6, long: 3.6 }, held: { clip: 'RailHold', from: 1, long: 1.8, loops: .8 },
   jump: { clip: 'RailStrain', from: 1.5, long: .9 }, pull: { clip: 'RailStrain', from: 1.5, long: .9 },
   leap: { clip: 'RailLeap', from: 2.3, long: 1.7 }, down: { clip: 'RailDown', from: 2.3, long: 2.3 }, taken: { clip: 'RailTaken', from: 4.5, long: 2.2 },
 };

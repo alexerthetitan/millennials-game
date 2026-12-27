@@ -7,6 +7,7 @@ import { ACTS, HZ, SNATCH } from '../shared/constants.ts';
 import { LANDING, RED, stairHeight, WELL } from '../shared/level/apartment.ts';
 import { HOME } from '../shared/level/stairs.ts';
 import { chaseWords } from '../shared/strings.ro.ts';
+import { RAIL_SOUNDS, railSounds } from '../shared/act4/sounds.ts';
 import { PLACES, railEye } from '../shared/act4/stage.ts';
 
 type Session = { character: string; pose: { x: number; z: number; yaw: number }; ghost?: boolean; carrying?: string };
@@ -66,5 +67,22 @@ test('its words and numbers; the cameras stand on the landing or the half-landin
       const step = Math.max(0, eye.x - WELL.x) * WELL.rise / WELL.run;
       assert.ok(eye.y > Math.min(WELL.rise, step) + .15, `${name} ${t}: over the steps`);
     }
+  }
+});
+
+test('every sound of it is heard once, in its own part, and none but their steps before his hand is on the leg', () => {
+  for (const [way, hits] of [[0, [true]], [1, [false, false]]] as const) {
+    const { room, alex } = setup(), left: boolean[] = [...hits], heard: string[] = [], due: string[] = [], parts = new Set<string>(); let seq = 0, before = room.snapshot(), hand = false;
+    for (let n = 0; n < 40 * HZ && before.moment?.kind === 'chase'; n++) {
+      const it = before.moment, now = before.tick;
+      if (!parts.has(it.part)) { parts.add(it.part); if (it.part !== 'held') due.push(...RAIL_SOUNDS[it.part].map(([at, name]) => `${it.part} ${at} ${name}`)); }
+      if (it.part === 'held' && it.picked === undefined && now >= it.at + 20) room.chaseAct('p0', { part: it.part, at: now, pick: way });
+      if (it.marks?.some((mark) => mark.hit === undefined && mark.at === now) && left.shift()) room.chaseAct('p0', { part: it.part, at: now });
+      room.input('p0', { x: 0, z: 0, yaw: alex.pose.yaw, seq: ++seq }); room.input('p1', { x: 0, z: 0, yaw: 0, seq });
+      room.tick(); const next = room.snapshot(), part = next.moment?.kind === 'chase' ? next.moment.part : '';
+      for (const [at, name] of railSounds(before, next)) { if (part !== 'held') heard.push(`${part} ${at} ${name}`); if (!hand && name !== 'stairStep') { hand = true; assert.ok(part === 'run' && at >= 2.6, `${name} at ${at}`); } }
+      before = next;
+    }
+    assert.deepEqual(heard, due);
   }
 });

@@ -12,6 +12,7 @@ import { ANVIL, FINALE } from './finale.ts';
 import { hideout } from './level/hideouts.ts';
 import { lampSpot } from './level/lamp.ts';
 import { PC_SEAT, seatById } from './level/seats.ts';
+import { railSounds } from './act4/sounds.ts';
 import { landing, smacked } from './level/slap.ts';
 import { atHome, floorOf, TOP } from './level/stairs.ts';
 import { BLOWS } from './players/acts.ts';
@@ -261,6 +262,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
     for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
+    // M-168: at the banister.
+    for (const [, name, volume] of railSounds(before, now)) add(name, volume * (name === 'sebiGrowl' && now.noScares ? .5 : 1), spot);
     // M-131: over the coffee table.
     if (it.part === 'falls' && now.sebi) {
       const had = prior?.part === 'falls' ? before.tick - prior.at : -1, has = now.tick - it.at;
