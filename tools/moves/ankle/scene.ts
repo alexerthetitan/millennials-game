@@ -101,8 +101,8 @@ export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; /** 0 t
       // Let go, each joint goes over to the film by itself.
       own?.forEach((q, i) => { const { quaternion } = A.bones[leg('Right')[i]]; quaternion.copy(q.slerp(quaternion, hold)); }); A.root.updateMatrixWorld(true);
     }
-    // The heel onto his hand; missed, past it on the far side.
-    const s = sm((e + .14) / .2) * (1 - sm((e - .16) / .26)); if (s > 0) reach(A, leg('Left'), a.clone().add(r.end === 'free' ? V(.05, .13, -.09) : V(.24, .1, -.2)), s);
+    // The heel onto his hand; missed, short of it, on the floor.
+    const s = sm((e + .14) / .2) * (1 - sm((e - .16) / .26)); if (s > 0) reach(A, leg('Left'), a.clone().add(r.end === 'free' ? V(.05, .13, -.09) : V(.2, 0, .24)), s);
   } };
 }
 /** His wrist beside the ankle: he reaches across from the inner side, the palm on the back of it, the fingers over the outer edge, the thumb inside. */

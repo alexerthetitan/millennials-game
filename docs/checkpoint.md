@@ -881,4 +881,5 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 
 ## M-165 (chase 12, held by the ankle): the sketch, in progress
 - DONE: the scene of both bodies baked (`tools/moves/ankle`), the grip, chase data, cameras, bodies, server part; `npm run check` passes.
-- NEXT: film saved and missed on the TV page (`logs/m165/film.sh f1 saved,missed`), look at it, tools/check/moves.mjs, `logs/m165/FOR-CHECKER.md`, then the coordinator. Not in main, not pushed.
+- DONE: filmed saved and missed (logs/m165/ankle-*.mp4), looked at close, movement check clean but for the cut into the scene.
+- NEXT: the checker's and the coordinator's word on `logs/m165/FOR-CHECKER.md`, then Xer's. Not in main, not pushed.

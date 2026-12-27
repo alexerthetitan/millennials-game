@@ -23,8 +23,8 @@ const EYES: Record<string, Eye> = {
   held: { key: 'door', at: LOW, to: [7.98, .34, 7.9], fov: 44, end: { over: 3.4, at: [7.88, .3, 9.75], fov: 40 } },
   throw: { key: 'door', at: [7.88, .3, 9.8], to: [7.98, .3, 7.9], fov: 42 },
   keep: { key: 'door', at: [7.88, .3, 9.8], to: [7.98, .3, 7.9], fov: 42 },
-  // His hand on it, from the hall's other side; the heel comes down across the picture.
-  kick: { key: 'hand', at: [7.42, .5, 6.06], to: [7.78, .2, 7.05], fov: 44, end: { over: 1.2, to: [7.77, .2, 7.05], fov: 38 } },
+  // His hand on it, from above and behind (lower, the shoe hides the fingers and one looks up into the shirt); the heel comes down across the picture.
+  kick: { key: 'hand', at: [7.42, 1, 6.4], to: [7.82, .17, 7.08], fov: 42, end: { over: 1.2, to: [7.82, .15, 7.05], fov: 35 } },
   free: { key: 'door:free', at: [7.72, .42, 10.05], to: [7.98, .4, 7.6], fov: 46, end: { after: .6, over: .6, to: [7.98, .95, 7.6], fov: 52 } },
   drag: { key: 'door:drag', at: LOW, to: [7.96, .42, 7.4], fov: 46, end: { after: .8, over: 1.4, to: [7.95, .7, 6.5], fov: 46 } },
 };
