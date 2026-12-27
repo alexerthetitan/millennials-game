@@ -14,7 +14,7 @@ export type Actor = 'sebi' | 'you';
  *  and waits. Who has no cue in a part goes on with the last one. */
 export interface Cue { who: Actor; at: number; /** Not at a tick but when this press of the part (0, 1…) is decided, `at` ticks after it. */ on?: number; /** Or so many ticks after the ring of this press, however it goes. */ ring?: number; /** Only when that press came right, or only when it did not. */ if?: 'hit' | 'miss'; /** So many ticks later once something has gone wrong. */ late?: number; to?: string; pace?: number; over?: number; short?: number; /** Never nearer than this, however close he has come (else `LEAST`). */ least?: number; look?: string; /** A step back: their face stays where they look. */ back?: true; /** Radians a second they turn with, else 7. */ turn?: number }
 /** One shot, from `at` ticks into its part on; the next one is a cut, unless it has the same `key`. */
-export interface Take { at: number; /** Counted from this mark of the part (0, 1…) instead. */ ring?: number; key: string; from: Frame; to?: Frame; ticks?: number; room?: RoomId }
+export interface Take { at: number; /** Counted from this mark of the part (0, 1…) instead. */ ring?: number; key: string; /** It looks at him, wherever he has got to, and goes on with him at the pace he has (the height is the frame's). */ on?: 'sebi'; from: Frame; to?: Frame; ticks?: number; room?: RoomId }
 export interface Stage {
   room: RoomId;
   marks: Readonly<Record<string, Point>>;
@@ -72,6 +72,8 @@ export class Staging {
   private walks: Partial<Record<Actor, Walk>> = {};
   private part = '';
   private begun = new Set<Cue>();
+  /** Where he was a tick ago. */
+  private was: Point = { x: 0, z: 0 };
   /** The shot of this tick. */
   eye?: Eye;
   /** The part that came of their choice. */
@@ -96,7 +98,14 @@ export class Staging {
     }
     const starts = (one: Take) => one.ring === undefined ? one.at : (it.marks?.[one.ring]?.at ?? Infinity) - it.at + one.at;
     const take = (this.stage.takes[`${it.part}:${this.chose}`] ?? this.stage.takes[it.part])?.findLast((one) => starts(one) <= t);
-    if (take && take.key !== this.eye?.key) this.eye = { since: it.at + starts(take), key: take.key, from: take.from, ...(take.to ? { to: take.to, ticks: take.ticks } : {}), ...(take.room ? { room: take.room } : {}) };
+    if (take && take.key !== this.eye?.key && take.on) {
+      const { from: f, ticks = 1 } = take, him = this.poses[take.on], pace = { x: him.x - this.was.x, z: him.z - this.was.z }, at = (t: number): Frame => {
+        const dx = him.x + pace.x * t - f.x, dz = him.z + pace.z * t - f.z, far = Math.hypot(dx, dz) || 1;
+        return { ...f, tx: f.x + dx / far * 2, tz: f.z + dz / far * 2 };
+      };
+      this.eye = { since: it.at + starts(take), key: take.key, from: at(0), to: at(ticks), ticks };
+    } else if (take && take.key !== this.eye?.key) this.eye = { since: it.at + starts(take), key: take.key, from: take.from, ...(take.to ? { to: take.to, ticks: take.ticks } : {}), ...(take.room ? { room: take.room } : {}) };
+    this.was = { x: this.poses.sebi.x, z: this.poses.sebi.z };
     for (const who of ['you', 'sebi'] as const) this.step(who, it.closer);
   }
 
