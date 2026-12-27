@@ -19,4 +19,4 @@ export const STAIRS_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts:
   taken: { do: 'watch', ticks: 38, next: 'away' },
 } };
 /** Ticks after he has them until the picture is black. */
-export const BLACK = 23;
+export const BLACK = 12;

@@ -26,8 +26,8 @@ interface Eye { key: string; at: Spot; to: Spot; fov: number; end?: { after?: nu
 const LAND: Spot = [.5, .62, 2.3];
 /** Out over the other flight, low, beside them: every shoe and every step's edge is in the picture. */
 const BESIDE: Spot = [-1.95, -1.02, -1.75];
-/** The landing's other side, above his back: his hands on the waist are in the picture. */
-const ABOVE: Spot = [-1.15, 1.3, .95];
+/** On the landing before their face: he comes up behind it, along the wall, and the hand comes in from above. */
+const FACE: Spot = [-.1, 1.1, 1.85];
 const EYES: Record<string, Eye> = {
   // From the side: they run past, up the flight, the camera turns after them.
   run: { key: 'lower', at: BESIDE, to: [0, -.75, -2.6], fov: 62, end: { over: .4, to: [0, -.6, -2.2] } },
@@ -38,10 +38,10 @@ const EYES: Record<string, Eye> = {
   trip: { key: 'upper', at: LAND, to: [-.02, .25, 0], fov: 52, end: { over: .6, to: [0, .2, .2], fov: 48 } },
   // Past the camera, and it stays on whoever comes after them.
   over: { key: 'upper', at: LAND, to: [0, .2, .2], fov: 48, end: { after: .15, over: .75, to: [0, 1.2, 0], fov: 52 } },
-  // Round to the side while they are down, so that he is seen taking hold.
-  down: { key: 'upper', at: LAND, to: [0, .2, .2], fov: 48, end: { over: .85, at: ABOVE, to: [0, .3, -.25], fov: 58 } },
-  flee: { key: 'upper', at: ABOVE, to: [0, .5, 0], fov: 56 },
-  taken: { key: 'upper', at: ABOVE, to: [0, .3, -.25], fov: 58, end: { over: .4, to: [0, .35, -.4], fov: 53 } },
+  // Closer to their face while they are down; he comes nearer behind it all the time.
+  down: { key: 'upper', at: LAND, to: [0, .2, .2], fov: 48, end: { over: .85, at: FACE, to: [.05, .66, .1], fov: 44 } },
+  flee: { key: 'upper', at: FACE, to: [.05, .66, .1], fov: 44 },
+  taken: { key: 'upper', at: FACE, to: [.05, .66, .1], fov: 44 },
 };
 /** How high the steps are there: the tread under them. */
 export function treadAt(shot: ShotName, x: number) { const { y } = SHOTS[shot], past = shot === 'upper' ? x - WELL.x : SHOTS.lower.x - x; return y - (past <= 0 ? 0 : Math.min(WELL.rise, STEP.rise * Math.ceil(past / STEP.run))); }
