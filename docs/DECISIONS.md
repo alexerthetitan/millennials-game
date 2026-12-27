@@ -1722,3 +1722,4 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Chosen by Claude, for Xer to judge: only the way RUN is filmed; one word, UP, for both presses; two steps at a time; a cut hides most of the turn on the half-landing.
 - Saved: the left palm on the landing and on they go; Sebi stops at the top. Missed twice: down with the knees on the first step and the palms on the landing, he bends over them, both hands on the waist, black.
 - The first miss does not kill (three steps: RUN costs one, each miss one).
+- Round 2: the run up is seen from the side; the camera goes round to the side for the grab; the lamp's timer waits during this chase, only LIGHT puts it out; the hold lasts about 1 s before black.

@@ -6,7 +6,7 @@ export type Act4Chase = 'stairs';
 export type Act4Word = 'up';
 
 export const STAIRS_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts: {
-  run: { do: 'watch', ticks: 16, next: 'choose' },
+  run: { do: 'watch', ticks: 8, next: 'choose' },
   choose: { do: 'choose', ticks: 50, ways: [{ word: 'light', to: 'dark' }, { word: 'run', to: 'flight', costs: 1 }], silent: 1, slow: true },
   // Only a place for it so far: the lamp out, and he goes past.
   dark: { do: 'watch', ticks: 30, next: 'away' },
@@ -16,7 +16,7 @@ export const STAIRS_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts:
   over: { do: 'watch', ticks: 36, next: 'away' },
   down: { do: 'press', ticks: 1, word: 'up', marks: [[24], [22], [27]], next: 'flee', slow: true },
   flee: { do: 'watch', ticks: 34, next: 'away' },
-  taken: { do: 'watch', ticks: 26, next: 'away' },
+  taken: { do: 'watch', ticks: 38, next: 'away' },
 } };
 /** Ticks after he has them until the picture is black. */
-export const BLACK = 11;
+export const BLACK = 23;

@@ -10,3 +10,6 @@ He comes up from below between floors 1 and 2. Alex only, the TV only; nothing i
 - `slow` on a `choose` is M-164's, copied word for word.
 - Not there: the other players, the way LIGHT, getting up after the second UP (`flee` borrows `over`), sounds, the rule that begins it.
 - Sebi is drawn here also while his own rounds have him `away` (`gone` in shared/world.ts): `npcRoom` decides it for every camera, not only `npc.group.visible`.
+- `StairsDown` is trip and fall in one; a press in time changes over to `StairsOver` (they part after the toe). `flee` is not matched to the new fall yet.
+- The scene's clock between two server ticks runs on by itself and is only nudged (`seen` in stairs.ts): begun anew at each tick, the bodies went 4, 8 and 12 cm in turn.
+- `stairsLamp` (stage.ts): the stairwell's timer light waits during this chase; only the part `dark` puts it out.

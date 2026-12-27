@@ -18,22 +18,30 @@ export const act4 = (it: Pick<ChaseView, 'id'>): it is ChaseView & { id: Act4Cha
 export const shotNow = (part: string): ShotName => part === 'run' || part === 'choose' || part === 'dark' ? 'lower' : 'upper';
 /** He has them: black. */
 export const stairsBlack = (it: ChaseView | undefined, tick: number) => !!it && act4(it) && it.part === 'taken' && tick - it.at >= BLACK;
+/** The stairwell's lamp in this chase: its timer waits, only LIGHT puts it out. */
+export const stairsLamp = (it: ChaseView | undefined) => it && act4(it) ? it.part === 'dark' ? .12 : 1 : undefined;
 
 type Spot = readonly [x: number, y: number, z: number];
 interface Eye { key: string; at: Spot; to: Spot; fov: number; end?: { after?: number; over: number; at?: Spot; to?: Spot; fov?: number } }
 const LAND: Spot = [.5, .62, 2.3];
+/** Out over the other flight, low, beside them: every shoe and every step's edge is in the picture. */
+const BESIDE: Spot = [-1.95, -1.02, -1.75];
+/** The landing's other side, above his back: his hands on the waist are in the picture. */
+const ABOVE: Spot = [-1.15, 1.3, .95];
 const EYES: Record<string, Eye> = {
-  // From the half-landing down the flight: they come up at it, and he behind them.
-  run: { key: 'lower', at: [.3, 1.35, 1.05], to: [-.05, .35, -1.6], fov: 58 },
-  choose: { key: 'lower', at: [.3, 1.35, 1.05], to: [-.05, .35, -1.6], fov: 58, end: { over: .9, to: [-.05, .6, -1.2] } },
-  dark: { key: 'lower', at: [.3, 1.35, 1.05], to: [-.05, .6, -1.2], fov: 58 },
+  // From the side: they run past, up the flight, the camera turns after them.
+  run: { key: 'lower', at: BESIDE, to: [0, -.75, -2.6], fov: 62, end: { over: .4, to: [0, -.6, -2.2] } },
+  choose: { key: 'lower', at: BESIDE, to: [0, -.6, -2.2], fov: 62, end: { over: 1, at: [-1.95, -1.1, -1.45], to: [0, .1, -.95], fov: 60 } },
+  dark: { key: 'lower', at: [-1.95, -1.1, -1.45], to: [0, .1, -.95], fov: 60 },
   // Low on the landing, over its edge: they run up at it, trip, and are past it or down before it.
   flight: { key: 'upper', at: LAND, to: [-.02, .25, 0], fov: 52 },
-  trip: { key: 'upper', at: LAND, to: [-.02, .25, 0], fov: 52, end: { over: .6, to: [0, .3, .2], fov: 46 } },
-  over: { key: 'upper', at: LAND, to: [0, .3, .2], fov: 46, end: { after: .1, over: .7, to: [0, .7, -.2], fov: 50 } },
-  down: { key: 'upper', at: LAND, to: [0, .3, .2], fov: 46, end: { over: .8, to: [0, .4, 0], fov: 42 } },
-  flee: { key: 'upper', at: LAND, to: [0, .5, 0], fov: 50 },
-  taken: { key: 'upper', at: LAND, to: [0, .4, 0], fov: 42 },
+  trip: { key: 'upper', at: LAND, to: [-.02, .25, 0], fov: 52, end: { over: .6, to: [0, .2, .2], fov: 48 } },
+  // Past the camera, and it stays on whoever comes after them.
+  over: { key: 'upper', at: LAND, to: [0, .2, .2], fov: 48, end: { after: .15, over: .75, to: [0, 1.2, 0], fov: 52 } },
+  // Round to the side while they are down, so that he is seen taking hold.
+  down: { key: 'upper', at: LAND, to: [0, .2, .2], fov: 48, end: { over: .85, at: ABOVE, to: [0, .22, -.15], fov: 56 } },
+  flee: { key: 'upper', at: ABOVE, to: [0, .5, 0], fov: 56 },
+  taken: { key: 'upper', at: ABOVE, to: [0, .22, -.15], fov: 56, end: { over: .4, to: [0, .28, -.3], fov: 50 } },
 };
 /** How high the steps are there: the tread under them. */
 export function treadAt(shot: ShotName, x: number) { const { y } = SHOTS[shot], past = shot === 'upper' ? x - WELL.x : SHOTS.lower.x - x; return y - (past <= 0 ? 0 : Math.min(WELL.rise, STEP.rise * Math.ceil(past / STEP.run))); }

@@ -11,12 +11,13 @@ import { act4, SHOTS, shotNow, treadAt } from './stage.ts';
 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); }, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** The clips, and where on their scene's clock they begin and end (tools/moves/stairs/bake.ts). */
-const CLIPS = { StairsUp: [-.3, 2.6], StairsOver: [-1.25, 2.3], StairsDown: [.3, 2.8] } as const;
+const CLIPS = { StairsUp: [-.3, 2.6], StairsOver: [-1.25, 2.3], StairsDown: [-1.25, 2.8] } as const;
 type Name = keyof typeof CLIPS;
 /** Each part: its clip, and where on the clock it begins. `on`: from wherever the part before had got to (a press comes when it comes). */
 const PARTS: Record<string, { clip: Name; from: number; on?: true }> = {
-  run: { clip: 'StairsUp', from: -.3 }, choose: { clip: 'StairsUp', from: .5, on: true }, dark: { clip: 'StairsUp', from: 1.4, on: true },
-  flight: { clip: 'StairsOver', from: -1.25 }, trip: { clip: 'StairsOver', from: -.1, on: true }, over: { clip: 'StairsOver', from: .5, on: true },
+  run: { clip: 'StairsUp', from: -.3 }, choose: { clip: 'StairsUp', from: .1, on: true }, dark: { clip: 'StairsUp', from: 1, on: true },
+  // They trip and fall in either case; a press in time takes them out of it.
+  flight: { clip: 'StairsDown', from: -1.25 }, trip: { clip: 'StairsDown', from: -.1, on: true }, over: { clip: 'StairsOver', from: .5, on: true },
   down: { clip: 'StairsDown', from: .68, on: true }, flee: { clip: 'StairsOver', from: .8 }, taken: { clip: 'StairsDown', from: 1.55, on: true },
 };
 /** Seconds one clip takes to go over into another. */
@@ -36,13 +37,15 @@ function between(a: SlapClip, ta: number, b: SlapClip, tb: number, share: number
 }
 
 export function createStairsBodies(clip: (who: Catcher, name: string) => SlapClip | undefined) {
-  let seen = { tick: -1, now: 0 }, on: { part: string; at: number; from: number } | undefined, was: { clip: Name; from: number; at: number } | undefined;
+  let seen = { tick: -1, now: 0, at: 0 }, on: { part: string; at: number; from: number } | undefined, was: { clip: Name; from: number; at: number } | undefined;
   return function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): Catching | undefined {
     const it: ChaseView | undefined = state.phase === 'playing' && state.moment?.kind === 'chase' && act4(state.moment) ? state.moment : undefined, { sebi } = state;
-    if (!it || !sebi) { on = was = undefined; return undefined; }
+    if (!it || !sebi) { on = was = undefined; seen.tick = -1; return undefined; }
     // Between two of the server's ticks it goes on; in slow motion the ticks themselves are in between.
-    if (state.tick !== seen.tick) seen = { tick: state.tick, now };
-    const tick = state.tick + Math.max(0, Math.min(1, (now - seen.now) / TICK_MS)), piece = PARTS[it.part];
+    // (Its own clock: begun again at every tick, whatever moment that one was first drawn at, they went 4, 8 and 12 cm in turn.)
+    const ran = seen.at + Math.max(0, now - seen.now) / TICK_MS, off = state.tick - ran;
+    seen = { tick: state.tick, now, at: seen.tick < 0 || Math.abs(off) > 1.5 ? state.tick : ran + off * .05 };
+    const tick = seen.at, piece = PARTS[it.part];
     if (!piece) return undefined;
     if (on?.part !== it.part) {
       const before = on && PARTS[on.part], same = before && shotNow(on!.part) === shotNow(it.part), from = piece.on && same ? on!.from + (it.at - on!.at) / HZ : piece.from;
