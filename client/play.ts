@@ -38,7 +38,7 @@ import { createOmens, HIT } from './omens.ts';
 import { createShades } from './shades.ts';
 import { asSeen, barred as inTheirWay } from '../shared/granny/attack.ts';
 import { createThroat } from './throat.ts';
-import { roundNow } from '../shared/pause.ts';
+import { roundNow, roundTimeout } from '../shared/pause.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
 import { pageScreen } from './page.ts';
@@ -219,7 +219,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const eerie = createHaunt(), house = createHouseSound();
   /** M-116: where this page's ear is drawn. */
   let ear = { x: 0, z: 0 };
-  preload('sebiBreath', 'powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk');
+  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'skitter', 'faceRoach', 'ratRun', 'bugRustle', 'ratPatter');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
@@ -1048,7 +1048,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const blow = state.moment?.kind === 'door' && state.moment.door!.blows.at(-1);
     if (blow && late < 500 && blow.tick > latest.tick) navigator.vibrate?.(Math.round(90 * blow.hard));
     if (late < 500) gloom.update(state, me, { x: mine.x, z: mine.z, yaw }); else gloom.stop();
-    if (late < 500) for (const cue of cues(latest, state, me)) if (!gloom.cue(cue, roundNow())) sound(cue.name, cue.volume, cue.spot);
+    if (late < 500) for (const cue of cues(latest, state, me)) {
+      if (cue.wait) roundTimeout(() => { if (!disposed && online) sound(cue.name, cue.volume, cue.spot); }, cue.wait * 1000);
+      else if (!gloom.cue(cue, roundNow())) sound(cue.name, cue.volume, cue.spot);
+    }
     if (late < 500) for (const slap of landing(latest, state)) if (slap.by === me || slap.to === me) {
       const got = slap.to === me;
       navigator.vibrate?.(got ? 70 : 30);
@@ -1440,7 +1443,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     ear = player;
     const heard = !ghost && !snatch.on && !itself.on && !carol.on && online, spying = latest.sebi?.check, checked = !!hidden && spying?.phase === 'hold' && spying.spot === hidden;
     tread(state, me, player, !held && !hidden && !seat && !see.down, heard, now);
-    eerie.frame(night, latest, { x: player.x, z: player.z, yaw }, heard, held || checked || !!chaseEdge(latest, me).strength || dark.on, checked);
+    eerie.frame(night, latest, { x: player.x, z: player.z, yaw }, heard, held || checked || !!chaseEdge(latest, me).strength || dark.on);
     house.frame(latest, heard);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
     picture.style.opacity = ghost && darkRooms(state).includes(feeds[feed].id) ? '0' : '';

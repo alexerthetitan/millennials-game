@@ -170,7 +170,7 @@ export function createCritters(phone: boolean, real: Real) {
     update(state: Snapshot, now: number, cuts = false, eyes?: Eyes) {
       const it = state.vermin;
       flow = flowTick(state.tick, now);
-      if (it?.film && !film) preload('clothesDrop', 'cupboardOpen', 'laundry', 'ratLeap', 'ratSting', 'footstep', 'dropThud');
+      if (it?.film && !film) preload('clothesDrop', 'cupboardOpen', 'laundry', 'ratLeap', 'ratSting', 'ratPatter', 'footstep', 'dropThud');
       film = !!it?.film;
       filming = cuts;
       // (Large only before a lens or the eyes it jumps at: from beside it was as big as a dog.)
