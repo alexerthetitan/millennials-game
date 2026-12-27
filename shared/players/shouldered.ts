@@ -12,9 +12,9 @@ import { DROP_CLIP, GUT_CLIP, KICK_CLIP, OFF_CLIP, SHOULDER_UP, SHOULDER_WALK, s
 import type { SlapPose } from './slapping.ts';
 
 /** Of the kick's clip: the leg goes out behind them from `from` to `drawn` (a second of it in how many), and the knee lands at `lands`. How long it
- *  stays there, and how long the leg takes to hang again. `out`: how much of the clip is in the leg before the press (they hang bent over his
- *  shoulder, the one in the film stood: all of it would have the leg straight up). */
-const KICK = { from: .05, drawn: .38, rate: .8, lands: .55, stays: .02, hangs: .28, out: .5 } as const;
+ *  stays there, and how long the leg takes to hang again. `out`: how much of the clip is in the leg before the press (his arm
+ *  is round both thighs: with less the leg hardly comes out from under it; the one in the film stood, all of it is too high). */
+const KICK = { from: .05, drawn: .38, rate: .8, lands: .55, stays: .02, hangs: .28, out: .85 } as const;
 /** He folds over it: how fast, how much of it, and from which second to which he comes up again. */
 const GUT = { rate: 1.7, weight: .8, in: .1, up: [.42, .95] } as const;
 /** The way down is a filmed jump backwards off a ledge: over so many seconds they come off his shoulder into it, `ahead` metres clear of him. */
