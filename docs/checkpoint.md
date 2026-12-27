@@ -1,6 +1,6 @@
 # Run (2026-12-27): M-162 two small signs in act 1 · DONE, in local main (27 Dec), with Xer's ok to the scratches
 Branch card/m-162 (logs/.wt/m-162) from c5c7397b. Choices: docs/DECISIONS.md, M-162.
-- 27 Dec, second round, on card/m-162 from main 2e4a3045, NOT in main yet: the line comes in 30 of 30 bot rounds (was 1). server/sebi.ts `parting`, `PARTING`, `tense` in server/room.ts. npm run check passes, looked at on the TV (logs/m162/d).
+- 27 Dec, second round, in local main: the line comes in 30 of 30 bot rounds (was 1). server/sebi.ts `parting`, `PARTING`, `tense` in server/room.ts. npm run check passes, looked at on the TV (logs/m162/d).
 - DONE: the line O3 (server/sebi.ts `parting`), scratches on the left forearm (shared/sebi/scratches.ts), tests/m162-parting.test.ts.
 - LEFT OUT: the pull of the sleeve, no motion fits. Pictures: logs/m162/c in the worktree.
 
