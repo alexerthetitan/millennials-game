@@ -1717,3 +1717,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - In act 3 the measured light of a spot is not what bodies are lit by, so there the room's switch decides (dark: all of it, lit: none).
 - A ghost's phone shows a filmed scene with the TV's light, without the glow it has for walking about in the dark.
 - Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
+
+## M-165, held by the ankle: a sketch (2026-12-27)
+- The simplest reading: one choice (THROW or KEEP the thermostat), one press (KICK). A missed kick kills at once; the choice itself never does, and no answer keeps the thermostat.
+- He holds the right ankle from the inner side, fingers over the outer edge, elbow up. The trouser leg is gathered in his fist, for as long as he holds it.
+- It lies in the entrance hall just before the front door, both turned 7 degrees, or they do not fit beside each other.
+- Nothing in a game begins it before Xer has said yes to the idea.

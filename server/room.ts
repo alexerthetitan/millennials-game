@@ -14,6 +14,7 @@ import { Chase } from './chase.ts';
 import { Act2 } from './act2.ts';
 import { ACT2, LIGHT_OFF, TURNED } from '../shared/act2/chases.ts';
 import { act2, SCENES } from '../shared/act2/stage.ts';
+import { act5, PLACES } from '../shared/act5/stage.ts';
 import { Door } from './door.ts';
 import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
@@ -1814,6 +1815,7 @@ export class Room {
     this.back = undefined;
     if (it.id === 'struggle') this.sebi?.struggled(!player || !it.dead);
     else if (act2(it)) this.act2Ends(it, player);
+    else if (act5(it)) this.ankleEnds(it, player);
     else if (player && it.dead) this.lose(player);
     // (A struggle has no entry of its own: whoever is in the red room keeps theirs.)
     if (it.id !== 'struggle') this.deaths.over();
@@ -1851,6 +1853,20 @@ export class Room {
     if (view.part === 'valve' && now - view.at === TURNED.on || view.part === 'past' && now - view.at === TURNED.off) this.act2Turns(view.part, view.who);
     if (view.part === 'falls' && now === view.at) sebi.tumble(now, him.yaw);
     else if ((view.part === 'falls' || view.part === 'valve') && view.waits) sebi.lies();
+  }
+  // ── M-165: chase 12, held by the ankle (shared/act5). A sketch: no rule of the game begins it yet ──────────
+  /** They run for the front door with him behind. False: something else has the screens. */
+  ankle(player: Session) {
+    if (!this.sebi || !this.chase('ankle', player)) return false;
+    player.pose = { ...player.pose, ...PLACES.you };
+    player.act = undefined;
+    this.sebi.stand({ ...PLACES.him }, player.pose);
+    return true;
+  }
+  /** Loose, he lies there and lets them go; missed, he has dragged them off. */
+  private ankleEnds(it: Chase, player: Session | undefined) {
+    if (player && it.dead) this.lose(player);
+    this.sebi?.leaveBe(it.who, this.round.elapsed + ACT2.spareTicks);
   }
   /** The radiator is whose way it was. */
   private act2Turns(part: string, who: Character) {

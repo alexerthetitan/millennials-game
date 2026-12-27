@@ -35,7 +35,7 @@ import { createTvs } from './tvs.ts';
 import { createPc } from './pc.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
-import { createCatchClips, createSlapClips } from './players/slaps.ts';
+import { createAnkleClips, createCatchClips, createSlapClips } from './players/slaps.ts';
 import { createAside, freeOf, createCatching, over } from './players/catching.ts';
 import { createEarHold } from './players/earhold.ts';
 import { after, createEarWalk } from './players/earwalk.ts';
@@ -47,6 +47,9 @@ import { CHAIR_FELL, CHAIR_LIES, chairSettles, createWrestling } from './players
 import { createRugLight } from './act2/rug.ts';
 import { createStruggling } from './players/struggling.ts';
 import { createDoorBodies } from './act2/bodies.ts';
+import { ankleGrip, createAnkleBodies } from './act5/ankle.ts';
+import { act5 } from './act5/stage.ts';
+import { createGather } from './characters/gather.ts';
 import { createRaceBodies } from './act2/racing.ts';
 import { act2, clothAt, COFFEE_TABLE, goesIn, hisEyes, seenHiding, tableAt } from './act2/stage.ts';
 import { shotOf, type Shot } from './moment.ts';
@@ -192,6 +195,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const feelings = createFeelings();
   // M-061: and Sebi's, once useCatches() was called.
   let noCatch: (() => void) | undefined;
+  const ankleClips = createAnkleClips(), ankleBodies = createAnkleBodies(ankleClips.clip);
+  /** M-165: whose trouser leg is taken together in his fist, and what does it. */
+  let gathered: { who: Character; rig: object; set: (much: number) => void } | undefined;
   const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), aside = createAside(), earWalk = createEarWalk(catchClips.clip), earHold = createEarHold(catchClips.clip), wrestling = createWrestling(catchClips.clip), struggling = createStruggling(catchClips.clip), doorBodies = createDoorBodies(catchClips.clip), raceBodies = createRaceBodies(catchClips.clip);
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
   const hammering = createHammering(), saxing = createSaxing(), handlamps = createHandlamps(CHARACTERS);
@@ -713,7 +719,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-072: by the ear, and whatever led to it over that until it has faded.
     filmed = security && !!shotOf(state, state.tick, true);
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
-    const wrestle = wrestling(state, roundNow(), drawnAt), struggle = struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
+    if (state.phase === 'playing' && state.act === 3) for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) ankleClips.want(who);
+    const ankle = ankleBodies(state, roundNow(), drawnAt);
+    const wrestle = wrestling(state, roundNow(), drawnAt), struggle = ankle ?? struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
     // M-140: past an open leaf he keeps to one side.
     const off = sebi && !sebi.ceiling && !onStairs(sebi) ? aside(sebi, state.closed, roundNow()) : undefined, share = off ? freeOf(had) : 0;
     const grips = me && !security && !spectator ? earHold.update(state, roundNow(), me, eyePose, attack, led, off && { x: off.x * share, z: off.z * share }, () => lobe) : undefined;
@@ -764,7 +772,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const drawn = !!sebi && npc.group.visible && sebiModel?.ready;
     reactions.update(state, roundNow(), drawn ? { head: sebiModel!.headPoint(brow), hands: sebiModel!.holdPoint(handsAt), has: sebiModel!.has, yaw: sebi.yaw } : undefined);
     locations.clear();
-    const duo = state.moment?.kind === 'chase' && act2(state.moment) ? state.moment : undefined;
+    const duo = state.moment?.kind === 'chase' && (act2(state.moment) || act5(state.moment)) ? state.moment : undefined;
     const bodies = new Map<Character, { x: number; z: number; yaw: number }>();
     const own = me && state.players.find((p) => p.character === me);
     self = me && own && eyeRoom && mirrors.some((mirror) => mirror.room === eyeRoom) && !own.hidden && !own.ghost
@@ -814,6 +822,18 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       embody(player, spot);
       bodies.set(id, spot);
     }
+    // M-165: held by the ankle: the cloth goes together, then his fingers close on it; and where the thermostat is.
+    if (ankle?.victim) {
+      const theirs = models.get(ankle.victim)?.rig;
+      if (theirs && gathered?.rig !== theirs) { gathered?.set(0); gathered = { who: ankle.victim, rig: theirs, set: createGather(theirs.bones, theirs.meshes, 'Right').set }; }
+      gathered?.set(ankle.gathers);
+      if (theirs && ankle.clasp && npc.group.visible) sebiModel?.clasp({ bones: theirs.bones, meshes: theirs.meshes, side: 'Right', limb: ['LowerLeg', 'Foot'] }, { ...ankle.clasp, ...ankleGrip(theirs.bones, theirs.meshes) });
+      if (red && theirs) {
+        const { hand, x, y, z, turn } = ankle.stat, palm = theirs.bones.RightMiddleProximal ?? theirs.bones.RightHand;
+        red.thermostat.position.set(x, y, z); red.thermostat.rotation.set(-Math.PI / 2, 0, turn);
+        if (hand > 0) { palm.updateWorldMatrix(true, false); red.thermostat.position.lerp(held.setFromMatrixPosition(palm.matrixWorld), hand); }
+      }
+    } else if (gathered) { gathered.set(0); gathered = undefined; }
     const smith = hammerOf(state.red);
     hammering.carry(smith, smith && smith !== me ? models.get(smith)?.rig : undefined);
     // M-106: her hand on somebody's throat, once both bodies stand.

@@ -878,3 +878,7 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - Frame time, emulated phone, a choice up: 3.70 ms with blur, 3.55 without, 3.55 with nothing. No real phone yet.
 - Bots, 6 rounds each with 1, 2, 4 players: none lost. (Nothing on the server changed.)
 - Not in main, not pushed.
+
+## M-165 (chase 12, held by the ankle): the sketch, in progress
+- DONE: the scene of both bodies baked (`tools/moves/ankle`), the grip, chase data, cameras, bodies, server part; `npm run check` passes.
+- NEXT: film saved and missed on the TV page (`logs/m165/film.sh f1 saved,missed`), look at it, tools/check/moves.mjs, `logs/m165/FOR-CHECKER.md`, then the coordinator. Not in main, not pushed.
