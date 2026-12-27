@@ -25,7 +25,7 @@ const heave = (n: 1 | 2 | 3, ticks: number, next: string, marks: readonly (reado
 export const ACT3_CHASES: Record<Act3Chase, ChaseScript> = {
   bookcase: { first: 'hall', caught: 'dragged', caughtIn: { gripped: 'hauled', shut: 'torn', door: 'torn', flee: 'grabbed' }, parts: {
     // He is there already. They look round and run, and he runs after them.
-    hall: { do: 'watch', ticks: 62, next: 'in' },
+    hall: { do: 'watch', ticks: 48, next: 'in' },
     // One door, and he is in it.
     in: { do: 'watch', ticks: 23, next: 'where' },
     where: { do: 'choose', ticks: 60, // Left and right as they are in the picture.

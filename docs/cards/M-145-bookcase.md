@@ -14,3 +14,8 @@ Hall, into the gaming room. SHELF or BED. SHELF: three PULLs, the case comes dow
 
 ## A small change
 Words: `chaseWords` in shared/strings.ro.ts. Rings and lengths: chases.ts. A camera: stage.ts. How far the door opens on a slip: AJAR in bookcase.ts. Colours of the books: COLOURS in case.ts.
+
+## Open: Sebi is further off after BED than he was (the coordinator, 27 Dec; NOT built, waits for Xer)
+Torn loose in front of the bed he is about 1.3 m from them; .3 s later, in the shot of the case, about 2 m, at the door (hips, from the films; the wide lens makes it look like 3).
+- A. He staggers back before the cut. His filmed `Stagger` is there already. `loose` gets about a second longer, he goes from the empty hand into it, the camera stays. Cost: code in bookcase.ts and chases.ts, room for his steps to be checked (case, door), BED filmed again with all four, one round with the checker. No new film. The better one: it says why they have time for three heaves.
+- B. He stands nearer in the first shot of the case (his film begins at 2.35 s instead of 1.6: about 1.5 m). Cost: one number, BED filmed once, a short look by the checker. But he may come no further than 2.45 s before the case falls: he would stand nearly still for three heaves, and one more mistake would no longer show.

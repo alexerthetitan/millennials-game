@@ -15,7 +15,8 @@ Branch card/m-145 (logs/.wt/m-145), local main 6259aee joined (27 Dec). Not push
 - 27 Dec, round 2: SHELF with the three others PASSED; the cut by the face failed, the one by a shot from behind PASSED with Klax (logs/m145/out/hand/25i). Repaired after it: the free sleeve, his arm at the hall's corner, Rada's finger, Marica's hold (wider), the step off the case. All four filmed again (logs/m145/round3.sh, films in out/v-*).
 - Round 3: 26a and 26b PASS. Round 4: the end of BED (torn loose on the spot, not back into the window; test in tests/m145-bookcase.test.ts) and "after" with Sebi and Rada a metre apart.
 - Round 4 PASS (27 Dec). "18 Biblioteca.mp4" is in the project files.
-- NEXT: Xer's word on the clip; then, on the coordinator's word, join main (with M-131's race in it, and M-128's repair of the steps back), check, bots once more, main.
+- 27 Dec, from the coordinator: Xer turned down the short struggle (bodies side by side, frozen while the ring closes) and wants slow motion there. M-128 builds it as a shared part of the moment machine and restages the struggle. Here: no slow motion of our own.
+- NEXT: the code review of the repairs since 6c163183 (logs/m145/review.patch), then rest. When the coordinator sends M-128's commit: PULL at the shelf, RUN and HOLD take its slow motion over, BED takes the new struggle (the open point at the end of docs/cards/M-145-bookcase.md may go with it). At the join with main the old race of M-131 must be out of this branch; then check, bots, the checker, main on the coordinator's word.
 
 # Run (2026-12-25): M-131 the chases of act 2 · the RED DOOR is DONE, in local main (27 Dec), Xer's yes on 26 Dec ("ok 19 usa rosie"); the race is in the code but off (ACT2.plays), IN PROGRESS
 Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66) joined. Not pushed. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.

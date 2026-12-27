@@ -1,6 +1,6 @@
 // M-145: the two bodies of the scene as M-128's trial set them up (logs/m128/inpage.ts), for any of the four players. Runs in the page.
 type Any = any;
-export async function inPage({ root, scenePath, who, pullL, heave, crash, pairA, pairB }: Any) {
+export async function inPage({ root, scenePath, who, films, pullL, heave, crash, pairA, pairB }: Any) {
   const g = globalThis as Any, src = async (f: string) => (await fetch(`/@fs${root}/${f}`)).text(), pick = (t: string, re: RegExp) => [...t.matchAll(/from "([^"]+)"/g)].map((m) => m[1]).find((n) => re.test(n))!;
   const world = await src('shared/world.ts'), sr = await src('shared/sebi/rig.ts'), mv = await src('shared/characters/moves.ts');
   const THREE = await import(pick(world, /deps\/three(_webgpu|\.webgpu)?\.js|three\.module/)), { moveClips } = await import(pick(sr, /characters\/moves\.ts/)), { GLTFLoader } = await import(pick(mv, /GLTFLoader/)), { MeshoptDecoder } = await import(pick(mv, /meshopt/)), { createDriver } = await import(pick(sr, /driver\.ts/));
@@ -100,7 +100,7 @@ export async function inPage({ root, scenePath, who, pullL, heave, crash, pairA,
   // How every body stands: from the bind pose.
   for (const [rig, b] of [[g.__players.get('klax').rig, from], [pr, to]] as Any[]) { const h = rig.bones.Hips, up = h.parent; rig.root.updateWorldMatrix(true, true); const frame = rig.root.children.find((c: Any) => { let y = false; c.traverse((o: Any) => { if (o === h) y = true; }); return y; }); const pq = up.getWorldQuaternion(Q()).premultiply(frame.getWorldQuaternion(Q()).invert()); h.userData.home = pq.invert().multiply(b.q.Hips); }
   note.push(`${who}: size ${(STANDS[who].hips / STANDS.klax.hips).toFixed(3)}, hips' own turn ${(from.q.Hips.angleTo(to.q.Hips) * 57.3).toFixed(1)}`);
-  const kc = [cap('PullL', lay(pullL)), cap('Heave', lay(heave)), cap('PairB', lay(pairB)), ...await moveClips(who), ...await own(`/@fs${root}/shared/players/phone/${who}.glb`)];
+  const kc = [cap('PullL', lay(pullL)), cap('Heave', lay(heave)), cap('PairB', lay(pairB)), ...films ? await own(`/@fs${root}/${films}/${who}.glb`) : [], ...await moveClips(who), ...await own(`/@fs${root}/shared/players/phone/${who}.glb`)];
   const pf = pr.root.children.find((c: Any) => { let y = false; c.traverse((o: Any) => { if (o.isBone) y = true; }); return y; }), lightK = pr.light.at.bind(pr.light);
   const K = await make(pr, pf, pr.bones, pr.settle, kc, () => { pr.update = () => {}; pr.paint = () => {}; pr.light.at = () => {}; pr.ground && (pr.ground.visible = false); });
   const S0 = g.__sebi, sg = S0.rig, sf = sg.root.children.find((c: Any) => { let y = false; c.traverse((o: Any) => { if (o.isBone) y = true; }); return y; }) ?? sg.root, lightS = sg.light.at.bind(sg.light); sg.possess(true);

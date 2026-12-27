@@ -1,15 +1,15 @@
 // M-145: what is baked, in the page: every part of the chase drawn picture by picture, and both bodies read off it.
 type Any = any;
 export async function bake({ fps }: Any) {
-  const g = globalThis as Any, { none, shots, miss, heave, ramp, lerp, S, K, swing, open0, tilt } = g.__b, FPS = fps;
+  const g = globalThis as Any, { none, shots, miss, slipped, ramp, lerp, S, K, swing, open0, tilt } = g.__b, FPS = fps;
   // What pull each miss was at: seconds of the film where the ring was, and where that pull begins again.
   const HIT = [.75, 1.6, 2.45], FROM = [0, 1.05, 1.85];
   const tiltAt = (t: number) => 5.5 * ramp(t, .75, 1) - 3 * ramp(t, 1.05, 1.4) + 7.5 * ramp(t, 1.6, 1.9) - 1.5 * ramp(t, 1.95, 2.3) + 9 * ramp(t, 2.45, 2.75);
-  const slip = (n: number) => (u: number) => { const back = ramp(u, .12, .78), f = lerp(HIT[n], FROM[n], back), grip = 1 - ramp(u, .02, .16) + ramp(u, .4, .68); tilt(lerp(tiltAt(HIT[n]), tiltAt(FROM[n]), ramp(u, .05, .3))); heave(.55 + f * .84, grip, .13 * ramp(u, .05, .25) * (1 - ramp(u, .35, .68)), 1); K.light(2.8, 9.9); K.done(); };
+  const slip = (n: number) => (u: number) => { tilt(lerp(tiltAt(HIT[n]), tiltAt(FROM[n]), ramp(u, .05, .3))); slipped(n, u); K.light(2.7, 9.8); K.done(); };
   const shot = (i: number) => shots[i][2];
   // [name, seconds, draw, whose, where their clip's 0 is: x, z, heading]
   const items: [string, number, (t: number) => void, string, [number, number, number]][] = [
-    ['Hall', 3.1, shot(0), 'KS', [5.9, 6, 0]], ['In', 4.6, shot(1), 'KS', [4, 10, 0]], ['Pull', 3.22, shot(2), 'KS', [4, 10, 0]],
+    ['Hall', 2.4, shot(0), 'KS', [5.9, 6, 0]], ['In', 4.6, shot(1), 'KS', [4, 10, 0]], ['Pull', 3.22, shot(2), 'KS', [4, 10, 0]],
     ['Slip1', .8, slip(0), 'K', [4, 10, 0]], ['Slip2', .8, slip(1), 'K', [4, 10, 0]], ['Slip3', .8, slip(2), 'K', [4, 10, 0]],
     ['Falls', 2, shot(3), 'KS', [4, 10, 0]], ['Out', 3.9, shot(4), 'KS', [5, 10, 0]], ['Shut', 3.5, shot(5), 'KS', [5, 10, 0]],
     ['Drag', 1.6, (t) => { miss(1.4 + t); }, 'KS', [4, 10, 0]],

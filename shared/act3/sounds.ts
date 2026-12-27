@@ -32,8 +32,9 @@ export function chaseSounds(it: ChaseView, tick: number, prior: ChaseView | unde
     if (!part.startsWith('pull')) add(hit ? 'clothesDrop' : 'dropThud', .9, FLOOR);
     else if (hit) { add('drawerOpen', 1, CASE); add('cupboardClose', .6, CASE); } else { add('cupboardClose', .8, CASE); add('clothesDrop', .8, CASE); }
   };
-  for (const mark of it.marks ?? []) { const hit = told(it, tick, mark.at); if (hit !== undefined && !(same && told(prior, was, mark.at) !== undefined)) press(it.part, hit); }
-  if (prior && !same && prior.part.startsWith('pull')) for (const mark of prior.marks ?? []) if (told(prior, was, mark.at) === undefined) press(prior.part, !(it.part.startsWith('slip') || it.end && !it.end.won));
+  // (By its place in the part: while the scene waits for a phone, all of its ticks move on.)
+  for (const mark of it.marks ?? []) { const hit = told(it, tick, mark.at); if (hit !== undefined && !(same && told(prior, was, mark.at - it.at + prior.at) !== undefined)) press(it.part, hit); }
+  if (prior && !same) prior.marks?.forEach((mark, i) => { if (told(prior, was, mark.at) !== undefined) return; const hit = it.before?.[i]?.hit ?? (prior.part.startsWith('pull') ? !(it.part.startsWith('slip') || it.end && !it.end.won) : undefined); if (hit !== undefined) press(prior.part, hit); });
   // Let go of the handle: he has it open a little again.
   if (same && it.part === 'shut' && it.closer > prior.closer) { add('doorShove', 1, LEAF); add('drawerOpen', .8, LEAF); }
   if (HEART.test(it.part) && Math.floor(has / HZ) !== Math.floor(had / HZ)) add('heartbeat', .8, CASE);

@@ -41,17 +41,17 @@ const CAUGHT: Eye = { feed: 'gaming', at: [2.3, 1.92, 10.3], to: [3.1, 1.27, 9.3
 const IN = { x: 5.92, z: 9.3 }, CASE = { x: 3.6, z: 9.1 }, DOOR = { x: 5.25, z: 9.7 };
 
 export const BOOKCASE: Scene = { room: 'gaming', you: { x: 5.86, z: 6.1, yaw: Math.PI }, him: { x: 5.74, z: 3.95, yaw: Math.PI }, parts: {
-  hall: { you: { legs: [[1.35, 5.86, 7.92], [1.85, 5.87, 9.07], [2.2, 5.92, 10.1]] }, him: { legs: [[1.3, 5.74, 3.97], [2, 5.76, 5.3], [3.1, 5.84, 8.6]] } },
-  in: { you: { legs: [[0, 5, 9.75], [.75, 2.95, 10.2], [1.15, 2.7, 10.2]], look: IN }, him: { legs: [[0, 5.95, 7], [1.15, 5.93, 8.2]] } },
+  hall: { you: { legs: [[0, 5.86, 7.05], [.6, 5.86, 7.86], [1, 5.87, 9.45], [1.3, 5.92, 10.1]] }, him: { legs: [[.6, 5.74, 3.97], [1.3, 5.76, 5.3], [2.4, 5.84, 8.6]] } },
+  in: { you: { legs: [[0, 5.6, 9.68], [.35, 4.55, 9.86], [.7, 3.57, 10.04], [1.15, 2.8, 10.18]], look: IN }, him: { legs: [[0, 5.95, 7], [1.15, 5.93, 8.2]] } },
   where: { you: { look: IN }, him: { legs: [[2.85, 5.92, 9.3]] } },
-  pull1: { you: { legs: [[.1, 2.72, 9.72]], look: CASE }, him: { legs: [[1.1, 5.2, 9.82]] } },
+  pull1: { you: { legs: [[.1, 2.89, 9.75]], look: CASE }, him: { legs: [[1.1, 5.2, 9.82]] } },
   slip1: { you: { look: CASE }, him: { legs: [[.8, 4.95, 9.92]] } },
   pull2: { you: { look: CASE }, him: { legs: [[1.1, 4.55, 10]] } },
   slip2: { you: { look: CASE }, him: { legs: [[.8, 4.4, 10.03]] } },
   pull3: { you: { look: CASE }, him: { legs: [[1.6, 4, 10.2]] } },
   slip3: { you: { look: CASE }, him: { legs: [[.8, 4.15, 10.05]] } },
   falls: { you: { legs: [[.1, 2.3, 9.72]], look: { x: 3.9, z: 10.5 } }, him: { legs: [[.3, 3.9, 10.45]] } },
-  out: { you: { legs: [[0, 4.55, 10.05], [.8, 5.74, 9.72], [.85, 5.84, 9.7]] }, him: {} },
+  out: { you: { legs: [[0, 4.64, 10], [.3, 5.24, 9.85], [.6, 5.61, 9.76], [.85, 5.8, 9.71]] }, him: {} },
   door: { you: { legs: [[.15, 5.84, 9.7]], look: DOOR }, him: {} },
   shut: { you: { legs: [[0, 5.84, 9.7]], look: DOOR }, him: { legs: [[1.1, 4.55, 9.95]], look: DOOR } },
   closed: { you: { look: DOOR }, him: { look: DOOR } },
@@ -64,10 +64,10 @@ export const BOOKCASE: Scene = { room: 'gaming', you: { x: 5.86, z: 6.1, yaw: Ma
   hauls: hauledOff(HAULED.hauls), grabbed: hauledOff(HAULED.grabbed), torn: hauledOff(HAULED.torn),
 } };
 
-/** The camera at the case creeps in heave by heave (`k`, 0 to 1), one shot for all of them. */
+/** The camera at the case, beside them: their hands and arms on it, him between it and the door. It creeps in heave by heave (`k`, 0 to 1), one shot for all of them. */
 const heaves = (k: number, to = k): Eye => {
-  const at = (u: number): [number, number, number] => [2.35 + .05 * u, 1.38 - .08 * u, 11.75 - .15 * u], look = (u: number): [number, number, number] => [3.45 - .15 * u, 1.02 - .02 * u, 9.5 + .05 * u];
-  return { feed: 'gaming', key: 'heaves', at: at(k), to: look(k), fov: 60 - 5 * k, end: { over: 1.1, at: at(to), to: look(to), fov: 60 - 5 * to } };
+  const at = (u: number): [number, number, number] => [4.4 - .05 * u, 1.5 - .05 * u, 11.5 - .1 * u], look = (u: number): [number, number, number] => [3.4 - .12 * u, 1, 9.6 + .05 * u];
+  return { feed: 'gaming', key: 'heaves', at: at(k), to: look(k), fov: 62 - 5 * k, end: { over: 1.1, at: at(to), to: look(to), fov: 62 - 5 * to } };
 };
 const where = (gone: number): Eye => ({ feed: 'gaming', at: [2.05, 1.52, 11.35], to: [4.42, .84, 10.22], fov: 73, gone, end: { after: .6, over: 3.4, at: [2.05, 1.5, 11.12], to: [4.45, .86, 10.26], fov: 68 } });
 const out = (gone: number): Eye => ({ feed: 'hall', at: [5.96, 1.5, 8.35], to: [5.46, 1.15, 9.9], fov: 66, gone, end: { after: .4, over: 2.9, at: [5.96, 1.48, 8.5], to: [5.5, 1.22, 9.9], fov: 58 } });
@@ -79,7 +79,7 @@ const grip: Eye = { feed: 'gaming', at: [3.3, 1.42, 11.85], to: [3.3, 1.18, 10.3
 const CORRIDOR: Eye = { feed: 'hall', at: [5.45, 1.5, 4.95], to: [5.95, 1.1, 8.5], fov: 50 };
 
 export const BOOKCASE_EYES: Record<string, (who: Character) => Eye> = {
-  hall: () => ({ feed: 'hall', at: [5.62, 1.12, 10.05], to: [5.95, 1.2, 6], fov: 58, end: { over: 2.6, to: [5.9, 1.25, 6], fov: 50 } }),
+  hall: () => ({ feed: 'hall', at: [5.62, 1.12, 10.05], to: [5.95, 1.2, 6], fov: 58, gone: .7, end: { over: 2.6, to: [5.9, 1.25, 6], fov: 50 } }),
   in: () => where(0), where: () => where(1.15),
   pull1: () => heaves(0, .3), slip1: () => heaves(.3), pull2: () => heaves(.3, .6), slip2: () => heaves(.6), pull3: () => heaves(.6, 1), slip3: () => heaves(1),
   // It lands: the floor shakes.
@@ -89,7 +89,7 @@ export const BOOKCASE_EYES: Record<string, (who: Character) => Eye> = {
   dive: () => ({ feed: 'gaming', at: [4.55, 1.05, 10.45], to: [2.9, .6, 10.6], fov: 60 }),
   // It is pulled along as his hand shuts.
   under: () => ({ ...LOW, end: { after: 1.5, over: .6, to: [2.917, .4, 10.22], fov: 68 }, pulled: { after: 3, over: .4, by: [-.03, .06, -.2] } }),
-  gripped: () => grip, loose: () => ({ ...grip, gone: 2.9 }), hauled: () => grip,
+  gripped: () => grip, loose: () => ({ ...grip, gone: 2.9 }), hauled: () => ({ ...grip, gone: 2.9 }),
   flee: () => ({ ...CORRIDOR, end: { after: 1.45, over: .8, to: [7.4, 1.15, 5.9], fov: 58 } }),
   gone: () => ({ ...CORRIDOR, to: [7.4, 1.15, 5.9], fov: 58, end: { after: .2, over: .8, to: [6.1, 1.35, 7], fov: 50 } }),
   // Over their shoulder, on the arm that hangs on to the case, from the side his fingers close on.
