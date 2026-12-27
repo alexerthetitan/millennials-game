@@ -25,10 +25,10 @@ const OVER = .2;
 const LANDS = 5.04, PAST = 1.6;
 /** On the scene's clock: his fingers close, and the heel has knocked them off. */
 const SHUTS = [-.02, .14] as const, OPENS = [5.12, 5.36] as const;
-/** His elbow: up and to the kitchen's side while he lies; once he stands and hauls, out to his own right. (The other way his shoulder would have to turn too far, and the arm flips.) */
-const ELBOW = [.5, .7, 0] as const, HAULS = [-1, 0, 0] as const, RISES = [5.7, 6.2] as const;
+/** His elbow: down while he lies and reaches, the arm nearly straight (up and inward, as it was, it looks broken); once he stands and hauls, out to his own right. */
+const ELBOW = [-.35, -1, -.15] as const, HAULS = [-1, 0, 0] as const, RISES = [5.7, 6.2] as const;
 /** The thermostat: it slips from their hand as they land, lies there (the scene's metres), and goes along the floor or under them. */
-const DROPS = [.2, .5] as const, LIES = { x: 0, z: 1.75 }, PUSH = [3.51, 3.71] as const;
+const DROPS = [.2, .5] as const, LIES = { x: .12, z: 1.75 }, PUSH = [3.51, 3.71] as const;
 
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
 /** Two clips of the same bones as one: `share` of the second, each at its own second. */
@@ -76,9 +76,9 @@ export function createAnkleBodies(clip: (who: Catcher, name: string) => SlapClip
   };
 }
 
-function elbowAt(g: number, part: string): [number, number, number] {
+export function elbowAt(g: number, part: string): [number, number, number] {
   const k = part === 'drag' ? smooth((g - RISES[0]) / (RISES[1] - RISES[0])) : 0;
-  return [ELBOW[0] + (HAULS[0] - ELBOW[0]) * k, ELBOW[1] + (HAULS[1] - ELBOW[1]) * k, ELBOW[2]];
+  return [ELBOW[0] + (HAULS[0] - ELBOW[0]) * k, ELBOW[1] + (HAULS[1] - ELBOW[1]) * k, ELBOW[2] + (HAULS[2] - ELBOW[2]) * k];
 }
 
 function statAt(g: number, part: string, threw: boolean): Stat {

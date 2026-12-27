@@ -1720,6 +1720,6 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 
 ## M-165, held by the ankle: a sketch (2026-12-27)
 - The simplest reading: one choice (THROW or KEEP the thermostat), one press (KICK). A missed kick kills at once; the choice itself never does, and no answer keeps the thermostat.
-- He holds the right ankle from the inner side, fingers over the outer edge, elbow up. The trouser leg is gathered in his fist, for as long as he holds it.
+- He holds the right ankle from the inner side, fingers over the outer edge, elbow DOWN and the arm nearly straight (Xer, 27 Dec: with the elbow up it looked broken). For that the held leg lies at a slant and his shoulder further to the side. The trouser leg is gathered in his fist, for as long as he holds it.
 - It lies in the entrance hall just before the front door, both turned 7 degrees, or they do not fit beside each other.
 - Nothing in a game begins it before Xer has said yes to the idea.

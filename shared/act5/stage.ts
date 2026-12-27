@@ -5,7 +5,7 @@ import type { RoomId } from '../level/apartment.ts';
 import type { Act5Chase } from './chases.ts';
 
 /** On the floor of the hall outside the bathroom, its widest and emptiest stretch: they run out of the bathroom's door, straight on. */
-export const ANKLE = { x: 5.7, z: 6.78, yaw: Math.PI } as const;
+export const ANKLE = { x: 5.58, z: 6.78, yaw: Math.PI } as const;
 /** Where the server has them meanwhile. */
 export const PLACES = { you: { x: 5.9, z: 7.5, yaw: Math.PI }, him: { x: 6.1, z: 5.7, yaw: Math.PI } } as const;
 export const act5 = (it: Pick<ChaseView, 'id'>): it is ChaseView & { id: Act5Chase } => it.id === 'ankle';
@@ -24,7 +24,7 @@ const EYES: Record<string, Eye> = {
   throw: { key: 'door', at: [5.59, .3, 9.60], to: [5.92, .3, 7.73], fov: 42 },
   keep: { key: 'door', at: [5.59, .3, 9.60], to: [5.92, .3, 7.73], fov: 42 },
   // His hand on it, from above and behind (lower, the shoe hides the fingers and one looks up into the shirt); the heel comes down across the picture.
-  kick: { key: 'hand', at: [5.55, 1, 6.17], to: [5.86, .17, 6.90], fov: 42, end: { over: 1.2, to: [5.87, .15, 6.87], fov: 35 } },
+  kick: { key: 'hand', at: [5.55, 1, 6.17], to: [5.86, .17, 6.90], fov: 42, end: { over: 1.2, to: [5.84, .15, 6.85], fov: 38 } },
   free: { key: 'door:free', at: [5.40, .42, 9.83], to: [5.96, .4, 7.43], fov: 46, end: { after: .9, over: .6, to: [5.96, .95, 7.43], fov: 52 } },
   drag: { key: 'door:drag', at: LOW, to: [5.96, .42, 7.23], fov: 46, end: { after: .8, over: 1.4, to: [6.06, .7, 6.34], fov: 46 } },
 };

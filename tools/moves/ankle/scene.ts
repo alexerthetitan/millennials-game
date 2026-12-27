@@ -46,9 +46,11 @@ const ARM = (() => { S.reset(); S.root.updateMatrixWorld(true); return pos(S, 'R
 const HAUL = 1.45, STAND = 1.45;
 /** How straight the held leg is as he lies; radians the foot is stretched there. */
 const STRETCHED = .98, TIGHT = .992, TOES = .75;
+/** The leg swings out to their right as they fall, metres: at a slant to it his arm can be nearly straight, elbow down, and the hand still comes across the shin. */
+const SWINGS = .12;
 /** The held ankle. */
 export function ankle(g: number, r: Route): THREE.Vector3 {
-  const down = sm(g / .4), p = V(0, mixn(.2, .115, down), .3 * (1 - (1 - clamp(g / .55)) ** 2));
+  const down = sm(g / .4), p = V(SWINGS * (1 - sm(g / .45)), mixn(.2, .115, down), .3 * (1 - (1 - clamp(g / .55)) ** 2));
   // He pulls at it: in the hold twice, once more before the kick.
   for (const [t, by] of [[1.2, .1], [1.65, .07], [4.5, .09]]) p.z -= by * sm((g - t) / .22);
   p.z -= .045 * pulls(g, r);
@@ -59,7 +61,7 @@ export function ankle(g: number, r: Route): THREE.Vector3 {
 const pulled = (e: number) => { const t = Math.max(0, e - STAND) * HAUL, c = take(S, 'Haul', Math.min(t, 7.7)).h, o = take(S, 'Haul', 0).h; return Math.max(0, o.z - c.z) + .12 * sm((e - 1.1) / .4); };
 
 /** How far fingertips and elbows go to either side, the scene's metres: the hall is 1.36 m wide there. */
-const WALLS = [-.36, .82] as const;
+const WALLS = [-.24, .94] as const;
 /** Fingers and elbows out of the walls, and the hands off the face: the filmed man had room, and no thermostat to fall over. */
 function tidy(face: number) {
   for (const s of ['Left', 'Right']) {
@@ -75,10 +77,10 @@ export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; /** 0 t
   const a = ankle(g, r), e = g - T.strike, free = r.end === 'free' && e > .1;
   let p: P, hold = sm(g / .06 + 1), sends = 0, low: 'lift' | 'free' = 'lift';
   const sprint = (t: number) => take(A, 'Sprint', .36 * LA / .433 + t, true);
-  if (g <= 0) { p = sprint(g); put(A, p); const f = pos(A, 'RightFoot'); const o = take(A, 'Sprint', .36 * LA / .433, true); put(A, o); const f0 = pos(A, 'RightFoot'); p = at(p, p.h.clone().add(V(-f0.x, 0, -f0.z + VA * g))); return { p, low: 'free', after() {} }; }
+  if (g <= 0) { p = sprint(g); put(A, p); const f = pos(A, 'RightFoot'); const o = take(A, 'Sprint', .36 * LA / .433, true); put(A, o); const f0 = pos(A, 'RightFoot'); p = at(p, p.h.clone().add(V(SWINGS - f0.x, 0, -f0.z + VA * g))); return { p, low: 'free', after() {} }; }
   // Falling: his upper body as filmed, pitched so that the held foot is where it is; the hips go round the ankle and down.
   const flop = (t: number) => { const q = take(A, 'Flop', t); return spun(q, Y, -heading(A, take(A, 'Flop', 2.2))); };
-  const y = Math.max(.13, .88 - .5 * 9 * g * g * .95), dz = Math.sqrt(Math.max(.05, (LEG * .97) ** 2 - (y - a.y) ** 2)), HX = .16;
+  const y = Math.max(.13, .88 - .5 * 9 * g * g * .95), dz = Math.sqrt(Math.max(.05, (LEG * .97) ** 2 - (y - a.y) ** 2)), HX = .28;
   const fall = () => { const q = flop(mixn(1.42, 1.72, sm(g / .4))), pitch = -.75 * (1 - sm((g - .05) / .36)); return at(spun(q, X, pitch), V(HX, y, a.z + mixn(.38, dz, sm(g / .25)))); };
   const lie = (t: number) => { const q = take(A, 'Rise', t); return at(q, V(HX + q.h.x, .13 + Math.max(0, q.h.y - .06), a.z + LEG * STRETCHED + q.h.z)); };
   if (g < .42) { p = mix(sprint(g * .6), fall(), sm(g / .16)); p.h = fall().h; }
@@ -126,23 +128,25 @@ export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; /** 0 t
     }
     // Kept: his right hand on the thermostat, and in with it (its way: statAt in shared/act5/ankle.ts).
     const u = g - T.act, has = r.way === 'keep' ? sm(u / .28) * (1 - sm((u - .75) / .3)) : 0, k = sm((g - 3.35) / .4);
-    if (has > 0) reach(A, arm('Right'), V(-.04 + .02 * k, .12, 1.61 - .5 * k), has, V(-1, .5, -.3), .6 * has);
+    if (has > 0) reach(A, arm('Right'), V(.08 + .02 * k, .12, 1.61 - .5 * k), has, V(-1, .5, -.3), .6 * has);
     if (g > 0) tidy(Math.max(sm((g - .1) / .15) * (1 - sm((g - 1) / .4)), r.end === 'drag' ? sm((e - .5) / .5) : 0));
   } };
 }
 /** His wrist beside the ankle: he reaches across from the inner side, the palm on the back of it, the fingers over the outer edge, the thumb inside. */
 const E = (k: string, v: number) => +(process.env[k] ?? v);
-export const WRIST = V(E('WX', .088), E('WY', .078), E('WZ', .008)), SIDE = E('SIDE', .4), DIST = E('DIST', .4);
+export const WRIST = V(E('WX', .088), E('WY', .078), E('WZ', .008)), SIDE = E('SIDE', .5), DIST = E('DIST', .395);
+/** His elbow, as elbowAt in shared/act5/ankle.ts has it: down as he lies and reaches (up or inward it looks broken: Xer, 27 Dec), out to his right as he stands. */
+const DOWN = V(E('PX', -.35), E('PY', -1), E('PZ', -.15));
 export function sebi(g: number, r: Route): { p: P; low: 'lift' | 'free'; after: () => void } {
   const a = ankle(g, r), w = a.clone().add(WRIST), e = g - T.strike, free = r.end === 'free' && e > .1, LEAPS = .36, RATE = 1.35, FROM = .18, off = -.12 - (LEAPS - FROM) / RATE, KEEPS = 4.4, FLY = 5;
   const leapAt = (t: number) => take(S, 'Leap', t); put(S, leapAt(LEAPS)); const s0 = pos(S, 'RightUpperArm'), base = V(SIDE - s0.x, 0, -.96 - s0.z), back = (at: number) => KEEPS * Math.min(0, at + .12);
   const leapNow = (at: number) => { const l = leapAt(FROM + (at - off) * RATE); return at === at ? { q: l.q, h: l.h.clone().add(V(base.x, 0, base.z + back(at))) } : l; };
   // His arm goes out for it while he still runs.
-  const comes = () => { reach(S, arm('Right'), ankle(0, r).add(WRIST), .5 * sm((g + .52) / .42), V(E('PX', .6), E('PY', 1), 0), sm((g + .52) / .42)); };
+  const comes = () => { reach(S, arm('Right'), ankle(0, r).add(WRIST), .5 * sm((g + .52) / .42), DOWN, sm((g + .52) / .42)); };
   if (g < off + .1) { const from = leapNow(off).h, q = take(S, 'Sprint', (g - off) + .1, true), run = at(q, V(from.x, q.h.y, from.z + (g - off) * VS)); return { p: g < off ? run : mix(run, leapNow(g), sm((g - off) / .1)), low: 'free', after() { if (g > -.52) comes(); } }; }
   // Down on his chest behind them, a little to his right, the left arm under him.
-  const YAW = E('YAW', -.12), prone = (t: number, dist: number) => { const q = spun(take(S, 'Rise', t), Y, YAW); put(S, at(q, V(0, .14 + Math.max(0, q.h.y - .06), 0))); const s = pos(S, 'RightUpperArm'); return at(q, V(w.x + SIDE - WRIST.x - s.x, .14 + Math.max(0, q.h.y - .06), w.z - dist - s.z)); };
-  let p: P, share = 1, low: 'lift' | 'free' = 'lift', elbow = V(E('PX', .6), E('PY', 1), E('PZ', 0));
+  const YAW = E('YAW', -.12), prone = (t: number, dist: number) => { const q = spun(take(S, 'Rise', t), Y, YAW); put(S, at(q, V(0, .14 + Math.max(0, q.h.y - .06), 0))); const s = pos(S, 'RightUpperArm'); return at(q, V(SIDE - s.x, .14 + Math.max(0, q.h.y - .06), w.z - dist - s.z)); };
+  let p: P, share = 1, low: 'lift' | 'free' = 'lift', elbow = DOWN;
   // Off his feet with the arm out before him, down on his chest as he has them.
   const air = g + .12, fly = air < 0 ? leapNow(g) : (() => { const l = leapAt(LEAPS + .06 * sm(air / .2)); return at(l, leapAt(LEAPS).h.add(V(base.x, 0, base.z))); })();
   const crawl = 1 + .42 * sm((g - .9) / .95) - .14 * pulls(g, r, -.1)
@@ -153,13 +157,13 @@ export function sebi(g: number, r: Route): { p: P; low: 'lift' | 'free'; after: 
   if (free) { share = 1 - sm((e - .1) / .12); }
   if (r.end === 'drag' && e > .2) {
     // Up on his feet with the ankle in his hand, and backwards with it.
-    const t = crawl + (3.35 - crawl) * sm((e - .2) / 1.3), q = prone(Math.min(t, 3.35), DIST), up = sm((e - .75) / .75), c = take(S, 'Haul', Math.max(0, e - STAND) * HAUL), o = take(S, 'Haul', 0);
+    const t = crawl + (3.35 - crawl) * sm((e - .2) / 1.3), q = prone(Math.min(t, 3.35), DIST - .045 * sm((e - .3) / .45)), up = sm((e - .75) / .75), c = take(S, 'Haul', Math.max(0, e - STAND) * HAUL), o = take(S, 'Haul', 0);
     put(S, c); let bow = 0; for (; bow < 1 && pos(S, 'RightUpperArm').y - w.y > E('HIGH', .42); bow += .04) for (const b of ['Spine', 'Chest', 'UpperChest']) { const k = S.bones[b], u = k.parent.getWorldQuaternion(Q()); k.quaternion.premultiply(u.clone().invert().multiply(Q().setFromAxisAngle(X, .04 / 3)).multiply(u)); k.updateWorldMatrix(false, true); }
     c.q = read(S).q; const s = pos(S, 'RightUpperArm'), stand = at(c, V(w.x + E('SIDE2', .27) - WRIST.x - (s.x - c.h.x), c.h.y, w.z - E('BACK', 0) - (s.z - c.h.z)));
-    p = mix(q, stand, up); elbow = V(E('QX', .5), E('QY', .5), E('QZ', 0)); if (up > .5) low = 'free';
+    p = mix(q, stand, up); elbow = DOWN.clone().lerp(V(-1), sm((g - 5.7) / .5)); if (up > .5) low = 'free';
   }
   return { p, low, after() {
-    if (r.end === 'drag' && e > .2) for (let k = 0; k < 40 && pos(S, 'RightUpperArm').distanceTo(w) > ARM * .97; k++) for (const b of ['Spine', 'Chest', 'UpperChest']) twist(S, b, .012);
+    if (r.end === 'drag' && e > .2) for (let k = 0; k < 40 && pos(S, 'RightUpperArm').distanceTo(w) > ARM * mixn(1.2, .97, sm((e - .7) / .3)); k++) for (const b of ['Spine', 'Chest', 'UpperChest']) twist(S, b, .012);
     if (share > 0 && !free) reach(S, arm('Right'), w, share, elbow, 1);
     // Bent over and hauling, the free arm hangs clear of his belly: the film's man stood straighter.
     if (r.end === 'drag' && e > .3) {
@@ -167,8 +171,13 @@ export function sebi(g: number, r: Route): { p: P; low: 'lift' | 'free'; after: 
       for (const [t, wide] of [[pos(S, 'LeftMiddleDistal'), .24], [hand, .25], [hand.clone().lerp(el, .5), .25]] as const) { const d = t.clone().sub(lo), al = clamp(d.dot(ax), 0, len); d.addScaledVector(ax, -al); const gap = wide - d.length(); if (gap > far) { far = gap; way.copy(d).normalize(); } }
       if (far > 0) { way.x += .7; way.normalize(); reach(S, arm('Left'), hand.addScaledVector(way, far * 1.4 * sm((e - .3) / .4)), 1, V(1, .1, -.2), .4 * sm((e - .3) / .6)); }
     }
-    // Hit: the hand flies open and back, then he lies there with it.
-    if (free) { const off = sm((e - .1) / .22), k = 1 - .6 * sm((e - .5) / .6); reach(S, arm('Right'), w.clone().add(V(.1 * off, .12 * Math.sin(Math.PI * off) - .02 * off, -.2 * off)), k, elbow, k); }
+    // Hit: the hand flies open and off to his right, the arm nearly straight, then he lies there with it.
+    // By way of the hold: from the film's own bent arm straight to there the forearm would turn right round.
+    if (free) {
+      const off = sm((e - .1) / .2), k = 1 - .1 * sm((e - .5) / .6), film = arm('Right').map((b) => S.bones[b].quaternion.clone());
+      reach(S, arm('Right'), w, 1, elbow, 1); reach(S, arm('Right'), w.clone().add(V(-.06 * off, .05 * Math.sin(Math.PI * off) - .1 * off, -.13 * off)), 1, elbow, 1);
+      arm('Right').forEach((b, i) => { const { quaternion } = S.bones[b]; if (i < 2) quaternion.copy(film[i].slerp(quaternion, k)); }); S.root.updateMatrixWorld(true);
+    }
   } };
 }
 const ARMS = /Arm|Hand|Thumb|Index|Middle|Ring|Little/, lists = new Map<any, { own: number[]; Left: number[]; Right: number[] }>();
