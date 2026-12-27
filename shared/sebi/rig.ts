@@ -56,7 +56,7 @@ export interface SebiLook {
   /** M-140: the film of the ear in his hand (cuff.ts). */
   strip?: boolean;
   listen?: boolean;
-  /** M-131: he goes on talking, but not with his hands: they belong to a chase. M-145: nor does he hang his head in it, wherever he stands still. */
+  /** M-131: he goes on talking, but not with his hands: they belong to a chase. M-145: nor does he hang his head or feel his way in it: he sees them. */
   handsBusy?: boolean;
   /** Upside down on the ceiling (M-029): his face turns up to the lens. */
   ceiling: boolean;
@@ -307,7 +307,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     const v = look.speed, was = gait, lost = look.possessed && !look.ceiling && !look.handsBusy;
     if (v < .15) return Math.abs(setoff.turn) > 1.2 ? (setoff.turn > 0 ? 'TurnLeft' : 'TurnRight') : lost && actions.has('PossessedIdle') ? 'PossessedIdle' : 'Idle01';
     // M-067: the slow walks, as far as their own speed goes; above it his own as ever.
-    const slow = look.carry ? 'WalkCarry' : lost ? 'Possessed' : look.search ? 'Search' : undefined;
+    const slow = look.carry ? 'WalkCarry' : lost ? 'Possessed' : look.search && !look.handsBusy ? 'Search' : undefined;
     if (slow && v < Math.min(slow === 'Possessed' ? 1.2 : 1, upTo(slow)) - (was === slow ? 0 : .1)) return slow;
     const run = RUN_FROM + (was === 'Run' || was === 'Sprint' ? -HYST : HYST);
     const sprint = SPRINT_FROM + (was === 'Sprint' ? -HYST : HYST);
