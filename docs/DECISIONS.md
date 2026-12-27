@@ -1736,6 +1736,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **Their clips lie in the carry's file** (`shared/players/carry`), which is only read with the catches; `pack.mjs` writes that file anew, so `struggle.mjs` runs after it.
 - **The limit for a player's movement file is 830 kB, was 820** (tests/m067-moves.test.ts): `Tug` (this card) and `Reel` (M-115a) came together at the join, Rada's file is 823 kB.
 - The arm staging (`shared/players/struggling.ts`, `shared/level/struggle.ts`) stays only for the bookcase, until M-145 has moved to the shoulder there.
+- **Sebi's face on the TV (27 Dec, night).** It was dark because the film camera's lamp (M-115a) never lit this scene: in the living room the night light of Proprietara's evening (M-119, `showRoom` in `shared/world.ts`) came after it and replaced it, in every filmed picture. A film camera at night now keeps its own lamp there. With it his face reads when he staggers, at the lamp's normal strength and side; stronger (1.6), further aside (2 m) and paler skin were tried on the same pictures and added nothing. Act 2's filmed scenes in the living room still get the night light: they were judged with it.
 
 ## M-149 (2026-12-27): surfaces that look real up close
 - **Everything is made in the page** (shared/level/surfaces.ts): three small tileable pictures and one map of the flat from above for the wear. No downloads, no new licences.

@@ -1027,7 +1027,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (shot && WET.value) lamp.film(shot, failing); else if (bearer) lamp.torch(bearer, failing, fine);
     // M-115b: a ghost's phone at the door has no film light: a lamp of its own.
     if (!shot && last?.moment?.kind === 'door' && eye && id === 'sebi') doorLamp();
-    if (security && eye && id === 'living' && stairs) lamp.night(stairs.parlour.torch, stairs.parlour.candle.at, stairs.parlour.candle.level);
+    // (Her evening's light, not a film camera's at night: that one has its own.)
+    if (security && eye && id === 'living' && stairs && !(shot && WET.value)) lamp.night(stairs.parlour.torch, stairs.parlour.candle.at, stairs.parlour.candle.level);
     // Only what stands in the lit room casts (walls do not stop the key light).
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === id));
     if (red) lamp.caster(red.thermostat, propRoom === id);
