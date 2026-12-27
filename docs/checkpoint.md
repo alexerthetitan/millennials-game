@@ -1,8 +1,13 @@
-# Run (2026-12-27): M-172 her TV's sound keeps up without starting again · waits for the merge
+# Run (2026-12-27): M-175 the server's ticks keep real time · DONE, in local main (27 Dec)
+Branch card/m-139-turn31 on top of card/m-172. Choices: docs/DECISIONS.md, M-175.
+- DONE: server/ticker.ts, tests/m175-ticks.test.ts; the check gives the tests 240 s (scripts/check.ts). A real round, TV and two phone pages: 243.6 s of game in 243.6 s, M-171's song at 0.999 to 1.000 of its speed (before: 2.5 % slow, at its 3 % limit half of the time).
+- Seen once, not again: about 2 s lost in the minute after a chase, on every page at once; the song started again there. Cause not known. Open: a real phone.
+
+# Run (2026-12-27): M-172 her TV's sound keeps up without starting again · DONE, in local main (27 Dec)
 Branch card/m-172 on top of card/m-171. Choices: docs/DECISIONS.md, M-172.
 - DONE: shared/granny/show-sound.ts and pace.ts, tests/m172-show.test.ts. Nothing to be seen; not heard by a person yet.
 
-# Run (2026-12-27): M-171 the music of Proprietara's flat · waits for Xer's ear and the merge
+# Run (2026-12-27): M-171 the music of Proprietara's flat · DONE, in local main (27 Dec); Xer said yes to the piece
 Branch card/m-171 from b3bc3f67. Choices: docs/DECISIONS.md, M-171; sources: CREDITS.md.
 - DONE: the song from the first step in (shared/granny/song.ts), the chase track, tests/m171-song.test.ts. Open: a real phone, heard by a person.
 
