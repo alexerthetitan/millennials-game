@@ -13,6 +13,7 @@ import { sampleLike } from '../characters/looks.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
 import { onFloor, undersides } from '../characters/grounded.ts';
 import { likeIdle } from '../characters/stances.ts';
+import { closed } from '../characters/seam.ts';
 import { dress, type SoakedPart } from '../characters/person.ts';
 import { createSetOff } from '../characters/setoff.ts';
 import type { Standing } from '../characters/light.ts';
@@ -250,7 +251,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     const found = moving.find((c) => c.name === name);
     if (!found) continue;
     // M-138: he looks at his watch on the feet he stands on, and his own walk and turns come down to the floor.
-    const clip = name === 'IdleWatch' ? likeIdle(bones, moving.find((c) => c.name === 'Idle01'), found, 'whole') : onFloor(bones, soles, found);
+    const clip = name === 'IdleWatch' ? likeIdle(bones, moving.find((c) => c.name === 'Idle01'), found, 'whole') : closed(onFloor(bones, soles, found));
     // Only rotations below the hips (the hips' height bob stays; no root travel: he moves by the server's pose).
     const action = mixer.clipAction(clip);
     action.setEffectiveWeight(0).play();
