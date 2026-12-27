@@ -68,7 +68,7 @@ const start = performance.now();
 const checks = [
   { name: "types", run: () => runNode(["node_modules/typescript/bin/tsc", "--noEmit", "--pretty", "false"], 20_000) },
   { name: "lint", run: lint },
-  { name: "tests", run: () => runNode(["--test", "--test-reporter=spec", "tests/**/*.test.ts"], 90_000) },
+  { name: "tests", run: () => runNode(["--test", "--test-reporter=spec", "tests/**/*.test.ts"], 240_000) }, // On a calm Mac under 35 s, 143 s while other cards' runs load it (27 Dec, load 48 to 66).
 ];
 const outcomes = [];
 
