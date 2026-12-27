@@ -1574,6 +1574,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - A cut inside a part falls on a whole tick (`cutsBy`, shared/act2/stage.ts), bodies and camera together; nobody is drawn in their next place before the cut (shared/interpolation.ts).
 - When the scene is over the door they pulled shut stays shut and he takes nobody of them for 15 s.
 - BED, torn loose (27 Dec, the checker's round 3): the short struggle's own ending stumbles nearly 2 m back, and here the window is behind them: they went through its board. There is no room for those steps toward the case either, so they tear loose on the spot (`short`, as M-128 does it on little floor) and the picture cuts to the case about a second after the press (`gripped` 58 ticks instead of 66), in one steady shot. Two presses do there what takes three in the struggle: one counts as given. Their place afterwards is the free floor at the case, as before.
+- 27 Dec, after Xer saw film 18: a run is a filmed run by its own clock over its own ground, never a clip wound by metres over a short way (that looked like slow motion). The hall begins .7 s later in the film, the part is 48 ticks.
+- PULL: both hands on the front post, from a filmed pull; the camera stands beside them. The pulls run on through the rings in slow motion; the parts are 32, 28 and 37 ticks long so that each ring is where its own pull is.
 
 ## M-140 (2026-12-26): the ear catch
 - **He or the player steps into place** (server/grab.ts, up to 1 m): the pair's clips need them at .72 m to his right, so the server looks for a spot where that is free. Where none is, the old catch stays.
