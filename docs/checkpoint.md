@@ -885,5 +885,6 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - DONE: whole-body check in the real room against walls, steps, bars and each other (logs/m168/node/whole.sh); fighting while a press waits; sounds; the hand closed through the haul (2419e34a).
 - DONE: film f4 with sound, looked at; handed to the checker (`logs/m168/FOR-CHECKER.md`, weak points listed there).
 - DONE: the haul on the steps, black at the end, the head in the first shot (899fb73e), film f5 looked at.
-- NEXT: what the checker says about f5 (`logs/m168/FOR-CHECKER.md`); after that join main b3bc3f67.
+- DONE: the checker's round 1 (FAIL, six points) repaired (b76a33e1, 8adcf4a5), film f7 looked at.
+- NEXT: the checker's round 2 on f7 (`logs/m168/FOR-CHECKER.md`); after that join main b3bc3f67.
 - Not in main, not pushed.
