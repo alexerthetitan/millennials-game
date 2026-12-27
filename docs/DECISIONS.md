@@ -1699,3 +1699,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **`scripts/sim-run.ts` plays with the game's own `mercy`** (server/room.ts). `MERCY=0` is M-128's struggle. Until now the bots played with the struggle on, which the game has switched off.
 - **TV and mirror: left as they are.** Without their waits, and with somebody in Baia 2 not shutting them out, they still came 0 times in 10 rounds each with 1, 2 and 4 bots. In the flat there is hardly ever a minute without a moment between 16 °C and the climb: each catch starts it anew, then Marică's PC has its turn. Coming home from floor 23 is quiet, but that moment is Sebi's on the ceiling. A place for them needs a decision.
 - **For M-128:** with the struggle on, no catch after the first Baia 2 brings the scare of the catch (`taken()`), and each starts the minute anew: with four bots it came 0 times in 10 rounds, against 10.
+
+## M-148, light and shadows (2026-12-27)
+- Every step is a number in `shared/level/lighting.ts`: `?light=none`, `?light=-haze,-torch`. Nothing compiles when one changes.
+- **Haze by day.** M-146's window light was the same from every side, .4 for each metre before the tone, so from the window, with the eye in its brightest part, a black sofa lay in grey haze. White walls hid it. Now it depends on the way one looks, as dust does: full against the window, 4 % with the window straight behind the eye (`SHAFTS.day.away`). The moon's in act 3 is as it was: a tenth as strong, and approved.
