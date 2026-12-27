@@ -11,7 +11,7 @@ import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, personInView, targetInView } from '../shared/level/motion.ts';
 import { placeShut } from '../shared/level/places.ts';
 import { AERIAL_ID, allTargets, atAerial, chainOn, ICONS, placeOf, type ItemKind } from '../shared/level/items.ts';
-import { maySit, PCS, SEAT, seatBefore, seatById, seatInView } from '../shared/level/seats.ts';
+import { maySit, PCS, SEAT, seatBefore, seatById, seatInView, takenSeats } from '../shared/level/seats.ts';
 import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
 import { landing, maySlap, smacked } from '../shared/level/slap.ts';
@@ -78,6 +78,7 @@ import { closeGpu, failed, gpu, tooSlow } from './graphics.ts';
 import type { ThreeRenderer } from '../shared/level/model.ts';
 import { hook } from '../shared/hooks.ts';
 import { cues, draftLevel } from '../shared/cues.ts';
+import { createSaxSound } from '../shared/saxsound.ts';
 import { audio, createChase, createDraft, foley, MIX, play as sound, preload, step, upClose } from '../shared/sound.ts';
 import { air } from '../shared/level/air.ts';
 import { createHaunt } from './haunt.ts';
@@ -200,7 +201,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     onStart: (id, horror, seconds) => world.sebi?.heard(id, horror, seconds) });
   // M-085: the players' own voices, from where they stand.
   const chatter = createChatter({ positional: true, volume: 1 });
-  const chase = createChase({ mix: MIX.chasePhone }), breeze = createDraft();
+  const chase = createChase({ mix: MIX.chasePhone }), breeze = createDraft(), sax = createSaxSound(me);
   // M-090: and the edges of the screen beat red, faster as he comes closer; steady with the calm switch on.
   const chased = root.querySelector<HTMLElement>('#chased')!;
   const beating = chased.animate([{ opacity: 1 }, { opacity: .25 }, { opacity: 1 }], { duration: 1000, iterations: Infinity, easing: 'ease-in-out' });
@@ -217,7 +218,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const eerie = createHaunt(), house = createHouseSound();
   /** M-116: where this page's ear is drawn. */
   let ear = { x: 0, z: 0 };
-  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind');
+  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'skitter', 'faceRoach', 'ratRun');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
@@ -338,6 +339,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       case 'throw': return item(controls.throwIt, controls.throwItem(name), false);
       case 'pour': return item(controls.pour, controls.pourOil, false);
       case 'fuse': return item(controls.fuseIn, controls.fuse);
+      // M-126: nothing says what it does.
+      case 'play': return item(controls.use, controls.askItem(name), false);
       case 'give': return item(controls.give, controls.giveTea);
     }
   }
@@ -808,7 +811,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
   document.addEventListener('visibilitychange', reset, options);
-  function offline() { online = false; reset(); chase.set(0); breeze.set(0); eerie.rest(); edge(0); blood.clear(); fingers.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
+  function offline() { online = false; reset(); chase.set(0); breeze.set(0); sax.quiet(); eerie.rest(); edge(0); blood.clear(); fingers.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   let watered = false;
   const tap = () => { act(); pin = undefined; };
@@ -1074,6 +1077,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const { strength, beat } = chaseEdge(state, me);
     edge(strength, beat, !!state.calm);
     breeze.set(draftLevel(state, me));
+    sax.update(state, omens.muted || !!state.moment || late >= 500);
     heldBy = player.held;
     if (held !== !!player.held) root.classList.toggle('held', held = !!player.held);
     if (hidden !== player.hidden) {
@@ -1228,7 +1232,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function seating(player: { x: number; z: number }): typeof selected {
     const target = (kind: 'sit' | 'stand' | 'pc', id: string) => ({ kind, id, distance: 0, score: 0 });
     if (seat) return PCS[seat] && !latest.smashed?.includes(PCS[seat]!) && latest.sebi?.target !== me && (!latest.sebi || roomAt(latest.sebi) !== roomAt(player)) ? target('pc', 'on') : target('stand', seat);
-    const free = maySit(latest.stairs?.floor, carrying) ? seatInView(player, aim.yaw, latest.players.map((p) => p.seat)) : undefined;
+    const free = maySit(latest.stairs?.floor, carrying) ? seatInView(player, aim.yaw, takenSeats(latest.players, latest.closed)) : undefined;
     return free && target('sit', free.id);
   }
   function updateAim(player: { x: number; z: number }, now: number) {
@@ -1275,7 +1279,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (action?.kind === 'item') selected = undefined;
     // M-073: looked at straight, a chair comes before the drawer or the bed next to it.
     if (!action && !held && !ghost && !hidden && !seat && maySit(latest.stairs?.floor, carrying)) {
-      const chair = seatBefore(selected?.kind, player, faces, latest.players.map((p) => p.seat), chased);
+      const chair = seatBefore(selected?.kind, player, faces, takenSeats(latest.players, latest.closed), chased);
       if (chair) selected = { kind: 'sit', id: chair.id, distance: 0, score: 0 };
     }
     const others = selected && selected.kind !== 'drop' || held || ghost || hidden || seat ? [] : latest.players.filter((p) => p.character !== me && !p.hidden && !p.ghost);
@@ -1499,7 +1503,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       free: !taken && !black && !den.nook && !latest.paused && latest.sebi?.target !== me && !(latest.stairs?.mistake?.kind === 'lock' && latest.tick - latest.stairs.mistake.tick < RATS.darkTicks) });
     if (black) { renderer.clear(); drawn = 0; } else if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else renderer.render(world.scene, camera);
     guest?.removeFromParent();
-    if (!black) { const floor = latest.stairs?.puzzle; const act = mine ? mine.act : undefined, swung = act?.do === 'smash' ? act.tick : undefined; if (swung !== undefined && swung !== smashed) hand.strike(now); smashed = swung; hand.aimed = selected?.kind === 'ice'; hand.hold(shot || ghost || hidden || held ? undefined : hammerOf(latest.red) === me ? 'ciocan' : picked !== undefined ? pocket[picked] : floor?.kind === 'lamp' && !floor.open && floor.handle.by === me ? 'clanta' : undefined, now); }
+    if (!black) { const floor = latest.stairs?.puzzle; const act = mine ? mine.act : undefined, swung = act?.do === 'smash' ? act.tick : undefined; if (swung !== undefined && swung !== smashed) hand.strike(now); smashed = swung; hand.aimed = selected?.kind === 'ice'; hand.hold(shot || ghost || hidden || held ? undefined : hammerOf(latest.red) === me ? 'ciocan' : picked !== undefined ? pocket[picked] : floor?.kind === 'lamp' && !floor.open && floor.handle.by === me ? 'clanta' : undefined, now); hand.raise(latest.items?.tune?.by === me); }
     if (!black) hand.draw(renderer, camera, now, !!(wish.x || wish.z), latest.dark.includes(roomAt(player) ?? ''));
     if (!black) wool.draw(renderer, now);
     blood.draw(renderer, night, see);
@@ -1542,7 +1546,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     blood.dispose();
     gloom.stop();
     snatch.dispose();
-    beating.cancel(); chase.dispose(); breeze.dispose(); eerie.dispose(); house.dispose();
+    beating.cancel(); chase.dispose(); breeze.dispose(); sax.quiet(); eerie.dispose(); house.dispose();
     itself.dispose();
     fingers.clear();
     carol.dispose();

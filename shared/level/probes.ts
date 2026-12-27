@@ -9,7 +9,9 @@ import { GLOSS, fill, oldLook, TONE } from './look.ts';
 export const PROBE_HEIGHT = 1.3;
 export const PROBE_SIZE = 128;
 
-export interface ProbeBox { position: THREE.Vector3; min: THREE.Vector3; max: THREE.Vector3 }
+export interface ProbeBox { position: THREE.Vector3; min: THREE.Vector3; max: THREE.Vector3;
+  /** M-143, the cameras' mirror in the hall (`mirrorBox`): 0 in acts 1-2; in act 3 1 while its room is dark, 2 while it is lit. */
+  glass?: { value: number } }
 
 /** Probe spots moved off the area's middle: bath 2's middle is 12 cm from the shower cabin, whose wall then filled
  *  every reflection (the mirror showed one flat tan slab). x, z in metres. */
@@ -42,6 +44,15 @@ export function probeBox(room: RoomId): ProbeBox {
   return { position, min, max };
 }
 
+/** M-143, the cameras: the glass on the end of the hall's divider. In act 3 too it looks from in front of itself, and at the lit
+ *  room, as bright as the light the camera sees it by (look.ts GLASS_NIGHT): from the middle of the hall it was a black slab. */
+export function mirrorBox(room: RoomId): ProbeBox | undefined {
+  const spot = NEW_SPOT[room];
+  if (!spot || oldLook()) return undefined;
+  const { min, max } = probeBox(room);
+  return { position: new THREE.Vector3(spot[0], PROBE_HEIGHT, spot[1]), min, max, glass: { value: 0 } };
+}
+
 /** GLSL: intersect the world reflection ray from this fragment with the room box and look the cube map up from the
  *  probe towards that hit point (box projection), so reflections line up with the walls. */
 export const PROBE_PARALLAX = /* glsl */ `
@@ -67,7 +78,7 @@ export function boxProject(shader: THREE.WebGLProgramParametersWithUniforms, box
   shader.uniforms.probePosition = { value: box.position };
   shader.uniforms.probeMin = { value: box.min };
   shader.uniforms.probeMax = { value: box.max };
-  shader.uniforms.probeInside = TONE;
+  shader.uniforms.probeInside = box.glass ? { value: 1 } : TONE;
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nvarying vec3 vProbeWorld;')
     .replace('#include <project_vertex>', '#include <project_vertex>\nvProbeWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');

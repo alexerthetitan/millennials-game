@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import type { WebGPURenderer } from 'three/webgpu';
 import {
-  aimProbes, boxProject, PHONE_PROBE_TOOLS, phoneReflect, probeBox, renderProbes, type ProbeBox, type ProbeState, type ProbeTools, type Probes,
+  aimProbes, boxProject, PHONE_PROBE_TOOLS, phoneReflect, mirrorBox, probeBox, renderProbes, type ProbeBox, type ProbeState, type ProbeTools, type Probes,
 } from './probes.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
@@ -16,11 +16,12 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { BALCONY, RED, CLOTHES_FROM, DOOR_ROOMS, doors, PLAN, rooms, straddlers, taps, unwiden, WIDEN, widen, type RoomId } from './apartment.ts';
 import { hideSpots } from './motion.ts';
 import { PC_SEAT, seats } from './seats.ts';
+import { COFFEE_TABLE, onCoffeeTable } from '../act2/stage.ts';
 import { hinges } from './swing.ts';
 import { containers } from './items.ts';
 import { fitKitchen } from './kitchen.ts';
 import { loadView, NIGHT_PICTURE, VIEW_NIGHT, viewMaterial, viewSheets } from './view.ts';
-import { BEAM, BEAM_GLSL, beamUniforms, BOUNCE, BOUNCE_GLSL, WET, DETAIL, LANTERN, LANTERN_GLSL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, eyesNight, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, setTaking, TONE, type RoomLight, TORCH_TINT } from './look.ts';
+import { AMBIENT, CAMERA_LIT, GLASS_NIGHT, BEAM, BEAM_GLSL, beamUniforms, BOUNCE, BOUNCE_GLSL, WET, DETAIL, LANTERN, LANTERN_GLSL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, eyesNight, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, setTaking, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { doorLight } from '../characters/light.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 import { CURTAINS, DOORED } from './hiding.ts';
@@ -433,8 +434,7 @@ function keyShades() {
 
 export const IBL_DIFFUSE = 'iblIrradiance += getIBLIrradiance( geometryNormal );';
 const ROUGH_SHARE = .32;
-function bakedOnly(material: THREE.MeshStandardMaterial, room: RoomId, door?: DoorLight) {
-  const box = probeBox(room);
+function bakedOnly(material: THREE.MeshStandardMaterial, room: RoomId, door?: DoorLight, box = probeBox(room)) {
   material.onBeforeCompile = (shader) => {
     curveUniforms(shader, room);
     shader.uniforms.newLook = TONE;
@@ -447,9 +447,15 @@ function bakedOnly(material: THREE.MeshStandardMaterial, room: RoomId, door?: Do
       .replace('#include <lights_fragment_end>', `radiance *= mix( 1.0, ${ROUGH_SHARE}, newLook * smoothstep( 0.4, 0.7, material.roughness ) );\n#include <lights_fragment_end>`);
     // M-021: reflections come from the room's own probe, box-projected onto its walls (probes.ts).
     boxProject(shader, box);
+    // M-143: three takes the material's own reflection strength (1) here, and the scene's on WebGPU: hence the scene's in the numbers.
+    if (box.glass) {
+      shader.uniforms.glassDark = box.glass;
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float glassDark;')
+        .replace('#include <lights_fragment_end>', `radiance *= glassDark > 1.5 ? ${(GLASS_NIGHT.lit * CAMERA_LIT.people).toFixed(3)} : glassDark > .5 ? ${(GLASS_NIGHT.dark * AMBIENT.horrorEnvironment).toFixed(3)} * bounceLevel : 1.0;\n#include <lights_fragment_end>`);
+    }
     if (door) onDoor(shader, door);
   };
-  material.customProgramCacheKey = () => 'baked-probe' + (door ? '-door' : '');
+  material.customProgramCacheKey = () => 'baked-probe' + (door ? '-door' : '') + (box.glass ? '-glass' : '');
 }
 /** The WebGL TV's door leaves and jambs: the measured light in place of every other diffuse light (newLook). */
 function onDoor(shader: THREE.WebGLProgramParametersWithUniforms, door: DoorLight) {
@@ -965,10 +971,12 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     }
     return doorLights.get(door)!;
   }
+  /** M-143: the glass that looks from its own place (probes.ts mirrorBox). */
+  const glasses = new Map<THREE.Material, { box: ProbeBox; room: RoomId }>();
   /** M-050: what each baked surface was made from, for coat(). */
   const origins = new Map<THREE.Material, { source: THREE.MeshStandardMaterial; room: RoomId }>();
   /** The material a surface is drawn with: its own light, its room's switch, reflections and torch, on this renderer. */
-  function build(sourceMaterial: THREE.MeshStandardMaterial, room: RoomId | undefined, door?: string, lightRoom = room, between?: DoorLight) {
+  function build(sourceMaterial: THREE.MeshStandardMaterial, room: RoomId | undefined, door?: string, lightRoom = room, between?: DoorLight, glass?: ProbeBox) {
     // CC0 exports sometimes mark matte plastic as metal (the rubber duck): metal at roughness 1 renders black.
     // roughnessOf: a detail-kind metal has roughness factor 1 under its roughness map (M-021).
     if (sourceMaterial.metalness >= .5 && roughnessOf(sourceMaterial) > .8) sourceMaterial.metalness = 0;
@@ -976,7 +984,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       ? new THREE.MeshBasicMaterial({ map: sourceMaterial.map, color: phoneColour(sourceMaterial),
         transparent: sourceMaterial.transparent, opacity: sourceMaterial.opacity, side: sourceMaterial.side,
         alphaTest: sourceMaterial.alphaTest, vertexColors: sourceMaterial.vertexColors })
-      : kit && room ? kit.baked(sourceMaterial, probeBox(room), roomLight(room), between)
+      : kit && room ? kit.baked(sourceMaterial, glass ?? probeBox(room), roomLight(room), between)
       : kit && (door || lightRoom) ? kit.probeLit(sourceMaterial, between)
       : sourceMaterial.clone();
     // TV: the lightmap carries all diffuse light; the environment would add a flat floor of light on matte
@@ -986,7 +994,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       // Baked surfaces take their diffuse light from the lightmap only: drop the environment's diffuse term
       // (it lit glossy floors whether the room light was on or off), keep its reflections. The kit's baked
       // node material does the same in its own lighting.
-      if (room && !kit) bakedOnly(material, room, between);
+      if (room && !kit) bakedOnly(material, room, between, glass);
       else if (!kit && between) leafOnly(material, between);
       if (eyes && !kit) byTorch(material);
     }
@@ -1008,6 +1016,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       phoneGlossy.push({ material, room: lightRoom!, source: sourceMaterial, base: material.color.clone() });
     }
     if (room && glows(sourceMaterial)) lamps.push({ room, material, source: sourceMaterial });
+    if (glass && room) glasses.set(material, { box: glass, room });
     owned.push(material);
     // Metal and mirrors bake black (no diffuse); the phone shows their flat 'reflected room' grey instead.
     if (room && !(profile === 'phone' && mirrorLike(sourceMaterial))) {
@@ -1062,8 +1071,9 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     // Leaves, and the jambs they shut against: their light in acts 1-2.
     const jamb = !door ? /^shell__[a-z0-9]+__jamb_([a-z0-9]+)_/i.exec(named.name)?.[1] : undefined;
     const between = lightOf(door ?? jamb);
-    const id = `${sourceMaterial.uuid}:${room ?? '-'}:${door ?? '-'}:${lightRoom ?? '-'}:${jamb ?? '-'}`;
-    if (!clones.has(id)) clones.set(id, build(sourceMaterial, room, door, lightRoom, between));
+    const glass = profile === 'tv' && !eyes && room && named.name === `${room}__decor__mirror` ? mirrorBox(room) : undefined;
+    const id = `${sourceMaterial.uuid}:${room ?? '-'}:${door ?? '-'}:${lightRoom ?? '-'}:${jamb ?? '-'}${glass ? ':glass' : ''}`;
+    if (!clones.has(id)) clones.set(id, build(sourceMaterial, room, door, lightRoom, between, glass));
     sources_.set(sourceMaterial.uuid, sourceMaterial);
     node.material = clones.get(id)!;
     node.matrixAutoUpdate = false;
@@ -1112,7 +1122,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   });
   // M-073: and the chairs that move with who sits on them.
   const chairs = new Map<string, THREE.Object3D>();
-  for (const seat of seats) {
+  // (M-131: and the coffee table, which is shoved into his way.)
+  for (const seat of [...seats, { id: COFFEE_TABLE, piece: COFFEE_TABLE, pull: 1 }]) {
     const node = seat.pull && root.children.flatMap((child) => [child, ...child.children]).find((it) => it.userData?.furniture === seat.piece);
     if (!node) continue;
     // Around the whole piece, in the flat's own axes, whatever its layout did to it.
@@ -1125,7 +1136,9 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     chair.attach(node);
     node.updateMatrix();
     chair.userData.home = chair.matrix.clone();
-    node.traverse((it) => { it.userData.loose = true; });
+    // The TV's remote lies on it.
+    if (seat.id === COFFEE_TABLE) for (const it of root.getObjectsByProperty('isObject3D', true)) if (/^living__decor__/.test(it.name) && onCoffeeTable(it.getWorldPosition(new THREE.Vector3()))) { chair.attach(it); it.updateMatrix(); }
+    chair.traverse((it) => { it.userData.loose = true; });
     chairs.set(seat.id, chair);
   }
   // M-115a: what jumps as Sebi hits the kitchen's floor, each in the flat's own axes and inside its piece (it is hidden with the room).
@@ -1293,7 +1306,10 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       const probe = probeOf(room, dark);
       if (probe) {
         for (const material of materials) {
-          if (isStandard(material)) setProbe(material, probe);
+          if (!isStandard(material)) continue;
+          const own = glasses.get(material), night = !!own && !TONE.value;
+          if (own) own.box.glass!.value = !night ? 0 : state === 'off' ? 1 : 2;
+          setProbe(material, night ? probes!.get(room)!.on : probe);
         }
       }
       // Basic and Standard both shade with colour · lightMap · intensity / π, so scale · π restores the bake.

@@ -16,7 +16,7 @@ const FIRST: ReadonlySet<UseKind> = new Set(['pick', 'page', 'hide', 'red', 'exi
 /** M-103: the spray does nothing to him then (`halt()` in server/sebi.ts): the door goes first. */
 const DEAF: ReadonlySet<string> = new Set(['Lecture', 'Stare', 'Carry', 'Relocate', 'Ceiling', 'Stairs', 'Visitor', 'LockUp', 'Flee']);
 type State = Partial<Pick<Snapshot, 'stairs' | 'items' | 'sebi'>>;
-export type Picked = 'spray' | 'place' | 'throw' | 'pour' | 'fuse' | 'give';
+export type Picked = 'spray' | 'place' | 'throw' | 'pour' | 'fuse' | 'give' | 'play';
 
 /** `target`: what USE would act on without the item. Undefined: USE works on that, as with nothing picked. */
 export function pickedUse(kind: ItemKind, target: { kind: UseKind; score?: number; off?: number } | undefined, at: Point, yaw: number, state: State): Picked | undefined {
@@ -46,6 +46,8 @@ export function pickedUse(kind: ItemKind, target: { kind: UseKind; score?: numbe
     return wall && near(wall, ITEMS.sprayReach) && (!straight || sooner(wall)) ? 'spray' : undefined;
   }
   if (kind === 'sclipici' || kind === 'ulei') return first || straight || state.stairs?.floor === TOP ? undefined : kind === 'ulei' ? 'pour' : 'throw';
+  // M-126: the saxophone, wherever somebody may stand still for a moment.
+  if (kind === 'saxofon') return first || straight || state.stairs?.floor === TOP ? undefined : 'play';
   // M-032: the rest is for home. (The rolling pin and the chain have moments of their own.)
   if (!atHome(state.stairs?.floor, at)) return undefined;
   if (kind === 'siguranta') {

@@ -1399,6 +1399,49 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **It was hidden in other sounds too:** slowed in `omenHit`, and from there in shared/audio/horror/hit.m4a, the losing scene's visit.m4a and lose_cutscene.mp4, and in the 16 mixes of the snatch. `omenHit` is made without it (tools/scares/sounds.sh), the three finished mixes have the old one taken out and the new one put in (tools/sound/unscreech.py, the film's picture untouched), the snatch is mixed again.
 - **In its place** when the light hits him and twice in the snatch: `sebiGrowl`, the cry of U1 slow and low (1 % of it over 1500 Hz, the screech had 34 %). Xer can still say no to it.
 - M-115a (26 Dec): each blow leaves a crack and a flicker on the thermostat, the one that ends the round puts it out, and that is seen for 1.4 s before the losing scene (`brokenTicks`; nobody can take it any more) (the coordinator's call, easy to change: `HITS` in shared/redroom.ts). Whoever pulled ends .6 m (won) or .3 m (lost) further from the table, where the filmed steps leave them.
+
+## M-131 (2026-12-25): act 2's two chases, the race for the radiator and the red door
+- Built first as script, places, rules and tests, with the movements the bodies always have. Cameras were plain ones at first; no filmed clips until Xer has approved how number 6 is filmed.
+- **The race: the coffee table instead of a chair** (`MASA`, plan: `SCAUNUL`). There is no chair in the living room or the hall; the coffee table stands on the way to the radiator. The model keeps it apart from the room so that it can move; after the scene it is back.
+- **Both start in the inner hall**, he right behind: that is where everybody passes, and the run needs its length. Whoever is in the inner hall sets it off, not whoever opens a radiator: the run is towards it.
+- **Each way has its own end**: the table, and the living room's radiator is on; the light, and he shuts it, in a dark room.
+- **The red door**: the hiding place stays theirs afterwards, he walks out into the hall. His head follows nobody during it.
+- **Caught before 16 °C** is an ordinary catch (the slap, then the ear or the sweater). `kills` in `DANGER` turns it into death; M-123 has no checkpoint before 16 °C, so nobody could be brought back from it: that place comes first if Xer wants it.
+- **Nobody gets the next one after the last** while others are there, for a minute.
+- **From 11 °C the race, from 13 °C the red door** (bots, 20 rounds each: the race in 15 to 19; the red door in 4, 0, 3 and 8 with one to four players). From 15 °C it never came: the flat is at 16 °C within seconds, and the minute of quiet covers them. Few walk into Sebi's room by themselves, so the hall outside his door sets it off too, and the cut has them inside. All in `ACT2.from`.
+- **On the TV a chase's camera also shows who stands in the next room**: it looks through doors, and the TV hid everybody outside its own room, so Sebi was missing behind them.
+- **Only the two of them are in the film**: teammates are not drawn while act 2's chases play (whoever stood in the living room was in the camera's way). Nobody is moved; they are there again afterwards.
+- **2026-12-26, cameras by the rules from number 6**: the words stand on the side where the thing is in the picture (LUMINA | MASA, PERDEAUA | PATUL). No answer still takes the same way as before.
+- **The table is pushed from behind**, from between the sofa and the table, and not pulled from its end: the hands can be seen, and it goes towards him. At the end the radiator is turned on in the picture (`valve`), he on the floor behind.
+- **The choice in his room is seen through his eyes**, coming to the door: bed, curtain, the player and him do not fit in one picture there. The picture before shows him coming.
+- **In front of the hiding place he does not only stand**: at TACI he turns round to them.
+- **Shorter**: the race with the table was 6.5 s of him lying and getting up, now 4; the two exits lost 1.5 s each.
+- **Behind the curtain** the camera stands just before the cloth: from behind it there was only cloth to see.
+- **He is taken only from his ordinary round** (`takeable`), never out of a hunt, his tea, a lecture or an errand.
+- **The red door is filmed first** (26 Dec), before the race: both hiding places, both ways of failing.
+- **HUSH is the English word on the button** (it was TACI): presses are English, choices Romanian.
+- **A missed HUSH is lived through**: he looks right at them, then gives up; it costs a step. Letting go of HOLD is being caught.
+- **The curtain is seen from the side**: both faces in one picture, the cloth .2 m further into the room for that shot only, and the hidden player drawn there and nowhere else.
+- **The hands are held at the mouth** (each player's own height): the filmed man was smaller and his hands stopped at the chin.
+- **His feet**: his Walk leaves both up to 5 cm in the air at every step, and from under the bed one sees it. M-138 repaired the walk itself, for the whole game (shared/characters/grounded.ts, taken from its branch); `close`, which lowered the whole body in this chase, is out again. His turns come down the same way here until M-138's own way of planting them is in.
+- **A thigh and a wrist are not believed past what a joint does** (`joints` in tools/moves/filmed.mjs): deep down the filmed suit slides.
+- **A missed HUSH is heard and seen** (round 2): a low gasp escapes the player, his face snaps to them and he stays about a second and a half; answered in time he goes on feeling about, looks past them and leaves.
+- **His hand under the bed lies on the floor** (put there over the filmed body, 77_08) and he bends 26 degrees lower than the filmed man, who had no bed before him.
+- **Found under the bed**: his hand comes to the camera, opens and shuts, and the camera is pulled 20 cm towards him; then the cut to the game's ordinary catch.
+- **The curtain before a camera has its own light** (`shared/curtains.ts` litFromFront): its wall side is baked black, so there it takes the light of one fold on the room's side; and only the outsides of the cloth are drawn. As it hangs in the game it looks as before.
+- **He tears it aside with one hand**, the one next to it, and the part ends as soon as he looks at them (1.25 s).
+- **Found at HUSH under the bed has its own part** (`foundLow`): the shot goes on, he is down there already.
+- **From behind the curtain its edge is in the picture** (this replaces "the camera stands just before the cloth"), and it goes aside in his shut hands.
+- **The race: he goes over the coffee table, filmed** (CMU 128_11), lifted by what the table is high; the pushing (81_06) and the groping in the dark (20_13) are filmed too. Hands on the table, the switch, the knob and the shirt are put there over the filmed body.
+- **What lies on the coffee table** goes with it, and flies off over the edge with him.
+- **The radiator turns on and off with the hand on its knob**, not when the scene is over.
+- **Caught in the race** (`taken`) has its own close shot for each place (at the wall, behind the table, on the way round it, in the room): he takes them by the shirt, then the game's ordinary catch.
+- **Shoved away, the coffee table takes its shadow along**: that is baked into the rug, so while it is away the rug there has the light of the strip beside it (shared/act2/rug.ts).
+- **In the race's dark** the extra film light on the players' faces is less than a third.
+- **The living room's door opens as they come to it** at the end of the run.
+- **The players' motion files may be 590 kB** (tests/m067-moves.test.ts, was 580): the push for each of the four.
+- The race, caught: they lose their balance backwards (the first tenth of a second of SlipFallGetUp, the feet staying), hands up, and hang back from his fist; no more pulling face to face. In the living room he has nobody before he is through the door (`INSIDE`): his arm went through the wall.
+- The race's dark: no film light on the faces at all, it is on the face only and made a mask over a dark neck. M-115a's fill (only where it is dark, not on hair) is taken over as it is on card/m-115a 4665f0d.
 - M-115a (26 Dec), the hammer again, after the animation checker's look: with each heave (one in 1.3 s) both sway 10 cm the puller's way and the thermostat travels 22 cm (`HEAVE`, players/wrestling.ts); whoever loses it jumps back as the hammer lands. The last blow leaves the thermostat in pieces on the table, with the camera over them and half a second of sparks (shared/wreck.ts; no sparks in a calm room); phones show the same picture, without stick and buttons.
 - M-115a (26 Dec): the kitchen's west stool leaves the picture while the film camera is at the pull (its back stood before the puller's legs). The film camera and the pull run on a clock between the server's ticks (`flowing`, shared/moment.ts).
 - M-115a (26 Dec): on the TV, eyes and teeth take the lamp without its shadow (its shadow map is too coarse for a lid), and in film pictures the front of a player's face has a little light of its own (`LIFT.face`); the scalp under the hair does not.
@@ -1406,6 +1449,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - M-115a (26 Dec): the pull's film begins with the thermostat already in both their hands; before, it flew there from the table by itself. The cut hides the step
 - M-115a (26 Dec): alone, the thermostat heats a degree in 7 s in the hand, not 10 (`soloHoldTicks`): after the step back from a won pull a lone bot won 8 of 100 endings, now 47, when the spot it runs off from after a won pull is scattered by up to 20 cm; from the exact spot it runs the same way into the same dead end nearly every time (1 of 100). Two and four players as before. A longer pause or a slower Sebi did not help steadily. To tune when a person has played it alone.
 - M-115a (26 Dec): on the TV's cameras in act 3 a lit room (the ending from 16 to 20 °C, and the fuse) has a look of its own, `CAMERA_LIT` in shared/level/look.ts: the lamps' light held down under the night grade, some of it on the door leaves. White walls and black doors before. Dark rooms, film pictures, phones and Bunica's living room are as they were (Claude's choice, easy to change).
+- **What he tears down stays down** (Xer, 26 Dec): the curtain by the red door is `CURTAIN_TORN` in the round's `closed` list from the end of the scene in which he finds them behind it. One mechanism for everything of the kind: `FALLEN` in shared/level/apartment.ts, `fallen` in server/room.ts (put back after every checkpoint, empty in a new game). It hangs half off its rod, and **nobody can hide behind it any more** (nor does Sebi look there); hung as before when he went past it. The rings stay on the rod.
+- **`ACT2.plays`** (shared/act2/chases.ts) says which of the two chases the game plays.
+- **The race, round 3**: coming through the living room door his left arm stays at his side (its leaf stands open there); at a catch his open hand goes out as soon as he has turned to them, so the run's fist never reaches them; getting up after the somersault he is lifted by what the filmed man's knee sank in.
 - M-115a (26 Dec, Xer: pulling with both hands is "too human" for somebody possessed): at the hammer whoever comes chooses, ÎMPINGE-L or IA TERMOSTATUL; the pull of both men is gone. IA TERMOSTATUL: the hammer comes down on the hand. ÎMPINGE-L: one press at the right moment, he goes over the chair and looks up at them, teeth grinding, eyes redder. How we read it: a hand on it, a missed press and no answer cost one blow each (a degree, as every blow), then the scene ends and whoever presses TAKE next chooses again. Numbers: `CHASES.hammer`, `FINALE.*Ticks`.
 - M-115a (26 Dec, Xer, through the lead: texts on actions and choices in English and short): the two choices at the hammer read PUSH HIM and TAKE IT (were ÎMPINGE-L, IA TERMOSTATUL). Spoken lines and subtitles stay Romanian.
 - M-115a (26 Dec): he falls between the table and the counter, his front to them, because only there he fits without furniture in his body; the chair is the kitchen's south stool, moved on the screens only, back in its place with the cut.
@@ -1434,6 +1480,26 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **Phones that drop.** The door waits while no phone at all is there; whoever has dropped keeps their place at it.
 - **How hard** (bots, 200 rounds): held at the first try with 4 taps a second: 82% alone, 100% with four; with 3 a second 36% and 68%; with 2 a second after three or four tries. One tap a second, alone, may never do: his strength falls three times and then no more. Question for Xer.
 - **The TV's light at the door** is M-115a's film light (`FILM`), like every other film camera's; the door's own lamp stays for a ghost's phone, which has no film light. The palm on the side wall lies 5 cm lower than on the door.
+
+## M-126 (2026-12-25): the saxophone as an item
+- Xer: a player finds it and plays it, Sebi stops and dances for a few seconds; it works twice, then no more. Everything else here is Claude's pick.
+- **One in every flat**, in a random place like the rest, on top of M-110's numbers (21, 16, 11 and 7 things). It stays in the bag when it is used up, and then only squawks.
+- **Nothing says what it does:** the button is the plain USE, no glow, no text, no tip on Marică's PC.
+- **He dances within 6 m** (`ITEMS.saxReach`), through walls too, on the spot he stands on. Farther off he only hears it, comes to look, and it does not count. Two tunes, two dances (the slower Călușari one Xer approved, and the one with the kick), 5.2 s each.
+- **It saves nobody:** only while he is calm. Not in a hunt or its signs, on his way to somebody, in a check of a hiding place, a scene, on the stairs, behind the red door.
+- **Not from 16 °C on (Xer, 2026-12-26):** possessed, he neither dances nor stops. The saxophone is then a loud noise (`loud`, like a knock on a radiator): it is heard in the whole flat and he comes to whoever plays; while he is out of the flat it brings him sooner. It uses up none of the two dances. At 23 °C the round is won, so there is no playing with him after the evil has left him; a new round starts with both dances.
+- **The player stands still for it.** A step, a hiding place or his hand breaks it off and he stops dancing at once. So does a hand on anything else. The first one broken off within half a second does not count; after that every one does.
+- **Any moment ends it at once (main f8eaa25 joined, 2026-12-26):** a chase, the hammer, the door or the PC's scare: the tune breaks off, he stops dancing, the pages are quiet. With the new hammer's clips and the saxophone's a player's move file is 653 to 668 KB; the test's limit goes from 650 to 700.
+- **16 °C and a vote end it at once:** he stares, or comes for whoever they named, as if nobody played.
+- **Motion:** the sway is filmed (Mixkit 43779, by way of the santas Xer approved), arms and fingers are solved onto the keys frame by frame (tools/sax/play.ts), for each of the four bodies.
+- **When he only hears it** he stops a step (`ITEMS.saxStep`) before whoever plays, on his own route; in the doorway if they stand just inside.
+- **Sebi's two dances** are repaired in tools/sax/dance.ts, the footage keeps its steps, its beat and its raised arms: the elbows fold on their hinge; a hand that hovered near the hips now lies ON the hip (fingers to the front, thumb behind, as călușari stand); the lower foot is on the floor in every frame, and only the real hops leave it, 5 to 10 cm and as long as such a hop takes.
+- **Worn, not pulled out of the air:** whoever has the saxophone wears it on the back on a strap, for everybody to see. The strap is brown leather: a black one could not be told from Marică's black jacket and looked as if it sank into it. The right hand takes hold of it, it swings round the right side to the lips, and back the same way, also when a step breaks the tune off. Only when somebody lays hands on them is it back on the back at once.
+- **A second before the first note** (`ITEMS.saxLead`): that is how long the way to the lips takes. Sebi hears nothing before it, and a tune broken off before it does not count.
+- **Last repairs before Xer sees it (2026-12-26):** in the dances the fingers lie side by side with the thumb along them (it stood out like a hook), and raised arms come down at 3.6 m/s at most instead of 6 (`FALL`). The strap lies on the cloth's triangles, not on its few corners. On its way round he holds the saxophone by the tube, high up, not by the bell (`TUBE`), so his forearm no longer goes into the bell, and it goes round outside the right arm (`PASS`); what is left is a touch of 2 cm at most in single frames.
+- **Heads bend less** than in the footage while playing (`CALM` in tools/sax/play.ts): the santas nodded with their whole neck.
+- **The model** is the santas' own, from 35,975 triangles to 5,805, one file for all (tools/sax/light.mjs). In a player's own view it hangs from the hand and comes up before the mouth.
+- **Files again:** tools/sax/pack.mjs adds the clips to the moves; run it after tools/moves/pack.mjs, which writes those files from the start.
 
 ## M-137 (2026-12-25): the trousers stay under the shirt
 - Xer allowed hiding the part of the trousers under the shirt. Measured over every clip: that alone hardly helps (they come out at the hem, not above it) and leaves gaps seen from below. So nothing is hidden and no model file changes: around the waist the trousers, and what lies on or in them (Marică's drawstring, Sebi's legs), are drawn as if 10 cm further from the eye (`DEEPER`, shared/characters/waist.ts), and the shirt wins where the two are that near.
@@ -1470,7 +1536,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **The other walks stay:** the players' and Proprietara's feet are on the floor already (within 2 cm), Adita's too; running, everybody leaves the floor for a moment, as people do.
 
 ## M-141 (2026-12-26): nothing shrill, and nothing that announces a scare
-- **Xer's answer to clip 22 overrules what is below:** the red door, Bunica's laughs and the window keep the new sound; the rats, the torn-off thermostat, the valve, the doors and her TV going off are the old sound again (`ALLOWED`). The snatch by the thermostat keeps its approved film sound, made from tools/snatch/rip.m4a and door.m4a. The scare's hit, the hammer, the ghosts' ping and the glitter are liked in neither version: new ones wait for Xer's choice (clip 25).
+- **Xer's answer to clip 22 overrules what is below:** the red door, Bunica's laughs and the window keep the new sound; the rats, the torn-off thermostat, the valve, the doors and her TV going off are the old sound again (`ALLOWED`). The snatch by the thermostat keeps its approved film sound, made from tools/snatch/rip.m4a and door.m4a. The scare's hit, the hammer, the ghosts' ping and the glitter are liked in neither version: Xer chose new ones, next point.
+- **Clip 25 (27 Dec): the scare's hit is a sharp scream of metal, the hammer, the ghosts' signal, the glitter, floor 3's rats and the roaches are new** (tools/sound/chosen.py). The hit is also in the lost game's film now. The snatch and the PC's broken glass keep the old one inside: Xer approved both as they are. Adiță's S01 and S03 and the winning film never had it. The hammer is one recording for the thermostat, the planks and the ice.
 - **The limits** (tests/m141-shrill.test.ts; measured by tools/sound/shrill.ts): a tone between its neighbours is too much from a weight of -15 dB on (`db + 10*log10(seconds / .1)`, tones of .1 s and longer), a chirp from .05 s on, and a sound with 80 % above 2 kHz for .6 s or longer unless it is played below -34 dBFS. Voices may be stronger (`VOICE_TONE`). Nobody here can hear: the numbers were set on what Xer refused and what Xer approved.
 - The measurements lie in tests/sounds-measured.json, keyed by path and hash. After a new or changed sound, **and after joining any card**: `node tools/sound/shrill.ts` (only what changed is measured). A conflict in that file is solved by running it.
 - Named exceptions (`ALLOWED`): what Xer approved (the carol, two lines of Adiță, the songs) and the tune of the PC's game (M-125). M-126 adds `shared/audio/sfx/saxTune1.m4a` and `saxSquawk.m4a` (approved saxophone) when it joins.
@@ -1485,6 +1552,14 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The red room's bed: no creak as it gets up, no breath as it leans forward, and nothing of the film's earlier marks while it rises. Its breath and creak while it only lies or sits up stay: nothing comes right after them.
 
 - **A stop does not turn the walk round** (found by M-126 with the saxophone; it has nothing to do with it, nor with `setoff.ts`). Somebody who walks backwards and stops: below .25 m/s `actor.ts` forgot that they go backwards while the walk still played, so the clip ran the other way for the last frames, one foot 5 to 6 cm to and fro. It was so before M-138 (3 to 3.6 cm); they now start on the other foot, so the same stop falls in a worse moment of the stride. `back` now holds until they stand. And the steps' length follows the speed smoothly while the walk fades out too: it fell in one frame, a foot jumped up to 8 cm, forwards as well. Test: tests/m138-stopping.test.ts (to and fro at most 2.5 cm, no jump).
+
+## M-143 (2026-12-26): the snatch films without the dark bands, and the hall's mirror
+- The bands in the 32 films (M-095) were the eight dark see-through sheets in the hall. M-103 took them out of the flat the night after the films were made; the films had them baked in. Made again from today's flat they are gone. The same scene, cameras, timing and acting.
+- The sheets had darkened the first shots too, so the film's lamps are set lower (tools/snatch/shots.ts: door, stare, flee). It stays a little lighter than the old film.
+- The black slab was the hall's mirror. In act 3 the cameras' reflection was taken from the middle of the hall, from where the glass sees only the back of its own wall. Now it looks from in front of itself, at the lit room, times a number chosen by eye (`GLASS_NIGHT` in shared/level/look.ts: 4 in the dark, 6 with the lamps on). TV only: phones and laptops have a real reflection.
+- It is the room, not who is in it: people are not in the game's TV mirror. In the films it is a real mirror (`mirror()`, tools/snatch/scene.ts), and Sebi is left out of it when he runs out of the kitchen (`unseen`): it has no edge there, and he read as two (the animation checker).
+- Films at crf 26 (25 before), so that the 32 together do not grow. They are 47.8 MB, 49.3 before. All 32 were made from one state of the game (main f8eaa25), the approved one too, so that they match.
+- Not repaired: the coloured patches on the phone's hall walls in the dark. Another cause: the strong compression of the very dark light map `hall-off-lite.ktx2`. UASTC for the `-off` files would likely cure it; not tried.
 
 ## M-142 (2026-12-26)
 - Look A for choices and presses (Xer): clear glass, the time a hairline. One shared part (`shared/press.ts`), see `docs/cards/M-142-presses.md`.
@@ -1516,3 +1591,17 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The TV's loading: all cameras and the warm-up share one `sceneOutputs()`, and the warm-up has the feeds' own pictures; both are part of how three finds a finished material again.
 - On WebGPU a wall behind the loading screen does not draw before it is prepared. A wall rebuilt in the middle of a round and WebGL draw from the start, as before.
 - Preparing the wall in the lobby (repair 3) is not done: numbers and reasons in `docs/tv-loading.md`.
+
+## M-147 (2026-12-27)
+- **The solid things that stand still are drawn from one recording per camera** (`shared/gpu/still.ts`), decided by itself at every draw. Nobody marks anything; a thing that ever moved is left out.
+- **The recording is played before everything else in the pass.** three plays recordings last, over the glass, the blood and the beams, which leave no depth behind.
+- **A slow graphics chip first gets 90 % and 80 % of the resolution**, then `medium`. It never goes back up in a round, as before.
+- **three.js stays at 0.187**, and nothing was joined or made lighter: reasons in `docs/frame-budget.md`.
+- **`GPU_PROBE_MS` stays at 6.** With WebGPU at half the cost, more laptops could have the better wall, but that changes the picture they get: a question for Xer.
+
+## M-115c (2026-12-27): the chair Sebi goes over stays down
+- `CHAIR_DOWN` in the snapshot's `closed` list, as M-145 does it for the bookcase (`CASE_DOWN`): for whoever reconnects, and after any checkpoint, also one from before the fall. Only a new game stands it up.
+- It comes into the list when the scene is over. Played again, the scene begins with the chair down, deep under the table (`CHAIR_FELL`): he falls the same way. Afterwards it lies with its legs out at the table's edge (`CHAIR_LIES`).
+- M-115d: it goes there only when he is away from it and that phone looks elsewhere (`chairSettles`; each screen for itself); until then it stays as it fell. A page that comes in later has it there at once, if he is away.
+- Nobody's way changes: it lies where the table already stops everybody. Nobody can sit on it.
+- The TV's kitchen camera does not see it there, the table is in front. In the aisle it would be seen, but that is the only way to the radiator.

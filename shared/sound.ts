@@ -174,6 +174,8 @@ type Synth = (ctx: AudioContext, out: AudioNode, at: number) => void;
 interface Sound { synth: Synth; mix: 'doors' | 'furniture' | 'steps' | 'house' | 'events';
   file?: string; files?: readonly string[];
   /** M-116: what a player's page (upClose) plays in its place; `db`: how loud a volume is there (loudest 100 ms, dBFS). */
+  /** M-126: a tune, never a little faster or slower. */
+  steady?: true;
   close?: { file: string; takes?: (at?: Spot) => Takes; db?: (volume: number) => number } }
 type Takes = readonly (readonly [number, number])[];
 
@@ -250,6 +252,8 @@ export const SOUNDS = {
       source.start(at + t);
     }
   } },
+  /** M-131: it escapes them, hidden. */
+  gasp: { mix: 'events', close: { file: horror('foley'), takes: () => FOLEY.gasp }, synth(ctx, out, at) { grit(ctx, out, at, .5, 600, .12); } },
   sebiGrowl: { mix: 'events', file: sfx('sebiGrowl'), synth(ctx, out, at) { sweep(ctx, out, at, 190, 95, .9, .3, 'sawtooth'); } },
   torchDies: { mix: 'events', synth(ctx, out, at) {
     grit(ctx, out, at, .02, 3600, .5);
@@ -264,7 +268,7 @@ export const SOUNDS = {
     grit(ctx, out, at, .04, 1200, .25);
   } },
   /** M-072: a hammer on a nail in a plank: a short clink, the wood under it. */
-  hammerBlow: { mix: 'events', synth(ctx, out, at) {
+  hammerBlow: { mix: 'events', file: sfx('hammerBlow'), synth(ctx, out, at) {
     grit(ctx, out, at, .025, 3400, .55);
     ring(ctx, out, at, 760, .08, .2);
     ring(ctx, out, at, 1180, .06, .12);
@@ -274,7 +278,7 @@ export const SOUNDS = {
   /** M-115a: the radiators at full heat: water rushing through iron. */
   heatRoar: { mix: 'house', synth(ctx, out, at) { grit(ctx, out, at, 1.25, 240, .55); grit(ctx, out, at + .05, 1.15, 900, .16); for (const t of [.18, .52, .9]) ring(ctx, out, at + t, 310 + 90 * t, .16, .07); } },
   /** His hammer on the thermostat: the same iron, a table under it, plastic and a spring in between. */
-  hammerSmash: { mix: 'events', synth(ctx, out, at) {
+  hammerSmash: { mix: 'events', file: sfx('hammerSmash'), synth(ctx, out, at) {
     grit(ctx, out, at, .04, 3000, .8);
     thump(ctx, out, at, 170, 46, .3, 1);
     thump(ctx, out, at, 420, 190, .07, .4);
@@ -307,7 +311,7 @@ export const SOUNDS = {
   sebiAuHorror: { mix: 'events', file: sfx('sebiAuHorror'), synth(ctx, out, at) { sweep(ctx, out, at + .06, 130, 70, .5, .35, 'sawtooth'); } },
   /** The cockroach spray, and Sebi coughing in it. */
   sprayHiss: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .7, 2100, .3); } },
-  glitter: { mix: 'events', synth(ctx, out, at) { [330, 415, 495, 660].forEach((f, i) => ring(ctx, out, at + i * .07, f, .35, .2)); grit(ctx, out, at, .4, 1700, .12); } },
+  glitter: { mix: 'events', file: sfx('glitter'), synth(ctx, out, at) { [330, 415, 495, 660].forEach((f, i) => ring(ctx, out, at + i * .07, f, .35, .2)); grit(ctx, out, at, .4, 1700, .12); } },
   cough: { mix: 'events', synth(ctx, out, at) {
     for (const [t, k] of [[0, 1], [.32, .7], [.85, .9], [1.1, .6]]) {
       grit(ctx, out, at + t, .13, 900, .5 * k);
@@ -425,9 +429,9 @@ export const SOUNDS = {
   clockTick: { mix: 'events', synth(ctx, out, at) { for (const [t, f] of [[0, 2600], [.5, 2050]] as const) { grit(ctx, out, at + t, .018, f, .8); thump(ctx, out, at + t + .002, 760, 420, .03, .3); } } },
   /** M-042: the padlock: a wrong code rattles against the doors, the right one clicks open. */
   /** M-051, floor 3: cockroaches on the wallpaper; every torch dies; a dozen rats over the parquet. */
-  skitter: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 14; i++) grit(ctx, out, at + i * .055 + Math.random() * .03, .018, 5200 + Math.random() * 2600, .16); } },
+  skitter: { mix: 'events', file: sfx('skitter'), synth(ctx, out, at) { for (let i = 0; i < 14; i++) grit(ctx, out, at + i * .055 + Math.random() * .03, .018, 5200 + Math.random() * 2600, .16); } },
   /** M-105: a cockroach over your own face, close at both ears; a rat that sniffs beside it (it squeaked: M-141). */
-  faceRoach: { mix: 'events', synth(ctx, out, at) { for (let i = 0; i < 26; i++) grit(ctx, out, at + i * .07 + Math.random() * .035, .014, 3400 + Math.random() * 3200, .1 + .14 * Math.sin(i / 26 * Math.PI)); } },
+  faceRoach: { mix: 'events', file: sfx('faceRoach'), synth(ctx, out, at) { for (let i = 0; i < 26; i++) grit(ctx, out, at + i * .07 + Math.random() * .035, .014, 3400 + Math.random() * 3200, .1 + .14 * Math.sin(i / 26 * Math.PI)); } },
   faceRat: { mix: 'events', synth(ctx, out, at) {
     for (let i = 0; i < 12; i++) grit(ctx, out, at + .45 + i * .16 + Math.random() * .03, .06, 1900 + i % 2 * 700, .12);
     for (const t of [1.75, 1.95]) grit(ctx, out, at + t, .16, 620, .3);
@@ -435,7 +439,7 @@ export const SOUNDS = {
   /** M-056, M-109: one foot of cloth on the floor. */
   plushSteps: { mix: 'events', close: { file: horror('steps'), takes: () => STEPS.plush, db: (volume) => -40 + 27 * volume }, synth(ctx, out, at) { const f = 330 + Math.random() * 70; grit(ctx, out, at, .12, f, .6); thump(ctx, out, at, 90, 55, .07, .22); grit(ctx, out, at + .05, .09, 1500, .07); } },
   torchOut: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .05, 2600, .4); thump(ctx, out, at + .05, 120, 50, .3, .5); } },
-  ratRun: { mix: 'events', synth(ctx, out, at) {
+  ratRun: { mix: 'events', file: sfx('ratRun'), synth(ctx, out, at) {
     for (let i = 0; i < 44; i++) grit(ctx, out, at + .4 + i * .055 + Math.random() * .04, .03, 1500 + Math.random() * 1400, .1 + .16 * Math.sin(i / 44 * Math.PI));
     for (let i = 0; i < 6; i++) sweep(ctx, out, at + .6 + i * .42 + Math.random() * .15, 2900 + Math.random() * 900, 2300, .09, .06, 'triangle');
   } },
@@ -457,6 +461,10 @@ export const SOUNDS = {
   /** M-116: he stands still in front of a hiding place: his breath, and nothing else. */
   sebiBreath: { mix: 'events', close: { file: horror('foley'), takes: () => FOLEY.breath }, synth(ctx, out, at) { grit(ctx, out, at, 1.2, 700, .1); grit(ctx, out, at + 1.5, 1.4, 480, .1); } },
   omenSlam: { mix: 'events', file: sfx('omenSlam'), synth(ctx, out, at) { thump(ctx, out, at, 150, 50, .25, .9); grit(ctx, out, at, .08, 900, .5); } },
+  /** M-126, the saxophone (shared/saxsound.ts): the two tunes Sebi dances to, and what is left after them. */
+  saxTune1: { mix: 'events', steady: true, file: sfx('saxTune1'), synth(ctx, out, at) { [294, 330, 349, 330, 294, 262, 294].forEach((f, i) => sweep(ctx, out, at + i * .65, f, f, .6, .12, 'triangle')); } },
+  saxTune2: { mix: 'events', steady: true, file: sfx('saxTune2'), synth(ctx, out, at) { [349, 330, 294, 330, 349, 392, 349].forEach((f, i) => sweep(ctx, out, at + i * .65, f, f, .6, .12, 'triangle')); } },
+  saxSquawk: { mix: 'events', steady: true, file: sfx('saxSquawk'), synth(ctx, out, at) { sweep(ctx, out, at, 262, 180, .7, .14, 'triangle'); sweep(ctx, out, at + .9, 220, 130, 1.2, .14, 'triangle'); } },
   /** A ghost's ping on a red-room object. */
   ghostPing: { mix: 'events', file: sfx('ghostPing'), synth(ctx, out, at) { ring(ctx, out, at, 294, .8, .4); ring(ctx, out, at, 440, .5, .2); } },
 } satisfies Record<string, Sound>;
@@ -533,14 +541,14 @@ export function upClose(air: (at: Spot) => Air) {
   } catch { /* No audio on this page. */ }
 }
 
-interface Voice { name: string; file?: string; takes?: Takes; synth?: Synth; gain: number; spot?: Spot; /** A little faster or slower, louder or softer each time. */ vary?: boolean; rate?: number }
-function emit({ name, file, takes, synth, gain: loud, spot, vary, rate = 1 }: Voice): () => void {
+interface Voice { name: string; file?: string; takes?: Takes; synth?: Synth; gain: number; spot?: Spot; /** A little faster or slower, louder or softer each time. */ vary?: boolean; steady?: boolean; rate?: number }
+function emit({ name, file, takes, synth, gain: loud, spot, vary, steady, rate = 1 }: Voice): () => void {
   try {
     const { context: ctx, out } = audio();
     // No tap or key yet on this page: the sound is dropped, not queued (they would all play at once at the first tap).
     if (ctx.state !== 'running') return () => {};
     const gain = ctx.createGain(), air = spot && through ? spot.air ?? through(spot) : undefined;
-    vary = through && (vary || !!air);
+    vary = through && !steady && (vary || !!air);
     gain.gain.value = loud * (vary ? 10 ** ((Math.random() * 3 - 1.5) / 20) : 1);
     if (spot && air) {
       let last: AudioNode = gain;
@@ -585,7 +593,7 @@ function emit({ name, file, takes, synth, gain: loud, spot, vary, rate = 1 }: Vo
 export function play(name: SoundName, volume = 1, spot?: Spot): () => void {
   const sound: Sound = SOUNDS[name], near = through && sound.close, gain = volume * MIX[sound.mix];
   if (near) return emit({ name, file: near.file, takes: near.takes?.(spot), synth: sound.synth, gain: near.db ? level(near.db(volume)) : gain, spot, vary: !!near.takes });
-  return emit({ name, file: pick(name, sound), synth: sound.synth, gain, spot });
+  return emit({ name, file: pick(name, sound), synth: sound.synth, gain, spot, steady: sound.steady });
 }
 /** M-116, a player's page only: one step of a shoe, one take of a thing in the flat, `db` loud (level()). */
 export const step = (kind: keyof typeof STEPS, db: number, spot?: Spot) => through ? emit({ name: kind, file: horror('steps'), takes: STEPS[kind], gain: level(db), spot, vary: true }) : () => {};

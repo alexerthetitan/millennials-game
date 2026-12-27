@@ -39,10 +39,6 @@ put(S + 'thermostatRip.m4a', np.tanh(at(add((at(band(rate(rip, .42), 120, 2200, 
 # A window's old hinge, and a door only for the snatch: the same recordings, lower and without their edge.
 put(S + 'doorOpen.m4a', band(slow(was(S + 'doorOpen.m4a'), .7), 60, 2000, 2), to='tools/snatch/door.m4a')
 put(S + 'windowOpen-1.m4a', band(tame(slow(was(S + 'windowOpen-1.m4a'), .6), 4), 50, 1500, 2))
-# A ghost's ping: a low, soft knock on wood that hums on, where it was a glass bell at 3.2 kHz.
-t = np.arange(int(1.1 * R)) / R
-hum = sum(a * np.sin(2 * np.pi * h * t) * np.exp(-t * d) for h, a, d in ((294, 1, 4), (440, .5, 6), (147, .5, 5), (590, .15, 14)))
-put(S + 'ghostPing.m4a', hum * np.minimum(1, t / .004), long=1.1, end=.2)
 # Proprietara, getting up from her chair: the laughs were screams at 1 kHz. Her own laughs at the show (Xer's pick), far down in the chest.
 for i, (g, k) in enumerate(((2, .56), (3, .5), (6, .53)), 1):
     x = rate(was(f'{G}giggle-{g}.m4a'), k); long = len(was(f'{G}laugh-{i}.m4a')) / R
@@ -50,8 +46,8 @@ for i, (g, k) in enumerate(((2, .56), (3, .5), (6, .53)), 1):
 # Only their single high tones out: the slammed door's metal, her show, two of Sebi's programmes.
 for path in (G + 'slam.m4a', G + 'show.m4a', 'shared/audio/tv/sebi-tv-3.m4a', 'shared/audio/tv/sebi-tv-5.m4a'): put(path, tame(was(path), 3 if 'show' in path else 8), end=.01)
 # A thin steady whine near the end of hearing, left in by a recording near a screen (14.05 kHz, 15.6 kHz): only that line is cut out, force and length stay.
-for path, *lines in ((S + 'dropThud.m4a', 15615), (S + 'omenSlam.m4a', 14055), ('shared/audio/horror/hit.m4a', 14055), ('shared/adita/audio/S01_scare_hit.m4a', 14055),
-                 ('shared/santas/film/sound.m4a', 15615), ('host/win/wake/audio/S03_postcredits_hit.m4a', 14055), ('host/win/win-cutscene.mp4', 14055, 15615)):
+for path, *lines in ((S + 'dropThud.m4a', 15615), (S + 'omenSlam.m4a', 14055),
+                 ('shared/santas/film/sound.m4a', 15615), ('host/win/win-cutscene.mp4', 14055, 15615)):
     was(path); f = pathlib.Path(T.name) / path.replace('/', '_')
     kbps = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'a:0', '-show_entries', 'stream=bit_rate', '-of', 'csv=p=0', str(f)], capture_output=True, text=True, check=True).stdout.strip().strip(',')
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(f), '-map', '0', '-c', 'copy', '-af', ','.join([f'bandreject=f={hz}:width_type=h:w=260' for hz in lines] * 3), '-c:a', 'aac', '-b:a', str(max(96000, int(kbps))), '-movflags', '+faststart', str(root / path)], check=True)

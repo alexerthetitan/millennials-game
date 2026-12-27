@@ -20,6 +20,7 @@ const VOICES = /^shared\/(audio\/(players|sebi)\/|adita\/audio\/A|granny\/audio\
 const WHINE = -25;
 
 const OLD = 'Xer listened to both and wanted the old one back (clip 22, 26 Dec 2026)';
+const CHOSEN = 'Xer chose it by ear (clip 25, 27 Dec 2026)';
 /** By file or by name in `SOUNDS`, each with its reason. Take a line out when its sound is changed. */
 const ALLOWED: Record<string, string> = {
   'shared/adita/audio/A01_buna_dimineata.m4a': 'Adiță\'s own voice, sung out; Xer approved his lines',
@@ -29,6 +30,8 @@ const ALLOWED: Record<string, string> = {
   'shared/granny/audio/show.m4a': 'her TV show: people singing and talking; its single high tones are out',
   'shared/audio/arcade/tune.m4a': 'the old PC game\'s tune (M-125): its first note is 1.56 kHz for .18 s',
   'shared/audio/sfx/thermostatRip.m4a': OLD, 'shared/audio/sfx/radiatorTurn.m4a': OLD, 'shared/audio/sfx/doorOpen.m4a': OLD, ratRun: OLD, tvOff: OLD,
+  'shared/audio/sfx/saxTune1.m4a': 'the saxophone, approved by Xer (M-126)', 'shared/audio/sfx/saxSquawk.m4a': 'the saxophone, approved by Xer (M-126)',
+  'shared/audio/sfx/faceRoach.m4a': CHOSEN, 'shared/audio/sfx/skitter.m4a': CHOSEN,
   'shared/santas/film/sound.m4a': 'the carol, approved by Xer (M-127)',
 };
 

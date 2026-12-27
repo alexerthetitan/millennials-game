@@ -8,7 +8,7 @@ import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, HZ, RESERVE_MS, SNATCH, STARS, type Character } from '../shared/constants.ts';
 import { FINALE } from '../shared/finale.ts';
 import { blocked } from '../shared/level/motion.ts';
-import { FRONT_OPEN, onStairs, RED, roomAt } from '../shared/level/apartment.ts';
+import { CHAIR_DOWN, FRONT_OPEN, onStairs, RED, roomAt } from '../shared/level/apartment.ts';
 import type { ItemKind } from '../shared/level/items.ts';
 import { atHome, HOME, TOP } from '../shared/level/stairs.ts';
 
@@ -246,6 +246,7 @@ test('the ending: the last page lies in the open drawer by his bed; from 20 °C 
   t.back(1);
   assert.equal(t.room.snapshot().red!.broken, undefined, 'the thermostat is whole again');
   assert.deepEqual([t.ghosts(), t.room.snapshot().temperature], [['alex'], FINALE.rushTo]);
+  assert.equal(t.room.snapshot().red!.broken, undefined, 'whole again');
   t.run(2);
   assert.equal(t.room.snapshot().finale!.phase, 'chase', 'not the 20 s before it again');
 });
@@ -306,4 +307,20 @@ test('M-139: on from a death: what the house, the scares and the silhouette have
   t.back(0);
   assert.deepEqual([room.scares.hits.map((hit) => hit.id), room.shades.seen.length, room.house.eyes], [['tv'], 1, now]);
   assert.deepEqual(Object.keys(room.house.view()!), ['eyes'], 'what was still waiting comes anew');
+});
+
+test('M-115c: the kitchen chair Sebi went over lies there after a checkpoint from before it fell, once; a new game stands it up', () => {
+  const t = setup(['alex']), chair = t.inside as unknown as { chairDown: boolean }, lies = () => t.room.snapshot().closed.filter((id) => id === CHAIR_DOWN).length;
+  t.dark(); t.run(5);
+  assert.equal(lies(), 0);
+  chair.chairDown = true;
+  t.die('alex'); t.back(0);
+  assert.equal(lies(), 1);
+  t.sound();
+  t.die('alex'); t.back(0);
+  assert.equal(lies(), 1);
+  t.die('alex');
+  assert.deepEqual(t.room.start(), { ok: true });
+  assert.equal(chair.chairDown, false);
+  assert.equal(lies(), 0);
 });

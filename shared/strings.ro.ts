@@ -83,8 +83,8 @@ export const roomNames = {
   bath: 'Baie', bath2: 'Baia 2',
   sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', gaming: 'Camera lui Marică',
 };
-/** M-128, M-115a: the words of the chases, and the two ways at the hammer: none says which way is better. */
-export const chaseWords = { pull: 'PULL', shove: 'PUSH HIM', take: 'TAKE IT', push: 'PUSH' };
+/** The words of the chases (M-128, M-131) and the two ways at the hammer (M-115a). English, short, like the action buttons (Xer, 26 Dec); none of the choices says which way is better. */
+export const chaseWords = { pull: 'PULL', shove: 'PUSH HIM', take: 'TAKE IT', hold: 'HOLD', run: 'RUN', push: 'PUSH', hush: 'QUIET', table: 'TABLE', light: 'LIGHT', bed: 'BED', curtain: 'CURTAIN' };
 /** The short texts ON the action buttons are English (AGENTS.md); lines, hints and aria labels are Romanian. */
 export const controls = {
   heat: 'Pornește căldura de la termostat', hold: 'HOLD', start: 'TURN ON', turn: 'TURN',
@@ -665,7 +665,7 @@ export const voice: Record<string, string> = {
 /** M-027: the items (design "Fun pass" §7). */
 export const itemNames: Record<string, string> = {
   zara: 'revista Zara', haine: 'hainele lui Sebi', siguranta: 'siguranța', ceai: 'ceaiul',
-  cheie: 'cheia de calorifer', ulei: 'uleiul',
+  cheie: 'cheia de calorifer', ulei: 'uleiul', saxofon: 'saxofonul',
   sclipici: 'sclipiciul', facalet: 'făcălețul Proprietarei', spray: 'sprayul de gândaci', lant: 'lanțul de bicicletă',
 };
 
