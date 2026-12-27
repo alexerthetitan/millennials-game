@@ -883,5 +883,6 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - DONE: the filmed scene for both bodies on the real steps, baked; the game's code (shared/act4, `Room.rail`), tests, `npm run check` green (2ed95619). Contacts measured without a browser.
 - DONE: filmed twice; Sebi shown, light kept on, the hand closes (the leg is measured with the cloth already tight). After the second film: his arm no longer flips in the haul, fall camera, no PARTER sign, seen right in f3.
 - DONE: whole-body check in the real room against walls, steps, bars and each other (logs/m168/node/whole.sh); fighting while a press waits; sounds; the hand closed through the haul (2419e34a).
-- NEXT: film f4 with sound (`bash logs/m168/film.sh f4 saved,missed`, then `bash logs/m168/after.sh f4`), look, then the checker and the coordinator (`logs/m168/FOR-CHECKER.md`), before Xer.
+- DONE: film f4 with sound, looked at; handed to the checker (`logs/m168/FOR-CHECKER.md`, weak points listed there).
+- NEXT: what the checker and the coordinator say; first in line: in the haul he hangs over the steps, and he is gone in one picture at the end.
 - Not in main, not pushed.
