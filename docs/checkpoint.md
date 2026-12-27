@@ -1,3 +1,9 @@
+# Run (2026-12-27): M-149 surfaces that look real · built, reviewed, waits for Xer's yes on the pictures
+Branch card/m-149 (logs/.wt/m-149), local main 6259aeea joined. Not in main, not pushed. Choices: docs/DECISIONS.md, M-149.
+- Steps 1 to 5 DONE (grain with relief, large patches, wear, no shine in dark corners, clear coat). Steps 6 and 7 (rounded edges, parallax) not done, reasons in DECISIONS.
+- DONE: npm run check, bots 30 of 30, Opus review (5 faults, repaired), TV speed. Pictures: logs/m149/g-*.jpg. Tools: logs/m149 (run.sh, look.ts, perf.sh, pages.sh).
+- NEXT: Xer's answer; then the join into main.
+
 # Run (2026-12-25): M-131 the chases of act 2 · the RED DOOR is DONE, in local main (27 Dec), Xer's yes on 26 Dec ("ok 19 usa rosie"); the race is in the code but off (ACT2.plays), IN PROGRESS
 Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66) joined. Not pushed. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.
 - Step 1 DONE: scripts, places, rules, tests, reviewed, bots, seen on the TV and a phone (logs/m131/out).
