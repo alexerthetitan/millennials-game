@@ -1717,3 +1717,10 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - In act 3 the measured light of a spot is not what bodies are lit by, so there the room's switch decides (dark: all of it, lit: none).
 - A ghost's phone shows a filmed scene with the TV's light, without the glow it has for walking about in the dark.
 - Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
+
+## M-168, chase 10, the hand through the banister, a sketch (2026-12-27)
+- When: on the way down from 23, on the last flight before home, the thermostat in hand. Sebi stands on the flight below; the hand is the first that is seen of him, nothing announces it.
+- He takes the left lower leg (after 16 °C never a hand or a wrist). Choice JUMP / PULL; no answer pulls and costs nothing.
+- The first miss has them down on the steps with one more try, the second is death: the leg is hauled through the bars. The plaster leg in the ending is not built.
+- In the sketch both ways that work show the same leap; a scene of its own for PULL waits for Xer's yes to the idea.
+- The thermostat stays in the right hand, and falls to the landing when they go down.
