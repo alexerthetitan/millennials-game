@@ -3,7 +3,7 @@
 import type { ChaseView, Frame, Part } from '../shared/chases.ts';
 import { foldedAt, radiatorAt } from '../shared/act1/blanket.ts';
 import { leaves, LETS_GO, SEAT, seatAt, STARES, TURNS } from '../shared/act1/bill.ts';
-import { LIGHT, OPENS, STORM, SWITCH, TAP } from '../shared/act1/bath.ts';
+import { ENTERS, FINDS, HIDES, INSIDE, LEAVES, LIGHT, OPENS, PULLS, SHUTS, STORM, SWITCH, TAP } from '../shared/act1/bath.ts';
 import { BENDS, LANDED, pair, SWAT, TOSSES, UP } from '../shared/act1/slipper.ts';
 import { ACT1, ACT1_CHASES, type Act1Chase } from '../shared/chases-act1.ts';
 import type { Character } from '../shared/constants.ts';
@@ -243,23 +243,24 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     // He sings to the hall, not to the door.
     const sings = { x: outside.x, z: outside.z + .24 }, choir = find({ ...out, who: [sings], y: 1.45, of: sings, near: 1.3, far: 1.9, face: { x: sings.x + .5, z: sings.z + 1.5 }, way: [sings, along(outside, landmarks.patrol.hall, 1)], see: [dot(sings, HEAD, 3), dot(sings, 1.05, 3), dot(sings, 1.95), dot({ x: leaf.x, z: leaf.z + .1 }, 1.4)] });
     const feet = find({ ...out, who: [], y: .4, of: slit, near: .9, far: 1.5, wish: { x: outside.x - .9, z: outside.z + .1 }, see: [dot({ x: leaf.x - .4, z: slit.z }, .02, 3), dot({ x: leaf.x + .2, z: slit.z }, .02, 3), dot(outside, .05, 3), dot(outside, .5)] });
-    // Beside the tub: their face, turned to the door. And past them, an arm of theirs at the edge: the light under the door, and his feet in it.
-    const strip = [-.3, .2].map((x) => dot({ x: leaf.x + x, z: leaf.z - .25 }, .02, 3));
-    const under = find({ ...all, who: [], y: 1, of: { x: leaf.x, z: leaf.z - .25 }, near: 1.1, far: 1.5, hangs: .48, wish: { x: leaf.x + .3, z: leaf.z - 1.5 }, /** (Nor from behind them.) */ way: [back, { x: back.x - .2, z: back.z - .9 }], see: [...strip, dot({ x: leaf.x, z: leaf.z - .1 }, .4), dot({ x: back.x + .2, z: back.z + .12 }, .9)] });
-    const still = find({ ...all, who: [back], y: 1.5, of: back, near: .8, far: 1.4, face: { x: leaf.x, z: leaf.z + 1 }, way: [back], see: [dot(back, HEAD, 3), dot(back, HEAD + .16, 3), dot(back, 1.2, 2)] });
+    // Behind the door: the leaf from its edge, they on one side of it, he on the other in the light from the hall; and their face.
+    const hide = { x: 5.17, z: 3.24 }, mid = { x: 5.92, z: 2.98 }, pulls = { x: 5.95, z: 2.42 };
+    const cut = find({ ...all, who: [hide], y: 1.5, of: { x: 5.55, z: 3 }, near: 1.1, far: 1.75, hangs: .48, wish: { x: 5.5, z: 1.5 }, way: [plate], apart: [hide, mid], see: [dot(hide, HEAD, 3), dot(hide, 1.1, 2), dot(mid, HEAD, 3), dot(mid, 1.1), dot(leaf, HEAD, 2)] });
+    const breath = find({ ...all, who: [hide], y: 1.6, of: hide, near: .6, far: 1, hangs: .48, wish: { x: 5.32, z: 2.45 }, way: [hide], see: [dot(hide, HEAD, 3), dot(hide, HEAD + .14, 2), dot(hide, 1.35, 2)] });
     const close = nearer(both, .14), here = { x: back.x - .24, z: back.z - .22 };
     return { room, opens: { part: 'caught', at: OPENS, door: room }, finds: room, turns: [
       { part: 'handle', at: 0, what: 'light', id: room, on: true }, { part: 'handle', at: 0, what: 'water', id: tub.id, on: true },
-      { part: 'dark', at: TAP, what: 'water', id: tub.id, on: false }, { part: 'dark', at: LIGHT, what: 'light', id: room, on: false },
+      { part: 'dark', at: TAP, what: 'water', id: tub.id, on: false }, { part: 'dark', at: LIGHT, what: 'light', id: room, on: false }, { part: 'dark', at: ENTERS, what: 'door', id: room, on: true }, { part: 'dark', at: SHUTS + 9, what: 'door', id: room, on: false },
       // (The hall's light falls in at the open door; the switch he finds after the film: server/room.ts.)
       { part: 'goes', at: 50, what: 'water', id: tub.id, on: false }, { part: 'caught', at: STORM, what: 'water', id: tub.id, on: false },
-    ], marks: { you: theirs, back, plate, start: here, outside, aside, hall: far, sill, at: { x: theirs.x + .6, z: theirs.z + .46 } }, sights: { front: { x: back.x + .7, z: back.z - 1.3 }, leaf, water, lamp, beside: { x: back.x + 1, z: back.z + .3 } }, start: { sebi: 'hall', you: 'you' }, faces: 'water', parts: {
+    ], marks: { you: theirs, back, plate, hide, mid, pulls, start: here, outside, aside, hall: far, sill, at: { x: theirs.x + .6, z: theirs.z + .46 } }, sights: { gap: { x: hide.x + 1, z: hide.z - .45 }, tub: { x: mid.x - .1, z: mid.z - 1.6 }, edge: { x: 5.55, z: 2.85 }, front: { x: back.x + .7, z: back.z - 1.3 }, leaf, water, lamp, beside: { x: back.x + 1, z: back.z + .3 } }, start: { sebi: 'hall', you: 'you' }, faces: 'water', parts: {
       // Bent over the water; his fists bring them up.
       handle: [you(0, undefined, 'water'), { ...he(0, 'outside', 'leaf'), over: 28 }],
       pick: [{ ...you(8, 'back', 'front'), over: 13, back: true, turn: 2.2 }],
       song: [{ ...you(0, 'back', 'front'), over: 13, back: true, turn: 2.2 }],
       // The water off, over to the switch, and back on their toes; he goes up and down before the door.
-      dark: [{ ...you(0, 'you', 'water'), over: 7 }, { ...you(TAP + 3, 'plate', 'lamp'), over: LIGHT - TAP - 15 }, { ...you(LIGHT + 3, 'back', 'leaf'), over: 22, back: true, turn: 3 }, he(68, 'aside', 'leaf', .35), he(88, 'outside', 'leaf', .35), he(108, 'aside', 'leaf', .35)],
+      dark: [{ ...you(0, 'you', 'water'), over: 7 }, { ...you(TAP + 3, 'plate', 'lamp'), over: LIGHT - TAP - 15 }, { ...you(HIDES, 'hide', 'gap'), over: 11, back: true, turn: 3 }, { ...he(ENTERS + 8, 'mid', 'tub'), over: INSIDE - ENTERS - 8 }, { ...he(LEAVES, 'outside', 'hall'), over: SHUTS - LEAVES }],
+      found: [he(0, 'pulls', 'edge', 1.2), { who: 'sebi', at: FINDS, to: 'you', pace: RUN, short: 1.05, least: 1, look: 'you' }],
       goes: [he(4, 'hall', 'hall', .8)],
       // They freeze, and only then look round.
       caught: [{ ...you(OPENS + 1, 'start', 'beside'), over: 7, back: true, turn: 3 }, he(OPENS + 2, 'sill', 'you'), he(STORM, 'at', 'you', RUN)],
@@ -267,9 +268,10 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       handle: [shot('run', run, { to: nearer(run, .08), ticks: 24 }), shot('front', front, { at: 20, room: 'hall' }), shot('back', both, { at: 46, to: close, ticks: 18 + long('bath', 'pick') + 60 })],
       // His nose at the door while the long note is over: he sings along.
       song: [shot('back', close), shot('choir', choir, { at: 90, room: 'hall', to: nearer(choir, .12), ticks: 60 })],
-      dark: [shot('back', close), shot('click', click, { at: 20 }), shot('feet', feet, { at: LIGHT - 4, room: 'hall' }), shot('front2', front, { at: LIGHT + 9, room: 'hall', to: nearer(front, .1), ticks: 26 }), shot('under', under, { at: LIGHT + 28, to: nearer(under, .1), ticks: 64 })],
+      dark: [shot('back', close), shot('click', click, { at: 20 }), shot('feet', feet, { at: LIGHT - 4, room: 'hall' }), shot('behind', cut, { at: LIGHT + 9, to: nearer(cut, .08), ticks: 54 }), shot('breath', breath, { at: INSIDE + 14, to: nearer(breath, .05), ticks: 30 }), shot('behind2', nearer(cut, .08), { at: INSIDE + 40 })],
+      found: [shot('behind3', nearer(cut, .08))],
       // The shadows leave the light; only then their face.
-      'goes:dark': [shot('under', nearer(under, .1)), shot('still', still, { at: 18, to: nearer(still, .06), ticks: 40 })],
+      'goes:dark': [shot('breath2', breath, { to: nearer(breath, .06), ticks: 50 })],
       'goes:song': [shot('choir', choir, { room: 'hall' }), shot('last', close, { at: 24 })],
       caught: [shot('opens', close)],
     } };
@@ -280,12 +282,13 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
 const LINES: Record<Act1Chase, Record<string, { at: number; ids: readonly string[] }>> = {
   bill: { comes: { at: 6, ids: ['R3', 'P1', 'L06'] }, sniffs: { at: 4, ids: ['R5', 'P1'] } },
   slipper: { aims: { at: 2, ids: ['C1', 'C5', 'N6'] }, over: { at: 6, ids: ['U2', 'C4'] }, thud: { at: 6, ids: ['U2', 'C2'] } },
-  bath: { handle: { at: 20, ids: ['W01', 'D3'] }, goes: { at: 6, ids: ['D2'] }, caught: { at: OPENS + 3, ids: ['C6', 'C1'] } },
+  bath: { handle: { at: 20, ids: ['W01', 'D3'] }, dark: { at: INSIDE + 2, ids: ['D2'] }, found: { at: PULLS + 4, ids: ['C6', 'C1'] }, goes: { at: 6, ids: ['D2'] }, caught: { at: OPENS + 3, ids: ['C6', 'C1'] } },
 };
 /** In a bathroom where no water runs: nothing about water, nor what he says before a hunt or after one. */
-const DRY: (typeof LINES)[Act1Chase] = { handle: { at: 20, ids: ['B2'] }, goes: { at: 6, ids: ['D1'] }, caught: { at: OPENS + 3, ids: ['C6', 'C1'] } };
+const DRY: (typeof LINES)[Act1Chase] = { handle: { at: 20, ids: ['B2'] }, dark: { at: INSIDE + 2, ids: ['D2'] }, found: { at: PULLS + 4, ids: ['C6', 'C1'] }, goes: { at: 6, ids: ['D1'] }, caught: { at: OPENS + 3, ids: ['C6', 'C1'] } };
 /** `dry`: no tap runs where they are. */
-export function linesAt(it: Pick<ChaseView, 'id' | 'part' | 'at' | 'waits'>, now: number, dry = false) {
-  const say = it.waits ? undefined : (dry && it.id === 'bath' ? DRY : LINES[it.id as Act1Chase])?.[it.part];
+export function linesAt(it: Pick<ChaseView, 'id' | 'part' | 'at' | 'waits' | 'stand'>, now: number, dry = false) {
+  // (He has said it inside.)
+  const say = it.waits || it.id === 'bath' && it.part === 'goes' && it.stand?.chose === 'dark' ? undefined : (dry && it.id === 'bath' ? DRY : LINES[it.id as Act1Chase])?.[it.part];
   return say && now - it.at === say.at ? say.ids : undefined;
 }

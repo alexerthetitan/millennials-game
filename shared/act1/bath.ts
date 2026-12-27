@@ -2,6 +2,7 @@
 import type { Mood } from '../characters/face.ts';
 import type { ChaseView } from '../chases.ts';
 import { HZ } from '../constants.ts';
+import { hinges } from '../level/swing.ts';
 
 /** Seconds of his clip `Knock` at which a fist lands: right and left in turn. Before them both hands lie on the door. */
 const FISTS = [2.5, 2.98, 3.42, 3.85, 4.3];
@@ -18,6 +19,23 @@ export const STORM = 40;
 
 /** Ticks into `dark`: they shut the water; the light goes out, and he stops to listen. */
 export const TAP = 13, LIGHT = 41;
+/** On from there: they step behind the door; he opens it, is inside, turns to go, and shuts it behind him. */
+export const HIDES = 45, ENTERS = 62, INSIDE = 90, LEAVES = 146, SHUTS = 170;
+/** Ticks into `found`: his hand is at the leaf's edge, it comes away from the wall, he comes at them. */
+export const GRABS = 8, PULLS = 12, FINDS = 30;
+const PULLED = .72;
+/** How far the bathroom's leaf stands open (radians) while the scene has it; undefined: as doors do. */
+export function leafAt(it: Pick<ChaseView, 'part' | 'at'> & { stand?: { chose?: string; room: string } }, tick: number): number | undefined {
+  const t = tick - it.at, wide = hinges.get('bath')!.max, ease = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
+  if (it.part === 'dark') return wide * ease((t - ENTERS) / 18) * (1 - ease((t - SHUTS) / 10));
+  if (it.part === 'found') return wide - PULLED * ease((t - PULLS) / 12);
+  return undefined;
+}
+/** A point of the leaf, so many metres from its hinge, when it stands open by `angle`. */
+export function onLeaf(angle: number, far: number) {
+  const h = hinges.get('bath')!;
+  return { x: h.x + (h.along.x * Math.cos(angle) + h.out.x * Math.sin(angle)) * far, z: h.z + (h.along.z * Math.cos(angle) + h.out.z * Math.sin(angle)) * far };
+}
 /** How high the light switch is, metres. */
 export const SWITCH = 1.2;
 /** The recording they sing with (showerAria in shared/sound.ts): it begins `from` ticks into `song`, the presses are its long high note, the
@@ -63,6 +81,7 @@ export function faceIn(it: Pick<ChaseView, 'part' | 'marks' | 'at'>, tick: numbe
     case 'song': return wrong ? { mood: 'scared' } : { mood: 'worried', strength: 1.5 };
     case 'dark': return { mood: 'worried', strength: 1.5 };
     case 'goes': return t < 1 ? { mood: 'worried' } : { mood: 'amused' };
+    case 'found': return { mood: 'scared' };
     case 'caught': return t < OPENS / HZ ? { mood: 'worried', strength: 1.2 } : t < 1.1 || t > STORM / HZ - .1 ? { mood: 'scared' } : { mood: 'surprised', strength: .8 };
   }
 }

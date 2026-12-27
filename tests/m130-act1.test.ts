@@ -44,6 +44,7 @@ function play(id: Act1Chase, stage: Stage, closed: string[], way: 0 | 1 | undefi
     const over = it.tick(now, true);
     // The door he throws open (server/room.ts does it).
     if (stage.opens && it.view().part === stage.opens.part && now - it.view().at >= stage.opens.at) staging.closed = staging.closed.filter((door) => door !== stage.opens!.door);
+    for (const turn of stage.turns ?? []) if (turn.what === 'door' && it.view().part === turn.part && now - it.view().at === turn.at) staging.closed = turn.on ? staging.closed.filter((door) => door !== turn.id) : [...staging.closed, turn.id];
     staging.tick(it.view(), now);
     seen.push({ shut: staging.closed, part: it.view().part, sebi: { ...staging.poses.sebi }, you: { ...staging.poses.you } });
     if (over) break;

@@ -45,7 +45,7 @@ import { CHAIR_FELL, CHAIR_LIES, chairSettles, createWrestling } from './players
 import { createBathing } from './players/bathing.ts';
 import { createSlippers } from './players/slippers.ts';
 import { createBilling } from './players/billing.ts';
-import { fists } from './act1/bath.ts';
+import { fists, leafAt } from './act1/bath.ts';
 import { createRugLight } from './act2/rug.ts';
 import { createStruggling } from './players/struggling.ts';
 import { createDoorBodies } from './act2/bodies.ts';
@@ -277,6 +277,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (moment && moment.since !== shutFor) swings.set(DOOR_ID, 0);
     shutFor = moment?.since;
     swings.lean(DOOR_ID, holding?.gap ?? 0);
+    // M-130: the bathroom's leaf is the scene's while somebody hides behind it.
+    swings.lean('bath', state.moment?.kind === 'chase' && state.moment.id === 'bath' ? leafAt(state.moment, state.tick) ?? 0 : 0);
     if (model && (emptied || moment)) { emptied = !!moment; for (const node of model.dresser) node.visible = !emptied; }
   }
   /** From the side and above their heads: every hand has its shadow on the wood, every shoe on the floor. */
@@ -961,7 +963,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
    *  is flung open. */
   function leak(state: Snapshot, room: RoomId | undefined) {
     if (room !== 'bath' || horror || state.moment?.kind !== 'chase' || state.moment.id !== 'bath' || state.dark.includes('hall')) return 0;
-    return state.closed.includes(room) ? .16 : .45;
+    return state.closed.includes(room) ? .24 : .45;
   }
   /** `eye`: nobody who stands right in front of it is in its picture (M-052). `fine`: the wall's best picture (M-056): its torch casts. */
   /** M-115a: whose moment it is. */

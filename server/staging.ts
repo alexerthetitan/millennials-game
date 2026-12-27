@@ -23,7 +23,7 @@ export interface Stage {
   /** Lost: the lamp he puts on once the film is over. */
   finds?: string;
   /** Lamps and taps that go on or off by the scene (server/room.ts turns them). */
-  turns?: readonly { part: string; at: number; what: 'light' | 'water'; id: string; on: boolean }[];
+  turns?: readonly { part: string; at: number; what: 'light' | 'water' | 'door'; id: string; on: boolean }[];
   /** What they only look at. */
   sights?: Readonly<Record<string, Point>>;
   /** Where they are when the picture comes. */

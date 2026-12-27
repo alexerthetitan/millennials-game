@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { Act1, type Act1World } from '../server/act1.ts';
 import { readLayout } from '../server/layout.ts';
 import { LETS_GO, SEAT, seatAt, TURNS } from '../shared/act1/bill.ts';
+import { ENTERS } from '../shared/act1/bath.ts';
 import { radiatorAt } from '../shared/act1/blanket.ts';
 import { createArms } from '../shared/characters/arms.ts';
 import { ACT1, ACT1_CHASES } from '../shared/chases-act1.ts';
@@ -44,16 +45,15 @@ test('the slipper: thrown inside the kitchen and from its door, hand and slipper
   } finally { useLayout(undefined); }
 });
 
-test('in the dark he never jumps, and stays an arm away from the shut door, all the way to the open one', async () => {
+test('as the light goes out he does not jump, and stays an arm away from the door while it is shut', async () => {
   useLayout(readLayout());
   try {
     const at = { x: 0, z: 0, yaw: 0, moving: false }, door = doors.find((d) => d.id === 'bath')!.box, middle = { x: door.x + door.w / 2, z: door.z + door.d / 2 };
     const his = await load('shared/sebi/moves.glb'), clip = new Map([...his, ...await load('shared/sebi/catch.glb')]), theirs = await load('shared/players/moves/alex.glb');
     for (const side of [1, -1]) {
       const bathing = createBathing((body, name) => (body === 'sebi' ? clip : theirs).get(name)), sebi = { ...at, x: middle.x, z: middle.z + side * .587, yaw: side > 0 ? 0 : Math.PI }, you = { ...at, x: middle.x, z: middle.z - side * 1.5 };
-      let begun = 0, last: number | undefined;
-      for (const part of ['dark', 'caught']) for (let t = 0; t < (part === 'dark' ? ACT1_CHASES.bath.parts.dark.ticks : 24); t += 1 / 3) {
-        if (t === 0 && part === 'caught') begun = ACT1_CHASES.bath.parts.dark.ticks;
+      const begun = 0; let last: number | undefined;
+      for (const part of ['dark']) for (let t = 0; t < ENTERS - 6; t += 1 / 3) {
         const now = bathing({ phase: 'playing', tick: begun + t, sebi, moment: { kind: 'chase', id: 'bath', who: 'alex', part, at: begun, since: 0, closer: 0, stand: { room: 'bath', ...you, chose: 'dark' } } } as unknown as Snapshot, () => you, begun + t);
         const far = Math.abs(sebi.z + (now?.sebi.z ?? 0) - middle.z);
         if (last !== undefined) assert.ok(Math.abs(far - last) < .03, `${part} ${t.toFixed(1)}: ${last} ${far}`);

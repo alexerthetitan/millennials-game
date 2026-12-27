@@ -1833,6 +1833,7 @@ export class Room {
     }
     for (const turn of this.staging.stage.turns ?? []) if (view.part === turn.part && now - view.at === turn.at && !view.waits) {
       if (turn.what === 'water') { if (turn.on) this.water.set(turn.id, now); else this.water.delete(turn.id); }
+      else if (turn.what === 'door') { this.staging.closed = this.closed = turn.on ? this.closed.filter((id) => id !== turn.id) : [...new Set([...this.closed, turn.id])]; if (turn.on) this.shutBefore = this.shutBefore?.filter((id) => id !== turn.id); }
       else this.dark = turn.on ? this.dark.filter((id) => id !== turn.id) : [...new Set([...this.dark, turn.id])];
     }
     this.staging.tick(view, now);
