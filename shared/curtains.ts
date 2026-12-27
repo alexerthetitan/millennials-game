@@ -61,7 +61,11 @@ function bareWall(root: THREE.Object3D, south: readonly THREE.Mesh[]) {
   // Beside it, away from the window, where the shadow has ended.
   const beside = box.max.z + .16, first = hit(root.children, 1.2, beside), wall = first?.object as THREE.Mesh | undefined;
   if (!first?.uv1 || !wall || Array.isArray(wall.material)) return;
-  const at: number[] = [], uv: number[] = [], uv1: number[] = [], normal: number[] = [], index: number[] = [], columns = [beside, box.max.z - .1, box.min.z - .06];
+  const at: number[] = [], uv: number[] = [], uv1: number[] = [], normal: number[] = [], index: number[] = [];
+  // As far as the wall goes: then comes the window.
+  let ends = box.max.z - .02;
+  while (ends > box.min.z - .2 && Math.abs((hit([wall], 1.2, ends - .01)?.point.x ?? 9) - first.point.x) < .02) ends -= .01;
+  const columns = [beside, (beside + ends) / 2, ends + .002];
   let rows = 0;
   for (let i = 0; i <= ROWS; i++) {
     const y = LOW + (2.55 - LOW) * i / ROWS, lit = hit([wall], y, beside), hits = columns.map((z) => hit([wall], y, z));

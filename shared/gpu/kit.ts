@@ -14,20 +14,26 @@ import { type DoorLight, KEY_SHADE, type ThreeRenderer, type TvKit } from '../le
 import type { ProbeBox } from '../level/probes.ts';
 import { VIEW, VIEW_NIGHT } from '../level/view.ts';
 import { leafLight, GLASS_NIGHT, AMBIENT, BEAM, BEAMS, BOUNCE, eyesNight, fill, LANTERN, LANTERN_ROOM, NIGHT_STUDIO, TONE, type RoomLight } from '../level/look.ts';
+import { live, shared, sharedBy } from './still.ts';
 import { EYES, torchLight } from './torch.ts';
 
 type Builder = { context: Record<string, unknown> };
 type PMREM = ReturnType<typeof pmremTexture>;
 // TSL's typings track GLSL types per node; this mixes a material reference into vector maths.
 type AnyNode = any;
+/** M-040: 1 in acts 1-2, 0 in act 3. */
+const newLookNow = shared(0, () => TONE.value);
+const glassNow = sharedBy<{ value: number }>(() => 1, (glass) => glass.value === 1 ? GLASS_NIGHT.dark * BOUNCE.level.value : glass.value ? GLASS_NIGHT.lit : 1);
 
 /** M-040: three scales a probe in a node by the scene's environment intensity, which is the studio fill of the people
  *  (look.ts): metal, mirrors and doors showed a third of their room's light. In acts 1-2 a probe counts in full, as
  *  on WebGL. A number per render: the flip compiles nothing. Rough paint and wood keep the third: in full it laid a
  *  grey veil on them that the reference pictures do not have. */
 /** M-062: a player's page lets less of the studio into act 3 (look.ts NIGHT_STUDIO); the rooms' reflections stay as strong. */
-const nightGain = (light: AnyNode): AnyNode => EYES.on ? light.mul(uniform(1).onRenderUpdate(() => TONE.value ? 1 : AMBIENT.horrorEnvironment / NIGHT_STUDIO)) : light;
-const probeGain = (): AnyNode => nightGain(mix(uniform(1).onRenderUpdate(() => TONE.value ? 1 / fill().environment : 1), 1, smoothstep(.4, .7, roughness)));
+const nightNow = shared(1, () => TONE.value ? 1 : AMBIENT.horrorEnvironment / NIGHT_STUDIO);
+const nightGain = (light: AnyNode): AnyNode => EYES.on ? light.mul(nightNow()) : light;
+const fillNow = shared(1, () => TONE.value ? 1 / fill().environment : 1);
+const probeGain = (): AnyNode => nightGain(mix(fillNow(), 1, smoothstep(.4, .7, roughness)));
 
 /** Reflections only: the environment's diffuse term goes into a throwaway variable (the lightmap is the diffuse
  *  light of a baked surface; the probe's irradiance on top lit floors twice). */
@@ -52,7 +58,7 @@ function boxProjected(box: ProbeBox) {
   const probe = uniform(box.position), lo = uniform(box.min), hi = uniform(box.max);
   // M-040, acts 1-2: what hangs outside the room's box (the mirror on the hall's divider) looks from the box's edge:
   // from outside it saw only the back of its own wall, black.
-  const newLook: AnyNode = uniform(0).onRenderUpdate(() => box.glass ? 1 : TONE.value);
+  const newLook: AnyNode = box.glass ? uniform(1) : newLookNow();
   const at: AnyNode = mix(positionWorld, positionWorld.clamp(lo, hi), newLook);
   const mirror = positionViewDirection.negate().reflect(normalView);
   const r = roughness.pow4().mix(mirror, normalView).normalize().transformDirection(cameraWorldMatrix);
@@ -73,7 +79,7 @@ class ShadedByKey extends THREE.PhysicalLightingModel {
   shade: AnyNode = null;
   direct(data: AnyNode, builder: AnyNode) {
     const { lightNode, lightDirection } = data;
-    const newLook: AnyNode = uniform(0).onRenderUpdate(() => TONE.value);
+    const newLook: AnyNode = newLookNow();
     if (lightNode?.baseColorNode) {
       const mean = (c: AnyNode) => dot(c, vec3(1 / 3));
       // The key's colour with and without its shadow. `lightColor` has the shadow in it already (0 in the middle of
@@ -113,18 +119,23 @@ class ShadedByKey extends THREE.PhysicalLightingModel {
 }
 
 /** M-040, acts 1-2: what falls on a door leaf or its jamb, each side its own room's measured light (model.ts). */
+const firstSide = sharedBy<DoorLight>(() => new THREE.Vector3(), (door) => door.first.value), secondSide = sharedBy<DoorLight>(() => new THREE.Vector3(), (door) => door.second.value);
+const leafNow = shared(0, () => leafLight()), doorNight = sharedBy<DoorLight>(() => 1, (door) => door.night.value < 1 ? eyesNight('doors') : 1);
 function doorIrradiance(door: DoorLight): AnyNode {
-  const first = uniform(new THREE.Vector3()).onRenderUpdate(() => door.first.value), second = uniform(new THREE.Vector3()).onRenderUpdate(() => door.second.value);
+  const first = firstSide(door), second = secondSide(door);
   const side: AnyNode = (positionWorld as AnyNode).dot(vec3(door.plane.x, door.plane.y, door.plane.z)).add(door.plane.w);
   return mix(first as AnyNode, second as AnyNode, smoothstep(-.05, .05, side)).mul(Math.PI);
 }
 /** M-110: the others' torches (look.ts BEAM_GLSL), on a surface that looks to them. */
+const torches = Array.from({ length: BEAMS }, (_, i) => {
+  const four = (of: { value: THREE.Vector4[] }) => shared(new THREE.Vector4(), () => of.value[i]);
+  return { at: four(BEAM.at), way: four(BEAM.to), area: four(BEAM.area), side: shared(0, () => BEAM.side.value[i]), level: shared(0, () => i < BEAM.count.value ? 1 : 0) };
+});
 function beamed(): AnyNode {
-  const four = (of: { value: THREE.Vector4[] }, i: number): AnyNode => uniform(new THREE.Vector4()).onRenderUpdate(() => of.value[i]), here: AnyNode = positionWorld;
+  const here: AnyNode = positionWorld;
   let sum: AnyNode = float(0);
   for (let i = 0; i < BEAMS; i++) {
-    const at = four(BEAM.at, i), way = four(BEAM.to, i), area = four(BEAM.area, i), side: AnyNode = uniform(0).onRenderUpdate(() => BEAM.side.value[i]);
-    const level: AnyNode = uniform(0).onRenderUpdate(() => i < BEAM.count.value ? 1 : 0);
+    const torch = torches[i], at = torch.at(), way = torch.way(), area = torch.area(), side = torch.side(), level = torch.level();
     const to: AnyNode = here.sub(at.xyz), far: AnyNode = to.length(), along: AnyNode = to.dot(way.xyz);
     const inside: AnyNode = step(area.x, here.x).mul(step(area.y, here.z)).mul(step(here.x, area.z)).mul(step(here.z, area.w));
     const round: AnyNode = (smoothstep(side.mul(.6), side.add(1e-3), far.mul(far).sub(along.mul(along)).max(0).sqrt()) as AnyNode).oneMinus().mul(step(1e-3, side));
@@ -135,16 +146,18 @@ function beamed(): AnyNode {
 }
 /** The torch's bounce (look.ts BOUNCE_GLSL) as irradiance. */
 /** M-109: the coloured lamp's light (look.ts LANTERN_GLSL). */
+const lanternAt = shared(new THREE.Vector3(), () => LANTERN.at.value), lanternColour = shared(new THREE.Color(), () => LANTERN.colour.value);
 export function lantern(at: AnyNode, n: AnyNode): AnyNode {
-  const from: AnyNode = uniform(new THREE.Vector3()).onRenderUpdate(() => LANTERN.at.value), colour: AnyNode = uniform(new THREE.Color()).onRenderUpdate(() => LANTERN.colour.value);
+  const from: AnyNode = lanternAt(), colour: AnyNode = lanternColour();
   const inside = ([x, z, X, Z]: readonly number[]): AnyNode => step(x, at.x).mul(step(at.x, float(X))).mul(step(z, at.z)).mul(step(at.z, float(Z)));
   const [a, b, z] = LANTERN_ROOM.wall, across = from.x.add(at.x.sub(from.x).mul(from.z.oneMinus().add(z - 1)).div(at.z.sub(from.z).max(1e-3)));
   const shade = smoothstep(0, .1, at.z.sub(z)).mul(smoothstep(a - .08, a + .08, across)).mul(smoothstep(b - .08, b + .08, across).oneMinus());
   const to: AnyNode = from.sub(at), far: AnyNode = to.dot(to);
   return colour.mul(inside(LANTERN_ROOM.south).max(inside(LANTERN_ROOM.north))).mul(shade.oneMinus()).mul(n.dot(to).div(far.max(1e-4).sqrt()).mul(.75).add(.25).max(0)).div(far.mul(.3).add(.35));
 }
+const bounceAt = shared(new THREE.Vector3(), () => BOUNCE.at.value), bounceLevel = shared(0, () => BOUNCE.level.value);
 function bounced(): AnyNode {
-  const from: AnyNode = uniform(new THREE.Vector3()).onRenderUpdate(() => BOUNCE.at.value), level: AnyNode = uniform(0).onRenderUpdate(() => BOUNCE.level.value);
+  const from: AnyNode = bounceAt(), level: AnyNode = bounceLevel();
   const to: AnyNode = from.sub(positionWorld), far: AnyNode = to.dot(to);
   return vec3(1, .95, .88).mul(level).mul((normalWorld as AnyNode).dot(to).div(far.max(1e-4).sqrt()).mul(.4).add(.6)).div(far.mul(.6).add(1)).add(beamed()).add(lantern(positionWorld, normalWorld)).mul(Math.PI);
 }
@@ -153,16 +166,17 @@ class OnDoor extends ShadedByKey {
   /** A jamb's lightmap has the torch's bounce already. */
   baked = false;
   indirectDiffuse(builder: AnyNode) {
-    const newLook: AnyNode = uniform(0).onRenderUpdate(() => TONE.value), { irradiance, iblIrradiance } = builder.context;
-    irradiance.assign(mix(this.baked ? irradiance : irradiance.add(bounced()), doorIrradiance(this.door), newLook).add(this.baked ? 0 : doorIrradiance(this.door).mul(uniform(0).onRenderUpdate(() => leafLight()))).add(beamed().mul(Math.PI).mul(newLook)));
+    const newLook: AnyNode = newLookNow(), { irradiance, iblIrradiance } = builder.context;
+    irradiance.assign(mix(this.baked ? irradiance : irradiance.add(bounced()), doorIrradiance(this.door), newLook).add(this.baked ? 0 : doorIrradiance(this.door).mul(leafNow())).add(beamed().mul(Math.PI).mul(newLook)));
     iblIrradiance.mulAssign(newLook.oneMinus());
     // M-113: a leaf between two dark rooms, on a player's page (`night` is 1 where a lamp is on).
-    if (EYES.on && !this.baked) iblIrradiance.mulAssign(uniform(1).onRenderUpdate(() => this.door.night.value < 1 ? eyesNight('doors') : 1));
+    if (EYES.on && !this.baked) iblIrradiance.mulAssign(doorNight(this.door));
     super.indirectDiffuse(builder);
   }
 }
 const onDoor = (door: DoorLight, baked = false) => Object.assign(new OnDoor(), { door, baked });
 
+const curveOf = sharedBy<RoomLight>(() => 1, (light) => light.curve.value), tintOf = sharedBy<RoomLight>(() => new THREE.Color(1, 1, 1), (light) => light.tint.value), capOf = sharedBy<RoomLight>(() => 0, (light) => light.cap.value);
 class BakedMaterial extends THREE.MeshStandardNodeMaterial {
   probe: PMREM | null = null;
   box!: ProbeBox;
@@ -183,18 +197,18 @@ class BakedMaterial extends THREE.MeshStandardNodeMaterial {
   setupEnvironment() {
     if (!this.probe) return null;
     const seen: AnyNode = (this.probe as AnyNode).mul(probeGain()), { glass } = this.box;
-    return new RadianceOnly(glass ? seen.mul(uniform(1).onRenderUpdate(() => glass.value === 1 ? GLASS_NIGHT.dark * BOUNCE.level.value : glass.value ? GLASS_NIGHT.lit : 1)) : seen);
+    return new RadianceOnly(glass ? seen.mul(glassNow(glass)) : seen);
   }
   /** M-025 step 1: the lightmap through the room's curve (look.ts), as on the phones and the WebGL path. The
    *  uniforms follow the shared values every render: the flip changes numbers, not the pipeline. */
   setupLightMap(builder: THREE.NodeBuilder): THREE.Node {
     if (!(builder as unknown as { material: THREE.Material & { lightMap?: unknown } }).material.lightMap) return null as unknown as THREE.Node;
     const light = this.light;
-    const curve = uniform(1).onRenderUpdate(() => light.curve.value);
-    const tint = uniform(new THREE.Color(1, 1, 1)).onRenderUpdate(() => light.tint.value);
+    const curve = curveOf(light);
+    const tint = tintOf(light);
     const intensity: AnyNode = materialReference('lightMapIntensity', 'float');
     const texel: AnyNode = (materialLightMap as AnyNode).div(intensity).max(0);
-    const cap: AnyNode = uniform(0).onRenderUpdate(() => light.cap.value), lit: AnyNode = texel.pow(vec3(curve)).mul(tint);
+    const cap: AnyNode = capOf(light), lit: AnyNode = texel.pow(vec3(curve)).mul(tint);
     // As light: the lightmap's own scale is in `intensity`.
     return new THREE.IrradianceNode(lit.div(lit.mul(cap).add(1)).mul(intensity).add(bounced()));
   }
@@ -255,7 +269,7 @@ export const gpuKit: TvKit = {
     const up = d.y.div(d.xz.length().max(1e-4)).div(2 * VIEW.height);
     const h = VIEW.horizon;
     const v = up.lessThan(0).select(up.div(h).exp().mul(h), up.div(h - 1).exp().mul(h - 1).add(1));
-    const at = vec2(across.add(.5).add(west.select(float(VIEW.west), float(0))), v), isNight: AnyNode = uniform(0).onRenderUpdate(() => VIEW_NIGHT.value);
+    const at = vec2(across.add(.5).add(west.select(float(VIEW.west), float(0))), v), isNight: AnyNode = live(0, () => VIEW_NIGHT.value);
     material.colorNode = mix((texture(map, at) as AnyNode).rgb.mul(VIEW.gain), (texture(dark, at) as AnyNode).rgb.mul(VIEW.night), isNight);
     return material;
   },
