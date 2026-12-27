@@ -159,3 +159,54 @@ test('every sound of its parts is heard once, in their order; none of the heel w
     assert.ok(all.includes('heartbeat'));
   }
 });
+
+test('KEEP and KICK: he lies there for the ending\'s few seconds, and the bathroom door is open', () => {
+  const t = clutch();
+  t.inside.closed.push('bath');
+  const heats = [...(t.inside as unknown as { open: string[] }).open];
+  t.ready(); t.tick();
+  assert.ok(t.at().moment);
+  assert.ok(!t.inside.closed.includes('bath'));
+  assert.deepEqual((t.inside as unknown as { open: string[] }).open, heats, 'no radiator is turned on');
+  t.play(1);
+  t.tick();
+  const { x, z } = t.inside.sebi.pose;
+  for (let i = 0; i < 3 * HZ; i++) { t.tick(); assert.ok(!t.inside.sebi.afoot, `up after ${i} ticks`); }
+  assert.ok(Math.hypot(t.inside.sebi.pose.x - x, t.inside.sebi.pose.z - z) < .01);
+  assert.equal(t.session('alex').carrying, 'thermostat');
+});
+
+test('their phone drops in the middle: they still have it when they come back; if they do not, it lies there', () => {
+  for (const back of [true, false]) {
+    const t = clutch();
+    t.ready(); t.tick(5);
+    t.room.disconnect('p0');
+    assert.equal(t.inside.red.thermostat, 'carried');
+    const heard: string[] = [];
+    for (let i = 0; i < 2 * HZ; i++) { const was = t.at(); t.tick(); heard.push(...cues(was, t.at()).map((c) => c.name)); }
+    assert.ok(heard.filter((n) => n === 'bodyFall').length <= 1 && heard.filter((n) => n === 'heartbeat').length <= 3, String(heard));
+    if (back) {
+      t.room.join('p0', 'FINA', [...t.inside.sessions].find(([, s]) => s.character === 'alex')![0]);
+      t.play(1);
+      assert.equal(t.session('alex').carrying, 'thermostat');
+      assert.equal(t.inside.red.thermostat, 'carried');
+    } else {
+      let n = 0;
+      while (t.at().moment && n++ < 60 * HZ) t.tick();
+      assert.notEqual(t.inside.red.thermostat, 'carried');
+      assert.equal(t.session('alex').carrying, undefined);
+      assert.ok(!t.session('alex').ghost);
+    }
+  }
+});
+
+test('what was chosen stays in the snapshot: a page that came after the throw knows it', () => {
+  for (const pick of [0, 1] as const) {
+    const t = clutch();
+    t.ready(); t.tick();
+    const seen = new Set<unknown>();
+    const { tick } = t.room; t.room.tick = () => { tick.call(t.room); const it = chaseOf(t.at().moment); if (it?.part === 'free') seen.add(it.chose); };
+    t.play(pick);
+    assert.deepEqual([...seen], [pick]);
+  }
+});

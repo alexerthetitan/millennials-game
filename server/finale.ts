@@ -17,9 +17,8 @@ export class Finale {
   /** The only one left: they carry it at a full walk. */
   alone = false;
   ask?: FinaleView['ask'];
-  /** M-165: he has had one of them by the ankle (once in an ending); and they threw it. */
+  /** M-165: he has had one of them by the ankle (once in an ending). */
   gripped = false;
-  threw = false;
   private hands = new Map<Character, number>();
   constructor(now: number) { this.since = now; }
 

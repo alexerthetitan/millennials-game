@@ -271,7 +271,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     // M-165: held by the ankle; and their heart while the kick is to come.
     if (it.id === 'ankle') {
       for (const [, name, volume] of ankleSounds(before, now)) add(name, volume, from(ANKLE));
-      if (it.part === 'kick' && every(HZ * .8, now.tick - it.at)) add('heartbeat', personal ? .8 : .45);
+      if (it.part === 'kick' && !it.waits && every(HZ * .8, now.tick - it.at)) add('heartbeat', personal ? .8 : .45);
     }
     // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
     if (it.id === 'redDoor') {

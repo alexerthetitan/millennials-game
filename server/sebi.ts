@@ -1932,7 +1932,8 @@ export class Sebi {
   /** At the hammer with one of them: no blow but the one he keeps it with. (Whatever had stunned him, that brings him round.) */
   wrestle(now: number, kept = false) { this.stunned = 0; this.blowAt = now + (kept ? FINALE.strikeTicks : HZ); }
   /** Every tick he lies there. */
-  robbed() { this.grace = this.lastTick + FINALE.graceTicks; this.floored = this.lastTick + 2; this.going = ''; }
+  /** `now`: after a scene of its own, in which his own clock stood still. */
+  robbed(now = this.lastTick) { this.grace = now + FINALE.graceTicks; this.floored = now + 2; this.going = ''; }
 
   private face(to: Point) { this.pose.yaw = Math.atan2(-(to.x - this.pose.x), -(to.z - this.pose.z)); }
   private head(state: SebiState, to: Point, pace: number, key: string) {

@@ -417,7 +417,9 @@ export class Room {
       this.adverts?.letGo(match[1].character);
       if (this.playing) this.rise(match[1]);
       // A carrier whose phone drops lets the thermostat fall where they stood: anyone can pick it up.
-      if (this.playing && match[1].carrying === 'thermostat') {
+      // (M-165: not in the middle of chase 12, which waits for them; its end sees to it.)
+      const held = this.moment?.kind === 'chase' && this.moment.id === 'ankle' && this.moment.who === match[1].character;
+      if (this.playing && match[1].carrying === 'thermostat' && !held) {
         this.lay(match[1].pose);
         match[1].carrying = undefined;
       }
@@ -1808,7 +1810,7 @@ export class Room {
     const now = this.round.elapsed, player = [...this.sessions.values()].find((s) => s.character === it.who);
     // A page that was loaded anew is there once it sends again, and has had a second to draw the flat.
     if (player && !(player.socket && player.input)) this.drawing = HZ; else if (this.drawing) this.drawing--;
-    if (player && !it.tick(now, !this.drawing)) { this.act2Plays(it, player); if (this.finale && it.id === 'ankle' && it.view().part === 'throw') this.finale.threw = true; return; }
+    if (player && !it.tick(now, !this.drawing)) { this.act2Plays(it, player); return; }
     this.moment = undefined;
     this.drawing = 0;
     this.moments.note(now, 'chase');
@@ -1867,7 +1869,8 @@ export class Room {
   /** They run out of the bathroom with him behind. False: something else has the screens. */
   ankle(player: Session) {
     if (!this.sebi || !this.chase('ankle', player)) return false;
-    if (!this.open.includes('bath')) { this.open.push('bath'); this.openedAt.set('bath', this.round.elapsed); }
+    // They come out through its door.
+    this.closed = this.closed.filter((id) => id !== 'bath');
     player.pose = { ...player.pose, ...PLACES.you };
     player.act = undefined;
     this.sebi.stand({ ...PLACES.him }, player.pose);
@@ -1875,10 +1878,9 @@ export class Room {
   }
   /** Loose, he lies there and lets them go; missed, he has dragged them off. */
   private ankleEnds(it: Chase, player: Session | undefined) {
-    const now = this.round.elapsed, f = this.finale, threw = f?.threw && player?.carrying === 'thermostat';
+    const now = this.round.elapsed, f = this.finale, threw = it.view().chose === 0 && player?.carrying === 'thermostat';
     // Thrown, it is on its way along the floor to whoever is nearest to the door; alone, it lies there.
     if (f && player && threw) {
-      f.threw = false;
       const from = inHall(CLUTCH.x, CLUTCH.slides), to = this.hands().filter((s) => s !== player).sort((a, b) => Math.hypot(a.pose.x - from.x, a.pose.z - from.z) - Math.hypot(b.pose.x - from.x, b.pose.z - from.z))[0];
       player.carrying = undefined;
       if (to) {
@@ -1889,9 +1891,11 @@ export class Room {
     }
     if (player && it.dead) this.lose(player);
     else if (player) player.pose = { ...freeNear(inHall(CLUTCH.x, CLUTCH.runs), this.closed), yaw: Math.PI };
+    // Their phone never came back: it lies where they would be.
+    if (this.red.thermostat === 'carried' && !it.dead && !player?.socket) { this.lay(freeNear(inHall(CLUTCH.x, CLUTCH.runs), this.closed)); if (player) player.carrying = undefined; }
     this.sebi?.leaveBe(it.who, now + ACT2.spareTicks);
     // The heel has thrown him off: the ending's few seconds without him.
-    if (f && !it.dead) this.sebi?.robbed();
+    if (f && !it.dead) this.sebi?.robbed(now);
   }
   /** The radiator is whose way it was. */
   private act2Turns(part: string, who: Character) {

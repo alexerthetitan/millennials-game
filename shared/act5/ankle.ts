@@ -57,17 +57,17 @@ export type Stat = { hand: number; x: number; y: number; z: number; turn: number
 
 export function createAnkleBodies(clip: (who: Catcher, name: string) => SlapClip | undefined) {
   /** The piece that was on, and where it had got to when the next one began. */
-  let seen = { tick: -1, now: 0 }, part = '', was: { name: string; t: number } | undefined, last: { name: string; t: number } | undefined, threw = false;
+  let seen = { tick: -1, now: 0 }, part = '', was: { name: string; t: number } | undefined, last: { name: string; t: number } | undefined;
   return function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): AnkleScene | undefined {
     const it: ChaseView | undefined = state.phase === 'playing' && state.moment?.kind === 'chase' && act5(state.moment) ? state.moment : undefined, { sebi } = state;
-    if (!it || !sebi) { part = ''; was = last = undefined; threw = false; return undefined; }
+    if (!it || !sebi) { part = ''; was = last = undefined; return undefined; }
     // Between two of the server's ticks it goes on; in slow motion the ticks themselves are in between.
     if (state.tick !== seen.tick) seen = { tick: state.tick, now };
     const tick = state.tick + Math.max(0, Math.min(1, (now - seen.now) / TICK_MS));
     const piece = CLIPS[it.part], sec = Math.max(0, (tick - it.at) / HZ);
     if (!piece) return undefined;
-    if (part !== it.part) { was = part ? last : undefined; part = it.part; if (part === 'throw') threw = true; }
-    const ring = it.part === 'kick' ? it.marks?.[0] : undefined, left = ring ? (ring.at - tick) / HZ : 0, whole = ring ? (ring.at - it.at) / HZ : 1;
+    if (part !== it.part) { was = part ? last : undefined; part = it.part; }
+    const threw = it.chose === 0, ring = it.part === 'kick' ? it.marks?.[0] : undefined, left = ring ? (ring.at - tick) / HZ : 0, whole = ring ? (ring.at - it.at) / HZ : 1;
     const t = ring ? Math.min(piece.long - .001, Math.max(0, LANDS - piece.from - (left > 0 ? left / whole * (LANDS - piece.from) : left * PAST))) : piece.loops ? sec * piece.loops % piece.long : Math.min(piece.long - .001, sec), g = piece.from + (piece.loops ? 0 : t);
     last = { name: piece.clip, t };
     const share = was ? smooth(sec / OVER) : 1, you = at(it.who) ?? state.players.find((p) => p.character === it.who);

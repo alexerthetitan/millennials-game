@@ -104,6 +104,8 @@ export interface ChaseView {
   stand?: Stand;
   /** The choice made: 0 left, 1 right. */
   picked?: 0 | 1;
+  /** What was chosen in a part before this one: a page that came in the middle knows it too. */
+  chose?: 0 | 1;
   /** The presses of this part: at which tick, how it went, and since which tick that is known. */
   marks?: { at: number; hit?: boolean; said?: number; /** Its ring slows the picture down. */ slow?: true }[];
   /** M-123, after a return: a press may be so many ticks further off than DANGER says. */

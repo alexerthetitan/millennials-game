@@ -23,7 +23,8 @@ export const ANKLE_SOUNDS: Record<string, readonly (readonly [at: number, name: 
 export function ankleSounds(before: Snapshot, now: Snapshot) {
   const sec = (state: Snapshot) => { const film = onFilm(state, state.tick - BEHIND), it = film.state.moment as ChaseView | undefined, raw = state.moment as ChaseView | undefined; return raw?.kind === 'chase' && it && it.id === 'ankle' ? { part: it.part, at: raw.at, sec: (film.tick - it.at) / HZ } : undefined; };
   const is = sec(now), was = sec(before);
-  if (!is) return [];
+  // (While it waits for their phone each part's beginning moves along with the clock.)
+  if (!is || (now.moment as ChaseView).waits) return [];
   const from = was?.at === is.at && was.part === is.part ? was.sec : -Infinity;
   return (ANKLE_SOUNDS[is.part] ?? []).filter(([at]) => from < at && is.sec >= at);
 }

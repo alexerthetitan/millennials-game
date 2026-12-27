@@ -36,6 +36,7 @@ export class Chase {
     this.enter(script.first, now);
   }
 
+  private chose?: 0 | 1;
   private get it(): Part { return this.script.parts[this.part]; }
   private enter(part: string, now: number) {
     this.lost = Math.round((this.lost + lostIn([...this.before, ...this.marks, ...asked(this.asks), ...stretch(this.script.parts[this.part], this.at)], this.at, now)) * 1000) / 1000;
@@ -44,6 +45,7 @@ export class Chase {
     this.asks = this.asks.filter(({ to }) => to! > now - SLOW.out);
     this.part = part;
     this.at = now;
+    if (this.picked) this.chose = this.picked.way;
     this.picked = undefined;
     this.slack = 0;
     const it = this.it;
@@ -136,7 +138,7 @@ export class Chase {
 
   view(): ChaseView {
     return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}),
-      ...(this.picked ? { picked: this.picked.way } : {}), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
+      ...(this.picked ? { picked: this.picked.way } : {}), ...(this.chose === undefined ? {} : { chose: this.chose }), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
       ...(this.before.length ? { before: this.before.map((mark) => ({ ...mark })) } : {}),
       ...(this.asks.length ? { asks: this.asks.map((ask) => ({ ...ask })) } : {}),
       ...(this.lost ? { lost: this.lost } : {}), ...(this.eased ? { eased: this.eased } : {}), ...(this.held ? { held: true as const } : {}), ...(this.gone ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
