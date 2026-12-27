@@ -1731,3 +1731,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 
 ## M-172: her TV's sound does not start again (2026-12-27)
 - The show and the adverts had the rule that M-171's song had at first: .25 s off the round's clock, and the sound started again at the right place. They keep up by their speed now, with the same code (shared/granny/pace.ts). They start again only when the server starts another film, or more than 2 s off (the page slept). The picture (parlour.ts) still jumps when it is .4 s off: it is silent.
+
+## M-175: the server's ticks keep real time (2026-12-27)
+- `setInterval(50)` gives a tick every 51 to 52 ms, on the busy Mac a round 2.5 to 3 % slow (237.6 s of game in 243.7 s). M-171's song followed that clock down to its limit of 3 %, half a semitone low, for half of a round. Now every tick waits for the moment it is due (`server/ticker.ts`); measured beside each other for 40 s: 3.13 % slow and 0.00 %.
+- **After a stall no burst:** ticks up to 200 ms late (`LOST`) are made up for, four at most, one after another; past that the time is lost and the round goes on from now, as it did before.
+- A tick is still a fixed step of 50 ms. Only how often it comes has changed: everything counted in ticks now takes the seconds it was written for, 2 to 3 % less than on the busy Mac before.
+- What was built for the slow clock stays as the safety net: the pages' learned `drift` (shared/interpolation.ts) and the sounds' pace (shared/granny/pace.ts).
