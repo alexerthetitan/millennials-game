@@ -40,14 +40,14 @@ const EYES: Record<string, readonly Eye[]> = {
   out: [{ key: 'hall', at: [7.72, 1.5, 6.3], to: [7.9, 1.25, 10], fov: 46 }],
   taken: [{ key: 'door', at: DOOR, to: [7.86, 1.35, 8.3], fov: 58, end: { after: .3, over: 1.1, to: [7.85, .55, 9], fov: 62 } }],
 };
-/** Metres their eyes (Rada: the hat too) are above Alex's. */
-const HIGHER: Partial<Record<Character, number>> = { rada: .17, marica: .14 };
+/** Metres the camera at the door is higher than for Alex: as they come to it, and once they bend over the last ones (under Rada's hat brim). */
+const HIGHER: Partial<Record<Character, readonly [number, number]>> = { rada: [.17, .02], marica: [.14, .1] };
 export function roachEye(it: ChaseView, tick = it.at) {
   const t = Math.max(0, tick - it.at) / HZ, list = EYES[it.part] ?? EYES.stands, eye = list.find((e) => e.till === undefined || t < e.till) ?? list[list.length - 1], { key, at, to, fov, end } = eye;
   const u = end ? Math.max(0, Math.min(1, (t - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const [x, y, z] = at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = to.map((v, i) => mix(v, end?.to?.[i]));
   // Face to face at the door: up with the taller ones, or their heads are cut off. (Down again with whoever falls.)
-  const up = key === 'door' ? HIGHER[it.who] ?? 0 : 0;
+  const [high, low] = key === 'door' && HIGHER[it.who] || [0, 0], up = it.part === 'taken' ? low : it.part === 'brush' ? high + (low - high) * k : high;
   return { feed: 'hall' as RoomId, key: 'roachman:' + key, x, y: y + up, z, tx, ty: ty + up * (it.part === 'taken' ? 1 - k : 1), tz, fov: mix(fov, end?.fov) };
 }
 /** He is far from the film's light in the shots through the hall: so much brighter there, or he is black before a dark door. */
