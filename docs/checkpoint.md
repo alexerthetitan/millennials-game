@@ -21,6 +21,7 @@ Branch card/m-145 (logs/.wt/m-145), local main 6259aee joined (27 Dec). Not push
 - 27 Dec: local main beffaeb7 joined (the sprint's seam, M-129, M-146, M-149, M-162); `Tug` laid on main's files with tools/moves/carry-over.mjs. Check green.
 - NEXT: bake the shoulder for Klax, Rada, Marica (after the checker's word on Alex), then put it into the bookcase in place of the hold by the hand.
 - NEXT, after Xer's yes: tools/moves/bookcase/films.mjs for the other three (logs/m145/films), bake all, pack.mjs, all four on TV and phone, checker of M-135. In the pull: knees less bent, Sebi not in front of the case in the third one. RUN in the hall has its slow motion and its sprint (done, filmed with Alex). HOLD waits for M-128's `slow` on `hold` parts, BED for its new struggle (the coordinator sends both commits). Then main (the old race goes out), the light rule, bots, report.
+- 28 Dec: the shoulder carry, round 3 handed to the checker (Alex only): clip b0a5455d, film and walls.txt in logs/check-carry3/. The hall path runs down the middle (nobody within 4 cm of a wall). Next, only after it passes: Klax, Rada, Marica; then the carry goes into the bookcase scene in place of the hand hold, pull tuning, HOLD at the door, BED with M-128's struggle, whole film 18.
 
 # Run (2026-12-27): M-162 two small signs in act 1 · DONE, in local main (27 Dec), with Xer's ok to the scratches
 Branch card/m-162 (logs/.wt/m-162) from c5c7397b. Choices: docs/DECISIONS.md, M-162.
