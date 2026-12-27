@@ -72,13 +72,26 @@ function inHead(point: THREE.Vector3, head: THREE.Vector3) {
   return HEAD - far;
 }
 
-/** Both arms of `body` out of its own trunk and out of `others`, who are posed already. */
-export function clear(body: Body, others: Iterable<Body> = []) {
+/** What stands in the flat, and its walls: an arm stays on its shoulder's side of it. Not the front door (he goes through it), nor the sofa. */
+export interface Solid { x: number; z: number; w: number; d: number; h: number }
+function inSolid(point: THREE.Vector3, shoulder: THREE.Vector3, margin: number, { x, z, w, d, h }: Solid) {
+  const { x: px, z: pz } = point, deep = [px - x + margin, x + w + margin - px, pz - z + margin, z + d + margin - pz];
+  if (Math.min(...deep, h + margin - point.y) <= 0) return 0;
+  const beyond = [shoulder.x < x, shoulder.x > x + w, shoulder.z < z, shoulder.z > z + d];
+  let best = -1;
+  for (let i = 0; i < 4; i++) if (beyond[i] && (best < 0 || deep[i] < deep[best])) best = i;
+  if (best < 0) return 0;
+  out.set([-1, 1, 0, 0][best], 0, [0, 0, -1, 1][best]);
+  return Math.min(deep[best], h + margin - point.y);
+}
+
+/** Both arms of `body` out of its own trunk, out of `others`, who are posed already, and of `solids`. */
+export function clear(body: Body, others: Iterable<Body> = [], solids: readonly Solid[] = []) {
   const turn = new THREE.Quaternion(), world = new THREE.Quaternion(), about = new THREE.Vector3(), arm = new THREE.Vector3();
   const skull = (it: Body) => it.spot('Head').add(it.ahead().multiplyScalar(.02)).setY(it.spot('Head').y + .1);
   const rest = [...others].filter((it) => it !== body && it.root.visible).map((it) => ({ it, head: skull(it) }));
   body.root.updateMatrixWorld(true);
-  const own = skull(body);
+  const own = skull(body), near = solids.filter((it) => Math.hypot(Math.max(it.x - own.x, 0, own.x - it.x - it.w), Math.max(it.z - own.z, 0, own.z - it.z - it.d)) < 1.2);
   for (const [i, side] of SIDES.entries()) for (let round = 0; round < 8; round++) {
     const [shoulder, elbow, wrist] = ['UpperArm', 'LowerArm', 'Hand'].map((part) => body.spot(side + part)), tips = wrist.clone().add(wrist.clone().sub(elbow).setLength(.13));
     let sum = 0, most = 0;
@@ -95,6 +108,7 @@ export function clear(body: Body, others: Iterable<Body> = []) {
       take(inTrunk(body, point, margin, i ? -1 : 1), point);
       take(inHead(point, own), point);
       for (const { it, head } of rest) { take(inTrunk(it, point, margin), point); take(inHead(point, head), point); }
+      for (const it of near) take(inSolid(point, shoulder, margin, it), point);
     }
     if (most < .001) break;
     about.divideScalar(sum);

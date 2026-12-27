@@ -1,4 +1,7 @@
 # Run (2026-12-27): M-159 the new ending · storyboard approved, building
+
+**M-159, resume here (27 Dec, evening):** steps 1 to 3 are committed. After film g4 the arms were also kept out of walls and furniture (`clear.ts`, `SOLIDS` in `before.ts`), and the front door, the first burning picture and the pull were changed; types pass, seen in 18 pictures (`logs/m159/h1`), NOT filmed, measured or put through `npm run check`.
+Next: 1. `cd logs/m159; ../slot.py M-159 ./all.sh g5` (film, then numbers in g5n.txt). 2. Look at it enlarged, `npm run check`, commit. 3. Bring FOR-CHECKER.md up to g5, tell the coordinator. 4. After PASS Xer sees the rough film. 5. The acted face in beat 4 (`logs/m159/face-in/`), then steps 4 to 7 of the card.
 Branch card/m-159 (logs/.wt/m-159) from 54b7551e. Plan: vault Codex/Notes, "Plan - Story in the style of Until Dawn 2026-12-27".
 - DONE: eight pictures, tools/ending/storyboard.ts (board(stage, 1..8)); runner and sheet in the main folder, logs/m159 (go.sh, s2.ts). Dark stage: 1, 2, 4, 5, 6, 7; day: 3, 8.
 - Xer said yes to the storyboard (27 Dec, 17:50). Main c5c7397b joined.

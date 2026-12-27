@@ -5,11 +5,11 @@
 import * as THREE from 'three';
 import type { Character } from '../../shared/constants.ts';
 import type { Mood } from '../../shared/characters/face.ts';
-import type { RoomId } from '../../shared/level/apartment.ts';
+import { frontDoor, furniture, walls, type RoomId } from '../../shared/level/apartment.ts';
 import { LANTERN, roomLight, SOAKED_NOW } from '../../shared/level/look.ts';
 import type { Body } from '../opening/body.ts';
 import { seats } from '../losing/timeline.ts';
-import { clear, measure, unturn } from './clear.ts';
+import { clear, measure, unturn, type Solid } from './clear.ts';
 import { shine, type Lamp } from './lamps.ts';
 import { partyColour, type Party } from './party.ts';
 import { LINE } from './places.ts';
@@ -62,7 +62,10 @@ const each = (s: Before, f: (body: Body, i: number, who: Character) => void) =>
   LINE.filter((who) => s.people.has(who)).forEach((who, i) => f(s.people.get(who)!, i, who));
 /** Who is posed in this picture already: the next one's arms keep out of them. */
 const posed: Body[] = [];
-const settle = (body: Body) => { unturn(body); clear(body, posed); posed.push(body); body.done(); };
+/** What their arms stay out of besides. */
+const SOLIDS: readonly Solid[] = [...walls.filter((it) => it !== frontDoor && !(it.x === frontDoor.x && it.z === frontDoor.z)).map((it) => ({ ...it, h: 2.6 })),
+  ...furniture.filter((it) => it.solid && !/Stool|Sofa/.test(it.id)).map((it) => ({ ...it.box, h: it.height }))];
+const settle = (body: Body) => { unturn(body); clear(body, posed, SOLIDS); posed.push(body); body.done(); };
 const finish = (body: Body, mood: Mood, t: number, over: Readonly<Record<string, number>> = {}) => { body.feel(mood, t, { over }); settle(body); };
 
 /** Sebi's face, a track of its own: only here is it set. */
@@ -129,7 +132,8 @@ function burning(s: Before, t: number) {
   LANTERN.colour.value.set('#ff8a2e').multiplyScalar(1.5 * warm);
   aim(s, '#ffb070', 26 * warm, [3.3, 1.9, 4.33], [5.6, 1.15, 4.3], 24);
   sebi.place('hall', 5.42, 4.28, 262);
-  sebi.pose('Burn', t);
+  // The first picture has a part of the take in which both feet stay down.
+  sebi.pose('Burn', t < 1.9 ? t + 4.2 : t);
   sebi.face(his(t));
   settle(sebi);
   shine([sebi], [{ at: [4.6, 1.5, 4.32], colour: new THREE.Color('#ff8a3a'), candela: 9 * warm }, { at: [5.6, 1.6, 6.4], colour: new THREE.Color('#ffb070'), candela: 2.5 }], .3);
@@ -262,21 +266,23 @@ function comesIn(s: Before, t: number) {
   else drift(s, (t - BEATS.face) / 1.4, [10.3, 1.4, 6.1], [10.2, 1.42, 6.1], [9, 1.42, 6.2], [9, 1.47, 6.2], 36);
 }
 /** 4 · The first of them takes him by the shoulders: the two of the film, as they stood to each other in it. */
-const PAIR = { x: 9.95, z: 5.3, apart: .84 };
+const PAIR = { x: 9.95, z: 5.3, apart: .8 };
 function pulling(s: Before, t: number) {
   const { sebi } = s, u = t - BEATS.pulled;
+  // From where he has him by the shoulders, until he lets go.
+  const shaken = 1.25 + u * .67;
   s.room('kitchen');
   SOAKED_NOW.value = 0;
   s.possess(false);
   sebi.place('kitchen', PAIR.x, PAIR.z, 0);
-  sebi.pose('Pulled', Math.min(u, 3.5));
+  sebi.pose('Pulled', shaken);
   sebi.face(his(t));
   settle(sebi);
   const others: readonly Spot[] = [[0, 0, 0], [8.95, 6.16, 0], [10.72, 6.28, 0], [9.45, 5.2, 0]];
   each(s, (body, i) => {
     if (!i) {
       body.place('kitchen', PAIR.x, PAIR.z + PAIR.apart, 180);
-      body.pose('Pull', Math.min(u, 3.5));
+      body.pose('Pull', shaken);
     } else {
       const [x, z] = others[i];
       body.place('kitchen', x, z, Math.atan2(PAIR.x - x, PAIR.z - z) / RAD);
@@ -364,7 +370,7 @@ export function before(s: Before, t: number) {
     drift(s, (t - BEATS.again) / 2, [12.3, 1.7, 6.3], [12.1, 1.65, 6.2], [9.5, 1.05, 5.75], [9.5, 1.05, 5.75], 50);
   } else if (t < BEATS.turn + .85) {
     // The door again: this time it is seen to move.
-    atDoor(s, t, .2 + .3 * ease(BEATS.turn, BEATS.turn + .85, t), false);
+    atDoor(s, t, .25 + .5 * ease(BEATS.turn, BEATS.turn + .85, t), false);
     drift(s, (t - BEATS.turn) / .85, [7.98, 1.4, 6.5], [7.96, 1.4, 6.6], [7.8, 1.15, 9.8], [7.8, 1.15, 9.8], 42);
   } else if (t < BEATS.cut) {
     s.room('kitchen'); s.leaf('kitchen', 1);
@@ -373,7 +379,7 @@ export function before(s: Before, t: number) {
     drift(s, (t - BEATS.turn - .85) / .95, [11.7, 1.5, 5.6], [11.6, 1.5, 5.6], [9.5, 1.2, 5.8], [9.5, 1.2, 5.8], 48);
   } else if (t < BEATS.enters) {
     SOAKED_NOW.value = 1; s.possess(true);
-    atDoor(s, t, .5 + .35 * ease(BEATS.cut, BEATS.cut + .8, t), true);
+    atDoor(s, t, .94 + .06 * ease(BEATS.cut, BEATS.cut + .8, t), true);
     SOAKED_NOW.value = 1;
     drift(s, (t - BEATS.cut) / 2.6, [7.98, 1.35, 6.4], [7.98, 1.35, 6.7], [7.8, 1.1, 9.8], [7.8, 1.1, 9.8], 40);
   } else if (t < BEATS.pulled) comesIn(s, t);
