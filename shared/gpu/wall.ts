@@ -19,6 +19,7 @@ import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js';
 import { effectsOf, type Effects, type Quality } from '../quality.ts';
 import { airLight } from './air.ts';
 import { letGo } from './letgo.ts';
+import { createStill } from './still.ts';
 import { sharpTraa } from './traa.ts';
 import { EXPOSURE, TONE } from '../level/look.ts';
 import type { Air } from '../shafts.ts';
@@ -133,6 +134,8 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
     return { camera, target, texel, plane, scenePass, pipeline: empty, cheap: empty, owned: [], cheapOwned: [] };
   });
   let effects: Effects | undefined;
+  /** M-147: the furniture in each camera's picture from a recording. A player's own eyes move all the time: not there. */
+  const still = eyes ? undefined : createStill(renderer, scene);
   /** M-077: a round left while its shaders compile still asks for its first draw (world.prepare): that would build the freed
    *  effects again and hold the round in memory. */
   let freed = false;
@@ -279,10 +282,12 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
     if (freed) return;
     const feed = feeds[index];
     feedSize = regions[index];
+    still?.begin(feed.camera);
     try {
       renderer.setRenderTarget(feed.target);
       (focus ? feed.pipeline : feed.cheap).render();
     } finally {
+      still?.end();
       feedSize = null;
       // TRAA jitters the camera and clears it after the render; an exception in between must not leave it.
       feed.camera.clearViewOffset();
@@ -328,6 +333,7 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
   function dispose() {
     if (air && !freed) air.walls--;
     freed = true;
+    still?.dispose();
     renderer.getDrawingBufferSize = drawingBufferSize;
     for (const node of screenOwned) { node.dispose(); letGo(node); }
     screenPipeline.dispose();
@@ -344,5 +350,5 @@ export function createGpuWall(renderer: THREE.WebGPURenderer, scene: THREE.Scene
   /** A feed's depth, as its last drawing left it. */
   const depth = (index: number): AnyNode => feeds[index].scenePass.getTextureNode('depth');
 
-  return { depth, configure, draw, present, warm, dispose };
+  return { depth, configure, draw, present, warm, dispose, still };
 }

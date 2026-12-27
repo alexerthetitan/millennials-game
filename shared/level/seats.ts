@@ -1,6 +1,6 @@
 // M-073: where a player can sit: the chairs, the stools and two places on the sofa. Never a bed (that is for hiding). Pure
 // geometry, the same for the server and the screens. A seat follows its piece of furniture (Xer's layout): moved, turned, gone.
-import { furniture, inRed, landmarks, onStairs, roomAt, type Point, type RoomId } from './apartment.ts';
+import { CHAIR_DOWN, furniture, inRed, landmarks, onStairs, roomAt, type Point, type RoomId } from './apartment.ts';
 import { onCamera } from './cameras.ts';
 import { centreOf, currentLayout, defaultBox, onLayout, pending } from './layout.ts';
 import { blocked, RADIUS, rank, throughWall } from './motion.ts';
@@ -84,6 +84,10 @@ export const seatById = (id: string | undefined) => id === undefined ? undefined
 export function maySit(floor: number | undefined, carrying?: string) {
   return !carrying && (!floor || floor >= HOME);
 }
+/** M-115a: the chair Sebi may go over. */
+export const TOPPLES = 'kitchenStoolSouth';
+/** The seats nobody can take now: somebody sits there, or the chair lies on the floor. */
+export const takenSeats = (players: readonly { seat?: string }[], closed: readonly string[]) => [...players.map((p) => p.seat), ...closed.includes(CHAIR_DOWN) ? [TOPPLES] : []];
 /** Near enough, on this side of the walls. `slack`: the server's pose is a moment behind the phone's. */
 export function canSit(pos: Point, seat: Seat, slack = .2) {
   return !inRed(pos) && !onStairs(pos) && roomAt(pos) === seat.room && Math.hypot(seat.x - pos.x, seat.z - pos.z) <= SEAT.reach + slack

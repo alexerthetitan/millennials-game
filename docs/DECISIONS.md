@@ -1490,6 +1490,14 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **The other walks stay:** the players' and Proprietara's feet are on the floor already (within 2 cm), Adita's too; running, everybody leaves the floor for a moment, as people do.
 - **A stop does not turn the walk round** (found by M-126 with the saxophone; it has nothing to do with it, nor with `setoff.ts`). Somebody who walks backwards and stops: below .25 m/s `actor.ts` forgot that they go backwards while the walk still played, so the clip ran the other way for the last frames, one foot 5 to 6 cm to and fro. It was so before M-138 (3 to 3.6 cm); they now start on the other foot, so the same stop falls in a worse moment of the stride. `back` now holds until they stand. And the steps' length follows the speed smoothly while the walk fades out too: it fell in one frame, a foot jumped up to 8 cm, forwards as well. Test: tests/m138-stopping.test.ts (to and fro at most 2.5 cm, no jump).
 
+## M-143 (2026-12-26): the snatch films without the dark bands, and the hall's mirror
+- The bands in the 32 films (M-095) were the eight dark see-through sheets in the hall. M-103 took them out of the flat the night after the films were made; the films had them baked in. Made again from today's flat they are gone. The same scene, cameras, timing and acting.
+- The sheets had darkened the first shots too, so the film's lamps are set lower (tools/snatch/shots.ts: door, stare, flee). It stays a little lighter than the old film.
+- The black slab was the hall's mirror. In act 3 the cameras' reflection was taken from the middle of the hall, from where the glass sees only the back of its own wall. Now it looks from in front of itself, at the lit room, times a number chosen by eye (`GLASS_NIGHT` in shared/level/look.ts: 4 in the dark, 6 with the lamps on). TV only: phones and laptops have a real reflection.
+- It is the room, not who is in it: people are not in the game's TV mirror. In the films it is a real mirror (`mirror()`, tools/snatch/scene.ts), and Sebi is left out of it when he runs out of the kitchen (`unseen`): it has no edge there, and he read as two (the animation checker).
+- Films at crf 26 (25 before), so that the 32 together do not grow. They are 47.8 MB, 49.3 before. All 32 were made from one state of the game (main f8eaa25), the approved one too, so that they match.
+- Not repaired: the coloured patches on the phone's hall walls in the dark. Another cause: the strong compression of the very dark light map `hall-off-lite.ktx2`. UASTC for the `-off` files would likely cure it; not tried.
+
 ## M-142 (2026-12-26)
 - Look A for choices and presses (Xer): clear glass, the time a hairline. One shared part (`shared/press.ts`), see `docs/cards/M-142-presses.md`.
 - One press in time shows a closing ring, fast tapping two beating echoes, HOLD fills all round: the kind is seen, the word only names it. TAP where it is really tapped fast (Xer's yes).
@@ -1526,3 +1534,17 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - By day the wedge is soft and grey: the window photo shows an overcast sky, so no sharp sun rays.
 - The TV's own shadowed torch and other people's torches keep the old form for now (M-148).
 - Laptops and the TV add it in the finished picture, before TAA, as far as the picture's depth: no line where furniture stands in it, and nothing more to draw for the processor.
+
+## M-147 (2026-12-27)
+- **The solid things that stand still are drawn from one recording per camera** (`shared/gpu/still.ts`), decided by itself at every draw. Nobody marks anything; a thing that ever moved is left out.
+- **The recording is played before everything else in the pass.** three plays recordings last, over the glass, the blood and the beams, which leave no depth behind.
+- **A slow graphics chip first gets 90 % and 80 % of the resolution**, then `medium`. It never goes back up in a round, as before.
+- **three.js stays at 0.187**, and nothing was joined or made lighter: reasons in `docs/frame-budget.md`.
+- **`GPU_PROBE_MS` stays at 6.** With WebGPU at half the cost, more laptops could have the better wall, but that changes the picture they get: a question for Xer.
+
+## M-115c (2026-12-27): the chair Sebi goes over stays down
+- `CHAIR_DOWN` in the snapshot's `closed` list, as M-145 does it for the bookcase (`CASE_DOWN`): for whoever reconnects, and after any checkpoint, also one from before the fall. Only a new game stands it up.
+- It comes into the list when the scene is over. Played again, the scene begins with the chair down, deep under the table (`CHAIR_FELL`): he falls the same way. Afterwards it lies with its legs out at the table's edge (`CHAIR_LIES`).
+- M-115d: it goes there only when he is away from it and that phone looks elsewhere (`chairSettles`; each screen for itself); until then it stays as it fell. A page that comes in later has it there at once, if he is away.
+- Nobody's way changes: it lies where the table already stops everybody. Nobody can sit on it.
+- The TV's kitchen camera does not see it there, the table is in front. In the aisle it would be seen, but that is the only way to the radiator.

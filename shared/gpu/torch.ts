@@ -5,6 +5,7 @@ import * as THREE from 'three/webgpu';
 import { diffuseColor, float, lights, mix, normalView, normalViewGeometry, positionView, roughness, smoothstep, uniform, vec3 } from 'three/tsl';
 import { AFTERGLOW, TORCH } from '../level/model.ts';
 import { AIR, TORCH_AIM, TORCH_FORM, TORCH_TINT, WET } from '../level/look.ts';
+import { shared } from './still.ts';
 
 type AnyNode = any;
 /** `flat`: the lights the baked flat takes: the key light alone, not the fill that is for people and things. */
@@ -12,16 +13,17 @@ export const EYES = { on: false, flat: lights([]) as unknown as THREE.LightsNode
 
 const now = (it: { value: number }): AnyNode => uniform(0).onRenderUpdate(() => it.value);
 const tint = (): AnyNode => uniform(new THREE.Color()).onRenderUpdate(() => TORCH_TINT.value);
+const aimed = shared(new THREE.Vector2(), () => TORCH_AIM.value), real = shared(0, () => AIR.value);
 /** look.ts TORCH_CONE, the same sums. */
 function cone(): AnyNode {
   const at: AnyNode = positionView, ahead: AnyNode = at.z.negate(), { hot, body, ring, spill } = TORCH_FORM;
-  const aim: AnyNode = uniform(new THREE.Vector2()).onRenderUpdate(() => TORCH_AIM.value);
+  const aim: AnyNode = aimed();
   const off: AnyNode = at.xy.div(ahead.max(1e-3)).sub(aim).toVar(), r: AnyNode = ahead.greaterThan(1e-3).select(off.length(), float(9)).toVar();
   const bell = (x: AnyNode): AnyNode => x.mul(x).negate().exp();
   const form: AnyNode = bell(r.div(hot[0])).mul(hot[1]).add(smoothstep(body[0], body[1], r).oneMinus().mul(body[2]))
     .add(bell(r.sub(ring[0]).div(ring[1])).mul(ring[2])).add(smoothstep(spill[0], spill[1], r).oneMinus().mul(spill[2]))
     .mul(off.x.mul(23).add(off.y.mul(17).sin().mul(1.3)).sin().mul(off.y.mul(19).add(.7).sin()).mul(.07).add(1));
-  return mix(smoothstep(.78, .96, ahead.div(at.length().max(1e-4))), form, now(AIR));
+  return mix(smoothstep(.78, .96, ahead.div(at.length().max(1e-4))), form, real());
 }
 /** How much of the beam gets there. */
 export function beam(near = true): AnyNode {
