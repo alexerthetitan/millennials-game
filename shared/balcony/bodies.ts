@@ -61,7 +61,7 @@ export function createBalconyBodies(clip: (who: Catcher, name: string) => SlapCl
       theirs = pose(it.who, BALCONY_CLIPS.climb, s, w, { x: .5, z: 2.14, yaw: Math.PI }, you);
       if (theirs) {
         theirs.rise = (.09 - .6 * more) * smooth((s - .5) / .4);
-        const hand = (x: number): Grasp => ({ at: [x, .71 + .43 * on + .5 * on * (1 - on), 2.6 + .38 * on], fingers: [0, -.1, 1], palm: [0, -1, 0], elbow: [x < .5 ? -.8 : .8, -.1, -.6] });
+        const hand = (x: number): Grasp => ({ at: [x, .71 + .43 * on + .5 * on * (1 - on), 2.6 + .46 * on], fingers: [0, -.1, 1], palm: [0, -1, 0], elbow: [x < .5 ? -.8 : .8, -.1, -.6] });
         theirs.work = { upright: -40 * on, holds: { Left: 'Open', Right: 'Open' }, look: { at: [.5, .8, 3.8], share: .5 }, hands: { Left: { share: 1, held: w, grasp: hand(.68) }, Right: { share: 1, held: w, grasp: hand(.27) } } };
       }
     } else if (name === 'low' || name === 'lowLeaves' || name === 'found') {
@@ -72,7 +72,7 @@ export function createBalconyBodies(clip: (who: Catcher, name: string) => SlapCl
         theirs.eased = undefined;
         theirs.rise = .055;
         theirs.work = { upright: 9 + 2 * breath, holds: { Left: 'Open' }, look: { at: [.9 - .3 * up, .85 + .9 * up + .12 * glance, 4.4 - 1.6 * up - .55 * glance], share: .6 },
-          hands: { Left: { share: 1, held: 1, grasp: { at: [.985, .82 * tall, NOOK.z - .05], fingers: [0, .96, -.25], palm: [1, 0, 0], elbow: [-.2, -1, -.4] } } } };
+          hands: { Left: { share: 1, held: 1, grasp: { at: [.848, .84 * tall, NOOK.z - .05], fingers: [0, .96, -.25], palm: [1, 0, 0], elbow: [-.2, -1, -.4] } } } };
       }
     } else if (name === 'climb') {
       const w = smooth((t - .02) / .25), s = Math.max(0, t - .42) * CLIMB.speed, up = smooth((s - .9) / .9);
