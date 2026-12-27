@@ -17,7 +17,7 @@ export interface Handwork {
   /** Where the face turns to, and how much of the way. */
   look?: { at: V3; share: number };
   /** `share` 0 to 1 (over 1: whole before the pose is). Without a `grasp`: the clip's own hand, moved by `shift` metres (as if the back had not been taken up); `own`: to the body's left, up and ahead of it, not the world's: a body turns later than it is told to. A `grasp` too: from where it stands, the way its hips are turned. */
-  hands: Partial<Record<Side, { share: number; shift?: V3; own?: true; /** 0 to 1: how far the hand turns along with the forearm. */ loose?: number; grasp?: Grasp; /** 0 to 1: how far it has gone from the clip's own to the `grasp` (all the way, unless said). */ held?: number }>>;
+  hands: Partial<Record<Side, { share: number; shift?: V3; own?: true; /** A `grasp` in the head's own frame, from its bone, as it is turned by then: x to its left, z ahead. */ head?: true; /** 0 to 1: how far the hand turns along with the forearm. */ loose?: number; grasp?: Grasp; /** 0 to 1: how far it has gone from the clip's own to the `grasp` (all the way, unless said). */ held?: number }>>;
   /** What the fingers do, where the clip does not know. */
   holds: Holds;
   /** M-140: what a mirror shows of them instead: they are put there for one pair of eyes, and a mirror looks from the side. Asked for as the mirror is drawn. */
@@ -53,7 +53,7 @@ export function createArms(model: THREE.Object3D, bones: Record<string, THREE.Ob
   });
   const s = new THREE.Vector3(), e = new THREE.Vector3(), w = new THREE.Vector3(), to = new THREE.Vector3(), bent = new THREE.Vector3(), way = new THREE.Vector3(), pole = new THREE.Vector3();
   const f = new THREE.Vector3(), p = new THREE.Vector3(), side3 = new THREE.Vector3(), basis = new THREE.Matrix4();
-  const q = new THREE.Quaternion(), up = new THREE.Quaternion(), size = new THREE.Vector3(), clips = sides.map(() => ({ at: new THREE.Vector3(), turn: new THREE.Quaternion(), arm: new THREE.Quaternion() }));
+  const q = new THREE.Quaternion(), up = new THREE.Quaternion(), mine = new THREE.Quaternion(), size = new THREE.Vector3(), clips = sides.map(() => ({ at: new THREE.Vector3(), turn: new THREE.Quaternion(), arm: new THREE.Quaternion() }));
   /** `turn`, in the world, before the bone's own. */
   function twist(bone: THREE.Object3D, turn: THREE.Quaternion) {
     bone.parent!.getWorldQuaternion(up);
@@ -127,10 +127,11 @@ export function createArms(model: THREE.Object3D, bones: Record<string, THREE.Ob
       if (it.grasp && held > 0) {
         f.set(...it.grasp.fingers).normalize();
         p.set(...it.grasp.palm);
-        if (it.own) { heads(q); f.applyQuaternion(q); p.applyQuaternion(q); }
+        const frame = it.head && bones.Head && headRest ? bones.Head.getWorldQuaternion(q).multiply(up.copy(headRest).invert()) : it.own ? heads(q) : undefined;
+        if (frame) { f.applyQuaternion(frame); p.applyQuaternion(frame); mine.copy(frame); }
         p.addScaledVector(f, -p.dot(f)).normalize();
         turn.slerp(q.setFromRotationMatrix(basis.makeBasis(f, p, side3.crossVectors(f, p))).multiply(own), held);
-        to.lerp((it.own ? side3.set(...it.grasp.at).applyQuaternion(heads(q)).add(model.getWorldPosition(size)) : side3.set(...it.grasp.at)).addScaledVector(f, -reach * hand.getWorldScale(size).x).addScaledVector(p, -PALM), held);
+        to.lerp((frame ? side3.set(...it.grasp.at).applyQuaternion(mine).add((it.head ? bones.Head : model).getWorldPosition(size)) : side3.set(...it.grasp.at)).addScaledVector(f, -reach * hand.getWorldScale(size).x).addScaledVector(p, -PALM), held);
       }
       upper.getWorldPosition(s); lower.getWorldPosition(e); hand.getWorldPosition(w);
       const a = s.distanceTo(e), b = e.distanceTo(w), d = Math.max(Math.abs(a - b) + .01, Math.min((a + b) * STRETCH, way.copy(to).sub(s).length()));
@@ -149,7 +150,9 @@ export function createArms(model: THREE.Object3D, bones: Record<string, THREE.Ob
         // Round the line from shoulder to hand, an even turn by way of below and behind: straight across, the elbow would whip round halfway.
         const under = f.set(side === 'Left' ? .3 : -.3, -1, -.5).applyQuaternion(model.getWorldQuaternion(q));
         under.addScaledVector(way, -under.dot(way)).normalize();
-        side3.set(...it.grasp.elbow).addScaledVector(way, -side3.dot(way)).normalize();
+        side3.set(...it.grasp.elbow);
+        if (it.own || it.head) side3.applyQuaternion(heads(q));
+        side3.addScaledVector(way, -side3.dot(way)).normalize();
         const from = Math.atan2(bent.crossVectors(under, pole).dot(way), under.dot(pole)), goal = Math.atan2(bent.crossVectors(under, side3).dot(way), under.dot(side3));
         pole.copy(under).applyAxisAngle(way, from + (goal - from) * held);
       }

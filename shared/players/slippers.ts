@@ -19,6 +19,8 @@ const BACK = .17, DRAWS = .7;
 const DUCK = { from: .22, down: .62, up: 1.6, to: 2.15 }, BENT = { from: .12, low: .74, to: 1.42 };
 /** Seconds into the last part. */
 const SHRUGS = 1.05;
+/** Metres to the hall's middle while they are down. */
+const ASIDE = .13;
 /** `DuckRun` covers 2.9 m a second, the server moves them at 2.1 or a little more. */
 const PACED = .76;
 /** The clip's hand stops above a thing as low as a slipper: he bends so many degrees more, and the hand goes so many metres further, down to it. */
@@ -71,7 +73,7 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
   }
   /** He has gone: a shrug after him. */
   const shrugs = (who: Character, t: number): Act => ({ clip: clip(who, 'MxShrug'), t: Math.max(0, t - SHRUGS), weight: smooth((t - SHRUGS) / .3) * (1 - smooth((t - SHRUGS - 1.2) / .3)), top: true });
-  function theirs(who: Character, t: number, it: ChaseView, sebi: Intent): Act[] {
+  function theirs(who: Character, t: number, it: ChaseView, sebi: Intent, you: Intent): Act[] {
     const scared = clip(who, 'Scared'), struck = clip(who, CAUGHT_CLIP), at = clock(it, t), mark = it.marks?.[it.part === 'round' ? 1 : 0], flinch = (s: number, weight: number, long = .7): Act => ({ clip: scared, t: .25 + Math.max(0, Math.min(1.4, s)), weight: weight * swell(s, .18, long, .4), top: true, work: { upright: 0, look: { at: [sebi.x, 1.6, sebi.z], share: .6 }, hands: {}, holds: {} } });
     const wrong = missed(it, t);
     // The head goes with the blow, a hand up to it, then the look at him.
@@ -93,7 +95,9 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
         // Lowest as it passes; one who was late goes down faster.
         const lands = hits / HZ, need = (BENT.low - BENT.from) / PACED, from = Math.max((mark.said - it.at) / HZ, lands - need), rate = (BENT.low - BENT.from) / Math.max(.1, lands - from);
         const s = t < lands ? BENT.from + Math.max(0, t - from) * rate : BENT.low + (t - lands) * PACED;
-        return [{ clip: clip(who, 'DuckRun'), t: Math.min(BENT.to, s), weight: smooth((t - from + .02) / .14) * (1 - smooth((s - BENT.to + .14) / .14)) }];
+        return [{ clip: clip(who, 'DuckRun'), t: Math.min(BENT.to, s), weight: smooth((t - from + .02) / .14) * (1 - smooth((s - BENT.to + .14) / .14)),
+          // Bent down an arm swings wide: clear of the hall's radiator.
+          on: { x: you.x - ASIDE * smooth((t - from) / .3) * (1 - smooth((s - BENT.to + .6) / .5)), z: you.z, yaw: you.yaw } }];
       }
       return wrong.length ? [thump(t - hits / HZ)] : [];
     }
@@ -112,7 +116,7 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
     if (!it?.stand || !sebi || !you || !['Lift', 'Toss', 'Fume', catchClip(it.who)].every((name) => clip('sebi', name)) || !['Duck', 'DuckRun', 'Reel', 'Scared', 'MxShrug', CAUGHT_CLIP].every((name) => clip(it.who, name))) { key = ''; was = before = undefined; ducked = threw = undefined; return undefined; }
     const t = Math.max(0, (beat - it.at) / HZ), hits = reaches(it);
     // (Up from the floor is one film with taking aim at it: nothing to blend.)
-    if (it.part !== key) { before = was && !(key === 'aims' && it.part === 'pick') && { his: his(was.t, was.it, you), theirs: theirs(it.who, was.t, was.it, sebi) } || undefined; key = it.part; since = it.at; }
+    if (it.part !== key) { before = was && !(key === 'aims' && it.part === 'pick') && { his: his(was.t, was.it, you), theirs: theirs(it.who, was.t, was.it, sebi, you) } || undefined; key = it.part; since = it.at; }
     if (hits !== undefined) { threw = it.at + hits - FLIES; ducked = it.part === 'low' && it.marks![0].hit ? it.marks![0].said : undefined; }
     else if (it.part !== 'over' && it.part !== 'thud') threw = ducked = undefined;
     was = { t, it };
@@ -122,7 +126,7 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
       const whole = Math.max(0, ...over.map((act) => act.top ? 0 : act.weight)), stays = left + (1 - left) * whole ** 3;
       return handed([...acts.map((act) => ({ ...act, weight: act.weight * stays })), ...over.map((act) => ({ ...act, weight: act.weight * (1 - left) }))], leads(acts), leads(over), left);
     };
-    const mine = pose(under(before?.his, his(t, it, you)), sebi), caught = pose(under(before?.theirs, theirs(it.who, t, it, sebi)), you);
+    const mine = pose(under(before?.his, his(t, it, you)), sebi), caught = pose(under(before?.theirs, theirs(it.who, t, it, sebi, you)), you);
     if (!mine && !caught) return undefined;
     const idle = (who: Catcher): SlapPose => ({ clip: clip(who, who === 'sebi' ? 'Lift' : 'Duck')!, t: 0, weight: 0, x: 0, z: 0, turn: 0 });
     return { victim: it.who, sebi: mine ?? idle('sebi'), caught: caught ?? idle(it.who) };

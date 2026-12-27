@@ -39,8 +39,10 @@ const LOW = .34;
 const SHRUGS = .95, STORMS = 2.05;
 /** Seconds of `DoorHush` at which both hands are before the mouth. */
 const HUSHED = .75;
-/** How high their mouth is there (metres; as in shared/act2/bodies.ts). */
-const MOUTH: Record<Character, number> = { alex: 1.49, rada: 1.57, marica: 1.58, klax: 1.41 };
+/** A hand kept off their own shirt: so far to its side, and ahead. */
+const FREE = { share: 1, own: true as const };
+/** Metres from the head's bone to the lips, upright: measured on the models. */
+const LIPS: Record<Character, { up: number; out: number }> = { alex: { up: -.047, out: .15 }, rada: { up: -.031, out: .168 }, marica: { up: -.071, out: .167 }, klax: { up: -.048, out: .136 } };
 /** Fists, for the banging: the take has them, the fingers have a layer of their own. */
 const FIST: SlapPose['work'] = { upright: 0, hands: {}, holds: { Left: 'Fist', Right: 'Fist' } };
 export function createBathing(clip: (who: Catcher, name: string) => SlapClip | undefined) {
@@ -87,8 +89,8 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
       on: { x: sebi.x, z: middle.z + side * Math.max(Math.abs(sebi.z - middle.z), LEAF + SINGS), yaw: facing({ x: 0, z: 0 }, { x: .5, z: side * 1.5 }) } }];
     if (part === 'found') {
       // His hand round the leaf's edge, and away from the wall with it: there they are.
-      const n = t * HZ, edge = onLeaf(leafAt(it, it.at + n) ?? 0, .81), holds = smooth((n - GRABS + 7) / 7) * (1 - smooth((n - FINDS + 5) / 5)), storms = smooth((n - FINDS + 5) / 6);
-      return [{ clip: look, t: .2 + t * .3, weight: 1 - storms, top: true, work: { upright: 0, look: { at: [you.x, 1.55, you.z], share: .8 }, hands: { Left: { share: holds, grasp: { at: [edge.x, 1.3, edge.z], fingers: [-1, .15, .1], palm: [0, 0, 1] } } }, holds: { Left: 'Open' } } },
+      const n = t * HZ, edge = onLeaf(leafAt(it, it.at + n) ?? 0, .84), holds = smooth((n - GRABS + 7) / 7) * (1 - smooth((n - FINDS + 5) / 5)), storms = smooth((n - FINDS + 5) / 6);
+      return [{ clip: look, t: .2 + t * .3, weight: 1 - storms, top: true, work: { upright: 0, look: { at: [you.x, 1.55, you.z], share: .8 }, hands: { Left: { share: holds, grasp: { at: [edge.x, 1.3, edge.z], fingers: [-1, .1, 0], palm: [0, 0, 1] } } }, holds: { Left: 'Grip' } } },
         { clip: fume, top: true, t: Math.max(0, Math.min(1.96, t - FINDS / HZ + .25)), weight: storms, work: { upright: 0, look: { at: [you.x, 1.6, you.z], share: .8 }, hands: {}, holds: {} } }];
     }
     if (part === 'caught') {
@@ -101,9 +103,16 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
     }
     return [];
   }
+  /** Bent, listening, without the take's arms: they are broader than the man who was filmed, his came up through their shirts. */
+  const bare = new Map<Character, SlapClip>();
+  const hush = (who: Character) => {
+    const it = bare.get(who) ?? clip(who, 'DoorHush')?.filter(({ bone }) => !/^(Left|Right)(Shoulder|UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/.test(bone));
+    if (it) bare.set(who, it);
+    return it;
+  };
   /** A hand over their own mouth, by so much, and the eyes on him. */
   const quiet = (who: Character, share: number, sebi: Intent, looks: number, breath = 0): SlapPose['work'] => ({ upright: 0, look: { at: [sebi.x, 1.6, sebi.z], share: looks }, holds: { Right: 'Open' },
-    hands: { Right: { share, own: true, grasp: { at: [-.01, MOUTH[who] + breath, .155], fingers: [.65, .7, .05], palm: [0, 0, -1], /* (The world's: they look at the leaf, along +x.) */ elbow: [-.7, -1, .45] } } } });
+    hands: { Right: { share, head: true, grasp: { at: [-.012, LIPS[who].up + breath, LIPS[who].out + .012], fingers: [.8, .45, -.3], palm: [-.2, 0, -1], elbow: [-.5, -1, .1] } } } });
   function theirs(who: Character, part: string, t: number, it: ChaseView, you: Intent, sebi: Intent): Act[] {
     const tub = furniture.find((f) => f.id === 'bathtub')!.box;
     if (part === 'handle' || part === 'pick') {
@@ -127,21 +136,21 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
       // A hand to the knob, bent over the tub; then over to the switch, pressed as the light goes; and still, but for a start when they let go.
       const lamp = rooms.find((r) => r.id === it.stand!.room)!.switch!, s = t * HZ, tap = swell(s - 5, 5, TAP - 7, 5), at = { x: you.x, z: you.z }, press = swell(s - LIGHT + 14, 8, 10, 8), down = smooth((s - LIGHT + 2) / 2);
       const way = { x: lamp.x - you.x, z: lamp.z - you.z }, far = Math.hypot(way.x, way.z) || 1, off = t - slip;
-      return [{ clip: clip(who, 'Bathe'), t: .55 - .15 * tap, weight: tap, on: { ...at, yaw: you.yaw }, work: { upright: 0, holds: { Left: 'Grip' }, hands: { Left: { share: smooth(tap * 1.4 - .4), grasp: { at: [KNOB.x + .03, KNOB.y + .05, KNOB.z + .04], fingers: [-.35, -.5, -.8], palm: [0, -1, .3] } } } } },
+      return [{ clip: clip(who, 'Bathe'), t: .55 - .15 * tap, weight: tap, on: { ...at, yaw: you.yaw }, work: { upright: 0, holds: { Left: 'Grip' }, hands: { Left: { share: smooth(tap * 1.4 - .4), grasp: { at: [KNOB.x + .03, KNOB.y + .05, KNOB.z + .04], fingers: [-.35, -.5, -.8], palm: [0, -1, .3] } }, Right: { ...FREE, shift: [-.07, 0, .05] } } } },
         ...(press > 0 ? [{ clip: clip(who, 'Flush'), t: .05, weight: press, top: true as const, work: { upright: 0, look: { at: [lamp.x, SWITCH + .1, lamp.z] as [number, number, number], share: .5 }, holds: { Left: 'Press' as const },
-          hands: { Left: { share: press, grasp: { at: [lamp.x - way.x / far * (.07 - .03 * down), SWITCH + .02, lamp.z - way.z / far * (.07 - .03 * down)] as [number, number, number], fingers: [way.x / far, .9, way.z / far] as [number, number, number], palm: [way.x / far * .9, -1, way.z / far * .9] as [number, number, number] } } } } }] : []),
+          hands: { Left: { share: press, grasp: { at: [lamp.x - way.x / far * (.07 - .03 * down), SWITCH + .02, lamp.z - way.z / far * (.07 - .03 * down)] as [number, number, number], fingers: [way.x / far, .9, way.z / far] as [number, number, number], palm: [way.x / far * .9, -1, way.z / far * .9] as [number, number, number], elbow: [way.z / far * 1.2, -.4, -way.x / far * 1.2] as [number, number, number] } }, Right: { ...FREE, shift: [-.09, 0, .06] as [number, number, number] } } } }] : []),
         // Behind the door, both hands before the mouth.
-        ...(s > HIDES ? [{ clip: clip(who, 'DoorHush'), t: Math.min(HUSHED, (s - HIDES) / HZ * .9) + .06 * Math.sin(t * 2.4), weight: smooth((s - HIDES) / 10), top: true as const, work: quiet(who, smooth((s - HIDES - 4) / 12), sebi, .6 * smooth((s - ENTERS - 16) / 10), .004 * Math.sin(t * 2.4)) }] : []),
+        ...(s > HIDES ? [{ clip: hush(who), t: Math.min(HUSHED, (s - HIDES) / HZ * .9) + .06 * Math.sin(t * 2.4), weight: smooth((s - HIDES) / 10), top: true as const, work: quiet(who, smooth((s - HIDES - 4) / 12), sebi, .6 * smooth((s - ENTERS - 16) / 10), .004 * Math.sin(t * 2.4)) }] : []),
         ...(off >= 0 && off < 1.6 ? [{ clip: clip(who, 'Scared'), t: .25 + Math.min(off, 1.2), weight: .5 * swell(off, .15, .4, .6), top: true as const }] : [])];
     }
     // The last line, gone flat, and an arm for it; out of the dark, or after it, a shrug at the door.
     if (part === 'goes') {
-      if (came === 'dark') return [{ clip: clip(who, 'DoorHush'), t: HUSHED + .06 * Math.sin(t * 2.4), weight: 1 - smooth((t - .7) / .7), top: true, work: quiet(who, 1, sebi, .3) }, { clip: clip(who, 'MxShrug'), t: Math.max(0, t - 1.1), weight: swell(t - 1.1, .35, 1, .4), top: true }];
+      if (came === 'dark') return [{ clip: hush(who), t: HUSHED + .06 * Math.sin(t * 2.4), weight: 1 - smooth((t - .7) / .7), top: true, work: ((it) => ({ ...it, hands: { ...it.hands, Left: { ...FREE, share: smooth((t - .9) / .3), shift: [.1, 0, .06] as [number, number, number] } } }))(quiet(who, 1, sebi, .3)!) }, { clip: clip(who, 'MxShrug'), t: Math.max(0, t - 1.1), weight: swell(t - 1.1, .35, 1, .4), top: true, work: { upright: 0, holds: {}, hands: { Left: { ...FREE, shift: [.1, 0, .06] }, Right: { ...FREE, shift: [-.1, 0, .06] } } } }];
       const line = came === 'song' ? smooth((t - .3) / .4) * (1 - smooth((t - 2.35) / .3)) : 0;
       return line > 0 ? [{ clip: clip(who, 'Sing'), t: 4.6 + t * .8, weight: line, mouth: vowel(sung(it, t * HZ)) }] : [];
     }
     // The leaf goes, and there he is.
-    if (part === 'found') { const s = t - (PULLS + 3) / HZ, hit = smooth(s / .2); return [{ clip: clip(who, 'DoorHush'), t: HUSHED, weight: 1 - hit, top: true, work: quiet(who, 1, sebi, .6) }, { clip: clip(who, 'Scared'), t: .25 + Math.max(0, Math.min(1.4, s)), weight: hit, top: true, work: { upright: 0, look: { at: [sebi.x, 1.6, sebi.z], share: .7 }, hands: {}, holds: {} } }]; }
+    if (part === 'found') { const s = t - (PULLS + 3) / HZ, hit = smooth(s / .2); return [{ clip: hush(who), t: HUSHED, weight: 1 - hit, top: true, work: quiet(who, 1, sebi, .6) }, { clip: clip(who, 'Scared'), t: .25 + Math.max(0, Math.min(1.4, s)), weight: hit, top: true, work: { upright: 0, look: { at: [sebi.x, 1.6, sebi.z], share: .7 }, hands: { Left: { ...FREE, shift: [.06, 0, .08] }, Right: { ...FREE, shift: [-.06, 0, .08] } }, holds: {} } }]; }
     // They start back, look round, and shrug: who, me? Then he comes in at them.
     if (part === 'caught') return [{ clip: clip(who, 'MxShrug'), t: Math.max(0, t - SHRUGS), weight: smooth((t - SHRUGS) / .3) * (1 - smooth((t - STORMS) / .25)),
       work: { upright: 0, look: { at: [sebi.x, 1.6, sebi.z], share: .7 }, hands: {}, holds: {} } },
