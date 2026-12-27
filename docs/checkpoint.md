@@ -883,3 +883,11 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - Frame time, emulated phone, a choice up: 3.70 ms with blur, 3.55 without, 3.55 with nothing. No real phone yet.
 - Bots, 6 rounds each with 1, 2, 4 players: none lost. (Nothing on the server changed.)
 - Not in main, not pushed.
+
+**M-167 round 1 of the check: FAIL (2026-12-27), the main question is a yes. Round 2 not begun in code: only read, nothing changed since e9c241e4.** Verdict: `logs/.wt/m-135/logs/check/m-167-1.md`. To do, all in one round:
+1. The fall: face in the radiator. `shared/roachman/bodies.ts` TWIST, DRAGS, DOWN; search again with `logs/m167/node/twist.ts`, giving the head its real size (the old search used joints with a 5 cm margin).
+2. LIGHT: the torch model exists, `shared/players/handlamp.ts` (follow()); `shine()` in `shared/world.ts` leaves it out for whoever is in a scene (`state.moment?.who`). It must point where the raised arm points; `beam` in `stage.ts` lights the shot.
+3. The burst: `falls()` in `shared/roachman/man.ts` clamps x to HALL.left/right in the air, hence the upright line. Let them reach the real walls, or fall and run off. LANDS clamps z the same way.
+4. Caught: cover hair and neck too, the head last (`onto` in man.ts `update`; the head's joint sits inside the hair).
+5. Sound in the film: `logs/m167/film30.ts` steps the page, so sound can't be recorded live as it is. A way to record what reaches the speakers: `logs/.wt/m-140/logs/m140/clock.js`; a stepped film with sound: `logs/.wt/m-128/logs/m128/tusscheck.ts`.
+6. Before handing in: whole-body skin check on Alex both ways (`tools/check/body.ts` in m-135; used in a film in `logs/.wt/m-131/logs/m131/film30.ts`), contacts.ts, moves.mjs, then FOR-CHECKER.md and its path to the coordinator.
