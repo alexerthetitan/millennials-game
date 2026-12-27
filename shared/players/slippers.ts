@@ -5,7 +5,7 @@ import { BENDS, FLIES, GRABS, GRASP, PICKS, REACH, reaches, SWAT, throws, UP } f
 import type { ChaseView } from '../chases.ts';
 import { HZ, type Character } from '../constants.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
-import { missed, mix, pose, smooth, swell, type Act } from './layers.ts';
+import { handed, leads, missed, mix, pose, smooth, swell, type Act } from './layers.ts';
 import type { Catching } from './catching.ts';
 import { CATCH_CLIP } from './catch/table.ts';
 import { CAUGHT_CLIP, catchClip, type Catcher, type SlapClip } from './slaps.ts';
@@ -111,7 +111,8 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
     const it = state.phase === 'playing' && state.moment?.kind === 'chase' && state.moment.id === 'slipper' ? state.moment : undefined, { sebi } = state, you = it && at(it.who);
     if (!it?.stand || !sebi || !you || !['Lift', 'Toss', 'Fume', catchClip(it.who)].every((name) => clip('sebi', name)) || !['Duck', 'DuckRun', 'Reel', 'Scared', 'MxShrug', CAUGHT_CLIP].every((name) => clip(it.who, name))) { key = ''; was = before = undefined; ducked = threw = undefined; return undefined; }
     const t = Math.max(0, (beat - it.at) / HZ), hits = reaches(it);
-    if (it.part !== key) { before = was && { his: his(was.t, was.it, you), theirs: theirs(it.who, was.t, was.it, sebi) }; key = it.part; since = it.at; }
+    // (Up from the floor is one film with taking aim at it: nothing to blend.)
+    if (it.part !== key) { before = was && !(key === 'aims' && it.part === 'pick') && { his: his(was.t, was.it, you), theirs: theirs(it.who, was.t, was.it, sebi) } || undefined; key = it.part; since = it.at; }
     if (hits !== undefined) { threw = it.at + hits - FLIES; ducked = it.part === 'low' && it.marks![0].hit ? it.marks![0].said : undefined; }
     else if (it.part !== 'over' && it.part !== 'thud') threw = ducked = undefined;
     was = { t, it };
@@ -119,7 +120,7 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
       if (!(left > 0) || !acts) return over;
       // Under a whole body it stays; under arms alone, or nothing, it goes with the time.
       const whole = Math.max(0, ...over.map((act) => act.top ? 0 : act.weight)), stays = left + (1 - left) * whole ** 3;
-      return [...acts.map((act) => ({ ...act, weight: act.weight * stays })), ...over.map((act) => ({ ...act, weight: act.weight * (1 - left) }))];
+      return handed([...acts.map((act) => ({ ...act, weight: act.weight * stays })), ...over.map((act) => ({ ...act, weight: act.weight * (1 - left) }))], leads(acts), leads(over), left);
     };
     const mine = pose(under(before?.his, his(t, it, you)), sebi), caught = pose(under(before?.theirs, theirs(it.who, t, it, sebi)), you);
     if (!mine && !caught) return undefined;

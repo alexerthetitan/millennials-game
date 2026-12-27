@@ -32,6 +32,24 @@ export function pose(acts: Act[], body: Intent): SlapPose | undefined {
   return none ? { clip: none.clip!, t: none.t, weight: 0, x, z, turn } : out;
 }
 
+/** The one whose handwork is done: the lowest that is there at all. */
+export const leads = (acts: Act[]) => acts.find((act) => act.clip && act.weight > .001);
+/** `acts` with the handwork of `from` going over into that of `to` (`left`: how much of `from` still is): else it would change at once as the lowest of them goes. */
+export function handed(acts: Act[], from: Act | undefined, to: Act | undefined, left: number): Act[] {
+  const low = leads(acts), a = from?.work, b = to?.work;
+  if (!low || !a && !b) return acts;
+  // (What is worked out for the whole of the lowest one, which itself may be there only in part.)
+  const was = left * (from?.weight ?? 0) / Math.max(.05, low.weight), is = (1 - left) * (to?.weight ?? 0) / Math.max(.05, low.weight);
+  const hand = (side: 'Left' | 'Right') => {
+    const x = a?.hands[side], y = b?.hands[side];
+    if (!x && !y) return undefined;
+    return { ...(y ?? x)!, share: 1, shift: [0, 1, 2].map((i) => (x?.shift?.[i] ?? 0) * Math.min(1, x?.share ?? 0) * was + (y?.shift?.[i] ?? 0) * Math.min(1, y?.share ?? 0) * is) as [number, number, number] };
+  };
+  const Left = hand('Left'), Right = hand('Right'), look = b?.look ?? a?.look;
+  const work: NonNullable<Act['work']> = { ...(b ?? a)!, upright: (a?.upright ?? 0) * was + (b?.upright ?? 0) * is, hands: { ...(Left && { Left }), ...(Right && { Right }) }, ...(look && { look: { at: look.at, share: (a?.look?.share ?? 0) * was + (b?.look?.share ?? 0) * is } }) };
+  return acts.map((act) => act === low ? { ...act, work } : act);
+}
+
 /** Seconds since each press that went wrong. */
 export const missed = (it: ChaseView, t: number) => (it.marks ?? []).flatMap((mark) => { const s = t - ((mark.said ?? mark.at) - it.at) / HZ; return mark.hit === false && s >= 0 ? [s] : []; });
 /** In within `into` seconds, out again over `out` from `until` on. */
