@@ -23,6 +23,7 @@ import { containers } from './items.ts';
 import { fitKitchen } from './kitchen.ts';
 import { loadView, NIGHT_PICTURE, VIEW_NIGHT, viewMaterial, viewSheets } from './view.ts';
 import { depthShader, shineNone, takeCast } from './cast.ts';
+import { screensOff } from './screens.ts';
 import { TORCH_CONE, torchUniforms, AMBIENT, CAMERA_LIT, GLASS_NIGHT, BEAM, BEAM_GLSL, beamUniforms, BOUNCE, BOUNCE_GLSL, WET, DETAIL, LANTERN, LANTERN_GLSL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, eyesNight, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, setTaking, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { doorLight } from '../characters/light.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
@@ -1383,8 +1384,9 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   /** `again`: after a restored GPU context the probe targets are empty: render them once more. */
   function useProbes(renderer: ThreeRenderer, environment?: THREE.Texture, background?: THREE.Color, again = false) {
     if (probes && !again) return;
-    // M-148: the windows' pictures, and none of their light in the reflections.
+    // M-148: the windows' pictures, and none of their light, nor a TV's, in the reflections.
     shineNone();
+    screensOff();
     takeCast(renderer, root, kit?.depth() ?? depthShader(), stands);
     if (probes) {
       // Drop the old cubes from every material first: the captures must not read them.

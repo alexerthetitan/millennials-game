@@ -6,7 +6,7 @@
 import { floorOf } from './level/stairs.ts';
 import { frozen, roundNow } from './pause.ts';
 import * as THREE from 'three';
-import { glow, MONTAGE } from './level/screens.ts';
+import { glow, MONTAGE, screensOff } from './level/screens.ts';
 import type { Snapshot } from './protocol.ts';
 import { MIX } from './sound.ts';
 import { tickClock } from './granny/act.ts';
@@ -55,6 +55,8 @@ type Screen = {
   /** The last jump to its place in the round. */
   jumpedAt: number;
   wait: number;
+  /** The second of the film its light is at, and when that was. */
+  lit: { at: number; when: number };
   /** Drawn a moment ago, at the last look. */
   seen?: boolean;
 };
@@ -99,7 +101,7 @@ export function createTvs(sound = false) {
     const mesh = new THREE.Mesh(geo(new THREE.PlaneGeometry(width, height)), material);
     mesh.name = `tv-screen__${id}`;
     mesh.visible = false;
-    const s: Screen = { id, mesh, material, video, texture, clip: '', next, drawnAt: -1e9, retryAt: 0, jumpedAt: -1e9, wait: STEP.every };
+    const s: Screen = { id, mesh, material, video, texture, clip: '', next, drawnAt: -1e9, retryAt: 0, jumpedAt: -1e9, wait: STEP.every, lit: { at: 0, when: 0 } };
     s.reset = () => { material.map = blank; };
     // The next clip (the montage loops, so it never ends).
     video.addEventListener('ended', () => { s.next = (s.next + 1) % CLIPS.length; });
@@ -188,20 +190,24 @@ export function createTvs(sound = false) {
     drive(living, flat, horror, loud, now);
     const s = clock(state.tick, roundNow());
     drive(sebi, !!tv?.sebi, horror, loud && !flat, now, tv?.sebi && filmOf(tv.sebi, s));
-    shed(living, LIVING_SCREEN);
-    shed(sebi, SEBI_SCREEN);
+    shed(living, LIVING_SCREEN, now);
+    shed(sebi, SEBI_SCREEN, now);
   }
 
-  /** M-148: what each screen's picture gives its room, once there is one. */
-  function shed(s: Screen | undefined, { width, height }: typeof SEBI_SCREEN) {
-    if (s?.mesh.parent) glow(s.id, s.mesh, width, height, s.mesh.visible && s.video.readyState >= 2 ? s.clip === HORROR ? MONTAGE : CLIPS.indexOf(s.clip) : undefined, s.video.currentTime);
+  /** M-148: what each screen's picture gives its room, once there is one. Out of sight the video stands still, but its light goes on. */
+  function shed(s: Screen | undefined, { width, height }: typeof SEBI_SCREEN, now: number) {
+    if (!s?.mesh.parent) return;
+    const { video, lit } = s, on = s.mesh.visible && s.material.map === s.texture;
+    if (!video.paused) lit.at = video.currentTime;
+    else if (!frozen()) lit.at = (lit.at + (now - lit.when) / 1000) % (video.duration || 1);
+    lit.when = now;
+    glow(s.id, s.mesh, width, height, on ? s.clip === HORROR ? MONTAGE : CLIPS.indexOf(s.clip) : undefined, lit.at);
   }
 
   /** The round is over and nothing calls update() again: both off (their sound goes past the game's master). */
   function stop() {
     for (const s of [sebi, living]) drive(s, false, false, false, 0);
-    shed(living, LIVING_SCREEN);
-    shed(sebi, SEBI_SCREEN);
+    screensOff();
   }
 
   /** world.prepare(): drawn once while every shader is compiled, so the first TV switched on compiles nothing. */
@@ -210,6 +216,7 @@ export function createTvs(sound = false) {
   }
 
   function dispose() {
+    screensOff();
     for (const s of [sebi, living]) {
       if (!s) continue;
       s.video.pause();

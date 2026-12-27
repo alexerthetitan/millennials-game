@@ -45,6 +45,9 @@ export function glow(id: RoomId, mesh: THREE.Object3D, width: number, height: nu
   area.value = width * size.x * height * size.y;
 }
 
+/** All off: for the pictures the reflections are made of, and when the round's screens go. */
+export function screensOff() { for (const { light } of screens.values()) light.value.setRGB(0, 0, 0); }
+
 export function screenUniforms(room: RoomId | undefined) {
   const it = roomScreen(room);
   return { screenAt: it.at, screenWay: it.way, screenLight: it.light, screenArea: it.area };
