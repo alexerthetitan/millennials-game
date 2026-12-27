@@ -14,7 +14,7 @@ export type Actor = 'sebi' | 'you';
  *  and waits. Who has no cue in a part goes on with the last one. */
 export interface Cue { who: Actor; at: number; /** Not at a tick but when this press of the part (0, 1…) is decided, `at` ticks after it. */ on?: number; /** Or so many ticks after the ring of this press, however it goes. */ ring?: number; /** Only when that press came right, or only when it did not. */ if?: 'hit' | 'miss'; /** So many ticks later once something has gone wrong. */ late?: number; to?: string; pace?: number; over?: number; short?: number; /** Never nearer than this, however close he has come (else `LEAST`). */ least?: number; look?: string; /** A step back: their face stays where they look. */ back?: true; /** Radians a second they turn with, else 7. */ turn?: number }
 /** One shot, from `at` ticks into its part on; the next one is a cut, unless it has the same `key`. */
-export interface Take { at: number; key: string; from: Frame; to?: Frame; ticks?: number; room?: RoomId }
+export interface Take { at: number; /** Counted from this mark of the part (0, 1…) instead. */ ring?: number; key: string; from: Frame; to?: Frame; ticks?: number; room?: RoomId }
 export interface Stage {
   room: RoomId;
   marks: Readonly<Record<string, Point>>;
@@ -94,8 +94,9 @@ export class Staging {
       const due = from === undefined ? Infinity : from - it.at + cue.at + (it.closer && cue.late || 0);
       if (t >= due && !this.begun.has(cue)) { this.begun.add(cue); this.walks[cue.who] = { cue, path: [], closer: -1, t: 0 }; }
     }
-    const take = (this.stage.takes[`${it.part}:${this.chose}`] ?? this.stage.takes[it.part])?.findLast((one) => one.at <= t);
-    if (take && take.key !== this.eye?.key) this.eye = { since: it.at + take.at, key: take.key, from: take.from, ...(take.to ? { to: take.to, ticks: take.ticks } : {}), ...(take.room ? { room: take.room } : {}) };
+    const starts = (one: Take) => one.ring === undefined ? one.at : (it.marks?.[one.ring]?.at ?? Infinity) - it.at + one.at;
+    const take = (this.stage.takes[`${it.part}:${this.chose}`] ?? this.stage.takes[it.part])?.findLast((one) => starts(one) <= t);
+    if (take && take.key !== this.eye?.key) this.eye = { since: it.at + starts(take), key: take.key, from: take.from, ...(take.to ? { to: take.to, ticks: take.ticks } : {}), ...(take.room ? { room: take.room } : {}) };
     for (const who of ['you', 'sebi'] as const) this.step(who, it.closer);
   }
 

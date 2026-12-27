@@ -26,7 +26,7 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     comes: { do: 'watch', ticks: 40, next: 'pick' },
     pick: { do: 'choose', ticks: 60, ways: [{ word: 'blanket', to: 'cover' }, { word: 'sit', to: 'sit' }], silent: 1 },
     // Up from the floor with it, over the radiator, then pat it straight (when they have it: shared/act1/bill.ts).
-    cover: { do: 'press', ticks: 106, word: 'cover', marks: [[48, 78], [52, 82], [46, 74]], next: 'sniffs', lands: 14 },
+    cover: { do: 'press', ticks: 114, word: 'cover', marks: [[48, 86], [52, 90], [46, 82]], next: 'sniffs', lands: 14 },
     // Hot: let go and they jump up.
     sit: { do: 'hold', ticks: 90, word: 'hold', from: 10, next: 'sniffs' },
     sniffs: { do: 'watch', ticks: 67, next: 'away' },

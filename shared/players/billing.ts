@@ -18,7 +18,9 @@ const STOOP = { from: 0, low: 1.15, up: 2.3 }, SPREAD = { warm: .3, held: .56, o
 /** Of `Lift`: his hand up before him with the paper; bent forward a little, for a sniff. */
 const READS = 2.8, SNIFF = .5;
 /** Metres the hands are lower than in the film: the radiator is lower than what that person was at. */
-const LOWER = -.2, PATTED = -.42;
+const LOWER = -.2;
+/** Palms on the blanket: metres before the radiator's front, over the floor and to each side, before and after it is patted; degrees they bend for it. */
+const RESTS = { out: .18, y: [.7, .57], side: [.17, .26] } as const, LEANS = -38;
 /** Up from the hot radiator: how fast, how long until they sit down again, and until they sit (seconds): before that nothing has them up anew. */
 const UPS = 2.3, STANDS = .85, SEATED = 1.6, RISEN = (PERCH.stands - PERCH.rises) / UPS;
 /** How fast they sit down; degrees he bends over the paper: the film's hips do, his walk. */
@@ -46,9 +48,15 @@ export function createBilling(clip: (who: Catcher, name: string) => SlapClip | u
     return [reads, { clip: lift, t: SNIFF * dips, weight: smooth(t / .3) * (1 - smooth((t - away + .2) / .3)), top: true, work: { upright: 0, look: { at: them ? [you.x, 1.55, you.z] : [hot.x, .7, hot.z], share: them ? .8 * smooth((t - .95) / .25) * (1 - smooth((t - away + .3) / .25)) : .7 * (1 - smooth((t - .7) / .25)) }, hands: {}, holds: { Right: 'Grip' } } }];
   }
 
-  function theirs(who: Character, t: number, it: ChaseView, sebi: Intent, tick: number): Act[] {
+  function theirs(who: Character, t: number, it: ChaseView, sebi: Intent, tick: number, you: Intent): Act[] {
     const hot = radiatorAt(it.stand!.room, it.stand!), s = t * HZ, spread = clip(who, 'Spread'), at: SlapPose['work'] = { upright: 0, look: { at: [sebi.x, 1.6, sebi.z], share: .6 }, hands: {}, holds: {} };
     const over = (down: number): SlapPose['work'] => ({ upright: 0, look: { at: [hot.x, .7, hot.z], share: .6 }, hands: { Left: { share: 1, shift: [0, down, 0] }, Right: { share: 1, shift: [0, down, 0] } }, holds: {} });
+    // Bent over it, the palms flat on its front below the edge (the window sill stands out over the radiator): `down`: smoothed down and out, `off`: lifted from it (and away from the sill before the arms fall).
+    const rests = (held: number, down: number, off: number): SlapPose['work'] => {
+      const out = { x: Math.sin(hot.yaw), z: Math.cos(hot.yaw) }, side = mix(...RESTS.side, down), y = mix(...RESTS.y, down) + off * .5, far = RESTS.out + off;
+      const near = Math.min(1, Math.hypot(you.x - hot.x, you.z - hot.z) / SEAT.throws) ** 2, flat = (way: 1 | -1) => ({ share: 1, held, grasp: { at: [hot.x + out.x * far - out.z * side * way, y, hot.z + out.z * far + out.x * side * way] as [number, number, number], fingers: [-out.x * .2, -1, -out.z * .2] as [number, number, number], palm: [-out.x, 0, -out.z] as [number, number, number] } });
+      return { upright: LEANS * held * near, look: { at: [hot.x, .7, hot.z], share: .6 }, hands: { Left: flat(1), Right: flat(-1) }, holds: {} };
+    };
     // Warming their hands over it; then he is there.
     if (it.part === 'comes') return [{ clip: spread, t: SPREAD.warm + .12 * Math.sin(t * 2.2), weight: 1 - smooth((t - 1) / .35), top: true, work: over(LOWER) }, { clip: clip(who, 'Scared'), t: .25 + Math.max(0, Math.min(1.4, t - .9)), weight: .7 * swell(t - .9, .2, .8, .5), top: true, work: at }];
     if (it.part === 'cover') {
@@ -57,9 +65,10 @@ export function createBilling(clip: (who: Catcher, name: string) => SlapClip | u
       // Up to the throw their arms weigh it; out with the mark, and in again.
       const waits = .05 * Math.sin(t * 5), lets = first + LETS_GO, pats = second + PATS, held = SPREAD.held + waits;
       const arms = s < lets - 7 ? held : s < lets ? mix(held, SPREAD.out, (s - lets + 7) / 7) : s < pats - 8 ? Math.min(SPREAD.back + waits * smooth((s - lets - 10) / 6), SPREAD.out + (s - lets) / HZ) : s < pats ? mix(SPREAD.back + waits, SPREAD.pat, (s - pats + 8) / 8) : Math.min(SPREAD.end, SPREAD.pat + Math.max(0, s - pats - 8) / HZ);
-      const low = mix(0, PATTED, smooth((s - lets - 4) / 14)) * (1 - smooth((s - pats - 10) / 8));
+      // (While the picture is on him: server/act1.ts.)
+      const leant = smooth((s - lets - 4) / 7);
       return [{ clip: clip(who, 'Flush'), t: Math.min(STOOP.up, down), weight: smooth((s - STOOPS) / 6) * (1 - smooth((s - UPRIGHT + 6) / 8)) },
-        { clip: spread, t: arms, weight: smooth((s - TURNS) / 9) * (1 - smooth((s - pats - 12) / 8)), top: true, work: over(low) }];
+        { clip: spread, t: arms, weight: smooth((s - TURNS) / 9) * (1 - smooth((s - pats - 12) / 8)), top: true, work: leant > 0 ? rests(leant, smooth((s - pats) / 9), .05 * swell((s - pats + 7) / HZ, .2, .3, .15) + .14 * smooth((s - pats - 8) / 6) + .004 * (1 + Math.sin(t * 5))) : over(0) }];
     }
     const chose = it.stand!.chose, seated = (on: number): Act['on'] => ({ ...seatAt(hot, mix(SEAT.feet, SEAT.hips, on)), yaw: hot.yaw + Math.PI });
     const perch = (seconds: number, weight: number): Act => {
@@ -85,7 +94,7 @@ export function createBilling(clip: (who: Catcher, name: string) => SlapClip | u
     const it = state.phase === 'playing' && state.moment?.kind === 'chase' && state.moment.id === 'bill' ? state.moment : undefined, { sebi } = state, you = it && at(it.who);
     if (!it?.stand || !sebi || !you || ![...BILL_HIS, catchClip(it.who)].every((name) => clip('sebi', name)) || !BILL_THEIRS.every((name) => clip(it.who, name))) { key = ''; was = before = undefined; slip = cross = rose = -999; closer = 0; halfway = false; return undefined; }
     const t = Math.max(0, (beat - it.at) / HZ);
-    if (it.part !== key) { before = was && { his: his(was.t, was.it, you, sebi, beat), theirs: theirs(it.who, was.t, was.it, sebi, beat) }; key = it.part; }
+    if (it.part !== key) { before = was && { his: his(was.t, was.it, you, sebi, beat), theirs: theirs(it.who, was.t, was.it, sebi, beat, you) }; key = it.part; }
     // (A page that has just come does not know when.)
     const now = beat - it.since;
     if (was && it.closer > closer) { if (now - slip > 1.7 * HZ) cross = now; slip = now; if (it.part === 'sit' && now - rose > SEATED * HZ) rose = now; }
@@ -106,7 +115,7 @@ export function createBilling(clip: (who: Catcher, name: string) => SlapClip | u
       const whole = Math.max(0, ...over.map((act) => act.top ? 0 : act.weight)), stays = left + (1 - left) * whole ** 3;
       return [...acts.map((act) => ({ ...act, weight: act.weight * stays })), ...over.map((act) => ({ ...act, weight: act.weight * (1 - left) }))];
     };
-    const mine = pose(under(before?.his, his(t, it, you, sebi, beat)), sebi), sat = it.stand.chose === 'sit' && it.part !== 'sit' && !(halfway && it.part === 'caught'), caught = pose(under(sat ? undefined : before?.theirs, theirs(it.who, t, it, sebi, beat)), you);
+    const mine = pose(under(before?.his, his(t, it, you, sebi, beat)), sebi), sat = it.stand.chose === 'sit' && it.part !== 'sit' && !(halfway && it.part === 'caught'), caught = pose(under(sat ? undefined : before?.theirs, theirs(it.who, t, it, sebi, beat, you)), you);
     if (!mine && !caught) return undefined;
     const idle = (who: Catcher): SlapPose => ({ clip: clip(who, who === 'sebi' ? 'Lift' : 'Spread')!, t: 0, weight: 0, x: 0, z: 0, turn: 0 });
     return { victim: it.who, sebi: mine ?? idle('sebi'), caught: caught ?? idle(it.who) };

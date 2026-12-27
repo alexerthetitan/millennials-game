@@ -1681,3 +1681,4 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - M-115d: it goes there only when he is away from it and that phone looks elsewhere (`chairSettles`; each screen for itself); until then it stays as it fell. A page that comes in later has it there at once, if he is away.
 - Nobody's way changes: it lies where the table already stops everybody. Nobody can sit on it.
 - The TV's kitchen camera does not see it there, the table is in front. In the aisle it would be seen, but that is the only way to the radiator.
+- 2026-12-27 (M-130): The blanket's fall is not shown: from the throw until it lies, the picture is on Sebi with the bill (a cut before the second ring begins). The second COVER comes .4 s later for it. After it both palms lie on the blanket's front, below the window sill; whoever stood close to the radiator takes a step back first.
