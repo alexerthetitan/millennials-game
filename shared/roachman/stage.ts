@@ -6,6 +6,17 @@ import type { RoachChase } from './chases.ts';
 
 /** Where the server has them meanwhile: in the hall, looking to the front door. */
 export const PLACE = { x: 7.9, z: 7.4, yaw: Math.PI } as const;
+/** Where whoever he got lies: what they carried falls there. */
+export const FELL = { x: 7.9, z: 9 } as const;
+/** When it begins, in ticks after the padlock is open: `after` it for whoever heads for the front door (M-105b's cockroaches over the face are
+ *  gone by then), but whoever is already at the door (`door`, metres) from `least` on, or they would be out. `apart`: then so long after the
+ *  last scare is enough, not the whole minute. */
+export const STARTS = { after: 6 * HZ, least: 1 * HZ, door: 9.2, apart: 20 * HZ } as const;
+/** On the way out: in the front half of the hall and looking to the door. */
+export const leaves = ({ x, z, yaw }: { x: number; z: number; yaw: number }) => {
+  const dx = 8.1 - x, dz = 10.2 - z;
+  return z > 5 && (dx * -Math.sin(yaw) + dz * -Math.cos(yaw)) / Math.hypot(dx, dz) > .6;
+};
 /** Where he piles up: before the front door, looking at them; and the second time behind them. */
 export const HIM = { first: { x: 7.9, z: 8.75, yaw: Math.PI }, again: { x: 7.82, z: 7.05, yaw: 0 } } as const;
 export const roachChase = (it: Pick<ChaseView, 'id'>): it is ChaseView & { id: RoachChase } => it.id === 'roachman';

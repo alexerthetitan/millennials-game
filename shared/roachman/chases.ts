@@ -1,5 +1,5 @@
 // M-167: chase 9, the tall man made of cockroaches, as data: floor 3, on the way out. How deadly: DANGER in shared/chases.ts. Where it is and
-// the cameras: stage.ts; him: man.ts; the player: bodies.ts. A sketch: nothing in a game begins it yet (server/room.ts, `roachman`).
+// the cameras: stage.ts; him: man.ts; the player: bodies.ts. Who begins it: `roachBegins` in server/room.ts.
 import type { ChaseScript } from '../chases.ts';
 
 export type RoachChase = 'roachman';

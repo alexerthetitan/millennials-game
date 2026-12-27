@@ -49,6 +49,7 @@ const nearest = <T extends { x: number; z: number }>(ear: { x: number; z: number
 const middle = (box: { x: number; z: number; w: number; d: number }) => ({ x: box.x + box.w / 2, z: box.z + box.d / 2 });
 const radiatorAt = new Map(heaters.map((h) => [h.room as string, middle(h.box)]));
 doorAt.set(FRONT_OPEN, { x: frontDoor.x + frontDoor.w / 2, z: frontDoor.z });
+const tall = (state: Snapshot) => state.moment?.kind === 'chase' && state.moment.id === 'roachman';
 
 /** M-094: how loud the wind blows in through an open window: louder nearer it, even and low on the TV. */
 export function draftLevel(state: Snapshot, me?: Character) {
@@ -99,7 +100,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     const shut = now.closed.includes(id), at = doorAt.get(id);
     if (shut === before.closed.includes(id) || !at) continue;
     // The front door (its token means open) is heard through the whole flat.
-    if (id === FRONT_OPEN) add(shut ? 'redDoorCreak' : 'doorClose', shut ? .9 : 1, from(at));
+    // (M-167: the picture cuts to that chase and back: the door did not move just then.)
+    if (id === FRONT_OPEN) { if (tall(now) === tall(before)) add(shut ? 'redDoorCreak' : 'doorClose', shut ? .9 : 1, from(at)); }
     // M-049: Bunica slams hers herself (shared/granny/sound.ts).
     else if (!(shut && now.stairs?.puzzle?.kind === 'adverts' && now.slam === id)) add(shut ? 'doorClose' : 'doorOpen', near(ear, at, 9), from(at));
   }

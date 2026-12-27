@@ -14,12 +14,12 @@ import type { Intent, PuzzleView } from '../shared/protocol.ts';
 const EACH = .16;
 export const CRAWL = { burnt: 1.7, open: 1.2, rat: 6, apart: 5, seen: 1.5 } as const;
 
-export interface CrawlNow { /** M-129: this player brushes them off: they have climbed up (`on`), and how many are left, 1 to 0. */ brush?: { on: boolean; left: number }; /** Floor 3's puzzle, while this player plays it with scares on. */ puzzle?: PuzzleView; eye: Pick<Intent, 'yaw'> & { x: number; z: number }; /** Nothing else has this player or their screen. */ free: boolean }
+export interface CrawlNow { /** M-129: this player brushes them off: they have climbed up (`on`), and how many are left, 1 to 0. */ brush?: { on: boolean; left: number }; /** M-167: the tall one of them is there: after him none of this comes any more. */ tall?: boolean; /** Floor 3's puzzle, while this player plays it with scares on. */ puzzle?: PuzzleView; eye: Pick<Intent, 'yaw'> & { x: number; z: number }; /** Nothing else has this player or their screen. */ free: boolean }
 export function createCrawl(crawlers: () => Crawlers | undefined, sound: (name: 'faceRoach' | 'faceRat') => void) {
   /** When each is due: undefined: not yet known, Infinity: it was. */
   let roach: number | undefined, rat: number | undefined, rest = 0, since = 0, last: 'roach' | 'rat' | undefined, bare: Set<string> | undefined, brushed = false, thrown = 0, over = false;
   return {
-    frame(camera: PerspectiveCamera, now: number, { puzzle, eye, free, brush }: CrawlNow) {
+    frame(camera: PerspectiveCamera, now: number, { puzzle, eye, free, brush, tall }: CrawlNow) {
       const it = crawlers();
       if (!it) return;
       // M-129: the ones of the kitchen drawer: over the picture as long as some are left to brush off.
@@ -41,9 +41,10 @@ export function createCrawl(crawlers: () => Crawlers | undefined, sound: (name: 
         for (const d of read) if (!bare.has(d.room)) { bare.add(d.room); if (lights(eye, d)) roach ??= now + CRAWL.burnt; }
         if (puzzle.open && !bare.has('open')) { bare.add('open'); roach ??= now + CRAWL.open; rat ??= now + CRAWL.open + CRAWL.apart; }
         if (bare.size > 1) rat ??= now + CRAWL.rat;
+        if (tall) roach = rat = Infinity;
         if (!free) {
           // Cut off before they had seen it: again, later.
-          if (it.on && now - since < CRAWL.seen) { if (last === 'rat') rat = now; else roach = now; }
+          if (!tall && it.on && now - since < CRAWL.seen) { if (last === 'rat') rat = now; else roach = now; }
           it.stop();
         }
         else if (it.on) rest = now + CRAWL.apart;

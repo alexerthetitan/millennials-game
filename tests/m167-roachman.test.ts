@@ -4,6 +4,15 @@ import assert from 'node:assert/strict';
 import { Chase } from '../server/chase.ts';
 import { createMan, newBody, stands } from '../shared/roachman/man.ts';
 import * as THREE from 'three';
+import { Room } from '../server/room.ts';
+import type { Lock } from '../server/puzzles.ts';
+import { Moments } from '../server/moments.ts';
+import { STARTS } from '../shared/roachman/stage.ts';
+import { ACTS } from '../shared/constants.ts';
+import { FRONT_OPEN, landmarks, onStairs } from '../shared/level/apartment.ts';
+import { containerById, frontPoint } from '../shared/level/items.ts';
+import { redPoints } from '../shared/level/red.ts';
+import { PADLOCK } from '../shared/level/stairs.ts';
 
 /** Plays it. `pick`: 0 LIGHT, 1 RUN, none: silent. `miss`: which of the three rings are missed. */
 function play(pick: 0 | 1 | undefined, miss: readonly number[]) {
@@ -34,4 +43,72 @@ test('M-167: he stands taller than a door is high, and every one of his cockroac
   for (const mesh of bugs) for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, at); n++; top = Math.max(top, at.elements[13]); assert.ok(at.elements.every(Number.isFinite)); }
   assert.equal(n, 400);
   assert.ok(top > 2.1 && top < 2.6, `${top}`);
+});
+
+// ── In a game: floor 3, after the padlock, on the way out ────────────────────────────────────────────────────────
+type Inside = { sessions: Map<string, { character: string | null; pose: { x: number; z: number; yaw: number }; ghost?: boolean; carrying?: string }>; round: { temperature: number; elapsed: number }; closed: string[]; moment?: Chase;
+  climb?: { floor: number; puzzle?: Lock; done?: number; tall?: true }; red: { thermostat: string; found: string[] }; sebi: { coming: number }; moments: Moments; leave(s: unknown, creak: boolean): void; arrive(floor: number): void };
+/** Three of them on floor 3, the padlock open, alex before the cupboard, the others in the living room. */
+function opened() {
+  const room = new Room('TALL'), names = ['alex', 'rada', 'marica'];
+  names.forEach((c, i) => { room.join('p' + i, 'TALL'); room.pick('p' + i, c); });
+  assert.equal(room.start().ok, true);
+  const inside = room as unknown as Inside, who = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;
+  inside.round.temperature = ACTS.horror; room.tick();
+  inside.red = { ...inside.red, thermostat: 'carried', found: ['a', 'b', 'c'] };
+  who('alex').carrying = 'thermostat'; who('alex').pose = { ...redPoints.entry, yaw: 0 };
+  inside.leave(who('alex'), false);
+  for (let f = 1; f <= 3; f++) inside.arrive(f);
+  inside.sebi.coming = 1e6;
+  const run = (ticks: number, z = 0) => { for (let i = 0; i < ticks; i++) { names.forEach((_, k) => room.input('p' + k, { x: 0, z: k ? 0 : z, yaw: who(names[k]).pose.yaw })); room.tick(); } };
+  // (A minute after the power cut.)
+  run(62 * 20);
+  const front = frontPoint(containerById(PADLOCK)!);
+  who('rada').pose = { ...landmarks.patrol.living, yaw: 0 }; who('marica').pose = { ...landmarks.patrol.living, yaw: 0 };
+  who('alex').pose = { x: front.x + .3, z: front.z, yaw: Math.PI / 2 };
+  inside.moments = new Moments();
+  room.unlock('p0', inside.climb!.puzzle!.code);
+  assert.notEqual(inside.climb!.done, undefined);
+  /** The scene to its end; `miss`: every ring. */
+  const play = (miss: boolean) => { let first = true; for (let i = 0; i < 1500 && inside.moment; i++) { const v = inside.moment.view(), now = inside.round.elapsed; if (v.part === 'stands' && now === v.at + 20) room.chaseAct('p0', { part: v.part, at: now, pick: 0 }); if (!miss) for (const m of v.marks ?? []) if (m.at === now) room.chaseAct('p0', { part: v.part, at: now }); if (first) room.chaseAct('p1', { part: v.part, at: now, pick: 1 }); first = false; run(1); } };
+  const chase = () => inside.moment?.view();
+  return { room, inside, who, run, play, chase };
+}
+const toDoor = { x: 8, z: 8, yaw: Math.PI };
+test('M-167: he comes for the first one who heads out, once, and lets the winner out on the landing', () => {
+  const t = opened();
+  t.run(STARTS.after + 5);
+  assert.equal(t.chase(), undefined, 'nobody leaves yet');
+  t.who('alex').pose = { ...toDoor };
+  t.run(2, 1);
+  assert.equal(t.chase()?.id, 'roachman');
+  assert.equal(t.chase()?.who, 'alex');
+  assert.ok(!t.inside.closed.includes(FRONT_OPEN), 'the front door is shut in it');
+  t.play(false);
+  assert.ok(!t.who('alex').ghost && onStairs(t.who('alex').pose));
+  assert.ok(t.inside.closed.includes(FRONT_OPEN), 'the others can follow');
+  t.inside.moments = new Moments();
+  t.who('rada').pose = { ...toDoor }; t.who('alex').pose = { ...toDoor };
+  t.run(3, 1);
+  assert.equal(t.chase(), undefined, 'once');
+});
+test('M-167: caught, they are dead there, and the door is open for the others', () => {
+  const t = opened();
+  t.run(STARTS.after + 5);
+  t.who('alex').pose = { ...toDoor };
+  t.run(2, 1);
+  t.play(true);
+  assert.equal(t.who('alex').ghost, true);
+  assert.ok(t.inside.closed.includes(FRONT_OPEN));
+});
+test('M-167: soon after another scare only whoever is at the door already meets him', () => {
+  const t = opened();
+  t.inside.moments.note(t.inside.round.elapsed - STARTS.apart, 'scare');
+  t.run(STARTS.after + 5);
+  t.who('alex').pose = { ...toDoor };
+  t.run(2, 1);
+  assert.equal(t.chase(), undefined);
+  t.who('alex').pose = { ...toDoor, z: 9.4 };
+  t.run(2, 1);
+  assert.equal(t.chase()?.id, 'roachman');
 });
