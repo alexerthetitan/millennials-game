@@ -33,7 +33,7 @@ export function runningWater(fx: Fx, id: string, room: RoomId, security: boolean
     high: { value: box.max }, eyeAt: { value: box.position }, size: { value: new THREE.Vector2(radius, y - bottom) } };
   const geometry = new THREE.CylinderGeometry(1, 1, 1, fx.phone ? 8 : 14, fx.phone ? 8 : 16, true).translate(0, -.5, 0);
   geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (bottom - y) / 2, 0), (y - bottom) / 2 + .02);
-  const material = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, premultipliedAlpha: true,
+  const material = fx.material?.('stream', u) ?? new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, premultipliedAlpha: true,
     vertexShader: /* glsl */ `uniform float time; uniform vec2 size; varying vec3 at, way; varying vec2 on;
 void main() { float down = -position.y * size.y;
   float r = size.x * (.62 + .38 * exp(-down * 9.)) * (1. + .16 * sin(down * 62. - time * 26. + 2. * position.x) * smoothstep(.04, .22, down)) + size.x * .35 * smoothstep(.94, 1., -position.y);
@@ -83,7 +83,7 @@ function surface(fx: Fx, water: Water) {
   const [x, y, z, bottom] = mouths.bathtub;
   const uniforms = { ...water, hit: { value: new THREE.Vector2(x, z) }, run: { value: 1 }, depth: { value: .2 },
     rim: { value: .15 }, tub: { value: new THREE.Vector4(box.x, box.z, box.x + box.w, box.z + box.d) }, black: { value: 0 } };
-  const material = new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, premultipliedAlpha: true, defines: fx.phone ? { PHONE: 1 } : {},
+  const material = fx.material?.('bath', uniforms) ?? new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, premultipliedAlpha: true, defines: fx.phone ? { PHONE: 1 } : {},
     vertexShader: world, fragmentShader: LIGHT + REFLECT + /* glsl */ `
 varying vec3 at; uniform sampler2D map; uniform vec2 hit; uniform float run, depth, black, rim; uniform vec4 tub;
 // First the tub's own white side above the water, then the room.

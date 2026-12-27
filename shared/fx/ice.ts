@@ -27,9 +27,10 @@ function lump(w: number, h: number, d: number, n: number) {
   return g;
 }
 
-function block(map: THREE.Texture, phone: boolean, shared: ReturnType<typeof lighting>) {
+function block(fx: Fx, shared: ReturnType<typeof lighting>) {
+  const { frost: map, phone } = fx;
   const uniforms = { ...shared, map: { value: map }, cracks: { value: 0 } };
-  const mesh = new THREE.Mesh(lump(.38, .34, .3, phone ? 7 : 14), new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, premultipliedAlpha: true, defines: phone ? { PHONE: 1 } : {},
+  const mesh = new THREE.Mesh(lump(.38, .34, .3, phone ? 7 : 14), fx.material?.('ice', uniforms) ?? new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, premultipliedAlpha: true, defines: phone ? { PHONE: 1 } : {},
     vertexShader: 'varying vec3 own, at, n, ownWay; void main() { own = position; vec4 w = modelMatrix * vec4(position, 1.); at = w.xyz; n = normalize(mat3(modelMatrix) * normal); ownWay = position - (inverse(modelMatrix) * vec4(cameraPosition, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
     fragmentShader: LIGHT + /* glsl */ `varying vec3 own, at, n, ownWay; uniform sampler2D map; uniform float cracks;
 // A crack is a bent sheet inside the ice: where the look goes through it, it shines like a broken face.
@@ -93,9 +94,10 @@ void main() {
 
 export function frozen(fx: Fx, security: boolean) {
   const shared = lighting();
-  const ice = block(fx.frost, fx.phone, shared);
-  const frost = new THREE.Mesh(new THREE.PlaneGeometry(.62, .36), new THREE.ShaderMaterial({
-    uniforms: { ...shared, map: { value: fx.frost } },
+  const ice = block(fx, shared);
+  const frostInputs = { ...shared, map: { value: fx.frost } };
+  const frost = new THREE.Mesh(new THREE.PlaneGeometry(.62, .36), fx.material?.('frost', frostInputs) ?? new THREE.ShaderMaterial({
+    uniforms: frostInputs,
     vertexShader: plane, transparent: true, depthWrite: false, premultipliedAlpha: true,
     fragmentShader: LIGHT + /* glsl */ `
 varying vec3 at; varying vec2 on; uniform sampler2D map;
@@ -112,8 +114,9 @@ void main() {
   }));
   frost.rotation.x = -Math.PI / 2;
   frost.renderOrder = 2;
-  const steam = new THREE.Mesh(new THREE.PlaneGeometry(.61, .22), new THREE.ShaderMaterial({
-    uniforms: { ...shared, map: { value: fx.water } },
+  const steamInputs = { ...shared, map: { value: fx.water } };
+  const steam = new THREE.Mesh(new THREE.PlaneGeometry(.61, .22), fx.material?.('steam', steamInputs) ?? new THREE.ShaderMaterial({
+    uniforms: steamInputs,
     vertexShader: plane, transparent: true, depthWrite: false, premultipliedAlpha: true,
     fragmentShader: LIGHT + /* glsl */ `
 varying vec3 at; varying vec2 on; uniform sampler2D map;

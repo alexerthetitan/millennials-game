@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import { enabled } from './flame.ts';
+import type { RoomId } from '../level/apartment.ts';
+import type { FxMaterial } from './nodes.ts';
+
 /** The baked data pictures: colour on the left half, the fourth channel on the right. One RGBA texture that tiles. */
 async function packed(url: string) {
   const response = await fetch(url);
@@ -26,10 +30,8 @@ async function packed(url: string) {
   return map;
 }
 
-import { enabled } from './flame.ts';
-import type { RoomId } from '../level/apartment.ts';
-
 export interface Fx {
+  material?: FxMaterial;
   phone: boolean;
   water: THREE.Texture;
   frost: THREE.Texture;
@@ -38,7 +40,7 @@ export interface Fx {
 }
 
 /** Part of loadApartment, including the phone's preload. A missing study keeps the original visuals. */
-export async function loadFx(profile: 'phone' | 'tv'): Promise<Fx | undefined> {
+export async function loadFx(profile: 'phone' | 'tv', material: FxMaterial | undefined, probe: Fx['probe']): Promise<Fx | undefined> {
   if (!enabled()) return;
   const phone = profile === 'phone';
   const [water, frost] = await Promise.allSettled([
@@ -57,7 +59,7 @@ export async function loadFx(profile: 'phone' | 'tv'): Promise<Fx | undefined> {
     new URL('./textures/LICENSE-glsl-studies.txt?no-inline', import.meta.url).href,
   ];
   return {
-    phone, water: water.value, frost: frost.value, probe: () => undefined,
+    material, phone, water: water.value, frost: frost.value, probe,
     dispose() { water.value.dispose(); frost.value.dispose(); },
   };
 }
