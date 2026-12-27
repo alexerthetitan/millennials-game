@@ -48,7 +48,7 @@ import { CHAIR_FELL, CHAIR_LIES, chairSettles, createWrestling } from './players
 import { createRugLight } from './act2/rug.ts';
 import { createStruggling } from './players/struggling.ts';
 import { createDoorBodies } from './act2/bodies.ts';
-import { ankleGrip, createAnkleBodies } from './act5/ankle.ts';
+import { ankleGrip, createAnkleBodies, inHand } from './act5/ankle.ts';
 import { act5 } from './act5/stage.ts';
 import { createGather } from './characters/gather.ts';
 import { createRaceBodies } from './act2/racing.ts';
@@ -835,9 +835,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       if (grasps && !grasped) gathered?.set(ankle.gathers);
       grasped = grasps;
       if (red && theirs) {
-        const { hand, x, y, z, turn } = ankle.stat, palm = theirs.bones.RightMiddleProximal ?? theirs.bones.RightHand;
+        const { hand, x, y, z, turn } = ankle.stat;
         red.thermostat.position.set(x, y, z); red.thermostat.rotation.set(-Math.PI / 2, 0, turn);
-        if (hand > 0) { palm.updateWorldMatrix(true, false); red.thermostat.position.lerp(held.setFromMatrixPosition(palm.matrixWorld), hand); }
+        if (hand > 0) inHand(red.thermostat, theirs.bones, hand);
       }
     } else if (gathered) { gathered.set(0); gathered = undefined; grasped = false; }
     const smith = hammerOf(state.red);

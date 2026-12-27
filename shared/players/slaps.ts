@@ -15,10 +15,13 @@ export const SLAP_FILES: Record<Character, string> = {
   klax: new URL('./slap/klax.glb', import.meta.url).href,
 };
 
-/** M-165: chase 12's (tools/moves/ankle): a sketch, only Alex so far. */
+/** M-165: chase 12's (tools/moves/ankle). */
 export const ANKLE_FILES: Partial<Record<Catcher, string>> = {
   sebi: new URL('../act5/moves/sebi.glb', import.meta.url).href,
   alex: new URL('../act5/moves/alex.glb', import.meta.url).href,
+  rada: new URL('../act5/moves/rada.glb', import.meta.url).href,
+  marica: new URL('../act5/moves/marica.glb', import.meta.url).href,
+  klax: new URL('../act5/moves/klax.glb', import.meta.url).href,
 };
 
 /** One clip as it is read: each bone's turn (and the hips' place) at a time. */

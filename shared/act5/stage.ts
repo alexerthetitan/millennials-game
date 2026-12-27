@@ -28,7 +28,7 @@ const EYES: Record<string, Eye> = {
   free: { key: 'door:free', at: [5.40, .42, 9.83], to: [5.96, .4, 7.43], fov: 46, end: { after: .9, over: .6, to: [5.96, .95, 7.43], fov: 52 } },
   drag: { key: 'door:drag', at: LOW, to: [5.96, .42, 7.23], fov: 46, end: { after: .8, over: 1.4, to: [6.06, .7, 6.34], fov: 46 } },
 };
-/** Seconds the picture stays at the hand once the kick was right: the heel lands. No longer: as he lets go his arm rolls right round in three pictures. */
+/** Seconds the picture stays at the hand once the kick was right: the heel lands and his fingers open. */
 const HITS = .23;
 export function ankleEye(it: ChaseView, tick = it.at) {
   const lands = it.part === 'free' && (tick - it.at) / HZ < HITS;

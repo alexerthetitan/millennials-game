@@ -1,10 +1,12 @@
 // M-165: the two of them on one timeline (seconds of the film, 0: his hand is on the ankle; metres, model space, both look along +z, down the hall).
 // Filmed clips joined; the held ankle goes one given way, the leg and his arm reach to it. Bakes Ankle* for both.
-import { figure, draw, sheet, type Fig } from './figure.ts'; import * as THREE from 'three'; import { writeFileSync, mkdirSync } from 'node:fs';
+import { figure, draw, sheet, type Fig } from './figure.ts'; import { drawnIn, GRIP, LIES } from '../../../shared/act5/ankle.ts'; import * as THREE from 'three'; import { writeFileSync, mkdirSync } from 'node:fs';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (v: number) => { const u = clamp(v); return u * u * (3 - 2 * u); }, mixn = (a: number, b: number, u: number) => a + (b - a) * u;
 /** Whom he has (`WHO`, else Alex). His own part is the same for all four: the ankle goes the same way, only the body on it is another. */
 export const VICTIM = process.env.WHO ?? 'alex', A = await figure(VICTIM), S = await figure('sebi');
 export type P = { q: Record<string, THREE.Quaternion>; h: THREE.Vector3 };
+/** The fingers of the hand that keeps hold of the thermostat: only the clips of KEEP have them. */
+export const FINGERS = /^Right(Index|Middle|Ring|Little|Thumb)/;
 const names = (F: Fig) => Object.keys(F.rest).filter((b) => /^(Hips|Spine|Chest|UpperChest|Neck|Head|(Left|Right)(Shoulder|UpperArm|LowerArm|Hand|UpperLeg|LowerLeg|Foot|Toes))$/.test(b));
 const NA = { [A.who]: names(A), [S.who]: names(S) };
 function take(F: Fig, clip: string, t: number, loop = false): P { F.reset(); F.play(clip, t, 1, undefined, loop); return { q: Object.fromEntries(NA[F.who].map((b) => [b, F.bones[b].quaternion.clone()])), h: F.bones.Hips.position.clone() }; }
@@ -24,7 +26,7 @@ export function reach(F: Fig, [u, l, e]: string[], goal: THREE.Vector3, w = 1, p
   const x = (a * a - b * b + d * d) / (2 * d), y = Math.sqrt(Math.max(0, a * a - x * x)), joint = s.clone().addScaledVector(way, x).addScaledVector(p, y), end = s.clone().addScaledVector(way, d);
   turnTo(F, u, k.sub(s), joint.clone().sub(s)); turnTo(F, l, pos(F, e).sub(pos(F, l)), end.sub(pos(F, l)));
   const bone = F.bones[e]; bone.quaternion.copy(bone.parent.getWorldQuaternion(Q()).invert().multiply(keep)); bone.updateWorldMatrix(false, true); return Math.max(0, d0 - d); }
-const read = (F: Fig): P => ({ q: Object.fromEntries(NA[F.who].map((b) => [b, F.bones[b].quaternion.clone()])), h: F.bones.Hips.position.clone() });
+const read = (F: Fig, more: string[] = []): P => ({ q: Object.fromEntries([...NA[F.who], ...more].map((b) => [b, F.bones[b].quaternion.clone()])), h: F.bones.Hips.position.clone() });
 const leg = (s: string) => [s + 'UpperLeg', s + 'LowerLeg', s + 'Foot'], arm = (s: string) => [s + 'UpperArm', s + 'LowerArm', s + 'Hand'];
 // How fast the filmed sprint runs over the ground: the foot that is down goes back as fast.
 const speed = (F: Fig) => { const L = F.clips.get('Sprint').len, all: { y: number; v: number }[] = []; for (let i = 0; i < 60; i++) for (const s of ['Left', 'Right']) { const t = i * L / 60; put(F, take(F, 'Sprint', t, true)); const a = pos(F, s + 'Toes'); put(F, take(F, 'Sprint', t + .01, true)); all.push({ y: a.y, v: (a.z - pos(F, s + 'Toes').z) / .01 }); } const low = Math.min(...all.map((x) => x.y)), v = all.filter((x) => x.y < low + .02).map((x) => x.v).sort((x, y) => x - y); return v[v.length >> 1]; };
@@ -55,8 +57,8 @@ const SWINGS = .12;
 /** The held ankle. */
 export function ankle(g: number, r: Route): THREE.Vector3 {
   const down = sm(g / .4), p = V(SWINGS * (1 - sm(g / .45)), mixn(.2, .115, down), .3 * (1 - (1 - clamp(g / .55)) ** 2));
-  // He pulls at it: in the hold twice, once more before the kick.
-  for (const [t, by] of [[1.2, .1], [1.65, .07], [4.5, .09]]) p.z -= by * sm((g - t) / .22);
+  // He pulls at it: in the hold twice, and slowly all the while the heel comes (nobody lies still while a press waits).
+  for (const [t, by, long] of [[1.2, .1, .22], [1.65, .07, .22], [4.4, .1, .66]]) p.z -= by * sm((g - t) / long);
   p.z -= .045 * pulls(g, r);
   if (r.end === 'drag' && g > T.strike) { const e = g - T.strike; p.z -= .22 * sm((e - .3) / .3); p.y += .4 * sm((e - .75) / .9); p.z -= pulled(e); }
   return p;
@@ -77,6 +79,32 @@ function tidy(face: number) {
   }
 }
 
+/** 0 to 1: his right hand is on the thermostat: from the choice until the haul pulls him off it, or he gets up with it. */
+const keeps = (g: number, r: Route) => r.way !== 'keep' ? 0 : sm((g - T.act) / .3) * (1 - (r.end === 'drag' ? sm((g - T.strike - .3) / .25) : sm((g - T.strike - .2) / .35)));
+/** Palm on top of it, the fingers down over its far edge, the thumb round its inner end. */
+function holds(g: number, w: number) {
+  const k = drawnIn(g), x = V(Math.cos(LIES.turn), 0, -Math.sin(LIES.turn)), z = V(Math.sin(LIES.turn), 0, Math.cos(LIES.turn)), wrist = pos(A, 'RightHand'), knuckle = pos(A, 'RightMiddleProximal');
+  // From above, open; it shuts as it is down.
+  const goal = V(mixn(LIES.x, LIES.to.x, k), LIES.y + .09 * (1 - sm((g - T.act - .22) / .16)), mixn(LIES.z, LIES.to.z, k)).addScaledVector(x, -GRIP[0]).addScaledVector(z, -GRIP[2] - knuckle.distanceTo(wrist)).add(V(0, -GRIP[1]));
+  const short = reach(A, arm('Right'), goal, w, V(-1, .5, -.3), .6 * w); if (process.env.SHORT && short > .002) console.log('short of the thermostat', g.toFixed(2), (short * 1000).toFixed(0), 'mm');
+  const now = frameOf(A), to = new THREE.Matrix4().makeBasis(x, V(0, 1), z), hand = A.bones.RightHand, turned = Q().setFromRotationMatrix(to).multiply(Q().setFromRotationMatrix(now).invert());
+  const own = hand.parent.getWorldQuaternion(Q()), is = hand.getWorldQuaternion(Q()); hand.quaternion.copy(own.invert().multiply(is.clone().slerp(turned.multiply(is), w))); hand.updateWorldMatrix(false, true);
+  
+}
+/** The right hand's own axes: to the index finger, out of its back, along it. */
+const frameOf = (F: Fig) => { const z = pos(F, 'RightMiddleProximal').sub(pos(F, 'RightHand')).normalize(), x = pos(F, 'RightIndexProximal').sub(pos(F, 'RightLittleProximal')); x.addScaledVector(z, -x.dot(z)).normalize(); return new THREE.Matrix4().makeBasis(x, z.clone().cross(x), z); };
+/** How high the lowest corner of the thermostat in his hand is. */
+function lowBox() {
+  const f = frameOf(A), k = pos(A, 'RightMiddleProximal'); let low = 9;
+  for (const x of [-.085, .085]) for (const y of [-.025, .025]) for (const z of [-.06, .06]) low = Math.min(low, V(GRIP[0] + x, GRIP[1] + y, GRIP[2] + z).applyMatrix4(f).add(k).y);
+  return low;
+}
+/** The four fingers bend round that much of the grip. */
+function shut(w: number) {
+  const x = V().setFromMatrixColumn(frameOf(A), 0);
+  for (const f of ['Index', 'Middle', 'Ring', 'Little']) for (const [j, by] of [['Proximal', .4], ['Intermediate', .6], ['Distal', .6]] as const) {
+    const n = A.bones['Right' + f + j], u = n.parent.getWorldQuaternion(Q()); n.quaternion.premultiply(u.clone().invert().multiply(Q().setFromAxisAngle(x, by * w)).multiply(u)); n.updateWorldMatrix(false, true); }
+}
 export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; /** 0 to 1: how much of him a hand carries; it is put down on the floor. */ plant?: Record<'Left' | 'Right', number>; after: () => void } {
   const a = ankle(g, r), e = g - T.strike, free = r.end === 'free' && e > .1;
   let p: P, hold = sm(g / .06 + 1), sends = 0, low: 'lift' | 'free' = 'lift';
@@ -111,7 +139,7 @@ export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; /** 0 t
   const tight = sm((g - .6) / .4) * (e > 0 ? 1 - sm(e / .35) : 1);
   if (tight > 0) { put(A, p); const j = pos(A, 'RightUpperLeg'), y = j.y + .06 + .13 * sm((g - T.kick) / .4), z = a.z + Math.sqrt((LEG * TIGHT) ** 2 - (j.x - a.x) ** 2 - (y - a.y) ** 2); p = at(p, p.h.clone().add(V(0, 0, (z - j.z) * tight))); }
   const carries = sm((g - 1.1) / .4) * (1 - (e > 0 ? sm((e - .1) / .3) : 0));
-  return { p, low, plant: { Left: carries, Right: carries * (1 - sends) }, after() {
+  return { p, low, plant: { Left: carries, Right: carries * (1 - Math.max(sends, keeps(g, r))) }, after() {
     if (hold > 0 && g > 0) {
       // On his belly the knee goes out to the side: down, it would lift all of him off the floor. The foot is stretched, so the toes stay on it.
       const flat = sm((g - .3) / .3) * (1 - (r.end === 'drag' ? sm((e - .75) / .6) : 0)); const own = free ? leg('Right').map((b) => A.bones[b].quaternion.clone()) : undefined;
@@ -130,9 +158,12 @@ export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; /** 0 t
       for (const b of ['Hand', 'MiddleDistal', 'ThumbDistal']) { const d = pos(A, s + b).sub(lo), al = d.dot(ax); d.addScaledVector(ax, -al); far = Math.max(far, (.3 - side * d.x) * (1 - sm((al - len + .1) / .3))); }
       if (far > 0) reach(A, arm(s), pos(A, s + 'Hand').add(V(side * Math.min(far, .3) * sm((e - .3) / .4), 0, 0)), 1);
     }
-    // Kept: his right hand on the thermostat, and in with it (its way: statAt in shared/act5/ankle.ts).
-    const u = g - T.act, has = r.way === 'keep' ? sm(u / .28) * (1 - sm((u - .75) / .3)) : 0, k = sm((g - 3.35) / .4);
-    if (has > 0) reach(A, arm('Right'), V(.08 + .02 * k, .12, 1.61 - .5 * k), has, V(-1, .5, -.3), .6 * has);
+    // Kept: his right hand round the thermostat, in with it, and there it stays (its way: statAt in shared/act5/ankle.ts).
+    const has = keeps(g, r); if (has > 0) holds(g, has);
+    // Hauled off it, his hands come down beside it. Carried, the fingers stay shut.
+    if (r.way === 'keep') { const by = r.end === 'drag' ? -.07 * sm((e - .4) / .2) * (1 - sm((e - 1.6) / .4)) : 0; if (by) { reach(A, arm('Right'), pos(A, 'RightHand').add(V(by, 0, 0)), 1); reach(A, arm('Left'), pos(A, 'LeftHand').add(V(-by, 0, 0)), 1); } shut(sm((g - T.act - .16) / .12) * (r.end === 'drag' ? has : 1));
+      if (free) { const under = .004 - lowBox(); if (under > 0) reach(A, arm('Right'), pos(A, 'RightHand').add(V(0, under, 0)), 1); } }
+
     if (g > 0) tidy(Math.max(sm((g - .1) / .15) * (1 - sm((g - 1) / .4)), r.end === 'drag' ? sm((e - .5) / .5) : 0));
   } };
 }
@@ -211,9 +242,9 @@ export function stand(F: Fig, it: ReturnType<typeof alex>, by?: number, up?: Rec
   return { y, lifts }; }
 /** Every frame of a body from `a` to `b`, on the floor. */
 export function bake(F: Fig, who: typeof alex, a: number, b: number, r: Route, fps = 30) {
-  const n = Math.round((b - a) * fps) + 1, got = Array.from({ length: n }, (_, i) => stand(F, who(a + i / fps, r)));
+  const more = F === A && r.way === 'keep' ? Object.keys(F.rest).filter((b) => FINGERS.test(b)) : [], n = Math.round((b - a) * fps) + 1, got = Array.from({ length: n }, (_, i) => stand(F, who(a + i / fps, r)));
   const soft = (f: (x: typeof got[0]) => number, i: number) => { let s = 0, w = 0; for (let k = -3; k <= 3; k++) { const v = f(got[clamp(i + k, 0, n - 1)]), g = Math.exp(-k * k / 4); s += v * g; w += g; } return s / w; };
-  return got.map((_, i) => { stand(F, who(a + i / fps, r), soft((x) => x.y, i), { Left: soft((x) => x.lifts.Left, i), Right: soft((x) => x.lifts.Right, i) }); return { t: a + i / fps, p: read(F) }; });
+  return got.map((_, i) => { stand(F, who(a + i / fps, r), soft((x) => x.y, i), { Left: soft((x) => x.lifts.Left, i), Right: soft((x) => x.lifts.Right, i) }); return { t: a + i / fps, p: read(F, more) }; });
 }
 if (import.meta.main) {
   const r: Route = { way: (process.env.WAY ?? 'throw') as Way, end: (process.env.END ?? 'free') as End }, from = +(process.env.A ?? T.from), to = +(process.env.B ?? 1), cols = +(process.env.COLS ?? 6), step = +(process.env.STEP ?? .1), W = 300, H = 190, pics: Uint8Array[] = [];

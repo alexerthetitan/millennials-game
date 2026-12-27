@@ -17,7 +17,7 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 const CLIPS: Record<string, { clip: string; from: number; long: number; /** Round and round, so much slower: time nearly stands while they choose, and never quite. */ loops?: number }> = {
   run: { clip: 'Ankle', from: -.55, long: 2.55 }, held: { clip: 'AnkleHold', from: 1.9, long: 1.7, loops: .45 },
   throw: { clip: 'AnkleThrow', from: 3.1, long: 1.2 }, keep: { clip: 'AnkleKeep', from: 3.1, long: 1.2 }, kick: { clip: 'AnkleKick', from: 4.3, long: 1.1 },
-  free: { clip: 'AnkleFree', from: 5, long: 2.4 }, drag: { clip: 'AnkleDrag', from: 5.25, long: 3.75 },
+  free: { clip: 'AnkleFree', from: 5, long: 2.4 }, drag: { clip: 'AnkleDrag', from: 5.4, long: 3.7 },
 };
 /** Seconds one piece takes to go over into the next. */
 const OVER = .2;
@@ -27,8 +27,14 @@ const LANDS = 5.04, PAST = 1.6;
 const SHUTS = [-.02, .14] as const, OPENS = [5.12, 5.36] as const;
 /** His elbow: down while he lies and reaches, the arm nearly straight (up and inward, as it was, it looks broken); once he stands and hauls, out to his own right. */
 const ELBOW = [-.35, -1, -.15] as const, HAULS = [-1, 0, 0] as const, RISES = [5.7, 6.2] as const;
-/** The thermostat: it slips from their hand as they land, lies there (the scene's metres), and goes along the floor or under them. */
-const DROPS = [.2, .5] as const, LIES = { x: .12, z: 1.75 }, PUSH = [3.51, 3.71] as const;
+/** Where the thermostat lies on the floor (the scene's metres, its turn), and where their hand has drawn it at KEEP: ahead of their right shoulder, clear of the shirt. */
+export const LIES = { x: .12, y: .03, z: 1.75, turn: .5, to: { x: .02, z: 1.44 } } as const;
+/** Its middle from the middle knuckle in the right hand's own axes (to the index finger, out of its back, along it): palm on top, the fingers down over the far edge. */
+export const GRIP = [-.055, -.069, -.08] as const;
+/** 0 to 1: how far it is drawn in, once the fingers are round it. */
+export const drawnIn = (g: number) => smooth((g - 3.58) / .44);
+/** The thermostat: it slips from their hand as they land, lies there, and goes along the floor or under them. */
+const DROPS = [.2, .5] as const, PUSH = [3.51, 3.71] as const;
 
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
 /** Two clips of the same bones as one: `share` of the second, each at its own second. */
@@ -65,8 +71,10 @@ export function createAnkleBodies(clip: (who: Catcher, name: string) => SlapClip
     const t = ring ? Math.min(piece.long - .001, Math.max(0, LANDS - piece.from - (left > 0 ? left / whole * (LANDS - piece.from) : left * PAST))) : piece.loops ? sec * piece.loops % piece.long : Math.min(piece.long - .001, sec), g = piece.from + (piece.loops ? 0 : t);
     last = { name: piece.clip, t };
     const share = was ? smooth(sec / OVER) : 1, you = at(it.who) ?? state.players.find((p) => p.character === it.who);
+    // Kept, their hand stays round it: their own clips of the same pieces.
+    const named = (who: Catcher, name: string) => who !== 'sebi' && !threw && /Kick|Free|Drag/.test(name) ? name + 'Kept' : name;
     const pose = (who: Catcher, body: Intent): SlapPose | undefined => {
-      const mine = clip(who, piece.clip), before = was && share < 1 ? clip(who, was.name) : undefined;
+      const mine = clip(who, named(who, piece.clip)), before = was && share < 1 ? clip(who, named(who, was.name)) : undefined;
       return mine && { clip: before ? between(before, was!.t, mine, t, share) : mine, t, weight: 1, x: ANKLE.x - body.x, z: ANKLE.z - body.z, turn: wrap(ANKLE.yaw - body.yaw), whole: true };
     };
     const his = pose('sebi', sebi), theirs = you && pose(it.who, you);
@@ -82,18 +90,28 @@ export function elbowAt(g: number, part: string): [number, number, number] {
 }
 
 export function statAt(g: number, part: string, threw: boolean): Stat {
-  const lies = inHall(LIES.x, LIES.z), floor = .03;
+  const lies = inHall(LIES.x, LIES.z), floor = LIES.y;
   // Out of the hand as they land: it goes ahead of them and turns.
   const drops = smooth((g - DROPS[0]) / (DROPS[1] - DROPS[0]));
-  if (drops < 1) return { hand: 1 - drops, ...lies, y: floor, turn: .5 - 1.6 * (1 - drops) };
+  if (drops < 1) return { hand: 1 - drops, ...lies, y: floor, turn: LIES.turn - 1.6 * (1 - drops) };
   if (threw && g > PUSH[0]) {
     // Along the floor and past the camera.
     const u = Math.max(0, g - PUSH[0]), far = Math.min(2.6, 3.4 * u - .55 * u * u), to = inHall(LIES.x - .06 * far, LIES.z + far);
-    return { hand: 0, x: to.x, y: floor, z: to.z, turn: .5 + 3.2 * u };
+    return { hand: 0, x: to.x, y: floor, z: to.z, turn: LIES.turn + 3.2 * u };
   }
-  // Kept: in to their chest, and there it stays under them.
-  const kept = part === 'throw' || g < 3.3 ? 0 : smooth((g - 3.35) / .4), to = inHall(LIES.x + .1 * kept, LIES.z - .55 * kept);
-  return { hand: part === 'free' && !threw ? smooth((g - 5.4) / .3) : 0, x: to.x, y: floor, z: to.z, turn: .5 };
+  // Kept: their hand draws it in and stays on it; up with them, or left behind as he hauls them off it.
+  const kept = part === 'throw' || threw ? 0 : drawnIn(g), to = inHall(LIES.x + (LIES.to.x - LIES.x) * kept, LIES.z + (LIES.to.z - LIES.z) * kept);
+  return { hand: part === 'free' && !threw ? smooth((g - 5.2) / .08) : 0, x: to.x, y: floor, z: to.z, turn: LIES.turn };
+}
+
+const along = new THREE.Vector3(), across = new THREE.Vector3(), up = new THREE.Vector3(), wrist = new THREE.Vector3(), little = new THREE.Vector3(), axes = new THREE.Matrix4(), flat = new THREE.Quaternion();
+/** Puts the thermostat into their right hand as the grip has it, `share` of the way from where it is. */
+export function inHand(it: THREE.Object3D, bones: Record<string, THREE.Object3D>, share: number) {
+  bones.RightHand.updateWorldMatrix(true, true);
+  const knuckle = bones.RightMiddleProximal.getWorldPosition(along).clone(); along.sub(bones.RightHand.getWorldPosition(wrist)).normalize();
+  bones.RightIndexProximal.getWorldPosition(across).sub(bones.RightLittleProximal.getWorldPosition(little)); across.addScaledVector(along, -across.dot(along)).normalize(); up.crossVectors(along, across);
+  it.position.lerp(knuckle.addScaledVector(across, GRIP[0]).addScaledVector(up, GRIP[1]).addScaledVector(along, GRIP[2]), share);
+  it.quaternion.slerp(flat.setFromRotationMatrix(axes.makeBasis(across, along.negate(), up)), share);
 }
 
 const front = new THREE.Vector3(), knee = new THREE.Vector3(), foot = new THREE.Vector3(), q = new THREE.Quaternion(), rest = new THREE.Quaternion(), m = new THREE.Matrix4();
