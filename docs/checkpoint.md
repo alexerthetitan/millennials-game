@@ -911,5 +911,6 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - DONE: the checker's round 1 (FAIL, six points) repaired (b76a33e1, 8adcf4a5), film f7 looked at.
 - DONE: round 2 (FAIL, only Alex's left wrist, on the rail and in the haul) repaired (1569ff99), film f8 looked at.
 - DONE: round 3 PASS; the sketch film (saved, then missed) is with Xer. Local main f5399ba7 joined, `npm run check` green.
-- NEXT: Xer's answer; only after a yes the other three players, the phone and the sound.
+- Xer refused the sketch (2026-12-28): the run is too fast, being pulled through the banister makes no sense.
+- NEXT: Xer's answer to the new idea (vault note Task 168), or the chase is dropped. Build nothing before it.
 - Not in main, not pushed.
