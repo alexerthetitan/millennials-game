@@ -10,6 +10,7 @@ import { skinner, type Animal } from './skin.ts';
 /** TV and laptop, phone. */
 export const FILES = {
   rat: [new URL('./tv/rat.json', import.meta.url).href, new URL('./phone/rat.json', import.meta.url).href],
+  ratface: [new URL('./tv/ratface.json', import.meta.url).href, new URL('./phone/ratface.json', import.meta.url).href],
   roach: [new URL('./tv/roach.json', import.meta.url).href, new URL('./phone/roach.json', import.meta.url).href],
   bear: [new URL('./tv/bear.json', import.meta.url).href, new URL('./phone/bear.json', import.meta.url).href],
   rabbit: [new URL('./tv/rabbit.json', import.meta.url).href, new URL('./phone/rabbit.json', import.meta.url).href],
@@ -45,15 +46,16 @@ export function unpack(d: Packed) {
 }
 
 /** Poses in a stride and in a rest; metres of ground a stride covers, seconds a rest's movement takes. */
-const STRIDE = 8, REST = { rat: 12, roach: 8 }, GROUND = { rat: .0887, roach: .0323, run: .291 }, TIME = { rat: 1.7, roach: 1.5 };
-export type AnimalKind = 'rat' | 'roach';
+const STRIDE = 8, REST = { rat: 12, ratface: 12, roach: 8 }, GROUND = { rat: .0887, ratface: .0887, roach: .0323, run: .291 }, TIME = { rat: 1.7, ratface: 1.7, roach: 1.5 };
+/** 'ratface': the rat with the head it has in somebody's face (M-129), on the same bones. */
+export type AnimalKind = 'rat' | 'ratface' | 'roach';
 /** 'run': the rats of a wrong code gallop, and never rest. */
 export type Gait = 'walk' | 'run';
 export const poseCount = (kind: AnimalKind, gait: Gait) => STRIDE + (gait === 'walk' ? REST[kind] : 0);
 export function poses(kind: AnimalKind, data: Animal, gait: Gait) {
-  const skin = skinner(data, .01), rat = kind === 'rat';
+  const skin = skinner(data, .01), rat = kind !== 'roach';
   return Array.from({ length: poseCount(kind, gait) }, (_, i) => skin(i < STRIDE ? rat ? ratPose(data, gait, i / STRIDE) : roachPose(data, 'run', i / STRIDE)
-    : rat ? ratPose(data, 'sniff', (i - STRIDE) / REST.rat) : roachPose(data, 'still', (i - STRIDE) / REST.roach)));
+    : rat ? ratPose(data, 'sniff', (i - STRIDE) / REST[kind]) : roachPose(data, 'still', (i - STRIDE) / REST.roach)));
 }
 const turn = (x: number, n: number) => Math.floor((x - Math.floor(x)) * n) % n;
 /** Which pose: by the ground covered while it moves, by the clock while it rests. */
@@ -68,7 +70,7 @@ export function poseBetween(kind: AnimalKind, { moving, gone, time }: { moving: 
 
 /** What stands in: the middle and the half size, metres. */
 type Lump = readonly [x: number, y: number, z: number, w: number, h: number, d: number, colour: string];
-const LUMP: Record<AnimalKind, Lump> = { rat: [0, .03, 0, .025, .025, .08, '#4a3f38'], roach: [0, .004, 0, .007, .003, .015, '#3a1a0c'] };
+const LUMP: Record<AnimalKind, Lump> = { rat: [0, .03, 0, .025, .025, .08, '#4a3f38'], ratface: [0, .03, 0, .025, .025, .08, '#4a3f38'], roach: [0, .004, 0, .007, .003, .015, '#3a1a0c'] };
 function lump([x, y, z, w, h, d, colour]: Lump) {
   const g = new THREE.SphereGeometry(1, 10, 7).scale(w, h, d).translate(x, y, z), n = g.getAttribute('position').count, c = new THREE.Color(colour);
   g.deleteAttribute('uv');
