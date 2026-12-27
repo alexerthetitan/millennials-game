@@ -6,6 +6,7 @@
 // The world keeps the capsule until this is in, and for good if it fails to load.
 import * as THREE from 'three';
 import { createCuff } from './cuff.ts';
+import { hideThighs } from './thighs.ts';
 import { createArms, WORKED } from '../characters/arms.ts';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
 import { sampleLike } from '../characters/looks.ts';
@@ -194,6 +195,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   const root = new THREE.Group();
   root.name = 'sebi-model';
   // In the rest pose still.
+  hideThighs(model);
   const settle = createDriver(model), sides = createSides(model), cuff = createCuff(model), standing = new Map<string, THREE.Quaternion>();
   const spots = new Map<string, THREE.Vector3>();
   model.traverse((o) => { if ((o as THREE.Bone).isBone) { standing.set(o.name, o.quaternion.clone()); spots.set(o.name, o.position.clone()); } });

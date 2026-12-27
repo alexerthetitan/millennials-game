@@ -1576,6 +1576,7 @@ export class Room {
         released.push(...this.sebi?.takeReleased() ?? []);
       }
     }
+    if (this.sebi?.takeParted() && this.round.act === 3) this.parted();
     if (this.sebi && this.ejects) {
       const stage = this.stage();
       // M-112: the house's own event first; one thing at a time, and a minute between two.
@@ -2845,6 +2846,14 @@ export class Room {
       const fresh = this.round.elapsed - (player.lastInput ?? 0) <= HZ / 4;
       if (player.checked > CHECK.graceTicks && !(fresh && player.input?.breath)) player.slipped = true;
     }
+  }
+
+  /** M-158: he goes, and somebody is still hidden: a hiding place he walks away from, though he never looked in. (With four he spends the
+   *  whole visit on whoever still stands about, and checks none.) The one nearest to him. */
+  private parted() {
+    const { x, z } = this.sebi!.at, far = (s: Session) => Math.hypot(s.pose.x - x, s.pose.z - z);
+    const near = [...this.sessions.values()].filter((s) => s.hidden && s.socket && s.character && !s.ghost).sort((a, b) => far(a) - far(b))[0];
+    if (near) this.scares.passed([near.character!], near.hidden!, this.stage());
   }
 
   /** Sebi's check of `spot` is over: whoever let their breath go comes out in front of him. */

@@ -6,6 +6,11 @@ Branch card/m-149 (logs/.wt/m-149), local main 6259aeea joined. Not in main, not
 - Reviewed twice, bots 30 of 30, TV with M-146's torch: the graphics chip about 0.3 ms more. Pictures with the new torch: logs/m149/d1-*.jpg.
 - NEXT: the merge thread joins it into main.
 
+# Run (2026-12-27): M-158 the scares that did not come · DONE, in local main (27 Dec)
+Branch card/m-158 (logs/.wt/m-158) from 1918a99f. Choices: docs/DECISIONS.md, M-158. Probes and bot outputs: logs/m158 in the worktree.
+- DONE: the scare of the hiding place at the end of a visit (server/room.ts, server/sebi.ts), tests/m158-parted.test.ts; sim-run.ts follows the game's `mercy`.
+- LEFT OUT: TV and mirror, no simple way within the minute of quiet. Open: the coordinator and Xer decide.
+
 # Run (2026-12-27): M-141 the sound sweep · DONE, in local main (27 Dec), with the sounds Xer chose
 Branch card/m-141 (logs/.wt/m-141). Choices and limits: docs/DECISIONS.md, M-141. Report: vault Codex/Reports, M-141.
 - DONE: the sweep; Xer's answer to clip 22: 1, 3, 9 keep the new sound, 4, 5, 6, 8, 11 are the old ones again.
@@ -579,6 +584,9 @@ STATUS: DONE. Nothing to resume. M-030 committed (last d09c96a), M-031 committed
 reports in the vault: Codex/Reports/M-030 - report.md and Codex/Reports/M-031.md; Codex/PROGRESS.md updated.
 Waiting for Xer's review; do not start another card.
 
+
+## M-157: no thigh skin through Sebi's shorts (2026-12-27): DONE, in local main (27 Dec) with Xer's yes
+Branch card/m-157 from main c948f5a4. shared/sebi/thighs.ts, one call in shared/sebi/rig.ts, tests/m157-thighs.test.ts. Details: docs/DECISIONS.md, M-157.
 
 ## Working notes from the run (history, not a to-do)
 

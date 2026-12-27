@@ -925,6 +925,9 @@ export class Sebi {
   sweaters = 0;
   /** The round clock at his last tick (prank() comes from the Room, between ticks). */
   private lastTick = 0;
+  /** M-158: true once: a visit is over, he has just turned to go. */
+  takeParted() { const parted = this.parted; this.parted = false; return parted; }
+  private parted = false;
   takeReleased() {
     const list = this.released;
     this.released = [];
@@ -1727,6 +1730,7 @@ export class Sebi {
   private leaveFloor() {
     const sweep = this.sweep!;
     sweep.over = true;
+    this.parted = true;
     this.check = this.lure = undefined;
     this.cycle = 'calm';
     this.huntRoom = undefined;
