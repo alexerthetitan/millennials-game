@@ -67,16 +67,15 @@ export function createOutside(root: THREE.Object3D) {
   const ground = new THREE.PlaneGeometry(60, 60), road = new THREE.Mesh(ground, street);
   road.rotation.x = -Math.PI / 2; road.position.set(-29.9, STREET, 3); made.push(ground);
   below.add(road);
-  // What tells how far down it is: the lamps' light on the ground, cars along the kerb.
-  const tone = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }), cars = new THREE.MeshBasicMaterial({ color: '#1c222c', fog: false }), body = new THREE.BoxGeometry(1.8, 1.35, 4.2);
-  made.push(tone, cars, body);
+  // What tells how far down it is: the lamps' light on the ground.
+  const tone = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
+  made.push(tone);
   for (const z of [-7, 6, 19, 32]) {
-    const disc = new THREE.CircleGeometry(5.5, 32), n = disc.getAttribute('position').count, colors = new Float32Array(n * 3), pool = new THREE.Mesh(disc, tone), rim = new THREE.Color('#0d1016'), heart = new THREE.Color('#b98a4a');
+    const disc = new THREE.CircleGeometry(5.5, 32), n = disc.getAttribute('position').count, colors = new Float32Array(n * 3), pool = new THREE.Mesh(disc, tone), rim = new THREE.Color('#0d1016'), heart = new THREE.Color('#4a3216');
     for (let i = 0; i < n; i++) (i ? rim : heart).toArray(colors, i * 3);
     disc.setAttribute('color', new THREE.BufferAttribute(colors, 3)); made.push(disc);
     pool.rotation.x = -Math.PI / 2; pool.position.set(-6.5, STREET + .02, z); below.add(pool);
   }
-  for (const z of [-4, 1.2, 8.5, 13.6, 20, 26]) { const car = new THREE.Mesh(body, cars); car.position.set(-4.4, STREET + .7, z); below.add(car); }
   // The street across, as the windows have it: looked up by its direction, so any shell around does.
   if (sheet) { const dome = new THREE.SphereGeometry(48, 32, 16), sky = new THREE.Mesh(dome, sheet.material); (sky.geometry as THREE.BufferGeometry).scale(-1, 1, 1); sky.position.set(-1, 0, 2); made.push(dome); below.add(sky); }
   house.traverse((o) => { o.userData.noCast = true; });

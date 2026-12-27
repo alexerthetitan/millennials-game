@@ -1725,3 +1725,5 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - `choose` may have `slow: true` (server/chase.ts): slow motion from its first moment to the answer, the way a hold has it.
 - The house outside (wall, windows below, street) is there only while the chase is on; the windows' photo of the street is put on a dome then, as it is looked up by direction.
 - One mistake is the fall: DANGER.balcony, `kills`, one step.
+- The players' clip file may be 830 kB now (tests/m067, was 820): Alex's two clips add 29 kB, though kept at 15 and 20 pictures a second. The other three will grow the same way if the chase is built out.
+- The street is drawn at .45 of its size, nearer: the lens sees only 24 m.

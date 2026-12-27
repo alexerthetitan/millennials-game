@@ -58,10 +58,10 @@ export function createBalconyBodies(clip: (who: Catcher, name: string) => SlapCl
         // Both hands take the pane along; then one stays on its edge and the other goes to the frame.
         const edge = PANE.edge + paneAt('climb', t), pushes = smooth((t - .02) / .14), lets = smooth((t - .56) / .3);
         // The left palm lies on the pane, by its edge; the right one pushes the edge, then goes to the frame on the other side.
-        const high = 1.34 + .3 * up, mix = (a: number, b: number) => a + (b - a) * lets;
+        const high = 1.34 + .38 * up, mix = (a: number, b: number) => a + (b - a) * lets;
         theirs.work = { upright: 0, holds: { Left: 'Open', Right: 'Open' }, hands: {
-          Left: { share: 1, held: pushes, grasp: { at: [.125, high, edge + .1], fingers: [-.15, .95, .3], palm: [-1, 0, 0], elbow: [.5, -.8, .5] } },
-          Right: { share: 1, held: pushes, grasp: { at: [mix(.125, .13), 1.24 + .34 * up, mix(edge - .008, PANE.edge - .035)], fingers: [mix(-.8, -.1), mix(.6, .95), mix(.1, -.3)], palm: [mix(-.15, -1), 0, mix(1, -.1)], elbow: [.6, -.8, -.4] } } } };
+          Left: { share: 1, held: pushes, grasp: { at: [.125, high, edge + .1], fingers: [-.1, .95 - .75 * up, .3 + .65 * up], palm: [-1, 0, 0], elbow: [.5, -.8, .5] } },
+          Right: { share: 1, held: pushes, grasp: { at: [mix(.125, .13), 1.24 + .42 * up, mix(edge - .008, PANE.edge - .035)], fingers: [mix(-.8, -.1), mix(.6, .95 - .55 * up), mix(.1, -.3 - .6 * up)], palm: [mix(-.15, -1), 0, mix(1, -.1)], elbow: [.6, -.8, -.4] } } } };
       }
     } else if (name === 'hang' || name === 'slip' || name === 'leaves' || name === 'drops') {
       // Known a moment after it was pressed: from then the hand comes up.
