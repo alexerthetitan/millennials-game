@@ -9,6 +9,7 @@ import { createCuff } from './cuff.ts';
 import { createScratches, SCRATCHES } from './scratches.ts';
 import { hideThighs } from './thighs.ts';
 import { createArms, WORKED } from '../characters/arms.ts';
+import { createClasp, type Arm, type Clasping } from '../characters/clasp.ts';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
 import { sampleLike } from '../characters/looks.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
@@ -161,6 +162,8 @@ export interface SebiRig {
   /** `ear`: M-081, an ear in his right hand: from the left one, not in the air between them. */
   holdPoint(out: THREE.Vector3, ear?: boolean): THREE.Vector3 | undefined;
   headPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
+  /** M-128: his right hand round somebody's arm (M-165: ankle), once both bodies are drawn. */
+  clasp(arm: Arm, how: Clasping): void;
   update(dt: number, look: SebiLook, now: number): void;
   /** M-140: as a mirror shows him (Handwork `mirrored`), until what it returns is called; undefined: as he is. */
   mirrored(): (() => void) | undefined;
@@ -245,7 +248,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   relaxHands(bones, fresh);
   const mixer = new THREE.AnimationMixer(model);
   // `clips`: his own, for his talk, the win scene and the double of the scares. M-067: the new ones move him in the round.
-  const clips = gltf.animations, moving = withMoves(clips, fresh), fingers = createFingers(bones, clips), arms = createArms(model, bones);
+  const clips = gltf.animations, moving = withMoves(clips, fresh), fingers = createFingers(bones, clips), arms = createArms(model, bones), clasp = createClasp(bones, clips, arms), clasped = new Map<THREE.Object3D, THREE.Quaternion>();
   const actions = new Map<Gait, THREE.AnimationAction>();
   for (const name of LOCOMOTION) {
     const found = moving.find((c) => c.name === name);
@@ -425,6 +428,9 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     },
     update(dt, look, now) {
       // Before any clip starts or stops: the mixer keeps a starting clip's bones as they are then, and gives them back at its end.
+      for (const [bone, q] of clasped) bone.quaternion.copy(q);
+      if (!clasped.size) clasp.loose();
+      clasped.clear();
       fingers.back();
       lastLook = look;
       mood = look.mood;
@@ -615,6 +621,12 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       });
     },
     hush() { lineEnd = 0; },
+    clasp(arm, how) {
+      for (const bone of clasp.turned('Right')) clasped.set(bone, bone.quaternion.clone());
+      for (const name of WORKED) { const bone = bones[name]; if (bone && !rest.has(bone) && !under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() }); }
+      clasp.hold('Right', arm, how);
+      settle();
+    },
     possess(on) {
       if (on === possessed) return;
       possessed = on;

@@ -4,10 +4,11 @@
 import { HZ, type Character } from './constants.ts';
 import type { RoomId } from './level/apartment.ts';
 import { ACT2_CHASES, type Act2Chase, type Act2Word } from './act2/chases.ts';
+import { RAIL_CHASE, type Act4Chase, type Act4Word } from './act4/chases.ts';
 
-export type ChaseId = 'struggle' | 'hammer' | Act2Chase;
+export type ChaseId = 'struggle' | 'hammer' | Act2Chase | Act4Chase;
 /** The words on the screen: strings.ro.ts, `chase`. */
-export type ChaseWord = 'pull' | 'shove' | 'take' | 'push' | Act2Word;
+export type ChaseWord = 'pull' | 'shove' | 'take' | 'push' | Act2Word | Act4Word;
 
 /** How dangerous each one is, all in one place: Xer judges it after a playtest (2026-12-25). Every number may change without touching
  *  anything else. */
@@ -30,6 +31,8 @@ export const DANGER: Record<ChaseId, Danger> = {
   // checkpoint before 16 °C to come back to: M-123's places need one first).
   race: { kills: false, steps: 3, miss: 1, silent: 1, window: 5 },
   redDoor: { kills: false, steps: 3, miss: 1, silent: 1, window: 6 },
+  // M-168, after 16 °C: the first miss has them down on the steps, the second is death. (Saying nothing at the choice costs nothing.)
+  rail: { kills: true, steps: 2, miss: 1, silent: 0, window: 5 },
 };
 
 /** M-128, the struggle: torn loose, he takes nobody of them for so long. */
@@ -67,6 +70,7 @@ export const CHASES: Record<ChaseId, ChaseScript> = {
     hand: { do: 'watch', ticks: 48, next: 'away' },
   } },
   ...ACT2_CHASES,
+  rail: RAIL_CHASE,
 };
 
 export const CHASE = {

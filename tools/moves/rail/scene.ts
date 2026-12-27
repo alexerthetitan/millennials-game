@@ -1,0 +1,201 @@
+// M-168: the two of them at the banister on one timeline (g, seconds of the film; 0: his hand closes on the leg). Metres of the scene: z the way they run (down
+// the last flight to the landing), x to their left (over the railing to the flight below), y up from the landing. The middle of a gap between two bars is at 0, 0.
+// Filmed clips joined; the held ankle goes one given way, the leg and his arm reach to it; feet stand on the real steps. Bakes Rail* for both (bake.ts).
+import { figure, draw, sheet, type Fig } from './figure.ts'; import * as THREE from 'three';
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (v: number) => { const u = clamp(v); return u * u * (3 - 2 * u); }, mixn = (a: number, b: number, u: number) => a + (b - a) * u;
+export const A = await figure('alex'), S = await figure('sebi');
+export type P = { q: Record<string, THREE.Quaternion>; h: THREE.Vector3 };
+const X = V(1), Y = V(0, 1), Z = V(0, 0, 1);
+const names = (F: Fig) => Object.keys(F.rest).filter((b) => /^(Hips|Spine|Chest|UpperChest|Neck|Head|(Left|Right)(Shoulder|UpperArm|LowerArm|Hand|UpperLeg|LowerLeg|Foot|Toes))$/.test(b));
+const NA = { [A.who]: names(A), [S.who]: names(S) };
+function take(F: Fig, clip: string, t: number, loop = false): P { F.reset(); F.play(clip, t, 1, undefined, loop); return { q: Object.fromEntries(NA[F.who].map((b) => [b, F.bones[b].quaternion.clone()])), h: F.bones.Hips.position.clone() }; }
+const mix = (a: P, b: P, w: number, only?: RegExp): P => ({ q: Object.fromEntries(Object.keys(a.q).map((k) => [k, only && !only.test(k) ? a.q[k].clone() : a.q[k].clone().slerp(b.q[k], w)])), h: only ? a.h.clone() : a.h.clone().lerp(b.h, w) });
+const spun = (p: P, axis: THREE.Vector3, by: number): P => ({ q: { ...p.q, Hips: Q().setFromAxisAngle(axis, by).multiply(p.q.Hips) }, h: p.h.clone() });
+const at = (p: P, h: THREE.Vector3): P => ({ q: p.q, h });
+const put = (F: Fig, p: P) => { F.reset(); for (const b in p.q) F.bones[b].quaternion.copy(p.q[b]); F.bones.Hips.position.copy(p.h); F.root.updateMatrixWorld(true); };
+export const pos = (F: Fig, b: string) => F.bones[b].getWorldPosition(V());
+const read = (F: Fig): P => ({ q: Object.fromEntries(NA[F.who].map((b) => [b, F.bones[b].quaternion.clone()])), h: F.bones.Hips.position.clone() });
+const turnTo = (F: Fig, b: string, from: THREE.Vector3, to: THREE.Vector3) => { const bone = F.bones[b], w = bone.parent.getWorldQuaternion(Q()), t = Q().setFromUnitVectors(from.clone().normalize(), to.clone().normalize()); bone.quaternion.premultiply(w.clone().invert().multiply(t).multiply(w)); bone.updateWorldMatrix(false, true); };
+/** Turned in the world's axes, about its own joint. */
+const twist = (F: Fig, b: string, axis: THREE.Vector3, by: number) => { const k = F.bones[b], u = k.parent.getWorldQuaternion(Q()); k.quaternion.premultiply(u.clone().invert().multiply(Q().setFromAxisAngle(axis, by)).multiply(u)); k.updateWorldMatrix(false, true); };
+/** Two bones to a point; `pole`: the way the joint between them goes (else as it is), so much of it. Gives how much it is too short. */
+export function reach(F: Fig, [u, l, e]: string[], goal: THREE.Vector3, w = 1, pole?: THREE.Vector3, turns = w) {
+  if (w <= 0) return 0; const s = pos(F, u), k = pos(F, l), h = pos(F, e), to = h.clone().lerp(goal, w), a = s.distanceTo(k), b = k.distanceTo(h), d0 = s.distanceTo(to), d = clamp(d0, Math.abs(a - b) + .01, (a + b) * .994), way = to.clone().sub(s).normalize();
+  const keep = F.bones[e].getWorldQuaternion(Q()), p = k.clone().sub(s), was = h.clone().sub(s).normalize(); p.addScaledVector(was, -p.dot(was)); if (p.length() < 1e-4) p.set(0, 0, 1); p.normalize().applyQuaternion(Q().setFromUnitVectors(was, way)); if (pole) p.lerp(pole.clone().addScaledVector(way, -pole.dot(way)).normalize(), turns); p.addScaledVector(way, -p.dot(way)).normalize();
+  const x = (a * a - b * b + d * d) / (2 * d), y = Math.sqrt(Math.max(0, a * a - x * x)), joint = s.clone().addScaledVector(way, x).addScaledVector(p, y), end = s.clone().addScaledVector(way, d);
+  turnTo(F, u, k.sub(s), joint.clone().sub(s)); turnTo(F, l, pos(F, e).sub(pos(F, l)), end.sub(pos(F, l)));
+  const bone = F.bones[e]; bone.quaternion.copy(bone.parent.getWorldQuaternion(Q()).invert().multiply(keep)); bone.updateWorldMatrix(false, true); return Math.max(0, d0 - d); }
+/** So much of what `does` turns in these bones. */
+function part(F: Fig, bones: string[], w: number, does: () => void) {
+  const own = bones.map((b) => F.bones[b].quaternion.clone()); does(); if (w >= 1) return;
+  own.forEach((q, i) => { const { quaternion } = F.bones[bones[i]]; quaternion.copy(q.slerp(quaternion, w)); }); F.bones[bones[0]].updateWorldMatrix(false, true);
+}
+const leg = (s: string) => [s + 'UpperLeg', s + 'LowerLeg', s + 'Foot'], arm = (s: string) => [s + 'UpperArm', s + 'LowerArm', s + 'Hand'];
+const long = (F: Fig, l: string[]) => { F.reset(); F.root.updateMatrixWorld(true); return pos(F, l[0]).distanceTo(pos(F, l[1])) + pos(F, l[1]).distanceTo(pos(F, l[2])); };
+export const LEG = long(A, leg('Left')), ARM = long(S, arm('Right'));
+
+/** The steps, the same as shared/stairwell.ts: `GAP` metres from the landing's edge is the middle of the gap his arm comes through. */
+export const GAP = 1.2, RUN = .28, RISE = .17, LOWER = .07;
+/** The tread `d` metres up the flight, and on his flight, that goes down from the landing. */
+export const tread = (d: number) => d <= 0 ? 0 : Math.min(1.7, RISE * (Math.floor(d / RUN + 1e-6) + 1)), below = (d: number) => d <= 0 ? 0 : -Math.min(1.7, RISE * (Math.floor(d / RUN + 1e-6) + 1));
+/** The line over the treads' middles: what a body that runs on them follows. */
+const slope = (d: number) => clamp(.607 * d + .085, 0, 1.7);
+/** Boxes: [middle, size, tilt about x]. */
+export const WOOD: [number[], number[], number][] = (() => { const o: [number[], number[], number][] = [], ang = Math.atan2(RISE, RUN);
+  for (let i = 0; i < 10; i++) { const z = GAP - RUN * (i + .5); o.push([[-.72, RISE * (i + 1) - .1, z], [1.41, .2, RUN], 0], [[.8, -RISE * (i + 1) - .1, z], [1.41, .2, RUN], 0]); }
+  for (const [x, w] of [[0, 1], [LOWER, -1]]) { o.push([[x, .95 + w * .85, GAP - 1.4], [.05, .05, Math.hypot(2.8, 1.7)], w * ang]); for (let i = 0; i < 9; i++) o.push([[x, .45 + w * (.15 + i * .3) * .607, GAP - .15 - i * .3], [.025, .9, .025], 0]); }
+  o.push([[LOWER / 2, .5, GAP + .02], [.07, 1, .07], 0], [[0, -.05, GAP + 1.5], [2.9, .1, 3], 0]); return o; })();
+
+/** Seconds: a new picture at the cut; the choice is there; it is made; what they do begins; the press; and what comes of it. */
+export const T = { from: -2.6, cut: -.866, held: 1.5, act: 1.5, strike: 2.4, fall: 3.5, second: 4.6 } as const;
+export type Way = 'jump' | 'pull'; export interface Route { way: Way; missed?: boolean; /** Seconds of the round while they choose. */ sway?: number }
+export const SWAY = 1.8;
+const LA = A.clips.get('Sprint').len;
+/** The sprint's own moment with the left foot under the hips, down; and how high each foot goes. */
+const DOWN = (() => { let best = 0, d = 9; for (let i = 0; i < 60; i++) { const t = i * LA / 60; put(A, take(A, 'Sprint', t, true)); const f = pos(A, 'LeftFoot'), h = pos(A, 'Hips'), b = pos(A, 'RightFoot'); const v = Math.abs(f.z - h.z - .03) + (f.y > b.y ? 9 : 0); if (v < d) { d = v; best = t; } } return best; })();
+const FLAT = (() => { put(A, take(A, 'Sprint', DOWN, true)); return pos(A, 'LeftFoot').y; })();
+/** Where the feet come down, metres from the landing's edge, the last (left, held) first, right and left in turn: two steps at a time. */
+const LANDS = [1.23, 1.82, 2.38, 2.94, 3.5, 4.06, 4.62, 5.2, 5.8], LANE = -.42;
+const STANCE = .055;
+/** Running, `g` before the last foot is down; `lands` of its own flight. */
+function run(g: number, lands: readonly number[], first: 0 | 1 = 0) {
+  const half = LA / 2, n = lands.length, spot = (k: number) => k < 0 ? lands[0] + k * .56 : k >= n ? lands[n - 1] + (k - n + 1) * .56 : lands[k], k = -g / half, k0 = Math.floor(k), d = mixn(spot(k0), spot(k0 + 1), k - k0);
+  const p = take(A, 'Sprint', DOWN + g + (first ? half : 0), true), line = [-.2, -.1, 0, .1, .2].reduce((s, x) => s + slope(d + x), 0) / 5;
+  put(A, at(p, V(p.h.x, line + p.h.y - .05, -d)));
+  for (const [s, odd] of [['Left', first], ['Right', 1 - first]] as const) {
+    // This foot's last and next time on a step.
+    const raw = pos(A, s + 'Foot'), lift = Math.max(0, raw.y - line + .05 - FLAT), m = Math.floor((k - odd) / 2) * 2 + odd, ta = -(m + 2) * half + STANCE, tb = -m * half - STANCE, u = clamp((g - ta) / (tb - ta)), a = spot(m + 2), b = spot(m), w = sm(u), z = mixn(a, b, w);
+    reach(A, leg(s), V(raw.x, Math.max(mixn(tread(a), tread(b), sm((u - .35) / .65)) + FLAT + lift * Math.sin(Math.PI * u) ** .5, tread(z - .1) + .06), -z), 1);
+  }
+  return { p: read(A), d };
+}
+/** The held ankle. */
+const HELD = V(-.15, .93, 0);
+const swaying = (g: number, r: Route) => r.sway ?? (g > T.held && g < T.strike ? (g - T.held) * .8 : undefined);
+const pulls = (g: number, r: Route, by = 0) => { const t = swaying(g, r); return t === undefined ? 0 : (1 - Math.cos((t - by) * 2 * Math.PI / SWAY)) / 2 - (1 - Math.cos(-by * 2 * Math.PI / SWAY)) / 2; };
+export function ankle(g: number, r: Route) {
+  const p = V(LANE + .12, tread(1.23) + FLAT, -.03).lerp(HELD, sm(g / .4)); p.x += .035 * pulls(g, r);
+  if (r.missed && g > T.strike) { const e = g - T.strike; p.x += .07 * sm(e / .18) + .02 * Math.sin(e * 5) * sm((e - .8) / .4); p.y += .02 * sm(e / .3); }
+  if (r.missed && g > T.second) { const e = g - T.second; p.x += .5 * hauled(e); p.y -= .12 * hauled(e); }
+  return p;
+}
+/** The line over the noses of the steps, and the landing: what lies on the flight lies on this. */
+const nose = (z: number) => { const d = GAP - z; return d <= -.12 ? 0 : d <= 0 ? .17 * (1 + d / .12) : Math.min(1.7, .17 + .607 * d); };
+/** How deep the skin of these bones is in something, now. */
+const deep = (F: Fig, of: RegExp, floor: (z: number) => number) => { F.skin(); let w = 0; for (const q of F.parts) for (let i = 0; i < q.n; i++) if (of.test(q.dom[i]) && q.out[i * 3] < .02) w = Math.max(w, floor(q.out[i * 3 + 2]) - q.out[i * 3 + 1]); return w; };
+const TRUNK = /^(Hips|Spine|Chest|UpperChest)$/;
+/** How far these are over the line of the railing. */
+const over = (of: RegExp) => { A.skin(); let w = -9; for (const q of A.parts) for (let i = 0; i < q.n; i++) if (of.test(q.dom[i])) w = Math.max(w, q.out[i * 3]); return w + .022; };
+/** The left arm and the right leg stay on their side of the bars. */
+function aside(k: number, only?: string) {
+  for (const [l, of] of [[arm('Left'), /^Left(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/], [leg('Right'), /^Right(UpperLeg|LowerLeg|Foot|Toes)/], [leg('Left'), /^Left(LowerLeg|Foot|Toes)/]] as const) {
+    if (only ? only !== l[2] : l[2] === 'LeftFoot') continue; for (let i = 0; i < 4; i++) { const o = over(of); if (o < .003) break; const h = l[2] === 'LeftHand'; reach(A, [...l], pos(A, l[2]).add(V(-o * k * 1.3, h ? .2 * o : 0, 0)), 1, h ? V(-.1, .8, -.6) : V(-1, .2, 0), h ? k : .35 * k); } }
+}
+/** Lying on the steps, by `k`: the trunk on the noses, then head, arms and the free leg out of them. */
+function lies(k: number, held: () => void) {
+  if (k <= 0) return; const lift = deep(A, TRUNK, nose); A.bones.Hips.position.y += lift * k; A.root.updateMatrixWorld(true); held();
+  for (let i = 0; i < 2; i++) { const h = deep(A, /^(Head|Neck|Jaw|.*Eye)$/, nose); if (h > .002) { twist(A, 'Neck', X, -h * 2.2 * k); twist(A, 'Head', X, -h * 1.6 * k); } }
+  for (const s of ['Left', 'Right']) for (let i = 0; i < 3; i++) { const el = deep(A, new RegExp(`^${s}(LowerArm|Hand|Thumb|Index|Middle|Ring|Little)`), nose); reach(A, arm(s), pos(A, s + 'Hand').add(V(0, Math.max(0, el) * k, 0)), 1, V(s === 'Left' ? -.1 : -.6, .8, s === 'Left' ? -.6 : -.2), k); }
+  aside(k);
+  for (let i = 0; i < 3; i++) { const d = deep(A, /^Right(UpperLeg|LowerLeg|Foot|Toes)/, nose); if (d > .003) reach(A, leg('Right'), pos(A, 'RightFoot').add(V(-.02, d * k, 0)), 1, V(-1, .3, 0), .4 * k); }
+}
+/** The held foot in line with the shin, as far as the step asks. */
+function toes(k: number) { for (let i = 0; i < 8; i++) { const d = deep(A, /^Left(Foot|Toes)/, (z) => tread(GAP - z)); if (d < .004) break; twist(A, 'LeftFoot', X, Math.min(.25, d * 4) * k); } }
+/** 0 to 1 in three heaves: how far the leg has gone through the bars. */
+const hauled = (e: number) => .3 * sm(e / .35) + .35 * sm((e - .6) / .4) + .35 * sm((e - 1.25) / .45);
+const front = V(-.36, tread(.42) + FLAT + .012, GAP - .47), HIPS = V(-.33, 1.1, .66);
+
+let from0: THREE.Vector3 | undefined;
+/** The right foot as the left one comes down. */
+const swing = () => { if (!from0) { const was = read(A), { p } = run(0, LANDS); put(A, at(p, p.h.clone().add(V(LANE, 0, GAP)))); from0 = pos(A, 'RightFoot'); put(A, was); } return from0.clone(); };
+export function alex(g: number, r: Route) {
+  // The flight above, seen from the half-landing: the same run, turned round.
+  if (g < T.cut) { const { p, d } = run(g - T.cut - .28, [-.3, .26, .82, 1.38, 1.94, 2.5, 3.08, 3.64, 4.2, 4.8].map((x) => x), 1); void d; const q = spun(p, Y, Math.PI); return at(q, V(.75 - p.h.x, p.h.y + 1.7, GAP - 2.8 - p.h.z)); }
+  if (g <= 0) { const { p } = run(g, LANDS); return at(p, p.h.clone().add(V(LANE, 0, GAP))); }
+  const a = ankle(g, r), e = g - T.strike, down = r.missed && e > 0;
+  // Held: the run goes on without that foot, the other comes down three steps lower, and the body is thrown forward over it.
+  const strain = (t: number) => take(A, 'Strain', t), t = mixn(2.35, 2.75, sm(g / .8)) + .45 * pulls(g, r), s = strain(t);
+  const go = run(Math.min(g, .2), LANDS).p, h0 = go.h.clone().add(V(LANE, 0, GAP)), u = clamp(g / .46), hips = V(mixn(h0.x, HIPS.x, sm(g / .4)), mixn(1.23 * .607 + .085 + .79, HIPS.y, sm(g / .4)) - .07 * Math.sin(Math.PI * clamp(g / .7)), mixn(-.03, HIPS.z, 1 - (1 - u) ** 2.2) + .035 * Math.sin(Math.PI * clamp((g - .3) / .5)));
+  hips.add(V(0, -.03, .045).multiplyScalar(pulls(g, r, .1)));
+  let p = at(mix(go, s, sm((g - .02) / .36)), hips), feet = 1, holds = 1, rail = sm((g - .12) / .22), planted = sm((g - .02) / .2);
+  if (r.way === 'jump' && !down && e > -.12) {
+    // Off the front foot, over the last steps: the film's own leap, straightened to the way they run.
+    const v = e + .12, tv = .48 + v * 1.0, w = take(A, 'Vault', Math.min(tv, 1.95)), o = take(A, 'Vault', .64), yaw = -.36 * (1 - sm((tv - 1.35) / .5)), y = spun(w, Y, yaw), dz = w.h.z - o.h.z, lands = sm((tv - .8) / .42);
+    const z = HIPS.z + .06 + dz * 1.02 + Math.max(0, tv - 1.95) * 2.6; const leap = at(y, V(HIPS.x - .16 * sm(v / .4), w.h.y + tread(.42) * (1 - lands), z));
+    if (tv > 1.75) { const go2 = take(A, 'Sprint', DOWN + LA / 2 + (tv - 1.75), true), k = sm((tv - 1.75) / .2); leap.q = mix(leap, go2, k).q; leap.h.y = mixn(leap.h.y, go2.h.y, k); }
+    p = mix(p, leap, sm(v / .3)); rail = 1 - sm((v - .05) / .15); holds = 1 - sm((v - .16) / .16); planted = 1 - sm((tv - .72) / .08); feet = 0;
+  }
+  if (down) {
+    // The foot is torn back: down over the steps, hands first on the landing.
+    const flop = take(A, 'Flop', mixn(1.42, 1.95, clamp(e / .5))), lie = take(A, 'Rise', .8 + .35 * sm((e - .6) / .5) - .2 * sm((e - 1.2) / .6)), k = sm((e - .3) / .4), z = mixn(HIPS.z, .74, sm(e / .4)), pitch = .5 * sm((e - .05) / .4);
+    put(A, flop); const d = pos(A, 'Head').sub(pos(A, 'Hips')), F0 = spun(flop, Y, -Math.atan2(d.x, d.z)); let q = mix(F0, lie, k);
+    q = spun(q, X, pitch); const y0 = HIPS.y - 4.9 * e * e, y = Math.max(.52, y0);
+    q = at(q, V(HIPS.x - .06 - .1 * sm(e / .3), y, z));
+    p = mix(p, q, sm(e / .2)); p.h.y = y; p.h.z = z; rail = 1 - sm(e / .12); planted = 0; feet = 0;
+    const c = g - T.second; if (c > 0) {
+      // Hauled up to the bars by the leg; the arms claw at the steps.
+      const w = hauled(c), claw = take(A, 'Frog', 5 + c * .9); p = mix(p, claw, .8 * sm(c / .3), /^(Left|Right)(Shoulder|UpperArm|LowerArm|Hand)/);
+      const turn = -.95 * w; p = at(spun(p, Y, turn), V(mixn(p.h.x, -.2, w), mixn(p.h.y, .8, w), mixn(p.h.z, .2, w)));
+    }
+  }
+  put(A, p);
+  if (planted > 0) {
+    // From where the run has it, under them, to three steps lower.
+    const u = clamp(g / .27), to = swing().lerp(front, sm(u)); if (u < 1) { to.y += .08 * Math.sin(Math.PI * u); to.y = Math.max(to.y, tread(GAP - to.z - .1) + .07); }
+    reach(A, leg('Right'), to, g < .24 ? 1 : planted);
+  }
+  if (rail > 0) { const hand = V(.015, 1.09, GAP + .02); part(A, arm('Left'), rail, () => reach(A, arm('Left'), hand, 1, V(-.55, .3, -.7), 1)); }
+  if (holds > 0) {
+    part(A, leg('Left'), holds, () => { const knee = V(0, -1, .45).lerp(V(-.6, .5, .3), down ? sm(e / .3) : 0); reach(A, leg('Left'), a, 1, knee, .8 * sm(g / .3)); if (down) lies(sm((e - .1) / .3), () => { reach(A, leg('Left'), a, 1, knee, .8); }); toes(sm(g / .15)); });
+  }
+  if (r.way === 'jump' && !down && e > .1) aside(sm((e - .1) / .15), 'LeftFoot');
+  void feet; return read(A);
+}
+
+/** Where he stands on the flight below, and how his wrist lies on the leg: from the south, over it, the palm down. */
+const E = (k: string, v: number) => +(process.env[k] ?? v);
+const HIS = V(E('HX', .31), 0, E('HZ', .28)), WRIST = V(.085, .09, .07);
+export function sebi(g: number, r: Route) {
+  const a = ankle(Math.max(0, g), r), e = g - T.strike, free = !r.missed && e > .03, c = r.missed ? g - T.second : -1;
+  const lean = E('LEAN', 1.65) + .1 * sm((g - .1) / .4) + .2 * pulls(g, r, -.1) - (r.missed ? .3 * sm(e / .2) - .2 * sm((e - .5) / .5) : 0);
+  const w = take(S, 'Reaches', mixn(1.2, lean, sm((g + .42) / .4))); let p = spun(w, Y, -Math.PI / 2), back = .05 * sm((g - .1) / .3) + .04 * pulls(g, r, -.05) + (r.missed ? .07 * sm(e / .2) : 0);
+  // From below, two steps up, as they come past: until then he is under the picture.
+  const comes = sm((g + .75) / .5), d0 = mixn(2.0, GAP - HIS.z, comes);
+  if (c > 0) { const k = sm(c / .3), h = spun(take(S, 'Haul', .4 + c * .9), Y, -Math.PI / 2); p = mix(p, h, .75 * k); back += .17 * sm(c / .4) + .22 * hauled(c); }
+  const y = mixn(-(.607 * d0 + .085), -.57, comes), along = r.missed ? .1 * sm(e / .3) : 0;
+  put(S, at(p, V(HIS.x + back, y + (c > 0 ? mixn(w.h.y, p.h.y, 1) : w.h.y) - .035, GAP - d0 - along)));
+  // The shoulder goes after the arm, the face stays with them.
+  { const k = .13 * sm((g + .3) / .4) * (free ? 1 - .6 * sm((e - .1) / .4) : 1); for (const b of ['Spine', 'Chest', 'UpperChest']) twist(S, b, Y, k); twist(S, 'Head', Y, -k * 1.5); }
+  // Each foot on its own step: the left one higher.
+  for (const [s, side] of [['Left', 1], ['Right', -1]] as const) { const d = d0 - side * .14, f = pos(S, s + 'Foot'); reach(S, leg(s), V(clamp(f.x, .3, 1.2), below(d) + .1 + (comes > 0 && comes < 1 ? .05 * Math.abs(Math.sin(comes * Math.PI * 2 + (side > 0 ? 0 : 1.5))) : 0), GAP - d), 1, V(-1, 0, 0), .5); }
+  // The left hand on his own railing.
+  const lh = sm((g + .3) / .3); reach(S, arm('Left'), V(LOWER + .02, .95 - .607 * .72 + .085, GAP - .72), lh, V(.3, -.2, 1), .5 * lh);
+  // The arm: through the bars at the last moment.
+  const out = sm((g + .3) / .28), goal = a.clone().add(WRIST), gone = free ? sm((e - .03) / .14) : 0; if (free) goal.add(V(.05, .1, .0).multiplyScalar(gone)).add(V(.16, -.12, 0).multiplyScalar(sm((e - .4) / .5)));
+  const pole = V(.2, -1, .15); const start = V(.3, .55, .06);
+  const via = g < 0 ? start.clone().lerp(goal, out) : goal; const short = reach(S, arm('Right'), via, sm((g + .5) / .25), pole, .8);
+  return Object.assign(read(S), { short });
+}
+export const pose = (F: Fig, p: P) => { put(F, p); F.settle(); F.skin(); };
+/** Boxes as something draw() takes. */
+export const wood = (() => { const n = WOOD.length * 24, out = new Float32Array(n * 3), idx: number[] = []; WOOD.forEach(([c, s, t], b) => { const g = new THREE.BoxGeometry(s[0], s[1], s[2]).rotateX(t).translate(c[0], c[1], c[2]), p = g.getAttribute('position'), ix = g.index!; for (let i = 0; i < 24; i++) out.set([p.getX(i), p.getY(i), p.getZ(i)], (b * 24 + i) * 3); for (let i = 0; i < ix.count; i++) idx.push(b * 24 + ix.getX(i)); });
+  return { m: { name: 'Shoe' }, n, out, idx: Uint32Array.from(idx), dom: Array(n).fill('') }; })();
+/** One part of it, picture by picture. Where a bone turns more than `MOST` degrees from one to the next it is spread over its neighbours; not over the cut. */
+const MOST = 19;
+export function bake(F: Fig, who: (g: number, r: Route) => P, a: number, b: number, r: Route, fps = 30) {
+  const f = Array.from({ length: Math.round((b - a) * fps) + 1 }, (_, i) => ({ t: a + i / fps, p: who(a + i / fps, r) })), cut = f.findIndex(({ t }) => t >= T.cut && a < T.cut), side = (i: number) => cut >= 0 && i < cut;
+  for (const k of NA[F.who]) for (let turn = 0; turn < 60; turn++) {
+    const far = f.map(({ p }, i) => i && side(i) === side(i - 1) ? p.q[k].angleTo(f[i - 1].p.q[k]) * 57.3 : 0); if (Math.max(...far) <= MOST) break;
+    const was = f.map(({ p }) => p.q[k].clone()), near = (i: number, by: number) => { const n = clamp(i + by, 0, f.length - 1); return was[side(n) === side(i) ? n : i]; };
+    f.forEach(({ p }, i) => { if (Math.max(...[-1, 0, 1, 2].map((n) => far[i + n] ?? 0)) > MOST) p.q[k].copy(near(i, -1)).slerp(near(i, 1), .5).slerp(was[i], .5); });
+  }
+  return f;
+}
+if (import.meta.main) {
+  const r: Route = { way: (process.env.WAY ?? 'jump') as Way, missed: !!process.env.MISSED }, from = +(process.env.A ?? T.from), to = +(process.env.B ?? 1), cols = +(process.env.COLS ?? 6), step = +(process.env.STEP ?? .1), W = +(process.env.W ?? 300), H = W * .75, pics: Uint8Array[] = [];
+  const VIEWS: Record<string, [THREE.Vector3, THREE.Vector3, number]> = { side: [V(-4.5, 1.1, .5), V(0, .8, .5), 38], over: [V(4, 1.5, .9), V(0, .7, .5), 42], tv: [V(-1.1, .55, 3.1), V(-.1, .95, .3), 46], close: [V(-.75, 1.2, .55), V(-.1, .98, 0), 42], top: [V(.01, 5, .4), V(0, .5, .4), 40] };
+  for (let i = 0, n = Math.round((to - from) / step) + 1; i < n; i++) { const g = from + i * step, p = alex(g, r), q = sebi(g, r); pose(A, p); const foot = pos(A, 'LeftFoot'), hip = pos(A, 'LeftUpperLeg'); pose(S, q);
+    for (const v of (process.env.VIEW ?? 'side').split(',')) { const [eye, look, fov] = VIEWS[v]; pics.push(draw({ who: 'both', parts: [wood, ...A.parts, ...S.parts] } as any, W, H, eye, look, fov)); }
+    console.log(g.toFixed(2), 'ankle off', foot.distanceTo(ankle(Math.max(0, g), r)).toFixed(3), 'leg', (foot.distanceTo(hip) / LEG).toFixed(2), 'his arm short', q.short.toFixed(3), 'wrist off', pos(S, 'RightHand').distanceTo(ankle(Math.max(0, g), r).add(WRIST)).toFixed(3)); }
+  sheet(import.meta.dirname + `/../../../logs/m168/out/${process.env.OUT ?? 'scene'}.jpg`, pics, W, H, cols);
+}
