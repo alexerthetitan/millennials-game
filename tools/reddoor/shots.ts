@@ -152,6 +152,8 @@ export async function prepare(s: Stage) {
   const glow = s.root.getObjectByName('red-glow')!;
   const alex = s.bodies.get('alex')!;
   const mirror = s.root.getObjectByName('snatch-mirror')!;
+  // The climb normally leaves a third person visible beyond the front door.
+  const bystander = s.scene.getObjectByName('adita');
   return (t: number) => {
     const bed = t < times.hall, old = t - delay, hit = t - times.hit;
     if (t < times.grab) {
@@ -165,7 +167,7 @@ export async function prepare(s: Stage) {
       } else {
         walk(s, t, grip, pin);
         rush(s, hit);
-        if (hit < .58) frame(s, [7.28, 1.51, 5.47], [5.66, 1.27, 6.36], 36, [7.19, 2.2, 5.86], 3.7, '#ffe9cf', .73);
+        if (hit < .58) frame(s, [7.02, 1.51, 5.43], [5.66, 1.25, 6.43], 42, [7.19, 2.2, 5.86], 3.7, '#ffe9cf', .73);
         else frame(s, [6.45, 1.73, 7.59], [5.99, 1.29, 6.06], 43, [6.32, 2.34, 6.62], 3.3, '#ffe9cf', 1.1);
       }
     } else {
@@ -173,6 +175,7 @@ export async function prepare(s: Stage) {
       snatch(s, old);
       if (old < taken.SHOTS.fall) frame(s, [6.48, 1.4, 7.32], [6.17, 1.31, 6.21], 46, [5.75, 2.2, 7.32], 3.2, '#ffe9cf', 1.45);
     }
+    if (bystander) bystander.visible = false;
     room.visible = bed;
     s.root.visible = !bed;
     glow.visible = mirror.visible = false;

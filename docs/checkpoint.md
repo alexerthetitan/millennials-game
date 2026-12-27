@@ -1,5 +1,5 @@
-# M-160 · The red door breaks · Step A in progress
-Branch card/m-160 from b3bc3f67. The TV sketch module is in tools/reddoor. Only the original Alex and Sebi are cast. The single M-160 queue request for camera marks has been submitted. Check MAIN/logs/m160 and the queue before any further work. Film, contact sheet and checker handoff still pending. No game integration.
+# M-160 · The red door breaks · Camera marks reviewed
+Branch card/m-160 from b3bc3f67. Module 10d25b90. All 12 TV marks reviewed. Moved the camera clear of the divider and hid the bystander on the landing. The single approved capture is queued as M-160, live.ts frames. Check MAIN/logs/m160 and the queue before resuming. No game integration.
 
 # Run (2026-12-27): M-148 light and shadows · DONE, in local main (27 Dec)
 Branch card/m-148 (logs/.wt/m-148) from c5c7397b. Choices: docs/DECISIONS.md, M-148. Off with `?light=none`, or one by one: `?light=-haze,-torch,-window,-screen`.
