@@ -912,5 +912,5 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - DONE: round 2 (FAIL, only Alex's left wrist, on the rail and in the haul) repaired (1569ff99), film f8 looked at.
 - DONE: round 3 PASS; the sketch film (saved, then missed) is with Xer. Local main f5399ba7 joined, `npm run check` green.
 - Xer refused the sketch (2026-12-28): the run is too fast, being pulled through the banister makes no sense.
-- NEXT: Xer's answer to the new idea (vault note Task 168), or the chase is dropped. Build nothing before it.
+- NEXT: a new sketch after Xer's own idea (2026-12-28, vault note Task 168): Sebi faces the camera and trips them with a straight arm; hit: a kick to his head, over the railing over him, down; missed: a fall, one more chance, then caught.
 - Not in main, not pushed.
