@@ -1,6 +1,6 @@
 # Run (2026-12-27): M-128 the struggle on Sebi's shoulder · SKETCH, Alex only, round 2 for the checker, not in main
 
-- 27 Dec, night: main b3bc3f67 and M-145's 7dbc84e2 joined (abc4016d). Light fixed (the living room's night light no longer replaces the film lamp). NEXT: wait for M-145's repair of Alex's right arm (first 0.7 s of the lift), take its carry files, `WHO=alex node tools/moves/struggle.mjs`, `bash logs/m128/r2/floor.sh`, check, then film both ways on TV and phone and hand in round 3.
+- 28 Dec: M-145's b0a5455d is in (9ac11c3d), light fixed (bd6e1f3a), all four films made, package round 3 in logs/m128/check-shoulder/FOR-CHECKER.md. NEXT: the checker's verdict; then join local main (f5399ba7 or later); M-145 still repairs Sebi's hand and the shirt's hem for the final version.
 Branch card/m-128 (logs/.wt/m-128), local main 2e4a3045 joined. Not pushed. Choices: docs/DECISIONS.md, "M-128, the struggle on his shoulder".
 - DONE: the checker's four points in code (222d6c0e): knee that lands and folds him, jump off backwards, quick turn, run with free floor, he comes after them. `npm run check` passes after the join.
 - DONE: films of d096fd2d, TV and phone (`bash logs/m128/film5.sh alex`, `PHONE=1`), measures; logs/m128/check-shoulder/FOR-CHECKER.md, round 2. PASSED on its own (m-135/logs/check/m-128-shoulder-2.md).
