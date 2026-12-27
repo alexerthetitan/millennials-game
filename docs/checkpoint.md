@@ -1,3 +1,6 @@
+# Run (2026-12-27): M-131, only the sprint's seam · DONE, in local main (27 Dec)
+One commit of card/m-131b (3f6b9381): shared/characters/seam.ts, for all five. The rest of M-131b is not in main; the race stays off (`ACT2.plays`).
+
 # Run (2026-12-27): M-149 surfaces that look real · DONE, in local main (27 Dec): the strong version with weaker grime by day, Xer's choice
 Branch card/m-149 (logs/.wt/m-149), choices: docs/DECISIONS.md, M-149.
 - Steps 1 to 5 DONE (grain with relief, large patches, wear, no shine in dark corners, clear coat). Steps 6 and 7 (rounded edges, parallax) not done, reasons in DECISIONS.
