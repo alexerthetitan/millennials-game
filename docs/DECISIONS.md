@@ -1729,7 +1729,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - All filmed: 144_05, 81_13, 78_31, 143_03 (theirs), 137_16, 105_09 (his), over M-145's carry (`shared/players/shouldered.ts`, `tools/moves/struggle.mjs`).
 - **The knee lands .11 s after the press** (`LANDS`): sound, fold and stagger begin there, so the tap throws the leg and the hit is the contact.
 - **Only the last ring missed:** one more knee still gets them off (`SLIPS`): letting go of nothing looked like luck.
-- **Only places where the whole run is free** (`tools/level/shoulder.ts`): eight, all in the living room. Caught anywhere else, the picture is cut to one of them. To get there the wait before the third ring and the end after they are off are shorter.
+- **Only places where the whole run is free** (`tools/level/shoulder.ts`), all in the living room. Caught anywhere else, the picture is cut to one of them. To get there the wait before the third ring and the end after they are off are shorter.
+- **M-145's new carry (0be7f42d):** its lift is .67 s longer, so each ring comes .4 s later (`CHASES.struggle`): the first one closes when he already stands with them. Nine places have the floor now.
 - Only Alex has the clips. For the other three nothing would be drawn on the bodies: `mercy` must stay on until they have theirs.
 - The others are not drawn while it lasts, as in act 2's chases (M-131).
 - **Their clips lie in the carry's file** (`shared/players/carry`), which is only read with the catches; `pack.mjs` writes that file anew, so `struggle.mjs` runs after it.
