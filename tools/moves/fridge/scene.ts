@@ -91,14 +91,20 @@ export function alex(g: number, end: End): Body {
 }
 /** Where the other one's eyes are: over the door, and when he has them. */
 const HIS = V(9.75, 1.52, 6), HIM = V(9.55, 1.62, 6.34);
-/** Two pulls at the shirt, 0 to 1. */
-const tug = (g: number) => { const u = (g - FILM.grabs - .16) / .42; return u > 0 && u < 2 ? Math.sin(u * Math.PI) ** 2 : 0; };
+/** He pulls at the shirt and they pull back, never twice the same, until the black: 0 to 1. */
+const tug = (g: number) => { const u = (g - FILM.grabs - .16) / .42; return u > 0 ? [1, .7, .95, .6, .9][Math.min(4, Math.floor(u))] * Math.sin(u * Math.PI) ** 2 : 0; };
 /** A hand at a place: the wrist, where the fingers and the palm look. */
 function hand(F: Fig, s: Side, wrist: THREE.Vector3, fingers: THREE.Vector3, palm: THREE.Vector3, w: number, shape: string, fist = 0) {
   if (w <= 0) return; const { bind } = PALM.get(F.who + s)!, bone = F.bones[s + 'Hand'], f = fingers.clone().normalize(), n = palm.clone().addScaledVector(f, -palm.dot(f)).normalize(), x = f.multiplyScalar(s === 'Left' ? 1 : -1), up = n.negate();
   reach(F, arm(s), wrist, w);
   const want = Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, V().crossVectors(x, up))).multiply(bind), to = bone.getWorldQuaternion(Q()).slerp(want, w); bone.quaternion.copy(bone.parent.getWorldQuaternion(Q()).invert().multiply(to)); bone.updateWorldMatrix(false, true);
   for (const [name, much] of [[shape, w], ['Fist', fist]] as const) if (much > 0) F.play(`Hand${name}_${s[0]}`, 9, much, new RegExp(`^${s}(Index|Middle|Ring|Little|Thumb)`)); F.root.updateMatrixWorld(true); }
+/** His fist in their shirt at `at`: the elbow under it, the hand on in the line of the forearm, the knuckles at the cloth. */
+function grasp(s: Side, at: THREE.Vector3, w: number, fist: number) {
+  if (w <= 0) return; const [u, l, h] = arm(s), side = s === 'Left' ? 1 : -1, axis = pos(S, h).sub(pos(S, u)).normalize(), bone = S.bones[u], q = Q().setFromAxisAngle(axis, side * ELBOW * w);
+  const p = bone.parent.getWorldQuaternion(Q()); bone.quaternion.premultiply(p.clone().invert().multiply(q).multiply(p)); S.root.updateMatrixWorld(true);
+  for (let i = 0; i < 4; i++) { const now = pos(S, h), way = now.clone().sub(pos(S, l)).normalize(); hand(S, s, now.lerp(at.clone().addScaledVector(way, -KNUCKLES), w), way, V(0, -.6, -side), w, 'Open', fist); } }
+const ELBOW = -.3, KNUCKLES = .1;
 /** Head and neck to what they look at. */
 const FACE = new Map([A, S].map((F) => { F.reset(); F.root.updateMatrixWorld(true); return [F.who, F.bones.Head.getWorldQuaternion(Q()).invert()] as const; }));
 function gaze(F: Fig, at: THREE.Vector3, w: number) { if (w <= 0) return; for (const [b, share] of [['Neck', .45], ['Head', 1]] as const) { const head = F.bones.Head, now = V(0, 0, 1).applyQuaternion(head.getWorldQuaternion(Q()).multiply(FACE.get(F.who)!)), to = at.clone().sub(pos(F, 'Head')).normalize(), way = now.clone().lerp(to, w * share).normalize(); turnTo(F, b, now, way); } }
@@ -118,7 +124,7 @@ export function sebi(g: number, end: End): Body {
   const e = g - over, last = pushing(S, over, end, t);
   if (end === 'missed') {
     // One step to the end of the door: his right hand takes its edge and pulls it aside, the left goes round it; then both are in their shirt, and he pulls.
-    const grip = SHIRT(g), mid = grip.Left.clone().add(grip.Right).multiplyScalar(.5), calm = Math.min(t, 7.4 + (t - 7.4) * .4), q = take(S, 'HighA', calm), c = meanHands(S, q), holds = moved({ q: q.q, h: q.h.clone().sub(V(c.x, 0, c.z)) }, look(-1, -.04, true), mid.x + .1 + .03 * tug(g), mid.z), w = sm(e / .36);
+    const grip = SHIRT(g), mid = grip.Left.clone().add(grip.Right).multiplyScalar(.5), q = take(S, 'HighA', Math.min(t, 7.4 + (t - 7.4) * .6)), c = meanHands(S, q), holds = moved({ q: q.q, h: q.h.clone().sub(V(c.x, 0, c.z)) }, look(-1, -.04, true), mid.x + .09 + .06 * tug(g), mid.z), w = sm(e / .36);
     holds.h.z = Math.min(holds.h.z, 6.4);
     const steps = mix(last, holds, sm(e / .6)); steps.h.x = mixn(last.h.x, holds.h.x, sm((e - .5) / .38));
     return { p: steps, on: 1 - sm(e / .16), free: 0, clear: e < .3 ? SIDES : [], eyes: { at: V(8.95, 1.55, 6.28), w: .75 }, after() {
@@ -126,16 +132,18 @@ export function sebi(g: number, end: End): Body {
       const shirt = (s: Side) => grip[s].clone().add(V(.142, .01, 0)), ahead = (s: Side) => V(-1, .05, s === 'Left' ? -.12 : .12), closes = sm((g - FILM.grabs + .1) / .2), goes = sm((e - .44) / .5), round = sm((e - .5) / .38);
       const by = V(9.6, 1.2, 6.44), past = V(HINGE.x, 1.36, HINGE.z + .16).addScaledVector(along, .75), way = edge.clone().lerp(past, goes).lerp(past.clone().lerp(shirt('Right'), goes), goes);
       hand(S, 'Left', by.clone().lerp(shirt('Left'), round), V(-.4, 1, 0).lerp(ahead('Left'), round), V(-1, -.4, 0).lerp(V(0, -1, 0), round), sm(e / .3), 'Open', closes);
-      hand(S, 'Right', way, along.clone().lerp(ahead('Right'), goes), off.clone().negate().lerp(V(0, -1, 0), goes), sm(e / .34), goes < .3 ? 'Grip' : 'Open', closes); } };
+      hand(S, 'Right', way, along.clone().lerp(ahead('Right'), goes), off.clone().negate().lerp(V(0, -1, 0), goes), sm(e / .34), goes < .3 ? 'Grip' : 'Open', closes);
+      const holds = sm((g - FILM.grabs + .25) / .25); for (const s of SIDES) grasp(s, grip[s], holds, closes); } };
   }
   // The door comes down on him: backwards, on his back, and there he lies.
   const c = take(S, 'SlipFallGetUp', Math.min(1.9, .12 + e * 1.42)), n = plate(S, 'Left', over, end).n, d = moved(c, look(mixn(-n.x, -1, sm(e / .6)), mixn(-n.z, .06, sm(e / .6))), mixn(last.h.x, 10.5, 1 - (1 - clamp(e / .7)) ** 2), mixn(last.h.z, 5.93, sm(e / .6)));
   return { p: mix(last, d, sm(e / .26)), on: 0, free: sm(e / .2) };
 }
-/** Out of the kitchen and down the hall, as fast as the filmed sprint goes (`e`: seconds). */
+/** Out of the kitchen and down the hall, at a run, 3.5 metres a second and gaining (`e`: seconds). */
 const WAY = new THREE.QuadraticBezierCurve3(V(8.95, 0, 6.12), V(7.62, 0, 6), V(8.02, 0, 10.1)), LONG = WAY.getLength();
-const SPRINT = (() => { const L = A.clips.get('Sprint').len, all: { y: number; v: number }[] = []; for (let i = 0; i < 60; i++) for (const s of SIDES) { put(A, take(A, 'Sprint', i * L / 60, true)); const a = pos(A, s + 'Toes'); put(A, take(A, 'Sprint', i * L / 60 + .01, true)); all.push({ y: a.y, v: (a.z - pos(A, s + 'Toes').z) / .01 }); } const low = Math.min(...all.map((x) => x.y)), v = all.filter((x) => x.y < low + .02).map((x) => x.v).sort((x, y) => x - y); return v[v.length >> 1]; })();
-export function away(e: number): Body { const far = Math.min(LONG, SPRINT * (.72 * e + .14 * e * e)), u = far / LONG, at = WAY.getPointAt(u), way = WAY.getTangentAt(u); return { p: moved(take(A, 'Sprint', far / SPRINT, true), look(way.x, way.z), at.x, at.z), on: 0, free: 1 }; }
+/** The filmed run's own speed over the ground (metres a second): its steps go by the way made, so the feet keep time with the floor. */
+const RUNS = 4.62;
+export function away(e: number): Body { const far = Math.min(LONG, 3.5 * e + .45 * e * e), u = far / LONG, at = WAY.getPointAt(u), way = WAY.getTangentAt(u); return { p: moved(take(A, 'Run', far / RUNS, true), look(way.x, way.z), at.x, at.z), on: 0, free: 1 }; }
 type Foot = { x: number; z: number; from?: { x: number; z: number; g: number } };
 const STEP = .27, FAR = .15;
 /** Every frame of a body, 30 a second: placed, the feet that are down kept there, the palms laid on the door. */
