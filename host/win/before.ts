@@ -131,7 +131,7 @@ function burning(s: Before, t: number) {
   LANTERN.at.value.set(4.95, 1.5, 4.32);
   LANTERN.colour.value.set('#ff8a2e').multiplyScalar(1.5 * warm);
   aim(s, '#ffb070', 26 * warm, [3.3, 1.9, 4.33], [5.6, 1.15, 4.3], 24);
-  sebi.place('hall', 5.42, 4.28, 262);
+  sebi.place('hall', t < 1.9 ? 5.28 : 5.4, 4.28, 262);
   // The first picture has a part of the take in which both feet stay down.
   sebi.pose('Burn', t < 1.9 ? t + 4.2 : t);
   sebi.face(his(t));

@@ -82,7 +82,9 @@ function inSolid(point: THREE.Vector3, shoulder: THREE.Vector3, margin: number, 
   for (let i = 0; i < 4; i++) if (beyond[i] && (best < 0 || deep[i] < deep[best])) best = i;
   if (best < 0) return 0;
   out.set([-1, 1, 0, 0][best], 0, [0, 0, -1, 1][best]);
-  return Math.min(deep[best], h + margin - point.y);
+  // Past an end of it the push begins softly.
+  const ends = best < 2 ? [deep[2], deep[3]] : [deep[0], deep[1]];
+  return Math.min(deep[best], ...ends, h + margin - point.y);
 }
 
 /** Both arms of `body` out of its own trunk, out of `others`, who are posed already, and of `solids`. */
