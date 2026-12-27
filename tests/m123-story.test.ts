@@ -246,7 +246,6 @@ test('the ending: the last page lies in the open drawer by his bed; from 20 °C 
   t.back(1);
   assert.equal(t.room.snapshot().red!.broken, undefined, 'the thermostat is whole again');
   assert.deepEqual([t.ghosts(), t.room.snapshot().temperature], [['alex'], FINALE.rushTo]);
-  assert.equal(t.room.snapshot().red!.broken, undefined, 'whole again');
   t.run(2);
   assert.equal(t.room.snapshot().finale!.phase, 'chase', 'not the 20 s before it again');
 });

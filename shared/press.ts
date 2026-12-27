@@ -14,6 +14,8 @@ export interface PressLook {
   hit?: boolean; miss?: boolean;
   /** The latest one missed (its tick): a new one cracks the glass, and that fades by itself, also while the next ring closes. */
   missed?: number;
+  /** That was the end of it: the crack stays. */
+  broken?: boolean;
   /** `hold`: how much of it is done, 0 to 1. */
   done?: number;
 }
@@ -68,6 +70,7 @@ export function createPress(host: HTMLElement, key?: string) {
       el.classList.toggle('ring', it.kind !== 'tap');
       el.classList.toggle('hit', !!it.hit);
       el.classList.toggle('miss', !!it.miss && !it.hit);
+      el.classList.toggle('broken', !!it.broken);
       if (it.missed !== undefined && it.missed !== cracked) {
         cracked = it.missed;
         crack.animate([{ opacity: .95 }, { opacity: .95, offset: .55 }, { opacity: 0 }], CRACKED);

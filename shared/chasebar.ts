@@ -18,6 +18,8 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
   let it: ChaseView | undefined, tick = 0, yours = false, down = false, holding = false;
   /** The ring this page has pressed: the server's word on it is on its way. */
   let pressed: number | undefined;
+  /** The last button shown: when it was the end of them, it stays, cracked. */
+  let last: { kind: 'hold' | 'ring'; word: string; missed?: number } | undefined;
   const send = (what: Partial<ChaseAct>) => !!it && yours && !it.end && mine!.send({ part: it.part, at: tick, ...what });
   function pick(way: 0 | 1) { if (it && partOf(it).do === 'choose' && it.picked === undefined) send({ pick: way }); }
   function hit() {
@@ -25,7 +27,7 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
     const { do: kind } = partOf(it);
     if (kind !== 'press' && kind !== 'hold') return;
     down = true;
-    if (kind === 'hold') holding = true; else pressed = it.marks?.find((m) => m.hit === undefined)?.at;
+    if (kind === 'hold') holding = true; else { const next = it.marks?.find((m) => m.hit === undefined); if (next && tick >= next.at - CHASE.lead) pressed = next.at; }
     if (send(kind === 'hold' ? { hold: true } : {})) press.knock();
   }
   /** The finger, or the key, is up again. */
@@ -49,19 +51,26 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
       tick = now;
       yours = !!mine && !!you;
       if (box.hidden === !!it) box.hidden = !it;
-      if (!it) { down = holding = false; pressed = undefined; return; }
+      if (!it) { down = holding = false; pressed = last = undefined; return; }
+      box.dataset.it = it.id;
       box.classList.toggle('mine', yours);
       box.classList.toggle('watch', !yours);
       const part = partOf(it), t = tick - it.at, slack = DANGER[it.id].window + (it.eased ?? 0);
       ways.frame(part.do === 'choose' && t >= 0 ? { words: [words[part.ways[0].word], words[part.ways[1].word]], left: Math.max(0, 1 - t / part.ticks), picked: it.picked } : undefined);
+      // Over, and he has them: no ring any more, the cracked glass stays until the picture goes.
+      if (it.end && !it.end.won) { press.frame(last && { ...last, miss: true, broken: true }); return; }
+      // Rings gone by, the server's word on them still to come: when they are the end of them already, there is no next one.
+      const over = part.do === 'press' ? it.marks?.filter((m) => m.hit === undefined && tick > m.at + slack && pressed !== m.at) ?? [] : [];
+      const { steps, miss } = DANGER[it.id], fatal = over.length && it.closer + over.length * miss >= steps + (it.eased ? 1 : 0) ? over.at(-1) : undefined;
       // The ring to press comes before how the last one went. One gone by stays until the server has said so, or it would go out for a moment.
-      const mark = it.marks?.find((m) => m.hit === undefined && tick >= m.at - CHASE.lead && tick <= m.at + slack) ?? it.marks?.findLast((m) => m.hit === undefined ? tick > m.at : tick < (m.said ?? m.at) + SHOWN), holds = part.do === 'hold';
+      const mark = fatal ?? it.marks?.find((m) => m.hit === undefined && tick >= m.at - CHASE.lead && tick <= m.at + slack) ?? it.marks?.findLast((m) => m.hit === undefined ? tick > m.at : tick < (m.said ?? m.at) + SHOWN), holds = part.do === 'hold';
       if (part.do !== 'press' && part.do !== 'hold' || !mark && !(holds && t >= 0)) { press.frame(undefined); return; }
+      const missed = it.marks?.findLast((m) => m.hit === false || m.hit === undefined && tick > m.at + slack && pressed !== m.at)?.at;
+      last = { kind: holds ? 'hold' : 'ring', word: words[part.word], missed };
       press.frame({
-        kind: holds ? 'hold' : 'ring', word: words[part.word],
+        ...last, broken: !!fatal,
         hit: holds ? !!it.held : mark?.hit === true,
         miss: mark?.hit === false || !!mark && mark.hit === undefined && tick > mark.at + slack && pressed !== mark.at,
-        missed: it.marks?.findLast((m) => m.hit === false || m.hit === undefined && tick > m.at + slack && pressed !== m.at)?.at,
         // It closes on the button: there, now.
         open: mark ? Math.max(0, (mark.at - tick) / CHASE.lead) : holds ? Math.max(0, 1 - t / part.ticks) : 0,
         done: part.do === 'hold' ? Math.min(1, Math.max(0, (t - part.from) / (part.ticks - part.from))) : 0,

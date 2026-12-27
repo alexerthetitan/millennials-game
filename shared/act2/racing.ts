@@ -1,13 +1,14 @@
 // M-131: the filmed movements of the race (tools/moves/race.mjs, door.mjs), over the run and the walk they always have: they look about at
 // the door, push the table, turn the radiator on, put out the light and hold their breath; he goes over the table, gropes about in the
 // dark. Worked out by every screen for itself from the snapshot. Where the two stand, and the cameras: stage.ts.
-import { TICK_MS, type Character } from '../constants.ts';
+import { HZ, TICK_MS, type Character } from '../constants.ts';
 import type { ChaseView } from '../chases.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
 import type { Catching } from '../players/catching.ts';
 import { DOOR, RACE, SLIP_CLIP, type Catcher, type SlapClip } from '../players/slaps.ts';
 import type { SlapPose } from '../players/slapping.ts';
-import { story } from './chases.ts';
+import { CHASES } from '../chases.ts';
+import { lostIn, stretch } from '../slowmo.ts';
 import { DIVE, GRABS, INSIDE, KNOB, NORTH, SOUTH, tableEdge, VALVE } from './stage.ts';
 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
@@ -41,8 +42,9 @@ const MOUTH = { ahead: .18, high: { alex: 1.49, rada: 1.57, marica: 1.58, klax: 
 /** Losing one's balance backwards (SlipFallGetUp): so far into it, and how fast its feet run away from under it. Here they stay, and the
  *  body goes back. A pull at the shirt brings them upright again by so much. */
 const REELS = { by: .115, feet: 2, chest: .03, tug: .06 } as const;
-/** Seconds of the scene that `leap` lasts. */
-const LEAPT = story({ id: 'race', part: 'leap' }, 2);
+/** Seconds of the picture's time that `leap` lasts (the press before it is still on its way back to full speed), and `flee` until the press. */
+const { leap, flee } = CHASES.race.parts, LEAPT = (leap.ticks - lostIn([{ at: 0, said: 0, slow: true }, ...stretch(leap, 0)], 0, leap.ticks)) / HZ;
+const FLED = flee.do === 'press' ? (flee.marks[0][0] - lostIn([{ at: flee.marks[0][0], slow: true }], 0, flee.marks[0][0])) / HZ : 0;
 const NONE: SlapPose = { clip: [], t: 0, weight: 0, x: 0, z: 0, turn: 0 };
 
 /** What is left of a pose as it is let go, `u` 0-1. */
@@ -72,7 +74,7 @@ export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip 
       const by = (it.at - from) * TICK_MS;
       from = it.at; since += by;
     }
-    const t = story(it, (now - since) / 1000), name = it.part;
+    const t = (now - since) / 1000, name = it.part;
     const pose = (who: Catcher, what: string, when: number, weight = 1, on?: { x: number; z: number; yaw: number }, body?: Intent): SlapPose | undefined => {
       const mine = clip(who, what);
       return mine && weight > 0 ? { clip: mine, t: Math.max(0, when), weight, x: on && body ? (on.x - body.x) * weight : 0, z: on && body ? (on.z - body.z) * weight : 0, turn: on && body ? wrap(on.yaw - body.yaw) * weight : 0, whole: true, eased: true } : undefined;
@@ -101,7 +103,7 @@ export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip 
       if (theirs) theirs.work = { upright: 12, holds: { Right: 'Grip' }, hands: { Left: { share: 1, held, grasp: { at: [11.68, .87, 2.68], fingers: [.85, 0, .5], palm: [0, -1, 0], elbow: [-.5, -.3, -.8] } }, Right: { share: 1, held, grasp: { at: KNOB, fingers: [.9, -.2, .4 - turns * .8], palm: [0, -.6, -.8], elbow: [-.6, -.6, .6] } } } };
     }
     // Seconds since he fell for it, over the parts that follow.
-    const gone = name === 'leap' ? t : name === 'valve' ? LEAPT + t : name === 'flee' ? LEAPT + 2.2 + t : name === 'out' ? LEAPT + 2.9 + t : -1;
+    const gone = name === 'leap' ? t : name === 'valve' ? LEAPT + t : name === 'flee' ? LEAPT + 2.2 + t : name === 'out' ? LEAPT + 2.2 + FLED + t : -1;
     if (gone >= 0) {
       // Over it, a roll; sitting on the other side he looks for what he jumped over, and then for them.
       const s = gone - FALLS.at + FALLS.from, when = s < OVER.sits ? s : rises(s - OVER.sits), [a, b] = OVER.up, [c, d] = OVER.down;

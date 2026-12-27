@@ -5,7 +5,7 @@ import { HZ } from '../constants.ts';
 import type { ChaseView } from '../chases.ts';
 import { doors, furniture, RED, type Point, type RoomId } from '../level/apartment.ts';
 import { fromNook, nookOf } from '../level/hiding.ts';
-import { story, type Act2Chase } from './chases.ts';
+import type { Act2Chase } from './chases.ts';
 
 /** Be at `x`, `z` this many seconds into the part. */
 export type Leg = readonly [seconds: number, x: number, z: number];
@@ -187,7 +187,7 @@ const EYES: Record<Act2Chase, Record<string, () => Eye>> = {
 export function act2Eye(it: ChaseView & { id: Act2Chase }, tick = it.at, you?: Point) {
   // Before the picture parts, whoever is caught is seen where they are.
   const part = it.part, eye: Eye = part === 'taken' && you ? HAS[you.z < 2.9 && you.z > 1.5 ? 'round' : you.z < 2.9 ? 'table' : you.z > 4.1 ? 'wall' : 'room'] : EYES[it.id][part](), { end } = eye;
-  const u = end ? Math.max(0, Math.min(1, (story(it, (tick - it.at) / HZ) - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
+  const u = end ? Math.max(0, Math.min(1, ((tick - it.at) / HZ - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const [x, y, z] = eye.at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = eye.to.map((v, i) => mix(v, end?.to?.[i]));
   const { pulled, sinks } = eye, d = sinks ? Math.max(0, Math.min(1, ((tick - it.at) / HZ - sinks.after) / sinks.over)) : 0, low = (sinks?.by ?? 0) * d * d * (3 - 2 * d), p = pulled ? Math.max(0, Math.min(1, ((tick - it.at) / HZ - pulled.after) / pulled.over)) ** 2 : 0, [px, py, pz] = pulled?.by ?? [0, 0, 0];
   return { feed: eye.feed, key: [it.id, ...eye.at].join(), x: x + px * p, y: y + py * p - low, z: z + pz * p, tx: tx + px * p, ty: ty + py * p - low, tz: tz + pz * p, fov: mix(eye.fov, end?.fov) };

@@ -66,7 +66,9 @@ export const RACE = { push: 'RacePush', dive: 'RaceDive', grope: 'RaceGrope', fe
 export const DOOR = { look: 'DoorLook', dive: 'DoorDive', hush: 'DoorHush', bend: 'DoorBend', grab: 'DoorGrab' } as const;
 /** M-115a: his hammer, how he goes over the chair and gets up again; theirs: the push, the hand on the thermostat, the steps back. */
 export const SMASH_CLIP = 'Smash', STAGGER_CLIP = 'Stagger', FALL_CLIP = 'Topple', RISE_CLIP = 'GetUpBack', SHOVE_CLIP = 'Shove', REACH_CLIP = 'Reach', STUMBLE_CLIP = 'Stumble';
-const MORE = /^(Pull|Door|Race|Scratch$|SlipFall(GetUp|Back)$|GetUpBack$|Dance|Ear|Smash$|Shove$|Reach$|Stumble$|Stagger$|Topple$|Scared$)/;
+/** M-128: they sit back into it and tear their arm loose; and quick steps backwards. */
+export const PULLER_CLIP = 'Tug', REEL_CLIP = 'Reel';
+const MORE = /^(Pull|Door|Race|Scratch$|SlipFall(GetUp|Back)$|GetUpBack$|Dance|Ear|Smash$|Shove$|Reach$|Stumble$|Stagger$|Topple$|Tug$|Reel$|Scared$)/;
 const catches = async (who: Catcher): Promise<SlapClips> => {
   const [slap, moves] = await Promise.all([fetchClips(CATCH_FILES[who]), moveClips(who)]);
   // His attacks hold them both for a second: without them nothing would show.

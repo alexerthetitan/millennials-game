@@ -1,6 +1,7 @@
 // M-128: a chase on the server (shared/chases.ts): which part it is in, what the chased player did, and how close he is. The Room says
 // what it means that they got away or were caught.
 import type { Character } from '../shared/constants.ts';
+import { lostIn, stretch } from '../shared/slowmo.ts';
 import { CHASE, CHASES, DANGER, type ChaseAct, type ChaseId, type ChaseScript, type ChaseView, type Danger, type Part, type Stand } from '../shared/chases.ts';
 
 export class Chase {
@@ -10,9 +11,11 @@ export class Chase {
   private part: string;
   private at: number;
   private picked?: { way: 0 | 1; tick: number };
-  private marks: { at: number; hit?: boolean; said?: number }[] = [];
+  private marks: NonNullable<ChaseView['marks']> = [];
+  private before: NonNullable<ChaseView['marks']> = [];
   private held = false;
   private slack = 0;
+  private lost = 0;
   private gone = 0;
   readonly id: ChaseId;
   readonly who: Character;
@@ -34,12 +37,15 @@ export class Chase {
 
   private get it(): Part { return this.script.parts[this.part]; }
   private enter(part: string, now: number) {
+    this.lost = Math.round((this.lost + lostIn([...this.before, ...this.marks, ...stretch(this.script.parts[this.part], this.at)], this.at, now)) * 1000) / 1000;
     this.part = part;
     this.at = now;
     this.picked = undefined;
     this.slack = 0;
     const it = this.it;
-    this.marks = it.do === 'press' ? it.marks[this.nth % it.marks.length].map((t) => ({ at: now + t })) : [];
+    // (A ring nobody came to any more is none.)
+    this.before = this.marks.filter((mark) => mark.hit !== undefined);
+    this.marks = it.do === 'press' ? it.marks[this.nth % it.marks.length].map((t) => ({ at: now + t, ...it.slow ? { slow: true as const } : {} })) : [];
   }
 
   /** Something the chased player did, by the tick their picture showed. */
@@ -77,7 +83,7 @@ export class Chase {
       this.at++;
       this.since++;
       if (this.picked) this.picked.tick++;
-      for (const mark of this.marks) { mark.at++; if (mark.said !== undefined) mark.said++; }
+      for (const mark of [...this.before, ...this.marks]) { mark.at++; if (mark.said !== undefined) mark.said++; }
       return false;
     }
     const it = this.it, t = now - this.at, last = !!this.end;
@@ -117,6 +123,7 @@ export class Chase {
   view(): ChaseView {
     return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}),
       ...(this.picked ? { picked: this.picked.way } : {}), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
-      ...(this.eased ? { eased: this.eased } : {}), ...(this.held ? { held: true as const } : {}), ...(this.gone ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
+      ...(this.before.length ? { before: this.before.map((mark) => ({ ...mark })) } : {}),
+      ...(this.lost ? { lost: this.lost } : {}), ...(this.eased ? { eased: this.eased } : {}), ...(this.held ? { held: true as const } : {}), ...(this.gone ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
   }
 }

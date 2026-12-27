@@ -7,8 +7,9 @@ import { readLayout } from '../server/layout.ts';
 import { APART as QUIET } from '../server/moments.ts';
 import { Room } from '../server/room.ts';
 import { Act2 } from '../server/act2.ts';
+import { onFilm } from '../shared/slowmo.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { ACT2, story, type Act2Chase } from '../shared/act2/chases.ts';
+import { ACT2, type Act2Chase } from '../shared/act2/chases.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { createDoorBodies } from '../shared/act2/bodies.ts';
 import { act2Eye, SCENES, seenHiding, tableAt } from '../shared/act2/stage.ts';
@@ -154,12 +155,18 @@ test('the race: into him, and the feint missed: he comes round and it goes on; m
   assert.ok(!s.inside.open.includes('living'));
 });
 
-test('slow motion: time never stands still or runs back, and it is the real time again after a flight', () => {
-  for (const part of Object.keys(CHASES.race.parts)) for (let t = 0; t < 4; t += .05) {
-    const by = (story({ id: 'race', part }, t + .05) - story({ id: 'race', part }, t)) / .05;
-    assert.ok(by > .2 && by < 1.001, `${part} ${t} ${by}`);
-    if (part === 'leap' && t > 1.6) assert.ok(by > .999);
-  }
+test('slow motion: while the rings close and in his flight; time never stands still or runs back, on the pages as on the server', () => {
+  const t = setup('race'), slowest: Record<string, number> = {};
+  t.begin();
+  let was: { real: number; film: number } | undefined;
+  t.run({ way: 0 }, (it) => {
+    const state = t.room.snapshot(), film = onFilm(state, state.tick);
+    if (was) { const by = (film.tick - was.film) / (state.tick - was.real); assert.ok(by > .24 && by < 1.001, `${it.part} ${by}`); }
+    was = { real: state.tick, film: film.tick };
+    slowest[it.part] = Math.min(slowest[it.part] ?? 1, film.rate);
+  });
+  for (const [part, rate] of Object.entries(slowest)) assert.equal(rate < .3, ['fake', 'leap', 'flee'].includes(part), `${part} ${rate}`);
+  assert.equal(onFilm(t.room.snapshot(), t.room.snapshot().tick).lag, 0, 'over: the real time');
 });
 
 test('his room: under the bed or behind the curtain he stops in front of them for five seconds, looks towards the red door and goes', () => {

@@ -9,12 +9,14 @@ import { Finale } from './finale.ts';
 import { ANVIL, FINALE, GRIP, STUMBLE } from '../shared/finale.ts';
 import { Hammer } from './hammer.ts';
 import { Moments } from './moments.ts';
+import { onFilm } from '../shared/slowmo.ts';
 import { Chase } from './chase.ts';
 import { Act2 } from './act2.ts';
 import { ACT2, TURNED } from '../shared/act2/chases.ts';
 import { act2, SCENES } from '../shared/act2/stage.ts';
 import { Door } from './door.ts';
-import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
+import { within } from '../shared/level/clearance.ts';
+import { struggleAt, struggling } from '../shared/level/struggle.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
 import { atDoor, DOOR_ID, doorRows, doorYaw } from '../shared/door.ts';
 import { catcher } from '../shared/level/throw.ts';
@@ -1801,7 +1803,9 @@ export class Room {
   private act2Plays(it: Chase, player: Session) {
     const view = it.view(), now = this.round.elapsed, sebi = this.sebi;
     if (!sebi || !act2(view)) return;
-    const { you, him, hides } = this.act2.place(view, now, player.pose, sebi.snapshot());
+    // (M-128: in slow motion their way through the room is slow too.)
+    const film = onFilm({ tick: now, phase: 'playing', moment: view }, now);
+    const { you, him, hides } = this.act2.place(film.state.moment as typeof view, film.tick, player.pose, sebi.snapshot());
     player.pose = you;
     sebi.stand(him, you);
     // They go through the doors as they come to them.

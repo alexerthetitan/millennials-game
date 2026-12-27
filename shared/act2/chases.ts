@@ -33,13 +33,13 @@ export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
     lap: { do: 'watch', ticks: 25, next: 'fake' },
     wrong: { do: 'watch', ticks: 40, next: 'fake' },
     // As if they shoved the table at him. Over as soon as it is pressed.
-    fake: { do: 'press', ticks: 1, word: 'fake', marks: [[36], [40]], next: 'leap', missed: 'round' },
+    fake: { do: 'press', ticks: 1, word: 'fake', marks: [[36], [40]], next: 'leap', missed: 'round', slow: true },
     // He does not fall for it, and comes round.
     round: { do: 'watch', ticks: 66, next: 'fake' },
     // He does: over a table that never moved.
-    leap: { do: 'watch', ticks: 40, next: 'valve' },
+    leap: { do: 'watch', ticks: 40, next: 'valve', slow: [7, 26] },
     valve: { do: 'watch', ticks: 44, next: 'flee' },
-    flee: { do: 'press', ticks: 1, word: 'run', marks: [[24], [27]], next: 'out' },
+    flee: { do: 'press', ticks: 1, word: 'run', marks: [[24], [27]], next: 'out', slow: true },
     out: { do: 'watch', ticks: 34, next: 'away' },
     taken: { do: 'watch', ticks: 36, next: 'away' },
   } },
@@ -66,15 +66,3 @@ export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
     foundBehind: { do: 'watch', ticks: 25, next: 'away' },
   } },
 };
-
-/** Slow motion, a part's own (SKETCH; M-128's shared one takes its place): from so many seconds on, until, at this rate; it eases in and out. */
-const SLOW: Readonly<Record<string, { from: number; till: number; rate: number }>> = { fake: { from: .9, till: 9, rate: .25 }, leap: { from: .36, till: 1.35, rate: .27 }, flee: { from: .35, till: 9, rate: .3 } };
-const RAMP = .16;
-/** Seconds of the scene after `t` real seconds of a part. */
-export function story(it: { id: string; part: string }, t: number) {
-  const slow = it.id === 'race' ? SLOW[it.part] : undefined;
-  if (!slow || t <= slow.from) return t;
-  // How long it has been slow, the ramps by half.
-  const ramp = (u: number) => u <= 0 ? 0 : u < RAMP ? u * u / 2 / RAMP : u - RAMP / 2;
-  return t - (1 - slow.rate) * (ramp(t - slow.from) - ramp(t - slow.till));
-}
