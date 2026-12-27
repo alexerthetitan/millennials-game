@@ -1726,3 +1726,5 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - It comes to lie on the edge of the bench at 74 degrees. The two stools on that side are not drawn during the scene.
 - Nothing is drawn in the fridge while the chase plays (items there are random: one stood right before the first camera). The items themselves are untouched.
 - Sounds: only recordings the game has, none before he hits the door.
+- Round 2: a miss no longer drops the fridge on anybody. It rocks and stands again, their arms give, he takes them by the shirt with both hands, black while he holds. So the fridge stays down for the rest of the game only after a saved run.
+- The box and the bottles on the fridge are hidden while the chase plays (they stayed glued to it as it tipped). The inside is one painted picture with shelves and food.

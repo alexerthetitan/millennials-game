@@ -724,7 +724,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (state.phase === 'playing' && state.act === 3) for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) fridgeBodies.want(who);
     const tipped = fridgeBodies.update(state, roundNow(), drawnAt);
     props.lean(tipped && { open: tipped.leaf / OPEN, tilt: tipped.tilt });
-    fridge?.(tipped?.tilt ?? 0, roundNow());
+    fridge?.(tipped?.tilt);
     const wrestle = wrestling(state, roundNow(), drawnAt), struggle = tipped ?? struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
     // M-140: past an open leaf he keeps to one side.
     const off = sebi && !sebi.ceiling && !onStairs(sebi) ? aside(sebi, state.closed, roundNow()) : undefined, share = off ? freeOf(had) : 0;

@@ -25,13 +25,15 @@ const EYES: Record<string, Eye> = {
   over: { key: 'table', at: [11.3, 1.5, 6.55], to: [9.7, 1.1, 5.85], fov: 58, end: { after: .4, over: .7, to: [9.8, .96, 5.85] } },
   // From the front door: they run at the picture, and it is over as they reach it.
   out: { key: 'hall', room: 'hall', at: [7.52, 1.35, 10.2], to: [7.95, 1, 6.6], fov: 48 },
-  // From the counter, low: their face, and the arm that is under it.
-  under: { key: 'floor', at: [10.2, .85, 6.6], to: [9.35, .42, 5.85], fov: 62, end: { after: 1.3, over: 2.2, at: [10.16, .78, 6.56], to: [9.42, .36, 5.8], fov: 54 } },
+  // The same picture goes on and widens: he comes round the door into it, both of his hands on them.
+  under: { ...PUSHING, end: { after: .55, over: .7, at: [9.31, 1.36, 6.95], to: [9.27, 1.28, 5.9], fov: 78 } },
 };
-/** Seconds the first camera stays: he is at the door then. And how long one sees him let go before the cut to the floor. */
-const CUT = FILM.shove + .06, LETS_GO = .65;
+/** Seconds the first camera stays: he is at the door then, and both palms lie on it. */
+const CUT = FILM.shove + .17;
+/** The picture is black: he has them. */
+export const fridgeBlack = (it: ChaseView | undefined, tick: number) => it?.id === 'fridge' && it.part === 'under' && tick - it.at >= (FILM.black - FILM.second) * HZ;
 export function fridgeEye(it: ChaseView, tick = it.at) {
-  const sec = (tick - it.at) / HZ, { key, room = 'kitchen', at, to, fov, end } = it.part === 'meets' && sec < CUT ? SHELF : it.part === 'under' && sec < LETS_GO ? PUSHING : EYES[it.part] ?? SIDE;
+  const sec = (tick - it.at) / HZ, { key, room = 'kitchen', at, to, fov, end } = it.part === 'meets' && sec < CUT ? SHELF : EYES[it.part] ?? SIDE;
   const u = end ? Math.max(0, Math.min(1, (sec - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const [x, y, z] = at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = to.map((v, i) => mix(v, end?.to?.[i]));
   return { feed: room, key: 'fridge:' + key, x, y, z, tx, ty, tz, fov: mix(fov, end?.fov) };

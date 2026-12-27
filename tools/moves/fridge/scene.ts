@@ -61,7 +61,7 @@ function lay(F: Fig, s: Side, g: number, end: End, w: number) {
 
 // ── The two of them ──
 const HOLD = FILM.hold, meanHands = (F: Fig, p: P) => { put(F, p); return pos(F, 'LeftHand').add(pos(F, 'RightHand')).multiplyScalar(.5); };
-interface Body { p: P; /** 0 to 1: how much of each palm is on the door. */ on: number; /** The feet are on their own (in the air, lying, running). */ free: number; after?: () => void }
+interface Body { p: P; /** 0 to 1: how much of each palm is on the door. */ on: number; /** What they look at. */ eyes?: { at: THREE.Vector3; w: number }; /** The feet are on their own (in the air, lying, running). */ free: number; after?: () => void }
 /** So far do the hands of the filmed push stand in the door, and the body behind them. */
 function pushing(F: Fig, g: number, end: End, t: number, extra = 0): P {
   const l = plate(F, 'Left', g, end), r = plate(F, 'Right', g, end), at = l.at.clone().add(r.at).multiplyScalar(.5), n = l.n.clone().setY(0).normalize(), p = take(F, 'HighA', t), c = meanHands(F, take(F, 'HighA', Math.max(2.5, t))), yaw = look(-n.x, -n.z, true) + extra;
@@ -71,35 +71,53 @@ export function alex(g: number, end: End): Body {
   const t = 3 + clamp(g - HOLD, 0, 9) * 1.1, idle = moved(take(A, 'Idle01', 1 + g), look(.35, -.94), X0, Z0), on = sm((g - HOLD + .28) / .26);
   if (g < HOLD - .3) return { p: idle, on: 0, free: 0 };
   const push = pushing(A, g, end, t), back = (p: P) => { p.h.x = Math.max(p.h.x, 8.76); return p; };
-  const over = end === 'missed' ? FILM.falls : FILM.lets.saved; const p = mix(idle, back(push), sm((g - HOLD + .3) / .36));
-  if (g < over) return { p, on, free: 0 };
+  const over = FILM.lets[end], p = mix(idle, back(push), sm((g - HOLD + .3) / .36));
+  if (g < over) return { p, on, free: 0, eyes: { at: HIS, w: .85 * sm((g - HOLD) / .4) } };
   const e = g - over;
   if (end === 'saved') { const last = back(pushing(A, over, end, t)), c = take(A, 'HighA', 11 + e * 1.35), c0 = take(A, 'HighA', 11), n = plate(A, 'Left', over, end).n, off = moved({ q: c.q, h: c.h.clone().sub(c0.h).setY(c.h.y) }, look(-n.x, -n.z, true), last.h.x - .32 * sm((e - .1) / .6), last.h.z);
-    // It is down: the arms sink, and they look to the way out.
-    const rest = moved(take(A, 'Idle01', 1 + e), look(-.2, -.98), last.h.x - .3, last.h.z + .02);
-    return { p: mix(mix(last, off, sm(e / .3)), rest, sm((e - .42) / .6)), on: 1 - sm(e / .16), free: 0 }; }
-  // Nothing holds against them any more: after the fridge, down on hands and knees, the left arm under it.
-  const last = back(pushing(A, over, end, t)), r = 3.7 - 1.3 * sm(e / .55) + (e > .8 ? .05 * Math.sin((e - .8) * 5.2) * sm((e - .8) / .3) : 0), f = take(A, 'Rise', r), lies = moved(f, look(.985, -.17), 9.5, 6.1);
-  return { p: mix(last, lies, sm(e / .4)), on: 1 - sm(e / .2), free: sm(e / .22), after() { const w = sm((e - .16) / .44); if (w > 0) reach(A, arm('Left'), V(9.72, .03, 5.53), w); } };
+    // It goes: the arms sink with it, their eyes on it, and then on the way out.
+    const rest = moved(take(A, 'Idle01', 1 + e), look(mixn(.9, -.2, sm((e - .7) / .5)), mixn(-.3, -.98, sm((e - .7) / .5))), last.h.x - .3, last.h.z + .02);
+    return { p: mix(mix(last, off, sm(e / .3)), rest, sm((e - .16) / .5)), on: 1 - sm(e / .16), free: 0, eyes: { at: V(mixn(HIS.x, 10.2, sm(e / .5)), mixn(HIS.y, .5, sm(e / .5)), 5.95), w: .85 * (1 - sm((e - .75) / .4)) } }; }
+  // Their arms give: back from the door on their heels, the hands up before them. He has the shirt and pulls: they come up to him and hang back again.
+  const last = back(pushing(A, over, end, t)), pull = tug(g), r = .15 * sm(e / .5) + .015 * Math.sin(e * 5) * sm(e / .5) - .1 * pull, p1 = moved(take(A, 'SlipFallGetUp', Math.max(.02, r)), look(1, 0), 8.95 + .1 * pull, 6.3);
+  return { p: mix(last, p1, sm(e / .42)), on: 1 - sm(e / .2), free: 0, eyes: { at: HIS.clone().lerp(HIM, sm(e / .6)), w: .85 }, after() {
+    // The left hand up between them, the right one back at their side, for balance: so his fists are seen.
+    const w = sm((e - .04) / .4), c = pos(A, 'UpperChest');
+    hand(A, 'Left', V(c.x + .17 - .05 * pull, c.y + .1 + .02 * Math.sin(g * 7), 6.05), V(.25, 1, -.15), V(1, -.1, .25), w, 'Open');
+    hand(A, 'Right', V(8.76 + .1 * pull, 1, 6.53 + .12 * (1 - w)), V(-.25, -1, .1), V(-1, .2, -.2), w, 'Open'); } };
 }
-/** Where he comes from: round the table; and back there when he lets go. */
-const FROM = V(10.98, 0, 6.42), BACK = V(11.12, 0, 6.4);
+/** Where the other one's eyes are: over the door, and when he has them. */
+const HIS = V(9.75, 1.52, 6), HIM = V(9.55, 1.62, 6.34);
+/** Two pulls at the shirt, 0 to 1. */
+const tug = (g: number) => { const u = (g - FILM.grabs - .16) / .42; return u > 0 && u < 2 ? Math.sin(u * Math.PI) ** 2 : 0; };
+/** A hand at a place: the wrist, where the fingers and the palm look. */
+function hand(F: Fig, s: Side, wrist: THREE.Vector3, fingers: THREE.Vector3, palm: THREE.Vector3, w: number, shape: string, fist = 0) {
+  if (w <= 0) return; const { bind } = PALM.get(F.who + s)!, bone = F.bones[s + 'Hand'], f = fingers.clone().normalize(), n = palm.clone().addScaledVector(f, -palm.dot(f)).normalize(), x = f.multiplyScalar(s === 'Left' ? 1 : -1), up = n.negate();
+  reach(F, arm(s), wrist, w);
+  const want = Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, V().crossVectors(x, up))).multiply(bind), to = bone.getWorldQuaternion(Q()).slerp(want, w); bone.quaternion.copy(bone.parent.getWorldQuaternion(Q()).invert().multiply(to)); bone.updateWorldMatrix(false, true);
+  for (const [name, much] of [[shape, w], ['Fist', fist]] as const) if (much > 0) F.play(`Hand${name}_${s[0]}`, 9, much, new RegExp(`^${s}(Index|Middle|Ring|Little|Thumb)`)); F.root.updateMatrixWorld(true); }
+/** Head and neck to what they look at. */
+const FACE = new Map([A, S].map((F) => { F.reset(); F.root.updateMatrixWorld(true); return [F.who, F.bones.Head.getWorldQuaternion(Q()).invert()] as const; }));
+function gaze(F: Fig, at: THREE.Vector3, w: number) { if (w <= 0) return; for (const [b, share] of [['Neck', .45], ['Head', 1]] as const) { const head = F.bones.Head, now = V(0, 0, 1).applyQuaternion(head.getWorldQuaternion(Q()).multiply(FACE.get(F.who)!)), to = at.clone().sub(pos(F, 'Head')).normalize(), way = now.clone().lerp(to, w * share).normalize(); turnTo(F, b, now, way); } }
+/** Where he comes from: round the table. */
+const FROM = V(10.98, 0, 6.42);
 /** Metres a second the filmed walk goes over the floor. */
 const PACE = (() => { const L = S.clips.get("Walk").len; let far = 0; for (let i = 0; i < 40; i++) { put(S, take(S, 'Walk', i * L / 40, true)); const a = SIDES.map((s) => pos(S, s + 'Toes')); put(S, take(S, 'Walk', (i + 1) * L / 40, true)); const b = SIDES.map((s) => pos(S, s + 'Toes')), k = a[0].y < a[1].y ? 0 : 1; far += a[k].z - b[k].z; } return far / L; })();
 /** Walking so far (metres) along (x, z). */
 const walking = (far: number, from: THREE.Vector3, x: number, z: number, faces = 1) => moved(take(S, 'Walk', far / PACE * faces + 20 * S.clips.get('Walk').len, true), look(x * faces, z * faces), from.x + x * far, from.z + z * far);
 export function sebi(g: number, end: End): Body {
-  const over = FILM.lets[end], hit = FILM.shove, t = 2.5 + (g - hit) * 1.05;
+  const over = end === 'saved' ? FILM.lets.saved : FILM.leaves, hit = FILM.shove, t = 2.5 + (g - hit) * 1.05, eyes = { at: V(8.95, 1.55, 6.1), w: .7 * sm((g - hit) / .4) };
   if (g < over) {
-    const push = pushing(S, Math.max(g, hit), end, g < hit ? Math.max(1.9, t) : t); if (g > hit + .1) return { p: push, on: end === 'saved' ? 1 - sm((g - over + .24) / .2) : 1, free: 0 };
+    const push = pushing(S, Math.max(g, hit), end, g < hit ? Math.max(1.9, t) : t); if (g > hit + .1) return { p: push, on: end === 'saved' ? 1 - sm((g - over + .24) / .2) : 1, free: 0, eyes };
     const way = push.h.clone().sub(FROM).setY(0), long = way.length() - .1; way.normalize(); const walk = walking(long * clamp(g / hit + .02), FROM, way.x, way.z), w = sm((g - hit + .42) / .4);
     return { p: mix(walk, push, w), on: sm((g - hit + .34) / .34), free: 1 - sm((w - .3) / .5) };
   }
   const e = g - over, last = pushing(S, over, end, t);
   if (end === 'missed') {
-    // He steps back out of it, the way he came.
-    const from = last.h.clone(), way = BACK.clone().sub(from).setY(0), long = way.length(); way.normalize(); const far = long * sm(e / 1.3 * .5 + .0) * 2 > long ? long : long * clamp(e / 1.05), back = walking(far, from, way.x, way.z, -1), idle = moved(take(S, 'Idle01', e), look(-.98, -.2), BACK.x, BACK.z), w = sm((e - 1) / .35);
-    return { p: mix(mix(last, back, sm(e / .22)), idle, w), on: 1 - sm(e / .2), free: sm(e / .2) * (1 - w) };
+    // Round the end of the door in one step, both hands into their shirt, and he pulls.
+    const grip = SHIRT(g), mid = grip.Left.clone().add(grip.Right).multiplyScalar(.5), calm = Math.min(t, 7.4 + (t - 7.4) * .4), q = take(S, 'HighA', calm), c = meanHands(S, q), holds = moved({ q: q.q, h: q.h.clone().sub(V(c.x, 0, c.z)) }, look(-1, -.04, true), mid.x + .1 + .03 * tug(g), mid.z), w = sm(e / .36);
+    holds.h.z = Math.min(holds.h.z, 6.4);
+    return { p: mix(last, holds, sm(e / .68)), on: 1 - sm(e / .16), free: 0, eyes: { at: V(8.95, 1.55, 6.28), w: .75 }, after() { for (const s of SIDES) hand(S, s, grip[s].clone().add(V(.13, .01, 0)), V(-1, .05, s === 'Left' ? -.12 : .12), V(0, -1, 0), w, 'Open', sm((g - FILM.grabs + .1) / .2)); } };
   }
   // The door comes down on him: backwards, on his back, and there he lies.
   const c = take(S, 'SlipFallGetUp', Math.min(1.9, .12 + e * 1.42)), n = plate(S, 'Left', over, end).n, d = moved(c, look(mixn(-n.x, -1, sm(e / .6)), mixn(-n.z, .06, sm(e / .6))), mixn(last.h.x, 10.5, 1 - (1 - clamp(e / .7)) ** 2), mixn(last.h.z, 5.93, sm(e / .6)));
@@ -124,7 +142,7 @@ export function run(F: Fig, who: typeof alex, a: number, b: number, end: End, ea
     // As low as both legs need to reach.
     for (let k = 0; k < 6; k++) { let short = 0; for (const s of SIDES) { const j = pos(F, s + 'UpperLeg'), L = j.distanceTo(pos(F, s + 'LowerLeg')) + pos(F, s + 'LowerLeg').distanceTo(pos(F, s + 'Foot')); short = Math.max(short, j.distanceTo(goals[s]) - L * .99); } if (short < .001 || it.free >= 1) break; F.bones.Hips.position.y -= short; F.root.updateMatrixWorld(true); }
     if (it.free < 1) for (const s of SIDES) reach(F, leg(s), goals[s]);
-    for (const s of SIDES) lay(F, s, g, end, it.on); it.after?.(); F.root.updateMatrixWorld(true);
+    for (const s of SIDES) lay(F, s, g, end, it.on); it.after?.(); if (it.eyes) gaze(F, it.eyes.at, it.eyes.w); F.root.updateMatrixWorld(true);
     if (it.free > 0) { F.settle(); F.skin(); let lo = 9; for (const q of F.parts) for (let k = 1; k < q.out.length; k += 3) lo = Math.min(lo, q.out[k]); low.push(lo < .003 ? .003 - lo : it.free >= 1 && F.bones.Hips.position.y < .7 ? .003 - lo : 0); } else low.push(0);
     out.push({ t: g, p: read(F) }); each?.(g, i); }
   // Whoever is off their feet is on the floor, not in it.
@@ -132,6 +150,17 @@ export function run(F: Fig, who: typeof alex, a: number, b: number, end: End, ea
   // One frame's flutter out of the legs.
   const was = out.map(({ p }) => p.q), LEGS = /Leg|Foot/; out.forEach(({ p }, i) => { if (!i || i === n - 1) return; p.q = { ...p.q }; for (const b in p.q) if (LEGS.test(b)) p.q[b] = was[i - 1][b].clone().slerp(was[i + 1][b], .5).slerp(was[i][b], .5); });
   return out; }
+/** Where his fists are in their shirt at that second: two places on the skin of their chest, which go with it. */
+let caught: { frames: { p: P }[]; at: Record<Side, THREE.Vector3> } | undefined;
+export function SHIRT(g: number) {
+  if (!caught) {
+    const off = new Map(OFF), frames = run(A, alex, 0, FILM.end.missed, 'missed'); put(A, frames[Math.round(FILM.grabs * 30)].p); A.settle(); A.skin();
+    // (His left hand is on their right.)
+    const find = (z: number) => { let best = V(-9); for (const q of A.parts) for (let i = 0; i < q.n; i++) if (/Chest|Spine/.test(q.dom[i]) && Math.abs(q.out[i * 3 + 1] - 1.27) < .025 && Math.abs(q.out[i * 3 + 2] - z) < .02 && q.out[i * 3] > best.x) best = V(q.out[i * 3], q.out[i * 3 + 1], q.out[i * 3 + 2]); return A.bones.UpperChest.worldToLocal(best); }, c = pos(A, 'UpperChest').z;
+    caught = { frames, at: { Left: find(c + .085), Right: find(c - .085) } }; OFF.clear(); for (const [k, v] of off) OFF.set(k, v);
+  }
+  put(A, caught.frames[Math.min(caught.frames.length - 1, Math.max(0, Math.round(g * 30)))].p); return { Left: A.bones.UpperChest.localToWorld(caught.at.Left.clone()), Right: A.bones.UpperChest.localToWorld(caught.at.Right.clone()) };
+}
 /** How far the door can be open with that body before it (radians), and where it touches the floor. */
 export function room(F: Fig, g: number, end: End) { const t = tiltAt(g, end), c = Math.cos(t), s = Math.sin(t); let most = 9; for (const q of F.parts) for (let i = 0; i < q.out.length; i += 3) { const X = q.out[i] - 9.207, Y = q.out[i + 1], x = c * X - s * Y, y = s * X + c * Y, z = q.out[i + 2] - HINGE.z, r = Math.hypot(x, z); if (z < .06 || r > LEAF.long || y < LEAF.low || y > LEAF.high) continue; most = Math.min(most, Math.atan2(z, -x) - Math.asin(LEAF.outer / r)); } return most; }
 /** For looking: the fridge and its door as boxes made of dots. */
@@ -145,8 +174,6 @@ if (import.meta.main) {
   const end = (process.env.END ?? 'saved') as End, from = +(process.env.A ?? 0), to = +(process.env.B ?? 6), every = +(process.env.STEP ?? .2), W = 330, H = 230, cols = +(process.env.COLS ?? 6), view = process.env.VIEW ?? 'side', pics: Uint8Array[] = [];
   const bodies = [run(A, alex, 0, to, end), run(S, sebi, 0, to, end)];
   for (let g = from; g <= to + 1e-6; g += every) { const i = Math.round(g * 30); [A, S].forEach((F, k) => { put(F, bodies[k][i].p); F.settle(); F.skin(); });
-    // How much of who is caught is inside the fridge itself (mm).
-    if (g > FILM.falls) { const t = tiltAt(g, end), c = Math.cos(t), s = Math.sin(t); let deep = 0; for (const q of A.parts) for (let n = 0; n < q.out.length; n += 3) { const X = q.out[n] - 9.207, Y = q.out[n + 1], x = c * X - s * Y, y = s * X + c * Y; deep = Math.max(deep, Math.min(-x, y - .02, 1.75 - y, (y < .63 ? 5.552 : 5.496) - q.out[n + 2], q.out[n + 2] - 4.852)); } console.log(g.toFixed(2), 'in the fridge', (deep * 1000).toFixed(0), 'door free to', (room(A, g, end) * 57.3).toFixed(0), 'is at', (leafAt(g, end) * 57.3).toFixed(0)); }
     // VIEW=x,y,z,tx,ty,tz,fov: any camera of the game's.
     const own = view.split(',').map(Number); if (own.length === 7) { pics.push(draw({ who: 'both', parts: [...A.parts, ...S.parts] } as any, W, H, V(own[0], own[1], own[2]), V(own[3], own[4], own[5]), own[6], { marks: fridgeDots(g, end) })); continue; }
     const m = V(+(process.env.CX ?? 9.6), .8, 5.8), eye = view === 'side' ? V(m.x, 1.3, 11.4) : view === 'top' ? V(m.x, 7, m.z + .01) : view === 'close' ? V(9.35, 1.5, 7.3) : view === 'west' ? V(5.5, 1.6, 7.3) : V(14, 1.6, 7.6);

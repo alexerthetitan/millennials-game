@@ -19,19 +19,19 @@ test('both presses, or one of them, and the fridge goes over on him', () => {
   assert.deepEqual(play([true, true]), { parts: ['meets', 'what', 'push', 'over', 'out'], dead: false, closer: 0 });
   for (const one of [[true, false], [false, true]] as [boolean, boolean][]) { const it = play(one); assert.equal(it.dead, false); assert.equal(it.closer, 1); }
 });
-test('both missed: it takes them along', () => {
+test('both missed: he has them', () => {
   assert.deepEqual(play([false, false]), { parts: ['meets', 'what', 'push', 'under'], dead: true, closer: 2 });
 });
 test('nothing of the fridge tells before a ring how it will go', () => {
   for (let g = 0; g <= FILM.first; g += .02) { assert.ok(Math.abs(tiltAt(g, 'saved') - tiltAt(g, 'missed')) < 1e-5); assert.ok(Math.abs(leafAt(g, 'saved') - leafAt(g, 'missed')) < .005); }
 });
-test('it goes over without a jump, comes to lie, and its door stays out of the floor', () => {
+test('saved: it goes over and lies, its door out of the floor; missed: it stands again; neither jumps', () => {
   for (const end of ['saved', 'missed'] as const) {
     for (let g = 0; g < 8; g += .01) {
       assert.ok(Math.abs(tiltAt(g + .01, end) - tiltAt(g, end)) < .05);
       assert.ok(Math.abs(leafAt(g + .01, end) - leafAt(g, end)) < .025);
-      if (g > LANDS[end]) for (const y of [LEAF.low, LEAF.high]) { const a = leafAt(g, end); assert.ok(toRoom({ x: HINGE.x - Math.cos(a) * LEAF.long, y, z: 0 }, tiltAt(g, end)).y > 0); }
+      if (end === 'saved' && g > LANDS) for (const y of [LEAF.low, LEAF.high]) { const a = leafAt(g, end); assert.ok(toRoom({ x: HINGE.x - Math.cos(a) * LEAF.long, y, z: 0 }, tiltAt(g, end)).y > 0); }
     }
-    assert.ok(Math.abs(tiltAt(8, end) - LIES) < .001); assert.ok(LANDS[end] > GOES[end]);
+    assert.ok(Math.abs(tiltAt(8, end) - (end === 'saved' ? LIES : 0)) < .001); assert.ok(LANDS > GOES);
   }
 });

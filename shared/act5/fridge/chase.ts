@@ -14,6 +14,6 @@ export const FRIDGE_CHASE: ChaseScript = { first: 'meets', caught: 'under', part
   push: { do: 'press', ticks: 1, word: 'push', marks: [[26, 56], [28, 60], [24, 52]], next: 'over', slow: true },
   over: { do: 'watch', ticks: 34, next: 'out' },
   out: { do: 'watch', ticks: 11, next: 'away' },
-  // He lets go: it takes them along.
-  under: { do: 'watch', ticks: 74, next: 'away' },
+  // It stands again, their arms give; he comes round the door and has them by the shirt. Black while he holds them.
+  under: { do: 'watch', ticks: 70, next: 'away' },
 } };

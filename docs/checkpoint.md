@@ -1,5 +1,6 @@
 # Run (2026-12-27): M-169 chase 11, the kitchen and the fridge · SKETCH on its branch, not in main
 Branch card/m-169 (logs/.wt/m-169) from 2e4a3045. Choices: docs/DECISIONS.md, M-169. Vault: Handoff/Task 169. Pictures: logs/m169 in the worktree.
+Round 2 (after the checker's first FAIL): on a miss the fridge stands again and he takes them by the shirt, black; the load on top is hidden while the chase plays; the inside is painted. Filmed (saved v10, missed v11), waits for the checker. Then: Xer, the fridge staying down after a saved run only, the other players, join main.
 Second round (2026-12-27, night): first-second jump gone (the pose has its own hips: `eased` in bodies.ts; shared/players/actor.ts is card/m-131b's, verbatim), hall ends on Alex, sounds (shared/act5/fridge/sounds.ts), fridge drawn empty in the scene. Filmed as v7 with sound and skin check: logs/m169/FOR-CHECKER.md. Waits for the checker. Not built: the fridge staying down after the chase, other players.
 - DONE: the filmed bodies (tools/moves/fridge), the fridge that goes over, cameras, choice and rings (shared/act5/fridge), tests/m169-fridge.test.ts. Nothing in a game begins it (`Room.toFridge`).
 - DONE: filmed on the TV page (v3), npm run check. Films, measurements and known faults: logs/m169/FOR-CHECKER.md.

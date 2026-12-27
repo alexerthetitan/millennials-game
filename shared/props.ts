@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { HZ, ITEMS, NOTEBOOK } from './constants.ts';
 import { DOOR_ROOMS, doors, furniture, roomAt, type RoomId } from './level/apartment.ts';
 import { toRoom } from './act5/fridge/fall.ts';
+import { paintInside } from './act5/fridge/inside.ts';
 import { onCoffeeTable, sweptOff, tableAt } from './act2/stage.ts';
 import { itemModel, loadItems } from './items/models.ts';
 import { containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind, FRIDGE } from './level/items.ts';
@@ -198,7 +199,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
   // A fridge is lit inside (a black void read as a hole, tester M-027); a cardboard box has cardboard walls.
   const fridgeLight = mat(new THREE.MeshBasicMaterial({ color: '#d9e6ec' }));
   /** M-169: the same in its chase, where the picture looks right into it: less of it, or it is a white hole. */
-  const fridgeDim = mat(new THREE.MeshBasicMaterial({ color: '#7f8c92' }));
+  const fridgeDim = mat(new THREE.MeshBasicMaterial({ color: '#767c7a' }));
   const shelfGlass = mat(new THREE.MeshBasicMaterial({ color: '#b7c9d2' }));
   const cardboard = mat(new THREE.MeshStandardMaterial({ color: '#a27c4e', roughness: .9 }));
   const shapes = new Map<string, THREE.BufferGeometry>();
@@ -461,7 +462,9 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     const f = frontPoint(o.c), at = toRoom({ x: f.x, y: o.c.low, z: f.z + .004 }, to?.tilt ?? 0);
     o.root.position.set(at.x, at.y, at.z); o.root.rotation.z = -(to?.tilt ?? 0);
     // (After update(): the door is where the hands are in the same picture.)
+    if (to && !fridgeDim.map) { fridgeDim.map = paintInside(); fridgeDim.needsUpdate = true; }
     o.hole.material = to ? fridgeDim : fridgeLight;
+    for (const shelf of o.hole.children) shelf.visible = !to;
     if (to) for (const part of o.parts) if (part.axis) part.pivot.quaternion.setFromAxisAngle(part.axis, part.angle! * to.open);
   }
   /** `filming`: this page shows the washing machine's film (M-129). */
