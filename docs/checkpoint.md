@@ -1,9 +1,10 @@
-# M-065 · card/m-065 · in progress
+# M-065 · card/m-065 · PARTLY DONE
 - 1. Baked candle and soft halo in Bunica’s existing load and warm-up. Original visuals with `?fx=none`.
 - 2. WebGL streams at the four spouts, room probes and texture preload. WebGPU uses the original streams until step 5.
 - 3. Fill and drain by round tick, black surface while the floor 23 tub is outstanding. See DECISIONS and tests/m065-water.test.ts.
 - 4. Rounded WebGL ice, dial sight-line mask, frost on the dresser and low mist. All disappear together on the last blow.
 - 5. WebGPU kit injects five TSL materials. The apartment loader owns the maps and supplies its existing lit probes. Browser comparisons next.
+- 6. WebGL phone and TV median 16.7 ms before and after in all five views. WebGPU after 16.7 ms on both. WebGPU before timed out at Ready, no retry per Xer. No physical iPhone. Evidence in MAIN/logs/m065/comparison/.
 
 # Run (2026-12-27): M-148 light and shadows · DONE, in local main (27 Dec)
 Branch card/m-148 (logs/.wt/m-148) from c5c7397b. Choices: docs/DECISIONS.md, M-148. Off with `?light=none`, or one by one: `?light=-haze,-torch,-window,-screen`.

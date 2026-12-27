@@ -9,6 +9,8 @@ import type { Snapshot } from '../protocol.ts';
 import { illuminate, lighting, LIGHT } from './light.ts';
 import type { Fx } from './textures.ts';
 
+type WaterState = Pick<Snapshot, 'tick' | 'dark' | 'stairs'>;
+
 const REFLECT = /* glsl */ `
 uniform samplerCube sky; uniform vec3 low, high, eyeAt;
 // The room in the water: where the ray meets its walls, and the torch's circle on them.
@@ -23,6 +25,32 @@ export const mouths: Record<string, [number, number, number, number, number]> = 
   bath2Sink: [5.55, .992, 11.891, .74, .0085],
   bath2Shower: [6.30, .992, 11.936, .09, .01],
 };
+
+// Start with the blockout stream. Only replace it when both the study and its room probe are available.
+export function outlet(id: string, room: RoomId, original: THREE.Mesh<THREE.BufferGeometry, THREE.Material>, security: boolean) {
+  let loaded: ReturnType<typeof runningWater>;
+  return {
+    room, on: false,
+    get mesh(): THREE.Object3D { return loaded?.mesh ?? original; },
+    attach(fx?: Fx) {
+      loaded = fx && runningWater(fx, id, room, security);
+      if (!loaded) return false;
+      loaded.mesh.visible = false;
+      original.parent?.add(loaded.mesh);
+      original.removeFromParent();
+      original.geometry.dispose();
+      original.material.dispose();
+      return true;
+    },
+    update(state: WaterState, on: boolean) { return loaded?.update(state, on) ?? on; },
+    warm(culled?: THREE.Object3D[]) {
+      this.mesh.traverse((part) => {
+        part.visible = true;
+        if (culled && part.frustumCulled) { culled.push(part); part.frustumCulled = false; }
+      });
+    },
+  };
+}
 
 export function runningWater(fx: Fx, id: string, room: RoomId, security: boolean) {
   const sky = fx.probe(room);
@@ -60,7 +88,7 @@ void main() { vec3 v = normalize(cameraPosition - at);
   const group = new THREE.Group();
   group.add(mesh);
   if (bath) group.add(bath.mesh);
-  return { mesh: group, update(state: Snapshot, on: boolean) {
+  return { mesh: group, update(state: WaterState, on: boolean) {
     const wet = bath?.update(state, on) ?? false;
     mesh.visible = on;
     if (on || wet) {
@@ -70,7 +98,6 @@ void main() { vec3 v = normalize(cameraPosition - at);
     return on || wet;
   } };
 }
-
 
 type Water = ReturnType<typeof lighting> & {
   map: { value: THREE.Texture }; sky: { value: THREE.Texture }; size: { value: THREE.Vector2 };
@@ -121,7 +148,7 @@ void main() {
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(box.w, box.d).rotateX(-Math.PI / 2).translate(box.x + box.w / 2, 0, box.z + box.d / 2), material);
   mesh.renderOrder = 2;
   const level = fillLevel();
-  return { mesh, update(state: Snapshot, on: boolean) {
+  return { mesh, update(state: WaterState, on: boolean) {
     const top = state.stairs?.floor === TOP;
     // The existing find still owns the model underneath, its outline and the fire after USE.
     const black = top && !!state.stairs?.odd?.includes('tub');
