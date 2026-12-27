@@ -18,3 +18,6 @@ Sources that must be named, or that limit what may be done with the game. They a
 ## The scare's hit, hammer, ghosts' signal, glitter, rats and roaches (M-141)
 - shared/audio/horror/hit.m4a, sfx/hammerSmash, hammerBlow, ghostPing, ratRun, ratPatter, and the hit in the lost game's film: library previews, for private play only. **License or replace them before the game is published.**
 - sfx/glitter, faceRoach, skitter, bugRustle: made with Magnific.
+
+## Water, ice and candle
+- Baked textures and shader adaptations from [glsl-studies](https://github.com/gokayfem/glsl-studies), © 2026 Gökay Aydoğan, MIT. See [notices and additional credits](shared/fx/textures/NOTICES.md) and [licence](shared/fx/textures/LICENSE-glsl-studies.txt).
