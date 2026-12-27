@@ -7,8 +7,9 @@ import type { GrannyView, Snapshot } from '../protocol.ts';
 import { audio, MIX, sounding } from '../sound.ts';
 
 /** Seconds. The file: `pad` of the loop's end, the loop (`long`), `pad` of its beginning; so no page hears where it joins. `from`: its first
- *  notes are nearly silent. `drift`: out of step with the others by this much, it starts again at the right place. */
-export const SONG = { pad: .5, long: 100, from: 2.5, drift: .12,
+ *  notes are nearly silent. `lost`: only this far from the game's clock (the page slept) does it start again while it is heard; unheard for
+ *  `unheard`, it stops, and comes back at the right place. */
+export const SONG = { pad: .5, long: 100, from: 2.5, lost: 2, unheard: 3,
   /** In the room with her own TV; and while she speaks. */
   living: .7, voice: .45 } as const;
 
@@ -35,9 +36,26 @@ export function songLevel(state: Snapshot, me?: Character): number {
   return at && roomAt(at) === 'living' ? SONG.living : 1;
 }
 
+/** The round's clock runs up to 2 % slower than a page's sound under load (its ticks are timers), and every page counts by it. So the song keeps up
+ *  as a player with a slow hand would: a little slower or faster (at most `most`, a third of a semitone), never with a jump. `slew`: how
+ *  quickly it may change, a second: 3 cents, which no ear follows. */
+const PACE = { most: .03, slew: .0015, pull: .06, learn: .0009, smooth: 1 } as const;
+/** `behind`: seconds the song is behind the clock. Gives how fast to play it. */
+export function createPace() {
+  let rate = 1, steady = 0, mean: number | undefined;
+  return (behind: number, dt: number) => {
+    mean = mean === undefined ? behind : mean + (behind - mean) * (1 - Math.exp(-dt / PACE.smooth));
+    const bound = (v: number, by: number) => Math.max(-by, Math.min(by, v));
+    steady = bound(steady + mean * PACE.learn * dt, PACE.most);
+    return rate += bound(1 + bound(steady + mean * PACE.pull, PACE.most) - rate, PACE.slew * dt);
+  };
+}
+/** From `b` to `a` the short way round the loop. */
+const between = (a: number, b: number) => ((a - b) % SONG.long + SONG.long * 1.5) % SONG.long - SONG.long / 2;
+
 /** `phone`: a player's page, quieter than the TV. `buffer`: the file, once it is there. */
 export function createSong({ phone, buffer }: { phone: boolean; buffer: () => AudioBuffer | undefined }) {
-  let on: { source: AudioBufferSourceNode; gain: GainNode; at: number; from: number } | undefined, level = 0, out: GainNode | undefined, played = false;
+  let on: { source: AudioBufferSourceNode; gain: GainNode; pace: ReturnType<typeof createPace>; /** Where it is, and when that was. */ at: number; when: number } | undefined, level = 0, hushed = 0, out: GainNode | undefined, played = false;
   function stop(seconds: number) {
     if (!on) return;
     const { source, gain } = on, t = audio().context.currentTime;
@@ -49,6 +67,7 @@ export function createSong({ phone, buffer }: { phone: boolean; buffer: () => Au
     /** With every snapshot. `s`: the page's clock. `speaking`: her voice is heard. */
     update(state: Snapshot, me: Character | undefined, s: number, speaking: boolean) {
       const hello = state.stairs?.hello, file = buffer(), want = file ? songLevel(state, me) : 0;
+      if (on && !want && !level && audio().context.currentTime - hushed > SONG.unheard) stop(.05);
       if (!on && !want || !file || hello === undefined || !sounding()) { if (!want) level = 0; return; }
       const { context: ctx, music, out: room } = audio(), t = ctx.currentTime;
       // The TV's page keeps it in an online round, like the music of the acts.
@@ -58,19 +77,24 @@ export function createSong({ phone, buffer }: { phone: boolean; buffer: () => Au
         // The first time at once, after a fright slowly; away quickly when something else begins.
         out.gain.setTargetAtTime(to * (phone ? MIX.hersPhone : MIX.hers), t, to < level ? want ? .12 : atHers(state, me) ? .06 : .5 : level ? .5 : played ? 2 : .6);
         level = to;
+        if (!to) hushed = t;
         played ||= to > 0;
       }
+      const right = songAt(hello, s);
       if (on) {
-        const off = Math.abs((on.from + t - on.at) % SONG.long - songAt(hello, s));
-        if (Math.min(off, SONG.long - off) < SONG.drift) return;
+        const dt = t - on.when;
+        on.at = (on.at + dt * on.source.playbackRate.value) % SONG.long;
+        on.when = t;
+        const behind = between(right, on.at);
+        if (Math.abs(behind) < SONG.lost) { if (dt > 0) on.source.playbackRate.value = on.pace(behind, Math.min(dt, .5)); return; }
         stop(.3);
       }
-      // (It goes on unheard through a chase: afterwards it is where it would have been.)
-      const from = songAt(hello, s), source = new AudioBufferSourceNode(ctx, { buffer: file, loop: true, loopStart: SONG.pad, loopEnd: SONG.pad + SONG.long }), gain = new GainNode(ctx, { gain: 0 });
+      // (After a chase it is where it would have been.)
+      const source = new AudioBufferSourceNode(ctx, { buffer: file, loop: true, loopStart: SONG.pad, loopEnd: SONG.pad + SONG.long }), gain = new GainNode(ctx, { gain: 0 });
       gain.gain.setTargetAtTime(1, t, .08);
       source.connect(gain).connect(out);
-      source.start(0, SONG.pad + from);
-      on = { source, gain, at: t, from };
+      source.start(0, SONG.pad + right);
+      on = { source, gain, pace: createPace(), at: right, when: t };
     },
     /** Off her floor, or out of the round. */
     leave() { stop(1.5); out?.gain.setTargetAtTime(0, audio().context.currentTime, .4); level = 0; played = false; },
