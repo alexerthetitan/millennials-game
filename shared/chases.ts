@@ -78,7 +78,7 @@ export const CHASE = {
 } as const;
 
 /** Where it is played: on the floor of `room`, `side` 1 or -1 the one the camera stands on (`far` metres), for a chase that has no place of its own. */
-export interface Stand { x: number; z: number; yaw: number; room: RoomId; side: 1 | -1; far: number; /** Less floor than it would take: the way off is cut short. */ short?: true }
+export interface Stand { x: number; z: number; yaw: number; room: RoomId; side: 1 | -1; far: number; /** Less floor than it would take: the way off is cut short. */ short?: true; /** No room for the camera to go with them: it only turns after them. */ still?: true }
 export interface ChaseView {
   kind: 'chase';
   id: ChaseId;
@@ -101,6 +101,8 @@ export interface ChaseView {
   /** Their phone is gone, it waits. */
   waits?: true;
   end?: { tick: number; won: boolean };
+  /** The presses of the part before this one: where they had got to when it began. */
+  before?: ChaseView['marks'];
 }
 /** From the chased player's page. `at`: the tick their picture showed. */
 export interface ChaseAct { part: string; at: number; pick?: 0 | 1; hold?: boolean }

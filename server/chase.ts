@@ -11,6 +11,7 @@ export class Chase {
   private at: number;
   private picked?: { way: 0 | 1; tick: number };
   private marks: { at: number; hit?: boolean; said?: number }[] = [];
+  private before: { at: number; hit?: boolean; said?: number }[] = [];
   private held = false;
   private slack = 0;
   private gone = 0;
@@ -39,6 +40,7 @@ export class Chase {
     this.picked = undefined;
     this.slack = 0;
     const it = this.it;
+    this.before = this.marks;
     this.marks = it.do === 'press' ? it.marks[this.nth % it.marks.length].map((t) => ({ at: now + t })) : [];
   }
 
@@ -77,7 +79,7 @@ export class Chase {
       this.at++;
       this.since++;
       if (this.picked) this.picked.tick++;
-      for (const mark of this.marks) { mark.at++; if (mark.said !== undefined) mark.said++; }
+      for (const mark of [...this.before, ...this.marks]) { mark.at++; if (mark.said !== undefined) mark.said++; }
       return false;
     }
     const it = this.it, t = now - this.at, last = this.part === this.script.caught;
@@ -117,6 +119,7 @@ export class Chase {
   view(): ChaseView {
     return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}),
       ...(this.picked ? { picked: this.picked.way } : {}), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
+      ...(this.before.length ? { before: this.before.map((mark) => ({ ...mark })) } : {}),
       ...(this.eased ? { eased: this.eased } : {}), ...(this.held ? { held: true as const } : {}), ...(this.gone ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
   }
 }

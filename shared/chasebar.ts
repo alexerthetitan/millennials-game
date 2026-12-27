@@ -27,7 +27,7 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
     const { do: kind } = partOf(it);
     if (kind !== 'press' && kind !== 'hold') return;
     down = true;
-    if (kind === 'hold') holding = true; else pressed = it.marks?.find((m) => m.hit === undefined)?.at;
+    if (kind === 'hold') holding = true; else { const next = it.marks?.find((m) => m.hit === undefined); if (next && tick >= next.at - CHASE.lead) pressed = next.at; }
     if (send(kind === 'hold' ? { hold: true } : {})) press.knock();
   }
   /** The finger, or the key, is up again. */

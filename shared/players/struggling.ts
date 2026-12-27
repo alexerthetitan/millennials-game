@@ -4,6 +4,8 @@
 // from the pull at the thermostat, M-115a). Worked out by every screen for itself from the snapshot.
 import { TICK_MS, type Character } from '../constants.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
+import { farther } from '../level/struggle.ts';
+import type { ChaseView } from '../chases.ts';
 import type { Catching } from './catching.ts';
 import { PULLED_CLIP, PULLER_CLIP, REEL_CLIP, pullClip, type Catcher, type SlapClip } from './slaps.ts';
 import type { SlapPose } from './slapping.ts';
@@ -47,6 +49,16 @@ const kept = new WeakMap<SlapClip, SlapClip>();
 const once = (clip: SlapClip, by: readonly [number, number]) => { let it = kept.get(clip); if (!it) kept.set(clip, it = laid(by === BRACE ? oneArm(clip) : clip, by)); return it; };
 const REELS = (([x, z]) => [x + BRACE[0], z + BRACE[1]] as const)(turned(...STEP));
 
+/** Where the part before this one left them, for a page that did not see it. */
+function reached(it: ChaseView) {
+  let when = AT[1], brace = 0, far = 1;
+  for (const { hit, said, at } of it.before ?? []) if (hit !== undefined && !(hit && far === 3)) {
+    far = farther(far, hit);
+    const k = smooth((it.at - (said ?? at)) * TICK_MS / 1000 / STEPS);
+    when += (AT[far] - when) * k; brace += (Number(far === 3) - brace) * k;
+  }
+  return { when, brace };
+}
 export function createStruggling(clip: (who: Catcher, name: string) => SlapClip | undefined) {
   let part = '', since = 0, began = 0, last: { when: number; brace: number } | undefined, from = { when: AT[1], brace: 0 }, broke: number | undefined;
   /** When each press was first seen here: a pull begins at its beginning, however late the word of it comes. */
@@ -58,8 +70,8 @@ export function createStruggling(clip: (who: Catcher, name: string) => SlapClip 
     if (!it?.stand || !sebi || !you || !his || !theirs || !tug || !reel) { part = ''; last = broke = undefined; return undefined; }
     // (`at` and `since` go on together while the chase waits for a phone that is away: the same part still.)
     const key = it.part + (it.at - it.since), fresh = part !== key;
-    if (fresh) { part = key; seen.clear(); from = last ?? { when: it.part === 'taken' ? AT[0] : AT[1], brace: 0 }; }
-    if (fresh || began !== it.at) { began = it.at; since = now - (state.tick - it.at) * TICK_MS; }
+    if (fresh) { part = key; seen.clear(); from = last ?? (it.part === 'held' ? { when: AT[1], brace: 0 } : reached(it)); }
+    if (fresh || began !== it.at) { const was = since; began = it.at; since = now - (state.tick - it.at) * TICK_MS; if (!fresh && broke !== undefined) broke += since - was; }
     const t = (now - since) / 1000, effort = state.calm ? .4 : 1;
     let { when, brace } = from;
     if (it.part === 'held') {
@@ -71,13 +83,13 @@ export function createStruggling(clip: (who: Catcher, name: string) => SlapClip 
         if (!seen.has(its)) seen.set(its, t - said < .3 ? Math.max(t, said) : said);
         const start = seen.get(its)!;
         if (mark.hit && far === 3) broke = since + start * 1000;
-        else go(far = mark.hit ? far + 1 : Math.max(0, Math.min(2, far) - 1), start);
+        else go(far = farther(far, mark.hit), start);
       }
     } else if (it.part === 'taken') {
       const end = it.stand.short ? SHORT : OFF, u = Math.max(0, t - .1);
       when = Math.max(when, Math.min(end, when + DRAGS * (u - .15 * (1 - Math.exp(-u / .15)))));
       brace *= 1 - smooth(t / .3);
-    } else broke ??= since;
+    } else broke ??= since + ((it.before?.at(-1)?.said ?? it.at) - it.at) * TICK_MS;
     last = { when, brace };
     // Torn loose, `e` seconds ago: from wherever they were they sit back into it first.
     const e = broke === undefined ? 0 : Math.max(0, (now - broke) / 1000);
