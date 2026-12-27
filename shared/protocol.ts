@@ -3,6 +3,7 @@ import type { FilmStep, FilmView } from './film.ts';
 import type { ThermostatPlace } from './level/red.ts';
 import type { FinaleView } from './finale.ts';
 import type { Frame, MomentView } from './moment.ts';
+import type { VerminView } from './vermin.ts';
 import type { ChaseAct, ChaseView } from './chases.ts';
 import type { Act, Character } from './constants.ts';
 import type { Layout } from './level/layout.ts';
@@ -161,6 +162,8 @@ export interface Snapshot {
   finale?: FinaleView;
   /** M-115a: every screen shows one film camera, and everybody taps. M-128: or one is chased, chooses and presses, and the others watch. */
   moment?: MomentView | ChaseView;
+  /** M-129: the animals before 16 °C. */
+  vermin?: VerminView;
   /** M-009: the room plays without full-screen static (the TV lobby's switch). */
   calm?: boolean;
   /** M-045: this room plays without the scares. No player can choose it (Xer, 2026-12-24); only tests and sims do. */

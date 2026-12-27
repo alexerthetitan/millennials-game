@@ -19,6 +19,7 @@ import { app, avatar, chevron, FACES } from '../shared/lobby.ts';
 import { CHARACTERS, HZ } from '../shared/constants.ts';
 import { connect } from '../shared/connection.ts';
 import { ro, safety } from '../shared/strings.ro.ts';
+import { roundTimeout } from '../shared/pause.ts';
 import { pausePanel } from './pause.ts';
 import { createWarning } from './warning.ts';
 import { playIntro } from './intro.ts';
@@ -111,7 +112,7 @@ connect((socket) => {
   const carol = createSantasFilm(wallBox, { volume: MIX.film, size: 'tv' });
   let letGo: (() => void) | undefined;
   let filming = false;
-  preload('powerCut', 'staticBurst', 'sebiGrowl', 'omenHit', 'omenSlam', 'sebiBreath', 'heartbeat', 'saxTune1', 'saxTune2', 'saxSquawk', 'aria');
+  preload('powerCut', 'staticBurst', 'sebiGrowl', 'omenHit', 'omenSlam', 'sebiBreath', 'heartbeat', 'saxTune1', 'saxTune2', 'saxSquawk', 'aria', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter');
   let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
   const bunica = createGrannySound({ positional: false });
@@ -284,7 +285,7 @@ connect((socket) => {
     if (!film && filming && snatching(state.stairs?.taken, state.tick)) lids.open(wallBox(), snatch.end, !!state.calm || !!state.noScares);
     if (phase !== 'playing') lids.stop();
     filming = film;
-    if (late < 500 && heard && state.tick > heard.tick) for (const cue of cues(heard, state)) sound(cue.name, cue.volume * .6, undefined, cue.from);
+    if (late < 500 && heard && state.tick > heard.tick) for (const cue of cues(heard, state)) cue.wait ? roundTimeout(() => sound(cue.name, cue.volume * .6, undefined, cue.from), cue.wait * 1000) : sound(cue.name, cue.volume * .6, undefined, cue.from);
     heard = state;
     saved.observe(state.cleared);
     if (newWin) saved.record(state.recap?.stars);

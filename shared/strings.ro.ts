@@ -105,7 +105,7 @@ export const controls = {
   livingTvOn: 'Pornește televizorul din sufragerie', livingTvOff: 'Oprește televizorul din sufragerie',
   talk: 'TALK', talkTo: 'Ia-l la vorbă pe Sebi', talkAdita: 'Vorbește cu Adiță',
   throw: 'THROW', throwKey: 'G', throwAria: 'Ține apăsat, uită-te la cineva și dă drumul ca să-i arunci termostatul',
-  pull: 'TAP', push: 'TAP',
+  pull: 'TAP', push: 'TAP', brush: 'TAP',
   hang: 'PLACE', hangUp: 'Pune termostatul la loc pe perete', takeThermostat: 'Ia termostatul',
   redDoor: 'Intră pe ușa roșie', leave: 'Ține apăsat ca să ieși', rummage: 'Caută aici', hitIce: 'Lovește gheața',
   // M-029: the red room takes one living player at a time.

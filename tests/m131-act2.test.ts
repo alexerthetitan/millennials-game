@@ -25,12 +25,15 @@ type Inside = { sessions: Map<string, Session>; round: ThermalRound; dark: strin
   sebi: { spared: Map<string, number>; stunned: number; shaken: boolean; state: string; target?: string | null; pose: Point & { yaw: number }; cycle: string; takeable: boolean; snapshot(): { slip?: object } } };
 const START: Record<Act2Chase, Point> = { race: { x: 6, z: 7 }, redDoor: { x: 3, z: 3.4 } };
 
-function setup(id: Act2Chase, names: Character[] = ['alex', 'rada']) {
+function setup(id: Act2Chase, names: Character[] = ['alex', 'rada'], animals = false) {
   const room = new Room('ACTU');
   names.forEach((c, i) => { room.join('p' + i, 'ACTU'); room.pick('p' + i, c); });
   room.start();
   // Both, whichever of them the game plays now.
   (room as unknown as { act2: Act2 }).act2 = new Act2(['race', 'redDoor']);
+  // Without the small animals (M-129): the rat that runs through the hall would take the minute between two moments.
+  if (animals) (room as unknown as { vermin: { plays: string[] } }).vermin.plays = ['roaches', 'film', 'run'];
+  else for (const kind of ['roaches', 'film', 'run']) (room as unknown as { vermin: { had: Set<string> } }).vermin.had.add(kind);
   const inside = room as unknown as Inside, session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;
   let seq = 0;
   const tick = (n = 1) => { while (n--) { names.forEach((c, i) => { if (session(c).socket) room.input('p' + i, { x: 0, z: 0, yaw: session(c).pose.yaw, seq: ++seq }); }); room.tick(); } };
@@ -110,6 +113,20 @@ test('the second one goes to somebody else, for a minute; alone it is theirs at 
   t.session('alex').pose = { ...freeNear(landmarks.patrol.gaming, []), yaw: 0 };
   enter('rada');
   assert.equal(t.view()?.who, 'rada');
+});
+
+test('the red door goes before the rat that runs through the hall (M-129), and neither comes within a minute of the other', () => {
+  const t = setup('redDoor', ['alex', 'rada'], true), hall = { x: 5.8, z: 5, yaw: Math.PI };
+  (t.room as unknown as { act2: Act2 }).act2 = new Act2();
+  t.inside.round.temperature = 14.6;
+  assert.equal(roomAt(hall), 'hall');
+  for (let n = 0; n < 40; n++) { t.free(); t.tick(); }
+  t.free(); t.session('alex').pose = hall; t.tick();
+  assert.equal(t.view()?.id, 'redDoor');
+  assert.equal(t.room.snapshot().vermin, undefined);
+  t.run({ way: 0 });
+  t.session('alex').pose = hall; t.tick();
+  assert.equal(t.room.snapshot().vermin, undefined);
 });
 
 /** Nobody goes through furniture, a wall or the other, and nobody jumps; seen every tick. */
