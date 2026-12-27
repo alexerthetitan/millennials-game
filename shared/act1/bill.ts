@@ -11,8 +11,12 @@ export const STOOPS = 4, TAKES = 20, TURNS = 32, UPRIGHT = 38;
 export const LETS_GO = 4, FLIGHT = 9;
 /** Ticks after the second at which their hands are on it. */
 export const PATS = 4;
-/** Ticks into `sniffs`: he turns away; they jump up from the hot radiator, or shrug. */
-export const LEAVES = 26, JUMPS = 32;
+/** Ticks into `sniffs`: he turns away; they jump up from the hot radiator, or shrug. Something went wrong before: he looks at it, and then at
+ *  them, for so many ticks longer. */
+const LEAVES = 32, JUMPS = 37;
+export const STARES = 10;
+export const leaves = ({ closer }: Pick<ChaseView, 'closer'>) => LEAVES + (closer ? STARES : 0);
+export const jumps = ({ closer }: Pick<ChaseView, 'closer'>) => JUMPS + (closer ? STARES : 0);
 /** Metres before the radiator's front: their feet, and their hips once they sit; and how far off they throw it over at most. */
 export const SEAT = { feet: .38, hips: .02, throws: .62 };
 export const seatAt = (hot: Lie, off: number) => ({ x: hot.x + Math.sin(hot.yaw) * off, z: hot.z + Math.cos(hot.yaw) * off });
@@ -30,14 +34,14 @@ export function crooked(it: At, tick: number) {
 }
 
 /** Their face, where this chase has one of its own. */
-export function faceIn(it: At & Pick<ChaseView, 'stand'>, tick: number): { mood: Mood; strength?: number } | undefined {
+export function faceIn(it: At & Pick<ChaseView, 'stand' | 'closer'>, tick: number): { mood: Mood; strength?: number } | undefined {
   const t = tick - it.at, sits = it.stand?.chose === 'sit';
   switch (it.part) {
     case 'comes': return t < 16 ? undefined : { mood: 'surprised' };
     case 'pick': case 'cover': return { mood: 'worried' };
     // Hotter and hotter.
     case 'sit': return { mood: 'worried', strength: .8 + .6 * Math.min(1, t / 80) };
-    case 'sniffs': return t < JUMPS ? { mood: 'worried', strength: sits ? 1.4 : .8 } : { mood: sits ? 'pain' : 'amused' };
+    case 'sniffs': return t < jumps(it) ? { mood: 'worried', strength: sits ? 1.4 : .8 } : { mood: sits ? 'pain' : 'amused' };
     case 'caught': return { mood: 'scared' };
   }
 }

@@ -430,8 +430,10 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         turnBone(model, bones.RightLowerArm, -14 * reach, 0, 0);
       }
       model.position.set(0, 0, 0);
-      // Legs toward the walk, chest and head toward the look. M-138: and none of them in one frame. (M-131: a whole-body clip has its own hips.)
-      const walks = isStep(gait), hips = walks ? look.hips * (slap?.whole && slap.eased ? 1 - slap.weight : 1) : 0, yaw = facingNow();
+      // Legs toward the walk, chest and head toward the look. M-138: and none of them in one frame. (M-131, M-130: a whole-body clip has its own hips, also under another one.)
+      let own = 0;
+      for (let it = slap; it; it = it.over) if (it.whole) own = Math.max(own, it.weight);
+      const walks = isStep(gait), hips = walks ? look.hips * (1 - own) : 0, yaw = facingNow();
       model.rotation.y = Math.PI + hips;
       if (slap) {
         model.rotation.y += slap.turn;

@@ -13,9 +13,9 @@ import type { SlapPose } from './slapping.ts';
 
 export const HIS_CLIPS = ['Knock', 'Croon', 'Fume'], THEIR_CLIPS = ['Sing', 'Bathe', 'Flush', 'MxShrug', 'Scared'];
 /** Metres from the leaf's face to his hips: his fists are on it; and singing, his arms free of it. */
-const FISTS = .68, SINGS = .92;
+export const FISTS = .68, SINGS = .92;
 /** Half a leaf. */
-const LEAF = .03;
+export const LEAF = .03;
 /** Seconds into the song at which he joins in, and where in his clip he does. */
 const JOINS = 4, CROONS = 2.4;
 /** Arms open on the first mark, on their way to the hip at the second, the spout at the third (seconds of the clip); and how fast from there on. */
@@ -52,6 +52,8 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
       const join = begun ? smooth((s - LOOP.from) / .25) : 1;
       return [...(join < 1 ? [{ clip: knock, t: LOOP.to - .01, weight, on: at(FISTS), work: FIST }] : []), { clip: knock, t: s, weight: weight * join, on: at(FISTS), work: FIST }];
     };
+    /** Not nearer to the shut door than his arms are long, wherever he walks up and down: for so much of him. */
+    const off = (weight: number): Act => ({ t: 0, weight, on: { x: sebi.x, z: middle.z + side * Math.max(Math.abs(sebi.z - middle.z), LEAF + FISTS), yaw: sebi.yaw } });
     if (part === 'handle') return bang(smooth((t - 1.2) / .35));
     if (part === 'pick') return bang(1);
     // Both hands on the door, his nose at it: he listens.
@@ -59,7 +61,7 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
     if (part === 'dark') {
       // The light goes out under his fists; then up and down before the door.
       const s = t - LIGHT / HZ, hears = smooth((s - .1) / .35);
-      return [...(hears < 1 ? bang(1) : []), ...(hears > 0 ? [listens(Math.max(0, s), hears * (1 - smooth((t - 3.05) / .3)))] : [])];
+      return [off(1), ...(hears < 1 ? bang(1) : []), ...(hears > 0 ? [listens(Math.max(0, s), hears * (1 - smooth((t - 3.05) / .3)))] : [])];
     }
     if (part === 'song') {
       const wrong = missed(it, t), bangs = wrong.map((s) => swell(s, .3, AGAIN.for, .3));
@@ -77,7 +79,7 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
     if (part === 'caught') {
       const open = OPENS / HZ;
       // One more bang, a hand down to the handle, and it flies open. He walks in: only chest and arms are the clip's.
-      return [...bang(1 - smooth((t - .16) / .32)), { clip: fume, top: true, t: Math.max(0, Math.min(1.96, t - open)), weight: smooth((t - open - .05) / .35), on: { x: sebi.x, z: sebi.z, yaw: sebi.yaw },
+      return [off(1 - smooth((t - open + .05) / .3)), ...bang(1 - smooth((t - .16) / .32)), { clip: fume, top: true, t: Math.max(0, Math.min(1.96, t - open)), weight: smooth((t - open - .05) / .35), on: { x: sebi.x, z: sebi.z, yaw: sebi.yaw },
         // (The take hangs its head at first: his eyes are on them.)
         work: { upright: 0, look: { at: [you.x, 1.6, you.z], share: .8 }, hands: {}, holds: {} } },
         // As he comes at them his arm goes up already, as in the slap that follows.

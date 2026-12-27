@@ -238,7 +238,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-128: how a press went; and torn loose.
   if (it?.kind === 'chase') {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
-    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) if (it.part === 'song') { if (!mark.hit) add('songOff', .9, spot); } else if (mark.hit || it.id !== 'slipper' || !throws(it.part)) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
+    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) if (it.part === 'song') { if (!mark.hit) add('songOff', .9, spot); } else if (mark.hit || it.id !== 'slipper' || !throws(it.part) && it.part !== 'cut') add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
     if (it.id === 'bath' && !prior && now.water.length <= before.water.length) add('waterRun', .4, spot);
     if (it.id === 'bath' && !it.waits) {

@@ -8,8 +8,8 @@ type At = Pick<ChaseView, 'part' | 'marks' | 'at'>;
 /** Ticks into `aims`: he bends for it; his hand is at it; he is up again. */
 export const BENDS = 9, GRABS = 36, UP = 58;
 /** Ticks after a mark at which his arm comes down where they stood, and at which the slipper is at their head: a press at its last moment, from
- *  a slow phone, still has them away in time. */
-export const SWAT = 13, REACH = 16;
+ *  a slow phone, still has them away in time. (`SWAT`: no press at all is a miss some 15 ticks after the mark, and it hits them after that.) */
+export const SWAT = 18, REACH = 16;
 /** The same as they run past him: they are gone already. */
 export const GRASP = 8;
 /** Ticks it is in the air to their head, and from there to the floor. */
@@ -25,8 +25,9 @@ export function pair(): { stands: Point; lies: Point } {
 export const throws = (part: string) => part === 'low' || part === 'door';
 /** Ticks into the part at which it is at their head. */
 export const reaches = (it: At) => throws(it.part) && it.marks?.[0] ? it.marks[0].at - it.at + REACH : undefined;
-/** Ticks into the part at which something is heard: it hits them, or the floor. */
+/** Ticks into the part at which something is heard: it hits them (from his hand, too), or the floor. */
 export function heard(it: At): number | undefined {
+  if (it.part === 'cut' && it.marks?.[0]?.hit === false) return it.marks[0].at - it.at + SWAT;
   const at = reaches(it);
   return at === undefined ? undefined : it.marks![0].hit ? at + LANDS : at;
 }

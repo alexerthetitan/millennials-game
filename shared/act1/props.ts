@@ -137,6 +137,7 @@ export function createAct1Props() {
   group.name = 'act1';
   group.add(air.group);
   for (const it of [bill, pile, spread, shoe, other]) { it.visible = false; group.add(it); }
+  shoe.name = 'slipperThrown';
   let where: RoomId | undefined;
   const step = new THREE.Vector3(), skull = new THREE.Vector3(), palm = new THREE.Vector3(), turn = new THREE.Quaternion(), thrown = new THREE.Vector3();
   /** The mark of the last throw, and where it flies to. */

@@ -29,7 +29,7 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     cover: { do: 'press', ticks: 106, word: 'cover', marks: [[48, 78], [52, 82], [46, 74]], next: 'sniffs', lands: 14 },
     // Hot: let go and they jump up.
     sit: { do: 'hold', ticks: 90, word: 'hold', from: 10, next: 'sniffs' },
-    sniffs: { do: 'watch', ticks: 56, next: 'away' },
+    sniffs: { do: 'watch', ticks: 67, next: 'away' },
     // (Over as he reaches them.)
     caught: { do: 'watch', ticks: 14, next: 'away' },
   } },
@@ -38,7 +38,8 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
   slipper: { first: 'aims', caught: 'caught', parts: {
     aims: { do: 'watch', ticks: 36, next: 'pick' },
     pick: { do: 'choose', ticks: 60, ways: [{ word: 'left', to: 'cut', costs: 1 }, { word: 'right', to: 'round' }], silent: 0 },
-    cut: { do: 'press', ticks: 45, word: 'turn', marks: [[24], [28]], next: 'low' },
+    // (Long enough to see it hit them, and what they make of it.)
+    cut: { do: 'press', ticks: 62, word: 'turn', marks: [[24], [28]], next: 'low' },
     low: { do: 'press', ticks: 45, word: 'duck', marks: [[20]], next: 'over', lands: LANDED_ON },
     over: { do: 'watch', ticks: 46, next: 'away' },
     round: { do: 'press', ticks: 58, word: 'run', marks: [[22, 46], [26, 48]], next: 'door' },

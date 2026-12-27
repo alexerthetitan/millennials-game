@@ -53,7 +53,7 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
   }, () => gone, waits);
 
   let last: { x: number; z: number; yaw: number; at: number } | undefined;
-  let vx = 0, vz = 0, turn = 0, back = false, since = 0, fresh = true, jumped = true, posed = 0, held = 0;
+  let vx = 0, vz = 0, turn = 0, back = false, since = 0, fresh = true, jumped = true, posed = 0, held = 0, staged = false;
   return {
     loaded,
     get rig() { return rig; },
@@ -77,6 +77,10 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
         if (jump) jumped = true;
       } else if (!last) { vx = vz = turn = 0; jumped = true; }
       if (at.still) vx = vz = turn = 0;
+      // M-130: put on their mark behind the cut to a scene: the walk they were in, and the step to the mark, are over with the first picture.
+      const played = state.moment?.kind === 'chase' && !!state.moment.stand?.eye && state.moment.who === player.character;
+      if (played && !staged) { vx = vz = turn = 0; jumped = true; }
+      staged = played;
       last = { x: at.x, z: at.z, yaw: at.yaw, at: now };
       since += dt;
       // Nobody drew them last frame: the clips stand still (the time is made up for when they are seen again).

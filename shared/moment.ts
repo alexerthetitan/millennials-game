@@ -8,6 +8,7 @@ import { ANVIL, FINALE, SMITH } from './finale.ts';
 import { RED, roomAt, type RoomId } from './level/apartment.ts';
 import { FILM, type BedView } from './possessed.ts';
 import { struggleEye } from './level/struggle.ts';
+import { heard } from './act1/slipper.ts';
 import { act2, act2Eye } from './act2/stage.ts';
 import { atDoor, type DoorView } from './door.ts';
 import type { Snapshot } from './protocol.ts';
@@ -148,7 +149,11 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'finale' | 'red' | 'sebi
   }
   if (it?.kind === 'door' && it.door) return door(it.door, tick, !!state.calm);
   if (it?.kind === 'chase' && act2(it)) return act2Eye(it, tick, state.players?.find((p) => p.character === it.who));
-  if (it?.kind === 'chase') return struggle(it, tick, jolt([...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said));
+  if (it?.kind === 'chase') {
+    // (The slipper from his hand: when it hits them, not when they were too late.)
+    const hits = it.id === 'slipper' && it.part === 'cut' && it.marks?.[0]?.hit === false ? it.at + heard(it)! : undefined;
+    return struggle(it, tick, jolt(hits ?? [...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said));
+  }
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return blows();
   if (wall && state.red?.bed && (state.red.bed.t >= SITS || state.red.bed.up)) return possessed(state.red.bed);

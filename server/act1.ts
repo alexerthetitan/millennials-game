@@ -2,9 +2,9 @@
 // shared/chases-act1.ts. The Room asks `next` every tick and plays what it gets.
 import type { ChaseView, Frame } from '../shared/chases.ts';
 import { foldedAt, radiatorAt } from '../shared/act1/blanket.ts';
-import { SEAT, seatAt, TURNS } from '../shared/act1/bill.ts';
+import { leaves, SEAT, seatAt, STARES, TURNS } from '../shared/act1/bill.ts';
 import { LIGHT, OPENS, STORM, SWITCH, TAP } from '../shared/act1/bath.ts';
-import { BENDS, LANDED, pair, TOSSES, UP } from '../shared/act1/slipper.ts';
+import { BENDS, LANDED, pair, SWAT, TOSSES, UP } from '../shared/act1/slipper.ts';
 import { ACT1, ACT1_CHASES, type Act1Chase } from '../shared/chases-act1.ts';
 import type { Character } from '../shared/constants.ts';
 import { furniture, heaters, landmarks, roomAt, rooms, taps, type Point, type RoomId } from '../shared/level/apartment.ts';
@@ -94,8 +94,12 @@ function apart(at: Point, door: Point, room: RoomId, closed: string[]): Point {
 }
 /** Metres between the two at least. */
 const ROOM = 1.35;
+/** Metres from him to whoever his slipper meets, at the end of his arm. */
+const HITS = .66;
+/** And how much further from the cooker he stands than they do: his arm with the slipper swings out over that side. */
+const CLEAR = .28;
 /** How near he comes with the bill. */
-const NEAR = 1.25;
+const NEAR = 1.25, /** Not nearer to their back than about this with the bill: an arm's length for the paper. */ STOPS = 1;
 /** The kitchen's radiator is behind the table: nobody gets a blanket over it. Baia 2 has no floor for two and a camera, Baia's is a ladder to the ceiling nobody sits on (and it has a chase of its own), in the hall no camera sees the radiator and him. */
 const REACHED = new Set<RoomId>(heaters.filter((h) => !('reach' in h) && h.room !== 'bath2' && h.room !== 'bath' && h.room !== 'hall').map((h) => h.room));
 const RUN = PACE.run;
@@ -140,10 +144,10 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       comes: [you(0, undefined, 'hot'), { ...he(0, small ? 'door' : 'you', 'you', undefined, NEAR), over: until }],
       pick: [you(6)],
       // To the blanket on the floor, and round with it.
-      cover: [you(0, undefined, 'pile'), you(TURNS, 'over', 'hot'), { ...he(0, small ? 'door' : 'you', 'you', undefined, NEAR), over: long('bill', 'cover') }],
-      sit: [{ ...you(0, 'seat', 'away'), back: true }, { ...he(0, small ? 'door' : 'you', 'you', undefined, NEAR), over: long('bill', 'sit') }],
+      cover: [you(0, undefined, 'pile'), you(TURNS, 'over', 'hot'), { ...he(0, small ? 'door' : 'you', 'you', undefined, NEAR), over: long('bill', 'cover'), least: STOPS }],
+      sit: [{ ...you(0, 'seat', 'away'), back: true }, { ...he(0, small ? 'door' : 'you', 'you', undefined, NEAR), over: long('bill', 'sit'), least: STOPS }],
       // A step nearer, his nose in the air, and off.
-      sniffs: [you(0), { ...he(0, small ? 'door' : 'you', 'you', undefined, 1.1), over: 22 }, he(26, 'far', 'far')],
+      sniffs: [you(0), { ...he(0, small ? 'door' : 'you', 'you', undefined, 1.25), over: 22, least: STOPS }, { ...he(leaves({ closer: 0 }), 'far', 'far'), late: STARES }],
       caught: [caught],
     }, takes: {
       comes: [shot('both', both, { to: nearer(both, .25), ticks: long('bill', 'comes') + long('bill', 'pick') })],
@@ -157,10 +161,10 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     const shut = [...closed], inside = freeNear(doorSide(room).inside, shut), { x, z, w, d } = furniture.find((f) => f.id === 'kitchenTable')!.box;
     const spot = (px: number, pz: number) => reachableNear({ x: px, z: pz }, inside);
     // Along the counter: the far end, before it, the middle, the corner by the fridge; the bay west of the table.
-    const south = z + d + .28, marks = { door: inside, hall: along(freeNear({ x: doorSide(room).hall.x, z: doorSide(room).hall.z }, shut), landmarks.patrol.hall, .3), end: spot(x + w * .6, south), duck: spot(x + w * .25, south), middle: spot(x - .1, south), corner: spot(x - 1.05, south), bay: spot(x - 1.2, z - .1), nearer: spot(x - 1.35, z + .3), shoe: spot(pair().stands.x, pair().stands.z), feint: spot(x + w + .1, south), back: spot(x - 1.5, south), sill: freeNear({ x: 7.75, z: 6.25 }, shut), turn: freeNear({ x: 7.75, z: 6.9 }, shut), flees: freeNear({ x: 7.75, z: 8.5 }, shut) };
+    const south = z + d + .28, marks = { door: inside, hall: along(freeNear({ x: doorSide(room).hall.x, z: doorSide(room).hall.z }, shut), landmarks.patrol.hall, .3), end: spot(x + w * .6, south), duck: spot(x + w * .25, south), middle: spot(x - .1, south), corner: spot(x - 1.05, south - CLEAR), bay: spot(x - 1.2, z - .1), /** (Clear of the open door's leaf, for the arm behind him.) */ nearer: spot(x - 1.05, z + .22), slips: spot(x - 1.05, south), past: spot(x - 1.4, south - .1), shoe: spot(pair().stands.x, pair().stands.z), feint: spot(x + w + .1, south), back: spot(x - 1.5, south - CLEAR), sill: freeNear({ x: 7.75, z: 6.25 }, shut), turn: freeNear({ x: 7.75, z: 6.9 }, shut), flees: freeNear({ x: 7.75, z: 8.5 }, shut) };
     // Where his throw takes him: a long step, to his left (TOSSES in shared/act1/slipper.ts).
     const stepped = (at: Point, to: Point): Point => { const l = from(at, to), fx = (to.x - at.x) / l, fz = (to.z - at.z) / l; return { x: at.x + fx * TOSSES.on + fz * TOSSES.left, z: at.z + fz * TOSSES.on - fx * TOSSES.left }; };
-    const { door, end, duck, middle, corner, bay, sill, turn, flees, back } = marks, all = { room, closed };
+    const { door, end, duck, middle, corner, bay, sill, turn, flees, back } = marks, strikes = along(middle, corner, HITS), all = { room, closed };
     // From behind them, down the way out: their face, the way left and the way right, and he at the end of it with the slipper.
     const both = find({ ...all, who: [end, door], y: 1.5, of: end, near: 1, far: 1.8, wish: { x: end.x + 1.2, z: end.z + .1 }, way: [end], apart: [end, door], see: [dot(end, HEAD, 2), dot(door, HEAD, 2), dot(corner, 1), dot(pair().lies, .05, 2)] });
     // Over the table: the two of them from the side, his arm between them.
@@ -174,19 +178,20 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     // (He may be hidden behind them until they duck.)
     const flight = find({ room: 'hall', closed, who: [], y: 1.4, of: passes, near: 1.4, far: 2.2, wish: { x: 8.2, z: 9.95 }, way: [turn, flees, sill], apart: [passes, sill], see: [dot(passes, .6, 2), dot(passes, 1.6, 2), dot(flees, 1.8, 3), dot(sill, HEAD, 3), dot(sill, CHEST, 2)] });
     const hops = long('slipper', 'aims') + long('slipper', 'pick');
-    return { room, marks: { ...marks, threw: stepped(back, duck), thrown: stepped(sill, flees) }, start: { sebi: 'hall', you: 'end' }, faces: 'away', sights: { out: { x: flees.x + .15, z: flees.z + 3 }, away: { x: end.x + 2, z: end.z }, aside: { x: end.x - .6, z: end.z - 1 } }, parts: {
+    return { room, marks: { ...marks, strikes, threw: stepped(back, duck), thrown: stepped(sill, flees) }, start: { sebi: 'hall', you: 'end' }, faces: 'away', sights: { out: { x: flees.x + .15, z: flees.z + 3 }, away: { x: end.x + 2, z: end.z }, aside: { x: end.x - .6, z: end.z - 1 } }, parts: {
       // He takes it up inside the door, then nearer and nearer. They hear it first, then they look.
       aims: [you(0, undefined, 'away'), { ...he(0, 'shoe'), over: BENDS }],
       pick: [you(4, undefined, 'aside'), { ...he(UP - long('slipper', 'aims'), 'corner'), over: hops - UP + 8 }],
       // Right at him; his arm goes up, and back they go.
-      cut: [you(5, 'middle', 'sebi', RUN), he(0, 'corner', 'you', RUN), { ...you(0, 'duck', 'sebi', 1.6), on: 0, back: true }, { ...he(41, 'back'), back: true }],
+      cut: [you(5, 'middle', 'sebi', RUN), he(0, 'corner', 'you', RUN), { ...you(0, 'duck', 'sebi', 1.6), on: 0, if: 'hit', back: true }, { ...he(SWAT - 8, 'strikes'), ring: 0, over: 7 }, { ...you(SWAT + 1, 'duck', 'sebi', 1.3), ring: 0, if: 'miss', back: true }, { ...he(SWAT + 7, 'back'), ring: 0, back: true }],
       low: [{ ...you(0, 'duck', 'sebi', 1.6), back: true }, { ...he(0, 'back'), back: true }],
       // He has to do without it.
       over: [{ ...he(LANDED - long('slipper', 'low'), 'threw'), back: true, over: 6 }, he(20, 'hall', 'hall')],
       // He falls for it and runs into the bay; behind his back they run, stop short as he turns, and run again.
-      round: [you(0, 'feint', 'sebi', RUN), he(0, 'bay', 'feint', RUN), { ...you(0, 'middle', 'sebi', RUN), on: 0 }, { ...he(12, 'nearer', 'you'), over: 24, on: 0 }, { ...you(0, 'corner', 'door', RUN), on: 1 }],
+      round: [you(0, 'feint', 'sebi', RUN), he(0, 'bay', 'feint', RUN), { ...you(0, 'middle', 'sebi', RUN), on: 0 }, { ...he(12, 'nearer', 'you'), over: 24, on: 0 }, { ...you(0, 'slips', 'door', RUN), on: 1 }],
       // Out into the hall, he after them as far as the door.
-      door: [{ ...you(0, 'flees', 'out'), over: 44 }, he(15, 'sill', 'you', RUN)],
+      // (Round the open leaf's edge, not through it.)
+      door: [{ ...you(0, 'flees', 'out'), over: 44 }, he(13, 'past', 'you', RUN), he(18, 'sill', 'you', RUN)],
       thud: [{ ...he(LANDED + 8 - long('slipper', 'door'), 'thrown'), back: true, over: 6 }, he(20, 'shoe', 'shoe')],
       // (So near already: his fist first, then he.)
       caught: [{ who: 'sebi', at: 2, to: 'you', over: 9, short: .8, look: 'you' }],

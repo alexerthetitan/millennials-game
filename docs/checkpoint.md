@@ -6,7 +6,9 @@ Branch card/m-130 (logs/.wt/m-130), stands on card/m-128 62db1c5. Not pushed. Ch
 - The slipper in filmed movement: built and reviewed (`logs/m130/film.sh cut`, cutmiss, cutcaught, round, roundmiss, roundcaught), not yet seen by a fresh viewer.
 - The bathroom again (Xer, 26 Dec): its door is solid wood in the whole game (`woodDoor`, shared/level/model.ts); hot water, STINGE LUMINA instead of TRAGE APA, opera.
 - The bathroom again is DONE (d5804f7, 75c793c). The bill in filmed movement (`logs/m130/film.sh blanket`, blanketmiss, sit, sitmiss, sitcaught; ROOM=living): built, reviewed (shared/players/billing.ts, shared/act1/bill.ts).
-- NEXT: films of all ways with sound, fresh viewers, clip 20 anew with its note, one FOR-CHECKER.md for slipper and bill. Then delete logs/m130/out. When main joins: its tests/m056-plush.test.ts mends the one that fails by chance here.
+- Main 6259aeea (red door) joined (c1ffff86), M-128's clearance.ts on top (04fbd10d). What falls stays (left.ts). Steam on the wooden door.
+- 27 Dec: the checker's verdicts on bathroom (one shot), slipper and bill: repaired (docs/DECISIONS.md, "repairs after the checker's three verdicts"), measured on the host page. All ways filmed again from a frozen copy.
+- NEXT: look at the films, hand them in scene by scene (bathroom first) with a note each; a short film with Rada, Marica, Klax and the phone; Klax's mouth when M-129 and M-139 are in main. Then delete logs/m130/out.
 
 # Run (2026-12-25): M-131 the chases of act 2 · the RED DOOR is DONE, in local main (27 Dec), Xer's yes on 26 Dec ("ok 19 usa rosie"); the race is in the code but off (ACT2.plays), IN PROGRESS
 Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66) joined. Not pushed. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.

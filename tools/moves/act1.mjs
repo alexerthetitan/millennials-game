@@ -4,7 +4,7 @@
 // (111_17: down to it with the right hand). The slipper: `Lift` (111_17: up from the floor with something in the right hand), `Toss` (111_33:
 // a step and an overhand throw), `Duck` (77_09: down in a crouch, hands up), `DuckRun` (127_37: running, bent low under something).
 // The bill: `Flush` again (all the way to the floor and up), `Spread` (79_30: both arms thrown out before them, twice), `Perch` (13_01: down on a high seat, the
-// hands behind on its edge). He: `Lift` and `Fume`.
+// hands behind on its edge, and up from it again). He: `Lift` and `Fume`.
 // In each the body looks along its front at MIDDLE, the hips over the floor's 0 there. Run it again after pack.mjs.
 // Run: CMU=<folder with the .bvh files> GLTF=<tools/gltf with node_modules> node tools/moves/act1.mjs
 import { join } from 'node:path';
@@ -19,7 +19,7 @@ const takes = {
   Bathe: { of: '02_10', FROM: 4.2, TO: 5.4, MIDDLE: 5.2, fps: 20 },
   Flush: { of: '111_17', FROM: .4, TO: 2.8, MIDDLE: 3.4, fps: 15 },
   Spread: { of: '79_30', FROM: .8, TO: 3.2, MIDDLE: 1, fps: 15 },
-  Perch: { of: '13_01', FROM: 3, TO: 5.4, MIDDLE: 5, fps: 12 },
+  Perch: { of: '13_01', FROM: 3, TO: 8.6, MIDDLE: 5, fps: 12 },
   Lift: { of: '111_17', FROM: .2, TO: 3.2, MIDDLE: 3.4 },
   Toss: { of: '111_33', FROM: 1, TO: 3, MIDDLE: 1.2 },
   Duck: { of: '77_09', FROM: 1.5, TO: 3.66, MIDDLE: 1.5, fps: 15 },

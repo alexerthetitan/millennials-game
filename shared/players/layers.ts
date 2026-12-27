@@ -27,7 +27,9 @@ export function pose(acts: Act[], body: Intent): SlapPose | undefined {
     turn += wrap((act.on ? wrap(act.on.yaw - body.yaw) : 0) - turn) * act.weight;
   }
   for (const act of [...acts].reverse()) if (act.clip && act.weight > .001) out = { clip: act.top ? halved(act.clip) : act.clip, t: act.t, weight: act.weight, x, z, turn, ...(act.top ? {} : { whole: true as const }), ...(act.work ? { work: act.work } : {}), ...(act.mouth ?? out?.mouth ? { mouth: act.mouth ?? out?.mouth } : {}), ...(out ? { over: out } : {}) };
-  return out;
+  // Only moved, no film over them: any clip, at nothing.
+  const none = !out && Math.hypot(x, z) + Math.abs(turn) > .001 && acts.find((act) => act.clip);
+  return none ? { clip: none.clip!, t: none.t, weight: 0, x, z, turn } : out;
 }
 
 /** Seconds since each press that went wrong. */

@@ -1442,6 +1442,15 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Seen in the bathroom's films and mended: steam (a square with a soft picture on it) wiped out the wall's reflections behind the whole square on the TV. What is as good as air says so (`material.userData.air`, shared/gpu/wall.ts) and leaves them alone; nothing else changes. The towel rails and the hall's panel go dark with their room's lamp (shared/heaters.ts). In the dark the camera looks down at the light under the door and his feet in it, no longer at a back without a head; their face comes only after the shadows have left.
 - After a fresh viewer (told nothing; understood all six ways): in the dark a film lights the face a fifth as much as in the light (it looked like a mask; whole game, acts 1 and 2), steam keeps away from their head (it cut through the hair), and Sebi at the door is filmed wider.
 
+## M-130 (2026-12-27): repairs after the checker's three verdicts
+- **The body that turned round in one picture was the scene, not the recording**: whoever had been walking when the film began, or walked to their mark in it, kept the walk's sideways hip turn (up to 90 degrees) on top of the filmed pose until the walk ended. shared/players/rig.ts takes it out by the weight of any whole-body clip, in every scene; shared/players/actor.ts forgets the walk at the cut to a scene with its own camera.
+- **A missed BACK hits**: he steps up to .66 m, the slipper reaches the head, they are thrown back in the same pictures, and the sound comes then (`SWAT`, 18 ticks after the mark: only by then is a press that never came surely a miss). When it is hit he swings through air.
+- **Cues can depend on a press** (server/staging.ts): `if` hit or missed, `ring` counts from the ring, `late` after a miss, `least` never nearer.
+- **SIT ON IT**: the same take (13_01) has a real getting up and sitting down from 7.3 s; each runs to its end before the next. A miss in between does not start it again.
+- **After a miss he looks at the radiator, then at them, half a second longer** (`STARES`), so that a miss does not end like none. Never nearer than a metre to their back.
+- **He goes round the kitchen's open door** and shakes the slipper before him, else the arm of his run goes through the frame.
+- **Hands against doors and walls**: tests/m130-reach.test.ts, with M-128's clearance.ts; and measured on the real host page, every picture (logs/m130/many.sh, read.ts; not in git).
+
 ## M-130 (2026-12-27): what the chases knock about stays there
 - **The blanket and the slippers lie where the scene left them for the rest of the game** (Xer: what has come down stays so). shared/act1/left.ts works it out on the server, tick by tick; the Room keeps it outside of what a checkpoint puts back; `left` in the snapshot, so also for a phone that comes later. A new game is tidy.
 - Not in `closed` as M-145's bookcase: that list says yes or no, these need a place. They lie flat, nobody has to go round them.
