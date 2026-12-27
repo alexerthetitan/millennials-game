@@ -1638,6 +1638,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 ## M-128, the struggle on his shoulder (2026-12-27, sketch, Alex only)
 - He lifts them, carries them off, and each KICK in time throws him off balance; the third in time (one may be missed) and they slide down his front, turn and run. Two misses: he walks off with them. All filmed (CMU 126_06, 137_16, 76_11, 69_36, 143_03) over M-145's carry (`shared/players/shouldered.ts`).
 - It is 7.7 s long, before 5.4: the lift, three kicks and the way down need it.
-- The places are looked for beforehand (`tools/level/shoulder.ts`): searching at the catch held the server up for a second. A body on a shoulder needs 1.35 m by 2.5 m and a camera beside it: living room and Sebi's room have that, kitchen and gaming one place each, hall, baths and Andrei's none. From those the picture goes to the nearest room that has one, and they are back where he caught them afterwards.
+- The places are looked for beforehand (`tools/level/shoulder.ts`): searching at the catch held the server up for a second. Measured over every list of presses, every plan and the wider windows after a return, with feet kept off low furniture too, only the living room has the floor (nine places). Caught anywhere else, the picture goes there, and they are back where he caught them afterwards.
+- At the best of those places something still stands in the way of the last steps of their run (`short`); they end up as far along it as there is floor (`freed`).
+- Only Alex has the clips. For the other three nothing would be drawn on the bodies: `mercy` must stay on until they have theirs.
 - The others are not drawn while it lasts, as in act 2's chases (M-131).
 - The arm staging (`shared/players/struggling.ts`, `shared/level/struggle.ts`) stays only for the bookcase, until M-145 has moved to the shoulder there.

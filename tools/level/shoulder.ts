@@ -3,12 +3,14 @@
 import { writeFileSync } from 'node:fs';
 import type { Stand } from '../../shared/chases.ts';
 import { roomAt, rooms } from '../../shared/level/apartment.ts';
-import { HEAD } from '../../shared/level/clearance.ts';
+import { clearPath, HEAD, within } from '../../shared/level/clearance.ts';
 import { blocked, freeAlong } from '../../shared/level/motion.ts';
 import { EYE_OVER, FAR, fits, NEAR, shoulderEye } from '../../shared/level/shoulder.ts';
-import { within } from '../../shared/level/clearance.ts';
+import { FEET_OFF, LOOSE } from '../../shared/level/shoulderpath.ts';
 
 const SHUT = ['bath', 'bath2', 'sebi', 'gaming', 'andrei', 'living', 'kitchen'], out: Stand[] = [];
+/** Share of their run that something is in the way of: on the picture they go through it. */
+const runsInto = (on: Stand) => { const ways = [...LOOSE.map((p) => clearPath(on, [p], [])), ...FEET_OFF.map((p) => clearPath(on, [p], [], undefined, 0))]; return ways.filter((free) => !free).length / ways.length; };
 for (const room of rooms) {
   const found: { on: Stand; cost: number }[] = [], step = room.id === 'hall' ? .15 : .2;
   for (const a of room.areas) for (let x = a.x + .3; x < a.x + a.w; x += step) for (let z = a.z + .3; z < a.z + a.d; z += step) {
@@ -20,7 +22,7 @@ for (const room of rooms) {
       // With the doors open, and (better) with all of them shut.
       for (const [k, closed] of [SHUT, []].entries()) {
         const on = [{ ...stand, far }, { ...stand, far, still: true as const }, { ...stand, far, short: true as const }, { ...stand, far, short: true as const, still: true as const }].find((it) => fits(it, closed));
-        if (on) { found.push({ on, cost: k * 4 + (on.short ? 2 : 0) + n * .6 + (on.still ? .5 : 0) + (FAR - far) }); break; }
+        if (on) { found.push({ on, cost: k * 4 + (on.short ? 2 + 4 * runsInto(on) : 0) + n * .6 + (on.still ? .5 : 0) + (FAR - far) }); break; }
       }
     }
   }

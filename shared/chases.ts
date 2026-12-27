@@ -56,7 +56,7 @@ export const CHASES: Record<ChaseId, ChaseScript> = {
   // He takes them onto his shoulder and walks off (players/struggling.ts). A few seconds only: it may come several times in a game.
   struggle: { first: 'held', caught: 'taken', parts: {
     held: { do: 'press', ticks: 118, word: 'kick', marks: [[44, 78, 111], [43, 77, 109], [45, 78, 110]], next: 'loose', slow: true },
-    loose: { do: 'watch', ticks: 36, next: 'away' },
+    loose: { do: 'watch', ticks: 42, next: 'away' },
     taken: { do: 'watch', ticks: 28, next: 'away' },
   } },
   // M-115a: he stands over the thermostat with the hammer up. A hand on it gets the hammer; a push at the right moment has him over the chair,

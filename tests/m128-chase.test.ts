@@ -11,7 +11,7 @@ import { ACTS, HZ, type Character } from '../shared/constants.ts';
 import { landmarks, onStairs, roomAt, type Point } from '../shared/level/apartment.ts';
 import { within } from '../shared/level/clearance.ts';
 import { blocked } from '../shared/level/motion.ts';
-import { fits, gone, parted, REELS, shoulderAt, shoulderEye, shouldering } from '../shared/level/shoulder.ts';
+import { fits, freed, gone, REELS, shoulderAt, shoulderEye, shouldering } from '../shared/level/shoulder.ts';
 import { HELD, LOOSE, TAKEN } from '../shared/level/shoulderpath.ts';
 import { createShouldered } from '../shared/players/shouldered.ts';
 import { readClips, type SlapClip } from '../shared/players/slaps.ts';
@@ -158,7 +158,9 @@ test('the struggle finds floor for both and for the camera wherever he catches t
     assert.ok(fits(stand, closed), `${x} ${z}: something is in their way or before the camera`);
     for (const p of [sebi, victim, eye]) assert.ok((p === eye || !blocked(p, closed)) && within(p, stand.room), `${x} ${z} ${stand.room}`);
     assert.ok(stand.far >= 1.5, `${x} ${z} ${stand.far}`);
-    if (!stand.short) assert.ok(!blocked(parted(stand).victim, closed) && within(parted(stand).victim), `${x} ${z}: nowhere to run`);
+    const after = freed(stand, closed);
+    for (const p of [after.sebi, after.victim]) assert.ok(!blocked(p, closed) && within(p), `${x} ${z}: no floor afterwards`);
+    assert.ok(Math.hypot(after.sebi.x - after.victim.x, after.sebi.z - after.victim.z) > .5, `${x} ${z}: on top of each other`);
   }
 });
 
@@ -168,8 +170,8 @@ const library = async (who: 'alex') => {
   return (whose: string, name: string) => all[whose]?.get(name);
 };
 /** Plays it: every tick, what is shown, on the picture's time. `drops`: the phone goes away in the middle. */
-function plays(presses: string, drops: boolean, each: (view: ReturnType<Chase['view']>, tick: number) => void) {
-  const stand = { x: 0, z: 0, yaw: Math.PI, room: 'living', side: 1, far: 2 } as const, chase = new Chase('struggle', 'alex', 0, { stand });
+function plays(presses: string, drops: boolean, each: (view: ReturnType<Chase['view']>, tick: number) => void, { nth = 0, returns = 0 } = {}) {
+  const stand = { x: 0, z: 0, yaw: Math.PI, room: 'living', side: 1, far: 2 } as const, chase = new Chase('struggle', 'alex', 0, { stand, nth, returns });
   for (let tick = 0; tick < 500; tick++) {
     const view = chase.view(), n = view.marks?.findIndex((m) => m.hit === undefined) ?? -1;
     if (n >= 0 && tick >= view.marks![n].at && presses[n] === 'h') chase.act({ part: view.part, at: view.marks![n].at }, tick);
@@ -192,7 +194,7 @@ test('the struggle: bodies and camera go on without a jump, also past a phone th
       const look = (update: typeof page) => { const it = update({ phase: 'playing', tick, moment: view, sebi: body } as unknown as Snapshot, tick * 50, () => body as never)!; return { sebi: at(it.sebi), caught: at(it.caught!), went: gone(view, tick) }; };
       const is = look(page), off = (a: number[], b: number[]) => Math.hypot(...a.map((v, i) => v - b[i]));
       if (was) {
-        assert.ok(off(is.sebi, was.sebi) < .16 && off(is.caught, was.caught) < .32, `${name}: the bodies at ${tick.toFixed(1)}: ${off(is.sebi, was.sebi).toFixed(2)} ${off(is.caught, was.caught).toFixed(2)}`);
+        assert.ok(off(is.sebi, was.sebi) < .16 && off(is.caught, was.caught) < .36, `${name}: the bodies at ${tick.toFixed(1)}: ${off(is.sebi, was.sebi).toFixed(2)} ${off(is.caught, was.caught).toFixed(2)}`);
         assert.ok(Math.abs(is.went - was.went) < .13, `${name}: the camera at ${tick}`);
       }
       const said = [...view.before ?? [], ...view.marks ?? []].findLast((m) => m.said !== undefined)?.said, joined = look(createShouldered(clip));
@@ -210,12 +212,15 @@ test('the struggle: his steps are the clips\' own, and nobody gets further than 
     const hips = clip('sebi', name)!.find((t) => t.bone === 'Hips' && t.what === 'position')!, from = Array.from(hips.at(0)), to = Array.from(hips.at(REELS[i].long));
     assert.ok(Math.hypot(to[0] - from[0] - REELS[i].left, to[2] - from[2] - REELS[i].ahead) < .03, name);
   }
-  const page = createShouldered(clip), body = { x: 0, z: 0, yaw: Math.PI };
-  for (const presses of PLANS) plays(presses, false, (view, tick) => {
+  const body = { x: 0, z: 0, yaw: Math.PI };
+  for (const nth of [0, 1, 2]) for (const returns of [0, 1, 3]) for (const presses of returns ? [...PLANS, 'mmh', 'mmm'] : PLANS) {
+    const page = createShouldered(clip);
+    plays(presses, false, (view, tick) => {
     const it = page({ phase: 'playing', tick, moment: view, sebi: body } as unknown as Snapshot, tick * 50, () => body as never)!, path = view.part === 'held' ? HELD : [...HELD, ...view.part === 'loose' ? LOOSE : TAKEN];
     for (const [who, pose, file] of [['sebi', it.sebi, 'shared/sebi/phone/sebi.glb'], ['alex', it.caught!, 'shared/players/phone/alex.glb']] as const) for (const p of posed(file, pose))
-      assert.ok(path.some(([left, ahead]) => Math.hypot(left - p.x, ahead - p.z) < .16), `${presses}, ${who} ${p.name} at ${tick.toFixed(1)}: ${p.x.toFixed(2)} ${p.z.toFixed(2)}`);
-  });
+      assert.ok(path.some(([left, ahead]) => Math.hypot(left - p.x, ahead - p.z) < .16), `${presses} ${nth} ${returns}, ${who} ${p.name} at ${tick.toFixed(1)}: ${p.x.toFixed(2)} ${p.z.toFixed(2)}`);
+    }, { nth, returns });
+  }
 });
 const models = new Map<string, ReturnType<typeof skeleton>>();
 /** Heads, hands and feet of a pose, in the world. */

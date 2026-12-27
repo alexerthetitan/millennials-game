@@ -6,9 +6,9 @@ import { TICK_MS } from '../constants.ts';
 import { carriedOn, LIFTED } from '../players/carrying.ts';
 import { onStairs, roomAt, type Point } from './apartment.ts';
 import { along, clearPath, HEAD, within } from './clearance.ts';
-import { HELD, LOOSE, TAKEN } from './shoulderpath.ts';
+import { FEET, FEET_OFF, HELD, LOOSE, TAKEN } from './shoulderpath.ts';
 import { PLACES } from './shoulderplaces.ts';
-import { blocked } from './motion.ts';
+import { blocked, freeNear, onCase } from './motion.ts';
 
 /** The second of the lift the scene begins at: he is bending down to them. */
 export const BEGINS = .3;
@@ -84,8 +84,17 @@ export function clear(on: Stand, closed: string[]) {
     return [-.55, 0, .55].every((beside) => { const to = put(on, .2, MIDDLE + went + beside); return Array.from({ length: 16 }, (_, i) => i / 16).every((k) => !blocked({ x: x + (to.x - x) * k, z: z + (to.z - z) * k }, closed, .04, EYE_OVER)); }) && within({ x: tx, z: tz }, on.room);
   });
 }
-/** It fits there, with the doors as they are now. (`short`: less floor: they run off out of the picture.) */
-export const fits = (on: Stand, closed: string[]) => [...Object.values(shouldering(on)), ...on.short ? [] : [parted(on).victim]].every((p) => !blocked(p, closed)) && Object.values(shouldering(on)).every((p) => within(p, on.room)) && clearPath(on, HELD, closed, on.room) && clearPath(on, TAKEN, closed) && (!!on.short || clearPath(on, LOOSE, closed)) && clear(on, closed);
+/** It fits there, with the doors as they are now: heads and hands over low furniture, feet not, and nobody on the fallen bookcase.
+ *  (`short`: less floor: they run off out of the picture.) */
+export const fits = (on: Stand, closed: string[]) => [...Object.values(shouldering(on)), ...on.short ? [] : Object.values(parted(on))].every((p) => !blocked(p, closed)) && Object.values(shouldering(on)).every((p) => within(p, on.room))
+  && clearPath(on, HELD, closed, on.room) && clearPath(on, FEET, closed, undefined, 0) && clearPath(on, TAKEN, closed) && (!!on.short || clearPath(on, LOOSE, closed) && clearPath(on, FEET_OFF, closed, undefined, 0))
+  && along(on, FEET).every((p) => !onCase(p, closed)) && clear(on, closed);
+/** Where they are once the picture is over: as far along their way as there is floor, and he where he got up. */
+export function freed(on: Stand, closed: string[]) {
+  const { sebi, victim } = parted(on), start = put(on, .2, .9), ways = [1, .8, .6, .4, .2, 0].map((k) => ({ x: start.x + (victim.x - start.x) * k, z: start.z + (victim.z - start.z) * k }));
+  const at = ways.find((p) => within(p) && !blocked(p, closed)) ?? freeNear(start, closed);
+  return { sebi: { ...freeNear(sebi, closed), yaw: on.yaw }, victim: { ...at, yaw: on.yaw } };
+}
 /** The nearest of the places that were looked for beforehand (tools/level/shoulder.ts): in their room, else in another one, behind a shut door only if nothing else is left. */
 export function shoulderAt(at: Point, closed: string[]): Stand {
   const near = onStairs(at) ? INSIDE : at, room = roomAt(near), far = (on: Stand) => Math.hypot(on.x - near.x, on.z - near.z) + (on.room === room ? 0 : closed.includes(on.room) ? 40 : 20);

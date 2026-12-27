@@ -17,7 +17,7 @@ import { act2, SCENES } from '../shared/act2/stage.ts';
 import { ACT3 } from '../shared/act3/chases.ts';
 import { Door } from './door.ts';
 import { within } from '../shared/level/clearance.ts';
-import { parted, shoulderAt, shouldering } from '../shared/level/shoulder.ts';
+import { freed, shoulderAt, shouldering } from '../shared/level/shoulder.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
 import { atDoor, DOOR_ID, doorRows, doorYaw } from '../shared/door.ts';
 import { catcher } from '../shared/level/throw.ts';
@@ -1783,10 +1783,11 @@ export class Room {
     this.drawing = 0;
     this.moments.note(now, 'chase');
     if (this.back && player) { player.pose = { ...this.back.theirs }; this.sebi?.stand(this.back.his, this.back.theirs); }
-    else if (it.id === 'struggle' && player && !it.dead && it.stand && !it.stand.short) {
+    else if (it.id === 'struggle' && player && !it.dead && it.stand) {
       // They have run off, as the picture showed.
-      const { sebi, victim } = parted(it.stand);
-      if (!blocked(victim, this.closed)) { player.pose = victim; this.sebi?.stand(sebi, victim); }
+      const { sebi, victim } = freed(it.stand, this.closed);
+      player.pose = victim;
+      this.sebi?.stand(sebi, victim);
     }
     this.back = undefined;
     if (it.id === 'struggle') this.sebi?.struggled(!player || !it.dead);
