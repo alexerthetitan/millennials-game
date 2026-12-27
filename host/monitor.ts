@@ -251,8 +251,10 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     if (!backend) return;
     // Each feed is a third of the screen; the preset scales the internal resolution of all eight.
     const dpr = Math.min(devicePixelRatio, 1, 1920 / innerWidth, 1080 / innerHeight) * quality.scale * share;
-    const width = overlay.width = Math.round(innerWidth * dpr);
-    const height = overlay.height = Math.round(innerHeight * dpr);
+    const width = Math.round(innerWidth * dpr), height = Math.round(innerHeight * dpr);
+    // Setting a canvas's size empties it, the same size too, and the labels are painted again only when something in them changes.
+    if (overlay.width !== width) overlay.width = width;
+    if (overlay.height !== height) overlay.height = height;
     backend.renderer.setSize(width, height, false);
     feeds.forEach(({ slot }, i) => {
       const column = slot % 3;
