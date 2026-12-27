@@ -1727,5 +1727,5 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - One mistake is the fall: DANGER.balcony, `kills`, one step.
 - The players' clip file may be 830 kB now (tests/m067, was 820): Alex's two clips add 29 kB, though kept at 15 and 20 pictures a second. The other three will grow the same way if the chase is built out.
 - Round 2 (the checker's list): the street is Xer's night photo on a dome 18 m round the window, the same behind the pane and the opening; the plain road and lamp pools are gone.
-- Round 2: a part `over` (23 ticks) between climbing out and hanging: CMU 01_11, 34.7 to 35.85 s, the man coming down his frame. So the clip file is 837 kB and the test's limit 850 kB (was 830).
+- Round 2: a part `over` (20 ticks since round 3: longer, and the arms no longer reach the rail) between climbing out and hanging: CMU 01_11, 34.7 to 35.85 s, the man coming down his frame. So the clip file is 837 kB and the test's limit 850 kB (was 830).
 - Round 2: while GRAB waits the swing is worked out (a pendulum about the hand, on the filmed one-hand hang), and the free hand is led down the wall and back by the arm solver: the film has only .4 s of one hand.

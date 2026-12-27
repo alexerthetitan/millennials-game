@@ -63,14 +63,17 @@ export function createOutside(root: THREE.Object3D) {
   }
   // The street across, by night, all around: the windows' photo, laid so that every way a camera here looks there is some of it, and wider
   // than the windows have it. The lens sees 24 m far (client/stage.ts), so it is near; the cameras are close enough to its middle.
-  const sky = new THREE.MeshBasicMaterial({ color: '#000000', fog: false, side: THREE.DoubleSide }), dome = new THREE.BufferGeometry(), at: number[] = [], uv: number[] = [], faces: number[] = [], ACROSS = 48, UP = 28;
+  const sky = new THREE.MeshBasicMaterial({ color: '#000000', fog: false, side: THREE.DoubleSide, vertexColors: true }), dome = new THREE.BufferGeometry(), at: number[] = [], uv: number[] = [], faces: number[] = [], shade: number[] = [], ACROSS = 48, UP = 28;
   for (let j = 0; j <= UP; j++) for (let i = 0; i <= ACROSS; i++) {
     const side = -1.85 + 3.7 * i / ACROSS, up = -1.5 + 2.6 * j / UP;
     at.push(-18 * Math.cos(up) * Math.cos(side), 18 * Math.sin(up), 18 * Math.cos(up) * Math.sin(side));
     uv.push(.85 - .4 * side, up < 0 ? .37 * Math.exp(up * 1.6) : 1 - .63 * Math.exp(-up * 1.4));
+    // Dark further down: the lamp's orange on the ground, drawn out there, looked like fire.
+    const dim = up < -.25 ? 1 - .82 * Math.min(1, (-.25 - up) / .4) : 1;
+    shade.push(dim, dim, dim);
     if (i < ACROSS && j < UP) { const k = j * (ACROSS + 1) + i; faces.push(k, k + 1, k + ACROSS + 1, k + 1, k + ACROSS + 2, k + ACROSS + 1); }
   }
-  dome.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); dome.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); dome.setIndex(faces); dome.computeVertexNormals();
+  dome.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); dome.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); dome.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3)); dome.setIndex(faces); dome.computeVertexNormals();
   const night = new THREE.Mesh(dome, sky);
   night.position.set(-.4, 1.5, 1.4); house.add(night); made.push(sky, dome);
   let gone = false;

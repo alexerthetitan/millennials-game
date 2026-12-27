@@ -1,8 +1,10 @@
-# Run (2026-12-27): M-164 chase 7, the balcony · SKETCH, round 2 filmed, with the checker
+# Run (2026-12-27): M-164 chase 7, the balcony · SKETCH, round 3 filmed, with the checker
 Branch card/m-164 (logs/.wt/m-164) from 2e4a3045, with card/m-128's slow motion and light rule picked in. Choices: docs/DECISIONS.md, M-164.
 - DONE: data, stage, bodies, window and house wall (shared/balcony), clips for Alex (tools/moves/balcony.mjs). Nothing in the game starts it.
 - DONE: filmed (logs/m164/run.sh, sketch.sh), measured, logs/m164/FOR-CHECKER.md.
 - DONE: round 1 was a FAIL (../m-135/logs/check/m-164-1.md); its five points repaired, filmed again (run f), FOR-CHECKER.md is for round 2.
+- DONE: round 2 was a FAIL (m-164-2.md there), four points repaired, filmed again (run h), FOR-CHECKER.md is for round 3.
+- BEFORE THE FINAL, not now: join main b3bc3f67 (lights, shared/level/model.ts).
 - NEXT: the checker's and the coordinator's answer, then Xer's. Nothing else before that.
 
 # Run (2026-12-27): M-162 two small signs in act 1 · DONE, in local main (27 Dec), with Xer's ok to the scratches
