@@ -1634,6 +1634,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **Whoever stands by** sees a rat of its own size come out and drop: the large one is only for the lens and the eyes it jumps at (seen from beside it was as big as a dog).
 - **Sound:** `ratSting`, sharp, at the picture of the leap. It is the one exception to "nothing high-pitched", Xer's own wish for this scare. No louder at its peak than the red room's `hit`. Its thin ringing tones (3.1 and 9.3 kHz) are filtered out, the first 12 ms, its attack, are as they were. A second take, lower (M-141's), is there for Xer to choose; a swap is one file.
 - **The red door (M-131) goes before the animals** when both could begin in the same tick (both from 13 °C, both in the hall); each still keeps its minute from the other. The first knock behind the red door holds only the animals back, or it would put M-131's scene off.
+- **No player says a word** from the moment the machine is opened to 4 s after the film (Xer, 2026-12-27: "it kills the mood"). What was heard after the leap was no line of the scene but the game's general one for standing still in the cold, picked at random. A cry at an ear pull is still heard; Sebi's own lines are untouched.
+- **The rat that runs through the hall is off** (`VERMIN.plays`, 2026-12-27) until Xer has seen it and said yes; the cockroaches and the washing machine are on.
 - **The machine is taken** while somebody has an arm in it: nobody else can shut it or take what lies in it (`busy`, shared/level/motion.ts).
 
 ## M-147 (2026-12-27)

@@ -1681,6 +1681,7 @@ export class Room {
         ...(s.character === frozen ? { held: sebi.lecture ? 'lecture' as const : sebi.slapping ? 'slap' as const : 'ear' as const } : {}), ...(he.grab?.who === s.character ? { atOnce: true } : {}) })),
       ...(he.away ? {} : { sebi: { x: he.x, z: he.z, hunting: sebi.hunting, easy: sebi.easy, chasing: sebi.chasing, heading: he.heading } }),
       talking: sebi.talking || !!this.climb?.adita.view(now)?.line,
+      quiet: this.vermin.silent(now),
       hush: this.atLift || this.scares.brewing || sebi.staring || sebi.aloft || !!this.climb && standStill(this.climb.lift, now),
     });
     if (this.chatter.cried === now) sebi.cryOut();

@@ -24,6 +24,8 @@ function setup(characters = ['alex', 'rada']) {
   const room = new Room('VERM');
   characters.forEach((c, i) => { room.join('p' + i, 'VERM'); room.pick('p' + i, c); });
   room.start();
+  // All of them, whichever the game plays now.
+  (room as unknown as { vermin: { plays: string[] } }).vermin.plays = ['roaches', 'film', 'run'];
   const inside = room as unknown as Inside, session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;
   let seq = 0;
   const tick = (n = 1, x = 0) => { while (n--) { characters.forEach((c, i) => { if (session(c).socket) room.input('p' + i, { x, z: 0, yaw: session(c).pose.yaw, seq: ++seq }); }); room.tick(); } };
@@ -101,6 +103,31 @@ test('the washing machine: a film on the TV alone; whoever opened it is held the
   const { x } = t.session('rada').pose;
   t.tick(5, 1);
   assert.notEqual(t.session('rada').pose.x, x, 'and they walk again');
+});
+
+test('the rat through the hall is off until Xer has said yes; the cockroaches and the washing machine are on', () => {
+  const t = setup(), { vermin } = t.room as unknown as { vermin: { plays: readonly string[] } };
+  vermin.plays = VERMIN.plays;
+  assert.deepEqual(VERMIN.plays, ['roaches', 'film']);
+  t.inside.round.temperature = VERMIN.runAnyway;
+  t.session('alex').pose = { x: 6, z: 5.8, yaw: 0 };
+  assert.equal(roomAt(t.session('alex').pose), 'hall');
+  t.tick(10);
+  assert.equal(t.at().vermin, undefined);
+  vermin.plays = ['run'];
+  t.tick(2);
+  assert.ok(t.at().vermin?.run);
+});
+
+test('nobody says a word at the washing machine, nor in the seconds after it', () => {
+  const t = setup(), { chatter } = t.room, moments = ['cold', 'scared', 'works', 'fails', 'T1', 'T2', 'T4', 'T5'] as const, said = () => chatter.log.length;
+  const anything = () => { for (const who of ['alex', 'rada'] as const) for (const moment of moments) chatter.note(moment, t.at().tick, { who, wait: 2 }); };
+  t.open('rada', VERMIN.washer);
+  const since = t.at().vermin!.film!.since, before = said();
+  while (t.at().tick < since + VERMIN.filmTicks + VERMIN.silentTicks - 1) { anything(); t.tick(); assert.equal(said(), before, `${(t.at().tick - since) / HZ} s`); assert.equal(t.at().chats, undefined); }
+  // And then they may again.
+  for (let i = 0; i < HZ && said() === before; i++) { anything(); t.tick(); }
+  assert.ok(said() > before);
 });
 
 test('its camera does not tremble: it glides, and jolts once as the rat lands on it', () => {

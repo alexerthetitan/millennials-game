@@ -32,7 +32,8 @@ function setup(id: Act2Chase, names: Character[] = ['alex', 'rada'], animals = f
   // Both, whichever of them the game plays now.
   (room as unknown as { act2: Act2 }).act2 = new Act2(['race', 'redDoor']);
   // Without the small animals (M-129): the rat that runs through the hall would take the minute between two moments.
-  if (!animals) for (const kind of ['roaches', 'film', 'run']) (room as unknown as { vermin: { had: Set<string> } }).vermin.had.add(kind);
+  if (animals) (room as unknown as { vermin: { plays: string[] } }).vermin.plays = ['roaches', 'film', 'run'];
+  else for (const kind of ['roaches', 'film', 'run']) (room as unknown as { vermin: { had: Set<string> } }).vermin.had.add(kind);
   const inside = room as unknown as Inside, session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;
   let seq = 0;
   const tick = (n = 1) => { while (n--) { names.forEach((c, i) => { if (session(c).socket) room.input('p' + i, { x: 0, z: 0, yaw: session(c).pose.yaw, seq: ++seq }); }); room.tick(); } };

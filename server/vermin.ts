@@ -47,10 +47,13 @@ export class Vermin {
   twice = false;
   film?: { who: Character; since: number };
   private run?: { since: number };
-  constructor(before?: Vermin) { this.had = new Set(before?.had); }
+  private silence = -Infinity;
+  /** Which of them come: the tests ask for all. */
+  plays: readonly Kind[];
+  constructor(before?: Vermin) { this.had = new Set(before?.had); this.plays = before?.plays ?? VERMIN.plays; }
 
   private may(kind: Kind, { now, temperature, act, moments, calm }: VerminWorld) {
-    return !this.had.has(kind) && act < 3 && temperature < ACTS.horror && calm && !this.brush && !this.film && !this.run && moments.free(now);
+    return this.plays.includes(kind) && !this.had.has(kind) && act < 3 && temperature < ACTS.horror && calm && !this.brush && !this.film && !this.run && moments.free(now);
   }
   private begin(kind: Kind, { now, moments }: VerminWorld) { this.had.add(kind); moments.note(now, 'vermin'); }
 
@@ -64,6 +67,7 @@ export class Vermin {
     if (id === VERMIN.washer && this.may('film', world)) {
       this.begin('film', world);
       this.film = { who, since: world.now };
+      this.silence = world.now + VERMIN.filmTicks + VERMIN.silentTicks;
       return 'film';
     }
     return undefined;
@@ -78,6 +82,9 @@ export class Vermin {
 
   /** Their hands are full: with the cockroaches, or in the washing machine. */
   holds(who: Character | null | undefined) { return !!who && (this.brush?.who === who || this.film?.who === who); }
+
+  /** The washing machine's film and the seconds after it: the players keep quiet. */
+  silent(now: number) { return now < this.silence; }
 
   /** Every tick. */
   tick(world: VerminWorld) {

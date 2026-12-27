@@ -9,6 +9,8 @@ import type { MomentView, Shot } from './moment.ts';
 export const VERMIN = {
   /** What brings them: these two pieces, opened, and this many degrees with somebody in the hall who looks along its way;
    *  from `runAnyway` on it no longer waits for a look. */
+  /** Which of them the game plays: one that waits for Xer's yes is left out here (now: 'run', the rat through the hall). */
+  plays: ['roaches', 'film'] as readonly ('roaches' | 'film' | 'run')[],
   drawer: 'kitchenCounter', washer: 'washingMachine', runFrom: 13, runAnyway: 14.5,
   /** The washing machine: the TV's film, and as long they are at it. */
   filmTicks: Math.round(11.45 * HZ),
@@ -24,6 +26,8 @@ export const VERMIN = {
   turnFrom: .6, turnTo: 1.6, returnFrom: 1, returnTo: 2.2,
   /** Sebi leaves whoever brushes alone this much longer. */
   spareTicks: 5 * HZ,
+  /** No player says anything from the film's beginning to this long after its end (Xer: "it kills the mood"). */
+  silentTicks: 4 * HZ,
   /** How long the running rat is on its way at most. */
   runTicks: 4 * HZ,
 } as const;
