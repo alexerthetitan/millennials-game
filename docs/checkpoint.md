@@ -839,3 +839,4 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - Frame time, emulated phone, a choice up: 3.70 ms with blur, 3.55 without, 3.55 with nothing. No real phone yet.
 - Bots, 6 rounds each with 1, 2, 4 players: none lost. (Nothing on the server changed.)
 - Not in main, not pushed.
+- 27 Dec, struggle on his shoulder: SKETCH in the game with Alex (clips, bodies, camera, places, tests), check green. Next: checker (M-135), then Xer; the other three need M-145's clips. mercy stays on; not in main.

@@ -1634,3 +1634,10 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - In act 3 the measured light of a spot is not what bodies are lit by, so there the room's switch decides (dark: all of it, lit: none).
 - A ghost's phone shows a filmed scene with the TV's light, without the glow it has for walking about in the dark.
 - Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
+
+## M-128, the struggle on his shoulder (2026-12-27, sketch, Alex only)
+- He lifts them, carries them off, and each KICK in time throws him off balance; the third in time (one may be missed) and they slide down his front, turn and run. Two misses: he walks off with them. All filmed (CMU 126_06, 137_16, 76_11, 69_36, 143_03) over M-145's carry (`shared/players/shouldered.ts`).
+- It is 7.7 s long, before 5.4: the lift, three kicks and the way down need it.
+- The places are looked for beforehand (`tools/level/shoulder.ts`): searching at the catch held the server up for a second. A body on a shoulder needs 1.35 m by 2.5 m and a camera beside it: living room and Sebi's room have that, kitchen and gaming one place each, hall, baths and Andrei's none. From those the picture goes to the nearest room that has one, and they are back where he caught them afterwards.
+- The others are not drawn while it lasts, as in act 2's chases (M-131).
+- The arm staging (`shared/players/struggling.ts`, `shared/level/struggle.ts`) stays only for the bookcase, until M-145 has moved to the shoulder there.

@@ -17,7 +17,7 @@ import { act2, SCENES } from '../shared/act2/stage.ts';
 import { ACT3 } from '../shared/act3/chases.ts';
 import { Door } from './door.ts';
 import { within } from '../shared/level/clearance.ts';
-import { struggleAt, struggling } from '../shared/level/struggle.ts';
+import { parted, shoulderAt, shouldering } from '../shared/level/shoulder.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
 import { atDoor, DOOR_ID, doorRows, doorYaw } from '../shared/door.ts';
 import { catcher } from '../shared/level/throw.ts';
@@ -1783,6 +1783,11 @@ export class Room {
     this.drawing = 0;
     this.moments.note(now, 'chase');
     if (this.back && player) { player.pose = { ...this.back.theirs }; this.sebi?.stand(this.back.his, this.back.theirs); }
+    else if (it.id === 'struggle' && player && !it.dead && it.stand && !it.stand.short) {
+      // They have run off, as the picture showed.
+      const { sebi, victim } = parted(it.stand);
+      if (!blocked(victim, this.closed)) { player.pose = victim; this.sebi?.stand(sebi, victim); }
+    }
     this.back = undefined;
     if (it.id === 'struggle') this.sebi?.struggled(!player || !it.dead);
     else if (act2(it)) this.act2Ends(it, player);
@@ -1872,11 +1877,11 @@ export class Room {
   private struggle(who: Character) {
     const player = [...this.sessions.values()].find((s) => s.character === who);
     if (!player || !this.sebi || !this.mayChase(player)) return false;
-    const stand = struggleAt(player.pose, this.closed), was = { his: { ...this.sebi.snapshot() }, theirs: { ...player.pose } };
+    const stand = shoulderAt(player.pose, this.closed), was = { his: { ...this.sebi.snapshot() }, theirs: { ...player.pose } };
     if (!this.chase('struggle', player, stand)) return false;
     // What they carry falls where they were caught.
     if (player.carrying === 'thermostat') this.letFall(player);
-    const { sebi, victim } = struggling(stand);
+    const { sebi, victim } = shouldering(stand);
     player.pose = { ...victim };
     this.sebi.stand(sebi, victim);
     // Only the picture is in the next room: afterwards they are where he caught them.

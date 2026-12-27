@@ -37,7 +37,7 @@ function warped(it: ChaseView, tick: number): { it: ChaseView; tick: number; lag
   const first = it.lost ?? 0, before = it.before ?? [], asks = asked(it.asks), marks = [...before, ...asks, ...it.marks ?? [], ...stretch(CHASES[it.id].parts[it.part], it.at)];
   if (!first && !marks.some((mark) => mark.slow)) return undefined;
   const lag = (t: number) => first + (t > it.at ? lostIn(marks, it.at, t) : -lostIn([...before, ...asks], t, it.at)), film = (t: number) => t - lag(t);
-  const on = (list: Marks) => list.map((mark) => ({ ...mark, at: film(mark.at), ...mark.said === undefined ? {} : { said: film(mark.said) } }));
+  const on = (list: Marks) => list.map((mark) => ({ ...mark, at: film(mark.at), from: film(mark.at - CHASE.lead), ...mark.said === undefined ? {} : { said: film(mark.said) } }));
   return { tick: film(tick), lag: lag(tick), rate: 1 - (1 - SLOW.rate) * slowness(marks, tick),
     it: { ...it, at: film(it.at), ...it.marks ? { marks: on(it.marks) } : {}, ...it.before ? { before: on(before) } : {}, asks: undefined, ...it.end ? { end: { ...it.end, tick: film(it.end.tick) } } : {} } };
 }
