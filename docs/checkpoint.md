@@ -1,3 +1,10 @@
+# Run (2026-12-27): M-141 the sound sweep · DONE, in local main (27 Dec), with the sounds Xer chose
+Branch card/m-141 (logs/.wt/m-141). Choices and limits: docs/DECISIONS.md, M-141. Report: vault Codex/Reports, M-141.
+- DONE: the sweep; Xer's answer to clip 22: 1, 3, 9 keep the new sound, 4, 5, 6, 8, 11 are the old ones again.
+- DONE (27 Dec): Xer's picks from clip 25 are in (tools/sound/chosen.py), main c948f5a4 joined.
+- DONE: main 1918a99f joined (M-129, M-146); ratSting is a named exception; M-129's roaches and rat play the chosen recordings.
+- After any join: `node tools/sound/shrill.ts`, then `npm run check`.
+
 # Run (2026-12-26): M-146 air and a real torch · DONE, in local main (27 Dec), Xer's yes to both on 27 Dec ("da, top")
 Branch card/m-146 (logs/.wt/m-146) from 87286ed. Off with `?air=0`. Vault: Handoff/Task 146, "Plan - Techniques in the game 2026-12-26".
 - DONE: the torch's form and its lag (shared/level/look.ts, shared/gpu/torch.ts, model.ts, person.ts, granny/light.ts), dust (shared/dust.ts); its own commit, window light (shared/shafts.ts, shared/gpu/air.ts, wall.ts). Main 61bb1ea joined. Off with `?air=0`. `npm run check` passes.
