@@ -48,6 +48,8 @@ import { createRugLight } from './act2/rug.ts';
 import { createStruggling } from './players/struggling.ts';
 import { createDoorBodies } from './act2/bodies.ts';
 import { createRaceBodies } from './act2/racing.ts';
+import { createBalconyBodies } from './balcony/bodies.ts';
+import { createOutside } from './balcony/outside.ts';
 import { act2, clothAt, COFFEE_TABLE, goesIn, hisEyes, seenHiding, tableAt } from './act2/stage.ts';
 import { shotOf, type Shot } from './moment.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
@@ -192,7 +194,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const feelings = createFeelings();
   // M-061: and Sebi's, once useCatches() was called.
   let noCatch: (() => void) | undefined;
-  const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), aside = createAside(), earWalk = createEarWalk(catchClips.clip), earHold = createEarHold(catchClips.clip), wrestling = createWrestling(catchClips.clip), struggling = createStruggling(catchClips.clip), doorBodies = createDoorBodies(catchClips.clip), raceBodies = createRaceBodies(catchClips.clip);
+  const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), aside = createAside(), earWalk = createEarWalk(catchClips.clip), earHold = createEarHold(catchClips.clip), wrestling = createWrestling(catchClips.clip), struggling = createStruggling(catchClips.clip), doorBodies = createDoorBodies(catchClips.clip), raceBodies = createRaceBodies(catchClips.clip), balconyBodies = createBalconyBodies(catchClips.clip);
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
   const hammering = createHammering(), saxing = createSaxing(), handlamps = createHandlamps(CHARACTERS);
   let enlist: ((who: Character) => void) | undefined;
@@ -414,7 +416,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   if (dust) scene.add(dust.mesh);
   if (import.meta.env?.DEV) hooks.push(hook('__air', (on: boolean) => { AIR.value = on ? 1 : 0; }));
   // M-074: the doors of the hiding places, and what is close around the own phone's eye in one.
-  let wardrobes: Wardrobes | undefined, curtains: Curtains | undefined, airing: Windows | undefined, den: { id?: string; calm?: boolean; shut?: boolean } | undefined;
+  let wardrobes: Wardrobes | undefined, curtains: Curtains | undefined, airing: Windows | undefined, beyond: ReturnType<typeof createOutside>, den: { id?: string; calm?: boolean; shut?: boolean } | undefined;
   const headAt = new THREE.Vector3();
   let covers: Covers | undefined, inside: string | undefined;
   // M-027 step 6: the TVs in the flat play a muted loop while on and in view.
@@ -535,6 +537,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     wardrobes = createWardrobes(loaded.root);
     curtains = createCurtains(loaded.root);
     airing = createWindows(loaded.root);
+    beyond = createOutside(loaded.root);
     for (const { room } of airing.list) {
       const key = `window:${room}`, shape = airing.shape(room);
       if (shape) { loaded.shapes.get(key)?.dispose(); loaded.shapes.set(key, shape); }
@@ -713,12 +716,13 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-072: by the ear, and whatever led to it over that until it has faded.
     filmed = security && !!shotOf(state, state.tick, true);
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
-    const wrestle = wrestling(state, roundNow(), drawnAt), struggle = struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
+    const wrestle = wrestling(state, roundNow(), drawnAt), struggle = struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt) ?? balconyBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
     // M-140: past an open leaf he keeps to one side.
     const off = sebi && !sebi.ceiling && !onStairs(sebi) ? aside(sebi, state.closed, roundNow()) : undefined, share = off ? freeOf(had) : 0;
     const grips = me && !security && !spectator ? earHold.update(state, roundNow(), me, eyePose, attack, led, off && { x: off.x * share, z: off.z * share }, () => lobe) : undefined;
     const leads = me && !security && !spectator ? earHold.lower(state, roundNow(), me, eyePose, led, () => lobe) : led;
     const smack = struggle ?? grips ?? (attack && leads ? after(leads, attack) : attack ?? leads ?? wrestle);
+    beyond?.update(state, balconyBodies.t(roundNow()));
     // After the bodies: he has the cloth in his hand.
     curtains?.update(state, roundNow(), den?.id, chase && clothAt(chase, doorBodies.tearing()), state.closed.includes(CURTAIN_TORN));
     const struck = shotOf(state, state.tick, security)?.key.startsWith('hammer');
@@ -877,6 +881,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     props.group.traverse((o) => { o.visible = true; });
     wardrobes?.prepare();
     airing?.prepare();
+    beyond?.prepare();
     covers?.prepare();
     // M-043: with the real and the wrong look of every object.
     if (red) { red.holder.traverse((node) => { node.visible = true; }); red.thermostat.visible = red.wreck.visible = true; }
@@ -972,6 +977,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     outside(scene.background as THREE.Color, horror);
     if (last) update(last);
     stairs?.rest();
+    beyond?.rest();
     prepared = true;
   }
   /** `eye`: nobody who stands right in front of it is in its picture (M-052). `fine`: the wall's best picture (M-056): its torch casts. */
@@ -1375,6 +1381,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     washer?.dispose();
     curtains?.dispose();
     airing?.dispose();
+    beyond?.dispose();
     for (const { free } of mirrors) free();
     TORCH.value = AFTERGLOW.value = BEAM.count.value = 0;
     dropShades();

@@ -50,6 +50,7 @@ export class Act2 {
 
   private ready(id: Act2Chase, flat: Flat) {
     // The light is one of the two ways, and he must come from somewhere else.
+    if (id === 'balcony') return false;
     if (id === 'race') return !flat.dark.includes('living') && !flat.barred.includes('living') && roomAt(flat.sebi) !== 'living';
     return !flat.barred.includes('sebi') && roomAt(flat.sebi) !== 'sebi' && !flat.full('sebiBed') && !flat.full('sebiCurtain');
   }
@@ -89,7 +90,8 @@ export class Act2 {
       this.lead = 0;
       this.closer = it.closer;
       this.heard = undefined;
-      this.to = it.end && !it.end.won ? FOUND[it.part] ? { ...reaching(him, FOUND[it.part], FOUND[it.part].far), look: FOUND[it.part].look } : it.part === 'taken' ? reaching(him, you, GRABS, you.z < 4.6 && him.z > INSIDE.z + .05 ? INSIDE : undefined) : reaching(him, you) : past(part.him, him);
+      // (M-164: on the balcony he only looks after them.)
+      this.to = it.end && !it.end.won && id !== 'balcony' ? FOUND[it.part] ? { ...reaching(him, FOUND[it.part], FOUND[it.part].far), look: FOUND[it.part].look } : it.part === 'taken' ? reaching(him, you, GRABS, you.z < 4.6 && him.z > INSIDE.z + .05 ? INSIDE : undefined) : reaching(him, you) : past(part.him, him);
     }
     const t = (now - it.at) / HZ, mine = step(this.from.you, you, it.part === 'taken' ? { look: him } : part.you, t);
     if (it.closer > this.closer) { this.closer = it.closer; this.heard = now; }

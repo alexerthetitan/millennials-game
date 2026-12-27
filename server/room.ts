@@ -13,6 +13,7 @@ import { onFilm } from '../shared/slowmo.ts';
 import { Chase } from './chase.ts';
 import { Act2 } from './act2.ts';
 import { ACT2, LIGHT_OFF, TURNED } from '../shared/act2/chases.ts';
+import { BALCONY } from '../shared/level/apartment.ts';
 import { act2, SCENES } from '../shared/act2/stage.ts';
 import { Door } from './door.ts';
 import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
@@ -1844,7 +1845,8 @@ export class Room {
     player.pose = you;
     sebi.stand(him, you);
     // They go through the doors as they come to them.
-    if (view.part === 'door' || view.part === 'run' && now - view.at >= 28 || view.id === 'redDoor' && !view.end) this.closed = this.closed.filter((id) => id !== (view.id === 'race' ? 'living' : 'sebi'));
+    if (view.part === 'door' || view.part === 'run' && now - view.at >= 28 || view.id !== 'race' && !view.end) this.closed = this.closed.filter((id) => id !== (view.id === 'race' ? 'living' : 'sebi'));
+    if (view.id === 'balcony') this.closed = this.closed.filter((id) => id !== BALCONY);
     if (hides && !player.hidden && !view.end) { player.hidden = hides; this.resting(); }
     if (view.part === 'dark' && now - view.at === LIGHT_OFF && !this.dark.includes('living')) { this.dark = [...this.dark, 'living']; this.bait.delete('living'); this.did(player, 'use'); }
     // As their hands turn it (shared/act2/racing.ts).

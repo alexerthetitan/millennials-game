@@ -259,12 +259,19 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-128: how a press went; and torn loose.
   if (it?.kind === 'chase') {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
-    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
+    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' || it.id === 'balcony' ? 'gasp' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
     // M-131: over the coffee table.
     if (it.part === 'falls' && now.sebi) {
       const had = prior?.part === 'falls' ? before.tick - prior.at : -1, has = now.tick - it.at;
       for (const [at, what] of [[4, 'clothesDrop'], [17, 'slipThud']] as const) if (had < at && has >= at) add(what, .9, from(now.sebi));
+    }
+    // M-164: the pane goes aside, their clothes on the sill, a hand off the rail; their heart out there. The fall is not heard to end.
+    if (it.id === 'balcony') {
+      const had = prior?.part === it.part ? before.tick - prior.at : -1, has = now.tick - it.at, at = (tick: number) => had < tick && has >= tick;
+      if (it.part === 'climb') { if (at(3)) add('doorOpen', .7); if (at(20)) add('clothesDrop', .8); }
+      if (it.part === 'slip' && at(7) || it.part === 'drops' && at(2)) add('clothesDrop', .9);
+      if (/^(hang|slip)$/.test(it.part) && every(HZ)) add('heartbeat', .8);
     }
     // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
     if (it.id === 'redDoor') {

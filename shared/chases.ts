@@ -30,6 +30,8 @@ export const DANGER: Record<ChaseId, Danger> = {
   // checkpoint before 16 °C to come back to: M-123's places need one first).
   race: { kills: false, steps: 3, miss: 1, silent: 1, window: 5 },
   redDoor: { kills: false, steps: 3, miss: 1, silent: 1, window: 6 },
+  // M-164, act 3, after 16 °C: they hang outside the window. The first miss is the fall. No answer: out of the window, as a choice that costs nothing.
+  balcony: { kills: true, steps: 1, miss: 1, silent: 0, window: 6 },
 };
 
 /** M-128, the struggle: torn loose, he takes nobody of them for so long. */
@@ -41,7 +43,7 @@ export type Part =
   /** Nothing to do. `slow`: slow motion from this tick to that, without a ring (shared/slowmo.ts). */
   | { do: 'watch'; ticks: number; next: string; slow?: readonly [number, number] }
   /** Two words, left and right. No answer in time: `silent` (0 left, 1 right). */
-  | { do: 'choose'; ticks: number; ways: readonly [Way, Way]; silent: 0 | 1 }
+  | { do: 'choose'; ticks: number; ways: readonly [Way, Way]; silent: 0 | 1; /** M-164: slow motion until they have chosen. */ slow?: true }
   /** Presses at `marks` ticks into the part; several lists: the next time round another one, never by chance. */
   | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** Another way on when one was missed. */ missed?: string;
     /** Slow motion while a ring closes (shared/slowmo.ts). */ slow?: true }

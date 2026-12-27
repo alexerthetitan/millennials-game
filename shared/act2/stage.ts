@@ -6,6 +6,7 @@ import type { ChaseView } from '../chases.ts';
 import { doors, furniture, RED, type Point, type RoomId } from '../level/apartment.ts';
 import { fromNook, nookOf } from '../level/hiding.ts';
 import type { Act2Chase } from './chases.ts';
+import { BALCONY_EYES, BALCONY_SCENE } from '../balcony/stage.ts';
 
 /** Be at `x`, `z` this many seconds into the part. */
 export type Leg = readonly [seconds: number, x: number, z: number];
@@ -43,6 +44,7 @@ export const FOUND: Readonly<Record<string, Point & { far: number; look: Point }
 const OUT = [4.35, 4.3] as const, HALL = [5.45, 4.35] as const;
 
 export const SCENES: Record<Act2Chase, Scene> = {
+  balcony: BALCONY_SCENE,
   race: { room: 'living', you: { x: 5.55, z: 8.6, yaw: Math.PI }, him: { x: 5.95, z: 10.15, yaw: 0 }, parts: {
     // As fast as they really run: slower, their legs walk.
     seen: { you: { legs: [[.35, 5.55, 8.6], [1, 5.58, 7.55]] }, him: { legs: [[1, 5.93, 9.5]] } },
@@ -111,7 +113,7 @@ export function sweptOff(it: ChaseView, tick: number) {
 }
 
 /** He runs past them, or stands before them, and does not see them: his head follows nobody. */
-export const unseeing = (it: ChaseView) => it.id === 'race' && (it.part === 'dark' || it.part === 'past') || it.id === 'redDoor' && !it.part.startsWith('found');
+export const unseeing = (it: ChaseView) => it.id === 'balcony' || it.id === 'race' && (it.part === 'dark' || it.part === 'past') || it.id === 'redDoor' && !it.part.startsWith('found');
 
 /** The picture is what he sees: he himself is not in it. */
 export const hisEyes = (it: ChaseView) => it.id === 'redDoor' && it.part === 'where';
@@ -137,7 +139,7 @@ export function clothAt(it: ChaseView, t = 0): { x: number; z: number; turn: num
 
 /** A camera, and where it is after `over` seconds of the part. */
 type Spot = readonly [x: number, y: number, z: number];
-interface Eye { feed: RoomId; at: Spot; to: Spot; fov: number; end?: { after?: number; over: number; at?: Spot; to?: Spot; fov?: number }; /** After that: he has hold of them, and pulls. */ pulled?: { after: number; over: number; by: Spot } }
+export interface Eye { feed: RoomId; at: Spot; to: Spot; fov: number; end?: { after?: number; over: number; at?: Spot; to?: Spot; fov?: number }; /** After that: he has hold of them, and pulls. */ pulled?: { after: number; over: number; by: Spot } }
 const under = () => { const nook = nookOf('sebiBed')!, at = fromNook(nook, 0, nook.out + .25); return { at: [at.x, .13, at.z] as const, to: [at.x, .16, at.z + 1.5] as const }; };
 const ALONG = (): Eye => ({ feed: 'sebi', at: [1.45, 1.54, 3.7], to: [1.52, 1.45, 2.65], fov: 54 });
 const LOW = (): Eye => ({ feed: 'sebi', ...under(), fov: 62 }), HIGH = (): Spot => { const [x, , z] = under().at; return [x, .4, z + .9]; };
@@ -155,6 +157,7 @@ const HAS = {
   room: { feed: 'living', at: [9.75, 1.4, 4.4], to: [8.2, 1.2, 4.05], fov: 52, end: { over: 1, fov: 44 } },
 } satisfies Record<string, Eye>;
 const EYES: Record<Act2Chase, Record<string, () => Eye>> = {
+  balcony: BALCONY_EYES,
   race: {
     // It turns after them as they come round the corner.
     seen: () => CORRIDOR, run: () => ({ ...CORRIDOR, end: { after: .85, over: 1, to: [7.9, 1.15, 5.2], fov: 58 } }), door: () => ({ feed: 'living', at: [11.7, 1.25, 2.4], to: [9, .5, 2.87], fov: 56, end: { over: 3, at: [11.55, 1.25, 2.42] } }),

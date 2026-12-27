@@ -49,6 +49,8 @@ export class Chase {
     const it = this.it;
     // (A ring nobody came to any more is none.)
     this.before = this.marks.filter((mark) => mark.hit !== undefined);
+    // M-164: a choice in slow motion: the picture goes on slowly from its first moment to the answer.
+    if (it.do === 'choose' && it.slow) this.asks.push({ from: now });
     this.marks = it.do === 'press' ? it.marks[this.nth % it.marks.length].map((t) => ({ at: now + t, ...it.slow ? { slow: true as const } : {} })) : [];
   }
 
@@ -79,6 +81,7 @@ export class Chase {
   }
   private pick(way: 0 | 1, now: number, costs: number) {
     this.picked = { way, tick: now };
+    this.answer(now);
     this.closer += costs;
   }
 

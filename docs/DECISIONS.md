@@ -1717,3 +1717,11 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - In act 3 the measured light of a spot is not what bodies are lit by, so there the room's switch decides (dark: all of it, lit: none).
 - A ghost's phone shows a filmed scene with the TV's light, without the glow it has for walking about in the dark.
 - Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
+
+## M-164: chase 7, the balcony, a sketch (2026-12-27)
+- "You lean out over the drop" is read as: out of the window, hanging by both hands under the sill, while he looks out over them.
+- The north sash slides aside: 1.94 m of sash cannot swing on a balcony .78 m deep. Nobody holds anybody in this one.
+- It runs on act 2's stage (`SCENES`, server/act2.ts `place`), data in shared/balcony. `Act2.ready` never gives it: only a script starts it. BOXES is a stub.
+- `choose` may have `slow: true` (server/chase.ts): slow motion from its first moment to the answer, the way a hold has it.
+- The house outside (wall, windows below, street) is there only while the chase is on; the windows' photo of the street is put on a dome then, as it is looked up by direction.
+- One mistake is the fall: DANGER.balcony, `kills`, one step.
