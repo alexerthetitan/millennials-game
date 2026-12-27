@@ -1,3 +1,8 @@
+# Run (2026-12-27): M-147 speed, the TV's main thread at half · built and checked, NOT in main, waits for Xer's yes
+Branch card/m-147 (logs/.wt/m-147). Not pushed. Numbers, switches and the rule for new materials: docs/frame-budget.md. Choices: docs/DECISIONS.md, M-147.
+- New: shared/gpu/still.ts, shared/speed.ts, `stepDown` in shared/quality.ts. Tests: tests/m147-speed.test.ts.
+- Tools (not in git): logs/m147: run.sh NAME perf (frame times), run.sh NAME cmp (pictures before and after; needs a second worktree of the old main).
+
 # Run (2026-12-27): M-143 the snatch films without dark bands · DONE, in local main (27 Dec), Xer's yes on 26 Dec ("top")
 Branch card/m-143 (logs/.wt/m-143). Not pushed. Tools and pictures: logs/m143 (not in git); all.py makes every film again.
 - DONE: causes; the hall's mirror on the cameras (GLASS_NIGHT); one film with the checker's PASS and Xer's yes ("top", 26 Dec); then all 32 made from main f8eaa25 and each looked at, 24 pictures a film. Main 61bb1ea joined after that.

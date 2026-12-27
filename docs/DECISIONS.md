@@ -1528,3 +1528,10 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The TV's loading: all cameras and the warm-up share one `sceneOutputs()`, and the warm-up has the feeds' own pictures; both are part of how three finds a finished material again.
 - On WebGPU a wall behind the loading screen does not draw before it is prepared. A wall rebuilt in the middle of a round and WebGL draw from the start, as before.
 - Preparing the wall in the lobby (repair 3) is not done: numbers and reasons in `docs/tv-loading.md`.
+
+## M-147 (2026-12-27)
+- **The solid things that stand still are drawn from one recording per camera** (`shared/gpu/still.ts`), decided by itself at every draw. Nobody marks anything; a thing that ever moved is left out.
+- **The recording is played before everything else in the pass.** three plays recordings last, over the glass, the blood and the beams, which leave no depth behind.
+- **A slow graphics chip first gets 90 % and 80 % of the resolution**, then `medium`. It never goes back up in a round, as before.
+- **three.js stays at 0.187**, and nothing was joined or made lighter: reasons in `docs/frame-budget.md`.
+- **`GPU_PROBE_MS` stays at 6.** With WebGPU at half the cost, more laptops could have the better wall, but that changes the picture they get: a question for Xer.
