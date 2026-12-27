@@ -10,6 +10,7 @@
 import * as THREE from 'three';
 import { rooms, type RoomId } from './apartment.ts';
 import { CAST_GLSL, castUniforms, roomCast, type RoomCast } from './cast.ts';
+import { roomScreen, SCREEN_GLSL, screenUniforms, type RoomScreen } from './screens.ts';
 import { LIGHT } from './lighting.ts';
 
 // M-040: M-025's curve made the rooms two to four times darker than the bake (Cycles pictures of the same views:
@@ -149,7 +150,7 @@ const AMBIENT_NEW = { sky: .55, sun: .5, environment: .32, key: .5 };
 export const fill = () => TONE.value ? AMBIENT_NEW : { ...AMBIENT, key: 1 };
 
 /** One uniform pair per room, shared by every baked material of that room (and a neutral pair for the rest). */
-export interface RoomLight { id: string; cast: RoomCast; curve: { value: number }; tint: { value: THREE.Color }; cap: { value: number } }
+export interface RoomLight { id: string; cast: RoomCast; screen: RoomScreen; curve: { value: number }; tint: { value: THREE.Color }; cap: { value: number } }
 /** M-033, act 3's dark rooms: the bake without lamps is a winter afternoon, and its window frames and sills stayed white
  *  at night. Light x becomes x / (1 + x · cap): the dark stays as it is, nothing goes over 1 / cap. */
 const NIGHT_CAP = 12;
@@ -208,7 +209,7 @@ uniform vec3 bounceAt;
 uniform float bounceLevel;
 vec3 bounced( const in vec3 at, const in vec3 n ) { vec3 to = bounceAt - at; float d = dot( to, to ); return beamed( at, n, 1.0 ) + vec3( 1.0, 0.95, 0.88 ) * bounceLevel * ( 0.6 + 0.4 * dot( n, to ) * inversesqrt( max( d, 1e-4 ) ) ) / ( 1.0 + d * 0.6 ) + lantern( at, n ); }`;
 const lights = new Map<RoomId | undefined, RoomLight>([...rooms.map((r) => r.id), undefined].map((id) =>
-  [id, { id: id ?? 'none', cast: roomCast(id), curve: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) }, cap: { value: 0 } }]));
+  [id, { id: id ?? 'none', cast: roomCast(id), screen: roomScreen(id), curve: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) }, cap: { value: 0 } }]));
 export function roomLight(room: RoomId | undefined): RoomLight {
   return lights.get(room)!;
 }
@@ -327,7 +328,7 @@ export function flickerLevel(ms: number, steady?: number | false) {
 }
 
 /** GLSL for a lightmap texel through the room's curve (phones and the TV's WebGL path). */
-export const CURVE_PARS = CAST_GLSL + `uniform float lightCurve;
+export const CURVE_PARS = CAST_GLSL + SCREEN_GLSL + `uniform float lightCurve;
 uniform vec3 lightTint;
 uniform float lightCap;
 vec3 nightCap( const in vec3 light ) { return light / ( 1.0 + lightCap * light ); }`;
@@ -337,5 +338,5 @@ export function curveUniforms(shader: THREE.WebGLProgramParametersWithUniforms, 
   shader.uniforms.lightCurve = light.curve;
   shader.uniforms.lightTint = light.tint;
   shader.uniforms.lightCap = light.cap;
-  Object.assign(shader.uniforms, castUniforms(room));
+  Object.assign(shader.uniforms, castUniforms(room), screenUniforms(room));
 }

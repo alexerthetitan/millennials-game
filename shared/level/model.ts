@@ -395,8 +395,8 @@ export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, roo
 	outgoingLight += diffuseColor.rgb * ( torch * ( torchBeam * ( 1.35 - 0.4 * wet ) + wet * 0.035 / ( 1.0 + 0.5 * torchDistance * torchDistance ) ) + afterglow * ( 1.0 - smoothstep( 0.3, 1.9, torchDistance ) ) ) * torchTint;
 	// M-110: the others' torches.
 	outgoingLight += diffuseColor.rgb * beamed( vGrain * 0.5, vec3( 0.0 ), 0.0 );
-	// M-148: the light of the room's window.
-	outgoingLight += diffuseColor.rgb * windowCast( vGrain * 0.5, normalize( cross( dFdx( vGrain ), dFdy( vGrain ) ) ) );
+	// M-148: the light of the room's window and of its TV.
+	outgoingLight += diffuseColor.rgb * ( windowCast( vGrain * 0.5, normalize( cross( dFdx( vGrain ), dFdy( vGrain ) ) ) ) + screenCast( vGrain * 0.5, normalize( cross( dFdx( vGrain ), dFdy( vGrain ) ) ) ) );
 	// M-109: the coloured lamp. A little of it whatever the colour under it: a blue lamp shows on a yellow wall too.
 	outgoingLight += lantern( vGrain * 0.5, normalize( cross( dFdx( vGrain ), dFdy( vGrain ) ) ) ) * ( diffuseColor.rgb * 0.75 + 0.25 * dot( diffuseColor.rgb, vec3( 0.3, 0.5, 0.2 ) ) );
 	#include <envmap_fragment>`);
@@ -448,7 +448,7 @@ function bakedOnly(material: THREE.MeshStandardMaterial, room: RoomId, door?: Do
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float newLook;\n' + BOUNCE_GLSL + CURVE_PARS)
       .replace('#include <lights_fragment_begin>', 'float keyShade = 1.0;\n' + keyShades())
       .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace(IBL_DIFFUSE, '')
-        .replace('lightMapTexel.rgb * lightMapIntensity', curved('lightMapTexel.rgb') + ' * lightMapIntensity * keyShade + ( bounced( vProbeWorld, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) + windowCast( vProbeWorld, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) ) * PI'))
+        .replace('lightMapTexel.rgb * lightMapIntensity', curved('lightMapTexel.rgb') + ' * lightMapIntensity * keyShade + ( bounced( vProbeWorld, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) + windowCast( vProbeWorld, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) + screenCast( vProbeWorld, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) ) * PI'))
       // Rough paint and wood reflect a third of the room only, as on the WebGPU wall (kit.ts probeGain).
       .replace('#include <lights_fragment_end>', `radiance *= mix( 1.0, ${ROUGH_SHARE}, newLook * smoothstep( 0.4, 0.7, material.roughness ) );\n#include <lights_fragment_end>`);
     // M-021: reflections come from the room's own probe, box-projected onto its walls (probes.ts).

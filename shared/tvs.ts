@@ -6,6 +6,7 @@
 import { floorOf } from './level/stairs.ts';
 import { frozen, roundNow } from './pause.ts';
 import * as THREE from 'three';
+import { glow, MONTAGE } from './level/screens.ts';
 import type { Snapshot } from './protocol.ts';
 import { MIX } from './sound.ts';
 import { tickClock } from './granny/act.ts';
@@ -187,11 +188,20 @@ export function createTvs(sound = false) {
     drive(living, flat, horror, loud, now);
     const s = clock(state.tick, roundNow());
     drive(sebi, !!tv?.sebi, horror, loud && !flat, now, tv?.sebi && filmOf(tv.sebi, s));
+    shed(living, LIVING_SCREEN);
+    shed(sebi, SEBI_SCREEN);
+  }
+
+  /** M-148: what each screen's picture gives its room, once there is one. */
+  function shed(s: Screen | undefined, { width, height }: typeof SEBI_SCREEN) {
+    if (s?.mesh.parent) glow(s.id, s.mesh, width, height, s.mesh.visible && s.video.readyState >= 2 ? s.clip === HORROR ? MONTAGE : CLIPS.indexOf(s.clip) : undefined, s.video.currentTime);
   }
 
   /** The round is over and nothing calls update() again: both off (their sound goes past the game's master). */
   function stop() {
     for (const s of [sebi, living]) drive(s, false, false, false, 0);
+    shed(living, LIVING_SCREEN);
+    shed(sebi, SEBI_SCREEN);
   }
 
   /** world.prepare(): drawn once while every shader is compiled, so the first TV switched on compiles nothing. */

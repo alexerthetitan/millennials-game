@@ -14,6 +14,8 @@ export const CAST = {
   size: 320, far: 8, bias: .1,
   /** How soft its edge is, dots: at the window, and for each metre further. */
   soft: [.6, .45], hazy: 2.6,
+  /** What looks a little away from the light still gets some: a rug's tufts had black specks. */
+  round: .3,
   /** Its light on a surface that looks to it. */
   day: { colour: '#ffeccf', level: .8 }, night: { colour: '#8fb0ea', level: .42 },
   /** So much of the moon's on the cameras' wall, which shows the night brighter (a player's page has a share of its own). */
@@ -41,10 +43,13 @@ export const roomCast = (room: RoomId | undefined) => casts.get(room)!;
 /** Dots that the edge is soft by, now: at the window, and for each metre further. */
 export const CAST_SOFT = { value: new THREE.Vector2(...CAST.soft) };
 
-/** All the pictures side by side, a window a tile. One for the page; its dots are 1 (nothing in the way) until they are taken. */
+/** All the pictures side by side, a window a tile. One for the page; nothing is lit by it before it is taken. After a lost context it is taken
+ *  again with the flat as it then is: a window that is open stays open in it. */
 const target = new THREE.RenderTarget(CAST.size * panes.length, CAST.size, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false });
 target.texture.name = 'cast';
 export const CAST_MAP = { value: target.texture };
+/** Before its renderer goes: the page keeps the target, and it would hold on to that. The next one sets it up again. */
+export const freeCast = () => target.dispose();
 
 /** The camera of a window's picture, and the numbers that find a place in it. */
 function looksIn(p: Pane) {
@@ -133,7 +138,7 @@ uniform vec2 castSoft;
 vec3 windowCast( const in vec3 at, const in vec3 n ) {
 	if ( castLight.b <= 0.0 ) return vec3( 0.0 );
 	vec3 p = ( castInto * vec4( at, 1.0 ) ).xyz;
-	float facing = - dot( n, castWay );
+	float facing = ( ${CAST.round.toFixed(2)} - dot( n, castWay ) ) / ${(1 + CAST.round).toFixed(2)};
 	if ( facing <= 0.0 || p.z >= 1.0 ) return vec3( 0.0 );
 	vec2 wide = vec2( castSoft.x + castSoft.y * p.z * ${CAST.far.toFixed(1)} ) / ${CAST.size}.0;
 	if ( any( lessThan( p.xy, - wide ) ) || any( greaterThan( p.xy, 1.0 + wide ) ) ) return vec3( 0.0 );

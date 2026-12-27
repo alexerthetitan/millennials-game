@@ -17,6 +17,7 @@ import { VIEW, VIEW_NIGHT } from '../level/view.ts';
 import { leafLight, GLASS_NIGHT, AMBIENT, BEAM, BEAMS, BOUNCE, eyesNight, fill, LANTERN, LANTERN_ROOM, NIGHT_STUDIO, TONE, TORCH_ANGLE, type RoomLight } from '../level/look.ts';
 import { LIGHT } from '../level/lighting.ts';
 import { CAST, CAST_MAP, CAST_SOFT, CAST_TAPS, type RoomCast } from '../level/cast.ts';
+import { SCREEN, type RoomScreen } from '../level/screens.ts';
 import { live, shared, sharedBy } from './still.ts';
 import { EYES, torchLight, spread } from './torch.ts';
 import { smoothView, type Surface, surface } from './surface.ts';
@@ -176,7 +177,7 @@ function windowCast(cast: RoomCast): AnyNode {
   return (Fn as AnyNode)(() => {
     const sum: AnyNode = float(0).toVar();
     (If as AnyNode)(light.b.greaterThan(0), () => {
-      const p: AnyNode = castInto(cast).mul(vec4(positionWorld, 1)).xyz.toVar(), facing: AnyNode = (normalWorld as AnyNode).dot(castWay(cast)).negate().toVar();
+      const p: AnyNode = castInto(cast).mul(vec4(positionWorld, 1)).xyz.toVar(), facing: AnyNode = (normalWorld as AnyNode).dot(castWay(cast)).negate().add(CAST.round).div(1 + CAST.round).toVar();
       const wide: AnyNode = soft.y.mul(p.z).mul(CAST.far).add(soft.x).div(CAST.size).toVar();
       (If as AnyNode)(facing.greaterThan(0).and(p.z.lessThan(1)).and(p.x.sub(.5).abs().max(p.y.sub(.5).abs()).lessThan(wide.add(.5))), () => {
         for (const [x, y] of CAST_TAPS) {
@@ -190,6 +191,13 @@ function windowCast(cast: RoomCast): AnyNode {
     });
     return light.mul(sum);
   })();
+}
+/** M-148: the light of the room's TV (screens.ts SCREEN_GLSL, the same sums). */
+const screenAt = sharedBy<RoomScreen>(() => new THREE.Vector3(), (it) => it.at.value), screenWay = sharedBy<RoomScreen>(() => new THREE.Vector3(), (it) => it.way.value);
+const screenLight = sharedBy<RoomScreen>(() => new THREE.Color(0, 0, 0), (it) => it.light.value), screenArea = sharedBy<RoomScreen>(() => 1, (it) => it.area.value);
+function screenCast(it: RoomScreen): AnyNode {
+  const area: AnyNode = screenArea(it), from: AnyNode = screenAt(it).sub(positionWorld), far: AnyNode = from.dot(from), to: AnyNode = from.div(far.max(1e-4).sqrt());
+  return screenLight(it).mul(area).mul(to.dot(screenWay(it)).negate().max(0)).mul((normalWorld as AnyNode).dot(to).add(SCREEN.soft).div(1 + SCREEN.soft).max(0)).div(far.mul(Math.PI).add(area));
 }
 class OnDoor extends ShadedByKey {
   door!: DoorLight;
@@ -247,7 +255,7 @@ class BakedMaterial extends THREE.MeshStandardNodeMaterial {
   setupLightMap(builder: THREE.NodeBuilder): THREE.Node {
     if (!(builder as unknown as { material: THREE.Material & { lightMap?: unknown } }).material.lightMap) return null as unknown as THREE.Node;
     // As light: the lightmap's own scale is in `intensity`.
-    const light: AnyNode = litOf(this.light).mul(materialReference('lightMapIntensity', 'float')).add(bounced()).add(windowCast(this.light.cast).mul(Math.PI));
+    const light: AnyNode = litOf(this.light).mul(materialReference('lightMapIntensity', 'float')).add(bounced()).add(windowCast(this.light.cast).add(screenCast(this.light.screen)).mul(Math.PI));
     return new THREE.IrradianceNode(this.surface ? light.mul(this.surface.relief) : light);
   }
 }

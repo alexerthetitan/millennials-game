@@ -91,6 +91,7 @@ import { DAYLIGHT, NIGHT } from '../shared/world.ts';
 import { Color } from 'three';
 import type { AditaShow } from '../shared/adita/show.ts';
 import { apartmentSources } from '../shared/level/sources.ts';
+import { freeCast } from '../shared/level/cast.ts';
 
 /** M-039: ms from the flat being in to loading Adiță. */
 const ADITA_AFTER = 4000;
@@ -1594,6 +1595,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     look3d?.dispose();
     world.dispose();
     if (eyes) { dropStage(); closeGpu(); }
+    freeCast();
     renderer.dispose();
     // M-123: every try has a renderer of its own; the browser keeps only so many contexts.
     renderer.forceContextLoss();

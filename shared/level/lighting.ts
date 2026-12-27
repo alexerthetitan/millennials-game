@@ -7,6 +7,8 @@ export const LIGHT = {
   torch: { value: 1 },
   /** The windows' light lies on the floor and the walls in the shape of the window (cast.ts). */
   window: { value: 1 },
+  /** A TV that is on lights the room in front of it (screens.ts). */
+  screen: { value: 1 },
 };
 export type LightStep = keyof typeof LIGHT;
 const steps = Object.keys(LIGHT) as LightStep[];
