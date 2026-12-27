@@ -92,8 +92,9 @@ function unwind({ bones, rest }, side, all) {
  *  floor (a sandal deep in a squat: less, its tip turns up). `joints`: the film's own turns of a thigh and a hand about their length are
  *  not believed past what a joint does (deep down, the suit slides): the thigh is rolled to where its knee folds, a hand's turn on its
  *  forearm is made smaller, all of the clip alike.
+ *  `course`: a run round a corner, on the spot: every frame by where it is on its way then, and the way it goes there (evened out).
  *  `spread`: both whole arms turned outwards (radians), for shoulders narrower than the person's; or `left`, `right`. `fps`: pictures of the film kept a second. `line`: the way to the other, in the film. `mirror`: left for right, and the other way round the line. */
-export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, fps = FPS, spread = 0, left = spread, right = spread, roll = false, floor, lies = false, joints = false, tip = .07 }) {
+export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, fps = FPS, spread = 0, left = spread, right = spread, roll = false, floor, lies = false, joints = false, course = false, tip = .07 }) {
   const it = await skeleton(model), y = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion().setFromAxisAngle(y, -line + Math.PI), scale = it.tall / (actor.tall - (floor ?? 0));
   const from = Object.fromEntries(Object.entries(BONES).map(([a, b]) => [mirror ? b.replace(/^(Left|Right)/, (s) => s === 'Left' ? 'Right' : 'Left') : b, a]));
   const order = []; it.root.traverse((bone) => { if (it.bones[bone.name] === bone && from[bone.name]) order.push(bone); });
@@ -113,8 +114,10 @@ export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mi
     angle += Math.round((near - angle) / (2 * Math.PI)) * 2 * Math.PI;
     rolled[side] = angle;
   };
+  const along2 = (t) => { const mid = new THREE.Vector3(); for (let k = -8; k <= 8; k++) { actor.to(Math.max(.02, t + k * .02)); mid.add(actor.at('Hips').setY(0)); } return mid.divideScalar(17); };
   for (let i = 0; i < count; i++) {
     times[i] = i / fps;
+    if (course) { const t = FROM + times[i], d = along2(t + .1).sub(along2(t - .1)); middle.copy(along2(t)); turn.setFromAxisAngle(y, -(Math.atan2(-d.z, d.x) - Math.PI / 2) + Math.PI); }
     actor.to(FROM + times[i]);
     const p = actor.at('Hips').sub(middle).applyQuaternion(turn).multiplyScalar(scale);
     if (mirror) p.x *= -1;

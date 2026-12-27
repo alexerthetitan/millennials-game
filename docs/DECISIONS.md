@@ -1599,6 +1599,11 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - A missed FAKE is not the end: he comes round one step closer, and it is tried again. Three faults and he has them.
 - Slow motion is M-128's (`slow: true` on FAKE and RUN). His flight has no ring: a `watch` part may name a stretch of its ticks instead (`slow: [from, till]`), worked out by the same shared/slowmo.ts.
 
+## M-131 (2026-12-27): the race, sketch 2, in Xer's order
+- The radiator first, then once round the table, he leaps, they duck out from under him and are gone. Two presses, TURN and DODGE; no choice of a side, no feint.
+- A missed TURN only costs time; a missed DODGE is the end (the scolding), with the radiator on: that was done already.
+- He begins to come up from the floor at once but slowly: he is on his knee when they are out of the door, and never sits and watches.
+
 ## M-128, slow motion (2026-12-27)
 - Only the picture is slow. The ring, the press's window, the server and the scene's length stay in real time, so it is as hard as before.
 - It is worked out from the snapshot on every page alike; the server only adds how far the picture had fallen behind when a part began (`lost`).

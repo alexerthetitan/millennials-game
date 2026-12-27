@@ -5,7 +5,7 @@ import type { ChaseScript } from '../chases.ts';
 
 /** `race`: both run for the living room's radiator. `redDoor`: he comes into his room and only looks towards the red door. */
 export type Act2Chase = 'race' | 'redDoor';
-export type Act2Word = 'run' | 'left' | 'right' | 'fake' | 'bed' | 'curtain' | 'hold' | 'hush';
+export type Act2Word = 'turn' | 'dodge' | 'bed' | 'curtain' | 'hold' | 'hush';
 
 /** When each may begin: from this many degrees on (before 16), once in a game. */
 export const ACT2 = {
@@ -18,29 +18,23 @@ export const ACT2 = {
   spareTicks: 15 * HZ,
 } as const;
 
-/** Ticks into `valve` at which the radiator is on. */
-export const TURNED = { on: 24 } as const;
-
 export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
-  race: { first: 'seen', caught: 'taken', parts: {
-    // He is behind them in the inner hall, and both know where to.
-    seen: { do: 'watch', ticks: 20, next: 'run' },
-    run: { do: 'watch', ticks: 46, next: 'into' },
-    // Round behind the coffee table; he stops on the other side of it.
-    into: { do: 'watch', ticks: 38, next: 'circle' },
-    // He leans to one side, to come round there: away from him. Left and right as they are in the picture.
-    circle: { do: 'choose', ticks: 60, ways: [{ word: 'left', to: 'lap' }, { word: 'right', to: 'wrong', costs: 1 }], silent: 1 },
-    lap: { do: 'watch', ticks: 25, next: 'fake' },
-    wrong: { do: 'watch', ticks: 40, next: 'fake' },
-    // As if they shoved the table at him. Over as soon as it is pressed.
-    fake: { do: 'press', ticks: 1, word: 'fake', marks: [[36], [40]], next: 'leap', missed: 'round', slow: true },
-    // He does not fall for it, and comes round.
-    round: { do: 'watch', ticks: 66, next: 'fake' },
-    // He does: over a table that never moved.
-    leap: { do: 'watch', ticks: 40, next: 'valve', slow: [7, 26] },
-    valve: { do: 'watch', ticks: 44, next: 'flee' },
-    flee: { do: 'press', ticks: 1, word: 'run', marks: [[24], [27]], next: 'out', slow: true },
-    out: { do: 'watch', ticks: 34, next: 'away' },
+  race: { first: 'seen', caught: 'taken', caughtIn: { leap: 'floored' }, parts: {
+    // He sees them in the inner hall, and both know where to; they have the start of him.
+    seen: { do: 'watch', ticks: 14, next: 'run' },
+    run: { do: 'watch', ticks: 22, next: 'into' },
+    into: { do: 'watch', ticks: 20, next: 'turn' },
+    // The radiator on, while he comes in at the door. Missed: the hand slips, it takes longer, and he is nearer.
+    turn: { do: 'press', ticks: 1, word: 'turn', marks: [[18]], next: 'turned', missed: 'slips', slow: true },
+    turned: { do: 'watch', ticks: 12, next: 'lap' },
+    slips: { do: 'watch', ticks: 14, next: 'lap' },
+    // Round the coffee table, he after them.
+    lap: { do: 'watch', ticks: 54, next: 'leap' },
+    // Over it, at them. Missed, he has them.
+    leap: { do: 'press', ticks: 1, word: 'dodge', marks: [[18]], next: 'out', costs: 3, slow: true },
+    // Past him and out in one go; he gets up when they are gone.
+    out: { do: 'watch', ticks: 30, next: 'away' },
+    floored: { do: 'watch', ticks: 40, next: 'away' },
     taken: { do: 'watch', ticks: 36, next: 'away' },
   } },
   redDoor: { first: 'steps', caught: 'foundUnder', caughtIn: { underHush: 'foundLow', behind: 'foundBehind', behindHush: 'foundBehind' }, parts: {

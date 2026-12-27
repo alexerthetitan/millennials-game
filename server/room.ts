@@ -12,7 +12,7 @@ import { Moments } from './moments.ts';
 import { onFilm } from '../shared/slowmo.ts';
 import { Chase } from './chase.ts';
 import { Act2 } from './act2.ts';
-import { ACT2, TURNED } from '../shared/act2/chases.ts';
+import { ACT2 } from '../shared/act2/chases.ts';
 import { act2, SCENES } from '../shared/act2/stage.ts';
 import { Door } from './door.ts';
 import { within } from '../shared/level/clearance.ts';
@@ -1809,16 +1809,16 @@ export class Room {
     player.pose = you;
     sebi.stand(him, you);
     // They go through the doors as they come to them.
-    if (view.part === 'into' || view.part === 'run' && now - view.at >= 28 || view.id === 'redDoor' && !view.end) this.closed = this.closed.filter((id) => id !== (view.id === 'race' ? 'living' : 'sebi'));
+    if (view.part === 'into' || view.part === 'run' && now - view.at >= 8 || view.id === 'redDoor' && !view.end) this.closed = this.closed.filter((id) => id !== (view.id === 'race' ? 'living' : 'sebi'));
     if (hides && !player.hidden && !view.end) { player.hidden = hides; this.resting(); }
     // As their hands turn it (shared/act2/racing.ts).
-    if (view.part === 'valve' && now - view.at === TURNED.on) this.act2Turns(view.part, view.who);
+    if (view.part === 'lap' && now === view.at || view.part === 'turned' && now - view.at === 6) this.act2Turns(view.part, view.who);
     if (view.part === 'leap' && now === view.at) sebi.tumble(now, him.yaw);
-    else if ((view.part === 'leap' || view.part === 'valve') && view.waits) sebi.lies();
+    else if ((view.part === 'leap' || view.part === 'out') && view.waits) sebi.lies();
   }
   /** The radiator is whose way it was. */
   private act2Turns(part: string, who: Character) {
-    if (part === 'valve') { if (!this.open.includes('living')) { this.open.push('living'); this.openedAt.set('living', this.round.elapsed); } this.openedBy.set('living', who); }
+    if (part === 'lap' || part === 'turned') { if (!this.open.includes('living')) { this.open.push('living'); this.openedAt.set('living', this.round.elapsed); } this.openedBy.set('living', who); }
   }
   private act2Ends(it: Chase, player: Session | undefined) {
     const sebi = this.sebi, who = it.who, won = !player || !!it.end?.won, last = it.view().part, hiding = !!player?.hidden;

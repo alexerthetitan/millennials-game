@@ -234,10 +234,11 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
     // (The miss that ends it is in the part before: it is over in the same tick.)
     if (it.part === 'taken' && prior && prior.part !== it.part) add('dropThud', 1, spot);
-    // M-131: over the coffee table.
+    // M-131: over the coffee table, and down on the other side.
+    if (/^(out|floored)$/.test(it.part) && prior && prior.part !== it.part && now.sebi) add('slipThud', 1, from(now.sebi));
     if (it.part === 'leap' && now.sebi) {
       const had = prior?.part === 'leap' ? before.tick - prior.at : -1, has = now.tick - it.at;
-      for (const [at, what] of [[4, 'dropThud'], [8, 'clothesDrop'], [30, 'slipThud']] as const) if (had < at && has >= at) add(what, .9, from(now.sebi));
+      for (const [at, what] of [[2, 'clothesDrop']] as const) if (had < at && has >= at) add(what, .9, from(now.sebi));
     }
     // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
     if (it.id === 'redDoor') {

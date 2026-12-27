@@ -21,6 +21,8 @@ export interface Flat {
 /** Ways may cross somebody who stands there: not within this. */
 const CLEAR = .5;
 const TURN = .24;
+/** Running round a corner they turn as fast as it asks (radians a tick). */
+const RUNS = .55;
 const angle = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const facing = (from: Point, to: Point) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
 
@@ -46,7 +48,7 @@ export class Act2 {
     return undefined;
   }
   /** It has begun. */
-  begun(id: Act2Chase, who: Character) { this.done.add(id); this.last = who; this.lead = 0; this.part = undefined; }
+  begun(id: Act2Chase, who: Character) { this.done.add(id); this.last = who; this.lead = 0; this.part = undefined; this.speed = { you: { x: 0, z: 0 }, him: { x: 0, z: 0 } }; }
 
   private ready(id: Act2Chase, flat: Flat) {
     // The light is one of the two ways, and he must come from somewhere else.
@@ -79,6 +81,24 @@ export class Act2 {
   private closer = 0;
   private heard?: number;
 
+  private speed = { you: { x: 0, z: 0 }, him: { x: 0, z: 0 } };
+  private into = this.speed;
+  private then = 0;
+  /** On the smooth line of a course (Hermite: from the speed they come with, through every point): they look the way they run. */
+  private runs(who: 'you' | 'him', { through, over, ends = [0, 0] }: NonNullable<Way['course']>, was: Pose, t: number): Pose {
+    const from = this.from[who], into = this.into[who], at = [{ x: from.x, z: from.z }, ...through.map(([x, z]) => ({ x, z }))];
+    const far = at.slice(1).map((p, i) => Math.max(.001, Math.hypot(p.x - at[i].x, p.z - at[i].z))), all = far.reduce((a, b) => a + b);
+    const when = [0]; for (const d of far) when.push(when.at(-1)! + d / all * over);
+    const last = at.length - 1, slope = (i: number) => i === 0 ? into : i === last ? { x: ends[0], z: ends[1] } : { x: (at[i + 1].x - at[i - 1].x) / (when[i + 1] - when[i - 1]), z: (at[i + 1].z - at[i - 1].z) / (when[i + 1] - when[i - 1]) };
+    if (t >= over) { const k = Math.min(t - over, .25), x = at[last].x + ends[0] * k, z = at[last].z + ends[1] * k; return { x, z, yaw: SCENES.race.parts[this.part!]?.[who]?.look && !k ? was.yaw : this.turned(was, ends[0] || ends[1] ? Math.atan2(-ends[0], -ends[1]) : was.yaw) }; }
+    const i = Math.max(1, when.findIndex((s) => s > t)), h = when[i] - when[i - 1], u = (t - when[i - 1]) / h, a = slope(i - 1), b = slope(i), u2 = u * u, u3 = u2 * u;
+    const on = (p: number, q: number, m: number, n: number) => (2 * u3 - 3 * u2 + 1) * p + (u3 - 2 * u2 + u) * h * m + (3 * u2 - 2 * u3) * q + (u3 - u2) * h * n;
+    const pace = (p: number, q: number, m: number, n: number) => ((6 * u2 - 6 * u) * (p - q)) / h + (3 * u2 - 4 * u + 1) * m + (3 * u2 - 2 * u) * n;
+    const vx = pace(at[i - 1].x, at[i].x, a.x, b.x), vz = pace(at[i - 1].z, at[i].z, a.z, b.z);
+    return { x: on(at[i - 1].x, at[i].x, a.x, b.x), z: on(at[i - 1].z, at[i].z, a.z, b.z), yaw: Math.hypot(vx, vz) > .4 ? this.turned(was, Math.atan2(-vx, -vz)) : was.yaw };
+  }
+  private turned(was: Pose, to: number) { const by = angle(to - was.yaw); return angle(was.yaw + Math.max(-RUNS, Math.min(RUNS, by * .8))); }
+
   /** Where the two are at `now`. */
   place(it: ChaseView, now: number, you: Pose, him: Pose): { you: Pose; him: Pose; hides?: string } {
     const id = it.id as Act2Chase, part = SCENES[id].parts[it.part];
@@ -87,14 +107,19 @@ export class Act2 {
       // Taken out of the lead he has: it is laid over his way again below.
       this.from = { you: { ...you }, him: { ...him } };
       this.lead = 0;
+      this.into = { you: { ...this.speed.you }, him: { ...this.speed.him } };
       this.closer = it.closer;
       this.heard = undefined;
-      this.to = it.end && !it.end.won ? FOUND[it.part] ? { ...reaching(him, FOUND[it.part], FOUND[it.part].far), look: FOUND[it.part].look } : it.part === 'taken' ? reaching(him, you, GRABS, you.z < 4.6 && him.z > INSIDE.z + .05 ? INSIDE : undefined) : reaching(him, you) : past(part.him, him);
+      this.to = it.end && !it.end.won && it.part !== 'floored' ? FOUND[it.part] ? { ...reaching(him, FOUND[it.part], FOUND[it.part].far), look: FOUND[it.part].look } : it.part === 'taken' ? reaching(him, you, GRABS, you.z < 4.6 && him.z > INSIDE.z + .05 ? INSIDE : undefined) : reaching(him, you) : past(part.him, him);
     }
-    const t = (now - it.at) / HZ, mine = step(this.from.you, you, it.part === 'taken' ? { look: him } : part.you, t);
+    const t = (now - it.at) / HZ, ran = { you: part.you?.course, him: this.to?.course }, mine = ran.you ? this.runs('you', ran.you, you, t) : step(this.from.you, you, it.part === 'taken' ? { look: him } : part.you, t);
     if (it.closer > this.closer) { this.closer = it.closer; this.heard = now; }
     const listens = this.to?.hears && this.heard !== undefined && now - this.heard < 1.4 * HZ ? { ...this.to, look: this.to.hears } : this.to;
-    const next = step(this.from.him, him, listens, t);
+    const next = ran.him ? this.runs('him', ran.him, him, t) : step(this.from.him, him, listens, t);
+    // (How fast they come into the next part.)
+    const dt = (now - this.then) / HZ;
+    if (dt > 0) for (const [who, a, b] of [['you', you, mine], ['him', him, next]] as const) this.speed[who] = { x: (b.x - a.x) / dt, z: (b.z - a.z) / dt };
+    this.then = now;
     // Every mistake brings him nearer, never into them.
     if (this.to?.nearer) {
       const d = Math.hypot(mine.x - next.x, mine.z - next.z), want = Math.max(0, Math.min(it.closer * NEARER, d - APART));

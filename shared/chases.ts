@@ -44,7 +44,7 @@ export type Part =
   | { do: 'choose'; ticks: number; ways: readonly [Way, Way]; silent: 0 | 1 }
   /** Presses at `marks` ticks into the part; several lists: the next time round another one, never by chance. */
   | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** Another way on when one was missed. */ missed?: string;
-    /** Slow motion while a ring closes (shared/slowmo.ts). */ slow?: true }
+    /** Slow motion while a ring closes (shared/slowmo.ts). */ slow?: true; /** A miss here brings him so many steps nearer, not DANGER's. */ costs?: number }
   /** Hold from `from` to the end and do not let go. */
   | { do: 'hold'; ticks: number; word: ChaseWord; from: number; next: string };
 export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; /** Another one, by the part they were caught in. */ caughtIn?: Readonly<Record<string, string>>; parts: Readonly<Record<string, Part>> }
