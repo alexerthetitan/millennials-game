@@ -11,8 +11,9 @@ export const SHAFTS = {
   reach: 2.7, fall: 1.35, steps: 8,
   /** In the dust. */
   dust: { day: .5, night: .12 },
-  /** Its light for each metre looked through: `level` before the picture's tone (laptop, TV), `shown` as a phone puts it on. */
-  day: { colour: '#dfe9f5', level: .4, shown: .42 }, night: { colour: '#8fb0ea', level: .11, shown: .26 },
+  /** Its light for each metre looked through: `level` before the picture's tone (laptop, TV), `shown` as a phone puts it on: none by
+   *  day, it was hardly seen there and ended in a line on Marică's bed. */
+  day: { colour: '#dfe9f5', level: .4, shown: 0 }, night: { colour: '#8fb0ea', level: .11, shown: .26 },
 } as const;
 
 const flat = windows.map(({ box }) => box.x), middle = (Math.min(...flat) + Math.max(...flat)) / 2;
@@ -93,7 +94,7 @@ export function createShafts() {
       panes.forEach((pane, i) => {
         const on = AIR.value > 0 && (!rooms || rooms.has(pane.room));
         air.level[i] = on ? from.level * gain * AIR.value : 0;
-        beams[i].visible = on && !air.walls;
+        beams[i].visible = on && from.shown > 0 && !air.walls;
       });
     },
     /** For the dust around an eye in `room`. */

@@ -3,7 +3,9 @@ Branch card/m-146 (logs/.wt/m-146) from 87286ed. Not pushed; into main only afte
 - DONE: the torch's form and its lag (shared/level/look.ts, shared/gpu/torch.ts, model.ts, person.ts, granny/light.ts), dust (shared/dust.ts); its own commit, window light (shared/shafts.ts, shared/gpu/air.ts, wall.ts). Main 61bb1ea joined. Off with `?air=0`. `npm run check` passes.
 - DONE: pictures (main folder, logs/m146/look3) and TV speed (perf2.out): act 3, four players, 18.8 ms before, 19.1 after; act 1 too noisy to tell.
 - DONE: the line on furniture: laptops and the TV add the window light to the finished picture, up to its depth. A phone keeps the box: faint there.
-- NEXT: new pictures (logs/m146/look4), TV speed by day in a quiet queue (perf3), then Xer's answer.
+- DONE: main 6b4c8adc (M-147) joined. Pictures logs/m146/look4: no line on the bed (laptop). TV after the join (perf4.out), four players, high: 60 pictures a second; main thread act 1 8.8 ms without, 8.6 with; act 3 8.2 and 8.5; graphics chip act 1 5.5 and 5.6, act 3 4.7 and 5.2.
+- Phones have no window light by day: hardly seen, and a line on the bed.
+- NEXT: Xer's answer. The torch and dust (863deec, and the torch.ts lines in the join) and the window light can go in one without the other.
 
 # Run (2026-12-27): M-147 speed, the TV's main thread at half · DONE, in local main (27 Dec, joined from 4010c42c as a repair with the same picture)
 Branch card/m-147 (logs/.wt/m-147). Not pushed. Numbers, switches and the rule for new materials: docs/frame-budget.md. Choices: docs/DECISIONS.md, M-147.
