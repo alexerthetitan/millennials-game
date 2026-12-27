@@ -1,20 +1,20 @@
-// M-168: chase 10, "the hand through the banister", as data: on the way down from 23, on the last flight before home, his hand comes out between the
-// bars and has them by the left leg. How deadly: DANGER in shared/chases.ts. Where it is and the cameras: stage.ts; the bodies: rail.ts. A sketch:
-// nothing in a game begins it yet (server/room.ts, `rail`).
+// M-168: chase 10, "the trip on the stairs" (Xer's own idea), as data: on the way down from 23, on the last flight before home, Sebi comes up the flight
+// below, his face to the camera, and puts his right arm through the bars in front of their shins. How deadly: DANGER in shared/chases.ts. Where it is and
+// the cameras: stage.ts; the bodies: rail.ts. A sketch: nothing in a game begins it yet (server/room.ts, `rail`).
 import type { ChaseScript } from '../chases.ts';
 
 export type Act4Chase = 'rail';
-export type Act4Word = 'jump';
+export type Act4Word = 'kick';
 
 export const RAIL_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts: {
-  // They run down two flights. Slow once the hand has closed: nothing says before that it is there, the slow motion neither.
-  run: { do: 'watch', ticks: 94, next: 'held', slow: [52, 84] },
-  // Over the last steps, or the foot out of his hand. No answer costs nothing: they pull.
-  held: { do: 'choose', ticks: 60, ways: [{ word: 'jump', to: 'jump' }, { word: 'pull', to: 'pull' }], silent: 1 },
-  jump: { do: 'press', ticks: 1, word: 'jump', marks: [[26], [30], [24]], next: 'leap', missed: 'down', slow: true },
-  pull: { do: 'press', ticks: 1, word: 'pull', marks: [[26], [30], [24]], next: 'leap', missed: 'down', slow: true },
-  leap: { do: 'watch', ticks: 26, next: 'away' },
-  // The first miss does not kill: down on the steps, and one more try.
-  down: { do: 'press', ticks: 1, word: 'pull', marks: [[44], [48], [42]], next: 'leap', slow: true },
-  taken: { do: 'watch', ticks: 54, next: 'away' },
+  // They run down two flights: nothing says that he is there.
+  run: { do: 'watch', ticks: 60, next: 'trip' },
+  // The shin is on his arm, and it slows down as they stumble. One press; the way over the railing is what they get for it.
+  trip: { do: 'press', ticks: 1, word: 'kick', marks: [[20], [23], [18]], next: 'kick', missed: 'fall', slow: true },
+  kick: { do: 'watch', ticks: 19, next: 'vault' },
+  vault: { do: 'watch', ticks: 37, next: 'away' },
+  // The first miss does not kill: down on the steps, his head still at the bars, and one more try.
+  fall: { do: 'press', ticks: 1, word: 'kick', marks: [[34], [37], [32]], next: 'stomp', slow: true },
+  stomp: { do: 'watch', ticks: 25, next: 'vault' },
+  taken: { do: 'watch', ticks: 66, next: 'away' },
 } };

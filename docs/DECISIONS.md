@@ -1752,16 +1752,13 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - A ghost's phone shows a filmed scene with the TV's light, without the glow it has for walking about in the dark.
 - Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
 
-## M-168, chase 10, the hand through the banister, a sketch (2026-12-27)
-- When: on the way down from 23, on the last flight before home, the thermostat in hand. Sebi stands on the flight below; the hand is the first that is seen of him, nothing announces it.
-- He takes the left lower leg (after 16 °C never a hand or a wrist). Choice JUMP / PULL; no answer pulls and costs nothing.
-- The first miss has them down on the steps with one more try, the second is death: the leg is hauled through the bars. The plaster leg in the ending is not built.
-- In the sketch both ways that work show the same leap; a scene of its own for PULL waits for Xer's yes to the idea.
-- The thermostat stays in the right hand, and falls to the landing when they go down.
-- While a choice or a press waits both go on tugging (the held loops play at .8 of their speed); nobody stands still.
-- The leap ends after 26 ticks, before the camera has his back and before the end wall.
-- Sounds (`shared/act4/sounds.ts`): steps, cloth, thuds and his breath, all low and already in the game. None before the hand comes, no voice of the player after it.
-- After the second check: a hand keeps the film's turn on its forearm (`lays` in scene.ts), the forearm rolls and the wrist gives a little; on the railing the palm lies on top.
-- After the first check: no close shot, the press stays in the wide shot; Sebi crouches out of sight until the hand comes, and the slow motion starts only as it closes.
-- Caught: they are dragged up the steps, a heave and then one long pull (about 65 cm), and the picture goes black (the same black as in the red room, `RAIL_DARK`) with the leg still in his hand; the last half second is black.
-- Ticks in real time (M-175): its rings stay as they are, 24 to 48 ticks to the press and the same window as every other chase; about 2 to 3 % shorter in seconds than in the sketch film on a busy Mac.
+## M-168, chase 10, the trip on the stairs, a sketch of Xer's own idea (2026-12-28; replaces the hand through the banister, which Xer refused)
+- When: on the way down from 23, on the last flight before home, the thermostat in hand. Sebi comes up the flight below, his face to the camera; he is under the edge of the landing until just before the arm comes, and nothing announces him.
+- He trips them: his right arm, straight, through the gap between two bars, in front of the left shin. He holds nothing; after 16 °C never a hand or a wrist.
+- One press, KICK, in slow motion that starts as the shin meets the arm. The way over the railing needs no second press: it is what they get for the kick.
+- The kick goes to his head through the same gap; he sits down against the wall of his flight, and they go over the railing and over his legs, land with bent knees and run on down.
+- Added by us (not in Xer's words): the first miss does not kill. They fall on the last steps, his arm still between the bars, and have one more KICK. Missed again: he comes up the last steps, round the end of the railing, takes the ankle and drags them off; the picture goes black at 2.75 s.
+- After the second KICK the picture cuts to him alone as he goes down, and back to them on their feet: getting up is not shown. The thermostat is in their hand again then.
+- The run: 4.6 steps a second, one tread a step (it was 8.9). No study with a clear figure was found; it is an estimate.
+- Cameras: low on the landing up the flight; for the kick and the leap from the other side of the railing's end, high enough to see over it.
+- All motion is filmed (CMU and the game's own clips), joined; hands and feet are brought to what they touch. Sounds are low ones already in the game, none but their steps before the arm.
