@@ -1,5 +1,5 @@
 // M-128: slow motion in the chases, as in Until Dawn: while a ring closes, the picture's time runs down to a quarter and never stops; at the
-// press it is back at once. The ring itself, the server and everything outside the scene keep the real time. It is worked out from the
+// press it is back at once. The same while somebody is asked to hold and does not. The ring itself, the server and everything outside the scene keep the real time. It is worked out from the
 // snapshot alone, so every page shows the same picture. A part asks for it with `slow: true` (shared/chases.ts); how a scene uses it, and what
 // it has to bring: docs/cards/M-128-slow-motion.md.
 import { CHASE, CHASES, type ChaseView, type Part } from './chases.ts';
@@ -28,16 +28,18 @@ export function lostIn(marks: Marks, from: number, to: number) {
 
 /** A stretch of a part that only runs (`slow: [from, till]`), as the ring that would make it just as slow. Nobody sees or presses it. */
 export const stretch = (part: Part | undefined, at: number): Marks => part?.do === 'watch' && part.slow ? [{ at: at + part.slow[0] + CHASE.lead, said: at + part.slow[1], slow: true }] : [];
+/** The same for the times they were asked to hold and did not. */
+export const asked = (asks: ChaseView['asks']): Marks => (asks ?? []).map(({ from, to }) => ({ at: from + CHASE.lead, ...to === undefined ? {} : { said: to }, slow: true }));
 
 /** The moment on the picture's time, for bodies, cameras and everything else that is drawn. Rings and rules take the real one. */
 function warped(it: ChaseView, tick: number): { it: ChaseView; tick: number; lag: number; rate: number } | undefined {
   // (The last press of the part before is still on its way back to full speed.)
-  const first = it.lost ?? 0, before = it.before ?? [], marks = [...before, ...it.marks ?? [], ...stretch(CHASES[it.id].parts[it.part], it.at)];
+  const first = it.lost ?? 0, before = it.before ?? [], asks = asked(it.asks), marks = [...before, ...asks, ...it.marks ?? [], ...stretch(CHASES[it.id].parts[it.part], it.at)];
   if (!first && !marks.some((mark) => mark.slow)) return undefined;
-  const lag = (t: number) => first + (t > it.at ? lostIn(marks, it.at, t) : -lostIn(before, t, it.at)), film = (t: number) => t - lag(t);
+  const lag = (t: number) => first + (t > it.at ? lostIn(marks, it.at, t) : -lostIn([...before, ...asks], t, it.at)), film = (t: number) => t - lag(t);
   const on = (list: Marks) => list.map((mark) => ({ ...mark, at: film(mark.at), ...mark.said === undefined ? {} : { said: film(mark.said) } }));
   return { tick: film(tick), lag: lag(tick), rate: 1 - (1 - SLOW.rate) * slowness(marks, tick),
-    it: { ...it, at: film(it.at), ...it.marks ? { marks: on(it.marks) } : {}, ...it.before ? { before: on(before) } : {}, ...it.end ? { end: { ...it.end, tick: film(it.end.tick) } } : {} } };
+    it: { ...it, at: film(it.at), ...it.marks ? { marks: on(it.marks) } : {}, ...it.before ? { before: on(before) } : {}, asks: undefined, ...it.end ? { end: { ...it.end, tick: film(it.end.tick) } } : {} } };
 }
 /** `tick`: the picture's, between two snapshots too (`flowing`). `state`: to draw by, the same one where nothing is slow. */
 export function onFilm<T extends { tick: number; phase: string; moment?: MomentView | ChaseView }>(state: T, tick: number): { state: T; tick: number; rate: number; lag: number } {

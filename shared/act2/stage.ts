@@ -51,12 +51,12 @@ export const SCENES: Record<Act2Chase, Scene> = {
     turn: { you: { look: GLASS }, him: { course: { through: [[7.98, 4.4], [8.3, 3.85]], over: .47, ends: [1.8, -2.2] } } },
     turned: { you: { look: GLASS }, him: { course: { through: [[8.9, 3.35], [9.55, 3.06]], over: .6, ends: [2.6, -.6] } } },
     slips: { you: { look: GLASS }, him: { course: { through: [[8.9, 3.35], [9.7, 3.02]], over: .7, ends: [2.6, -.6] } } },
-    lap: { you: { course: { through: [[11.05, 2.2], [10.92, 1.55], [10.3, 1.33], [9.5, 1.36], [9.05, 1.9], [9.25, 2.6], [10.05, 2.78], [10.8, 2.55], [11.03, 1.95], [10.75, 1.45], [10.2, 1.33]], over: 2.7, ends: [-3.3, 0] } },
-      him: { course: { through: [[10.2, 2.88], [10.85, 2.5], [11.03, 1.95], [10.72, 1.43], [10.1, 1.33], [9.45, 1.38], [9.06, 1.95], [9.3, 2.6], [10.1, 2.78], [10.85, 2.5], [11.02, 1.9]], over: 2.7, ends: [-.4, -3.2] } } },
+    lap: { you: { course: { through: [[11.05, 2.2], [10.92, 1.55], [10.3, 1.4], [9.5, 1.42], [9.05, 1.9], [9.25, 2.6], [10.05, 2.78], [10.8, 2.55], [11.03, 1.95], [10.75, 1.45], [10.2, 1.4]], over: 2.7, ends: [-3.3, 0] } },
+      him: { course: { through: [[10.2, 2.88], [10.85, 2.5], [11.03, 1.95], [10.72, 1.43], [10.1, 1.4], [9.45, 1.43], [9.06, 1.95], [9.3, 2.6], [10.1, 2.78], [10.85, 2.5], [11.02, 1.9]], over: 2.7, ends: [-.4, -3.2] } } },
     // They come round the last corner, he leaves it out.
-    leap: { you: { course: { through: [[9.5, 1.38], [9.08, 1.75], [9, 2.12]], over: .5, ends: [-.4, 3.2] } }, him: { course: { through: [[10.85, 1.5], [10.4, 1.3]], over: .36, ends: [-.6, .8] } } },
+    leap: { you: { course: { through: [[9.5, 1.42], [9.08, 1.75], [9, 2.12]], over: .5, ends: [-.4, 3.2] } }, him: { course: { through: [[10.85, 1.5], [10.4, 1.3]], over: .36, ends: [-.6, .8] } } },
     out: { you: { course: { through: [[8.5, 2.5], [8.15, 3.4], [7.95, 4.5], [7.9, 4.95], [7.45, 5.5]], over: 1.25, ends: [-3, 1] } }, him: LANDS },
-    floored: { you: { course: { through: [[9.15, 3.02]], over: .4 } }, him: LANDS },
+    floored: { you: { course: { through: [[9.4, 3.34]], over: .4 } }, him: LANDS },
     taken: {},
   } },
   redDoor: { room: 'sebi', you: { x: 2.9, z: 4.1, yaw: -Math.PI / 2 }, him: { x: 5.9, z: 5.6, yaw: 0 }, parts: {

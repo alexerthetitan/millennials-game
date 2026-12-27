@@ -18,7 +18,8 @@ That is all. The pages do the rest (`onFilm` and `drawSlow` in `host/monitor.ts`
 6. **Parts.** `watch` after a slow part runs at full speed. The next part begins on the picture's time without a jump. If you build a moment of your own for another scene's bodies, start from the one you are given and leave its marks as they are.
 
 ## Limits
-- Only `press` parts slow down, not `choose` or `hold`. A `watch` part without a ring may name a stretch of its own ticks: `slow: [7, 26]` (M-131: Sebi's flight over the table).
+- `choose` parts do not slow down. A `watch` part without a ring may name a stretch of its own ticks: `slow: [7, 26]` (M-131: Sebi's flight over the table). End it 3 ticks before the part does, or the picture jumps back to full speed.
+- A `hold` part with `slow: true` is slow as long as they are asked to hold and do not. Finger down: full speed within 0.15 s, and the hold runs in real time. Let go: slow again, until they hold. A miss (8 ticks without a hold) brings full speed back for a moment, so that what it does is seen. The part lasts as long as ever, so there is less film the later they hold. Bodies go by `it.held`; the times it was slow (`asks`) are only for the slow motion itself.
 - It slows the page that shows the scene. In a chase that is every page, because the game stands still; a page that shows something else is not touched.
 - No spoken line with his mouth in the picture during a ring: the voice runs in real time, the mouth would not.
 - `SLOW` in `shared/slowmo.ts` has the numbers, for all scenes at once.
