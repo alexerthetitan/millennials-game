@@ -166,7 +166,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     // Over the table: the two of them from the side, his arm between them.
     const stop = find({ ...all, who: [middle, corner], y: 1.5, of: between(middle, corner, .5), near: 1, far: 1.5, wish: { x: middle.x - .35, z: z - .15 }, way: [middle, corner], not: both, apart: [middle, corner], see: [dot(middle, CHEST, 2), dot(middle, HEAD, 2), dot(duck, HEAD, 2), dot(corner, HEAD, 2), dot(corner, CHEST, 2)] });
     // Over the table, from half behind them: their face, his throw, and the slipper all the way.
-    const low = find({ ...all, who: [duck, back], y: 1.25, of: duck, near: 1, far: 1.6, wish: { x: duck.x + .7, z: duck.z - 1.25 }, way: [duck, back], apart: [duck, back], see: [dot(duck, .6, 2), dot(duck, 1.6), dot(back, HEAD, 3), dot(back, CHEST, 2)] });
+    const low = find({ ...all, who: [duck, back], y: 1.25, of: duck, near: 1, far: 1.6, wish: { x: duck.x + .7, z: duck.z - 1.25 }, way: [duck, back], apart: [duck, back], see: [dot(duck, .6, 2), dot(duck, 1.72, 2), dot(back, HEAD, 3), dot(back, CHEST, 2)] });
     // From the door: they come, he looks for them behind the table.
     const run = find({ ...all, who: [middle, bay], y: 1.45, of: between(middle, door, .4), near: 1.2, far: 2.2, wish: { x: door.x + .1, z: door.z + .45 }, way: [middle, corner], apart: [middle, bay], see: [dot(middle, CHEST, 2), dot(bay, HEAD, 2), dot(corner, 1)] });
     // In the hall, from its far end: they run at the camera, and as they go down he is behind them in the kitchen's door.
