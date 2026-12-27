@@ -45,5 +45,19 @@ for (const channel of from.listChannels()) {
   const sampler = his.createAnimationSampler().setInput(plain(channel.getSampler().getInput())).setOutput(plain(channel.getSampler().getOutput())).setInterpolation(channel.getSampler().getInterpolation());
   fume.addSampler(sampler).addChannel(his.createAnimationChannel().setTargetNode(node).setTargetPath(path).setSampler(sampler));
 }
+// Where the filming lost an arm for one frame (over 20 degrees, and 3.5 times the frames beside it): spread over the five frames round it.
+const angle = (a, b) => 2 * Math.acos(Math.min(1, Math.abs(a.reduce((sum, v, i) => sum + v * b[i], 0)))) * 180 / Math.PI;
+for (const animation of root.listAnimations().filter((x) => ['Knock', 'Croon'].includes(x.getName()))) for (const channel of animation.listChannels()) {
+  if (channel.getTargetPath() !== 'rotation') continue;
+  const out = plain(channel.getSampler().getOutput()), key = (i) => out.getElement(i, []), step = (i) => i > 0 && i < out.getCount() ? angle(key(i - 1), key(i)) : 0;
+  let jumps = 0;
+  for (let i = 3; i < out.getCount() - 2; i++) {
+    if (step(i) < 20 || step(i) < 3.5 * Math.max(step(i - 1), step(i + 1))) continue;
+    const a = key(i - 3), b = key(i + 2), near = a.reduce((sum, v, k) => sum + v * b[k], 0) < 0 ? -1 : 1; jumps++;
+    for (let k = 1; k < 5; k++) { const q = a.map((v, c) => v * (1 - k / 5) + b[c] * near * k / 5), long = Math.hypot(...q); out.setElement(i - 3 + k, q.map((v) => v / long)); }
+  }
+  if (jumps) { console.log(animation.getName(), channel.getTargetNode().getName(), jumps); channel.getSampler().setOutput(out); }
+}
+for (const accessor of root.listAccessors()) if (accessor.listParents().every((x) => x === root)) accessor.dispose();
 his.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
 await io.write(join(repo, 'shared/sebi/moves.glb'), his);
