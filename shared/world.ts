@@ -51,6 +51,8 @@ import { createDoorBodies } from './act2/bodies.ts';
 import { createRaceBodies } from './act2/racing.ts';
 import { createBalconyBodies } from './balcony/bodies.ts';
 import { createOutside } from './balcony/outside.ts';
+import { CARTON } from './level/items.ts';
+import { outsideOf, STACK } from './balcony/stage.ts';
 import { act2, clothAt, COFFEE_TABLE, goesIn, hisEyes, seenHiding, tableAt } from './act2/stage.ts';
 import { shotOf, type Shot } from './moment.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
@@ -448,12 +450,23 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const [id, chair] of model!.chairs) {
       const seat = seatById(id), was = pulls.get(id) ?? 0, to = state.players.some((p) => p.seat === id) ? 1 : 0, k = to ? Math.min(1, was + step) : Math.max(0, was - step);
       if (id === COFFEE_TABLE) { shove(state, chair); continue; }
+      if (id === CARTON) { stack(state, chair); continue; }
       if (!seat?.pull || k === was) continue;
       pulls.set(id, k);
       const by = seat.pull * k * k * (3 - 2 * k);
       chair.matrix.copy(chair.userData.home as THREE.Matrix4).multiply(shift.makeTranslation(Math.sin(seat.yaw) * by, 0, Math.cos(seat.yaw) * by));
       chair.updateMatrixWorld(true);
     }
+  }
+  /** M-164: the balcony's boxes the other way round, as long as its chase is on. */
+  let stacked = false;
+  function stack(state: Snapshot, boxes: THREE.Object3D) {
+    const on = state.phase === 'playing' && outsideOf(state.moment);
+    if (on === stacked) return;
+    stacked = on;
+    boxes.matrix.copy(boxes.userData.home as THREE.Matrix4);
+    if (on) boxes.matrix.multiply(shift.makeRotationY(Math.PI).setPosition(STACK.x, 0, STACK.z));
+    boxes.updateMatrixWorld(true);
   }
   /** M-131: the coffee table in Sebi's way, and back where it was once the picture is gone. */
   let shoved = 0;

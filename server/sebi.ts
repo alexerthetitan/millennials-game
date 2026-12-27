@@ -1,4 +1,5 @@
 import { DREAD, VISIT, HAUNT, CHARACTERS, ACTS, CATCH_SLAP, CHASE_SPAN, CHECK, CYCLE, EJECT, HABIT, HEAR, HEAT, HUNT, HZ, ITEMS, LECTURE, LOCKUP, LURE, PARTING, REDROOM, SEBI, SEBI_TV, SHUT, SLIP_FAR, STAIRS, STRIKE, STRIKE_OUT, SWEEP, TALK, VOTE, HORROR, type Level, type Levels, BARE, type Act, type Character } from '../shared/constants.ts';
+import { ACT3 } from '../shared/balcony/chase.ts';
 import { isPossessed, LINE_SECONDS, lineSeconds } from '../shared/voice-lines.ts';
 import { Lecture, TakeDeck } from './lecture.ts';
 import { Lockup } from './lockup.ts';
@@ -1075,6 +1076,13 @@ export class Sebi {
     return this.ejects && !this.busy && !this.reading && !this.guard && !this.sweep && !this.haunt && !this.pen && !this.slap && !this.grip && !this.held && !this.nabbed && !this.shaken && this.stunned <= 0
       && this.cycle === 'calm' && (this.state === 'Routine' || this.state === 'Investigate');
   }
+  /** After 16 °C: he is in the flat on a visit, walks about, and is after nobody. */
+  get prowls() {
+    return this.ejects && !!this.haunt && !this.haunt.sign && !this.gone && this.lastTick - this.haunt.at >= ACT3.inTicks && this.visit?.over !== true && !this.target && !this.aloft && !this.busy && !this.reading
+      && !this.guard && !this.pen && !this.slap && !this.grip && !this.held && !this.nabbed && !this.shaken && this.stunned <= 0 && (this.state === 'Hunt' || this.state === 'Check' && this.path.length > 0);
+  }
+  /** M-164: when he last came in after 16 °C (-Infinity: not yet). */
+  get cameIn() { return this.haunt?.at ?? -Infinity; }
   /** Over something in his way, on his back (`tick`: the round's clock, his own stands still meanwhile). */
   tumble(tick: number, yaw: number) { this.pose.yaw = yaw; this.slip = { tick, x: this.pose.x, z: this.pose.z, yaw, far: 0 }; }
   /** It is over and they got away: on with what he does, and he lets them be until then (the round's clock: his own stood still). */

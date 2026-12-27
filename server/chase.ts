@@ -77,7 +77,8 @@ export class Chase {
   private decide(mark: { hit?: boolean; said?: number }, hit: boolean, now: number) {
     mark.hit = hit;
     mark.said = now;
-    if (!hit) this.closer += this.danger.miss;
+    const it = this.it;
+    if (!hit) this.closer += it.do === 'press' && it.costs || this.danger.miss;
   }
   private pick(way: 0 | 1, now: number, costs: number) {
     this.picked = { way, tick: now };

@@ -8,11 +8,13 @@ import type { Intent, Snapshot } from '../protocol.ts';
 import type { Catching } from '../players/catching.ts';
 import { BALCONY_CLIPS, DOOR, type Catcher, type SlapClip } from '../players/slaps.ts';
 import type { SlapPose } from '../players/slapping.ts';
-import { GAP, PANE, paneAt, RAIL } from './stage.ts';
+import { GAP, NOOK, PANE, paneAt, RAIL } from './stage.ts';
 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const NONE: SlapPose = { clip: [], t: 0, weight: 0, x: 0, z: 0, turn: 0 };
+/** How large each of them is beside Alex, for whom the numbers below are: the same film stands higher on a taller one. */
+const TALL: Record<Character, number> = { alex: 1, rada: 1.055, marica: 1.062, klax: .951 };
 /** Where the climbing man's clip begins (metres), how fast it goes, and how much higher the sill is than his bar. */
 const CLIMB = { x: .7, z: GAP + .06, speed: 1.3, higher: .1 } as const;
 /** Where BalconyOver begins, and how high the bar is that the filmed man's hands come to. */
@@ -42,7 +44,7 @@ export function createBalconyBodies(clip: (who: Catcher, name: string) => SlapCl
     } else if (from !== it.at) { const by = (it.at - from) * TICK_MS; from = it.at; since += by; if (said) said.at += by; }
     const mark = it.marks?.[0];
     if (part === 'slip' && mark?.hit !== undefined && !said) said = { at: now, hit: mark.hit };
-    const t = (now - since) / 1000, name = it.part;
+    const t = (now - since) / 1000, name = it.part, tall = TALL[it.who], more = tall - 1;
     const pose = (who: Catcher, what: string, when: number, weight: number, on?: { x: number; z: number; yaw: number }, body?: Intent): SlapPose | undefined => {
       const mine = clip(who, what);
       return mine && weight > 0 ? { clip: mine, t: Math.max(0, when), weight, x: on && body ? (on.x - body.x) * weight : 0, z: on && body ? (on.z - body.z) * weight : 0, turn: on && body ? wrap(on.yaw - body.yaw) * weight : 0, whole: true, eased: true } : undefined;
@@ -51,13 +53,31 @@ export function createBalconyBodies(clip: (who: Catcher, name: string) => SlapCl
     if (name === 'where') {
       // To the boxes, to the window, and back at him.
       theirs = pose(it.who, 'Scared', t * 1.1, smooth(t / .15));
-      if (theirs) // (He leans on the sill: left to itself that hand goes through it.)
+      // (He leans on the sill: left to itself that hand goes through it.)
       if (theirs) theirs.work = { upright: 0, holds: { Left: 'Open' }, look: { at: [1.6, 1.5, 2.3], share: .7 * smooth((t - .2) / .25) }, hands: { Left: { share: 1, held: 1, grasp: { at: [.21, .914, 1.56], fingers: [-.45, -.05, -.9], palm: [0, -1, 0], elbow: [-.1, -.3, 1] } } } };
+    } else if (name === 'boxes') {
+      // Up onto the low ones, a hand on them, then both on the high ones.
+      const w = smooth((t - .1) / .2), s = .3 + Math.max(0, t - .2) * 1.05, on = smooth((s - .75) / .35);
+      theirs = pose(it.who, BALCONY_CLIPS.climb, s, w, { x: .5, z: 2.14, yaw: Math.PI }, you);
+      if (theirs) {
+        theirs.rise = (.09 - .6 * more) * smooth((s - .5) / .4);
+        const hand = (x: number): Grasp => ({ at: [x, .71 + .43 * on + .5 * on * (1 - on), 2.52 + .46 * on], fingers: [0, -.1, 1], palm: [0, -1, 0], elbow: [x < .5 ? -.6 : .6, -.3, -.6] });
+        theirs.work = { upright: -40 * on, holds: { Left: 'Open', Right: 'Open' }, look: { at: [.5, .8, 3.8], share: .5 }, hands: { Left: { share: 1, held: w, grasp: hand(.68) }, Right: { share: 1, held: w, grasp: hand(.34) } } };
+      }
+    } else if (name === 'low' || name === 'lowLeaves' || name === 'found') {
+      // On one knee, a hand before the mouth; they shrink as he bends over them.
+      const breath = Math.sin(now / 520), up = name === 'found' ? smooth((t - .25) / .5) : 0;
+      theirs = pose(it.who, 'WasherSearch', .4 + 1.4 * (.5 - .5 * Math.cos(now / 1500)), 1, { ...NOOK, yaw: Math.atan2(-.95, -.3) }, you);
+      if (theirs) {
+        theirs.eased = undefined;
+        theirs.work = { upright: 9 + 2 * breath, holds: { Left: 'Open' }, look: { at: [.9 - .3 * up, .85 + .9 * up, 4.4 - 1.6 * up], share: .6 },
+          hands: { Left: { share: 1, held: 1 - .8 * up, grasp: { at: [NOOK.x + .53 * tall, .87 * tall + .01 * breath, NOOK.z + .24 * tall], fingers: [.1, .25, .95], palm: [-1, 0, 0], elbow: [.1, -1, -.2] } } } };
+      }
     } else if (name === 'climb') {
       const w = smooth((t - .02) / .25), s = Math.max(0, t - .42) * CLIMB.speed, up = smooth((s - .9) / .9);
-      theirs = pose(it.who, BALCONY_CLIPS.climb, s, w, { x: CLIMB.x, z: CLIMB.z, yaw: Math.PI / 2 }, you);
+      theirs = pose(it.who, BALCONY_CLIPS.climb, s, w, { x: CLIMB.x + .4 * more, z: CLIMB.z, yaw: Math.PI / 2 }, you);
       if (theirs) {
-        theirs.rise = CLIMB.higher * up;
+        theirs.rise = (CLIMB.higher - .6 * more) * up;
         // Both hands take the pane along; then one stays on its edge and the other goes to the frame.
         const edge = PANE.edge + paneAt('climb', t), pushes = smooth((t - .02) / .14), lets = smooth((t - .34) / .38), dips = 4 * lets * (1 - lets);
         // The left palm lies on the pane, by its edge; the right one beside it, lower, then goes, palm down on the way, to the frame on the other side.
@@ -70,10 +90,10 @@ export function createBalconyBodies(clip: (who: Catcher, name: string) => SlapCl
       // One hand on the sill's edge from the start; the other leaves the pane for it. Then the arms let the body down.
       // (No lower than the arms reach: the hands stay on it until the cut.)
       const down = smooth((t - .75) / .4), comes = smooth((t - .4) / .28);
-      theirs = pose(it.who, BALCONY_CLIPS.over, t, 1, { x: OVER.x + .22 * down, z: GAP, yaw: -Math.PI / 2 }, you);
+      theirs = pose(it.who, BALCONY_CLIPS.over, t, 1, { x: OVER.x - .4 * more + .22 * down, z: GAP, yaw: -Math.PI / 2 }, you);
       if (theirs) {
         theirs.aloft = true; theirs.eased = undefined;
-        theirs.rise = RAIL.y - OVER.bar - .12 * down;
+        theirs.rise = RAIL.y - OVER.bar * tall - .12 * down;
         const rail = onRail('Right'), mix = (a: readonly number[], b: readonly number[]) => a.map((v, i) => v + (b[i] - v) * comes) as [number, number, number], at = mix([.066, 1.5, PANE.edge + PANE.slides + .055], rail.at);
         at[0] -= .28 * comes * (1 - comes);
         theirs.work = { upright: 0, holds: { Left: 'Grip', Right: comes > .8 ? 'Grip' : 'Open' }, look: { at: [0, .95, GAP], share: .5 },
@@ -91,10 +111,10 @@ export function createBalconyBodies(clip: (who: Catcher, name: string) => SlapCl
       else if (name === 'leaves') when = HANG.still + .15 * Math.sin(t * 1.4) + .75 * smooth((t - 1.5) / 1.3);
       else when = went + t * .5;
       const pulls = name === 'leaves' ? smooth((t - 1.6) / 1.2) : 0, fall = name === 'drops' ? Math.max(0, t - .1) : 0;
-      theirs = pose(it.who, BALCONY_CLIPS.hang, when, 1, { x: HANG.x - .5 * fall, z: GAP + aside(when) + .15 * sways, yaw: -Math.PI / 2 + .42 * sways }, you);
+      theirs = pose(it.who, BALCONY_CLIPS.hang, when, 1, { x: HANG.x - .55 * more - .5 * fall, z: GAP + aside(when) + .15 * sways, yaw: -Math.PI / 2 + .42 * sways }, you);
       if (theirs) {
         theirs.aloft = true; theirs.eased = undefined;
-        theirs.rise = RAIL.y - .015 - handsAt(when) - .03 * off + .016 * sways * sways + .2 * pulls - 4.9 * fall * fall;
+        theirs.rise = RAIL.y - .015 - handsAt(when) * tall - .03 * off + .016 * sways * sways + .2 * pulls - 4.9 * fall * fall;
         const lets = 1 - smooth(fall / .1);
         // The hand that slips goes down the wall, and from there back up: led all the way, or the forearm turns over at once.
         const rail = onRail('Left'), mix = (a: readonly number[], b: readonly number[]) => a.map((v, i) => v + (b[i] - v) * off) as [number, number, number];
@@ -113,6 +133,12 @@ export function createBalconyBodies(clip: (who: Catcher, name: string) => SlapCl
       his = pose('sebi', DOOR.look, 3.35 + .25 * Math.sin(now / 1100), comes);
       if (his) his.work = { bare: true, upright: 4 - 10 * leans + .8 * Math.sin(now / 350), holds: { Left: 'Open' }, look: { at: [-6 + 4.4 * falls, 2.7 - 6.7 * falls, 1.2 + 4 * sweeps * (1 - falls)], share: 1 - .2 * falls },
         hands: { Left: { share: 1, held: 1, grasp: { at: [.145, 1.36, PANE.edge + PANE.slides + .3], fingers: [-.1, .95, .25], palm: [-1, 0, 0], elbow: [.4, -1, .5] } } } };
+    }
+    if (name === 'low' || name === 'lowLeaves' || name === 'found') {
+      // In the door, over the boxes, to one side and the other; every sound of theirs brings his head lower, and then right over them.
+      const comes = name === 'low' ? smooth((t - .9) / .5) : name === 'lowLeaves' ? 1 - smooth((t - .1) / .5) : 1, finds = name === 'found' ? smooth((t - .05) / .5) : 0, sweeps = Math.sin(now / 800);
+      his = pose('sebi', DOOR.look, 3.35 + .25 * Math.sin(now / 1100), comes);
+      if (his) his.work = { bare: true, upright: 6 - 8 * it.closer * (1 - finds) - 50 * finds + .8 * Math.sin(now / 350), holds: { Left: 'Open' }, look: { at: [.5 + .9 * sweeps * (1 - finds), 1.25 - .4 * finds, 4.4 - .3 * finds], share: 1 }, hands: {} };
     }
     return { victim: it.who, sebi: his ?? NONE, caught: theirs };
   }, { /** Seconds into the part, as the bodies have it. */ t: (now: number) => (now - since) / 1000 });

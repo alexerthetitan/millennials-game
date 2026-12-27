@@ -10,10 +10,20 @@ export const GAP = 1.17;
 /** Where he stands to look out. */
 const LOOKS = { x: .56, z: 1.37 };
 
+/** Where they get up onto the boxes from, where they crouch behind them, and where he looks over them from. */
+const CLIMBS = 2.14, PEERS = 1.98;
+export const NOOK = { x: .33, z: 3.83 } as const;
+/** The stack of boxes stands the other way round here, the low ones to the door, and off the end wall, with room behind it for somebody. Turned
+ *  half round, a place of the flat at x, z is at `x` less x, `z` less z. */
+export const STACK = { x: 1, z: 7.19 } as const;
+
 export const BALCONY_SCENE: Scene = { room: 'sebi', you: { x: 5.6, z: 4.6, yaw: Math.PI / 2 }, him: { x: 5.75, z: 6.6, yaw: 0 }, parts: {
   runs: { you: { legs: [[.17, 4.9, 4.33], [.34, 4.2, 4.1], [.66, 3, 3.4], [1.02, 1.8, 2.4], [1.27, 1, 1.95]] }, him: { legs: [[.75, 4.9, 4.36], [1.3, 3.9, 3.95]] } },
   where: { you: { legs: [[.18, .52, 1.8]], look: { x: .5, z: .5 } }, him: { legs: [[.8, 3.1, 3.4]] } },
-  boxes: { you: { legs: [[.5, .5, 3.4]] }, him: { legs: [[1, 1.6, 2.2]] } },
+  boxes: { you: { legs: [[.22, .5, CLIMBS]], look: { x: .5, z: 4 } }, him: { legs: [[1.15, 2, 2.75]] } },
+  low: { you: { legs: [[.04, NOOK.x, NOOK.z]], look: { x: NOOK.x + .95, z: NOOK.z + .3 } }, him: { legs: [[.45, 1.3, 2.05], [.95, .6, 1.9], [1.3, .52, PEERS]], look: { x: .5, z: 4.4 } } },
+  lowLeaves: { him: { legs: [[.4, .52, PEERS], [.8, .62, 1.8], [1.3, 1.25, 2], [2.4, 2.7, 3.1]], look: { x: 7, z: 5 } } },
+  found: { him: { legs: [[.35, .5, 2.12]], look: { x: .5, z: 4.4 } } },
   climb: { you: { legs: [[.22, .5, 1.25]], look: { x: -3, z: 1.25 } }, him: { legs: [[2.1, 2.6, 3.1]] } },
   over: { him: { legs: [[1.1, 1.9, 2.5]] } },
   hang: { him: { legs: [[.35, 1.35, 1.98], [.62, .95, 1.92], [1.1, LOOKS.x, 1.65], [1.35, LOOKS.x, LOOKS.z]], look: { x: -4, z: 1.1 } } },
@@ -26,16 +36,21 @@ export const BALCONY_SCENE: Scene = { room: 'sebi', you: { x: 5.6, z: 4.6, yaw: 
 export const outsideOf = (it?: { kind?: string; id?: string }) => it?.kind === 'chase' && it.id === 'balcony';
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 /** Metres the pane stands aside, `t` seconds into the part. */
-export const paneAt = (part: string, t: number) => /^(runs|where|boxes)$/.test(part) ? 0 : part === 'climb' ? PANE.slides * smooth((t - PANE.from) / PANE.over) : PANE.slides;
+export const paneAt = (part: string, t: number) => /^(runs|where|boxes|low|lowLeaves|found)$/.test(part) ? 0 : part === 'climb' ? PANE.slides * smooth((t - PANE.from) / PANE.over) : PANE.slides;
 
 const OUT: Eye = { feed: 'sebi', at: [-1.2, 1.62, -.4], to: [-.12, .72, 1.25], fov: 56 };
+const LOW: Eye = { feed: 'sebi', at: [.46, 1.27, 4.84], to: [.5, 1, 3.75], fov: 64 };
 const NEAR: Eye = { feed: 'sebi', at: [-1.02, 1.5, -.12], to: [.08, .98, 1.2], fov: 52 };
 export const BALCONY_EYES: Record<string, () => Eye> = {
   // They come at it, he behind them in the door.
   runs: () => ({ feed: 'sebi', at: [.3, 1.5, 1.4], to: [4.4, 1.15, 4.05], fov: 60 }),
   // The boxes behind them, the window beside them.
   where: () => ({ feed: 'sebi', at: [.72, 1.72, .6], to: [.42, 1.1, 2.6], fov: 62 }),
-  boxes: () => ({ feed: 'sebi', at: [.72, 1.72, .6], to: [.42, 1.1, 2.6], fov: 62 }),
+  // From behind the boxes: they come up over them.
+  boxes: () => ({ feed: 'sebi', at: [.25, 1.72, 4.5], to: [.5, 1.1, 2.3], fov: 54 }),
+  // Down there with them, and he over the edge.
+  low: () => LOW, lowLeaves: () => LOW,
+  found: () => ({ ...LOW, end: { after: .1, over: .9, to: [.54, 1.14, 3.4], fov: 46 } }),
   // Along the window: the sill is the lower edge of the picture.
   climb: () => ({ feed: 'sebi', at: [.66, 1.5, 2.95], to: [.22, 1.42, 1.15], fov: 50, end: { after: .7, over: 1.1, to: [.18, 1.56, 1.15] } }),
   // From the other side of him, so that he goes on the same way as inside.

@@ -5,17 +5,20 @@ import type { ChaseView } from '../shared/chases.ts';
 import { ACT2, type Act2Chase } from '../shared/act2/chases.ts';
 import { APART, FOUND, NEARER, GRABS, INSIDE, REACH, SCENES, type Way } from '../shared/act2/stage.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
+import { ACT3 } from '../shared/balcony/chase.ts';
 import { route } from './navigation.ts';
 
 type Pose = Point & { yaw: number };
 export interface Someone { character: Character; pose: Pose; connected: boolean; /** Under a bed, on a chair, in somebody's hands: not for this. */ busy: boolean; hidden?: string }
 export interface Flat {
   now: number; act: number; temperature: number;
-  /** Nobody and nothing has Sebi. */
+  /** Nobody and nothing has Sebi (act 3: he is in the flat on a visit, and after nobody). */
   idle: boolean; sebi: Point;
   /** Rooms without light, doors that cannot be opened by a push, hiding places nobody can go into now. */
   dark: readonly string[]; barred: readonly string[]; full: (spot: string) => boolean;
   living: readonly Someone[];
+  /** After 16 °C: the red door is still shut. */
+  sealed?: boolean;
 }
 
 /** Ways may cross somebody who stands there: not within this. */
@@ -33,9 +36,9 @@ export class Act2 {
 
   /** Whom which one would be for now, if anybody. */
   wanted(flat: Flat): { id: Act2Chase; who: Character } | undefined {
-    if (flat.act !== 2 || !flat.idle) return undefined;
+    if (!flat.idle) return undefined;
     for (const id of this.plays) {
-      if (this.done.has(id) || flat.temperature < ACT2.from[id] || !this.ready(id, flat)) continue;
+      if (this.done.has(id) || flat.act !== (id === 'balcony' ? 3 : 2) || flat.temperature < ACT2.from[id] || !this.ready(id, flat)) continue;
       const able = flat.living.filter((p) => p.connected && !p.busy && this.there(id, p.pose) && !flat.living.some((o) => o !== p && this.inTheWay(id, o)));
       if (!able.length) continue;
       const since = this.since.get(id) ?? flat.now, others = flat.living.some((p) => p.connected && p.character !== this.last);
@@ -48,13 +51,23 @@ export class Act2 {
   /** It has begun. */
   begun(id: Act2Chase, who: Character) { this.done.add(id); this.last = who; this.lead = 0; this.part = undefined; }
 
+  /** Somebody died in it: who comes back to before it meets it again. */
+  undone(id: Act2Chase) { this.done.delete(id); }
+
+  private came = -Infinity;
+  private visits = 0;
+  /** M-164: every tick after 16 °C: when he last came in. */
+  visited(at: number) { if (at > this.came) { this.came = at; this.visits++; } }
+
   private ready(id: Act2Chase, flat: Flat) {
+    if (id === 'balcony') return !!flat.sealed && this.visits >= ACT3.visits && !flat.barred.includes('sebi');
     // The light is one of the two ways, and he must come from somewhere else.
-    if (id === 'balcony') return false;
     if (id === 'race') return !flat.dark.includes('living') && !flat.barred.includes('living') && roomAt(flat.sebi) !== 'living';
     return !flat.barred.includes('sebi') && roomAt(flat.sebi) !== 'sebi' && !flat.full('sebiBed') && !flat.full('sebiCurtain');
   }
   private there(id: Act2Chase, at: Pose) {
+    // (The balcony is his room's.)
+    if (id === 'balcony') return roomAt(at) === 'sebi';
     // The inner hall, on the way anywhere; his room, without the balcony, or the hall outside his door (they are inside at the cut:
     // few go in there by themselves).
     if (roomAt(at) === 'hall') return at.x < 6.9 && (id === 'race' || at.z < 5.6);
@@ -62,7 +75,7 @@ export class Act2 {
   }
   private inTheWay(id: Act2Chase, o: Someone) {
     if (o.hidden) return false;
-    if (id === 'redDoor' && roomAt(o.pose) === 'sebi') return true;
+    if (id === 'redDoor' && roomAt(o.pose) === 'sebi' || id === 'balcony' && roomAt(o.pose) === 'sebi' && o.pose.x < 1) return true;
     const { you, him, parts } = SCENES[id];
     return [you, him].some((from, i) => {
       let at: Point = from;

@@ -8,6 +8,7 @@ import { HZ, ITEMS, NOTEBOOK } from './constants.ts';
 import { DOOR_ROOMS, doors, furniture, roomAt, type RoomId } from './level/apartment.ts';
 import { onCoffeeTable, sweptOff, tableAt } from './act2/stage.ts';
 import { itemModel, loadItems } from './items/models.ts';
+import { outsideOf, STACK } from './balcony/stage.ts';
 import { containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind } from './level/items.ts';
 import { CARTON_SIZE, createCarton, type Carton } from './carton.ts';
 import { SEARCHED, TOP } from './level/stairs.ts';
@@ -457,12 +458,16 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     const away = state.tick < tick || state.tick - tick > HZ || state.stairs?.floor !== flat;
     tick = state.tick;
     flat = state.stairs?.floor;
+    const turned = state.phase === 'playing' && outsideOf(state.moment), round = (o: THREE.Object3D) => { if (turned) { o.position.set(STACK.x - o.position.x, o.position.y, STACK.z - o.position.z); o.rotation.y += Math.PI; } };
     // Openings ease towards open or shut.
     for (const o of openings.values()) {
       o.open = !!view?.open.includes(o.c.id);
       if (o.carton) {
         const floor = state.stairs?.floor, horror = state.act === 3;
         o.carton.update({ open: o.open, untaped: !!view?.untaped, now, snap: away, horror, dark: !horror && state.dark.includes(o.c.room), note: floor === undefined || floor === 0 || floor >= TOP });
+        // M-164: with the stack it is on.
+        o.carton.group.position.set(turned ? STACK.x : 0, 0, turned ? STACK.z : 0);
+        o.carton.group.rotation.y = turned ? Math.PI : 0;
         o.moving.visible = o.hole.visible = false;
         continue;
       }
@@ -530,7 +535,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
         group.add(sprite);
       }
       roomOf.set(sprite, roomAt(thing));
-      if (o?.carton) { want(sprite, o.carton.place(thing.kind, sprite)); continue; }
+      if (o?.carton) { want(sprite, o.carton.place(thing.kind, sprite)); round(sprite); continue; }
       // A sprite is drawn around its centre, a model stands on its base: the base goes where the icon's middle was,
       // less its half height.
       const sink = (sprite as THREE.Sprite).isSprite ? 0 : .09;
@@ -575,7 +580,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
         pages.set(page.id, leaf);
         group.add(leaf);
       }
-      if (o.carton) { want(leaf, o.carton.placePage(leaf)); roomOf.set(leaf, o.c.room); continue; }
+      if (o.carton) { want(leaf, o.carton.placePage(leaf)); round(leaf); roomOf.set(leaf, o.c.room); continue; }
       const n = o.c.front, k = ease(o.t), at = leaf.position, drawer = o.slide ? { slide: o.slide, top: o.top ?? page.y } : o.upper;
       const stands = drawer ? pressed(o, drawer.slide, page, .2, drawer.top) : 1;
       leaf.scale.y = stands;
