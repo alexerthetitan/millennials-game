@@ -116,8 +116,8 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
     return it;
   };
   /** A hand over their own mouth, by so much, and the eyes on him. */
-  const quiet = (who: Character, share: number, looks: number, breath = 0): SlapPose['work'] => ({ upright: 0, look: { at: [EDGE.x, 1.55, EDGE.z], share: looks }, holds: { Right: 'Open' },
-    hands: { Right: { share, head: true, grasp: { at: [-.012, LIPS[who].up + breath, LIPS[who].out + .012], fingers: [.8, .45, -.3], palm: [-.2, 0, -1], elbow: [.4, -1, .5] } },
+  const quiet = (who: Character, share: number, looks: number, breath = 0): SlapPose['work'] => ({ upright: 0, look: { at: [EDGE.x, 1.55, EDGE.z], share: looks }, holds: { Right: 'Press' },
+    hands: { Right: { share, head: true, grasp: { at: [.03, LIPS[who].up - .078 + breath, LIPS[who].out + .027], fingers: [.95, 0, -.4], palm: [-.2, 0, -1], elbow: [.4, -1, .5] } },
       // (The other arm hangs close to them: between the wall and the leaf there is no room for an elbow.)
       Left: { share, own: true, grasp: { at: [.25, HANGS * LIPS[who].high, .1], fingers: [0, -1, .15], palm: [-1, 0, -.1], elbow: [.1, -.3, -1] } } } });
   /** Behind the open door: as far from the wall as their own shoulders need. */
@@ -156,7 +156,8 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
     }
     // The last line, gone flat, and an arm for it; out of the dark, or after it, a shrug at the door.
     if (part === 'goes') {
-      if (came === 'dark') return [{ clip: clip(who, 'MxShrug'), t: .02, weight: 1 - smooth((t - 2.2) / .5), on: tucked(who, you) }, { clip: hush(who), on: tucked(who, you), t: HUSHED + .06 * Math.sin(t * 2.4), weight: 1 - smooth((t - .7) / .7), top: true, work: ((it) => ({ ...it, hands: { ...it.hands, Left: { ...FREE, share: smooth((t - .9) / .3), shift: [.1, 0, .06] as [number, number, number] } } }))(quiet(who, 1, .9 * (1 - smooth(t / .8)))!) }, { clip: clip(who, 'MxShrug'), t: Math.max(0, t - 1.1), weight: swell(t - 1.1, .35, 1, .4), top: true, work: { upright: 0, holds: {}, hands: { Left: { ...FREE, shift: [.1, 0, .06] }, Right: { ...FREE, shift: [-.1, 0, .06] } } } }];
+      // (Nothing of it changes in the first .6 s: until then the part before still has the hands.)
+      if (came === 'dark') return [{ clip: clip(who, 'MxShrug'), t: .02, weight: 1 - smooth((t - 2.2) / .5), on: tucked(who, you) }, { clip: hush(who), on: tucked(who, you), t: HUSHED + .06 * Math.sin(t * 2.4), weight: 1 - smooth((t - .8) / .6), top: true, work: ((it) => ({ ...it, hands: { ...it.hands, Left: t < .95 ? { ...it.hands.Left!, share: 1 - smooth((t - .65) / .3) } : { ...FREE, share: smooth((t - .95) / .3), shift: [.1, 0, .06] as [number, number, number] } } }))(quiet(who, 1, .9 * (1 - smooth((t - .65) / .5)))!) }, { clip: clip(who, 'MxShrug'), t: Math.max(0, t - 1.1), weight: swell(t - 1.1, .35, 1, .4), top: true, work: { upright: 0, holds: {}, hands: { Left: { ...FREE, shift: [.1, 0, .06] }, Right: { ...FREE, shift: [-.1, 0, .06] } } } }];
       const line = came === 'song' ? smooth((t - .3) / .4) * (1 - smooth((t - 2.35) / .3)) : 0;
       return line > 0 ? [{ clip: clip(who, 'Sing'), t: 4.6 + t * .8, weight: line, mouth: vowel(sung(it, t * HZ)) }] : [];
     }

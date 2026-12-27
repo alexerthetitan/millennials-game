@@ -9,6 +9,7 @@ import { Room } from '../server/room.ts';
 import { PACE, Staging, type Stage } from '../server/staging.ts';
 import { blocks, hidden } from '../server/takes.ts';
 import type { ThermalRound } from '../server/thermal.ts';
+import { LEAVES } from '../shared/act1/bath.ts';
 import { ACT1, ACT1_CHASES, ACT1_DANGER, type Act1Chase } from '../shared/chases-act1.ts';
 import { fellow } from '../shared/act1/left.ts';
 import { UP } from '../shared/act1/slipper.ts';
@@ -421,4 +422,19 @@ test('a ducked slipper lands before the part is over, however early the press', 
     }
     assert.ok(landed, 'low was played');
   }
+});
+
+test('behind the door: letting go gives them away only until he has turned to go', () => {
+  // (Later he would be found with the door already shutting, and the leaf would jump open.)
+  const run = (until: number) => {
+    const it = new Chase('bath', 'alex', 0); let now = 0;
+    for (; now < 60 * HZ; now++) {
+      const v = it.view(); if (v.part === 'pick' && now === v.at + 20) it.act({ part: v.part, at: now, pick: 1 }, now);
+      if (v.part === 'dark') it.act({ part: v.part, at: now, hold: now - v.at < until }, now);
+      if (it.tick(now, true)) break;
+    }
+    return { won: it.end!.won, closer: it.closer };
+  };
+  assert.deepEqual(run(LEAVES), { won: true, closer: 0 });
+  assert.equal(run(LEAVES - 60).won, false);
 });

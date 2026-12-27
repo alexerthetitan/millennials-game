@@ -131,7 +131,7 @@ export class Chase {
         else if (now > mark.at + this.danger.window + CHASE.late) this.decide(mark, false, now);
       }
     } else if (it.do === 'hold') {
-      if (!there || t >= it.ticks) this.answer(now);
+      if (!there || t >= (it.till ?? it.ticks)) this.answer(now);
       else {
         const last = this.asks.at(-1);
         // (Let go or missed: at full speed first, for as long as it took to get there.)

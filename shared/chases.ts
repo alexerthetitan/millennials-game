@@ -48,7 +48,7 @@ export type Part =
   | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** M-130: so many ticks after a missed mark until it has hit them: caught waits for that. */ lands?: number; /** Another way on when one was missed. */ missed?: string;
     /** Slow motion while a ring closes (shared/slowmo.ts). */ slow?: true; /** M-130: `ticks`, `marks` and `lands` are the film's: it takes as much longer as the picture is slow. */ film?: true }
   /** Hold from `from` to the end and do not let go. `slow`: slow motion as long as they are asked to and do not. `film`: as above. */
-  | { do: 'hold'; ticks: number; word: ChaseWord; from: number; next: string; slow?: true; film?: true };
+  | { do: 'hold'; ticks: number; word: ChaseWord; from: number; /** From this tick on, letting go is no miss any more. */ till?: number; next: string; slow?: true; film?: true };
 export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; /** Another one, by the part they were caught in. */ caughtIn?: Readonly<Record<string, string>>; parts: Readonly<Record<string, Part>> }
 
 export const CHASES: Record<ChaseId, ChaseScript> = {
