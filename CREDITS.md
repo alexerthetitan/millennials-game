@@ -18,3 +18,7 @@ Sources that must be named, or that limit what may be done with the game. They a
 ## The scare's hit, hammer, ghosts' signal, glitter, rats and roaches (M-141)
 - shared/audio/horror/hit.m4a, sfx/hammerSmash, hammerBlow, ghostPing, ratRun, ratPatter, and the hit in the lost game's film: library previews, for private play only. **License or replace them before the game is published.**
 - sfx/glitter, faceRoach, skitter, bugRustle: made with Magnific.
+
+## The song of Proprietara's flat (M-171)
+- shared/granny/audio/song-tv.m4a and song-phone.m4a: "TRAVEL IN TIME ♪ Dark Piano Song Royalty Free", a file Xer sent on 27 December 2026, made into a loop. Only the file's name says royalty free; its author, page and terms were searched for and not found. **For private play only until its page is known: check the terms and name the author, or replace it, before the game is published.**
+- shared/granny/audio/chase.m4a, her chase: "Right Behind You" (faster version) by David Robson, https://www.fesliyanstudios.com/royalty-free-music/download/right-behind-you/2864, 26 seconds of it made into a loop. Terms (https://www.fesliyanstudios.com/policy, read on 27 December 2026): allowed in games; free while the game earns nothing, and they ask to be credited; **a donation buys the licence if it ever earns money.** YouTube may mark videos of the game; the uploader can dispute it. No livestreams on YouTube with it.

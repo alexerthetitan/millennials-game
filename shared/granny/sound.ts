@@ -13,6 +13,7 @@ import { createDoorTalk } from './door-sound.ts';
 import { filmAt, heardAt, tickClock, type Adverts } from './act.ts';
 import { momentsOf, musicAt } from './attack.ts';
 import { beatsOf } from './beats.ts';
+import { atHers, createSong, SONG } from './song.ts';
 
 const files = import.meta.glob('./audio/*.m4a', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
 const LEVEL = { film: .5, neck: .8, voice: .8, laugh: .9, slam: .85, giggle: .95, grumble: .8, snow: .16, pop: .5 } as const;
@@ -32,11 +33,13 @@ export function createGrannySound({ positional }: { positional: boolean }) {
   async function prepare() {
     asked = true;
     await Promise.all(Object.entries(files).map(async ([path, url]) => {
-      const name = path.slice(8, -4), film = name === 'ad' || name === 'show';
+      const name = path.slice(8, -4), film = name === 'ad' || name === 'show', song = name.startsWith('song-');
+      // M-171: her song: in stereo on the TV's page, in mono (10 MB) on a player's. Nothing in it is above 4 kHz.
+      if (name === (positional ? 'song-tv' : 'song-phone')) return;
       try {
         const r = await fetch(url, { priority: 'low' });
         if (!r.ok) throw new Error(String(r.status));
-        const bytes = await r.arrayBuffer(), ctx = film ? new OfflineAudioContext(1, 1, 22050) : audio().context;
+        const bytes = await r.arrayBuffer(), ctx = film ? new OfflineAudioContext(1, 1, 22050) : song ? new OfflineAudioContext(1, 1, 24000) : audio().context;
         const buffer = await ctx.decodeAudioData(bytes);
         if (!gone && asked) decoded.set(name, buffer);
       } catch (error) {
@@ -138,7 +141,7 @@ export function createGrannySound({ positional }: { positional: boolean }) {
 
   // ── What she does ──────────────────────────────────────────────────────────────────────────────────────────────
   const done = new Set<string>();
-  let speaking: { source: AudioBufferSourceNode; gain: GainNode } | undefined;
+  let speaking: { source: AudioBufferSourceNode; gain: GainNode; until: number } | undefined;
   /** Once per `key`, `ago` seconds after its moment (negative: not yet). */
   function once(key: string, name: string, level: number, ago: number, to: Line, speech = false, wait = 0) {
     if (ago < 0 || done.has(key)) return;
@@ -148,7 +151,7 @@ export function createGrannySound({ positional }: { positional: boolean }) {
     const ctx = audio().context, source = new AudioBufferSourceNode(ctx, { buffer }), gain = new GainNode(ctx, { gain: level });
     source.connect(gain).connect(to.filter);
     source.start(wait && ctx.currentTime + wait, ago > .1 ? ago : 0);
-    if (speech) { quiet(); speaking = { source, gain }; }
+    if (speech) { quiet(); speaking = { source, gain, until: ctx.currentTime + buffer.duration }; }
   }
   function quiet() {
     if (!speaking) return;
@@ -174,16 +177,19 @@ export function createGrannySound({ positional }: { positional: boolean }) {
       if (ago <= LATE && beat.game) play(beat.game, Math.min(1, volume * (mine ? 1 : level)), mine ? undefined : positional ? { x: p.granny.x, z: p.granny.z, dull: level < .5 } : undefined);
     }
   }
-  /** The chase's music: only once there is a file for it (audio/chase.m4a, not picked yet); without it, silence. */
+  /** M-171: her flat's song. */
+  const song = createSong({ phone: positional, buffer: () => decoded.get(positional ? 'song-phone' : 'song-tv') });
+  let hers = false;
+  /** The chase's music (audio/chase.m4a, a loop with `SONG.pad` before and after it like her song); without the file, silence. */
   let music: { source: AudioBufferSourceNode; gain: GainNode; level: number } | undefined;
   function score(level: number) {
     const buffer = decoded.get('chase');
     if (!music) {
       if (!buffer || !level || !sounding()) return;
-      const ctx = audio().context, source = new AudioBufferSourceNode(ctx, { buffer, loop: true }), gain = new GainNode(ctx, { gain: 0 });
+      const ctx = audio().context, source = new AudioBufferSourceNode(ctx, { buffer, loop: true, loopStart: SONG.pad, loopEnd: buffer.duration - SONG.pad }), gain = new GainNode(ctx, { gain: 0 });
       line(false);
       source.connect(gain).connect(bus!);
-      source.start();
+      source.start(0, SONG.pad);
       music = { source, gain, level: 0 };
     }
     if (music.level === level) return;
@@ -202,6 +208,8 @@ export function createGrannySound({ positional }: { positional: boolean }) {
     stopFilm();
     quiet();
     score(0);
+    song.leave();
+    hers = false;
     for (const it of [tv, her, slam]) it?.gain.gain.setTargetAtTime(0, audio().context.currentTime, .05);
     wasShut = undefined;
     done.clear();
@@ -260,9 +268,13 @@ export function createGrannySound({ positional }: { positional: boolean }) {
       attack(p, s - SHOWN, me, positional && ear ? heardAt(ear, shut).level : .5, !!state.noScares);
       // Never two of them: Sebi's own goes first.
       score(chaseLevel(state, me) > 0 ? 0 : musicAt(p, shut) * (positional ? level : somebody ? 1 : .5));
+      hers = atHers(state, me) && decoded.has(positional ? 'song-phone' : 'song-tv');
+      song.update(state, me, s, !!speaking && audio().context.currentTime < speaking.until);
       wasShut = shut;
       since = p.since;
     },
-    dispose() { atDoor.dispose(); gone = true; asked = false; leave(); decoded.clear(); bus?.disconnect(); },
+    /** M-171: somebody is in her flat, and it has its own song: no music of the act. */
+    get scored() { return hers; },
+    dispose() { atDoor.dispose(); gone = true; asked = false; leave(); song.dispose(); decoded.clear(); bus?.disconnect(); },
   };
 }
