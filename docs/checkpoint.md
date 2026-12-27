@@ -1,3 +1,8 @@
+# Run (2026-12-27): M-158 the scares that did not come · hand-in, NOT in main
+Branch card/m-158 (logs/.wt/m-158) from 1918a99f. Choices: docs/DECISIONS.md, M-158. Probes and bot outputs: logs/m158 in the worktree.
+- DONE: the scare of the hiding place at the end of a visit (server/room.ts, server/sebi.ts), tests/m158-parted.test.ts; sim-run.ts follows the game's `mercy`.
+- LEFT OUT: TV and mirror, no simple way within the minute of quiet. Open: the coordinator and Xer decide.
+
 # Run (2026-12-26): M-146 air and a real torch · DONE, in local main (27 Dec), Xer's yes to both on 27 Dec ("da, top")
 Branch card/m-146 (logs/.wt/m-146) from 87286ed. Off with `?air=0`. Vault: Handoff/Task 146, "Plan - Techniques in the game 2026-12-26".
 - DONE: the torch's form and its lag (shared/level/look.ts, shared/gpu/torch.ts, model.ts, person.ts, granny/light.ts), dust (shared/dust.ts); its own commit, window light (shared/shafts.ts, shared/gpu/air.ts, wall.ts). Main 61bb1ea joined. Off with `?air=0`. `npm run check` passes.

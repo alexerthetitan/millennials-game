@@ -1660,3 +1660,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - M-115d: it goes there only when he is away from it and that phone looks elsewhere (`chairSettles`; each screen for itself); until then it stays as it fell. A page that comes in later has it there at once, if he is away.
 - Nobody's way changes: it lies where the table already stops everybody. Nobody can sit on it.
 - The TV's kitchen camera does not see it there, the table is in front. In the aisle it would be seen, but that is the only way to the radiator.
+
+## M-158 (2026-12-27): the scares that did not come
+- **The hiding place he walks away from also counts when he never looked in** (`parted()` in server/room.ts): as a visit ends, the hidden player nearest to him. With four bots he spent the whole visit on whoever still stood about and checked no place. All rules stay: once a story, a minute since the last moment, 2.5 m away and then the silence, nothing from the end of floor 2 on.
+- **`scripts/sim-run.ts` plays with the game's own `mercy`** (server/room.ts). `MERCY=0` is M-128's struggle. Until now the bots played with the struggle on, which the game has switched off.
+- **TV and mirror: left as they are.** Without their waits, and with somebody in Baia 2 not shutting them out, they still came 0 times in 10 rounds each with 1, 2 and 4 bots. In the flat there is hardly ever a minute without a moment between 16 °C and the climb: each catch starts it anew, then Marică's PC has its turn. Coming home from floor 23 is quiet, but that moment is Sebi's on the ceiling. A place for them needs a decision.
+- **For M-128:** with the struggle on, no catch after the first Baia 2 brings the scare of the catch (`taken()`), and each starts the minute anew: with four bots it came 0 times in 10 rounds, against 10.
