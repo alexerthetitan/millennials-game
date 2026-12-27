@@ -1,7 +1,14 @@
-# Run (2026-12-27): M-159 the new ending · storyboard DONE, nothing built, waits for Xer
+# Run (2026-12-27): M-159 the new ending · storyboard approved, building
 Branch card/m-159 (logs/.wt/m-159) from 54b7551e. Plan: vault Codex/Notes, "Plan - Story in the style of Until Dawn 2026-12-27".
 - DONE: eight pictures, tools/ending/storyboard.ts (board(stage, 1..8)); runner and sheet in the main folder, logs/m159 (go.sh, s2.ts). Dark stage: 1, 2, 4, 5, 6, 7; day: 3, 8.
-- NEXT: Xer's answer to the storyboard. Then host/win, one beat after the other, each through the M-135 check.
+- Xer said yes to the storyboard (27 Dec, 17:50). NOW: step 1 of the card, order and cuts (vault Handoff, Task 159).
+
+# Run (2026-12-27): M-149 surfaces that look real · DONE, in local main (27 Dec): the strong version with weaker grime by day, Xer's choice
+Branch card/m-149 (logs/.wt/m-149), choices: docs/DECISIONS.md, M-149.
+- Steps 1 to 5 DONE (grain with relief, large patches, wear, no shine in dark corners, clear coat). Steps 6 and 7 (rounded edges, parallax) not done, reasons in DECISIONS.
+- DONE: npm run check, bots 30 of 30, Opus review (5 faults, repaired), TV speed. Pictures: logs/m149/g-*.jpg. Tools: logs/m149 (run.sh, look.ts, perf.sh, pages.sh).
+- 27 Dec: Xer chose ("ultima varianta"): the strong version, grime at 40 % by day (WEAR.day); the weak version and its switch are out. Comparison: logs/m149/ab-*.jpg, chosen: c4-*.jpg. Report: vault Codex/Reports/M-149.
+- Reviewed twice, bots 30 of 30, TV with M-146's torch: the graphics chip about 0.3 ms more. Pictures with the new torch: logs/m149/d1-*.jpg.
 
 # Run (2026-12-27): M-158 the scares that did not come · DONE, in local main (27 Dec)
 Branch card/m-158 (logs/.wt/m-158) from 1918a99f. Choices: docs/DECISIONS.md, M-158. Probes and bot outputs: logs/m158 in the worktree.
