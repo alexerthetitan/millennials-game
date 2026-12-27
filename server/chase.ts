@@ -1,7 +1,7 @@
 // M-128: a chase on the server (shared/chases.ts): which part it is in, what the chased player did, and how close he is. The Room says
 // what it means that they got away or were caught.
 import type { Character } from '../shared/constants.ts';
-import { lostIn } from '../shared/slowmo.ts';
+import { asked, lostIn, SLOW, stretch } from '../shared/slowmo.ts';
 import { CHASE, CHASES, DANGER, type ChaseAct, type ChaseId, type ChaseScript, type ChaseView, type Danger, type Part, type Stand } from '../shared/chases.ts';
 
 export class Chase {
@@ -13,6 +13,7 @@ export class Chase {
   private picked?: { way: 0 | 1; tick: number };
   private marks: NonNullable<ChaseView['marks']> = [];
   private before: NonNullable<ChaseView['marks']> = [];
+  private asks: NonNullable<ChaseView['asks']> = [];
   private held = false;
   private slack = 0;
   private lost = 0;
@@ -37,7 +38,10 @@ export class Chase {
 
   private get it(): Part { return this.script.parts[this.part]; }
   private enter(part: string, now: number) {
-    this.lost = Math.round((this.lost + lostIn([...this.before, ...this.marks], this.at, now)) * 1000) / 1000;
+    this.lost = Math.round((this.lost + lostIn([...this.before, ...this.marks, ...asked(this.asks), ...stretch(this.script.parts[this.part], this.at)], this.at, now)) * 1000) / 1000;
+    this.answer(now);
+    // (The last one may still be on its way back to full speed.)
+    this.asks = this.asks.filter(({ to }) => to! > now - SLOW.out);
     this.part = part;
     this.at = now;
     this.picked = undefined;
@@ -48,10 +52,13 @@ export class Chase {
     this.marks = it.do === 'press' ? it.marks[this.nth % it.marks.length].map((t) => ({ at: now + t, ...it.slow ? { slow: true as const } : {} })) : [];
   }
 
+  /** They hold, or it is too late: the picture is back at full speed. */
+  private answer(now: number) { const last = this.asks.at(-1); if (last && last.to === undefined) last.to = now; }
+
   /** Something the chased player did, by the tick their picture showed. */
   act(what: ChaseAct, now: number) {
     if (!what || this.end) return;
-    if (typeof what.hold === 'boolean') { this.held = what.hold; return; }
+    if (typeof what.hold === 'boolean') { this.held = what.hold; if (this.held) this.answer(now); return; }
     if (what.part !== this.part || !Number.isFinite(what.at)) return;
     const at = Math.max(now - CHASE.late, Math.min(now, what.at)), it = this.it;
     if (it.do === 'choose') {
@@ -83,7 +90,8 @@ export class Chase {
       this.at++;
       this.since++;
       if (this.picked) this.picked.tick++;
-      for (const mark of this.marks) { mark.at++; if (mark.said !== undefined) mark.said++; }
+      for (const mark of [...this.before, ...this.marks]) { mark.at++; if (mark.said !== undefined) mark.said++; }
+      for (const ask of this.asks) { ask.from++; if (ask.to !== undefined) ask.to++; }
       return false;
     }
     const it = this.it, t = now - this.at, last = !!this.end;
@@ -97,9 +105,15 @@ export class Chase {
         if (!there) { if (now >= mark.at) this.decide(mark, true, now); }
         else if (now > mark.at + this.danger.window + CHASE.late) this.decide(mark, false, now);
       }
-    } else if (it.do === 'hold' && there && t >= it.from && t < it.ticks) {
-      this.slack = this.held ? 0 : this.slack + 1;
-      if (this.slack >= CHASE.slack) { this.slack = 0; this.closer += this.danger.miss; }
+    } else if (it.do === 'hold') {
+      if (!there || t >= it.ticks) this.answer(now);
+      else {
+        const last = this.asks.at(-1);
+        // (Let go or missed: at full speed first, for as long as it took to get there.)
+        if (it.slow && !this.held && (!last || last.to !== undefined && now >= last.to + 2 * SLOW.out)) this.asks.push({ from: now });
+        if (t >= it.from) this.slack = this.held ? 0 : this.slack + 1;
+        if (this.slack >= CHASE.slack) { this.slack = 0; this.closer += this.danger.miss; this.answer(now); }
+      }
     }
     if (this.closer >= this.danger.steps && !last) {
       // A choice still parts ways first: they see what they chose.
@@ -124,6 +138,7 @@ export class Chase {
     return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}),
       ...(this.picked ? { picked: this.picked.way } : {}), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
       ...(this.before.length ? { before: this.before.map((mark) => ({ ...mark })) } : {}),
+      ...(this.asks.length ? { asks: this.asks.map((ask) => ({ ...ask })) } : {}),
       ...(this.lost ? { lost: this.lost } : {}), ...(this.eased ? { eased: this.eased } : {}), ...(this.held ? { held: true as const } : {}), ...(this.gone ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
   }
 }
