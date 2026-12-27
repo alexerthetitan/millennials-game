@@ -77,8 +77,8 @@ export function alex(g: number, end: End): Body {
   if (end === 'saved') { const last = back(pushing(A, over, end, t)), c = take(A, 'HighA', 11 + e * 1.35), c0 = take(A, 'HighA', 11), n = plate(A, 'Left', over, end).n, off = moved({ q: c.q, h: c.h.clone().sub(c0.h).setY(c.h.y) }, look(-n.x, -n.z, true), last.h.x - .32 * sm((e - .1) / .6), last.h.z);
     return { p: mix(last, off, sm(e / .3)), on: 1 - sm(e / .16), free: 0 }; }
   // Nothing holds against them any more: after the fridge, down on hands and knees, the left arm under it.
-  const last = back(pushing(A, over, end, t)), r = 3.7 - 1.3 * sm(e / .55) + (e > .8 ? .05 * Math.sin((e - .8) * 5.2) * sm((e - .8) / .3) : 0), f = take(A, 'Rise', r), lies = moved(f, look(.985, -.17), 9.47, 5.92);
-  return { p: mix(last, lies, sm(e / .4)), on: 1 - sm(e / .34), free: sm(e / .22), after() { const w = sm((e - .16) / .44); if (w > 0) reach(A, arm('Left'), V(9.63, .055, 5.46), w); } };
+  const last = back(pushing(A, over, end, t)), r = 3.7 - 1.3 * sm(e / .55) + (e > .8 ? .05 * Math.sin((e - .8) * 5.2) * sm((e - .8) / .3) : 0), f = take(A, 'Rise', r), lies = moved(f, look(.985, -.17), 9.5, 6.1);
+  return { p: mix(last, lies, sm(e / .4)), on: 1 - sm(e / .34), free: sm(e / .22), after() { const w = sm((e - .16) / .44); if (w > 0) reach(A, arm('Left'), V(9.72, .03, 5.53), w); } };
 }
 /** Where he comes from: round the table; and back there when he lets go. */
 const FROM = V(10.98, 0, 6.42), BACK = V(11.12, 0, 6.4);
@@ -104,7 +104,7 @@ export function sebi(g: number, end: End): Body {
   return { p: mix(last, d, sm(e / .26)), on: 1 - sm(e / .32), free: sm(e / .2) };
 }
 /** Out of the kitchen and down the hall, as fast as the filmed sprint goes (`e`: seconds). */
-const WAY = new THREE.QuadraticBezierCurve3(V(8.95, 0, 6.2), V(7.62, 0, 6.12), V(7.86, 0, 10.1)), LONG = WAY.getLength();
+const WAY = new THREE.QuadraticBezierCurve3(V(8.95, 0, 6.2), V(7.62, 0, 6.12), V(8.02, 0, 10.1)), LONG = WAY.getLength();
 const SPRINT = (() => { const L = A.clips.get('Sprint').len, all: { y: number; v: number }[] = []; for (let i = 0; i < 60; i++) for (const s of SIDES) { put(A, take(A, 'Sprint', i * L / 60, true)); const a = pos(A, s + 'Toes'); put(A, take(A, 'Sprint', i * L / 60 + .01, true)); all.push({ y: a.y, v: (a.z - pos(A, s + 'Toes').z) / .01 }); } const low = Math.min(...all.map((x) => x.y)), v = all.filter((x) => x.y < low + .02).map((x) => x.v).sort((x, y) => x - y); return v[v.length >> 1]; })();
 export function away(e: number): Body { const far = Math.min(LONG, SPRINT * (.72 * e + .14 * e * e)), u = far / LONG, at = WAY.getPointAt(u), way = WAY.getTangentAt(u); return { p: moved(take(A, 'Sprint', far / SPRINT, true), look(way.x, way.z), at.x, at.z), on: 0, free: 1 }; }
 type Foot = { x: number; z: number; from?: { x: number; z: number; g: number } };
@@ -143,6 +143,10 @@ if (import.meta.main) {
   const end = (process.env.END ?? 'saved') as End, from = +(process.env.A ?? 0), to = +(process.env.B ?? 6), every = +(process.env.STEP ?? .2), W = 330, H = 230, cols = +(process.env.COLS ?? 6), view = process.env.VIEW ?? 'side', pics: Uint8Array[] = [];
   const bodies = [run(A, alex, 0, to, end), run(S, sebi, 0, to, end)];
   for (let g = from; g <= to + 1e-6; g += every) { const i = Math.round(g * 30); [A, S].forEach((F, k) => { put(F, bodies[k][i].p); F.settle(); F.skin(); });
+    // How much of who is caught is inside the fridge itself (mm).
+    if (g > FILM.falls) { const t = tiltAt(g, end), c = Math.cos(t), s = Math.sin(t); let deep = 0; for (const q of A.parts) for (let n = 0; n < q.out.length; n += 3) { const X = q.out[n] - 9.207, Y = q.out[n + 1], x = c * X - s * Y, y = s * X + c * Y; deep = Math.max(deep, Math.min(-x, y - .02, 1.75 - y, (y < .63 ? 5.552 : 5.496) - q.out[n + 2], q.out[n + 2] - 4.852)); } console.log(g.toFixed(2), 'in the fridge', (deep * 1000).toFixed(0), 'door free to', (room(A, g, end) * 57.3).toFixed(0), 'is at', (leafAt(g, end) * 57.3).toFixed(0)); }
+    // VIEW=x,y,z,tx,ty,tz,fov: any camera of the game's.
+    const own = view.split(',').map(Number); if (own.length === 7) { pics.push(draw({ who: 'both', parts: [...A.parts, ...S.parts] } as any, W, H, V(own[0], own[1], own[2]), V(own[3], own[4], own[5]), own[6], { marks: fridgeDots(g, end) })); continue; }
     const m = V(+(process.env.CX ?? 9.6), .8, 5.8), eye = view === 'side' ? V(m.x, 1.3, 11.4) : view === 'top' ? V(m.x, 7, m.z + .01) : view === 'close' ? V(9.35, 1.5, 7.3) : view === 'west' ? V(5.5, 1.6, 7.3) : V(14, 1.6, 7.6);
     pics.push(draw({ who: 'both', parts: [...A.parts, ...S.parts] } as any, W, H, eye, view === 'close' ? V(9.35, 1.2, 5.9) : m, view === 'close' ? 50 : 28, { marks: fridgeDots(g, end) }));
     const free = g > FILM.lets[end] - .1 ? ` door free to ${(room(A, g, end) * 57.3).toFixed(0)} ${(room(S, g, end) * 57.3).toFixed(0)}` : '', hold = g > FILM.hold && g < FILM.lets[end], say = (F: Fig) => SIDES.map((s) => { const d = gap(F, s, plate(F, s, g, end)); return `${s[0]} palm ${(d.palm * 1000).toFixed(0)} tips ${(d.tips * 1000).toFixed(0)}`; }).join(' ');

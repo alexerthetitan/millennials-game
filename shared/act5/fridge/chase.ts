@@ -13,7 +13,7 @@ export const FRIDGE_CHASE: ChaseScript = { first: 'meets', caught: 'under', part
   // It rocks; it goes. Over as soon as the second one is known.
   push: { do: 'press', ticks: 1, word: 'push', marks: [[26, 56], [28, 60], [24, 52]], next: 'over', slow: true },
   over: { do: 'watch', ticks: 40, next: 'out' },
-  out: { do: 'watch', ticks: 30, next: 'away' },
+  out: { do: 'watch', ticks: 17, next: 'away' },
   // He lets go: it takes them along.
   under: { do: 'watch', ticks: 74, next: 'away' },
 } };

@@ -14,20 +14,23 @@ interface Eye { key: string; room?: RoomId; at: Spot; to: Spot; fov: number; end
 const SHELF: Eye = { key: 'shelf', at: [8.56, 1.5, 5.64], to: [9.02, 1.38, 6.2], fov: 62 };
 /** From the counter: the door edge on, one of them on each side of it. */
 const SIDE: Eye = { key: 'side', at: [9.34, 1.32, 7.04], to: [9.3, 1.16, 5.9], fov: 62 };
+/** Both heads in it, whatever the door does. */
+const PUSHING: Eye = { ...SIDE, at: [9.33, 1.34, 6.95], to: [9.3, 1.24, 5.9] };
 const EYES: Record<string, Eye> = {
   meets: SIDE,
   // It creeps in on them as long as they think.
-  what: { ...SIDE, end: { over: 3.4, at: [9.33, 1.34, 6.92], fov: 57 } },
-  push: { ...SIDE, at: [9.33, 1.34, 6.92], fov: 57, end: { after: .4, over: 1.6, fov: 62 } },
+  what: { ...SIDE, end: { over: 3.4, at: [9.33, 1.34, 6.95], to: [9.3, 1.24, 5.9] } },
+  push: PUSHING,
   // From the table: it comes down towards the picture.
-  over: { key: 'table', at: [11.5, 1.12, 6.5], to: [9.7, .8, 5.85], fov: 46, end: { after: .35, over: .6, to: [9.75, .55, 5.85] } },
-  out: { key: 'hall', room: 'hall', at: [7.78, 1.2, 10.05], to: [7.92, 1, 6.3], fov: 44 },
-  under: { key: 'floor', at: [8.62, .72, 6.62], to: [9.85, .5, 5.85], fov: 58, end: { after: .9, over: 2, at: [8.7, .5, 6.58], to: [9.95, .5, 5.95], fov: 52 } },
+  over: { key: 'table', at: [11.3, 1.5, 6.55], to: [9.7, .95, 5.85], fov: 54, end: { after: .4, over: .7, to: [9.85, .7, 5.85] } },
+  out: { key: 'hall', room: 'hall', at: [7.52, 1.35, 10.2], to: [7.95, 1, 6.6], fov: 48 },
+  // From the counter, low: their face, and the arm that is under it.
+  under: { key: 'floor', at: [10.2, .85, 6.6], to: [9.35, .42, 5.85], fov: 62, end: { after: 1.3, over: 2.2, at: [10.16, .78, 6.56], to: [9.42, .36, 5.8], fov: 54 } },
 };
-/** Seconds the first camera stays: he is at the door then. */
-const CUT = FILM.shove + .06;
+/** Seconds the first camera stays: he is at the door then. And how long one sees him let go before the cut to the floor. */
+const CUT = FILM.shove + .06, LETS_GO = .75;
 export function fridgeEye(it: ChaseView, tick = it.at) {
-  const sec = (tick - it.at) / HZ, { key, room = 'kitchen', at, to, fov, end } = it.part === 'meets' && sec < CUT ? SHELF : EYES[it.part] ?? SIDE;
+  const sec = (tick - it.at) / HZ, { key, room = 'kitchen', at, to, fov, end } = it.part === 'meets' && sec < CUT ? SHELF : it.part === 'under' && sec < LETS_GO ? PUSHING : EYES[it.part] ?? SIDE;
   const u = end ? Math.max(0, Math.min(1, (sec - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const [x, y, z] = at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = to.map((v, i) => mix(v, end?.to?.[i]));
   return { feed: room, key: 'fridge:' + key, x, y, z, tx, ty, tz, fov: mix(fov, end?.fov) };

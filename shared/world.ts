@@ -797,6 +797,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // A ghost is out of the picture: Sebi and the cameras no longer see them.
       // M-131: act 2's chases are filmed with the two of them only: whoever stands around would be in the camera's way.
       group.visible = !!player && id !== me && (!player.hidden || !!duo && seenHiding(duo)) && !player.ghost && !away.includes(id) && (player.connected || state.phase === 'playing') && !(duo && (duo.who !== id || goesIn(duo)));
+      // M-169: whoever dies in it stays until the picture is over, not a moment less.
+      if (player?.ghost && tipped?.victim === id) group.visible = id !== me;
       // M-129: nobody but them is in that film.
       // (While the picture is inside the drum they squat where its camera is.)
       if (film) { const t = (flowTick(state.tick, roundNow()) - film.since) / HZ; group.visible = id === film.who && filmBody(t); }
@@ -818,7 +820,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const held = holding?.place(id);
       if (held) Object.assign(spot, atDoor(held.x, held.seated ? .55 : .2), { yaw: doorYaw(), still: true });
       group.position.set(spot.x, heightOn(spot, state.stairs, id), spot.z);
-      if (!held) spot.yaw += turning.at(player, spot.yaw, now);
+      // (M-169: put at the fridge, they stand there at once.)
+      if (tipped?.victim === id) turning.drop(id);
+      else if (!held) spot.yaw += turning.at(player, spot.yaw, now);
       group.rotation.y = spot.yaw;
       material.color.set(COLORS[id]).multiplyScalar(state.dark.includes(roomAt(player)) ? .28 : 1);
       material.emissive.set(COLORS[id]).multiplyScalar(horror && (security || spectator) ? .22 : 0);

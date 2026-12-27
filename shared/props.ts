@@ -197,6 +197,8 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
   const grey = mat(new THREE.MeshStandardMaterial({ color: '#8b9097', roughness: .5, metalness: .3 }));
   // A fridge is lit inside (a black void read as a hole, tester M-027); a cardboard box has cardboard walls.
   const fridgeLight = mat(new THREE.MeshBasicMaterial({ color: '#d9e6ec' }));
+  /** M-169: the same in its chase, where the picture looks right into it: less of it, or it is a white hole. */
+  const fridgeDim = mat(new THREE.MeshBasicMaterial({ color: '#7f8c92' }));
   const shelfGlass = mat(new THREE.MeshBasicMaterial({ color: '#b7c9d2' }));
   const cardboard = mat(new THREE.MeshStandardMaterial({ color: '#a27c4e', roughness: .9 }));
   const shapes = new Map<string, THREE.BufferGeometry>();
@@ -459,6 +461,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     const f = frontPoint(o.c), at = toRoom({ x: f.x, y: o.c.low, z: f.z + .004 }, to?.tilt ?? 0);
     o.root.position.set(at.x, at.y, at.z); o.root.rotation.z = -(to?.tilt ?? 0);
     // (After update(): the door is where the hands are in the same picture.)
+    o.hole.material = to ? fridgeDim : fridgeLight;
     if (to) for (const part of o.parts) if (part.axis) part.pivot.quaternion.setFromAxisAngle(part.axis, part.angle! * to.open);
   }
   /** `filming`: this page shows the washing machine's film (M-129). */
