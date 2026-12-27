@@ -20,7 +20,7 @@ export function struggling({ x, z, yaw }: Pick<Stand, 'x' | 'z' | 'yaw'>) {
   return { sebi: at(HIS), victim: at(-THEIRS) };
 }
 /** Metres the two of them have gone his way, by how far they have got (-1 to 2); dragged off (on little floor); and torn loose. */
-const WENT = [.5, 0, -.35, -.4], DRAGGED = 1.45, BIT = .8, AWAY = -.55;
+const WENT = [.5, 0, -.35, -.4], DRAGGED = 1.45, BIT = .8, AWAY = -.3;
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 /** How far they have got after this press (0 to 3, they begin at 1): a hit takes them on, a miss back. */
 export const farther = (far: number, hit: boolean) => hit ? Math.min(3, far + 1) : Math.max(0, Math.min(2, far) - 1);

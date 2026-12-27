@@ -98,7 +98,8 @@ export function createStruggling(clip: (who: Catcher, name: string) => SlapClip 
       const drawn = when + (DRAWN - when) * smooth(e / HEAVE);
       when = drawn + (FALLS - drawn) * smooth((e - HEAVE) / .45);
     }
-    const strains = (Math.sin(now / 90) * .008 + Math.sin(now / 210) * .02) * effort * Number(it.part === 'held' && broke === undefined);
+    // (They ease out of the strain: stopped dead, the arms jump.)
+    const strains = (Math.sin(now / 90) * .008 + Math.sin(now / 210) * .02) * effort * (broke !== undefined ? 1 - smooth(e / .15) : it.part === 'held' ? 1 : 1 - smooth(t / .15));
     const pulls = e < HEAVE ? BRACED + (TORN - BRACED) * (e / HEAVE) ** 2 : Math.min(it.stand.short ? .5 : .9, TORN + 1.2 * (e - HEAVE));
     const off = it.stand.short ? 0 : smooth((e - STUMBLE) / OVER);
     const on = it.stand, sin = Math.sin(on.yaw), cos = Math.cos(on.yaw);
