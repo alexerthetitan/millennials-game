@@ -296,17 +296,19 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
 
   // The red door itself: Andrei's door leaf, repainted from the flip on. Its own materials change colour (the
   // leaves have one material set per door): no new material, so nothing compiles at the flip.
-  let painted = false;
+  let painted = false, filmed = false;
 
   let shown = -1;
   /** `eye`: the phone's own player (their thermostat-in-hand is not drawn, the HUD says it). `time` in ms. */
   function update(state: { act?: number; closed?: readonly string[]; red?: RedState; sebi?: { x: number; z: number; yaw: number }; heat?: Snapshot['heat']; stairs?: Snapshot['stairs'];
-    finale?: Snapshot['finale']; tick?: number; phase?: string; calm?: boolean; players: { character: string; x: number; z: number; yaw: number; carrying?: string; ghost?: boolean }[] },
+    finale?: Snapshot['finale']; moment?: Snapshot['moment']; tick?: number; phase?: string; calm?: boolean; players: { character: string; x: number; z: number; yaw: number; carrying?: string; ghost?: boolean }[] },
   eye: string | undefined, time: number) {
     const red = state.red;
-    if (!!red !== painted) {
+    // While a scene is filmed it has the scene's light: with its own on top the leaf was one flat red, without grain or shadow.
+    if (!!red !== painted || !!state.moment !== filmed) {
       painted = !!red;
-      model.paintDoor(RED.door, painted ? '#b3121c' : undefined);
+      filmed = !!state.moment;
+      model.paintDoor(RED.door, painted ? '#b3121c' : undefined, filmed ? .06 : 1);
     }
     // M-026: on a wall (before the flip, or hung again) it may hang in another room than Sebi's, or be in his hands.
     const stat = state.heat?.thermostat;

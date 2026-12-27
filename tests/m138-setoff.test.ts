@@ -173,4 +173,8 @@ test('a pose of the whole body is there in the first picture, also when nobody d
   assert.equal(poses, 1, 'unseen: they keep still');
   frame(2, true);
   assert.equal(poses, 2, 'held: posed at once');
+  frame(3);
+  assert.equal(poses, 3, 'let go: out of it at once too');
+  frame(4);
+  assert.equal(poses, 3, 'then still again');
 });

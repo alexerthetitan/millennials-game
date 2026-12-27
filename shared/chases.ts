@@ -54,9 +54,9 @@ export interface ChaseScript { first: string; /** The part once he has them; the
 export const CHASES: Record<ChaseId, ChaseScript> = {
   // He has them by the arm. A few seconds only: it may come several times in a game.
   struggle: { first: 'held', caught: 'taken', parts: {
-    held: { do: 'press', ticks: 88, word: 'pull', marks: [[26, 50, 74], [26, 48, 76], [30, 54, 76]], next: 'loose' },
-    loose: { do: 'watch', ticks: 12, next: 'away' },
-    taken: { do: 'watch', ticks: 26, next: 'away' },
+    held: { do: 'press', ticks: 82, word: 'pull', marks: [[26, 50, 74], [26, 48, 76], [30, 54, 76]], next: 'loose' },
+    loose: { do: 'watch', ticks: 26, next: 'away' },
+    taken: { do: 'watch', ticks: 34, next: 'away' },
   } },
   // M-115a: he stands over the thermostat with the hammer up. A hand on it gets the hammer; a push at the right moment has him over the chair,
   // and the thermostat is theirs. The room plays it inside the moment `hammer` (server/hammer.ts).
@@ -88,7 +88,7 @@ export const CHASE = {
 } as const;
 
 /** Where it is played: on the floor of `room`, `side` 1 or -1 the one the camera stands on (`far` metres), for a chase that has no place of its own. */
-export interface Stand { x: number; z: number; yaw: number; room: RoomId; side: 1 | -1; far: number }
+export interface Stand { x: number; z: number; yaw: number; room: RoomId; side: 1 | -1; far: number; /** Less floor than it would take: the way off is cut short. */ short?: true; /** No room for the camera to go with them: it only turns after them. */ still?: true }
 export interface ChaseView {
   kind: 'chase';
   id: ChaseId;
@@ -111,6 +111,8 @@ export interface ChaseView {
   /** Their phone is gone, it waits. */
   waits?: true;
   end?: { tick: number; won: boolean };
+  /** The presses of the part before this one: where they had got to when it began. */
+  before?: ChaseView['marks'];
 }
 /** From the chased player's page. `at`: the tick their picture showed. */
 export interface ChaseAct { part: string; at: number; pick?: 0 | 1; hold?: boolean }

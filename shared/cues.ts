@@ -235,6 +235,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
     if (it.id !== 'bookcase') for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
+    // (The miss that ends it is in the part before: it is over in the same tick.)
+    if (it.part === 'taken' && prior && prior.part !== it.part) add('dropThud', 1, spot);
     // M-131: over the coffee table.
     if (it.id === 'race' && it.part === 'falls' && now.sebi) {
       const had = prior?.part === 'falls' ? before.tick - prior.at : -1, has = now.tick - it.at;

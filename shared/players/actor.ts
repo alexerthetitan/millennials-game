@@ -51,7 +51,7 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
   }, () => gone, waits);
 
   let last: { x: number; z: number; yaw: number; at: number } | undefined;
-  let vx = 0, vz = 0, turn = 0, back = false, since = 0, fresh = true, jumped = true, posed = 0, held = 0;
+  let vx = 0, vz = 0, turn = 0, back = false, since = 0, fresh = true, jumped = true, posed = 0, held = 0, whole = false;
   return {
     loaded,
     get rig() { return rig; },
@@ -81,9 +81,11 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       // (Not one frame, but a while: a screen that is drawn every second frame still sees them turn.)
       // This frame may be drawn, though: in the pose they have, so facing as they did when they got it.
       if (held) rig.root.rotation.y = held = 0;
-      // (Not in a pose of the whole body: the picture may cut to them in this very frame, and there they are held, not standing about.)
+      // (Not in a pose of the whole body: the picture may cut to them in this very frame, and there they are held, not standing about; nor when it has just ended, or they would be left in it.)
+      const taken = whole;
+      whole = !!sight.slap?.whole;
       if (!rig.drawn && !fresh && since > .3) jumped = true;
-      if (!rig.drawn && !fresh && !sight.slap?.whole) {
+      if (!rig.drawn && !fresh && !whole && !taken) {
         if (since <= .3 && !rig.hammering) rig.root.rotation.y = held = Math.atan2(Math.sin(posed - at.yaw), Math.cos(posed - at.yaw));
         return;
       }
