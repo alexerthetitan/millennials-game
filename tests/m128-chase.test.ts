@@ -1,16 +1,20 @@
 // M-128: chases with choices: parts, choices, presses in time, holding, how close he gets, a phone that goes; and the short struggle.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { useLayout } from '../shared/level/layout.ts';
 import { Chase } from '../server/chase.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { CHASE, CHASES, DANGER, STRUGGLE, type ChaseId, type ChaseScript, type ChaseView, type Danger } from '../shared/chases.ts';
 import { ACTS, HZ, type Character } from '../shared/constants.ts';
 import { landmarks, onStairs, roomAt, rooms, type Point } from '../shared/level/apartment.ts';
+import { within } from '../shared/level/clearance.ts';
 import { blocked } from '../shared/level/motion.ts';
-import { clear, gone, struggleAt, struggleEye, struggling, within } from '../shared/level/struggle.ts';
-import { createStruggling } from '../shared/players/struggling.ts';
+import { clear, gone, struggleAt, struggleEye, struggling } from '../shared/level/struggle.ts';
+import { AT, createStruggling, HIM, OFF, SHORT } from '../shared/players/struggling.ts';
 import { shotOf } from '../shared/moment.ts';
+import { clips, pathOf, skeleton } from './clip-path.ts';
 import { timeline } from '../shared/interpolation.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 
@@ -39,6 +43,9 @@ const good = (off = 0, pick: 0 | 1 = 0) => (it: ChaseView, now: number, c: Chase
   if (it.marks?.some((m) => m.hit === undefined && m.at + off === now)) c.act({ part: it.part, at: now }, now);
   if (it.part === 'hold' && !it.held) c.act({ part: it.part, at: now, hold: true }, now);
 };
+
+// The furniture as Xer has placed it.
+useLayout(JSON.parse(readFileSync(new URL('../public/levels/apartment-layout.json', import.meta.url), 'utf8')));
 
 test('everything right: away, and he is no closer', () => {
   const { c, parts } = play(good());
@@ -140,9 +147,9 @@ test('every chase in the game: all its ways lead on, end, and give the ring its 
 test('the struggle finds floor for both and for the camera from anywhere in the flat', () => {
   for (const [name, at] of [...Object.entries(landmarks.patrol), ['corner', { x: 5.2, z: 11.8 }]] as [string, Point][]) for (const closed of [[], ['bath', 'bath2', 'sebi', 'gaming', 'andrei', 'living', 'kitchen']]) {
     const stand = struggleAt(at, closed), { sebi, victim } = struggling(stand), eye = struggleEye(stand);
-    for (const p of [sebi, victim, eye]) { assert.equal(blocked(p, closed), false, name); assert.equal(roomAt(p), stand.room, name); }
+    for (const p of [sebi, victim, eye]) { assert.equal(p === eye ? blocked(p, closed, .1, 1.1) : blocked(p, closed), false, name); assert.equal(roomAt(p), stand.room, name); }
     assert.ok(stand.far >= 1.4, `${name} ${stand.far}`);
-    assert.ok(clear(stand), `${name}: a wall in the picture`);
+    assert.ok(clear(stand, closed), `${name}: a wall in the picture`);
   }
 });
 
@@ -152,8 +159,25 @@ test('never outside the walls or behind a shut door, wherever they are caught, a
     if (blocked(at, closed) || !inside && !onStairs(at)) continue;
     const stand = struggleAt(at, closed), { sebi, victim } = struggling(stand);
     for (const p of [sebi, victim, struggleEye(stand)]) assert.ok(rooms.find((r) => r.id === stand.room)!.areas.some((a) => p.x >= a.x && p.x <= a.x + a.w && p.z >= a.z && p.z <= a.z + a.d), `${x} ${z} ${stand.room}`);
-    assert.ok(clear(stand), `${x} ${z}: a wall in the picture`);
+    assert.ok(clear(stand, closed), `${x} ${z}: a wall in the picture`);
     assert.ok(inside && stand.room === own || !closed.includes(stand.room), `${x} ${z}: shut in ${stand.room}`);
+  }
+});
+
+test('the struggle: their heads and his hands stay clear of walls, panes and tall furniture all along the drag, wherever it is played', async () => {
+  const sebi = skeleton('shared/sebi/phone/sebi.glb'), his = await clips('shared/sebi/moves.glb'), path: ReturnType<typeof pathOf> = [];
+  for (const who of ['klax', 'alex', 'rada', 'marica']) path.push(
+    ...pathOf(sebi, his, 'Pull_' + who[0].toUpperCase() + who.slice(1), AT[1], OFF, [['Head', .12], ['Head', 0], ['LeftMiddleIntermediate', 0]], HIM, .1),
+    // And whoever he drags: the head, from the grip to the end.
+    ...pathOf(skeleton(`shared/players/tv/${who}.glb`), await clips(`shared/players/moves/${who}.glb`), 'PullVictim', AT[3], OFF, [['Head', 0]], [0, 0], .1));
+  assert.ok(Math.max(...path.map((p) => p.ahead)) > 1.9, 'he does not move');
+  for (const closed of [[], ['bath', 'bath2', 'sebi', 'gaming', 'andrei', 'living', 'kitchen']]) for (let x = 1; x < 13; x += .7) for (let z = .6; z < 13; z += .7) {
+    if (blocked({ x, z }, closed) || !within({ x, z }, roomAt({ x, z }))) continue;
+    const on = struggleAt({ x, z }, closed), sin = Math.sin(on.yaw), cos = Math.cos(on.yaw);
+    for (const { t, left, ahead } of path) if (t <= (on.short ? SHORT : OFF)) {
+      const p = { x: on.x - sin * ahead - cos * left, z: on.z - cos * ahead + sin * left };
+      assert.ok(within(p, on.room) && !blocked(p, closed, .05, .8), `${x} ${z}: ${on.room} at ${t.toFixed(2)}, ${left.toFixed(2)} ${ahead.toFixed(2)}`);
+    }
   }
 });
 

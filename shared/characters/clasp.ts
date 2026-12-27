@@ -25,6 +25,8 @@ export interface Clasping {
   /** Radians between its fingers and the arm at least, else SLANT: less where the two arms lie nearly in one line, as a wrist gives only
    *  some 28 degrees sideways and the hand would stay off the arm. */
   slant?: number;
+  /** Metres the palm is off the skin again, straight outward: letting go, once the fingers are open (`closed` .6). */
+  away?: number;
 }
 const FINGERS = ['Index', 'Middle', 'Ring', 'Little', 'Thumb'], JOINTS = ['Proximal', 'Intermediate', 'Distal'];
 /** Metres from a finger's bone to its skin, a little pressed in; how far the knuckles go past the middle of the arm, and
@@ -113,7 +115,7 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
     /** Every bone it turns, for whoever puts them back. */
     turned: (side: Side) => hands[side].flat().map(({ bone }) => bone),
     /** Gives how many metres the arm was too short. */
-    hold(side: Side, arm: Arm, { closed, palm, round: further = 0, over, turn, along, past = PAST, slant = SLANT }: Clasping) {
+    hold(side: Side, arm: Arm, { closed, palm, round: further = 0, over, turn, along, past = PAST, slant = SLANT, away = 0 }: Clasping) {
       if (closed <= 0) { delete holds[side]; return 0; }
       const hand = bones[side + 'Hand'], middle = bones[side + 'MiddleProximal'], index = bones[side + 'IndexProximal'], little = bones[side + 'LittleProximal'];
       hand.updateWorldMatrix(true, true); arm.bones[arm.side + 'LowerArm'].updateWorldMatrix(true, true);
@@ -138,7 +140,7 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
       const place = along ?? Math.max(PLACE[0], Math.min(PLACE[1], at.sub(elbow).dot(a) / long)), on = elbow.clone().addScaledVector(a, place * long);
       let thick = 0;
       for (const step of [-.02, 0, .02]) { const far = on.clone().addScaledVector(a, step).addScaledVector(faces, -.2); thick = Math.max(thick, .2 - off(far)); }
-      const goal = on.addScaledVector(faces, DEEP - thick).addScaledVector(way, past), share = THREE.MathUtils.smoothstep(closed, 0, .65);
+      const goal = on.addScaledVector(faces, DEEP - thick - away).addScaledVector(way, past), share = THREE.MathUtils.smoothstep(closed, 0, .65);
       // Solved as if it were there already; the arm comes to that from the clip's own pose, joint by joint.
       const limb = ['Shoulder', 'UpperArm', 'LowerArm', 'Hand'].flatMap((part) => bones[side + part] ?? []), before = limb.map((bone) => bone.quaternion.clone());
       arms({ upright: 0, hands: { [side]: { share: 1, grasp: { at: goal.toArray() as V3, fingers: way.toArray() as V3, palm: faces.toArray() as V3 } } }, holds: {} }, 1);

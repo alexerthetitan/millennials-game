@@ -12,20 +12,21 @@ import type { SlapPose } from './slapping.ts';
 
 /** Seconds of the filmed drag, by how far they have got (-1 to 2): both have their feet on the floor there. And so far he drags them off,
  *  `short` where there is less floor. */
-const AT = [2.7, 2.04, 1.45, 1.3], OFF = 3.45, SHORT = 2.95;
+export const AT = [2.7, 2.04, 1.45, 1.3], OFF = 3.25, SHORT = 2.95;
 /** Seconds from one of these to the next, and of film a second as he drags them off. */
 const STEPS = .5, DRAGS = .8;
 /** Seconds of Tug: low over the bent knees; and the arm is out of his hand. */
 const BRACED = .08, TORN = .36;
-/** Seconds of the escape: the heave, from when and how long his hand slips open, and they go over into the steps back. */
-const HEAVE = .3, SLIPS = .14, OPENS = .18, STUMBLE = .4, OVER = .2;
+/** Seconds of the escape: the heave; from when his fingers open and how long that takes, then his palm comes off their arm, outward, and
+ *  only then the hand goes back to the film, or their arm would turn up through his fingers; and they go over into the steps back. */
+const HEAVE = .3, SLIPS = .12, OPENS = .08, LIFTS = [.06, .14, .13] as const, LEAVES = [.18, .22] as const, STUMBLE = .4, OVER = .2;
 /** Seconds of the drag again: he is pulled along by the heave, then falls a step back with nothing in his hand. */
 const DRAWN = 1.2, FALLS = 1.55;
 /** Those two clips as they lie over the drag: turned so far from the way they were filmed, and moved (metres of the model, its left and its
  *  front) so that their arm stays where he holds it. The steps back begin on the foot the other clip has put down. */
 const TURN = 55 * Math.PI / 180, BRACE = [.05, -.85] as const, STEP = [.35, -.08] as const;
 /** He stands so much nearer than filmed (the same axes): his arm is short. */
-const HIM = [.08, -.08] as const;
+export const HIM = [.08, -.08] as const;
 /** Metres the heave throws him back, or his empty hand would stay where their body still is. */
 const THROWN = .18;
 /** Where his hand closes on the forearm, from elbow to wrist; how far round it his palm is (his own wrist allows little else); and how far
@@ -107,6 +108,6 @@ export function createStruggling(clip: (who: Catcher, name: string) => SlapClip 
     const pose = (mine: SlapClip, body: Intent, [x, z]: readonly [number, number]): SlapPose => ({ clip: mine, t: when + strains, weight: 1, x: on.x - x * cos - z * sin - body.x, z: on.z + x * sin - z * cos - body.z, turn: wrap(on.yaw - body.yaw), whole: true });
     const over = brace > 0 ? { clip: once(tug, BRACE), t: Math.max(0, pulls + strains * 1.5), weight: brace, x: 0, z: 0, turn: 0, rise: .12 * brace * (1 - brace),
       ...off > 0 ? { over: { clip: once(reel, REELS), t: e - STUMBLE, weight: off, x: 0, z: 0, turn: 0 } } : {} } satisfies SlapPose : undefined;
-    return { victim: it.who, sebi: pose(his, sebi, [HIM[0], HIM[1] + THROWN * smooth((e - SLIPS) / .25)]), caught: { ...pose(theirs, you, [0, 0]), ...over ? { over } : {} }, clasp: { along: WRIST, round: ROUND, past: PAST, closed: 1 - smooth((e - SLIPS) / OPENS) } };
+    return { victim: it.who, sebi: pose(his, sebi, [HIM[0], HIM[1] + THROWN * smooth((e - SLIPS) / .25)]), caught: { ...pose(theirs, you, [0, 0]), ...over ? { over } : {} }, clasp: { along: WRIST, round: ROUND, past: PAST, closed: 1 - .4 * smooth((e - SLIPS) / OPENS) - .6 * smooth((e - SLIPS - LEAVES[0]) / LEAVES[1]), away: LIFTS[2] * smooth((e - SLIPS - LIFTS[0]) / LIFTS[1]) } };
   };
 }
