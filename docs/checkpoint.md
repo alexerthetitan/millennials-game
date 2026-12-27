@@ -2,6 +2,7 @@
 - 1. Baked candle and soft halo in Bunica’s existing load and warm-up. Original visuals with `?fx=none`.
 - 2. WebGL streams at the four spouts, room probes and texture preload. WebGPU uses the original streams until step 5.
 - 3. Fill and drain by round tick, black surface while the floor 23 tub is outstanding. See DECISIONS and tests/m065-water.test.ts.
+- 4. Rounded WebGL ice, dial sight-line mask, frost on the dresser and low mist. All disappear together on the last blow.
 
 # Run (2026-12-27): M-148 light and shadows · DONE, in local main (27 Dec)
 Branch card/m-148 (logs/.wt/m-148) from c5c7397b. Choices: docs/DECISIONS.md, M-148. Off with `?light=none`, or one by one: `?light=-haze,-torch,-window,-screen`.
