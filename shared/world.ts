@@ -691,7 +691,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-081: right behind the locked door of Baia 2 his head came through the leaf: whoever wakes up in there faces it.
     const boxed = !!alive && !!state.lockup?.shut && state.closed.includes(LOCKUP.room) && roomAt(alive) === LOCKUP.room && npcRoom !== LOCKUP.room;
     // M-131: and not while the picture is what he himself sees.
-    npc.group.visible = !!sebi && !sebi.away && !lostOnCameras && !boxed && !(state.moment?.kind === 'chase' && hisEyes(state.moment)) && state.moment?.kind !== 'door';
+    // M-166: on the stairs he is there, wherever his own rounds have got to.
+    npc.group.visible = !!sebi && (!sebi.away || state.moment?.kind === 'chase' && state.moment.id === 'stairs') && !lostOnCameras && !boxed && !(state.moment?.kind === 'chase' && hisEyes(state.moment)) && state.moment?.kind !== 'door';
     // M-026: the signs of a hunt: the lights of the room he stands in flicker (or go dim, M-036).
     const signs = sebi?.cycle?.phase === 'signs' ? sebi.way ? SIGN_ROOMS[sebi.way] : roomAt(sebi) : undefined;
     // M-049: Bunica's lamp fails: for that second it goes before his signs.
