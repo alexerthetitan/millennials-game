@@ -1520,3 +1520,5 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The TV's loading: all cameras and the warm-up share one `sceneOutputs()`, and the warm-up has the feeds' own pictures; both are part of how three finds a finished material again.
 - On WebGPU a wall behind the loading screen does not draw before it is prepared. A wall rebuilt in the middle of a round and WebGL draw from the start, as before.
 - Preparing the wall in the lobby (repair 3) is not done: numbers and reasons in `docs/tv-loading.md`.
+- M-128 (27 Dec): the struggle's camera goes with them only where no wall comes into the picture anywhere on the way; elsewhere it stands still and turns after them (`still`), and where neither works the next place is taken. The parts of a chase hand on the presses of the part before (`before`), so that a page that joins late draws the same.
+- M-128 (27 Dec): sounds of the struggle, all from the game's own: cloth at a hit, a thud at a miss and as he drags them off, a snap as they tear loose. Nothing high (Xer).
