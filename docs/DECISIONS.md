@@ -1727,5 +1727,6 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - While a choice or a press waits both go on tugging (the held loops play at .8 of their speed); nobody stands still.
 - The leap ends after 26 ticks, before the camera has his back and before the end wall.
 - Sounds (`shared/act4/sounds.ts`): steps, cloth, thuds and his breath, all low and already in the game. None before the hand comes, no voice of the player after it.
+- After the second check: a hand keeps the film's turn on its forearm (`lays` in scene.ts), the forearm rolls and the wrist gives a little; on the railing the palm lies on top.
 - After the first check: no close shot, the press stays in the wide shot; Sebi crouches out of sight until the hand comes, and the slow motion starts only as it closes.
 - Caught: they are dragged up the steps, a heave and then one long pull (about 65 cm), and the picture goes black (the same black as in the red room, `RAIL_DARK`) with the leg still in his hand; the last half second is black.

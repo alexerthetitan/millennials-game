@@ -886,5 +886,6 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - DONE: film f4 with sound, looked at; handed to the checker (`logs/m168/FOR-CHECKER.md`, weak points listed there).
 - DONE: the haul on the steps, black at the end, the head in the first shot (899fb73e), film f5 looked at.
 - DONE: the checker's round 1 (FAIL, six points) repaired (b76a33e1, 8adcf4a5), film f7 looked at.
-- NEXT: the checker's round 2 on f7 (`logs/m168/FOR-CHECKER.md`); after that join main b3bc3f67.
+- DONE: round 2 (FAIL, only Alex's left wrist, on the rail and in the haul) repaired (1569ff99), film f8 looked at.
+- NEXT: the checker's round 3 on f8 (`logs/m168/FOR-CHECKER.md`); after that join main b3bc3f67.
 - Not in main, not pushed.
