@@ -8,6 +8,8 @@ import { picture, some } from '../reactions.ts';
 const TAP = 12, /** And in the rest of the room. */ CLOUDS = 20, PUFFS = TAP + CLOUDS, /** Metres the light reaches over the floor. */ REACH = .5, COLUMNS = 48, ROWS = 8, /** Ticks of steam a picture may add. */ STEP = 3;
 /** How thick a cloud is. */
 const CLOUD = .4, OVER_TAP = .2;
+/** The most of a puff that may lie over the door. */
+const ON_WOOD = .14;
 /** Through a phone's tone curve plain white is the tiles' own grey, and it is laid over the finished picture: it takes more to be seen. */
 const ON_PHONE = { bright: 3, thick: 2.4 } as const;
 /** Half a foot across, metres; so much wider for every metre into the room. */
@@ -70,7 +72,11 @@ export function createBathAir() {
       clear *= Math.max(aside, THREE.MathUtils.smoothstep(Math.abs(far + on.z), .15, .4));
     }
     const door = leaf.copy(wood).applyMatrix4(camera.matrixWorldInverse), share = far / -door.z;
-    if (door.z < 0 && share < 1.05) clear *= .06 + .94 * THREE.MathUtils.smoothstep(Math.abs(seen.x - door.x * share) - it.scale.x / 2 - d.w / 2 * share, -.05, .25);
+    if (door.z < 0 && share < 1.05) {
+      // How thick it is where it comes nearest to the door's middle (0 to 1, `soft`): no more than a breath of it on the wood, the walls keep theirs.
+      const over = (1 - Math.min(1, Math.max(0, Math.abs(seen.x - door.x * share) - d.w / 2 * share) / (it.scale.x / 2))) ** 1.5;
+      if (over > ON_WOOD) clear *= ON_WOOD / over;
+    }
     it.material.opacity = Math.min(.8, thick[i] * (phone ? ON_PHONE.thick : 1)) * clear * THREE.MathUtils.smoothstep(far, .3, .8);
   };
   const skull = new THREE.Vector3();
