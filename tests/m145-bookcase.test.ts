@@ -13,7 +13,9 @@ import { timeline } from '../shared/interpolation.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import type { SlapClip } from '../shared/players/slaps.ts';
 import { act2Eye, SCENES } from '../shared/act2/stage.ts';
-import { PAIR } from '../shared/act3/stage.ts';
+import { HAULED } from '../shared/act3/stage.ts';
+import { AT, HIM, SHORT } from '../shared/players/struggling.ts';
+import { clear } from '../shared/level/struggle.ts';
 import { HZ, type Character, REDROOM } from '../shared/constants.ts';
 import { CASE_DOWN, furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
 import { OVER, within } from '../shared/level/clearance.ts';
@@ -128,7 +130,7 @@ test('a missed heave is done again; letting go of the door lets him nearer; thre
   const { parts, last } = once.run({ way: 0, then: 1, press: (n) => n !== 1 });
   assert.deepEqual(parts.slice(3, 9), ['pull1', 'pull2', 'slip2', 'pull2', 'pull3', 'falls']);
   assert.deepEqual([last.closer, last.end], [1, undefined]);
-  for (const [how, part] of [[{ way: 0, press: false }, 'dragged'], [{ way: 1, press: false }, 'hauled'], [{ way: 0, then: 1, hold: false }, 'torn'], [{ way: 0, then: 0, press: (n: number) => n < 3 }, 'grabbed']] as const) {
+  for (const [how, part] of [[{ way: 0, press: false }, 'hauls'], [{ way: 1, press: false }, 'hauled'], [{ way: 0, then: 1, hold: false }, 'torn'], [{ way: 0, then: 0, press: (n: number) => n < 3 }, 'grabbed']] as const) {
     const t = setup();
     t.enter();
     // (Letting go costs a step each time, so the door is lost by itself; in the hall two presses and the way there make three.)
@@ -339,15 +341,20 @@ test('nobody is drawn in their new place before the picture cuts to it; a step i
   assert.ok(Math.abs(between('gone', 7.2) - 7.1) < .06, String(between('gone', 7.2)));
 });
 
-test('in the hall no wall, door or wardrobe cuts through either of them while he drags them, whoever they are', async () => {
+test('where he drags them off, no wall, door or wardrobe cuts through either of them, whoever they are, and nothing stands between them and the camera', async () => {
   const points = [['Head', .12], ['Head', 0], ['LeftHand', 0], ['RightHand', 0], ['LeftLowerArm', 0], ['RightLowerArm', 0], ['LeftFoot', 0], ['RightFoot', 0]] as const;
-  const sebi = skeleton('shared/sebi/phone/sebi.glb'), his = await clips('shared/act3/moves/sebi.glb');
-  for (const who of ['alex', 'klax', 'rada', 'marica'] as const) for (const part of ['grabbed', 'torn'] as const) {
-    const { x, z, yaw } = PAIR[part], till = CHASES.bookcase.parts[part].ticks / HZ;
-    const paths = [pathOf(skeleton(`shared/players/tv/${who}.glb`), await clips(`shared/act3/moves/${who}.glb`), 'BookPair', 0, till, points), pathOf(sebi, his, 'BookPair_' + who, 0, till, points)];
-    for (const [i, path] of paths.entries()) for (const { t, left, ahead } of path) {
-      const at = { x: x + Math.cos(yaw) * left + Math.sin(yaw) * ahead, z: z - Math.sin(yaw) * left + Math.cos(yaw) * ahead };
-      assert.ok(within(at, 'hall') && !blocked(at, ['gaming:case'], .05, OVER), `${part}, ${i ? 'Sebi with ' + who : who} at ${t.toFixed(2)} s: ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`);
+  const sebi = skeleton('shared/sebi/phone/sebi.glb'), his = await clips('shared/sebi/moves.glb'), from = AT[2], till = SHORT;
+  for (const part of ['hauls', 'grabbed', 'torn'] as const) {
+    const on = HAULED[part], closed = part === 'hauls' ? [] : [CASE_DOWN], sin = Math.sin(on.yaw), cos = Math.cos(on.yaw);
+    assert.ok(clear(on, closed), part);
+    // He drags them to the cut: a film that ends sooner stands still.
+    assert.ok(CHASES.bookcase.parts[part].ticks / HZ <= .1 + (till - from) / .8 + .2, part);
+    for (const who of ['alex', 'klax', 'rada', 'marica'] as const) {
+      const paths = [pathOf(skeleton(`shared/players/tv/${who}.glb`), await clips(`shared/players/moves/${who}.glb`), 'PullVictim', from, till, points), pathOf(sebi, his, 'Pull_' + who[0].toUpperCase() + who.slice(1), from, till, points, HIM)];
+      for (const [i, path] of paths.entries()) for (const { t, left, ahead } of path) {
+        const at = { x: on.x - sin * ahead - cos * left, z: on.z - cos * ahead + sin * left };
+        assert.ok(within(at, on.room) && !blocked(at, closed, .05, OVER), `${part}, ${i ? 'Sebi with ' + who : who} at ${t.toFixed(2)} s: ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`);
+      }
     }
   }
 });

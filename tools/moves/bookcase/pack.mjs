@@ -33,8 +33,8 @@ async function write(file, clips) {
 }
 mkdirSync(join(repo, 'shared/act3/moves'), { recursive: true });
 for (const who of WHO) await write(`shared/act3/moves/${who}.glb`, Object.entries(got[who].K).map(([name, clip]) => ['Book' + name, clip]));
-const { Drag, Pair, ...same } = got.klax.S;
-await write('shared/act3/moves/sebi.glb', [...Object.entries(same).map(([name, clip]) => ['Book' + name, clip]), ...WHO.flatMap((who) => [['BookDrag_' + who, got[who].S.Drag], ['BookPair_' + who, got[who].S.Pair]])]);
+const { Drag, ...same } = got.klax.S;
+await write('shared/act3/moves/sebi.glb', [...Object.entries(same).map(([name, clip]) => ['Book' + name, clip]), ...WHO.flatMap((who) => [['BookDrag_' + who, got[who].S.Drag]])]);
 const row = (list, digits) => `[${list.map((v) => +v.toFixed(digits)).join(', ')}]`, { props } = got.klax;
 writeFileSync(join(repo, 'shared/act3/tracks.ts'), `// Written by tools/moves/bookcase/pack.mjs: degrees the case leans, and radians the gaming room's door stands open, 30 a second.
 export const TILTS = {

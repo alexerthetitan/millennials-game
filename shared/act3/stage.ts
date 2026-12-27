@@ -2,18 +2,32 @@
 // (docs/cards/M-128-biblioteca-clip.ts.txt). What is drawn is baked (bookcase.ts) and stands on these places. Played by act2/stage.ts.
 import type { Eye, Scene } from '../act2/stage.ts';
 import type { Stand } from '../chases.ts';
+import { struggleEye, struggling } from '../level/struggle.ts';
 
 /** In front of the gaming room's bed, and where he stands to bend down to it; where the camera under it is. */
 export const BED = { front: { x: 2.917, z: 11.197 }, dive: { x: 2.91, z: 9.63, yaw: Math.PI }, stand: { x: 2.91, z: 9.93 }, eye: [2.917, .13, 11.117] as const };
 /** Where he has them by the arm once they are out from under it: the shot of the short struggle (players/struggling.ts). */
 export const GRIP: Stand = { x: 3.5, z: 10.35, yaw: -Math.PI / 2, room: 'gaming', side: 1, far: 1.5 };
-/** Where the filmed pair is put when he has them (metres, radians): at the case, in the hall behind them, through the door. */
-export const PAIR = {
-  dragged: { x: 2.62, z: 9.78, yaw: 86 * Math.PI / 180 },
-  // The only two spots of the hall with room for all of both, head to elbow, over the whole pull (tests/m145-bookcase.test.ts).
-  grabbed: { x: 7.95, z: 5.3, yaw: 290 * Math.PI / 180 },
-  torn: { x: 5.9, z: 7.05, yaw: Math.PI },
-} as const;
+/** And where he drags them off by the arm, the same piece of film, once he has them: at the case, in the hall behind them, through the
+ *  door. All of both has room there, and the camera sees both faces (tests/m145-bookcase.test.ts); found with M-128's own rules. */
+export const HAULED: Record<'hauls' | 'grabbed' | 'torn', Stand> = {
+  hauls: { x: 3.45, z: 10.05, yaw: -Math.PI / 2, room: 'gaming', side: 1, far: 1.6, short: true },
+  // The one place of the hall with room for every limb of all of them, and for the camera: up the hall, the way he wants them.
+  grabbed: { x: 5.95, z: 5.85, yaw: 15 * Math.PI / 180, room: 'hall', side: 1, far: 1.4, short: true },
+  torn: { x: 5.95, z: 5.85, yaw: 15 * Math.PI / 180, room: 'hall', side: 1, far: 1.4, short: true },
+};
+/** Metres the film takes them his way: from here to there, in so many seconds. */
+const HAUL = { from: -.35, to: .8, over: 1.95 } as const;
+const hauledOff = (on: Stand) => {
+  const { sebi, victim } = struggling(on), go = (p: { x: number; z: number }) => ({ legs: [[0, ...by(p, HAUL.from)], [HAUL.over, ...by(p, HAUL.to)]] as const });
+  function by(p: { x: number; z: number }, d: number) { return [p.x - Math.sin(on.yaw) * d, p.z - Math.cos(on.yaw) * d] as const; }
+  return { you: go(victim), him: go(sebi) };
+};
+/** Beside them, on the side of the arm he has, at its height; it goes with them. */
+const hauledEye = (on: Stand): Eye => {
+  const a = struggleEye(on, HAUL.from), b = struggleEye(on, HAUL.to);
+  return { feed: on.room, at: [a.x, 1.42, a.z], to: [a.tx, 1.25, a.tz], fov: 56, end: { over: HAUL.over, at: [b.x, 1.42, b.z], to: [b.tx, 1.25, b.tz], fov: 62 } };
+};
 const IN = { x: 5.92, z: 9.3 }, CASE = { x: 3.6, z: 9.1 }, DOOR = { x: 5.25, z: 9.7 };
 
 export const BOOKCASE: Scene = { room: 'gaming', you: { x: 5.86, z: 6.1, yaw: Math.PI }, him: { x: 5.74, z: 3.95, yaw: Math.PI }, parts: {
@@ -36,10 +50,8 @@ export const BOOKCASE: Scene = { room: 'gaming', you: { x: 5.86, z: 6.1, yaw: Ma
   gripped: {}, loose: {}, hauled: {},
   flee: { you: { legs: [[0, 5.85, 9], [1.55, 5.95, 6.2], [1.85, 6.4, 5.6], [2.3, 7.35, 5.42]], going: true }, him: { legs: [[0, 5.3, 9.7], [.45, 5.85, 9.15], [2.3, 5.95, 6.7]], nearer: true, going: true } },
   gone: { you: { legs: [[.5, 8.05, 5.4], [.9, 8.2, 6.1]] }, him: { legs: [[1, 6.05, 6]], look: { x: 7.6, z: 5.4 } } },
-  dragged: { you: { legs: [[0, 2.72, 9.72], [2.6, 3.7, 9.85]] }, him: { legs: [[.5, 3.6, 10], [2.6, 4.6, 9.95]] } },
-  grabbed: { you: { legs: [[0, 7.7, 5.4], [2.3, 6.6, 5.8]] }, him: { legs: [[0, 6.7, 5.4], [2.3, 5.9, 5.7]] } },
-  // Back up the hall, the way he wants them.
-  torn: { you: { legs: [[0, 5.95, 6.8], [2.3, 5.85, 5.7]] }, him: { legs: [[0, 6.3, 5.85], [2.3, 6.1, 4.95]] } },
+  dragged: { you: { legs: [[0, 2.72, 9.72]] }, him: { legs: [[.5, 3.6, 10]] } },
+  hauls: hauledOff(HAULED.hauls), grabbed: hauledOff(HAULED.grabbed), torn: hauledOff(HAULED.torn),
 } };
 
 /** The camera at the case creeps in heave by heave (`k`, 0 to 1), one shot for all of them. */
@@ -70,9 +82,7 @@ export const BOOKCASE_EYES: Record<string, () => Eye> = {
   gripped: () => grip, loose: () => grip, hauled: () => grip,
   flee: () => ({ ...CORRIDOR, end: { after: 1.45, over: .8, to: [7.4, 1.15, 5.9], fov: 58 } }),
   gone: () => ({ ...CORRIDOR, to: [7.4, 1.15, 5.9], fov: 58, end: { after: .2, over: .8, to: [6.1, 1.35, 7], fov: 50 } }),
-  // Over their shoulder, on the arm that hangs on to the case, from the side his fingers close on; then wider, as he pulls.
-  dragged: () => ({ feed: 'gaming', at: [2.3, 1.92, 10.3], to: [3.1, 1.27, 9.38], fov: 34, end: { after: .72, over: .7, at: [2.85, 1.62, 11.35], to: [3.52, 1.14, 9.8], fov: 44 } }),
-  // Both hall shots stand on the side of the arm he has: his hand on it, and a face each.
-  grabbed: () => ({ feed: 'hall', at: [8.15, 1.68, 6.15], to: [7.05, 1.15, 5.4], fov: 62, end: { over: 2, at: [7.85, 1.68, 6.15], to: [6.3, 1.12, 5.45], fov: 56 } }),
-  torn: () => ({ feed: 'hall', at: [5.55, 1.5, 4.2], to: [6.1, 1.12, 6.3], fov: 44, end: { over: 2, at: [5.55, 1.5, 3.85], to: [6.1, 1.12, 5.5], fov: 48 } }),
+  // Over their shoulder, on the arm that hangs on to the case, from the side his fingers close on.
+  dragged: () => ({ feed: 'gaming', at: [2.3, 1.92, 10.3], to: [3.1, 1.27, 9.38], fov: 34 }),
+  hauls: () => hauledEye(HAULED.hauls), grabbed: () => hauledEye(HAULED.grabbed), torn: () => hauledEye(HAULED.torn),
 };

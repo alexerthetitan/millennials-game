@@ -107,7 +107,8 @@ export class Chase {
       return false;
     }
     if (t < it.ticks || this.marks.some((mark) => mark.hit === undefined)) return false;
-    return last || this.go(it.do === 'press' && it.missed && this.marks.some((mark) => !mark.hit) ? it.missed : it.next, now);
+    // (Once he has them too: a catch may have more than one shot, and ends in `away`.)
+    return this.go(it.do === 'press' && it.missed && this.marks.some((mark) => !mark.hit) ? it.missed : it.next, now);
   }
   private go(to: string, now: number) {
     if (to === 'away') { this.end ??= { tick: now, won: true }; return true; }

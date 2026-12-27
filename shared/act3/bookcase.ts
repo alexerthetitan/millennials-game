@@ -12,7 +12,7 @@ import type { SlapPose } from '../players/slapping.ts';
 import { createStruggling } from '../players/struggling.ts';
 import type { Handwork } from '../characters/arms.ts';
 import { DOORWAY, tiltIn } from './film.ts';
-import { GRIP, PAIR } from './stage.ts';
+import { GRIP, HAULED } from './stage.ts';
 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a: number, b: number, w: number) => a + (b - a) * w;
@@ -55,7 +55,8 @@ function works(work: Handwork): Handwork {
 }
 const turned = (pose: SlapPose): SlapPose => ({ ...pose, x: -pose.x, z: -pose.z, ...(pose.work ? { work: works(pose.work) } : {}) });
 /** The parts that act 2 has already. */
-const LOWS: Record<string, string> = { dive: 'dive', under: 'foundUnder' }, ARMS: Record<string, string> = { gripped: 'held', loose: 'loose', hauled: 'taken' };
+/** (Those of `HAULED` have a place of their own.) */
+const LOWS: Record<string, string> = { dive: 'dive', under: 'foundUnder' }, ARMS: Record<string, string> = { gripped: 'held', loose: 'loose', hauled: 'taken', hauls: 'taken', grabbed: 'taken', torn: 'taken' };
 
 export function createBookcase(clip: Clip) {
   const low = createDoorBodies(clip), arm = createStruggling(clip);
@@ -77,6 +78,8 @@ export function createBookcase(clip: Clip) {
       start = left.you?.[0] === 'Pull' ? left.you[1] : 0;
       if (it.part === 'shut') { shut = Math.max(0, (now - since) / 1000); steps0 = it.closer; torn = undefined; } else if (it.part === 'closed') { if (!left.you) shut = HELD; torn = undefined; }
       if (!it.part.startsWith('slip')) said = undefined;
+      // (Act 2's arm forgets what it held before.)
+      if (!ARMS[it.part]) arm(state, now, at);
     } else if (from !== it.at) {
       // The scene waits for somebody (server/chase.ts): so do they.
       const by = (it.at - from) * TICK_MS;
@@ -88,15 +91,16 @@ export function createBookcase(clip: Clip) {
     last = now;
     // ── act 2's
     if (LOWS[it.part] || ARMS[it.part]) {
-      drawn = {}; wreck = STILL;
-      const same = LOWS[it.part];
-      if (!same) return arm({ ...state, moment: { ...it, id: 'struggle', part: ARMS[it.part], stand: GRIP } }, now, at);
+      drawn = {}; wreck = it.part === 'grabbed' || it.part === 'torn' ? { tilt: DOWN, mess: 9 } : STILL;
+      const same = LOWS[it.part], on = it.part in HAULED ? HAULED[it.part as keyof typeof HAULED] : undefined;
+      // He has just taken hold: the film begins as far back as it goes, with their whole weight against him.
+      if (!same) return arm({ ...state, moment: { ...it, id: 'struggle', part: ARMS[it.part], stand: on ?? GRIP, ...on ? { before: [{ at: it.at - 2 * HZ, hit: true }] } : {} } }, now, at);
       const got = low({ ...state, moment: { ...it, id: 'redDoor', part: same }, sebi: there(sebi), players: state.players.map(there) }, now, (who) => { const p = at(who); return p && there(p); });
       return got && { ...got, sebi: turned(got.sebi), ...(got.caught ? { caught: turned(got.caught) } : {}) };
     }
-    const pose = (who: Catcher, piece: string, when: number, body: { x: number; z: number; yaw: number }, on?: { x: number; z: number; yaw: number }): SlapPose | undefined => {
+    const pose = (who: Catcher, piece: string, when: number, body: { x: number; z: number; yaw: number }): SlapPose | undefined => {
       const mine = clip(who, 'Book' + piece), [x, z] = AT[piece.split('_')[0]] ?? ROOM;
-      return mine && { clip: mine, t: Math.max(0, when), weight: 1, x: (on?.x ?? x) - body.x, z: (on?.z ?? z) - body.z, turn: wrap((on ? on.yaw : 0) + Math.PI - body.yaw), whole: true };
+      return mine && { clip: mine, t: Math.max(0, when), weight: 1, x: x - body.x, z: z - body.z, turn: wrap(Math.PI - body.yaw), whole: true };
     };
     /** Out of what was drawn before, in the same picture: that one on top until it has faded. */
     const onward = (now: SlapPose | undefined, who: Catcher, old: [string, number] | undefined, over = BLEND): SlapPose | undefined => {
@@ -131,7 +135,6 @@ export function createBookcase(clip: Clip) {
     }
     his = 0;
     const plain = (piece: string, when: number) => { drawn = { you: [piece, when], him: [piece, when] }; return both(pose(it.who, piece, when, you), pose('sebi', piece, when, sebi)); };
-    const pair = (on: { x: number; z: number; yaw: number }) => { drawn = {}; return both(pose(it.who, 'Pair', t, you, on), pose('sebi', 'Pair_' + it.who, t, sebi, on)); };
     switch (it.part) {
       case 'hall': wreck = STILL; return plain('Hall', t);
       case 'in': wreck = STILL; return plain('In', t);
@@ -151,7 +154,6 @@ export function createBookcase(clip: Clip) {
         wreck = { tilt: before * (1 - ramp(t, 0, .4)) };
         return both(onward(pose(it.who, 'Drag', t, you), it.who, left.you), onward(pose('sebi', 'Drag_' + it.who, t, sebi), 'sebi', left.him, .3));
       }
-      case 'grabbed': case 'torn': wreck = { tilt: DOWN, mess: 9 }; return pair(PAIR[it.part]);
       // Down the hall they run as they always do.
       default: wreck = { tilt: DOWN, mess: 9 }; drawn = {}; return undefined;
     }
