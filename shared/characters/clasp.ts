@@ -29,6 +29,8 @@ export interface Clasping {
   slant?: number;
   /** Metres the palm is off the skin again, straight outward: letting go, once the fingers are open (`closed` .6). */
   away?: number;
+  /** M-165: the side his elbow is on, else as the clip has it. An arm that hangs nearly straight has none of its own, and it would flip. */
+  elbow?: V3;
 }
 const FINGERS = ['Index', 'Middle', 'Ring', 'Little', 'Thumb'], JOINTS = ['Proximal', 'Intermediate', 'Distal'];
 /** Metres from a finger's bone to its skin, a little pressed in; how far the knuckles go past the middle of the arm, and
@@ -117,7 +119,7 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
     /** Every bone it turns, for whoever puts them back. */
     turned: (side: Side) => hands[side].flat().map(({ bone }) => bone),
     /** Gives how many metres the arm was too short. */
-    hold(side: Side, arm: Arm, { closed, palm, round: further = 0, over, turn, along, past = PAST, slant = SLANT, away = 0 }: Clasping) {
+    hold(side: Side, arm: Arm, { closed, palm, round: further = 0, over, turn, along, past = PAST, slant = SLANT, away = 0, elbow: bow }: Clasping) {
       if (closed <= 0) { delete holds[side]; return 0; }
       const hand = bones[side + 'Hand'], middle = bones[side + 'MiddleProximal'], index = bones[side + 'IndexProximal'], little = bones[side + 'LittleProximal'];
       hand.updateWorldMatrix(true, true); arm.bones[arm.side + (arm.limb ?? FOREARM)[0]].updateWorldMatrix(true, true);
@@ -145,7 +147,7 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
       const goal = on.addScaledVector(faces, DEEP - thick - away).addScaledVector(way, past), share = THREE.MathUtils.smoothstep(closed, 0, .65);
       // Solved as if it were there already; the arm comes to that from the clip's own pose, joint by joint.
       const limb = ['Shoulder', 'UpperArm', 'LowerArm', 'Hand'].flatMap((part) => bones[side + part] ?? []), before = limb.map((bone) => bone.quaternion.clone());
-      arms({ upright: 0, hands: { [side]: { share: 1, grasp: { at: goal.toArray() as V3, fingers: way.toArray() as V3, palm: faces.toArray() as V3 } } }, holds: {} }, 1);
+      arms({ upright: 0, hands: { [side]: { share: 1, grasp: { at: goal.toArray() as V3, fingers: way.toArray() as V3, palm: faces.toArray() as V3, ...(bow && { elbow: bow }) } } }, holds: {} }, 1);
       hand.updateWorldMatrix(true, true);
       const short = Math.max(0, middle.getWorldPosition(to).distanceTo(goal) - .03);
       const list = hands[side].flat(), was = list.map(({ bone }) => bone.quaternion.clone());

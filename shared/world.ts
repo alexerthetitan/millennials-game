@@ -197,7 +197,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let noCatch: (() => void) | undefined;
   const ankleClips = createAnkleClips(), ankleBodies = createAnkleBodies(ankleClips.clip);
   /** M-165: whose trouser leg is taken together in his fist, and what does it. */
-  let gathered: { who: Character; rig: object; set: (much: number) => void } | undefined;
+  let grasped = false, gathered: { who: Character; rig: object; set: (much: number) => void } | undefined;
   const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), aside = createAside(), earWalk = createEarWalk(catchClips.clip), earHold = createEarHold(catchClips.clip), wrestling = createWrestling(catchClips.clip), struggling = createStruggling(catchClips.clip), doorBodies = createDoorBodies(catchClips.clip), raceBodies = createRaceBodies(catchClips.clip);
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
   const hammering = createHammering(), saxing = createSaxing(), handlamps = createHandlamps(CHARACTERS);
@@ -826,14 +826,18 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (ankle?.victim) {
       const theirs = models.get(ankle.victim)?.rig;
       if (theirs && gathered?.rig !== theirs) { gathered?.set(0); gathered = { who: ankle.victim, rig: theirs, set: createGather(theirs.bones, theirs.meshes, 'Right').set }; }
-      gathered?.set(ankle.gathers);
-      if (theirs && ankle.clasp && npc.group.visible) sebiModel?.clasp({ bones: theirs.bones, meshes: theirs.meshes, side: 'Right', limb: ['LowerLeg', 'Foot'] }, { ...ankle.clasp, ...ankleGrip(theirs.bones, theirs.meshes) });
+      // (His hand measures the leg once, as it first comes near: then the cloth has to be together already, or the fingers close on the wide tube.)
+      const grasps = !!ankle.clasp && !!theirs && npc.group.visible;
+      gathered?.set(grasps && !grasped ? 1 : ankle.gathers);
+      if (theirs && grasps) sebiModel?.clasp({ bones: theirs.bones, meshes: theirs.meshes, side: 'Right', limb: ['LowerLeg', 'Foot'] }, { ...ankle.clasp!, ...ankleGrip(theirs.bones, theirs.meshes) });
+      if (grasps && !grasped) gathered?.set(ankle.gathers);
+      grasped = grasps;
       if (red && theirs) {
         const { hand, x, y, z, turn } = ankle.stat, palm = theirs.bones.RightMiddleProximal ?? theirs.bones.RightHand;
         red.thermostat.position.set(x, y, z); red.thermostat.rotation.set(-Math.PI / 2, 0, turn);
         if (hand > 0) { palm.updateWorldMatrix(true, false); red.thermostat.position.lerp(held.setFromMatrixPosition(palm.matrixWorld), hand); }
       }
-    } else if (gathered) { gathered.set(0); gathered = undefined; }
+    } else if (gathered) { gathered.set(0); gathered = undefined; grasped = false; }
     const smith = hammerOf(state.red);
     hammering.carry(smith, smith && smith !== me ? models.get(smith)?.rig : undefined);
     // M-106: her hand on somebody's throat, once both bodies stand.
@@ -850,7 +854,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const room = roomAt(at), dark = state.dark.includes(room);
       const door = holding?.place(player.character), wood = door && atDoor(door.x, 0);
       if (door) holding!.gaze(player.character);
-      actor.update(player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
+      // M-165: the scene says where the thermostat is; arms that carry would keep the filmed pose off them.
+      actor.update(ankle?.victim === player.character ? { ...player, carrying: undefined } : player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? door ? LIFT.film : shot ? LIFT.scene : LIFT.ghost : 0,
         ...(shot ? { fill: LIFT.fill } : {}), grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
         slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : itch?.who === player.character ? itch.pose : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);

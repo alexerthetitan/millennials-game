@@ -44,6 +44,8 @@ const twist = (F: Fig, b: string, by: number) => { const k = F.bones[b], u = k.p
 const ARM = (() => { S.reset(); S.root.updateMatrixWorld(true); return pos(S, 'RightUpperArm').distanceTo(pos(S, 'RightLowerArm')) + pos(S, 'RightLowerArm').distanceTo(pos(S, 'RightHand')); })();
 /** The step he has been dragged, his hands' height, in the drag: read off his own clip. */
 const HAUL = 1.45, STAND = 1.45;
+/** How straight the held leg is as he lies; radians the foot is stretched there. */
+const STRETCHED = .98, TIGHT = .992, TOES = .75;
 /** The held ankle. */
 export function ankle(g: number, r: Route): THREE.Vector3 {
   const down = sm(g / .4), p = V(0, mixn(.2, .115, down), .3 * (1 - (1 - clamp(g / .55)) ** 2));
@@ -56,37 +58,49 @@ export function ankle(g: number, r: Route): THREE.Vector3 {
 /** Metres he has gone back in the haul, `e` seconds after the strike. */
 const pulled = (e: number) => { const t = Math.max(0, e - STAND) * HAUL, c = take(S, 'Haul', Math.min(t, 7.7)).h, o = take(S, 'Haul', 0).h; return Math.max(0, o.z - c.z) + .12 * sm((e - 1.1) / .4); };
 
-export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; after: () => void } {
+export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; /** 0 to 1: how much of him a hand carries; it is put down on the floor. */ plant?: Record<'Left' | 'Right', number>; after: () => void } {
   const a = ankle(g, r), e = g - T.strike, free = r.end === 'free' && e > .1;
-  let p: P, hold = sm(g / .06 + 1), low: 'lift' | 'free' = 'lift';
+  let p: P, hold = sm(g / .06 + 1), sends = 0, low: 'lift' | 'free' = 'lift';
   const sprint = (t: number) => take(A, 'Sprint', .36 * LA / .433 + t, true);
   if (g <= 0) { p = sprint(g); put(A, p); const f = pos(A, 'RightFoot'); const o = take(A, 'Sprint', .36 * LA / .433, true); put(A, o); const f0 = pos(A, 'RightFoot'); p = at(p, p.h.clone().add(V(-f0.x, 0, -f0.z + VA * g))); return { p, low: 'free', after() {} }; }
   // Falling: his upper body as filmed, pitched so that the held foot is where it is; the hips go round the ankle and down.
   const flop = (t: number) => { const q = take(A, 'Flop', t); return spun(q, Y, -heading(A, take(A, 'Flop', 2.2))); };
   const y = Math.max(.13, .88 - .5 * 9 * g * g * .95), dz = Math.sqrt(Math.max(.05, (LEG * .97) ** 2 - (y - a.y) ** 2)), HX = .16;
   const fall = () => { const q = flop(mixn(1.42, 1.72, sm(g / .4))), pitch = -.75 * (1 - sm((g - .05) / .36)); return at(spun(q, X, pitch), V(HX, y, a.z + mixn(.38, dz, sm(g / .25)))); };
-  const lie = (t: number) => { const q = take(A, 'Rise', t); return at(q, V(HX + q.h.x, .13 + Math.max(0, q.h.y - .06), a.z + LEG * .96 + q.h.z)); };
+  const lie = (t: number) => { const q = take(A, 'Rise', t); return at(q, V(HX + q.h.x, .13 + Math.max(0, q.h.y - .06), a.z + LEG * STRETCHED + q.h.z)); };
   if (g < .42) { p = mix(sprint(g * .6), fall(), sm(g / .16)); p.h = fall().h; }
   else {
-    const land = flop(mixn(1.72, 1.98, clamp((g - .42) / .3))); const down = at(land, V(HX, .13, a.z + LEG * .96));
+    const land = flop(mixn(1.72, 1.98, clamp((g - .42) / .3))); const down = at(land, V(HX, .13, a.z + LEG * STRETCHED));
     const up = .8 + .62 * sm((g - .85) / 1) - .16 * pulls(g, r, .25);
     p = mix(down, lie(up), sm((g - .55) / .45));
     // The choice: his right arm sends it along the floor to the door, or both draw it in under him.
     const u = g - T.act, on = sm(u / .3) * (1 - sm((u - .85) / .3));
+    sends = on;
     if (on > 0) { const f = take(A, 'Frog', r.way === 'throw' ? 2.95 + clamp((u - .1) / .55) * .75 : .75 + clamp(u / .9) * .75); p = mix(p, f, on * (r.way === 'throw' ? 1 : .8), r.way === 'throw' ? /^Right(Shoulder|UpperArm|LowerArm|Hand)/ : /^(Left|Right)(Shoulder|UpperArm|LowerArm|Hand)/); }
     // The left leg is drawn up and kicks.
     const k = g - T.kick, bent = sm(k / .5); if (bent > 0) { const f = take(A, 'Frog', 1.25 + .1 * sm(k / .7) + Math.max(0, e) * 1.2); p = mix(p, f, bent * (free ? 1 - sm((e - .2) / .3) : r.end === 'drag' ? 1 - .75 * sm((e - .35) / .4) : 1), /^Left(UpperLeg|LowerLeg|Foot|Toes)/); }
     if (free) {
-      const t = 1.42 + Math.max(0, e - .15) * 1.75, q = take(A, 'Rise', Math.min(t, 3.75)), z0 = a.z + LEG * .96, was = p; p = at(q, V(HX + q.h.x, .13 + Math.max(0, q.h.y - .06), z0 + q.h.z)); p = mix(was, p, sm((e - .1) / .25));
-      const go = sm((e - 1.05) / .35), run = sprint(e - 1.1); p = mix(p, at(run, p.h.clone().setY(run.h.y)), go); p.h.z += VA * .85 * (Math.max(0, e - 1.05) ** 2 / (Math.max(0, e - 1.05) + .35)); hold *= 1 - sm((e - .1) / .15); if (go > 0) low = 'free';
+      const t = 1.42 + Math.max(0, e - .15) * 1.75, q = take(A, 'Rise', Math.min(t, 3.75)), z0 = a.z + LEG * STRETCHED, was = p; p = at(q, V(HX + q.h.x, .13 + Math.max(0, q.h.y - .06), z0 + q.h.z)); p = mix(was, p, sm((e - .1) / .25));
+      const go = sm((e - 1.05) / .35), run = sprint(e - 1.1); p = mix(p, at(run, p.h.clone().setY(run.h.y)), go); p.h.z += VA * .85 * (Math.max(0, e - 1.05) ** 2 / (Math.max(0, e - 1.05) + .35)); hold *= 1 - sm((e - .1) / .4); if (go > 0) low = 'free';
     } else if (r.end === 'drag' && e > .2) {
       // On his belly after his own leg; the arms go on clawing ahead (the filmed man lay on a bench: his arms come up to the floor).
       const w = sm((e - .3) / .4), c = take(A, 'Frog', 5 + e * .8), l = lie(.95), d = Math.sqrt(Math.max(.2, (LEG * .985) ** 2 - (a.y - .13) ** 2)), b = mix(l, c, .85, /^(Left|Right)(Shoulder|UpperArm|LowerArm|Hand)/);
       p = mix(p, at(b, V(HX, .13, a.z + d)), w);
     }
   }
-  return { p, low, after() {
-    if (hold > 0 && g > 0) reach(A, leg('Right'), a, hold);
+  // Held tight the leg stays as long as it is: his hips go with the ankle, whatever the film does there.
+  const tight = sm((g - .6) / .4) * (e > 0 ? 1 - sm(e / .35) : 1);
+  if (tight > 0) { put(A, p); const j = pos(A, 'RightUpperLeg'), y = j.y + .06 + .13 * sm((g - T.kick) / .4), z = a.z + Math.sqrt((LEG * TIGHT) ** 2 - (j.x - a.x) ** 2 - (y - a.y) ** 2); p = at(p, p.h.clone().add(V(0, 0, (z - j.z) * tight))); }
+  const carries = sm((g - 1.1) / .4) * (1 - (e > 0 ? sm((e - .1) / .3) : 0));
+  return { p, low, plant: { Left: carries * (r.way === 'keep' ? 1 - sends : 1), Right: carries * (1 - sends) }, after() {
+    if (hold > 0 && g > 0) {
+      // On his belly the knee goes out to the side: down, it would lift all of him off the floor. The foot is stretched, so the toes stay on it.
+      const flat = sm((g - .3) / .3) * (1 - (r.end === 'drag' ? sm((e - .75) / .6) : 0)); const own = free ? leg('Right').map((b) => A.bones[b].quaternion.clone()) : undefined;
+      reach(A, leg('Right'), a, own ? 1 : hold, V(-1, .2, 0), flat * (1 - .7 * sm((g - T.kick - .1) / .5) * (1 - sm(e / .4))));
+      twist(A, 'RightFoot', TOES * flat * (own ? 1 : hold));
+      // Let go, each joint goes over to the film by itself.
+      own?.forEach((q, i) => { const { quaternion } = A.bones[leg('Right')[i]]; quaternion.copy(q.slerp(quaternion, hold)); }); A.root.updateMatrixWorld(true);
+    }
     // The heel onto his hand; missed, past it on the far side.
     const s = sm((e + .14) / .2) * (1 - sm((e - .16) / .26)); if (s > 0) reach(A, leg('Left'), a.clone().add(r.end === 'free' ? V(.05, .13, -.09) : V(.24, .1, -.2)), s);
   } };
@@ -135,7 +149,7 @@ export function stand(F: Fig, it: ReturnType<typeof alex>, by?: number, up?: Rec
   const h = it.p.h.clone(), pose = (y: number) => { it.p.h = h.clone().setY(h.y + y); put(F, it.p); it.after(); }; let y = by ?? 0; pose(y);
   if (by === undefined) for (let k = 0; k < 2; k++) { const lo = lowest(F).own; y -= it.low === 'lift' ? lo - .002 : Math.min(0, lo); pose(y); }
   const lifts: Record<string, number> = {}; const lo = up ? undefined : lowest(F);
-  for (const s of ['Left', 'Right'] as const) { const d = up ? up[s] : Math.max(0, .003 - lo![s]); lifts[s] = d; if (d > .001 && !(F === S && s === 'Right')) reach(F, arm(s), pos(F, s + 'Hand').add(V(0, d, 0)), 1); }
+  for (const s of ['Left', 'Right'] as const) { const d = up ? up[s] : lo![s] < .003 ? .003 - lo![s] : (.003 - lo![s]) * (it.plant?.[s] ?? 0); lifts[s] = d; if (Math.abs(d) > .001 && !(F === S && s === 'Right')) reach(F, arm(s), pos(F, s + 'Hand').add(V(0, d, 0)), 1); }
   return { y, lifts }; }
 /** Every frame of a body from `a` to `b`, on the floor. */
 export function bake(F: Fig, who: typeof alex, a: number, b: number, r: Route, fps = 30) {

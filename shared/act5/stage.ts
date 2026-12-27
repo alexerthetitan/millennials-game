@@ -24,7 +24,7 @@ const EYES: Record<string, Eye> = {
   throw: { key: 'door', at: [7.88, .3, 9.8], to: [7.98, .3, 7.9], fov: 42 },
   keep: { key: 'door', at: [7.88, .3, 9.8], to: [7.98, .3, 7.9], fov: 42 },
   // His hand on it, from the hall's other side; the heel comes down across the picture.
-  kick: { key: 'hand', at: [7.17, .52, 6.16], to: [7.75, .2, 7.02], fov: 40, end: { over: 1.2, to: [7.76, .22, 7.02], fov: 34 } },
+  kick: { key: 'hand', at: [7.42, .5, 6.06], to: [7.78, .2, 7.05], fov: 44, end: { over: 1.2, to: [7.77, .2, 7.05], fov: 38 } },
   free: { key: 'door:free', at: [7.72, .42, 10.05], to: [7.98, .4, 7.6], fov: 46, end: { after: .6, over: .6, to: [7.98, .95, 7.6], fov: 52 } },
   drag: { key: 'door:drag', at: LOW, to: [7.96, .42, 7.4], fov: 46, end: { after: .8, over: 1.4, to: [7.95, .7, 6.5], fov: 46 } },
 };

@@ -22,7 +22,9 @@ const CLIPS: Record<string, { clip: string; from: number; long: number; /** Roun
 /** Seconds one piece takes to go over into the next. */
 const OVER = .2;
 /** On the scene's clock: his fingers close, and the heel has knocked them off. */
-const SHUTS = [-.02, .14] as const, OPENS = [5.12, 5.24] as const;
+const SHUTS = [-.02, .14] as const, OPENS = [5.12, 5.36] as const;
+/** His elbow: up and to the kitchen's side while he lies; once he stands and hauls, out to his own right. (The other way his shoulder would have to turn too far, and the arm flips.) */
+const ELBOW = [.5, .7, 0] as const, HAULS = [-1, 0, 0] as const, RISES = [5.7, 6.2] as const;
 /** The thermostat: it slips from their hand as they land, lies there (the scene's metres), and goes along the floor or under them. */
 const DROPS = [.2, .5] as const, LIES = { x: 0, z: 1.75 }, PUSH = [3.42, 3.62] as const;
 
@@ -67,8 +69,13 @@ export function createAnkleBodies(clip: (who: Catcher, name: string) => SlapClip
     const his = pose('sebi', sebi), theirs = you && pose(it.who, you);
     if (!his || !theirs) return undefined;
     const holds = it.part === 'drag' ? 1 : smooth((g - SHUTS[0]) / (SHUTS[1] - SHUTS[0])) * (1 - (it.part === 'free' ? smooth((g - OPENS[0]) / (OPENS[1] - OPENS[0])) : 0));
-    return { victim: it.who, sebi: his, caught: theirs, gathers: holds, stat: statAt(g, it.part, threw), ...(holds > 0 ? { clasp: { closed: holds, along: TAKEN + .02, slant: .95 } as Clasping } : {}) };
+    return { victim: it.who, sebi: his, caught: theirs, gathers: holds, stat: statAt(g, it.part, threw), ...(holds > 0 ? { clasp: { closed: holds, along: TAKEN + .02, slant: .95, elbow: elbowAt(g, it.part) } as Clasping } : {}) };
   };
+}
+
+function elbowAt(g: number, part: string): [number, number, number] {
+  const k = part === 'drag' ? smooth((g - RISES[0]) / (RISES[1] - RISES[0])) : 0;
+  return [ELBOW[0] + (HAULS[0] - ELBOW[0]) * k, ELBOW[1] + (HAULS[1] - ELBOW[1]) * k, ELBOW[2]];
 }
 
 function statAt(g: number, part: string, threw: boolean): Stat {
