@@ -1,11 +1,11 @@
 // M-149: what makes the flat's surfaces look real when one stands in front of them. For every page: what kind of surface a material
 // is, the two small pictures made here (nothing to download), the switches, and the phones' GLSL. The TV and a laptop with WebGPU do
 // the same as nodes (shared/gpu/surface.ts). Only the look of what is there: no colour of its own, no new thing in the flat.
-//   grain   weave, plaster and fibres up close, and the relief they get from the room's lamp or one's own torch
+//   grain   weave, plaster and fibres up close, and the relief they get from the room's lamp or one's own torch (not on the TV)
 //   large   big soft patches, so that a large wall or floor does not look like one tile repeated
 //   wear    dirt along the skirting, hand marks beside the doors, floors dulled where people walk
 //   shine   no reflections in dark corners, no glitter from small bumps far away   (TV and laptop)
-//   coat    varnish and glaze: a clear layer over parquet, doors and tiles          (TV and laptop)
+//   coat    varnish and glaze: a clear layer over parquet, doors and tiles          (laptop; on the TV the parquet)
 // Each is a number (0 or 1): ?surfaces=none, or a list of what is on. ?surfaces=off leaves the code out of the shaders too.
 import * as THREE from 'three';
 import { DOOR_ROOMS, doors, furniture, rooms, walls, type Rect } from './apartment.ts';
@@ -33,7 +33,7 @@ const SKINS: Record<Kind, Omit<Skin, 'kind'>> = {
   planks: { grain: .12, relief: .1, tile: .5, coat: .6, wear: 1, large: 1 },
   tile: { grain: .05, relief: .04, tile: .5, coat: .5, wear: .8, large: .7 },
   leather: { grain: .12, relief: .3, tile: .18, coat: 0, wear: .4, large: .5 },
-  plain: { grain: .05, relief: .12, tile: .3, coat: 0, wear: .5, large: .4 },
+  plain: { grain: .05, relief: .05, tile: .3, coat: 0, wear: .5, large: .4 },
 };
 /** Pictures, screens, glass, metal, lamps and plants stay as they are. */
 const LEFT_OUT = /print|paint(ing|ed_flower)|portrait|label|clearwater|vinea|intertwine|scroll|magnets|lcd|screen|spines|_books$|mirror|glass|bulb|water|leaf|leaves|plant|flower|stem|twig|alarm|display|letters|ship|wine|cleaner|bleach|duck|floral|blind/i;

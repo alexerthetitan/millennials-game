@@ -10,6 +10,7 @@ import type { ProbeBox } from '../level/probes.ts';
 import { AMBIENT, TONE } from '../level/look.ts';
 import { lampOf, sheetOf, SURFACE, SURFACES_OFF, skinOf, WEAR, WORN, wornMap } from '../level/surfaces.ts';
 import { shared } from './still.ts';
+import { EYES } from './torch.ts';
 
 type AnyNode = any;
 const grain = shared(1, () => SURFACE.grain.value), large = shared(1, () => SURFACE.large.value), wear = shared(1, () => SURFACE.wear.value),
@@ -34,9 +35,11 @@ function lying(): { at: AnyNode; world(steep: AnyNode): AnyNode } {
 
 /** Changes `material` (made from `source`) and says what is left to do. `moves`: a door leaf, whose place in the flat changes. */
 export function surface(material: THREE.MeshStandardNodeMaterial, source: THREE.MeshStandardMaterial, box: ProbeBox | undefined, moves = false): Surface | undefined {
-  const skin = SURFACES_OFF ? undefined : skinOf(source);
-  // Metal and what is left out: only the glitter and the dark corners.
   if (SURFACES_OFF) return undefined;
+  // The TV draws eight cameras that hang metres away: no grain or relief there, walls and floors only get patches and wear, and
+  // only the parquet its varnish. In full it cost the graphics chip some 5 ms, for what nobody sees from there.
+  const its = skinOf(source), tv = !EYES.on, skin = tv && !/plaster|planks|tile/.test(its?.kind ?? '') ? undefined : its;
+  // Metal and what is left out: only the glitter and the dark corners.
   // Bumps smaller than a dot of the picture make the shine wider instead of flickering (Tokuyoshi and Kaplanyan's filter).
   const calm = (rough: AnyNode): AnyNode => {
     const n: AnyNode = normalView, dx = n.dFdx(), dy = n.dFdy(), spread = dx.dot(dx).add(dy.dot(dy)).mul(.25).min(.18), a = rough.mul(rough);
@@ -52,10 +55,10 @@ export function surface(material: THREE.MeshStandardNodeMaterial, source: THREE.
   }
   const { kind, tile } = skin, p: AnyNode = positionWorld, near: AnyNode = smoothstep(2.5, 7, (cameraPosition as AnyNode).distance(p)).oneMinus();
   const { at, world } = lying(), sheet = sheetOf(kind, 512), fine: AnyNode = near.mul(grain());
-  const texel: AnyNode = (texture(sheet, at.div(tile)) as AnyNode).toVar();
+  const texel: AnyNode = tv ? vec3(.5) : (texture(sheet, at.div(tile)) as AnyNode).toVar();
   // A door's grain would slide over it as it opens: its own coordinates, and its own fibres.
   const own = kind === 'wood' && source.map ? source.map : undefined;
-  let high: AnyNode = moves ? float(0) : texel.b.sub(.5).mul(2);
+  let high: AnyNode = moves || tv ? float(0) : texel.b.sub(.5).mul(2);
   if (own) {
     const spot: AnyNode = uv(own.channel), here: AnyNode = (uniform(own.matrix) as AnyNode).mul(vec3(spot.x, spot.y, 1)).xy.mul(5.3), light = (c: AnyNode) => c.rgb.dot(vec3(.3, .5, .2));
     high = light(texture(own, here)).div(light((texture(own, here) as AnyNode).level(9)).max(.02)).sub(1).clamp(-1, 1);
@@ -72,19 +75,19 @@ export function surface(material: THREE.MeshStandardNodeMaterial, source: THREE.
 
   material.colorNode = (materialColor as AnyNode).mul(high.mul(skin.grain).mul(fine).add(1)).mul(patch.mul(2 * skin.large * WEAR.large).mul(large()).add(1))
     .mul(mix(vec3(1), vec3(.42, .36, .29), dirt)).mul(walked.mul(WEAR.walked).add(1));
-  if (skin.relief && !moves) {
+  if (skin.relief && !moves && !tv) {
     const steep: AnyNode = world(texel.rg.sub(.5).mul(2 * skin.relief).mul(fine));
     material.normalNode = (materialNormal as AnyNode).sub((cameraViewMatrix as AnyNode).transformDirection(steep.add(vec3(1e-6))).mul(steep.length())).normalize();
   }
   material.roughnessNode = calm((materialRoughness as AnyNode).add(high.mul(-.06).mul(fine)).add(patch.mul(.18 * skin.large).mul(large())).add(dirt.mul(.6)).add(walked.mul(.16)).clamp(.04, 1));
-  material.customProgramCacheKey = () => key() + '|surface:' + kind + (moves ? '|moves' : '') + (own ? '|own' : '');
+  material.customProgramCacheKey = () => key() + '|surface:' + kind + (moves ? '|moves' : '') + (own ? '|own' : '') + (tv ? '|tv' : '');
 
   let relief: AnyNode = float(1);
-  if (box) {
+  if (box && !tv) {
     const to: AnyNode = (cameraViewMatrix as AnyNode).transformDirection((uniform(lampOf(box)) as AnyNode).sub(p).normalize());
     relief = mix(float(1), (normalView as AnyNode).dot(to).add(.7).div((normalViewGeometry as AnyNode).dot(to).max(0).add(.7)).clamp(.7, 1.3), grain());
   }
-  if (!skin.coat) return { relief, seen };
+  if (!skin.coat || tv && kind !== 'planks') return { relief, seen };
   return { relief, seen, layer(probe, towards) {
     // Looked up nearly sharp and around the smooth surface, not the bumps under the coat; worn away where people walk and hold.
     const picture: AnyNode = pmremTexture(probe, towards, float(.12)), edge: AnyNode = (normalViewGeometry as AnyNode).dot(positionViewDirection).clamp().oneMinus().pow(5).mul(.96).add(.04);
