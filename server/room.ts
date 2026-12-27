@@ -684,6 +684,7 @@ export class Room {
     if (this.balconyDeath !== undefined && (n as number) <= this.balconyDeath) { this.act2.undone('balcony'); this.balconyDeath = undefined; }
     const { mark, dead } = this.deaths.back(n as number), { place, flat } = mark, now = this.round.elapsed;
     this.returns++;
+    this.act2.again();
     this.round.resume(mark.temperature);
     const { stat, burned, ...home } = flat, kept = copyOf(home);
     // (Before the climb's own list: the flat they come home to is this one.)

@@ -2,7 +2,6 @@
 // down to the street. Only the chase shows any of it. A sketch: plain wall, plain windows.
 import * as THREE from 'three';
 import type { Snapshot } from '../protocol.ts';
-import { loadView, NIGHT_PICTURE } from '../level/view.ts';
 import { outsideOf, paneAt } from './stage.ts';
 
 const WINDOW = /^shell__sebi__window\d+_(?:frame|glass)$/;
@@ -13,7 +12,8 @@ const FRAME = .065, MULLION = .04, PLAY = .003;
 /** Metres between two floors, and how far down the street is. */
 const STOREY = 2.9, STREET = -13.6;
 
-export function createOutside(root: THREE.Object3D) {
+/** `street`: the picture outside the windows by night, the flat's own. */
+export function createOutside(root: THREE.Object3D, street?: THREE.Texture) {
   root.updateMatrixWorld(true);
   const panes: { mesh: THREE.Mesh; whole: THREE.BufferGeometry; bare: THREE.BufferGeometry; leaf: THREE.Mesh }[] = [], made: { dispose(): void }[] = [], box = new THREE.Box3(), v = new THREE.Vector3(), found: THREE.Mesh[] = [];
   root.traverse((node) => { if (node instanceof THREE.Mesh && (slides(node.name) || slides(node.parent?.name ?? ''))) { found.push(node); box.expandByObject(node, true); } });
@@ -76,8 +76,7 @@ export function createOutside(root: THREE.Object3D) {
   dome.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); dome.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); dome.setAttribute('color', new THREE.Float32BufferAttribute(shade, 3)); dome.setIndex(faces); dome.computeVertexNormals();
   const night = new THREE.Mesh(dome, sky);
   night.position.set(-.4, 1.5, 1.4); house.add(night); made.push(sky, dome);
-  let gone = false;
-  void loadView(NIGHT_PICTURE).then((map) => { if (!map) return; if (gone) { map.dispose(); return; } made.push(map); sky.map = map; sky.color.setScalar(.75); sky.needsUpdate = true; });
+  if (street) { sky.map = street; sky.color.setScalar(.75); }
   house.traverse((o) => { o.userData.noCast = true; });
   root.add(house);
   let on = false, seen = false;
@@ -102,6 +101,6 @@ export function createOutside(root: THREE.Object3D) {
     /** With everything shown once, ahead of the round. */
     prepare() { house.visible = true; },
     rest() { house.visible = on; },
-    dispose() { gone = true; for (const { mesh, whole } of panes) mesh.geometry = whole; for (const it of made) it.dispose(); },
+    dispose() { for (const { mesh, whole } of panes) mesh.geometry = whole; for (const it of made) it.dispose(); },
   };
 }

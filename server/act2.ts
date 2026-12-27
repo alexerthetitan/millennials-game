@@ -53,6 +53,8 @@ export class Act2 {
 
   /** Somebody died in it: who comes back to before it meets it again. */
   undone(id: Act2Chase) { this.done.delete(id); }
+  /** On from a checkpoint: his visits count from the start again. */
+  again() { this.visits = 0; }
 
   private came = -Infinity;
   private visits = 0;

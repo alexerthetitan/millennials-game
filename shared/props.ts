@@ -182,6 +182,8 @@ function skinned(g: THREE.BufferGeometry, skin: { uv?: [number, number]; uv1?: [
   return g;
 }
 
+/** M-164: with the boxes, which stand the other way round while the chase on the balcony is on. */
+const turnRound = (o: THREE.Object3D) => { o.position.set(STACK.x - o.position.x, o.position.y, STACK.z - o.position.z); o.rotation.y += Math.PI; };
 export function createProps(profile: 'tv' | 'phone' = 'phone') {
   const group = new THREE.Group();
   group.name = 'props';
@@ -458,7 +460,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     const away = state.tick < tick || state.tick - tick > HZ || state.stairs?.floor !== flat;
     tick = state.tick;
     flat = state.stairs?.floor;
-    const turned = state.phase === 'playing' && outsideOf(state.moment), round = (o: THREE.Object3D) => { if (turned) { o.position.set(STACK.x - o.position.x, o.position.y, STACK.z - o.position.z); o.rotation.y += Math.PI; } };
+    const turned = state.phase === 'playing' && outsideOf(state.moment);
     // Openings ease towards open or shut.
     for (const o of openings.values()) {
       o.open = !!view?.open.includes(o.c.id);
@@ -535,7 +537,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
         group.add(sprite);
       }
       roomOf.set(sprite, roomAt(thing));
-      if (o?.carton) { want(sprite, o.carton.place(thing.kind, sprite)); round(sprite); continue; }
+      if (o?.carton) { want(sprite, o.carton.place(thing.kind, sprite)); if (turned) turnRound(sprite); continue; }
       // A sprite is drawn around its centre, a model stands on its base: the base goes where the icon's middle was,
       // less its half height.
       const sink = (sprite as THREE.Sprite).isSprite ? 0 : .09;
@@ -580,7 +582,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
         pages.set(page.id, leaf);
         group.add(leaf);
       }
-      if (o.carton) { want(leaf, o.carton.placePage(leaf)); round(leaf); roomOf.set(leaf, o.c.room); continue; }
+      if (o.carton) { want(leaf, o.carton.placePage(leaf)); if (turned) turnRound(leaf); roomOf.set(leaf, o.c.room); continue; }
       const n = o.c.front, k = ease(o.t), at = leaf.position, drawer = o.slide ? { slide: o.slide, top: o.top ?? page.y } : o.upper;
       const stands = drawer ? pressed(o, drawer.slide, page, .2, drawer.top) : 1;
       leaf.scale.y = stands;

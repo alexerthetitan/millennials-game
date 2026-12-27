@@ -552,7 +552,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     wardrobes = createWardrobes(loaded.root);
     curtains = createCurtains(loaded.root);
     airing = createWindows(loaded.root);
-    beyond = createOutside(loaded.root);
+    beyond = createOutside(loaded.root, loaded.views?.at(-1));
     for (const { room } of airing.list) {
       const key = `window:${room}`, shape = airing.shape(room);
       if (shape) { loaded.shapes.get(key)?.dispose(); loaded.shapes.set(key, shape); }

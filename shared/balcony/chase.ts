@@ -1,7 +1,7 @@
 // M-164: number 7 of the plan, the balcony, act 3: he has them on Sebi's balcony, and there is no other way than behind the boxes or out of
 // the window. Out there they hang by their hands under the sill while he looks out over them. The first mistake is the last (DANGER).
 // Behind the boxes they crouch while he looks over them: there a first sound only brings him nearer, the second is the end; a missed GRAB is
-// death at once (`costs`).
+// death at once (`kills`).
 import { HZ } from '../constants.ts';
 import type { ChaseScript } from '../chases.ts';
 
@@ -24,7 +24,7 @@ export const BALCONY_CHASE: ChaseScript = { first: 'runs', caught: 'drops', caug
   // Outside, down over the edge until they hang.
   over: { do: 'watch', ticks: 20, next: 'hang' },
   hang: { do: 'hold', ticks: 62, word: 'hold', from: 26, next: 'slip', slow: true },
-  slip: { do: 'press', ticks: 40, word: 'grab', marks: [[26], [28]], next: 'leaves', slow: true, costs: 2 },
+  slip: { do: 'press', ticks: 40, word: 'grab', marks: [[26], [28]], next: 'leaves', slow: true, kills: true },
   leaves: { do: 'watch', ticks: 60, next: 'away' },
   drops: { do: 'watch', ticks: 50, next: 'away' },
 } };

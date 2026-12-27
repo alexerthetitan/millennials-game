@@ -30,7 +30,7 @@ export const DANGER: Record<ChaseId, Danger> = {
   // checkpoint before 16 °C to come back to: M-123's places need one first).
   race: { kills: false, steps: 3, miss: 1, silent: 1, window: 5 },
   redDoor: { kills: false, steps: 3, miss: 1, silent: 1, window: 6 },
-  // M-164, act 3, after 16 °C: they hang outside the window. A missed GRAB is the fall (it costs both steps); a hold let go is
+  // M-164, act 3, after 16 °C: they hang outside the window. A missed GRAB is the fall (`kills`); a hold let go is
   // forgiven once. No answer: out of the window, as a choice that costs nothing.
   balcony: { kills: true, steps: 2, miss: 1, silent: 0, window: 6 },
 };
@@ -47,7 +47,7 @@ export type Part =
   | { do: 'choose'; ticks: number; ways: readonly [Way, Way]; silent: 0 | 1; /** M-164: slow motion until they have chosen. */ slow?: true }
   /** Presses at `marks` ticks into the part; several lists: the next time round another one, never by chance. */
   | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** Another way on when one was missed. */ missed?: string;
-    /** M-164: what a miss costs here, instead of DANGER's `miss`. */ costs?: number;
+    /** M-164: a miss is the end at once, whatever else is forgiven. */ kills?: true;
     /** Slow motion while a ring closes (shared/slowmo.ts). */ slow?: true }
   /** Hold from `from` to the end and do not let go. `slow`: slow motion as long as they are asked to and do not. */
   | { do: 'hold'; ticks: number; word: ChaseWord; from: number; next: string; slow?: true };
@@ -84,6 +84,8 @@ export const CHASE = {
   slack: 8,
   /** Their phone is gone: the scene waits so long, then goes on by itself, the safer way. */
   waits: 10 * HZ,
+  /** Back again in a hold: so much longer before an open hand counts. */
+  back: 1.2 * HZ,
   /** M-123, after a return: a press may be so many ticks further off at most, one for each. */
   eased: 3,
 } as const;

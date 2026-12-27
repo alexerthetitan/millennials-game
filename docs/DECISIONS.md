@@ -1747,6 +1747,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Round 2: a part `over` (20 ticks since round 3: longer, and the arms no longer reach the rail) between climbing out and hanging: CMU 01_11, 34.7 to 35.85 s, the man coming down his frame. So the clip file is 837 kB and the test's limit 850 kB (was 830).
 - Round 2: while GRAB waits the swing is worked out (a pendulum about the hand, on the filmed one-hand hang), and the free hand is led down the wall and back by the arm solver: the film has only .4 s of one hand.
 - Final: BOXES: up over the stack (BalconyClimb), then on one knee behind it (WasherSearch), HOLD; Sebi leans in and looks over. The stack stands against the end wall, so for the chase it is turned half round and moved (`STACK`, shared/balcony/stage.ts; model.ts keeps it out of the merged meshes).
-- Final: DANGER.balcony has 2 steps; a press may say its own `costs` (GRAB: 2). So a missed GRAB is death at once, a hold let go is forgiven once.
+- Final: DANGER.balcony has 2 steps; a press may say `kills` (GRAB). So a missed GRAB is death at once, also after a return from a checkpoint (where M-123 forgives one miss more); a hold let go is forgiven once.
+- Final: a phone gone in the middle of a hold gets 1.2 s more when it is back (`CHASE.back`, all chases).
+- Final: after a return from a checkpoint Sebi's visits count from the start again (`Act2.again`). A chase on the balcony that was survived does not come again after a return, like the other scares (M-123).
 - Final: it begins on Sebi's second visit after 16 °C (`ACT3`, shared/balcony/chase.ts), for somebody in his room, the red door shut. The lines in server/act2.ts, sebi.ts (`prowls`) and room.ts follow card/m-145's, so that a join is easy.
 - Final: `TALL` (shared/balcony/bodies.ts) fits the numbers measured on Alex to the other three.

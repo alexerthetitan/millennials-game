@@ -78,7 +78,7 @@ export class Chase {
     mark.hit = hit;
     mark.said = now;
     const it = this.it;
-    if (!hit) this.closer += it.do === 'press' && it.costs || this.danger.miss;
+    if (!hit) this.closer += it.do === 'press' && it.kills ? this.danger.steps : this.danger.miss;
   }
   private pick(way: 0 | 1, now: number, costs: number) {
     this.picked = { way, tick: now };
@@ -88,7 +88,8 @@ export class Chase {
 
   /** Every tick; `there`: their phone is. True once: the scene is over. */
   tick(now: number, there: boolean) {
-    if (there) this.gone = 0; else if (this.gone < CHASE.waits) {
+    // (Back again: a second more before an open hand counts; they have to find the button first.)
+    if (there) { if (this.gone) this.slack = -CHASE.back; this.gone = 0; } else if (this.gone < CHASE.waits) {
       this.gone++;
       this.held = false;
       this.at++;

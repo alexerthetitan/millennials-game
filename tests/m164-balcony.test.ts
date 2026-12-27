@@ -9,11 +9,12 @@ import { roomAt } from '../shared/level/apartment.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { chaseWords } from '../shared/strings.ro.ts';
 import { Act2, type Flat } from '../server/act2.ts';
+import { Chase } from '../server/chase.ts';
 import { readLayout } from '../server/layout.ts';
 import { Room } from '../server/room.ts';
 
 useLayout(readLayout('public/levels/apartment-layout.json'));
-type Any = any; // eslint-disable-line @typescript-eslint/no-explicit-any
+type Any = any;
 
 test('every part has its place and its camera, every word is there', () => {
   const { parts } = CHASES.balcony, names = Object.keys(parts).sort();
@@ -42,14 +43,14 @@ test('it begins on his second visit after 16 °C, for whoever is in his room, on
 });
 
 /** `lets`: ticks into the hold at which they let go, and for how many. */
-function play(way: 0 | 1, { press = true, lets }: { press?: boolean; lets?: [string, number, number] } = {}, who: Character = 'marica') {
+function play(way: 0 | 1, { press = true, lets, returns = 0 }: { press?: boolean; lets?: [string, number, number]; returns?: number } = {}, who: Character = 'marica') {
   const room = new Room('BALC') as Any;
   room.join('a', 'BALC'); room.pick('a', who); room.join('b', 'BALC'); room.pick('b', who === 'rada' ? 'klax' : 'rada'); room.start();
   const me = [...room.sessions.values()].find((s: Any) => s.character === who), parts: string[] = [], seen: (string | undefined)[] = [];
   let seq = 0;
   const tick = (n = 1) => { while (n--) { for (const id of ['a', 'b']) room.input(id, { x: 0, z: 0, yaw: 0, seq: ++seq }); room.tick(); } };
   tick(40); room.mercy = false; room.round.temperature = ACTS.horror + .2; tick(140);
-  room.moment = undefined;
+  room.moment = undefined; room.returns = returns;
   assert.ok(room.chase('balcony', me, undefined, 'dark'));
   room.act2.begun('balcony', who); me.pose = { ...BALCONY_SCENE.you }; room.sebi.stand(BALCONY_SCENE.him, BALCONY_SCENE.you);
   let last: ChaseView | undefined;
@@ -95,4 +96,52 @@ test('a hand let go under the sill once is not the fall yet', () => {
   const it = play(1, { lets: ['hang', 36, 9] });
   assert.equal(it.last.closer, 1);
   assert.ok(!it.me.ghost);
+});
+
+test('back from a death one miss more is forgiven, but never the grab', () => {
+  const it = play(1, { press: false, returns: 1 });
+  assert.deepEqual(it.parts.slice(-2), ['slip', 'drops']);
+  assert.ok(it.me.ghost);
+  assert.ok(!play(0, { lets: ['low', 50, 17], returns: 1 }).me.ghost);
+});
+
+test('a phone gone in the middle of a hold: the scene waits, and there is time to find the button again', () => {
+  const chase = new Chase('balcony', 'marica', 0);
+  let now = 0;
+  const to = (part: string) => { for (; chase.view().part !== part; now++) { const v = chase.view(); if (CHASES.balcony.parts[v.part].do === 'choose' && v.picked === undefined && now > v.at + 5) chase.act({ part: v.part, at: now, pick: 0 }, now); chase.tick(now, true); assert.ok(now < 2000); } };
+  to('low');
+  chase.act({ part: 'low', at: now, hold: true }, now);
+  for (let i = 0; i < 40; i++) chase.tick(now++, true);
+  for (let i = 0; i < 30; i++) chase.tick(now++, false);
+  for (let i = 0; i < HZ; i++) chase.tick(now++, true);
+  assert.equal(chase.view().closer, 0);
+  // Never held again: found, as before.
+  for (let i = 0; i < 2 * HZ; i++) chase.tick(now++, true);
+  assert.equal(chase.view().part, 'found');
+});
+
+test('somebody who leaves in the middle ends it alive', () => {
+  for (const part of ['low', 'hang', 'slip']) {
+    const chase = new Chase('balcony', 'marica', 0);
+    let now = 0, over = false;
+    for (; !over; now++) {
+      const v = chase.view(), left = v.part === part || v.part === 'lowLeaves' || v.part === 'leaves' || part === 'hang' && v.part === 'slip';
+      if (CHASES.balcony.parts[v.part].do === 'choose' && v.picked === undefined && now > v.at + 5) chase.act({ part: v.part, at: now, pick: part === 'low' ? 0 : 1 }, now);
+      if (CHASES.balcony.parts[v.part].do === 'hold' && !left) chase.act({ part: v.part, at: now, hold: true }, now);
+      over = !!chase.tick(now, !left);
+      assert.ok(now < 4000, part);
+    }
+    assert.ok(!chase.dead, part);
+  }
+});
+
+test('on from a checkpoint his visits count from the start again', () => {
+  const it = new Act2();
+  for (let n = 1; n <= ACT3.visits; n++) it.visited(n * 1000);
+  it.again();
+  assert.equal(it.wanted(flat()), undefined);
+  it.visited(9000);
+  assert.equal(it.wanted(flat()), undefined);
+  it.visited(10000);
+  assert.equal(it.wanted(flat())?.id, 'balcony');
 });
