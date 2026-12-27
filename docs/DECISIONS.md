@@ -1776,6 +1776,10 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The TV's kitchen camera does not see it there, the table is in front. In the aisle it would be seen, but that is the only way to the radiator.
 - 2026-12-27 (M-130): The blanket's fall is not shown: from the throw until it lies, the picture is on Sebi with the bill (a cut before the second ring begins). The second COVER comes .4 s later for it. After it both palms lie on the blanket's front, below the window sill; whoever stood close to the radiator takes a step back first.
 - 2026-12-27 (M-130): As Sebi turns to go after the slipper (LEFT), the picture is on the player's face: from behind his skin shows through his shorts, and the model is locked. The cut to him with the bill comes 3 ticks earlier. His hands keep off his own trunk by a shift in the body's frame (`own`), since the filmed men are thinner than he is; what the hands do goes over from one part into the next (`handed`, layers.ts).
+- 2026-12-27 (M-130): LIGHTS OFF in the bathroom: the player hides behind the door, Sebi comes in and stands on its other side (Xer's idea). Their arms are not the filmed ones there: made for a narrower man they went through the body; the palm stays on the lips in the head's own frame.
+- 2026-12-27 (M-130): Presses and holds of act 1 are slow by the film's own ticks (`film: true`): marks, cues and ends count shown film, so nothing waits. SING is not slow: the song is heard and their mouth is in the picture.
+- 2026-12-27 (M-130): "Ahead of the body" for a hand follows the hips' side axis when somebody is bent double: their front then points at the floor (arms.ts `heads`). Before that the blanket was taken with the arms through the thighs.
+- 2026-12-27 (M-130): One-frame losses in the archive's arms (Knock, Croon) are spread over the frames round them in act1.mjs. Found by M-135's moves check.
 
 ## M-149 (2026-12-27): surfaces that look real up close
 - **Everything is made in the page** (shared/level/surfaces.ts): three small tileable pictures and one map of the flat from above for the wear. No downloads, no new licences.
