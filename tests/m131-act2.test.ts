@@ -224,6 +224,7 @@ test('somebody stands where they go behind the table: they are moved out of the 
   t.inside.round.temperature = RHYTHM.heat.race!.from;
   t.session('rada').pose = { x: 10.1, z: 1.6, yaw: 0 };
   assert.equal(t.enter()?.id, 'race');
+  t.tick(2 * HZ);
   assert.ok(Math.hypot(t.session('rada').pose.x - 10.1, t.session('rada').pose.z - 1.6) > .3);
 });
 
@@ -263,13 +264,14 @@ test('his room: under the bed or behind the curtain he stops in front of them fo
   }
 });
 
-test('whoever stands in the way, their phone gone too, is somewhere else when it begins', () => {
+test('whoever stands in the way, their phone gone too, steps out of it in the room (tests/bystanders.test.ts)', () => {
   const s = setup('redDoor');
   s.session('rada').pose = { x: 3, z: 3.6, yaw: 0 };
   s.room.disconnect('p1');
   s.inside.round.temperature = RHYTHM.heat.redDoor!.from;
   assert.equal(s.enter('alex')?.who, 'alex');
-  assert.notEqual(roomAt(s.session('rada').pose), 'sebi');
+  assert.equal(roomAt(s.session('rada').pose), 'sebi');
+  assert.deepEqual(s.view()?.beside, ['rada']);
   assert.ok(!blocked(s.session('rada').pose, s.inside.closed));
 });
 

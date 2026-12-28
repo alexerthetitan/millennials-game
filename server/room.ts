@@ -13,6 +13,7 @@ import { APART, Moments } from './moments.ts';
 import { Act1, linesAt, wet } from './act1.ts';
 import { Staging, type Stage } from './staging.ts';
 import { onFilm } from '../shared/slowmo.ts';
+import { aroundStand, Bystanders, groundOf, groundOfFilm, groundOfStage, type Ground } from './bystanders.ts';
 import { Chase } from './chase.ts';
 import { Act2, setsOff } from './act2.ts';
 import { Rhythm } from './rhythm.ts';
@@ -1912,6 +1913,24 @@ export class Room {
     this.cue = undefined;
     return true;
   }
+  /** Whoever else is in the scene's rooms is in its picture, and gets out of its way (server/bystanders.ts). `out`: hidden where it is played. */
+  private bystanders?: Bystanders;
+  private gather(ground: Ground, out: (s: Session) => boolean = () => false) {
+    const it = this.moment;
+    if (it?.kind !== 'chase') return;
+    const there = [...this.sessions.values()].filter((s) => s.character && s.character !== it.who && !s.ghost && this.participants.has(s.character) && !this.lockup?.state(s.character) && !inRed(s.pose) && (ground.stairs ? onStairs(s.pose) : !onStairs(s.pose) && ground.rooms.includes(roomAt(s.pose))));
+    for (const s of there) if (s.hidden && out(s)) this.comeOut(s);
+    const seen = there.filter((s) => !s.hidden);
+    for (const s of seen) { this.rise(s); s.act = s.valve = undefined; }
+    this.bystanders = new Bystanders(seen.map((s) => ({ who: s.character!, pose: s.pose })), ground, this.closed);
+    it.beside = this.bystanders.who;
+  }
+  /** Every tick, by the picture's time. */
+  private standBy(it: Chase) {
+    if (!this.bystanders || !this.sebi) return;
+    const now = this.round.elapsed, poses = this.bystanders.tick(onFilm({ tick: now, phase: 'playing', moment: it.view() }, now).tick, this.sebi.snapshot());
+    for (const s of this.sessions.values()) { const pose = s.character && poses.get(s.character); if (pose && !s.ghost) s.pose = { ...pose }; }
+  }
   /** Every tick of it. */
   private drawing = 0;
   private back?: { his: Session['pose']; theirs: Session['pose'] };
@@ -1922,8 +1941,9 @@ export class Room {
     // (M-160: nobody has anything to do in the red door's scene: it waits for no phone.)
     const over = !player || it.tick(now, it.id === 'burst' || !this.drawing);
     if (player) this.direct(it, player);
+    this.standBy(it);
     if (!over) { this.act2Plays(it, player!); this.flightPlays(it, player!); this.roachPlays(it); this.fridgePlays(it); this.burstPlays(it); return; }
-    this.moment = undefined;
+    this.moment = this.bystanders = undefined;
     this.drawing = 0;
     this.moments.note(now, 'chase');
     this.memories.after(it.view());
@@ -1969,6 +1989,7 @@ export class Room {
     this.staging = new Staging(stage, this.closed);
     this.reeled = undefined;
     this.direct(this.moment as Chase, player);
+    this.gather(groundOfStage(stage, this.closed));
     return true;
   }
   /** Every tick of it: where they are now, and what he says. */
@@ -2104,6 +2125,7 @@ export class Room {
     if (!this.closed.includes(FRIDGE_DOOR)) this.closed = [...this.closed, FRIDGE_DOOR];
     for (const s of this.sessions.values()) if (s !== player && s.character && !s.hidden && blocked(s.pose, this.closed)) Object.assign(s.pose, freeNear(s.pose, this.closed));
     this.items.open.add(FRIDGE);
+    this.gather(groundOfFilm('fridge', player.character!));
     return true;
   }
   private fridgePlays(it: Chase) {
@@ -2215,16 +2237,13 @@ export class Room {
     sebi.seize(now);
     this.act2.begun(id);
     this.readied(player);
-    // Whoever is in the way is somewhere else when the picture cuts.
-    for (const s of this.sessions.values()) if (s !== player && s.character && !s.ghost && this.participants.has(s.character) && this.act2.inTheWay(id, s)) {
-      if (s.hidden) this.comeOut(s);
-      Object.assign(s.pose, this.aside(id));
-    }
     // (They run on from where they stand: the picture shows them there.)
     if (id !== 'bookcase') player.pose = { ...you };
     sebi.stand(him, player.pose);
     if (id === 'race') this.dark = this.dark.filter((room) => room !== 'living');
     if (id === 'bookcase') this.closed = this.closed.filter((room) => room !== 'gaming');
+    // (Who sits in the hiding place the scene goes to is out of it again.)
+    this.gather(groundOf(id, player.character!), (s) => !!s.hidden && this.act2.inTheWay(id, s));
     return true;
   }
   /** Out of wherever they were, with free hands. */
@@ -2232,15 +2251,6 @@ export class Room {
     if (player.hidden) this.comeOut(player);
     if (player.carrying === 'clothes') { player.carrying = undefined; this.clothes.push({ id: ++this.piles, x: player.pose.x, z: player.pose.z, since: this.round.elapsed }); }
     player.act = player.valve = undefined;
-  }
-  /** Free floor off that stage, a body's width from everybody. */
-  private aside(id: StagedChase): Point {
-    const taken = [...this.sessions.values()].filter((s) => s.character && !s.ghost && !s.hidden).map((s) => s.pose);
-    for (const room of ['kitchen', 'living', 'bath2', 'bath'] as const) for (const [dx, dz] of [[0, 0], [.6, 0], [-.6, 0], [0, .6], [0, -.6]]) {
-      const middle = landmarks.patrol[room], at = freeNear({ x: middle.x + dx, z: middle.z + dz }, this.closed);
-      if (roomAt(at) === room && !this.act2.inTheWay(id, { pose: at }) && taken.every((p) => Math.hypot(p.x - at.x, p.z - at.z) >= 2 * RADIUS)) return at;
-    }
-    return freeNear(landmarks.patrol.kitchen, this.closed);
   }
   /** The key falls where they were; from the balcony or his room's far end into the hall. */
   private dropKey(player: Session) {
@@ -2280,7 +2290,7 @@ export class Room {
     if (this.climb && this.climb.floor < HOME) this.closed = [...this.closed, CASE_DOWN]; else this.falls(CASE_DOWN);
     seatVisitors(this.closed);
     const { closed } = this;
-    for (const s of this.sessions.values()) if (s !== by && s.character && !s.hidden && !s.ghost && roomAt(s.pose) === 'gaming') Object.assign(s.pose, besideCase(s.pose, closed));
+    for (const s of this.sessions.values()) if (s !== by && s.character && !this.bystanders?.who.includes(s.character) && !s.hidden && !s.ghost && roomAt(s.pose) === 'gaming') Object.assign(s.pose, besideCase(s.pose, closed));
     for (const thing of this.items.things) if (!thing.in && thing.x !== undefined && roomAt(thing as Point) === 'gaming') Object.assign(thing, besideCase(thing as Point, closed));
     for (const pile of this.clothes) if (roomAt(pile) === 'gaming') Object.assign(pile, besideCase(pile, closed));
     if (this.red.at && roomAt(this.red.at) === 'gaming') this.red.at = besideCase(this.red.at, closed);
@@ -2302,6 +2312,7 @@ export class Room {
     player.pose = { ...player.pose, ...PLACES.you };
     player.act = undefined;
     this.sebi.stand({ ...PLACES.him }, player.pose);
+    this.gather(groundOfFilm('ankle', player.character!));
     return true;
   }
   /** Loose, he lies there and lets them go; missed, he has dragged them off. */
@@ -2344,6 +2355,7 @@ export class Room {
     player.act = undefined;
     this.sebi.stand({ ...FLIGHT.him }, player.pose);
     this.climb.adita.hush();
+    this.gather(groundOfFilm('stairs', player.character!));
     return true;
   }
   /** Past the half-landing it is the next floor's landing they run to. */
@@ -2357,7 +2369,7 @@ export class Room {
     const w = this.climb?.walk;
     if (w && player) {
       this.turnFloor();
-      this.settle(player, 0);
+      this.lands(player);
       w.under.delete(player);
       w.first ??= this.round.elapsed;
     }
@@ -2383,13 +2395,14 @@ export class Room {
     player.act = undefined;
     this.sebi.stand({ ...BANISTER.him }, player.pose);
     this.climb.adita.hush();
+    this.gather(groundOfFilm('rail', player.character!));
     return true;
   }
   /** Loose, they are on the landing at home and he leaves them alone for a while; else he has them. The others come down after them. */
   private railEnds(it: Chase, player: Session | undefined) {
     const w = this.climb?.walk;
     if (w && player) {
-      this.settle(player, 0);
+      this.lands(player);
       w.first ??= this.round.elapsed;
     }
     if (player && it.dead) this.lose(player, it.id);
@@ -2417,6 +2430,7 @@ export class Room {
     // Shut, whatever it was: on the floors it stands open.
     this.frontWas = this.closed.includes(FRONT_OPEN);
     this.front(false);
+    this.gather(groundOfFilm('roachman', player.character!));
     return true;
   }
   private frontWas = false;
@@ -2500,6 +2514,7 @@ export class Room {
     const { sebi, victim } = shouldering(stand);
     player.pose = { ...victim };
     this.sebi.stand(sebi, victim);
+    this.gather({ rooms: [stand.room], ...aroundStand(stand) });
     // Only the picture is in the next room: afterwards they are where he caught them.
     this.back = stand.room === roomAt(was.theirs) && within(was.theirs, stand.room) ? undefined : { his: { x: was.his.x, z: was.his.z, yaw: was.his.yaw }, theirs: was.theirs };
     return true;
@@ -2996,6 +3011,11 @@ export class Room {
     let n = 0;
     for (const s of this.sessions.values()) if (s.character) this.settle(s, n++);
     this.land();
+  }
+  /** M-184: there, where nobody stands yet. */
+  private lands(s: Session) {
+    const spots = this.climb!.floor === TOP ? stairPoints.arriveTop : stairPoints.arrive, others = this.living().filter((o) => o !== s && !this.climb!.walk?.under.has(o));
+    this.settle(s, Math.max(0, spots.findIndex((at) => others.every((o) => Math.hypot(o.pose.x - at.x, o.pose.z - at.z) >= 2 * RADIUS))));
   }
   private settle(s: Session, n: number) {
     const spots = this.climb!.floor === TOP ? stairPoints.arriveTop : stairPoints.arrive;

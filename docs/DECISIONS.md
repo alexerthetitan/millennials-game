@@ -2356,3 +2356,16 @@ Xer, after the first playtest: scenes that move people, Sebi all over the flat, 
 - **People on a ghost's page have .02 of self-light, not .35** (`LIFT.ghost`), and more of the light there instead (`GHOST_LEAK`), times their own colours. A laptop has the TV's files, whose maps for it are small and have black lifted: at .35 Marica was grey, flat and cut out, and his jacket's red and white pattern smeared.
 - **The room has the cameras' own night light there too** (M-078's `watch`, `GHOST_LIGHT` times the TV's): room and people stay readable together. This changes M-078's "a ghost sees as before". The phone's light renderer shows little of it.
 - **With both hands full the torch looks out of the breast pocket** and goes along with the chest: its lens hung in the air 20 cm ahead of them, on every page. Also while the saxophone is still on its way back (`saxing.holds`): there the torch jumped into the hand that held it.
+
+- **The 6 m move of others at the red door's scene** (`aside()` in `stages()`): gone with M-184. **Left as it is:** Cuts within a room still move people by 1 to 2.8 m.
+
+## M-184: everybody in the room is in the scene (2026-12-28)
+Xer's wish. server/bystanders.ts, shared/bystanders.ts, shared/players/cowering.ts.
+- **Who:** everybody living and not hidden in one of the rooms the scene's cameras and ways are in. Whoever sits in the hiding place the scene goes to comes out of it. Elsewhere, dead, locked up or on the stairs: not in the picture.
+- **Where:** from where they stand, on their own feet, to the best free place of that room: worked out at the start from the scene's own tables (both ways, every camera), so a scene that moves takes these places along. Near a wall, off the ways and the cameras' lines, apart from each other. There they stay when it is over. This replaces being put into another room (M-180).
+- **Motion:** the game's own walk, and filmed clips it had: `Scared` (Alex, Rada), `RaceWary` (Klax), `DoorHush` (Marica, whose `Scared` is stiff). No new files.
+- **Sebi does not see them:** he is after the one he chases; nobody else is caught in a scene.
+- **Every scene (rebased on M-182):** act 1's from their stage's marks and takes, the struggle, ankle, man of roaches and fridge from their cameras and the clips' ways. Nobody but the chased one is put anywhere (tests/bystanders.test.ts plays 13 chases with all four in the room, won and lost). `aside()` is gone.
+- **Stairs and banister:** whoever is on the landing steps aside, whoever is on a flight stays. On the very steps the filmed two use they are not drawn.
+- **Too small for all:** with four in Baia, the kitchen (slipper, fridge) and the gaming room, some still stand .1 to .3 m from the two's way: bodies may touch. Not looked at yet.
+- **The red door breaking (`burst`)** is unchanged: whoever is in the hall is on its film's marks (M-160).

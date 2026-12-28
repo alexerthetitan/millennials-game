@@ -189,10 +189,10 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
   return undefined;
 }
 
-/** M-130: who else stands where a chase with a place of its own is filmed is left out of its picture. */
+/** M-130: who else stands where a chase with a place of its own is filmed is left out of its picture. M-184: but not whom the server has found a place for. */
 export function leftOut({ moment, players }: Pick<Snapshot, 'moment' | 'players'>): Character[] {
   const stand = moment?.kind === 'chase' ? moment.stand : undefined;
-  return stand?.eye ? players.filter((p) => p.character !== (moment as ChaseView).who && [stand.room, stand.eye!.room].includes(roomAt(p))).map((p) => p.character) : [];
+  return stand?.eye ? players.filter((p) => p.character !== (moment as ChaseView).who && !(moment as ChaseView).beside?.includes(p.character) && [stand.room, stand.eye!.room].includes(roomAt(p))).map((p) => p.character) : [];
 }
 
 /** Puts a page's camera there. Framed for 16:9: a narrower screen sees the same width. */

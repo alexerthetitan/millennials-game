@@ -145,6 +145,8 @@ export interface ChaseView {
   since: number;
   /** M-160: everybody who has a part in it, in the order of their places; `who` first. */
   cast?: readonly Character[];
+  /** Who else is in its picture, frightened and out of the way (shared/bystanders.ts). */
+  beside?: readonly Character[];
   part: string;
   /** The tick this part began. */
   at: number;
