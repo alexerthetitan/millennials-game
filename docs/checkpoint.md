@@ -1,4 +1,4 @@
-# Run (2026-12-27): M-164 chase 7, the balcony · DONE, joined for local main (28 Dec); Xer's yes to film 44
+# Run (2026-12-27): M-164 chase 7, the balcony · DONE, in local main (28 Dec); Xer's yes to film 44
 Branch card/m-164 (logs/.wt/m-164) from 2e4a3045, with card/m-128's slow motion and light rule picked in. Choices: docs/DECISIONS.md, M-164.
 - DONE: data, stage, bodies, window and house wall (shared/balcony), clips for Alex (tools/moves/balcony.mjs). Nothing in the game starts it.
 - DONE: filmed (logs/m164/run.sh, sketch.sh), measured, logs/m164/FOR-CHECKER.md.
