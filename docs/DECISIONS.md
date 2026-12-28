@@ -1759,3 +1759,12 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 ## M-177: the first picture after a cut (2026-12-28)
 - A player whom no camera drew in the last frame keeps still for one more (shared/players/actor.ts, for speed). On the wall most small pictures are not drawn every frame, so the first picture of a scene could show the pose of before. It was no late clip. Now whoever draws says so before the update: `world.cut()`, called by host/monitor.ts whenever its shot changes, and by client/play.ts for film shots and a ghost's cameras. It costs one update of each player in that frame. Sebi is posed every frame and never had this.
 - Softer turning of Alex's head after his close-up at the washing machine: taken out again, on branch card/m-177-head until it has been seen on film.
+
+## M-178: necks and frightened mouths (2026-12-28)
+- **Cause:** the retargeted clips, not the models. Where a face looks ahead over a bent back, they lean the neck bone up to 74° away from where the head's turn would put it and fold the head back on it. Bones keep their length, meshes and weights are untouched.
+- **One place:** `createNeck()` (shared/characters/neck.ts), called once a frame after every layer and before the clothes by the rig in play and the filmed scenes' cast. The neck takes 45 % of the head's turn from the chest and strays at most 8° from that; the head is folded at most 44° on it. The face looks exactly where it looked; the head comes back a few cm (fridge 5, balcony 13). Later chases have it without doing anything.
+- 44° and not less: at 36° the ear left Sebi's fingers by 2 to 3 cm in the ear walk, now 1 at most.
+- The red bed needs nothing: its own look (shared/bedlook.ts) already gives the neck the same 45 %. When Proprietara has somebody by the throat the back is bent after the rig, so the neck is repaired once more there.
+- **Mouth:** a fright opens it, it closes within about a second and a half and then opens a little only for breath (`gasp()`, shared/characters/face.ts). Brows and lids stay frightened. For scared, panic, surprised and pain. The losing scene's faces are drawn by hand and stay: they shiver, then freeze.
+- **Every filmed chase** now shows its player scared, and so does running from Proprietara (`hunted` in shared/players/moods.ts); only those with a row of their own had it. `race` was surprised, now scared.
+- `card/m-177-head` is not part of this: it is about how fast Alex's head turns, not about the neck's shape.

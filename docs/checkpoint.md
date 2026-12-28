@@ -1,3 +1,8 @@
+# Run (2026-12-28): M-178 necks and frightened mouths · built, waits for the motion checker, NOT in main
+Branch card/m-178 from 97aaf94f. Choices: docs/DECISIONS.md, M-178.
+- DONE: shared/characters/neck.ts for all four in play, in films and in Proprietara's grip; mouths close after a fright; tests/m178-necks.test.ts goes through every clip file, those of later chases too.
+- OPEN: the motion checker; a real round and a real phone. The chases not in main yet were measured from copies of their clips only.
+
 # Run (2026-12-28) · M-177 · the first picture after a cut · DONE, in local main (28 Dec)
 Branch card/m-177 from ac622f49. Choices: docs/DECISIONS.md, M-177.
 - DONE: `world.cut()`, on the TV and the phones; the red door filmed on main and on the branch, picture by picture (logs/m177 in the worktree). The hammer's cuts as before.

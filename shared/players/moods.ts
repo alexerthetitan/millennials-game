@@ -16,8 +16,8 @@ const TABLE = {
   /** The round is lost. */
   lost: [{ mood: 'sad' }],
   ghost: [{ mood: 'sad' }],
-  /** The race of act 2: out of breath, and he has them. */
-  race: [{ mood: 'surprised' }],
+  /** The race of act 2: he is after them, and he has them. */
+  race: [{ mood: 'scared' }],
   taken: [{ mood: 'surprised', strength: 1.25 }],
   /** Sebi's attack, from 16 °C on. */
   attack: [{ mood: 'scared', seconds: .4 }, { mood: 'pain' }],
@@ -40,6 +40,8 @@ const TABLE = {
   washer: [{ mood: 'neutral' }],
   /** He runs after them; from 16 °C on also: he sees them, or hunts close by. */
   chased: [{ mood: 'scared' }],
+  /** M-178: any chase of the story with nothing of its own above: whoever is in it, until they are out. */
+  hunted: [{ mood: 'scared' }],
   /** Their own dance after a success. */
   dance: [{ mood: 'happy' }],
   /** Before 16 °C, for everybody: a whole degree more, the wrench on a radiator. */
@@ -117,6 +119,10 @@ export function createFeelings() {
       case 'lost': return on(state.phase === 'lost');
       case 'ghost': return on(player.ghost);
       case 'race': case 'taken': { const it = state.moment; return on(it?.kind === 'chase' && it.id === 'race' && it.who === player.character && (why === 'race' ? it.part === 'seen' || it.part === 'run' : it.part === why)); }
+      case 'hunted': {
+        const it = state.moment, g = state.stairs?.puzzle?.kind === 'adverts' ? state.stairs.puzzle.granny : undefined;
+        return on(it?.kind === 'chase' && it.who === player.character && !it.end?.won || g?.act === 'chase' && !player.hidden && Math.hypot(g.x - player.x, g.z - player.z) < NEAR);
+      }
       case 'attack': if (player.held === 'granny') { const g = state.stairs?.puzzle?.kind === 'adverts' ? state.stairs.puzzle.granny : undefined; return g?.grip?.who === player.character ? from(g.since) : undefined; }
         return player.held === 'slap' && sebi?.slap?.strike && sebi.slap.victim === player.character ? from(sebi.slap.tick) : undefined;
       case 'ear': return on(player.held === 'ear');
