@@ -12,7 +12,7 @@ import { outfit } from '../players/parts.ts';
 import { contactShadow, disposeShadow } from '../sebi/body.ts';
 import { createDriver } from '../sebi/driver.ts';
 import { turnBone } from '../sebi/talk.ts';
-import { BELOW, crawl, LIFT, LIFT_SCENE, LIFT_SPOT, liftPose, lookUp, SCARE, STEP, UP, type AditaPlace } from './story.ts';
+import { BELOW, crawl, CRAWL, handDown, LIFT, LIFT_SCENE, LIFT_SPOT, liftPose, lookUp, SCARE, STEP, UP, type AditaPlace } from './story.ts';
 
 export type AditaProfile = 'tv' | 'phone';
 /** M-069: his face's own blinks (the players' are 1 to 4). */
@@ -183,6 +183,32 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
     for (const [bone, q] of rest) q.copy(bone.quaternion);
   }
 
+  /** On the landing his hand lies on the floor, not on a step that is not there: the arm of two bones, solved; the hand keeps its turn. */
+  const [shoulder, elbow, wrist, goal, axis] = Array.from({ length: 5 }, () => new THREE.Vector3()), kept = new THREE.Quaternion(), turn = new THREE.Quaternion(), above = new THREE.Quaternion();
+  function lower(side: 'Left' | 'Right') {
+    const upper = bones[side + 'UpperArm'], fore = bones[side + 'LowerArm'], hand = bones[side + 'Hand'];
+    root.updateMatrixWorld(true);
+    const down = handDown(hand.getWorldPosition(wrist).x);
+    if (!down) return;
+    hand.getWorldQuaternion(kept);
+    const swing = (bone: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3) => {
+      turn.setFromUnitVectors(from.normalize(), to.normalize());
+      bone.parent!.getWorldQuaternion(above);
+      bone.quaternion.premultiply(above.clone().invert().multiply(turn).multiply(above));
+      bone.updateMatrixWorld(true);
+    };
+    upper.getWorldPosition(shoulder); fore.getWorldPosition(elbow);
+    goal.copy(wrist).setY(wrist.y - down);
+    const a = shoulder.distanceTo(elbow), b = elbow.distanceTo(wrist), far = Math.min(shoulder.distanceTo(goal), (a + b) * .995);
+    // The elbow stays on its side of the line from the shoulder to the hand.
+    const line = goal.clone().sub(shoulder).normalize(), along = (a * a + far * far - b * b) / (2 * far);
+    axis.copy(elbow).sub(shoulder); axis.addScaledVector(line, -axis.dot(line)).normalize();
+    const bent = shoulder.clone().addScaledVector(line, along).addScaledVector(axis, Math.sqrt(Math.max(0, a * a - along * along)));
+    swing(upper, elbow.clone().sub(shoulder), bent.sub(shoulder));
+    swing(fore, hand.getWorldPosition(wrist).sub(fore.getWorldPosition(elbow)), shoulder.addScaledVector(line, far).sub(elbow));
+    hand.quaternion.copy(fore.getWorldQuaternion(above).invert().multiply(kept));
+  }
+
   function shine(level: number, glow: number = light.glow) {
     for (const m of materials) {
       m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
@@ -211,10 +237,10 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
         pose([[now, time, weight], [was, other % was.getClip().duration, 1 - weight]]);
       } else {
         // Up the flight below theirs.
-        const { time, next, up, bump } = crawl(t);
+        const { time, next, up } = crawl(t);
         root.rotation.y = -Math.PI / 2;
-        root.position.set(BELOW.x - up * STEP.run, BELOW.y + up * STEP.rise + bump + RAISE, BELOW.z);
-        pose([[crawling, time, 1 - next], [again, 0, next]]);
+        root.position.set(BELOW.x - up * STEP.run, BELOW.y + up * STEP.rise + RAISE, BELOW.z);
+        pose([[crawling, time, 1 - next], [again, CRAWL.from, next]]);
         breath = 1;
       }
       if (breath) {
@@ -223,6 +249,8 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
         turnBone(model, bones.Chest, -k, 0, 0);
         turnBone(model, bones.UpperChest, -k * .6, 0, 0);
         turnBone(model, bones.Head, k * 1.3, 0, 0);
+        lower('Left');
+        lower('Right');
       }
       settle();
       speak(t, mouth);

@@ -57,7 +57,7 @@ import { backWay, Vermin, type VerminWorld } from './vermin.ts';
 import { backAt, BRUSH, VERMIN, washerStand } from '../shared/vermin.ts';
 import { Chatter } from './chatter.ts';
 import { Plushes } from './plush.ts';
-import { BELOW, hitAt, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
+import { hitAt, talkPoint, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type LiftView } from '../shared/adita/story.ts';
 import { FRONT_AT, LIE, second } from '../shared/reddoor/scene.ts';
 import { castOf, snatching } from '../shared/snatch/story.ts';
 import { carolOn, downstairs, isBelow } from '../shared/santas/story.ts';
@@ -3399,7 +3399,7 @@ export class Room {
     const said = this.sebi?.snapshot().say;
     c.adita.tick(now, living.some((s) => onStairs(s.pose)),
       !!this.sebi?.lecture || !!said && now < said.tick + (lineSeconds(said.id, !!said.horror) ?? 3) * HZ,
-      !!c.walk || living.some((s) => onStairs(s.pose) && (s.pose.x > WELL.x || Math.cos(s.pose.yaw + Math.atan2(BELOW.x - s.pose.x, s.pose.z - BELOW.z)) > 0)));
+      !!c.walk || living.some((s) => { const at = talkPoint('steps')!, x = at.x - s.pose.x, z = at.z - s.pose.z; return onStairs(s.pose) && (s.pose.x > WELL.x || Math.hypot(x, z) < 1.2 || Math.cos(s.pose.yaw + Math.atan2(x, -z)) > 0); }));
     if (c.puzzle) {
       const held = this.sebi?.frozen();
       for (const slip of c.puzzle.tick(now, living.map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw,
