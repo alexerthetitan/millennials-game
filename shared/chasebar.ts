@@ -52,6 +52,8 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
       if (!it) { down = holding = false; pressed = undefined; return; }
       box.classList.toggle('mine', yours);
       box.classList.toggle('watch', !yours);
+      // M-164: behind the boxes the middle is their back, with print on it.
+      box.classList.toggle('aside', it.part === 'low' || it.part === 'found');
       const part = partOf(it), t = tick - it.at, slack = DANGER[it.id].window + (it.eased ?? 0);
       ways.frame(part.do === 'choose' && t >= 0 ? { words: [words[part.ways[0].word], words[part.ways[1].word]], left: Math.max(0, 1 - t / part.ticks), picked: it.picked } : undefined);
       // The ring to press comes before how the last one went. One gone by stays until the server has said so, or it would go out for a moment.

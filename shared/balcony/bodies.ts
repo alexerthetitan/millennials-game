@@ -31,7 +31,7 @@ const aside = (t: number) => .02 + .24 * smooth((t - 1.2) / .9);
 const onRail = (side: 'Left' | 'Right'): Grasp => ({ at: [.028, RAIL.y + .012, AT[side]], fingers: [.93, .36, side === 'Left' ? .08 : -.08], palm: [.36, -.93, 0], elbow: [-.5, -.8, side === 'Left' ? -.5 : .5] });
 
 export function createBalconyBodies(clip: (who: Catcher, name: string) => SlapClip | undefined) {
-  let swung = 0, overs = 1, glanced = 0, loose = false, part = '', from = 0, since = 0, said: { at: number; hit: boolean } | undefined, hangs: number = HANG.still, went: number = HANG.still;
+  let swung = 0, nears = 0, drawn = 0, overs = 1, glanced = 0, loose = false, part = '', from = 0, since = 0, said: { at: number; hit: boolean } | undefined, hangs: number = HANG.still, went: number = HANG.still;
   return Object.assign(function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): Catching | undefined {
     const it: ChaseView | undefined = state.phase === 'playing' && state.moment?.kind === 'chase' && state.moment.id === 'balcony' ? state.moment : undefined;
     const { sebi } = state;
@@ -41,6 +41,8 @@ export function createBalconyBodies(clip: (who: Catcher, name: string) => SlapCl
       const slipped = part === 'slip';
       part = it.part; from = it.at; since = ago(it.at); went = part === 'drops' ? hangs : HANG.still; loose = part === 'drops' && slipped;
       if (part === 'slip') said = undefined;
+      if (part === 'hang') swung = 0;
+      if (part === 'low') nears = it.closer;
     } else if (from !== it.at) { const by = (it.at - from) * TICK_MS; from = it.at; since += by; if (said) said.at += by; }
     const mark = it.marks?.[0];
     if (part === 'slip' && mark?.hit !== undefined && !said) said = { at: now, hit: mark.hit };
@@ -69,7 +71,7 @@ export function createBalconyBodies(clip: (who: Catcher, name: string) => SlapCl
     } else if (name === 'down' || name === 'low' || name === 'lowLeaves' || name === 'found') {
       // Down behind the stack, face to it, the hands on its lid until the feet are down; then on one knee, one hand on the boxes, one flat
       // on the wall. One look up at him as he comes, and after him when he goes. Found: a start, and back onto the seat, away from him, the hand still on the wall.
-      const lands = name === 'down' ? smooth((t - .42) / .4) : 1, lets = name === 'down' ? smooth((t - .22) / .4) : 1, first = name === 'down' ? smooth((t - .06) / .4) : 1, starts = name === 'found' ? smooth((t - .3) / .4) : 0, breath = Math.sin(now / (520 - 220 * starts));
+      const lands = name === 'down' ? smooth((t - .42) / .4) : 1, lets = name === 'down' ? smooth((t - .22) / .4) : 1, first = name === 'down' ? smooth((t - .06) / .4) : 1, starts = name === 'found' ? smooth((t - .3) / .4) : 0, breath = Math.sin(now / 520) * (1 - starts) + Math.sin(now / 300) * starts;
       const glances = name === 'low' ? smooth((t - 1.55) / .6) * (1 - smooth((t - 2.75) / .7)) : name === 'lowLeaves' ? smooth((t - .7) / .6) : name === 'found' ? glanced + (1 - glanced) * smooth((t - .15) / .3) : 0;
       if (name !== 'found') glanced = glances;
       // (He hears him come, and gets lower: from the door the stack hides him, head and all.)
@@ -154,10 +156,13 @@ export function createBalconyBodies(clip: (who: Catcher, name: string) => SlapCl
       // In the door: at the window first, it is where they could have gone; then over the boxes, to one side and the other; every sound of theirs brings his head lower, and then right over them.
       const comes = name === 'low' ? smooth((t - 1.6) / .5) : name === 'lowLeaves' ? 1 - smooth((t - .1) / .5) : 1, finds = name === 'found' ? smooth((t - .05) / .5) : 0, sweeps = Math.sin(now / 800), over = name === 'low' ? smooth((t - 3.2) / .5) : name === 'found' ? overs + (1 - overs) * smooth(t / .4) : 1, to = (a: number, b: number) => a + (b - a) * over;
       if (name !== 'found') overs = over;
+      // Lower at every sound, but over a moment.
+      nears += (it.closer - nears) * (1 - Math.exp(-Math.min(200, Math.max(0, now - drawn)) / 130));
       // (The clip's chest is to the window at 3.58 s, to the boxes at 3.2.)
       his = pose('sebi', DOOR.look, to(3.57, 3.2) + .08 * Math.sin(now / 1100) * over, comes);
-      if (his) his.work = { bare: true, upright: 6 - 8 * it.closer * (1 - finds) - 34 * finds + .8 * Math.sin(now / 350), holds: { Left: 'Open' }, look: { at: [to(-1.6, .5 + .9 * sweeps * (1 - finds)), to(1.05, 1.25 - .4 * finds), to(2.9, 4.4 - .3 * finds)], share: 1 }, hands: {} };
+      if (his) his.work = { bare: true, upright: 6 - 8 * nears * (1 - finds) - 34 * finds + .8 * Math.sin(now / 350), holds: { Left: 'Open' }, look: { at: [to(-1.6, .5 + .9 * sweeps * (1 - finds)), to(1.05, 1.25 - .4 * finds), to(2.9, 4.4 - .3 * finds)], share: 1 }, hands: {} };
     }
+    drawn = now;
     return { victim: it.who, sebi: his ?? NONE, caught: theirs };
   }, { /** Seconds into the part, as the bodies have it. */ t: (now: number) => (now - since) / 1000 });
 }

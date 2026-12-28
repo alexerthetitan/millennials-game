@@ -1008,7 +1008,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // From the flip on, Andrei's camera is the red room's: nothing of the flat is in its picture.
     const behind = horror && id === RED.door, out = behind && !!stairs?.climbing;
     // M-032: during the climb it is the stairwell's, looking in through the open front door.
-    // M-164: from out in the air, through the window, only the room itself: the rest of the flat cost the phone a quarter of its pictures.
+    // M-164: from out in the air, through the window, only the room itself (the phones: view()).
     const seen = out ? HALL : behind ? NOTHING : eye && eye.x < 0 && outsideOf(last?.moment) ? new Set([id]) : SEEN_FROM.get(id)!;
     fogFor(id);
     // M-115a: at night people in a lit room are lit too.
@@ -1075,10 +1075,19 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       covers?.beyond(sebi && !sebi.away && !sebi.ceiling && npcRoom === 'bath' ? { x: (at.x + feet.x) / 2, z: (at.z + feet.z) / 2, tall: Math.max(1.45, at.y + .19) } : undefined, fromNook(nook, nook.side, nook.out), nook.turn);
     }
   }
+  /** M-164, phones: what is not drawn while the eye is out in the air: every room but the one behind the window. */
+  let unseenOutside: THREE.Object3D[] | undefined;
+  function fromOutside(on: boolean) {
+    if (on === !!unseenOutside) return;
+    for (const node of unseenOutside ?? []) node.visible = true;
+    unseenOutside = on && model ? [...model.byRoom].flatMap(([room, nodes]) => room === 'sebi' ? [] : nodes.filter((node) => node.visible)) : undefined;
+    for (const node of unseenOutside ?? []) node.visible = false;
+  }
   /** Phones: the red room is only drawn for an eye that is inside it. */
   function view(eye: { x: number; y?: number; z: number }, yaw?: number, pitch?: number) {
     eyePose = yaw === undefined ? undefined : { x: eye.x, y: eye.y ?? 1.53, z: eye.z, yaw, pitch };
     if (red) red.holder.visible = horror && inRed(eye);
+    fromOutside(eye.x < 0 && outsideOf(last?.moment));
     eyeRoom = roomAt(eye);
     lamp.aim(inRed(eye) ? undefined : eyeRoom, !horror && !!eyeRoom && !darkRooms.includes(eyeRoom));
     if (last?.moment?.kind === 'door' && eyeRoom === 'sebi') doorLamp();
