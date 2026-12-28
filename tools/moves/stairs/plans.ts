@@ -32,7 +32,7 @@ const over = gait(A, { steps: [...alexSteps(), flat(.76, 'Right', .5, { hip: .62
   body: (g, p) => bow(A, lunge(g, p), 1.25 * sm((g - .3) / .3) * (1 - sm((g - .8) / .25))), hands: (g) => { const w = sm((g - .42) / .2) * (1 - sm((g - .84) / .2)); palm(A, 'Left', LOW.palm, w); } });
 /** He slips off the step under it: both knees on step 1, the toes on step 2, both palms on the landing. The filmed body on hands and knees. */
 /** Longer or wider shoes and backs than Alex's: that much more room between the two (metres to the side), and his arm that much higher over them. */
-const ROOM = A.who === 'alex' ? 0 : .05, HIGH = { rada: .25, marica: .55 }[A.who] ?? 0, ASIDE = A.who === 'marica' ? .1 : 0;
+const ROOM = A.who === 'alex' ? 0 : .05, HIGH = { rada: .25, marica: .55 }[A.who] ?? 0, ASIDE = A.who === 'marica' ? .03 : 0;
 const DOWN = { t: .78, hip: .84, back: -.35 }, SIDE = -.14, PALMS = { Left: V(.2 + SIDE, .042, .56), Right: V(-.2 + SIDE, .042, .56) };
 export const nod = (F: Fig, p: P, turn: number, up: number): P => { if (Math.abs(turn) + Math.abs(up) < 1e-3) return p; put(F, p); for (const [b, k] of [['UpperChest', .2], ['Neck', .35], ['Head', .45]] as const) { const o = F.bones[b], u = o.parent!.getWorldQuaternion(Q()), t = Q().setFromAxisAngle(V(0, 1), turn * k).multiply(Q().setFromAxisAngle(X, -up * k)); o.quaternion.premultiply(u.clone().invert().multiply(t).multiply(u)); o.updateWorldMatrix(false, true); } return read(F); };
 const LOOK = .8, pulse = (g: number, from: number, top: number, to: number) => sm((g - from) / (top - from)) * (1 - sm((g - top) / (to - top)));
