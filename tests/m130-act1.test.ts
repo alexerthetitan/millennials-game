@@ -185,6 +185,7 @@ test('in a game of 1, 2 and 4: the radiator begins it, the game stands still, ev
     g.tick(5 * HZ);
     assert.equal(g.inside.sebi.frozen(), undefined);
     assert.notEqual(g.inside.sebi.target, 'alex', 'he lets them be');
+    g.inside.act1.done.delete('slipper');
     g.inside.round.temperature = 5;
     g.put(names.at(-1)!, landmarks.patrol.kitchen);
     g.tick();
@@ -227,6 +228,7 @@ test('lost: a catch as any before 16 °C, no death; in the bathroom he comes in 
 
 test('not while he hunts, nor from 10 °C on; the first knock keeps its minute from them', () => {
   const g = game(['alex', 'rada']);
+  g.inside.act1.done.delete('slipper');
   g.inside.round.temperature = 7;
   g.put('alex', landmarks.patrol.kitchen);
   Object.assign(g.inside.sebi, { cycle: 'hunt' });
@@ -301,6 +303,7 @@ test('a shut room opens for him; nobody slides off after the scene; not while he
   b.tick(10);
   assert.ok(Math.hypot(me.pose.x - at.x, me.pose.z - at.z) < .05, 'they stay where the scene left them');
   const c = game(['alex', 'rada']);
+  c.inside.act1.done.delete('slipper');
   c.inside.round.temperature = 5;
   c.put('alex', landmarks.patrol.kitchen);
   Object.assign(c.inside.sebi, { state: 'Locked' });
@@ -309,6 +312,7 @@ test('a shut room opens for him; nobody slides off after the scene; not while he
   assert.equal(c.view(), undefined, 'chained in');
   const t = game(['alex', 'rada']);
   t.put('alex', landmarks.patrol.kitchen);
+  t.inside.act1.done.delete('slipper');
   t.inside.round.temperature = 5;
   (t.inside.sebi as unknown as { released: unknown[] }).released.push({ character: 'alex', outcome: 'sitcom', asked: false, perfect: true });
   t.tick(5);
@@ -359,7 +363,7 @@ test('the slipper rests until its new film is there: it never begins in a game, 
   assert.ok(RESTING.includes('slipper') && g.inside.act1.done.has('slipper'));
 });
 
-test('sat on it: he is out of the room before they cry out, at a walk, in every room; the other way is as long as it was', () => {
+test('sat on it: he is out of the room before they cry out, at a walk, in every room', () => {
   for (const { id, stage } of stages().filter((one) => one.id === 'bill')) for (const slips of [0, 1]) {
     const it = new Chase(id, 'alex', 0), staging = new Staging(stage, []), room = roomAt(stage.marks.you);
     let was: Point | undefined, out = false, checked = false;
@@ -381,8 +385,24 @@ test('sat on it: he is out of the room before they cry out, at a walk, in every 
     assert.ok(checked, `${room} ${slips}: it came that far`);
   }
   const { ticks, after } = ACT1_CHASES.bill.parts.sniffs as { ticks: number; after?: Record<string, number> };
-  assert.equal(ticks, 67);
   assert.equal(after!.sit, SITS_ON);
+  // And played: the blanket's way is as long as it was.
+  for (const way of [0, 1] as const) {
+    const it = new Chase('bill', 'alex', 0), staging = new Staging(stages().find((one) => one.id === 'bill')!.stage, []);
+    let from = 0, n = 0;
+    for (; n < 60 * HZ; n++) {
+      const now = it.view();
+      if (now.part === 'pick') it.act({ part: 'pick', at: n, pick: way }, n);
+      for (const m of now.marks ?? []) if (m.at === n) it.act({ part: now.part, at: n }, n);
+      it.act({ part: now.part, at: n, hold: true }, n);
+      if (it.tick(n, true)) break;
+      staging.tick(it.view(), n);
+      it.stand = { ...it.stand!, chose: staging.chose };
+      if (it.view().part === 'sniffs') from ||= it.view().at;
+      else if (from) break;
+    }
+    assert.equal(n - from, way ? SITS_ON : ticks, String(way));
+  }
 });
 
 test('the blanket and the slippers stay where they came to lie: at the next checkpoint too, not in a new game', () => {

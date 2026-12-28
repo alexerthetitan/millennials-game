@@ -157,7 +157,9 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     // From the side: nose to nose, and what they sit on, or have covered, under them.
     const side = find({ ...all, who: [theirs, near], y: 1.1, of: between(seat, near, .4), near: 1.3, far: 1.9, apart: [seat, near], not: both, see: [dot(seat, 1.5, 2), dot(near, HEAD + .1, 2), dot(hot, .3, 2), dot(seat, .3)] });
     // Their face alone, as he goes: beside his way out.
-    const face = { x: seat.x + Math.sin(hot.yaw) * .1, z: seat.z + Math.cos(hot.yaw) * .1 }, holds = find({ ...all, who: [face], y: 1.45, of: face, near: .75, far: 1.05, face: { x: seat.x + Math.sin(hot.yaw), z: seat.z + Math.cos(hot.yaw) }, way: [near, along(near, begins, .7)], see: [dot(face, 1.6, 3), dot(face, 1.2, 2)] });
+    const face = { x: seat.x + Math.sin(hot.yaw) * .1, z: seat.z + Math.cos(hot.yaw) * .1 }, holds = find({ ...all, who: [face], y: 1.2, of: face, near: .8, far: 1.15, face: { x: seat.x + Math.sin(hot.yaw), z: seat.z + Math.cos(hot.yaw) }, way: [near, along(near, begins, .7)], see: [dot(face, 1.86, 3), dot(face, 1.2, 2)] });
+    // And up they go, nobody else there: further back on the same side, a hat and all, their hands behind them.
+    const cry = find({ ...all, who: [seat], y: 1.3, of: seat, near: 1.6, far: 2.2, face: holds, see: [dot(seat, 1.98, 3), dot(seatAt(hot, SEAT.feet + .3), 1.9, 2), dot(seat, .75, 3)] });
     // Too much the same: no cut for it when they sit down.
     const turned = Math.abs(Math.atan2(both.x - theirs.x, both.z - theirs.z) - Math.atan2(side.x - theirs.x, side.z - theirs.z)), cut = Math.min(turned, 2 * Math.PI - turned) > .6;
     // Out of the room before whoever sat on it cries out: from the far end of a big one a little quicker.
@@ -179,7 +181,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       ...(cut ? { sit: [shot('side', side, { at: 50, to: nearer(side, .15), ticks: long('bill', 'sit') })] } : {}),
       sniffs: [shot('side', side, { to: nearer(side, .15), ticks: long('bill', 'sniffs') })],
       // He is on his way out: how red they are. And back for the leap.
-      'sniffs:sit': [shot('side', side, { to: nearer(side, .15), ticks: long('bill', 'sniffs') }), shot('holds', holds, { at: leaves({ closer: 0 }) + 14, late: STARES, to: nearer(holds, .1), ticks: CRIES - 16 }), shot('leap', nearer(side, .15), { at: leaves({ closer: 0 }) + CRIES - 3, late: STARES })],
+      'sniffs:sit': [shot('side', side, { to: nearer(side, .15), ticks: long('bill', 'sniffs') }), shot('holds', holds, { at: leaves({ closer: 0 }) + 14, late: STARES, to: nearer(holds, .1), ticks: CRIES - 16 }), shot('leap', cry, { at: leaves({ closer: 0 }) + CRIES - 3, late: STARES })],
     } };
   },
   slipper(room, _at, closed) {

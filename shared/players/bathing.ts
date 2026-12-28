@@ -43,8 +43,8 @@ const HUSHED = .75;
 const FREE = { share: 1, own: true as const };
 /** Where the one behind the door looks: past the open leaf's edge, not through it. */
 const EDGE = { x: 5.62, z: 2.5 };
-/** Metres from the head's bone to the lips, upright, how high that bone is, and how far from the wall they stand behind the door, more than Alex (metres): measured on the models. */
-const LIPS: Record<Character, { up: number; out: number; high: number; aside: number }> = { alex: { up: -.047, out: .15, high: 1.56, aside: 0 }, rada: { up: -.031, out: .168, high: 1.64, aside: .03 }, marica: { up: -.071, out: .167, high: 1.69, aside: .02 }, klax: { up: -.048, out: .136, high: 1.48, aside: .01 } };
+/** Metres from the head's bone to the lips, upright, how high that bone is, and how far from the wall they stand behind the door, more than Alex (metres): measured on the models. (Klax's hand is the smallest: on the measure it covers only his chin, so 2.6 cm higher.) */
+const LIPS: Record<Character, { up: number; out: number; high: number; aside: number }> = { alex: { up: -.047, out: .15, high: 1.56, aside: 0 }, rada: { up: -.031, out: .168, high: 1.64, aside: .03 }, marica: { up: -.071, out: .167, high: 1.69, aside: .02 }, klax: { up: -.022, out: .136, high: 1.48, aside: .01 } };
 /** How high a hanging palm is, of the height of the head's bone. */
 const HANGS = .5;
 /** Fists, for the banging: the take has them, the fingers have a layer of their own. */

@@ -54,7 +54,7 @@ const FADE = .25;
 /** M-126: both hands have a long way up to it, and down. */
 const SAX_IN = ITEMS.saxLead / HZ, SAX_OUT = .45;
 /** M-130: what a face's colours are multiplied with when it is as red as it gets (linear). */
-const FLUSH = new THREE.Color().setRGB(1.12, .5, .46), blood = new THREE.Color();
+const FLUSH = new THREE.Color().setRGB(1.18, .3, .27), blood = new THREE.Color();
 /** M-128: a film picture's fill is for whoever would be lost in the dark: none in a room as bright as `to` (characters/light.ts). */
 const FILL = { from: .03, to: .16 } as const, LUMA = new THREE.Vector3(.2126, .7152, .0722);
 const leaving = (clip: string | undefined) => SITTING.has(clip ?? '') ? SIT_FADE : clip === 'FixKneeling' || Object.values(ACTS).some((act) => act.clip === clip) ? .15 : clip === 'Happy' || clip === 'Scared' ? .2 : FADE;
@@ -452,6 +452,8 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       if (look.feeling !== feeling) { feeling = look.feeling; face.setMood(feeling?.mood ?? 'neutral', feeling?.strength, 0, feeling?.pace); }
       // M-130: quick into the face with the scene, and slowly out of it.
       const flush = feeling?.flush ?? 0;
+      // (Not drawn for a while: it has gone meanwhile.)
+      if (!fresh && !flush) flushed = 0;
       flushed += (flush - flushed) * (1 - Math.exp(-dt * (flush > flushed ? 6 : .35)));
       if (flushed < .004) flushed = 0;
       face.setViseme(mouth ?? slap?.mouth ?? null);
