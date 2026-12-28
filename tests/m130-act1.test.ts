@@ -169,8 +169,7 @@ test('in a game of 1, 2 and 4: the radiator begins it, the game stands still, ev
     assert.equal(g.view()?.id, 'bill', String(names.length));
     const s = g.room.snapshot();
     assert.ok(shotOf(s, s.tick, true) && shotOf(s, s.tick, false));
-    assert.deepEqual([...leftOut(s)], [], 'nobody in the room is left out of the picture');
-    assert.deepEqual([...g.view()!.beside ?? []].sort(), [...others].sort());
+    assert.deepEqual([...leftOut(s)].sort(), s.players.filter((p) => p.character !== 'alex' && !p.flees).map((p) => p.character).sort(), 'the two of them, and whoever still runs out of there');
     const seconds = g.run(true) / HZ;
     assert.ok(seconds > 6 && seconds < 20, `${seconds} s`);
     assert.equal(g.room.snapshot().temperature, s.temperature);

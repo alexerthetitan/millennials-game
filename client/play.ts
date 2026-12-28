@@ -1495,6 +1495,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       const off = Math.atan2(player.x - tugged.at.x, player.z - tugged.at.z) - yaw;
       yaw += Math.atan2(Math.sin(off), Math.cos(off)) * (latest.calm ? 0 : tugged.led) * (1 - Math.exp(-span * 6));
     }
+    // M-184: they run out of the room, and look where they run.
+    const fleeing = !latest.moment && latest.players.find((p) => p.character === me && p.flees);
+    if (fleeing) yaw += wrapped(fleeing.yaw - yaw) * (1 - Math.exp(-span * 8));
     // M-129: down to the drum with their hand in it, and up again after the rat. They still look about, a little.
     const into = atIt ? (flowTick(state.tick, night) - atIt.since) / HZ : 0, bent = atIt && bentAt(into);
     if (atIt && bend.since !== atIt.since) Object.assign(bend, { since: atIt.since, down: 0, up: 0, yaw: wrapped(DRUM_LOOK.yaw - yaw), pitch: DRUM_LOOK.pitch - pitch, hit: false });

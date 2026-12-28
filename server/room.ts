@@ -13,7 +13,7 @@ import { APART, Moments } from './moments.ts';
 import { Act1, linesAt, wet } from './act1.ts';
 import { Staging, type Stage } from './staging.ts';
 import { onFilm } from '../shared/slowmo.ts';
-import { aroundStand, Bystanders, groundOf, groundOfFilm, groundOfStage, type Ground } from './bystanders.ts';
+import { aroundStand, groundOf, groundOfFilm, groundOfStage, Clearing, LEAVES, type Ground } from './leaving.ts';
 import { Chase } from './chase.ts';
 import { Act2, setsOff } from './act2.ts';
 import { Rhythm } from './rhythm.ts';
@@ -1396,7 +1396,7 @@ export class Room {
     const held = this.sebi?.frozen();
     for (const swing of this.swinging) {
       for (const s of this.sessions.values()) {
-        if (!s.character || s.ghost || s.hidden || s.seat || s.character === held || this.adverts?.has(s.character)) continue;
+        if (!s.character || s.ghost || s.hidden || s.seat || s.character === held || this.clearing?.has(s.character) || this.adverts?.has(s.character)) continue;
         // In its way, or in the place it comes to rest. Who has started to step finishes (half way may be too near a wall).
         // M-093: nor is anybody left in the corner behind an open leaf.
         const rest = openLeaves.get(swing.id), opened = !!rest && !this.closed.includes(swing.id), corner = opened && swing.left === SWING_TICKS && shutOff(swing.id, s.pose);
@@ -1574,6 +1574,7 @@ export class Room {
     if (this.settled()) return;
     const rooted = !!this.climb && standStill(this.climb.lift, this.round.elapsed);
     const way = this.climb && { floor: this.climb.floor, gate: this.gate, santas: this.santas, walk: this.walkView(), adita: this.climb.adita.view(this.round.elapsed) };
+    this.clears();
     for (const player of this.sessions.values()) {
       player.moved = 0;
       if (!player.input || !player.socket || this.round.elapsed - (player.lastInput ?? 0) > HZ / 4) continue;
@@ -1614,6 +1615,8 @@ export class Room {
         player.pose = { ...move(player.pose, dx * k, dz * k, this.closed), yaw };
         continue;
       }
+      // M-184: they run out of its room.
+      if (this.clearing?.has(player.character!)) continue;
       // M-182: the few steps to where a scene begins.
       if (this.led(player)) {
         const to = this.cue!.leads!.to, far = (p: Point) => Math.hypot(p.x - player.pose.x, p.z - player.pose.z), next = far(to) < .5 ? to : route(player.pose, to).find((p) => far(p) > .25) ?? to, k = Math.min(1, WALK_SPEED / HZ / (far(next) || 1));
@@ -1919,24 +1922,45 @@ export class Room {
     this.cue = undefined;
     return true;
   }
-  /** Whoever else is in the scene's rooms is in its picture, and gets out of its way (server/bystanders.ts). `out`: hidden where it is played. */
-  private bystanders?: Bystanders;
+  // ── M-184: a scene is played by two. Whoever else is in its room runs out of it as he comes (server/leaving.ts), or in its first moment; who cannot stays, and is not drawn.
+  private clearing?: Clearing;
+  private others(room: RoomId, who?: Character) {
+    return [...this.sessions.values()].filter((s) => s.character && s.character !== who && !s.ghost && this.participants.has(s.character) && !this.lockup?.state(s.character) && !this.adverts?.has(s.character) && !this.vermin.holds(s.character)
+      && this.sebi?.frozen() !== s.character && !inRed(s.pose) && !onStairs(s.pose) && (roomAt(s.pose) === room || this.clearing?.has(s.character)));
+  }
+  private send(clearing: Clearing, them: readonly Session[], ground: Ground, he?: Parameters<Clearing['send']>[3], opens?: string) {
+    if (clearing.send(them.map((s) => ({ who: s.character!, pose: s.pose })), ground, this.closed, he, opens)) this.closed = this.closed.filter((id) => id !== opens);
+    for (const s of them) if (clearing.has(s.character!)) { this.rise(s); s.act = s.valve = undefined; }
+  }
+  /** Every tick before one, with everybody still free to walk. */
+  private clears() {
+    if (this.moment) return;
+    const { cue, sebi } = this, now = this.round.elapsed;
+    if (!cue || !sebi || now - cue.seen > 2) { this.clearing = undefined; return; }
+    const he = sebi.snapshot(), path = cue.there ? [] : route(he, cue.him), left = path.reduce((sum, q, i) => sum + Math.hypot(q.x - (path[i - 1] ?? he).x, q.z - (path[i - 1] ?? he).z), 0);
+    cue.clears ||= !!cue.leads || !sebi.offstage && !cue.there && left < LEAVES.near || !!this.living().find((s) => s.character === cue.who)?.valve;
+    if (!cue.clears) return;
+    const { ground } = cue, clearing = this.clearing ??= new Clearing(), them = this.others(ground.room, cue.who).filter((s) => !s.hidden && !clearing.has(s.character!));
+    // (Its own door they open, unless it is chained; the kitchen's shuts the fridge.)
+    if (them.length) this.send(clearing, them, ground, { from: { x: he.x, z: he.z }, path, speed: he.speed }, cue.id === 'fridge' || this.items.chain?.door === ground.room ? undefined : ground.room);
+    this.walks(clearing.tick(now));
+  }
+  private walks(poses: ReturnType<Clearing['tick']>) {
+    for (const s of this.sessions.values()) { const pose = s.character && poses.get(s.character); if (pose && !s.ghost) s.pose = { ...pose }; }
+  }
+  /** The scene begins: whoever is still in there. `out`: hidden where it is played. */
   private gather(ground: Ground, out: (s: Session) => boolean = () => false) {
     const it = this.moment;
     if (it?.kind !== 'chase') return;
-    const there = [...this.sessions.values()].filter((s) => s.character && s.character !== it.who && !s.ghost && this.participants.has(s.character) && !this.lockup?.state(s.character) && !inRed(s.pose) && (ground.stairs ? onStairs(s.pose) : !onStairs(s.pose) && ground.rooms.includes(roomAt(s.pose))));
+    const there = this.others(ground.room, it.who);
     for (const s of there) if (s.hidden && out(s)) this.comeOut(s);
-    const seen = there.filter((s) => !s.hidden);
-    for (const s of seen) { this.rise(s); s.act = s.valve = undefined; }
-    this.bystanders = new Bystanders(seen.map((s) => ({ who: s.character!, pose: s.pose })), ground, this.closed, it.view().part);
-    it.beside = this.bystanders.who;
+    this.clearing = new Clearing();
+    this.send(this.clearing, there.filter((s) => !s.hidden), ground);
   }
-  /** Every tick, by the picture's time. */
+  /** Every tick of it, by the picture's time. */
   private standBy(it: Chase) {
-    if (!this.bystanders || !this.sebi) return;
-    if (this.bystanders.plays(it.view().part, this.closed)) it.beside = this.bystanders.who;
-    const now = this.round.elapsed, poses = this.bystanders.tick(onFilm({ tick: now, phase: 'playing', moment: it.view() }, now).tick, this.sebi.snapshot());
-    for (const s of this.sessions.values()) { const pose = s.character && poses.get(s.character); if (pose && !s.ghost) s.pose = { ...pose }; }
+    const now = this.round.elapsed;
+    if (this.clearing) this.walks(this.clearing.tick(onFilm({ tick: now, phase: 'playing', moment: it.view() }, now).tick));
   }
   /** Every tick of it. */
   private drawing = 0;
@@ -1950,7 +1974,7 @@ export class Room {
     if (player) this.direct(it, player);
     this.standBy(it);
     if (!over) { this.act2Plays(it, player!); this.flightPlays(it, player!); this.roachPlays(it); this.fridgePlays(it); this.burstPlays(it); return; }
-    this.moment = this.bystanders = undefined;
+    this.moment = this.clearing = undefined;
     this.drawing = 0;
     this.moments.note(now, 'chase');
     this.memories.after(it.view());
@@ -2065,7 +2089,7 @@ export class Room {
   }
   // ── M-182: a scene begins where people are. Its step brings him: he sets off as somebody is about to do it, a hold keeps them there meanwhile, and
   // the picture cuts only once both are in place. Not done, or walked off: nothing is lost, it stays open.
-  private cue?: { id: StoryChase; who: Character; since: number; seen: number; holds?: readonly string[]; done?: true; there?: boolean; met?: number; stage?: Stage; /** They walk to the scene's mark, since when. */ leads?: { to: Point; since: number } };
+  private cue?: { id: StoryChase; who: Character; him: Point; /** What it is played on; whoever else is in there goes (`clears`). */ ground: Ground; clears?: boolean; since: number; seen: number; holds?: readonly string[]; done?: true; there?: boolean; met?: number; stage?: Stage; /** They walk to the scene's mark, since when. */ leads?: { to: Point; since: number } };
   /** The story sets its scenes off itself, and he roams the flat only seldom. */
   private get told() { return this.ejects && this.story.length > 0; }
   private get roams() { return this.told ? { roams: RHYTHM.roams } : {}; }
@@ -2077,7 +2101,7 @@ export class Room {
     const now = this.round.elapsed, { cue: C } = RHYTHM;
     let cue = this.cue?.id === id ? this.cue : undefined, doer = cue && able.find((s) => s.character === cue!.who);
     if (!doer && cue && now - cue.seen <= C.keepTicks) { cue.there = this.comes(him); return undefined; }
-    if (!doer) { doer = able[0]; cue = this.cue = doer && { id, who: doer.character!, since: now, seen: now, ...(stage ? { stage } : {}) }; }
+    if (!doer) { doer = able[0]; cue = this.cue = doer && { id, who: doer.character!, him, ground: stage ? groundOfStage(id, stage, this.closed) : id === 'fridge' || id === 'ankle' ? groundOfFilm(id, doer.character!) : groundOf(id as StagedChase, doer.character!), since: now, seen: now, ...(stage ? { stage } : {}) }; }
     if (!doer || !cue) return undefined;
     cue.seen = now;
     cue.holds = cue.done ? undefined : holds;
@@ -2088,7 +2112,7 @@ export class Room {
     if (!cue.leads && far > C.near * (waited > C.nearTicks ? 2 : 1) && waited <= 2 * C.nearTicks) return undefined;
     // The last steps to where the scene has them they walk by themselves: no jump at the cut.
     cue.leads ??= { to: { x: you.x, z: you.z }, since: now };
-    return far < .15 || now - cue.leads.since > C.leadTicks ? doer : undefined;
+    return far < .15 && !this.clearing?.size || now - cue.leads.since > C.leadTicks ? doer : undefined;
   }
   /** He goes to `him`. After 16 °C, where no camera shows him, he may be there or in the next room at once if nobody sees it; else on his feet, all of the way. */
   private comes(him: Point & { yaw: number }) {
@@ -2307,7 +2331,7 @@ export class Room {
     if (this.climb && this.climb.floor < HOME) this.closed = [...this.closed, CASE_DOWN]; else this.falls(CASE_DOWN);
     seatVisitors(this.closed);
     const { closed } = this;
-    for (const s of this.sessions.values()) if (s !== by && s.character && !this.bystanders?.has(s.character) && !s.hidden && !s.ghost && roomAt(s.pose) === 'gaming') Object.assign(s.pose, besideCase(s.pose, closed));
+    for (const s of this.sessions.values()) if (s !== by && s.character && !this.clearing?.has(s.character) && !s.hidden && !s.ghost && roomAt(s.pose) === 'gaming') Object.assign(s.pose, besideCase(s.pose, closed));
     for (const thing of this.items.things) if (!thing.in && thing.x !== undefined && roomAt(thing as Point) === 'gaming') Object.assign(thing, besideCase(thing as Point, closed));
     for (const pile of this.clothes) if (roomAt(pile) === 'gaming') Object.assign(pile, besideCase(pile, closed));
     if (this.red.at && roomAt(this.red.at) === 'gaming') this.red.at = besideCase(this.red.at, closed);
@@ -2372,7 +2396,6 @@ export class Room {
     player.act = undefined;
     this.sebi.stand({ ...FLIGHT.him }, player.pose);
     this.climb.adita.hush();
-    this.gather(groundOfFilm('stairs', player.character!));
     return true;
   }
   /** Past the half-landing it is the next floor's landing they run to. */
@@ -2412,7 +2435,6 @@ export class Room {
     player.act = undefined;
     this.sebi.stand({ ...BANISTER.him }, player.pose);
     this.climb.adita.hush();
-    this.gather(groundOfFilm('rail', player.character!));
     return true;
   }
   /** Loose, they are on the landing at home and he leaves them alone for a while; else he has them. The others come down after them. */
@@ -2530,7 +2552,7 @@ export class Room {
     const { sebi, victim } = shouldering(stand);
     player.pose = { ...victim };
     this.sebi.stand(sebi, victim);
-    this.gather({ rooms: [stand.room], ...aroundStand(stand) });
+    this.gather({ room: stand.room, rooms: [stand.room], ...aroundStand(stand) });
     // Only the picture is in the next room: afterwards they are where he caught them.
     this.back = stand.room === roomAt(was.theirs) && within(was.theirs, stand.room) ? undefined : { his: { x: was.his.x, z: was.his.z, yaw: was.his.yaw }, theirs: was.theirs };
     return true;
@@ -4035,7 +4057,7 @@ export class Room {
       const frozen = this.phase === 'playing' && this.sebi?.frozen() === character;
       const locked = this.phase === 'playing' ? this.lockup?.state(character) : undefined;
       const held = this.phase === 'playing' && this.adverts?.has(character) ? { held: 'granny' as const } : !frozen || this.moment?.kind === 'chase' ? {} : this.sebi?.gripping ? { held: this.sebi.pulled ? 'ear' as const : 'slap' as const } : { held: this.sebi?.lecture ? 'lecture' as const : this.sebi?.slapping ? 'slap' as const : 'ear' as const };
-      return [{ character, ack, connected: socket !== null, ...pose, ...(this.phase === 'playing' && this.sebi?.weary(character) ? { talkRest: true as const } : {}), ...(reconnect === undefined ? {} : { reconnect }), ...held, ...(this.phase === 'playing' && this.cue?.leads && this.cue.who === character && !this.moment ? { led: true as const } : {}),
+      return [{ character, ack, connected: socket !== null, ...pose, ...(this.phase === 'playing' && this.sebi?.weary(character) ? { talkRest: true as const } : {}), ...(reconnect === undefined ? {} : { reconnect }), ...held, ...(this.phase === 'playing' && this.cue?.leads && this.cue.who === character && !this.moment ? { led: true as const } : this.phase === 'playing' && this.clearing?.has(character) ? { led: true as const, flees: true as const } : {}),
         ...(device ? { device } : {}), ...(this.phase === 'loading' ? { ready: !!ready, ...(loaded ? { loaded } : {}) } : {}),
         ...(hidden && this.phase === 'playing' ? { hidden } : {}), ...(seat && this.phase === 'playing' ? { seat: seat.id } : {}), ...(carrying && this.phase === 'playing' ? { carrying } : {}),
         ...(locked ? { locked } : {}), ...(locked && this.lockup!.charged(character) ? { flare: true as const } : {}),

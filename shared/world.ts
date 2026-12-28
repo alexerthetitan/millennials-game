@@ -1,5 +1,3 @@
-import { createCowering } from './players/cowering.ts';
-import { stoodBy } from './bystanders.ts';
 import { outlet } from './fx/water.ts';
 import { roundNow } from './pause.ts';
 import { hook } from './hooks.ts';
@@ -230,7 +228,6 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), aside = createAside(), earWalk = createEarWalk(catchClips.clip), earHold = createEarHold(catchClips.clip), wrestling = createWrestling(catchClips.clip), struggling = createShouldered(catchClips.clip), bathing = createBathing(catchClips.clip), slippers = createSlippers(catchClips.clip), billing = createBilling(catchClips.clip), doorBodies = createDoorBodies(catchClips.clip), raceBodies = createRaceBodies(catchClips.clip), balconyBodies = createBalconyBodies(catchClips.clip);
   // M-145: the bookcase's, and what it does to the room.
   const nape = new THREE.Vector3(), drift = new THREE.Vector3();
-  const cowers = createCowering(catchClips.clip);
   const bookClips = createBookClips(), bookcase = createBookcase((who, name) => (name.startsWith('Book') ? bookClips : catchClips).clip(who, name));
   let lining: number | undefined, redLeant = false;
   let wreck: ReturnType<typeof createWreck> | undefined, bookLeaf: number | undefined;
@@ -933,10 +930,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // A phone that dropped mid-round leaves its character standing where it was, greyed (M-021): it never
       // vanishes from the cameras. Only hiding takes a character out of the picture.
       // A ghost is out of the picture: Sebi and the cameras no longer see them.
-      // M-131: act 2's chases are filmed with the two of them only: whoever stands around would be in the camera's way. (M-128: the struggle too.)
-      group.visible = !!player && id !== me && (!player.hidden || !!duo && seenHiding(duo)) && !player.ghost && !away.includes(id) && (player.connected || state.phase === 'playing') && !(duo && !stoodBy(id, state) && (duo.who !== id || goesIn(duo))) && !(state.moment?.kind === 'chase' && state.moment.id === 'struggle' && state.moment.who !== id && !stoodBy(id, state))
+      // M-131: act 2's chases are filmed with the two of them only: whoever stands around would be in the camera's way. (M-184: every one of them, `leftOut`.)
+      group.visible = !!player && id !== me && (!player.hidden || !!duo && seenHiding(duo)) && !player.ghost && !away.includes(id) && (player.connected || state.phase === 'playing') && !(duo && !player.flees && (duo.who !== id || goesIn(duo)))
         // M-184: right before the lens they are out of the picture on a phone as on the TV (`stage`, below).
-        && !(shot && player && stoodBy(id, state) && Math.hypot(player.x - shot.x, player.z - shot.z) < .75);
+        && !(shot && player?.flees && Math.hypot(player.x - shot.x, player.z - shot.z) < .75);
       // M-169: whoever dies in it stays until the picture is over, not a moment less.
       if (player?.ghost && tipped?.victim === id) group.visible = id !== me;
       // M-129: nobody but them is in that film.
@@ -1034,7 +1031,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       actor.update((ankle ?? rail)?.victim === player.character || bursts?.victim === player.character ? { ...player, carrying: undefined } : player, state, { at, dark, leak: !dark ? 0 : horror && spectator && !door && !shot ? GHOST_LEAK : leak(state, room), near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? door ? LIFT.film : shot ? LIFT.scene : LIFT.ghost : 0,
         ...(shot ? { fill: LIFT.fill, lens: shot } : {}), grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
-        slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : roaches?.caught && roaches.victim === player.character ? roaches.caught : itch?.who === player.character ? itch.pose : bursts?.others.has(player.character) ? bursts.others.get(player.character) : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) ?? cowers(player.character, state, now, actor.speed) }, now);
+        slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : roaches?.caught && roaches.victim === player.character ? roaches.caught : itch?.who === player.character ? itch.pose : bursts?.others.has(player.character) ? bursts.others.get(player.character) : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
       saxing.follow(player.character, actor.rig, !!player.items?.includes('saxofon'), now);
       // M-115a: from the table it goes where the hand goes that has closed on it, and only then between both.

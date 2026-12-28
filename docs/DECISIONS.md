@@ -2362,16 +2362,12 @@ Xer, after the first playtest: scenes that move people, Sebi all over the flat, 
 
 - **The 6 m move of others at the red door's scene** (`aside()` in `stages()`): gone with M-184. **Left as it is:** Cuts within a room still move people by 1 to 2.8 m.
 
-## M-184: everybody in the room is in the scene (2026-12-28)
-Xer's wish. server/bystanders.ts, shared/bystanders.ts, shared/players/cowering.ts.
-- **Who:** everybody living and not hidden in one of the rooms the scene's cameras and ways are in. Whoever sits in the hiding place the scene goes to comes out of it. Elsewhere, dead, locked up or on the stairs: not in the picture.
-- **Where:** from where they stand, on their own feet, to the best free place of that room: worked out at the start from the scene's own tables (both ways, every camera), so a scene that moves takes these places along. Near a wall, off the ways and the cameras' lines, apart from each other. There they stay when it is over. This replaces being put into another room (M-180).
-- **Motion:** the game's own walk, and filmed clips it had: `Scared` (Alex, Rada), `RaceWary` (Klax), `DoorHush` (Marica, whose `Scared` is stiff). No new files.
-- **Sebi does not see them:** he is after the one he chases; nobody else is caught in a scene.
-- **Every scene (rebased on M-182):** act 1's from their stage's marks and takes, the struggle, ankle, man of roaches and fridge from their cameras and the clips' ways. Nobody but the chased one is put anywhere (tests/bystanders.test.ts plays 13 chases with all four in the room, won and lost). `aside()` is gone.
-- **Stairs and banister:** whoever is on the landing steps aside, whoever is on a flight stays. On the very steps the filmed two use they are not drawn.
-- **No place in the way (repair on 5f810f4d):** nobody comes to stand in a doorway the two go through (.7 m), where one of them would walk through (.3 m), closer than .4 m to another, or before the camera (`covers`: half a body beside its line, wider towards who is filmed; behind the lens is fine). Worked out for the part played now and the next one, what may come later counts less; they make room again when the scene goes on, but not while the players choose.
-- **Too small for all:** with four in Baia and the kitchen (slipper, fridge), and once the bookcase falls, there is no such place for everybody. Whoever has none is left out of the picture, stays where they are, and is back when the scene is over; nobody appears in the middle of one. In the middle of a scene nobody walks across the picture to a place.
-- **Phones as the TV:** whoever of them is within .75 m of the film's camera is not drawn on a phone either.
-- **Held by tests/bystanders.test.ts** in all 13 chases, won and lost, for whoever stands. Not on the stairs and at the banister (their own rule, above), and not while they still walk in the first second.
-- **The red door breaking (`burst`)** is unchanged: whoever is in the hall is on its film's marks (M-160).
+## M-184: a scene is played by two, the others run out of the room (2026-12-28)
+Xer, 21:52: "fa-i sa iasa din camera mai bine si sa ramana doar cel din scene". Replaces the places by the wall and the reactions of the same evening. server/leaving.ts (`Clearing`), `clears` and `gather` in server/room.ts.
+- **When:** once Sebi has less than 4.5 m to where the scene begins, or its hold is being held, or the chased one walks the last steps. The scene waits for them, 3 s at most.
+- **How:** on their own feet (2.4 m/s), the nearest free place outside that is in no doorway, out of the scene's pictures and ways, and not in his way through the hall (both walks are compared in time). They open the room's own door if it is shut. Their stick rests, their view turns where they run (`flees`). Whoever comes back in before it begins is sent out again.
+- **Who has no way out** (he is in the doorway already, a scene without notice) stays where they are and is not drawn. Nobody is put anywhere, but for whoever stands undrawn where the bookcase falls: beside it.
+- **Without notice (struggle, man of roaches):** they run in the first moment, if their way does not cross the picture.
+- **In the hall (ankle, man of roaches):** "out" is the nearest open room. Race: the living room is left, whoever is in the hall stays and is not drawn. Stairs and banister: everybody stays, only the two are drawn.
+- **Every chase:** only the chased one, Sebi and whoever is still running are drawn (`leftOut`).
+- **The red door breaking (`burst`)** is unchanged: its film has everybody in the hall in it (M-160).
