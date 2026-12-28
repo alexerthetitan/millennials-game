@@ -1755,6 +1755,19 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The tall ones (Rada, Marica) push higher up on the door, so their wrists stay in what a hand can do. The lens sits under the wall cupboards: for them it looks up, it does not go up.
 - Each of the four has a file with their own body, and Sebi one with each of them, because he takes the shirt where that body has it (45 kB each).
 
+## M-174 (2026-12-27) · Alex at the washer, isolated face trial
+
+- Proposed cut at 9.00 s, just after the existing half-second leap. Hold until 11.40 s (72 frames at 30 Hz). This would take nearly all of the current hall shot. Preserve the existing game edit pending review.
+- Use the view from the drum, 0.79 m in front of Alex's eye midpoint, 24 mm below it, aiming 12 mm below it with 23° vertical field of view. Both halves share the same fixed TV model, camera and studio lighting. Only the existing facial morphs move. No new poses or eye bones.
+- A uses the actual washer and rat mood rows, including instant panic. The isolated clock starts at washer opening with Alex's normal seed. In a live round his blink and dart times depend on what went before.
+- B uses one continuous take. Normalize the sampled blink to full closure, amplify changes relative to the performer's starting expression and hold each gaze between short jumps. Keep head channels at zero for a shapes-only comparison. See tools/faces/LICENSES.md for provenance.
+- Inspection at frame 26 showed that both unit blink weights together still left pupils visible under raised brows. The second pass fades the coupled brow and look shapes out at the measured blink peak and restores them as the lids open. The mouth, head, timing and gaze target are unchanged.
+- Third pass (2026-12-28, after the motion checker): hold only 9.00 to 10.03 s (31 frames). It starts at the old frame 7, so the fright is there on the cut, and ends at the old 37, before the eyes settle; about 1.4 s of the hall shot stay. After the blink the lids open in four frames and the widening stays at 0.55 or more, both set by hand: the actor's slow lids read as sleepy on Alex.
+- In the real hall he bends his head down at the rat. From eye height the brows hide his eyes, so the trial camera stands low, where he looks (30° vertical field of view). It is patched in by the film script only; no game file has it.
+- In the game since 2026-12-28 (Xer: yes to the film): the hall shot of the washing machine's film begins with this face, 9.00 to 10.03 s, on the TV only (`CLOSE`, `closeAt` in shared/vermin.ts). Only when Alex opened the machine: for the other three the film is as before until they have an acted face. The cuts, the sound and the server are untouched; nobody says a line during the film (server/chatter.ts, as before).
+- The camera is 12 cm higher than in the trial, so that the wall lamp stays clear of his hair to the end and his eyes stay free of the brows.
+- `shared/characters/acted.ts` plays a packed face track, in the format of M-159's Sebi. When both are in main, M-159's host/win/acted.ts can use it and lose its own decoder. `face.wear()` writes the whole face for one frame; the mood is back in the next.
+
 ## M-171: the song of Proprietara's flat (2026-12-27)
 - Xer's song plays in all of her flat from the moment somebody enters it, on the TV and on the pages of the players who are inside; not on the stairs. On the TV it takes the place of act 3's music (`bunica.scored`).
 - Every page is at the same place in the song: it counts from `stairs.hello`, the tick of the first step inside, and keeps up with it by playing up to 3 % slower or faster, changed so slowly that nobody hears it (shared/granny/pace.ts). It never jumps while it is heard: the round's clock runs up to 2 % slower than a sound card under load, and the first version, which started again when it was .12 s off, did so every few seconds. After a chase it starts anew, unheard, at the right place.
