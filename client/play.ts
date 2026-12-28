@@ -221,7 +221,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const eerie = createHaunt(), house = createHouseSound();
   /** M-116: where this page's ear is drawn. */
   let ear = { x: 0, z: 0 };
-  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'skitter', 'faceRoach', 'ratRun', 'bugRustle', 'ratPatter');
+  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'ankleKick', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'skitter', 'faceRoach', 'ratRun', 'bugRustle', 'ratPatter');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;

@@ -14,7 +14,7 @@ export const ANKLE_SOUNDS: Record<string, readonly (readonly [at: number, name: 
   throw: [[.42, 'floorSlide', .9]],
   keep: [[.42, 'catchIt', .5], [.5, 'floorSlide', .55]],
   // The heel on his hand.
-  free: [[.05, 'shoveHit', 1], [.05, 'dropThud', .6], [.3, 'clothesDrop', .7]],
+  free: [[.05, 'ankleKick', 1], [.3, 'clothesDrop', .7]],
   // He gets up with the ankle in his hand, and goes.
   drag: [[.1, 'sebiGrowl', .7], [.25, 'clothesDrop', .8], [.9, 'floorDrag', .8]],
 };

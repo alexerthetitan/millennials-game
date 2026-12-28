@@ -312,6 +312,8 @@ export const SOUNDS = {
   /** The push and his fall: two hands on a shirt, a wooden chair going over, a heavy man on the tiles. All of it low. */
   shoveHit: { mix: 'events', synth(ctx, out, at) { thump(ctx, out, at, 130, 52, .16, .65); grit(ctx, out, at, .06, 600, .4); } },
   chairFall: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .14, 420, .3); for (const [t, k] of [[.12, 1], [.21, .55], [.3, .3]]) { thump(ctx, out, at + t, 190, 88, .09, .45 * k); grit(ctx, out, at + t, .04, 750, .35 * k); } } },
+  /** M-165: the heel on his forearm, recorded (tools/sound/ankle.py): it lands .07 s into the file, as the picture does. */
+  ankleKick: { mix: 'events', file: sfx('ankleKick'), synth(ctx, out, at) { thump(ctx, out, at + .067, 110, 50, .12, .5); grit(ctx, out, at + .067, .08, 420, .3); } },
   bodyFall: { mix: 'events', synth(ctx, out, at) { thump(ctx, out, at, 96, 34, .34, .7); grit(ctx, out, at, .1, 330, .4); thump(ctx, out, at + .13, 120, 50, .16, .3); } },
   /** M-165: the thermostat along the floorboards; and somebody hauled over them on their belly. Both low. */
   floorSlide: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .75, 520, .5); grit(ctx, out, at + .03, .5, 210, .4); for (const [t, k] of [[.05, 1], [.24, .7], [.49, .45]]) thump(ctx, out, at + t, 150, 80, .06, .3 * k); } },
