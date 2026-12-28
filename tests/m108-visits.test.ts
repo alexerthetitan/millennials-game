@@ -27,6 +27,8 @@ function setup(seed = 7, spots = ['gamingWardrobe', 'sebiBed'], characters = ['a
   Math.random = seeded(seed);
   try {
     const room = new Room('VISI');
+    // (M-182: in the story he does not come by while they look for the key.)
+    room.story = [];
     characters.forEach((c, i) => { room.join('p' + i, 'VISI'); room.pick('p' + i, c); });
     room.start();
     const inside = room as unknown as Inside;

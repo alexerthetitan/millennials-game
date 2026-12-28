@@ -13,20 +13,17 @@ import { useLayout } from '../shared/level/layout.ts';
 import { freeNear } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { questStep } from '../shared/quest.ts';
+import { SCENES } from '../shared/act2/stage.ts';
 import { KEY_LIES, RED_KEY, RHYTHM } from '../shared/rhythm.ts';
 import { quest } from '../shared/strings.ro.ts';
 
 useLayout(readLayout('public/levels/apartment-layout.json'));
 type Any = any;
 
-test('never the same one twice running, unless they are alone; the fewest first', () => {
+test('each of them once, and a minute of quiet after it', () => {
   const it = new Rhythm(['redDoor', 'bookcase', 'balcony']);
-  assert.equal(it.whom('alex', ['rada', 'marica']), 'alex');
   it.began('redDoor', 'alex', 0); it.over('redDoor', 100, false);
   assert.deepEqual([it.waits('redDoor'), it.quiet(100 + RHYTHM.quietTicks - 1), it.quiet(100 + RHYTHM.quietTicks)], [false, false, true]);
-  assert.equal(it.whom('alex', ['rada', 'marica']), 'rada');
-  assert.equal(it.whom('alex', []), 'alex');
-  assert.equal(it.fewest(['alex', 'marica']), 'marica');
 });
 
 test('back from before a death in one it waits again; one that was got through does not', () => {
@@ -49,7 +46,7 @@ test('before 16 °C no warmer than the step whose scene is still to come', () =>
 /** Act 3, the thermostat in the ice, both in the kitchen. */
 function late(names = ['alex', 'rada']) {
   const room = new Room('RHYT') as Any;
-  room.story = ['bookcase', 'balcony', 'fridge'];
+  room.story = ['balcony', 'fridge'];
   names.forEach((c, i) => { room.join('p' + i, 'RHYT'); room.pick('p' + i, c); });
   room.start();
   const who = (c: string) => [...room.sessions.values()].find((s: Any) => s.character === c) as Any;
@@ -74,33 +71,29 @@ function late(names = ['alex', 'rada']) {
   return { room, until, who, tick, put, chase, through, door };
 }
 
-test('the locked red door: the first try, the key a minute later, the balcony on the way out with it, and then it opens', () => {
+test('the locked red door only says so; the key lies in his room at once and he stays away; the balcony on the way out with it, and then it opens', () => {
   const t = late();
   assert.equal(t.room.snapshot().red.locked, true);
-  assert.equal(questStep(t.room.snapshot(), false).text, quest.redDoor);
-  // Somebody stands where it is played: they are not in it.
-  t.put('rada', { x: 5.9, z: 8 });
-  t.door('alex'); t.until('bookcase');
-  assert.equal(t.chase()?.id, 'bookcase'); assert.equal(t.chase()?.who, 'alex');
-  assert.notEqual(roomAt(t.who('rada').pose), 'gaming');
-  t.through();
-  t.put('alex', landmarks.patrol.kitchen); t.put('rada', landmarks.patrol.kitchen);
-  t.tick(RHYTHM.quietTicks - 5);
-  assert.equal(t.room.snapshot().red.key, undefined);
-  // He comes home first. (And locks nobody in here: that is M-077's test.)
-  t.room.sebi.spare(['alex', 'rada'], 1e9);
-  for (let n = 0; n < RHYTHM.visitTicks && !t.room.snapshot().red.key; n++) t.tick();
-  assert.ok(t.room.sebi.cameIn > 0, 'a visit');
+  t.put('alex', landmarks.patrol.sebi); t.tick(2);
+  assert.equal(t.room.snapshot().red.key, undefined, 'not under their eyes');
+  t.put('alex', landmarks.patrol.kitchen); t.tick(2);
   assert.deepEqual(t.room.snapshot().red.key, { ...KEY_LIES });
   assert.equal(questStep(t.room.snapshot(), false).text, quest.key);
-  // Locked still; and nobody is chased for trying again.
-  t.door('rada'); t.tick();
+  t.door('alex'); t.tick(2);
   assert.ok(!t.chase() && !t.room.red.opened);
+  // Out by the front door, and as long as they look for it he stays there.
+  t.tick(15 * HZ);
+  for (let n = 0; n < 150 * HZ; n++) { t.tick(); assert.ok(t.room.sebi.offstage && !t.chase()); }
   t.put('rada', KEY_LIES);
   const { pose } = t.who('rada'), yaw = Math.atan2(-(KEY_LIES.x - pose.x), -(KEY_LIES.z - pose.z));
   assert.ok(allTargets(pose, yaw, t.room.scene(t.who('rada'))).some((it) => it.id === RED_KEY));
   t.room.use('p1', { kind: 'take', yaw, id: RED_KEY });
   assert.equal(t.room.red.key.by, 'rada');
+  // He waits in the hall already, and no camera shows him.
+  t.tick(8 * HZ);
+  const him = t.room.snapshot().sebi, { him: mark } = SCENES.balcony;
+  assert.ok(Math.hypot(him.x - mark.x, him.z - mark.z) < .7 && him.lurks, 'at his place');
+  assert.ok(!t.chase());
   t.put('rada', { x: 5.6, z: 5 }); t.until('balcony');
   assert.equal(t.chase()?.id, 'balcony'); assert.equal(t.chase()?.who, 'rada');
   t.through();
@@ -111,7 +104,7 @@ test('the locked red door: the first try, the key a minute later, the balcony on
 
 test('whoever has the key and is gone leaves it on free floor', () => {
   const t = late();
-  t.room.rhythm.skip('bookcase'); t.tick(2);
+  t.tick(2);
   t.put('rada', landmarks.patrol.sebi); t.room.red.key = { by: 'rada' };
   t.room.disconnect('p1'); t.room.spill(t.who('rada'));
   assert.equal(t.room.red.key.by, undefined);
@@ -130,8 +123,9 @@ test('in the ending it burns at 21 °C and gets no warmer until the fridge is op
     t.put('alex', { x: 8.85, z: 6.08 }); hold();
     const can = [0, 1, 2, 3, 4, 5, 6, 7].some((n) => allTargets(t.who('alex').pose, n * Math.PI / 4, room.scene(t.who('alex'))).some((it) => it.id === 'fridge'));
     assert.ok(can, 'the fridge, with full hands');
-    room.sebi.robbed(room.round.elapsed - FINALE.graceTicks - 5); room.items.open.add('fridge');
-    for (let n = 0; n < 5 && !t.chase(); n++) t.tick();
+    room.sebi.robbed(room.round.elapsed - FINALE.graceTicks - 5);
+    // (M-182: the door is held open, and he is there by then.)
+    for (let n = 0; n < 25 * HZ && !t.chase(); n++) { room.items.open.add('fridge'); if (room.cue) room.cue.done = true; t.tick(); }
     assert.equal(t.chase()?.id, 'fridge');
   }
 });

@@ -337,7 +337,7 @@ export class Sebi {
 
   /** `ejects: false` only for flow tests that walk a scripted player into his room. `random`: seeded in sims. `visits`: M-108, from 16 °C on he is away and comes by (the real round); without it he walks about as at home after the climb. */
   constructor(variant = Math.floor(Math.random() * routines.length),
-    { ejects = true, random = Math.random, freeTalk = false, stale, levels = BARE, visits = false, jailed = false, memories, roams = Infinity }: { roams?: number;  ejects?: boolean; random?: () => number; freeTalk?: boolean; stale?: TakeDeck['used']; levels?: Levels; visits?: boolean; /** M-123: Baia 2 has been used in this game. */ jailed?: boolean; /** M-161 */ memories?: Memories } = {}) {
+    { ejects = true, random = Math.random, freeTalk = false, stale, levels = BARE, visits = false, jailed = false, memories, roams = Infinity }: { roams?: number; ejects?: boolean; random?: () => number; freeTalk?: boolean; stale?: TakeDeck['used']; levels?: Levels; visits?: boolean; /** M-123: Baia 2 has been used in this game. */ jailed?: boolean; /** M-161 */ memories?: Memories } = {}) {
     this.memories = memories;
     this.roams = roams;
     this.comesBy = visits;
@@ -1091,6 +1091,7 @@ export class Sebi {
   /** M-130: a scene of act 1 has him: where he stands this tick, and what he may say now, one of `lines`. */
   play(now: number, at: Intent, lines?: readonly string[]) {
     this.lastTick = now;
+    this.post = undefined;
     Object.assign(this.pose, at);
     const open = lines?.filter((line) => this.freeTalk || now >= (this.spoke.get(line) ?? -Infinity) + TALK.repeatTicks);
     if (open?.length) this.say(open[Math.floor(this.random() * open.length)], now, 0, 'urgent');
@@ -1108,25 +1109,26 @@ export class Sebi {
   struggled(loose: boolean) { if (this.grip) this.grip.loose = loose; }
   /** Where the scene has them both. */
   stand(his: Point & { yaw: number }, theirs: Point & { yaw: number }) {
+    this.post = undefined;
     Object.assign(this.pose, his);
     if (this.grip) this.grip.player = { ...this.grip.player, ...theirs };
   }
   /** M-180: a chase of the story can have him: he has nobody in his hands and is no part of another scene. Out of the flat after 16 °C he comes in for it. */
   get seizable() {
-    return this.ejects && (!this.busy || this.gone) && !this.guard && !this.slap && !this.grip && !this.held && !this.nabbed && !this.lockup.shut && this.stunned <= 0 && !this.aloft
-      && (this.sweep === undefined || !!this.haunt);
+    return this.ejects && (!this.busy || this.gone || !!this.sweep && this.state === 'Stairs') && !this.guard && !this.slap && !this.grip && !this.held && !this.nabbed && !this.lockup.shut && this.stunned <= 0 && !this.aloft
+      && (this.sweep === undefined || !!this.haunt || this.state === 'Stairs');
   }
   // ── M-182: he is where a scene begins before it begins.
   private post?: { at: Point & { yaw: number }; until: number };
   /** He goes to `at` on his feet and waits there, for as long as he is asked to every tick; nothing else draws him off. `from`: he is put
    *  there first (the Room: nobody sees it). True: there he stands. */
   comesTo(at: Point & { yaw: number }, from?: Point) {
-    const fit = this.ends ? this.afoot && !this.grip && !this.held && !this.nabbed && this.state !== 'EjectPlayer' : this.seizable;
+    const fit = this.ends ? this.afoot && !this.grip && !this.held && !this.nabbed && !(this.state === 'EjectPlayer' && this.holding) : this.seizable;
     if (!fit) { this.post = undefined; return false; }
     const { haunt, post } = this;
-    if (haunt && (this.gone || haunt.sign)) {
+    if (this.offstage) {
       if (!from) return false;
-      Object.assign(haunt, { at: this.lastTick, sign: undefined, heed: undefined });
+      if (haunt) Object.assign(haunt, { at: this.lastTick, sign: undefined, heed: undefined });
       Object.assign(this.sweep!, { over: false, left: 0, rooms: [] });
       this.warned = false;
     }
@@ -1141,6 +1143,8 @@ export class Sebi {
     }
     return !this.path.length && Math.hypot(this.pose.x - at.x, this.pose.z - at.z) < POST.near;
   }
+  /** M-182: out of the flat: he is nowhere anybody could see him. */
+  get offstage() { return !!this.sweep && (this.state === 'Stairs' || !!this.haunt?.sign); }
   /** Every tick of it. False: he is his own man again. */
   private posted(world: World) {
     const { post } = this;
@@ -1161,7 +1165,7 @@ export class Sebi {
     this.shake(0);
     this.check = this.lure = undefined;
     this.cycle = 'calm';
-    if (!haunt) return;
+    if (!haunt) { if (this.sweep) { Object.assign(this.sweep, { over: false, left: 0, rooms: [] }); this.warned = false; } return; }
     if (this.gone || haunt.sign) Object.assign(haunt, { at: now, sign: undefined, heed: undefined });
     Object.assign(this.sweep!, { over: false, left: 0, rooms: [] });
   }
@@ -2527,6 +2531,9 @@ export class Sebi {
   /** Act 3 has no routine: he walks from room to room, stops, looks, checks a hiding spot, moves on. */
   private hunt() {
     if (this.visit) { this.nextRoom(); return; }
+    // M-161, M-182: in the story's one hunt after 16 °C he looks where they hid from him before.
+    const spot = this.act === 3 && this.cycle === 'hunt' && this.roams < Infinity && !this.haunt && !this.cutOff('sebi') ? this.memories?.spot : undefined;
+    if (spot) { this.memories!.use('spot'); if (covers(spot, this.shutDoors)) { this.huntRoom = 'sebi'; this.walkToSpot({ spot, ticks: 0, queue: [] }); return; } }
     // Andrei's room is behind the red door in act 3: not part of the flat any more.
     const here = roomAt(this.pose);
     const flat = rooms.map((room) => room.id).filter((id) => (id !== RED.door || this.act < 3) && !this.cutOff(id) && !this.barred.includes(id) && !(this.lockup.shut && id === LOCKUP.room));

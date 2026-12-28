@@ -23,6 +23,8 @@ type Inside = { sessions: Map<string, Session>; round: ThermalRound; climb?: { f
 
 function setup(floor: number, characters = ['alex', 'rada']) {
   const room = new Room('SWEE');
+  // (M-182: the rules without the story; with it he hardly comes by at all.)
+  room.story = [];
   const tokens = characters.map((c, i) => { const joined = room.join('p' + i, 'SWEE'); room.pick('p' + i, c); return joined.ok ? joined.token : ''; });
   room.start();
   const inside = room as unknown as Inside;

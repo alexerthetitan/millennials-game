@@ -77,7 +77,7 @@ test('from the flip a switch is no target', () => {
 
 test('the server holds what the phone shows as held', () => {
   const targets = [{ kind: 'radiator', id: 'sebi', distance: 1, score: .1 }, { kind: 'thermostat', id: 'sebi', distance: 1, score: .2 }];
-  const room = { stat: { tape: 9 }, forces: () => false, shutOn: () => false };
+  const room = { heldNow: [], stat: { tape: 9 }, forces: () => false, shutOn: () => false };
   const held = (input: object, valve?: object) => (Room.prototype as unknown as { holdTarget(p: object, t: object[]): Target }).holdTarget.call(room, { input, valve }, targets)?.kind;
   assert.equal(held({ on: 'thermostat:sebi' }), 'thermostat');
   assert.equal(held({ on: 'thermostat:sebi' }, { on: 'radiator:sebi' }), 'thermostat');

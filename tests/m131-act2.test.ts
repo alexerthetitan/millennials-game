@@ -49,9 +49,11 @@ function setup(id: Exclude<Act2Chase, 'balcony'>, names: Character[] = ['alex', 
   tick(2);
   inside.dark = [];
   const free = () => { Object.assign(inside.sebi, { state: 'Routine', cycle: 'calm' }); Object.assign(inside.sebi.pose, landmarks.patrol.kitchen); };
+  /** M-182: he has walked to where it begins, and the thermostat was held. */
+  const there = () => { const step = room as unknown as { cue?: { id: 'race' | 'redDoor'; done?: true } }; if (step.cue) { step.cue.done = true; Object.assign(inside.sebi.pose, SCENES[step.cue.id].him); (inside.sebi as unknown as { path: unknown[] }).path = []; } };
   const view = () => { const it = room.snapshot().moment; return it?.kind === 'chase' ? it : undefined; };
   /** Somebody walks in, and he is free for it. */
-  const enter = (who = names[0], ticks = 40) => { for (let n = 0; n < ticks && !view(); n++) { free(); rhythm.off = true; session(who).pose = { ...START[id], yaw: 0 }; tick(); } return view(); };
+  const enter = (who = names[0], ticks = 40) => { for (let n = 0; n < ticks && !view(); n++) { free(); there(); rhythm.off = true; session(who).pose = { ...START[id], yaw: 0 }; tick(); } return view(); };
   const begin = (who = names[0]) => { inside.round.temperature = RHYTHM.heat[id]!.from; assert.equal(enter(who)?.id, id); };
   /** Plays it to the end: `way` chosen (none: no answer), presses in time or not at all, holding or not. */
   const run = ({ way, press = true, hold = true, by = 'p0', early = 0 }: { way?: 0 | 1; press?: boolean | ((n: number) => boolean); hold?: boolean; by?: string; early?: number }, each: (it: ChaseView) => void = () => {}) => {
@@ -69,7 +71,7 @@ function setup(id: Exclude<Act2Chase, 'balcony'>, names: Character[] = ['alex', 
     assert.ok(n < 60 * HZ, 'it ends');
     return { parts, last: last!, seconds: n / HZ };
   };
-  return { room, inside, rhythm, session, tick, free, view, enter, begin, run };
+  return { room, inside, rhythm, session, tick, free, there, view, enter, begin, run };
 }
 
 test('each has its words, its numbers in the one table, and a scene for every part; nobody dies before 16 °C and the first miss costs nothing', () => {
@@ -96,7 +98,7 @@ test('when: only from its degree on, once, and not while he has somebody in his 
   assert.equal(t.enter(), undefined, 'once in a game');
 });
 
-test('the next one goes to somebody else, a minute later; alone it is theirs again', () => {
+test('the next one a minute later, for whoever does its step, also twice running (M-182)', () => {
   for (const names of [['alex', 'rada'], ['alex']] as Character[][]) {
     const t = setup('race', names);
     t.begin('alex');
@@ -105,9 +107,10 @@ test('the next one goes to somebody else, a minute later; alone it is theirs aga
     assert.equal(t.enter('alex'), undefined, 'not within the minute');
     t.session('alex').pose = { ...freeNear(landmarks.patrol.gaming, []), yaw: 0 };
     for (let n = 0; n < RHYTHM.quietTicks; n++) { t.free(); t.tick(); }
-    t.rhythm.off = true; t.free(); t.session('alex').pose = { ...START.redDoor, yaw: 0 }; t.tick();
+    t.rhythm.off = true; t.free(); t.session('alex').pose = { ...START.redDoor, yaw: 0 };
+    for (let n = 0; n < 10 && !t.view(); n++) { t.free(); t.there(); t.tick(); }
     assert.equal(t.view()?.id, 'redDoor');
-    assert.equal(t.view()!.who, names.at(-1));
+    assert.equal(t.view()!.who, 'alex');
   }
 });
 
@@ -122,7 +125,7 @@ test('the red door goes before the rat that runs through the hall (M-129), and t
 
 test('the game starts the race by itself: from 11 °C on, for whoever is in the hall', () => {
   const t = setup('race', ['alex', 'rada'], true), hall = { x: 5.8, z: 5, yaw: Math.PI };
-  const after = (temperature: number) => { t.inside.round.temperature = temperature; for (let n = 0; n < 40; n++) { t.free(); t.tick(); } t.free(); t.session('alex').pose = { ...hall }; t.tick(); return t.view()?.id; };
+  const after = (temperature: number) => { t.inside.round.temperature = temperature; for (let n = 0; n < 40; n++) { t.free(); t.tick(); } t.free(); for (let n = 0; n < 25 * HZ && !t.view(); n++) { t.session('alex').pose = { ...hall }; t.tick(); } return t.view()?.id; };
   assert.equal(after(10), undefined);
   assert.equal(after(11.5), 'race');
 });

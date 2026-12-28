@@ -92,7 +92,7 @@ test('a scene, a camera and a word for every part; one mistake is not death, thr
   }
 });
 
-test('when: the first try at the locked red door (M-180), once in a game, and he comes in for it', () => {
+test('when: once in a game, and he comes in for it', () => {
   const t = setup();
   assert.equal(t.enter()?.who, 'alex');
   assert.ok(!t.inside.closed.includes('gaming'));
@@ -104,7 +104,7 @@ test('the case and the door: three heaves, it falls on him, he pulls at the door
   const t = setup();
   t.enter();
   const { parts, last, seconds } = t.run({ way: 0, then: 1 });
-  assert.deepEqual(parts, ['hall', 'in', 'where', ...PULLS, 'slam', 'shut', 'closed']);
+  assert.deepEqual(parts, ['opens', 'hall', 'in', 'where', ...PULLS, 'slam', 'shut', 'closed']);
   assert.ok(seconds >= 15 && seconds <= 30, String(seconds));
   assert.equal(last.closer, 0);
   assert.ok(t.inside.closed.includes('gaming'));
@@ -119,7 +119,7 @@ test('the bed: out from under it again, one step nearer, torn loose they are at 
   t.enter();
   let hid = false;
   const { parts, last } = t.run({ way: 1, then: 0 }, (it) => { if (it.part === 'under') hid ||= t.session('alex').hidden === 'gamingBed'; if (it.part === 'held' && it.at < t.room.snapshot().tick) assert.equal(t.session('alex').hidden, undefined); });
-  assert.deepEqual(parts, ['hall', 'in', 'where', 'dive', 'under', 'held', 'loose', 'free', 'stands', 'flee', 'gone']);
+  assert.deepEqual(parts, ['opens', 'hall', 'in', 'where', 'dive', 'under', 'held', 'loose', 'free', 'stands', 'flee', 'gone']);
   assert.ok(hid);
   assert.deepEqual([last.closer, last.end], [2, undefined]);
   assert.equal(roomAt(t.session('alex').pose), 'hall');
@@ -130,7 +130,7 @@ test('a missed heave is done again; letting go of the door lets him nearer; thre
   const once = setup();
   once.enter();
   const { parts, last } = once.run({ way: 0, then: 1, press: (n) => n !== 1 });
-  assert.deepEqual(parts.slice(3, 9), ['pull1', 'pull2', 'slip2', 'pull2', 'pull3', 'falls']);
+  assert.deepEqual(parts.slice(4, 10), ['pull1', 'pull2', 'slip2', 'pull2', 'pull3', 'falls']);
   assert.deepEqual([last.closer, last.end], [1, undefined]);
   for (const [how, part] of [[{ way: 0, press: false }, 'lifted'], [{ way: 1, press: false }, 'carried'], [{ way: 0, then: 1, hold: false }, 'borne'], [{ way: 0, then: 0, press: (n: number) => n < 3 }, 'borne']] as const) {
     const t = setup();
@@ -351,7 +351,7 @@ test('out of BED the case stays up, in the picture and in the flat; the door shu
       bodies(seen.state, seen.tick * 1000 / HZ, () => undefined);
       assert.ok(!bodies.wreck().tilt && bodies.wreck().mess === undefined && !s.closed.includes(CASE_DOWN));
     });
-    assert.deepEqual(parts.slice(6), ['loose', 'free', 'stands', 'slam', 'shut', ...hold ? ['closed'] : ['again', 'burst', 'borne']]);
+    assert.deepEqual(parts.slice(7), ['loose', 'free', 'stands', 'slam', 'shut', ...hold ? ['closed'] : ['again', 'burst', 'borne']]);
     if (!hold) { assert.equal(last.end?.won, false); continue; }
     assert.ok(t.inside.closed.includes('gaming') && !t.inside.closed.includes(CASE_DOWN) && !t.waits());
     assert.deepEqual([roomAt(t.session('alex').pose), roomAt(t.inside.sebi.pose)], ['hall', 'gaming']);

@@ -15,8 +15,6 @@ export class Rhythm {
   off = false;
   /** Ticks he has waited for his room to be empty. */
   watched = 0;
-  /** Who tried the locked red door, and when. */
-  tried?: { who: Character; tick: number };
   constructor(plays: readonly StoryChase[] = RHYTHM.plays) { this.plays = plays; }
 
   /** Its step sets it off: it is played in this game and has not been. */
@@ -34,8 +32,6 @@ export class Rhythm {
     this.ended = now;
     if (died) had.died = true;
   }
-  /** Since when he is wanted at home, before the key is there. */
-  called?: number;
   /** The minute after the last one is over. */
   quiet(now: number) { return now - this.ended >= RHYTHM.quietTicks; }
 
@@ -43,7 +39,6 @@ export class Rhythm {
   back(n: number) {
     for (const [id, { death, died }] of this.had) if (died && death >= n) this.had.delete(id);
     this.ended = -Infinity;
-    this.tried = this.called = undefined;
   }
 
   /** Before 16 °C: no warmer than this until the scene was there. */

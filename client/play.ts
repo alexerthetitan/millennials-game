@@ -734,7 +734,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const unlocked = () => latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.key.out !== undefined;
   const holding = () => pressing && !held && !hidden && !blind() && (selected?.kind === 'radiator' || prying || selected?.kind === 'exit' || selected?.kind === 'aerial' || selected?.kind === 'string'
     || selected?.kind === 'fit' || selected?.kind === 'rummage' || selected?.kind === 'search' && unlocked()
-    || selected?.kind === 'thermostat' && !!latest.heat?.thermostat.tape);
+    || selected?.kind === 'thermostat' && !!latest.heat?.thermostat.tape || heldNow());
+  /** M-182: what sets the next scene off is a hold just now. */
+  const heldNow = () => !!selected && !!latest.holds?.includes(selected.kind + ':' + selected.id);
   function send() {
     if (!online) return;
     local.sent(++sequence, performance.now());
@@ -861,6 +863,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (selected?.kind === 'search') { if (!unlocked()) { sound('lockRattle', .5); toast(stairwell.locked); } return; }
     if (selected?.kind === 'rummage') { if (performance.now() - pressAt < 600) toast(controls.rummage); return; }
     if (selected?.kind === 'aerial' || selected?.kind === 'string') return;
+    if (heldNow()) { if (performance.now() - pressAt < 600) toast(controls.keepHolding); return; }
     // M-090: what the water is for, the first time this phone turns a tap on.
     if (selected?.kind === 'tap' && !watered && !(latest.stairs && latest.stairs.floor < HOME && latest.stairs.floor > 0) && !latest.water.includes(selected.id)) { watered = true; toast(goals.water, 4000); }
     if (selected && selected.kind !== 'radiator') socket.emit('interact', { kind: selected.kind, yaw, id: selected.id });
@@ -1332,7 +1335,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const shut = barred(), wait = shut && 'rest' in shut ? Math.ceil(shut.rest / HZ) : 0;
     const what = (selected ? selected.kind + ':' + selected.id : '') + (action ? '|' + action.text + !!action.fits : '') + (occupant ? '|busy' : '') + (shut ? '|full:' + ('by' in shut ? shut.by : wait) : '')
       + (heldBy ? '|held:' + heldBy : '') + (full ? '|full' : '')
-      + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '') + (prying ? '|shut' : '') + (forcing ? '|force' : '') + (chained ? '|chain' : '') + (selected?.kind === 'search' && unlocked() ? '|key' : '') + (swing() ? '|hit' : '') + (cheek ? '|slap:' + cheek : '');
+      + (selected?.kind === 'open' ? ':' + latest.items?.open.includes(selected.id) : '') + (prying ? '|shut' : '') + (forcing ? '|force' : '') + (chained ? '|chain' : '') + (selected?.kind === 'search' && unlocked() ? '|key' : '') + (swing() ? '|hit' : '') + (heldNow() ? '|hold' : '') + (cheek ? '|slap:' + cheek : '');
     const tapeKey = String(!!latest.heat?.thermostat.tape) + String(!!latest.heat?.thermostat.on);
     if (key === aimed.key && state === aimed.state && closed === aimed.closed && hidden === aimed.hidden && what === aimed.what
       && tapeKey === aimed.tape) return;
@@ -1342,8 +1345,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const working = selected?.kind === 'thermostat' && !!latest.heat?.thermostat.on && !taped;
     // M-030 step 2: held by the ear or in a lecture, the greyed button says why instead of "USE".
     const reason = swing() ? '' : heldBy === 'ear' ? controls.earHeld : heldBy === 'lecture' ? controls.lectureHeld : full && !action ? controls.bagFull : '';
-    const text = swing() ? controls.hit : cheek ? controls.slap : reason || (occupant ? controls.redBusy : shut ? wait ? hiding.rest(wait) : hiding.taken : action ? action.text : selected?.kind === 'open' ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
-      : forcing ? controls.force : prying ? controls.hold : selected?.kind === 'pick' || selected?.kind === 'page' ? controls.pick : useLabel(selected, !!hidden, taped, working, selected?.kind === 'search' && !unlocked()));
+    const text = swing() ? controls.hit : cheek ? controls.slap : reason || (occupant ? controls.redBusy : shut ? wait ? hiding.rest(wait) : hiding.taken : action ? action.text : selected?.kind === 'open' && !heldNow() ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
+      : forcing ? controls.force : prying || heldNow() ? controls.hold : selected?.kind === 'pick' || selected?.kind === 'page' ? controls.pick : useLabel(selected, !!hidden, taped, working, selected?.kind === 'search' && !unlocked()));
     if (use.textContent !== text) use.textContent = text;
     use.classList.toggle('long', text.length > 5);
     use.classList.toggle('hit', swing());
@@ -1443,7 +1446,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (lensNow !== lensWas) { lensWas = lensNow; world.cut(); }
     const brush = brushing();
     moment.frame(latest.moment ?? (brush && state.tick >= brush.since + VERMIN.climbTicks ? brush : undefined), !!shot);
-    choices.frame(chaseOf(latest.moment), state.tick, latest.moment?.who === me);
+    choices.frame(chaseOf(latest.moment), state.tick, latest.moment?.who === me, latest.moment?.who ? controls.watching(ro.characters[latest.moment.who]) : '');
     pulse.frame(now, online ? chaseOf(latest.moment) : undefined, state.tick, latest.moment?.who === me);
     // M-169: they have run off down the hall: that is where they look afterwards.
     if (fled && !latest.moment) yaw = Math.PI;

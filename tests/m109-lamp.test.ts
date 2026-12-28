@@ -27,6 +27,8 @@ const DOOR = (() => { const p = handlePlace(); return { x: p.x - .25, z: p.z + .
 
 function setup(characters = ['alex', 'rada']) {
   const room = new Room('LAMP');
+  // (M-182: the rules without the story; with it he hardly comes by at all.)
+  room.story = [];
   characters.forEach((c, i) => { room.join('p' + i, 'LAMP'); room.pick('p' + i, c); });
   room.start();
   const inside = room as unknown as Inside, session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;

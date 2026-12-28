@@ -1,4 +1,5 @@
 // M-165: chase 12, held by the ankle: when the ending begins it, and what comes of each answer.
+import { PLACES } from '../shared/act5/stage.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Finale } from '../server/finale.ts';
@@ -59,7 +60,7 @@ function clutch(characters?: string[]) {
   t.take('alex');
   t.until(() => !t.at().moment && t.inside.sebi.afoot, 30);
   const inside = t.inside as typeof t.inside & { moments: { last: number }; red: { thermostat: string } };
-  const ready = () => { t.session('alex').carrying = 'thermostat'; inside.red.thermostat = 'carried'; inside.round.temperature = ROUND.target; inside.moments.last = -1e9; t.place('alex', { x: 5.8, z: 6.5 }); };
+  const ready = () => { t.session('alex').carrying = 'thermostat'; inside.red.thermostat = 'carried'; inside.round.temperature = ROUND.target; inside.moments.last = -1e9; t.place('alex', PLACES.you); /* M-182: he waits there. */ t.inside.sebi.place(PLACES.him); };
   const heard: string[] = [];
   /** `off`: ticks beside the ring's middle. */
   const play = (pick: 0 | 1 | undefined, off = 0) => {

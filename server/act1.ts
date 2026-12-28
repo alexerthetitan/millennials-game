@@ -25,10 +25,8 @@ export interface Act1World {
   players: readonly { who: Character; at: Point }[];
   /** Everybody alive. */
   living: number;
-  /** Open radiators, running taps, shut doors, rooms he cannot get into. */
-  open: readonly RoomId[]; water: readonly string[]; closed: readonly string[]; barred: readonly string[];
-  /** Rooms where somebody is, hidden or not. */
-  used: readonly RoomId[];
+  /** Open radiators, shut doors, rooms he cannot get into. */
+  open: readonly RoomId[]; closed: readonly string[]; barred: readonly string[];
 }
 export interface Act1Start { id: Act1Chase; who: Character; stage: Stage }
 
@@ -49,17 +47,11 @@ export class Act1 {
 }
 
 interface Found { who: Character; at: Point; room: RoomId }
-/** In the hall by the door of `room`: they are inside at the cut (if nobody is there already, whose place it might be). */
-const by = (at: Point, room: RoomId) => { const { hall } = doorSide(room); return roomAt(at) === 'hall' && Math.hypot(at.x - hall.x, at.z - hall.z) < ACT1.near; };
 const FIND: Record<Act1Chase, (w: Act1World) => Found[]> = {
   // Whoever is where a radiator is open.
   bill: (w) => w.act > 1 || w.now < ACT1.bill ? [] : w.players.map((p) => ({ ...p, room: roomAt(p.at) })).filter((p) => w.open.includes(p.room) && REACHED.has(p.room)),
-  slipper: (w) => w.temperature < ACT1.slipper ? [] : w.players.filter((p) => roomAt(p.at) === 'kitchen' || by(p.at, 'kitchen') && !w.used.includes('kitchen')).map((p) => ({ ...p, room: 'kitchen' as const })),
-  bath: (w) => {
-    if (w.temperature < ACT1.bath) return [];
-    // In there, or by its door in the hall while water runs in it.
-    return w.players.flatMap((p) => BATHS.filter((room) => roomAt(p.at) === room || by(p.at, room) && !w.used.includes(room) && wet(room, w.water)).map((room) => ({ ...p, room })));
-  },
+  slipper: (w) => w.temperature < ACT1.slipper ? [] : w.players.filter((p) => roomAt(p.at) === 'kitchen').map((p) => ({ ...p, room: 'kitchen' as const })),
+  bath: (w) => w.temperature < ACT1.bath ? [] : w.players.flatMap((p) => BATHS.filter((room) => roomAt(p.at) === room).map((room) => ({ ...p, room }))),
 };
 
 /** `d` metres back along the way from `a` to `b`. */
