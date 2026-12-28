@@ -1997,6 +1997,8 @@ export class Room {
   /** M-130, M-180: the story's first three (somebody at an open radiator; in the kitchen; in the bathroom), while he is about his own business. */
   private comedy() {
     const { act, temperature, elapsed: now } = this.round, { sebi, rhythm } = this;
+    // (What waited for one of these three waits no more: the taps are taps again.)
+    if (act > 2 && this.cue && FIRST.some((one) => one === this.cue!.id)) this.cue = undefined;
     if (act > 2 || this.phase !== 'playing' || !sebi || !this.ejects || this.climb) return;
     if (this.visit.view) this.moments.note(now, 'visit');
     const id = FIRST.find((one) => rhythm.waits(one));
@@ -2682,6 +2684,8 @@ export class Room {
     // M-117: nor while Sebi has a look in there.
     const sebi = kind === 'red' ? this.sebi?.snapshot() : undefined;
     if (sebi && !sebi.away && inRed(sebi)) return;
+    // M-182: it is him in the bed behind it: not while he is still on his way out of the flat.
+    if (kind === 'red' && this.told && this.red.thermostat === 'ice' && this.sebi && !this.sebi.offstage) { this.sebi.goes(); return; }
     // M-180: locked. It wants its key, and the balcony comes before that turns in it.
     if (kind === 'red' && this.sealed) {
       if (this.red.key?.by !== player.character || this.rhythm.waits('balcony')) return;

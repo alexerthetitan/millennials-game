@@ -30,8 +30,8 @@ const takenOff = (on: CarryStand) => {
 const IN = { x: 5.92, z: 9.3 }, CASE = { x: 3.6, z: 9.1 }, DOOR = { x: 5.25, z: 9.7 };
 
 const ON = shouldering(HELD_AT);
-export const BOOKCASE: Scene = { room: 'gaming', you: { x: 5.86, z: 4.35, yaw: 0 }, him: { x: 5.86, z: 3.2, yaw: Math.PI }, parts: {
-  opens: { you: { legs: [[.5, 5.86, 4.5], [1.4, 5.86, 7.05]] }, him: { legs: [[.35, 5.86, 3.2], [1.4, 5.74, 3.97]], look: { x: 5.86, z: 7 } } },
+export const BOOKCASE: Scene = { room: 'gaming', you: { x: 5.86, z: 4.35, yaw: 0 }, him: { x: 5.86, z: 2.8, yaw: Math.PI }, parts: {
+  opens: { you: { legs: [[.5, 5.86, 4.5], [1.4, 5.86, 7.05]] }, him: { legs: [[.65, 5.86, 2.8], [1.4, 5.74, 3.97]], look: { x: 5.86, z: 7 } } },
   hall: { you: { legs: [[0, 5.86, 7.05], [.6, 5.86, 7.86], [1, 5.87, 9.45], [1.3, 5.92, 10.1]] }, him: { legs: [[.6, 5.74, 3.97], [1.3, 5.76, 5.3], [2.4, 5.84, 8.6]] } },
   in: { you: { legs: [[0, 5.6, 9.68], [.35, 4.55, 9.86], [.7, 3.57, 10.04], [1.15, 2.8, 10.18]], look: IN }, him: { legs: [[0, 5.95, 7], [1.15, 5.93, 8.2]] } },
   where: { you: { look: IN }, him: { legs: [[2.85, 5.92, 9.3]] } },
@@ -77,7 +77,7 @@ const CORRIDOR: Eye = { feed: 'hall', at: [5.45, 1.5, 4.95], to: [5.95, 1.1, 8.5
 
 export const BOOKCASE_EYES: Record<string, (who: Character) => Eye> = {
   // They run past it, out of the picture: he is in the doorway.
-  opens: () => ({ feed: 'hall', at: [6.75, 1.5, 6.35], to: [5.84, 1.2, 3.9], fov: 58, end: { after: .5, over: .9, at: [6.7, 1.5, 6.1], to: [5.84, 1.3, 3.7], fov: 48 } }),
+  opens: () => ({ feed: 'hall', at: [6.7, 1.5, 6.1], to: [5.84, 1.2, 3.9], fov: 58, end: { after: .5, over: .9, at: [6.66, 1.5, 5.95], to: [5.84, 1.3, 3.7], fov: 48 } }),
   hall: () => ({ feed: 'hall', at: [5.62, 1.12, 10.05], to: [5.95, 1.2, 6], fov: 58, gone: .7, end: { over: 2.6, to: [5.9, 1.25, 6], fov: 50 } }),
   in: () => where(0), where: () => where(1.15),
   pull1: () => heaves(0, .3), slip1: () => heaves(.3), pull2: () => heaves(.3, .6), slip2: () => heaves(.6), pull3: () => heaves(.6, 1), slip3: () => heaves(1),

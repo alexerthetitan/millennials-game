@@ -98,8 +98,12 @@ test('the locked red door only says so; the key lies in his room at once and he 
   assert.equal(t.chase()?.id, 'balcony'); assert.equal(t.chase()?.who, 'rada');
   t.through();
   assert.ok(!t.who('rada').ghost);
-  t.door('rada');
-  assert.equal(t.room.red.opened, true); assert.equal(t.room.snapshot().red.locked, undefined);
+  // M-182: he lies in the bed behind it: it opens once he is out of the flat, never while he is still seen in the hall.
+  let n = 0;
+  for (; n < 20 * HZ && !t.room.red.opened; n++) { t.door('rada'); assert.equal(t.room.red.opened, t.room.sebi.offstage); t.tick(); }
+  console.log('red door after', n / HZ);
+  assert.ok(n < 12 * HZ, `${n / HZ} s`);
+  assert.equal(t.room.snapshot().red.locked, undefined); assert.equal(t.room.snapshot().red.bed.who, 'sebi');
 });
 
 test('whoever has the key and is gone leaves it on free floor', () => {
