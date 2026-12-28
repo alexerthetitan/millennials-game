@@ -26,6 +26,8 @@ import { canvas } from './redroom.ts';
 import type { Intent, Snapshot } from './protocol.ts';
 import { LIFT, liftDoors, liftLight, liftShake } from './adita/story.ts';
 import { stairwell as text } from './strings.ro.ts';
+import { chaseOf } from './moment.ts';
+import { stairsLamp } from './act4/stage.ts';
 
 type Ctx = CanvasRenderingContext2D;
 type Theme = Floor['id'] | 'home';
@@ -383,7 +385,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   group.add(pieces.group);
   textures.push(...pieces.textures);
 
-  let floorNow: number | undefined, themeNow: Theme | undefined, open = 0, last = 0, lamp = 1, called = false;
+  let floorNow: number | undefined, themeNow: Theme | undefined, open = 0, last = 0, lamp = 1, called = false, chased = false;
   /** The snapshots' ticks in seconds, made smooth between two of them; 0: nothing has begun. */
   let time = 0;
 
@@ -397,7 +399,9 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     time = !last || Math.abs(tick - time) > .4 ? tick : time + (tick - time) * .06;
     last = now;
     // M-052: on another landing they come to another door; nobody sees the one of the floor below swing shut.
-    if (floorNow !== undefined && state.stairs && state.stairs.floor !== floorNow) open = state.closed.includes(FRONT_OPEN) ? 1 : 0;
+    // M-167: nor does it swing as the picture cuts to the chase in the hall, or back.
+    const cut = chased; chased = state.moment?.kind === 'chase' && state.moment.id === 'roachman';
+    if (cut !== chased || floorNow !== undefined && state.stairs && state.stairs.floor !== floorNow) open = state.closed.includes(FRONT_OPEN) ? 1 : 0;
     // M-051: the door of 23 slams behind them.
     const slam = s?.floor === TOP && s.shut && s.hello !== undefined || state.visit?.phase === 'slam' || state.house?.crawl?.out !== undefined && state.sebi?.door !== 'front';
     // M-096: open for Proprietara, M-108: and for Sebi: a picture only, nobody walks out past them.
@@ -443,7 +447,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     hideouts.update(state, time);
     // The timer starts again when he is out.
     const scripted = t === undefined ? undefined : liftLight(t, !!state.calm);
-    const level = !s ? state.visit?.phase === 'slam' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1 : scripted ?? timerLight(state.tick, Math.max(s.since, walk?.since ?? 0, from === undefined ? 0 : from + LIFT.light * HZ));
+    const level = !s ? state.visit?.phase === 'slam' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1 : scripted ?? stairsLamp(chaseOf(state.moment)) ?? timerLight(state.tick, Math.max(s.since, walk?.since ?? 0, from === undefined ? 0 : from + LIFT.light * HZ));
     lamp = level;
     // M-113: for a player the lamp is weaker than it was painted.
     LAMP.value = phone ? level * eyesNight('stairs') : level;

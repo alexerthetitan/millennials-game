@@ -122,7 +122,7 @@ export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip 
       const spot = FOUND[name], was = name === 'foundLow';
       // Down there already, in the same shot: he goes on from there at once.
       if (was) there ??= since;
-      if (Math.hypot(spot.x - sebi.x, spot.z - sebi.z) < spot.far + .1) there ??= now;
+      if (Math.hypot(spot.x - sebi.x, spot.z - sebi.z) < spot.far + .1) there ??= late ? since : now;
       const g = there === undefined ? -1 : (now - there) / 1000;
       at0 = Math.max(0, g);
       if (g >= 0 && name !== 'foundBehind') {

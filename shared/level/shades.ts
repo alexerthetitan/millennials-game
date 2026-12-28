@@ -1,6 +1,7 @@
 // M-033 B: where the black silhouette may stand, placed by hand on Xer's layout: in the background, against a wall or in a doorway,
 // never before an item, a radiator or a hiding place (tests/m033-shades.test.ts measures that). Andrei's room has none: in act 3 its
 // door is the red one. Who sees it and when: server/shades.ts; how it looks and goes: client/shades.ts, host/shades.ts.
+import { onCase } from './motion.ts';
 import { BALCONY, windows, type Point, type RoomId } from './apartment.ts';
 import { facing, MIRRORS } from './mirrors.ts';
 import { clearLine } from './plush.ts';
@@ -49,7 +50,7 @@ export const shadeSpot = (id: string) => SHADE_SPOTS.find((spot) => spot.id === 
 /** Its place: the middle of its way, if it has one. */
 export const shadeAt = (spot: ShadeSpot): Point => spot.to ? { x: (spot.x + spot.to.x) / 2, z: (spot.z + spot.to.z) / 2 } : spot;
 /** Its door is as it needs it. */
-export const standsFree = (spot: ShadeSpot, closed: readonly string[]) => !(spot.door && !closed.includes(spot.door)) && !(spot.within && closed.includes(spot.within));
+export const standsFree = (spot: ShadeSpot, closed: readonly string[]) => !(spot.door && !closed.includes(spot.door)) && !(spot.within && closed.includes(spot.within)) && !onCase(spot, closed);
 /** What of it an eye at `eye` has to see: itself, the middle of its way, or the place in the window it is seen through. Undefined: it
  *  cannot be seen from there at all. */
 export function shadeAim(spot: ShadeSpot, eye: Point, closed: readonly string[]): Point | undefined {

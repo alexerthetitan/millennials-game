@@ -17,8 +17,8 @@ for (const [name, { of, ...how }] of Object.entries({
   const actor = film(of), way = { ...how, line: front(actor, how.MIDDLE) };
   for (const who of ['alex', 'rada', 'marica', 'klax']) await lay(actor, `shared/players/phone/${who}.glb`, `shared/players/moves/${who}.glb`, name, way);
 }
-// The pull of both men at the thermostat went out with this scene: its clips too (`Reel` stays, M-130 plays it).
-for (const [file, name] of [['shared/sebi/moves.glb', 'Resist'], ...['alex', 'rada', 'marica', 'klax'].map((who) => [`shared/players/moves/${who}.glb`, 'Tug'])]) {
+// The pull of both men at the thermostat went out with this scene: Sebi's clip too (`Tug` and `Reel` stay, M-128 and M-130 play them).
+for (const [file, name] of [['shared/sebi/moves.glb', 'Resist']]) {
   const doc = await io.read(join(repo, file)), clip = doc.getRoot().listAnimations().find((it) => it.getName() === name);
   if (!clip) continue;
   for (const it of [...clip.listChannels(), ...clip.listSamplers(), clip]) it.dispose();

@@ -13,6 +13,8 @@ export interface Mark<Flat> {
   /** Our own flat, whatever floor they are on. */
   flat: Flat;
   bags: Map<Character, ItemKind[]>;
+  /** That floor was finished already: the way up is free. */
+  searched?: true;
   /** A big moment: whoever dies in it shares one entry. */
   big?: true;
 }
@@ -28,6 +30,9 @@ export class Deaths<Flat> {
   /** A big moment begins: from here it can still be won. */
   big(mark: Mark<Flat>) { this.moment = { ...mark, big: true }; }
   over() { this.moment = undefined; }
+
+  /** How many there are. */
+  get count() { return this.list.length; }
 
   /** `who` died together. */
   fell(who: Character[]) {

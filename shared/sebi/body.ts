@@ -70,9 +70,13 @@ export function groundSpeeds<Name extends string>(model: THREE.Object3D, mixer: 
 
 const place = new THREE.Vector3();
 /** M-067: under the hips, while a clip takes the body off its place (a pull, a fall). `shadow`: a flat disc in the actor's group. */
-export function shadowUnder(shadow: THREE.Object3D, hips: THREE.Object3D | undefined) {
+/** `floor`: the height of what is under them, where that is not the group's own floor. */
+export function shadowUnder(shadow: THREE.Object3D, hips: THREE.Object3D | undefined, floor?: (x: number, z: number) => number) {
   if (!hips || !shadow.parent) return;
-  shadow.parent.worldToLocal(hips.getWorldPosition(place));
+  hips.getWorldPosition(place);
+  const high = shadow.userData.high ??= shadow.position.y, under = floor?.(place.x, place.z) ?? 0;
+  shadow.parent.worldToLocal(place);
+  shadow.position.y = high + under;
   shadow.position.x = place.x;
   shadow.position.z = place.z;
 }

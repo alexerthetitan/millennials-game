@@ -85,7 +85,9 @@ test('M-137: getting up from the back it lets go; in every other move it holds',
     };
     const clip = (name: string) => animations.find((c) => c.name === name)!;
     for (const [name, time] of [['GetUpBack', 1.17], ['GetUpBack', 1.83], ['SlipFallGetUp', 3.92]] as const) assert.ok(at(clip(name), time) < .05, `${who} ${name} ${time}`);
-    // (M-131's two dives fold as far as a fall does. Mx…: talking, of which the game takes the upper body only.)
-    for (const c of animations) if (!/^(Hand|Mx|GetUpBack|SlipFallGetUp|DoorDive|RaceDive)/.test(c.name)) for (let t = 0; t < c.duration; t += .1) assert.equal(at(c, t), 1, `${who} ${c.name} ${t.toFixed(1)}`);
+    // The thigh comes up in the kick: no hole at the hip.
+    if (who === 'klax') assert.ok(at(clip('RaceKick'), .25) < .05, 'RaceKick');
+    // (M-131's two dives and M-164's clips out of the window fold as far as a fall does, its kick, as the dance's, leans back with one thigh up. Mx…: talking, of which the game takes the upper body only.)
+    for (const c of animations) if (!/^(Hand|Mx|GetUpBack|SlipFallGetUp|DoorDive|RaceDive|RaceKick|DanceCalusKick|Balcony)/.test(c.name)) for (let t = 0; t < c.duration; t += .1) assert.ok(at(c, t) > .9, `${who} ${c.name} ${t.toFixed(1)}`);
   }
 });

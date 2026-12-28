@@ -25,9 +25,14 @@ import { nextFocus, type Focus } from './focus.ts';
 import { createBanner } from './votes.ts';
 import type { Recorder } from './recorder.ts';
 import { createInset } from './inset.ts';
+import { drawSlow, onFilm } from '../shared/slowmo.ts';
+import { muffle } from '../shared/sound.ts';
+import { stairsBlack } from '../shared/act4/stage.ts';
+import { fridgeBlack } from '../shared/act5/fridge/stage.ts';
 import { chaseOf, aim, blackOut, flowing, shotOf, type Shot } from '../shared/moment.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { createChaseBar } from '../shared/chasebar.ts';
+import { createPulse } from '../shared/pulse.ts';
 import { createOmens } from './omens.ts';
 import { createShades } from './shades.ts';
 import { createFloorSign } from './floorsign.ts';
@@ -211,7 +216,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   host.dataset.attempt = String(attempt);
   const snow = createStatic(host);
   const banner = createBanner(host);
-  const inset = createInset(host), bar = createMomentBar(host), chase = createChaseBar(host, chaseWords);
+  const inset = createInset(host), bar = createMomentBar(host), chase = createChaseBar(host, chaseWords), pulse = createPulse({ tv: true });
   const sign = createFloorSign(host);
   const announcer = createAnnouncer(host);
   banner.update(first);
@@ -411,7 +416,10 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       // One feed has the whole screen, from a film camera. M-052: the lift, M-115a: a moment, M-119: the end of her evening.
       flow = flowing(flow, (now - flowed) / 1000 * HZ, state.tick);
       flowed = now;
-      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(state, state.vermin?.film ? flowTick(state.tick, roundNow()) : world.reel ?? flow, true) ?? story(state);
+      // M-128: slow motion: the picture has its own time, the rings and everything else the real one.
+      const reel = onFilm(state, flow);
+      muffle(reel.rate);
+      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(reel.state, state.vermin?.film ? flowTick(state.tick, roundNow()) : world.reel ?? reel.tick, true) ?? story(state);
       const next: Shot | undefined = lift ? { ...lift, feed: RED.door, key: 'lift' + lift.fov } : film;
       const cut = next?.key !== shot?.key, one = next ? feeds.findIndex((f) => f.id === next.feed) : -1, wide = one !== solo;
       shot = next;
@@ -419,7 +427,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (wide) resize();
       if (cut) host.classList.toggle('film', !!film);
       host.classList.toggle('possessed', !!next?.key.startsWith('red'));
-      host.classList.toggle('blackout', state.phase === 'playing' && blackOut(state.red, state.tick));
+      host.classList.toggle('blackout', state.phase === 'playing' && (blackOut(state.red, state.tick) || stairsBlack(chaseOf(state.moment), state.tick) || fridgeBlack(chaseOf(state.moment), state.tick)));
       if (cut || state.act !== aimedAct || !!state.stairs !== aimedStairs) {
         // The flip moves Andrei's camera behind the red door.
         aimedAct = state.act;
@@ -437,7 +445,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (shot) aim(cameras[solo], shot);
       chosen.renderer.info.reset();
       if (cut) world.cut();
-      world.update(state);
+      world.look(shot);
+      drawSlow(reel.lag, () => world.update(reel.state));
       omens.before(state);
       shades.before(state);
       // One of them at a time: the win scene's people, then Adiță.
@@ -487,6 +496,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (shot) inset.clear(); else inset.frame(state, canvas, regions);
       bar.frame(state.moment, !!shotOf(state, state.tick, true));
       chase.frame(chaseOf(state.moment), state.tick);
+      pulse.frame(now, chaseOf(state.moment), state.tick);
       canvas.dataset.insetMs = inset.cost().toFixed(2);
       paint(state, !!shot);
       canvas.dataset.frame = String(++frames);
@@ -622,6 +632,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
 
   /** M-123: the round is lost: nothing is drawn or heard here until begin(), also when the wall is still loading. */
   function idle() {
+    muffle(1);
     idling = true;
     world.hush();
     omens.clear();
@@ -629,6 +640,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     inset.clear();
     // M-128: no frame comes any more that would take it away.
     chase.frame(undefined, 0);
+    pulse.rest();
   }
 
   /** The film camera of the ending lets go of the screen. */
@@ -722,6 +734,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   }
 
   function dispose() {
+    muffle(1);
     if (disposed) return;
     disposed = true;
     clearTimeout(drunkTimer);

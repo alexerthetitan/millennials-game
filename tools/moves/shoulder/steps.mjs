@@ -1,0 +1,5 @@
+// Both legs and all else over lift + three loops of the packed clips as played: every joint turn over 18 degrees a picture (60/s sampled at 30).
+import * as THREE from 'three'; import { clips, skeleton } from '../../../tests/clip-path.ts';
+for (const [who, model, sfx] of [['alex', 'shared/players/tv/alex.glb', ''], ['sebi', 'shared/sebi/phone/sebi.glb', '_alex']]) { const an = await clips(`shared/players/carry/${who}.glb`), root = skeleton(model), last = new Map(), out = {};
+  let n = 0; const go = (name, times) => { const m = new THREE.AnimationMixer(root); m.clipAction(an.find((a) => a.name === name + sfx)).play(); for (const t of times) { m.setTime(t); root.traverse((b) => { const q = last.get(b); if (q) { const a = q.angleTo(b.quaternion) * 57.3; if (a > 18) (out[b.name] ??= []).push(`${(n / 30).toFixed(2)}:${a.toFixed(0)}`); } last.set(b, b.quaternion.clone()); }); n++; } };
+  go('ShoulderUp', Array.from({ length: 80 }, (_, i) => i / 30)); for (let k = 0; k < 3; k++) go('ShoulderWalk', Array.from({ length: 88 }, (_, i) => i / 30)); console.log(who, n, JSON.stringify(out)); }

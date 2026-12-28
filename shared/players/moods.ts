@@ -15,6 +15,9 @@ export interface Feeling { mood: Mood; strength?: number; seconds?: number; pace
 const TABLE = {
   /** The round is lost. */
   lost: [{ mood: 'sad' }],
+  /** M-166, the stairs: they lie there and he comes up behind them; then he has them by the shirt. */
+  fallen: [{ mood: 'scared' }],
+  dragged: [{ mood: 'panic' }],
   ghost: [{ mood: 'sad' }],
   /** The race of act 2: he is after them, and he has them. */
   race: [{ mood: 'scared' }],
@@ -118,7 +121,8 @@ export function createFeelings() {
     switch (why) {
       case 'lost': return on(state.phase === 'lost');
       case 'ghost': return on(player.ghost);
-      case 'race': case 'taken': { const it = state.moment; return on(it?.kind === 'chase' && it.id === 'race' && it.who === player.character && (why === 'race' ? it.part === 'seen' || it.part === 'run' : it.part === why)); }
+      case 'race': case 'taken': { const it = state.moment; return on(it?.kind === 'chase' && it.who === player.character && (it.id === 'bookcase' ? why === (it.end && !it.end.won ? 'taken' : 'race') : it.id === 'race' && (why === 'race' ? it.part === 'seen' || it.part === 'run' : it.part === 'taken' || it.part === 'grabbed'))); }
+      case 'fallen': case 'dragged': { const it = state.moment; return on(it?.kind === 'chase' && it.id === 'stairs' && it.who === player.character && it.part === (why === 'fallen' ? 'down' : 'taken')); }
       case 'hunted': {
         const it = state.moment, g = state.stairs?.puzzle?.kind === 'adverts' ? state.stairs.puzzle.granny : undefined;
         return on(it?.kind === 'chase' && it.who === player.character && !it.end?.won || g?.act === 'chase' && !player.hidden && Math.hypot(g.x - player.x, g.z - player.z) < NEAR);
