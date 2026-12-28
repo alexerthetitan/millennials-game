@@ -351,10 +351,10 @@ export function createFall(p: Physics, model: THREE.Object3D, clips: FallClips, 
       model.updateWorldMatrix(true, true);
       aim(k);
     },
-    /** The bones as the bodies lie now. */
-    read() {
+    /** The bones as the bodies lie now. `level`: over one floor, the model's own (not on stairs). */
+    read(level = true) {
       for (const [o, q] of between) o.quaternion.copy(q);
-      pose(); model.updateWorldMatrix(true, true); onFloor(); model.updateWorldMatrix(true, true);
+      pose(); model.updateWorldMatrix(true, true); if (level) { onFloor(); model.updateWorldMatrix(true, true); }
       return { hips: bones.Hips.position.toArray(), turns: Object.fromEntries(order.map((o) => [o.name, o.quaternion.toArray()])) as Record<string, number[]> };
     },
     clear,

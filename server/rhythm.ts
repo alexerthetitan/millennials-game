@@ -19,6 +19,8 @@ export class Rhythm {
 
   /** Its step sets it off: it is played in this game and has not been. */
   waits(id: StoryChase) { return this.plays.includes(id) && !this.had.has(id) && !this.skipped.has(id); }
+  /** It has been, whatever came of it. */
+  played(id: StoryChase) { return this.had.has(id); }
   skip(id: StoryChase) { this.skipped.add(id); }
 
   began(id: string, who: Character, death: number) {

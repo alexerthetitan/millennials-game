@@ -13,8 +13,8 @@ const theirs = (...at: number[]): Heard[] => at.map((t) => [t, 'runStair', .8]),
 const LAST = [...theirs(-1.2, -.9, -.6, -.3, 0), ...his(-1.22, -.95, -.68, -.41, -.14, .14, .41, .67)];
 export const STAIRS_SOUNDS: Record<string, readonly Heard[]> = {
   StairsUp: [...theirs(0, .3, .6, .9, 1.2, 1.5, 1.8, 2.1, 2.4), ...his(-.05, .19, .43, .69, .96, 1.23, 1.5, 1.77, 2.04, 2.3)],
-  // The toe against the edge; the left palm; and on they go.
-  StairsOver: [...LAST, [.2, 'dropThud', .35], [.62, 'palmDown', .6], ...theirs(.76, 1.08, 1.35, 1.6, 1.85, 2.1), ...his(.93, 1.19, 1.46, 1.76, 2.06)],
+  // The toe against the edge, both palms; the sole in his belly; the steps he hits, the half-landing, an arm that comes after.
+  StairsKick: [...LAST, [.2, 'dropThud', .35], [.62, 'palmDown', .6], [.79, 'palmDown', .6], ...his(.92, 1.2), [1.24, 'shoveHit', 1], [1.3, 'sebiGrowl', .5], [1.72, 'dropThud', .7], [1.98, 'dropThud', .8], [2.2, 'dropThud', .7], [2.42, 'bodyFall', 1], [2.62, 'dropThud', .35], ...theirs(1.72, 2.08, 2.38, 2.65, 2.91, 3.16)],
   // Both palms, the knees; he comes up beside them; his fist in the shirt, and the jerk.
   StairsFlee: [...LAST, [.2, 'dropThud', .35], [.62, 'palmDown', .6], [.79, 'palmDown', .6], [.8, 'bodyFall', .45], ...theirs(1.7, 2, 2.27, 2.53, 2.78, 3.03), ...his(.98, 1.32, 1.68, 2.24, 2.6, 2.9)],
   StairsDown: [...LAST, [.2, 'dropThud', .35], [.62, 'palmDown', .6], [.79, 'palmDown', .6], [.8, 'bodyFall', .45], ...his(.98, 1.32, 1.68), [1.8, 'clothesDrop', .8], [1.86, 'shoveHit', .5]],

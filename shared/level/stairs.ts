@@ -76,9 +76,16 @@ export function lanes(closed: string[], stairs: Climbing | undefined, who: Chara
 export function nearSide(way: WalkView['way'], at: Point) {
   return onStairs(at) && at.x >= WELL.x + WELL.run ? at.z < WELL.middle === (way === 'up') : undefined;
 }
+/** M-193: where he lies after the KICK, on the half-landing below floor 2: his hips, how far he reaches from there, and how high whoever goes up
+ *  after them steps over him. */
+export const FELLED = { x: 13.46, z: 12.6, yaw: Math.PI / 2, wide: { x: .55, z: .8 }, high: .26 } as const;
+const overHim = (at: Point) => { const u = Math.max(0, 1 - Math.max(Math.abs(at.x - FELLED.x) / FELLED.wide.x, Math.abs(at.z - FELLED.z) / FELLED.wide.z)), k = Math.min(1, u * 2.5); return FELLED.high * k * k * (3 - 2 * k); };
 /** Metres above the floor of the landing that is drawn at 0 (the one of `stairs.floor`), for somebody at `at`. */
-export function heightOn(at: Point, stairs: { walk?: WalkView } | undefined, who?: Character) {
+export function heightOn(at: Point, stairs: { walk?: WalkView; fell?: number } | undefined, who?: Character) {
   if (!stairs || !onStairs(at)) return 0;
+  return stepsOn(at, stairs, who) + (stairs.fell === undefined ? 0 : overHim(at));
+}
+function stepsOn(at: Point, stairs: { walk?: WalkView }, who?: Character) {
   const past = Math.max(0, at.x - WELL.x), h = Math.min(WELL.rise, past * WELL.rise / WELL.run), north = at.z < WELL.middle, { walk } = stairs;
   if (!walk) return north ? h : -h;
   const near = past > 0 ? north === (walk.way === 'up') : !who || walk.under.includes(who);

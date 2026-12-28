@@ -35,6 +35,12 @@ export function createStairsBodies(clip: (who: Catcher, name: string) => SlapCli
   let seen = { tick: -1, now: 0, at: 0 }, on: { part: string; at: number; from: number } | undefined, was: { clip: Name; from: number; at: number } | undefined;
   return function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): Catching | undefined {
     const it: ChaseView | undefined = state.phase === 'playing' && state.moment?.kind === 'chase' && act4(state.moment) ? state.moment : undefined, { sebi } = state;
+    // M-193: kicked down the steps he lies on the half-landing, as the film left him.
+    if (!it && sebi && state.phase === 'playing' && state.stairs?.fell !== undefined) {
+      const lies = clip('sebi', 'StairsKick'), { x, z, yaw } = SHOTS.upper;
+      on = was = undefined; seen.tick = -1;
+      return lies && { sebi: { clip: lies, t: CLIPS.StairsKick[1] - .001 - CLIPS.StairsKick[0], weight: 1, x: x - sebi.x, z: z - sebi.z, turn: wrap(yaw - sebi.yaw), whole: true, floor: (at) => treadAt('upper', at) } };
+    }
     if (!it || !sebi) { on = was = undefined; seen.tick = -1; return undefined; }
     // Between two of the server's ticks it goes on; in slow motion the ticks themselves are in between.
     // (Its own clock: begun again at every tick, whatever moment that one was first drawn at, they went 4, 8 and 12 cm in turn.)

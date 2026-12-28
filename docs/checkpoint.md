@@ -1,3 +1,10 @@
+# Run (2026-12-29): M-193 Sebi stays behind the door on floor 1, KICK on the stairs · BUILT, not in main; next: Xer's look at the clip, then the coordinator's word
+Branch card/m-193 (logs/.wt/m-193), on main 04612e2e. Choices: docs/DECISIONS.md, M-193.
+- tests/m193-behind-the-door.test.ts (4) and m166-stairs.test.ts for the KICK. `npm run check` green. Bots, 3 players, 4 rounds from the beginning: all won, the stairs in each.
+- Seen on a TV page and a phone page: he stands in the gaming room, comes out, the kick, the fall; he lies on the half-landing on the phone, after a reload of the page as well.
+- For M-192: after the bookcase he is in the gaming room of floor 1 until they set off for floor 2 (`Room.keeping`, `KEPT`); after the KICK on the half-landing between 1 and 2 (`FELLED`) until all are in the flat of 2.
+- Not seen: a real phone, the bookcase and the stairs in one go on screen, others stepping over him.
+
 # Run (2026-12-28, 29): M-188 the second audit, lobby to floor 1 · DONE, in local main (29 Dec)
 Branch card/m-188 (logs/.wt/m-188), on main e12b7616 (M-185). Choices: docs/DECISIONS.md, M-188.
 - 15 of 16 findings repaired, tests/m188-audit.test.ts (16 tests, all failed before); 7 is not a bug.
