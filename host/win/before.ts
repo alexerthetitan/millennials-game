@@ -10,7 +10,7 @@ import { LANTERN, roomLight, SOAKED_NOW } from '../../shared/level/look.ts';
 import type { createBandages, Injury } from '../../shared/players/bandages.ts';
 import type { Body } from '../opening/body.ts';
 import { acted, between, type Acted } from './acted.ts';
-import { clear, measure, unturn, type Solid } from './clear.ts';
+import { clear, measure, unturn, unveil, type Solid } from './clear.ts';
 import type { Fire } from './fire.ts';
 import { shine, type Lamp } from './lamps.ts';
 import { partyColour, type Party } from './party.ts';
@@ -305,7 +305,8 @@ function atDoor(s: Before, t: number, open: number, stands: boolean) {
   partyColour(t - BEATS.party, colour);
   LANTERN.at.value.set(8.3, 1.5, 6.2);
   LANTERN.colour.value.copy(colour).multiplyScalar(stands ? .16 : .3);
-  aim(s, '#b9cdf0', stands ? 5 : 3, [7.7, 1.9, 13], [7.78, .7, 9.4], 11);
+  // Down onto the floor, not along the wall: there it was a pale patch.
+  aim(s, '#b9cdf0', stands ? 5 : 3, [7.74, 1.9, 13], [7.74, .3, 9.8], 8.5);
   if (stands) {
     const u = t - BEATS.cut;
     hung(s, 7.9, 11.15, 180, 1.2 + u);
@@ -420,8 +421,14 @@ function pulling(s: Before, t: number) {
   party(s, t, false);
   kitchen(s, u / 2.3, [[12.3, 1.5, 5.5], [12.0, 1.48, 5.25], [9.6, 1.2, 5.72], [9.6, 1.2, 5.72], 46], [[11.35, 1.75, 5.0], [11.25, 1.72, 5.0], [9.6, 1.1, 6.15], [9.7, 1.1, 6.15], 54]);
 }
+/** The cameras with the cake, up and with the fridge down; and the one from the side. */
+const CAKE: readonly [Way, Way] = [[[12.5, 1.55, 5.7], [12.25, 1.5, 5.72], [9.8, 1.08, 5.7], [9.8, 1.08, 5.7], 50], [[12.5, 1.65, 6.35], [12.3, 1.6, 6.33], [9.8, 1.12, 5.72], [9.8, 1.12, 5.72], 50]];
+const SIDE: Way = [[11.9, 1.35, 6.4], [11.75, 1.35, 6.25], [9.8, 1.1, 5.65], [9.8, 1.1, 5.65], 54];
+/** The middle of a face. */
+const face = (body: Body) => body.spot('Head').add(body.ahead().multiplyScalar(.08)).add(V(0, .06, 0));
 function together(s: Before, t: number) {
-  const { sebi } = s, near = t < BEATS.side, [x, z, yaw] = s.fallen ? NARROW.him : HIM;
+  const { sebi } = s, near = t < BEATS.side, [x, z, yaw] = s.fallen ? NARROW.him : HIM, places = s.fallen ? near ? NARROW.round : NARROW.side : near ? ROUND : ROUND_SIDE;
+  const way = near ? CAKE[s.fallen ? 1 : 0] : SIDE, along = near ? (t - BEATS.cake) / 4.4 : (t - BEATS.side) / 3.5, eye = V(...way[0]).lerp(V(...way[1]), along);
   s.room('kitchen');
   s.leaf('kitchen', 1);
   s.possess(false);
@@ -431,25 +438,34 @@ function together(s: Before, t: number) {
   const looks = ease(BEATS.cake + .4, BEATS.cake + 1.5, t);
   sebi.turn('Neck', lerp(8, -2, looks)); sebi.turn('Head', lerp(12, -8, looks));
   sebi.face(his(t));
+  // His hands go by below his own face and those of the two beside him, as this camera sees them.
+  unveil(sebi, face(sebi), eye);
+  each(s, (body, i) => {
+    const { sits, stands } = part(s, i);
+    if (sits !== undefined || stands > 1) return;
+    const { clip, t: at } = danceAt(i, t, s.hurt.get(body)?.injury === 'leg');
+    body.place('kitchen', ...places[stands]);
+    body.pose(clip, at);
+    unveil(sebi, face(body), eye);
+  });
   settle(sebi, s);
-  dancing(s, t, s.fallen ? near ? NARROW.round : NARROW.side : near ? ROUND : ROUND_SIDE);
+  dancing(s, t, places);
   party(s, t, false);
   const { cake } = s.party;
   cake.visible = true;
   cake.position.set(10.98, .76, 5.74);
   cake.rotation.y = 90 * RAD;
-  if (near) kitchen(s, (t - BEATS.cake) / 4.4, [[12.5, 1.55, 5.7], [12.25, 1.5, 5.72], [9.8, 1.08, 5.7], [9.8, 1.08, 5.7], 50], [[12.5, 1.65, 6.35], [12.3, 1.6, 6.33], [9.8, 1.12, 5.72], [9.8, 1.12, 5.72], 50]);
-  else drift(s, (t - BEATS.side) / 3.5, [11.9, 1.35, 6.4], [11.75, 1.35, 6.25], [9.8, 1.1, 5.65], [9.8, 1.1, 5.65], 54);
+  drift(s, along, ...way);
 }
 
-/** 5 · The heap on the sofa, from its west end on: the first sits slumped with the head back, each of the others leans on the one before,
+/** 5 · The heap on the sofa, from its west end on: the first sits slumped with the chin on the chest, each of the others leans on the one before,
  *  more and more, and the last lies across. A still pose, set by hand (the only one); they breathe. Degrees: down, to the left, onto the right side
  *  when negative. `hand`: where they lie, in metres of their own space (left, up, ahead). */
 interface Sleeper { x: number; z: number; yaw: number; at: number; hips: P3; spine: P3; chest: P3; neck: P3; head: P3; left?: P3; right?: P3; knees?: readonly [number, number]; /** Lifted a little, so that no foot goes into the floor. */ up?: number; /** Where the left hand points, and the left elbow. */ hand?: P3; elbow?: P3; mouth?: number }
 export const HEAP: Sleeper[] = [
-  { x: 9.27, z: .76, yaw: -16, at: .4, hips: [-6, 0, 0], spine: [-6, 0, 2], chest: [-2, 0, 3], neck: [-8, -6, 4], head: [-12, -8, 6], left: [.07, .68, .36], right: [-.26, .62, .28], knees: [10, -6], elbow: [.34, .72, .2], mouth: .5 },
-  { x: 9.82, z: .72, yaw: -10, at: 1.4, hips: [0, 0, 3], spine: [2, 0, 7], chest: [3, 0, 6], neck: [5, 0, 9], head: [6, 0, 11], left: [.06, .62, .34], right: [-.14, .62, .34] },
-  { x: 10.33, z: .76, yaw: 2, at: 2.2, hips: [0, 0, 5], spine: [4, 0, 10], chest: [4, 0, 9], neck: [4, 0, 10], head: [4, 0, 12], left: [.4, .86, .2], right: [-.22, .66, .32], up: .01, hand: [.9, -.25, .3] },
+  { x: 9.27, z: .76, yaw: -16, at: .4, hips: [-6, 0, 0], spine: [-6, 0, 2], chest: [-2, 0, 3], neck: [16, 0, 3], head: [20, -6, 5], left: [.07, .68, .36], right: [-.26, .62, .28], knees: [10, -6], elbow: [.34, .72, .2], mouth: .5 },
+  { x: 9.82, z: .72, yaw: -10, at: 1.4, hips: [0, 0, 3], spine: [2, 0, 7], chest: [3, 0, 6], neck: [9, 0, 10], head: [11, 3, 12], left: [.06, .62, .34], right: [-.14, .62, .34] },
+  { x: 10.33, z: .76, yaw: 2, at: 2.2, hips: [0, 0, 5], spine: [4, 0, 10], chest: [4, 0, 9], neck: [10, 0, 12], head: [13, -4, 13], left: [.4, .86, .2], right: [-.22, .66, .32], up: .01, hand: [.9, -.25, .3] },
   { x: 10.95, z: .8, yaw: 0, at: 3, hips: [0, 0, 32], spine: [10, 0, 21], chest: [8, 0, 20], neck: [4, 0, 6], head: [0, -20, 4], left: [.1, .5, .45], right: [-.48, .69, .54], knees: [0, 14], up: .03, hand: [.75, -.3, .5] },
 ];
 /** Who lies where: the hat at the end, where nobody's head comes against its brim. */
@@ -458,7 +474,7 @@ const SLEEPERS: readonly Character[] = ['rada', 'alex', 'marica', 'klax'];
 export function asleep(s: Before, t: number, woken: number) {
   const all = SLEEPERS.filter((who) => s.people.has(who));
   all.forEach((who, i) => {
-    const body = s.people.get(who)!, it = HEAP[i], up = ease(woken + i * .22, woken + .8 + i * .22, t), breath = Math.sin((t + i * .9) * 1.6), left = 1 - .3 * up;
+    const body = s.people.get(who)!, it = HEAP[i], up = ease(woken + i * .24, woken + 1.1 + i * .24, t), breath = Math.sin((t + i * .9) * 1.6), left = 1 - .3 * up;
     body.place('living', it.x, it.z, it.yaw);
     body.root.position.y += it.up ?? 0;
     body.pose('SitIdle', it.at);
@@ -470,7 +486,9 @@ export function asleep(s: Before, t: number, woken: number) {
       body.arm(side, body.at(...to), side === 'Left' && it.elbow ? body.at(...it.elbow) : body.at(sign * .6, .5, -.1), 1, side === 'Left' && it.hand ? body.way(...it.hand) : body.way(-sign * .3, -.15, .9), body.way(0, -1, 0));
     }
     if (up > 0) body.look(V(10.09, 1.3, 2.55), up * .8);
-    finish(s, body, up > .5 ? 'surprised' : 'asleep', t, { viseme_D: (it.mouth ?? .08) * (1 - up) });
+    // Their eyes open as the head comes up, not from one picture to the next.
+    const shut = up > .5 ? 1 - ease(.5, 1, up) : 0;
+    finish(s, body, up > .5 ? 'surprised' : 'asleep', t, { viseme_D: (it.mouth ?? .08) * (1 - up), blink_L: shut, blink_R: shut });
   });
 }
 /** He reads it as he comes: in both hands, as the old film has it from the next picture on (shots.ts), in front of him and clear of his legs. */

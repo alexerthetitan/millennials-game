@@ -139,3 +139,27 @@ export function unturn(body: Body) {
   head.quaternion.copy(home[1].clone().slerp(head.quaternion, share));
   neck.updateMatrixWorld(true);
 }
+
+const toFace = new THREE.Vector3(), across = new THREE.Vector3(), upward = new THREE.Vector3(), hand = new THREE.Vector3(), above = new THREE.Vector3(0, 1, 0);
+/** M-159: a hand of `body` that would hide `face` from a camera at `eye` stays below it: the arm is lowered about its shoulder by just as much.
+ *  `radius`: how far the hand's middle keeps from the face's, at the face. */
+export function unveil(body: Body, face: THREE.Vector3, eye: THREE.Vector3, radius = .19) {
+  const turn = new THREE.Quaternion(), world = new THREE.Quaternion();
+  const far = toFace.copy(face).sub(eye).length();
+  toFace.divideScalar(far);
+  across.crossVectors(toFace, above).normalize();
+  upward.crossVectors(across, toFace);
+  for (const side of SIDES) {
+    const bone = body.bone(side + 'UpperArm'), shoulder = body.spot(side + 'UpperArm'), wrist = body.spot(side + 'Hand');
+    hand.copy(wrist).sub(body.spot(side + 'LowerArm')).setLength(.09).add(wrist);
+    const arm = hand.clone().sub(shoulder), from = hand.sub(eye), along = from.dot(toFace), r = radius * along / far, x = from.dot(across) / r, y = from.dot(upward);
+    if (along <= .1 || along >= far || Math.abs(x) >= 1) continue;
+    // Softly in from the sides, not at all for a hand held high over it, nor for one hardly before it.
+    const low = r * (1 - x * x) ** 2, down = Math.max(0, y + low) * (1 - x * x) * (1 - THREE.MathUtils.smoothstep(y, r, 2 * r)) * THREE.MathUtils.smoothstep(far - along, 0, .06);
+    if (down <= 0) continue;
+    turn.setFromAxisAngle(arm.clone().cross(upward).negate().normalize(), Math.min(down / arm.length(), .6));
+    bone.getWorldQuaternion(world).premultiply(turn);
+    bone.quaternion.copy(bone.parent!.getWorldQuaternion(turn).invert().multiply(world));
+    bone.updateMatrixWorld(true);
+  }
+}

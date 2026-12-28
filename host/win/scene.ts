@@ -13,7 +13,7 @@ import { Puppet } from './puppet.ts';
 import { dropScore, playScore } from './score.ts';
 import { pose, type Stage } from './shots.ts';
 import { runFilm, type Reel } from './film.ts';
-import { BEATS, CREDITS_AT, SCARE_AT, sceneSeconds, KNEES_AT, SHOTS, skipTo, spare, WAKE_AT } from './timeline.ts';
+import { BEATS, CREDITS_AT, SCARE_AT, sceneSeconds, SHOTS, skipTo, spare, WAKE_AT, WOKEN_AT } from './timeline.ts';
 import { createTitles } from './titles.ts';
 import type { Playing } from './video.ts';
 
@@ -171,7 +171,7 @@ function beginning({ scene, camera, set }: Screen, { players, before: more, prop
       return now;
     },
     /** `t` in the old film's time. */
-    seated(t: number) { sat = true; asleep(stage, t, KNEES_AT); },
+    seated(t: number) { sat = true; asleep(stage, t, WOKEN_AT); },
     /** The old film's own poses, before their clothes settle: what is in plaster does not bend, a black eye stays shut. */
     mend() {
       for (const [body, { kit }] of hurt) {

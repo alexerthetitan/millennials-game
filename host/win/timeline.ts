@@ -26,6 +26,8 @@ export const SHOTS = { opening: 0, jumping: 2.8, side: 6.3, reading: 8.6, bill: 
 export const LINES_AT = { D1: 8.6, L24: 16.2 } as const;
 /** When he hits the floor: the song stops there. */
 export const KNEES_AT = 14.72;
+/** M-159: his crying wakes them; the last is awake before the next shot. */
+export const WOKEN_AT = 14.1;
 
 /** M-045, seconds after CREDITS_AT. `cut`: to the camera that stays; then the credits' panel comes, scrolls and goes;
  *  `wake`: everybody has left, the music is over, and Adiță's clip starts (wake/data.ts counts from here). `spared`: with
