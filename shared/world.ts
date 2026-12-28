@@ -20,7 +20,7 @@ import { AIR, AMBIENT, BEAM, BEAMS, CAMERA_LIT, dayFog, lampsOn, eyesNight, fill
 import { GLOSS_ON, PERSON, STUDIO_ON } from './characters/person.ts';
 import type { Double } from './sebi/double.ts';
 import { createHouse } from './house.ts';
-import { createKeyLight, HOLD } from './level/keylight.ts';
+import { createKeyLight, GHOST_LIGHT, HOLD } from './level/keylight.ts';
 import { createHeaters } from './heaters.ts';
 import { createProps } from './props.ts';
 import { createCovers, type Covers } from './covers.ts';
@@ -403,7 +403,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const at = { x: body.x, z: body.z, yaw: it.character === me ? body.yaw : it.yaw }, { reach, area, leaves } = beamOf(at, state.closed);
       // (Hers go out for whoever is in her room, on the cameras too.)
       const level = Math.min(blackout, roomAt(at) === 'living' ? stairs?.parlour.torch ?? 1 : 1) * (stairs?.parlour.dropped(it.character) ?? 1);
-      if (rig) handlamps.follow(it.character, rig, state.moment?.kind === 'chase' ? undefined : { turn: at.yaw - body.yaw, air: ({ x, z }, far, wide) => airOf(body, { x, z, yaw: at.yaw }, state.closed, far, wide), level, busy: !!it.carrying || rig.hammering > 0 || rig.saxing > 0 || hammerOf(state.red) === it.character || puzzle?.kind === 'adverts' && puzzle.aerial.by === it.character });
+      if (rig) handlamps.follow(it.character, rig, state.moment?.kind === 'chase' ? undefined : { turn: at.yaw - body.yaw, air: ({ x, z }, far, wide) => airOf(body, { x, z, yaw: at.yaw }, state.closed, far, wide), level, busy: !!it.carrying || rig.hammering > 0 || rig.saxing > 0 || saxing.holds(rig) || hammerOf(state.red) === it.character || puzzle?.kind === 'adverts' && puzzle.aerial.by === it.character });
       if (security || state.phase !== 'playing' || n === BEAMS || it.character === me) continue;
       BEAM.at.value[n].set(at.x, SHINE.high + heightOn(at, state.stairs, it.character) + onCase(at, state.closed), at.z, SHINE.level * level);
       BEAM.to.value[n].set(-Math.sin(at.yaw) * Math.cos(TORCH_DOWN), -Math.sin(TORCH_DOWN), -Math.cos(at.yaw) * Math.cos(TORCH_DOWN), reach);
@@ -1274,6 +1274,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     fromOutside(eye.x < 0 && outsideOf(last?.moment));
     eyeRoom = roomAt(eye);
     lamp.aim(inRed(eye) ? undefined : eyeRoom, !horror && !!eyeRoom && !darkRooms.includes(eyeRoom));
+    // A ghost sees by the camera's own light, as the wall does (M-078): the room and who is in it, from the same side.
+    if (spectator && WET.value && eyeRoom && !inRed(eye) && darkRooms.includes(eyeRoom)) lamp.watch(feedOf.get(eyeRoom)!, CAMERA.height, GHOST_LIGHT * steadiness(eyeRoom));
     if (last?.moment?.kind === 'door' && eyeRoom === 'sebi') doorLamp();
     // Only what stands in the lit room casts (walls do not stop the key light).
     for (const [character, { group }] of characters) lamp.caster(group, locations.get(character) === eyeRoom || group === self);

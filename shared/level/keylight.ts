@@ -70,6 +70,8 @@ export const TORCHES = { colour: '#fff3e0', intensity: 1.3, angle: 32, penumbra:
  *  furniture: BOUNCE of this level from `back` metres behind the camera and `up` over it (far off: near and far get almost the
  *  same). `torch`: how much of it stays where a player's torch lights the room. */
 export const NIGHT_LIGHT = { level: .8, back: 4, up: 1.5, torch: .7 };
+/** The same on a ghost's page, which looks through those cameras without the wall's night grade: this many times as much. */
+export const GHOST_LIGHT = 1.2;
 
 /** M-119: from the living room's window towards its door. `walls`, `candle`: BOUNCE of this level from there, or from her candle. */
 export const MOON = { colour: '#a9c1ee', intensity: .36, angle: 50, from: [11.7, 2.3, 1.9], to: [8.4, .7, 3.6], walls: .3, candle: .11 } as const;

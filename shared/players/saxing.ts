@@ -333,6 +333,8 @@ export function createSaxing() {
     },
     /** Their body is out of the picture. */
     drop(rig?: PlayerRig) { if (rig && rig === holder) away(); },
+    /** Their hand is on it, also on its way there and back. */
+    holds: (rig: PlayerRig) => rig === holder && (hand > 0 || round > 0),
     away,
     // (The saxophone's shapes are shared with the flat's items.)
     dispose() { away(); band.dispose(); rope.dispose(); leather.dispose(); },

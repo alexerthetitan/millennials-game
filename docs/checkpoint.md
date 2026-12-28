@@ -1,3 +1,6 @@
+# Run (2026-12-28): a ghost's picture · DONE on card/ghost-view, NOT merged
+Branch card/ghost-view (logs/.wt/ghost-view) from local main 6c13d3b2. People there keep their colours, the room has the cameras' night light, the torch sits in the breast pocket when both hands are full. Choices: docs/DECISIONS.md, "A ghost's picture". Pictures: logs/ghost/run.sh. Open: a real phone; speed was not measured.
+
 # Run (2026-12-28): M-176 the shower of Baia 2 is seen from the door · DONE, in local main (28 Dec); Xer's ok
 Branch card/m-176 (logs/.wt/m-176), from local main 6ea0c576.
 - Shower: shared/fx/shower.ts (film in the tray, drops, wet wall, steam by the flat's temperature), wider stream in water.ts, the same in nodes.ts for WebGPU. No new files to load, no sound, Sebi unchanged.

@@ -265,15 +265,32 @@ test('the beam in the air does not come out behind the wall beside the hand', ()
   assert.deepEqual(airOf({ x: 9.5, z: 2.5 }, { x: 9.5, z: 2.5, yaw: 0 }, all, .5, wide), { reach: .5, left: wide, right: wide });
 });
 
-test('M-117: the lens is lit from the front and nothing from behind, where full hands leave no barrel round it', async () => {
+test('M-117: the lens is lit from the front and nothing from behind; with full hands it looks out of the breast pocket, and goes along when they bend', async () => {
   const { createHandlamps } = await import('../shared/players/handlamp.ts'), THREE = await import('three');
-  const root = new THREE.Group(), hand = new THREE.Group();
+  const root = new THREE.Group(), hand = new THREE.Group(), chest = new THREE.Group();
   hand.name = 'RightHand';
   hand.position.set(.2, .9, 0);
-  root.add(hand);
-  const lamps = createHandlamps(['rada']);
-  lamps.follow('rada', { root, height: 1.7 } as never, { turn: 0, air: () => ({ reach: 2, left: .3, right: .3 }), level: 1, busy: true });
+  chest.name = 'UpperChest';
+  chest.position.set(0, .9, 0);
+  root.add(hand, chest);
+  // A box for a body, its front 12 cm ahead; the rest pose looks to +z, the game's people to -z.
+  const cloth = new THREE.Mesh(new THREE.BoxGeometry(.4, .6, .24, 24, 24, 1).translate(0, 1.2, 0)), model = new THREE.Group();
+  model.rotation.y = Math.PI;
+  model.add(cloth);
+  root.add(model);
   root.updateMatrixWorld(true);
+  const rig = { root, height: 1.7, meshes: [cloth], standing: (work: () => unknown) => work(), stands: { chest: chest.matrixWorld.clone().invert().multiply(model.matrixWorld) } };
+  const lamps = createHandlamps(['rada']);
+  const follow = () => { lamps.follow('rada', rig as never, { turn: 0, air: () => ({ reach: 2, left: .3, right: .3 }), level: 1, busy: true }); root.updateMatrixWorld(true); };
+  follow();
+  const upright = lamps.parts[0].position.z;
+  chest.rotation.x = -.6;
+  follow();
+  assert.ok(lamps.parts[0].position.z < upright - .1, 'bent, it is further ahead');
+  chest.rotation.x = 0;
+  follow();
+  const out = -.12 - lamps.parts[0].children[1].getWorldPosition(new THREE.Vector3()).z;
+  assert.ok(out > .005 && out < .04, `the lens is at the cloth: ${out}`);
   const lens = lamps.parts[0].children[1], at = lens.getWorldPosition(new THREE.Vector3());
   const seen = (x: number, z: number) => { const from = at.clone().add(new THREE.Vector3(x, .1, z)); return new THREE.Raycaster(from, at.clone().sub(from).normalize()).intersectObject(lens).length > 0; };
   assert.equal(seen(0, -1), true, 'from the front');

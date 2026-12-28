@@ -2331,3 +2331,9 @@ Xer refused round 1's necks beside Sebi's. Round 1's claim that the meshes and s
 - On joining (28 Dec): by day it was a white glare on a phone's page (`room` .04, now .012, chosen from pictures), and it is not drawn while a filmed scene has the screen (`posed`, shared/world.ts).
 - **Eyes, hair, skin** (`GLOSS`, characters/person.ts and gpu/person.ts): small highlights from the direction of the measured light, acts 1 and 2 only. Off in filmed scenes: Xer approved their light as it is. Act 3 is unchanged.
 - **Left out:** pores, light through ears, a shadow under the lid, cloth by its kind, heat shimmer, drops on the glass, haze on the floor, moving curtains, soft smoke edges.
+
+## A ghost's picture (Xer, 28 Dec: "uite cum e cand sunt fantoma")
+
+- **People on a ghost's page have .09 of self-light, not .35** (`LIFT.ghost`). A laptop has the TV's files, whose maps for it are small and have black lifted: at .35 Marica was grey, flat and cut out, and his jacket's red and white pattern smeared.
+- **The room has the cameras' own night light there too** (M-078's `watch`, `GHOST_LIGHT` times the TV's): room and people stay readable together. This changes M-078's "a ghost sees as before". The phone's light renderer shows little of it.
+- **With both hands full the torch looks out of the breast pocket** and goes along with the chest: its lens hung in the air 20 cm ahead of them, on every page. Also while the saxophone is still on its way back (`saxing.holds`): there the torch jumped into the hand that held it.

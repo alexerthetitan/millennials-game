@@ -14,8 +14,9 @@ import type { SlapPose } from './slapping.ts';
 import { doing, isJump, stride } from './moves.ts';
 
 /** Self-light. The camera wall: a little out of dim rooms in acts 1–2 (like Sebi's), enough to find them in the horror
- *  act; `ghost`: the phone of a ghost, watching through the cameras. */
-export const LIFT = { day: .05, horror: .12, film: .06, scene: .02, ghost: .35, fill: .03 } as const;
+ *  act; `ghost`: the page of a ghost, watching through the cameras: only a little, the light there does the rest. (At .35 a laptop, which has the
+ *  TV's small maps for it, black lifted, showed them grey, flat and blurred.) */
+export const LIFT = { day: .05, horror: .12, film: .06, scene: .02, ghost: .09, fill: .03 } as const;
 /** M-040, acts 1-2: they are lit like the room; on the wall a dark room leaves them this much. */
 export const DARK_LIFT = .012;
 /** What a switched-off room leaves of their colours (Sebi's number). */
