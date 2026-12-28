@@ -41,7 +41,7 @@ export interface Way { word: ChaseWord; to: string; costs?: number }
 /** `next`, `to`: another part's name, or 'away': they got away and the scene is over. */
 export type Part =
   /** Nothing to do. `slow`: slow motion from this tick to that, without a ring (shared/slowmo.ts). */
-  | { do: 'watch'; ticks: number; next: string; slow?: readonly [number, number] }
+  | { do: 'watch'; ticks: number; /** Another length for whoever chose this part before (`Stand.chose`). */ after?: Readonly<Record<string, number>>; next: string; slow?: readonly [number, number] }
   /** Two words, left and right. No answer in time: `silent` (0 left, 1 right). */
   | { do: 'choose'; ticks: number; ways: readonly [Way, Way]; silent: 0 | 1 }
   /** Presses at `marks` ticks into the part; several lists: the next time round another one, never by chance. */

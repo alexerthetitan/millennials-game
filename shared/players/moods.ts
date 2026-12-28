@@ -14,7 +14,7 @@ import { doing } from './moves.ts';
 
 /** `strength` 1 unless it says so. `seconds`: how long, then the next one of its row; without it as long as it goes on. `pace`: how fast the face
  * gets there (per second), instead of its own quick rates. */
-export interface Feeling { mood: Mood; strength?: number; seconds?: number; pace?: number }
+export interface Feeling { mood: Mood; strength?: number; seconds?: number; pace?: number; /** M-130, 0 to 1: how red the face has got. */ flush?: number }
 const TABLE = {
   /** The round is lost. */
   lost: [{ mood: 'sad' }],

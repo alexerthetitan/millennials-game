@@ -368,6 +368,11 @@ export const SOUNDS = {
   } },
   /** M-033: caught from 16 °C on: a heavy, wet thud (tools/scares/sounds.sh). */
   bloodHit: { mix: 'events', file: sfx('bloodHit'), close: { file: horror('bloodHit') }, synth(ctx, out, at) { thump(ctx, out, at, 110, 34, .4, .95); grit(ctx, out, at + .02, .3, 520, .4); } },
+  /** M-130: held in until he was out of the room: each in their own voice, out of a line they have recorded (tools/sound/burnt.py). */
+  'burnt-alex': { mix: 'events', file: sfx('burnt-alex'), synth: silent },
+  'burnt-rada': { mix: 'events', file: sfx('burnt-rada'), synth: silent },
+  'burnt-marica': { mix: 'events', file: sfx('burnt-marica'), synth: silent },
+  'burnt-klax': { mix: 'events', file: sfx('burnt-klax'), synth: silent },
   sebiAu: { mix: 'events', file: sfx('sebiAu'), synth(ctx, out, at) { sweep(ctx, out, at + .06, 260, 170, .4, .3, 'triangle'); } },
   sebiAuHorror: { mix: 'events', file: sfx('sebiAuHorror'), synth(ctx, out, at) { sweep(ctx, out, at + .06, 130, 70, .5, .35, 'sawtooth'); } },
   /** The cockroach spray, and Sebi coughing in it. */

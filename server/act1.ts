@@ -2,11 +2,11 @@
 // shared/chases-act1.ts. The Room asks `next` every tick and plays what it gets.
 import type { ChaseView, Frame, Part } from '../shared/chases.ts';
 import { foldedAt, radiatorAt } from '../shared/act1/blanket.ts';
-import { leaves, LETS_GO, SEAT, seatAt, STARES, TURNS } from '../shared/act1/bill.ts';
+import { CRIES, leaves, LETS_GO, SEAT, seatAt, STARES, TURNS } from '../shared/act1/bill.ts';
 import { ENTERS, FINDS, HIDES, INSIDE, LEAVES, LIGHT, OPENS, PULLS, SHUTS, STORM, SWITCH, TAP } from '../shared/act1/bath.ts';
 import { BENDS, GRASP, LANDED, pair, SWAT, TOSSES, UP } from '../shared/act1/slipper.ts';
-import { ACT1, ACT1_CHASES, type Act1Chase } from '../shared/chases-act1.ts';
-import type { Character } from '../shared/constants.ts';
+import { ACT1, ACT1_CHASES, RESTING, type Act1Chase } from '../shared/chases-act1.ts';
+import { HZ, type Character } from '../shared/constants.ts';
 import { furniture, heaters, landmarks, roomAt, rooms, taps, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { blocked, freeNear, pieceRoom } from '../shared/level/motion.ts';
 import { doorSide, radiatorStand, reachableNear, route } from './navigation.ts';
@@ -33,7 +33,9 @@ export interface Act1World {
 export interface Act1Start { id: Act1Chase; who: Character; stage: Stage }
 
 export class Act1 {
-  readonly done = new Set<Act1Chase>();
+  /** `rests`: those that never begin (a test may want them all). */
+  readonly done: Set<Act1Chase>;
+  constructor(rests: readonly Act1Chase[] = RESTING) { this.done = new Set(rests); }
   private last?: Character;
   private since = new Map<Act1Chase, number>();
 
@@ -114,7 +116,7 @@ const NEAR = 1.25, /** Not nearer to their back than about this with the bill: a
 const REACHED = new Set<RoomId>(heaters.filter((h) => !('reach' in h) && h.room !== 'bath2' && h.room !== 'bath' && h.room !== 'hall').map((h) => h.room));
 /** The lamps are on where it is played, whatever he turned off on his rounds: behind the cut to its picture. */
 const lit = (part: string, ...ids: RoomId[]) => ids.map((id) => ({ part, at: 0, what: 'light' as const, id, on: true }));
-const RUN = PACE.run;
+const RUN = PACE.run, /** As fast as he goes off with the bill: a walk, never a run. */ BRISK = 1.75;
 const caught: Cue = { who: 'sebi', at: 0, to: 'you', short: .8, pace: RUN, look: 'you' };
 const you = (at: number, to?: string, look = 'sebi', pace?: number): Cue => ({ who: 'you', at, to, look, pace });
 const he = (at: number, to?: string, look = 'you', pace?: number, short?: number): Cue => ({ who: 'sebi', at, to, look, pace, short });
@@ -154,8 +156,12 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     const reads = find({ ...all, who: [falls], y: 1.5, of: falls, near: 1.3, far: 2, face: theirs, see: [dot(falls, HEAD, 3), dot(falls, CHEST, 2)] });
     // From the side: nose to nose, and what they sit on, or have covered, under them.
     const side = find({ ...all, who: [theirs, near], y: 1.1, of: between(seat, near, .4), near: 1.3, far: 1.9, apart: [seat, near], not: both, see: [dot(seat, 1.5, 2), dot(near, HEAD + .1, 2), dot(hot, .3, 2), dot(seat, .3)] });
+    // Their face alone, as he goes: beside his way out.
+    const face = { x: seat.x + Math.sin(hot.yaw) * .1, z: seat.z + Math.cos(hot.yaw) * .1 }, holds = find({ ...all, who: [face], y: 1.45, of: face, near: .75, far: 1.05, face: { x: seat.x + Math.sin(hot.yaw), z: seat.z + Math.cos(hot.yaw) }, way: [near, along(near, begins, .7)], see: [dot(face, 1.6, 3), dot(face, 1.2, 2)] });
     // Too much the same: no cut for it when they sit down.
     const turned = Math.abs(Math.atan2(both.x - theirs.x, both.z - theirs.z) - Math.atan2(side.x - theirs.x, side.z - theirs.z)), cut = Math.min(turned, 2 * Math.PI - turned) > .6;
+    // Out of the room before whoever sat on it cries out: from the far end of a big one a little quicker.
+    const brisk = Math.min(BRISK, Math.max(PACE.walk, (length(near, inside) + .5) / ((CRIES - 4) / HZ)));
     return { room, turns: lit('comes', room), marks: { you: theirs, seat, over, door: freeNear(door, shut), far: begins }, sights: { hot, pile: folded, away: seatAt(hot, 3) }, start: { sebi: 'far', you: 'you' }, parts: {
       comes: [you(0, undefined, 'hot'), { ...he(0, small ? 'door' : 'you', 'you', undefined, NEAR), over: until }],
       pick: [you(6)],
@@ -163,7 +169,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       cover: [you(0, undefined, 'pile'), { ...you(TURNS, 'over', 'hot'), ...(far < SEAT.throws ? { back: true as const } : {}) }, { ...he(0, small ? 'door' : 'you', 'you', undefined, NEAR), over: long('bill', 'cover'), least: STOPS }],
       sit: [{ ...you(0, 'seat', 'away'), back: true }, { ...he(0, small ? 'door' : 'you', 'you', undefined, NEAR), over: long('bill', 'sit'), least: STOPS }],
       // A step nearer, his nose in the air, and off.
-      sniffs: [you(0), { ...he(0, small ? 'door' : 'you', 'you', undefined, 1.25), over: 22, least: STOPS }, { ...he(leaves({ closer: 0 }), 'far', 'far'), late: STARES }],
+      sniffs: [you(0), { ...he(0, small ? 'door' : 'you', 'you', undefined, 1.25), over: 22, least: STOPS }, { ...he(leaves({ closer: 0 }), 'far', 'far', brisk), late: STARES }],
       caught: [caught],
     }, takes: {
       comes: [shot('both', both, { to: nearer(both, .25), ticks: long('bill', 'comes') + long('bill', 'pick') })],
@@ -172,6 +178,8 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       // Not before he is near enough for it.
       ...(cut ? { sit: [shot('side', side, { at: 50, to: nearer(side, .15), ticks: long('bill', 'sit') })] } : {}),
       sniffs: [shot('side', side, { to: nearer(side, .15), ticks: long('bill', 'sniffs') })],
+      // He is on his way out: how red they are. And back for the leap.
+      'sniffs:sit': [shot('side', side, { to: nearer(side, .15), ticks: long('bill', 'sniffs') }), shot('holds', holds, { at: leaves({ closer: 0 }) + 14, late: STARES, to: nearer(holds, .1), ticks: CRIES - 16 }), shot('leap', nearer(side, .15), { at: leaves({ closer: 0 }) + CRIES - 3, late: STARES })],
     } };
   },
   slipper(room, _at, closed) {
@@ -285,7 +293,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
 
 /** What he says, at which tick of a part: lines he has recorded. */
 const LINES: Record<Act1Chase, Record<string, { at: number; ids: readonly string[] }>> = {
-  bill: { comes: { at: 6, ids: ['R3', 'P1', 'L06'] }, sniffs: { at: 4, ids: ['R5', 'P1'] } },
+  bill: { comes: { at: 6, ids: ['R3', 'L06'] }, sniffs: { at: 4, ids: ['P1', 'P2'] } },
   slipper: { aims: { at: 2, ids: ['C1', 'C5', 'N6'] }, over: { at: 6, ids: ['U2', 'C4'] }, thud: { at: 6, ids: ['U2', 'C2'] } },
   bath: { handle: { at: 20, ids: ['W01', 'D3'] }, dark: { at: INSIDE + 2, ids: ['D2'] }, found: { at: PULLS + 4, ids: ['C6', 'C1'] }, goes: { at: 6, ids: ['D2'] }, caught: { at: OPENS + 3, ids: ['C6', 'C1'] } },
 };

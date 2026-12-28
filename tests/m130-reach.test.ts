@@ -35,7 +35,7 @@ test('the slipper: thrown inside the kitchen and from its door, hand and slipper
   useLayout(readLayout());
   try {
     const world: Act1World = { now: ACT1.bill, act: 1, temperature: ACT1.slipper, living: 2, open: [], water: [], closed: [], barred: [], used: [], players: [{ who: 'alex', at: landmarks.patrol.kitchen }] };
-    const { marks } = new Act1().next(world)!.stage, hand = pathOf(sebi, moves, 'Toss', .3, 1.4, [['RightHand', 0]]);
+    const { marks } = new Act1([]).next(world)!.stage, hand = pathOf(sebi, moves, 'Toss', .3, 1.4, [['RightHand', 0]]);
     // As far again as the slipper is long, away from his shoulder.
     const path = hand.flatMap(({ left, ahead }) => { const far = Math.hypot(left, ahead) || 1; return [[left, ahead], [left * (1 + SLIPPER / far), ahead * (1 + SLIPPER / far)]] as [number, number][]; });
     for (const [from, to] of [['nearer', 'slips'], ['back', 'duck'], ['sill', 'flees']] as const) {

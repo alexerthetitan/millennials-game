@@ -1,5 +1,6 @@
 // M-130: the chases of act 1, the comedy: he is angry like a flatmate, and nobody dies. Data only: scripts and danger; where they stand
 // and walk is in server/act1.ts, when each one begins too.
+import { SITS_ON } from './act1/bill.ts';
 import { ARIA, HUSH, LEAVES, STORM } from './act1/bath.ts';
 import { GIVES, GRASP, LANDS, PICKS, REACH } from './act1/slipper.ts';
 import type { ChaseScript, Danger } from './chases.ts';
@@ -17,6 +18,10 @@ export const ACT1_DANGER: Record<Act1Chase, Danger> = { bill: { ...COMIC }, slip
 /** When: the bill not in the first seconds of a round, the other two from this temperature on, until 16 °C; and how long one waits for somebody else when the same player had the last one. */
 export const ACT1 = { bill: 45 * HZ, slipper: 4, bath: 7, /** The first knock (M-118) lets the slipper go first until then, °C. */ knock: 12, /** Metres from the door of the kitchen or a bathroom, in the hall. */ near: 2, turnTicks: 60 * HZ, /** After an ordinary catch. */ breath: 20 * HZ } as const;
 
+/** These do not begin in the game for now. The slipper: Xer finds it odd (2026-12-28) and a new one is being made; all of it is still here (shared/act1/slipper.ts,
+ *  shared/players/slippers.ts, `slipper` in server/act1.ts and below). Out of this list, and it is back. */
+export const RESTING: readonly Act1Chase[] = ['slipper'];
+
 /** Until it lies on the floor. */
 const LANDED_ON = REACH + LANDS + 1;
 
@@ -29,7 +34,8 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     cover: { do: 'press', ticks: 114, word: 'cover', marks: [[48, 86], [52, 90], [46, 82]], next: 'sniffs', lands: 14, slow: true, film: true },
     // Hot: let go and they jump up.
     sit: { do: 'hold', ticks: 90, word: 'hold', from: 10, next: 'sniffs', slow: true, film: true },
-    sniffs: { do: 'watch', ticks: 67, next: 'away' },
+    // (On the hot radiator they hold it in until he is out of the room, and only then cry out.)
+    sniffs: { do: 'watch', ticks: 67, after: { sit: SITS_ON }, next: 'away' },
     // (Over as he reaches them.)
     caught: { do: 'watch', ticks: 17, next: 'away' },
   } },

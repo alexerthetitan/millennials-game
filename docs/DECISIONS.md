@@ -1904,3 +1904,13 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 ## M-177: the first picture after a cut (2026-12-28)
 - A player whom no camera drew in the last frame keeps still for one more (shared/players/actor.ts, for speed). On the wall most small pictures are not drawn every frame, so the first picture of a scene could show the pose of before. It was no late clip. Now whoever draws says so before the update: `world.cut()`, called by host/monitor.ts whenever its shot changes, and by client/play.ts for film shots and a ghost's cameras. It costs one update of each player in that frame. Sebi is posed every frame and never had this.
 - Softer turning of Alex's head after his close-up at the washing machine: taken out again, on branch card/m-177-head until it has been seen on film.
+
+## M-130 (2026-12-28): Xer's answers to films 27, 20 and 28
+- **The sweater line (R5) is out of the bill**; his own older lines stand in its place (P1, P2 as he leaves). It still plays where he puts a sweater on somebody.
+- **SIT: the pain is held in, and comes out once he is gone.** The face reddens slowly while they sit (`reddens`, shared/act1/bill.ts; the tint is on the face's material only,
+  shared/players/rig.ts), a close-up shows it as he walks off, and only when he is out of the room do they leap up, hands on the burnt behind, and cry "auuu". SIT is
+  3 s longer than the blanket for it (`after`, shared/chases.ts). In Sebi's own big room he walks a little quicker (1.75 m/s at most), or he would still be there.
+- **The cry costs nothing**: it is drawn out of recordings we have (tools/sound/burnt.py; Rada's from the end of "Bombaaa!"), all four falling and below 300 Hz.
+- **The slipper rests** (`RESTING`, shared/chases-act1.ts) until its new film is there: it never begins, and act 2's first knock does not wait for it. Take it out of
+  the list and it is back. Its code stays: shared/act1/slipper.ts, shared/players/slippers.ts, `slipper` in server/act1.ts and shared/chases-act1.ts.
+- The bathroom stays as it is (Xer: "we keep it").

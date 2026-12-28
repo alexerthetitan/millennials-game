@@ -156,7 +156,7 @@ export class Chase {
       return false;
     }
     // (Pressed early, the picture is at full speed sooner, and the throw comes later in the film.)
-    if (t < it.ticks || this.marks.some((mark) => mark.hit === undefined || late && air(mark))) return false;
+    if (t < (it.do === 'watch' && it.after?.[this.stand?.chose ?? ''] || it.ticks) || this.marks.some((mark) => mark.hit === undefined || late && air(mark))) return false;
     return last || this.go(it.do === 'press' && it.missed && this.marks.some((mark) => !mark.hit) ? it.missed : it.next, now);
   }
   private go(to: string, now: number) {

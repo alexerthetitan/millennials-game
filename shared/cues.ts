@@ -9,6 +9,7 @@ import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomA
 import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
 import { fists, LIGHT, OPENS, sung } from './act1/bath.ts';
+import { jumps } from './act1/bill.ts';
 import { heard, throws } from './act1/slipper.ts';
 import { DOOR, DOOR_ID } from './door.ts';
 import { ANVIL, FINALE } from './finale.ts';
@@ -278,6 +279,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
       // Let go in the dark: a breath, and he has heard it.
       if ((it.part === 'dark' || it.part === 'found') && prior?.part === 'dark' && it.closer > prior.closer) add('gasp', .5, spot);
     }
+    // Sat on the hot radiator until he was gone.
+    if (it.id === 'bill' && !it.waits && it.part === 'sniffs' && it.stand?.chose === 'sit' && seen >= jumps(it) && seenBefore >= 0 && seenBefore < jumps(it)) add(`burnt-${it.who}`, 1, spot);
     // M-130: the slipper lands; every step closer is a bang on the bathroom door.
     const falls = it.id === 'slipper' && !it.waits ? heard(it2) : undefined;
     if (falls !== undefined && seen >= falls && seenBefore < falls) add('dropThud', 1, spot);
