@@ -2,14 +2,14 @@
 // goes in, and what happens to whoever is caught (caughtInRed).
 import { CHARACTERS, HZ, REDROOM, type Character } from '../shared/constants.ts';
 import { hideHammer, type NookId } from '../shared/level/red.ts';
-import { BED, FILM, stageAt, WAKES, type RedVisit } from '../shared/possessed.ts';
+import { BED, FILM, slidTo, stageAt, WAKES, type RedVisit } from '../shared/possessed.ts';
 
 export class Bed {
   hits = 0;
   hammer = false;
   readonly place: NookId;
-  /** Anybody but the one who goes in. */
-  readonly who: Character;
+  /** M-182: Sebi; M-117's friend: anybody but the one who goes in. */
+  readonly who: Character | 'sebi';
   private readonly searched: NookId[] = [];
   private knocks = 0;
   private ticks = 0;
@@ -23,7 +23,7 @@ export class Bed {
   constructor(visitor: Character, last?: NookId, random: () => number = Math.random, wakes: boolean = WAKES) {
     this.wakes = wakes;
     const others = CHARACTERS.filter((c) => c !== visitor);
-    this.who = others[Math.floor(random() * others.length)];
+    this.who = wakes ? others[Math.floor(random() * others.length)] : 'sebi';
     this.place = hideHammer(last, random);
   }
 
@@ -33,6 +33,7 @@ export class Bed {
   search(id: NookId) {
     if (this.hammer || this.searched.includes(id)) return false;
     this.searched.push(id);
+    if (!this.wakes) this.roused += BED.search * HZ;
     return this.hammer = id === this.place;
   }
 
@@ -56,8 +57,8 @@ export class Bed {
     this.ticks++;
     // The blow lands a moment after the press, with the arm.
     if (this.hammer && this.swing !== undefined && this.ticks === this.swing + REDROOM.landTicks) { this.hits++; this.roused += BED.blow * HZ; }
-    if (!this.wakes) return false;
     const awake = (this.ticks + this.roused) / HZ;
+    if (!this.wakes) { this.t += Math.min(1.5 / HZ, Math.max(0, slidTo(awake) - this.t)); return false; }
     if (!this.rise && (this.broken || awake >= BED.patience)) this.rise = { t: this.t >= FILM.seated ? Math.max(this.t, FILM.lean) : this.t, tick: this.ticks };
     if (this.rise) {
       const share = (this.ticks - this.rise.tick) / BED.riseTicks;

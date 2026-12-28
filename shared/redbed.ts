@@ -49,15 +49,21 @@ const HANDS = { off: 18, down: 18.9 } as const;
 /** Behind the server's clock by this rate (per second): its steps are smoothed away. */
 const FOLLOW = 5;
 
+/** What lies there: a player's own model, or (M-182) one more Sebi. */
+export type Lying = Pick<PlayerRig, 'root' | 'light' | 'dispose'> & Partial<Pick<PlayerRig, 'paint'>>;
+type Who = BedView['who'];
+/** Whose film he plays: his bones are named and stand like theirs. */
+const AS_HIM: Character = 'rada';
+
 /** `phone`: lit by the torch alone; else the camera wall, which lifts it out of the dark a little. */
 export function createRedBed(phone: boolean) {
   const group = new THREE.Group();
   group.name = 'red-bed';
   let film: RedFilm | undefined, asked = false, disposed = false;
-  let load: ((who: Character) => Promise<PlayerRig>) | undefined, texture: ((it: THREE.Texture) => void) | undefined;
+  let load: ((who: Who) => Promise<Lying>) | undefined, texture: ((it: THREE.Texture) => void) | undefined;
   /** The body that lies there, and the one on its way. */
-  let body: { who: Character; rig: PlayerRig; frame: THREE.Object3D; bones: Record<string, THREE.Object3D>; settle: () => void; look: ReturnType<typeof createLook>; curl: (much: number) => void; trousers: [number[], number][]; later: THREE.Texture[] } | undefined;
-  let coming: Character | undefined, again = 0, tries = 0;
+  let body: { who: Who; rig: Lying; frame: THREE.Object3D; bones: Record<string, THREE.Object3D>; settle: () => void; look: ReturnType<typeof createLook>; curl: (much: number) => void; trousers: [number[], number][]; later: THREE.Texture[] } | undefined;
+  let coming: Who | undefined, again = 0, tries = 0;
   const cloth = prop({ color: CLOTH, vertexColors: true, side: THREE.DoubleSide }, phone), eyes = prop({ color: phone ? WHITE : '#ffffff' }, phone);
   let sheet: THREE.Mesh<THREE.BufferGeometry, THREE.Material> | undefined, still = new Float32Array(0);
   let shown = 0, drawn = -1, last = 0;
@@ -98,7 +104,7 @@ export function createRedBed(phone: boolean) {
     sheet.userData.noCast = true;
     group.add(sheet);
   }
-  async function dressed(who: Character) {
+  async function dressed(who: Who) {
     if (!load || coming === who || body?.who === who || performance.now() < again) return;
     coming = who;
     try {
@@ -111,7 +117,7 @@ export function createRedBed(phone: boolean) {
       frame.updateMatrixWorld(true);
       const settle = createDriver(frame);
       rig.light.at('sebi', 3.5, 1.5, true, 9);
-      rig.paint(1, phone ? .02 : .07, PALE);
+      rig.paint?.(1, phone ? .02 : .07, PALE);
       frame.traverse((o) => {
         if ((o as THREE.Bone).isBone) bones[o.name] = o;
         const mesh = o as THREE.Mesh;
@@ -120,6 +126,8 @@ export function createRedBed(phone: boolean) {
         mesh.userData.noCast = true;
         for (const [name, i] of Object.entries(mesh.morphTargetDictionary ?? {})) if (name.startsWith('hip_')) trousers.push([mesh.morphTargetInfluences!, i]);
         const material = [mesh.material].flat()[0] as THREE.MeshStandardMaterial;
+        // (His own eyes, and his pictures are up since the flip.)
+        if (who === 'sebi') return;
         if (/Eye/.test(material.name)) mesh.material = eyes;
         else for (const map of [material.map, material.normalMap, material.roughnessMap]) if (map && !later.includes(map)) later.push(map);
       });
@@ -134,7 +142,7 @@ export function createRedBed(phone: boolean) {
 
   function pose(t: number, share: number, dt: number) {
     if (!film || !body) return;
-    const { bones: names, fps, frames, who } = film, k = who.indexOf(body.who), at = Math.max(0, Math.min(frames - 1.001, t * fps)), a = Math.floor(at), w = at - a;
+    const { bones: names, fps, frames, who } = film, k = who.indexOf(body.who === 'sebi' ? AS_HIM : body.who), at = Math.max(0, Math.min(frames - 1.001, t * fps)), a = Math.floor(at), w = at - a;
     const turns = film.turns[k], hips = film.hips[k], stride = names.length * 4;
     names.forEach((name, i) => {
       const bone = body!.bones[name], o = a * stride + i * 4;
@@ -191,7 +199,7 @@ export function createRedBed(phone: boolean) {
   return {
     group,
     /** Its own copy of a player's model: somebody of the same looks may stand in the room. */
-    use(loader: (who: Character) => Promise<PlayerRig>, upload: (it: THREE.Texture) => void) { load = loader; texture = upload; },
+    use(loader: (who: Who) => Promise<Lying>, upload: (it: THREE.Texture) => void) { load = loader; texture = upload; },
     fetch: fetchAll,
     /** `wanted`: this screen sees the room. `eye`, `visitor`: the camera, and the eyes of who is in there, in the red room's own place
      *  less RED.dx. */

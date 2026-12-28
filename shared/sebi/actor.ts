@@ -177,7 +177,9 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       carrying = carry && !up;
       has = slap ? undefined : inHands(sebi, speed);
       const dazed = state.items?.dazed, zapped = dazed?.by !== 'oil' && !!dazed && state.tick < dazed.until;
-      rig.light.at(roomAt(sebi), sebi.x, sebi.z, dark, speed > 9 ? 0 : dt);
+      // M-182: the one in the red room's bed wears the same materials: they take the light of where he lies.
+      if (state.red?.bed?.who === 'sebi') rig.light.at('sebi', 3.5, 1.5, true, 9);
+      else rig.light.at(roomAt(sebi), sebi.x, sebi.z, dark, speed > 9 ? 0 : dt);
       const player = up || sebi.away || state.moment?.kind === 'chase' && state.moment.id === 'burst' ? undefined : followed(state, follows);
       follows = player?.character;
       if (player) target.set(player.x, FOLLOW.head, player.z);

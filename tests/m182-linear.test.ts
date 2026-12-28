@@ -11,7 +11,6 @@ import { readLayout } from '../server/layout.ts';
 import { Room } from '../server/room.ts';
 
 useLayout(readLayout('public/levels/apartment-layout.json'));
-/* eslint-disable @typescript-eslint/no-explicit-any */
 function flat(skip: string[]) {
   const room = new Room('LINE') as any;
   ['alex', 'rada'].forEach((c, i) => { room.join('p' + i, 'LINE'); room.pick('p' + i, c); });
