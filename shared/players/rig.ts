@@ -450,6 +450,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       if (look.feeling !== feeling) { feeling = look.feeling; face.setMood(feeling?.mood ?? 'neutral', feeling?.strength, 0, feeling?.pace); }
       face.setViseme(mouth ?? slap?.mouth ?? null);
       face.update(dt);
+      if (slap?.face) face.wear(slap.face);
       // M-066: last, what the hands hold. A gesture a step has ended holds nothing; a slap has its own open palm, and what it
       // makes them drop is gone from the fingers too.
       fingers.lay(dt, busy ? busy.work!.holds : slap && (slap.whole || !doing.carry) || doing.act && !act ? {} : doing.holds);

@@ -316,7 +316,8 @@ connect((socket) => {
       recorder.observe(state);
       if (receive && state.again !== tries) receive.begin(state, adita);
       tries = state.again;
-      if (!filming) music.start(state.act);
+      // M-171: her flat has its own song.
+      if (!filming) { if (bunica.scored) music.stop(); else music.start(state.act); }
       if (!receive) {
         if (Date.now() < resumeAt || editing) return;
         const lost = () => {

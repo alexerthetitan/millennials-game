@@ -6,6 +6,7 @@
 // Gameplay never reads this file: colliders, doors, hide spots and USE targets stay in apartment.ts.
 import * as THREE from 'three';
 import { closeCorners } from './corners.ts';
+import { loadFx, type Fx } from '../fx/textures.ts';
 import type { WebGPURenderer } from 'three/webgpu';
 import {
   aimProbes, boxProject, PHONE_PROBE_TOOLS, phoneReflect, mirrorBox, probeBox, renderProbes, type ProbeBox, type ProbeState, type ProbeTools, type Probes,
@@ -42,6 +43,7 @@ export type ThreeRenderer = THREE.WebGLRenderer | WebGPURenderer;
  *  so this file never imports three/webgpu (the phones load it too). The node materials keep MeshStandardMaterial's
  *  property names (color, lightMap, emissiveIntensity, envMapIntensity...), which is all this file touches. */
 export interface TvKit {
+  fx?: Fx['material'];
   /** Baked surface: lightmap for diffuse light, reflections from its room's probe only (box-projected). */
   /** `light`: the room's lightmap curve (look.ts), read every render. */
   /** `door`: a door's jamb, which the bake left black behind the shut leaf. */
@@ -95,6 +97,7 @@ export interface Sources {
 }
 
 export interface ApartmentModel {
+  fx?: Fx;
   root: THREE.Group;
   /** Door leaves by door id (shown while the door is closed). */
   leaves: Map<string, THREE.Object3D>;
@@ -951,7 +954,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   }));
   ktx2.dispose();
   // M-040: the view outside; without it the windows show the plain sky.
-  const [picture, night] = await Promise.all([loadView(), loadView(NIGHT_PICTURE)]);
+  const [picture, night, fx] = await Promise.all([loadView(), loadView(NIGHT_PICTURE), loadFx(profile, kit?.fx, (room) => probes?.get(room)?.on)]);
 
   const root = gltf.scene;
   root.updateMatrixWorld(true);
@@ -1550,6 +1553,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
 
   function dispose() {
     grain?.dispose();
+    fx?.dispose();
     probes?.dispose();
     picture?.dispose();
     night?.dispose();
@@ -1584,6 +1588,6 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (sheets) sheets.visible = on;
     return !!sheets && (!dark || !!night);
   }
-  return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, chairs, jumpers, dresser, mirrors, lightmaps: [...textures.values()], setDark, showView, views: [picture, night].filter((t) => !!t), useProbes, paintDoor,
+  return { fx, root, leaves, shapes, byRoom: nodesByRoom, thermostat, chairs, jumpers, dresser, mirrors, lightmaps: [...textures.values()], setDark, showView, views: [picture, night].filter((t) => !!t), useProbes, paintDoor,
     dispose, movables: editable ? movables : [], openParts, skins, surfaces, coat, relight };
 }

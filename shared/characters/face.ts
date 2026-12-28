@@ -112,6 +112,10 @@ export function createFace(model: THREE.Object3D, seed: number) {
       }
       still = false;
     },
+    /** M-174: over the mood, for this frame: an acted face (acted.ts), all of it. The next update() is the mood's again. */
+    wear(shapes: Readonly<Record<string, number>>) {
+      for (const [name, at] of slots) for (const [influences, i] of at) influences[i] = shapes[name] ?? 0;
+    },
     /** The same by a scene's own clock, in seconds: held, it stands still; after a jump the mood is there at once. */
     at(t: number) {
       const dt = clock === undefined ? -1 : t - clock;

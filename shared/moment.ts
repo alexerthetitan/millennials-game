@@ -165,7 +165,7 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
   if (wall && state.red?.bed && (state.red.bed.t >= SITS || state.red.bed.up)) return possessed(state.red.bed);
   if (wall && blackOut(state.red, tick)) return { ...possessed({ who: 'klax', t: FILM.up, up: true }), key: 'red:black' };
   // M-129: the washing machine and the cockroaches, on the TV only: the game goes on for everybody else, so once Sebi is after somebody the cameras are back.
-  if (wall && state.vermin?.film && !hunting(state.sebi)) return filmShot((tick - state.vermin.film.since) / HZ, state.calm);
+  if (wall && state.vermin?.film && !hunting(state.sebi)) return filmShot((tick - state.vermin.film.since) / HZ, state.calm, state.vermin.film.who);
   const brush = state.vermin?.brush, on = wall && brush && !hunting(state.sebi) ? state.players?.find((p) => p.character === brush.who) : undefined;
   if (on) return brushShot(on);
   return undefined;
