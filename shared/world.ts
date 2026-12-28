@@ -185,6 +185,8 @@ function webglMirror(shape: THREE.BufferGeometry, size: number, reflect: (draw: 
   return { glass, target, free: () => glass.dispose() };
 }
 
+/** M-191: what he does while he pays nobody any mind. */
+const WALKS_BY: ReadonlySet<string> = new Set(['Routine', 'Carry', 'Relocate', 'GoToThermostat', 'Leave']);
 /** M-115a: how high they jump (metres), and for how long (seconds). */
 const JUMP = { bowls: .03, plates: .014, for: .16 };
 
@@ -901,7 +903,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // (M-130: in the bathroom's open door the hall's light is on him.)
       const dark = state.dark.includes(npcRoom!) && !(leak(state, npcRoom) && !state.closed.includes('bath'));
       const near = npcRoom ? nearLamp(sebi, up ? WALL_HEIGHT - .45 : 1.6, npcRoom, dark) : 1;
-      sebiModel?.update(state, dark, roundNow(), near, smack?.sebi, filmed, wrestle?.dropped, security && outsideOf(state.moment) ? .45 : undefined);
+      const self = me && state.players.find((p) => p.character === me);
+      sebiModel?.update(state, dark, roundNow(), near, smack?.sebi, filmed, wrestle?.dropped, security && outsideOf(state.moment) ? .45 : undefined,
+        // M-191: on his errands he walks past, and through, whoever stands in the hall: not seen from the inside either. Never while he hunts, holds or looks for them.
+        state.act < 3 && WALKS_BY.has(sebi.state) && self && eyePose && !security && !spectator && !shot && !state.moment && !self.ghost && !self.held && !self.hidden ? seenFrom({ x: eyePose.x, y: 0, z: eyePose.z }, { x: npc.group.position.x, y: 0, z: npc.group.position.z }) : 1);
       // The thermostat he carries sits in the model's hands (the red room's code puts it in front of the capsule).
       if (sebiModel?.carrying && red?.thermostat.visible && sebiModel.holdPoint(held)) {
         red.thermostat.position.set(held.x, held.y, held.z);
