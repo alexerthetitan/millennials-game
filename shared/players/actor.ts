@@ -31,6 +31,8 @@ export interface PlayerSight {
   glow: number;
   /** M-128, a film picture: in the dark at least so much of it, for all of them alike. */
   fill?: number;
+  /** M-128: where the film's camera stands: in acts 1-2 the fill comes from beside it (characters/light.ts FILM_FILL). */
+  lens?: { x: number; z: number };
   grey?: THREE.Color;
   slap?: SlapPose;
   feeling?: Feeling;
@@ -51,7 +53,7 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
   }, () => gone, waits);
 
   let last: { x: number; z: number; yaw: number; at: number } | undefined;
-  let vx = 0, vz = 0, turn = 0, back = false, since = 0, fresh = true, jumped = true, posed = 0, held = 0;
+  let vx = 0, vz = 0, turn = 0, back = false, since = 0, fresh = true, jumped = true, posed = 0, held = 0, whole = false;
   return {
     loaded,
     get rig() { return rig; },
@@ -83,9 +85,12 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       // (Not one frame, but a while: a screen that is drawn every second frame still sees them turn.)
       // This frame may be drawn, though: in the pose they have, so facing as they did when they got it.
       if (held) rig.root.rotation.y = held = 0;
-      if (!rig.drawn && !fresh) {
-        if (since > .3) jumped = true;
-        else if (!rig.hammering && !sight.slap?.whole) rig.root.rotation.y = held = Math.atan2(Math.sin(posed - at.yaw), Math.cos(posed - at.yaw));
+      // (Not in a pose of the whole body: the picture may cut to them in this very frame, and there they are held, not standing about; nor when it has just ended, or they would be left in it.)
+      const taken = whole;
+      whole = !!sight.slap?.whole;
+      if (!rig.drawn && !fresh && since > .3) jumped = true;
+      if (!rig.drawn && !fresh && !whole && !taken) {
+        if (since <= .3 && !rig.hammering) rig.root.rotation.y = held = Math.atan2(Math.sin(posed - at.yaw), Math.cos(posed - at.yaw));
         return;
       }
       posed = at.yaw;
@@ -103,11 +108,13 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       rig.update(step, { speed, turn, back, hips, jumped, doing: doing(player, state), slap: sight.slap, feeling: sight.feeling }, now);
       jumped = false;
       // Its shadow slides along (a flat disc in the group).
+      if (shadow) shadow.visible = !sight.slap?.aloft;
       const { slap } = sight, c = Math.cos(at.yaw), s = Math.sin(at.yaw);
       if (shadow && (slap?.whole || rig.hammering)) shadowUnder(shadow, body ??= rig.root.getObjectByName('Hips'), slap?.floor);
       else if (shadow) { shadow.position.x = slap ? slap.x * c - slap.z * s : 0; shadow.position.z = slap ? slap.x * s + slap.z * c : 0; }
-      rig.light.at(roomAt(at), at.x, at.z, sight.dark, step);
-      if (TONE.value) rig.paint(1, sight.glow && sight.dark ? DARK_LIFT : 0, sight.grey, ...sight.fill ? [sight.fill] : []);
+      rig.light.at(roomAt(at), at.x, at.z, sight.dark, step, TONE.value ? sight.lens : undefined, at.yaw);
+      // (Not in a film picture: the wall's map for it has black lifted, and black cloth went grey.)
+      if (TONE.value) rig.paint(1, sight.glow && sight.dark && !sight.lens ? DARK_LIFT : 0, sight.grey);
       // (Here bodies are not lit by the measured light of the spot: the room's switch decides.)
       else rig.paint((sight.dark ? DARK : 1) * sight.near, sight.dark && sight.fill ? Math.max(sight.glow, sight.fill) : sight.glow, sight.grey);
     },

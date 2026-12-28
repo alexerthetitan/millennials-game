@@ -23,6 +23,14 @@ export const STAIRS_FILES: Record<Catcher, string> = {
   marica: new URL('../act4/moves/marica.glb', import.meta.url).href,
   klax: new URL('../act4/moves/klax.glb', import.meta.url).href,
 };
+/** M-165: chase 12's (tools/moves/ankle). */
+export const ANKLE_FILES: Partial<Record<Catcher, string>> = {
+  sebi: new URL('../act5/moves/sebi.glb', import.meta.url).href,
+  alex: new URL('../act5/moves/alex.glb', import.meta.url).href,
+  rada: new URL('../act5/moves/rada.glb', import.meta.url).href,
+  marica: new URL('../act5/moves/marica.glb', import.meta.url).href,
+  klax: new URL('../act5/moves/klax.glb', import.meta.url).href,
+};
 
 /** One clip as it is read: each bone's turn (and the hips' place) at a time. */
 export interface SlapTrack { bone: string; what: 'quaternion' | 'position'; at: (t: number) => ArrayLike<number> }
@@ -73,15 +81,38 @@ export const earClip = (who: Character) => `Ear_${who[0].toUpperCase()}${who.sli
 /** M-131: the race (shared/act2/racing.ts, tools/moves/race.mjs); the red door (shared/act2/bodies.ts, tools/moves/door.mjs). */
 export const RACE = { push: 'RacePush', dive: 'RaceDive', grope: 'RaceGrope' } as const;
 export const DOOR = { look: 'DoorLook', dive: 'DoorDive', hush: 'DoorHush', bend: 'DoorBend', grab: 'DoorGrab' } as const;
+/** M-164: out of the balcony's window (shared/balcony/bodies.ts, tools/moves/balcony.mjs). */
+export const BALCONY_CLIPS = { climb: 'BalconyClimb', over: 'BalconyOver', hang: 'BalconyHang' } as const;
 /** M-115a: his hammer, how he goes over the chair and gets up again; theirs: the push, the hand on the thermostat, the steps back. */
 export const SMASH_CLIP = 'Smash', STAGGER_CLIP = 'Stagger', FALL_CLIP = 'Topple', RISE_CLIP = 'GetUpBack', SHOVE_CLIP = 'Shove', REACH_CLIP = 'Reach', STUMBLE_CLIP = 'Stumble';
-export const MORE = /^(Pull|Door|Race|Scratch$|SlipFall(GetUp|Back)$|GetUpBack$|Dance|Ear|Smash$|Shove$|Reach$|Stumble$|Stagger$|Topple$|Scared$|Washer(Open|Search|Back)$|Brush(End)?$)/;
+/** M-128: they sit back into it and tear their arm loose; and quick steps backwards. */
+export const PULLER_CLIP = 'Tug', REEL_CLIP = 'Reel';
+export const MORE = /^(Pull|Balcony|Door|Race|Scratch$|SlipFall(GetUp|Back)$|GetUpBack$|Dance|Ear|Smash$|Shove$|Reach$|Stumble$|Stagger$|Topple$|Tug$|Reel$|Scared$|Washer(Open|Search|Back)$|Brush(End)?$)/;
+/** M-145: onto his shoulder and off (shared/players/carrying.ts; tools/moves/shoulder), his for each of them and theirs. */
+export const SHOULDER_UP = 'ShoulderUp', SHOULDER_WALK = 'ShoulderWalk', shoulderClip = (name: string, who: Character) => `${name}_${who}`;
+export const CARRY_FILES: Record<Catcher, string> = {
+  sebi: new URL('./carry/sebi.glb', import.meta.url).href,
+  alex: new URL('./carry/alex.glb', import.meta.url).href,
+  rada: new URL('./carry/rada.glb', import.meta.url).href,
+  marica: new URL('./carry/marica.glb', import.meta.url).href,
+  klax: new URL('./carry/klax.glb', import.meta.url).href,
+};
 const catches = async (who: Catcher): Promise<SlapClips> => {
-  const [slap, moves] = await Promise.all([fetchClips(CATCH_FILES[who]), moveClips(who)]);
+  const [slap, moves, carry] = await Promise.all([fetchClips(CATCH_FILES[who]), moveClips(who), fetchClips(CARRY_FILES[who]).catch(() => [])]);
   // His attacks hold them both for a second: without them nothing would show.
   if (who === 'sebi' && !moves.some((clip) => clip.name === SCRATCH_CLIP)) throw new Error('no attack clips');
-  return new Map([...slap, ...readClips(moves.filter((clip) => MORE.test(clip.name)))]);
+  return new Map([...slap, ...carry, ...readClips(moves.filter((clip) => MORE.test(clip.name)))]);
 };
+
+/** M-145: the bookcase's chase (shared/act3/bookcase.ts), in files of its own: asked for shortly before it can come. */
+export const BOOK_FILES: Record<Catcher, string> = {
+  sebi: new URL('../act3/moves/sebi.glb', import.meta.url).href,
+  alex: new URL('../act3/moves/alex.glb', import.meta.url).href,
+  rada: new URL('../act3/moves/rada.glb', import.meta.url).href,
+  marica: new URL('../act3/moves/marica.glb', import.meta.url).href,
+  klax: new URL('../act3/moves/klax.glb', import.meta.url).href,
+};
+export const createBookClips = (load = (who: Catcher) => fetchClips(BOOK_FILES[who])) => createClips<Catcher>(load, 'no clips for the bookcase, they walk and run through it');
 
 /** One round's: who has theirs. */
 export const createSlapClips = (load = (who: Character) => fetchClips(SLAP_FILES[who])) => createClips<Character>(load, 'no slap clips, nobody slaps with them');
@@ -89,6 +120,7 @@ export const createSlapClips = (load = (who: Character) => fetchClips(SLAP_FILES
 export const createCatchClips = (failed: () => void, load = catches) => createClips<Catcher>(load, 'no catch clip, he catches without a slap', failed);
 
 export const createStairsClips = (load = (who: Catcher) => fetchClips(STAIRS_FILES[who])) => createClips<Catcher>(load, 'no clips for the stairs');
+export const createAnkleClips = (load = (who: Catcher) => ANKLE_FILES[who] ? fetchClips(ANKLE_FILES[who]) : Promise.resolve<SlapClips>(new Map())) => createClips<Catcher>(load, 'no clips for the ankle');
 
 function createClips<Who extends string>(load: (who: Who) => Promise<SlapClips>, without: string, failed?: () => void) {
   const have = new Map<Who, SlapClips>(), asked = new Set<Who>();

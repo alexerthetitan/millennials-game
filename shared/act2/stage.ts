@@ -1,11 +1,18 @@
 // M-131: where the chased player and Sebi are in every part of act 2's chases, where the coffee table goes, and the cameras. The server
 // walks them along these ways (server/act2.ts), so every screen draws the same with the movements they always have; the clips of the
+import type { Character } from '../constants.ts';
 // filmed version come on top. Metres on the plan. The cameras follow the rules of number 6 (docs/cards/M-131-act2.md).
 import { HZ } from '../constants.ts';
 import type { ChaseView } from '../chases.ts';
 import { doors, furniture, RED, type Point, type RoomId } from '../level/apartment.ts';
 import { fromNook, nookOf } from '../level/hiding.ts';
 import type { Act2Chase } from './chases.ts';
+import { BALCONY_EYES, BALCONY_SCENE } from '../balcony/stage.ts';
+import type { Act3Chase } from '../act3/chases.ts';
+import { BOOKCASE, BOOKCASE_EYES } from '../act3/stage.ts';
+
+/** A chase that is filmed on places of its own (M-145: act 3's too). */
+export type StagedChase = Act2Chase | Act3Chase;
 
 /** Be at `x`, `z` this many seconds into the part. */
 export type Leg = readonly [seconds: number, x: number, z: number];
@@ -13,6 +20,10 @@ export interface Way {
   legs?: readonly Leg[];
   /** What they turn to once they are there (`from`, seconds: not before). */
   look?: Point & { from?: number };
+  /** The picture cuts to it: they are on their way already, no turning round first. */
+  going?: true;
+  /** The player: the legs one after the other at so many m/s from wherever they are, whatever seconds they say. */
+  pace?: number;
   /** Sebi: a mistake here he hears: he turns to this. */
   hears?: Point;
   /** Sebi: the mistakes bring him nearer here. */
@@ -42,7 +53,9 @@ export const FOUND: Readonly<Record<string, Point & { far: number; look: Point }
 /** His way out again, from his room into the hall. */
 const OUT = [4.35, 4.3] as const, HALL = [5.45, 4.35] as const;
 
-export const SCENES: Record<Act2Chase, Scene> = {
+export const SCENES: Record<StagedChase, Scene> = {
+  bookcase: BOOKCASE,
+  balcony: BALCONY_SCENE,
   race: { room: 'living', you: { x: 5.55, z: 8.6, yaw: Math.PI }, him: { x: 5.95, z: 10.15, yaw: 0 }, parts: {
     // As fast as they really run: slower, their legs walk.
     seen: { you: { legs: [[.35, 5.55, 8.6], [1, 5.58, 7.55]] }, him: { legs: [[1, 5.93, 9.5]] } },
@@ -83,7 +96,7 @@ export const NEARER = .3, APART = .8, REACH = .75, GRABS = .88;
 /** In the race he has nobody in the living room before he is through its door, here: his arm would go through the wall beside it. */
 export const INSIDE = { x: 7.98, z: 4.28 };
 
-export const act2 = (it: Pick<ChaseView, 'id'>): it is ChaseView & { id: Act2Chase } => it.id in SCENES;
+export const act2 = (it: Pick<ChaseView, 'id'>): it is ChaseView & { id: StagedChase } => it.id in SCENES;
 
 /** The coffee table's piece of furniture; the model keeps it apart from the rest of the room under this name. */
 export const COFFEE_TABLE = 'coffeeTable';
@@ -111,13 +124,13 @@ export function sweptOff(it: ChaseView, tick: number) {
 }
 
 /** He runs past them, or stands before them, and does not see them: his head follows nobody. */
-export const unseeing = (it: ChaseView) => it.id === 'race' && (it.part === 'dark' || it.part === 'past') || it.id === 'redDoor' && !it.part.startsWith('found');
+export const unseeing = (it: ChaseView) => it.id === 'balcony' || it.id === 'race' && (it.part === 'dark' || it.part === 'past') || it.id === 'redDoor' && !it.part.startsWith('found');
 
 /** The picture is what he sees: he himself is not in it. */
 export const hisEyes = (it: ChaseView) => it.id === 'redDoor' && it.part === 'where';
 /** Whoever hides is in the picture all the same. */
 /** Going in under or behind it, a tick before they are hidden: the camera is already where they are. */
-export const goesIn = (it: ChaseView) => it.id === 'redDoor' && (it.part === 'under' || it.part === 'behind');
+export const goesIn = (it: ChaseView) => it.id === 'redDoor' && (it.part === 'under' || it.part === 'behind') || it.id === 'bookcase' && it.part === 'under';
 export const seenHiding = (it: ChaseView) => it.id === 'redDoor' && ['behindHush', 'behindStare', 'behindLeaves'].includes(it.part);
 /** The edge of the cloth nearest to him in the shots from behind it; and how it goes aside in his hands, so many seconds after he is there. */
 export const EDGE = { x: 1.42, z: 2.56 } as const;
@@ -137,7 +150,10 @@ export function clothAt(it: ChaseView, t = 0): { x: number; z: number; turn: num
 
 /** A camera, and where it is after `over` seconds of the part. */
 type Spot = readonly [x: number, y: number, z: number];
-interface Eye { feed: RoomId; at: Spot; to: Spot; fov: number; end?: { after?: number; over: number; at?: Spot; to?: Spot; fov?: number }; /** After that: he has hold of them, and pulls. */ pulled?: { after: number; over: number; by: Spot } }
+export interface Eye { feed: RoomId; at: Spot; to: Spot; fov: number; /** The same shot in several parts, though it stands elsewhere; the seconds of it that were in the parts before. */ key?: string; gone?: number;
+  /** M-145: a jolt, at so many seconds, by so many metres (none in a calm room); and a cut to another camera in the middle of the part. */ jolt?: { at: number; by: number }; then?: { after: number; eye: Eye };
+  /** The same as Shot's (moment.ts). */ lining?: number;
+  end?: { after?: number; over: number; at?: Spot; to?: Spot; fov?: number }; /** After that: he has hold of them, and pulls. */ pulled?: { after: number; over: number; by: Spot } }
 const under = () => { const nook = nookOf('sebiBed')!, at = fromNook(nook, 0, nook.out + .25); return { at: [at.x, .13, at.z] as const, to: [at.x, .16, at.z + 1.5] as const }; };
 const ALONG = (): Eye => ({ feed: 'sebi', at: [1.45, 1.54, 3.7], to: [1.52, 1.45, 2.65], fov: 54 });
 const LOW = (): Eye => ({ feed: 'sebi', ...under(), fov: 62 }), HIGH = (): Spot => { const [x, , z] = under().at; return [x, .4, z + .9]; };
@@ -154,7 +170,9 @@ const HAS = {
   round: { feed: 'living', at: [11.2, 1.45, 3.4], to: [9.25, 1.15, 2.65], fov: 54, end: { over: 1, fov: 46 } },
   room: { feed: 'living', at: [9.75, 1.4, 4.4], to: [8.2, 1.2, 4.05], fov: 52, end: { over: 1, fov: 44 } },
 } satisfies Record<string, Eye>;
-const EYES: Record<Act2Chase, Record<string, () => Eye>> = {
+const EYES: Record<StagedChase, Record<string, (who: Character) => Eye>> = {
+  bookcase: BOOKCASE_EYES,
+  balcony: BALCONY_EYES,
   race: {
     // It turns after them as they come round the corner.
     seen: () => CORRIDOR, run: () => ({ ...CORRIDOR, end: { after: .85, over: 1, to: [7.9, 1.15, 5.2], fov: 58 } }), door: () => ({ feed: 'living', at: [11.7, 1.25, 2.4], to: [9, .5, 2.87], fov: 56, end: { over: 3, at: [11.55, 1.25, 2.42] } }),
@@ -186,12 +204,16 @@ const EYES: Record<Act2Chase, Record<string, () => Eye>> = {
     foundBehind: () => { const { at, to } = behind(); return { feed: 'sebi', at, to, fov: 58, end: { after: .1, over: .5, to: [to[0], 1.4, to[2]], fov: 64 } }; },
   },
 };
+/** M-145: a cut inside a part falls on a whole tick of the server's: the bodies change with it, in the same picture (the phone's camera runs on between two). */
+export const cutsBy = (it: { at: number }, tick: number, after: number) => (Math.floor(tick) - it.at) / HZ >= after;
 /** The camera of this part. The same `key`: no cut. */
-export function act2Eye(it: ChaseView & { id: Act2Chase }, tick = it.at, you?: Point) {
+export function act2Eye(it: ChaseView & { id: StagedChase }, tick = it.at, you?: Point, calm = false) {
   // Before the picture parts, whoever is caught is seen where they are.
-  const part = it.part, eye: Eye = part === 'taken' && you ? HAS[you.z < 2.9 && you.z > 1.5 ? 'round' : you.z < 2.9 ? 'table' : you.z > 4.1 ? 'wall' : 'room'] : EYES[it.id][part](), { end } = eye;
-  const u = end ? Math.max(0, Math.min(1, ((tick - it.at) / HZ - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
+  const part = it.part, whole: Eye = part === 'taken' && you ? HAS[you.z < 2.9 && you.z > 1.5 ? 'round' : you.z < 2.9 ? 'table' : you.z > 4.1 ? 'wall' : 'room'] : EYES[it.id][part](it.who), later = (eye: Eye, from: number): [Eye, number] => eye.then && cutsBy(it, tick, from + eye.then.after - 1e-6) ? later(eye.then.eye, from + eye.then.after) : [eye, from], [eye, from] = later(whole, 0), { end } = eye;
+  const t = (tick - it.at) / HZ - from + (eye.gone ?? 0);
+  const u = end ? Math.max(0, Math.min(1, (t - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const [x, y, z] = eye.at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = eye.to.map((v, i) => mix(v, end?.to?.[i]));
-  const { pulled } = eye, p = pulled ? Math.max(0, Math.min(1, ((tick - it.at) / HZ - pulled.after) / pulled.over)) ** 2 : 0, [px, py, pz] = pulled?.by ?? [0, 0, 0];
-  return { feed: eye.feed, key: [it.id, ...eye.at].join(), x: x + px * p, y: y + py * p, z: z + pz * p, tx: tx + px * p, ty: ty + py * p, tz: tz + pz * p, fov: mix(eye.fov, end?.fov) };
+  const { pulled, jolt } = eye, p = pulled ? Math.max(0, Math.min(1, (t - pulled.after) / pulled.over)) ** 2 : 0, [px, by, pz] = pulled?.by ?? [0, 0, 0];
+  const s = jolt && !calm ? t - jolt.at : -1, py = by * p + (s > 0 ? jolt!.by * Math.exp(-s * 5) * Math.sin(s * 46) : 0);
+  return { feed: eye.feed, key: [it.id, eye.key ?? eye.at].join(), x: x + px * p, y: y + py, z: z + pz * p, tx: tx + px * p, ty: ty + py, tz: tz + pz * p, fov: mix(eye.fov, end?.fov), ...(eye.lining === undefined ? {} : { lining: eye.lining }) };
 }
