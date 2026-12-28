@@ -17,13 +17,14 @@ const stays = (steps: Step[], swing: number) => steps.map((k, i) => k.off !== un
 
 /** Where they stand: the back to the corner, looking across to the other flight and a little down theirs. */
 const HIDE = { x: .47, z: .9, yaw: -2.05 }, STAND = .93;
-const LIMB = arm('Right');
+/** (The hand goes by way of how it hangs: straight from one to the other the wrist would spin.) */
+const LIMB = arm('Right'), loose = take(A, 'Walk', .3).q.RightHand;
 const hiding = gait(A, { steps: stays([up(-.6, 'Right', 10, { z: -3.5 }), up(-.3, 'Left', 10), up(0, 'Right', 8), up(.3, 'Left', 6), up(.6, 'Right', 4), up(.9, 'Left', 2), up(1.2, 'Right', 0, { z: .24, x: .05, mid: .02 }),
   beside(A, 1.5, 'Left', .28, .5, -.25, { ahead: .08, w: .2 }), beside(A, 1.82, 'Right', .4, .72, -.9, { ahead: .06, hip: .9 }), beside(A, 2.14, 'Left', .45, .83, -1.6, { hip: .92 }), beside(A, 2.44, 'Right', HIDE.x, .88, -2, { hip: STAND }), beside(A, 2.72, 'Left', HIDE.x, HIDE.z, HIDE.yaw, { hip: STAND, off: 99 }), beside(A, 60, 'Right', HIDE.x, HIDE.z, HIDE.yaw, { hip: STAND, off: 99 })].map((k, i, all) => i === all.length - 3 ? { ...k, off: 98 } : k), .34),
   body: (g, p) => { const w = sm((g - 1.75) / .7); if (w <= 0) return p; const still = take(A, 'DoorHush', clamp((g - 1.9) * .8, .2, 2.6 + .4 * Math.sin(g * 1.3))); return { q: mix(p, spun(still, Y, g < 2.72 ? turnAt(g) : HIDE.yaw), w).q, h: p.h }; },
   // The right hand, across in front of him: in sight from the other flight.
   hands: (g) => { const w = sm((g - 1.1) / .3) * (1 - sm((g - 1.48) / .4)); if (w <= 0) return; const free = LIMB.map((b) => A.bones[b].quaternion.clone()); reach(A, LIMB, BUTTON.clone().add(V(-.07, -.03, -.12)), 1, V(-.5, -1, -.1), 1);
-    const h = A.bones.RightHand; h.quaternion.slerp(h.parent!.getWorldQuaternion(Q()).invert().multiply(PRESS(V(.35, .4, .85), V(-1, .1, .2))), .4); LIMB.forEach((b, i) => { const o = A.bones[b], to = o.quaternion.clone(); o.quaternion.copy(free[i]).slerp(to, w); }); A.bones[LIMB[0]].updateWorldMatrix(false, true); } });
+    const h = A.bones.RightHand; h.quaternion.slerp(h.parent!.getWorldQuaternion(Q()).invert().multiply(PRESS(V(.35, .4, .85), V(-1, .1, .2))), .4); LIMB.forEach((b, i) => { const o = A.bones[b], to = o.quaternion.clone(); if (b === 'RightHand') { const mid = loose.clone(); o.quaternion.copy(w > .5 ? mid.slerp(to, sm(w * 2 - 1)) : free[i].slerp(mid, sm(w * 2))); } else o.quaternion.copy(free[i]).slerp(to, w); }); A.bones[LIMB[0]].updateWorldMatrix(false, true); } });
 const PRESS = handOf(A, 'Right');
 /** The body's own turn while the shoes go round. */
 const turnAt = (g: number) => hiding.turn(g);
