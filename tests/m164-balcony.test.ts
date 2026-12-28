@@ -80,7 +80,7 @@ test('out of the window: hold, grab, and he is gone; a missed grab is death at o
 
 test('behind the boxes: he looks over them and leaves; one sound is forgiven, the second is not', () => {
   const good = play(0);
-  assert.deepEqual(good.parts, ['runs', 'where', 'boxes', 'low', 'lowLeaves']);
+  assert.deepEqual(good.parts, ['runs', 'where', 'boxes', 'down', 'low', 'lowLeaves']);
   assert.ok(!good.me.ghost);
   // The boxes stand in their own place again: nobody is left in them.
   assert.ok(good.me.pose.z < 3.6 && roomAt(good.me.pose) === 'sebi');

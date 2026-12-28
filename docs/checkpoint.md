@@ -7,8 +7,9 @@ Branch card/m-164 (logs/.wt/m-164) from 2e4a3045, with card/m-128's slow motion 
 - DONE: main b3bc3f67 joined (lights). The light in the scene has not been looked at since.
 - FOR THE FINAL (film seconds): 6.0-6.1 / 22.4-22.5 right hand under the chin, holding nothing; 5.43-5.47 / 21.83-21.87 hands crowded at the pane.
 - DONE (5184c573): the light looked at, good; BOXES built (climb over the stack, crouch, he looks over it); clips for the other three; sounds; the start in a real game (his second visit after 16 °C); tests/m164-balcony.test.ts.
-- NOW: film run i (Alex: boxes, found, saved, missed, CHECK=1), then FOR-CHECKER.md for BOXES to the coordinator. `logs/m164/only` says what film30 films.
-- NEXT: the other three on film and the chased one's phone; the two hand points above; check, Opus review, one speed measurement; one film with all four.
+- DONE: main f5399ba7 joined, check green; Opus review of the rules, repaired; the other three filmed (runs j-*), good; speed measured: TV 60, his phone 60 in BOXES and about 53 in WINDOW (out/speed.log).
+- DONE: BOXES sketch round 1 was a FAIL (../m-135/logs/check/m-164-boxes-1.md); its points repaired, run r filmed, FOR-CHECKER.md is for round 2.
+- NEXT: the verdict; then all four players with the final code, one film with all four, FOR-CHECKER.md, path to the coordinator. No push, no merge.
 # Run (2026-12-27): M-175 the server's ticks keep real time · DONE, in local main (27 Dec)
 Branch card/m-139-turn31 on top of card/m-172. Choices: docs/DECISIONS.md, M-175.
 - DONE: server/ticker.ts, tests/m175-ticks.test.ts; the check gives the tests 240 s (scripts/check.ts). A real round, TV and two phone pages: 243.6 s of game in 243.6 s, M-171's song at 0.999 to 1.000 of its speed (before: 2.5 % slow, at its 3 % limit half of the time).

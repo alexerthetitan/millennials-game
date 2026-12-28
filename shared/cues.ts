@@ -274,7 +274,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
       if (it.part === 'climb') { if (at(3)) add('windowOpen', .9); if (at(20)) add('clothesDrop', .8); }
       // Over the boxes and down behind them; he breathes over them, and is louder for every sound they make.
       if (it.part === 'boxes') { if (at(7)) add('dropThud', .45); if (at(16)) add('clothesDrop', .8); }
-      if (it.part === 'low') { if (at(1)) add('clothesDrop', .9); if (at(30)) add('sebiBreath', .8); if (every(HZ)) add('heartbeat', .8); }
+      if (it.part === 'down') { if (at(1)) add('clothesDrop', .8); if (at(8)) add('dropThud', .5); }
+      if (it.part === 'low') { if (at(42)) add('sebiBreath', .8); if (every(HZ)) add('heartbeat', .8); }
       if (it.part !== 'slip' && it.closer > (prior?.closer ?? 0) && !it.end) add('gasp', .7);
       if (it.part === 'found' && at(4)) add('sebiGrowl', 1);
       if (it.part === 'slip' && at(7) || it.part === 'drops' && at(2)) add('clothesDrop', .9);

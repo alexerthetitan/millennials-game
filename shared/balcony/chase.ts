@@ -14,9 +14,10 @@ export const BALCONY_CHASE: ChaseScript = { first: 'runs', caught: 'drops', caug
   // From the hall through his room and out onto the balcony, as fast as they run.
   runs: { do: 'watch', ticks: 26, next: 'where' },
   where: { do: 'choose', ticks: 60, ways: [{ word: 'boxes', to: 'boxes' }, { word: 'window', to: 'climb' }], silent: 1, slow: true },
-  // Up onto the low ones and over; then down behind them, and he is in the door.
-  boxes: { do: 'watch', ticks: 23, next: 'low' },
-  low: { do: 'hold', ticks: 96, word: 'hold', from: 30, next: 'lowLeaves', slow: true },
+  // Up onto the low ones; down behind them; and only then he is in the door. He looks at the window first, then over the boxes.
+  boxes: { do: 'watch', ticks: 24, next: 'down' },
+  down: { do: 'watch', ticks: 20, next: 'low' },
+  low: { do: 'hold', ticks: 112, word: 'hold', from: 40, next: 'lowLeaves', slow: true },
   lowLeaves: { do: 'watch', ticks: 44, next: 'away' },
   // He bends over them, right above their head.
   found: { do: 'watch', ticks: 34, next: 'away' },
