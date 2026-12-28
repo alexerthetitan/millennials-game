@@ -16,16 +16,21 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 /** Each part: its clip and its length. */
 const CLIPS: Record<string, { clip: string; long: number }> = {
   run: { clip: 'Rail', long: 3 }, trip: { clip: 'RailTrip', long: 1.1 }, kick: { clip: 'RailKick', long: 1 }, vault: { clip: 'RailVault', long: 2.4 },
-  fall: { clip: 'RailFall', long: 2 }, stomp: { clip: 'RailStomp', long: 1.3 }, up: { clip: 'RailUp', long: 4 }, taken: { clip: 'RailTaken', long: 2.9 },
+  fall: { clip: 'RailFall', long: 2.4 }, stomp: { clip: 'RailStomp', long: 1.3 }, up: { clip: 'RailUp', long: 4 }, taken: { clip: 'RailTaken', long: 2.9 },
 };
 /** Seconds one piece takes to go over into the next. */
 const OVER = .2;
 /** Seconds into `taken`: his fingers close round the ankle. */
 const SHUTS = [2.07, 2.25] as const;
-/** The thermostat: it stays in their right hand, and flies out of it as they fall (seconds into `fall`). Where it lies then (the scene's metres). */
-const DROPS = [.12, .55] as const, LIES = { x: -.98, z: 2.25 };
+/** The thermostat: it stays in their right hand, and flies out of it as they fall (seconds into `fall`). Where it stands then (the scene's metres), and which way the hand that takes it comes (radians). */
+const DROPS = [.15, .68] as const, LIES = { x: -.82, z: 2.12, along: -.45 };
 /** … and back into it as they get up (seconds into `up`). */
-const PICKS = [.6, .7] as const;
+const PICKS = [.66, .7] as const;
+/** As they fall he has the ankle already, through the bars: closed so many seconds into `fall`; and open again as it is torn out (`stomp`), or as he lets go to
+ *  come up after them (`taken`). */
+const KEEPS = [.05, .2] as const, LETS = { stomp: .06, taken: .16 } as const;
+/** … the palm on the front of the shin, which turns under as they go down over it; the fingers over to the far side. */
+const keeps = (sec: number) => { const a = .55 - 1.25 * smooth(sec / .65); return { slant: .95, palm: [Math.sin(a), Math.cos(a), 0], over: [0, 0, -1] } as const; };
 /** How far down the shin he has it. */
 const HOLDS = TAKEN - .02;
 /** How his hand lies: the palm from above, the fingers over to the far side. In the house's directions. */
@@ -36,6 +41,13 @@ const va = new THREE.Vector3(), vb = new THREE.Vector3(), vc = new THREE.Vector3
 const world = (bone: THREE.Object3D, to: THREE.Vector3) => { bone.updateWorldMatrix(true, false); return to.setFromMatrixPosition(bone.matrixWorld); };
 /** How the thermostat lies in the hand (across it, along it, out of the palm; metres from the middle finger's root), fitted to the skin: logs/m168/node/pinch.ts. */
 const HOLDS_STAT = { at: [.013, -.06, .109], turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(1.364, -1.295, .13)) } as const;
+/** On its edge on the floor, as a thing that thick comes to rest, turned so that a hand from above has it as it holds it: nothing jumps when they pick it up.
+ *  `at` and `turn` in the scene's metres; `hand`: how that hand then lies (across, along, out of the palm), `palm`: the middle finger's root. */
+export const STANDS = (() => {
+  const inBox = HOLDS_STAT.turn.clone().invert(), over = new THREE.Quaternion(0, 0, 1, 0), d = new THREE.Vector3(0, 1, 0).applyQuaternion(inBox).applyQuaternion(over);
+  const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), LIES.along - Math.atan2(d.x, d.z)).multiply(over), hand = turn.clone().multiply(inBox), at = new THREE.Vector3(LIES.x, .06, LIES.z);
+  return { at, turn, hand, palm: new THREE.Vector3(...HOLDS_STAT.at).applyQuaternion(hand).negate().add(at) };
+})();
 /** Two clips of the same bones as one: `share` of the second, each at its own second. */
 function between(a: SlapClip, ta: number, b: SlapClip, tb: number, share: number): SlapClip {
   return b.map((track, i) => {
@@ -74,9 +86,10 @@ export function createRailBodies(clip: (who: Catcher, name: string) => SlapClip 
     };
     const his = pose('sebi', sebi), theirs = you && pose(it.who, you);
     if (!his || !theirs) return undefined;
-    const holds = it.part === 'taken' ? smooth((sec - SHUTS[0]) / (SHUTS[1] - SHUTS[0])) : 0;
-    const stat = it.part === 'taken' || it.part === 'stomp' ? 0 : it.part === 'up' ? smooth((sec - PICKS[0]) / (PICKS[1] - PICKS[0])) : it.part === 'fall' ? 1 - smooth((sec - DROPS[0]) / (DROPS[1] - DROPS[0])) : 1;
-    return { victim: it.who, sebi: his, caught: theirs, gathers: holds, stat, flies: it.part === 'fall', ...(holds > 0 ? { clasp: { closed: holds, along: HOLDS, ...GRIP } as Clasping } : {}) };
+    const lets = it.part === 'stomp' || it.part === 'taken' ? 1 - smooth(sec / LETS[it.part]) : 0, first = it.part === 'fall' || lets > 0;
+    const holds = it.part === 'fall' ? smooth((sec - KEEPS[0]) / (KEEPS[1] - KEEPS[0])) : first ? lets : it.part === 'taken' ? smooth((sec - SHUTS[0]) / (SHUTS[1] - SHUTS[0])) : 0;
+    const stat = it.part === 'taken' || it.part === 'stomp' ? 0 : it.part === 'up' ? smooth((sec - PICKS[0]) / (PICKS[1] - PICKS[0])) : it.part === 'fall' ? 1 - Math.max(0, Math.min(1, (sec - DROPS[0]) / (DROPS[1] - DROPS[0]))) : 1;
+    return { victim: it.who, sebi: his, caught: theirs, gathers: holds, stat, flies: it.part === 'fall', ...(holds > 0 ? { clasp: { closed: holds, along: HOLDS, ...(first ? keeps(it.part === 'fall' ? sec : 1) : GRIP) } as Clasping } : {}) };
   };
 }
 
@@ -84,8 +97,10 @@ interface Rig { bones: Record<string, THREE.Object3D>; meshes: readonly THREE.Ob
 /** Once both bodies are drawn: the cloth goes together, then his fingers close on it; and where the thermostat is. */
 export function createRailDress() {
   let on: { rig: Rig; set: (much: number) => void; /** His hand is on it, and has the measure of the leg. */ has?: boolean } | undefined;
+  /** Where it left their hand. */
+  const left = { at: new THREE.Vector3(), turn: new THREE.Quaternion(), known: false };
   return function dress(scene: RailScene | undefined, rig: Rig | undefined, clasp: ((arm: Arm, how: Clasping) => void) | undefined, stat: THREE.Object3D | undefined) {
-    if (!scene || !rig) { on?.set(0); on = undefined; return; }
+    if (!scene || !rig) { on?.set(0); on = undefined; left.known = false; return; }
     if (on?.rig !== rig) { on?.set(0); on = { rig, set: createGather(rig.bones, rig.meshes, 'Left').set }; }
     // (He measures the leg once, as his fingers begin to close: with the cloth already tight. As wide as it hangs, his hand would lie flat on nothing.)
     on.set(scene.clasp && clasp && !on.has ? 1 : scene.gathers);
@@ -100,7 +115,9 @@ export function createRailDress() {
     along.subVectors(palmAt, wrist).normalize(); out.subVectors(index, little).cross(along).normalize(); across.crossVectors(along, out);
     palmAt.addScaledVector(across, HOLDS_STAT.at[0]).addScaledVector(along, HOLDS_STAT.at[1]).addScaledVector(out, HOLDS_STAT.at[2]);
     inHand.setFromRotationMatrix(frame.makeBasis(across, along, out)).multiply(HOLDS_STAT.turn);
-    stat.position.set(there.x, .03, there.z).lerp(palmAt, scene.stat); if (scene.flies) stat.position.y += .25 * Math.sin(Math.PI * scene.stat);
-    stat.rotation.set(-Math.PI / 2, 0, .5); stat.quaternion.slerp(inHand, scene.stat);
+    // Let go, it falls on from where the hand was, as a thing falls.
+    if (scene.flies && scene.stat < 1 && left.known) { palmAt.copy(left.at); inHand.copy(left.turn); } else { left.at.copy(palmAt); left.turn.copy(inHand); left.known = true; }
+    stat.position.set(there.x, STANDS.at.y, there.z).lerp(palmAt, scene.stat); if (scene.flies) stat.position.y = THREE.MathUtils.lerp(STANDS.at.y, palmAt.y, 1 - (1 - scene.stat) ** 2);
+    stat.quaternion.setFromAxisAngle(va.set(0, 1, 0), RAIL.yaw + Math.PI).multiply(STANDS.turn).slerp(inHand, scene.stat);
   };
 }

@@ -14,7 +14,7 @@ export const RAIL_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts: {
   kick: { do: 'watch', ticks: 19, next: 'vault' },
   vault: { do: 'watch', ticks: 40, next: 'away' },
   // The first miss does not kill: down on the steps, his head still at the bars, and one more try.
-  fall: { do: 'press', ticks: 1, word: 'kick', marks: [[34], [37], [32]], next: 'stomp', slow: true },
+  fall: { do: 'press', ticks: 1, word: 'kick', marks: [[42], [45], [40]], next: 'stomp', slow: true },
   stomp: { do: 'watch', ticks: 24, next: 'up' },
   // From the landing they are past the railing's end already: up, round it, and over his feet.
   up: { do: 'watch', ticks: 74, next: 'away' },
