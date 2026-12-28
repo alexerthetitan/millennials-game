@@ -229,7 +229,8 @@ test('let go of the handle, the door comes open again and is shut all the same a
 test('held late, let go or not at all: the film goes on without a jump, every sound comes where it is seen, the door is shut at the end', () => {
   const clip = (who: string, name: string) => ({ who, name }) as unknown as SlapClip;
   const ways: [string, (all: number) => boolean, number][] = [['at once', () => true, 0], ['late', (t) => t >= 28, 0], ['very late', (t) => t >= 70, 1], ['let go early', (t) => t < 22 || t > 32, 0],
-    ...[44, 49, 54].map((from): [string, (t: number) => boolean, number] => ['let go at ' + from, (t) => t < from || t > from + 12, 1]), ['never', () => false, 3]];
+    // (So near the end he has no time left to tear it open.)
+    ...[[44, 1], [49, 1], [54, 0]].map(([from, misses]): [string, (t: number) => boolean, number] => ['let go at ' + from, (t) => t < from || t > from + 12, misses]), ['never', () => false, 3]];
   for (const [say, hold, misses] of ways) {
     const { room, enter, run } = setup(['klax', 'rada']), bodies = createBookcase(clip);
     enter('klax');
