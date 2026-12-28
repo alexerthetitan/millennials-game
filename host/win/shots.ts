@@ -87,14 +87,14 @@ const everyone = (s: Stage, f: (c: Puppet, i: number, who: Character) => void) =
 
 /** How he has the sheet: `tilt` back from upright (radians), its print to him or to us, and how much of each hand is on it.
  *  `elbow`: which way they point, out and down from the sheet. */
-interface Holding { tilt?: number; shown?: boolean; left?: number; right?: number; stir?: number; elbow?: readonly [number, number] }
+interface Holding { /** Where his feet are, turned as he faces; without it, his place. */ stand?: THREE.Matrix4; tilt?: number; shown?: boolean; left?: number; right?: number; stir?: number; elbow?: readonly [number, number] }
 /** The sheet in front of his chest, in both of Sebi's hands: the thumbs on his side, four fingers behind it. */
-function holdBill(s: Stage, distance: number, height: number, { tilt = Math.atan2(.32, .33), shown = false, left = 1, right = 1, stir = 0, elbow = [.8, .7] }: Holding = {}) {
+export function holdBill(s: { sebi: Puppet; props: Pick<SceneProps, 'bill' | 'bend'> }, distance: number, height: number, { stand, tilt = Math.atan2(.32, .33), shown = false, left = 1, right = 1, stir = 0, elbow = [.8, .7] }: Holding = {}) {
   // Between the folds, above the big number; shown to us, a little higher and from the side.
   const edgeAt = shown ? .02 : -.012, rise = shown ? -.15 : .05;
   const { sebi, props: { bill, bend } } = s;
   // x his left, y up the sheet, z away from him.
-  const sheet = sebi.root.matrixWorld.clone()
+  const sheet = (stand ?? sebi.root.matrixWorld).clone()
     .multiply(new THREE.Matrix4().makeRotationX(tilt).setPosition(0, height, distance));
   bill.scale.setScalar(1);
   sheet.decompose(bill.position, bill.quaternion, V(0, 0, 0));
@@ -107,7 +107,9 @@ function holdBill(s: Stage, distance: number, height: number, { tilt = Math.atan
     const edge = new THREE.Matrix4().makeBasis(inward, thumb, inward.clone().cross(thumb)).setPosition(sign * WIDTH / 2, edgeAt, 0);
     const { hand: [x, y, z, ...turn], fingers } = GRIP[side];
     const hand = new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion(...(turn as [number, number, number, number])), V(1, 1, 1));
-    sebi.hold(side, sheet.clone().multiply(edge).multiply(hand), fingers, [sign * elbow[0], height - elbow[1], -.05], weight);
+    const pole = V(sign * elbow[0], height - elbow[1], -.05);
+    if (stand) sebi.root.worldToLocal(pole.applyMatrix4(stand));
+    sebi.hold(side, sheet.clone().multiply(edge).multiply(hand), fingers, [pole.x, pole.y, pole.z], weight);
   }
 }
 

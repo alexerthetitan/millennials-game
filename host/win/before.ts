@@ -9,14 +9,14 @@ import { frontDoor, furniture, walls, type RoomId } from '../../shared/level/apa
 import { LANTERN, roomLight, SOAKED_NOW } from '../../shared/level/look.ts';
 import type { createBandages, Injury } from '../../shared/players/bandages.ts';
 import type { Body } from '../opening/body.ts';
-import { WIDTH } from './bill.ts';
-import grip from './grip.json' with { type: 'json' };
 import { acted, between, type Acted } from './acted.ts';
 import { clear, measure, unturn, type Solid } from './clear.ts';
 import type { Fire } from './fire.ts';
 import { shine, type Lamp } from './lamps.ts';
 import { partyColour, type Party } from './party.ts';
 import { LINE } from './places.ts';
+import type { SceneProps } from './props.ts';
+import { holdBill } from './shots.ts';
 import { V } from './puppet.ts';
 import { BEATS } from './timeline.ts';
 
@@ -43,11 +43,11 @@ export interface Before {
   key: THREE.SpotLight;
   possess(on: boolean): void;
   /** What the film after this shows of its own: out of the picture. */
-  bill: THREE.Object3D;
+  bill: SceneProps['bill'];
   /** The bill, and nothing else of those things, is in the picture. */
   paper(on: boolean): void;
   /** The sheet's own bend (props.ts). */
-  bend(at: { left?: number; right?: number }, share: number, stir: number): void;
+  bend: SceneProps['bend'];
   /** M-173: who died wears it. */
   hurt: ReadonlyMap<Body, { injury: Injury; kit: ReturnType<typeof createBandages> }>;
   /** M-169: the fridge lies on the kitchen's floor since its chase. */
@@ -445,11 +445,11 @@ function together(s: Before, t: number) {
 /** 5 · The heap on the sofa, from its west end on: the first sits slumped with the head back, each of the others leans on the one before,
  *  more and more, and the last lies across. A still pose, set by hand (the only one); they breathe. Degrees: down, to the left, onto the right side
  *  when negative. `hand`: where they lie, in metres of their own space (left, up, ahead). */
-interface Sleeper { x: number; z: number; yaw: number; at: number; hips: P3; spine: P3; chest: P3; neck: P3; head: P3; left?: P3; right?: P3; knees?: readonly [number, number]; /** Lifted a little, so that no foot goes into the floor. */ up?: number; /** Where the left hand points. */ hand?: P3; mouth?: number }
+interface Sleeper { x: number; z: number; yaw: number; at: number; hips: P3; spine: P3; chest: P3; neck: P3; head: P3; left?: P3; right?: P3; knees?: readonly [number, number]; /** Lifted a little, so that no foot goes into the floor. */ up?: number; /** Where the left hand points, and the left elbow. */ hand?: P3; elbow?: P3; mouth?: number }
 export const HEAP: Sleeper[] = [
-  { x: 9.3, z: .74, yaw: 6, at: .4, hips: [-6, 0, 0], spine: [-6, 0, 2], chest: [-2, 0, 3], neck: [-8, -6, 4], head: [-12, -8, 6], left: [.24, .66, .3], right: [-.3, .62, .26], knees: [10, -6], mouth: .5 },
-  { x: 9.8, z: .74, yaw: 4, at: 1.4, hips: [0, 0, 3], spine: [2, 0, 7], chest: [3, 0, 6], neck: [5, 0, 9], head: [6, 0, 11], left: [.06, .62, .34], right: [-.14, .62, .34] },
-  { x: 10.33, z: .76, yaw: 2, at: 2.2, hips: [0, 0, 5], spine: [4, 0, 10], chest: [4, 0, 9], neck: [4, 0, 10], head: [4, 0, 12], left: [.24, .86, .3], right: [-.22, .66, .32], up: .01 },
+  { x: 9.27, z: .76, yaw: -16, at: .4, hips: [-6, 0, 0], spine: [-6, 0, 2], chest: [-2, 0, 3], neck: [-8, -6, 4], head: [-12, -8, 6], left: [.07, .68, .36], right: [-.26, .62, .28], knees: [10, -6], elbow: [.34, .72, .2], mouth: .5 },
+  { x: 9.82, z: .72, yaw: -10, at: 1.4, hips: [0, 0, 3], spine: [2, 0, 7], chest: [3, 0, 6], neck: [5, 0, 9], head: [6, 0, 11], left: [.06, .62, .34], right: [-.14, .62, .34] },
+  { x: 10.33, z: .76, yaw: 2, at: 2.2, hips: [0, 0, 5], spine: [4, 0, 10], chest: [4, 0, 9], neck: [4, 0, 10], head: [4, 0, 12], left: [.4, .86, .2], right: [-.22, .66, .32], up: .01, hand: [.9, -.25, .3] },
   { x: 10.95, z: .8, yaw: 0, at: 3, hips: [0, 0, 32], spine: [10, 0, 21], chest: [8, 0, 20], neck: [4, 0, 6], head: [0, -20, 4], left: [.1, .5, .45], right: [-.48, .69, .54], knees: [0, 14], up: .03, hand: [.75, -.3, .5] },
 ];
 /** Who lies where: the hat at the end, where nobody's head comes against its brim. */
@@ -467,25 +467,18 @@ export function asleep(s: Before, t: number, woken: number) {
     if (it.knees) for (const [k, side] of (['Left', 'Right'] as const).entries()) { body.turn(side + 'UpperLeg', 0, it.knees[k]); }
     for (const [side, to] of [['Left', it.left], ['Right', it.right]] as const) if (to) {
       const sign = side === 'Left' ? 1 : -1;
-      body.arm(side, body.at(...to), body.at(sign * .6, .5, -.1), 1, side === 'Left' && it.hand ? body.way(...it.hand) : body.way(-sign * .3, -.15, .9), body.way(0, -1, 0));
+      body.arm(side, body.at(...to), side === 'Left' && it.elbow ? body.at(...it.elbow) : body.at(sign * .6, .5, -.1), 1, side === 'Left' && it.hand ? body.way(...it.hand) : body.way(-sign * .3, -.15, .9), body.way(0, -1, 0));
     }
     if (up > 0) body.look(V(10.09, 1.3, 2.55), up * .8);
     finish(s, body, up > .5 ? 'surprised' : 'asleep', t, { viseme_D: (it.mouth ?? .08) * (1 - up) });
   });
 }
-/** The bill hangs from his right hand: the sheet's edge where he holds it while he reads (shots.ts). */
-function hangs({ sebi, bill, bend, paper }: Before) {
-  const hold = (grip as unknown as Record<'Right', { hand: number[]; fingers: Record<string, number[]> }>).Right, [x, y, z, ...turn] = hold.hand;
-  for (const [name, q] of Object.entries(hold.fingers)) sebi.bone(name).quaternion.fromArray(q);
-  sebi.root.updateMatrixWorld(true);
-  const inward = V(Math.cos(.05), Math.sin(.05), 0), thumb = V(0, 0, -1);
-  const edge = new THREE.Matrix4().makeBasis(inward, thumb, inward.clone().cross(thumb)).setPosition(-WIDTH / 2, -.012, 0);
-  edge.multiply(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion(...turn as [number, number, number, number]), V(1, 1, 1)));
-  sebi.bone('RightHand').matrixWorld.clone().multiply(edge.invert()).decompose(bill.position, bill.quaternion, V(0, 0, 0));
-  bill.scale.setScalar(1);
+/** He reads it as he comes: in both hands, as the old film has it from the next picture on (shots.ts), in front of him and clear of his legs. */
+function reads({ sebi, bill, bend, paper }: Before, yaw: number) {
+  const { x, z } = sebi.spot('Hips');
+  holdBill({ sebi: sebi.puppet, props: { bill, bend } }, .42, 1.12, { stand: new THREE.Matrix4().makeRotationY(yaw).setPosition(x, 0, z), tilt: .95 });
   bill.visible = true;
   paper(true);
-  bend({ left: -.012 }, 1, 0);
 }
 /** Where he stops before the film goes on: from the door (x 7.92, z 4.45) to where he reads. */
 const HOME: { x: number; z: number; yaw: number; from: number; way?: [number, number] } = { x: 9.75, z: 2.85, yaw: 131, from: 6 };
@@ -504,7 +497,7 @@ function morning(s: Before, t: number) {
   sebi.pose('HeadHung', HOME.from + u);
   sebi.face(his(t));
   settle(sebi, s);
-  hangs(s);
+  reads(s, yaw);
   sebi.done();
   drift(s, u / 2, [11.75, 1.5, 2.5], [11.7, 1.48, 2.5], [9.0, .9, 2.0], [9.05, .9, 2.0], 62);
 }
