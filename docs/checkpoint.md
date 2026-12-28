@@ -45,6 +45,11 @@ Branch card/m-164 (logs/.wt/m-164) from 2e4a3045, with card/m-128's slow motion 
 - DONE: all four filmed, the last repairs seen; one film (logs/m164/out/final), logs/m164/FOR-CHECKER.md.
 - NEXT: the checker's verdict; then Xer sees the film; the merge waits for the coordinator's turn. No push.
 
+# Run (2026-12-28): M-170 no coloured blocks on the phone's dark walls · DONE, joined for local main (28 Dec)
+Branch card/m-170, with local main 362e98c8 joined. Choices: docs/DECISIONS.md, M-170.
+- DONE: the eight `-off-lite` light maps are UASTC (tools/gltf/pack.mjs `darkmap`), tests/m170-dark-maps.test.ts. Seen on the phone page before and after, hall and Sebi's room (logs/m170/shots).
+- Open: a real phone, and its load time (2.68 MB more).
+
 # Run (2026-12-28) · M-177 · the first picture after a cut · DONE, in local main (28 Dec)
 Branch card/m-177 from ac622f49. Choices: docs/DECISIONS.md, M-177.
 - DONE: `world.cut()`, on the TV and the phones; the red door filmed on main and on the branch, picture by picture (logs/m177 in the worktree). The hammer's cuts as before.
