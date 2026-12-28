@@ -1,4 +1,4 @@
-# Run (2026-12-28): M-130 + M-130b · bill, slipper (new motion, Xer's yes) and bathroom as the first three steps of the story (M-180) · main 6ea0c576 joined, check green, 12 bot rounds: all three in every round · NEXT: into local main by the coordinator (not pushed)
+# Run (2026-12-28): M-130 + M-130b · bill, slipper (new motion, Xer's yes) and bathroom as the first three steps of the story (M-180) · main 6ea0c576 joined, check green, 12 bot rounds: all three in every round · after 30 s of waiting the goal says where it is still cold · NEXT: into local main by the coordinator (not pushed)
 Branch card/m-130b (logs/.wt/m-130b) from card/m-130 fec82996. Choices: docs/DECISIONS.md, M-130b. Clips: tools/moves/slipper.mjs into shared/act1/moves. Quick look without a browser: logs/m130/prev.ts.
 
 # Run (2026-12-28, 16:00): M-130 · FINALS DONE: bill (SIT with the red face and the cry) and bathroom, all four players, phone, sound; local main 1f97ea0c joined; the slipper rests until its new film · NEXT: merge into local main by the coordinator

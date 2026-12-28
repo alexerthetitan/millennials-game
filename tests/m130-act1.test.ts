@@ -360,6 +360,20 @@ test('M-180: bill, slipper, bathroom, in this order; it gets no warmer before ea
   assert.deepEqual([g.view()?.id, g.view()?.who, rhythm.most()], ['slipper', 'rada', 9]);
 });
 
+test('the heat waits for somebody to go in there: after half a minute the goal says where it is still cold, until they do', () => {
+  for (const [id, room, most] of [['slipper', 'kitchen', 6], ['bath', 'bath', 9]] as const) {
+    const g = game(['alex', 'rada'], [id]), goal = () => g.room.snapshot().quest;
+    const wait = (n: number) => { while (n--) { g.inside.round.temperature = most; for (const who of ['alex', 'rada']) g.put(who, landmarks.patrol.living); g.tick(); } };
+    wait(29 * HZ);
+    assert.notEqual(goal(), room);
+    wait(2 * HZ);
+    assert.equal(goal(), room);
+    g.put('alex', landmarks.patrol[room]);
+    g.tick();
+    assert.notEqual(goal(), room);
+  }
+});
+
 test('the slipper begins in a game: one player in the kitchen, from its temperature on', () => {
   const g = game(['alex', 'rada'], ['slipper']);
   g.inside.round.temperature = ACT1.slipper;

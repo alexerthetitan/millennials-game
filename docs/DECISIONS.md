@@ -1450,7 +1450,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **The throw** takes 3 ticks to their head (it was 8), one turn on the way and one to the floor.
 - **Back in the game** (Xer's yes, 28 Dec), and bill, slipper and bathroom are steps of the story now (M-180): bill, then the kitchen (4 to 6 °C), then the bathroom (7 to 9 °C), a minute of quiet after each. `RHYTHM.plays` is the only switch; RESTING and Act1's own list of what has been are gone.
 - **Never the same one twice running:** the nearest of the others who is free stands there at the cut, instead of a minute's wait.
-- **It does not get warmer until each has been** and nothing on the screen says why: every radiator has to be opened anyway, the kitchen's and the bathroom's too.
+- **It does not get warmer until each has been**; after 30 s of waiting the goal says where it is still cold (kitchen, bathroom), and nothing of a scare.
 - **M-161:** a blanket chosen in the bill's chase lies on the bed in the red room from 16 °C on, so no longer at the radiator (`Room.lying`).
 
 ## M-130 (2026-12-28): the slipper in his hand

@@ -270,6 +270,8 @@ export class Room {
   private open: RoomId[] = [];
   /** M-104: the path before 16 °C. */
   private early = new EarlySteps();
+  /** Ticks the heat has waited for somebody to go into the kitchen or the bathroom. */
+  private waited = 0;
   /** When each open radiator was opened (Sebi notices a fresh one only by seeing it). */
   private openedAt = new Map<RoomId, number>();
   private stat: Stat = freshStat();
@@ -659,6 +661,7 @@ export class Room {
     this.openedAt.clear();
     this.stat = freshStat();
     this.early = new EarlySteps();
+    this.waited = 0;
     this.ballot = new Ballot();
     this.advice = new Advice();
     this.director.reset(0);
@@ -1642,6 +1645,7 @@ export class Room {
     this.leaving(held.character);
     this.breath();
     this.resting();
+    this.waited = this.coldIn ? this.waited + 1 : 0;
     this.early.tick({ act: this.round.act, open: this.open.length, thermostat: this.stat, stopped: this.rhythm.off && this.rhythm.waits('redDoor') });
     const released = this.sebi?.takeReleased() ?? [];
     for (const character of this.sebi?.takeCaught() ?? []) {
@@ -1960,6 +1964,11 @@ export class Room {
     player.pose = { ...you };
     this.litter.tick(view, film.tick, sebi, you, this.closed);
     this.sebi?.play(now, sebi, linesAt(view, comes, !wet(roomAt(you), [...this.water.keys()])));
+  }
+  /** Where the next of them would begin, while the heat waits for it and nobody is in there. */
+  private get coldIn() {
+    const id = FIRST.find((one) => this.rhythm.waits(one)), room = id === 'slipper' ? 'kitchen' : id === 'bath' ? 'bath' : undefined;
+    return room && this.round.act < 3 && this.round.temperature >= RHYTHM.heat[id!]!.most - .01 && this.rhythm.quiet(this.round.elapsed) && !this.living().some((s) => roomAt(s.pose) === room) ? room : undefined;
   }
   /** M-130, M-180: the story's first three (somebody at an open radiator; in the kitchen; in the bathroom), while he is about his own business. */
   private comedy() {
@@ -3917,7 +3926,7 @@ export class Room {
     const players = this.players(), pc = this.phase === 'playing' ? this.pcView() : undefined, laptop = this.phase === 'playing' ? this.laptopView() : undefined;
     const { temperature, heating, holdTicks, act, flipTick } = this.round;
     return {
-      ...(this.phase === 'playing' && act < 3 ? { quest: this.early.step } : {}),
+      ...(this.phase === 'playing' && act < 3 ? { quest: this.waited >= RHYTHM.coldTicks && this.coldIn || this.early.step } : {}),
       temperature, heating, holdTicks, act, flipTick, cleared: this.cleared,
       heat: { open: [...this.open], degreeSeconds: this.round.degreeTicks / HZ, thermostat: { room: this.stat.room, on: this.stat.on,
         ...(this.stat.tape ? { tape: this.stat.tape / HEAT.untapeTicks } : {}), ...(this.stat.carried ? { carried: true } : {}),
