@@ -39,7 +39,7 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     aims: { do: 'watch', ticks: PICKS, next: 'pick' },
     pick: { do: 'choose', ticks: 60, ways: [{ word: 'left', to: 'cut', costs: 1 }, { word: 'right', to: 'round' }], silent: 0 },
     // (Long enough to see it hit them, and what they make of it.)
-    cut: { do: 'press', ticks: 64, word: 'turn', marks: [[24], [27]], next: 'low', slow: true, film: true },
+    cut: { do: 'press', ticks: 67, word: 'turn', marks: [[24], [27]], next: 'low', slow: true, film: true },
     low: { do: 'press', ticks: 48, word: 'duck', marks: [[20]], next: 'over', lands: LANDED_ON, slow: true, film: true },
     over: { do: 'watch', ticks: 46, next: 'away' },
     round: { do: 'press', ticks: 58, word: 'run', marks: [[18, 40], [21, 42]], next: 'door', /* (The slipper on their head, before the picture cuts.) */ lands: GRASP + GIVES, clears: GRASP + 3, slow: true, film: true },

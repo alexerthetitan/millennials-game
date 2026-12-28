@@ -13,7 +13,7 @@ export const LIFTS = 4;
 export const PICKS = 36;
 /** Ticks after a mark at which his arm comes down where they stood, and at which the slipper is at their head: a press at its last moment, from
  *  a slow phone, still has them away in time. (No press at all is a miss some five ticks of the film after the mark, and it hits them after that.) */
-export const SWAT = 8, REACH = 12;
+export const SWAT = 11, REACH = 12;
 /** The same as they run past him: his arm comes down where they were. */
 export const GRASP = 15;
 /** Ticks the picture stays on them after that blow: the head gives, and is seen to. */

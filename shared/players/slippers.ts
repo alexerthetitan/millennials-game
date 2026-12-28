@@ -21,6 +21,8 @@ const HURL = { lets: 1.43, to: 2.8 };
 const GUARD = { from: .3, to: .85 }, LEAP = { from: .42, to: 1.55 }, CROUCH = { stands: .35, from: .5, down: 1.18, up: 1.32, to: 2 };
 /** Seconds of `Fake`: as far over as he leans; of `Dash`: he sets off. */
 const FAKE = .42, DASH = { off: .35, to: 1.8 };
+/** Metres to the side on their way out. */
+const DOORWARD = .4;
 /** Seconds of `DuckRun`: upright, lowest, upright; it covers 2.9 m a second, the server moves them slower. */
 const BENT = { from: .12, low: .74, to: 1.42 }, PACED = .85;
 /** Seconds into the last part. */
@@ -106,16 +108,17 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
     if (it.part === 'cut' && mark) {
       // They run into it: hands up, and away backwards as it comes down; too late: it has them on the head, and throws them back.
       const lands = (mark.at - it.at + SWAT) / HZ, late = mark.hit === false, s = mark.hit === undefined ? -1 : t - (late ? lands - .02 : ((mark.said ?? mark.at) - it.at) / HZ);
-      const u = LEAP.from + Math.max(0, s) * 1.4, there = smooth((u - LEAP.to + .1) / .35);
+      // (Faster, the later they press: gone before it is there.)
+      const pace = Math.max(1.4, Math.min(2.2, .7 / Math.max(.1, lands - t + s))), u = LEAP.from + Math.max(0, s) * (late ? 1.4 : pace), there = smooth((u - LEAP.to + .1) / .35);
       return [jolted(goes('Guard', Math.min(GUARD.to, GUARD.from + Math.max(0, t - .75)), smooth((t - .65) / .25), { ...places.meets, yaw: facing(places.meets, sebi) }), late ? t - lands : -1, -20),
         ...(s >= 0 ? [goes('Leap', Math.min(LEAP.to, u), smooth(s / .14), places.leap, .9), { ...goes('Guard', GUARD.to + Math.min(.65, s), .85 * smooth(s / .14) * (1 - there), undefined, .9), top: true as const }, ready(t, there)] : []), ...(late ? [blow(t - lands)] : [])];
     }
     if (it.part === 'round' && mark) {
-      const [one] = it.marks!, first = t - ((one.said ?? one.at) - it.at) / HZ, begins = ((mark.said ?? mark.at) - it.at) / HZ, gone = mark.hit === undefined ? Math.min(0, t - begins) : t - begins;
+      const [one] = it.marks!, first = t - ((one.said ?? one.at) - it.at) / HZ, falls = (mark.at - it.at + GRASP) / HZ, /* (Pressed much too early: they hold back, and it has them all the same.) */ begins = Math.max(((mark.said ?? mark.at) - it.at) / HZ, mark.hit === false ? falls - .5 : 0), gone = mark.hit === undefined ? Math.min(0, t - begins) : t - begins;
       // (The slipper on their head knocks them on.) Over to one side, as if round the table; and off along the other. (The last of the feint is the start of the run.)
-      const leans = one.hit === undefined ? 0 : FAKE * smooth(first / .4), sets = one.hit === undefined ? 0 : smooth((gone + .5) / .22), struck = mark.hit === false ? Math.max(0, t - (mark.at - it.at + GRASP) / HZ) : 0, u = gone < 0 ? Math.max(0, DASH.off + gone * .7) : DASH.off + gone * (mark.hit === false ? .95 : 1.2) + struck * .6;
-      return [jolted(goes('Fake', leans, smooth((t - .2) / .3), places.fake), mark.hit === false ? t - (mark.at - it.at + GRASP) / HZ : -1, -22), goes('Dash', Math.min(DASH.to, u), sets, places.dash, .5 * (1 - smooth(gone / .3))),
-        ...(one.hit === false ? [flinch(first, .5 * (1 - sets), .45)] : []), ...(mark.hit === false ? [blow(t - (mark.at - it.at + GRASP) / HZ)] : [])];
+      const leans = one.hit === undefined ? 0 : FAKE * smooth(first / .4), sets = one.hit === undefined ? 0 : smooth((gone + .5) / .22), struck = mark.hit === false ? Math.max(0, t - falls) : 0, u = gone < 0 ? Math.max(0, DASH.off + gone * .7) : DASH.off + gone * (mark.hit === false ? .95 : 1.2) + struck * .6;
+      return [jolted(goes('Fake', leans, smooth((t - .2) / .3), places.fake), mark.hit === false ? t - falls : -1, -22), goes('Dash', Math.min(DASH.to, u), sets, /* (To the middle of the doorway.) */ { ...places.dash, z: places.dash.z - DOORWARD * smooth((u - 1) / .5) }, .5 * (1 - smooth(gone / .3))),
+        ...(one.hit === false ? [flinch(first, .5 * (1 - sets), .45)] : []), ...(mark.hit === false ? [blow(t - falls)] : [])];
     }
     const hits = reaches(it);
     if (it.part === 'door' && mark && hits !== undefined) {

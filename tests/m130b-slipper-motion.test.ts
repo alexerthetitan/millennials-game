@@ -1,4 +1,4 @@
-// M-130b: the slipper's chase, whole bodies on filmed ways: nobody slides, nobody jumps at a change of part, and it does not go through them.
+// M-130b: the slipper's chase on filmed whole bodies: the clips are there, their hips stay clear of table and worktop, and the slipper flies fast and flat.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FLIES, off, spots } from '../shared/act1/slipper.ts';

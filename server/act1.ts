@@ -181,7 +181,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       meets: stands(at.meets), comes: stands(off(at.swat, .17, .4)), struck: stands(off(at.swat, .35, 1.05)), duck: stands(at.corner), hurls: stands(at.hurl), threw: stands(off(at.hurl, .3, 1)),
       // RIGHT: he before them, in the bay beside the table, and where his arm has taken him; they at the far end, and past him.
       front: spot(x - 1.05, south - .25), feint: stands(at.fake), bay: stands(off(at.late, .17, .4)), nearer: stands(off(at.late, .35, 1.05)), slips: spot(x - 1.9, south), past: spot(x - 1.4, south - .1),
-      /** (Beside their way, to be seen past them.) */ sill: freeNear(off(at.hall, .2, .2), shut), thrown: freeNear(off(at.hall, .25, 1), shut), /** (An arm's swing from the shoe cabinets on their right.) */ turn: freeNear({ x: 7.97, z: 6.9 }, shut), flees: freeNear({ x: 7.97, z: 8.7 }, shut), gone: freeNear({ x: 7.97, z: 10 }, shut) };
+      /** (Beside their way, to be seen past them.) */ sill: freeNear(off(at.hall, .2, .2), shut), thrown: freeNear(off(at.hall, .25, 1), shut), /** (An arm's swing from the shoe cabinets on their right.) */ turn: freeNear({ x: 7.97, z: 6.9 }, shut), flees: freeNear({ x: 7.97, z: 8.7 }, shut), on: freeNear({ x: 7.97, z: 9.7 }, shut), gone: freeNear({ x: 7.97, z: 10 }, shut) };
     const { door, end, duck, meets, comes, bay, sill, turn, flees, hurls } = marks, middle = meets, corner = comes, back = hurls, all = { room, closed };
     // From behind them, down the way out: their face, the way left and the way right, and he at the end of it with the slipper.
     const both = find({ ...all, who: [end, door], y: 1.5, of: end, near: 1, far: 1.8, wish: { x: end.x + 1.2, z: end.z + .1 }, way: [end], apart: [end, door], see: [dot(end, HEAD, 2), dot(door, HEAD, 2), dot(corner, 1), dot(pair().lies, .05, 2)] });
@@ -213,7 +213,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       // They start round the table's far end, he falls for it and runs into the bay; behind his back they are off along the worktop.
       round: [you(0, 'feint', 'sebi', RUN), { ...he(0, 'front'), over: 14 }, { ...he(3, 'bay', 'feint', RUN), on: 0 }, { ...you(0, 'slips', 'door', RUN), on: 1 }, { ...he(GRASP - 4, 'nearer', 'you'), ring: 1, over: 12 }],
       // Out into the hall, he after them as far as the door. (Round the open leaf's edge, not through it.)
-      door: [{ ...you(0, 'flees', 'out'), over: 32 }, { ...you(20, 'gone', 'out', RUN), ring: 0 }, he(5, 'past', 'you', RUN), he(9, 'sill', 'you', RUN), { ...he(24, 'thrown', 'you'), over: 14 }],
+      door: [{ ...you(0, 'flees', 'out'), over: 32 }, { ...you(32, 'on', 'out'), over: 16 }, he(5, 'past', 'you', RUN), he(9, 'sill', 'you', RUN), { ...he(24, 'thrown', 'you'), over: 14 }],
       // And on, without looking back.
       thud: [you(0, 'gone', 'out', RUN), he(26, 'shoe', 'shoe')],
       // (So near already: his fist first, then he.)
