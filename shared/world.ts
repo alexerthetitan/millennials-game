@@ -250,7 +250,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   let onModel: ((who: Character, group: THREE.Group) => void) | undefined;
   const held = new THREE.Vector3();
   /** M-115a: the TV shows a film camera's picture (moment.ts): everybody is lit by its light alone, without the camera wall's lift. */
-  let filmed = false, atWasher: Character | undefined;
+  /** `posed`: a filmed scene has a player's screen (`look`, before `view`): no breath of their own hangs before it. */
+  let filmed = false, posed = false, atWasher: Character | undefined;
   /** M-115a: the thermostat in the hand that closed on it, as it lay in it then; `at`: since when it goes over between both. */
   const wrestled = { at: -1e9, grips: false, held: new THREE.Matrix4(), now: new THREE.Matrix4(), off: new THREE.Vector3(), turn: new THREE.Quaternion(), size: new THREE.Vector3() };
   /** M-117: that camera. */
@@ -1286,7 +1287,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     shafts.show(horror, .6, inRed(eye) || last?.stairs ? NOTHING : undefined, airing?.rolled);
     if (yaw !== undefined) dust?.look({ x: eye.x, y: eye.y ?? 1.53, z: eye.z }, yaw, pitch ?? 0, TORCH.value, horror, performance.now(), shafts.air.walls > 0, shafts.at(eyeRoom));
     else if (dust) dust.mesh.visible = false;
-    if (yaw !== undefined && last?.phase === 'playing' && !last.stairs) breath?.look({ x: eye.x, y: eye.y ?? 1.53, z: eye.z }, yaw, pitch ?? 0, TORCH.value, horror || darkRooms.includes(eyeRoom) ? 0 : 1, coldAir(last.temperature), performance.now(), shafts.air.walls > 0);
+    if (yaw !== undefined && last?.phase === 'playing' && !last.stairs && !posed) breath?.look({ x: eye.x, y: eye.y ?? 1.53, z: eye.z }, yaw, pitch ?? 0, TORCH.value, horror || darkRooms.includes(eyeRoom) ? 0 : 1, coldAir(last.temperature), performance.now(), shafts.air.walls > 0);
     else if (breath) breath.mesh.visible = false;
   }
   /** M-031: load Sebi's final model into his group (the world keeps the capsule until it is in). */
@@ -1660,7 +1661,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     /** M-115b: where the scene at the door is, between two ticks: its camera goes by it. */
     get reel() { return holding?.tick; },
     /** M-145: what the shot of this picture asks for (moment.ts). */
-    look(shot?: { lining?: number }) { lining = shot?.lining; },
+    look(shot?: { lining?: number }) { lining = shot?.lining; posed = !!shot; },
     useSlaps() { slaps = SLAP.on; }, slapReady: slapClips.ready,
     /** M-061: and those of Sebi's; `failed`: they are not coming. */
     useCatches(failed: () => void) { if (CATCH_SLAP.on) noCatch = failed; },
