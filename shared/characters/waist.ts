@@ -21,6 +21,9 @@ export const AWAY = [-.1, .1] as const;
  *  over tore the trousers' edge. `lean`: how far the hips' front looks up (its y), from none of the change to all of it; `fold`: degrees
  *  between thigh and chest, all of it to none. Bending, crouching, kneeling and sitting lean forward or not at all; lying flat has no fold. */
 export const LAP = { lean: [.1, .3], fold: [95, 115] } as const;
+/** A kick, standing: one thigh up and the other leg straight, under a trunk that leans back. Drawn deeper, the raised thigh had a hole at the hip
+ *  (M-131). `lean` as above; `up`: degrees between thigh and chest, all of it to none; `down`: the same of the other leg, none of it to all. */
+export const RAISED = { lean: [-.02, .02], up: [124, 130], down: [152, 158] } as const;
 /** The hem's height is read in this many directions around the body, no further out than a sleeve. */
 const ROUND = 48, WIDE = .24;
 
@@ -87,11 +90,12 @@ export function tuck(model: THREE.Object3D): (() => number) | undefined {
   // (To the lower chest: with the upper one Sebi's scratch, bent over his own arm, counted as a lap too.)
   return () => {
     // (The hips' own front is their z.)
-    const m = pelvis.matrixWorld.elements, lean = THREE.MathUtils.smoothstep(m[9] / Math.hypot(m[8], m[9], m[10]), ...LAP.lean);
-    if (!lean) return 1;
+    const m = pelvis.matrixWorld.elements, back = m[9] / Math.hypot(m[8], m[9], m[10]), { smoothstep, RAD2DEG } = THREE.MathUtils;
+    if (back <= RAISED.lean[0]) return 1;
     up.setFromMatrixPosition(chest.matrixWorld).sub(from.setFromMatrixPosition(pelvis.matrixWorld));
-    const fold = Math.min(...legs.map(([hip, knee]) => thigh.setFromMatrixPosition(knee.matrixWorld).sub(from.setFromMatrixPosition(hip.matrixWorld)).angleTo(up)));
-    return 1 - lean * (1 - THREE.MathUtils.smoothstep(fold * THREE.MathUtils.RAD2DEG, ...LAP.fold));
+    const folds = legs.map(([hip, knee]) => thigh.setFromMatrixPosition(knee.matrixWorld).sub(from.setFromMatrixPosition(hip.matrixWorld)).angleTo(up) * RAD2DEG), fold = Math.min(...folds);
+    return 1 - Math.max(smoothstep(back, ...LAP.lean) * (1 - smoothstep(fold, ...LAP.fold)),
+      smoothstep(back, ...RAISED.lean) * (1 - smoothstep(fold, ...RAISED.up)) * smoothstep(Math.max(...folds), ...RAISED.down));
   };
 }
 

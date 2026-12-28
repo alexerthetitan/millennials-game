@@ -25,7 +25,8 @@ import { createWarning } from './warning.ts';
 import { playIntro } from './intro.ts';
 import { createSaxSound } from '../shared/saxsound.ts';
 import { audio, onlyMusic, isOnlyMusic, MIX, createAmbience, createChase, createDraft, play as sound, preload, standStill } from '../shared/sound.ts';
-import { chaseLevel } from '../shared/chase.ts';
+import { chaseScore } from '../shared/chase.ts';
+import { chaseOf } from '../shared/moment.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
 import { filmTime, snatching } from '../shared/snatch/story.ts';
 import { bursting } from '../shared/reddoor/scene.ts';
@@ -312,7 +313,8 @@ connect((socket) => {
     if (state.phase !== 'won' && state.phase !== 'lost') { clearTimeout(lastWord); chatter.quiet(); }
     if (phase === 'playing') adita?.update(state, { late });
     bunica.update(state);
-    chase.set(chaseLevel(state));
+    chase.set(...chaseScore(state));
+    music.under(state.phase === 'playing' && !isOnlyMusic() && !!chaseOf(state.moment));
     breeze.set(draftLevel(state));
     sax.update(state, !!state.moment || late >= 500);
     // Screens of other phases are built afresh next time (a round or the level list may have replaced them).

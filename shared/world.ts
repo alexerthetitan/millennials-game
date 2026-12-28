@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { CHARACTERS, COLORS, HZ, LOCKUP, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { AFTERGLOW, TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
-import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, DOOR_ROOMS, FRIDGE_DOWN, furniture, inRed, onStairs, RED, RED_BROKEN, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
+import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, SHOVED, TABLE_SHOVED, DOOR_ROOMS, FRIDGE_DOWN, furniture, inRed, onStairs, RED, RED_BROKEN, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
 import { createRedRoom, prop } from './redroom.ts';
 import { createStairwell } from './stairwell.ts';
 import { heightOn, SEARCHED, TOP } from './level/stairs.ts';
@@ -37,7 +37,7 @@ import { createTvs } from './tvs.ts';
 import { createPc } from './pc.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
-import { createAnkleClips, createBookClips, createCatchClips, createRoachClips, createSlapClips } from './players/slaps.ts';
+import { createAnkleClips, createBookClips, createCatchClips, createRoachClips, createSlapClips, createStairsClips } from './players/slaps.ts';
 import { createAside, freeOf, createCatching, over } from './players/catching.ts';
 import { createEarHold } from './players/earhold.ts';
 import { after, createEarWalk } from './players/earwalk.ts';
@@ -55,6 +55,8 @@ import { createGather } from './characters/gather.ts';
 import { createRoachBodies, createRoachMan } from './roachman/bodies.ts';
 import { roachChase } from './roachman/stage.ts';
 import { createRaceBodies } from './act2/racing.ts';
+import { createStairsBodies } from './act4/stairs.ts';
+import { act4 } from './act4/stage.ts';
 import { createBalconyBodies } from './balcony/bodies.ts';
 import { createOutside } from './balcony/outside.ts';
 import { CARTON } from './level/items.ts';
@@ -68,7 +70,7 @@ import { atFridge } from './act5/fridge/stage.ts';
 import { createBurstBodies } from './reddoor/bodies.ts';
 import { createBrokenDoor, leafAngle } from './reddoor/door.ts';
 import { bursting } from './reddoor/scene.ts';
-import { act2, clothAt, COFFEE_TABLE, goesIn, hisEyes, seenHiding, tableAt } from './act2/stage.ts';
+import { act2, clothAt, COFFEE_TABLE, goesIn, hisEyes, seenHiding, SWEPT, sweptOff, tableAt } from './act2/stage.ts';
 import { shotOf, type Shot } from './moment.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
 import { createFeelings } from './players/moods.ts';
@@ -221,6 +223,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const ankleClips = createAnkleClips(), ankleBodies = createAnkleBodies(ankleClips.clip);
   /** M-165: whose trouser leg is taken together in his fist, and what does it. */
   let grasped = false, gathered: { who: Character; rig: object; set: (much: number) => void } | undefined;
+  const stairsClips = createStairsClips(), stairsBodies = createStairsBodies(stairsClips.clip);
   // M-167: the tall man of cockroaches.
   const roachClips = createRoachClips(), roachBodies = createRoachBodies((who, name) => roachClips.clip(who, name) ?? catchClips.clip(who, name)), roachMan = createRoachMan(!security);
   scene.add(roachMan.group);
@@ -505,15 +508,32 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (on) boxes.matrix.multiply(shift.makeRotationY(Math.PI).setPosition(STACK.x, 0, STACK.z));
     boxes.updateMatrixWorld(true);
   }
-  /** M-131: the coffee table in Sebi's way, and back where it was once the picture is gone. */
-  let shoved = 0;
+  /** M-131: the coffee table in Sebi's way; there it stays, and what lay on it beside it. */
+  let shoved = 0, fallen = 0;
   const rugLight = createRugLight(scene);
   function shove(state: Snapshot, table: THREE.Object3D) {
-    const { x, z } = state.moment?.kind === 'chase' && state.phase === 'playing' ? tableAt(state.moment, raceBodies.tick(state, roundNow())) : { x: 0, z: 0 };
-    if (shoved === z) return;
-    shoved = z;
+    const { x, z } = state.moment?.kind === 'chase' && state.phase === 'playing' && state.moment.id === 'race' ? tableAt(state.moment, raceBodies.tick(state, roundNow())) : state.closed.includes(TABLE_SHOVED) ? SHOVED : { x: 0, z: 0 };
+    const off = z ? state.moment?.kind === 'chase' && state.moment.id === 'race' ? sweptOff(state.moment, raceBodies.tick(state, roundNow())) : { ...SWEPT, down: 1 } : undefined;
+    putTable(table, x, z, off);
+  }
+  function putTable(table: THREE.Object3D, x: number, z: number, off?: { far: number; aside: number; down: number }) {
+    if (shoved === z && fallen === (off?.down ?? 0)) return;
+    shoved = z; fallen = off?.down ?? 0;
     rugLight(z > .25);
     table.matrix.copy(table.userData.home as THREE.Matrix4).multiply(shift.makeTranslation(x, 0, z));
+    table.updateMatrixWorld(true);
+    // Mugs and papers: over the edge before him, onto their side, and on the floor.
+    for (const it of table.children) if (/^living__decor__/.test(it.name)) {
+      const home = (it.userData.home ??= it.matrix.clone()) as THREE.Matrix4;
+      const tall = (it.userData.tall ??= new THREE.Box3().setFromObject(it).getSize(new THREE.Vector3()).y > .07) as boolean;
+      it.matrixAutoUpdate = false;
+      it.matrix.copy(home);
+      if (off?.far) {
+        const at = new THREE.Vector3().setFromMatrixPosition(home).applyMatrix4(table.matrixWorld), rolls = tall ? Math.min(1, off.down / .3) * 1.45 : 0;
+        const world = new THREE.Matrix4().makeTranslation(at.x + off.aside, Math.max(.04, at.y - off.down), at.z - off.far).multiply(new THREE.Matrix4().makeRotationX(-rolls)).multiply(new THREE.Matrix4().makeTranslation(-at.x, -at.y, -at.z));
+        it.matrix.premultiply(table.matrixWorld).premultiply(world).premultiply(new THREE.Matrix4().copy(table.matrixWorld).invert());
+      }
+    }
     table.updateMatrixWorld(true);
   }
   /** M-115a: the chair he goes over, out of its place as long as the film camera is there, and for good once it lies (M-115c). `spot`: metres and radians from there; none: back. */
@@ -707,8 +727,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     holdDoor(state);
     const breaks = burstBodies.time(state, roundNow()), leaf = breaks === undefined ? undefined : leafAngle(breaks);
     if (breaks !== undefined || redLeant) { swings.lean(RED.door, leaf ?? 0); redLeant = !!leaf; }
-    redLeaf?.update(breaks, state.closed.includes(RED_BROKEN));
     swings.update(state, roundNow(), washing);
+    // After the hinges: its halves hang on this one as if it were shut.
+    redLeaf?.update(breaks, state.closed.includes(RED_BROKEN));
     wardrobes?.update(state, roundNow(), den, security ? undefined : me);
     if (inside) wardrobes?.inside(inside);
     const chase = state.moment?.kind === 'chase' ? state.moment : undefined;
@@ -748,12 +769,14 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const sebi = state.sebi;
     // M-026: in the horror act the cameras lose him during a hunt (the TV only; the phones still see him).
     const lostOnCameras = security && horror && offCameras(sebi);
+    // M-166: in the chase on the stairs he is there, wherever his own rounds have got to.
+    const gone = !!sebi?.away && !(state.moment?.kind === 'chase' && state.moment.id === 'stairs');
     // (M-167: nor in the chase he has no part in: a camera's own list would have him back.)
-    npcRoom = sebi && !sebi.away && !lostOnCameras && !washing && !(state.moment?.kind === 'chase' && roachChase(state.moment)) ? roomAt(sebi) : undefined;
+    npcRoom = sebi && !gone && !lostOnCameras && !washing && !(state.moment?.kind === 'chase' && roachChase(state.moment)) ? roomAt(sebi) : undefined;
     // M-081: right behind the locked door of Baia 2 his head came through the leaf: whoever wakes up in there faces it.
     const boxed = !!alive && !!state.lockup?.shut && state.closed.includes(LOCKUP.room) && roomAt(alive) === LOCKUP.room && npcRoom !== LOCKUP.room;
     // M-131: and not while the picture is what he himself sees.
-    npc.group.visible = !!sebi && !sebi.away && !lostOnCameras && !boxed && !(state.moment?.kind === 'chase' && hisEyes(state.moment)) && state.moment?.kind !== 'door';
+    npc.group.visible = !!sebi && !gone && !lostOnCameras && !boxed && !(state.moment?.kind === 'chase' && hisEyes(state.moment)) && state.moment?.kind !== 'door';
     // M-026: the signs of a hunt: the lights of the room he stands in flicker (or go dim, M-036).
     const signs = sebi?.cycle?.phase === 'signs' ? sebi.way ? SIGN_ROOMS[sebi.way] : roomAt(sebi) : undefined;
     // M-049: Bunica's lamp fails: for that second it goes before his signs.
@@ -779,6 +802,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-072: by the ear, and whatever led to it over that until it has faded.
     filmed = security && !!shotOf(state, state.tick, true);
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
+    // M-166: asked for on the way up, so that they are there before he is.
+    if (state.phase === 'playing' && state.stairs) for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) stairsClips.want(who);
     if (state.phase === 'playing' && state.act === 3) for (const { character } of state.players) fridgeBodies.want(character);
     const tipped = fridgeBodies.update(state, roundNow(), drawnAt), leans = tipped ?? (state.closed.includes(FRIDGE_DOWN) ? DOWN : undefined);
     props.lean(leans && { open: leans.leaf / OPEN, tilt: leans.tilt });
@@ -793,7 +818,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (roaches) npc.group.visible = false;
     if (state.phase === 'playing' && state.act === 3) for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) ankleClips.want(who);
     const ankle = ankleBodies(state, roundNow(), drawnAt);
-    const wrestle = wrestling(state, roundNow(), drawnAt), struggle = bursts ?? tipped ?? ankle ?? struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt) ?? bookcase(state, roundNow(), drawnAt) ?? balconyBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
+    const wrestle = wrestling(state, roundNow(), drawnAt), struggle = bursts ?? stairsBodies(state, roundNow(), drawnAt) ?? tipped ?? ankle ?? struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt) ?? bookcase(state, roundNow(), drawnAt) ?? balconyBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
     // M-140: past an open leaf he keeps to one side.
     const off = sebi && !sebi.ceiling && !onStairs(sebi) ? aside(sebi, state.closed, roundNow()) : undefined, share = off ? freeOf(had) : 0;
     const grips = me && !security && !spectator ? earHold.update(state, roundNow(), me, eyePose, attack, led, off && { x: off.x * share, z: off.z * share }, () => lobe) : undefined;
@@ -851,7 +876,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const drawn = !!sebi && npc.group.visible && sebiModel?.ready;
     reactions.update(state, roundNow(), drawn ? { head: sebiModel!.headPoint(brow), hands: sebiModel!.holdPoint(handsAt), has: sebiModel!.has, yaw: sebi.yaw } : undefined);
     locations.clear();
-    const duo = state.moment?.kind === 'chase' && (act2(state.moment) || act5(state.moment) || roachChase(state.moment) || atFridge(state.moment)) ? state.moment : undefined;
+    const duo = state.moment?.kind === 'chase' && (act2(state.moment) || act4(state.moment) || act5(state.moment) || roachChase(state.moment) || atFridge(state.moment)) ? state.moment : undefined;
     const bodies = new Map<Character, { x: number; z: number; yaw: number }>();
     const own = me && state.players.find((p) => p.character === me);
     self = me && own && eyeRoom && mirrors.some((mirror) => mirror.room === eyeRoom) && !own.hidden && !own.ghost
@@ -1313,7 +1338,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   }
   /** Everything but the flat and its lights is put away. */
   function clear(flat: ApartmentModel) {
-    const living = SEEN_FROM.get('living')!;
+    const living = SEEN_FROM.get('living')!, table = flat.chairs.get(COFFEE_TABLE);
+    // The films of the end are made for the table in its place; the round's next update() moves it again.
+    if (table) putTable(table, 0, 0);
     const stay = new Set<THREE.Object3D>([flat.root, lamp.light, lamp.light.target, sun, sky]);
     for (const child of scene.children) if (!stay.has(child)) child.visible = false;
     shafts.show(horror, 1, NOTHING);
@@ -1477,6 +1504,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     drunkAt.position.y = behind ? (walk.way === 'up' ? -1 : 1) * WELL.storey : 0;
     // M-052: on the last landing he is in the lift from the start, behind its doors.
     drunk.root.visible = !!lift || !!view && view.place !== 'above' && view.place !== 'far' && view.place !== 'inside';
+    // M-166: he is not in that chase: he would lie where they run.
+    if (state.moment?.kind === 'chase' && act4(state.moment)) drunk.root.visible = false;
     if (!drunk.root.visible) return;
     if (lift) {
       const t = lift.from === undefined ? 0 : Math.max(0, clock - lift.from / HZ), said = liftLine(t);

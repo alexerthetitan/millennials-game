@@ -2,11 +2,12 @@
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
 import { chaseSounds } from './act3/sounds.ts';
 import { fridgeSounds } from './act5/fridge/sounds.ts';
-import { hunting } from './moment.ts';
+import { chaseOf, hunting } from './moment.ts';
 import { HEARD } from './roachman/chases.ts';
 import { CUTS, runAt, SQUAT, VERMIN } from './vermin.ts';
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
 import { FILM } from './possessed.ts';
+import { KICKED } from './act2/chases.ts';
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
 import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
@@ -26,7 +27,9 @@ import { snatching } from './snatch/story.ts';
 import { burstSounds } from './reddoor/sounds.ts';
 import { carolOn } from './santas/story.ts';
 import { CARTON, containerById, fusePoint, inHands } from './level/items.ts';
+import { deciding } from './pulse.ts';
 import type { SoundName, Spot } from './sound.ts';
+import { stairSounds } from './act4/stairsounds.ts';
 
 /** M-129: the washing machine's film, by its own seconds: the door and the laundry, nothing that announces the rat; then all of it at once, and low. */
 /** The pictures are two ticks behind the sounds (interpolation.ts): with the picture of the leap, not before it. */
@@ -71,7 +74,9 @@ export function draftLevel(state: Snapshot, me?: Character) {
  *  teeth and heartbeats (things you only hear in person) are left out. */
 export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   const list: Cue[] = [];
-  const add = (name: SoundName, volume = 1, spot?: Spot) => { if (volume > .02) list.push({ name, volume: Math.min(1, volume), ...(spot ? { spot } : {}) }); };
+  // (M-179: where shared/pulse.ts beats, for a choice or a slow ring, a chase's own heart keeps still.)
+  const beats = deciding(chaseOf(now.moment), now.tick) !== undefined;
+  const add = (name: SoundName, volume = 1, spot?: Spot) => { if (volume > .02 && !(beats && name === 'heartbeat')) list.push({ name, volume: Math.min(1, volume), ...(spot ? { spot } : {}) }); };
   if (now.phase !== 'playing' || before.phase !== 'playing') return list;
   // After a gap (a reconnect, a sleeping tab) the changes are old news: no burst of late sounds.
   if (now.tick - before.tick > 3) return list;
@@ -273,8 +278,9 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
     if (it.id !== 'bookcase') for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined && !(it.id === 'ankle' && mark.hit)) add(mark.hit ? it.id === 'roachman' ? 'brushOff' : 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
+    if (it.id === 'stairs') for (const [, name, volume] of stairSounds(before, now)) add(name, volume);
     // (The miss that ends it is in the part before: it is over in the same tick.)
-    if (it.part === 'taken' && prior && prior.part !== it.part) add('dropThud', 1, spot);
+    if (it.id !== 'stairs' && it.part === 'taken' && prior && prior.part !== it.part) add('dropThud', 1, spot);
     // M-167: their steps and the cockroaches.
     if (it.id === 'roachman') {
       // (By the part, not its start: that moves on while the scene waits for a phone.)
@@ -283,10 +289,11 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
       // On the phone of the one he is after, their own heart too, once he stands there.
       if (me === it.who && /^(stands|brush)$/.test(it.part) && every(HZ)) add('heartbeat', .7);
     }
-    // M-131: over the coffee table.
-    if (it.id === 'race' && it.part === 'falls' && now.sebi) {
-      const had = prior?.part === 'falls' ? before.tick - prior.at : -1, has = now.tick - it.at;
-      for (const [at, what] of [[4, 'clothesDrop'], [17, 'slipThud']] as const) if (had < at && has >= at) add(what, .9, from(now.sebi));
+    // M-131: the kick on the coffee table, and him over it and down on the other side; or his hands on their shirt.
+    if (it.id === 'race' && it.part === 'grabbed' && prior?.part !== it.part) add('clothesDrop', 1);
+    if (it.id === 'race' && (it.part === 'kicked' || it.part === 'out') && now.sebi) {
+      const since = (view: typeof it | undefined, tick: number) => view?.part === 'kicked' ? tick - view.at : view?.part === 'out' ? KICKED + tick - view.at : -1, had = since(prior, before.tick), has = since(it, now.tick);
+      for (const [at, what, loud] of [[3, 'doorShove', 1], [19, 'slipThud', 1]] as const) if (had < at && has >= at) add(what, loud, from(now.sebi));
     }
     // M-164: the pane goes aside, their clothes on the sill, a hand off the rail; their heart out there. The fall is not heard to end.
     if (it.id === 'balcony') {

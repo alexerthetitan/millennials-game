@@ -131,6 +131,7 @@ export function createBrokenDoor(leaf: THREE.Object3D, wood: THREE.Material) {
       shown.visible = on;
       leaf.visible = !on;
       if (!on) return;
+      pivot.rotation.y = 0;
       for (const { hinge, turn, ajar, late } of sides) {
         const k = u === undefined ? 0 : Math.min(1, (u + .021) / late), far = 1 - (1 - k) ** 2;
         hinge.position.x = hall * PROUD * far;

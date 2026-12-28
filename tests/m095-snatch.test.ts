@@ -12,6 +12,7 @@ import { doing } from '../shared/players/moves.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { bursting, LIE, second, ticks, times } from '../shared/reddoor/scene.ts';
 import { burstSounds } from '../shared/reddoor/sounds.ts';
+import { chaseScore } from '../shared/chase.ts';
 import { castOf, snatching, steady } from '../shared/snatch/story.ts';
 import { through } from './burst.ts';
 
@@ -45,6 +46,8 @@ test('the scene: the four in their places, nothing heard before the blow but ste
   const early = new Set(burstSounds(it, -1, ticks(times.hit) - 1).map(([name]) => name));
   assert.deepEqual([...early].sort(), ['clothesDrop', 'doorClose', 'footstep']);
   assert.ok(burstSounds(it, ticks(times.hit) - 1, ticks(times.hit)).some(([name]) => name === 'omenSlam'));
+  assert.deepEqual([chaseScore(first)[0], chaseScore({ ...first, tick: it.since + ticks(times.split) - 1 }, 'marica')[0]], [0, 0], 'no music gives it away');
+  assert.ok(chaseScore({ ...first, tick: it.since + ticks(times.split) + 1 })[0] > 0);
   // Nobody's phone is there: it goes on all the same, and nothing tells while it is quiet.
   g.run(ticks(times.hit) - 1);
   assert.ok(!g.room.snapshot().closed.includes(RED_BROKEN) && !g.room.snapshot().closed.includes(FRONT_OPEN));

@@ -48,6 +48,11 @@ Branch card/m-164 (logs/.wt/m-164) from 2e4a3045, with card/m-128's slow motion 
 - DONE: all four filmed, the last repairs seen; one film (logs/m164/out/final), logs/m164/FOR-CHECKER.md.
 - NEXT: the checker's verdict; then Xer sees the film; the merge waits for the coordinator's turn. No push.
 
+# Run (2026-12-28): M-170 no coloured blocks on the phone's dark walls · DONE, in local main (28 Dec)
+Branch card/m-170, with local main 362e98c8 joined. Choices: docs/DECISIONS.md, M-170.
+- DONE: the eight `-off-lite` light maps are UASTC (tools/gltf/pack.mjs `darkmap`), tests/m170-dark-maps.test.ts. Seen on the phone page before and after, hall and Sebi's room (logs/m170/shots).
+- Open: a real phone, and its load time (2.68 MB more).
+
 # Run (2026-12-28) · M-177 · the first picture after a cut · DONE, in local main (28 Dec)
 Branch card/m-177 from ac622f49. Choices: docs/DECISIONS.md, M-177.
 - DONE: `world.cut()`, on the TV and the phones; the red door filmed on main and on the branch, picture by picture (logs/m177 in the worktree). The hammer's cuts as before.
@@ -173,7 +178,7 @@ Branch card/m-129 (logs/.wt/m-129), on top of card/m-115a (34ddfa2) and main 0a5
 - NOW (2026-12-27): the rat's head passed the checker (round 14, 0e773a99). Local main 8e2e7a85 (M-147, the red door) joined; the four .glb are main's with this card's five clips laid on (tools/moves/vermin.mjs). NEXT: Xer's yes and choice of sting, then the merge turn.
 - For the join with M-112: its drawers open in `snatch()` through `this.items.open`; `moments` is the same field in both.
 
-# Run (2026-12-25): M-131 the chases of act 2 · the RED DOOR is DONE, in local main (27 Dec), Xer's yes on 26 Dec ("ok 19 usa rosie"); the race is in the code but off (ACT2.plays), IN PROGRESS
+# Run (2026-12-25): M-131 the chases of act 2 · the RED DOOR is DONE, in local main (27 Dec), Xer's yes on 26 Dec ("ok 19 usa rosie"); the RACE (chase 3) DONE, in local main (28 Dec), Xer's yes to film 24
 Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66) joined. Not pushed. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.
 - Step 1 DONE: scripts, places, rules, tests, reviewed, bots, seen on the TV and a phone (logs/m131/out).
 - The race DONE in code (shared/act2/racing.ts): filmed, measured for all four players, reviewed; its film goes to the checker next. The red door, round 5, waits for the checker.
@@ -184,11 +189,17 @@ Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66
 - The red door PASSED (round 5). The race: round 2 failed on two short moments (his hand through the living room door, a fist at the catch); both repaired, and his knee on the rug.
 - 26 Dec: main 350ea6d (M-142's new look) joined.
 - After the join the player turned round in one picture where a scene's pose takes over from the run: repaired (SlapPose.eased, setoff.ts `fades`); the red door filmed again, as good as before. Then main 87286ed (M-142b, M-144) joined.
+- 27 Dec, branch card/m-131b: sketch 2 of the race in Xer's order (docs/cards/M-131-act2.md, last section), film "24 Cursa, schita 2.mp4" (logs/m131/n.sh, sketch.sh). Reviewed (Opus), repaired in 760b801e. Checker round 1 FAIL (five faults), repaired; round 2 PASS as a sketch (logs/.wt/m-135/logs/check/m-131-sketch2-2.md). Film r5, with the one picture of Alex's back gone (shared/players/actor.ts), is with Xer. NEXT: Xer's word, then a fresh thread by the vault's Codex/Notes/M-131 - The race, handover 2026-12-27.md. Open: `costs: 3` in `leap` is a fixed number, `steps` grows by 1 after a return (cannot happen before 16 °C today); feet in the sofa's front on the lap.
+- 27 Dec, evening: Xer does not like the run round the table; new order: opposite sides of it, KICK, he goes over it. SKETCH 3 is in the code on card/m-131b (docs/cards/M-131-act2.md, last section; film logs/m131/round.sh, logs/m131/FOR-CHECKER.md). Round 2 (28 Dec): the kick passed the checker, the missed way was repaired (his near arm holds the shirt, he hauls, a camera of its own; the slow part keeps moving; the hole in the trousers). Round 3 (28 Dec): his fist stays in the shirt, their first run takes about 3 steps a second. Round 4 (28 Dec): his hips face them with his chest (RaceReach, a filmed forward bend, instead of the side step). Round 5 (28 Dec): the table has his legs and he tips over it for half a second, by the roll's own filmed entry (racing.ts FALLS, LEAD). Round 5 passed the checker; the film (k25) is with Xer. NEXT: Xer's word, then the final. For the final: the speck of skin at Sebi's shorts, the jumps in Alex's legs and the sliding feet in the first run, the broken ring, arms less parallel in the reach, Alex hiding Sebi at 10.1 s, the other three players, the phone; port TABLE_SHOVED, SHOVED, FALLEN and swept from e93559bc (what is moved stays moved); join main. For the final: the table and what fell off it stay (from e93559bc), join main b3bc3f67, all four players, the phone, the Opus review, the trousers of Rada, Marica and Klax (waist.ts touches every scene).
+- 28 Dec: Xer approved sketch 3 ("24 e bomba"; the catch must not play twice). THE FINAL is built: main 97aaf94f joined, one haul, the table and what fell off it stay, starts gather speed, the ring fades, the race is on in the game (ACT2.plays), Opus review done (its finding, the table in the win scene, repaired; not seen on screen). All four players filmed. Film: logs/m131/final.sh, logs/m131/FOR-CHECKER.md. The checker passed it (logs/.wt/m-135/logs/check/m-131-final.md); the film is with Xer. Then main c87c157a joined (balcony, bookcase, ankle, man of cockroaches, fridge; the race's old words and TABLE/LIGHT parts are gone), the catch camera higher for Rada and Marica, his hand clear of the bowl; the win film after a kicked table seen on screen, right. NEXT: Xer's yes, then the join into main (not done, not pushed).
 - 27 Dec: "24 Cursa.mp4" and the short film (839eb3f, logs/m131/out/race7) with the checker, FOR-CHECKER.md round 3.
 - 27 Dec: main f8eaa25 (hammer, ear, stopping) joined. tools/moves/filmed.mjs is the one library (tug.mjs hands it on); after pack.mjs: shove, fall, door, race. The moves files are main's with this card's eight clips laid on again, the same to the last number; their limit in tests/m067-moves.test.ts is 610 KB (Rada's: 600).
 - 27 Dec: the red door filmed in the joined game: as before. The race, round 3: FAIL for one shot (Sebi's shorts from behind at the radiator): filmed from before him now, to be shown again.
 - 27 Dec: the curtain he tears stays torn (`CURTAIN_TORN`, `FALLEN`). `ACT2.plays`: only the red door until the race has passed. Main 61bb1ea (the saxophone) and fe9acd93, then 6b4c8adc (speed, the fallen chair) joined, the eight clips laid on again (door.mjs, race.mjs).
-- NEXT: this head (red door only) into main on the coordinator's word; the race's new shot to the checker; the shoved table and what is swept off it stay so.
+- 27 Dec: Xer does not like the race with the light and the shoved table: both are out. New idea (theirs): round the table, a FEINT of a shove, Sebi jumps for nothing, radiator on, RUN. Branch card/m-131b from main c948f5a4; the old race stays on card/m-131 (e93559bc).
+- SKETCH DONE (27 Dec): "24 Cursa, schita.mp4" (logs/m131/n.sh RUN films, sketch.sh RUN NAME joins), Alex only, not shown to the checker.
+- 27 Dec: card/m-128 b41e1c06 joined, its slow motion in place of the sketch's own (`slow` on FAKE and RUN; his flight: `slow: [7, 26]` on a watch part, new in shared/slowmo.ts). Filmed again: as before.
+- NEXT: Xer's answer to the sketch. Then: all four players, he must not pass through them in the dive, the player moves while RUN closes, phone, the checker; join main (6421cbf2 and M-146) at the hand-in. The race stays off (`ACT2.plays`).
 
 # Run (2026-12-27): M-147 speed, the TV's main thread at half · DONE, in local main (27 Dec, joined from 4010c42c as a repair with the same picture)
 Branch card/m-147 (logs/.wt/m-147). Not pushed. Numbers, switches and the rule for new materials: docs/frame-budget.md. Choices: docs/DECISIONS.md, M-147.
@@ -999,6 +1010,12 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - Bots, 6 rounds each with 1, 2, 4 players: none lost. (Nothing on the server changed.)
 - Not in main, not pushed.
 
+## M-166 (chase 8, the stairs): the final · DONE, in local main (28 Dec), Xer's yes to the film
+- Xer, 28 Dec: the run (film 36) is approved, LIGHT is out. DONE: LIGHT removed, all four bodies, start and death in the game, phones, sounds, main ec9d3459 joined (`npm run check` passes).
+- DONE: filmed through the real start and looked at, all four on TV and phone; the review's points repaired; speed on TV and phone as on the stairs before it; main c87c157a joined, `npm run check` passes.
+- Not filmed: the code after the last join (c87c157a), and the drunk's silence (only a test). Nobody has listened to the sounds.
+- NEXT: the coordinator's merge batch. Nothing else here.
+
 ## M-165 (chase 12, held by the ankle): DONE, in local main (28 Dec); Xer's yes to film 35, his KICK sound is B
 - DONE: the scene of both bodies baked (`tools/moves/ankle`), the grip, chase data, cameras, bodies, server part; `npm run check` passes.
 - DONE: filmed saved and missed (logs/m165/ankle-*.mp4), looked at close, movement check clean but for the cut into the scene.
@@ -1030,3 +1047,9 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 **Xer said "ok" to the sketch (2026-12-27, 22:05).** The scene stays as it is; now the repaired film, then the other players, the phone, the swollen eye.
 
 Handover for the finished version: vault, Handoff/Task 167 - Handover.md
+
+## M-179 (background, chase music, choice and heartbeat) · DONE, in local main (28 Dec)
+- DONE: built, joined with main 362e98c8 (slow motion), reviewer's findings repaired, `npm run check` passes. docs/cards/M-179-music.md says what each waiting chase needs.
+- DONE: film with sound, `MAIN/logs/m179/M-179-sunet-1.mp4` (filmed on card/m-179-film, a trial join with card/m-128, never for main). Report in the vault.
+- Xer said ok to the film (28 Dec). Joined with main c87c157a: the balcony, the bookcase, the ankle, the man of cockroaches and the fridge have music, heart and click too (parts in hiding: `STILL`).
+- NEXT: goes into main by the merge thread. Not pushed.
