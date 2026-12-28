@@ -38,7 +38,7 @@ BVH conversion of github.com/una-dinosauria/cmu-mocap. Free for research and com
 project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217." Made by `node tools/sebi/crawl.mjs`.
 
 ## host/win/moves/*.glb (M-159, the new ending)
-Parts of subjects 15 (trial 04), 20 (01), 21 (01), 22 (05), 23 (05), 76 (05), 79 (69) and 142 (05) of the CMU Graphics Lab Motion Capture
+Parts of subjects 13 (trial 14), 14 (17), 15 (04), 18 (05), 19 (05), 20 (01), 21 (01), 76 (05), 80 (43) and 142 (05) of the CMU Graphics Lab Motion Capture
 Database (mocap.cs.cmu.edu), the same conversion and terms as above. Laid on the models by `node tools/moves/ending.mjs`.
 
 ## host/win/acted.json (M-159, his face as he lifts his head)

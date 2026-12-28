@@ -1708,6 +1708,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The kitchen's two hanging lamps are tied up under the ceiling for the party: they hang at 1.62 m, at the height of the faces. Two chairs are out of the way.
 - His blood and the possessed look go at the cut to his face (26 s), so nobody sees them vanish.
 - His face in the new beginning is one function (`his()` in `host/win/before.ts`), so that acted face motion can replace it.
-- Every movement is filmed (CMU, tools/moves/ending.mjs) or already the game's own. The arms of "Cheer" stop at 75° because the shirts tear above that.
+- Every movement is filmed (CMU, tools/moves/ending.mjs) or already the game's own.
 - M-159: arms are lifted out of the own and other trunks picture by picture (`host/win/clear.ts`): the filmed people are slimmer than ours and stood further apart. The four dance on the kitchen's real free floor (x 9.2 to 10.8), checked against furniture and walls.
-- M-159: the acted face (M-163, `sebi_lifts_head`) comes in the round after the rough film; `his()` in `host/win/before.ts` is its place.
+- M-159, after the first check: each friend cheers in a take of his own (14_17, 80_43, 13_14); the pull is a filmed pair (18_05/19_05), one takes the other's arm and he follows on his feet.
+- M-159: he burns (`host/win/fire.ts`): glowing cracks in char on the skin, torn smouldering holes in the cloth, soot, haze and embers, all over his own meshes and without a new light. A see-through thing with an alpha of .1 or more writes its normals into the WebGPU effects and gets a dark outline on the walls, so the haze stays below that and the soot darkens by blending.
+- M-159: 25.3 to 26 s shows the friends as he sees them; behind that picture he goes from bloody to clean.
+- M-159: the acted face (M-163) plays from 26 s. The track's own smile hardly shows on his face and its brows look angry there, so the brows are raised a little and the smile at the end is the face's own shape; head, eyes and lids are the track's.
