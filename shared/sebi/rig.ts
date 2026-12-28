@@ -572,7 +572,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // A dark room: the model dims like the capsule did (the baked flat has no light for him there).
       // Near the key light (decay 2, tuned for the capsule's middle) his face took 4–50× the light: scaled back
       // (steps of .05: a repaint is only colours, but not every frame).
-      const fresh = TONE.value > 0, want = fresh ? look.dim ?? 1 : Math.round((look.dark ? .45 : 1) * look.near * 20) / 20;
+      const fresh = TONE.value > 0, want = (look.dim ?? 1) * (fresh ? 1 : Math.round((look.dark ? .45 : 1) * look.near * 20) / 20);
       const up = look.filmed ? 0 : look.smash ? lift * SMASH_LIFT : !fresh ? lift : look.dark ? lift * DARK_LIFT : 0;
       cuff(!!look.strip);
       const hate = Math.round(rage * 20) / 20;

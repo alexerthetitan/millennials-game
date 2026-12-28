@@ -82,7 +82,7 @@ export function createBalconyBodies(clip: (who: Catcher, name: string) => SlapCl
         theirs.rise = .055 * lands * (1 - starts) + .6 * starts * (1 - starts);
         // (One hand after the other: the left one last.)
         const mix = (a: number, b: number) => a + (b - a) * lets, arc = 4 * lets * (1 - lets), over = (a: number, b: number) => a + (b - a) * first, bow = 4 * first * (1 - first);
-        theirs.work = { upright: (9 * lands - 24 * ducks - 5 * ducks * glances) * (1 - starts) + 2 * breath, holds: { Left: 'Open', Right: 'Open' },
+        theirs.work = { upright: (9 * lands - (24 + 100 * Math.max(0, more)) * ducks - 5 * ducks * glances) * (1 - starts) + 2 * breath, holds: { Left: 'Open', Right: 'Open' },
           look: { at: [1.5 - glances - .5 * ducks * (1 - glances), .8 + .75 * glances, 3.95 - 1.7 * glances], share: .65 * lands },
           hands: {
             Left: { share: 1, held: 1 - starts, grasp: { at: [mix(.42, .44), mix(1.122, .6 * tall), mix(3.4, 3.46) + .12 * arc], fingers: [0, mix(-.1, 1), mix(-1, -.1)], palm: [0, mix(-1, 0), mix(0, -1)], elbow: [-.4, -1, 0] } },

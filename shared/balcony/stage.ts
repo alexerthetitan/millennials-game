@@ -54,7 +54,7 @@ export const BALCONY_EYES: Record<string, () => Eye> = {
   down: () => LOW, low: () => LOW, lowLeaves: () => LOW,
   found: () => ({ ...LOW, end: { after: .1, over: .9, to: [.54, .8, 3.4], fov: 64 } }),
   // Along the window: the sill is the lower edge of the picture.
-  climb: () => ({ feed: 'sebi', at: [.66, 1.5, 2.95], to: [.22, 1.42, 1.15], fov: 50, end: { after: .7, over: 1.1, to: [.18, 1.56, 1.15] } }),
+  climb: () => ({ feed: 'sebi', at: [.66, 1.5, 2.95], to: [.22, 1.42, 1.15], fov: 50, end: { after: .7, over: 1.1, to: [.18, 1.73, 1.15], fov: 62 } }),
   // From the other side of him, so that he goes on the same way as inside.
   over: () => ({ feed: 'sebi', at: [-1.1, 1.55, 2.55], to: [-.14, 1.08, 1.16], fov: 48, end: { after: .5, over: .7, to: [-.14, .88, 1.16] } }),
   hang: () => OUT,
