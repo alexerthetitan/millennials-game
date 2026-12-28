@@ -6,7 +6,7 @@ export const VISITS = ['side', 'low', 'over'] as const;
 export type Visit = typeof VISITS[number];
 /** M-159: which way a win ends, on the TV and on the phones together: from the burning and the party on (true), or as before. True once the
  *  rendered films (client/film/win.mp4, host/win/win-cutscene.mp4) show the new beginning too: whoever counts in their seconds adds FILMED (host/win/timeline.ts). */
-export const NEW_ENDING: boolean = false;
+export const NEW_ENDING: boolean = true;
 /** What the new beginning puts before the film from Sebi with the bill on, against the old beginning: seconds. */
 export const BEFORE = 33.4;
 /** How long each one lasts, seconds. */
