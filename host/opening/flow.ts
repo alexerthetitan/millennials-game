@@ -10,9 +10,10 @@ import type { startMonitor } from '../monitor.ts';
 import { createVideo, type Playing } from '../win/video.ts';
 
 type Wall = ReturnType<typeof startMonitor>;
-/** READY came before the scene was: the loading screen stays this much longer, ms. */
-const PATIENCE = 8000;
 const EVERYBODY = 4;
+/** READY came before the scene was: the loading screen stays this much longer, ms. Fewer than all four have no video to fall back on, and loading
+ *  takes about 20 s; under the time after which the server goes on by itself (server/room.ts, `until`). */
+export const patience = (players: number) => players < EVERYBODY ? 25_000 : 8000;
 
 /** `open`: builds a wall in `box`. `onLoss`: the GPU went away under it before the round. */
 export function openingFlow(app: HTMLElement, socket: Connection, open: (box: HTMLElement, state: Snapshot, lost: () => void) => Wall, onLoss: () => void) {
@@ -70,7 +71,7 @@ export function openingFlow(app: HTMLElement, socket: Connection, open: (box: HT
       socket.emit('opening', 'started');
       playing = video.play(panel, t, whole, over);
     };
-    const mine = wall, ready = await Promise.race([mine.curtain, new Promise<false>((done) => setTimeout(() => done(false), PATIENCE))]);
+    const mine = wall, ready = await Promise.race([mine.curtain, new Promise<false>((done) => setTimeout(() => done(false), patience(cast.length)))]);
     if (!begun || wall !== mine && wall) return;
     if (!ready || !wall) { instead(0); return; }
     playing = mine.playOpening({

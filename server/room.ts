@@ -61,7 +61,7 @@ import { castOf, snatching } from '../shared/snatch/story.ts';
 import { carolOn, downstairs, isBelow } from '../shared/santas/story.ts';
 import { lineSeconds } from '../shared/voice-lines.ts';
 import { createFilmClock, FILM_AGAIN_MS } from '../shared/film.ts';
-import { OPENING_ALONE_MS, OPENING_SPARE_MS, openingPlan } from '../shared/opening.ts';
+import { OPENING_ALONE_MS, OPENING_SPARE_MS, OPENING_WAIT_MS, openingPlan } from '../shared/opening.ts';
 import { EarlySteps } from '../shared/quest.ts';
 import { actTicks, type ActKind } from '../shared/players/acts.ts';
 import { barred, busy, CLIP_TICKS, HIT_TICKS, maySlap, slapSide } from '../shared/level/slap.ts';
@@ -583,7 +583,7 @@ export class Room {
   private cast() { return this.players().map((p) => p.character); }
   private curtainUp() {
     const cast = this.cast();
-    this.opening = { cast, alone: this.now() + OPENING_ALONE_MS, until: this.now() + openingPlan(cast).seconds * 1000 + OPENING_SPARE_MS };
+    this.opening = { cast, alone: this.now() + OPENING_ALONE_MS, until: this.now() + Math.max(OPENING_WAIT_MS, openingPlan(cast).seconds * 1000 + OPENING_SPARE_MS) };
     this.setPhase('intro');
     return true;
   }
