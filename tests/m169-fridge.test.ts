@@ -51,6 +51,7 @@ import { PLACES, TIPS_FROM } from '../shared/act5/fridge/stage.ts';
 import { chaseOf } from '../shared/moment.ts';
 import { readFileSync } from 'node:fs';
 import { useLayout } from '../shared/level/layout.ts';
+import { doing } from '../shared/players/moves.ts';
 import { crushed, takenSeats } from '../shared/level/seats.ts';
 
 // The flat as it is played: with its furniture arranged.
@@ -159,4 +160,12 @@ test('a phone that drops in the middle and is back has the thermostat; one that 
 test('not behind a chained door, and with the flat as it is furnished the stool it falls on is no seat any more', () => {
   const t = kitchen(); t.ready(); (t.inside.items as { chain?: object }).chain = { door: 'kitchen', until: 1e9 }; t.inside.closed.push('kitchen'); t.tick(); assert.equal(t.chase(), undefined);
   assert.deepEqual(crushed([]), []); assert.ok(crushed([FRIDGE_DOWN]).some((id) => id.startsWith('kitchenStoolWest'))); assert.ok(takenSeats([], [FRIDGE_DOWN]).length);
+});
+
+test('both hands are free for the door while it lasts, though they hold the thermostat', () => {
+  const t = kitchen(); t.ready(); t.tick(4);
+  const state = t.room.snapshot(), alex = state.players.find((p) => p.character === 'alex')!;
+  assert.equal(alex.carrying, 'thermostat');
+  assert.equal(doing(alex, state).carry, false);
+  assert.equal(doing(alex, { ...state, moment: undefined }).carry, true);
 });

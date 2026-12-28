@@ -30,8 +30,8 @@ const EYES: Record<string, Eye> = {
   // The same picture goes on and widens: he comes round the door into it, both of his hands on them.
   under: { ...PUSHING, end: { after: .4, over: .55, at: [9.31, 1.36, 6.95], to: [9.27, 1.28, 5.9], fov: 78 } },
 };
-/** Beside the door, both heads in the picture. */
-const HEADS: Record<Character, readonly [number, number]> = { alex: [0, 0], klax: [0, 0], marica: [.08, .16], rada: [.07, .14] };
+/** Beside the door, both heads in the picture. The lens is under the wall cupboards (their board at 1.45 m, z 6.87): it looks up, it never goes up. */
+const HEADS: Record<Character, readonly [number, number]> = { alex: [0, .05], klax: [0, 0], marica: [-.04, .25], rada: [-.04, .2] };
 /** The first camera is in the fridge with their face right before it: so much up or down for each of them, itself and where it looks (Rada's from under the brim). */
 const TALLER: Record<Character, readonly [number, number]> = { alex: [0, 0], klax: [-.03, -.1], marica: [.06, .19], rada: [-.08, .23] };
 /** Seconds the first camera stays: he is at the door then, and both palms lie on it. */
