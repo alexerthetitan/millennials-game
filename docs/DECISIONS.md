@@ -1926,4 +1926,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - A HOLD lost for good shows the door torn wide open for 12 ticks before the hall: the film of pulling it shut, run backwards, so the handle takes them along.
 - The film for the checker leaves BED out; that branch waits for M-128's struggle on the shoulder, and the card merges only with it.
 
-
+## M-148, second round: the last picture finishes of M-150 and M-152 (2026-12-28)
+- M-146, M-148 and M-149 were in main already. Of the two cards left, only what shows most for the least work. Switches: `?light=-snow,-breath,-gloss`.
+- **Snow and frost** (`shared/level/view.ts`, `shared/gpu/kit.ts`): sums in the windows' view, no new file. Three depths of flakes; frost grows from the pane's edges as the flat cools (none at 22 °C, all at 15), so heating the flat clears the panes. The ground in the photo stays bare. The balcony chase's view from outside has no snow.
+- **Breath** (`shared/breath.ts`): one's own, on a player's page, from under 18 °C, whole at 15.5; in the dark only the torch shows it. Not on the TV and not from others' mouths.
+- **Eyes, hair, skin** (`GLOSS`, characters/person.ts and gpu/person.ts): small highlights from the direction of the measured light, acts 1 and 2 only. Off in filmed scenes: Xer approved their light as it is. Act 3 is unchanged.
+- **Left out:** pores, light through ears, a shadow under the lid, cloth by its kind, heat shimmer, drops on the glass, haze on the floor, moving curtains, soft smoke edges.

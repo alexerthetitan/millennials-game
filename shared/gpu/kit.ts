@@ -13,7 +13,7 @@ import {
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { type DoorLight, KEY_SHADE, type ThreeRenderer, type TvKit } from '../level/model.ts';
 import type { ProbeBox } from '../level/probes.ts';
-import { VIEW, VIEW_NIGHT } from '../level/view.ts';
+import { PANE, PANE_COLD, SNOW, SNOW_TIME, VIEW, VIEW_NIGHT } from '../level/view.ts';
 import { leafLight, GLASS_NIGHT, AMBIENT, BEAM, BEAMS, BOUNCE, eyesNight, fill, LANTERN, LANTERN_ROOM, NIGHT_STUDIO, TONE, TORCH_ANGLE, type RoomLight } from '../level/look.ts';
 import { LIGHT } from '../level/lighting.ts';
 import { CAST, CAST_MAP, CAST_MIST, CAST_SOFT, CAST_TAPS, type RoomCast } from '../level/cast.ts';
@@ -27,6 +27,32 @@ type Builder = { context: Record<string, unknown> };
 type PMREM = ReturnType<typeof pmremTexture>;
 // TSL's typings track GLSL types per node; this mixes a material reference into vector maths.
 type AnyNode = any;
+/** M-152: view.ts WEATHER, the same sums. */
+const snowHash = (p: AnyNode): AnyNode => { const a: AnyNode = vec3(p.x, p.y, p.x).mul(.1031).fract(), q: AnyNode = a.add(dot(a, a.yzx.add(33.33))); return q.x.add(q.y).mul(q.z).fract(); };
+const snowNoise = (p: AnyNode): AnyNode => {
+  const i: AnyNode = p.floor().toVar(), g: AnyNode = p.fract().toVar(), u: AnyNode = g.mul(g).mul(float(3).sub(g.mul(2))).toVar();
+  return (mix as AnyNode)(mix(snowHash(i), snowHash(i.add(vec2(1, 0))), u.x), mix(snowHash(i.add(vec2(0, 1))), snowHash(i.add(vec2(1, 1))), u.x), u.y);
+};
+const weather = (view: AnyNode, d: AnyNode, side: AnyNode, night: AnyNode): AnyNode => (Fn as AnyNode)(() => {
+  const out: AnyNode = vec3(view).toVar(), on: AnyNode = live(1, () => LIGHT.snow.value), t: AnyNode = live(0, () => SNOW_TIME.value), cold: AnyNode = live(0, () => PANE_COLD.value);
+  (If as AnyNode)(on.greaterThan(0), () => {
+    const a: AnyNode = (vec2 as AnyNode)(atan(d.z.mul(side), d.x.abs().max(1e-4)), d.y.div(d.xz.length().max(1e-4))).toVar(), eye: AnyNode = (vec2 as AnyNode)((cameraPosition as AnyNode).z.mul(side), cameraPosition.y);
+    const flakes: AnyNode = float(0).toVar();
+    SNOW.layers.forEach(([cells, fall, size, solid, far], n) => {
+      const b: AnyNode = a.add(eye.div(far)).add(n * 3.7).toVar(), x: AnyNode = b.x.mul(cells).add(t.mul(.6).add(b.y.mul(5)).sin().mul(.3)).toVar(), column: AnyNode = x.floor().toVar();
+      const y: AnyNode = b.y.mul(cells).add(t.mul(fall * cells).mul(snowHash(vec2(column, 3)).mul(.4).add(.8))).add(snowHash(vec2(column, 7)).mul(9)).toVar();
+      const c: AnyNode = vec2(column, y.floor()).toVar(), o: AnyNode = vec2(snowHash(c.add(11)), snowHash(c.add(29))).mul(.5).add(.25);
+      flakes.assign(flakes.max(step(.4, snowHash(c)).mul(smoothstep(size * .3, size, vec2(x.fract(), y.fract()).sub(o).length()).oneMinus()).mul(solid)));
+    });
+    out.assign(mix(out, mix(vec3(...SNOW.day), vec3(...SNOW.night), night), flakes));
+    const pane: AnyNode = uv(), at: AnyNode = positionWorld, reach: AnyNode = mix(float(PANE.reach[0]), PANE.reach[1], cold).toVar();
+    const edge: AnyNode = pane.x.min(pane.x.oneMinus()).mul(1.3).min(pane.y.min(pane.y.oneMinus().mul(1.8)));
+    const grain: AnyNode = snowNoise(at.zy.mul(9)).mul(.5).add(snowNoise(vec2(at.z.add(at.y).mul(60), at.z.sub(at.y).mul(14))).mul(.3)).add(snowNoise(at.zy.mul(130)).mul(.2)).toVar();
+    const frost: AnyNode = cold.mul(smoothstep(reach.mul(.25), reach, edge.add(grain.sub(.5).mul(reach).mul(1.3))).oneMinus()).mul(grain.mul(.4).add(.6));
+    out.assign(mix(out, mix(vec3(...PANE.day), vec3(...PANE.night), night), frost.mul(PANE.most)));
+  });
+  return out;
+})();
 /** M-040: 1 in acts 1-2, 0 in act 3. */
 const newLookNow = shared(0, () => TONE.value);
 const glassNow = sharedBy<{ value: number }>(() => 1, (glass) => glass.value === 1 ? GLASS_NIGHT.dark * BOUNCE.level.value : glass.value ? GLASS_NIGHT.lit : 1);
@@ -336,7 +362,8 @@ export const gpuKit: TvKit = {
     const h = VIEW.horizon;
     const v = up.lessThan(0).select(up.div(h).exp().mul(h), up.div(h - 1).exp().mul(h - 1).add(1));
     const at = vec2(across.add(.5).add(west.select(float(VIEW.west), float(0))), v), isNight: AnyNode = live(0, () => VIEW_NIGHT.value);
-    material.colorNode = mix((texture(map, at) as AnyNode).rgb.mul(VIEW.gain), (texture(dark, at) as AnyNode).rgb.mul(VIEW.night), isNight);
+    const seen: AnyNode = mix((texture(map, at) as AnyNode).rgb.mul(VIEW.gain), (texture(dark, at) as AnyNode).rgb.mul(VIEW.night), isNight);
+    material.colorNode = weather(seen, d, side, isNight);
     return material;
   },
   probeLit(source, door) {

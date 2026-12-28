@@ -17,7 +17,7 @@ import type { Snapshot } from './protocol.ts';
 import { offCameras, SIGN_ROOMS } from './haunt.ts';
 import { CAMERA, feeds, feedView } from './level/cameras.ts';
 import { AIR, AMBIENT, BEAM, BEAMS, CAMERA_LIT, dayFog, lampsOn, eyesNight, fill, setWatching, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setCleanFloor, setLook, setOldLook, setTheme, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
-import { PERSON, STUDIO_ON } from './characters/person.ts';
+import { GLOSS_ON, PERSON, STUDIO_ON } from './characters/person.ts';
 import type { Double } from './sebi/double.ts';
 import { createHouse } from './house.ts';
 import { createKeyLight, HOLD } from './level/keylight.ts';
@@ -29,7 +29,9 @@ import { createWardrobes, type Wardrobes } from './wardrobes.ts';
 import { createCurtains, type Curtains } from './curtains.ts';
 import { createWindows, type Windows } from './windows.ts';
 import { createDust } from './dust.ts';
-import { setLighting } from './level/lighting.ts';
+import { coldAir, createBreath } from './breath.ts';
+import { PANE_COLD, paneCold } from './level/view.ts';
+import { LIGHT, setLighting } from './level/lighting.ts';
 import { createShafts } from './shafts.ts';
 import { createPile, HEAP_DIM } from './clothes/pile.ts';
 import { loadClothes } from './clothes/models.ts';
@@ -448,6 +450,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   scene.userData.air = shafts.air;
   const dust = security ? undefined : createDust();
   if (dust) scene.add(dust.mesh);
+  const breath = security ? undefined : createBreath();
+  if (breath) scene.add(breath.mesh);
   if (import.meta.env?.DEV) hooks.push(hook('__air', (on: boolean) => { AIR.value = on ? 1 : 0; }));
   if (import.meta.env?.DEV) hooks.push(hook('__light', setLighting));
   // M-074: the doors of the hiding places, and what is close around the own phone's eye in one.
@@ -724,6 +728,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     filming = security ? shotOf(state, state.tick, true) : undefined;
     filmed = !!filming;
     const shot = security && !filmed ? undefined : shotOf(state, state.tick, security);
+    GLOSS_ON.value = shot ? 0 : LIGHT.gloss.value;
+    PANE_COLD.value = paneCold(state.temperature);
     if (red) {
       const at = red.update(state, me, roundNow());
       propRoom = at && roomAt(at);
@@ -1191,6 +1197,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     shafts.show(horror, .6, inRed(eye) || last?.stairs ? NOTHING : undefined, airing?.rolled);
     if (yaw !== undefined) dust?.look({ x: eye.x, y: eye.y ?? 1.53, z: eye.z }, yaw, pitch ?? 0, TORCH.value, horror, performance.now(), shafts.air.walls > 0, shafts.at(eyeRoom));
     else if (dust) dust.mesh.visible = false;
+    if (yaw !== undefined && last?.phase === 'playing' && !last.stairs) breath?.look({ x: eye.x, y: eye.y ?? 1.53, z: eye.z }, yaw, pitch ?? 0, TORCH.value, horror || darkRooms.includes(eyeRoom) ? 0 : 1, coldAir(last.temperature), performance.now(), shafts.air.walls > 0);
+    else if (breath) breath.mesh.visible = false;
   }
   /** M-031: load Sebi's final model into his group (the world keeps the capsule until it is in). */
   function useSebi(profile: 'tv' | 'phone', renderer: ThreeRenderer, transcoder: string) {
@@ -1481,6 +1489,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     reactions.dispose();
     shafts.dispose();
     dust?.dispose();
+    breath?.dispose();
     for (const actor of models.values()) actor.dispose();
     lamp.dispose();
     double?.dispose();

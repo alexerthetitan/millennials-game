@@ -1,3 +1,8 @@
+# Run (2026-12-28): M-148 second round, the last picture finishes (M-150, M-152) · DONE on card/m-148, waits for Xer; not merged, not pushed
+Branch card/m-148 (logs/.wt/m-148) from main c87c157a. Snow and frost at the windows, one's own breath in the cold, light in eyes, hair and skin. Choices: docs/DECISIONS.md, "M-148, second round".
+- Speed, TV, four players and Sebi, act 1, old and new by turns: chip 4.9 to 6.1 ms old, 5.0 to 5.9 new; main thread 9.2 to 13.3 for both; 60 pictures a second. An earlier run at load 150 to 220 had one act 1 chip value of 13.7 with the new things; it did not come back in four more. Act 3 in that run: chip 6.1 old, 5.8 new. Phone page: median 16.7 both.
+- The breath's strength was changed after the speed runs. Pictures: logs/m148/s1 (windows), s2 (faces, poses differ), s3 (breath). Open: a real phone.
+
 # Run (2026-12-26): M-145 the bookcase's chase (number 6) · DONE, in local main without BED's struggle (28 Dec); Xer's yes to film 45
 Branch card/m-145 (logs/.wt/m-145), local main 97aaf94f joined (28 Dec). Not pushed. Choices: docs/DECISIONS.md, M-145.
 - Step 1 DONE (75b2bc5): rules, script, places, cameras on the server; tests/m145-bookcase.test.ts.
