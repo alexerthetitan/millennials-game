@@ -59,8 +59,8 @@ export function createBalconyBodies(clip: (who: Catcher, name: string) => SlapCl
       if (theirs) theirs.work = { upright: 0, holds: { Left: 'Open' }, look: { at: [1.6, 1.5, 2.3], share: .7 * smooth((t - .2) / .25) }, hands: { Left: { share: 1, held: 1, grasp: { at: [.21, .914, 1.56], fingers: [-.45, -.05, -.9], palm: [0, -1, 0], elbow: [-.1, -.3, 1] } } } };
     } else if (name === 'boxes') {
       // Up onto the low ones, a hand on them, then both on the high ones.
-      // (Facing them from the cut on: no turn on the spot.)
-      const w = smooth((t - .05) / .3), s = .3 + Math.max(0, t - .2) * 1.05, on = smooth((s - .7) / .32);
+      // (Facing them from the cut on: no turn on the spot; the hands already on their way, or the left one is held up at the camera.)
+      const w = smooth((t + .1) / .3), s = .3 + Math.max(0, t - .2) * 1.05, on = smooth((s - .7) / .32);
       theirs = pose(it.who, BALCONY_CLIPS.climb, s, 1, { x: .5, z: 2.14 + .13 * on, yaw: Math.PI }, you);
       if (theirs) {
         theirs.eased = undefined;
