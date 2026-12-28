@@ -15,8 +15,8 @@ import { act4, CUT, onStage, RAIL } from './stage.ts';
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); }, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Each part: its clip and its length. */
 const CLIPS: Record<string, { clip: string; long: number }> = {
-  run: { clip: 'Rail', long: 3 }, trip: { clip: 'RailTrip', long: 1.1 }, kick: { clip: 'RailKick', long: 1 }, vault: { clip: 'RailVault', long: 2.4 },
-  fall: { clip: 'RailFall', long: 2.4 }, stomp: { clip: 'RailStomp', long: 1.3 }, up: { clip: 'RailUp', long: 4 }, taken: { clip: 'RailTaken', long: 2.9 },
+  run: { clip: 'Rail', long: 3 }, trip: { clip: 'RailTrip', long: 1.3 }, kick: { clip: 'RailKick', long: 1 }, vault: { clip: 'RailVault', long: 2.4 },
+  fall: { clip: 'RailFall', long: 2.4 }, stomp: { clip: 'RailStomp', long: 1.3 }, up: { clip: 'RailUp', long: 4 }, taken: { clip: 'RailTaken', long: 3.5 },
 };
 /** Seconds one piece takes to go over into the next. */
 const OVER = .1;
@@ -78,8 +78,8 @@ export function createRailBodies(clip: (who: Catcher, name: string) => SlapClip 
     if (state.tick !== seen.tick) seen = { tick: state.tick, now };
     const tick = state.tick + Math.max(0, Math.min(1, (now - seen.now) / TICK_MS)), piece = CLIPS[it.part], sec = Math.max(0, (tick - it.at) / HZ);
     if (!piece) return undefined;
-    if (part !== it.part) { was = part && !(part === 'stomp' && it.part === 'up') ? last : undefined; part = it.part; }
-    // (From `stomp` to `up` the picture cuts: nothing goes over there.) At the cut the clip jumps from one flight to the next: no picture lies between the two.
+    if (part !== it.part) { was = part && !(it.part === 'stomp' || part === 'stomp' && it.part === 'up') ? last : undefined; part = it.part; }
+    // (Into `stomp`, and from there to `up`, the picture cuts: nothing goes over there.) At the cut the clip jumps from one flight to the next: no picture lies between the two.
     const ran = it.part === 'run' && sec < CUT ? Math.min(sec, CUT - .034) : it.part === 'run' ? Math.max(sec, CUT + .034) : sec;
     const t = Math.min(piece.long - .001, ran);
     last = { name: piece.clip, t };

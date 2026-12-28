@@ -18,9 +18,17 @@ const TAKES = {
   Knock: ['90_18', .4, 3.25, .6],
   Rise: ['140_01', .4, 4.9, .4],
   Scramble: ['77_16', .65, 2.67, 1.8],
+  // Held by the ankle he pulls, hops and folds forward; the other foot kicks from the ground; on hands and knees.
+  Yank: ['104_13', 2.2, 3.05, 2.45],
+  SnapR: ['74_05', 1.1, 2.45, 1.23],
+  Crawl: ['111_03', 3.9, 9.4, 6],
+  // Thrown back he sits, brings his hands to his face, and tries to get up.
+  Weeps: ['79_72', .6, 6, 1],
+  Sits: ['22_03', .1, 6.6, .5],
+  Leans: ['22_02', .5, 2.4, .6],
   Haul: ['81_08', 3.4, 11.2, 3.4, { mirror: true }],
 };
-const WHO = { alex: ['Upper', 'Lower', 'Pitch', 'Snap', 'Hurdle', 'Prone', 'Rise', 'Scramble'], sebi: ['Climb', 'Brace', 'Knock', 'Haul'] };
+const WHO = { alex: ['Upper', 'Lower', 'Pitch', 'Snap', 'Hurdle', 'Prone', 'Rise', 'Scramble', 'Yank', 'SnapR', 'Crawl'], sebi: ['Climb', 'Brace', 'Knock', 'Haul', 'Sits', 'Leans', 'Weeps'] };
 for (const who of (process.env.WHO ?? 'alex sebi').split(' ')) {
   const file = join(to, `${who}.glb`), his = who === 'sebi';
   copyFileSync(join(repo, his ? 'shared/sebi/moves.glb' : `shared/players/moves/${who}.glb`), join(repo, file));

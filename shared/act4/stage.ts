@@ -29,7 +29,7 @@ const BELOW: Record<string, Eye> = {
 const DOWN: Record<string, number> = { vault: 1.13, up: 2.3 };
 const EYES: Record<string, Eye> = {
   // The same shot goes on and creeps in: the arm, the stumble, his face and theirs.
-  trip: { key: 'foot', at: [.48, .42, 3.43], to: [-.4, 1.23, .36], fov: 50, end: { over: .8, at: [.59, .54, 3.03], to: [-.29, 1.25, .48], fov: 54 } },
+  trip: { key: 'foot', at: [.48, .42, 3.43], to: [-.4, 1.23, .36], fov: 50, end: { over: .5, at: [.62, .5, 2.95], to: [.24, .93, .5], fov: 61 } },
   // From the other side of the railing's end: the foot, his head, and the way over him.
   kick: { key: 'over', at: [.72, 1.2, 3.7], to: [.1, 1.12, .5], fov: 51 },
   vault: { key: 'over', at: [.72, 1.2, 3.7], to: [.1, 1.12, .5], fov: 51, end: { over: .8, at: [.62, 1.75, 4], to: [.36, .92, .1], fov: 62 } },
@@ -38,10 +38,10 @@ const EYES: Record<string, Eye> = {
   stomp: { key: 'him', at: [1.15, .95, 2.75], to: [.47, .68, .6], fov: 24, end: { after: .3, over: .5, to: [1.05, -.05, .4], fov: 37 } },
   // They get up where they fell, and go round the railing's end.
   up: { key: 'low', at: [-1.12, .9, 3.95], to: [-.3, .45, 1.6], fov: 50, end: { after: .5, over: 1.2, at: [-1.05, 1.25, 4], to: [.15, .6, 1.4], fov: 56 } },
-  taken: { key: 'low', at: [-1.12, .9, 3.95], to: [-.12, .5, 1], fov: 44, end: { over: 1.4, at: [-1.15, 1.05, 3.98], to: [0, .5, 1.5], fov: 50 } },
+  taken: { key: 'low', at: [-1.12, .9, 3.95], to: [-.12, .5, 1], fov: 44, end: { over: 2.4, at: [-1.12, 1.1, 3.98], to: [.12, .42, 1.7], fov: 50 } },
 };
-/** Caught: the picture goes black as his hand closes on the ankle (seconds into `taken`), and stays so to the end. */
-const DARK = 2.4;
+/** Caught: the picture goes black once he has the ankle and hauls them back by it (seconds into `taken`), and stays so to the end. */
+const DARK = 3.2;
 export const RAIL_DARK = 'rail:dark';
 export function railEye(it: ChaseView, tick = it.at) {
   let sec = (tick - it.at) / HZ, eye = EYES[it.part] ?? LANDING;
