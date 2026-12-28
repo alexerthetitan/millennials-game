@@ -10,8 +10,7 @@ const got = Object.fromEntries(WHO.map((who) => [who, JSON.parse(readFileSync(jo
 for (const who of WHO) for (const [body, clips] of [[who, got[who].K], ['sebi', got[who].S]]) for (const [name, { hips }] of Object.entries(clips)) for (const [, y] of hips) if (!(y > .15 && y < 1.15)) throw new Error(`${who}.json: ${body} in ${name}: hips at ${y} m`);
 mkdirSync(join(repo, 'shared/act3/moves'), { recursive: true });
 for (const who of WHO) await write(`shared/act3/moves/${who}.glb`, Object.entries(got[who].K).map(([name, clip]) => ['Book' + name, clip]));
-const { Drag, ...same } = got.klax.S;
-await write('shared/act3/moves/sebi.glb', [...Object.entries(same).map(([name, clip]) => ['Book' + name, clip]), ...WHO.flatMap((who) => [['BookDrag_' + who, got[who].S.Drag]])]);
+await write('shared/act3/moves/sebi.glb', Object.entries(got.klax.S).map(([name, clip]) => ['Book' + name, clip]));
 const row = (list, digits) => `[${list.map((v) => +v.toFixed(digits)).join(', ')}]`, { props } = got.klax;
 writeFileSync(join(repo, 'shared/act3/tracks.ts'), `// Written by tools/moves/bookcase/pack.mjs: degrees the case leans, and radians the gaming room's door stands open, 30 a second.
 export const TILTS = {
