@@ -2,7 +2,8 @@
 Branch card/m-192 (logs/.wt/m-192), on main 93d2dfdb. Choices: docs/DECISIONS.md, M-192. tests/m192-santas-after.test.ts.
 - Models and his clip: tools/santas (bake.ts, atlas.mjs, feast.ts). feast.ts must run again whenever FEAST in shared/santas/after.ts changes.
 - Seen in headless Chrome: a laptop page (at the door, on the steps, on the landing), a phone page and the TV after it. Loudness measured at three distances from the real files.
-- Not seen: a real phone, four players on screen. On the phone page the carol was not recorded as playing: listen for it on a real one.
+- The carol starts on the laptop page and on the phone page, and never after the film. Check green on main 93d2dfdb.
+- Not seen: a real phone, four players on screen.
 
 # Run (2026-12-29): M-193 Sebi stays behind the door on floor 1, KICK on the stairs · Xer's ok (29 Dec, 08:29); DONE, in local main with M-195 (29 Dec)
 Branch card/m-193 (logs/.wt/m-193), on main 04612e2e. Choices: docs/DECISIONS.md, M-193.
