@@ -193,8 +193,8 @@ export class Room {
   private participants = new Set<Character>();
   /** M-034: the round started with one player. It belongs to the round, not to a phone: a refresh changes nothing. */
   private solo = false;
-  /** M-123, until Xer has said yes to the struggle of M-128: an ordinary catch after 16 °C ends in Baia 2 every time, not only the first. */
-  mercy = true;
+  /** An ordinary catch after 16 °C ends in Baia 2 every time, not only the first, and never in the struggle on his shoulder (M-128). For tests and bots: the game has it off. */
+  mercy = false;
   private sebi?: Sebi;
   private round = new ThermalRound();
   /** M-089, M-123: how hard Sebi and the heat are before 16 °C, act by act. */
