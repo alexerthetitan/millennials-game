@@ -33,8 +33,8 @@ export interface Clasping {
   elbow?: V3;
   /** M-165: how much further than round a forearm the thumb may come over: an ankle is thinner, and it stood off it. */
   thumb?: number;
-  /** M-165: once closed the fingers stay as they are, however the leg turns a little: laid anew in the middle of a close picture, a thumb jumped. */
-  firm?: true;
+  /** M-165: the name of the shot. The fingers are laid anew at its cut and then stay, however the leg turns a little: laid anew in the middle of a close picture, a thumb jumped. */
+  firm?: string;
 }
 const FINGERS = ['Index', 'Middle', 'Ring', 'Little', 'Thumb'], JOINTS = ['Proximal', 'Intermediate', 'Distal'];
 /** Metres from a finger's bone to its skin, a little pressed in; how far the knuckles go past the middle of the arm, and
@@ -78,7 +78,7 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
    *  lies otherwise: in the first picture one of the two may still stand elsewhere. */
   interface Hold { arm: Bones; side: Side; skin: Float32Array; turned: number; kept?: THREE.Quaternion[];
     /** The thumb spread, clear of the arm: it goes by that, its loose rest lies on the other side of a thick arm. */
-    wide: (THREE.Quaternion | undefined)[]; lay: { angle: number; lean: number; short: number }; firm?: boolean }
+    wide: (THREE.Quaternion | undefined)[]; lay: { angle: number; lean: number; short: number }; firm?: string }
   const holds: Partial<Record<Side, Hold>> = {};
 
   function frame({ bones: B, side, limb = FOREARM }: Arm) {
@@ -155,7 +155,7 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
       hand.updateWorldMatrix(true, true);
       const short = Math.max(0, middle.getWorldPosition(to).distanceTo(goal) - .03);
       const list = hands[side].flat(), was = list.map(({ bone }) => bone.quaternion.clone());
-      const other = !(firm && it.firm) && (rolled > .12 || Math.abs(lean - it.lay.lean) > .08 || Math.abs(short - it.lay.short) > .01);
+      const other = firm && it.firm ? it.firm !== firm : (rolled > .12 || Math.abs(lean - it.lay.lean) > .08 || Math.abs(short - it.lay.short) > .01);
       if (!it.kept || other) {
         // Open, then the whole finger towards the fist until some of it is on the skin, then what is left of it, down to the tip.
         const found: THREE.Quaternion[] = [], wide: Hold['wide'] = [];
@@ -190,7 +190,7 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
         it.wide = wide;
         it.lay = { angle, lean, short };
       }
-      it.firm = closed >= 1 || !!firm && it.firm;
+      it.firm = closed >= 1 || it.firm === firm ? firm : undefined;
       const bent = it.kept, spread = it.wide, fist = THREE.MathUtils.smoothstep(closed, .6, 1), near = THREE.MathUtils.smoothstep(closed, 0, .3);
       list.forEach(({ bone }, i) => { bone.quaternion.copy(was[i]); if (spread[i]) bone.quaternion.slerp(spread[i], near); bone.quaternion.slerp(bent[i], fist); });
       if (share < 1) limb.forEach((bone, i) => {

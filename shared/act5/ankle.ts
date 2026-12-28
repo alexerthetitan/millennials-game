@@ -80,7 +80,7 @@ export function createAnkleBodies(clip: (who: Catcher, name: string) => SlapClip
     const his = pose('sebi', sebi), theirs = you && pose(it.who, you);
     if (!his || !theirs) return undefined;
     const holds = it.part === 'drag' ? 1 : smooth((g - SHUTS[0]) / (SHUTS[1] - SHUTS[0])) * (1 - (it.part === 'free' ? smooth((g - OPENS[0]) / (OPENS[1] - OPENS[0])) : 0));
-    return { victim: it.who, sebi: his, caught: theirs, gathers: holds, stat: statAt(g, it.part, threw), ...(holds > 0 ? { clasp: { closed: holds, along: TAKEN + .02, slant: .95, thumb: 1.9, ...(it.part === 'drag' ? {} : { firm: true as const }), elbow: elbowAt(g, it.part) } as Clasping } : {}) };
+    return { victim: it.who, sebi: his, caught: theirs, gathers: holds, stat: statAt(g, it.part, threw), ...(holds > 0 ? { clasp: { closed: holds, along: TAKEN + .02, slant: .95, thumb: 1.9, ...(it.part === 'drag' ? {} : { firm: it.part }), elbow: elbowAt(g, it.part) } as Clasping } : {}) };
   };
 }
 
