@@ -41,7 +41,7 @@ export function chaseLevel(state: Snapshot, me?: Character): number {
 
 /** M-179: the music of a filmed chase (shared/chases.ts), on every page: any chase has it from its first tick to its end, by itself. `out`: seconds
  *  to silence once they are away; `caught`: once he has them, so that this is heard; `still`: into a part of STILL. */
-export const FILMED = { tv: 1, player: .42, out: AFTER_FILM, caught: .3, still: 1.5 } as const;
+export const FILMED = { tv: 1, player: .55, out: AFTER_FILM, caught: .3, still: 1.5 } as const;
 /** Parts without it: in hiding, and where his voice and his teeth are what is heard. */
 export const STILL: Partial<Record<ChaseId, readonly string[]>> = {
   redDoor: ['under', 'underHush', 'underStare', 'underLeaves', 'behind', 'behindHush', 'behindStare', 'behindLeaves'],
