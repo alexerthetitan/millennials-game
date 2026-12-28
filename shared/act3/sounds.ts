@@ -25,7 +25,7 @@ const SOUNDS: Readonly<Record<string, readonly Cue[]>> = {
   // Cloth as he has them round the legs and as he comes up with them, then his steps under both.
   lifted: taken(CASE), burst: [[1, 'doorShove', 1, LEAF], [2, 'drawerOpen', .8, LEAF]], borne: taken(HALL),
 };
-const HEART = /^(where|under|door|held)$/;
+const HEART = /^(where|under|door|stands|held)$/;
 
 /** Between two pictures; `prior`: the chase as it was in the one before. */
 export function chaseSounds(it: ChaseView, tick: number, prior: ChaseView | undefined, was: number, add: (name: SoundName, volume: number, from: Point) => void) {

@@ -26,7 +26,7 @@ const heave = (n: 1 | 2 | 3, ticks: number, next: string, marks: readonly (reado
 } as const);
 
 export const ACT3_CHASES: Record<Act3Chase, ChaseScript> = {
-  bookcase: { first: 'hall', caught: 'lifted', caughtIn: { held: 'carried', shut: 'burst', again: 'burst', door: 'borne', flee: 'borne' }, parts: {
+  bookcase: { first: 'hall', caught: 'lifted', caughtIn: { held: 'carried', shut: 'burst', again: 'burst', door: 'borne', stands: 'borne', flee: 'borne' }, parts: {
     // He is there already. They look round and run, and he runs after them.
     hall: { do: 'watch', ticks: 48, next: 'in' },
     // One door, and he is in it.
@@ -45,14 +45,17 @@ export const ACT3_CHASES: Record<Act3Chase, ChaseScript> = {
     // Not held: he tears it open, and they pull it shut once more. The film goes on from there (AJAR, bookcase.ts).
     again: { do: 'hold', ticks: AGAIN, word: 'hold', from: 14, next: 'closed', missed: 'again', slow: true, whole: true },
     closed: { do: 'watch', ticks: 12, next: 'away' },
-    // The bed: he has them out from under it again. Torn loose, there is still the case.
+    // The bed: he has them out from under it again. Torn loose, they are off to the door at once: the case stays where it is.
     // (Cut before they are down: their film goes through the edge of the bed.)
     dive: { do: 'watch', ticks: 11, next: 'under' },
     under: { do: 'watch', ticks: 68, next: 'held' },
     // M-128's struggle: he takes them onto his shoulder and walks for the door with them. (Two kicks do here what takes three elsewhere: the room is
-    // short. Free, they run, and the next is the case.)
+    // short.)
     held: { do: 'press', ticks: 1, word: 'kick', marks: [[52, 86], [51, 85]], next: 'loose', slow: true },
-    loose: { do: 'watch', ticks: 26, next: 'pull1' },
+    loose: { do: 'watch', ticks: 26, next: 'free' },
+    // `out` and `door` again, with him on his feet in the room and nothing fallen.
+    free: { do: 'watch', ticks: 17, next: 'stands' },
+    stands: { do: 'choose', ticks: 52, ways: [{ word: 'run', to: 'flee', costs: 1 }, { word: 'door', to: 'slam' }], silent: 1 },
     carried: { do: 'watch', ticks: 18, next: 'away' },
     // On down the hall: he is up again, behind them. (Slow at the rings, at their full pace before, between and after them.)
     flee: { do: 'press', ticks: 48, word: 'run', marks: [[18, 38], [19, 38]], next: 'gone', slow: true },
