@@ -30,6 +30,8 @@ export interface PlayerSight {
   dark: boolean;
   /** 0–1: how much colour to keep near the room's key light (see world.ts). */
   near: number;
+  /** M-187: how much of them is drawn, 0 to 1 (person.ts seenFrom). */
+  seen?: number;
   /** Self-light: the wall in acts 1–2, or a camera's picture in the horror act (the TV, a ghost's phone). */
   glow: number;
   /** M-128, a film picture: in the dark at least so much of it, for all of them alike. */
@@ -70,7 +72,10 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
     cut() { fresh = true; },
     update(player: Player, state: Snapshot, sight: PlayerSight, now: number) {
       if (!rig) return;
-      const { at } = sight;
+      const { at, seen = 1 } = sight;
+      // (Gone with all they hold.)
+      rig.light.seen.value = seen;
+      rig.root.visible = seen > 0;
       const dt = last ? (now - last.at) / 1000 : 0;
       let put = false;
       if (last && dt > 0) {

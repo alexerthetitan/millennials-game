@@ -2396,3 +2396,10 @@ GPT Astra's 16 findings, each confirmed in the code first. 15 were still there a
 - **What falls out of a bag behind the red door** lies in the hall before it.
 - **Adiță on floor 1:** near him counts from .5 m, not 1.2: alone they see him behind them as soon as they look back. Whoever climbs backwards still has to look away once (M-183).
 - **7, no hunt on sight in the dark: left as it is.** M-182 made hunts rare on purpose, and act 3 at home is quiet for the key and the balcony. Xer is asked.
+
+## M-187: whoever stands in a player's own eyes dissolves (2026-12-28)
+Xer, 23:10, with a picture of a phone's view from inside another player: "putem sa evitam asta cumva cand intram intr-un player?". Xer wants no hard collision (24 Dec: people would block each other in the doorways), so players still walk through each other.
+- **On a player's own page only:** from .54 m between the other's middle and the own eyes they dissolve in grains, at .34 m they are not drawn, nor what they hold (`NEAR_EYES`, `seenFrom` in shared/characters/person.ts). Side by side (.55 m) everybody is all there.
+- One uniform of their materials (`light.seen`), in WebGL and WebGPU: nothing compiles, nothing to sort.
+- **Not** in films and scenes, during a slap, for a ghost, on the TV, or a storey apart. Sebi never dissolves.
+- No gentle push apart: it would move people who are aiming at something, and the phones predict their own walk.

@@ -18,7 +18,7 @@ import type { Snapshot } from './protocol.ts';
 import { offCameras, SIGN_ROOMS } from './haunt.ts';
 import { CAMERA, feeds, feedView } from './level/cameras.ts';
 import { AIR, AMBIENT, BEAM, BEAMS, CAMERA_LIT, dayFog, lampsOn, eyesNight, fill, setWatching, NIGHT_STUDIO, FOG, HAZE, WET, flicker, flickerLevel, setCameras, setCleanFloor, setLook, setOldLook, setTheme, STEADY_DIM, TONE, SOAKED_NOW, steadiness, watched } from './level/look.ts';
-import { GLOSS_ON, PERSON, STUDIO_ON } from './characters/person.ts';
+import { GLOSS_ON, PERSON, seenFrom, STUDIO_ON } from './characters/person.ts';
 import type { Double } from './sebi/double.ts';
 import { createHouse } from './house.ts';
 import { createKeyLight, GHOST_LIGHT, HOLD } from './level/keylight.ts';
@@ -39,7 +39,7 @@ import { loadClothes } from './clothes/models.ts';
 import { createTvs } from './tvs.ts';
 import { createPc } from './pc.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
-import { createPlayerActor, GHOST_LEAK, LIFT, type PlayerActor } from './players/actor.ts';
+import { createPlayerActor, GHOST_LEAK, LIFT, type PlayerActor, type PlayerSight } from './players/actor.ts';
 import { createAnkleClips, createBookClips, createCatchClips, createRoachClips, createRailClips, createSlapClips, createStairsClips } from './players/slaps.ts';
 import { createAside, freeOf, createCatching, over } from './players/catching.ts';
 import { createEarHold } from './players/earhold.ts';
@@ -916,6 +916,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const own = me && state.players.find((p) => p.character === me);
     self = me && own && eyeRoom && mirrors.some((mirror) => mirror.room === eyeRoom) && !own.hidden && !own.ghost
       ? characters.get(me)!.group : undefined;
+    // M-187: a player's own eyes, never a film's or a scene's camera: who stands there dissolves.
+    const stairsY = (at: { x: number; z: number }, id: Character) => heightOn(at, state.stairs, id);
+    const eyesAt = me && own && eyePose && !security && !spectator && !shot && !state.moment && !own.ghost ? { x: eyePose.x, y: stairsY(eyePose, me), z: eyePose.z } : undefined;
     const now = roundNow();
     if (slaps && state.players.length > 1) for (const { character } of state.players) slapClips.want(character);
     const hands = slapping.update(state, now, drawnAt);
@@ -1028,10 +1031,11 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const door = holding?.place(player.character), wood = door && atDoor(door.x, 0);
       if (door) holding!.gaze(player.character);
       // M-165: the scene says where the thermostat is; arms that carry would keep the filmed pose off them.
+      const slap: PlayerSight['slap'] = door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : roaches?.caught && roaches.victim === player.character ? roaches.caught : itch?.who === player.character ? itch.pose : bursts?.others.has(player.character) ? bursts.others.get(player.character) : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character);
       actor.update((ankle ?? rail)?.victim === player.character || bursts?.victim === player.character ? { ...player, carrying: undefined } : player, state, { at, dark, leak: !dark ? 0 : horror && spectator && !door && !shot ? GHOST_LEAK : leak(state, room), near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? door ? LIFT.film : shot ? LIFT.scene : LIFT.ghost : 0,
         ...(shot ? { fill: LIFT.fill, lens: shot } : {}), grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
-        slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : roaches?.caught && roaches.victim === player.character ? roaches.caught : itch?.who === player.character ? itch.pose : bursts?.others.has(player.character) ? bursts.others.get(player.character) : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
+        slap, seen: !eyesAt || slap || player.character === me ? 1 : seenFrom(eyesAt, { x: at.x, y: stairsY(at, player.character), z: at.z }) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
       saxing.follow(player.character, actor.rig, !!player.items?.includes('saxofon'), now);
       // M-115a: from the table it goes where the hand goes that has closed on it, and only then between both.

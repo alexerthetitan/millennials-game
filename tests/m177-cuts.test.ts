@@ -8,7 +8,7 @@ import type { Player, Snapshot } from '../shared/protocol.ts';
 
 test('nobody saw them: they keep still, but not in the first frame from another camera', async () => {
   let posed = 0;
-  const rig = { root: new THREE.Group(), drawn: false, update() { posed++; }, light: { at() {} }, paint() {}, dispose() {} } as unknown as PlayerRig;
+  const rig = { root: new THREE.Group(), drawn: false, update() { posed++; }, light: { at() {}, seen: { value: 1 } }, paint() {}, dispose() {} } as unknown as PlayerRig;
   const actor = createPlayerActor('alex', new THREE.Group(), [], () => Promise.resolve(rig), () => {});
   await actor.loaded;
   const player = { character: 'alex', connected: true, x: 0, z: 0, yaw: 0 } as Player, state = { phase: 'playing', players: [player], act: 2, closed: [], dark: [] } as unknown as Snapshot;

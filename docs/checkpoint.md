@@ -28,6 +28,10 @@ Branch card/m-181 (logs/.wt/m-181) from main 6c13d3b2. Choices: docs/DECISIONS.m
 - Measured in headless Chrome as a phone, over plain http: second visit 0.1 MB; in a started round only the texture decoder comes from the network. Scripts: logs/m181 (not in git).
 - OPEN: a real phone, an iPhone above all (time, storage kept until the next evening). `npm run play` starts, serves and stops on its real ports. The flat's TV clips (webm) still stream.
 
+# Run (2026-12-28): M-187 whoever stands in a player's own eyes dissolves · BUILT, not in main
+Branch card/all-in-scene (logs/.wt/all-in-scene), on main 885cb3ea. Choices: docs/DECISIONS.md, M-187. Check green, tests/m187-near-eyes.test.ts, seen on a phone page (WebGL) and a laptop page (WebGPU) at nine distances. Not seen: a real phone.
+- NEXT: onto main once M-185 is in it.
+
 # Run (2026-12-28): M-184 the others run out of a scene's room · BUILT, not in main; next: Xer's look at the clip
 Branch card/all-in-scene (logs/.wt/all-in-scene), on join/playtest-2 2284b55b. Choices: docs/DECISIONS.md, M-184.
 - DONE: server/leaving.ts; the places by the wall and the reactions are gone. tests/leaving.test.ts: slipper, bath and his room as the story brings them with all four, and 13 chases won and lost. Check green.

@@ -99,6 +99,7 @@ const v3 = (v: readonly number[]) => `vec3( ${v.map(f).join(', ')} )`;
 const PARS = /* glsl */`
 uniform vec3 bodyRest[ 9 ];
 uniform vec3 bodyLamp[ 9 ];
+uniform float bodySeen;
 uniform float newLook;
 uniform float studioOn;
 uniform float glossOn;
@@ -113,17 +114,29 @@ float skinOf( const in vec3 c ) {
 }
 `;
 
+/** M-187: players walk through each other, and nobody is ever seen from the inside. From `whole` metres between their middle and a player's
+ *  own eyes they begin to dissolve, at `gone` they are not drawn. Who stands next to somebody (LEAVES.apart, .55) is all there. */
+export const NEAR_EYES = { gone: .34, whole: .54, storey: 1.2 } as const;
+/** `eye`: a player's own eyes; `at`: where the other stands, both with the floor under them as `y`. */
+export function seenFrom(eye: { x: number; y: number; z: number } | undefined, at: { x: number; y: number; z: number }) {
+  if (!eye || Math.abs(eye.y - at.y) > NEAR_EYES.storey) return 1;
+  return THREE.MathUtils.smoothstep(Math.hypot(eye.x - at.x, eye.z - at.z), NEAR_EYES.gone, NEAR_EYES.whole);
+}
+/** Grains, not glass: nothing to sort, and one uniform, so nothing compiles when somebody comes near. */
+const DISSOLVE = `
+	if ( bodySeen < 1.0 && bodySeen <= fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ) ) discard;`;
+
 /** WebGL: the phones and the TV without WebGPU. */
 function patch(material: THREE.MeshStandardMaterial, light: Standing, soaked?: Soaked, frost?: number) {
   const part = soaked?.part(material.name), rime = frost ? rimeOf(material.name) : undefined, deeper = material.userData.deeper as Deeper | undefined;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { bodyRest: { value: light.rest }, bodyLamp: { value: light.lamp }, newLook: TONE, studioOn: STUDIO_ON, glossOn: GLOSS_ON });
+    Object.assign(shader.uniforms, { bodyRest: { value: light.rest }, bodyLamp: { value: light.lamp }, bodySeen: light.seen, newLook: TONE, studioOn: STUDIO_ON, glossOn: GLOSS_ON });
     shader.vertexShader = personVertex(shader.vertexShader);
     if (deeper) {
       shader.uniforms.tucked = { get value() { return light.tucked?.() ?? 1; } };
       shader.vertexShader = deeperVertex(shader.vertexShader, deeper);
     }
-    shader.fragmentShader = personShader(shader.fragmentShader, glossOf(material.name));
+    shader.fragmentShader = put(personShader(shader.fragmentShader, glossOf(material.name)), '#include <clipping_planes_fragment>', DISSOLVE);
     if (rime) {
       shader.uniforms.frostOn = FROST;
       shader.vertexShader = frostVertex(shader.vertexShader);

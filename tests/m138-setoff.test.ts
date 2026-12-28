@@ -142,7 +142,7 @@ test('Sebi turns away from whom he looks at: his head goes round, it does not ju
 
 test('a camera that draws every second frame does not show them turned in the old pose', async () => {
   const group = new THREE.Group(), root = new THREE.Group(), looks: number[] = [];
-  const rig = { root, drawn: true, hammering: 0, light: { at() {} }, paint() {}, dispose() {}, update: () => { looks.push(root.rotation.y); } };
+  const rig = { root, drawn: true, hammering: 0, light: { at() {}, seen: { value: 1 } }, paint() {}, dispose() {}, update: () => { looks.push(root.rotation.y); } };
   const actor = createPlayerActor('rada', group, [], () => Promise.resolve(rig as unknown as PlayerRig), () => {});
   await actor.loaded;
   const frame = (i: number, yaw: number, drawn: boolean) => {
@@ -162,7 +162,7 @@ test('a camera that draws every second frame does not show them turned in the ol
 
 test('a pose of the whole body is there in the first picture, also when nobody drew them in the last', async () => {
   let poses = 0;
-  const rig = { root: new THREE.Group(), drawn: true, hammering: 0, light: { at() {} }, paint() {}, dispose() {}, update: () => { poses++; } };
+  const rig = { root: new THREE.Group(), drawn: true, hammering: 0, light: { at() {}, seen: { value: 1 } }, paint() {}, dispose() {}, update: () => { poses++; } };
   const actor = createPlayerActor('rada', new THREE.Group(), [], () => Promise.resolve(rig as unknown as PlayerRig), () => {});
   await actor.loaded;
   const frame = (i: number, whole?: true) => actor.update({ character: 'rada', connected: true } as Player, { phase: 'playing' } as Snapshot,

@@ -1,6 +1,6 @@
 // The WebGPU wall's side of shared/characters/person.ts (M-040 B2): the same light, skin, cloth and hair as node material.
 import * as THREE from 'three/webgpu';
-import { attribute, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, diffuseColor, dot, float, floor, Fn, fract, If, materialEmissive, materialRoughness, mix, normalView, normalViewGeometry, normalWorld, positionView, positionViewDirection, positionWorld, property, smoothstep, texture, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
+import { attribute, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, diffuseColor, dot, float, floor, Fn, fract, If, materialEmissive, materialRoughness, mix, normalView, normalViewGeometry, normalWorld, positionView, positionViewDirection, positionWorld, property, screenCoordinate, smoothstep, texture, uniform, uniformArray, vec2, vec3, vec4 } from 'three/tsl';
 import { FROST, GLOSS, GLOSS_ON, glossOf, PERSON, type Glossy, RIME, rimeOf, SOAKED, TORCH_ON_HIM, type PersonKit } from '../characters/person.ts';
 import type { Light, Standing } from '../characters/light.ts';
 import { AWAY, type Deeper } from '../characters/waist.ts';
@@ -163,6 +163,12 @@ export const personKit: PersonKit = (source, light, soaked, frost) => {
     material.colorNode = mask ? vec4(mix(own.rgb, mix(rgb(SOAKED.thin), rgb(SOAKED.thick), smoothstep(.45, .95, mask)).mul(uniform(material.color)).mul(unlit), mask.mul(soak())), own.a) : own;
   }
   material.frosted = !!rime;
+  // M-187: a player's own page: who stands where their eyes are (person.ts DISSOLVE). Their shadow stays.
+  if (EYES.on) {
+    const seen: AnyNode = uniform(1).onRenderUpdate(() => light.seen.value), grain: AnyNode = fract(fract(dot(floor(screenCoordinate.xy), vec2(.06711056, .00583715))).mul(52.9829189));
+    material.maskNode = seen.greaterThan(grain);
+    material.maskShadowNode = seen.greaterThan(-1);
+  }
   if (rime) material.colorNode = frosted(material.colorNode ?? uniform(material.color), rime, frost!);
   // The wall lifts him with his own colours: not through the blood.
   if (mask && !part!.eyes) material.emissiveNode = (materialEmissive as AnyNode).mul(mask.mul(soak()).mul(.85).oneMinus());

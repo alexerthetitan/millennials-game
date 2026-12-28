@@ -146,7 +146,7 @@ test('M-038: a model that loads replaces its capsule, whatever happened to the o
   try {
     const parts = () => { const group = new THREE.Group(), capsule = new THREE.Mesh(); group.add(capsule); return { group, capsule }; };
     let freed = 0, came = 0, painted: unknown[] = [];
-    const rig = { root: new THREE.Group(), drawn: true, update() {}, light: { at() {} }, paint(...how: unknown[]) { painted = how; }, dispose() { freed++; } } as unknown as PlayerRig;
+    const rig = { root: new THREE.Group(), drawn: true, update() {}, light: { at() {}, seen: { value: 1 } }, paint(...how: unknown[]) { painted = how; }, dispose() { freed++; } } as unknown as PlayerRig;
     const one = parts(), two = parts();
     const missing = createPlayerActor('klax', one.group, [one.capsule], () => Promise.reject(new Error('404')), () => assert.fail('no model'), []);
     const there = createPlayerActor('rada', two.group, [two.capsule], () => Promise.resolve(rig), () => { came++; });
