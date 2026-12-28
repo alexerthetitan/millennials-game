@@ -2,7 +2,8 @@
 Branch card/m-178 from 97aaf94f. Choices: docs/DECISIONS.md, M-178 and its round 2.
 - DONE, round 1: shared/characters/neck.ts for all four in play, in films and in Proprietara's grip; mouths close after a fright; tests/m178-necks.test.ts goes through every clip file. Xer refused the necks: double chins.
 - DONE, round 2: shared/characters/throat.ts, once per model at load: the skin under the jaw stays with the head, the corner to the throat is drawn in. The model files are as they were. With the back level a shape made at load draws the throat's middle in too.
-- OPEN: the checker's and Xer's look at the new picture. After the merge, in motion: the balcony (Rada and one without a hat: does the arm go into the cheek?) and FridgeSaved; Klax's stronger brows; a real round and a real phone.
+- DONE, round 4: necks shorter at load (`LOWER`, neck.ts), Xer has the picture.
+- OPEN: Xer's answer. When M-131 (card/m-131b) is in main: join main, then in racing.ts take the back up in the bend at the radiator (`upright: 12`, to 32 as `bowed` goes from .4 to .9; tried, both hands still hold). After the merge, in motion: the balcony (Rada and one without a hat: does the arm go into the cheek?) and FridgeSaved; Klax's stronger brows; a real round and a real phone.
 
 # Run (2026-12-28) · M-177 · the first picture after a cut · DONE, in local main (28 Dec)
 Branch card/m-177 from ac622f49. Choices: docs/DECISIONS.md, M-177.
