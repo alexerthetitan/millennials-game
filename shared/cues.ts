@@ -27,6 +27,7 @@ import { carolOn } from './santas/story.ts';
 import { CARTON, containerById, fusePoint, inHands } from './level/items.ts';
 import { deciding } from './pulse.ts';
 import type { SoundName, Spot } from './sound.ts';
+import { stairSounds } from './act4/stairsounds.ts';
 
 /** M-129: the washing machine's film, by its own seconds: the door and the laundry, nothing that announces the rat; then all of it at once, and low. */
 /** The pictures are two ticks behind the sounds (interpolation.ts): with the picture of the leap, not before it. */
@@ -275,8 +276,9 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
     if (it.id !== 'bookcase') for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined && !(it.id === 'ankle' && mark.hit)) add(mark.hit ? it.id === 'roachman' ? 'brushOff' : 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
+    if (it.id === 'stairs') for (const [, name, volume] of stairSounds(before, now)) add(name, volume);
     // (The miss that ends it is in the part before: it is over in the same tick.)
-    if (it.part === 'taken' && prior && prior.part !== it.part) add('dropThud', 1, spot);
+    if (it.id !== 'stairs' && it.part === 'taken' && prior && prior.part !== it.part) add('dropThud', 1, spot);
     // M-167: their steps and the cockroaches.
     if (it.id === 'roachman') {
       // (By the part, not its start: that moves on while the scene waits for a phone.)

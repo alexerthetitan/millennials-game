@@ -111,7 +111,7 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       // Its shadow slides along (a flat disc in the group).
       if (shadow) shadow.visible = !sight.slap?.aloft;
       const { slap } = sight, c = Math.cos(at.yaw), s = Math.sin(at.yaw);
-      if (shadow && (slap?.whole || rig.hammering)) shadowUnder(shadow, body ??= rig.root.getObjectByName('Hips'));
+      if (shadow && (slap?.whole || rig.hammering)) shadowUnder(shadow, body ??= rig.root.getObjectByName('Hips'), slap?.floor);
       else if (shadow) { shadow.position.x = slap ? slap.x * c - slap.z * s : 0; shadow.position.z = slap ? slap.x * s + slap.z * c : 0; }
       rig.light.at(roomAt(at), at.x, at.z, sight.dark, step, TONE.value ? sight.lens : undefined, at.yaw);
       // (Not in a film picture: the wall's map for it has black lifted, and black cloth went grey.)

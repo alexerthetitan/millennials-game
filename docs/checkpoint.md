@@ -1001,6 +1001,12 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - Bots, 6 rounds each with 1, 2, 4 players: none lost. (Nothing on the server changed.)
 - Not in main, not pushed.
 
+## M-166 (chase 8, the stairs): the final, on card/m-166, not in main, not pushed
+- Xer, 28 Dec: the run (film 36) is approved, LIGHT is out. DONE: LIGHT removed, all four bodies, start and death in the game, phones, sounds, main ec9d3459 joined (`npm run check` passes).
+- DONE: filmed through the real start and looked at, all four on TV and phone; the review's points repaired; speed on TV and phone as on the stairs before it; main c87c157a joined, `npm run check` passes.
+- Not filmed: the code after the last join (c87c157a), and the drunk's silence (only a test). Nobody has listened to the sounds.
+- NEXT: the coordinator's merge batch. Nothing else here.
+
 ## M-165 (chase 12, held by the ankle): DONE, in local main (28 Dec); Xer's yes to film 35, his KICK sound is B
 - DONE: the scene of both bodies baked (`tools/moves/ankle`), the grip, chase data, cameras, bodies, server part; `npm run check` passes.
 - DONE: filmed saved and missed (logs/m165/ankle-*.mp4), looked at close, movement check clean but for the cut into the scene.

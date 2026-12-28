@@ -245,6 +245,9 @@ export const SOUNDS = {
     thump(ctx, out, at, 95, 48, .12, .5);
     grit(ctx, out, at, .05, 700, .12);
   } },
+  /** M-166, chase 8 on the stairs: a player's shoe on a step, run; a palm that comes down on the landing. */
+  runStair: { mix: 'events', close: { file: horror('steps'), takes: () => STEPS.sneakerStair, db: (volume) => -42 + 12 * volume }, synth(ctx, out, at) { thump(ctx, out, at, 110, 60, .08, .35); grit(ctx, out, at, .05, 600, .12); } },
+  palmDown: { mix: 'events', close: { file: horror('foley'), takes: () => FOLEY.bare, db: (volume) => -40 + 12 * volume }, synth(ctx, out, at) { thump(ctx, out, at, 140, 70, .08, .4); grit(ctx, out, at, .05, 500, .2); } },
   /** M-054: Sebi's fists on a door that does not open: three dull blows, the boards rattle. */
   doorBang: { mix: 'events', synth(ctx, out, at) {
     for (const [t, k] of [[0, 1], [.2, .85], [.44, 1]]) {

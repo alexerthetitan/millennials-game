@@ -56,6 +56,7 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
       box.dataset.it = it.id;
       box.classList.toggle('mine', yours);
       box.classList.toggle('watch', !yours);
+      box.dataset.chase = it.id;
       // M-164: on the balcony the middle is their back, or a hat as light as the words.
       box.classList.toggle('aside', it.id === 'balcony' && /^(hang|slip|low|found)$/.test(it.part));
       // (A `whole` hold lasts longer by what its picture is behind: its ring with it.)
