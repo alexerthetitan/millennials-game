@@ -1,7 +1,7 @@
 // The WebGPU wall's side of shared/characters/person.ts (M-040 B2): the same light, skin, cloth and hair as node material.
 import * as THREE from 'three/webgpu';
-import { attribute, cameraProjectionMatrix, cameraWorldMatrix, diffuseColor, dot, float, floor, Fn, fract, If, materialEmissive, materialRoughness, mix, normalView, normalViewGeometry, normalWorld, positionView, positionViewDirection, positionWorld, property, smoothstep, texture, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
-import { FROST, PERSON, RIME, rimeOf, SOAKED, TORCH_ON_HIM, type PersonKit } from '../characters/person.ts';
+import { attribute, cameraProjectionMatrix, cameraViewMatrix, cameraWorldMatrix, diffuseColor, dot, float, floor, Fn, fract, If, materialEmissive, materialRoughness, mix, normalView, normalViewGeometry, normalWorld, positionView, positionViewDirection, positionWorld, property, smoothstep, texture, uniform, uniformArray, vec3, vec4 } from 'three/tsl';
+import { FROST, GLOSS, GLOSS_ON, glossOf, PERSON, type Glossy, RIME, rimeOf, SOAKED, TORCH_ON_HIM, type PersonKit } from '../characters/person.ts';
 import type { Light, Standing } from '../characters/light.ts';
 import { AWAY, type Deeper } from '../characters/waist.ts';
 import { TONE, SOAKED_NOW, SOAKED_SKIN } from '../level/look.ts';
@@ -56,8 +56,10 @@ class PersonModel extends THREE.PhysicalLightingModel {
   lamp: AnyNode;
   /** The colour that says skin or cloth. */
   own: AnyNode;
-  constructor(rest: AnyNode, lamp: AnyNode, own: AnyNode) {
+  kind: Glossy;
+  constructor(rest: AnyNode, lamp: AnyNode, own: AnyNode, kind: Glossy) {
     super();
+    this.kind = kind;
     this.own = own;
     this.rest = rest;
     this.lamp = lamp;
@@ -95,6 +97,17 @@ class PersonModel extends THREE.PhysicalLightingModel {
     super.indirect(builder);
     const rim: AnyNode = normalView.dot(positionViewDirection).clamp().oneMinus().pow(4);
     reflectedLight.indirectSpecular.addAssign(on.mul(newLook).mul(rim).mul(mix(float(PERSON.sheen.cloth), PERSON.sheen.skin, skin)));
+    // M-150: person.ts glossShader.
+    const [sharp, strong] = GLOSS[this.kind], all = (i: number): AnyNode => this.rest.element(i).add(this.lamp.element(i)), mean = (i: number): AnyNode => dot(all(i), vec3(1 / 3));
+    const to: AnyNode = vec3(mean(1), mean(2).add(1e-4), mean(3)).normalize().transformDirection(cameraViewMatrix), half: AnyNode = to.add(positionViewDirection).normalize().toVar();
+    let shine: AnyNode, tint: AnyNode = vec3(1);
+    if (this.kind === 'hair') {
+      const lock: AnyNode = vec3(0, 1, 0).transformDirection(cameraViewMatrix).add(normalView.mul(luma(diffuseColor.rgb).mul(2).sub(.1))).normalize(), along: AnyNode = lock.dot(half);
+      shine = along.mul(along).oneMinus().max(0).sqrt().pow(sharp).mul(smoothstep(0, .5, normalView.dot(half)));
+      tint = diffuseColor.rgb.mul(2).add(.06);
+    } else shine = normalView.dot(half).clamp().pow(sharp).mul(this.kind === 'skin' ? skin : float(1));
+    const on2: AnyNode = uniform(1).onRenderUpdate(() => GLOSS_ON.value);
+    reflectedLight.indirectSpecular.addAssign(all(0).mul(tint).mul(shine.mul(strong).mul(on2).mul(newLook).mul(mix(float(.4), 1, seen))));
   }
 }
 
@@ -126,7 +139,7 @@ class PersonMaterial extends THREE.MeshStandardNodeMaterial {
   customProgramCacheKey() { return super.customProgramCacheKey() + '|person:' + this.uuid; }
   setupLightingModel() {
     const nodes = (light: Light): AnyNode => (uniformArray as AnyNode)(light, 'vec3');
-    return new PersonModel(nodes(this.standing.rest), nodes(this.standing.lamp), this.frosted ? under() : diffuseColor.rgb);
+    return new PersonModel(nodes(this.standing.rest), nodes(this.standing.lamp), this.frosted ? under() : diffuseColor.rgb, glossOf(this.name));
   }
 }
 

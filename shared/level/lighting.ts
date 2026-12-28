@@ -9,6 +9,12 @@ export const LIGHT = {
   window: { value: 1 },
   /** A TV that is on lights the room in front of it (screens.ts). */
   screen: { value: 1 },
+  /** M-152: snow outside the windows, and frost on their panes that grows as the flat gets colder (view.ts). */
+  snow: { value: 1 },
+  /** M-152: one's own breath in the cold (breath.ts). */
+  breath: { value: 1 },
+  /** M-150: the light in people's eyes, along their hair and on their skin (characters/person.ts GLOSS). */
+  gloss: { value: 1 },
 };
 export type LightStep = keyof typeof LIGHT;
 const steps = Object.keys(LIGHT) as LightStep[];

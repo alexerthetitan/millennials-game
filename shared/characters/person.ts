@@ -31,6 +31,13 @@ export const PERSON = {
    *  length they lay a grey veil over black cloth and faces. */
   near: .2,
 } as const;
+/** M-150: small lights on a person, from where the measured light of their spot comes, as strong as it is there. Acts 1 and 2, on what a
+ *  player sees and on the wall; not in a film picture (world.ts: GLOSS_ON): Xer approved the light there as it is.
+ *  `eye`: a lamp in the eyeball, how sharp and how strong; `hair`: a streak across the locks; `skin`: a weak, narrow second shine. */
+export const GLOSS = { eye: [420, 2.2], hair: [70, .1], skin: [38, .05] } as const;
+export const GLOSS_ON = { value: 1 };
+export type Glossy = 'eye' | 'hair' | 'skin';
+export const glossOf = (material: string): Glossy => /Eye(?!lid)/.test(material) ? 'eye' : /Hair/.test(material) ? 'hair' : 'skin';
 /** The studio's reflections on people on this page: 1 on the TV. */
 export const STUDIO_ON = { value: 1 };
 
@@ -94,6 +101,7 @@ uniform vec3 bodyRest[ 9 ];
 uniform vec3 bodyLamp[ 9 ];
 uniform float newLook;
 uniform float studioOn;
+uniform float glossOn;
 vec3 bodyLight( const in vec3 c[ 9 ], const in vec3 n, const in vec3 k1, const in vec3 k2 ) {
 	return max( c[ 0 ] + k1 * ( c[ 1 ] * n.x + c[ 2 ] * n.y + c[ 3 ] * n.z )
 		+ k2 * ( c[ 4 ] * n.x * n.y + c[ 5 ] * n.y * n.z + c[ 6 ] * ( 3.0 * n.y * n.y - 1.0 ) + c[ 7 ] * n.x * n.z + c[ 8 ] * ( n.x * n.x - n.z * n.z ) ), vec3( 0.0 ) );
@@ -109,13 +117,13 @@ float skinOf( const in vec3 c ) {
 function patch(material: THREE.MeshStandardMaterial, light: Standing, soaked?: Soaked, frost?: number) {
   const part = soaked?.part(material.name), rime = frost ? rimeOf(material.name) : undefined, deeper = material.userData.deeper as Deeper | undefined;
   material.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, { bodyRest: { value: light.rest }, bodyLamp: { value: light.lamp }, newLook: TONE, studioOn: STUDIO_ON });
+    Object.assign(shader.uniforms, { bodyRest: { value: light.rest }, bodyLamp: { value: light.lamp }, newLook: TONE, studioOn: STUDIO_ON, glossOn: GLOSS_ON });
     shader.vertexShader = personVertex(shader.vertexShader);
     if (deeper) {
       shader.uniforms.tucked = { get value() { return light.tucked?.() ?? 1; } };
       shader.vertexShader = deeperVertex(shader.vertexShader, deeper);
     }
-    shader.fragmentShader = personShader(shader.fragmentShader);
+    shader.fragmentShader = personShader(shader.fragmentShader, glossOf(material.name));
     if (rime) {
       shader.uniforms.frostOn = FROST;
       shader.vertexShader = frostVertex(shader.vertexShader);
@@ -125,7 +133,7 @@ function patch(material: THREE.MeshStandardMaterial, light: Standing, soaked?: S
     Object.assign(shader.uniforms, { wet: part.skin || part.eyes ? { get value() { return SOAKED_NOW.value * SOAKED_SKIN.value; } } : SOAKED_NOW, torch: TORCH, torchOnHim: TORCH_ON_HIM, torchTint: TORCH_TINT, bloodMap: { value: soaked!.map }, unlit: soaked!.unlit }, torchUniforms());
     shader.fragmentShader = soakedShader(shader.fragmentShader, part);
   };
-  material.customProgramCacheKey = () => (deeper ? `deeper-${deeper}-` : '') + (part ? `person-soaked-${part.channel}-${part.skin}-${part.eyes}` : rime ? `person-frost-${rime === RIME.hair}-${frost}` : 'person');
+  material.customProgramCacheKey = () => glossOf(material.name) + '-' + (deeper ? `deeper-${deeper}-` : '') + (part ? `person-soaked-${part.channel}-${part.skin}-${part.eyes}` : rime ? `person-frost-${rime === RIME.hair}-${frost}` : 'person');
 }
 
 const put = (text: string, at: string, after: string) => {
@@ -190,7 +198,22 @@ export function personVertex(vertex: string) {
     .replace('#include <shadowmap_vertex>', chunk.replace(bias, `${bias} * mix( 1.0, ${f(PERSON.offset)}, newLook )`));
 }
 
-export function personShader(fragment: string) {
+/** GLSL, after the lights: GLOSS on this kind of material. */
+const glossShader = (kind: Glossy) => {
+  const [sharp, strong] = GLOSS[kind].map(f);
+  return `
+	if ( glossOn * newLook > 0.0 ) {
+		vec3 lit0 = bodyRest[ 0 ] + bodyLamp[ 0 ], glossFrom = vec3( dot( bodyRest[ 1 ] + bodyLamp[ 1 ], vec3( 0.3333 ) ), dot( bodyRest[ 2 ] + bodyLamp[ 2 ], vec3( 0.3333 ) ), dot( bodyRest[ 3 ] + bodyLamp[ 3 ], vec3( 0.3333 ) ) ) + vec3( 0.0, 1e-4, 0.0 );
+		vec3 glossHalf = normalize( normalize( ( viewMatrix * vec4( glossFrom, 0.0 ) ).xyz ) + geometryViewDir );
+		${kind === 'hair' ? `vec3 lock = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz + geometryNormal * ( 2.0 * bodyLuma - 0.1 ) );
+		float along = dot( lock, glossHalf ), shine = pow( sqrt( max( 0.0, 1.0 - along * along ) ), ${sharp} ) * smoothstep( 0.0, 0.5, dot( geometryNormal, glossHalf ) );
+		vec3 glossTint = 0.06 + 2.0 * diffuseColor.rgb;`
+    : `float shine = pow( saturate( dot( geometryNormal, glossHalf ) ), ${sharp} )${kind === 'skin' ? ' * skin' : ''};
+		const vec3 glossTint = vec3( 1.0 );`}
+		reflectedLight.indirectSpecular += lit0 * glossTint * ( shine * ${strong} * glossOn * newLook * mix( 0.4, 1.0, keySeen ) );
+	}`;
+};
+export function personShader(fragment: string, kind: Glossy = 'skin') {
   const chunk = THREE.ShaderChunk.lights_fragment_begin, maps = THREE.ShaderChunk.lights_fragment_maps;
   const info = 'getSpotLightInfo( spotLight, geometryPosition, directLight );', apply = /RE_Direct\( directLight,[^;]*;/;
   const sun = 'getDirectionalLightInfo( directionalLight, directLight );', spotAt = chunk.indexOf('( NUM_SPOT_LIGHTS > 0 )');
@@ -235,7 +258,7 @@ export function personShader(fragment: string) {
 	float bodyRough = mix( mix( ${f(PERSON.hair)}, ${f(PERSON.cloth)}, smoothstep( 0.02, 0.06, bodyLuma ) ), mix( ${f(PERSON.skin[0])}, ${f(PERSON.skin[1])}, smoothstep( 0.1, 0.45, bodyLuma ) ), skin );
 	if ( metalness < 0.5 && roughness > 0.45 ) roughnessFactor = mix( roughnessFactor, bodyRough, newLook );
 	float keySeen = 1.0;`)
-    .replace('#include <lights_fragment_begin>', lights)
-    .replace('#include <lights_fragment_maps>', maps.replace(ibl, 'iblIrradiance += getIBLIrradiance( geometryNormal ) * ( 1.0 - newLook );')
+    .replace('#include <lights_fragment_begin>', () => lights)
+    .replace('#include <lights_fragment_maps>', () => glossShader(kind) + '\n' + maps.replace(ibl, 'iblIrradiance += getIBLIrradiance( geometryNormal ) * ( 1.0 - newLook );')
       .replace('radiance += iblRadiance;', 'radiance += iblRadiance * roomLevel;'));
 }
