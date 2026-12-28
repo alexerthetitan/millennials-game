@@ -1786,3 +1786,10 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 ## M-177: the first picture after a cut (2026-12-28)
 - A player whom no camera drew in the last frame keeps still for one more (shared/players/actor.ts, for speed). On the wall most small pictures are not drawn every frame, so the first picture of a scene could show the pose of before. It was no late clip. Now whoever draws says so before the update: `world.cut()`, called by host/monitor.ts whenever its shot changes, and by client/play.ts for film shots and a ghost's cameras. It costs one update of each player in that frame. Sebi is posed every frame and never had this.
 - Softer turning of Alex's head after his close-up at the washing machine: taken out again, on branch card/m-177-head until it has been seen on film.
+
+## M-159, after Xer saw film 43 (2026-12-28)
+- **Sebi's cries as he burns** are three recordings of a man from the Soundspack (`human-shout-scream-male-pain-05`, `-04`, `-06`), 7 % lower and without the edge above 2.6 kHz. Made by tools/sound/party.sh. Private play only, like the pack's others.
+- **The song is one piece now**, from second 6 to 39.7 of the ending: through the walls first, open when we get to the kitchen, a good third as loud from the moment Sebi stands there, and full again when they pull him in. So that the strongest part still comes there and the beat never stumbles, seven seconds of it run 3.5 % faster and 12 beats are left out at 28.
+- **Blood:** `SOAKED_SKIN` (shared/level/look.ts) switches it off on his skin and eyes alone. From his own face on only the clothes have it, to the end of the film.
+- **Adiță and the empty bottles** lie there from the morning on, in every picture. Sebi comes in on the table's side of him.
+- **Ways to die:** a test reads server/room.ts, because the chase cards were written before `lose` took the chase's id.

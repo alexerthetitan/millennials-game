@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import * as THREE from 'three';
+import { DANGER } from '../shared/chases.ts';
 import { CHARACTERS } from '../shared/constants.ts';
 import CASTS from '../shared/players/casts.json' with { type: 'json' };
 import { createBandages, INJURY } from '../shared/players/bandages.ts';
@@ -86,4 +88,11 @@ test('M-173: the casts go from under the elbow to the knuckles and from under th
     }
     kit.dispose();
   }
+});
+
+test('every way to die says what it was: a chase that can kill has its injury, and its end tells the room which one it was', () => {
+  for (const [id, { kills }] of Object.entries(DANGER)) if (kills) assert.ok(id in INJURY, `${id} kills, and has no injury (shared/players/injury.ts)`);
+  const ends = readFileSync(new URL('../server/room.ts', import.meta.url), 'utf8').split('\n').filter((line) => /\bit\.dead\b/.test(line) && line.includes('this.lose('));
+  assert.ok(ends.length >= 2);
+  for (const line of ends) assert.match(line, /this\.lose\(player!?, it\.id\)/, 'without its id everybody comes with the head bandage: ' + line.trim());
 });
