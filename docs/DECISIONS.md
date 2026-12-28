@@ -1817,3 +1817,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The older notes on `dragged`, `hauls`, `torn` and `grabbed` (M-145, 2026-12-26 and 27) no longer hold: those shots are gone.
 - The door is two parts now, `slam` and `shut`: the leaf falls shut at full speed, then the HOLD is asked. In one part the slow motion began before the leaf had moved, so sounds came before what they belonged to and a miss had no open door to show.
 - A hold may be `whole`: it lasts longer by as much as its slow picture fell behind. Without it a late HOLD cut the film off with the door ajar. Only this hold uses it; M-128's rule (as long as ever) stays for the others.
+- Where a hand slips or lets go of the case, the whole pose is blended into the next. Freeing only the arm turned it by up to 110 degrees in one frame.
+- A slip sets them back half a step. Further back they sat down on their heels with both arms stretched out.
+- The look through the gap stands 26 cm higher for Rada and 10 cm for Marica: her hat hid his face.
+- The film for the checker leaves BED out; that branch waits for M-128's struggle on the shoulder, and the card merges only with it.
