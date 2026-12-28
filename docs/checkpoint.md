@@ -8,11 +8,26 @@ Branch card/m-164 (logs/.wt/m-164) from 2e4a3045, with card/m-128's slow motion 
 - FOR THE FINAL (film seconds): 6.0-6.1 / 22.4-22.5 right hand under the chin, holding nothing; 5.43-5.47 / 21.83-21.87 hands crowded at the pane.
 - DONE (5184c573): the light looked at, good; BOXES built (climb over the stack, crouch, he looks over it); clips for the other three; sounds; the start in a real game (his second visit after 16 °C); tests/m164-balcony.test.ts.
 - DONE: main f5399ba7 joined, check green; Opus review of the rules, repaired; the other three filmed (runs j-*), good; speed measured: TV 60, his phone 60 in BOXES and about 53 in WINDOW (out/speed.log).
-- DONE: Sebi's forehead, the phone's speed outside, the climb's camera, the taller ones' duck. NEXT: Opus review of the diff, full films of all four (two ways a ticket, at most 8 minutes), FOR-CHECKER.md.
+- DONE: Sebi's forehead, the phone's speed outside (16.7 ms, measured), the climb's camera, the taller ones' duck; Opus review of the diff, its five points repaired; Alex, Rada, Marica and Klax's window filmed at 4dd809f8.
+- DONE: found in those films and repaired: Rada's right elbow jumped behind the boxes (roll at its limit), GRAB lay on her hat on the TV. Main 97aaf94f joined.
 - DONE: BOXES round 3 PASS; Xer said yes to it (28 Dec): that scene stays. Not a yes to merge.
 - DONE: BOXES round 2 was a FAIL too (m-164-boxes-2.md there); repaired, run v filmed, FOR-CHECKER.md is for round 3.
 - DONE: BOXES sketch round 1 was a FAIL (../m-135/logs/check/m-164-boxes-1.md); its points repaired, run r filmed, FOR-CHECKER.md is for round 2.
-- NEXT: the verdict; then all four players with the final code, one film with all four, FOR-CHECKER.md, path to the coordinator. No push, no merge.
+- NEXT: Alex and Rada again, Klax's boxes, the cuts of Marica and Klax (logs/m164/out/y-*); one film, FOR-CHECKER.md, path to the coordinator. No push, no merge.
+
+# Run (2026-12-28) · M-177 · the first picture after a cut · DONE, in local main (28 Dec)
+Branch card/m-177 from ac622f49. Choices: docs/DECISIONS.md, M-177.
+- DONE: `world.cut()`, on the TV and the phones; the red door filmed on main and on the branch, picture by picture (logs/m177 in the worktree). The hammer's cuts as before.
+- DONE: a phone page filmed too (Rada's, Alex chased): right from the first picture.
+- OPEN: Alex's head after his close-up, softer: on card/m-177-head (10851504), calculated, never filmed (twice the script's fault).
+
+# M-174 · Alex's acted face in the washing machine's film · DONE, in local main (28 Dec)
+Branch card/m-174 from a0c81311. Checker: PASS in round 3; Xer's yes on 28 Dec. The trial page stays in tools/faces.
+- DONE: measured all 24 Alex shapes, fitted one take and compared with the game's rat panic. MP4, enlarged sheet and FOR-CHECKER.md in MAIN/logs/m174.
+- DONE: second pass closes both eyes at frame 26. The brows dip with the blink. Studio only, no phone or in-game cut. See docs/DECISIONS.md and tools/faces/README.md.
+- DONE: third pass after the motion checker: 31 frames instead of 72, frightened in the first picture, lids open faster after the blink and stay wide. Filmed once in the real hall with his body (MAIN/logs/m174/alex-rat-hall.mp4), through a patch outside git.
+- DONE: in the game, 9.00 to 10.03 s of the film, TV only, Alex only. Filmed on TV high, TV low (WebGL), Alex's phone and with Rada (MAIN/logs/m174/game-*). Not checked: a real TV or phone, by ear.
+
 # M-065 water, ice and candle · DONE, in local main (28 Dec)
 Branch card/m-065 from b3bc3f67, built by GPT Astra. Choices: docs/DECISIONS.md, M-065.
 - 1. Baked candle and soft halo in Bunica’s existing load and warm-up. Original visuals with `?fx=none`.
