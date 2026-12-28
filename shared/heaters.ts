@@ -80,11 +80,13 @@ export function createHeaters() {
       shapes.set(`radiator:${h.room}`, outline);
     }
     // The valve knob at one end of the top, and a warm strip along the top edge.
-    const end = length / 2 - .03;
+    // A towel rail is thin and stands back from its front: its knob sits on the end post, not in the air before it.
+    const onPost = !h.shell && h.room !== 'hall';
+    const end = length / 2 - (onPost ? .02 : .03), depth = onPost ? -.04 : .02;
     const side = alongX ? { x: end, z: 0 } : { x: 0, z: end };
     const knobMaterial = new THREE.MeshStandardMaterial({ color: knobShut.clone(), roughness: .5, emissive: new THREE.Color('#000000') });
     const knob = add(new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .05, 14), knobMaterial));
-    knob.position.set(front.x + side.x + h.normal.x * .02, top + .03, front.z + side.z + h.normal.z * .02);
+    knob.position.set(front.x + side.x + h.normal.x * depth, top + (onPost ? .02 : .03), front.z + side.z + h.normal.z * depth);
     // A warm haze over the radiator's face that fades out upward (alpha ramp), not a flat pane.
     const glowMaterial = new THREE.MeshBasicMaterial({ color: '#ff7a30', transparent: true, opacity: 0, depthWrite: false,
       blending: THREE.AdditiveBlending, fog: false, alphaMap: ramp });
