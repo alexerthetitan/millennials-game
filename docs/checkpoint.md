@@ -1,6 +1,7 @@
 # Run (2026-12-27): M-128 the struggle on Sebi's shoulder · SKETCH, Alex only, round 2 for the checker, not in main
 
-- 28 Dec: M-145's b0a5455d is in (9ac11c3d), light fixed (bd6e1f3a), all four films made, package round 3 in logs/m128/check-shoulder/FOR-CHECKER.md. NEXT: the checker's verdict; then join local main (f5399ba7 or later); M-145 still repairs Sebi's hand and the shirt's hem for the final version.
+- 28 Dec: M-145's b0a5455d is in (9ac11c3d), light fixed (bd6e1f3a), all four films made, package round 3 in logs/m128/check-shoulder/FOR-CHECKER.md. Verdict: not free PASS, free way FAIL for the knee only.
+- 28 Dec: 03e081cb: the knee stops on his chest, the broken ring fades in .5 s; his face in the way not free left out (a round of its own). `npm run check` passes. All four films made again, package round 4 in logs/m128/check-shoulder/FOR-CHECKER.md. NEXT: the checker's verdict; the coordinator hands both films to Xer; then join local main (f5399ba7 or later); M-145 still repairs Sebi's hand and the shirt's hem for the final version.
 Branch card/m-128 (logs/.wt/m-128), local main 2e4a3045 joined. Not pushed. Choices: docs/DECISIONS.md, "M-128, the struggle on his shoulder".
 - DONE: the checker's four points in code (222d6c0e): knee that lands and folds him, jump off backwards, quick turn, run with free floor, he comes after them. `npm run check` passes after the join.
 - DONE: films of d096fd2d, TV and phone (`bash logs/m128/film5.sh alex`, `PHONE=1`), measures; logs/m128/check-shoulder/FOR-CHECKER.md, round 2. PASSED on its own (m-135/logs/check/m-128-shoulder-2.md).
