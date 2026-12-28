@@ -97,6 +97,8 @@ const FLAT = (() => { put(A, take(A, 'Sprint', DOWN, true)); return pos(A, 'Left
 export const PACE = 3.5; const HALF = 1 / PACE, STANCE = .4 * HALF, LANE = -.36;
 /** The treads with their edges rounded off: never under them. */
 const edges = (d: number) => { const f = d / RUN, n = Math.floor(f); return d <= 0 ? 0 : Math.min(1.7, RISE * (n + 1 + sm((f - n - .84) / .16))); };
+/** Where a foot is across the stairs while it is down: the sprint lets it drift, a foot on a step does not. */
+const DOWN_X = Object.fromEntries((['Left', 'Right'] as const).map((s, i) => { put(A, take(A, 'Sprint', DOWN + i * LA / 2, true)); return [s, pos(A, s + 'Foot').x]; }));
 /** Running down, `g` before the last foot is down, `last` metres from the landing's edge. `first` 1: the right foot is the last. */
 function run(g: number, last: number, first: 0 | 1 = 0) {
   const spot = (k: number) => last + k * RUN, k = -g / HALF, d = spot(k), over = slope(d + .04);
@@ -107,7 +109,7 @@ function run(g: number, last: number, first: 0 | 1 = 0) {
   for (const [s, odd] of [['Left', first], ['Right', 1 - first]] as const) {
     const raw = pos(A, s + 'Foot'), m = Math.floor((k - odd) / 2) * 2 + odd, ta = -(m + 2) * HALF + STANCE, tb = -m * HALF - STANCE, u = clamp((g - ta) / (tb - ta)), a = spot(m + 2), b = spot(m), w = sm(u), z = mixn(a, b, w);
     const seat = pos(A, s + 'UpperLeg').y - .62 * LEG, lift = .17 * Math.sin(Math.PI * u), floor = mixn(tread(a), tread(b), sm((u - .4) / .6));
-    reach(A, leg(s), V(raw.x, Math.max(Math.min(floor + FLAT + lift, Math.max(seat, floor + FLAT)), edges(z) + FLAT * sm(Math.sin(Math.PI * u) * 3)), -z), 1);
+    reach(A, leg(s), V(mixn(DOWN_X[s], raw.x, sm(1.6 * Math.sin(Math.PI * u))), Math.max(Math.min(floor + FLAT + lift, Math.max(seat, floor + FLAT)), edges(z) + FLAT * sm(Math.sin(Math.PI * u) * 3)), -z), 1);
   }
   return { p: read(A), d };
 }
