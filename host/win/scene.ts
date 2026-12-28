@@ -119,10 +119,10 @@ function beginning({ scene, camera, set }: Screen, { players, before: more, prop
   root.add(sebi.root);
   const mine = new Set<THREE.Object3D>([sebi.root, more.party.root, more.fire.root, adita.root, ...[...bodies.values()].map((body) => body.root)]);
   const things = new Map<THREE.Object3D, boolean>();
-  /** The other film's things share a group with the bill: they are put aside, and back. */
+  /** The other film's things share a group with the bill and the empty bottles: they are put aside, and back. */
   function paper(on: boolean) {
     if (on === things.size > 0) return;
-    if (on) for (const it of props.root.children) { if (it !== props.bill) { things.set(it, it.visible); it.visible = false; } }
+    if (on) for (const it of props.root.children) { if (it !== props.bill && !(props.bottles as THREE.Object3D[]).includes(it)) { things.set(it, it.visible); it.visible = false; } }
     else { for (const [it, seen] of things) it.visible = seen; things.clear(); }
     props.root.visible = on;
   }

@@ -45,7 +45,7 @@ export interface Before {
   possess(on: boolean): void;
   /** What the film after this shows of its own: out of the picture. */
   bill: SceneProps['bill'];
-  /** The bill, and nothing else of those things, is in the picture. */
+  /** The bill and the empty bottles, and nothing else of those things, are in the picture. */
   paper(on: boolean): void;
   /** Nobody invited him, and there he lies in the morning. */
   adita: Puppet;
@@ -499,7 +499,7 @@ function reads({ sebi, bill, bend, paper }: Before, yaw: number) {
   paper(true);
 }
 /** Where he stops before the film goes on: from the door (x 7.92, z 4.45) round Adiță's head (x 8.8, z 3.4) to where he reads. */
-const HOME: { x: number; z: number; yaw: number; from: number; way?: [number, number] } = { x: 9.72, z: 2.7, yaw: 96, from: 6 };
+const HOME: { x: number; z: number; yaw: number; from: number; way?: [number, number] } = { x: 9.75, z: 2.5, yaw: 86, from: 6 };
 function morning(s: Before, t: number) {
   const { sebi } = s, u = t - BEATS.comes, yaw = HOME.yaw * RAD;
   s.room('living');
