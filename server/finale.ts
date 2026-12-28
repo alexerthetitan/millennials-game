@@ -19,6 +19,8 @@ export class Finale {
   ask?: FinaleView['ask'];
   /** M-165: he has had one of them by the ankle (once in an ending). */
   gripped = false;
+  /** M-169: chase 11, the fridge, has had its turn. */
+  tipped = false;
   private hands = new Map<Character, number>();
   constructor(now: number) { this.since = now; }
 

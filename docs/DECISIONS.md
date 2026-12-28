@@ -1828,6 +1828,26 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The sounds (shared/act5/sounds.ts) go by the picture's time, slow motion and all; two new ones, both low and synthesised. The picture jolts at the heel and as they hit the floor.
 
 
+## M-169 (2026-12-27): chase 11, the kitchen and the fridge (a sketch)
+- They push the open fridge door from both sides; the fridge goes over to the table's side with the door on it. The kitchen's door is shut, the light in the fridge lights the scene.
+- The choice is FRIDGE or DOOR (the plan had a table: it stands behind him). In the sketch both lead to the same press; DOOR costs a step.
+- One miss is not death (`DANGER.fridge`: two steps); after two he lets go and it falls on their left arm. Saying nothing at the choice costs nothing.
+- One film with two ends, the same until the first ring is known; bodies, door and fridge run on one clock (shared/act5/fridge/fall.ts), so the palms stay on the door.
+- It comes to lie on the edge of the bench at 74 degrees. The two stools on that side are not drawn during the scene.
+- Nothing is drawn in the fridge while the chase plays (items there are random: one stood right before the first camera). The items themselves are untouched.
+- Sounds: only recordings the game has, none before he hits the door.
+- Round 2: a miss no longer drops the fridge on anybody. It rocks and stands again, their arms give, he takes them by the shirt with both hands, black while he holds. So the fridge stays down for the rest of the game only after a saved run.
+- The box and the bottles on the fridge are hidden while the chase plays (they stayed glued to it as it tipped). The inside is one painted picture with shelves and food.
+- Round 3: on a miss Sebi pulls the open door aside to the table's side with his far hand. It does not swing shut: whoever is chased stands in that way.
+
+### M-169, the finished version (2026-12-28)
+- **Begins** in the ending from 21 °C on, for whoever stands in the kitchen with the thermostat, a minute after the last scare at the least, once per ending; not behind a chained kitchen door. The thermostat is not drawn in the scene (both palms are on the door); they still have it afterwards, in the hall by the front door.
+- **DOOR** is seen now: they reach back for the handle and look at it, he pushes, and both hands have to be on the fridge again before the first ring. It costs a step, so one miss kills.
+- **Lies there until a new game** (`FRIDGE_DOWN`), also in a checkpoint from before it, its door fallen shut. It cannot be opened; what was in it lies on the floor before it, a notebook page moves to the next piece of the kitchen. The stool under it is gone and is no seat. The way through the kitchen stays free.
+- A phone that drops in the middle: back in time they have the thermostat, otherwise it lies in the hall where the picture left them.
+- The tall ones (Rada, Marica) push higher up on the door, so their wrists stay in what a hand can do. The lens sits under the wall cupboards: for them it looks up, it does not go up.
+- Each of the four has a file with their own body, and Sebi one with each of them, because he takes the shirt where that body has it (45 kB each).
+
 ## M-174 (2026-12-27) · Alex at the washer, isolated face trial
 
 - Proposed cut at 9.00 s, just after the existing half-second leap. Hold until 11.40 s (72 frames at 30 Hz). This would take nearly all of the current hall shot. Preserve the existing game edit pending review.
@@ -1840,6 +1860,23 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - In the game since 2026-12-28 (Xer: yes to the film): the hall shot of the washing machine's film begins with this face, 9.00 to 10.03 s, on the TV only (`CLOSE`, `closeAt` in shared/vermin.ts). Only when Alex opened the machine: for the other three the film is as before until they have an acted face. The cuts, the sound and the server are untouched; nobody says a line during the film (server/chatter.ts, as before).
 - The camera is 12 cm higher than in the trial, so that the wall lamp stays clear of his hair to the end and his eyes stay free of the brows.
 - `shared/characters/acted.ts` plays a packed face track, in the format of M-159's Sebi. When both are in main, M-159's host/win/acted.ts can use it and lose its own decoder. `face.wear()` writes the whole face for one frame; the mood is back in the next.
+
+## M-167: chase 9, the tall man made of cockroaches (sketch, 27 Dec)
+- He stands in the hall before the front door: the way out is behind him. Both ways, LIGHT and RUN, get past him; neither is worse.
+- TAP three times at the door takes them off; a miss lets him come a step nearer, the second miss is death (Xer's rule: the first one does not kill here). Saying nothing at the choice counts as one.
+- Caught: they pour over the player, who goes down. No blood, no wound.
+- He is as tall as the ceiling allows (about 2.2 m), thin, his arms as filmed. He makes no sound of his own yet.
+- The TV draws him with the phones' cockroach: at that number nobody sees the difference, and the TV's has three times the triangles.
+- Final version (27 Dec). He comes on floor 3 for the first one who heads out after the padlock, once per visit of the floor. A minute of quiet is kept before him, but whoever is already at the door meets him after 20 s of quiet: otherwise most would be out before he comes.
+- Caught is death as in the other chases, and the dead begin floor 3 again; the scene has no checkpoint of its own.
+- The front door is shut in the scene even though it stands open on the floors: he stands before it, and the three TAPs need a door that gives.
+- After him no cockroaches on the face and no rat on that floor: he is the floor's roach scare.
+- Sound: one low brush as he comes apart, and the chased one's heart on their own phone while they choose and at the door. Still no voice of his own.
+- He does not come while Sebi is on the floor or his warning runs, and Sebi's next warning comes 15 s after the scene at the earliest: no line right after a scare.
+- On phones he is darker and has 950 cockroaches instead of 750: he looked thin and orange beside the TV's.
+- Checker's rounds (28 Dec): Marica has his own brushing (`RoachBrush`): the filmed stroke of the left hand along the right forearm, done nearer to the body (tools/moves/roachman/closer.ts), because his open jacket tore where the others reach far across; his model stays as it is. His door camera is wider, so that the hand on the arm is in the picture. The low camera stands in front of the player's feet, no longer under them. Before Rada the door camera sinks while he brushes, so his face shows under the hat; the man behind him is hidden for a while there.
+- The run at him and out of the door speeds up over about half a second, at most 4.4 m/s; before it was over 6 m/s within three pictures. Both ways past him are a little longer for it, the TAPs are unchanged.
+- Caught: the player stays on their feet for .65 s while the cockroaches come down over head and shoulders; only then their knees give. So no picture shows them bent over with him upright behind.
 
 ## M-171: the song of Proprietara's flat (2026-12-27)
 - Xer's song plays in all of her flat from the moment somebody enters it, on the TV and on the pages of the players who are inside; not on the stairs. On the TV it takes the place of act 3's music (`bunica.scored`).
@@ -1901,3 +1938,5 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The catch, in the room and in the hall, is cut in 15 ticks late, when they already fold over his shoulder: the first moments from behind him could be read as something else.
 - A HOLD lost for good shows the door torn wide open for 12 ticks before the hall: the film of pulling it shut, run backwards, so the handle takes them along.
 - The film for the checker leaves BED out; that branch waits for M-128's struggle on the shoulder, and the card merges only with it.
+
+

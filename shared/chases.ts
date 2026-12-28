@@ -7,10 +7,12 @@ import { ACT2_CHASES, type Act2Chase, type Act2Word } from './act2/chases.ts';
 import { ACT3_CHASES, type Act3Chase, type Act3Word } from './act3/chases.ts';
 import { STAIRS_CHASE, type Act4Chase, type Act4Word } from './act4/chases.ts';
 import { ANKLE_CHASE, type Act5Chase, type Act5Word } from './act5/chases.ts';
+import { ROACH_CHASE, type RoachChase, type RoachWord } from './roachman/chases.ts';
+import { FRIDGE_CHASE, type FridgeWord } from './act5/fridge/chase.ts';
 
-export type ChaseId = 'struggle' | 'hammer' | Act2Chase | Act3Chase | Act4Chase | Act5Chase;
+export type ChaseId = 'struggle' | 'hammer' | Act2Chase | Act3Chase | Act4Chase | Act5Chase | RoachChase | 'fridge';
 /** The words on the screen: strings.ro.ts, `chase`. */
-export type ChaseWord = 'pull' | 'shove' | 'take' | 'push' | Act2Word | Act3Word | Act4Word | Act5Word;
+export type ChaseWord = 'pull' | 'shove' | 'take' | 'push' | Act2Word | Act3Word | Act4Word | Act5Word | RoachWord | FridgeWord;
 
 /** How dangerous each one is, all in one place: Xer judges it after a playtest (2026-12-25). Every number may change without touching
  *  anything else. */
@@ -42,6 +44,10 @@ export const DANGER: Record<ChaseId, Danger> = {
   bookcase: { kills: true, steps: 3, miss: 1, silent: 1, window: 5 },
   // M-165, after 16 °C: the first miss is death: he drags them off. (Saying nothing at the choice costs nothing.)
   ankle: { kills: true, steps: 1, miss: 1, silent: 0, window: 5 },
+  // M-167, after 16 °C: the first miss only lets him come nearer, the second is death.
+  roachman: { kills: true, steps: 2, miss: 1, silent: 1, window: 5 },
+  // M-169, after 16 °C: the first miss only lets it come back upright; the second one is death. (Saying nothing at the choice costs nothing.)
+  fridge: { kills: true, steps: 2, miss: 1, silent: 0, window: 5 },
 };
 
 /** M-128, the struggle: torn loose, he takes nobody of them for so long. */
@@ -84,6 +90,8 @@ export const CHASES: Record<ChaseId, ChaseScript> = {
   stairs: STAIRS_CHASE,
   ...ACT3_CHASES,
   ankle: ANKLE_CHASE,
+  roachman: ROACH_CHASE,
+  fridge: FRIDGE_CHASE,
 };
 
 export const CHASE = {
