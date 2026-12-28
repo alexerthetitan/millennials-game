@@ -1396,6 +1396,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let stood: { x: number; z: number } | undefined;
   /** M-115a: this page's own lens, while the film camera has the picture. */
   let lens: number | undefined;
+  /** M-177: whose eyes or which camera the last picture was from. */
+  let lensWas = '';
   /** M-115a: the tick the film camera is at, between two of the server's. */
   let flow = 0;
   let turnedAt = 0;
@@ -1429,6 +1431,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // (Of the picture's own state, not the latest: the cut and the bodies come together.)
     const shot = shotOf(reel.state, world.reel ?? reel.tick, false);
     world.clearStools(!!shot?.key.startsWith('hammer'));
+    // (A ghost's own cameras are cuts too.)
+    const lensNow = shot?.key ?? (ghost ? feeds[feed].id : '');
+    if (lensNow !== lensWas) { lensWas = lensNow; world.cut(); }
     const brush = brushing();
     moment.frame(latest.moment ?? (brush && state.tick >= brush.since + VERMIN.climbTicks ? brush : undefined), !!shot);
     choices.frame(chaseOf(latest.moment), state.tick, latest.moment?.who === me);

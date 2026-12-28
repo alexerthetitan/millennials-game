@@ -5,6 +5,7 @@
 - 28 Dec: 03e081cb: the knee stops on his chest, the broken ring fades in .5 s; his face in the way not free left out (a round of its own). `npm run check` passes. All four films made again, package round 4 in logs/m128/check-shoulder/FOR-CHECKER.md. NEXT: the checker's verdict; the coordinator hands both films to Xer; then join local main (f5399ba7 or later); M-145 still repairs Sebi's hand and the shirt's hem for the final version.
 - 28 Dec: how often it comes is settled (`STRUGGLE` in shared/chases.ts, DECISIONS): 5 a round with four bots (`MERCY=0 node scripts/sim-run.ts`). Sound of both ways measured on TV and phone: nothing shrill. `mercy` stays on until all four have their clips and Xer has said yes to film 37.
 - 28 Dec: M-145's repaired carry of Alex (8b1d4916) is in and the kicks are laid on it again: their pelvis is folded 53 degrees further there, so the kick's leg is turned back by that (`FOLDED`), and `HOLDS` is .4. Local main ac622f49 joined. DONE: single pictures of both ways on TV and phone (`bash logs/m128/stills.sh alex`), next to round 5 in logs/m128/check-shoulder/round6-compare.jpg (upper row round 5): knee, near leg and his arm as there. NEXT: Klax, Rada and Marica when M-145's commit comes.
+- 28 Dec: Rada, Marica and Klax are in (M-145's 5b5542bd), local main 97aaf94f joined, floor and its test for all four. The kick reads each one's fold from the clip (`FITTED`), the far leg gives way to him (`GIVES`). Films one way a run: `bash logs/m128/way.sh NAME hit|miss [phone]`. OPEN with M-145: in the plain carry Rada's far knee (a little also Marica's) goes into his belly once in the loop, seen from the front only.
 - FOR THE BIG TEST: with the struggle on, the scare after a catch no longer comes; the struggle takes its place. After a struggle he takes nobody up for 2 min: see whether he still feels dangerous.
 Branch card/m-128 (logs/.wt/m-128), local main a0c81311 joined (28 Dec). Not pushed. Choices: docs/DECISIONS.md, "M-128, the struggle on his shoulder".
 - DONE: the checker's four points in code (222d6c0e): knee that lands and folds him, jump off backwards, quick turn, run with free floor, he comes after them. `npm run check` passes after the join.
@@ -32,6 +33,12 @@ Branch card/m-145 (logs/.wt/m-145), local main 6259aee joined (27 Dec). Not push
 - 27 Dec, from the coordinator: Xer turned down the short struggle (bodies side by side, frozen while the ring closes) and wants slow motion there. M-128 builds it as a shared part of the moment machine and restages the struggle. Here: no slow motion of our own.
 - 27 Dec, SKETCH (Alex only) 48c6d882, M-128's slow motion b41e1c06 joined: filmed run in and out (CMU 104_57), both hands on the case (CMU 18_06), the three pulls `slow: true`. "18 Biblioteca, schita.mp4" is with Xer; WAIT for the answer. Klax, Rada, Marica still have their OLD clips under the new timings: do not join before they are baked.
 - NEXT, after Xer's yes: tools/moves/bookcase/films.mjs for the other three (logs/m145/films), bake all, pack.mjs, all four on TV and phone, checker of M-135. In the pull: knees less bent, Sebi not in front of the case in the third one. RUN in the hall has its slow motion and its sprint (done, filmed with Alex). HOLD waits for M-128's `slow` on `hold` parts, BED for its new struggle (the coordinator sends both commits). Then main (the old race goes out), the light rule, bots, report.
+
+# Run (2026-12-28) · M-177 · the first picture after a cut · DONE, in local main (28 Dec)
+Branch card/m-177 from ac622f49. Choices: docs/DECISIONS.md, M-177.
+- DONE: `world.cut()`, on the TV and the phones; the red door filmed on main and on the branch, picture by picture (logs/m177 in the worktree). The hammer's cuts as before.
+- DONE: a phone page filmed too (Rada's, Alex chased): right from the first picture.
+- OPEN: Alex's head after his close-up, softer: on card/m-177-head (10851504), calculated, never filmed (twice the script's fault).
 
 # M-174 · Alex's acted face in the washing machine's film · DONE, in local main (28 Dec)
 Branch card/m-174 from a0c81311. Checker: PASS in round 3; Xer's yes on 28 Dec. The trial page stays in tools/faces.

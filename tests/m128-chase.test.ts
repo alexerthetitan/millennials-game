@@ -7,7 +7,7 @@ import { Chase } from '../server/chase.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { CHASE, CHASES, DANGER, STRUGGLE, type ChaseId, type ChaseScript, type ChaseView, type Danger } from '../shared/chases.ts';
-import { ACTS, HZ, type Character } from '../shared/constants.ts';
+import { ACTS, CHARACTERS, HZ, type Character } from '../shared/constants.ts';
 import { landmarks, onStairs, roomAt, type Point } from '../shared/level/apartment.ts';
 import { within } from '../shared/level/clearance.ts';
 import { blocked } from '../shared/level/motion.ts';
@@ -164,14 +164,14 @@ test('the struggle finds floor for both and for the camera wherever he catches t
   }
 });
 
-const library = async (who: 'alex') => {
+const library = async (who: Character) => {
   const all = { sebi: new Map<string, SlapClip>(), [who]: new Map<string, SlapClip>() } as Record<string, Map<string, SlapClip>>;
   for (const [whose, file] of [['sebi', 'shared/sebi/moves.glb'], ['sebi', 'shared/players/carry/sebi.glb'], [who, `shared/players/moves/${who}.glb`], [who, `shared/players/carry/${who}.glb`]]) for (const [name, clip] of readClips(await clips(file))) all[whose].set(name, clip);
   return (whose: string, name: string) => all[whose]?.get(name);
 };
 /** Plays it: every tick, what is shown, on the picture's time. `drops`: the phone goes away in the middle. */
-function plays(presses: string, drops: boolean, each: (view: ReturnType<Chase['view']>, tick: number) => void, { nth = 0, returns = 0 } = {}) {
-  const stand = { x: 0, z: 0, yaw: Math.PI, room: 'living', side: 1, far: 2 } as const, chase = new Chase('struggle', 'alex', 0, { stand, nth, returns });
+function plays(presses: string, drops: boolean, each: (view: ReturnType<Chase['view']>, tick: number) => void, { nth = 0, returns = 0, them = 'alex' as Character } = {}) {
+  const stand = { x: 0, z: 0, yaw: Math.PI, room: 'living', side: 1, far: 2 } as const, chase = new Chase('struggle', them, 0, { stand, nth, returns });
   for (let tick = 0; tick < 500; tick++) {
     const view = chase.view(), n = view.marks?.findIndex((m) => m.hit === undefined) ?? -1;
     if (n >= 0 && tick >= view.marks![n].at && presses[n] === 'h') chase.act({ part: view.part, at: view.marks![n].at }, tick);
@@ -207,21 +207,22 @@ test('the struggle: bodies and camera go on without a jump, also past a phone th
 });
 
 test('the struggle: his steps are the clips\' own, and nobody gets further than the floor that was looked for', async () => {
-  const clip = await library('alex');
+  const their = new Map(await Promise.all(CHARACTERS.map(async (who) => [who, await library(who)] as const))), clip = their.get('alex')!;
   for (const [i, name] of ['Stagger', 'LoadSway'].entries()) {
     const hips = clip('sebi', name)!.find((t) => t.bone === 'Hips' && t.what === 'position')!, from = Array.from(hips.at(0)), to = Array.from(hips.at(REELS[i].long));
     assert.ok(Math.hypot(to[0] - from[0] - REELS[i].left, to[2] - from[2] - REELS[i].ahead) < .03, name);
   }
   const body = { x: 0, z: 0, yaw: Math.PI };
-  for (const nth of [0, 1, 2]) for (const returns of [0, 1, 3]) for (const presses of returns ? [...PLANS, 'mmh', 'mmm'] : PLANS) {
-    const page = createShouldered(clip);
+  // The three others in the ways that go furthest: the table is made from all of them in every way.
+  for (const them of CHARACTERS) for (const nth of [0, 1, 2]) for (const returns of them === 'alex' ? [0, 1, 3] : [0]) for (const presses of returns ? [...PLANS, 'mmh', 'mmm'] : PLANS) {
+    const page = createShouldered(their.get(them)!);
     plays(presses, false, (view, tick) => {
     const it = page({ phase: 'playing', tick, moment: view, sebi: body } as unknown as Snapshot, tick * 50, () => body as never)!, path = view.part === 'held' ? HELD : [...HELD, ...view.part === 'loose' ? LOOSE : TAKEN];
     const his = posed('shared/sebi/phone/sebi.glb', it.sebi), on = shoulder('shared/sebi/phone/sebi.glb', it.sebi), dx = it.rides ? (on.x - it.rides.at[0]) * it.rides.weight : 0, dz = it.rides ? (on.z - it.rides.at[2]) * it.rides.weight : 0;
     // (They hang on his shoulder wherever it is, as shared/world.ts has them.)
-    for (const [who, list] of [['sebi', his], ['alex', posed('shared/players/phone/alex.glb', it.caught!).map((p) => ({ ...p, x: p.x + dx, z: p.z + dz }))]] as const) for (const p of list)
+    for (const [who, list] of [['sebi', his], [them, posed(`shared/players/phone/${them}.glb`, it.caught!).map((p) => ({ ...p, x: p.x + dx, z: p.z + dz }))]] as const) for (const p of list)
       assert.ok(path.some(([left, ahead]) => Math.hypot(left - p.x, ahead - p.z) < .16), `${presses} ${nth} ${returns}, ${who} ${p.name} at ${tick.toFixed(1)}: ${p.x.toFixed(2)} ${p.z.toFixed(2)}`);
-    }, { nth, returns });
+    }, { nth, returns, them });
   }
 });
 const models = new Map<string, ReturnType<typeof skeleton>>();
