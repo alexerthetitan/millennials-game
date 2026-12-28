@@ -69,11 +69,20 @@ export const SMASH_CLIP = 'Smash', STAGGER_CLIP = 'Stagger', FALL_CLIP = 'Topple
 /** M-128: they sit back into it and tear their arm loose; and quick steps backwards. */
 export const PULLER_CLIP = 'Tug', REEL_CLIP = 'Reel';
 export const MORE = /^(Knock$|Croon$|Fume$|Sing$|Bathe$|Flush$|MxShrug$|Scared$|Lift$|Toss$|Duck$|DuckRun$|Spread$|Perch$|Pull|Door|Race|Scratch$|SlipFall(GetUp|Back)$|GetUpBack$|Dance|Ear|Smash$|Shove$|Reach$|Stumble$|Reel$|Tug$|Stagger$|Topple$|Washer(Open|Search|Back)$|Brush(End)?$)/;
+/** M-130b: the slipper's chase, whole bodies (tools/moves/slipper.mjs). */
+export const ACT1_FILES: Record<Catcher, string> = {
+  sebi: new URL('../act1/moves/sebi.glb', import.meta.url).href,
+  alex: new URL('../act1/moves/alex.glb', import.meta.url).href,
+  rada: new URL('../act1/moves/rada.glb', import.meta.url).href,
+  marica: new URL('../act1/moves/marica.glb', import.meta.url).href,
+  klax: new URL('../act1/moves/klax.glb', import.meta.url).href,
+};
 const catches = async (who: Catcher): Promise<SlapClips> => {
-  const [slap, moves] = await Promise.all([fetchClips(CATCH_FILES[who]), moveClips(who)]);
+  // (Without act 1's the slipper's chase is only walked; everything else goes on.)
+  const [slap, moves, act1] = await Promise.all([fetchClips(CATCH_FILES[who]), moveClips(who), fetchClips(ACT1_FILES[who]).catch(() => new Map() as SlapClips)]);
   // His attacks hold them both for a second: without them nothing would show.
   if (who === 'sebi' && !moves.some((clip) => clip.name === SCRATCH_CLIP)) throw new Error('no attack clips');
-  return new Map([...slap, ...readClips(moves.filter((clip) => MORE.test(clip.name)))]);
+  return new Map([...slap, ...readClips(moves.filter((clip) => MORE.test(clip.name))), ...act1]);
 };
 
 /** One round's: who has theirs. */

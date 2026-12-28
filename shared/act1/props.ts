@@ -148,7 +148,7 @@ const HELD = (() => {
  *  read; with the arm down it hangs from the fingers (turned with his body alone it had them come through its middle). */
 const PAPER = (() => { const up = new THREE.Vector3(-.14, .87, .47).normalize(), across = up.clone().cross(new THREE.Vector3(-.98, -.2, .06)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, up, across.clone().cross(up))); })();
 /** Ticks in which it goes from how he held it to how it flies. */
-const LEAVES = 2;
+const LEAVES = 1;
 
 export function createAct1Props() {
   const group = new THREE.Group(), cloth = wool(), bill = paper(), bundle = folded(cloth), pile = bundle.mesh, sheet = hung(cloth), spread = sheet.mesh, shoe = slipper(), other = slipper(), air = createBathAir();
@@ -257,10 +257,12 @@ export function createAct1Props() {
       }
       const far = Math.hypot(to.x - thrown.x, to.z - thrown.z) || 1, x = (to.x - thrown.x) / far, z = (to.z - thrown.z) / far, bonk = mark.hit === false, high = bonk ? HEAD : OVER, short = bonk ? .12 : 0, k = Math.min(1, age / FLIES), after = Math.min(1, Math.max(0, age - FLIES) / LANDS);
       // To their head, and from there to where the server has it lie.
-      const gone = (far - short) * k, end = state.left?.shoe ?? lands(thrown, to, bonk), px = thrown.x + x * gone, pz = thrown.z + z * gone, y = after > 0 ? Math.max(.016, high + (bonk ? .12 * Math.sin(Math.PI * Math.min(1, after * 2)) : 0) - high * after * after) : thrown.y + (high - thrown.y) * k + .1 * Math.sin(Math.PI * k);
+      const gone = (far - short) * k, end = state.left?.shoe ?? lands(thrown, to, bonk), px = thrown.x + x * gone, pz = thrown.z + z * gone, y = after > 0 ? Math.max(.016, high + (bonk ? .12 * Math.sin(Math.PI * Math.min(1, after * 2)) : 0) - high * after * after) : thrown.y + (high - thrown.y) * k + .04 * Math.sin(Math.PI * k);
       shoe.visible = true;
       shoe.position.set(px + (end.x - px) * after, y, pz + (end.z - pz) * after);
-      shoe.rotation.set(after < 1 ? Math.min(age, FLIES + LANDS) * .9 : 0, after < 1 ? Math.atan2(x, z) : end.yaw, 0, 'YXZ');
+      // Once over on the way to them, once more on the way down: it comes to lie flat as it is left.
+      const aims = Math.atan2(x, z);
+      shoe.rotation.set((k + after) * Math.PI * 2, aims + Math.atan2(Math.sin(end.yaw - aims), Math.cos(end.yaw - aims)) * after, 0, 'YXZ');
       if (age < LEAVES) shoe.quaternion.copy(flies.copy(wound).slerp(shoe.quaternion, age / LEAVES));
     } else if (it.part === 'over' || it.part === 'thud' || it.part === 'caught' && threw !== undefined) { if (state.left?.shoe) flat(shoe, state.left.shoe); else shoe.visible = true; }
     else if (it.part === 'aims' && t < GRABS) flat(shoe, waits());

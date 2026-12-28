@@ -2,15 +2,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { Act1, type Act1World } from '../server/act1.ts';
 import { readLayout } from '../server/layout.ts';
 import { LETS_GO, SEAT, seatAt, TURNS } from '../shared/act1/bill.ts';
 import { ENTERS } from '../shared/act1/bath.ts';
 import { radiatorAt } from '../shared/act1/blanket.ts';
+import { spots } from '../shared/act1/slipper.ts';
 import { createArms } from '../shared/characters/arms.ts';
-import { ACT1, ACT1_CHASES } from '../shared/chases-act1.ts';
+import { ACT1_CHASES } from '../shared/chases-act1.ts';
 import { CHARACTERS } from '../shared/constants.ts';
-import { doors, landmarks } from '../shared/level/apartment.ts';
+import { doors } from '../shared/level/apartment.ts';
 import { along, within } from '../shared/level/clearance.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { createBathing, FISTS, LEAF } from '../shared/players/bathing.ts';
@@ -31,18 +31,21 @@ test('the bathroom: his fists and fingertips stay on his side of the shut door',
   assert.ok(LEAF + FISTS - far > LEAF + .01, `${far}`);
 });
 
-test('the slipper: thrown inside the kitchen and from its door, hand and slipper stay out of the walls', () => {
-  useLayout(readLayout());
-  try {
-    const world: Act1World = { now: ACT1.bill, act: 1, temperature: ACT1.slipper, living: 2, open: [], water: [], closed: [], barred: [], used: [], players: [{ who: 'alex', at: landmarks.patrol.kitchen }] };
-    const { marks } = new Act1().next(world)!.stage, hand = pathOf(sebi, moves, 'Toss', .3, 1.4, [['RightHand', 0]]);
-    // As far again as the slipper is long, away from his shoulder.
-    const path = hand.flatMap(({ left, ahead }) => { const far = Math.hypot(left, ahead) || 1; return [[left, ahead], [left * (1 + SLIPPER / far), ahead * (1 + SLIPPER / far)]] as [number, number][]; });
-    for (const [from, to] of [['nearer', 'slips'], ['back', 'duck'], ['sill', 'flees']] as const) {
-      const a = marks[from], b = marks[to], out = along({ ...a, yaw: Math.atan2(a.x - b.x, a.z - b.z) }, path).filter((p) => !within(p));
-      assert.deepEqual(out, [], from);
-    }
-  } finally { useLayout(undefined); }
+test('the slipper: struck and thrown, his head, hands and the slipper stay out of the walls', async () => {
+  const film = await clips('shared/act1/moves/sebi.glb');
+  for (const lay of [undefined, readLayout()]) {
+    useLayout(lay);
+    try {
+      const at = spots();
+      for (const [name, place, from, to] of [['Swat', at.swat, .6, 2.9], ['Swat', at.late, .7, 2.9], ['Hurl', at.hurl, 0, 2.8], ['Hurl', at.hall, .9, 2.8]] as const) {
+        const head = pathOf(sebi, film, name, from, to, [['Head', 0]]), right = pathOf(sebi, film, name, from, to, [['RightHand', 0]]), left = pathOf(sebi, film, name, from, to, [['LeftMiddleDistal', 0]]);
+        // As far again as the slipper is long, away from his shoulder.
+        const toes = right.map((p, i) => { const l = p.left - head[i].left, a = p.ahead - head[i].ahead, far = Math.hypot(l, a) || 1; return { left: p.left + l * SLIPPER / far, ahead: p.ahead + a * SLIPPER / far }; });
+        const out = along(place, [...head, ...right, ...left, ...toes].map((p) => [p.left, p.ahead] as const)).filter((p) => !within(p));
+        assert.deepEqual(out, [], name);
+      }
+    } finally { useLayout(undefined); }
+  }
 });
 
 test('as the light goes out he does not jump, and stays an arm away from the door while it is shut', async () => {

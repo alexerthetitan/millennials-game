@@ -458,7 +458,7 @@ test('behind the door: letting go gives them away only until he has turned to go
   assert.equal(run(LEAVES - 60).won, false);
 });
 
-test('the look up with the slipper begins once, however early they press RUN', () => {
+test('they run past him in one picture, however early they press RUN', () => {
   const { stage } = stages().find((one) => one.id === 'slipper')!;
   for (const early of [0, 4, 8, 12]) {
     const it = new Chase('slipper', 'alex', 0), staging = new Staging(stage, []), begins = new Set<number>();
@@ -471,7 +471,7 @@ test('the look up with the slipper begins once, however early they press RUN', (
       if (it.tick(now, true)) break;
       const after = it.view(), film = onFilm({ tick: now, phase: 'playing', moment: after }, now);
       staging.tick(film.state.moment as ChaseView, film.tick);
-      if (after.part === 'round' && staging.eye?.to) begins.add(staging.eye.since);
+      if (after.part === 'round' && staging.eye) begins.add(staging.eye.since);
       if (after.part !== 'round' && pressed) break;
     }
     assert.equal(begins.size, 1, `${early} early: ${[...begins]}`);

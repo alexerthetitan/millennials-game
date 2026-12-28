@@ -2,7 +2,7 @@
 // bodies (shared/players/slippers.ts), the slipper itself (props.ts), the sound, and who walks where (server/act1.ts).
 import type { Mood } from '../characters/face.ts';
 import type { ChaseView } from '../chases.ts';
-import { doors, type Point } from '../level/apartment.ts';
+import { doors, furniture, type Point } from '../level/apartment.ts';
 
 type At = Pick<ChaseView, 'part' | 'marks' | 'at'>;
 /** Ticks into `aims`: he bends for it; his hand is at it; he is up again. */
@@ -12,16 +12,41 @@ export const LIFTS = 4;
 /** Ticks into `aims` at which they may choose (`pick` begins). */
 export const PICKS = 36;
 /** Ticks after a mark at which his arm comes down where they stood, and at which the slipper is at their head: a press at its last moment, from
- *  a slow phone, still has them away in time. (`SWAT`: no press at all is a miss some 15 ticks after the mark, and it hits them after that.) */
-export const SWAT = 18, REACH = 16;
-/** The same as they run past him: they are gone already. */
-export const GRASP = 8;
+ *  a slow phone, still has them away in time. (No press at all is a miss some five ticks of the film after the mark, and it hits them after that.) */
+export const SWAT = 8, REACH = 12;
+/** The same as they run past him: his arm comes down where they were. */
+export const GRASP = 15;
 /** Ticks the picture stays on them after that blow: the head gives, and is seen to. */
 export const GIVES = 8;
 /** Ticks it is in the air to their head, and from there to the floor. */
-export const FLIES = 8, LANDS = 7;
-/** The step in his throw, metres; and the tick of `low` at which he stands again after it (eight later in `door`). */
-export const TOSSES = { on: .39, left: .32 }, LANDED = 50;
+export const FLIES = 3, LANDS = 7;
+/** A body's place and front, with a filmed way laid on it (tools/moves/slipper.mjs): the clip's own 0. */
+export type Spot = Point & { yaw: number };
+/** So far to the right and ahead of it. */
+export const off = ({ x, z, yaw }: Spot, right: number, ahead: number): Point => ({ x: x + Math.cos(yaw) * right - Math.sin(yaw) * ahead, z: z - Math.sin(yaw) * right - Math.cos(yaw) * ahead });
+/** The spot from which a clip that gets to (right, ahead) of its own 0 has that at `to`, when it looks along (dx, dz). */
+const before = (to: Point, dx: number, dz: number, right: number, ahead: number): Spot => { const yaw = Math.atan2(-dx, -dz), d = off({ x: 0, z: 0, yaw }, right, ahead); return { x: to.x - d.x, z: to.z - d.z, yaw }; };
+/** Where the filmed ways begin: between the table and the worktop, from the bay beside the table, and in the hall. */
+export function spots() {
+  const { x, z, w, d } = furniture.find((f) => f.id === 'kitchenTable')!.box, south = z + d, door = doors.find((one) => one.id === 'kitchen')!.box, sill = door.z + door.d * .42;
+  // LEFT: they meet here, and that far do they jump back.
+  const meets = { x: x - .13, z: south + .26 }, corner = { x: x + w - .22, z: south + .27 };
+  return {
+    meets, corner,
+    /** His blow comes down on `meets`, slantwise from the free floor by the fridge. */
+    swat: before(meets, .766, .643, 0, 1.5),
+    /** `Leap`: back along the worktop. */
+    leap: before({ x: meets.x, z: meets.z - .08 }, -.95, .31, 0, 0),
+    hurl: { x: x - 1.42, z: south - .34, yaw: Math.atan2(-(corner.x - x + 1.2), -(corner.z - south + .1)) } as Spot,
+    crouch: { ...corner, yaw: Math.PI / 2 + .3 } as Spot,
+    // RIGHT: the feint at the table's far end, and off along the worktop; he comes down where they have just run.
+    fake: { x: x + w - .42, z: south + .3, yaw: Math.PI / 2 - .3 } as Spot,
+    dash: { x: x + w - .42, z: south + .3, yaw: Math.PI / 2 + .09 } as Spot,
+    late: before({ x: x - .84, z: south + .34 }, .16, .987, 0, 1.55),
+    // From the door after them, along the hall.
+    hall: { x: door.x - .52, z: sill - .02, yaw: Math.atan2(-.05, -1) } as Spot,
+  };
+}
 /** Where he stands to pick it up, inside the kitchen's door, and where the pair lies: before him, to his right. */
 export function pair(): { stands: Point; lies: Point } {
   const { x, z, w, d } = doors.find((door) => door.id === 'kitchen')!.box;

@@ -39,11 +39,11 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     aims: { do: 'watch', ticks: PICKS, next: 'pick' },
     pick: { do: 'choose', ticks: 60, ways: [{ word: 'left', to: 'cut', costs: 1 }, { word: 'right', to: 'round' }], silent: 0 },
     // (Long enough to see it hit them, and what they make of it.)
-    cut: { do: 'press', ticks: 62, word: 'turn', marks: [[24], [28]], next: 'low', slow: true, film: true },
-    low: { do: 'press', ticks: 45, word: 'duck', marks: [[20]], next: 'over', lands: LANDED_ON, slow: true, film: true },
+    cut: { do: 'press', ticks: 64, word: 'turn', marks: [[24], [27]], next: 'low', slow: true, film: true },
+    low: { do: 'press', ticks: 48, word: 'duck', marks: [[20]], next: 'over', lands: LANDED_ON, slow: true, film: true },
     over: { do: 'watch', ticks: 46, next: 'away' },
-    round: { do: 'press', ticks: 58, word: 'run', marks: [[22, 46], [26, 48]], next: 'door', /* (The slipper on their head, before the picture cuts.) */ lands: GRASP + GIVES, clears: GRASP + 3, slow: true, film: true },
-    door: { do: 'press', ticks: 56, word: 'duck', marks: [[28]], next: 'thud', lands: LANDED_ON, slow: true, film: true },
+    round: { do: 'press', ticks: 58, word: 'run', marks: [[18, 40], [21, 42]], next: 'door', /* (The slipper on their head, before the picture cuts.) */ lands: GRASP + GIVES, clears: GRASP + 3, slow: true, film: true },
+    door: { do: 'press', ticks: 50, word: 'duck', marks: [[20]], next: 'thud', lands: LANDED_ON, slow: true, film: true },
     thud: { do: 'watch', ticks: 36, next: 'away' },
     // (Over an arm's length before he reaches them: nearer, his face would be in theirs.)
     caught: { do: 'watch', ticks: 8, next: 'away' },
