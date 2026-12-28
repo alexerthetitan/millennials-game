@@ -308,8 +308,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   actions.get('Idle01')?.setEffectiveWeight(1);
   // M-068: head, eyes and feet over the clips. Measured standing in the idle pose.
   mixer.update(0);
-  let closed: readonly string[] = [];
-  const layer = createSebiLayer(model, bones, (x, z) => footing({ x, z }, closed));
+  let shutDoors: readonly string[] = [];
+  const layer = createSebiLayer(model, bones, (x, z) => footing({ x, z }, shutDoors));
   let fade = .25;
   const old = LOCOMOTION.filter((name) => !fresh.some((clip) => clip.name === name));
   const blend = new Map<Gait, number>(LOCOMOTION.map((g) => [g, g === 'Idle01' ? 1 : 0]));
@@ -531,7 +531,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       const walks = !STANDS.includes(gait);
       setoff.update(dt, { yaw, hips: 0, walks, steps: walks || gait === 'TurnLeft' || gait === 'TurnRight', ease: EASE,
         free: !look.slap && !look.ear, jumped: look.jumped || !upright });
-      closed = look.closed ?? [];
+      shutDoors = look.closed ?? [];
       layer.update(dt, { steps: setoff.busy, turned: setoff.turned, lag: setoff.lag, speed: look.speed, target: look.target, attention: state || look.carry ? .6 : 1,
         look: upright && free, feet: upright, jumped: look.jumped });
       // The clothes and the forearms, to the pose as it is now.

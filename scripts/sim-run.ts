@@ -61,7 +61,7 @@ if (process.env.PACE) (PACE as unknown as number[])[players - 1] = Number(proces
 /** M-108: SEARCH=20: seconds at each clue of the red room; people take longer than a bot's 7. */
 const SKILL = {
   /** M-115a: how long until it throws, how far off (radians, both sides together), how long until it takes it. */
-  tapRate: +(process.env.TAPS ?? 4.5), /** M-115b: touches a second in the quiet, by mistake. */ fidget: +(process.env.FIDGET ?? .06), /** M-128: how often a press of a chase comes in time, and a choice at all. */ pressHit: +(process.env.CHASE ?? .85), answers: .95, throwTicks: .7 * HZ, throwOff: .5, grabTicks: .4 * HZ,
+  tapRate: +(process.env.TAPS ?? 4.5), /** M-115b: touches a second in the quiet, by mistake. */ fidget: +(process.env.FIDGET ?? .06), /** M-128: how often a press of a chase comes in time, and a choice at all. */ pressHit: +(process.env.CHASE ?? .85), /** Ticks a press in the struggle is off, spread as a person's (3.8: 85 of 100 within a quarter of a second). */ spread: +(process.env.SPREAD ?? 3.8), answers: .95, throwTicks: .7 * HZ, throwOff: .5, grabTicks: .4 * HZ,
   searchTicks: +(process.env.SEARCH ?? 7) * HZ, reactTicks: 1.5 * HZ, findTicks: 20 * HZ,
   /** How often the team catches the TV naming the thermostat's new room in its 2 s. */
   catchShown: .6,
@@ -254,7 +254,7 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
     // At the hammer the first way is the right one: whoever has seen a hand under it does not put one there again.
     if (it.id === 'hammer' && it.picked === 1) learnt.add(it.id);
     if (part.do === 'hold' && !it.held) room.chaseAct(socket, { part: it.part, at: tick, hold: true });
-    for (const mark of it.marks ?? []) if (mark.hit === undefined && tick >= plan('m' + mark.at, () => mark.at + (random() < SKILL.pressHit ? 0 : -9))) room.chaseAct(socket, { part: it.part, at: tick });
+    for (const mark of it.marks ?? []) if (mark.hit === undefined && tick >= plan('m' + mark.at, () => mark.at + (it.id === 'struggle' ? Math.round(Math.max(-14, Math.min(12, SKILL.spread * Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())))) : random() < SKILL.pressHit ? 0 : -9))) room.chaseAct(socket, { part: it.part, at: tick });
   }
   const all = (room as unknown as { sessions: Map<string, { socket: string | null; pose: Point & { yaw: number } }> }).sessions;
   const sessions = sockets.map((socket) => [...all.values()].find((session) => session.socket === socket)!);

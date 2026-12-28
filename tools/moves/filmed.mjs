@@ -119,7 +119,7 @@ function unwind({ bones, rest }, side, all) {
  *  `soft`: arms and hands evened out over so many pictures before and after.
  *  `pitch`: all of it, floor and all, leant back about where it stands (radians).
  *  `spread`: both whole arms turned outwards (radians), for shoulders narrower than the person's; or `left`, `right`. `fps`: pictures of the film kept a second. `line`: the way to the other, in the film. `mirror`: left for right, and the other way round the line. */
-export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, fps = FPS, spread = 0, left = spread, right = spread, roll = false, floor, lies = false, joints = false, course = false, soft = 0, tip = .07, pitch = 0, low }) {
+export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, fps = FPS, spread = 0, left = spread, right = spread, roll = false, floor, lands = false, lies = false, joints = false, course = false, soft = 0, tip = .07, pitch = 0, low }) {
   const it = await skeleton(model), y = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion().setFromAxisAngle(y, -line + Math.PI).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), pitch)), scale = it.tall / (actor.tall - (floor ?? 0));
   const from = Object.fromEntries(Object.entries(BONES).map(([a, b]) => [mirror ? b.replace(/^(Left|Right)/, (s) => s === 'Left' ? 'Right' : 'Left') : b, a]));
   const order = []; it.root.traverse((bone) => { if (it.bones[bone.name] === bone && from[bone.name]) order.push(bone); });
@@ -171,7 +171,9 @@ export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mi
   // The film's floor is not the model's: down (or up) by as much as the lower foot stands off it, evened out over a few frames.
   const size = it.bones.Hips.parent.getWorldScale(new THREE.Vector3()).y;
   // (`floor`: metres the film's own floor lies over its zero; a fall, with the feet in the air: he stands on it in the first frame.)
-  if (floor !== undefined) lows.fill(lows[0]);
+  if (floor !== undefined && !lands) lows.fill(lows[0]);
+  // (`lands`: he comes down in it, off something as high as `floor`: he stands on ours in the last frames.)
+  if (lands) lows.fill(Math.min(...lows.slice(-5)));
   if (lies) lows.fill(Math.min(...lows.slice(0, 5)));
   for (let i = 0; i < count; i++) { const near = lows.map((_, k) => Math.min(...lows.slice(Math.max(0, k - 2), k + 3))).slice(Math.max(0, i - 2), i + 3); way[i * 3 + 1] -= near.reduce((a, b) => a + b) / near.length / size; }
   if (soft) for (const [bone, all] of turns) if (/Arm$|Hand$/.test(bone)) even(all, soft);

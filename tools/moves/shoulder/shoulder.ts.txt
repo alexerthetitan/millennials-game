@@ -3,7 +3,8 @@
    *  of both thighs, he waits there a moment, and only then rises with them from the knees. Seconds from the cut. */
   // Their own numbers where Alex's do not fit: Rada's short shirt stands open over a deep fold and his face came through it; the thinner thighs of both let his sleeve sink in.
   // `far`: degrees their other thigh, the one over his chest, lies further forward: its knee went into his belly in every loop of the walk.
-  const OWN: Any = { rada: { pelvis: -97, waist: -74, thigh: 6, far: 13 }, marica: { thigh: 6, far: 8 } };
+  // `out`: once lifted they lie 4 cm nearer his neck, and his hand 5 cm further out: the middle of his arm went into their near thigh. `outLow`: the same while he lifts.
+  const OWN: Any = { rada: { pelvis: -97, waist: -74, thigh: 6, far: 13, out: .14, outLow: .095, handX: -.11, handZ: .19 }, marica: { thigh: 6, far: 8, out: .135, outLow: .105, handX: -.13, handZ: .18 }, alex: { out: .145, outLow: .095, handX: -.11, handZ: .19 } };
   const LIFT = { loop: 88 / 30, low: .6, come: .42, on: .74, folds: 1.1, bends: [.53, 1.1], pelvis: -150, waist: -96, outY: 0, rise: 1.08, up: 1.95, go: 2, pace: .8, from: .62, shy: .3, belly: .95, thick: .14, top: .09, out: .18, yaw: 9, inward: .16, handX: -.07, handZ: .21, holds: .54, shin: 24, far: 0, shut: .08, thigh: 14, along: .62, heavy: .035, off: .2, lean: 5, outLow: .125, lowX: -.26, lowY: -.02, lowZ: .1, wide: .45, over: .5, aside: .45, reach: .3, open: [.08, .5], swing: 32, away: [.56, .82], step: [1.2, 1.58], ...OWN[g.__who], ...g.__lift };
   const X1 = V(1, 0, 0), Z1 = V(0, 0, 1), W = (A: Any, b: string) => A.bones[b].getWorldPosition(V());
   const anchor = () => W(S, 'RightUpperArm').lerp(W(S, 'Neck'), .12);

@@ -3,6 +3,7 @@
 import { chaseSounds } from './act3/sounds.ts';
 import { fridgeSounds } from './act5/fridge/sounds.ts';
 import { chaseOf, hunting } from './moment.ts';
+import { kneeLands } from './shouldersounds.ts';
 import { HEARD } from './roachman/chases.ts';
 import { CUTS, runAt, SQUAT, VERMIN } from './vermin.ts';
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
@@ -280,7 +281,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-128: how a press went; and torn loose.
   if (it?.kind === 'chase') {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
-    if (it.id !== 'bookcase') for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined && !(it.id === 'ankle' && mark.hit)) add(mark.hit ? it.id === 'roachman' ? 'brushOff' : 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
+    if (it.id !== 'bookcase') for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined && !((it.id === 'ankle' || it.id === 'struggle') && mark.hit)) add(mark.hit ? it.id === 'roachman' ? 'brushOff' : 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
+    if (it.id === 'struggle' && kneeLands(before, now)) add('ankleKick', 1, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
     if (it.id === 'stairs') for (const [, name, volume] of stairSounds(before, now)) add(name, volume);
     // (The miss that ends it is in the part before: it is over in the same tick.)

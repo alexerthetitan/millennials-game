@@ -12,7 +12,7 @@ import { FRIDGE_CHASE, type FridgeWord } from './act5/fridge/chase.ts';
 
 export type ChaseId = 'struggle' | 'hammer' | Act2Chase | Act3Chase | Act4Chase | Act5Chase | RoachChase | 'fridge';
 /** The words on the screen: strings.ro.ts, `chase`. */
-export type ChaseWord = 'pull' | 'shove' | 'take' | 'push' | Act2Word | Act3Word | Act4Word | Act5Word | RoachWord | FridgeWord;
+export type ChaseWord = 'pull' | 'kick' | 'shove' | 'take' | 'push' | Act2Word | Act3Word | Act4Word | Act5Word | RoachWord | FridgeWord;
 
 /** How dangerous each one is, all in one place: Xer judges it after a playtest (2026-12-25). Every number may change without touching
  *  anything else. */
@@ -50,8 +50,17 @@ export const DANGER: Record<ChaseId, Danger> = {
   fridge: { kills: true, steps: 2, miss: 1, silent: 0, window: 5 },
 };
 
-/** M-128, the struggle: torn loose, he takes nobody of them for so long. */
-export const STRUGGLE = { spareTicks: 20 * HZ } as const;
+/** M-128, the struggle: torn loose, he does not take them up again for so long, nor any of the others (four bots: about five in a round). */
+export const STRUGGLE = { spareTicks: 150 * HZ, othersTicks: 120 * HZ,
+  /** Harder each time for the same player (Xer): the first time, the second, and every one after it. `tighter`: ticks a press may be less far
+   *  off; `strict`: misses fewer than DANGER forgives. Nothing on the screens says so beforehand. */
+  times: [{ tighter: 0, strict: 0 }, { tighter: 1, strict: 0 }, { tighter: 2, strict: 1 }],
+} as const;
+/** How deadly this one is: DANGER, `eased` after a return (M-123), harder by how often they were taken up before (`times`). */
+export function dangerOf(id: ChaseId, { eased = 0, times = 0 }: { eased?: number; times?: number } = {}, danger: Danger = DANGER[id]): Danger {
+  const { tighter, strict } = STRUGGLE.times[Math.min(times, STRUGGLE.times.length - 1)];
+  return { ...danger, steps: danger.steps + (eased ? 1 : 0) - strict, window: danger.window + eased - tighter };
+}
 
 export interface Way { word: ChaseWord; to: string; costs?: number }
 /** `next`, `to`: another part's name, or 'away': they got away and the scene is over. */
@@ -70,11 +79,12 @@ export type Part =
 export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; /** Another one, by the part they were caught in. */ caughtIn?: Readonly<Record<string, string>>; parts: Readonly<Record<string, Part>> }
 
 export const CHASES: Record<ChaseId, ChaseScript> = {
-  // He has them by the arm. A few seconds only: it may come several times in a game.
+  // He takes them onto his shoulder and walks off (players/struggling.ts). A few seconds only: it may come several times in a game.
   struggle: { first: 'held', caught: 'taken', parts: {
-    held: { do: 'press', ticks: 82, word: 'pull', marks: [[26, 50, 74], [26, 48, 76], [30, 54, 76]], next: 'loose', slow: true },
-    loose: { do: 'watch', ticks: 26, next: 'away' },
-    taken: { do: 'watch', ticks: 34, next: 'away' },
+    // (Over with the last press: what comes after it is always just as long, and over before their run is at a wall.)
+    held: { do: 'press', ticks: 1, word: 'kick', marks: [[52, 86, 119], [51, 85, 117], [53, 86, 118]], next: 'loose', slow: true },
+    loose: { do: 'watch', ticks: 30, next: 'away' },
+    taken: { do: 'watch', ticks: 28, next: 'away' },
   } },
   // M-115a: he stands over the thermostat with the hammer up. A hand on it gets the hammer; a push at the right moment has him over the chair,
   // and the thermostat is theirs. The room plays it inside the moment `hammer` (server/hammer.ts).
@@ -112,7 +122,7 @@ export const CHASE = {
 } as const;
 
 /** Where it is played: on the floor of `room`, `side` 1 or -1 the one the camera stands on (`far` metres), for a chase that has no place of its own. */
-export interface Stand { x: number; z: number; yaw: number; room: RoomId; side: 1 | -1; far: number; /** Less floor than it would take: the way off is cut short. */ short?: true; /** No room for the camera to go with them: it only turns after them. */ still?: true }
+export interface Stand { x: number; z: number; yaw: number; room: RoomId; side: 1 | -1; far: number; /** Less floor than it would take: the way off is cut short. */ short?: true; /** No room for the camera to go with them: it only turns after them. */ /** Radians the camera stands behind their side: where the room is narrow. */ behind?: number; still?: true }
 export interface ChaseView {
   kind: 'chase';
   id: ChaseId;
@@ -130,9 +140,11 @@ export interface ChaseView {
   /** What was chosen in a part before this one: a page that came in the middle knows it too. */
   chose?: 0 | 1;
   /** The presses of this part: at which tick, how it went, and since which tick that is known. */
-  marks?: { at: number; hit?: boolean; said?: number; /** Its ring slows the picture down. */ slow?: true }[];
+  marks?: { at: number; hit?: boolean; said?: number; /** Its ring slows the picture down. */ slow?: true; /** On the picture's time only (shared/slowmo.ts): when its ring begins to close. */ from?: number }[];
   /** M-123, after a return: a press may be so many ticks further off than DANGER says. */
   eased?: number;
+  /** The struggle: how often he had them on his shoulder before (`STRUGGLE.times`). */
+  times?: number;
   held?: true;
   /** A slow part to hold in: from when to when they did not hold (no `to`: they still do not). */
   asks?: { from: number; to?: number }[];

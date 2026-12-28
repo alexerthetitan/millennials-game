@@ -368,11 +368,10 @@ test('caught again before they are free: M-123: a ghost, and so is anybody else 
   assert.equal(two.room.snapshot().phase, 'playing');
 });
 
-test('the struggle of M-128 is not in the game yet: whoever he catches after Baia 2 was used goes in there again, and no chase begins', () => {
-  // `mercy` as the game has it; without it the same catches do begin one, so this test would see it.
-  for (const mercy of [undefined, false]) {
+test('M-128: whoever he catches after Baia 2 was used fights on his shoulder; with `mercy` they go in there again, and no chase begins', () => {
+  for (const mercy of [undefined, true]) {
     const t = setup(['alex', 'rada', 'klax']);
-    if (mercy !== undefined) t.room.mercy = mercy; else assert.equal(t.room.mercy, true);
+    if (mercy) t.room.mercy = true; else assert.equal(t.room.mercy, false, 'the game as it is');
     let chases = 0;
     const seen = () => { if (t.room.snapshot().moment?.kind === 'chase') chases++; };
     t.capture('alex');
@@ -385,12 +384,12 @@ test('the struggle of M-128 is not in the game yet: whoever he catches after Bai
       t.inner.pose = { x: 6, z: 8.2, yaw: Math.PI };
       t.place(c, { x: 6, z: 8.9 });
       const held = t.run(12, () => t.seat(c).held === 'ear' || !!t.seat(c).ghost, seen);
-      if (mercy === false) break;
+      if (!mercy) break;
       assert.ok(held, c + ' is caught');
       assert.ok(t.run(20, () => t.seat(c).locked === 'in', seen), c + ' goes into Baia 2');
       assert.equal(t.seat(c).ghost, undefined);
     }
-    if (mercy === false) assert.ok(chases > 0); else assert.equal(chases, 0);
+    if (!mercy) assert.ok(chases > 0); else assert.equal(chases, 0);
   }
 });
 
