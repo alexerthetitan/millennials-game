@@ -80,7 +80,7 @@ export function gait(F: Fig, plan: Plan) {
     for (const side of SIDES) { const { ball, down, yaw: way = 0 } = feet[side]; let { pitch } = feet[side]; const shoe = SHOES[F.who][side], spin = Q().setFromAxisAngle(Y, way), long = pos(F, side + 'UpperLeg').distanceTo(pos(F, side + 'LowerLeg')) + pos(F, side + 'LowerLeg').distanceTo(pos(F, side + 'Foot')), hip = pos(F, side + 'UpperLeg');
       const { a, b } = own(side, g), t0 = a >= 0 ? off(a) : 0, u = down || a < 0 || b < 0 ? 0 : clamp((g - t0) / (st[b].t - t0));
       const ankle = (by: number) => ball.clone().add(shoe.ankle.clone().applyQuaternion(Q().setFromAxisAngle(X, by)).applyQuaternion(spin));
-      if (!down && a >= 0) { pitch = mixn(pitch, Math.max(pitch, tight.get(a) ?? pitch), 1 - sm(u / .35)); pitch = mixn(pitch, clamp(pitch, 0, 1.1), sm((u - .7) / .3)); }
+      if (!down && a >= 0) { pitch = mixn(pitch, Math.max(pitch, tight.get(a) ?? pitch), 1 - sm(u / (st[b]?.low ? .75 : .35))); pitch = mixn(pitch, clamp(pitch, 0, 1.1), sm((u - .7) / .3)); }
       // Too far for the leg: the heel comes up.
       for (let k = 0; k < 40 && hip.distanceTo(ankle(pitch)) > long * .985 && pitch < 1.25; k++) pitch += .03; if (down) tight.set(a, pitch);
       const gap = reach(F, leg(side), ankle(pitch), 1, kneeTo(side, ankle(pitch).sub(hip).normalize(), spin), 1);
