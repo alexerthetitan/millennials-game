@@ -1,6 +1,6 @@
 // M-130: the chases of act 1, the comedy: he is angry like a flatmate, and nobody dies. Data only: scripts and danger; where they stand
 // and walk is in server/act1.ts, when each one begins too.
-import { ARIA, LEAVES, STORM } from './act1/bath.ts';
+import { ARIA, HUSH, LEAVES, STORM } from './act1/bath.ts';
 import { GIVES, GRASP, LANDS, PICKS, REACH } from './act1/slipper.ts';
 import type { ChaseScript, Danger } from './chases.ts';
 import { HZ } from './constants.ts';
@@ -56,8 +56,8 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     song: { do: 'press', ticks: ARIA.ticks, word: 'voice', marks: [ARIA.marks], next: 'goes' },
     // Pretend nobody is there: the water off, the light out (LIGHT), and not a sound.
     // Behind the door, and he comes in (ENTERS). Once he has turned to go (LEAVES) nothing gives them away.
-    dark: { do: 'hold', ticks: 184, word: 'hold', from: 84, till: LEAVES, next: 'goes', slow: true, film: true },
-    found: { do: 'watch', ticks: 34, next: 'away' },
+    dark: { do: 'hold', ticks: 184, word: 'hold', from: HUSH, till: LEAVES, next: 'goes', slow: true, film: true },
+    found: { do: 'watch', ticks: 44, next: 'away' },
     goes: { do: 'watch', ticks: 56, next: 'away' },
     // The door flies open (OPENS in shared/act1/bath.ts).
     caught: { do: 'watch', ticks: STORM + 5, next: 'away' },

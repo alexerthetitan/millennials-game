@@ -5,7 +5,7 @@ import { HZ } from '../constants.ts';
 import { hinges } from '../level/swing.ts';
 
 /** Seconds of his clip `Knock` at which a fist lands: right and left in turn. Before them both hands lie on the door. */
-const FISTS = [2.5, 2.98, 3.42, 3.85, 4.3];
+const FISTS = [2.5, 2.98, 3.42, 3.85, 4.3], /** With one arm, the other hanging. */ RIGHTS = [2.5, 3.42, 4.3];
 /** The clip starts over from here, after its last knock. */
 export const LOOP = { from: 1.6, to: 4.55 } as const;
 /** Seconds of `Knock` a part begins at. */
@@ -20,9 +20,9 @@ export const STORM = 40;
 /** Ticks into `dark`: they shut the water; the light goes out, and he stops to listen. */
 export const TAP = 13, LIGHT = 41;
 /** On from there: they step behind the door; he opens it, is inside, turns to go, and shuts it behind him. */
-export const HIDES = 45, ENTERS = 62, INSIDE = 90, LEAVES = 146, SHUTS = 170;
-/** Ticks into `found`: his hand is at the leaf's edge, it comes away from the wall, he comes at them. */
-export const GRABS = 8, PULLS = 12, FINDS = 30;
+export const HIDES = 45, ENTERS = 62, /** From here on they have to hold. */ HUSH = 84, INSIDE = 90, LEAVES = 146, SHUTS = 170;
+/** Ticks into `found`: he has turned to the leaf and his hand is at its edge, it comes away from the wall, he comes at them. */
+export const GRABS = 22, PULLS = 24, FINDS = 40;
 const PULLED = .72;
 /** How far the bathroom's leaf stands open (radians) while the scene has it; undefined: as doors do. */
 export function leafAt(it: Pick<ChaseView, 'part' | 'at'> & { stand?: { chose?: string; room: string } }, tick: number): number | undefined {
@@ -67,19 +67,22 @@ export function fists(it: Pick<ChaseView, 'part' | 'marks' | 'at'>, ticks: numbe
   if (!(it.part in KNOCK)) return out;
   for (let n = 1; n <= ticks; n++) {
     const a = knockAt(it.part, (n - 1) / HZ), b = knockAt(it.part, n / HZ);
-    if (FISTS.some((f) => f > a && f <= b)) out.push(n);
+    if (RIGHTS.some((f) => f > a && f <= b)) out.push(n);
   }
   return it.part === 'caught' ? out.filter((n) => n < OPENS) : it.part === 'dark' ? out.filter((n) => n < LIGHT) : out;
 }
 
+/** They let go behind the door: the hand comes off their mouth, and a breath with it. */
+export const lets = (it: Pick<ChaseView, 'part' | 'at' | 'held'>, tick: number) => it.part === 'dark' && !it.held && tick - it.at >= HUSH && tick - it.at < LEAVES;
+
 /** Their face, so many seconds into a part: the knock startles them, they sing scared, and scared he has them; in between they play innocent. */
-export function faceIn(it: Pick<ChaseView, 'part' | 'marks' | 'at'>, tick: number): { mood: Mood; strength?: number } | undefined {
+export function faceIn(it: Pick<ChaseView, 'part' | 'marks' | 'at' | 'held'>, tick: number): { mood: Mood; strength?: number } | undefined {
   const t = (tick - it.at) / HZ, wrong = (it.marks ?? []).some((mark) => mark.hit === false && tick - (mark.said ?? mark.at) >= 0 && tick - (mark.said ?? mark.at) < HZ);
   switch (it.part) {
     case 'handle': return t < 2.3 ? undefined : t < 3 ? { mood: 'surprised' } : { mood: 'worried', strength: 1.2 };
     case 'pick': return { mood: 'worried', strength: 1.2 };
     case 'song': return wrong ? { mood: 'scared' } : { mood: 'worried', strength: 1.5 };
-    case 'dark': return { mood: 'worried', strength: 1.5 };
+    case 'dark': return lets(it, tick) ? { mood: 'surprised' } : { mood: 'worried', strength: 1.5 };
     case 'goes': return t < 1 ? { mood: 'worried' } : { mood: 'amused' };
     case 'found': return { mood: 'scared' };
     case 'caught': return t < OPENS / HZ ? { mood: 'worried', strength: 1.2 } : t < 1.1 || t > STORM / HZ - .1 ? { mood: 'scared' } : { mood: 'surprised', strength: .8 };

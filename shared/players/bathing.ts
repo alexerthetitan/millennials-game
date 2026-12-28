@@ -1,7 +1,7 @@
 // M-130: the bathroom's chase on both bodies: he bangs on the door and then sings along behind it, they come up from the water,
 // sing or shut the water and put the light out, and on the last miss he stands in the open door. Filmed people (tools/moves/act1.mjs), worked out by every
 // screen for itself from the snapshot; who walks where is the server's (server/act1.ts).
-import { AGAIN, ARIA, ENTERS, FINDS, GRABS, HIDES, INSIDE, KNOCK, knockAt, leafAt, LEAVES, LIGHT, LOOP, onLeaf, OPENS, PULLS, SHUTS, sung, SWITCH, TAP, vowel } from '../act1/bath.ts';
+import { AGAIN, ARIA, ENTERS, FINDS, GRABS, HIDES, INSIDE, KNOCK, knockAt, leafAt, LEAVES, lets, LIGHT, LOOP, onLeaf, OPENS, PULLS, SHUTS, sung, SWITCH, TAP, vowel } from '../act1/bath.ts';
 import type { ChaseView } from '../chases.ts';
 import { HZ, type Character } from '../constants.ts';
 import { doors, furniture, rooms } from '../level/apartment.ts';
@@ -49,18 +49,22 @@ const LIPS: Record<Character, { up: number; out: number; high: number; aside: nu
 const HANGS = .5;
 /** Fists, for the banging: the take has them, the fingers have a layer of their own. */
 const FIST: SlapPose['work'] = { upright: 0, hands: {}, holds: { Left: 'Fist', Right: 'Fist' } };
+/** He knocks with one: the other arm hangs, for so much of it. */
+const knocks = (hangs: number): SlapPose['work'] => ({ upright: 0, hands: { Left: { share: hangs, own: true, grasp: { at: [.29, .84, .08], fingers: [.05, -1, .15], palm: [-1, 0, -.1], elbow: [.4, -.2, -1] } } }, holds: { Right: 'Fist' } });
+/** Seconds a hand takes off their mouth when they let go (of the film, which is slow by then), and back onto it. */
+const GASPS = { off: .11, on: .25 } as const;
 export function createBathing(clip: (who: Catcher, name: string) => SlapClip | undefined) {
   /** What the part before this one ended in, so that nothing jumps. */
-  let key = '', before: { his: Act[]; theirs: Act[]; t: number } | undefined, was: { part: string; t: number; it: ChaseView } | undefined, came = '', /** In the dark: how close he was, and the second they let go. */ closer = 0, slip = -9;
+  let key = '', before: { his: Act[]; theirs: Act[]; t: number } | undefined, was: { part: string; t: number; it: ChaseView } | undefined, came = '', /** In the dark: how close he was, the second they let go, and how far the hand is off their mouth. */ closer = 0, slip = -9, bared = 0;
   function his(part: string, t: number, it: ChaseView, sebi: Intent, you: Intent): Act[] {
     const door = doors.find((d) => d.id === it.stand!.room)!.box, middle = { x: door.x + door.w / 2, z: door.z + door.d / 2 }, side = Math.sign(sebi.z - middle.z) || 1;
     const at = (far: number) => { const on = { x: middle.x, z: middle.z + side * (LEAF + far) }; return { ...on, yaw: facing(on, middle) }; };
     const knock = clip('sebi', 'Knock'), croon = clip('sebi', 'Croon'), fume = clip('sebi', 'Fume'), look = clip('sebi', 'DoorLook');
-    const bang = (weight: number): Act[] => {
+    const bang = (weight: number, hangs = 1): Act[] => {
       const s = knockAt(part, t), begun = (KNOCK[part] ?? 0) + t > LOOP.to;
       // Over the join of the loop: the end of it under its start.
       const join = begun ? smooth((s - LOOP.from) / .25) : 1;
-      return [...(join < 1 ? [{ clip: knock, t: LOOP.to - .01, weight, on: at(FISTS), work: FIST }] : []), { clip: knock, t: s, weight: weight * join, on: at(FISTS), work: FIST }];
+      return [...(join < 1 ? [{ clip: knock, t: LOOP.to - .01, weight, on: at(FISTS), work: knocks(hangs) }] : []), { clip: knock, t: s, weight: weight * join, on: at(FISTS), work: knocks(hangs) }];
     };
     /** Not nearer to the shut door than his arms are long, wherever he walks up and down: for so much of him. */
     const off = (weight: number): Act => ({ t: 0, weight, on: { x: sebi.x, z: middle.z + side * Math.max(Math.abs(sebi.z - middle.z), LEAF + FISTS), yaw: sebi.yaw } });
@@ -72,13 +76,16 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
       // The light goes out under his fists; then up and down before the door.
       const s = t - LIGHT / HZ, hears = smooth((s - .1) / .35);
       // In at the door, a hand on it; a look round, to the leaf when something is heard behind it; and out again, the door after him.
-      const n = t * HZ, comes = smooth((n - ENTERS + 5) / 6), looks = smooth((n - INSIDE + 8) / 8) * (1 - smooth((n - LEAVES) / 8)), heard = swell(t - slip, .25, 1.3, .5), pushes = Math.max(smooth((n - ENTERS + 6) / 6) * (1 - smooth((n - ENTERS - 15) / 6)), smooth((n - SHUTS + 6) / 6) * (1 - smooth((n - SHUTS - 2) / 5)));
+      const n = t * HZ, comes = smooth((n - ENTERS + 5) / 6), looks = smooth((n - INSIDE + 8) / 8) * (1 - smooth((n - LEAVES) / 8)), heard = swell(t - slip, .25, 1.3, .5), first = n < LEAVES, /* (Once the listening is over: until then the hands are its own.) */ pushes = Math.max(smooth((n - ENTERS - 1) / 6) * (1 - smooth((n - INSIDE - 6) / 10)), smooth((n - SHUTS + 6) / 6) * (1 - smooth((n - SHUTS - 2) / 5)));
       // (Flat on the leaf's own face, on his side of it, and not down along the wood: from a little away.)
-      const open = leafAt(it, it.at + n) ?? 0, on = onLeaf(open, .74), root = onLeaf(open, 0), way = { x: -(on.z - root.z) / .74, z: (on.x - root.x) / .74 }, his = Math.sign((sebi.x - on.x) * way.x + (sebi.z - on.z) * way.z) || 1, face = { x: way.x * his, z: way.z * his }, clear = LEAF + .012 + .16 * (1 - pushes), hand = { x: on.x + face.x * clear, z: on.z + face.z * clear };
+      const open = leafAt(it, it.at + n) ?? 0, on = onLeaf(open, .74), root = onLeaf(open, 0), way = { x: -(on.z - root.z) / .74, z: (on.x - root.x) / .74 }, his = Math.sign((sebi.x - on.x) * way.x + (sebi.z - on.z) * way.z) || 1, face = { x: way.x * his, z: way.z * his }, clear = LEAF + .012 + .16 * (1 - pushes);
+      // (From the leaf the hand comes before his belly, and stays there past the door's post: hanging, it went through it.)
+      const past = first ? smooth((n - ENTERS - 13) / 7) : 0, ahead = { x: -Math.sin(sebi.yaw), z: -Math.cos(sebi.yaw) }, by = (a: number, b: number) => a + (b - a) * past, hand = { x: by(on.x + face.x * clear, sebi.x + ahead.x * .33 - ahead.z * .1), y: by(1.12, 1.04), z: by(on.z + face.z * clear, sebi.z + ahead.z * .33 + ahead.x * .1) };
+      const eyes = { at: [you.x, 1.55, you.z] as [number, number, number], share: .8 * heard }, free = first ? smooth((n - INSIDE - 16) / 8) : 1;
       // (Nearer to it only when his arms are down: fingers stood out of the wood on their side.)
-      return [off(1 - smooth((n - ENTERS + 1) / 6)), ...(hears < 1 ? bang(1) : []), ...(hears > 0 && comes < 1 ? [listens(Math.max(0, s), hears * (1 - comes))] : []),
-        ...(pushes > 0 ? [{ clip: look, t: .1, weight: pushes, top: true as const, work: { upright: 0, hands: { Right: { share: pushes, grasp: { at: [hand.x, 1.12, hand.z] as [number, number, number], fingers: [face.x * .12, 1, face.z * .12] as [number, number, number], palm: [-face.x, 0, -face.z] as [number, number, number] } } }, holds: { Right: 'Open' as const } } }] : []),
-        ...(looks > 0 ? [{ clip: look, t: Math.max(0, (n - INSIDE + 8) / HZ * .95), weight: looks, top: true as const, ...(pushes > 0 ? {} : { work: { upright: 0, look: { at: [you.x, 1.55, you.z] as [number, number, number], share: .8 * heard }, hands: { Left: { ...FREE, shift: [.01, 0, .08] as [number, number, number] }, Right: { ...FREE, shift: [-.01, 0, .06] as [number, number, number] } }, holds: {} } }) }] : [])];
+      return [off(1 - smooth((n - ENTERS + 1) / 6)), ...(hears < 1 ? bang(1, 1 - hears) : []), ...(hears > 0 && comes < 1 ? [listens(Math.max(0, s), hears * (1 - comes))] : []),
+        ...(pushes > 0 ? [{ clip: look, t: .1, weight: pushes, top: true as const, work: { upright: 0, look: eyes, hands: { Right: { share: pushes, grasp: { at: [hand.x, hand.y, hand.z] as [number, number, number], fingers: [by(face.x * .12, ahead.x + ahead.z * .5), by(1, .1), by(face.z * .12, ahead.z - ahead.x * .5)] as [number, number, number], palm: [by(-face.x, ahead.z), by(0, -.6), by(-face.z, -ahead.x)] as [number, number, number] } } }, holds: past < .5 ? { Right: 'Open' as const } : {} } }] : []),
+        ...(looks > 0 ? [{ clip: look, t: Math.max(0, (n - INSIDE + 8) / HZ * .95), weight: looks, top: true as const, ...(pushes > 0 ? {} : { work: { upright: 0, look: eyes, hands: { Left: { ...FREE, share: free, shift: [.01, 0, .08] as [number, number, number] }, Right: { ...FREE, share: free, shift: [-.01, 0, .06] as [number, number, number] } }, holds: {} } }) }] : [])];
     }
     if (part === 'song') {
       const wrong = missed(it, t), bangs = wrong.map((s) => swell(s, .3, AGAIN.for, .3));
@@ -96,7 +103,7 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
     if (part === 'found') {
       // His hand round the leaf's edge, and away from the wall with it: there they are.
       const n = t * HZ, edge = onLeaf(leafAt(it, it.at + n) ?? 0, .84), holds = smooth((n - GRABS + 7) / 7) * (1 - smooth((n - FINDS + 5) / 5)), storms = smooth((n - FINDS + 5) / 6);
-      return [{ clip: look, t: .2 + t * .3, weight: 1 - storms, top: true, work: { upright: 0, look: { at: [you.x, 1.55, you.z], share: .8 }, hands: { Left: { share: holds, grasp: { at: [edge.x, 1.3, edge.z], fingers: [-1, .1, 0], palm: [0, 0, 1] } } }, holds: { Left: 'Grip' } } },
+      return [{ clip: look, t: .2 + t * .3, weight: 1 - storms, top: true, work: { upright: 0, look: { at: [you.x, 1.55, you.z], share: .8 }, hands: { Left: { share: holds, grasp: { at: [edge.x, 1.16, edge.z], fingers: [-1, .1, 0], palm: [0, 0, 1], elbow: [0, -1, 0] } } }, holds: { Left: 'Grip' } } },
         { clip: fume, top: true, t: Math.max(0, Math.min(1.96, t - FINDS / HZ + .25)), weight: storms, work: { upright: 0, look: { at: [you.x, 1.6, you.z], share: .8 }, hands: {}, holds: {} } }];
     }
     if (part === 'caught') {
@@ -117,8 +124,8 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
     return it;
   };
   /** A hand over their own mouth, by so much, and the eyes on him. */
-  const quiet = (who: Character, share: number, looks: number, breath = 0): SlapPose['work'] => ({ upright: 0, look: { at: [EDGE.x, 1.55, EDGE.z], share: looks }, holds: { Right: 'Press' },
-    hands: { Right: { share, head: true, grasp: { at: [.03, LIPS[who].up - .078 + breath, LIPS[who].out + .027], fingers: [.95, 0, -.4], palm: [-.2, 0, -1], elbow: [.4, -1, .5] } },
+  const quiet = (who: Character, share: number, looks: number, breath = 0, off = smooth(bared)): SlapPose['work'] => ({ upright: 0, look: { at: [EDGE.x, 1.55, EDGE.z], share: looks }, holds: { Right: 'Press' },
+    hands: { Right: { share, head: true, grasp: { at: [.03 - .04 * off, LIPS[who].up - .078 + breath - .1 * off, LIPS[who].out + .027 + .13 * off], fingers: [.95, .25 * off, -.4], palm: [-.2, 0, -1], elbow: [.4 - .8 * off, -1, .5] } },
       // (The other arm hangs close to them: between the wall and the leaf there is no room for an elbow.)
       Left: { share, own: true, grasp: { at: [.25, HANGS * LIPS[who].high, .1], fingers: [0, -1, .15], palm: [-1, 0, -.1], elbow: [.1, -.3, -1] } } } });
   /** Behind the open door: as far from the wall as their own shoulders need. */
@@ -176,6 +183,9 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
     if (!it?.stand || !sebi || !you || !HIS_CLIPS.every((name) => clip('sebi', name)) || !THEIR_CLIPS.every((name) => clip(it.who, name))) { key = ''; was = before = undefined; return undefined; }
     const t = Math.max(0, (beat - it.at) / HZ), now = it.part;
     came = it.stand.chose ?? '';
+    // (By the picture's time: in the slow part it opens slowly.)
+    const past = Math.max(0, was?.part === now ? t - was.t : t);
+    if (now === 'dark') bared = Math.max(0, Math.min(1, bared + (!it.waits && lets(it, beat) ? past / GASPS.off : -past / GASPS.on))); else if (now !== 'found') bared = 0;
     if (now !== key) { before = was && { his: his(was.part, was.t, was.it, sebi, you), theirs: theirs(it.who, was.part, was.t, was.it, you, sebi), t: 0 }; key = now; slip = -9; }
     if (it.part === 'dark' && it.closer > closer) slip = t;
     closer = it.closer;

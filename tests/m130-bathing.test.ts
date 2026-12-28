@@ -46,7 +46,7 @@ test('nobody jumps from one picture to the next, through both ways and into the 
 
 test('he knocks while they choose, bangs again after a miss, and is done once the door is open', () => {
   assert.ok(fists({ part: 'handle', at: 0 }, parts.handle.ticks).length >= 1);
-  assert.ok(fists({ part: 'pick', at: 0 }, parts.pick.ticks).length >= 4);
+  assert.ok(fists({ part: 'pick', at: 0 }, parts.pick.ticks).length >= 2);
   const song = { part: 'song', at: 0, marks: [{ at: 20, hit: true }, { at: 44, hit: false }] } as never;
   assert.ok(fists(song, 86).length >= 2 && fists(song, 86).every((n) => n > 44 && n < 44 + 1.5 * HZ));
   // Only those that have landed: a page asks every tick what is new since the last one.

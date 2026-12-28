@@ -275,8 +275,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     const film = onFilm(now, now.tick), it2 = film.state.moment as typeof it, seen = film.tick - it2.at, reel = onFilm(before, before.tick), seenBefore = prior && prior.part === it.part ? reel.tick - (reel.state.moment as typeof it).at : -1;
     if (it.id === 'bath' && !it.waits) {
       if (it.part === 'dark' && seen >= LIGHT && seenBefore < LIGHT) add('lightSwitch', .9, spot);
-      // Let go in the dark: something falls.
-      if (it.part === 'dark' && prior?.part === 'dark' && it.closer > prior.closer) add('dropThud', .9, spot);
+      // Let go in the dark: a breath, and he has heard it.
+      if ((it.part === 'dark' || it.part === 'found') && prior?.part === 'dark' && it.closer > prior.closer) add('gasp', .5, spot);
     }
     // M-130: the slipper lands; every step closer is a bang on the bathroom door.
     const falls = it.id === 'slipper' && !it.waits ? heard(it2) : undefined;
