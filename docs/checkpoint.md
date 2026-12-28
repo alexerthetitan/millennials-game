@@ -1,3 +1,10 @@
+# Run (2026-12-28): M-176 the shower of Baia 2 is seen from the door · built, waits for Xer's look at the picture
+Branch card/m-176 (logs/.wt/m-176), from local main 6ea0c576. Not merged, not pushed.
+- Shower: shared/fx/shower.ts (film in the tray, drops, wet wall, steam by the flat's temperature), wider stream in water.ts, the same in nodes.ts for WebGPU. No new files to load, no sound, Sebi unchanged.
+- Tub: server/taps.ts sends `tub` (tick of the last change, level then); every page works the level out (shared/fx/level.ts).
+- One browser look (WebGL and WebGPU, 60 pictures a second in the middle of every series): clear in the dark, weaker by day on the TV (white on white; the wet wall looks lit, not dark). With the door open, the TV's own camera has the door in front of the shower, as before.
+- Pictures: logs/m176/run.sh through logs/slot.py; tests/m176-water.test.ts.
+
 # Run (2026-12-27): M-159 the new ending · DONE, in local main (28 Dec); Xer's yes to film 46
 Branch card/m-159 (logs/.wt/m-159), main c87c157a joined. Not pushed. Choices: docs/DECISIONS.md, M-159. Report: vault Codex/Reports.
 - The ending: Sebi burns, the kitchen party, the morning (host/win/before.ts, 42 s), then the old film from the bill on; the injured wear bandages by how they died last (shared/players/injury.ts, tests/m173-bandages.test.ts: a new killing chase needs its injury, and `this.lose(player, it.id)`).

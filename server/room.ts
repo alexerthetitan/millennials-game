@@ -1,4 +1,5 @@
 import { Sebi, type HeatControls, type Lure, type Noise, type World } from './sebi.ts';
+import { Taps } from './taps.ts';
 import { ThermalRound } from './thermal.ts';
 import { doorSide, radiatorStand, seatVisitors, shutOff, tvStand, wayOut, route } from './navigation.ts';
 import { Items } from './items.ts';
@@ -230,7 +231,7 @@ export class Room {
    *  (room → tick). */
   private clothes: { id: number; x: number; z: number; since: number }[] = [];
   private piles = 0;
-  private water = new Map<string, number>();
+  private water = new Taps(() => this.round.elapsed);
   private bait = new Map<string, number>();
   /** Sounds of this tick that Sebi may walk toward. */
   private noises: Noise[] = [];
@@ -3824,7 +3825,7 @@ export class Room {
       ...(this.finale && this.phase === 'playing' ? { finale: this.finale.view(this.round.elapsed) } : {}),
       phase: this.phase, ...this.openingView(), ...this.film?.view(), ...(this.calm ? { calm: true } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
       tick: this.round.elapsed, players, ...(this.phase === 'playing' && Object.keys(this.rests).length ? { rests: { ...this.rests } } : {}), closed: [...this.closed], ...(this.slam ? { slam: this.slam } : {}), dark: [...this.dark],
-      windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
+      windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()], ...this.water.view(),
       knock: this.knock, ...(this.firstKnock === undefined ? {} : { firstKnock: this.firstKnock }), ...(this.memories.echo && act === 3 ? { echo: this.memories.echo } : {}), ...this.housed(),
       ...(this.climb && this.phase === 'playing' ? { stairs: this.stairsView() } : {}),
       red: this.round.act === 3 ? { thermostat: this.red.thermostat, ...(this.red.broken ? { broken: true as const } : {}), at: this.red.at, opened: this.red.opened, ...(this.sealed && !this.climb && !this.finale ? { locked: true as const } : {}), ...(this.red.key ? { key: this.red.key } : {}), ...(this.finale?.burns ? { burns: true as const } : {}), ...this.visitView(), ...(this.red.caught ? { caught: this.red.caught } : {}),

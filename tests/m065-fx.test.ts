@@ -14,8 +14,8 @@ function maps(gpu = false): Fx {
   return { material: gpu ? gpuKit.fx : undefined, phone: !gpu,
     water: new THREE.Texture(), frost: new THREE.Texture(), probe: () => sky, dispose() {} };
 }
-const state = (tick: number, floor?: number, odd: string[] = []) =>
-  ({ tick, dark: [], stairs: floor === undefined ? undefined : { floor, odd, since: 0, here: 1, all: 1, gate: false } });
+const state = (tick: number, floor?: number, odd: string[] = [], water: string[] = [], tub?: { at: number; level: number }) =>
+  ({ tick, dark: [], temperature: 18, water, tub, stairs: floor === undefined ? undefined : { floor, odd, since: 0, here: 1, all: 1, gate: false } });
 
 test('M-065: all four outlets, and no new tap, including the phone pack without tap nodes', () => {
   assert.deepEqual(taps.map((p) => p.id).sort(), Object.keys(mouths).sort());
@@ -32,10 +32,9 @@ test('M-065: all four outlets, and no new tap, including the phone pack without 
 test('M-065: the stream ends at the rising surface, draining leaves no stream, black only follows the outstanding find', () => {
   const tub = runningWater(maps(), 'bathtub', 'bath', false)!;
   const [stream, water] = tub.mesh.children as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>[];
-  tub.update(state(0), true);
-  tub.update(state(8 * HZ), true);
+  tub.update(state(8 * HZ, undefined, [], ['bathtub'], { at: 0, level: 0 }), true);
   assert.equal(stream.position.y - stream.material.uniforms.size.value.y, water.position.y);
-  assert.equal(tub.update(state(9 * HZ), false), true);
+  assert.equal(tub.update(state(9 * HZ, undefined, [], [], { at: 8 * HZ, level: .2 }), false), true);
   assert.ok(!stream.visible && water.visible);
   assert.equal(tub.update(state(10 * HZ, TOP, ['tub']), false), true);
   assert.equal(water.material.uniforms.black.value, 1);

@@ -216,6 +216,8 @@ export interface Snapshot {
   clothes: { id: number; x: number; z: number }[];
   /** Taps and showers left running (furniture ids). */
   water: string[];
+  /** M-176: the bathtub's tap last changed at this tick, with this much water in it (metres); the screens work out the rest. */
+  tub?: { at: number; level: number };
   /** The latest radiator knock by a ghost: where and at which tick (the screens play it once). */
   knock?: { room: string; tick: number };
   /** M-118: the tick something knocked behind the door that turns red later, once a round. */

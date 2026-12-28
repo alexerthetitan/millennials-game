@@ -9,7 +9,7 @@ type Nodes = Pick<typeof TSL, 'cameraPosition' | 'positionWorld' | 'positionGeom
   'texture' | 'pmremTexture' | 'vec2' | 'vec3' | 'vec4' | 'float' | 'smoothstep' | 'mix' | 'uv' | 'step'>;
 type N = any;
 type Inputs = Record<string, { value: N }>;
-type Kind = 'stream' | 'bath' | 'ice' | 'frost' | 'steam';
+type Kind = 'stream' | 'bath' | 'ice' | 'frost' | 'steam' | 'wet' | 'drops';
 export type FxMaterial = (kind: Kind, inputs: Inputs) => THREE.Material;
 
 export function nodeMaterials(nodes: Nodes, Basic: typeof THREE.MeshBasicNodeMaterial, read: typeof live, cone: typeof beam): FxMaterial {
@@ -38,11 +38,25 @@ export function nodeMaterials(nodes: Nodes, Basic: typeof THREE.MeshBasicNodeMat
       return finish(lit.mul(vec3(.58, .74, .86).mul(.85).add(shine(k, .1, .45, .1, 60).mul(.55))).mul(ice), ice.mul(.8));
     }
     if (kind === 'steam') {
-      const st: N = uv(), p = st.mul(vec2(.61, .22)).mul(.34), flow = t.mul(vec2(.02, .05));
+      const st: N = uv(), p = st.mul(now('patch_')), flow = t.mul(now('flow'));
       const mask = smooth(0, .3, st.x.min(st.x.oneMinus())).mul(smooth(0, .18, st.y)).mul(smooth(.65, 1, st.y).oneMinus());
       const a = sample(p.add(flow)).bias(2).a.mul(sample(p.mul(1.9).add(flow.mul(1.7)).add(.37)).bias(1).a.mul(.75).add(.55));
-      const cover = mask.mul(.48).mul(smooth(-.15, 1.05, a)).mul(smooth(.25, .8, at.sub(eye).length()));
+      const cover = mask.mul(.48).mul(now('amount')).mul(smooth(-.15, 1.05, a)).mul(smooth(.25, .8, at.sub(eye).length()));
       return finish(room.mul(1.1).add(beam.mul(.75)).mul(vec3(.74, .85, .93)).mul(cover), cover);
+    }
+    // M-176: the shower's wall and drops (shower.ts has the same in GLSL).
+    if (kind === 'wet') {
+      const st: N = uv(), a = sample(vec2(st.x.mul(1.3), st.y.mul(.16).add(t.mul(.07)))).a;
+      const mask = now('amount').mul(smooth(0, .25, st.x.min(st.x.oneMinus()).add(a.sub(.5).mul(.12)))).mul(smooth(.45, 1, st.y.add(a.sub(.5).mul(.35))).oneMinus());
+      const cover = mask.mul(a.mul(.22).add(.24)), glint = mask.mul(a.pow(3)).mul(.4);
+      return finish(lit.mul(cover.mul(vec3(.20, .25, .27)).add(glint.mul(vec3(.80, .92, 1)))), cover.add(glint));
+    }
+    if (kind === 'drops') {
+      const seed: N = uv(), s = t.mul(2.1).add(seed.y.mul(7)).fract().mul(.46), way = seed.x.mul(6.2832);
+      const y = seed.y.mul(5.7).fract().mul(.9).add(1).mul(s).sub(s.mul(s).mul(4.9));
+      const out = seed.x.mul(3.3).fract().mul(.3).add(.14).mul(s).add(.02);
+      m.positionNode = own.mul(vec3(1, 1.5, 1)).mul(seed.y.mul(.003).add(.0035)).mul(step(0, y)).add(vec3(way.cos().mul(out), y, way.sin().mul(out)));
+      return finish(lit.mul(vec3(.86, .96, 1)).mul(.8), float(.8));
     }
     if (kind === 'ice') {
       const way = view.negate(), side = normal.abs();
@@ -95,9 +109,10 @@ export function nodeMaterials(nodes: Nodes, Basic: typeof THREE.MeshBasicNodeMat
       const n = normal.add(vec3(0, a.y.sub(.5).mul(.9), 0)).add(normal.cross(vec3(0, 1, 0)).mul(a.x.sub(.5).mul(.8))).normalize();
       const edge = n.dot(view).clamp().oneMinus().pow(2.2), glint = shine(n, .35, .5, -.2, 26);
       const striation = smooth(.45, .75, edge).mul(smooth(.75, 1, edge).oneMinus());
+      const body = now('thick').mul(a.a.mul(.3).add(.22));
       const rgb = mirror(n).mul(edge.mul(.8).add(.1)).add(lit.mul(a.a.pow(2).mul(.45).add(.06).mul(vec3(.8, .9, .95))
-        .add(glint.mul(.9)).sub(striation.mul(vec3(.1, .08, .07)))));
-      return finish(rgb, edge.mul(.45).add(.12).add(a.a.pow(2).mul(.34)).add(glint.mul(.4)).clamp());
+        .add(glint.mul(.9)).sub(striation.mul(vec3(.1, .08, .07))).add(body.mul(vec3(.66, .86, .96)))));
+      return finish(rgb, body.add(edge.mul(.45)).add(.12).add(a.a.pow(2).mul(.34)).add(glint.mul(.4)).clamp());
     }
 
     const p = at.xz, black = now('black'), run = now('run'), depth = now('depth'), slow = t.mul(mix(1, .35, black));
