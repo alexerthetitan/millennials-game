@@ -2,6 +2,7 @@
 // the kitchen table for his hammer, somebody snatches it, and from there it only heats in a hand, up to 23. The numbers and
 // the kitchen spot: the server and the screens go by the same ones. All of them are starting values, to tune by playing.
 import { HZ, type Character } from './constants.ts';
+import { RHYTHM } from './rhythm.ts';
 import { furniture, type Point } from './level/apartment.ts';
 import { onLayout } from './level/layout.ts';
 
@@ -10,6 +11,8 @@ export const FINALE = {
   rushTicks: 5 * HZ, rushTo: 20,
   /** In a hand: so long a degree. */
   holdTicks: 20 * HZ,
+  /** M-180: after the fridge, and pushed over once more (shared/rhythm.ts). */
+  ...RHYTHM.ending,
   /** One blow every so often, the first after `firstTicks`; each costs a degree, and one at `breaksAt` breaks it. */
   blowTicks: 6 * HZ, firstTicks: 4 * HZ, breaksAt: 16,
   /** Kept from them, he strikes: so long the hammer is on its way down. */

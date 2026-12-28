@@ -6,8 +6,9 @@ import { CHASE, CHASES, DANGER, type ChaseView } from '../shared/chases.ts';
 import { readLayout } from '../server/layout.ts';
 import { radiatorStand, route, seatVisitors } from '../server/navigation.ts';
 import { Room } from '../server/room.ts';
+import type { Rhythm } from '../server/rhythm.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { LATE, ACT3 } from '../shared/act3/chases.ts';
+import { LATE } from '../shared/act3/chases.ts';
 import { chaseSounds } from '../shared/act3/sounds.ts';
 import { behind, onFilm } from '../shared/slowmo.ts';
 import { createBookcase } from '../shared/act3/bookcase.ts';
@@ -19,9 +20,10 @@ import { act2Eye, SCENES } from '../shared/act2/stage.ts';
 import { GRIP, FRONT, TAKEN } from '../shared/act3/stage.ts';
 import { AT } from '../shared/players/struggling.ts';
 import { carriedOn, createCarrying, LIFTED } from '../shared/players/carrying.ts';
-import { HZ, type Character, REDROOM } from '../shared/constants.ts';
+import { HZ, type Character } from '../shared/constants.ts';
 import { CASE_DOWN, furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
 import { OVER, within } from '../shared/level/clearance.ts';
+import { RHYTHM } from '../shared/rhythm.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { besideCase, blocked, caseLies, distanceTo, footing, freeNear, hideSpots, move, onCase } from '../shared/level/motion.ts';
 import { createSebiLayer } from '../shared/sebi/layer.ts';
@@ -31,11 +33,12 @@ import { clips, pathOf, skeleton } from './clip-path.ts';
 useLayout(readLayout('public/levels/apartment-layout.json'));
 
 type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; hidden?: string; ghost?: boolean };
-type Inside = { sessions: Map<string, Session>; round: ThermalRound; closed: string[]; red: { thermostat: string }; act2: { done: Set<string> };
+type Inside = { sessions: Map<string, Session>; round: ThermalRound; closed: string[]; red: { thermostat: string }; 
   sebi: { spared: Map<string, number>; state: string; target: string | null; pose: Point & { yaw: number }; cycle: string; prowls: boolean; haunt?: object } };
 
 function setup(names: Character[] = ['alex', 'rada']) {
   const room = new Room('ACTU', Date.now, { ejects: true });
+  room.story = ['bookcase'];
   names.forEach((c, i) => { room.join('p' + i, 'ACTU'); room.pick('p' + i, c); });
   room.start();
   const inside = room as unknown as Inside, session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;
@@ -45,13 +48,13 @@ function setup(names: Character[] = ['alex', 'rada']) {
   rest();
   tick(2);
   inside.round.temperature = 16;
-  tick(2);
+  // (He has only stared at them.)
+  tick(5 * HZ);
   const view = () => { const it = room.snapshot().moment; return it?.kind === 'chase' && it.id === 'bookcase' ? it : undefined; };
-  let prowls = true;
-  Object.defineProperty(inside.sebi, 'prowls', { configurable: true, get: () => prowls });
+  const story = room as unknown as { rhythm: Rhythm; stages(id: 'bookcase', doer: Session): boolean };
   const enter = (who = names[0], ticks = 3) => {
     inside.red.thermostat = 'ice';
-    for (let n = 0; n < ticks && !view(); n++) { rest(); Object.assign((room as unknown as { moments: object }).moments, { free: () => true }); session(who).pose = { x: 5.9, z: 8, yaw: 0 }; tick(); }
+    for (let n = 0; n < ticks && !view(); n++) { rest(); session(who).pose = { x: 5.9, z: 8, yaw: 0 }; if (story.rhythm.waits('bookcase')) story.stages('bookcase', session(who)); tick(); }
     return view();
   };
   const run = ({ way, then, press = true, hold = true, by = 'p0' }: { way?: 0 | 1; then?: 0 | 1; press?: boolean | ((n: number) => boolean); hold?: boolean | ((t: number) => boolean); by?: string } = {}, each: (it: ChaseView) => void = () => {}) => {
@@ -70,7 +73,7 @@ function setup(names: Character[] = ['alex', 'rada']) {
     assert.ok(n < 60 * HZ, 'it ends');
     return { parts, last: last!, seconds: n / HZ };
   };
-  return { room, inside, session, tick, view, enter, run, busy: () => { prowls = false; } };
+  return { room, inside, session, tick, view, enter, run, waits: () => story.rhythm.waits('bookcase') };
 }
 const PULLS = ['pull1', 'pull2', 'pull3', 'falls', 'out', 'door'];
 
@@ -88,18 +91,12 @@ test('a scene, a camera and a word for every part; one mistake is not death, thr
   }
 });
 
-test('when: on a visit after 16 °C, somebody in the inner hall or the gaming room, once; nobody else in there', () => {
+test('when: the first try at the locked red door (M-180), once in a game, and he comes in for it', () => {
   const t = setup();
   assert.equal(t.enter()?.who, 'alex');
   assert.ok(!t.inside.closed.includes('gaming'));
   t.run({ way: 0, then: 1 });
   assert.equal(t.enter(), undefined, 'once in a game');
-  const busy = setup();
-  busy.busy();
-  assert.equal(busy.enter(), undefined, 'he is not there, or after somebody');
-  const shut = setup();
-  Object.defineProperty(shut.room, 'locked', { get: () => ['gaming'] });
-  assert.equal(shut.enter(), undefined, 'the door does not open');
 });
 
 test('the case and the door: three heaves, it falls on him, he pulls at the door; it stays shut and he lets them be', () => {
@@ -111,9 +108,9 @@ test('the case and the door: three heaves, it falls on him, he pulls at the door
   assert.equal(last.closer, 0);
   assert.ok(t.inside.closed.includes('gaming'));
   assert.deepEqual([roomAt(t.session('alex').pose), roomAt(t.inside.sebi.pose)], ['hall', 'gaming']);
-  assert.equal(t.inside.sebi.spared.get('alex')! - t.room.snapshot().tick, ACT3.spareTicks);
+  assert.equal(t.inside.sebi.spared.get('alex')! - t.room.snapshot().tick, RHYTHM.quietTicks);
   assert.equal(blocked(t.session('alex').pose, t.inside.closed), false);
-  for (let n = 0; n < ACT3.spareTicks - 5; n++) { t.tick(); assert.equal(t.session('alex').ghost, undefined); }
+  for (let n = 0; n < RHYTHM.quietTicks - 5; n++) { t.tick(); assert.equal(t.session('alex').ghost, undefined); }
 });
 
 test('the bed: out from under it again, one step nearer, torn loose they are at the case; on down the hall costs one too', () => {
@@ -151,10 +148,10 @@ test('whoever died in it meets it again from before it', () => {
   t.enter();
   t.run({ way: 0, press: false });
   t.tick(2);
-  assert.equal(t.inside.act2.done.has('bookcase'), true, 'whoever plays on has had it');
+  assert.equal(t.waits(), false, 'whoever plays on has had it');
   t.tick(5 * HZ);
   assert.deepEqual(t.room.again(0), { ok: true });
-  assert.equal(t.inside.act2.done.has('bookcase'), false);
+  assert.equal(t.waits(), true);
 });
 
 test('every way through ends, with any press missed, and a phone that goes is waited for', () => {
@@ -278,33 +275,6 @@ test('every press is heard once, whenever it is known', () => {
   }
 });
 
-test('it begins by itself on an ordinary visit of his, nothing put in his way', () => {
-  const random = Math.random;
-  let seed = 7;
-  Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  try {
-    const room = new Room('VISB', Date.now, { ejects: true }), who = ['alex', 'rada'] as Character[];
-    who.forEach((c, i) => { room.join('p' + i, 'VISB'); room.pick('p' + i, c); });
-    room.start();
-    const inside = room as unknown as Inside & { round: { flipTick: number } }, bodies = [...inside.sessions.values()];
-    let seq = 0;
-    const chase = () => { const it = room.snapshot().moment; return it?.kind === 'chase' ? it : undefined; };
-    // Out of his sight in the bathroom until he searches, then one of them in the inner hall.
-    const step = () => {
-      const prowls = inside.sebi.prowls;
-      if (!chase()) bodies.forEach((s, i) => { s.pose = prowls && !i ? { x: 5.9, z: 8, yaw: 0 } : { ...freeNear(landmarks.patrol.bath2, []), yaw: 0 }; });
-      bodies.forEach((s, i) => room.input('p' + i, { x: 0, z: 0, yaw: s.pose.yaw, seq: ++seq }));
-      room.tick();
-    };
-    inside.round.temperature = 16;
-    step();
-    inside.round.flipTick -= REDROOM.homeTicks;
-    for (let n = 0; n < 400 * HZ && chase()?.id !== 'bookcase'; n++) step();
-    assert.equal(chase()?.id, 'bookcase');
-    assert.ok(inside.sebi.haunt, 'he is on a visit');
-  } finally { Math.random = random; }
-});
-
 test('after the cut to the hall they run at once, with him behind them and not in them', () => {
   const t = setup();
   t.enter();
@@ -351,7 +321,7 @@ test('whoever and whatever is where it falls is beside it then; a death before i
 });
 
 test('it lies there for the whole game: after a later death too, for a phone that comes back; the next game begins tidy', () => {
-  const { room, inside, session, enter, run, tick } = setup(['klax', 'rada']), down = () => room.snapshot().closed.includes(CASE_DOWN);
+  const { room, session, enter, run, tick, waits } = setup(['klax', 'rada']), down = () => room.snapshot().closed.includes(CASE_DOWN);
   enter('klax');
   run({ way: 0, then: 1 });
   assert.ok(down());
@@ -364,7 +334,7 @@ test('it lies there for the whole game: after a later death too, for a phone tha
   // (The only checkpoint is from before it fell: he has had it all the same.)
   assert.deepEqual(room.again(0), { ok: true });
   tick(2);
-  assert.ok(down() && inside.act2.done.has('bookcase'));
+  assert.ok(down() && !waits());
   for (const who of ['klax', 'rada']) if (!session(who).ghost) { all.lose(session(who)); tick(2); }
   tick(6 * HZ);
   assert.deepEqual(room.start(), { ok: true });
@@ -378,7 +348,7 @@ test('killed in it after the case came down, and taken back: it stands again and
   assert.ok(t.room.snapshot().closed.includes(CASE_DOWN));
   t.tick(6 * HZ);
   assert.deepEqual(t.room.again(0), { ok: true });
-  assert.ok(!t.room.snapshot().closed.includes(CASE_DOWN) && !t.inside.act2.done.has('bookcase'));
+  assert.ok(!t.room.snapshot().closed.includes(CASE_DOWN) && t.waits());
 });
 
 test('the HOLD lost: the door flies wide open, them with it, before the picture goes to the hall', () => {

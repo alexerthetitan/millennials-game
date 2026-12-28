@@ -9,6 +9,7 @@ import { BALCONY, CASE_DOWN, CURTAIN_TORN, SHOVED, TABLE_SHOVED, CLOTHES_FROM, D
 import { inSweep, openLeaves } from './swing.ts';
 import { handlePlace, LAMP_DOOR, lampSpot } from './lamp.ts';
 import { nooks, redPoints } from './red.ts';
+import { RED_KEY } from '../rhythm.ts';
 import type { ItemsView, RedState, StairsView } from '../protocol.ts';
 import { onCamera } from './cameras.ts';
 import { centreOf, currentLayout, onLayout } from './layout.ts';
@@ -245,7 +246,7 @@ export interface Scene {
   busy?: string;
   /** 3 in the horror act: Andrei's door is the red door, and the thermostat is wherever `red` says. */
   act?: number;
-  red?: Pick<RedState, 'thermostat' | 'at' | 'hits' | 'searched' | 'hammer' | 'end' | 'broken'>;
+  red?: Pick<RedState, 'thermostat' | 'at' | 'hits' | 'searched' | 'hammer' | 'end' | 'broken'> & Partial<Pick<RedState, 'locked' | 'key' | 'burns'>>;
   /** Whose view this is. */
   me?: string;
   /** What this player carries: with clothes in their arms the only action is to throw them down. */
@@ -464,6 +465,9 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   if (place === 'floor' && scene.red?.at && !scene.carrying && Math.hypot(scene.red.at.x - pos.x, scene.red.at.z - pos.z) <= REDROOM.reach) {
     consider('take', 'thermostat', scene.red.at.x, scene.red.at.z);
   }
+  // M-180: the key of the red door.
+  const key = scene.red?.key;
+  if (key?.x !== undefined && !scene.stairs && roomAt(key) === roomAt(pos) && Math.hypot(key.x - pos.x, key.z - pos.z) <= REDROOM.reach) consider('take', RED_KEY, key.x, key.z, -.1, undefined, [key.y, key.y + .1]);
   // M-115a: from under his hammer.
   if (place === 'table' && !scene.red?.broken && !scene.carrying && Math.hypot(ANVIL.x - pos.x, ANVIL.z - pos.z) <= FINALE.take && roomAt(pos) === 'kitchen') consider('take', 'thermostat', ANVIL.x, ANVIL.z);
   const stairs = scene.stairs;

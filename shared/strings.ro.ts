@@ -347,9 +347,14 @@ export const quest = {
     secret: 'Încălziți casa. Sebi nu trebuie să afle!',
     watched: 'De ce umblă Sebi la căldură?',
     strange: 'Sebi nu mai e în apele lui…',
+    /** M-180, from 14 °C. */
+    stopped: 'A oprit Sebi căldura?',
   },
   where: 'Unde duce Sebi termostatul?',
   redDoor: 'Ce se află după ușa roșie???',
+  /** M-180: a minute after the bookcase; and at 21 °C in the ending. */
+  key: 'Ușa roșie e încuiată. Unde ține Sebi cheia?',
+  cold: 'Termostatul frige! Găsiți ceva rece!',
   ice: 'Scoate termostatul din gheață!', take: 'Ia termostatul!',
   inside: (name: string) => name + ' a intrat pe ușa roșie…',
   /** Small, under "Găsiți termostatul" (stairwell.goal), on the neighbours' floors. */

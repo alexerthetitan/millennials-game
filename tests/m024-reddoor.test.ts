@@ -35,7 +35,7 @@ const doorMiddle = { x: doorLeaf.x + doorLeaf.w / 2, z: doorLeaf.z + doorLeaf.d 
 
 function setup(characters = ['alex', 'rada']) {
   // M-032 put the stairwell between the red door and the wall: its own tests are in m032-stairs.test.ts.
-  const room = new Room('REDD', Date.now, { stairs: false });
+  const room = new Room('REDD', Date.now, { stairs: false }); room.story = [];
   const tokens = characters.map((character, i) => {
     const joined = room.join('p' + i, 'REDD');
     room.pick('p' + i, character);

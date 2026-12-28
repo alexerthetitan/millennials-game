@@ -41,6 +41,9 @@ export class Visits {
     this.where = where;
   }
 
+  /** M-180: the story wants him now. */
+  now(at: number) { this.due = at; this.soonest = this.rest = 0; this.why = 'quest'; }
+
   /** The soonest a sign may begin, whatever happens. */
   private get least() { return Math.max(this.soonest, this.rest); }
   rested(now: number) { return now >= this.least; }

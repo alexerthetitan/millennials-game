@@ -1,14 +1,12 @@
 // M-164: the balcony's chase: when it begins, both ways through it, and what a mistake costs.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ACT3 } from '../shared/balcony/chase.ts';
 import { BALCONY_EYES, BALCONY_SCENE } from '../shared/balcony/stage.ts';
 import { CHASES, type ChaseView } from '../shared/chases.ts';
 import { ACTS, HZ, type Character } from '../shared/constants.ts';
 import { roomAt } from '../shared/level/apartment.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { chaseWords } from '../shared/strings.ro.ts';
-import { Act2, type Flat } from '../server/act2.ts';
 import { Chase } from '../server/chase.ts';
 import { readLayout } from '../server/layout.ts';
 import { Room } from '../server/room.ts';
@@ -23,25 +21,6 @@ test('every part has its place and its camera, every word is there', () => {
   for (const part of Object.values(parts)) for (const word of part.do === 'choose' ? part.ways.map((w) => w.word) : 'word' in part ? [part.word] : []) assert.match(chaseWords[word], /^[A-Z ]+$/);
 });
 
-const flat = (more: Partial<Flat> = {}): Flat => ({ now: 0, act: 3, temperature: ACTS.horror, idle: true, sebi: { x: 9, z: 6 }, dark: [], barred: [], full: () => false, sealed: true,
-  living: [{ character: 'klax', pose: { x: 3, z: 3.4, yaw: 0 }, connected: true, busy: false }], ...more });
-test('it begins on his second visit after 16 °C, for whoever is in his room, once, and not once the red room is open', () => {
-  const it = new Act2();
-  assert.equal(it.wanted(flat()), undefined);
-  for (let n = 1; n < ACT3.visits; n++) { it.visited(n * 1000); it.visited(n * 1000); assert.equal(it.wanted(flat()), undefined, `visit ${n}`); }
-  it.visited(ACT3.visits * 1000);
-  assert.deepEqual(it.wanted(flat()), { id: 'balcony', who: 'klax' });
-  assert.equal(it.wanted(flat({ sealed: false })), undefined);
-  assert.equal(it.wanted(flat({ idle: false })), undefined);
-  assert.equal(it.wanted(flat({ barred: ['sebi'] })), undefined);
-  assert.notEqual(it.wanted(flat({ act: 2 }))?.id, 'balcony');
-  assert.equal(it.wanted(flat({ living: [{ character: 'klax', pose: { x: 9, z: 3, yaw: 0 }, connected: true, busy: false }] })), undefined);
-  it.begun('balcony', 'klax');
-  assert.equal(it.wanted(flat()), undefined);
-  it.undone('balcony');
-  assert.equal(it.wanted(flat())?.id, 'balcony');
-});
-
 /** `lets`: ticks into the hold at which they let go, and for how many. */
 function play(way: 0 | 1, { press = true, lets, returns = 0 }: { press?: boolean; lets?: [string, number, number]; returns?: number } = {}, who: Character = 'marica') {
   const room = new Room('BALC') as Any;
@@ -52,7 +31,7 @@ function play(way: 0 | 1, { press = true, lets, returns = 0 }: { press?: boolean
   tick(40); room.mercy = false; room.round.temperature = ACTS.horror + .2; tick(140);
   room.moment = undefined; room.returns = returns;
   assert.ok(room.chase('balcony', me, undefined, 'dark'));
-  room.act2.begun('balcony', who); me.pose = { ...BALCONY_SCENE.you }; room.sebi.stand(BALCONY_SCENE.him, BALCONY_SCENE.you);
+  room.act2.begun('balcony'); me.pose = { ...BALCONY_SCENE.you }; room.sebi.stand(BALCONY_SCENE.him, BALCONY_SCENE.you);
   let last: ChaseView | undefined;
   for (let n = 0; room.moment && n < 60 * HZ; n++) {
     const it = last = room.moment.view() as ChaseView, now = room.round.elapsed, part = CHASES.balcony.parts[it.part], t = now - it.at;
@@ -133,15 +112,4 @@ test('somebody who leaves in the middle ends it alive', () => {
     }
     assert.ok(!chase.dead, part);
   }
-});
-
-test('on from a checkpoint his visits count from the start again', () => {
-  const it = new Act2();
-  for (let n = 1; n <= ACT3.visits; n++) it.visited(n * 1000);
-  it.again();
-  assert.equal(it.wanted(flat()), undefined);
-  it.visited(9000);
-  assert.equal(it.wanted(flat()), undefined);
-  it.visited(10000);
-  assert.equal(it.wanted(flat())?.id, 'balcony');
 });

@@ -2031,3 +2031,11 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - SING / LIGHTS OFF: once, dull, behind the red door while he is out and somebody stands in the hall near it. The song is M-130's own recording at six tenths of its speed; the breath is `omenBreath`.
 - The two of act 1 wait for M-130 in main: their chases `bill` and `bath` are read by themselves then.
 - A checkpoint keeps what was chosen; what had come back since the power cut may come again if they go back to it.
+
+## M-180: the story sets off the chases (2026-12-28)
+- Xer's yes: after 16 °C the red door is locked and its key is in Sebi's room; at 21 °C the thermostat burns and something cold from the fridge is needed. Who is chased and which step does it are our choice (Xer): whoever takes the step, but nobody twice running if somebody else is there.
+- Whoever stands in the way of a chase is moved aside; it does not wait for them. The stairs' chase comes right after another scare too: there is only that one way up.
+- Before the key is there Sebi comes home once (M-161 needs that visit). If he can't within 60 s the key is there without him: nobody waits for ever.
+- Sebi on the ceiling at the homecoming (M-112, `crawl`) is out: the ending has its own two chases.
+- The ending alone was not winnable with slower heating (0 of 6 bots); so only the minute after the fridge is slower, and he is out of breath longer each time he is pushed over. Now 6 of 6.
+- How long the game is (24 to 26 minutes with bots) is not tuned: Xer decides after the test.

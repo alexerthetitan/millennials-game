@@ -4,11 +4,10 @@ import test from 'node:test';
 import type { Finale } from '../server/finale.ts';
 import { Room } from '../server/room.ts';
 import type { Sebi } from '../server/sebi.ts';
-import { CLUTCH } from '../shared/act5/stage.ts';
 import { ANKLE_SOUNDS } from '../shared/act5/sounds.ts';
 import { cues } from '../shared/cues.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { ACTS, HZ } from '../shared/constants.ts';
+import { ACTS, HZ, ROUND } from '../shared/constants.ts';
 import { ANVIL } from '../shared/finale.ts';
 import { landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
 import { freeNear } from '../shared/level/motion.ts';
@@ -22,6 +21,7 @@ const face = (a: Point, b: Point) => Math.atan2(-(b.x - a.x), -(b.z - a.z));
 /** 16 °C, up and down the stairs, and it hangs again. */
 function setup(characters = ['alex', 'rada']) {
   const room = new Room('FINA');
+  room.story = ['ankle'];
   characters.forEach((c, i) => { room.join('p' + i, 'FINA'); room.pick('p' + i, c); });
   room.start();
   const inside = room as unknown as Inside;
@@ -51,7 +51,7 @@ function setup(characters = ['alex', 'rada']) {
   return { room, inside, at, session, place, tick, until, grab, choose, take, toss, table };
 }
 
-/** 22.5 °C, one of them in the hall with it, and a minute since the last scare. */
+/** 23 °C, one of them in the hall with it, and a minute since the last scare. */
 function clutch(characters?: string[]) {
   const t = setup(characters);
   t.until(() => t.at().finale!.phase === 'chase', 30);
@@ -59,7 +59,7 @@ function clutch(characters?: string[]) {
   t.take('alex');
   t.until(() => !t.at().moment && t.inside.sebi.afoot, 30);
   const inside = t.inside as typeof t.inside & { moments: { last: number }; red: { thermostat: string } };
-  const ready = () => { t.session('alex').carrying = 'thermostat'; inside.red.thermostat = 'carried'; inside.round.temperature = CLUTCH.from; inside.moments.last = -1e9; t.place('alex', { x: 5.8, z: 6.5 }); };
+  const ready = () => { t.session('alex').carrying = 'thermostat'; inside.red.thermostat = 'carried'; inside.round.temperature = ROUND.target; inside.moments.last = -1e9; t.place('alex', { x: 5.8, z: 6.5 }); };
   const heard: string[] = [];
   /** `off`: ticks beside the ring's middle. */
   const play = (pick: 0 | 1 | undefined, off = 0) => {
@@ -80,16 +80,12 @@ function clutch(characters?: string[]) {
   return { ...t, ready, play, heard, moments: inside.moments };
 }
 
-test('it begins in the hall from 22.5 °C, for whoever carries it, and once', () => {
+test('it begins in the hall from 23 °C, for whoever carries it, and once', () => {
   const t = clutch();
   t.ready();
-  t.inside.round.temperature = CLUTCH.from - 1;
+  t.inside.round.temperature = ROUND.target - 1;
   t.tick();
   assert.equal(t.at().moment, undefined, 'too cold');
-  t.ready();
-  t.moments.last = t.at().tick - 30 * HZ;
-  t.tick();
-  assert.equal(t.at().moment, undefined, 'half a minute after the last one');
   t.ready();
   t.place('alex', landmarks.patrol.living);
   t.tick();

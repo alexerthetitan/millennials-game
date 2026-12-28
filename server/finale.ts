@@ -17,15 +17,16 @@ export class Finale {
   /** The only one left: they carry it at a full walk. */
   alone = false;
   ask?: FinaleView['ask'];
-  /** M-165: he has had one of them by the ankle (once in an ending). */
-  gripped = false;
-  /** M-169: chase 11, the fridge, has had its turn. */
-  tipped = false;
+  /** M-180: from 21 °C until something cold was on it. */
+  burns = false;
+  /** How often he was pushed over. */
+  pushed = 0;
+  get rest() { return FINALE.graceTicks + Math.min(FINALE.tiredMost, Math.max(0, this.pushed - 1) * FINALE.tiredTicks); }
   private hands = new Map<Character, number>();
   constructor(now: number) { this.since = now; }
 
   /** The part of a degree this tick adds. `held`: it is in somebody's hand. */
-  warmth(held: boolean) { return this.phase === 'rush' ? 1 / FINALE.rushTicks : held ? 1 / (this.alone ? FINALE.soloHoldTicks : FINALE.holdTicks) : 0; }
+  warmth(held: boolean, late = false) { return this.phase === 'rush' ? 1 / FINALE.rushTicks : held ? 1 / (late ? FINALE.lateTicks : this.alone ? FINALE.soloHoldTicks : FINALE.holdTicks) : 0; }
 
   /** A tick of hands. `burns`: there is somebody to throw it to. Returns whose hand lets go. */
   heat(holder: Character | undefined, burns: boolean): Character | undefined {

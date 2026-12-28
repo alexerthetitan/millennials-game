@@ -23,7 +23,7 @@ const face = (a: Point, b: Point) => Math.atan2(-(b.x - a.x), -(b.z - a.z));
 
 /** 16 °C, up and down the stairs, and it hangs again. */
 function setup(characters = ['alex', 'rada']) {
-  const room = new Room('FINA');
+  const room = new Room('FINA'); room.story = [];
   characters.forEach((c, i) => { room.join('p' + i, 'FINA'); room.pick('p' + i, c); });
   room.start();
   const inside = room as unknown as Inside;

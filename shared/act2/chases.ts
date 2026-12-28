@@ -9,13 +9,8 @@ import { BALCONY_CHASE, type BalconyWord } from '../balcony/chase.ts';
 export type Act2Chase = 'race' | 'redDoor' | 'balcony';
 export type Act2Word = 'turn' | 'kick' | 'run' | 'light' | 'bed' | 'curtain' | 'hold' | 'hush' | BalconyWord;
 
-/** When each may begin: from this many degrees on (before 16), once in a game. */
+/** When each begins: shared/rhythm.ts (M-180). */
 export const ACT2 = {
-  /** Which of them the game plays: one that waits for the animation checker or for Xer is left out here (now: none). */
-  plays: ['race', 'redDoor', 'balcony'] as readonly Act2Chase[],
-  from: { race: 11, redDoor: 13, balcony: 16 } satisfies Record<Act2Chase, number>,
-  /** Who had the last one leaves the next to somebody else, for so long. */
-  yieldTicks: 60 * HZ,
   /** Got away: he takes nobody's ear for so long. */
   spareTicks: 15 * HZ,
 } as const;

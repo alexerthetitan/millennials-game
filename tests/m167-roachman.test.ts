@@ -52,6 +52,7 @@ type Inside = { sessions: Map<string, { character: string | null; pose: { x: num
 /** Three of them on floor 3, the padlock open, alex before the cupboard, the others in the living room. */
 function opened() {
   const room = new Room('TALL'), names = ['alex', 'rada', 'marica'];
+  room.story = ['roachman'];
   names.forEach((c, i) => { room.join('p' + i, 'TALL'); room.pick('p' + i, c); });
   assert.equal(room.start().ok, true);
   const inside = room as unknown as Inside, who = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;
