@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Chase } from '../server/chase.ts';
+import { BUTTON, stairsLamp } from '../shared/act4/stage.ts';
 import { stairSounds } from '../shared/act4/stairsounds.ts';
 import { DANGER } from '../shared/chases.ts';
 import type { Snapshot } from '../shared/protocol.ts';
@@ -39,4 +40,22 @@ test('missed twice: both palms, the knees, his fist and the jerk, in that order'
   assert.equal(count(heard, 'palmDown'), 2);
   assert.ok(end.indexOf('bodyFall') < end.indexOf('clothesDrop') && end.indexOf('clothesDrop') < end.indexOf('shoveHit'));
   assert.equal(count(heard, 'taken runStair'), 0, 'they do not run any more');
+});
+
+test('LIGHT: held on, he goes past; not held, he has them; the lamp goes out as the palm is on the button', () => {
+  for (const holds of [true, false]) {
+    const c = new Chase('stairs', 'alex', 0, { danger: DANGER.stairs, nth: 0 }), parts: string[] = [], lamp: number[] = [];
+    for (let now = 0; ; now++) {
+      const it = c.view();
+      if (parts.at(-1) !== it.part) parts.push(it.part);
+      if (it.part === 'choose' && it.picked === undefined && now === it.at + 30) c.act({ part: it.part, at: now, pick: 0 }, now);
+      if (it.part === 'still' && now === it.at + 10 && holds) c.act({ part: it.part, at: now, hold: true }, now);
+      lamp.push(stairsLamp(it, now)!);
+      if (c.tick(now, true)) break;
+      assert.ok(now < 900, 'it ends');
+    }
+    assert.deepEqual(parts, ['run', 'choose', 'dark', 'still', holds ? 'past' : 'found']);
+    assert.equal(c.dead, !holds);
+    assert.deepEqual(lamp.filter((v, i) => v !== lamp[i - 1]), [1, BUTTON.dark], 'out once, and it stays out');
+  }
 });

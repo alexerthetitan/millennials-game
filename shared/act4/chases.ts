@@ -5,11 +5,14 @@ import type { ChaseScript } from '../chases.ts';
 export type Act4Chase = 'stairs';
 export type Act4Word = 'up';
 
-export const STAIRS_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts: {
+export const STAIRS_CHASE: ChaseScript = { first: 'run', caught: 'taken', caughtIn: { still: 'found' }, parts: {
   run: { do: 'watch', ticks: 8, next: 'choose' },
   choose: { do: 'choose', ticks: 50, ways: [{ word: 'light', to: 'dark' }, { word: 'run', to: 'flight', costs: 1 }], silent: 1, slow: true },
-  // Only a place for it so far: the lamp out, and he goes past.
-  dark: { do: 'watch', ticks: 30, next: 'away' },
+  // The lamp's button on the half-landing, and into the corner beside it: he feels his way up, his hand stops before their face, and he goes on past.
+  dark: { do: 'watch', ticks: 34, next: 'still' },
+  still: { do: 'hold', ticks: 72, word: 'hold', from: 24, next: 'past' },
+  past: { do: 'watch', ticks: 34, next: 'away' },
+  found: { do: 'watch', ticks: 38, next: 'away' },
   flight: { do: 'watch', ticks: 23, next: 'trip' },
   // The toe against the landing. Over as soon as it is pressed: what their hands do is the next part.
   trip: { do: 'press', ticks: 1, word: 'up', marks: [[22], [24], [20]], next: 'over', missed: 'down', slow: true },
@@ -19,4 +22,4 @@ export const STAIRS_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts:
   taken: { do: 'watch', ticks: 38, next: 'away' },
 } };
 /** Ticks after he has them until the picture is black. */
-export const BLACK = 12;
+export const BLACK: Readonly<Record<string, number>> = { taken: 12, found: 18 };

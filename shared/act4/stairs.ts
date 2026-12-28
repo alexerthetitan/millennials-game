@@ -7,23 +7,16 @@ import type { Catching } from '../players/catching.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
 import type { Catcher, SlapClip } from '../players/slaps.ts';
 import type { SlapPose } from '../players/slapping.ts';
+import { CLIPS, PARTS, type ClipName as Name } from './clock.ts';
 import { act4, SHOTS, shotNow, treadAt } from './stage.ts';
 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); }, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
-/** The clips, and where on their scene's clock they begin and end (tools/moves/stairs/bake.ts). */
-const CLIPS = { StairsUp: [-.3, 2.6], StairsOver: [-1.25, 2.3], StairsDown: [-1.25, 3.5] } as const;
-type Name = keyof typeof CLIPS;
-/** Each part: its clip, and where on the clock it begins. `on`: from wherever the part before had got to (a press comes when it comes). */
-export const PARTS: Record<string, { clip: Name; from: number; on?: true }> = {
-  run: { clip: 'StairsUp', from: -.3 }, choose: { clip: 'StairsUp', from: .1, on: true }, dark: { clip: 'StairsUp', from: 1, on: true },
-  // They trip and fall in either case; a press in time takes them out of it.
-  flight: { clip: 'StairsDown', from: -1.25 }, trip: { clip: 'StairsDown', from: -.1, on: true }, over: { clip: 'StairsOver', from: .5, on: true },
-  down: { clip: 'StairsDown', from: .68, on: true }, flee: { clip: 'StairsOver', from: .8 }, taken: { clip: 'StairsDown', from: 1.55, on: true },
-};
 /** Seconds one clip takes to go over into another. */
 const OVER = .25;
 /** His right hand is on the shirt from here on the clip's clock (PULL in tools/moves/stairs/plans.ts), and closes. */
 const GRAB = 1.8;
+/** The same in the dark (D.grip in tools/moves/stairs/dark.ts). */
+const GRIP = 5;
 /** From here his left palm is on its way to the wall (WALL in tools/moves/stairs/plans.ts): the fingers open. */
 const LEANS = 1.3;
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
@@ -60,7 +53,7 @@ export function createStairsBodies(clip: (who: Catcher, name: string) => SlapCli
     const t = within(piece.clip, on_.from + sec), share = was ? smooth(sec / OVER) : 1, place = SHOTS[shot], you = at(it.who) ?? state.players.find((p) => p.character === it.who);
     const pose = (who: Catcher, body: Intent): SlapPose | undefined => {
       const mine = clip(who, piece.clip), before = was && share < 1 ? clip(who, was.clip) : undefined;
-      return mine && { clip: before ? between(before, within(was!.clip, was!.from + (tick - was!.at) / HZ), mine, t, share) : mine, t, weight: 1, x: place.x - body.x, z: place.z - body.z, turn: wrap(place.yaw - body.yaw), whole: true, floor: (x) => treadAt(shot, x), ...who === 'sebi' && piece.clip === 'StairsDown' && on_.from + sec > LEANS ? { holds: { Left: 'Open', ...on_.from + sec > GRAB ? { Right: 'Fist' as const } : {} } } : {} };
+      return mine && { clip: before ? between(before, within(was!.clip, was!.from + (tick - was!.at) / HZ), mine, t, share) : mine, t, weight: 1, x: place.x - body.x, z: place.z - body.z, turn: wrap(place.yaw - body.yaw), whole: true, floor: (x) => treadAt(shot, x), ...who === 'sebi' && piece.clip === 'StairsFound' && on_.from + sec > GRIP ? { holds: { Right: 'Fist' as const } } : who === 'sebi' && piece.clip === 'StairsDown' && on_.from + sec > LEANS ? { holds: { Left: 'Open', ...on_.from + sec > GRAB ? { Right: 'Fist' as const } : {} } } : {} };
     };
     const his = pose('sebi', sebi), theirs = you && pose(it.who, you);
     return his && theirs ? { victim: it.who, sebi: his, caught: theirs } : undefined;

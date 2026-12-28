@@ -1,13 +1,14 @@
 // M-166: what the two of them do on the stairs. Two shots: `first` (the lower flight and its half-landing) and `last` (the upper flight and the landing).
 import { A, S, V, Q, X, type Fig, type P, type Side, type Step, type Plan, arm, clamp, gait, mix, mixn, on, pos, put, reach, read, sm, spun, take } from './scene.ts'; import * as THREE from 'three';
+export { A, S, V, Q, X, arm, clamp, gait, mix, mixn, on, pos, reach, sm, spun, take, type Side, type Step } from './scene.ts';
 export type End = 'over' | 'taken';
 /** Seconds on the timeline of `last`: the toe catches, they are over it, or down; he has them. */
 export const T = { from: -1.25, trip: .06, parts: .56, falls: .7, taken: 1.42, end: 3 } as const;
 const s = (t: number, foot: Side, level: number, more: Partial<Step> = {}): Step => ({ t, foot, ...on(level), w: level < 10 ? 1 : .6, ...more }), flat = (t: number, foot: Side, z: number, more: Partial<Step> = {}, y = 0): Step => ({ t, foot, z, y, w: 0, ...more });
 const twist = (F: Fig, b: string, by: number) => { const k = F.bones[b], u = k.parent.getWorldQuaternion(Q()); k.quaternion.premultiply(u.clone().invert().multiply(Q().setFromAxisAngle(X, by)).multiply(u)); k.updateWorldMatrix(false, true); };
-const bow = (F: Fig, p: P, by: number): P => { if (Math.abs(by) < 1e-3) return p; put(F, p); for (const b of ['Spine', 'Chest', 'UpperChest']) twist(F, b, by / 3); return read(F); };
+export const bow = (F: Fig, p: P, by: number): P => { if (Math.abs(by) < 1e-3) return p; put(F, p); for (const b of ['Spine', 'Chest', 'UpperChest']) twist(F, b, by / 3); return read(F); };
 /** An open hand flat on the floor, the fingers ahead and a little inwards: from the hand at rest, by where its fingers and its back point. */
-const handOf = (F: Fig, side: Side) => { F.reset(); F.root.updateMatrixWorld(true); const at = (b: string) => pos(F, side + b), f = at('MiddleProximal').sub(at('Hand')).normalize(), across = at('IndexProximal').sub(at('LittleProximal')), up = side === 'Left' ? f.clone().cross(across) : across.clone().cross(f); up.normalize(); if (up.y < 0) up.negate();
+export const handOf = (F: Fig, side: Side) => { F.reset(); F.root.updateMatrixWorld(true); const at = (b: string) => pos(F, side + b), f = at('MiddleProximal').sub(at('Hand')).normalize(), across = at('IndexProximal').sub(at('LittleProximal')), up = side === 'Left' ? f.clone().cross(across) : across.clone().cross(f); up.normalize(); if (up.y < 0) up.negate();
   const frame = (x: THREE.Vector3, y: THREE.Vector3) => { const n = y.clone().addScaledVector(x, -y.dot(x)).normalize(); return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, n, x.clone().cross(n))); }, rest = frame(f, up).invert().multiply(F.bones[side + 'Hand'].getWorldQuaternion(Q()));
   return (fingers: THREE.Vector3, back: THREE.Vector3) => frame(fingers.clone().normalize(), back).multiply(rest); };
 const laidFlat = (F: Fig, side: Side) => handOf(F, side)(V(side === 'Left' ? -.3 : .3, .36, 1), V(0, 1));
@@ -31,7 +32,7 @@ const over = gait(A, { steps: [...alexSteps(), flat(.76, 'Right', .5, { hip: .62
   body: (g, p) => bow(A, lunge(g, p), 1.25 * sm((g - .3) / .3) * (1 - sm((g - .8) / .25))), hands: (g) => { const w = sm((g - .42) / .2) * (1 - sm((g - .84) / .2)); palm(A, 'Left', LOW.palm, w); } });
 /** He slips off the step under it: both knees on step 1, the toes on step 2, both palms on the landing. The filmed body on hands and knees. */
 const DOWN = { t: .78, hip: .84, back: -.35 }, SIDE = -.14, PALMS = { Left: V(.2 + SIDE, .042, .56), Right: V(-.2 + SIDE, .042, .56) };
-const nod = (F: Fig, p: P, turn: number, up: number): P => { if (Math.abs(turn) + Math.abs(up) < 1e-3) return p; put(F, p); for (const [b, k] of [['UpperChest', .2], ['Neck', .35], ['Head', .45]] as const) { const o = F.bones[b], u = o.parent!.getWorldQuaternion(Q()), t = Q().setFromAxisAngle(V(0, 1), turn * k).multiply(Q().setFromAxisAngle(X, -up * k)); o.quaternion.premultiply(u.clone().invert().multiply(t).multiply(u)); o.updateWorldMatrix(false, true); } return read(F); };
+export const nod = (F: Fig, p: P, turn: number, up: number): P => { if (Math.abs(turn) + Math.abs(up) < 1e-3) return p; put(F, p); for (const [b, k] of [['UpperChest', .2], ['Neck', .35], ['Head', .45]] as const) { const o = F.bones[b], u = o.parent!.getWorldQuaternion(Q()), t = Q().setFromAxisAngle(V(0, 1), turn * k).multiply(Q().setFromAxisAngle(X, -up * k)); o.quaternion.premultiply(u.clone().invert().multiply(t).multiply(u)); o.updateWorldMatrix(false, true); } return read(F); };
 const LOOK = .8, pulse = (g: number, from: number, top: number, to: number) => sm((g - from) / (top - from)) * (1 - sm((g - top) / (to - top)));
 /** His fist is closed in the shirt from here, and jerks. */
 export const PULL = 1.82;
