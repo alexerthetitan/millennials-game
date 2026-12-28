@@ -2,8 +2,7 @@
 Branch card/m-178 from 97aaf94f. Choices: docs/DECISIONS.md, M-178 and its round 2.
 - DONE, round 1: shared/characters/neck.ts for all four in play, in films and in Proprietara's grip; mouths close after a fright; tests/m178-necks.test.ts goes through every clip file. Xer refused the necks: double chins.
 - DONE, round 2: shared/characters/throat.ts, once per model at load: the skin under the jaw stays with the head, the corner to the throat is drawn in. The model files are as they were. With the back level a shape made at load draws the throat's middle in too.
-- DONE, round 4: Alex's and Rada's necks shorter at load (`LOWER`, neck.ts).
-- DONE, round 4b: Klax's and Marica's slimmer and shorter necks taken out again (Xer: "inainte, nu acum"); main 1f97ea0c joined; the back taken up in the bend at the radiator (racing.ts: 12 to 32 degrees).
+- DONE, round 4: shorter and slimmer necks made, shown and taken out again (Xer: "inainte" for all four); main joined; the back taken up in the bend at the radiator (racing.ts: 12 to 32 degrees).
 - OPEN: the merge (coordinator). After it, in motion: the balcony (Rada and one without a hat: does the arm go into the cheek?) and FridgeSaved; Klax's stronger brows; a real round and a real phone.
 
 # Run (2026-12-26): M-145 the bookcase's chase (number 6) · DONE, in local main without BED's struggle (28 Dec); Xer's yes to film 45

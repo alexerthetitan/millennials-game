@@ -13,7 +13,6 @@ import { blocked, distanceTo } from '../shared/level/motion.ts';
 import { ACTS, BLOWS } from '../shared/players/acts.ts';
 import { PLAYER_MODELS } from '../shared/players/models.ts';
 import { over } from '../shared/players/catching.ts';
-import { LOWER } from '../shared/characters/neck.ts';
 import { hips } from '../shared/level/ear.ts';
 import { createEarWalk, EAR_LOOP } from '../shared/players/earwalk.ts';
 import { atDoor, drawnFrom, HAMMER } from '../shared/players/hammering.ts';
@@ -89,8 +88,7 @@ test('M-072: on open floor both come onto one place and one yaw in 0.3 s, and ar
   for (let i = 0; i < 25; i++) at(true);
   const full = at(true)!;
   assert.equal(full.pose.sebi.weight, 1);
-  // M-178: but for what the shorter neck puts Alex's ear further back.
-  assert.ok(Math.abs(full.off - LOWER.alex * .9) < 1e-6, 'one origin');
+  assert.ok(full.off < 1e-6, 'one origin');
   // On at the speed he walks at.
   const t = full.pose.sebi.t;
   for (let i = 0; i < 30; i++) at(true);

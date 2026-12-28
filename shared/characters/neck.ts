@@ -2,25 +2,12 @@
 // the neck far forward and fold the head back on it, like a turtle. A neck shares the way instead: here it takes about half of what the head is
 // turned from the chest, and strays from that by no more than a person's does. The face keeps looking where it looked.
 import * as THREE from 'three';
-import type { Character } from '../constants.ts';
 
 /** Of the head's turn from the chest, the neck's part; radians it may lean away from that: as it likes, and at the very most; and how far the head may
  *  be bent over it. */
 export const NAPE = { part: .45, free: 3 * Math.PI / 180, most: 8 * Math.PI / 180, fold: 44 * Math.PI / 180 } as const;
 /** Radians it strays for `off` in the clip: the same up to `free`, then ever less more. */
 export const strays = (off: number) => off <= NAPE.free ? off : NAPE.most - (NAPE.most - NAPE.free) * Math.exp((NAPE.free - off) / (NAPE.most - NAPE.free));
-
-/** Alex's and Rada's necks are long beside Sebi's: metres the head sits lower, down along the neck (Klax and Marica stay as they were: Xer). What is fitted to a head's height
- *  from outside (a hand before the mouth, on the ear) comes down by as much; the eye they play with stays. */
-export const LOWER: Record<Character, number> = { alex: .026, rada: .028, marica: 0, klax: 0 };
-/** Once per model, in the rest pose, after the skin is right (throat.ts) and before anything remembers where the bones are. No clip moves the head's joint,
- *  only turns it, so it stays; the skin between the two joints draws together by its own weights. */
-export function shortenNeck(model: THREE.Object3D, who: Character) {
-  const head = model.getObjectByName('Head');
-  if (!head || head.parent?.name !== 'Neck') return;
-  head.position.setLength(head.position.length() - LOWER[who] / head.parent.getWorldScale(new THREE.Vector3()).x);
-  head.updateWorldMatrix(false, true);
-}
 
 /** Made in the rest pose. Call it once a frame, when everything has turned the bones and before the clothes follow (the bones come from their clip
  *  again in the next one). Returns how far the neck leaned from its share, in radians. */
