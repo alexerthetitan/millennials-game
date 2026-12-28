@@ -73,7 +73,7 @@ export type Part =
 export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; /** Another one, by the part they were caught in. */ caughtIn?: Readonly<Record<string, string>>; parts: Readonly<Record<string, Part>> }
 
 export const CHASES: Record<ChaseId, ChaseScript> = {
-  // He takes them onto his shoulder and walks off (players/struggling.ts). A few seconds only: it may come several times in a game.
+  // He takes them onto his shoulder and walks off (players/shouldered.ts). A few seconds only: it may come several times in a game.
   struggle: { first: 'held', caught: 'taken', parts: {
     // (Over with the last press: what comes after it is always just as long, and over before their run is at a wall.)
     held: { do: 'press', ticks: 1, word: 'kick', marks: [[52, 86, 119], [51, 85, 117], [53, 86, 118]], next: 'loose', slow: true },
@@ -147,6 +147,8 @@ export interface ChaseView {
   lost?: number;
   /** The presses of the part before this one: where they had got to when it began. */
   before?: ChaseView['marks'];
+  /** With `before`: the tick that part began. */
+  began?: number;
 }
 /** From the chased player's page. `at`: the tick their picture showed. */
 export interface ChaseAct { part: string; at: number; pick?: 0 | 1; hold?: boolean }
