@@ -934,7 +934,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // vanishes from the cameras. Only hiding takes a character out of the picture.
       // A ghost is out of the picture: Sebi and the cameras no longer see them.
       // M-131: act 2's chases are filmed with the two of them only: whoever stands around would be in the camera's way. (M-128: the struggle too.)
-      group.visible = !!player && id !== me && (!player.hidden || !!duo && seenHiding(duo)) && !player.ghost && !away.includes(id) && (player.connected || state.phase === 'playing') && !(duo && !stoodBy(id, state) && (duo.who !== id || goesIn(duo))) && !(state.moment?.kind === 'chase' && state.moment.id === 'struggle' && state.moment.who !== id && !stoodBy(id, state));
+      group.visible = !!player && id !== me && (!player.hidden || !!duo && seenHiding(duo)) && !player.ghost && !away.includes(id) && (player.connected || state.phase === 'playing') && !(duo && !stoodBy(id, state) && (duo.who !== id || goesIn(duo))) && !(state.moment?.kind === 'chase' && state.moment.id === 'struggle' && state.moment.who !== id && !stoodBy(id, state))
+        // M-184: right before the lens they are out of the picture on a phone as on the TV (`stage`, below).
+        && !(shot && player && stoodBy(id, state) && Math.hypot(player.x - shot.x, player.z - shot.z) < .75);
       // M-169: whoever dies in it stays until the picture is over, not a moment less.
       if (player?.ghost && tipped?.victim === id) group.visible = id !== me;
       // M-129: nobody but them is in that film.

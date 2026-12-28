@@ -1928,12 +1928,13 @@ export class Room {
     for (const s of there) if (s.hidden && out(s)) this.comeOut(s);
     const seen = there.filter((s) => !s.hidden);
     for (const s of seen) { this.rise(s); s.act = s.valve = undefined; }
-    this.bystanders = new Bystanders(seen.map((s) => ({ who: s.character!, pose: s.pose })), ground, this.closed);
+    this.bystanders = new Bystanders(seen.map((s) => ({ who: s.character!, pose: s.pose })), ground, this.closed, it.view().part);
     it.beside = this.bystanders.who;
   }
   /** Every tick, by the picture's time. */
   private standBy(it: Chase) {
     if (!this.bystanders || !this.sebi) return;
+    if (this.bystanders.plays(it.view().part, this.closed)) it.beside = this.bystanders.who;
     const now = this.round.elapsed, poses = this.bystanders.tick(onFilm({ tick: now, phase: 'playing', moment: it.view() }, now).tick, this.sebi.snapshot());
     for (const s of this.sessions.values()) { const pose = s.character && poses.get(s.character); if (pose && !s.ghost) s.pose = { ...pose }; }
   }
@@ -1995,7 +1996,7 @@ export class Room {
     this.staging = new Staging(stage, this.closed);
     this.reeled = undefined;
     this.direct(this.moment as Chase, player);
-    this.gather(groundOfStage(stage, this.closed));
+    this.gather(groundOfStage(id, stage, this.closed));
     return true;
   }
   /** Every tick of it: where they are now, and what he says. */
@@ -2306,7 +2307,7 @@ export class Room {
     if (this.climb && this.climb.floor < HOME) this.closed = [...this.closed, CASE_DOWN]; else this.falls(CASE_DOWN);
     seatVisitors(this.closed);
     const { closed } = this;
-    for (const s of this.sessions.values()) if (s !== by && s.character && !this.bystanders?.who.includes(s.character) && !s.hidden && !s.ghost && roomAt(s.pose) === 'gaming') Object.assign(s.pose, besideCase(s.pose, closed));
+    for (const s of this.sessions.values()) if (s !== by && s.character && !this.bystanders?.has(s.character) && !s.hidden && !s.ghost && roomAt(s.pose) === 'gaming') Object.assign(s.pose, besideCase(s.pose, closed));
     for (const thing of this.items.things) if (!thing.in && thing.x !== undefined && roomAt(thing as Point) === 'gaming') Object.assign(thing, besideCase(thing as Point, closed));
     for (const pile of this.clothes) if (roomAt(pile) === 'gaming') Object.assign(pile, besideCase(pile, closed));
     if (this.red.at && roomAt(this.red.at) === 'gaming') this.red.at = besideCase(this.red.at, closed);

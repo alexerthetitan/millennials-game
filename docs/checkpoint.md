@@ -3,7 +3,7 @@ Branch join/playtest-2 (logs/.wt/linear): main 2a7fbe4f (M-181), card/linear-sto
 - New here: the chased one walks the last steps to a scene's mark (`cue.leads`, `led`, 3 s at most) instead of a cut. Two bot rounds, both to 23 °C: no jump at the start of bill, slipper, bath, race, thermostat, balcony, bookcase, fridge.
 - Seen on a TV page and two phone pages: slipper, race, thermostat, balcony, the red door after it; slipper and bath with all four in the room.
 - Jumps left (1 to 2.5 m): start and end of the struggle, stairs, roach man and banister; the ends of some scenes; up to 4.5 m where the ankle begins from Sebi's room and after the roach man; the people in the hall at `burst`.
-- Four in a small room: in the kitchen two stand in the doorway and he comes in through them; in the bathroom one stands large before the camera on the phones.
+- Four in a small room (two stood in the kitchen's doorway, one before the bathroom's camera on phones): repaired on card/all-in-scene, on top of 5f810f4d; to be joined.
 - Not seen: the ending on screen, a real phone.
 
 # Run (2026-12-28): M-181 the whole game onto the phone first · DONE, in local main (28 Dec); Xer's yes to the bar
@@ -14,9 +14,10 @@ Branch card/m-181 (logs/.wt/m-181) from main 6c13d3b2. Choices: docs/DECISIONS.m
 - OPEN: a real phone, an iPhone above all (time, storage kept until the next evening). `npm run play` starts, serves and stops on its real ports. The flat's TV clips (webm) still stream.
 
 # Run (2026-12-28): M-184 everybody in the room is in the scene · IN PROGRESS, not in main
-Branch card/all-in-scene (logs/.wt/all-in-scene), on card/linear-story a0340baf; main's M-181 is not in it. Choices: docs/DECISIONS.md, M-184.
-- DONE: free places in all chases but `burst` (server/bystanders.ts `groundOf`, `groundOfStage`, `groundOfFilm`, `aroundStand`); nobody is put into another room; test over 13 chases. Only Sebi's room was looked at (before the rebase): logs/beside/film.ts (not in git).
-- NEXT, after Xer has seen the clip: how they react; one look at each other scene, first the small rooms (Baia, kitchen, gaming room), where bodies may touch.
+Branch card/all-in-scene (logs/.wt/all-in-scene), on join/playtest-2 5f810f4d. Choices: docs/DECISIONS.md, M-184.
+- DONE: free places in all chases but `burst` (server/bystanders.ts); nobody is put into another room; nobody stands in a used doorway, in the two's way or before the camera, on TV and phone; tested over 13 chases. Check green.
+- Seen with all four, TV page and phone page: Sebi's room, bath, slipper, fridge, bookcase. Whoever has no free place there is left out of the picture until the scene is over. Weakest: in the bookcase's struggle the kicked leg comes close to those by the wall.
+- NEXT, after Xer has seen the clip: how they react; one look at race, balcony, bill, struggle, stairs, banister, ankle, man of roaches. Pictures: logs/beside/film.ts (not in git).
 
 # Run (2026-12-28): M-182 one line through the story · DONE on its branch, NOT in main; next: the coordinator joins it, then Xer's test
 Branch card/linear-story (logs/.wt/linear), with card/m-145-bed joined; main's M-181 is not in it yet. Choices: docs/DECISIONS.md, M-182.
