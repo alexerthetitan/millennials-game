@@ -1748,7 +1748,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Sound: one low brush as he comes apart, and the chased one's heart on their own phone while they choose and at the door. Still no voice of his own.
 - He does not come while Sebi is on the floor or his warning runs, and Sebi's next warning comes 15 s after the scene at the earliest: no line right after a scare.
 - On phones he is darker and has 950 cockroaches instead of 750: he looked thin and orange beside the TV's.
-- Checker's round (28 Dec): Marica brushes with about half the reach of his arms (`SOFT`, shared/roachman/bodies.ts), because his open jacket tore at the front, mostly by the right upper arm; his model stays as it is. The low camera stands in front of the player's feet, no longer under them. Before Rada the door camera sinks while he brushes, so his face shows under the hat; the man behind him is hidden for a while there.
+- Checker's rounds (28 Dec): Marica has his own brushing (`RoachBrush`): the filmed stroke of the left hand along the right forearm, done nearer to the body (tools/moves/roachman/closer.ts), because his open jacket tore where the others reach far across; his model stays as it is. His door camera is wider, so that the hand on the arm is in the picture. The low camera stands in front of the player's feet, no longer under them. Before Rada the door camera sinks while he brushes, so his face shows under the hat; the man behind him is hidden for a while there.
+- The run at him and out of the door speeds up over about half a second, at most 4.4 m/s; before it was over 6 m/s within three pictures. Both ways past him are a little longer for it, the TAPs are unchanged.
+- Caught: the player stays on their feet for .65 s while the cockroaches come down over head and shoulders; only then their knees give. So no picture shows them bent over with him upright behind.
 
 ## M-171: the song of Proprietara's flat (2026-12-27)
 - Xer's song plays in all of her flat from the moment somebody enters it, on the TV and on the pages of the players who are inside; not on the stairs. On the TV it takes the place of act 3's music (`bunica.scored`).

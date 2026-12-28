@@ -10,5 +10,5 @@ Floor 3, after the padlock, on the way out. `shared/roachman/`: `chases.ts` (the
 - `DANGER.roachman`: steps 2, miss 1: the first miss only lets him come nearer, the second is death. No answer is RUN and costs a step.
 - His joints are a filmed walk (CMU 120_22 on Sebi's bones, `joints.json`) at 1.36 times the size. Each cockroach has a place on a piece of him; where it is follows from the scene's clock alone. A dark body inside, or one looks through him.
 - Budget: `COUNT` in bodies.ts, 1700 on the TV and 950 on phones, both with the phones' cockroach (774 triangles).
-- The players' clips: `tools/moves/roachman` (films.mjs, then scene.ts), one file for each player; ways, falls and skulls by player in `joints.json`. How the fall is pulled away from the furniture: `PULLED` in bodies.ts, fitted for each.
+- The players' clips: `tools/moves/roachman` (films.mjs, then scene.ts), one file for each player; ways, falls and skulls by player in `joints.json`. Marica's brushing is his own clip, made nearer by closer.ts. How the fall is pulled away from the furniture: `PULLED` in bodies.ts, fitted for each.
 - Cost of him, same page with and without (27 Dec, this Mac under load, floor 3): TV page 1280x720 14.2 and 11.7 ms a picture, phone page 844x390 10.5 and 9.3. No real phone measured.

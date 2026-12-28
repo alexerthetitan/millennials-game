@@ -33,22 +33,24 @@ const EYES: Record<string, readonly Eye[]> = {
   ],
   // Over their shoulder: him between them and the way out.
   stands: [{ key: 'behind', at: BEHIND, to: OVER, fov: 42, end: { over: 3.6, fov: 36 } }],
-  light: [{ key: 'behind', till: .95, at: BEHIND, to: OVER, fov: 40 }, { key: 'door', at: DOOR, to: [7.85, 1.15, 8.3], fov: 58 }],
-  through: [{ key: 'behind', till: .8, at: BEHIND, to: OVER, fov: 40 }, { key: 'door', at: DOOR, to: [7.85, 1.15, 8.3], fov: 58 }],
+  light: [{ key: 'behind', till: 1.03, at: BEHIND, to: OVER, fov: 40 }, { key: 'door', at: DOOR, to: [7.85, 1.15, 8.3], fov: 58 }],
+  through: [{ key: 'behind', till: 1.06, at: BEHIND, to: OVER, fov: 40 }, { key: 'door', at: DOOR, to: [7.85, 1.15, 8.3], fov: 58 }],
   brush: [{ key: 'door', at: DOOR, to: [7.85, 1.15, 8.3], fov: 58, end: { over: 2.3, to: [7.86, 1.35, 8.3] } }],
   // From behind him, through the hall.
   out: [{ key: 'hall', at: [7.72, 1.5, 6.3], to: [7.9, 1.25, 10], fov: 46 }],
-  taken: [{ key: 'door', at: DOOR, to: [7.86, 1.35, 8.3], fov: 58, end: { after: .3, over: 1.1, to: [7.85, .55, 9], fov: 62 } }],
+  taken: [{ key: 'door', at: DOOR, to: [7.86, 1.35, 8.3], fov: 58, end: { after: .75, over: .9, to: [7.85, .55, 9], fov: 62 } }],
 };
 /** Metres the camera at the door is higher than for Alex: as they come to it, and once they bend over the last ones (under Rada's hat brim). */
-const HIGHER: Partial<Record<Character, readonly [number, number]>> = { rada: [.17, 0], marica: [.14, .1] };
-/** Where that camera goes while they brush: down before Rada, so that his face is seen under the hat; it starts there when he is caught. */
-const UNDER: Partial<Record<Character, { at: Spot; to: Spot; fov: number }>> = { rada: { at: [8.05, .85, 10], to: [7.9, 1.54, 9.4], fov: 62 } };
+const HIGHER: Partial<Record<Character, readonly [number, number]>> = { rada: [.17, 0], marica: [.14, 0] };
+/** Where that camera goes while they brush: down before Rada, so that his face is seen under the hat; wider before Marica, whose hands are lower. It starts there when they are caught. */
+const UNDER: Partial<Record<Character, { at: Spot; to: Spot; fov: number; over: number }>> = {
+  rada: { at: [8.05, .85, 10], to: [7.9, 1.54, 9.4], fov: 62, over: 2.1 }, marica: { at: [8.2, 1.64, 10.15], to: [8.005, 1.3, 9.4], fov: 66, over: .9 },
+};
 /** The door camera's aim, brought near to the face: the same picture, but it stays on the face as the camera sinks. */
 const NEAR: Spot = [8.064, 1.376, 9.4];
 export function roachEye(it: ChaseView, tick = it.at) {
   const t = Math.max(0, tick - it.at) / HZ, list = EYES[it.part] ?? EYES.stands, own = list.find((e) => e.till === undefined || t < e.till) ?? list[list.length - 1], face = UNDER[it.who];
-  const eye: Eye = face && it.part === 'brush' ? { ...own, to: NEAR, end: { over: 2.1, ...face } } : face && it.part === 'taken' ? { ...own, ...face, end: { ...own.end!, at: own.at } } : own, { key, at, to, fov, end } = eye;
+  const eye: Eye = face && it.part === 'brush' ? { ...own, to: NEAR, end: face } : face && it.part === 'taken' ? { ...own, ...face, end: { ...own.end!, at: own.at } } : own, { key, at, to, fov, end } = eye;
   const u = end ? Math.max(0, Math.min(1, (t - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const [x, y, z] = at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = to.map((v, i) => mix(v, end?.to?.[i]));
   // Face to face at the door: up with the taller ones, or their heads are cut off. (Down again with whoever falls.)
