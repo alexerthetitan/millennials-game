@@ -79,7 +79,7 @@ export function createProps() {
   });
   const loose = [...euros, ...zs, ...tears, ...confetti];
   return {
-    root, bill, bend, euros, zs, tears, confetti,
+    root, bill, bend, bottles, euros, zs, tears, confetti,
     /** Everything that flies away again, out of the picture: each frame shows what it needs. */
     clear() { for (const o of loose) o.visible = false; },
     /** The bottles where the party left them, or two of them out of Adiță's way. */

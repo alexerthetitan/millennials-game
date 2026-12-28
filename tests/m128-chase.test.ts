@@ -385,3 +385,17 @@ test('every knee that lands is heard once, as it lands in the picture; a miss is
     heard.forEach((at, i) => assert.ok(Math.abs(at - seen[i]) <= .05, `${hits} ${i}: heard ${at.toFixed(3)}, seen ${seen[i]?.toFixed(3)}`));
   }
 });
+
+test('M-159: how somebody died last is told with the win, also after a checkpoint; a new game forgets it', () => {
+  const t = caught();
+  t.run(false);
+  t.tick(3);
+  assert.equal(t.me.ghost, true);
+  const room = t.room as unknown as { lastDeath: Record<string, string>; phase: string };
+  assert.deepEqual(room.lastDeath, { alex: 'struggle' });
+  assert.equal(t.room.snapshot().lastDeath, undefined, 'only the film needs it');
+  room.phase = 'won';
+  assert.deepEqual(t.room.snapshot().lastDeath, { alex: 'struggle' });
+  t.room.start();
+  assert.deepEqual(room.lastDeath, {});
+});

@@ -1341,8 +1341,41 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     lamp.aim(undefined);
     const own = { distance: lamp.light.distance, decay: lamp.light.decay, penumbra: lamp.light.penumbra };
     const all = rooms.map((room) => room.id);
-    let was: boolean | undefined;
+    /** Which of the lights below is on. */
+    let was = '';
+    const change = (to: string) => to !== was && !!(was = to);
     return {
+      /** M-159: what the picture shows: what is seen from room `id`; from the hall also the landing, behind the front door. */
+      room(id: RoomId) {
+        const seen = SEEN_FROM.get(id)!, out = id === 'hall';
+        for (const [room, nodes] of flat.byRoom) for (const node of nodes) node.visible = seen.has(room);
+        swings.show(seen);
+        if (!stairs) return;
+        stairs.group.visible = out;
+        stairs.show(seen, out);
+        // Without the round's last theme, which show() puts on again.
+        stairs.bare();
+        stairs.landing.visible = out;
+      },
+      /** M-159: a door of the flat, or the front door, this far open (0 to 1). */
+      leaf(id: RoomId | 'front', share: number) { if (id === 'front') stairs?.swing(share); else swings.set(id, share); },
+      /** M-159: the key light, for a film that aims it itself. */
+      key: lamp.light,
+      /** M-159: every lamp off but room `lit`'s: the dark act's look (`horror`) or a plain night. */
+      dim(horror: boolean, lit?: RoomId) {
+        if (!change(`dim ${horror} ${lit}`)) return;
+        const dark = all.filter((id) => id !== lit);
+        stairs?.bare();
+        setTheme(undefined);
+        setCleanFloor(false);
+        setLook(horror, dark, true);
+        flat.setDark(dark);
+        outside(scene.background as THREE.Color, true);
+        sun.intensity = 0;
+        lamp.aim(undefined);
+        scene.environmentIntensity = horror ? AMBIENT.horrorEnvironment : .06;
+        lamp.light.shadow.autoUpdate = true;
+      },
       door(shut: boolean) { swings.set('living', shut ? 0 : 1); },
       /** M-083, the losing scene: how far that door stands open, 0 to 1. */
       swing(share: number) { swings.set('living', share); },
@@ -1350,8 +1383,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       twin: () => sebiModel?.standIn(),
       /** M-083: midnight with every lamp off, or a grey morning. Not together with lights(). */
       hour(night: boolean) {
-        if (night === was) return;
-        was = night;
+        if (!change(night ? 'night' : 'morning')) return;
         const dark = night ? all : [];
         // A round that ended on the stairs left its floor's things and colours.
         stairs?.bare();
@@ -1362,6 +1394,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         outside(scene.background as THREE.Color, night);
         scene.environmentIntensity = night ? .035 : fill().environment;
         sun.intensity = 0;
+        Object.assign(lamp.light, own);
         lamp.aim(night ? undefined : 'living', !night);
       },
       /** M-083: how much of the studio's light is left on things. */
@@ -1369,8 +1402,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       /** The lamps on, or act 3's dark with the key light as a torch of `torch` candela from the camera's side
        *  (or `from` there, `at` that). */
       lights(dark: boolean, torch: number, from?: THREE.Vector3, at?: THREE.Vector3) {
-        if (dark !== was) {
-          was = dark;
+        if (change(dark ? 'dark' : 'lit')) {
           setLook(dark, dark ? all : [], false);
           flat.setDark(dark ? all : []);
           scene.environmentIntensity = dark ? AMBIENT.horrorEnvironment : fill().environment;
