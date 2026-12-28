@@ -193,7 +193,8 @@ export async function downloadGame(tell: (now: Progress) => void) {
   try {
     const list = await net('/download.json', { cache: 'no-cache' }).then((r) => r.ok ? r.json() as Promise<Item[]> : Promise.reject(new Error(`${r.status}`)));
     const format = document.createElement('audio').canPlayType('audio/ogg; codecs="opus"') ? 'ogg' : 'm4a';
-    const store = await openStore().catch(() => nowhere);
+    // (M-190: one that does not even open.)
+    const store = await Promise.race([openStore(), new Promise<never>((_, reject) => { setTimeout(() => reject(new Error('the store does not open')), STORE_MS); })]).catch(() => nowhere);
     const game = createDownload(list.filter(({ only }) => !only || only === format), store, net, tell);
     globalThis.fetch = game.answer;
     await game.start();

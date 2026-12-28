@@ -55,7 +55,8 @@ noZoom();
 startSound();
 // M-181: a phone gets the whole game first; a laptop draws from other files, which come with the loading screen.
 const box = document.querySelector<HTMLElement>('#download')!, bar = box.querySelector('i')!, line = box.querySelector('span')!;
-// M-190: the files that did not come are asked for again by a tap.
+// M-190: the files that did not come are asked for again by a tap, or when the network is back.
+addEventListener('online', () => { void game?.then((it) => it?.retry()); });
 box.onclick = () => { if (box.classList.contains('missing')) void game?.then((it) => it?.retry()); };
 const mb = (bytes: number) => Math.round(bytes / 1e6);
 const game = graphics() === 'full' ? undefined : downloadGame(({ done, total, stuck, over, missing, loose }) => {
@@ -130,7 +131,8 @@ connect((socket) => {
       showLogo(true);
       socket.emit('device', device());
       adita?.announce();
-      error.textContent = saved.keep(code, result.token) ? '' : ro.unsaved;
+      unsaved = saved.keep(code, result.token) ? '' : ro.unsaved;
+      error.textContent = unsaved;
     });
   }
 
@@ -157,14 +159,14 @@ connect((socket) => {
       }
       enter.disabled = !wish;
     };
-    for (const button of buttons) button.onclick = () => { wish = button.dataset.pick as Character; error.textContent = ''; mark(); };
+    for (const button of buttons) button.onclick = () => { wish = button.dataset.pick as Character; error.textContent = unsaved; mark(); };
     enter.onclick = () => {
       const key = wish;
       if (!key) return;
       askMotion();
       socket.emit('pick', key, (result) => {
         if (result.ok) me = key;
-        error.textContent = result.ok ? '' : ro.errors[result.error];
+        error.textContent = result.ok ? unsaved : ro.errors[result.error];
       });
     };
     mark();
@@ -296,6 +298,8 @@ connect((socket) => {
   }
   // M-190: this player goes on in another tab: here nothing answers any more, so the page says so, and takes them back only when asked.
   let ousted = false;
+  /** What stays under everything while this phone cannot keep its seat. */
+  let unsaved = '';
   function elsewhere() {
     showLogo(false);
     error.textContent = '';
