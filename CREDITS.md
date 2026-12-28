@@ -33,5 +33,8 @@ Sources that must be named, or that limit what may be done with the game. They a
 ## Water, ice and candle
 - Baked textures and shader adaptations from [glsl-studies](https://github.com/gokayfem/glsl-studies), © 2026 Gökay Aydoğan, MIT. See [notices and additional credits](shared/fx/textures/NOTICES.md) and [licence](shared/fx/textures/LICENSE-glsl-studies.txt).
 
+## Background, choice and heartbeat (M-179)
+- shared/audio/music/calm1.m4a, calm2.m4a and shared/audio/horror/choice.m4a, made by tools/sound/calm.py from library previews in Xer's Soundspack (highrise-19th-floor-apartments-01, atmo-pads-hope-01, atmo-drone-cool-fear-01, ui-click-code-room-02): for private play only. **License or replace them before the game is published.** The chase music and the heartbeat are the ones the game already had.
+
 ## The heel in chase 12 (M-165)
 - shared/audio/sfx/ankleKick.m4a (tools/sound/ankle.py, B: a hit, a sleeve and a short grunt): library previews, for private play only. **License or replace them before the game is published.**

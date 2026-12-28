@@ -103,11 +103,12 @@ export class Chase {
     const mark = open[0];
     if (mark && at >= mark.at - CHASE.lead) this.decide(mark, Math.abs(at - mark.at) <= this.danger.window, now);
   }
-  private decide(mark: { hit?: boolean; said?: number }, hit: boolean, now: number) {
+  private decide(mark: { at: number; hit?: boolean; said?: number }, hit: boolean, now: number) {
     mark.hit = hit;
-    mark.said = now;
-    const it = this.it;
-    if (!hit) this.closer += it.do === 'press' && it.kills ? this.danger.steps : this.danger.miss;
+    const it = this.it, costs = it.do === 'press' ? it.kills ? this.danger.steps : it.costs : undefined;
+    // (Where a miss `costs` more, the picture stays slow until the ring would have closed: only then it happens, below.)
+    mark.said = !hit && it.do === 'press' && it.costs ? Math.max(now, mark.at) : now;
+    if (!hit) this.closer += costs ?? this.danger.miss;
     this.retime(now);
   }
   private pick(way: 0 | 1, now: number, costs: number) {
@@ -157,6 +158,8 @@ export class Chase {
     // What is in the air already lands first.
     const air = (mark: { at: number; hit?: boolean }) => it.do === 'press' && !!it.lands && now - late < mark.at - (late ? lostIn([...this.before, ...this.marks], this.at, mark.at) : 0) + (mark.hit && it.clears || it.lands);
     if (this.closer >= this.danger.steps && this.marks.some((mark) => mark.hit === false && air(mark))) return false;
+    // (Pressed far too early where it `costs` more: it still happens when the ring would have closed, or he would be on them too soon.)
+    if (it.do === 'press' && it.costs && this.marks.some((mark) => mark.hit === false && now < mark.at)) return false;
     if (this.closer >= this.danger.steps && !last) {
       // A choice still parts ways first: they see what they chose.
       if (!this.picked || now >= this.picked.tick + CHASE.cut) { this.enter(this.script.caughtIn?.[this.part] ?? this.script.caught, now); this.end = { tick: now, won: false }; }
