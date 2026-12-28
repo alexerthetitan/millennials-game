@@ -14,10 +14,10 @@ export class Items {
   private next = 1;
   /** The living-room TV: on since this tick (a lure), or undefined. M-121: a player's USE on it, or the horror act by itself. */
   tvSince?: number;
-  /** M-189: the clip it goes on with: the third the first time, then the next one each time. */
-  private tvClip = 2;
+  /** M-189: the clip it goes on with, one further each time: 5, 1, 2. Never the third or fourth: the one dies away, the other is nearly silent for 10 s. */
+  private tvClip = 4;
   switchTv(now: number) {
-    if (this.tvSince !== undefined) { this.tvSince = undefined; this.tvClip = (this.tvClip + 1) % SEBI_TV.clips.length; } else this.tvSince = now;
+    if (this.tvSince !== undefined) { this.tvSince = undefined; this.tvClip = this.tvClip === 1 ? 4 : (this.tvClip + 1) % SEBI_TV.clips.length; } else this.tvSince = now;
   }
   /** M-092: Sebi's own TV, once a player has turned it on. Each time it goes on with the next clip. */
   sebiTv?: SebiTvView;

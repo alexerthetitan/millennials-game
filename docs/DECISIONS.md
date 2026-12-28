@@ -2403,3 +2403,9 @@ Xer, 23:10, with a picture of a phone's view from inside another player: "putem 
 - One uniform of their materials (`light.seen`), in WebGL and WebGPU: nothing compiles, nothing to sort.
 - **Not** in films and scenes, during a slap, for a ghost, on the TV, or a storey apart. Sebi never dissolves.
 - No gentle push apart: it would move people who are aiming at something, and the phones predict their own walk.
+
+## M-189: the living room's TV has sound (2026-12-29)
+Xer: "pe tv din sufragerie daca il pornesc nu am sunet". It never had any: M-027 made it a muted picture, M-092 gave a sound only to Sebi's.
+- **The same five sounds, loudness and rule as Sebi's TV** (shared/tv-sound.ts, one set per TV): heard in the living room, dull in the hall within 3 m of its door, nowhere else, from the players' own pages. The TV page stays silent for both (M-098).
+- **Every screen now shows the same moment of its film** (`items.tv.film`), as at Sebi's: until now each page ran its own, so no sound could have fitted. It goes on with the fifth clip, then the first, then the second, one further each time: the third (13 s) dies away and the fourth is 18 dB quieter for its first 10 s, so either would sound as if there were no sound (until now it began with the third).
+- **From 16 °C on nothing changes:** the horror montage, heard on the TV page only.
