@@ -1813,3 +1813,4 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The camera of the three pulls stands further left and comes nearer with every pull, so that he does not hide the case in the third.
 - The HOLD at the door runs in slow motion while the ring waits, as every other choice does.
 - They and he run down the hall at 3.9 m/s (they 4.7, he 4.3 before): the speed of a real person who runs indoors.
+- The carry, Rada and Marica: the far thigh lies 13 and 8 degrees further forward (`far`, tools/moves/shoulder/shoulder.ts.txt). Their knee went into their belly in every loop: 1.5 and 5 cm from it, now 11 cm as Alex's and Klax's. Only that leg moved, and his hand along with it by at most 3 cm.
