@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import * as THREE from 'three';
 import { BROWS, createFace, MOODS, OWN, type Mood } from '../shared/characters/face.ts';
 import { MOVE_FILES } from '../shared/characters/moves.ts';
-import { createNeck, NAPE } from '../shared/characters/neck.ts';
+import { createNeck, LOWER, NAPE, shortenNeck } from '../shared/characters/neck.ts';
 import { HOLLOW, holdThroat, THROAT } from '../shared/characters/throat.ts';
 import { CHARACTERS, type Character } from '../shared/constants.ts';
 import { createGrapple } from '../shared/granny/grapple.ts';
@@ -112,7 +112,7 @@ test('M-178: Proprietara has them by the throat and throws them: the neck comes 
 });
 
 test('M-178: the filmed scenes\' people have it too', () => {
-  assert.match(readFileSync(new URL('../host/win/cast.ts', import.meta.url), 'utf8'), /nape = who && createNeck\(gltf\.scene\);[\s\S]*settle = \(\) => \{ nape\?\.\(\); throat\?\.\(\); follow\(\); \}/);
+  assert.match(readFileSync(new URL('../host/win/cast.ts', import.meta.url), 'utf8'), /if \(who\) shortenNeck\(gltf\.scene, who\);\s+const nape = who && createNeck\(gltf\.scene\);[\s\S]*settle = \(\) => \{ nape\?\.\(\); throat\?\.\(\); follow\(\); \}/);
   assert.match(readFileSync(new URL('../host/win/cast.ts', import.meta.url), 'utf8'), /throat = who && holdThroat\(gltf\.scene, who\)/);
 });
 
@@ -188,7 +188,10 @@ for (const who of CHARACTERS) for (const size of ['tv', 'phone'] as const) test(
     const { normal } = it.mesh.geometry.attributes, facing = it.under.map((i) => new THREE.Vector3().fromBufferAttribute(normal, i));
     // As the game does it.
     if (on) {
+      const head = scene.getObjectByName('Head')!, own = head.position.clone();
       createRig(who, scene, [], []);
+      // (Measured on the neck as long as it was: only the skin is asked about here.)
+      head.position.copy(own);
       assert.ok(Math.max(...it.under.map((i, k) => new THREE.Vector3().fromBufferAttribute(normal, i).angleTo(facing[k]))) * DEG > 5, 'the light sees the new shape');
       scene.rotation.y = 0;
       scene.updateMatrixWorld(true);
@@ -214,7 +217,9 @@ for (const who of CHARACTERS) for (const size of ['tv', 'phone'] as const) test(
 for (const who of CHARACTERS) for (const size of ['tv', 'phone'] as const) test(`M-178: ${who}'s throat with the back level (${size}): no belly between the corner and the collar, no jump, and nothing of it standing`, async (t) => {
   const { scene } = await load(PLAYER_MODELS[who][size]), clips = (await load(MOVE_FILES[who])).animations, { y, z, collar } = THROAT[who];
   const it = underJaw(scene, who), chest = scene.getObjectByName('UpperChest')!, joint = scene.getObjectByName('Head')!.getWorldPosition(new THREE.Vector3());
-  const throat = holdThroat(scene, who), all = it.all.map((_, i) => it.at(i));
+  const throat = holdThroat(scene, who);
+  const all = it.all.map((_, i) => it.at(i));
+  shortenNeck(scene, who);
   // The middle line of the skin's front, from the corner to where the shirt begins.
   const front: number[] = [];
   for (let down = 0; down < collar * .78; down += .008) {
@@ -265,4 +270,22 @@ for (const who of CHARACTERS) for (const size of ['tv', 'phone'] as const) test(
   t.diagnostic(JSON.stringify({ who, size, mm: most.map((m) => +(m * 1000).toFixed(1)), jump: +jump.toFixed(2) }));
   assert.ok(most[2] < .006 && most[1] < .009 && most[1] < most[0], 'no belly');
   assert.ok(jump < .25, 'no jump');
+});
+
+for (const who of CHARACTERS) test(`M-178: ${who}'s head sits lower on a shorter neck, in the game's own body, and by the ear it is as far back as the walk makes up for`, async () => {
+  const { scene } = await load(PLAYER_MODELS[who].phone), moves = (await load(MOVE_FILES[who])).animations, head = scene.getObjectByName('Head')!, at = () => head.getWorldPosition(new THREE.Vector3());
+  const mixer = new THREE.AnimationMixer(scene), nape = createNeck(scene), led = () => { mixer.stopAllAction(); mixer.clipAction(moves.find((clip) => clip.name === 'EarWalk')!).play(); mixer.setTime(.6); scene.updateMatrixWorld(true); nape(); return at(); };
+  const bones: [THREE.Object3D, THREE.Quaternion, THREE.Vector3][] = [];
+  scene.traverse((o) => { if ((o as THREE.Bone).isBone) bones.push([o, o.quaternion.clone(), o.position.clone()]); });
+  scene.updateMatrixWorld(true);
+  const stood = at(), bent = led();
+  for (const [bone, q, p] of bones) { bone.quaternion.copy(q); bone.position.copy(p); }
+  createRig(who, scene, [], moves);
+  scene.rotation.y = 0;
+  mixer.stopAllAction();
+  for (const [bone, q, p] of bones) { bone.quaternion.copy(q); if (bone !== head) bone.position.copy(p); }
+  scene.updateMatrixWorld(true);
+  const lower = stood.sub(at());
+  assert.ok(Math.abs(lower.length() - LOWER[who]) < 1e-4 && lower.y > LOWER[who] * .9, `${lower.toArray()}`);
+  assert.ok(Math.abs(bent.sub(led()).z - LOWER[who] * .9) < .004, 'as far back');
 });

@@ -1,6 +1,7 @@
 // M-072: Sebi walks somebody out by the ear: a pair of clips made for each other (his Ear_<Name>, their EarWalk), on one clock and one
 // origin, worked out by every screen for itself from the snapshot. The clips hold the distance: whoever he holds is drawn at his right
 // hand, not on the server's place for them behind him. Nobody really moves.
+import { LOWER } from '../characters/neck.ts';
 import { EJECT, HZ, SEBI, type Character } from '../constants.ts';
 import { ASIDE, GRAB, hips, offWall, room, TWIST, worth, type Space } from '../level/ear.ts';
 import { blocked } from '../level/motion.ts';
@@ -36,6 +37,9 @@ const LIFTED = RESTS[0], MOVES = [-.08, -.05, -.046] as const;
 export const PINCH = .04;
 /** With each pull the back comes up a little more (degrees), and the ear by so much a degree. */
 const HEAVE = 5, HEAVES = [0, .0065, -.0056] as const;
+/** The clips were made for the longer necks (M-178): bent down, the head is so much of `LOWER` further back, and they walk that much further on; with the back
+ *  taken up, the ear is by so much of it to his right, up and before him then. */
+const BACK = .9, SHORTER = [0, -.7, .25] as const;
 const THERE: Space = { share: 1, aside: 0, twist: 0 };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
@@ -119,7 +123,7 @@ export function createEarWalk(clip: (who: Catcher, name: string) => SlapClip | u
     // The clip has his hand open and flat: thumb and finger stay closed for as long as he leads them.
     let lead: Handwork | undefined = held ? { upright: 0, neck: 0, bare: true, hands: {}, holds: { Right: 'Pinch' } } : undefined;
     if (lift) {
-      const [right, up, before] = ear.map((v, i) => v + MOVES[i] * (pose.t - LIFTED) + HEAVES[i] * heave);
+      const [right, up, before] = ear.map((v, i) => v + MOVES[i] * (pose.t - LIFTED) + HEAVES[i] * heave + SHORTER[i] * LOWER[it!.who]);
       const way = (r: number, u: number, f: number) => [Math.cos(yaw) * r - Math.sin(yaw) * f, u, -Math.sin(yaw) * r - Math.cos(yaw) * f] as const;
       const fingers = way(.85, .42, -.32), at = way(right, up, before);
       // Thumb and finger on the ear, from the side, the elbow under it and a little before it (further back his skin shows through the rolled sleeve).
@@ -128,6 +132,7 @@ export function createEarWalk(clip: (who: Catcher, name: string) => SlapClip | u
     }
     // Their body goes the straight way to his hand, however far they turn round meanwhile: the clip has it a metre from the origin.
     const to = hips(it.who, { x: sebi.x + x, z: sebi.z + z }, yaw, 1), body = hips(it.who, { x: 0, z: 0 }, you.yaw + turn + (theirPart < 1 ? from!.caught!.turn : 0), 1);
+    to.x -= Math.sin(yaw) * LOWER[it.who] * BACK; to.z -= Math.cos(yaw) * LOWER[it.who] * BACK;
     return {
       victim: it.who,
       sebi: { ...pose, clip: his, x: x * hisPart, z: z * hisPart, turn: it.his * smooth(it.in) * hisPart, ...(lead ? { work: lead } : {}) },

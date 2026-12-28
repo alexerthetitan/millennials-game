@@ -9,7 +9,7 @@ import { CHARACTERS, type Character } from '../constants.ts';
 import { BROWS, createFace, type Viseme } from '../characters/face.ts';
 import { createArms, WORKED } from '../characters/arms.ts';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
-import { createNeck } from '../characters/neck.ts';
+import { createNeck, shortenNeck } from '../characters/neck.ts';
 import { holdThroat } from '../characters/throat.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
 import { likeIdle, type How } from '../characters/stances.ts';
@@ -142,7 +142,9 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const root = new THREE.Group();
   root.name = 'player-model-' + character;
   // In the rest pose still.
-  const throat = holdThroat(model, character), neck = createNeck(model), nape = () => { neck(); throat(); };
+  const throat = holdThroat(model, character);
+  shortenNeck(model, character);
+  const neck = createNeck(model), nape = () => { neck(); throat(); };
   const settle = createDriver(model), face = createFace(model, CHARACTERS.indexOf(character) + 1, BROWS[character]);
   outfit(model);
   // glTF faces +z; the game's actors face -z.

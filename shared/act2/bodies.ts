@@ -1,6 +1,7 @@
 // M-131: the filmed movements of the red door (tools/moves/door.mjs), over the walk and the run they always have: they look about, dive
 // under the bed, put their hands to their mouth; he bends down to the bed or to the curtain and reaches in. Worked out by every screen for
 // itself from the snapshot. Where the two stand, and the cameras: stage.ts.
+import { LOWER } from '../characters/neck.ts';
 import { TICK_MS, type Character } from '../constants.ts';
 import { CHASES, type ChaseView } from '../chases.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
@@ -89,7 +90,7 @@ export function createDoorBodies(clip: (who: Catcher, name: string) => SlapClip 
       if (theirs) {
         // On the way up the hands go round the belly, not through it: they are broader than the man who was filmed (Marică's arms are long enough: further, his fingers come through the cloth).
         // At the mouth they are held there: every player's mouth is somewhere else.
-        const { x, z } = HANDS.mouth, y = MOUTH[it.who];
+        const { x, z } = HANDS.mouth, y = MOUTH[it.who] - LOWER[it.who];
         const covers = (side: 1 | -1) => ({ share: 1, shift: [it.who === 'marica' ? .08 : .16, 0, 0] as const, held: high, grasp: { at: [x + (side < 0 ? .06 : 0), y - (side < 0 ? .03 : 0), z] as const, fingers: [.1, .8, -.6 * side] as const, palm: [-1, 0, 0] as const, elbow: [-.7, -1, .45 * side] as const } });
         // Until then he holds his breath badly: his chest goes up and down, he leans away from the face at the cloth and does not let it out of his eyes.
         const face = at('sebi' as Character) ?? sebi, close = smooth((t + (name === 'behindHush' ? 0 : 3)) / .6);
