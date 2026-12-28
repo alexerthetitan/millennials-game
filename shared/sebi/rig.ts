@@ -46,6 +46,8 @@ export interface SebiLook {
   dark: boolean;
   /** 0–1: how much of his own colour to keep near the room's key light (1 away from it; see world.ts). */
   near: number;
+  /** M-164: a film picture that stands too near a lamp: what is left of his colours. */
+  dim?: number;
   /** Both hands out in front (the thermostat); he has somebody by the ear, or is after them (M-072: that pose is a clip, over all of this: `slap`). */
   carry: boolean;
   ear: boolean;
@@ -570,7 +572,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // A dark room: the model dims like the capsule did (the baked flat has no light for him there).
       // Near the key light (decay 2, tuned for the capsule's middle) his face took 4–50× the light: scaled back
       // (steps of .05: a repaint is only colours, but not every frame).
-      const fresh = TONE.value > 0, want = fresh ? 1 : Math.round((look.dark ? .45 : 1) * look.near * 20) / 20;
+      const fresh = TONE.value > 0, want = fresh ? look.dim ?? 1 : Math.round((look.dark ? .45 : 1) * look.near * 20) / 20;
       const up = look.filmed ? 0 : look.smash ? lift * SMASH_LIFT : !fresh ? lift : look.dark ? lift * DARK_LIFT : 0;
       cuff(!!look.strip);
       const hate = Math.round(rage * 20) / 20;

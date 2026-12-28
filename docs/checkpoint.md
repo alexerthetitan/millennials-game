@@ -8,6 +8,7 @@ Branch card/m-164 (logs/.wt/m-164) from 2e4a3045, with card/m-128's slow motion 
 - FOR THE FINAL (film seconds): 6.0-6.1 / 22.4-22.5 right hand under the chin, holding nothing; 5.43-5.47 / 21.83-21.87 hands crowded at the pane.
 - DONE (5184c573): the light looked at, good; BOXES built (climb over the stack, crouch, he looks over it); clips for the other three; sounds; the start in a real game (his second visit after 16 °C); tests/m164-balcony.test.ts.
 - DONE: main f5399ba7 joined, check green; Opus review of the rules, repaired; the other three filmed (runs j-*), good; speed measured: TV 60, his phone 60 in BOXES and about 53 in WINDOW (out/speed.log).
+- DONE: BOXES round 2 was a FAIL too (m-164-boxes-2.md there); repaired, run v filmed, FOR-CHECKER.md is for round 3.
 - DONE: BOXES sketch round 1 was a FAIL (../m-135/logs/check/m-164-boxes-1.md); its points repaired, run r filmed, FOR-CHECKER.md is for round 2.
 - NEXT: the verdict; then all four players with the final code, one film with all four, FOR-CHECKER.md, path to the coordinator. No push, no merge.
 # Run (2026-12-27): M-175 the server's ticks keep real time · DONE, in local main (27 Dec)

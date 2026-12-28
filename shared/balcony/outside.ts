@@ -2,6 +2,8 @@
 // down to the street. Only the chase shows any of it. A sketch: plain wall, plain windows.
 import * as THREE from 'three';
 import type { Snapshot } from '../protocol.ts';
+import { contactShadow, disposeShadow } from '../sebi/body.ts';
+import { TALL } from './bodies.ts';
 import { outsideOf, paneAt } from './stage.ts';
 
 const WINDOW = /^shell__sebi__window\d+_(?:frame|glass)$/;
@@ -79,6 +81,9 @@ export function createOutside(root: THREE.Object3D, street?: THREE.Texture) {
   if (street) { sky.map = street; sky.color.setScalar(.75); }
   house.traverse((o) => { o.userData.noCast = true; });
   root.add(house);
+  // Under the hand they hold on the wall behind the boxes.
+  const touch = contactShadow();
+  touch.rotation.set(0, -Math.PI / 2, 0); touch.scale.set(.26, .34, 1); touch.visible = false; root.add(touch);
   let on = false, seen = false;
   return {
     /** `t`: seconds into the part, as the bodies have it. */
@@ -91,6 +96,9 @@ export function createOutside(root: THREE.Object3D, street?: THREE.Texture) {
         if (sheet) { if (on) seen = sheet.visible; sheet.visible = on ? false : seen; }
         for (const { mesh, whole, bare, leaf } of panes) { mesh.geometry = on ? bare : whole; leaf.visible = on; }
       }
+      const hides = it?.part === 'down' ? t > .4 : it?.part === 'low' || it?.part === 'lowLeaves' || it?.part === 'found', back = it?.part === 'found' ? Math.max(0, Math.min(1, (t - .3) / .4)) : 0;
+      touch.visible = hides;
+      if (it && hides) touch.position.set(.861, .8 * TALL[it.who] - .02 - .14 * back, 3.79 + .16 * back);
       // Off its rail first, then along before the other one.
       const by = it ? paneAt(it.part, t) : 0, out = .05 * Math.min(1, by / .06);
       for (const { mesh, leaf } of panes) {
@@ -101,6 +109,6 @@ export function createOutside(root: THREE.Object3D, street?: THREE.Texture) {
     /** With everything shown once, ahead of the round. */
     prepare() { house.visible = true; },
     rest() { house.visible = on; },
-    dispose() { for (const { mesh, whole } of panes) mesh.geometry = whole; for (const it of made) it.dispose(); },
+    dispose() { disposeShadow(touch); for (const { mesh, whole } of panes) mesh.geometry = whole; for (const it of made) it.dispose(); },
   };
 }

@@ -12,7 +12,7 @@ const LOOKS = { x: .56, z: 1.37 };
 
 /** Where he looks over the boxes from, and where they crouch behind them. */
 const PEERS = 1.98;
-export const NOOK = { x: .42, z: 3.98 } as const;
+export const NOOK = { x: .52, z: 3.98 } as const;
 /** The stack of boxes stands the other way round here, the low ones to the door, and off the end wall, with room behind it for somebody. Turned
  *  half round, a place of the flat at x, z is at `x` less x, `z` less z. */
 export const STACK = { x: 1, z: 7.19 } as const;
