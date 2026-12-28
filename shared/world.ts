@@ -460,6 +460,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   function shove(state: Snapshot, table: THREE.Object3D) {
     const { x, z } = state.moment?.kind === 'chase' && state.phase === 'playing' && state.moment.id === 'race' ? tableAt(state.moment, raceBodies.tick(state, roundNow())) : state.closed.includes(TABLE_SHOVED) ? SHOVED : { x: 0, z: 0 };
     const off = z ? state.moment?.kind === 'chase' && state.moment.id === 'race' ? sweptOff(state.moment, raceBodies.tick(state, roundNow())) : { ...SWEPT, down: 1 } : undefined;
+    putTable(table, x, z, off);
+  }
+  function putTable(table: THREE.Object3D, x: number, z: number, off?: { far: number; aside: number; down: number }) {
     if (shoved === z && fallen === (off?.down ?? 0)) return;
     shoved = z; fallen = off?.down ?? 0;
     rugLight(z > .25);
@@ -1193,7 +1196,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   }
   /** Everything but the flat and its lights is put away. */
   function clear(flat: ApartmentModel) {
-    const living = SEEN_FROM.get('living')!;
+    const living = SEEN_FROM.get('living')!, table = flat.chairs.get(COFFEE_TABLE);
+    // The films of the end are made for the table in its place; the round's next update() moves it again.
+    if (table) putTable(table, 0, 0);
     const stay = new Set<THREE.Object3D>([flat.root, lamp.light, lamp.light.target, sun, sky]);
     for (const child of scene.children) if (!stay.has(child)) child.visible = false;
     shafts.show(horror, 1, NOTHING);

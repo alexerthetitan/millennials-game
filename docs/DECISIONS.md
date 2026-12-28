@@ -1801,3 +1801,11 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 ## M-177: the first picture after a cut (2026-12-28)
 - A player whom no camera drew in the last frame keeps still for one more (shared/players/actor.ts, for speed). On the wall most small pictures are not drawn every frame, so the first picture of a scene could show the pose of before. It was no late clip. Now whoever draws says so before the update: `world.cut()`, called by host/monitor.ts whenever its shot changes, and by client/play.ts for film shots and a ghost's cameras. It costs one update of each player in that frame. Sebi is posed every frame and never had this.
 - Softer turning of Alex's head after his close-up at the washing machine: taken out again, on branch card/m-177-head until it has been seen on film.
+
+## M-131 (2026-12-28): the race, final
+- The catch looked like the same motion twice because he hauled twice (a pull every .62 s), not because of the cut. He hauls once now and holds; `grabbed` is 26 ticks.
+- The kicked table stays where it went (`living:table` in FALLEN), also for walking and for Sebi's ways, and what lay on it lies on the rug, also after a return to a checkpoint. The films of the end (won, lost) are made for the table in its place, so it stands there again for them.
+- A run that begins from standing gathers speed (`gathers`, stage.ts): the feet slid when they were at full speed at once. `round` is 22 ticks, `out` 39; they set off 13 ticks after the kick, so that they do not run through the picture while he goes over the table.
+- The cracked ring fades after a miss in the race only; the other chases keep it to the end.
+- The game plays the race now (`ACT2.plays`), from 11 °C, before the red door when both could begin.
+- The players' move files may be 900 KB (tests/m067-moves.test.ts; it was 820): main's moves and the race's together are up to 885.

@@ -57,7 +57,8 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
       box.classList.toggle('watch', !yours);
       const part = partOf(it), t = tick - it.at, slack = DANGER[it.id].window + (it.eased ?? 0);
       ways.frame(part.do === 'choose' && t >= 0 ? { words: [words[part.ways[0].word], words[part.ways[1].word]], left: Math.max(0, 1 - t / part.ticks), picked: it.picked } : undefined);
-      // Over, and he has them: no ring any more, the cracked glass stays until the picture goes.
+      // Over, and he has them: no ring any more, the cracked glass stays until the picture goes. In the race that is a film of its own: it fades before it.
+      box.classList.toggle('over', it.id === 'race' && !!it.end && !it.end.won && tick > it.end.tick + SHOWN);
       if (it.end && !it.end.won) { press.frame(last && { ...last, miss: true, broken: true }); return; }
       // Rings gone by, the server's word on them still to come: when they are the end of them already, there is no next one.
       const over = part.do === 'press' ? it.marks?.filter((m) => m.hit === undefined && tick > m.at + slack && pressed !== m.at) ?? [] : [];

@@ -75,6 +75,8 @@ function above(clip: SlapClip, legs: SlapClip, t: () => number): SlapClip {
     return times(times([-x, -y, -z, w], turned(own, s)), turned(b, s));
   } });
 }
+/** Reaching for them his right hand is behind his left (metres): lower, further out, and not so far. */
+const OTHER = { out: .14, low: .3, back: .34 } as const;
 /** He has them by the shirt over the table (seconds since the miss): his fist is there at `gets`, and from `from` on he hauls once, for `over`
  *  seconds, and holds what he has got until it is dark. `back`: so much further into DoorGrab, where the filmed man draws back; `bows`: degrees he
  *  lies over the table, and comes up from it (`up`) with it; `tug`: how far it brings them out of their fall backwards; `near`: metres he
@@ -176,7 +178,7 @@ export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip 
     // Seconds since the press.
     const gone = name === 'kicked' ? t : name === 'out' ? KICKED / HZ + t : -1;
     // His hands go out for them; with his legs gone from under him they come down on the table.
-    const drops = smooth((gone - FALLS.at + .02) / .22), aim = (side: 1 | -1, held: number, near = 1) => ({ share: 1, held, grasp: { at: [KICKS.x + .13 * side + (DIVE.x - KICKS.x + .06 * side) * drops, 1.22 - .72 * drops, KICKS.z + .3 + .16 * (1 - near) * (1 - drops) + .84 * drops] as const,
+    const drops = smooth((gone - FALLS.at + .02) / .22), aim = (side: 1 | -1, held: number, near = 1, other = side > 0 ? 1 - drops : 0) => ({ share: 1, held, grasp: { at: [KICKS.x + .13 * side + OTHER.out * other + (DIVE.x - KICKS.x + .06 * side) * drops, 1.22 - OTHER.low * other - .72 * drops, KICKS.z + OTHER.back * other + .3 + .16 * (1 - near) * (1 - drops) + .84 * drops] as const,
       fingers: [-.15 * (1 - drops), .1 - .2 * drops, -1] as const, palm: [-side * .5 * (1 - drops), -.6 - .4 * drops, 0] as const, elbow: [side * .7, -.7 + .5 * drops, .2] as const } });
     if (you && (name === 'across' || name === 'kick' || name === 'grabbed' || gone >= 0)) {
       // On either side of the table: neither stands still. Seconds since `across` began, and of the slow motion.
@@ -251,7 +253,7 @@ export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip 
         his.work = { ...his.work, upright: -(bowed + (HAULS.bows - HAULS.up * pulls - bowed) * gets), holds: { Left: t > .2 ? 'Fist' : 'Open', Right: 'Open' }, hands: {
           Left: { share: 1, held: 1, grasp: { at: [you.x + x * ahead - .13 * (1 - gets), y + (1.22 - y) * (1 - gets), you.z + z * ahead + .1 * (1 - gets)], fingers: [-x + z * .75, .7, -z - x * .75], palm: [z * .7, -.7, -x * .7], elbow: [-z * .8, -.6, x * .8] } },
           // The other one comes down on the table: he holds himself up on it.
-          Right: { share: 1, held: 1, grasp: { at: [KICKS.x + .13 + .1 * gets, 1.22 - .73 * gets, KICKS.z + .3 + .38 * gets], fingers: [.3, -.1 * gets, -1], palm: [-.5 * (1 - gets), -1, 0], elbow: [.7, -.7 + 1 * gets, .2 + .2 * gets] } } } };
+          Right: { share: 1, held: 1, grasp: { at: [KICKS.x + .13 + OTHER.out + (.1 - OTHER.out) * gets, 1.22 - OTHER.low - (.73 - OTHER.low) * gets, KICKS.z + .3 + OTHER.back + (.38 - OTHER.back) * gets], fingers: [.3, -.1 * gets, -1], palm: [-.5 * (1 - gets), -1, 0], elbow: [.7, -.7 + 1 * gets, .2 + .2 * gets] } } } };
       }
     }
     if (name === 'taken' && you) {

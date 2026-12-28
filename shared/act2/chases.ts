@@ -9,8 +9,8 @@ export type Act2Word = 'turn' | 'kick' | 'bed' | 'curtain' | 'hold' | 'hush';
 
 /** When each may begin: from this many degrees on (before 16), once in a game. */
 export const ACT2 = {
-  /** Which of them the game plays: one that waits for the animation checker or for Xer is left out here (now: the race). */
-  plays: ['redDoor'] as readonly Act2Chase[],
+  /** Which of them the game plays: one that waits for the animation checker or for Xer is left out here (now: none). */
+  plays: ['race', 'redDoor'] as readonly Act2Chase[],
   from: { race: 11, redDoor: 13 } satisfies Record<Act2Chase, number>,
   /** Who had the last one leaves the next to somebody else, for so long. */
   yieldTicks: 60 * HZ,
@@ -19,7 +19,7 @@ export const ACT2 = {
 } as const;
 
 /** Ticks from the press until they set off. */
-export const KICKED = 9;
+export const KICKED = 13;
 
 export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
   race: { first: 'seen', caught: 'taken', caughtIn: { kick: 'grabbed' }, parts: {
@@ -32,13 +32,13 @@ export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
     turned: { do: 'watch', ticks: 12, next: 'round' },
     slips: { do: 'watch', ticks: 14, next: 'round' },
     // Round behind the coffee table; he stops on the other side of it. Neither stands still: he comes at them on one side, they give way.
-    round: { do: 'watch', ticks: 18, next: 'across' },
+    round: { do: 'watch', ticks: 22, next: 'across' },
     across: { do: 'watch', ticks: 22, next: 'kick' },
     // He leans over it with both hands out for them. Missed, he has them.
     kick: { do: 'press', ticks: 1, word: 'kick', marks: [[18]], next: 'kicked', costs: 3, slow: true },
     // The table into his legs, he goes over it; they round the other end of it and out. He gets up when they are gone.
     kicked: { do: 'watch', ticks: KICKED, next: 'out' },
-    out: { do: 'watch', ticks: 34, next: 'away' },
+    out: { do: 'watch', ticks: 39, next: 'away' },
     grabbed: { do: 'watch', ticks: 26, next: 'away' },
     taken: { do: 'watch', ticks: 36, next: 'away' },
   } },

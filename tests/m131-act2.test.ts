@@ -119,7 +119,7 @@ test('the second one goes to somebody else, for a minute; alone it is theirs at 
 
 test('the red door goes before the rat that runs through the hall (M-129), and neither comes within a minute of the other', () => {
   const t = setup('redDoor', ['alex', 'rada'], true), hall = { x: 5.8, z: 5, yaw: Math.PI };
-  (t.room as unknown as { act2: Act2 }).act2 = new Act2();
+  (t.room as unknown as { act2: Act2 }).act2 = new Act2(['redDoor']);
   t.inside.round.temperature = 14.6;
   assert.equal(roomAt(hall), 'hall');
   for (let n = 0; n < 40; n++) { t.free(); t.tick(); }
@@ -129,6 +129,14 @@ test('the red door goes before the rat that runs through the hall (M-129), and n
   t.run({ way: 0 });
   t.session('alex').pose = hall; t.tick();
   assert.equal(t.room.snapshot().vermin, undefined);
+});
+
+test('the game starts the race by itself: from 11 °C on, for whoever is in the hall', () => {
+  const t = setup('race', ['alex', 'rada'], true), hall = { x: 5.8, z: 5, yaw: Math.PI };
+  (t.room as unknown as { act2: Act2 }).act2 = new Act2();
+  const after = (temperature: number) => { t.inside.round.temperature = temperature; for (let n = 0; n < 40; n++) { t.free(); t.tick(); } t.free(); t.session('alex').pose = { ...hall }; t.tick(); return t.view()?.id; };
+  assert.equal(after(10), undefined);
+  assert.equal(after(11.5), 'race');
 });
 
 /** The coffee table where it stands during the race. */

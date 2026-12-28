@@ -85,7 +85,8 @@ export class Act2 {
   private into = this.speed;
   private then = 0;
   /** On the smooth line of a course (Hermite: from the speed they come with, through every point): they look the way they run. */
-  private runs(who: 'you' | 'him', { through, over, ends = [0, 0] }: NonNullable<Way['course']>, was: Pose, t: number): Pose {
+  private runs(who: 'you' | 'him', { through, over, ends = [0, 0], gathers = 0 }: NonNullable<Way['course']>, was: Pose, since: number): Pose {
+    const t = since < gathers ? since * since / (2 * gathers) : since - gathers / 2;
     const from = this.from[who], into = this.into[who], at = [{ x: from.x, z: from.z }, ...through.map(([x, z]) => ({ x, z }))];
     const far = at.slice(1).map((p, i) => Math.max(.001, Math.hypot(p.x - at[i].x, p.z - at[i].z))), all = far.reduce((a, b) => a + b);
     const when = [0]; for (const d of far) when.push(when.at(-1)! + d / all * over);

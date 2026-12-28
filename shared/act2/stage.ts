@@ -15,7 +15,8 @@ export interface Way {
   faces?: true;
   /** Or a run: one smooth line through these, on from how they come into the part and never slower in a corner, over so many seconds
    *  (of the picture); at its end they go on that way (`ends`, metres a second), or stand. */
-  course?: { through: readonly (readonly [x: number, z: number])[]; over: number; ends?: readonly [x: number, z: number] };
+  /** `gathers`: from standing they come to their speed in so many seconds; half of them come on top of `over`. */
+  course?: { through: readonly (readonly [x: number, z: number])[]; over: number; ends?: readonly [x: number, z: number]; gathers?: number };
   /** What they turn to once they are there (`from`, seconds: not before). */
   look?: Point & { from?: number };
   /** Sebi: a mistake here he hears: he turns to this. */
@@ -62,11 +63,11 @@ export const SCENES: Record<Act2Chase, Scene> = {
     turned: { you: { look: GLASS }, him: { course: { through: [[8.9, 3.76], [9.5, 3.74]], over: .6, ends: [2.4, 0] } } },
     slips: { you: { look: GLASS }, him: { course: { through: [[8.9, 3.76], [9.55, 3.74]], over: .7, ends: [2.4, 0] } } },
     // They round the table's end; he after them, and sees that they are behind it.
-    round: { you: { course: { through: [[11.1, 2.3], [10.95, 1.8], [10.5, 1.7], [WARY.x, WARY.z]], over: .9, ends: [-.35, .7] } }, him: { course: { through: [[10.05, 3.78], [STEPS.x, STEPS.z]], over: .75, ends: [.25, -1.1] } } },
+    round: { you: { course: { through: [[11.1, 2.3], [10.95, 1.8], [10.5, 1.7], [WARY.x, WARY.z]], over: .9, ends: [-.35, .7], gathers: .4 } }, him: { course: { through: [[10.05, 3.78], [STEPS.x, STEPS.z]], over: .75, ends: [.25, -1.1] } } },
     across: { you: { legs: [[1.1, KICKS.x, KICKS.z]], look: ACROSS, faces: true }, him: { legs: [[.9, ACROSS.x, ACROSS.z]], look: KICKS, faces: true } },
     kick: { you: { look: ACROSS }, him: { look: KICKS } },
     kicked: { you: { look: ACROSS }, him: { look: KICKS } },
-    out: { you: { course: { through: [[9.25, 1.55], [8.72, 2.15], [8.3, 3.2], [7.98, 4.3], [7.88, 4.95], [7.45, 5.5]], over: 1.5, ends: [-3, 1] } }, him: LANDS },
+    out: { you: { course: { through: [[9.25, 1.55], [8.72, 2.15], [8.3, 3.2], [7.98, 4.3], [7.88, 4.95], [7.45, 5.5]], over: 1.5, ends: [-3, 1], gathers: .5 } }, him: LANDS },
     grabbed: { you: { look: ACROSS }, him: { look: KICKS } },
     taken: {},
   } },

@@ -8,3 +8,6 @@
 :is(.play:not(.in-moment), .monitor:not(.film)) > .chase > * { visibility: hidden }
 /* The struggle: his hand on their arm is what it is about, in the middle of the picture. */
 .chase[data-it=struggle].watch .g-press { left: 80%; bottom: 24cqh }
+/* M-131: the race's own film of the catch goes on under it. */
+.chase .g-press { transition: opacity .3s; }
+.chase.over .g-press { opacity: 0; }
