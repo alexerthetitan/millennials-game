@@ -18,6 +18,11 @@ let apart = false;
 /** M-114: the last one, for everything that is heard: the player's own sound switch. */
 let exit: GainNode | undefined;
 let muted = false;
+/** M-128: slow motion takes the high end off everything; between the master and the last switch, only while it does. */
+let dull: BiquadFilterNode | undefined;
+let speed = 1;
+/** What the house goes into: a player's own page has a limiter there (upClose). */
+let tail: AudioNode | undefined;
 /** The master's level. */
 export const MASTER = .9;
 
@@ -87,6 +92,22 @@ export function duck(level: number, seconds: number) {
     glide(house!.gain, level, seconds, ctx.currentTime);
   } catch { /* No audio on this page. */ }
 }
+/** M-128, every frame: how fast the picture runs (1: as always). The slower, the more it sounds as if from under water. */
+export function muffle(rate: number) {
+  if (rate === speed || !context) return;
+  if (speed === 1) {
+    dull ??= new BiquadFilterNode(context, { type: 'lowpass', Q: .5 });
+    dull.frequency.value = CLEAR;
+    house!.disconnect();
+    house!.connect(dull).connect(tail ?? exit!);
+  }
+  speed = rate;
+  // Down to MUFFLED at a quarter of the speed, by octaves.
+  dull!.frequency.setTargetAtTime(CLEAR * (MUFFLED / CLEAR) ** Math.min(1, (1 - rate) / .75), context.currentTime, .02);
+  if (rate === 1) { house!.disconnect(); dull!.disconnect(); house!.connect(tail ?? exit!); }
+}
+const CLEAR = 18000, MUFFLED = 420;
+
 /** M-045: the same silence, written on the audio clock ahead of time (hush(false) calls it off). */
 export function silence(from: number, to: number) {
   const { context: ctx } = audio(), gain = house!.gain, start = Math.max(from, ctx.currentTime);
@@ -535,8 +556,9 @@ export function upClose(air: (at: Spot) => Air) {
     const { context: ctx, out } = audio();
     // The curve's input ends at 1: halved before it, so that it holds up to +6 dB.
     const before = new GainNode(ctx, { gain: .5 }), curve = Float32Array.from({ length: 4097 }, (_, i) => ceiling((i / 2048 - 1) * 2));
-    house!.disconnect();
-    house!.connect(before).connect(new WaveShaperNode(ctx, { curve })).connect(exit!);
+    tail = before;
+    before.connect(new WaveShaperNode(ctx, { curve })).connect(exit!);
+    if (speed < 1) { dull!.disconnect(); dull!.connect(before); } else { house!.disconnect(); house!.connect(before); }
     // The browser fetches its ears with the first one.
     new PannerNode(ctx, { panningModel: 'HRTF' });
     for (const kind of ['hall', 'room', 'bathroom'] as const) {

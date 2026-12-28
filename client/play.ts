@@ -8,7 +8,7 @@ import { createHolds } from './hold.ts';
 import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
-import { hideSpots, personInView, targetInView } from '../shared/level/motion.ts';
+import { hideSpots, onCase, personInView, targetInView } from '../shared/level/motion.ts';
 import { placeShut } from '../shared/level/places.ts';
 import { AERIAL_ID, allTargets, atAerial, chainOn, ICONS, placeOf, type ItemKind } from '../shared/level/items.ts';
 import { maySit, PCS, SEAT, seatBefore, seatById, seatInView, takenSeats } from '../shared/level/seats.ts';
@@ -39,6 +39,7 @@ import { createShades } from './shades.ts';
 import { asSeen, barred as inTheirWay } from '../shared/granny/attack.ts';
 import { createThroat } from './throat.ts';
 import { roundNow, roundTimeout } from '../shared/pause.ts';
+import { drawSlow, onFilm } from '../shared/slowmo.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
 import { pageScreen } from './page.ts';
@@ -80,7 +81,7 @@ import type { ThreeRenderer } from '../shared/level/model.ts';
 import { hook } from '../shared/hooks.ts';
 import { cues, draftLevel } from '../shared/cues.ts';
 import { createSaxSound } from '../shared/saxsound.ts';
-import { audio, createChase, createDraft, foley, MIX, play as sound, preload, step, upClose } from '../shared/sound.ts';
+import { audio, createChase, createDraft, foley, MIX, muffle, play as sound, preload, step, upClose } from '../shared/sound.ts';
 import { air } from '../shared/level/air.ts';
 import { createHaunt } from './haunt.ts';
 import { createHouseSound } from './house.ts';
@@ -1402,7 +1403,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let turnedAt = 0;
   const loop = (now: number) => {
     guardBlur(now);
-    if (upright() || document.hidden) { eerie.rest(); return; }
+    if (upright() || document.hidden) { eerie.rest(); muffle(1); return; }
     stats?.frame(now);
     // M-062: nor do a laptop's first seconds, when every page of the room starts at once.
     if (flatShown && (!full || now - shownAt > LIGHTER.grace)) lighter.frame(now);
@@ -1415,6 +1416,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (gripping()) rooted = true;
     else if (!pressing || !strafe && !forward && !['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'].some((key) => keys.has(key))) rooted = false;
     if (gripping()) yaw -= Math.max(-1, Math.min(1, strafe + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'))) * .5 * span;
+    flow = flowing(flow, span * HZ, state.tick);
+    // M-128: slow motion: the picture has its own time, the rings and everything else the real one.
+    const reel = onFilm(state, flow);
+    muffle(reel.rate);
     const wish = intent(), night = roundNow();
     if (wish.x || wish.z || pressing) dark.move(night);
     // M-106: by the throat, thrown, or in the dark on the way out: where the server has them, as smooth as the others are.
@@ -1423,9 +1428,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
-    flow = flowing(flow, span * HZ, state.tick);
     // (Of the picture's own state, not the latest: the cut and the bodies come together.)
-    const shot = shotOf(state, world.reel ?? flow, false);
+    const shot = shotOf(reel.state, world.reel ?? reel.tick, false);
     world.clearStools(!!shot?.key.startsWith('hammer'));
     // (A ghost's own cameras are cuts too.)
     const lensNow = shot?.key ?? (ghost ? feeds[feed].id : '');
@@ -1489,7 +1493,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // It ended before the rat was gone (the line dropped, act 3 began): the head comes up again by itself.
     if (!atIt && bend.down > bend.up) { const up = Math.min(bend.down - bend.up, span * 2.5); pitch -= DRUM_LOOK.pitch * up; bend.up += up; }
     const stoop = bent ? bent.down * (1 - bent.up) : 0;
-    const own = { x: gaze.atX, y: EYE_HEIGHT + (SEAT.eyes - EYE_HEIGHT) * lowness(now), z: gaze.atZ, yaw, pitch };
+    const own = { x: gaze.atX, y: EYE_HEIGHT + (SEAT.eyes - EYE_HEIGHT) * lowness(now) + onCase(player, state.closed), z: gaze.atZ, yaw, pitch };
     // (Closer still while they search.)
     if (stoop) { const lean = leanAt(into); own.x += (BENT.x + lean - own.x) * stoop; own.y += (BENT.y - lean - own.y) * stoop; own.z += (BENT.z - own.z) * stoop; }
     // His check of this very place: the head follows his to the crack.
@@ -1522,7 +1526,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     valve();
     if (shot) { world.hide(undefined, 0, { spot: undefined, calm: true, shut: false }); aimFilm(camera, shot); }
     world.view(camera.position, ghost ? undefined : shot ? Math.atan2(shot.x - shot.tx, shot.z - shot.tz) : den.view.yaw, shot ? 0 : den.view.pitch);
-    world.update(state, shot ? undefined : me, throat.eye);
+    world.look(shot);
+    drawSlow(reel.lag, () => world.update(reel.state, shot ? undefined : me, throat.eye));
     if (latest.finale && carrying === 'thermostat' && !shot && !ghost && !held) world.inHand(camera, aiming);
     const facing = !shot && throat.look(camera, throat.eye && world.grannyHead(hisHead));
     if (facing) ({ yaw, pitch } = facing);
@@ -1563,6 +1568,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     socket.off('shade', shade);
     shades.clear();
     omens.dispose();
+    muffle(1);
     clearTimeout(waiting);
     clearTimeout(steady);
     clearTimeout(keyTimer);

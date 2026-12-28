@@ -13,7 +13,7 @@ import { Puppet } from './puppet.ts';
 import { dropScore, playScore } from './score.ts';
 import { pose, type Stage } from './shots.ts';
 import { runFilm, type Reel } from './film.ts';
-import { BEATS, CREDITS_AT, SCARE_AT, sceneSeconds, SHOTS, skipTo, spare, WAKE_AT, WOKEN_AT } from './timeline.ts';
+import { BEATS, CREDITS_AT, freshEnding, SCARE_AT, sceneSeconds, SHOTS, skipTo, spare, WAKE_AT, WOKEN_AT } from './timeline.ts';
 import { createTitles } from './titles.ts';
 import type { Playing } from './video.ts';
 
@@ -39,6 +39,8 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
   people.stage.add(sebi.root);
   scene.add(people.stage);
   const first = beginning(screen, people, who, lastDeath, fallen);
+  // The video has the whole of it.
+  if (!first && freshEnding()) throw new Error('win scene: no new beginning');
   const faces = sebi.meshes.filter((mesh) => mesh.morphTargetDictionary && isFace(mesh));
   const stage: Stage = {
     cast: who, camera, calm, spared, wake: people.wake, sebi, adita: people.adita, props: people.props,

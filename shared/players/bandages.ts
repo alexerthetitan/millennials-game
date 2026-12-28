@@ -283,15 +283,24 @@ function picture(kind: Injury) {
   const c = canvas.getContext('2d')!;
   if (eye) {
     c.translate(64, 64);
-    const shade = c.createRadialGradient(0, 0, 0, 0, 0, 63);
-    shade.addColorStop(0, '#241634e8');
-    shade.addColorStop(.4, '#41215bde');
-    shade.addColorStop(.67, '#70438fb5');
-    shade.addColorStop(1, '#93569600');
-    c.fillStyle = shade; c.fillRect(-64, -64, 128, 128);
+    // Blood under the skin: brown and dark red more than violet, blotched, deepest under the eye and by the nose, yellowish at its edge.
+    const spot = (x: number, y: number, r: number, colour: string, alpha: string) => {
+      const shade = c.createRadialGradient(x, y, 0, x, y, r);
+      shade.addColorStop(0, colour + alpha); shade.addColorStop(1, colour + '00');
+      c.fillStyle = shade; c.fillRect(-64, -64, 128, 128);
+    };
+    spot(0, 0, 66, '#8a6242', 'a0');
+    spot(4, 2, 52, '#6d3436', 'd0');
+    for (const [x, y, r, colour, alpha] of [[-16, 15, 30, '#3a1a22', 'e0'], [14, 19, 25, '#4a2230', 'c8'], [26, -10, 22, '#5c2a30', 'b0'], [-27, -8, 21, '#472033', 'b8'], [2, -18, 20, '#54283a', 'a0'],
+      [-4, 33, 15, '#5b2b2c', '90'], [36, 14, 13, '#4c2126', '80'], [-38, 20, 12, '#6b3a2c', '80']] as const) spot(x, y, r, colour, alpha);
+    // It runs out before the patch ends.
+    const edge = c.createRadialGradient(0, 0, 34, 0, 0, 62);
+    edge.addColorStop(0, '#000f'); edge.addColorStop(1, '#0000');
+    c.globalCompositeOperation = 'destination-in'; c.fillStyle = edge; c.fillRect(-64, -64, 128, 128);
+    c.globalCompositeOperation = 'source-over';
     c.lineCap = 'round';
     c.beginPath(); c.moveTo(-37, 0); c.quadraticCurveTo(0, 12, 37, 0);
-    c.strokeStyle = '#21152c'; c.lineWidth = 6; c.stroke();
+    c.strokeStyle = '#1f1215'; c.lineWidth = 6; c.stroke();
   } else if (!head) plasterPicture(c, w, h, kind);
   else {
     c.fillStyle = '#faf9f3'; c.fillRect(0, 0, w, h);

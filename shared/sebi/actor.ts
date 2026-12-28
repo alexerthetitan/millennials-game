@@ -67,9 +67,12 @@ export interface SebiActor {
   readonly loaded: Promise<void>;
   /** `near`: 0–1, his colour kept near the room's key light (1 away from it). */
   /** `slap`: M-061, over all of it (the world has moved and turned his group already). */
-  update(state: Snapshot, dark: boolean, now: number, near?: number, slap?: SlapPose, filmed?: boolean, dropped?: number): void;
+  update(state: Snapshot, dark: boolean, now: number, near?: number, slap?: SlapPose, filmed?: boolean, dropped?: number, dim?: number): void;
   /** M-140: as a mirror shows him, for one drawing (rig.ts). */
   mirrored(): (() => void) | undefined;
+  /** M-128: his hand round their forearm, after both are posed (rig.ts). */
+  clasp: SebiRig['clasp'];
+  shoulder: SebiRig['shoulder'];
   /** The page's voice started a line now: the mouth follows the sound exactly (otherwise it follows the snapshot). */
   heard(id: string, horror: boolean, seconds: number): void;
   /** Where his hands meet, world space (a carried thermostat sits there). */
@@ -120,7 +123,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
     get carrying() { return !!rig && carrying; },
     get has() { return rig && !carrying ? has : undefined; },
     loaded: loading,
-    update(state, dark, now, near = 1, slap, filmed, dropped) {
+    update(state, dark, now, near = 1, slap, filmed, dropped, dim) {
       const sebi = state.sebi;
       if (!rig || !sebi) { last = undefined; return; }
       // Speed and turning from his pose between frames (the snapshot's are 20 Hz, interpolated by the world), eased.
@@ -180,10 +183,12 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         speed: up ? 0 : speed, turn: up ? 0 : turn,
         mood: horror && (s === 'Hunt' || s === 'Stare' || s === 'Ceiling' || s === 'Watch' || s === 'LockUp' || up) ? 'stare'
           : s === 'Lecture' || s === 'Debate' || s === 'EjectPlayer' ? 'annoyed' : 'calm',
-        dark, near, carry: carry || !!has, ear: s === 'EjectPlayer' || s === 'LockUp' && leads, ceiling: up,
+        dark, near, dim, carry: carry || !!has, ear: s === 'EjectPlayer' || s === 'LockUp' && leads, ceiling: up,
         cower: s === 'Flee' || zapped, smash: armed, filmed, strip: filmed && !!state.sebi?.grab?.film, listen: s === 'Watch' && speed < .2, slap,
         possessed: horror, search: dark && LOOKING.has(s),
         target: player && target, jumped, limp: wholeBody(slap),
+        // (In a staged chase he stands at height 0, world.ts.)
+        closed: state.moment?.kind === 'chase' && act2(state.moment) ? [] : state.closed,
       }, now);
       // M-115a: his hammer.
       if (armed && !hammer) hammer = heldHammer(rig.root);
@@ -211,6 +216,8 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       if (slap?.whole) shadowUnder(shadow, hips ??= rig.root.getObjectByName('Hips'));
       else shadow.position.x = shadow.position.z = 0;
     },
+    clasp(arm, how) { rig?.clasp(arm, how); },
+    shoulder(into) { return rig?.shoulder(into); },
     heard(id, horror, seconds) {
       if (!rig) return;
       const at = roundNow();

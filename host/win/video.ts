@@ -1,7 +1,7 @@
 // M-037: the win cutscene, credits and (M-114) Adiță after them as a video, for a win the 3D scene cannot play. Fetched whole during the round
 // (a blob: it seeks at once and never buffers). M-076: the opening scene's video (host/opening/) is another one of these.
 import { isOnlyMusic, MIX } from '../../shared/sound.ts';
-import { skipTo } from './timeline.ts';
+import { skipFilmed } from './timeline.ts';
 
 export interface PlayOptions {
   /** M-114: it moves from `t` on: it began, or somebody skipped. */
@@ -104,5 +104,5 @@ export function createVideo(name: string, file: string, skipTo: (t: number) => n
   return { prefetch, ready: () => !!url, play, drop() { if (url) URL.revokeObjectURL(url); url = undefined; loading = undefined; wish++; } };
 }
 
-const win = createVideo('win', new URL('./win-cutscene.mp4', import.meta.url).href, (t) => skipTo(t, true));
+const win = createVideo('win', new URL('./win-cutscene.mp4', import.meta.url).href, skipFilmed);
 export const prefetchVideo = win.prefetch, videoReady = win.ready, playVideo = win.play;

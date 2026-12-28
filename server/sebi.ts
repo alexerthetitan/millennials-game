@@ -8,6 +8,7 @@ import { FINALE, SMITH } from '../shared/finale.ts';
 import { clearLine } from '../shared/level/plush.ts';
 import { Dread } from './dread.ts';
 import { Visits, type Why } from './visits.ts';
+import { ACT3 } from '../shared/act3/chases.ts';
 import { WAYS, type Way } from '../shared/haunt.ts';
 import { watched } from './horror.ts';
 import { fromHinge } from '../shared/level/swing.ts';
@@ -1075,6 +1076,13 @@ export class Sebi {
     return this.ejects && !this.busy && !this.reading && !this.guard && !this.sweep && !this.haunt && !this.pen && !this.slap && !this.grip && !this.held && !this.nabbed && !this.shaken && this.stunned <= 0
       && this.cycle === 'calm' && (this.state === 'Routine' || this.state === 'Investigate');
   }
+  /** Act 3's (M-145, M-164): in the flat on a visit for so long, at his search (`sweep`, not over) and after nobody. */
+  get prowls() {
+    return this.ejects && !!this.haunt && !this.haunt.sign && !this.gone && this.lastTick - this.haunt.at >= ACT3.inTicks && this.visit?.over !== true && !this.target && !this.aloft && !this.busy && !this.reading
+      && !this.guard && !this.pen && !this.slap && !this.grip && !this.held && !this.nabbed && !this.shaken && this.stunned <= 0 && (this.state === 'Hunt' || this.state === 'Check' && this.path.length > 0);
+  }
+  /** M-164: when he last came in after 16 °C (-Infinity: not yet). */
+  get cameIn() { return this.haunt?.at ?? -Infinity; }
   /** Over something in his way, on his back (`tick`: the round's clock, his own stands still meanwhile). */
   tumble(tick: number, yaw: number) { this.pose.yaw = yaw; this.slip = { tick, x: this.pose.x, z: this.pose.z, yaw, far: 0 }; }
   /** It is over and they got away: on with what he does, and he lets them be until then (the round's clock: his own stood still). */
