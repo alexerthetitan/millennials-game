@@ -15,6 +15,15 @@ export const SLAP_FILES: Record<Character, string> = {
   klax: new URL('./slap/klax.glb', import.meta.url).href,
 };
 
+/** M-165: chase 12's (tools/moves/ankle). */
+export const ANKLE_FILES: Partial<Record<Catcher, string>> = {
+  sebi: new URL('../act5/moves/sebi.glb', import.meta.url).href,
+  alex: new URL('../act5/moves/alex.glb', import.meta.url).href,
+  rada: new URL('../act5/moves/rada.glb', import.meta.url).href,
+  marica: new URL('../act5/moves/marica.glb', import.meta.url).href,
+  klax: new URL('../act5/moves/klax.glb', import.meta.url).href,
+};
+
 /** One clip as it is read: each bone's turn (and the hips' place) at a time. */
 export interface SlapTrack { bone: string; what: 'quaternion' | 'position'; at: (t: number) => ArrayLike<number> }
 export type SlapClip = readonly SlapTrack[];
@@ -101,6 +110,8 @@ export const createBookClips = (load = (who: Catcher) => fetchClips(BOOK_FILES[w
 export const createSlapClips = (load = (who: Character) => fetchClips(SLAP_FILES[who])) => createClips<Character>(load, 'no slap clips, nobody slaps with them');
 /** M-061. `failed`: one of them is not coming: this round's catches go without the slap. */
 export const createCatchClips = (failed: () => void, load = catches) => createClips<Catcher>(load, 'no catch clip, he catches without a slap', failed);
+
+export const createAnkleClips = (load = (who: Catcher) => ANKLE_FILES[who] ? fetchClips(ANKLE_FILES[who]) : Promise.resolve<SlapClips>(new Map())) => createClips<Catcher>(load, 'no clips for the ankle');
 
 function createClips<Who extends string>(load: (who: Who) => Promise<SlapClips>, without: string, failed?: () => void) {
   const have = new Map<Who, SlapClips>(), asked = new Set<Who>();

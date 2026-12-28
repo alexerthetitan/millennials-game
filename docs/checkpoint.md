@@ -979,3 +979,19 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - Frame time, emulated phone, a choice up: 3.70 ms with blur, 3.55 without, 3.55 with nothing. No real phone yet.
 - Bots, 6 rounds each with 1, 2, 4 players: none lost. (Nothing on the server changed.)
 - Not in main, not pushed.
+
+## M-165 (chase 12, held by the ankle): DONE, joined for local main (28 Dec); Xer's yes to film 35, his KICK sound is B
+- DONE: the scene of both bodies baked (`tools/moves/ankle`), the grip, chase data, cameras, bodies, server part; `npm run check` passes.
+- DONE: filmed saved and missed (logs/m165/ankle-*.mp4), looked at close, movement check clean but for the cut into the scene.
+- Round 1 of the checker: FAIL (logs/.wt/m-135/logs/check/m-165-1.md). Round 2 DONE, filmed (logs/m165/ankle-*-2.mp4) and at the checker:
+  - The scene stands outside the bathroom (ANKLE x 5.7, z 6.78), they run out of its door; nobody is in a wall. Cameras moved with it.
+  - The KICK's leg goes by its ring; the hit is seen (HITS in stage.ts), the miss lands short. On KEEP his hand draws the thermostat in.
+  - Checks without a browser: `zsh logs/m165/both.sh`; on a film: logs/m165/node/film-skin.ts.
+- Round 2 of the checker: FAIL, four short things. Round 3 DONE, filmed (logs/m165/ankle-*-3.mp4), at the checker. A cut now takes the players from the older snapshot too (shared/interpolation.ts), for every film.
+- Round 3: PASS as a sketch.
+- NEXT: wait for Xer's word on the sketch, then the final, by the vault's `Handoff/Task 165 - Handover for the final.md`. Not in main, not pushed.
+- Round 4 (27 Dec, after Xer's word that the arm looks broken): elbow down, arm nearly straight, the held leg at a slant; filmed (logs/m165/ankle-arm-4.mp4, out/f10), npm run check passes, at the checker. NEXT: join main b3bc3f67 or newer, then the other three players, thermostat at KEEP, sounds, what begins it in a game.
+- Round 5 (27 Dec, checker's m165-4): the cut on the kick after picture 253, the arm's roll at the release cured; main f5399ba7 joined; filmed (logs/m165/ankle-arm-5.mp4, r5-cut, out/f11), npm run check passes, at the checker. Next: thermostat at KEEP; no film of the four before Xer's yes to the arm.
+- The arm passed the checker (m-165-5); Xer has the clip (34 Glezna, bratul reparat.mp4), answer awaited. Since then: KEEP's grip, Rada, Marica, Klax baked, begun in the ending (`ankleBegins`), sounds, jolt, tests/m165-ankle.test.ts. NEXT: bodies in each other for the other three (logs/m165/skins.sh), the checker's three small ones (thumb nearer, trouser pinch, shoe over the wrist), a look at KEEP in the page, speed, Opus review; the film of the four only after Xer's yes.
+- 28 Dec 00:26, Xer: "ok, better": the arm stays. Opus review repaired (4880c36b), speed fine, all four filmed with sound after the grip fix (f835280f); at the checker (logs/m165/FOR-CHECKER.md, round 6). NEXT: checker and coordinator pass, then the film to Xer. Not in main, not pushed.
+- 28 Dec, final round 1 of the checker: two repairs (the grip through the hit, Rada and the brim) and Klax's shoe, done in c2712da9; main ac622f49 joined; cuts of the red door and the hammer and the start in the real ending filmed (logs/m165/out/i-cuts), at the checker, round 2: the drag's end failed (left arm folds, his free hand before his shorts). Done in ad84ce79: the drag is 31 ticks, his free arm out to the side; round 3 PASSED; Xer: film 35 ok, only the sound of the kick must be natural. Two recorded ones (tools/sound/ankle.py A|B), Xer chose B, it is in. NEXT: the merge turn (after the light, M-164 and M-145): join the newest main, check, merge. Before: the pass, then the film to Xer. Found on the way, also in main: the red door chase shows Alex upright for one picture after its cut in.

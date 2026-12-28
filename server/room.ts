@@ -16,6 +16,7 @@ import { ACT2, LIGHT_OFF, TURNED } from '../shared/act2/chases.ts';
 import { BALCONY } from '../shared/level/apartment.ts';
 import { act2, SCENES } from '../shared/act2/stage.ts';
 import { ACT3 } from '../shared/act3/chases.ts';
+import { act5, CLUTCH, inHall, PLACES } from '../shared/act5/stage.ts';
 import { Door } from './door.ts';
 import { within } from '../shared/level/clearance.ts';
 import { struggleAt, struggling } from '../shared/level/struggle.ts';
@@ -423,7 +424,9 @@ export class Room {
       this.adverts?.letGo(match[1].character);
       if (this.playing) this.rise(match[1]);
       // A carrier whose phone drops lets the thermostat fall where they stood: anyone can pick it up.
-      if (this.playing && match[1].carrying === 'thermostat') {
+      // (M-165: not in the middle of chase 12, which waits for them; its end sees to it.)
+      const held = this.moment?.kind === 'chase' && this.moment.id === 'ankle' && this.moment.who === match[1].character;
+      if (this.playing && match[1].carrying === 'thermostat' && !held) {
         this.lay(match[1].pose);
         match[1].carrying = undefined;
       }
@@ -1795,6 +1798,7 @@ export class Room {
     // While they choose the hammer hangs over it.
     f.next = this.red.thermostat !== 'table' ? undefined : this.moment && !this.moment.end ? now + HZ / 2 : this.sebi?.nextBlow;
     // With nobody to throw it to it does not burn.
+    if (this.ankleBegins(f, holder)) return;
     if (!this.moment && f.heat(holder?.character ?? undefined, this.hands().length > 1)) this.letFall(holder!, freeNear(holder!.pose, this.closed));
   }
 
@@ -1829,6 +1833,7 @@ export class Room {
     this.back = undefined;
     if (it.id === 'struggle') this.sebi?.struggled(!player || !it.dead);
     else if (act2(it)) this.act2Ends(it, player);
+    else if (act5(it)) this.ankleEnds(it, player);
     else if (player && it.dead) this.lose(player);
     // (A struggle has no entry of its own: whoever is in the red room keeps theirs.)
     if (it.id !== 'struggle') this.deaths.over();
@@ -1887,6 +1892,46 @@ export class Room {
     for (const thing of this.items.things) if (!thing.in && thing.x !== undefined && roomAt(thing as Point) === 'gaming') Object.assign(thing, besideCase(thing as Point, closed));
     for (const pile of this.clothes) if (roomAt(pile) === 'gaming') Object.assign(pile, besideCase(pile, closed));
     if (this.red.at && roomAt(this.red.at) === 'gaming') this.red.at = besideCase(this.red.at, closed);
+  }
+  // ── M-165: chase 12, held by the ankle (shared/act5) ───────────────────────────────────────────────────────
+  /** In the ending, from 22.5 °C on and on the way to its wall: whoever carries it through the hall, a minute after the last scare at the least. */
+  private ankleBegins(f: Finale, holder: Session | undefined) {
+    if (f.gripped || !holder?.socket || this.red.thermostat !== 'carried' || this.round.temperature < CLUTCH.from || !this.sebi?.afoot
+      || this.sebi.frozen() || !this.moments.free(this.round.elapsed) || !this.mayChase(holder) || roomAt(holder.pose) !== 'hall') return false;
+    if (!this.ankle(holder)) return false;
+    f.gripped = true;
+    return true;
+  }
+  /** They run out of the bathroom with him behind. False: something else has the screens. */
+  ankle(player: Session) {
+    if (!this.sebi || !this.chase('ankle', player)) return false;
+    // They come out through its door.
+    this.closed = this.closed.filter((id) => id !== 'bath');
+    player.pose = { ...player.pose, ...PLACES.you };
+    player.act = undefined;
+    this.sebi.stand({ ...PLACES.him }, player.pose);
+    return true;
+  }
+  /** Loose, he lies there and lets them go; missed, he has dragged them off. */
+  private ankleEnds(it: Chase, player: Session | undefined) {
+    const now = this.round.elapsed, f = this.finale, threw = it.view().chose === 0 && player?.carrying === 'thermostat';
+    // Thrown, it is on its way along the floor to whoever is nearest to the door; alone, it lies there.
+    if (f && player && threw) {
+      const from = inHall(CLUTCH.x, CLUTCH.slides), to = this.hands().filter((s) => s !== player).sort((a, b) => Math.hypot(a.pose.x - from.x, a.pose.z - from.z) - Math.hypot(b.pose.x - from.x, b.pose.z - from.z))[0];
+      player.carrying = undefined;
+      if (to) {
+        this.red.thermostat = 'air';
+        this.red.at = undefined;
+        f.air = { from, to: { x: to.pose.x, z: to.pose.z }, who: to.character!, tick: now, ticks: Math.max(FINALE.leastTicks, Math.ceil(Math.hypot(to.pose.x - from.x, to.pose.z - from.z) / FINALE.flight * HZ)) };
+      } else { this.red.thermostat = 'floor'; this.red.at = freeNear(from, this.closed); }
+    }
+    if (player && it.dead) this.lose(player);
+    else if (player) player.pose = { ...freeNear(inHall(CLUTCH.x, CLUTCH.runs), this.closed), yaw: Math.PI };
+    // Their phone never came back: it lies where they would be.
+    if (this.red.thermostat === 'carried' && !it.dead && !player?.socket) { this.lay(freeNear(inHall(CLUTCH.x, CLUTCH.runs), this.closed)); if (player) player.carrying = undefined; }
+    this.sebi?.leaveBe(it.who, now + ACT2.spareTicks);
+    // The heel has thrown him off: the ending's few seconds without him.
+    if (f && !it.dead) this.sebi?.robbed(now);
   }
   /** The radiator is whose way it was. */
   private act2Turns(part: string, who: Character) {

@@ -166,6 +166,8 @@ export interface SebiRig {
   /** `ear`: M-081, an ear in his right hand: from the left one, not in the air between them. */
   holdPoint(out: THREE.Vector3, ear?: boolean): THREE.Vector3 | undefined;
   headPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
+  /** M-128: his right hand round somebody's arm (M-165: ankle), once both bodies are drawn. */
+  clasp(arm: Arm, how: Clasping): void;
   update(dt: number, look: SebiLook, now: number): void;
   /** M-140: as a mirror shows him (Handwork `mirrored`), until what it returns is called; undefined: as he is. */
   mirrored(): (() => void) | undefined;

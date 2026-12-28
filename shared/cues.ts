@@ -8,6 +8,8 @@ import { FILM } from './possessed.ts';
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
 import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
+import { ankleSounds } from './act5/sounds.ts';
+import { ANKLE } from './act5/stage.ts';
 import { DOOR, DOOR_ID } from './door.ts';
 import { ANVIL, FINALE } from './finale.ts';
 import { hideout } from './level/hideouts.ts';
@@ -264,7 +266,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-128: how a press went; and torn loose.
   if (it?.kind === 'chase') {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
-    if (it.id !== 'bookcase') for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
+    if (it.id !== 'bookcase') for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined && !(it.id === 'ankle' && mark.hit)) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
     // (The miss that ends it is in the part before: it is over in the same tick.)
     if (it.part === 'taken' && prior && prior.part !== it.part) add('dropThud', 1, spot);
@@ -287,6 +289,11 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
       if (/^(hang|slip)$/.test(it.part) && every(HZ)) add('heartbeat', .8);
     }
     if (it.id === 'bookcase') chaseSounds(it, now.tick, prior, before.tick, (name, volume, at) => add(name, volume, from(at)));
+    // M-165: held by the ankle; and their heart while the kick is to come.
+    if (it.id === 'ankle') {
+      for (const [, name, volume] of ankleSounds(before, now)) add(name, volume, from(ANKLE));
+      if (it.part === 'kick' && !it.waits && every(HZ * .8, now.tick - it.at)) add('heartbeat', personal ? .8 : .45);
+    }
     // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
     if (it.id === 'redDoor') {
       const begins = prior?.part !== it.part;

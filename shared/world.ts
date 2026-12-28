@@ -37,7 +37,7 @@ import { createTvs } from './tvs.ts';
 import { createPc } from './pc.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
-import { createBookClips, createCatchClips, createSlapClips } from './players/slaps.ts';
+import { createAnkleClips, createBookClips, createCatchClips, createSlapClips } from './players/slaps.ts';
 import { createAside, freeOf, createCatching, over } from './players/catching.ts';
 import { createEarHold } from './players/earhold.ts';
 import { after, createEarWalk } from './players/earwalk.ts';
@@ -49,6 +49,9 @@ import { CHAIR_FELL, CHAIR_LIES, chairSettles, createWrestling } from './players
 import { createRugLight } from './act2/rug.ts';
 import { createStruggling } from './players/struggling.ts';
 import { createDoorBodies } from './act2/bodies.ts';
+import { ankleGrip, createAnkleBodies, inHand } from './act5/ankle.ts';
+import { act5 } from './act5/stage.ts';
+import { createGather } from './characters/gather.ts';
 import { createRaceBodies } from './act2/racing.ts';
 import { createBalconyBodies } from './balcony/bodies.ts';
 import { createOutside } from './balcony/outside.ts';
@@ -206,6 +209,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const bookClips = createBookClips(), bookcase = createBookcase((who, name) => (name.startsWith('Book') ? bookClips : catchClips).clip(who, name));
   let lining: number | undefined;
   let wreck: ReturnType<typeof createWreck> | undefined, leafAt: number | undefined;
+  const ankleClips = createAnkleClips(), ankleBodies = createAnkleBodies(ankleClips.clip);
+  /** M-165: whose trouser leg is taken together in his fist, and what does it. */
+  let grasped = false, gathered: { who: Character; rig: object; set: (much: number) => void } | undefined;
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
   const hammering = createHammering(), saxing = createSaxing(), handlamps = createHandlamps(CHARACTERS);
   let enlist: ((who: Character) => void) | undefined;
@@ -743,7 +749,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-072: by the ear, and whatever led to it over that until it has faded.
     filmed = security && !!shotOf(state, state.tick, true);
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
-    const wrestle = wrestling(state, roundNow(), drawnAt), struggle = struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt) ?? bookcase(state, roundNow(), drawnAt) ?? balconyBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
+    if (state.phase === 'playing' && state.act === 3) for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) ankleClips.want(who);
+    const ankle = ankleBodies(state, roundNow(), drawnAt);
+    const wrestle = wrestling(state, roundNow(), drawnAt), struggle = ankle ?? struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt) ?? bookcase(state, roundNow(), drawnAt) ?? balconyBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
     // M-140: past an open leaf he keeps to one side.
     const off = sebi && !sebi.ceiling && !onStairs(sebi) ? aside(sebi, state.closed, roundNow()) : undefined, share = off ? freeOf(had) : 0;
     const grips = me && !security && !spectator ? earHold.update(state, roundNow(), me, eyePose, attack, led, off && { x: off.x * share, z: off.z * share }, () => lobe) : undefined;
@@ -800,7 +808,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const drawn = !!sebi && npc.group.visible && sebiModel?.ready;
     reactions.update(state, roundNow(), drawn ? { head: sebiModel!.headPoint(brow), hands: sebiModel!.holdPoint(handsAt), has: sebiModel!.has, yaw: sebi.yaw } : undefined);
     locations.clear();
-    const duo = state.moment?.kind === 'chase' && act2(state.moment) ? state.moment : undefined;
+    const duo = state.moment?.kind === 'chase' && (act2(state.moment) || act5(state.moment)) ? state.moment : undefined;
     const bodies = new Map<Character, { x: number; z: number; yaw: number }>();
     const own = me && state.players.find((p) => p.character === me);
     self = me && own && eyeRoom && mirrors.some((mirror) => mirror.room === eyeRoom) && !own.hidden && !own.ghost
@@ -851,7 +859,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       bodies.set(id, spot);
     }
     // M-128: his hand round their arm, once both bodies stand.
-    if (smack?.clasp && smack.victim && sebi && npc.group.visible && characters.get(smack.victim)!.group.visible) {
+    if (!ankle && smack?.clasp && smack.victim && sebi && npc.group.visible && characters.get(smack.victim)!.group.visible) {
       const theirs = models.get(smack.victim)?.rig;
       if (theirs) sebiModel?.clasp({ bones: theirs.bones, meshes: theirs.meshes, side: 'Left' }, smack.clasp);
     }
@@ -869,6 +877,22 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         hips.position.copy(hips.parent.worldToLocal(drift.setFromMatrixPosition(hips.matrixWorld).add(on)));
       }
     }
+    // M-165: held by the ankle: the cloth goes together, then his fingers close on it; and where the thermostat is.
+    if (ankle?.victim) {
+      const theirs = models.get(ankle.victim)?.rig;
+      if (theirs && gathered?.rig !== theirs) { gathered?.set(0); gathered = { who: ankle.victim, rig: theirs, set: createGather(theirs.bones, theirs.meshes, 'Right').set }; }
+      // (His hand measures the leg once, as it first comes near: then the cloth has to be together already, or the fingers close on the wide tube.)
+      const grasps = !!ankle.clasp && !!theirs && npc.group.visible;
+      gathered?.set(grasps && !grasped ? 1 : ankle.gathers);
+      if (theirs && grasps) sebiModel?.clasp({ bones: theirs.bones, meshes: theirs.meshes, side: 'Right', limb: ['LowerLeg', 'Foot'] }, { ...ankle.clasp!, ...ankleGrip(theirs.bones, theirs.meshes) });
+      if (grasps && !grasped) gathered?.set(ankle.gathers);
+      grasped = grasps;
+      if (red && theirs) {
+        const { hand, x, y, z, turn } = ankle.stat;
+        red.thermostat.position.set(x, y, z); red.thermostat.rotation.set(-Math.PI / 2, 0, turn);
+        if (hand > 0) inHand(red.thermostat, theirs.bones, hand);
+      }
+    } else if (gathered) { gathered.set(0); gathered = undefined; grasped = false; }
     const smith = hammerOf(state.red);
     hammering.carry(smith, smith && smith !== me ? models.get(smith)?.rig : undefined);
     // M-106: her hand on somebody's throat, once both bodies stand.
@@ -885,7 +909,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const room = roomAt(at), dark = state.dark.includes(room);
       const door = holding?.place(player.character), wood = door && atDoor(door.x, 0);
       if (door) holding!.gaze(player.character);
-      actor.update(player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
+      // M-165: the scene says where the thermostat is; arms that carry would keep the filmed pose off them.
+      actor.update(ankle?.victim === player.character ? { ...player, carrying: undefined } : player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? door ? LIFT.film : shot ? LIFT.scene : LIFT.ghost : 0,
         ...(shot ? { fill: LIFT.fill, lens: shot } : {}), grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
         slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : itch?.who === player.character ? itch.pose : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);

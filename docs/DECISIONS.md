@@ -1803,6 +1803,18 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Final: it begins on Sebi's second visit after 16 °C (`ACT3`, shared/balcony/chase.ts), for somebody in his room, the red door shut. The lines in server/act2.ts, sebi.ts (`prowls`) and room.ts follow card/m-145's, so that a join is easy.
 - Final: `TALL` (shared/balcony/bodies.ts) fits the numbers measured on Alex to the other three.
 
+## M-165, held by the ankle: a sketch (2026-12-27)
+- The simplest reading: one choice (THROW or KEEP the thermostat), one press (KICK). A missed kick kills at once; the choice itself never does, and no answer keeps the thermostat.
+- He holds the right ankle from the inner side, fingers over the outer edge, elbow DOWN and the arm nearly straight (Xer, 27 Dec: with the elbow up it looked broken). For that the held leg lies at a slant and his shoulder further to the side. The trouser leg is gathered in his fist, for as long as he holds it.
+- It lies in the hall outside the bathroom, its widest stretch.
+- **When (from the plan, row 12):** in the ending, once, from 22.5 °C on, when whoever carries the thermostat is in the hall, Sebi is on his feet and it is a minute since the last scare or chase. Come back from a death there, it can happen again. Whoever else is in the hall is left out of the picture, as in act 2's chases; nothing waits for them.
+- **THROW:** it slides away, and afterwards it is on its way to whoever is nearest to the door, as an ordinary throw; alone, it lies down the hall. **KEEP** (also no answer): the hand goes round it, palm on top, fingers over the far edge, draws it in and gets up with it; that needs clips of its own for the kick and after (`...Kept`), theirs only.
+- **A missed KICK is a lasting death** at the first miss; with M-123's mercy (one miss more is forgiven after a return) it is not the first any more. The thermostat is never lost with them.
+- The bathroom door opens for them. A phone that drops out keeps the thermostat until the chase is over (it waits 10 s for them); gone for good, the easier way is taken as in every chase, which is THROW here, so a friend gets it.
+- Loose, they are down the hall and he is on the floor for the ending's four seconds.
+- The sounds (shared/act5/sounds.ts) go by the picture's time, slow motion and all; two new ones, both low and synthesised. The picture jolts at the heel and as they hit the floor.
+
+
 ## M-174 (2026-12-27) · Alex at the washer, isolated face trial
 
 - Proposed cut at 9.00 s, just after the existing half-second leap. Hold until 11.40 s (72 frames at 30 Hz). This would take nearly all of the current hall shot. Preserve the existing game edit pending review.
