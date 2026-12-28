@@ -10,6 +10,8 @@ import { carriedOn, LIFTED, type CarryStand } from '../players/carrying.ts';
 export const BED = { front: { x: 2.917, z: 11.197 }, dive: { x: 2.91, z: 9.63, yaw: Math.PI }, stand: { x: 2.91, z: 9.93 }, eye: [2.917, .13, 11.117] as const };
 /** Where he has them by the arm once they are out from under it: the shot of the short struggle (players/struggling.ts). */
 export const GRIP: Stand = { x: 3.5, z: 10.35, yaw: -Math.PI / 2, room: 'gaming', side: 1, far: 1.5 };
+/** Seconds into the catch in the room until it is seen from in front: whole ticks. */
+export const FRONT = .3;
 /** And where he takes them onto his shoulder (players/carrying.ts), once he has them: across the room toward its door, and down the middle of
  *  the hall, where nobody comes near a wall. */
 export const TAKEN: Record<'lifted' | 'borne', CarryStand> = { lifted: { x: 2.95, z: 10.15, yaw: -Math.PI / 2 }, borne: { x: 6.2, z: 8.6, yaw: 0 } };
@@ -80,7 +82,8 @@ export const BOOKCASE_EYES: Record<string, (who: Character) => Eye> = {
   gone: () => ({ ...CORRIDOR, to: [7.4, 1.15, 5.9], fov: 58, end: { after: .2, over: .8, to: [6.1, 1.35, 7], fov: 50 } }),
   // From the side of the shoulder they come to lie on; it goes with him as he walks off.
   // Then from in front, as he comes up: his face, and his hand on their legs (from the side it lay hidden behind them).
-  lifted: () => ({ feed: 'gaming', at: [3.3, 1.3, 11.92], to: [3.2, 1.05, 10.1], fov: 62, then: { after: 1.5 - LATE / HZ, eye: { feed: 'gaming', at: [4.7, 1.35, 9.5], to: [3.3, 1.15, 10.15], fov: 66, end: { over: 1.8, at: [5.15, 1.5, 9.6], to: [3.95, 1.35, 10.05] } } } }),
+  // Marica's jacket is all but black outside and light inside, and the lining comes through its back in stripes: it is drawn dark there.
+  lifted: (who) => ({ feed: 'gaming', at: [3.3, 1.3, 11.92], to: [3.2, 1.05, 10.1], fov: 62, then: { after: FRONT, eye: { feed: 'gaming', at: [4.7, 1.35, 9.5], to: [3.3, 1.15, 10.15], fov: 66, ...(who === 'marica' ? { lining: .12 } : {}), end: { after: .45, over: 1.8, at: [5.15, 1.5, 9.6], to: [3.95, 1.35, 10.05] } } } }),
   // Behind him: their face before he bends down, and again as they hang there.
   borne: () => ({ feed: 'hall', at: [5.55, 1.4, 10.12], to: [6.1, 1.1, 8.2], fov: 62, end: { after: 1.3, over: 2.3, to: [6.05, 1.1, 7.6], fov: 50 } }),
 };

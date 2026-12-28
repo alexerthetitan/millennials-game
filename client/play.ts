@@ -1526,6 +1526,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     valve();
     if (shot) { world.hide(undefined, 0, { spot: undefined, calm: true, shut: false }); aimFilm(camera, shot); }
     world.view(camera.position, ghost ? undefined : shot ? Math.atan2(shot.x - shot.tx, shot.z - shot.tz) : den.view.yaw, shot ? 0 : den.view.pitch);
+    world.look(shot);
     drawSlow(reel.lag, () => world.update(reel.state, shot ? undefined : me, throat.eye));
     if (latest.finale && carrying === 'thermostat' && !shot && !ghost && !held) world.inHand(camera, aiming);
     const facing = !shot && throat.look(camera, throat.eye && world.grannyHead(hisHead));

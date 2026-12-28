@@ -200,6 +200,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // M-145: the bookcase's, and what it does to the room.
   const nape = new THREE.Vector3(), drift = new THREE.Vector3();
   const bookClips = createBookClips(), bookcase = createBookcase((who, name) => (name.startsWith('Book') ? bookClips : catchClips).clip(who, name));
+  let lining: number | undefined;
   let wreck: ReturnType<typeof createWreck> | undefined, leafAt: number | undefined;
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
   const hammering = createHammering(), saxing = createSaxing(), handlamps = createHandlamps(CHARACTERS);
@@ -837,6 +838,11 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const theirs = models.get(smack.victim)?.rig;
       if (theirs) sebiModel?.clasp({ bones: theirs.bones, meshes: theirs.meshes, side: 'Left' }, smack.clasp);
     }
+    // M-145: her jacket, in the one shot that looks up into it (painted anew in every picture: rig.ts paint).
+    if (lining !== undefined) for (const { name, material } of models.get('marica')?.rig?.meshes ?? []) if (name === 'Marica_Jacket') {
+      const { color, emissive } = material as THREE.MeshStandardMaterial;
+      color.multiplyScalar(lining); emissive.multiplyScalar(lining);
+    }
     // M-145: they hang on his shoulder: where it is now, with whatever plays on him.
     if (smack?.rides && smack.victim && npc.group.visible && characters.get(smack.victim)!.group.visible) {
       const hips = models.get(smack.victim)?.rig?.bones.Hips, { at: [x, y, z], weight } = smack.rides, on = sebiModel?.shoulder(nape);
@@ -1432,6 +1438,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     /** M-058: fetch the slaps' clips now (behind the round); may this one slap that one on this screen? */
     /** M-115b: where the scene at the door is, between two ticks: its camera goes by it. */
     get reel() { return holding?.tick; },
+    /** M-145: what the shot of this picture asks for (moment.ts). */
+    look(shot?: { lining?: number }) { lining = shot?.lining; },
     useSlaps() { slaps = SLAP.on; }, slapReady: slapClips.ready,
     /** M-061: and those of Sebi's; `failed`: they are not coming. */
     useCatches(failed: () => void) { if (CATCH_SLAP.on) noCatch = failed; },

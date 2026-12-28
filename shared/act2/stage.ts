@@ -150,6 +150,7 @@ export function clothAt(it: ChaseView, t = 0): { x: number; z: number; turn: num
 type Spot = readonly [x: number, y: number, z: number];
 export interface Eye { feed: RoomId; at: Spot; to: Spot; fov: number; /** The same shot in several parts, though it stands elsewhere; the seconds of it that were in the parts before. */ key?: string; gone?: number;
   /** M-145: a jolt, at so many seconds, by so many metres (none in a calm room); and a cut to another camera in the middle of the part. */ jolt?: { at: number; by: number }; then?: { after: number; eye: Eye };
+  /** The same as Shot's (moment.ts). */ lining?: number;
   end?: { after?: number; over: number; at?: Spot; to?: Spot; fov?: number }; /** After that: he has hold of them, and pulls. */ pulled?: { after: number; over: number; by: Spot } }
 const under = () => { const nook = nookOf('sebiBed')!, at = fromNook(nook, 0, nook.out + .25); return { at: [at.x, .13, at.z] as const, to: [at.x, .16, at.z + 1.5] as const }; };
 const ALONG = (): Eye => ({ feed: 'sebi', at: [1.45, 1.54, 3.7], to: [1.52, 1.45, 2.65], fov: 54 });
@@ -211,5 +212,5 @@ export function act2Eye(it: ChaseView & { id: StagedChase }, tick = it.at, you?:
   const [x, y, z] = eye.at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = eye.to.map((v, i) => mix(v, end?.to?.[i]));
   const { pulled, jolt } = eye, p = pulled ? Math.max(0, Math.min(1, (t - pulled.after) / pulled.over)) ** 2 : 0, [px, by, pz] = pulled?.by ?? [0, 0, 0];
   const s = jolt && !calm ? t - jolt.at : -1, py = by * p + (s > 0 ? jolt!.by * Math.exp(-s * 5) * Math.sin(s * 46) : 0);
-  return { feed: eye.feed, key: [it.id, eye.key ?? eye.at].join(), x: x + px * p, y: y + py, z: z + pz * p, tx: tx + px * p, ty: ty + py, tz: tz + pz * p, fov: mix(eye.fov, end?.fov) };
+  return { feed: eye.feed, key: [it.id, eye.key ?? eye.at].join(), x: x + px * p, y: y + py, z: z + pz * p, tx: tx + px * p, ty: ty + py, tz: tz + pz * p, fov: mix(eye.fov, end?.fov), ...(eye.lining === undefined ? {} : { lining: eye.lining }) };
 }

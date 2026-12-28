@@ -16,7 +16,7 @@ import { timeline } from '../shared/interpolation.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import type { SlapClip } from '../shared/players/slaps.ts';
 import { act2Eye, SCENES } from '../shared/act2/stage.ts';
-import { GRIP, TAKEN } from '../shared/act3/stage.ts';
+import { GRIP, FRONT, TAKEN } from '../shared/act3/stage.ts';
 import { AT } from '../shared/players/struggling.ts';
 import { carriedOn, createCarrying, LIFTED } from '../shared/players/carrying.ts';
 import { HZ, type Character, REDROOM } from '../shared/constants.ts';
@@ -426,6 +426,12 @@ test('his catch is the shared carry, on its own places, and nobody of the two is
     assert.deepEqual(got, carry.at('alex', t + LATE / HZ, TAKEN[part], sebi, alex as unknown as typeof sebi));
     assert.equal(got?.clasp, undefined);
   }
+});
+
+test('the jacket is darker only from in front, in the room, and only Marica\'s', () => {
+  const lining = (who: 'marica' | 'rada', part: string, t: number) => act2Eye({ kind: 'chase', id: 'bookcase', who, since: 0, part, at: 0, closer: 0 }, t * HZ).lining;
+  assert.deepEqual([FRONT - 1 / HZ, FRONT, 2].map((t) => lining('marica', 'lifted', t) !== undefined), [false, true, true]);
+  assert.ok(lining('marica', 'borne', 1) === undefined && lining('rada', 'lifted', 1) === undefined);
 });
 
 test('on the fallen case his feet stand on it, not on the floor under it', () => {

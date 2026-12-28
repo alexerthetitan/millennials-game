@@ -59,9 +59,9 @@ export interface MomentView {
 export const chaseOf = (it?: MomentView | ChaseView) => it?.kind === 'chase' ? it : it?.chase;
 
 /** A film camera: its room's feed shows it. `key`: another one is a cut. `light`: of the TV's film lamp, for this picture. */
-export interface Shot { feed: RoomId; key: string; x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number; light?: number }
+export interface Shot { feed: RoomId; key: string; x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number; light?: number; /** M-145: how light Marica's jacket is drawn, where one looks up into it. */ lining?: number }
 /** Where a film camera stands and looks. */
-export type Frame = Omit<Shot, 'feed' | 'key' | 'light'>;
+export type Frame = Omit<Shot, 'feed' | 'key' | 'light' | 'lining'>;
 
 /** His blows: low over the table, from the bench: the thermostat, his face and the hammer over it. */
 const blows = (): Shot => ({ feed: 'kitchen', key: 'hammer', x: ANVIL.x + .5, y: 1.12, z: ANVIL.z - .85, tx: ANVIL.x - .14, ty: 1.13, tz: ANVIL.z + .55, fov: 62 });
