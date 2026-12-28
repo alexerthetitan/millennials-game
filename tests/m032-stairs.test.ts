@@ -1,6 +1,7 @@
 // M-032 "Scara blocului", with M-051's order: Sebi takes the thermostat at the red door, the group goes up three themed floors
 // together (each has a hiding place to search), floor 23 has seven wrong things, Sebi follows a floor behind, and the
 // thermostat only hangs in the real home. Then the door shuts and the round goes on as before.
+import { RHYTHM } from '../shared/rhythm.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
@@ -27,6 +28,8 @@ type Inside = { sessions: Map<string, Session>; round: ThermalRound; closed: str
 /** A round in act 3 with `alex` coming out of the red room, the thermostat in hand; Sebi parked, not hunting. */
 function setup(characters = ['alex', 'rada']) {
   const room = new Room('STAI');
+  // M-168: he is not at the banister on the way down (tests/m168-rail.test.ts).
+  room.story = RHYTHM.plays.filter((id) => id !== 'rail');
   characters.forEach((c, i) => { room.join('p' + i, 'STAI'); room.pick('p' + i, c); });
   assert.equal(room.start().ok, true);
   const inside = room as unknown as Inside;

@@ -42,6 +42,7 @@ import { asSeen, barred as inTheirWay } from '../shared/granny/attack.ts';
 import { createThroat } from './throat.ts';
 import { roundNow, roundTimeout } from '../shared/pause.ts';
 import { stairsBlack } from '../shared/act4/stage.ts';
+import { railBlack } from '../shared/rail/stage.ts';
 import { drawSlow, onFilm } from '../shared/slowmo.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
@@ -1429,7 +1430,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (wish.x || wish.z || pressing) dark.move(night);
     // M-106: by the throat, thrown, or in the dark on the way out: where the server has them, as smooth as the others are.
     const gripped = ghost ? undefined : throat.frame(state, me, night);
-    const see = throat.over(dark.look(night)), black = dark.black(night) || see.veil >= 1 || stairsBlack(chaseOf(state.moment), state.tick) || fridgeBlack(chaseOf(state.moment), state.tick) || state.red?.caught?.who === me && blackOut(state.red, state.tick);
+    const see = throat.over(dark.look(night)), black = dark.black(night) || see.veil >= 1 || stairsBlack(chaseOf(state.moment), state.tick) || railBlack(chaseOf(state.moment), state.tick) || fridgeBlack(chaseOf(state.moment), state.tick) || state.red?.caught?.who === me && blackOut(state.red, state.tick);
     if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);

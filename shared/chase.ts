@@ -47,6 +47,8 @@ export const FILMED = { tv: 1, player: .55, out: AFTER_FILM, caught: .3, still: 
 export const STILL: Partial<Record<ChaseId, readonly string[]>> = {
   redDoor: ['under', 'underHush', 'underStare', 'underLeaves', 'behind', 'behindHush', 'behindStare', 'behindLeaves'],
   hammer: ['fall', 'glare', 'hand'],
+  // Nothing says that he is there.
+  rail: ['run'],
   // Behind the boxes, under the sill.
   balcony: ['low', 'lowLeaves', 'hang'],
   // Nothing is heard before he is at the door.

@@ -10,6 +10,8 @@ type V3 = readonly [number, number, number];
 export interface Arm { bones: Bones; meshes: readonly THREE.Object3D[]; side: Side; limb?: readonly [string, string] }
 const FOREARM = ['LowerArm', 'Hand'] as const;
 export interface Clasping {
+  /** M-168: which of his hands, else the right one. */
+  hand?: Side;
   /** 0 to 1: how far the hand has gone to the arm; the fingers close over the last part. */
   closed: number;
   /** The way the palm faces, else as the clip has it. */

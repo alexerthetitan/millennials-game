@@ -1,3 +1,10 @@
+# Run (2026-12-28): M-168b the banister · DONE, in local main (28 Dec); Xer's yes
+
+- Fourth pass (28 Dec): only the way down. Xer refused the third pass's descent; it is now one uncut take (114_09, 13.5 to 16.1), one foot to a step, 2.75 steps/s, also after the jump and after the second chance. Xer: "ok".
+- DONE: joined with main 1f97ea0c, shared/rail, all four players, TV, phone, sounds, music, the start on the way down from floor 23 (server/room.ts, railBegins). Whoever dies of it has the injury `rail: 'leg'` (M-159). Sebi's left elbow hangs low (Xer's note).
+Branch card/m-168. Begun by GPT Astra, finished by Claude. Choices: docs/DECISIONS.md, M-168.
+- DONE: new filmed motion for both bodies (tools/moves/rail), his left hand on the ankle, three film rounds (the last: 4d788439, logs/m168/out/astra3). No checker on the third, Xer asked for fewer checks. Open: Xer's word.
+
 # M-160 · The red door breaks, in the game
 DONE, in local main (28 Dec). Branch card/m-160: scene, door, sounds, quiet, still body, tests (docs/cards/M-160-red-door.md). Seen in the game on the TV with each of the four carrying it. Not heard by anybody yet; not seen on a phone's page.
 
@@ -36,7 +43,7 @@ Branch card/m-159 (logs/.wt/m-159), main c87c157a joined. Not pushed. Choices: d
 # Run (2026-12-28): M-180 the rhythm of the chases · DONE, in local main (28 Dec)
 Branch card/m-180 (logs/.wt/m-180). What sets off what, the pace numbers and how later cards add theirs: docs/cards/M-180-rhythm.md.
 - DONE: all eight chases that are in main have their step; `npm run check` green; 18 bot rounds (logs/m180/final-*.txt): every chase in every round.
-- NEXT: merge (coordinator). Then bill, bath, slipper, banister join `RHYTHM.plays` with their cards.
+- The banister (M-168) is in the table too, as `rail`. NEXT: bill, bath, slipper join `RHYTHM.plays` with their cards.
 
 # Run (2026-12-26): M-145 the bookcase's chase (number 6) · DONE, in local main with BED's struggle (28 Dec); Xer's yes to film 45
 Branch card/m-145 (logs/.wt/m-145), local main 97aaf94f joined (28 Dec). Not pushed. Choices: docs/DECISIONS.md, M-145.
@@ -1055,6 +1062,25 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - Not in main, not pushed.
 - 27 Dec, struggle on his shoulder: SKETCH in the game with Alex, check green at 14327ed8; the checker FAILED round 1 (wall, kick, way down, afterwards). Goes on in a fresh thread: vault, Codex/Notes, "M-128 - Handover, the struggle on his shoulder". mercy stays on; not in main, main not joined.
 
+## M-168 (chase 10, the hand through the banister): a sketch on card/m-168 (2026-12-27)
+- DONE: the filmed scene for both bodies on the real steps, baked; the game's code (shared/act4, `Room.rail`), tests, `npm run check` green (2ed95619). Contacts measured without a browser.
+- DONE: filmed twice; Sebi shown, light kept on, the hand closes (the leg is measured with the cloth already tight). After the second film: his arm no longer flips in the haul, fall camera, no PARTER sign, seen right in f3.
+- DONE: whole-body check in the real room against walls, steps, bars and each other (logs/m168/node/whole.sh); fighting while a press waits; sounds; the hand closed through the haul (2419e34a).
+- DONE: film f4 with sound, looked at; handed to the checker (`logs/m168/FOR-CHECKER.md`, weak points listed there).
+- DONE: the haul on the steps, black at the end, the head in the first shot (899fb73e), film f5 looked at.
+- DONE: the checker's round 1 (FAIL, six points) repaired (b76a33e1, 8adcf4a5), film f7 looked at.
+- DONE: round 2 (FAIL, only Alex's left wrist, on the rail and in the haul) repaired (1569ff99), film f8 looked at.
+- DONE: round 3 PASS; the sketch film (saved, then missed) is with Xer. Local main f5399ba7 joined, `npm run check` green.
+- Xer refused the sketch (2026-12-28): the run is too fast, being pulled through the banister makes no sense.
+- DONE: the new sketch after Xer's own idea (Sebi trips them; kick and over the railing, or a fall): scene baked, chase data, cameras, sounds, KICK, tests; `npm run check` green. Whole scene measured for all three ways (logs/m168/node/whole.sh).
+- DONE: filmed three ways (logs/m168/out/new3), looked at; cameras moved so the bars cut no head; both kicks now reach his face (82faa00c). Handed to the checker: `logs/m168/FOR-CHECKER.md`.
+- DONE: the checker's round 1 on it (FAIL, seven points) worked on: new vault, he falls further off, closer shot on the ground kick, run 3.5 a second, no drag at the end (a969c8b9, ce0084a8). Filmed (logs/m168/out/new5), looked at, `npm run check` green. Handed over for round 2: `logs/m168/FOR-CHECKER.md`.
+- DONE: the checker's round 2 (FAIL, two points: the landing hidden behind his knee; the getting up skipped) worked on: the landing seen from below, a new part `up` (bbe91618), a planted foot no longer slides in the run (27c40d06). `npm run check` green. Films and the joined one for Xer in logs/m168/out/new7. Handed over for round 3: `logs/m168/FOR-CHECKER.md`.
+- DONE: the checker's round 3 (FAIL, two points: the fall, the thermostat jumping into the hand) worked on (1cb09170). `npm run check` green. Films in logs/m168/out/new8.
+- DONE: round 4 PASS as a sketch; the film of it (38, logs/m168/out/new8) is with Xer. After it three small things, measured and seen in grey pictures only, not filmed: the thermostat is thrown from the hand and no longer hangs in the air, the hand knocks it away in `taken`, lying they look back at Sebi.
+- Xer does not like the animation of film 38 (2026-12-28): GPT Astra makes it anew. Handover in the vault: Codex/Notes/M-168 - Handover, the banister.
+- NEXT: GPT Astra. Other players, phone and sound only after Xer's yes; at the end use `spare` instead of `leaveBe`.
+- Not in main, not pushed.
 ## M-166 (chase 8, the stairs): the final · DONE, in local main (28 Dec), Xer's yes to the film
 - Xer, 28 Dec: the run (film 36) is approved, LIGHT is out. DONE: LIGHT removed, all four bodies, start and death in the game, phones, sounds, main ec9d3459 joined (`npm run check` passes).
 - DONE: filmed through the real start and looked at, all four on TV and phone; the review's points repaired; speed on TV and phone as on the stairs before it; main c87c157a joined, `npm run check` passes.

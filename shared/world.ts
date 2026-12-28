@@ -37,7 +37,7 @@ import { createTvs } from './tvs.ts';
 import { createPc } from './pc.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
-import { createAnkleClips, createBookClips, createCatchClips, createRoachClips, createSlapClips, createStairsClips } from './players/slaps.ts';
+import { createAnkleClips, createBookClips, createCatchClips, createRoachClips, createRailClips, createSlapClips, createStairsClips } from './players/slaps.ts';
 import { createAside, freeOf, createCatching, over } from './players/catching.ts';
 import { createEarHold } from './players/earhold.ts';
 import { after, createEarWalk } from './players/earwalk.ts';
@@ -57,6 +57,8 @@ import { roachChase } from './roachman/stage.ts';
 import { createRaceBodies } from './act2/racing.ts';
 import { createStairsBodies } from './act4/stairs.ts';
 import { act4 } from './act4/stage.ts';
+import { createRailBodies, createRailDress } from './rail/bodies.ts';
+import { railChase } from './rail/stage.ts';
 import { createBalconyBodies } from './balcony/bodies.ts';
 import { createOutside } from './balcony/outside.ts';
 import { CARTON } from './level/items.ts';
@@ -224,6 +226,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   /** M-165: whose trouser leg is taken together in his fist, and what does it. */
   let grasped = false, gathered: { who: Character; rig: object; set: (much: number) => void } | undefined;
   const stairsClips = createStairsClips(), stairsBodies = createStairsBodies(stairsClips.clip);
+  const railClips = createRailClips(), railBodies = createRailBodies(railClips.clip), railDress = createRailDress();
   // M-167: the tall man of cockroaches.
   const roachClips = createRoachClips(), roachBodies = createRoachBodies((who, name) => roachClips.clip(who, name) ?? catchClips.clip(who, name)), roachMan = createRoachMan(!security);
   scene.add(roachMan.group);
@@ -770,7 +773,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-026: in the horror act the cameras lose him during a hunt (the TV only; the phones still see him).
     const lostOnCameras = security && horror && offCameras(sebi);
     // M-166: in the chase on the stairs he is there, wherever his own rounds have got to.
-    const gone = !!sebi?.away && !(state.moment?.kind === 'chase' && state.moment.id === 'stairs');
+    const gone = !!sebi?.away && !(state.moment?.kind === 'chase' && (act4(state.moment) || railChase(state.moment)));
     // (M-167: nor in the chase he has no part in: a camera's own list would have him back.)
     npcRoom = sebi && !gone && !lostOnCameras && !washing && !(state.moment?.kind === 'chase' && roachChase(state.moment)) ? roomAt(sebi) : undefined;
     // M-081: right behind the locked door of Baia 2 his head came through the leaf: whoever wakes up in there faces it.
@@ -803,7 +806,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     filmed = security && !!shotOf(state, state.tick, true);
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
     // M-166: asked for on the way up, so that they are there before he is.
-    if (state.phase === 'playing' && state.stairs) for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) stairsClips.want(who);
+    if (state.phase === 'playing' && state.stairs) for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) { stairsClips.want(who); railClips.want(who); }
     if (state.phase === 'playing' && state.act === 3) for (const { character } of state.players) fridgeBodies.want(character);
     const tipped = fridgeBodies.update(state, roundNow(), drawnAt), leans = tipped ?? (state.closed.includes(FRIDGE_DOWN) ? DOWN : undefined);
     props.lean(leans && { open: leans.leaf / OPEN, tilt: leans.tilt });
@@ -818,7 +821,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (roaches) npc.group.visible = false;
     if (state.phase === 'playing' && state.act === 3) for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) ankleClips.want(who);
     const ankle = ankleBodies(state, roundNow(), drawnAt);
-    const wrestle = wrestling(state, roundNow(), drawnAt), struggle = bursts ?? stairsBodies(state, roundNow(), drawnAt) ?? tipped ?? ankle ?? struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt) ?? bookcase(state, roundNow(), drawnAt) ?? balconyBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
+    const wrestle = wrestling(state, roundNow(), drawnAt), rail = railBodies(state, roundNow(), drawnAt), struggle = bursts ?? rail ?? stairsBodies(state, roundNow(), drawnAt) ?? tipped ?? ankle ?? struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt) ?? bookcase(state, roundNow(), drawnAt) ?? balconyBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
     // M-140: past an open leaf he keeps to one side.
     const off = sebi && !sebi.ceiling && !onStairs(sebi) ? aside(sebi, state.closed, roundNow()) : undefined, share = off ? freeOf(had) : 0;
     const grips = me && !security && !spectator ? earHold.update(state, roundNow(), me, eyePose, attack, led, off && { x: off.x * share, z: off.z * share }, () => lobe) : undefined;
@@ -876,7 +879,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const drawn = !!sebi && npc.group.visible && sebiModel?.ready;
     reactions.update(state, roundNow(), drawn ? { head: sebiModel!.headPoint(brow), hands: sebiModel!.holdPoint(handsAt), has: sebiModel!.has, yaw: sebi.yaw } : undefined);
     locations.clear();
-    const duo = state.moment?.kind === 'chase' && (act2(state.moment) || act4(state.moment) || act5(state.moment) || roachChase(state.moment) || atFridge(state.moment)) ? state.moment : undefined;
+    const duo = state.moment?.kind === 'chase' && (act2(state.moment) || act4(state.moment) || railChase(state.moment) || act5(state.moment) || roachChase(state.moment) || atFridge(state.moment)) ? state.moment : undefined;
     const bodies = new Map<Character, { x: number; z: number; yaw: number }>();
     const own = me && state.players.find((p) => p.character === me);
     self = me && own && eyeRoom && mirrors.some((mirror) => mirror.room === eyeRoom) && !own.hidden && !own.ghost
@@ -929,7 +932,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       bodies.set(id, spot);
     }
     // M-128: his hand round their arm, once both bodies stand.
-    if (!ankle && smack?.clasp && smack.victim && sebi && npc.group.visible && characters.get(smack.victim)!.group.visible) {
+    if (!ankle && !rail && smack?.clasp && smack.victim && sebi && npc.group.visible && characters.get(smack.victim)!.group.visible) {
       const theirs = models.get(smack.victim)?.rig;
       if (theirs) sebiModel?.clasp({ bones: theirs.bones, meshes: theirs.meshes, side: 'Left' }, smack.clasp);
     }
@@ -947,6 +950,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         hips.position.copy(hips.parent.worldToLocal(drift.setFromMatrixPosition(hips.matrixWorld).add(on)));
       }
     }
+    // M-168: his hand on their leg, and the thermostat.
+    railDress(rail, rail?.victim && models.get(rail.victim)?.rig, npc.group.visible ? sebiModel?.clasp : undefined, red?.thermostat);
     // M-165: held by the ankle: the cloth goes together, then his fingers close on it; and where the thermostat is.
     if (ankle?.victim) {
       const theirs = models.get(ankle.victim)?.rig;
@@ -986,7 +991,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const door = holding?.place(player.character), wood = door && atDoor(door.x, 0);
       if (door) holding!.gaze(player.character);
       // M-165: the scene says where the thermostat is; arms that carry would keep the filmed pose off them.
-      actor.update(ankle?.victim === player.character || bursts?.victim === player.character ? { ...player, carrying: undefined } : player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
+      actor.update((ankle ?? rail)?.victim === player.character || bursts?.victim === player.character ? { ...player, carrying: undefined } : player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? door ? LIFT.film : shot ? LIFT.scene : LIFT.ghost : 0,
         ...(shot ? { fill: LIFT.fill, lens: shot } : {}), grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
         slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : roaches?.caught && roaches.victim === player.character ? roaches.caught : itch?.who === player.character ? itch.pose : bursts?.others.has(player.character) ? bursts.others.get(player.character) : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
@@ -1538,7 +1543,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-052: on the last landing he is in the lift from the start, behind its doors.
     drunk.root.visible = !!lift || !!view && view.place !== 'above' && view.place !== 'far' && view.place !== 'inside';
     // M-166: he is not in that chase: he would lie where they run.
-    if (state.moment?.kind === 'chase' && act4(state.moment)) drunk.root.visible = false;
+    if (state.moment?.kind === 'chase' && (act4(state.moment) || railChase(state.moment))) drunk.root.visible = false;
     if (!drunk.root.visible) return;
     if (lift) {
       const t = lift.from === undefined ? 0 : Math.max(0, clock - lift.from / HZ), said = liftLine(t);

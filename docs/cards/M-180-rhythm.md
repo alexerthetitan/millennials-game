@@ -10,6 +10,7 @@ Every chase is set off by a step of the story. `shared/rhythm.ts` holds the data
 | a minute later Sebi visits (at most 60 s are waited for him), then the key lies in his room; its holder steps into the hall | balcony |
 | first steps up from floor 1 | stairs |
 | floor 3, padlock open, somebody heads for the front door | roachman |
+| down from floor 23, whoever carries the thermostat, some steps down | rail, the banister |
 | ending, 21 °C, thermostat burns; somebody opens the fridge | fridge |
 | 23 °C, the thermostat's holder in the hall or at the wall | ankle |
 
@@ -19,7 +20,7 @@ After each: `quietTicks` (60 s) in which Sebi hunts nobody and no next step come
 All in `RHYTHM` (shared/rhythm.ts): `quietTicks`, `visitTicks`, `campTicks`, `heat` (from which degree, how far it may get), `ending`. How long a degree takes: `PACE` (shared/constants.ts).
 
 ## How a later card adds its chase
-`bill`, `slipper`, `bath`, `banister` have their names in `STORY`; the first three their degrees in `heat` (proposals, 0/3, 4/6, 7/9), too.
+`bill`, `slipper`, `bath` have their names in `STORY`; their degrees in `heat` (proposals, 0/3, 4/6, 7/9), too.
 1. Add the name to `RHYTHM.plays`. Without it the step is skipped whole.
 2. At its step ask `this.rhythm.waits(id)`, pick the player with `this.chosen(doer)` (never twice running), begin the chase. `Room.chase()` and its end tell the rhythm by themselves.
 3. Acts 1 and 2: `steps()` returns before act 2; bill, slipper and bath need their branch there.

@@ -638,9 +638,10 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     },
     hush() { lineEnd = 0; },
     clasp(arm, how) {
-      for (const bone of clasp.turned('Right')) clasped.set(bone, bone.quaternion.clone());
+      const side = how.hand ?? 'Right';
+      for (const bone of clasp.turned(side)) clasped.set(bone, bone.quaternion.clone());
       for (const name of WORKED) { const bone = bones[name]; if (bone && !rest.has(bone) && !under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() }); }
-      clasp.hold('Right', arm, how);
+      clasp.hold(side, arm, how);
       settle();
     },
     shoulder(into) {

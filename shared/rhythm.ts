@@ -3,7 +3,7 @@
 import { HZ } from './constants.ts';
 
 /** All twelve, in the order they come. */
-export const STORY = ['bill', 'slipper', 'bath', 'race', 'redDoor', 'bookcase', 'balcony', 'stairs', 'roachman', 'banister', 'fridge', 'ankle'] as const;
+export const STORY = ['bill', 'slipper', 'bath', 'race', 'redDoor', 'bookcase', 'balcony', 'stairs', 'roachman', 'rail', 'fridge', 'ankle'] as const;
 export type StoryChase = (typeof STORY)[number];
 
 /** The red door's key, as a target of USE, and where it lies: on the white sheet of his bed. */
@@ -14,7 +14,7 @@ export const KEY_LIES = { x: 3.36, z: 1.22, y: .56 } as const;
 export const RHYTHM = {
   /** Those the game plays. A card that is merged later adds its name here and its start in the Room; without its name its step is skipped
    *  whole: nothing waits for it, no goal speaks of it, no quiet follows. */
-  plays: ['race', 'redDoor', 'bookcase', 'balcony', 'stairs', 'roachman', 'fridge', 'ankle'] as readonly StoryChase[],
+  plays: ['race', 'redDoor', 'bookcase', 'balcony', 'stairs', 'roachman', 'rail', 'fridge', 'ankle'] as readonly StoryChase[],
   /** After each: nobody is hunted and nothing else happens for so long, and the next goal comes at its end. */
   quietTicks: 60 * HZ,
   /** After a try at the locked door he may still be busy with something else: so long it counts. */

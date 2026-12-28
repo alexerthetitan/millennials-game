@@ -28,6 +28,7 @@ import { LIFT, liftDoors, liftLight, liftShake } from './adita/story.ts';
 import { stairwell as text } from './strings.ro.ts';
 import { chaseOf } from './moment.ts';
 import { stairsLamp } from './act4/stage.ts';
+import { railLamp } from './rail/stage.ts';
 
 type Ctx = CanvasRenderingContext2D;
 type Theme = Floor['id'] | 'home';
@@ -447,7 +448,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     hideouts.update(state, time);
     // The timer starts again when he is out.
     const scripted = t === undefined ? undefined : liftLight(t, !!state.calm);
-    const level = !s ? state.visit?.phase === 'slam' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1 : scripted ?? stairsLamp(chaseOf(state.moment)) ?? timerLight(state.tick, Math.max(s.since, walk?.since ?? 0, from === undefined ? 0 : from + LIFT.light * HZ));
+    const level = !s ? state.visit?.phase === 'slam' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1 : scripted ?? stairsLamp(chaseOf(state.moment)) ?? railLamp(chaseOf(state.moment)) ?? timerLight(state.tick, Math.max(s.since, walk?.since ?? 0, from === undefined ? 0 : from + LIFT.light * HZ));
     lamp = level;
     // M-113: for a player the lamp is weaker than it was painted.
     LAMP.value = phone ? level * eyesNight('stairs') : level;

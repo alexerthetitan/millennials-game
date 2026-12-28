@@ -18,6 +18,7 @@ import type { Double } from './double.ts';
 import { inHands } from '../level/items.ts';
 import { act2, unseeing } from '../act2/stage.ts';
 import { act4 } from '../act4/stage.ts';
+import { railChase } from '../rail/stage.ts';
 import { act5 } from '../act5/stage.ts';
 import { atFridge } from '../act5/fridge/stage.ts';
 import { loadSebi, type SebiProfile, type SebiRig } from './rig.ts';
@@ -182,7 +183,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       if (player) target.set(player.x, FOLLOW.head, player.z);
       leads = state.players.some((p) => p.held === 'ear');
       rig.update(dt, {
-        handsBusy: state.moment?.kind === 'chase' && (act2(state.moment) || act4(state.moment) || act5(state.moment) || atFridge(state.moment) || state.moment.id === 'burst'),
+        handsBusy: state.moment?.kind === 'chase' && (act2(state.moment) || act4(state.moment) || railChase(state.moment) || act5(state.moment) || atFridge(state.moment) || state.moment.id === 'burst'),
         speed: up ? 0 : speed, turn: up ? 0 : turn,
         mood: horror && (s === 'Hunt' || s === 'Stare' || s === 'Ceiling' || s === 'Watch' || s === 'LockUp' || up) ? 'stare'
           : s === 'Lecture' || s === 'Debate' || s === 'EjectPlayer' ? 'annoyed' : 'calm',

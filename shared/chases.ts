@@ -6,14 +6,15 @@ import type { RoomId } from './level/apartment.ts';
 import { ACT2_CHASES, type Act2Chase, type Act2Word } from './act2/chases.ts';
 import { ACT3_CHASES, type Act3Chase, type Act3Word } from './act3/chases.ts';
 import { STAIRS_CHASE, type Act4Chase, type Act4Word } from './act4/chases.ts';
+import { RAIL_CHASE, type RailChase, type RailWord } from './rail/chases.ts';
 import { ANKLE_CHASE, type Act5Chase, type Act5Word } from './act5/chases.ts';
 import { ROACH_CHASE, type RoachChase, type RoachWord } from './roachman/chases.ts';
 import { FRIDGE_CHASE, type FridgeWord } from './act5/fridge/chase.ts';
 import { BURST_CHASE, type BurstChase } from './reddoor/scene.ts';
 
-export type ChaseId = 'struggle' | 'hammer' | Act2Chase | Act3Chase | Act4Chase | Act5Chase | RoachChase | 'fridge' | BurstChase;
+export type ChaseId = 'struggle' | 'hammer' | Act2Chase | Act3Chase | Act4Chase | Act5Chase | RoachChase | RailChase | 'fridge' | BurstChase;
 /** The words on the screen: strings.ro.ts, `chase`. */
-export type ChaseWord = 'pull' | 'kick' | 'shove' | 'take' | 'push' | Act2Word | Act3Word | Act4Word | Act5Word | RoachWord | FridgeWord;
+export type ChaseWord = 'pull' | 'kick' | 'shove' | 'take' | 'push' | Act2Word | Act3Word | Act4Word | Act5Word | RoachWord | RailWord | FridgeWord;
 
 /** How dangerous each one is, all in one place: Xer judges it after a playtest (2026-12-25). Every number may change without touching
  *  anything else. */
@@ -38,6 +39,8 @@ export const DANGER: Record<ChaseId, Danger> = {
   redDoor: { kills: false, steps: 3, miss: 1, silent: 1, window: 6 },
   // M-166, after 16 °C: a first miss does not kill here; two, and he has them.
   stairs: { kills: true, steps: 2, miss: 1, silent: 1, window: 5 },
+  // M-168, after 16 °C: the first miss has them down on the steps, the second is death.
+  rail: { kills: true, steps: 2, miss: 1, silent: 0, window: 5 },
   // M-164, act 3, after 16 °C: they hang outside the window. A missed GRAB is the fall (`kills`); a hold let go is
   // forgiven once. No answer: out of the window, as a choice that costs nothing.
   balcony: { kills: true, steps: 2, miss: 1, silent: 0, window: 6 },
@@ -101,6 +104,7 @@ export const CHASES: Record<ChaseId, ChaseScript> = {
   } },
   ...ACT2_CHASES,
   stairs: STAIRS_CHASE,
+  rail: RAIL_CHASE,
   ...ACT3_CHASES,
   ankle: ANKLE_CHASE,
   roachman: ROACH_CHASE,

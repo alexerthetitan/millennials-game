@@ -18,6 +18,7 @@ import { ACT2 } from '../shared/act2/chases.ts';
 import { BALCONY } from '../shared/level/apartment.ts';
 import { act2, onCoffeeTable, SCENES, SWEPT, type StagedChase } from '../shared/act2/stage.ts';
 import { act4, PLACES as FLIGHT } from '../shared/act4/stage.ts';
+import { PLACES as BANISTER, railChase } from '../shared/rail/stage.ts';
 import { ACT3 } from '../shared/act3/chases.ts';
 import { act5, CLUTCH, inHall, PLACES } from '../shared/act5/stage.ts';
 import { DOOR as ROACH_DOOR } from '../shared/roachman/chases.ts';
@@ -790,8 +791,9 @@ export class Room {
         this.sebi.snatch(now);
       } else this.arrive(place);
       // Long since: nobody is shown again where the way was, and what lay there is in their bags already.
+      if (mark.searched && place === TOP) { this.climb.odd = []; this.climb.hello = now; if (!this.closed.includes(FRONT_OPEN)) this.closed.push(FRONT_OPEN); }
       if (mark.searched) { this.climb.done = now - 60 * HZ; this.items.things = []; this.closed = this.closed.filter((id) => id !== LAMP_DOOR); }
-      const bearer = place === HOME && (this.living().find((s) => s.socket) ?? this.living()[0]);
+      const bearer = (place === HOME || place === TOP && mark.searched) && (this.living().find((s) => s.socket) ?? this.living()[0]);
       if (bearer) { bearer.carrying = 'thermostat'; this.red.thermostat = 'carried'; }
     }
     // What the dead had, and who is away, is there for the others; and so it is the next time.
@@ -1854,7 +1856,7 @@ export class Room {
   }
 
   // ── M-128: a chase ─────────────────────────────────────────────────────────
-  private mayChase(player: Session, id?: ChaseId) { return !(this.moment || this.stopped || this.climb?.walk && id !== 'stairs' || this.ballot.open || this.sebi?.lecture || player.ghost); }
+  private mayChase(player: Session, id?: ChaseId) { return !(this.moment || this.stopped || this.climb?.walk && id !== 'stairs' && id !== 'rail' || this.ballot.open || this.sebi?.lecture || player.ghost); }
   /** Begins one, unless something else has the screens. False: not now, ask again. `place`: where in the story they come back to if somebody dies. */
   private chase(id: ChaseId, player: Session, stand?: Stand, place?: Place, times = 0, cast?: readonly Character[]) {
     if (!player.character || !this.mayChase(player, id)) return false;
@@ -1895,6 +1897,7 @@ export class Room {
     if (it.id === 'struggle') { this.torn = player && it.dead ? it.who : undefined; this.sebi?.struggled(!player || !it.dead); }
     else if (act2(it)) this.act2Ends(it, player);
     else if (act4(it)) this.flightEnds(it, player);
+    else if (railChase(it)) this.railEnds(it, player);
     else if (act5(it)) this.ankleEnds(it, player);
     else if (roachChase(it)) this.roachEnds(it, player);
     else if (atFridge(it)) this.fridgeEnds(it, player);
@@ -2176,6 +2179,38 @@ export class Room {
       w.first ??= this.round.elapsed;
     }
     if (player && it.dead) this.lose(player, it.id);
+  }
+  // ── M-168: chase 10, the banister (shared/rail) ────────────────────────────────────────────────
+  /** From floor 23 down to home, once: whoever carries the thermostat is some steps down. Whoever dies of it comes back to floor 23,
+   *  everything there found and the thermostat with them. */
+  private railBegins(living: Session[]) {
+    const w = this.climb!.walk!, holder = living.find((s) => s.carrying === 'thermostat');
+    if (w.way !== 'down' || !this.rhythm.waits('rail') || !holder?.input || !w.under.has(holder) || holder.pose.x <= WELL.x + FLIGHT_FROM || !this.moments.free(this.round.elapsed)) return false;
+    // (Before the floor turns to the one at home.)
+    const mark = this.climb!.floor === TOP ? { ...this.mark(TOP), searched: true as const } : this.mark(HOME);
+    if (!this.rail(holder)) return false;
+    this.deaths.big(mark);
+    return true;
+  }
+  /** They come down the last flight to the landing at home. False: something else has the screens. */
+  rail(player: Session) {
+    if (!this.sebi || !this.climb || !this.chase('rail', player)) return false;
+    if (this.climb.walk) { this.turnFloor(); this.climb.walk.under.delete(player); }
+    player.pose = { ...player.pose, ...BANISTER.you };
+    player.act = undefined;
+    this.sebi.stand({ ...BANISTER.him }, player.pose);
+    this.climb.adita.hush();
+    return true;
+  }
+  /** Loose, they are on the landing at home and he leaves them alone for a while; else he has them. The others come down after them. */
+  private railEnds(it: Chase, player: Session | undefined) {
+    const w = this.climb?.walk;
+    if (w && player) {
+      this.settle(player, 0);
+      w.first ??= this.round.elapsed;
+    }
+    if (player && it.dead) this.lose(player, it.id);
+    this.sebi?.spare([it.who], this.round.elapsed + ACT2.spareTicks);
   }
   // ── M-167: chase 9, the tall man made of cockroaches (shared/roachman): floor 3, after the padlock, on the way out ──────────
   /** Every tick of floor 3 until it was: as the first one heads for the front door he comes for whoever had the fewest of these. */
@@ -2807,7 +2842,7 @@ export class Room {
       if (near === undefined) continue;
       if (near) w.under.add(s); else w.under.delete(s);
     }
-    if (this.flightBegins(living)) return;
+    if (this.flightBegins(living) || this.railBegins(living)) return;
     if (living.some((s) => !w.under.has(s))) this.turnFloor();
     if (!living.length) return;
     const up = (s: Session) => !w.under.has(s) && s.pose.x < WELL.x - RADIUS + .02;

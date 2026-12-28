@@ -5,6 +5,7 @@ Sources that must be named, or that limit what may be done with the game. They a
 ## The characters' motion
 - Motion: "The 100STYLE Dataset" by Ian Mason, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changed to fit our characters.
 - The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. (Also Adiță getting up and walking after the credits.)
+- The banister (M-168b) uses the same free CMU motion data, retargeted and trimmed from the [BVH conversion](https://github.com/una-dinosauria/cmu-mocap). Takes 114_08, 114_09, 104_13, 74_05, 127_26, 90_16, 23_03, 90_18, 140_01, 77_16, 81_08, 111_03, 22_02, 22_03 and 79_72. The game contains derived clips only.
 - Adiță waking up after the credits: made from Mixkit video 6250, for personal use only. **Replace it before the game is published.**
 - Sebi's two dances to the saxophone: from footage by TvEuroFolk, CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Changed to fit him.
 - The sway of whoever plays the saxophone: made from Mixkit video 43779. **Check its licence before the game is published.**
