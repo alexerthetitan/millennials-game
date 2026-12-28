@@ -19,17 +19,17 @@ interface Eye { key: string; at: Spot; to: Spot; fov: number; end?: { after?: nu
 export const CUT = 1.7;
 /** From the half-landing up; then from the floor of the landing at home up the last flight: so low that nothing of him is seen before he comes up beside it. */
 const ABOVE: Eye = { key: 'above', at: [.35, 2.35, -2.62], to: [.8, 3.1, -.4], fov: 60, end: { over: 1.7, to: [.75, 3.15, -1] } };
-const LANDING: Eye = { key: 'foot', at: [-.25, .27, 3.7], to: [-.3, 1.65, -.6], fov: 47, end: { after: .3, over: 1.1, at: [-.2, .27, 3.45], to: [-.85, 1.25, .3], fov: 50 } };
+const LANDING: Eye = { key: 'foot', at: [-.25, .27, 3.7], to: [-.3, 1.92, -.6], fov: 47, end: { after: .72, over: .65, at: [.48, .42, 3.43], to: [-.4, 1.23, .36], fov: 50 } };
 /** From the half-landing below, up his flight: how they land and run on down, their legs in sight, and he behind them. */
 const BELOW: Record<string, Eye> = {
   vault: { key: 'below', at: [1.25, -.6, -2.62], to: [.6, -.12, -.4], fov: 64, end: { after: .15, over: .7, to: [.66, -.58, -.8], fov: 75 } },
   up: { key: 'below', at: [1.25, -.6, -2.62], to: [.5, .02, -.2], fov: 58, end: { after: .2, over: 1.2, to: [.5, -.42, -.7], fov: 68 } },
 };
 /** Seconds into the part the picture goes there. */
-const DOWN: Record<string, number> = { vault: 1, up: 2.3 };
+const DOWN: Record<string, number> = { vault: 1.13, up: 2.3 };
 const EYES: Record<string, Eye> = {
   // The same shot goes on and creeps in: the arm, the stumble, his face and theirs.
-  trip: { key: 'foot', at: [-.2, .27, 3.45], to: [-.85, 1.25, .3], fov: 50, end: { over: .8, at: [-.16, .32, 3.15], to: [-.95, 1.3, .45], fov: 54 } },
+  trip: { key: 'foot', at: [.48, .42, 3.43], to: [-.4, 1.23, .36], fov: 50, end: { over: .8, at: [.59, .54, 3.03], to: [-.29, 1.25, .48], fov: 54 } },
   // From the other side of the railing's end: the foot, his head, and the way over him.
   kick: { key: 'over', at: [.72, 1.2, 3.7], to: [.1, 1.12, .5], fov: 51 },
   vault: { key: 'over', at: [.72, 1.2, 3.7], to: [.1, 1.12, .5], fov: 51, end: { over: .8, at: [.62, 1.75, 4], to: [.36, .92, .1], fov: 62 } },

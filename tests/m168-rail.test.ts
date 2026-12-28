@@ -84,3 +84,34 @@ test('every sound of it is heard once, in its own part, and none but their steps
     assert.deepEqual(heard, due);
   }
 });
+
+test('the baked left arm crosses the gap, the shin stops, the hips go on, and the kick recoils', async () => {
+  const { load } = await import('./model-file.ts');
+  const { RAIL_FILES, readClips } = await import('../shared/players/slaps.ts');
+  const { Vector3 } = await import('three');
+  const actor = async (who: 'alex' | 'sebi') => {
+    const path = who === 'alex' ? '../shared/players/phone/alex.glb' : '../shared/sebi/phone/sebi.glb';
+    const { scene } = await load(new URL(path, import.meta.url).href);
+    const clips = readClips((await load(RAIL_FILES[who]!)).animations);
+    return (name: string, t: number, bone: string) => {
+      for (const track of clips.get(name)!) {
+        const node = scene.getObjectByName(track.bone)!;
+        if (track.what === 'position') node.position.fromArray(track.at(t));
+        else node.quaternion.fromArray(track.at(t)).normalize();
+      }
+      return scene.getObjectByName(bone)!.getWorldPosition(new Vector3());
+    };
+  };
+  const alex = await actor('alex'), sebi = await actor('sebi');
+  const hand = sebi('RailTrip', .29, 'LeftHand');
+  assert.ok(hand.x < -.14 && hand.z > .47 && hand.z < .73);
+  assert.ok(sebi('RailTrip', .29, 'RightHand').x > .1);
+  assert.ok(alex('RailTrip', .58, 'Hips').z - alex('RailTrip', .19, 'Hips').z > .12);
+  assert.ok(Math.abs(alex('RailTrip', .58, 'LeftFoot').z - alex('RailTrip', .25, 'LeftFoot').z) < .085);
+  assert.ok(alex('RailKick', .36, 'LeftToes').x > 0);
+  assert.ok(alex('RailKick', .63, 'LeftFoot').x < -.18);
+  assert.ok(sebi('RailKick', .57, 'Head').x - sebi('RailKick', .36, 'Head').x > .31);
+  assert.ok(alex('RailVault', .59, 'Hips').y > 1.7);
+  assert.ok(alex('RailVault', 1.54, 'Hips').y < -.25);
+  assert.ok(alex('RailFall', 1.55, 'RightFoot').y < alex('RailFall', 1.55, 'LeftFoot').y - .07);
+});

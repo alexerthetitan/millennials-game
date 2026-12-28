@@ -19,7 +19,7 @@ const CLIPS: Record<string, { clip: string; long: number }> = {
   fall: { clip: 'RailFall', long: 2.4 }, stomp: { clip: 'RailStomp', long: 1.3 }, up: { clip: 'RailUp', long: 4 }, taken: { clip: 'RailTaken', long: 2.9 },
 };
 /** Seconds one piece takes to go over into the next. */
-const OVER = .2;
+const OVER = .1;
 /** Seconds into `taken`: his fingers close round the ankle. */
 const SHUTS = [2.07, 2.25] as const;
 /** The thermostat: it stays in their right hand, and flies out of it as that hand goes down before them (seconds into `fall`), `THROWN` of the way at the speed it has from the hand, the rest as things fall. Where it stands then (the scene's metres), and which way the hand that takes it comes (radians). */
