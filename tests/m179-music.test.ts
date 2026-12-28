@@ -6,6 +6,7 @@ import { chaseScore, FILMED, STILL } from '../shared/chase.ts';
 import { CHASE, CHASES, type ChaseId, type ChaseView } from '../shared/chases.ts';
 import { HZ } from '../shared/constants.ts';
 import type { Snapshot } from '../shared/protocol.ts';
+import { cues } from '../shared/cues.ts';
 import { createPulse, deciding, PULSE } from '../shared/pulse.ts';
 import { CALM } from '../shared/sound.ts';
 
@@ -14,7 +15,7 @@ const state = (moment: unknown, tick = 110) => ({ phase: 'playing', act: 3, tick
 
 test('every filmed chase there is has its music on every page from its first tick, in step, and none once it is over', () => {
   for (const id of Object.keys(CHASES) as ChaseId[]) {
-    const it = view({ id, part: CHASES[id].first });
+    const it = view({ id, part: Object.keys(CHASES[id].parts).find((part) => !STILL[id]?.includes(part))! });
     assert.deepEqual(chaseScore(state(it)), [FILMED.tv, undefined, 10 / HZ], id);
     assert.deepEqual(chaseScore(state(it), 'alex'), [FILMED.player, undefined, 10 / HZ], id);
     assert.deepEqual(chaseScore(state(it), 'rada'), [FILMED.player, undefined, 10 / HZ], 'whoever watches too');
@@ -80,3 +81,10 @@ test('beats and clicks: a beat at once, the last one cut off; the choice clicks 
 });
 
 test('the files are there', () => { for (const file of Object.values(CALM)) assert.ok(existsSync(fileURLToPath(file))); });
+
+test('one heart: a chase\'s own beats keep still while pulse.ts has it', () => {
+  const at = (part: string, tick: number) => ({ ...state(view({ id: 'fridge', part, since: 0, at: 100 }), tick), sebi: undefined, closed: [], dark: [], windows: [], clothes: [], water: [] }) as unknown as Snapshot;
+  const hearts = (part: string, more = {}) => { let n = 0; for (let t = 101; t < 170; t++) { const a = at(part, t - 1), b = at(part, t); Object.assign(a.moment!, more); Object.assign(b.moment!, more); n += cues(a, b, 'alex').filter((c) => c.name === 'heartbeat').length; } return n; };
+  assert.equal(hearts('what'), 0, 'a choice waits');
+  assert.ok(hearts('what', { picked: 0 }) >= 3, 'chosen: its own again');
+});

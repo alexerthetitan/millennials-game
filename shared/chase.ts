@@ -46,6 +46,11 @@ export const FILMED = { tv: 1, player: .55, out: AFTER_FILM, caught: .3, still: 
 export const STILL: Partial<Record<ChaseId, readonly string[]>> = {
   redDoor: ['under', 'underHush', 'underStare', 'underLeaves', 'behind', 'behindHush', 'behindStare', 'behindLeaves'],
   hammer: ['fall', 'glare', 'hand'],
+  race: ['dark'],
+  // Behind the boxes, under the sill.
+  balcony: ['low', 'lowLeaves', 'hang'],
+  // Nothing is heard before he is at the door.
+  fridge: ['meets'],
 };
 /** What createChase().set() takes, from every snapshot. `me`: the page's player; none for the TV. */
 export function chaseScore(state: Snapshot, me?: Character): [level: number, away?: number, film?: number] {

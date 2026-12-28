@@ -9,4 +9,4 @@ Slow motion (M-128, card/m-139-light) is in. `pulse.frame()` takes the real tick
 - All of them conflict in one line of `client/play.ts`: `if (upright() || document.hidden) { eerie.rest(); backdrop.rest(); pulse.rest(); muffle(1); return; }`.
 - **M-168 (rail)**: `rail: ['run']` in `STILL` (shared/chase.ts): nothing may say that he is there. In `host/monitor.ts` keep `if (cut) world.cut();`, then the `drawSlow(...)` line.
 - **M-130 (bathroom)**: `bath: ['handle', 'dark', 'song']` in `STILL`: before he is seen, in hiding, and while he sings.
-- **M-145 / M-128 (bookcase)**: `shared/act3/sounds.ts` has a heartbeat of its own in `where` and `door`; it needs `&& deciding(it, tick) === undefined`, as in shared/cues.ts, or two hearts beat out of step.
+- A chase's own `heartbeat` cues need nothing: shared/cues.ts drops them wherever shared/pulse.ts beats.

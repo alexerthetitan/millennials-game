@@ -762,6 +762,7 @@
 "shared/audio/sebi/ogg/X3.ogg": {"hash":"68fc957f296bd375","seconds":3.69,"loud":-10.3,"high":0.022,"highHit":0.059,"tones":[],"chirp":0,"chirpHz":0},
 "shared/audio/sebi/ogg/X4.ogg": {"hash":"ce95a08c67ff3870","seconds":1.43,"loud":-9.2,"high":0.008,"highHit":0.004,"tones":[],"chirp":0,"chirpHz":0},
 "shared/audio/sebi/ogg/X5.ogg": {"hash":"d7b4ccfd24799635","seconds":3.53,"loud":-8.6,"high":0.048,"highHit":0.022,"tones":[],"chirp":0.02,"chirpHz":2180},
+"shared/audio/sfx/ankleKick.m4a": {"hash":"bda86dd0274befd5","seconds":0.52,"loud":-16.1,"high":0.007,"highHit":0.007,"tones":[],"chirp":0,"chirpHz":0},
 "shared/audio/sfx/bloodHit.m4a": {"hash":"0a64cd12826b98fb","seconds":1.1,"loud":-15,"high":0.013,"highHit":0.009,"tones":[],"chirp":0,"chirpHz":0,"whine":{"at":0.52,"seconds":0.32,"hz":9680,"db":-65.2}},
 "shared/audio/sfx/boxOpen.m4a": {"hash":"3b136410ef9c1cb2","seconds":1.6,"loud":-15.6,"high":0.177,"highHit":0.122,"tones":[],"chirp":0,"chirpHz":0},
 "shared/audio/sfx/bugRustle.m4a": {"hash":"2ce8d1353ac13af0","seconds":1.07,"loud":-33,"high":0.931,"highHit":0.927,"tones":[],"chirp":0,"chirpHz":0},

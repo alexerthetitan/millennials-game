@@ -31,7 +31,7 @@ import type { Scare, Snapshot } from '../shared/protocol.ts';
 import { KINDS } from '../server/scares.ts';
 import { PLAYER_LINES } from '../shared/player-lines.ts';
 import { doorSide, route, sees } from '../server/navigation.ts';
-import { ACTS, CHARACTERS, EJECT, HZ, ITEMS, LAMP, LOCKUP, PACE, REDROOM, ROUND, WALK_SPEED, KEY } from '../shared/constants.ts';
+import { HAUNT, ACTS, CHARACTERS, EJECT, HZ, ITEMS, LAMP, LOCKUP, PACE, REDROOM, ROUND, WALK_SPEED, KEY } from '../shared/constants.ts';
 import { heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, standSpot, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
 import { containers, frontPoint, itemTargets, type Container, type ItemKind } from '../shared/level/items.ts';
@@ -52,6 +52,8 @@ const rounds = Number(process.argv[2]) || 20;
 const first = Number(process.env.FROM) || 0;
 const players = Math.min(4, Math.max(1, Number(process.argv[3]) || 3));
 // PACE=<seconds>: try another seconds-per-degree for this player count (tuning only; the game reads shared/constants.ts).
+// M-145: VISIT=6: his visits after 16 °C begin after so many seconds, and nobody goes through the red door in the first minute: the bots are out of the flat before an ordinary one.
+if (process.env.VISIT) for (const key of ['awayTicks', 'awaySoloTicks', 'leastTicks', 'leastSoloTicks'] as const) (HAUNT as unknown as Record<string, number[]>)[key] = [+process.env.VISIT * HZ, (+process.env.VISIT + 2) * HZ];
 if (process.env.PACE) (PACE as unknown as number[])[players - 1] = Number(process.env.PACE);
 /** How often a bot touches a wrong object, and how good it is at everything else. */
 /** M-108: SEARCH=20: seconds at each clue of the red room; people take longer than a bot's 7. */
@@ -226,7 +228,9 @@ const freshStats = () => ({ /** M-123: deaths, and the ticks from each checkpoin
   // M-053: warnings and visits per floor, lectures that came of them.
   warned: [0, 0, 0], visits: [0, 0, 0], caught: 0, sweep: undefined as string | undefined,
   /** M-110: since when the wrench is on; oil poured, and how often he slipped on it. */
-  wrench: 0, oil: 0, fell: 0, dazed: 0 });
+  wrench: 0, oil: 0, fell: 0, dazed: 0,
+  /** M-145: the chases: which, the way through it, whether they got away. */
+  chases: [] as { id: string; since: number; parts: string[]; won?: boolean }[] });
 type Stats = ReturnType<typeof freshStats>;
 
 /** M-030: the bots, attachable to any Room with a round running: `sockets[i]` plays CHARACTERS[i]. Each server tick:
@@ -958,8 +962,10 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
       if (red && !thermostatHere) {
         // The thermostat is behind the red door: heater and helper go in once the ice has set.
         if (bot.role !== 'lurer' && (red.thermostat === 'ice' || red.thermostat === 'floor' && red.at && inRed(red.at))) {
-          intent = walk(bot, pose, redPoints.hall);
-          if (intent.there) room.use(bot.socket, { kind: 'red', yaw: face(pose, { x: 5.26, z: 6.19 }), id: 'andrei' });
+          const early = !!process.env.VISIT && tick - stats.ice <= 60 * HZ;
+          intent = walk(bot, pose, early && i ? landmarks.patrol[(['kitchen', 'living', 'bath2'] as const)[i % 3]] : redPoints.hall);
+          // (VISIT: they look for the way in for a minute first, as people do, not all in one place, and he finds them in the flat.)
+          if (intent.there && !early) room.use(bot.socket, { kind: 'red', yaw: face(pose, { x: 5.26, z: 6.19 }), id: 'andrei' });
         } else if (red.thermostat === 'floor' && red.at
           && (bot.role !== 'lurer' || bots.every((b, k) => b.role === 'lurer' || state.players[k].ghost))) {
           intent = walk(bot, pose, red.at);
@@ -1042,6 +1048,13 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
       intent = walk(bot, pose, landmarks.patrol[quiet as RoomId]);
       send();
     });
+    if (state.moment?.kind === 'chase') {
+      const it = state.moment;
+      if (stats.chases.at(-1)?.since !== it.since) stats.chases.push({ id: it.id, since: it.since, parts: [] });
+      const seen = stats.chases.at(-1)!;
+      if (seen.parts.at(-1) !== it.part) seen.parts.push(it.part);
+      if (it.end) seen.won = it.end.won;
+    }
     if (!(state.act === 3 && offCameras(sebi))) lastSeen = { x: sebi.x, z: sebi.z };
     if (process.env.TRACE2 === String(index) && tick % (10 * HZ) === 0) {
       console.log(min(tick), state.temperature + '°', sebi.state, roomAt(sebi), JSON.stringify(state.heat), 'win', state.windows.join(','), '|',
@@ -1228,6 +1241,11 @@ console.log('scares in ' + scared.length + ' rounds: ' + hits.length + ' (' + ki
   + ') · false alarms ' + falses.length + ' (' + kindsOf(falses) + ') · Adiță ' + scared.filter((s) => s.hits.some((h) => h.id === 'adita')).length
   + ' · Marică\'s PC ' + scared.filter((s) => s.hits.some((h) => h.id === 'pc')).length
   + ' · shortest gap before one, s: ' + Math.min(...scared.flatMap((s) => s.clock.flatMap((c, i) => i && KINDS.includes(c.by as Scare) && s.clock[i - 1].by !== 'catch' ? [(c.tick - s.clock[i - 1].tick) / HZ] : []))).toFixed(0));
+for (const id of ['struggle', 'race', 'redDoor', 'bookcase']) {
+  const all = results.flatMap((r) => r.chases.filter((c) => c.id === id)), last = new Map<string, number>();
+  for (const { parts } of all) last.set(parts.at(-1)!, (last.get(parts.at(-1)!) ?? 0) + 1);
+  console.log('chase ' + id + ': ' + all.length + ' in ' + results.filter((r) => r.chases.some((c) => c.id === id)).length + ' of ' + results.length + ' rounds, lost ' + all.filter((c) => c.won === false).length + ', ends at ' + [...last].map(([part, n]) => part + ' ' + n).join(', '));
+}
 // M-085: what the players said (server/chatter.ts), and Sebi's share of new lines.
 const logs = results.map((r) => r.chatter!.log), spoken = logs.flat();
 const momentOf = (id: string) => /^D/.test(id) ? 'exchange' : PLAYER_LINES[id].moment;
