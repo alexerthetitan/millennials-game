@@ -156,6 +156,8 @@ test('a few steps up and back again: the flight down is still free, all the way 
   assert.ok(g.seat('alex').items!.includes('saxofon'));
   g.walk('alex', 9.6, 12.3, 90);
   assert.ok(!isBelow(g.seat('alex').pose), 'back up on their own feet');
+  // M-192: Sebi runs up that flight first.
+  for (let i = 0; i < 12 * HZ && !g.view().gate; i++) g.run(1);
   climb(g.room, [{ socket: 'p0', character: 'alex' }]);
   assert.equal(g.view().floor, 1);
 });
@@ -217,6 +219,8 @@ test('Sebi has eaten: no sign of him on floor 1 until a minute after the film; w
     const end = g.t.round.elapsed;
     CHARACTERS.forEach((c, i) => g.put(c, 8.2 + i * .45, 12.6));
     g.run(1);
+    // M-192: he runs up that flight first.
+    for (let i = 0; i < 12 * HZ && !g.view().gate; i++) g.run(1);
     climb(g.room, CHARACTERS.map((c, i) => ({ socket: 'p' + i, character: c })));
     assert.equal(g.view().floor, 1);
     // His wait only runs once somebody is in the flat, so this is the soonest his steps can be heard.

@@ -878,6 +878,8 @@
 "shared/granny/audio/voice-3.m4a": {"hash":"f4b6f184e1e103ac","seconds":1.8,"loud":-14.1,"high":0.015,"highHit":0.008,"tones":[],"chirp":0,"chirpHz":0},
 "shared/granny/video/ad.webm": {"hash":"ff0c47e96aee61d4","silent":true},
 "shared/granny/video/show.webm": {"hash":"fd71d1cc721eb1de","silent":true},
+"shared/santas/audio/carol_far.m4a": {"hash":"d340779e18aee490","seconds":5.9,"loud":-14,"high":0,"highHit":0,"tones":[],"chirp":0,"chirpHz":0},
+"shared/santas/audio/carol_near.m4a": {"hash":"4615c4ec8e3b4c5b","seconds":5.9,"loud":-14.2,"high":0.027,"highHit":0.008,"tones":[],"chirp":0,"chirpHz":0},
 "shared/santas/film/open-alex.mp4": {"hash":"13d2b2fc2c5f32fc","silent":true},
 "shared/santas/film/open-klax.mp4": {"hash":"bbc35f44fbd7ae24","silent":true},
 "shared/santas/film/open-marica.mp4": {"hash":"3042ac7cb1742fdd","silent":true},

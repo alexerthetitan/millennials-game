@@ -2450,3 +2450,14 @@ Xer, 01:12, in a live game: "mi-a declansat treaba cu proprietara dar pe ecranul
 - **The chase before it stays on the cameras**, and they are back when she goes for the next one.
 - **Only the one she has is in the picture**, as in every chase (M-184).
 - **The other scenes from 16 °C to the ending** have their TV picture (read in the code, not played). Not films, on purpose: Baia 2 (its camera, large), and Sebi's hand on an ear after the first time in a round (M-140, so that the others keep their cameras).
+
+## M-192: the Santas are heard, seen and stay (2026-12-29)
+Xer, 00:58: nobody could know that somebody stands at the building's door; and after the film "trb sa ramana pe jos sangele si trupul mosilor sfartecati, sebi sa se uite catre mine jos unde sunt pe scari si apoi sa fuga pe scari catre etajele superioare".
+- **The carol comes from the door, on the player's own page only**, not from the TV: from the stairs of floor 0, one phrase of 6 s, then 6 to 9 s of quiet. Muffled on the landing, clear at the glass. Not in a scene, not while Adita speaks, never once the film has begun. Measured: -34, -28 and -24 LUFS on the landing, half-way and at the door.
+- **Three dark shapes behind the glass** before a street lamp: the film's own models, playing. The street has its own light, so they are seen when the stairs' lamp is out. After the film nobody is there.
+- **The bodies lie on the flat's landing, not at the door.** That is where the film kills them, and the half-landing at the door is too small for three. A trail of blood runs down the steps to the door. All of it stays until a new game.
+- **So Sebi looks DOWN at whoever opened the door,** gets up and runs up the other flight. He does not pass them.
+- **As the film ends the players' own view turns to him,** once; else whoever is at the door would look at the glass and miss him. The stairs' lamp goes on again.
+- **He is a picture, not a hunt:** his own game does not know of it, he catches and pushes nobody. He goes round people; who shuts his way completely is passed closely after 4 s, so that he always leaves.
+- **The way up opens when he is gone,** 6 to 11 s after the film.
+- **With no scares:** no bodies, no blood, no Sebi; the way up is free at once.

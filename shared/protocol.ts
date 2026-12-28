@@ -292,7 +292,8 @@ export interface StairsView {
   all: number;
   /** M-095, floor 0: Sebi tore the thermostat out of the first one's hands at `tick`; they all fell. */
   taken?: { tick: number; cast: Character[] };
-  /** M-127, floor 0, once per game: `by` opened the building's door at `tick`: the film of the Santas, until `end` (sooner: skipped). */
+  /** M-127, on floor 0, once per game: `by` opened the building's door at `tick`: the film of the Santas, until `end` (sooner: skipped). M-192: then
+   *  they lie on that landing until a new game. */
   santas?: { tick: number; by: Character; end: number };
   /** This floor's flat was entered at this tick (floor 23: its door slammed behind them). */
   hello?: number;
@@ -608,6 +609,8 @@ export interface SebiSnapshot extends Intent {
   state: SebiState;
   /** M-029 step 4: he is on the ceiling of `room`, staring at its camera; `zoom` while the TV fills the screen with it. */
   ceiling?: { room: RoomId; zoom: boolean };
+  /** M-192: over the Santas as their film ends, `since` that tick; he runs up the stairs since `runs`, towards point `leg` of his way (santas/after.ts). */
+  feast?: { since: number; leg: number; runs?: number };
   /** M-032: a floor below, out of sight. */
   away?: boolean;
   /** M-053, floors 1 to 3: he is on the stairs on his way here (the warning), in the flat, or on his way off. */

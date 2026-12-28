@@ -62,6 +62,7 @@ import { hitAt, talkPoint, LIFT, LIFT_CLEAR, offWay, placeOn, standStill, type L
 import { FRONT_AT, LIE, second } from '../shared/reddoor/scene.ts';
 import { castOf, snatching } from '../shared/snatch/story.ts';
 import { carolOn, downstairs, isBelow } from '../shared/santas/story.ts';
+import { feast, feastStep, type Feast } from '../shared/santas/after.ts';
 import { lineSeconds } from '../shared/voice-lines.ts';
 import { createFilmClock, FILM_AGAIN_MS } from '../shared/film.ts';
 import { OPENING_ALONE_MS, OPENING_SPARE_MS, OPENING_WAIT_MS, openingPlan } from '../shared/opening.ts';
@@ -312,6 +313,8 @@ export class Room {
   private climb?: Climb;
   /** M-127: the film of the Santas, once per game. */
   private santas?: StairsView['santas'];
+  /** M-192: Sebi over them, until he has run up the stairs. */
+  private feast?: Feast;
   /** Their saxophone is given. */
   private horn = false;
   private readonly stairs: boolean;
@@ -721,7 +724,7 @@ export class Room {
     this.deaths = new Deaths();
     this.chairDown = false;
     this.slaps = [];
-    this.climb = this.santas = undefined;
+    this.climb = this.santas = this.feast = undefined;
     this.horn = false;
     this.freshPlaces();
     this.scares = new Scares(this.scares);
@@ -3056,6 +3059,22 @@ export class Room {
     if (bag && bag.length < ITEMS.slots) bag.push('saxofon');
     else this.items.put('saxofon', stairPoints.arrive[0], this.round.elapsed, false);
   }
+  /** M-192: what the players see of Sebi once the film is over. His own game does not know of it: he catches nobody, and no hunt comes of it. */
+  private feasts() {
+    if (!this.santas || this.snatched) return;
+    const it = this.feast ??= { ...feast(this.santas.end), ...(this.sebi && this.scares.on && this.climb?.floor === 0 && this.sebi.snapshot().away ? {} : { gone: true as const }) };
+    feastStep(it, this.round.elapsed, [...this.sessions.values()].filter((s) => s.character && !s.ghost && this.participants.has(s.character) && onStairs(s.pose)).map((s) => s.pose));
+  }
+  private get feasting() { return this.climb?.floor === 0 && this.feast && !this.feast.gone ? this.feast : undefined; }
+  /** Sebi as the pages have him. */
+  private get himself() {
+    const he = this.sebi?.snapshot(), it = this.feasting;
+    // (M-193: down on the half-landing after the KICK.)
+    if (he && this.climb?.fell !== undefined) return { ...he, x: FELLED.x, z: FELLED.z, yaw: FELLED.yaw };
+    if (!he || !it) return he;
+    return { x: it.x, z: it.z, yaw: it.yaw, state: 'Stairs' as const, variant: he.variant, activity: he.activity, target: null, moving: it.runs !== undefined, alerts: he.alerts, speed: it.speed, nextAlert: he.nextAlert, visits: he.visits, seen: he.seen,
+      ejections: he.ejections, lectures: he.lectures, cycle: he.cycle, feast: { since: it.since, leg: it.leg, ...(it.runs === undefined ? {} : { runs: it.runs }) } };
+  }
   /** A TV: somebody held the key. True when that ended it. */
   skipCarol() {
     if (this.phase !== 'playing' || !carolOn(this.santas, this.round.elapsed)) return false;
@@ -3086,7 +3105,8 @@ export class Room {
   private get gate() {
     const c = this.climb, living = this.living();
     if (!c || c.walk || this.atLift || c.floor === HOME || !living.length || this.sebi?.frozen()) return false;
-    // M-102: not past him.
+    // M-102: not past him. M-192: nor before he is up there and out of sight, or the film is over.
+    if (this.santas && !c.floor && !this.feast?.gone) return false;
     const he = this.sebi?.snapshot();
     if (he && !he.away && onStairs(he)) return false;
     // M-127: nor while somebody is down at the building's door.
@@ -3566,6 +3586,7 @@ export class Room {
     if (this.atLift) { this.lifting(living); return; }
     if (c.floor === TOP) this.last(living);
     this.horned();
+    this.feasts();
     const said = this.sebi?.snapshot().say;
     c.adita.tick(now, living.some((s) => onStairs(s.pose)),
       !!this.sebi?.lecture || !!said && now < said.tick + (lineSeconds(said.id, !!said.horror) ?? 3) * HZ,
@@ -3616,7 +3637,7 @@ export class Room {
     const living = this.living(), top = c.floor === TOP;
     const walk = this.walkView(), w = c.walk;
     return { floor: c.floor, since: c.since, gate: this.gate, ...(this.shutIn ? { kept: KEPT.room } : {}), ...(c.fell !== undefined ? { fell: c.fell } : {}), here: living.filter((s) => w ? !w.under.has(s) && s.pose.x < WELL.x : onStairs(s.pose) && !(c.floor === 0 && isBelow(s.pose))).length, all: living.length, ...(walk ? { walk } : {}),
-      ...(c.taken ? { taken: c.taken } : {}), ...(c.floor === 0 && this.santas ? { santas: this.santas } : {}), ...(c.hello !== undefined ? { hello: c.hello } : {}), ...(this.closed.includes(FRONT_OPEN) ? {} : { shut: true }),
+      ...(c.taken ? { taken: c.taken } : {}), ...(this.santas ? { santas: this.santas } : {}), ...(c.hello !== undefined ? { hello: c.hello } : {}), ...(this.closed.includes(FRONT_OPEN) ? {} : { shut: true }),
       ...(c.done !== undefined ? { done: c.done } : c.search < SEARCH.holdTicks && c.floor === 2 ? { search: Math.round((1 - c.search / SEARCH.holdTicks) * 100) / 100 } : {}),
       ...(top ? { odd: [...c.odd], ...(c.find ? { find: c.find } : {}), ...(c.glow ? { glow: c.glow } : {}) } : {}),
       ...(c.puzzle ? { puzzle: c.puzzle.view() } : {}), ...(c.mistake ? { mistake: c.mistake } : {}), ...(c.plush ? { plush: c.plush.view(this.round.elapsed) } : {}),
@@ -4363,7 +4384,7 @@ export class Room {
       ...(this.climb && this.phase === 'playing' ? { stairs: this.stairsView() } : {}),
       red: this.round.act === 3 ? { thermostat: this.red.thermostat, ...(this.red.broken ? { broken: true as const } : {}), at: this.red.at, opened: this.red.opened, ...(this.sealed && !this.climb && !this.finale ? { locked: true as const, ...(this.red.tried ? { tried: true as const } : {}) } : {}), ...(this.red.key ? { key: this.red.key } : {}), ...(this.finale?.burns ? { burns: true as const } : {}), ...this.visitView(), ...(this.red.caught ? { caught: this.red.caught } : {}),
         ...(this.red.end ? { end: this.red.end } : {}), ...(this.redInside() ? { inside: this.redInside() } : {}) } : undefined,
-      sebi: this.climb?.fell !== undefined && this.sebi ? { ...this.sebi.snapshot(), x: FELLED.x, z: FELLED.z, yaw: FELLED.yaw } : this.sebi?.snapshot(),
+      sebi: this.himself,
       lastDeath: this.phase === 'won' && Object.keys(this.lastDeath).length ? { ...this.lastDeath } : undefined,
       participants: this.phase === 'won' || this.climb && this.phase === 'playing' ? [...this.participants] : undefined,
       ...(this.phase === 'lost' && this.round.broken ? { broken: true as const } : {}),

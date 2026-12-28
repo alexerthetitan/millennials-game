@@ -187,6 +187,8 @@ test('the stairs are shut before the way is free; the flight down to the buildin
   (t.inside as { santas?: unknown }).santas = { tick: 0, by: 'alex', end: 0 };
   assert.ok(push(12.5) > WELL.x);
   t.landing();
+  // M-192: Sebi runs up that flight first.
+  for (let i = 0; i < 12 * HZ && !t.view().gate; i++) t.room.tick();
   assert.equal(t.view().gate, true);
   assert.ok(push(12.5) > WELL.x, 'down, with the way up free');
   assert.equal(t.view().walk, undefined);

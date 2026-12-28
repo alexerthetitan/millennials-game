@@ -34,6 +34,8 @@ const FOLLOW = { far: 5, dark: 1.8, keep: .6, head: 1.55 } as const;
 export function followed(state: Snapshot, was?: string) {
   const sebi = state.sebi!, room = roomAt(sebi), stairs = onStairs(sebi);
   if (state.moment?.kind === 'chase' && unseeing(state.moment)) return undefined;
+  // M-192: his own look, and then nobody.
+  if (sebi.feast) return undefined;
   // M-096: he looks at her.
   if (sebi.state === 'Visitor') return undefined;
   let best: Snapshot['players'][number] | undefined, least = Infinity;
@@ -194,7 +196,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         possessed: horror, search: dark && LOOKING.has(s),
         target: player && target, jumped, limp: wholeBody(slap),
         // (In a staged chase he stands at height 0, world.ts.)
-        closed: state.moment?.kind === 'chase' && act2(state.moment) ? [] : state.closed,
+        closed: state.moment?.kind === 'chase' && act2(state.moment) ? [] : state.closed, upstairs: sebi.feast?.leg,
       }, now);
       // M-115a: his hammer.
       if (armed && !hammer) hammer = heldHammer(rig.root);

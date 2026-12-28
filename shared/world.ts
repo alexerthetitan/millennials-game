@@ -9,6 +9,8 @@ import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, SHOVED, TABLE_SHOVED, DOOR_ROOMS, 
 import { createRedRoom, prop } from './redroom.ts';
 import type { Lying } from './redbed.ts';
 import { createStairwell } from './stairwell.ts';
+import { feastHeight } from './santas/after.ts';
+import { createFeastBodies } from './santas/bodies.ts';
 import { heightOn, SEARCHED, TOP } from './level/stairs.ts';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
 import { eyesKit, MIRROR } from './level/eyes.ts';
@@ -40,7 +42,7 @@ import { createTvs } from './tvs.ts';
 import { createPc } from './pc.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, GHOST_LEAK, LIFT, type PlayerActor, type PlayerSight } from './players/actor.ts';
-import { createAnkleClips, createBookClips, createCatchClips, createRoachClips, createRailClips, createSlapClips, createStairsClips } from './players/slaps.ts';
+import { createAnkleClips, createBookClips, createCatchClips, createFeastClips, createRoachClips, createRailClips, createSlapClips, createStairsClips } from './players/slaps.ts';
 import { createAside, freeOf, createCatching, over } from './players/catching.ts';
 import { createEarHold } from './players/earhold.ts';
 import { after, createEarWalk } from './players/earwalk.ts';
@@ -235,6 +237,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   /** M-165: whose trouser leg is taken together in his fist, and what does it. */
   let grasped = false, gathered: { who: Character; rig: object; set: (much: number) => void } | undefined;
   const stairsClips = createStairsClips(), stairsBodies = createStairsBodies(stairsClips.clip);
+  const feastClips = createFeastClips(), feastBodies = createFeastBodies(feastClips.clip);
   const railClips = createRailClips(), railBodies = createRailBodies(railClips.clip), railDress = createRailDress();
   // M-167: the tall man of cockroaches.
   const roachClips = createRoachClips(), roachBodies = createRoachBodies((who, name) => roachClips.clip(who, name) ?? catchClips.clip(who, name)), roachMan = createRoachMan(!security);
@@ -852,7 +855,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (roaches) npc.group.visible = false;
     if (state.phase === 'playing' && state.act === 3) for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) ankleClips.want(who);
     const ankle = ankleBodies(state, roundNow(), drawnAt);
-    const wrestle = wrestling(state, roundNow(), drawnAt), rail = railBodies(state, roundNow(), drawnAt), struggle = bursts ?? rail ?? stairsBodies(state, roundNow(), drawnAt) ?? tipped ?? ankle ?? struggling(state, roundNow(), drawnAt) ?? bathing(state, drawnAt, beat) ?? slippers(state, drawnAt, beat) ?? billing(state, drawnAt, beat) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt) ?? bookcase(state, roundNow(), drawnAt) ?? balconyBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
+    if (state.phase === 'playing' && state.act === 3 && state.stairs?.floor === 0) feastClips.want('sebi');
+    const wrestle = wrestling(state, roundNow(), drawnAt), rail = railBodies(state, roundNow(), drawnAt), struggle = bursts ?? rail ?? feastBodies(state, roundNow()) ?? stairsBodies(state, roundNow(), drawnAt) ?? tipped ?? ankle ?? struggling(state, roundNow(), drawnAt) ?? bathing(state, drawnAt, beat) ?? slippers(state, drawnAt, beat) ?? billing(state, drawnAt, beat) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt) ?? bookcase(state, roundNow(), drawnAt) ?? balconyBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
     // M-140: past an open leaf he keeps to one side.
     const off = sebi && !sebi.ceiling && !onStairs(sebi) ? aside(sebi, state.closed, roundNow()) : undefined, share = off ? freeOf(had) : 0;
     const grips = me && !security && !spectator ? earHold.update(state, roundNow(), me, eyePose, attack, led, off && { x: off.x * share, z: off.z * share }, () => lobe) : undefined;
@@ -887,7 +891,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (sebi) {
       // M-029 step 4 (§8): on the ceiling, upside down, a slight sway (no cling animation: a static pose).
       const up = !!sebi.ceiling;
-      npc.group.position.set(sebi.x, up ? WALL_HEIGHT - .02 : stairHeight(sebi) + (state.moment?.kind === 'chase' && act2(state.moment) ? 0 : onCase((smack?.victim && drawnAt(smack.victim)) ?? sebi, state.closed)), sebi.z);
+      npc.group.position.set(sebi.x, up ? WALL_HEIGHT - .02 : (sebi.feast ? feastHeight(sebi, sebi.feast.leg) : stairHeight(sebi)) + (state.moment?.kind === 'chase' && act2(state.moment) ? 0 : onCase((smack?.victim && drawnAt(smack.victim)) ?? sebi, state.closed)), sebi.z);
       if (bursts || state.stairs?.fell !== undefined) npc.group.position.y = 0;
       npc.group.rotation.set(up ? Math.PI : 0, up ? sebi.yaw + Math.PI : sebi.yaw, up ? .05 * Math.sin(roundNow() / 700) : 0, 'YXZ');
       const free = off ? freeOf(grips ? [grips] : had) : 0;
