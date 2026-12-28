@@ -65,8 +65,8 @@ export function createCast(renderer: object, transcoder: string) {
       for (const eyes of ['Adita_Eyes', 'Adita_EyesScare']) { const mesh = gltf.scene.getObjectByName(eyes) as THREE.Mesh; mesh.removeFromParent(); mesh.geometry.dispose(); }
     }
     // In the rest pose still.
-    if (who) holdThroat(gltf.scene, who);
-    const follow = createDriver(gltf.scene), nape = who && createNeck(gltf.scene), settle = () => { nape?.(); follow(); }, face = who && createFace(gltf.scene, CHARACTERS.indexOf(who) + 1, BROWS[who]);
+    const throat = who && holdThroat(gltf.scene, who), nape = who && createNeck(gltf.scene);
+    const follow = createDriver(gltf.scene), settle = () => { nape?.(); throat?.(); follow(); }, face = who && createFace(gltf.scene, CHARACTERS.indexOf(who) + 1, BROWS[who]);
     outfit(gltf.scene);
     // M-083: with room for frost, less of it on Adiță.
     dress(gltf.scene, undefined, asleep ? .7 : 1);

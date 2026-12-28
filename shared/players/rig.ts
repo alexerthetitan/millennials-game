@@ -142,8 +142,8 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const root = new THREE.Group();
   root.name = 'player-model-' + character;
   // In the rest pose still.
-  holdThroat(model, character);
-  const settle = createDriver(model), nape = createNeck(model), face = createFace(model, CHARACTERS.indexOf(character) + 1, BROWS[character]);
+  const throat = holdThroat(model, character), neck = createNeck(model), nape = () => { neck(); throat(); };
+  const settle = createDriver(model), face = createFace(model, CHARACTERS.indexOf(character) + 1, BROWS[character]);
   outfit(model);
   // glTF faces +z; the game's actors face -z.
   model.rotation.y = Math.PI;

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { BROWS, createFace, MOODS, OWN, type Mood } from '../shared/characters/face.ts';
 import { MOVE_FILES } from '../shared/characters/moves.ts';
 import { createNeck, NAPE } from '../shared/characters/neck.ts';
-import { THROAT } from '../shared/characters/throat.ts';
+import { HOLLOW, holdThroat, THROAT } from '../shared/characters/throat.ts';
 import { CHARACTERS, type Character } from '../shared/constants.ts';
 import { createGrapple } from '../shared/granny/grapple.ts';
 import type { Moment } from '../shared/granny/attack.ts';
@@ -70,6 +70,9 @@ test('M-178: the body in play has it too, over every layer', async () => {
     rig.root.updateMatrixWorld(true);
     const { lean, fold } = now();
     assert.ok(lean < LEAN && fold < FOLD, `${name} at ${s.toFixed(1)}: ${lean} ${fold}`);
+    // The throat's hollow comes with the back level, in the game's own body.
+    const face = scene.getObjectByName('Alex_Face') as THREE.SkinnedMesh;
+    if (name === 'RacePush' && s > .75) assert.ok(face.morphTargetInfluences![face.morphTargetDictionary![HOLLOW.name]] > .9, 'the hollow');
   }
 });
 
@@ -109,8 +112,8 @@ test('M-178: Proprietara has them by the throat and throws them: the neck comes 
 });
 
 test('M-178: the filmed scenes\' people have it too', () => {
-  assert.match(readFileSync(new URL('../host/win/cast.ts', import.meta.url), 'utf8'), /nape = who && createNeck\(gltf\.scene\), settle = \(\) => \{ nape\?\.\(\); follow\(\); \}/);
-  assert.match(readFileSync(new URL('../host/win/cast.ts', import.meta.url), 'utf8'), /if \(who\) holdThroat\(gltf\.scene, who\);/);
+  assert.match(readFileSync(new URL('../host/win/cast.ts', import.meta.url), 'utf8'), /nape = who && createNeck\(gltf\.scene\);[\s\S]*settle = \(\) => \{ nape\?\.\(\); throat\?\.\(\); follow\(\); \}/);
+  assert.match(readFileSync(new URL('../host/win/cast.ts', import.meta.url), 'utf8'), /throat = who && holdThroat\(gltf\.scene, who\)/);
 });
 
 test('M-178: a second fright opens the mouth again, the same one every frame does not', () => {
@@ -206,4 +209,60 @@ for (const who of CHARACTERS) for (const size of ['tv', 'phone'] as const) test(
   assert.ok(face < 5e-4, 'the face, the jaw and the nape are where they were');
   assert.ok(drawn > .008 && drawn < .015, 'the corner is drawn in');
   assert.ok(left[1] < .004 && left[1] < left[0] / 2, 'the skin stays on the jaw');
+});
+
+for (const who of CHARACTERS) for (const size of ['tv', 'phone'] as const) test(`M-178: ${who}'s throat with the back level (${size}): no belly between the corner and the collar, no jump, and nothing of it standing`, async (t) => {
+  const { scene } = await load(PLAYER_MODELS[who][size]), clips = (await load(MOVE_FILES[who])).animations, { y, z, collar } = THROAT[who];
+  const it = underJaw(scene, who), chest = scene.getObjectByName('UpperChest')!, joint = scene.getObjectByName('Head')!.getWorldPosition(new THREE.Vector3());
+  const throat = holdThroat(scene, who), all = it.all.map((_, i) => it.at(i));
+  // The middle line of the skin's front, from the corner to where the shirt begins.
+  const front: number[] = [];
+  for (let down = 0; down < collar * .78; down += .008) {
+    const row = all.flatMap((p, i) => Math.abs(p.x) < .012 && Math.abs(p.y - joint.y - y + down) < .006 && p.z - joint.z > .02 && p.z - joint.z < z + .012 ? [i] : []).sort((a, b) => all[b].z - all[a].z);
+    if (row.length && !front.includes(row[0])) front.push(row[0]);
+  }
+  assert.ok(front.length >= 3);
+  const neck = createNeck(scene), slot = it.mesh.morphTargetDictionary![HOLLOW.name], bent = () => it.mesh.morphTargetInfluences![slot];
+  const belly = () => {
+    scene.updateMatrixWorld(true);
+    const points = front.map(it.at), [top, end] = [points[0], points.at(-1)!], along = end.clone().sub(top).normalize();
+    const out = new THREE.Vector3(1, 0, 0).applyQuaternion(chest.getWorldQuaternion(new THREE.Quaternion())).cross(along).normalize();
+    if (out.dot(scene.getObjectByName('Neck')!.getWorldPosition(new THREE.Vector3()).sub(top)) > 0) out.negate();
+    return Math.max(...points.map((p) => p.clone().sub(top).dot(out)));
+  };
+  throat();
+  assert.equal(bent(), 0, 'standing');
+  // The light turns the way the skin does: the shape's normals against those of its triangles.
+  const { morphAttributes: shapes, attributes, index } = it.mesh.geometry, plain = new THREE.BufferGeometry().setIndex(index), n = attributes.position.count, v = new THREE.Vector3(), was = new THREE.Vector3();
+  assert.equal(shapes.normal!.length, shapes.position!.length);
+  const normals = (on: number) => { const xyz = new Float32Array(n * 3); for (let i = 0; i < n; i++) v.fromBufferAttribute(attributes.position, i).addScaledVector(was.fromBufferAttribute(shapes.position![slot], i), on).toArray(xyz, i * 3); plain.setAttribute('position', new THREE.BufferAttribute(xyz, 3)); plain.deleteAttribute('normal'); plain.computeVertexNormals(); return plain.attributes.normal; };
+  const flat = normals(0), drawn = normals(1);
+  let same = 0, both = 0;
+  for (let i = 0; i < n; i++) { v.fromBufferAttribute(drawn, i).sub(was.fromBufferAttribute(flat, i)); was.fromBufferAttribute(shapes.normal![slot], i); same += v.dot(was); both += v.length() * was.length(); }
+  assert.ok(same > both * .7, `the light: ${same / both}`);
+  // Without the shape and with it, all along; and with it where the back is level.
+  const most = [0, 0, 0];
+  let jump = 0;
+  for (const name of ['RacePush', 'EarWalk']) {
+    const mixer = new THREE.AnimationMixer(scene), action = mixer.clipAction(clips.find((clip) => clip.name === name)!);
+    let last: number | undefined;
+    action.play();
+    for (let at = 0; at < action.getClip().duration; at += 1 / 30) {
+      action.time = at;
+      mixer.update(0);
+      neck();
+      throat();
+      const now = bent();
+      if (last !== undefined) jump = Math.max(jump, Math.abs(now - last));
+      last = now;
+      most[1] = Math.max(most[1], belly());
+      if (now > .99) most[2] = Math.max(most[2], belly());
+      it.mesh.morphTargetInfluences![slot] = 0;
+      most[0] = Math.max(most[0], belly());
+    }
+    mixer.stopAllAction();
+  }
+  t.diagnostic(JSON.stringify({ who, size, mm: most.map((m) => +(m * 1000).toFixed(1)), jump: +jump.toFixed(2) }));
+  assert.ok(most[2] < .006 && most[1] < .009 && most[1] < most[0], 'no belly');
+  assert.ok(jump < .25, 'no jump');
 });

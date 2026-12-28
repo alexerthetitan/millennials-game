@@ -6,25 +6,35 @@
 import * as THREE from 'three';
 import type { Character } from '../constants.ts';
 
-/** From the head's joint, metres: the corner between the underside of the jaw and the throat, forward and up; and over how much of the throat below it the head lets go. */
-export const THROAT: Record<Character, { z: number; y: number; long: number }> = {
-  alex: { z: .085, y: -.086, long: .06 },
-  marica: { z: .095, y: -.12, long: .05 },
-  klax: { z: .07, y: -.086, long: .055 },
-  rada: { z: .1, y: -.074, long: .06 },
+/** From the head's joint, metres: the corner between the underside of the jaw and the throat, forward and up; and over how much of the throat below it the head lets go.
+ *  With the back level: from the corner down to the collar, and how far the middle of that is drawn in. */
+export const THROAT: Record<Character, { z: number; y: number; long: number; collar: number; hollow: number }> = {
+  alex: { z: .085, y: -.086, long: .06, collar: .062, hollow: .021 },
+  marica: { z: .095, y: -.12, long: .05, collar: .048, hollow: .017 },
+  klax: { z: .07, y: -.086, long: .055, collar: .068, hollow: .007 },
+  rada: { z: .1, y: -.074, long: .06, collar: .062, hollow: .021 },
 };
 /** How far the corner is drawn in, metres, and how far round it the skin follows: sideways, up and down, front to back. The jaw's edge and the chin are outside. */
 const DRAWN = new THREE.Vector3(0, .008, -.011), REACH = [.05, .045, .05] as const;
 /** The corner's line rises so much towards the ear. Behind `from` (metres before the head's joint) the nape keeps its own; from `whole` on it is all new. */
 const LINE = { rise: .55, from: -.01, whole: .05 } as const;
+/** The back level and the face ahead (the race push, the ear walk): the head is bent back from the chest so far that the throat between corner and collar
+ *  swells into a belly. This shape of the face's own mesh draws its middle in. Radians of that bend: none of it up to `from`, all of it at `whole`. */
+export const HOLLOW = { name: 'throat_in', from: 40 * Math.PI / 180, whole: 66 * Math.PI / 180 } as const;
+const INWARD = new THREE.Vector3(0, .3, -.95).normalize(), WIDE = .07;
+/** How much of it a point has, from the head's joint: none at the corner and the collar, none at the sides and the nape. */
+function hollow(who: Character, x: number, y: number, z: number) {
+  const { y: under, collar } = THROAT[who], down = (under - y) / collar, side = 1 - (x / WIDE) ** 2;
+  return down <= 0 || down >= 1 || side <= 0 ? 0 : (4 * down * (1 - down)) ** 1.25 * side * side * THREE.MathUtils.smoothstep(z, 0, .04);
+}
 const STEPS = 255;
 const done = new WeakSet<THREE.BufferAttribute | THREE.InterleavedBufferAttribute>();
 
-/** Once per model, in the rest pose. A geometry two models share is changed once. */
-export function holdThroat(model: THREE.Object3D, who: Character) {
-  const { z: front, y: under, long } = THROAT[who];
+/** Once per model, in the rest pose. A geometry two models share is changed once. What it returns goes after everything that turns the neck, once a frame. */
+export function holdThroat(model: THREE.Object3D, who: Character): () => void {
+  const { z: front, y: under, long, hollow: deep } = THROAT[who];
   model.updateWorldMatrix(true, true);
-  const own = new THREE.Matrix4().copy(model.matrixWorld).invert(), at = new THREE.Vector3(), joint = new THREE.Vector3(), moved = new THREE.Vector3(), fall = new THREE.Vector3(), n = new THREE.Vector3();
+  const own = new THREE.Matrix4().copy(model.matrixWorld).invert(), at = new THREE.Vector3(), joint = new THREE.Vector3(), moved = new THREE.Vector3(), fall = new THREE.Vector3(), n = new THREE.Vector3(), draw = new THREE.Vector3();
   model.traverse((o) => {
     const mesh = o as THREE.SkinnedMesh;
     if (!mesh.isSkinnedMesh || !/_Face$/.test(mesh.name)) return;
@@ -35,6 +45,7 @@ export function holdThroat(model: THREE.Object3D, who: Character) {
     // From the file's own numbers to the model's rest pose, the same for every point, and back.
     const out = new THREE.Matrix4().multiplyMatrices(own, mesh.matrixWorld).multiply(mesh.bindMatrixInverse).multiply(bones[head].matrixWorld).multiply(mesh.skeleton.boneInverses[head]).multiply(mesh.bindMatrix);
     const back = out.clone().invert(), turn = new THREE.Matrix3().getNormalMatrix(out), unturn = turn.clone().invert(), { normal } = mesh.geometry.attributes;
+    const shape = new Float32Array(position.count * 3), light = new Float32Array(position.count * 3), E = .0005;
     for (let i = 0; i < position.count; i++) {
       mesh.getVertexPosition(i, at).applyMatrix4(mesh.matrixWorld).applyMatrix4(own).sub(joint);
       // The corner drawn in. The normal turns with it, exactly, so that the light sees the new shape.
@@ -47,6 +58,16 @@ export function holdThroat(model: THREE.Object3D, who: Character) {
         n.fromBufferAttribute(normal, i).applyMatrix3(turn).normalize();
         n.addScaledVector(fall, -DRAWN.dot(n) / (1 + DRAWN.dot(fall))).applyMatrix3(unturn).normalize();
         normal.setXYZ(i, n.x, n.y, n.z);
+      }
+      // The same for the hollow, as a shape: only what it changes.
+      moved.fromBufferAttribute(position, i).applyMatrix4(out).sub(joint);
+      const { x, y, z } = moved, part = hollow(who, x, y, z);
+      if (part > 0) {
+        draw.copy(INWARD).multiplyScalar(deep);
+        fall.set(hollow(who, x + E, y, z) - hollow(who, x - E, y, z), hollow(who, x, y + E, z) - hollow(who, x, y - E, z), hollow(who, x, y, z + E) - hollow(who, x, y, z - E)).divideScalar(2 * E);
+        moved.add(joint).addScaledVector(draw, part).applyMatrix4(back).sub(n.fromBufferAttribute(position, i)).toArray(shape, i * 3);
+        n.fromBufferAttribute(normal, i).applyMatrix3(turn).normalize();
+        n.addScaledVector(fall, -draw.dot(n) / (1 + draw.dot(fall))).applyMatrix3(unturn).normalize().sub(moved.fromBufferAttribute(normal, i)).toArray(light, i * 3);
       }
       const much = THREE.MathUtils.smoothstep(at.z, LINE.from, LINE.whole), below = under + LINE.rise * Math.max(0, front - at.z) - at.y;
       if (!much || below < -.08) continue;
@@ -63,5 +84,26 @@ export function holdThroat(model: THREE.Object3D, who: Character) {
       for (let k = 0; k < 4; k++) { weight.setComponent(i, k, steps[k] / STEPS); index.setComponent(i, k, j[k]); }
     }
     weight.needsUpdate = index.needsUpdate = position.needsUpdate = normal.needsUpdate = true;
+    // Beside the face's 24, before anything is drawn.
+    const { morphAttributes: shapes } = mesh.geometry, { morphTargetDictionary: names, morphTargetInfluences: influences } = mesh;
+    if (!shapes.position || !names || !influences) return;
+    shapes.position.push(new THREE.BufferAttribute(shape, 3));
+    shapes.normal?.push(new THREE.BufferAttribute(light, 3));
+    names[HOLLOW.name] = influences.push(0) - 1;
   });
+  return follow(model);
+}
+
+function follow(model: THREE.Object3D) {
+  const worn: [influences: number[], i: number][] = [], chest = model.getObjectByName('UpperChest'), head = model.getObjectByName('Head');
+  model.traverse((o) => { const { morphTargetDictionary: names, morphTargetInfluences: influences } = o as THREE.Mesh, i = names?.[HOLLOW.name]; if (influences && i !== undefined) worn.push([influences, i]); });
+  if (!chest || !head) return () => {};
+  const q = new THREE.Quaternion(), up = new THREE.Vector3(), own = model.getWorldQuaternion(new THREE.Quaternion()).invert();
+  const [chest0, head0] = [chest, head].map((bone) => bone.getWorldQuaternion(new THREE.Quaternion()).premultiply(own).invert());
+  return () => {
+    // The head's up, seen from the chest: how far it is bent back.
+    up.set(0, 1, 0).applyQuaternion(head.getWorldQuaternion(q).multiply(head0)).applyQuaternion(chest.getWorldQuaternion(q).multiply(chest0).invert());
+    const bent = THREE.MathUtils.smoothstep(Math.atan2(-up.z, up.y), HOLLOW.from, HOLLOW.whole);
+    for (const [influences, i] of worn) influences[i] = bent;
+  };
 }
