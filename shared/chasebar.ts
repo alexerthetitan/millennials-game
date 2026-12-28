@@ -1,6 +1,5 @@
 // M-128: what lies over the picture of a chase: two words to choose between, the ring that closes for a press, the one to hold. The
 // chased player's page takes the choice and the presses; every other page and the TV show the same, to watch.
-import { act2 } from './act2/stage.ts';
 import './chase.css';
 import { createPress, createWays } from './press.ts';
 import { CHASE, DANGER, partOf, type ChaseAct, type ChaseView, type ChaseWord } from './chases.ts';
@@ -64,7 +63,7 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
       ways.frame(part.do === 'choose' && t >= 0 ? { words: [words[part.ways[0].word], words[part.ways[1].word]], left: Math.max(0, 1 - t / part.ticks), picked: it.picked } : undefined);
       // Over, and he has them: no ring any more, the cracked glass stays until the picture goes. (In a staged chase the catch is a picture
       // of its own, and the glass would lie on their hands.)
-      if (it.end && !it.end.won && !act2(it)) { press.frame(last && { ...last, miss: true, broken: true }); return; }
+      if (it.end && !it.end.won && (it.id === 'struggle' || it.id === 'hammer')) { press.frame(last && { ...last, miss: true, broken: true }); return; }
       // Rings gone by, the server's word on them still to come: when they are the end of them already, there is no next one.
       const over = part.do === 'press' ? it.marks?.filter((m) => m.hit === undefined && tick > m.at + slack && pressed !== m.at) ?? [] : [];
       const { steps, miss } = DANGER[it.id], fatal = over.length && it.closer + over.length * miss >= steps + (it.eased ? 1 : 0) ? over.at(-1) : undefined;

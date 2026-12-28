@@ -61,10 +61,10 @@ export function timeline(first: Snapshot, now = performance.now()) {
     const [a, b] = queue;
     if (!b || cursor <= a.tick) return a;
     const t = (cursor - a.tick) / (b.tick - a.tick);
-    // M-115a: a film begins or ends with the later one: nobody is in their new place before the cut.
+    // M-115a: a film begins or ends with the later one: nobody is in their new place before the cut. M-165: nor dead, nor without what they hold.
     // M-145: so does a part of a chase that has them somewhere else at once.
     const cut = a.moment?.since !== b.moment?.since, parts = a.moment?.kind === 'chase' && b.moment?.kind === 'chase' && a.moment.part !== b.moment.part;
-    const between = <T extends Intent>(from: T | undefined, to: T) => from && (cut || parts && Math.hypot(to.x - from.x, to.z - from.z) > .3) ? { ...to, x: from.x, z: from.z, yaw: from.yaw } : interpolate(from, to, t);
+    const between = <T extends Intent>(from: T | undefined, to: T) => cut && from ? from : from && parts && Math.hypot(to.x - from.x, to.z - from.z) > .3 ? { ...to, x: from.x, z: from.z, yaw: from.yaw } : interpolate(from, to, t);
     return { ...a,
       ...(a.red?.bed ? { red: bed(a.red, b.red, t) } : {}),
       sebi: b.sebi && between(a.sebi, b.sebi),

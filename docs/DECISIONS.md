@@ -1820,6 +1820,18 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Final: it begins on Sebi's second visit after 16 °C (`ACT3`, shared/balcony/chase.ts), for somebody in his room, the red door shut. The lines in server/act2.ts, sebi.ts (`prowls`) and room.ts follow card/m-145's, so that a join is easy.
 - Final: `TALL` (shared/balcony/bodies.ts) fits the numbers measured on Alex to the other three.
 
+## M-165, held by the ankle: a sketch (2026-12-27)
+- The simplest reading: one choice (THROW or KEEP the thermostat), one press (KICK). A missed kick kills at once; the choice itself never does, and no answer keeps the thermostat.
+- He holds the right ankle from the inner side, fingers over the outer edge, elbow DOWN and the arm nearly straight (Xer, 27 Dec: with the elbow up it looked broken). For that the held leg lies at a slant and his shoulder further to the side. The trouser leg is gathered in his fist, for as long as he holds it.
+- It lies in the hall outside the bathroom, its widest stretch.
+- **When (from the plan, row 12):** in the ending, once, from 22.5 °C on, when whoever carries the thermostat is in the hall, Sebi is on his feet and it is a minute since the last scare or chase. Come back from a death there, it can happen again. Whoever else is in the hall is left out of the picture, as in act 2's chases; nothing waits for them.
+- **THROW:** it slides away, and afterwards it is on its way to whoever is nearest to the door, as an ordinary throw; alone, it lies down the hall. **KEEP** (also no answer): the hand goes round it, palm on top, fingers over the far edge, draws it in and gets up with it; that needs clips of its own for the kick and after (`...Kept`), theirs only.
+- **A missed KICK is a lasting death** at the first miss; with M-123's mercy (one miss more is forgiven after a return) it is not the first any more. The thermostat is never lost with them.
+- The bathroom door opens for them. A phone that drops out keeps the thermostat until the chase is over (it waits 10 s for them); gone for good, the easier way is taken as in every chase, which is THROW here, so a friend gets it.
+- Loose, they are down the hall and he is on the floor for the ending's four seconds.
+- The sounds (shared/act5/sounds.ts) go by the picture's time, slow motion and all; two new ones, both low and synthesised. The picture jolts at the heel and as they hit the floor.
+
+
 ## M-174 (2026-12-27) · Alex at the washer, isolated face trial
 
 - Proposed cut at 9.00 s, just after the existing half-second leap. Hold until 11.40 s (72 frames at 30 Hz). This would take nearly all of the current hall shot. Preserve the existing game edit pending review.
@@ -1836,6 +1848,23 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **M-159, the heap on the sofa:** laid by hand (the card's one exception): each leans on the next, the last lies with the head in another's lap. While Sebi cries they lift only their heads, before the old film's cut to them standing. Sebi walks in with the bill in his right hand, a filmed walk, and stops short of where the old film finds him reading.
 - **M-159, after the checker's round 4:** Sebi reads the bill in both hands as he comes in, with the old film's own hold (`holdBill`), so the cut at 42 has the same hold on both sides; hanging from one hand it met his thigh. The friends' bandages come with the cut to the party: in the bedroom, seconds after Sebi burnt, nobody can wear any yet.
 - **M-159, prepared after round 5 and not yet seen in pictures:** Sebi's hands go by below his face and the two front friends' (`unveil` in `host/win/clear.ts`: the arm is lowered just as much as this camera needs); the landing's light falls onto the hall's floor, no longer along its wall; the first sleeper has the chin on the chest under the hat; his crying wakes them half a second sooner and slower (`WOKEN_AT`), their eyes open as the head comes up.
+
+## M-167: chase 9, the tall man made of cockroaches (sketch, 27 Dec)
+- He stands in the hall before the front door: the way out is behind him. Both ways, LIGHT and RUN, get past him; neither is worse.
+- TAP three times at the door takes them off; a miss lets him come a step nearer, the second miss is death (Xer's rule: the first one does not kill here). Saying nothing at the choice counts as one.
+- Caught: they pour over the player, who goes down. No blood, no wound.
+- He is as tall as the ceiling allows (about 2.2 m), thin, his arms as filmed. He makes no sound of his own yet.
+- The TV draws him with the phones' cockroach: at that number nobody sees the difference, and the TV's has three times the triangles.
+- Final version (27 Dec). He comes on floor 3 for the first one who heads out after the padlock, once per visit of the floor. A minute of quiet is kept before him, but whoever is already at the door meets him after 20 s of quiet: otherwise most would be out before he comes.
+- Caught is death as in the other chases, and the dead begin floor 3 again; the scene has no checkpoint of its own.
+- The front door is shut in the scene even though it stands open on the floors: he stands before it, and the three TAPs need a door that gives.
+- After him no cockroaches on the face and no rat on that floor: he is the floor's roach scare.
+- Sound: one low brush as he comes apart, and the chased one's heart on their own phone while they choose and at the door. Still no voice of his own.
+- He does not come while Sebi is on the floor or his warning runs, and Sebi's next warning comes 15 s after the scene at the earliest: no line right after a scare.
+- On phones he is darker and has 950 cockroaches instead of 750: he looked thin and orange beside the TV's.
+- Checker's rounds (28 Dec): Marica has his own brushing (`RoachBrush`): the filmed stroke of the left hand along the right forearm, done nearer to the body (tools/moves/roachman/closer.ts), because his open jacket tore where the others reach far across; his model stays as it is. His door camera is wider, so that the hand on the arm is in the picture. The low camera stands in front of the player's feet, no longer under them. Before Rada the door camera sinks while he brushes, so his face shows under the hat; the man behind him is hidden for a while there.
+- The run at him and out of the door speeds up over about half a second, at most 4.4 m/s; before it was over 6 m/s within three pictures. Both ways past him are a little longer for it, the TAPs are unchanged.
+- Caught: the player stays on their feet for .65 s while the cockroaches come down over head and shoulders; only then their knees give. So no picture shows them bent over with him upright behind.
 
 ## M-171: the song of Proprietara's flat (2026-12-27)
 - Xer's song plays in all of her flat from the moment somebody enters it, on the TV and on the pages of the players who are inside; not on the stairs. On the TV it takes the place of act 3's music (`bunica.scored`).
@@ -1910,3 +1939,4 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The catch, in the room and in the hall, is cut in 15 ticks late, when they already fold over his shoulder: the first moments from behind him could be read as something else.
 - A HOLD lost for good shows the door torn wide open for 12 ticks before the hall: the film of pulling it shut, run backwards, so the handle takes them along.
 - The film for the checker leaves BED out; that branch waits for M-128's struggle on the shoulder, and the card merges only with it.
+

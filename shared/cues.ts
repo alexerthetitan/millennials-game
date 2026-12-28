@@ -2,12 +2,15 @@
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
 import { chaseSounds } from './act3/sounds.ts';
 import { hunting } from './moment.ts';
+import { HEARD } from './roachman/chases.ts';
 import { CUTS, runAt, SQUAT, VERMIN } from './vermin.ts';
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
 import { FILM } from './possessed.ts';
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
 import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
+import { ankleSounds } from './act5/sounds.ts';
+import { ANKLE } from './act5/stage.ts';
 import { DOOR, DOOR_ID } from './door.ts';
 import { ANVIL, FINALE } from './finale.ts';
 import { hideout } from './level/hideouts.ts';
@@ -49,6 +52,7 @@ const nearest = <T extends { x: number; z: number }>(ear: { x: number; z: number
 const middle = (box: { x: number; z: number; w: number; d: number }) => ({ x: box.x + box.w / 2, z: box.z + box.d / 2 });
 const radiatorAt = new Map(heaters.map((h) => [h.room as string, middle(h.box)]));
 doorAt.set(FRONT_OPEN, { x: frontDoor.x + frontDoor.w / 2, z: frontDoor.z });
+const tall = (state: Snapshot) => state.moment?.kind === 'chase' && state.moment.id === 'roachman';
 
 /** M-094: how loud the wind blows in through an open window: louder nearer it, even and low on the TV. */
 export function draftLevel(state: Snapshot, me?: Character) {
@@ -103,7 +107,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     // M-145: it has its door's sounds itself.
     if (id === 'gaming' && now.moment?.kind === 'chase' && now.moment.id === 'bookcase') continue;
     // The front door (its token means open) is heard through the whole flat.
-    if (id === FRONT_OPEN) add(shut ? 'redDoorCreak' : 'doorClose', shut ? .9 : 1, from(at));
+    // (M-167: the picture cuts to that chase and back: the door did not move just then.)
+    if (id === FRONT_OPEN) { if (tall(now) === tall(before)) add(shut ? 'redDoorCreak' : 'doorClose', shut ? .9 : 1, from(at)); }
     // M-049: Bunica slams hers herself (shared/granny/sound.ts).
     else if (!(shut && now.stairs?.puzzle?.kind === 'adverts' && now.slam === id)) add(shut ? 'doorClose' : 'doorOpen', near(ear, at, 9), from(at));
   }
@@ -264,10 +269,18 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-128: how a press went; and torn loose.
   if (it?.kind === 'chase') {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
-    if (it.id !== 'bookcase') for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
+    if (it.id !== 'bookcase') for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined && !(it.id === 'ankle' && mark.hit)) add(mark.hit ? it.id === 'roachman' ? 'brushOff' : 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
     // (The miss that ends it is in the part before: it is over in the same tick.)
     if (it.part === 'taken' && prior && prior.part !== it.part) add('dropThud', 1, spot);
+    // M-167: their steps and the cockroaches.
+    if (it.id === 'roachman') {
+      // (By the part, not its start: that moves on while the scene waits for a phone.)
+      const had = prior?.id === it.id && prior.part === it.part ? before.tick - prior.at : -1, has = now.tick - it.at;
+      for (const [what, ticks] of Object.entries(HEARD[it.part] ?? {}) as [SoundName, readonly number[]][]) if (ticks.some((at) => had < at && has >= at)) add(what, what === 'footstep' ? .7 : .9);
+      // On the phone of the one he is after, their own heart too, once he stands there.
+      if (me === it.who && /^(stands|brush)$/.test(it.part) && every(HZ)) add('heartbeat', .7);
+    }
     // M-131: over the coffee table.
     if (it.id === 'race' && it.part === 'falls' && now.sebi) {
       const had = prior?.part === 'falls' ? before.tick - prior.at : -1, has = now.tick - it.at;
@@ -287,6 +300,11 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
       if (/^(hang|slip)$/.test(it.part) && every(HZ)) add('heartbeat', .8);
     }
     if (it.id === 'bookcase') chaseSounds(it, now.tick, prior, before.tick, (name, volume, at) => add(name, volume, from(at)));
+    // M-165: held by the ankle; and their heart while the kick is to come.
+    if (it.id === 'ankle') {
+      for (const [, name, volume] of ankleSounds(before, now)) add(name, volume, from(ANKLE));
+      if (it.part === 'kick' && !it.waits && every(HZ * .8, now.tick - it.at)) add('heartbeat', personal ? .8 : .45);
+    }
     // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
     if (it.id === 'redDoor') {
       const begins = prior?.part !== it.part;

@@ -5,10 +5,12 @@ import { HZ, type Character } from './constants.ts';
 import type { RoomId } from './level/apartment.ts';
 import { ACT2_CHASES, type Act2Chase, type Act2Word } from './act2/chases.ts';
 import { ACT3_CHASES, type Act3Chase, type Act3Word } from './act3/chases.ts';
+import { ANKLE_CHASE, type Act5Chase, type Act5Word } from './act5/chases.ts';
+import { ROACH_CHASE, type RoachChase, type RoachWord } from './roachman/chases.ts';
 
-export type ChaseId = 'struggle' | 'hammer' | Act2Chase | Act3Chase;
+export type ChaseId = 'struggle' | 'hammer' | Act2Chase | Act3Chase | Act5Chase | RoachChase;
 /** The words on the screen: strings.ro.ts, `chase`. */
-export type ChaseWord = 'pull' | 'shove' | 'take' | 'push' | Act2Word | Act3Word;
+export type ChaseWord = 'pull' | 'shove' | 'take' | 'push' | Act2Word | Act3Word | Act5Word | RoachWord;
 
 /** How dangerous each one is, all in one place: Xer judges it after a playtest (2026-12-25). Every number may change without touching
  *  anything else. */
@@ -36,6 +38,10 @@ export const DANGER: Record<ChaseId, Danger> = {
   balcony: { kills: true, steps: 2, miss: 1, silent: 0, window: 6 },
   // M-145, after 16 °C: caught is death, but the first mistake only brings him nearer.
   bookcase: { kills: true, steps: 3, miss: 1, silent: 1, window: 5 },
+  // M-165, after 16 °C: the first miss is death: he drags them off. (Saying nothing at the choice costs nothing.)
+  ankle: { kills: true, steps: 1, miss: 1, silent: 0, window: 5 },
+  // M-167, after 16 °C: the first miss only lets him come nearer, the second is death.
+  roachman: { kills: true, steps: 2, miss: 1, silent: 1, window: 5 },
 };
 
 /** M-128, the struggle: torn loose, he takes nobody of them for so long. */
@@ -76,6 +82,8 @@ export const CHASES: Record<ChaseId, ChaseScript> = {
   } },
   ...ACT2_CHASES,
   ...ACT3_CHASES,
+  ankle: ANKLE_CHASE,
+  roachman: ROACH_CHASE,
 };
 
 export const CHASE = {
@@ -111,6 +119,8 @@ export interface ChaseView {
   stand?: Stand;
   /** The choice made: 0 left, 1 right. */
   picked?: 0 | 1;
+  /** What was chosen in a part before this one: a page that came in the middle knows it too. */
+  chose?: 0 | 1;
   /** The presses of this part: at which tick, how it went, and since which tick that is known. */
   marks?: { at: number; hit?: boolean; said?: number; /** Its ring slows the picture down. */ slow?: true }[];
   /** M-123, after a return: a press may be so many ticks further off than DANGER says. */
