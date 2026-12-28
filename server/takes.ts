@@ -121,5 +121,7 @@ function frame(eye: Dot, see: readonly Dot[]): Frame {
 }
 /** The same place, turned to the left: what was in the middle is so much of the picture's width further right (the button is in the middle). */
 export const leftward = (f: Frame, share: number): Frame => { const dx = f.tx - f.x, dz = f.tz - f.z, k = 2 * share * Math.tan(f.fov * Math.PI / 360) * 16 / 9; return { ...f, tx: f.tx + dz * k, tz: f.tz - dx * k }; };
+/** The same place, looking up by so many radians, with a picture this high. */
+export const lifted = (f: Frame, by: number, fov: number): Frame => { const l = Math.hypot(f.tx - f.x, f.tz - f.z); return { ...f, ty: f.y + Math.tan(Math.atan2(f.ty - f.y, l) + by) * l, fov }; };
 /** The same shot, crept in by `share`: nearer, never past anything. */
 export const nearer = (f: Frame, metres: number): Frame => { const dx = f.tx - f.x, dy = f.ty - f.y, dz = f.tz - f.z, k = metres / Math.hypot(dx, dy, dz); return { ...f, x: f.x + dx * k, y: f.y + dy * k, z: f.z + dz * k, tx: f.tx + dx * k, ty: f.ty + dy * k, tz: f.tz + dz * k }; };

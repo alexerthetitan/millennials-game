@@ -4,14 +4,14 @@ import type { ChaseView, Frame, Part } from '../shared/chases.ts';
 import { foldedAt, radiatorAt } from '../shared/act1/blanket.ts';
 import { leaves, LETS_GO, SEAT, seatAt, STARES, TURNS } from '../shared/act1/bill.ts';
 import { ENTERS, FINDS, HIDES, INSIDE, LEAVES, LIGHT, OPENS, PULLS, SHUTS, STORM, SWITCH, TAP } from '../shared/act1/bath.ts';
-import { BENDS, LANDED, pair, SWAT, TOSSES, UP } from '../shared/act1/slipper.ts';
+import { BENDS, GRASP, LANDED, pair, SWAT, TOSSES, UP } from '../shared/act1/slipper.ts';
 import { ACT1, ACT1_CHASES, type Act1Chase } from '../shared/chases-act1.ts';
 import type { Character } from '../shared/constants.ts';
 import { furniture, heaters, landmarks, roomAt, rooms, taps, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { blocked, freeNear, pieceRoom } from '../shared/level/motion.ts';
 import { doorSide, radiatorStand, reachableNear, route } from './navigation.ts';
 import { PACE, type Cue, type Stage, type Take } from './staging.ts';
-import { find, leftward, nearer, sees, type Dot } from './takes.ts';
+import { find, leftward, lifted, nearer, sees, type Dot } from './takes.ts';
 
 /** Water runs in `room`. */
 export const wet = (room: RoomId, water: readonly string[]) => taps.some((t) => water.includes(t.id) && pieceRoom(t.box) === room);
@@ -219,7 +219,8 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       cut: [shot('stop', stop)],
       low: [shot('low', low)],
       over: [shot('low', low), shot('alone', alone, { at: LEFT, to: nearer(alone, .12), ticks: long('slipper', 'over') - LEFT })],
-      round: [shot('run', run)],
+      // (Up as they come by: the slipper on their head is in the picture.)
+      round: [shot('run', run), shot('run', run, { ring: 1, at: GRASP - 9, to: lifted(run, .1, 54), ticks: 8 })],
       // (Cut before they are so near that only a neck is in the picture.)
       door: [shot('flight', flight, { at: 4, room: 'hall' })],
     } };

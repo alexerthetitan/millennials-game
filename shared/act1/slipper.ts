@@ -47,7 +47,9 @@ export function faceIn(it: At, tick: number): { mood: Mood; strength?: number } 
     // (The eyes shut as it hits them.)
     case 'round': if (it.marks?.[1]?.hit === false && tick >= it.marks[1].at + GRASP - 2) return { mood: 'winces' }; // falls through
     case 'pick': return { mood: 'worried', strength: 1.2 };
-    case 'cut': case 'low': case 'door': return (it.marks ?? []).some((mark) => mark.hit) ? { mood: 'worried' } : { mood: 'scared' };
+    // (Out of the kitchen, just hit or just away: no bared teeth so near the camera.)
+    case 'door': if (t < 10) return { mood: 'worried' }; // falls through
+    case 'cut': case 'low': return (it.marks ?? []).some((mark) => mark.hit) ? { mood: 'worried' } : { mood: 'scared' };
     case 'over': case 'thud': return t < 16 ? { mood: 'worried' } : { mood: 'amused' };
     case 'caught': return { mood: 'scared' };
   }
