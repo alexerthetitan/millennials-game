@@ -38,7 +38,7 @@ import { loadClothes } from './clothes/models.ts';
 import { createTvs } from './tvs.ts';
 import { createPc } from './pc.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
-import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
+import { createPlayerActor, GHOST_LEAK, LIFT, type PlayerActor } from './players/actor.ts';
 import { createAnkleClips, createBookClips, createCatchClips, createRoachClips, createRailClips, createSlapClips, createStairsClips } from './players/slaps.ts';
 import { createAside, freeOf, createCatching, over } from './players/catching.ts';
 import { createEarHold } from './players/earhold.ts';
@@ -1025,7 +1025,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const door = holding?.place(player.character), wood = door && atDoor(door.x, 0);
       if (door) holding!.gaze(player.character);
       // M-165: the scene says where the thermostat is; arms that carry would keep the filmed pose off them.
-      actor.update((ankle ?? rail)?.victim === player.character || bursts?.victim === player.character ? { ...player, carrying: undefined } : player, state, { at, dark, leak: dark ? leak(state, room) : 0, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
+      actor.update((ankle ?? rail)?.victim === player.character || bursts?.victim === player.character ? { ...player, carrying: undefined } : player, state, { at, dark, leak: !dark ? 0 : horror && spectator && !door && !shot ? GHOST_LEAK : leak(state, room), near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? door ? LIFT.film : shot ? LIFT.scene : LIFT.ghost : 0,
         ...(shot ? { fill: LIFT.fill, lens: shot } : {}), grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
         slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : roaches?.caught && roaches.victim === player.character ? roaches.caught : itch?.who === player.character ? itch.pose : bursts?.others.has(player.character) ? bursts.others.get(player.character) : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);

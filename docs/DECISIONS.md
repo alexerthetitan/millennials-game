@@ -2334,6 +2334,6 @@ Xer refused round 1's necks beside Sebi's. Round 1's claim that the meshes and s
 
 ## A ghost's picture (Xer, 28 Dec: "uite cum e cand sunt fantoma")
 
-- **People on a ghost's page have .09 of self-light, not .35** (`LIFT.ghost`). A laptop has the TV's files, whose maps for it are small and have black lifted: at .35 Marica was grey, flat and cut out, and his jacket's red and white pattern smeared.
+- **People on a ghost's page have .02 of self-light, not .35** (`LIFT.ghost`), and more of the light there instead (`GHOST_LEAK`), times their own colours. A laptop has the TV's files, whose maps for it are small and have black lifted: at .35 Marica was grey, flat and cut out, and his jacket's red and white pattern smeared.
 - **The room has the cameras' own night light there too** (M-078's `watch`, `GHOST_LIGHT` times the TV's): room and people stay readable together. This changes M-078's "a ghost sees as before". The phone's light renderer shows little of it.
 - **With both hands full the torch looks out of the breast pocket** and goes along with the chest: its lens hung in the air 20 cm ahead of them, on every page. Also while the saxophone is still on its way back (`saxing.holds`): there the torch jumped into the hand that held it.
