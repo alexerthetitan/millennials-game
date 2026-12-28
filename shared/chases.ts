@@ -36,7 +36,16 @@ export const DANGER: Record<ChaseId, Danger> = {
 };
 
 /** M-128, the struggle: torn loose, he does not take them up again for so long, nor any of the others (four bots: about five in a round). */
-export const STRUGGLE = { spareTicks: 150 * HZ, othersTicks: 120 * HZ } as const;
+export const STRUGGLE = { spareTicks: 150 * HZ, othersTicks: 120 * HZ,
+  /** Harder each time for the same player (Xer): the first time, the second, and every one after it. `tighter`: ticks a press may be less far
+   *  off; `strict`: misses fewer than DANGER forgives. Nothing on the screens says so beforehand. */
+  times: [{ tighter: 0, strict: 0 }, { tighter: 1, strict: 0 }, { tighter: 2, strict: 1 }],
+} as const;
+/** How deadly this one is: DANGER, `eased` after a return (M-123), harder by how often they were taken up before (`times`). */
+export function dangerOf(id: ChaseId, { eased = 0, times = 0 }: { eased?: number; times?: number } = {}, danger: Danger = DANGER[id]): Danger {
+  const { tighter, strict } = STRUGGLE.times[Math.min(times, STRUGGLE.times.length - 1)];
+  return { ...danger, steps: danger.steps + (eased ? 1 : 0) - strict, window: danger.window + eased - tighter };
+}
 
 export interface Way { word: ChaseWord; to: string; costs?: number }
 /** `next`, `to`: another part's name, or 'away': they got away and the scene is over. */
@@ -109,6 +118,8 @@ export interface ChaseView {
   marks?: { at: number; hit?: boolean; said?: number; /** Its ring slows the picture down. */ slow?: true; /** On the picture's time only (shared/slowmo.ts): when its ring begins to close. */ from?: number }[];
   /** M-123, after a return: a press may be so many ticks further off than DANGER says. */
   eased?: number;
+  /** The struggle: how often he had them on his shoulder before (`STRUGGLE.times`). */
+  times?: number;
   held?: true;
   /** A slow part to hold in: from when to when they did not hold (no `to`: they still do not). */
   asks?: { from: number; to?: number }[];

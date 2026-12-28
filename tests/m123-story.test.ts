@@ -98,6 +98,18 @@ test('all dead is a loss; the TV chooses whose death has not happened; nobody el
   t.sound();
 });
 
+test('M-128: how often he had each of them on his shoulder goes back with the story', () => {
+  const t = setup(['alex', 'rada']), had = () => [...(t.room as unknown as { shouldered: Map<Character, number> }).shouldered];
+  const taken = (t.room as unknown as { shouldered: Map<Character, number> }).shouldered;
+  t.dark();
+  taken.set('alex', 1);
+  t.up(0);
+  (t.room as unknown as { shouldered: Map<Character, number> }).shouldered.set('alex', 2).set('rada', 1);
+  t.die('alex', 'rada');
+  t.back(0);
+  assert.deepEqual(had(), [['alex', 1]]);
+});
+
 test('every place: back there with what they had, and the same way again', () => {
   const t = setup(['alex', 'rada']);
   t.dark();

@@ -2,7 +2,7 @@
 // what it means that they got away or were caught.
 import type { Character } from '../shared/constants.ts';
 import { asked, lostIn, SLOW, stretch } from '../shared/slowmo.ts';
-import { CHASE, CHASES, DANGER, type ChaseAct, type ChaseId, type ChaseScript, type ChaseView, type Danger, type Part, type Stand } from '../shared/chases.ts';
+import { CHASE, CHASES, DANGER, dangerOf, type ChaseAct, type ChaseId, type ChaseScript, type ChaseView, type Danger, type Part, type Stand } from '../shared/chases.ts';
 
 export class Chase {
   readonly kind = 'chase';
@@ -26,11 +26,12 @@ export class Chase {
   private readonly script: ChaseScript;
   private readonly danger: Danger;
   private readonly eased: number;
+  private readonly times: number;
   /** `nth`: how many of this one there were before in the game: another list of presses. `returns`: how often they came back from a death
-   *  (M-123): then one miss more is forgiven, and a press may be a little further off each time. */
-  constructor(id: ChaseId, who: Character, now: number, { stand, nth = 0, returns = 0, script = CHASES[id], danger = DANGER[id] }: { stand?: Stand; nth?: number; returns?: number; script?: ChaseScript; danger?: Danger } = {}) {
-    this.id = id; this.who = who; this.since = now; this.stand = stand; this.nth = nth; this.script = script; this.eased = Math.min(returns, CHASE.eased);
-    this.danger = returns ? { ...danger, steps: danger.steps + 1, window: danger.window + this.eased } : danger;
+   *  (M-123): then one miss more is forgiven, and a press may be a little further off each time. `times`: how often this one happened to them before: harder. */
+  constructor(id: ChaseId, who: Character, now: number, { stand, nth = 0, returns = 0, times = 0, script = CHASES[id], danger = DANGER[id] }: { stand?: Stand; nth?: number; returns?: number; times?: number; script?: ChaseScript; danger?: Danger } = {}) {
+    this.id = id; this.who = who; this.since = now; this.stand = stand; this.nth = nth; this.script = script; this.eased = Math.min(returns, CHASE.eased); this.times = times;
+    this.danger = dangerOf(id, { eased: this.eased, times }, danger);
     this.at = now;
     this.part = script.first;
     this.enter(script.first, now);
@@ -140,6 +141,6 @@ export class Chase {
       ...(this.picked ? { picked: this.picked.way } : {}), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
       ...(this.before.length ? { before: this.before.map((mark) => ({ ...mark })) } : {}),
       ...(this.asks.length ? { asks: this.asks.map((ask) => ({ ...ask })) } : {}),
-      ...(this.lost ? { lost: this.lost } : {}), ...(this.eased ? { eased: this.eased } : {}), ...(this.held ? { held: true as const } : {}), ...(this.gone ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
+      ...(this.lost ? { lost: this.lost } : {}), ...(this.eased ? { eased: this.eased } : {}), ...(this.times ? { times: this.times } : {}), ...(this.held ? { held: true as const } : {}), ...(this.gone ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
   }
 }

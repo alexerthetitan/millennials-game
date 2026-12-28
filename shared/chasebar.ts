@@ -3,7 +3,7 @@
 import { act2 } from './act2/stage.ts';
 import './chase.css';
 import { createPress, createWays } from './press.ts';
-import { CHASE, DANGER, partOf, type ChaseAct, type ChaseView, type ChaseWord } from './chases.ts';
+import { CHASE, dangerOf, partOf, type ChaseAct, type ChaseView, type ChaseWord } from './chases.ts';
 import { HZ } from './constants.ts';
 
 /** How long it is seen how a press went. */
@@ -58,14 +58,14 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
       box.dataset.it = it.id;
       box.classList.toggle('mine', yours);
       box.classList.toggle('watch', !yours);
-      const part = partOf(it), t = tick - it.at, slack = DANGER[it.id].window + (it.eased ?? 0);
+      const part = partOf(it), t = tick - it.at, { steps, miss, window: slack } = dangerOf(it.id, it);
       ways.frame(part.do === 'choose' && t >= 0 ? { words: [words[part.ways[0].word], words[part.ways[1].word]], left: Math.max(0, 1 - t / part.ticks), picked: it.picked } : undefined);
       // Over, and he has them: no ring any more, the cracked glass is seen for a moment and fades. (In a staged chase the catch is a picture
       // of its own, and the glass would lie on their hands.)
       if (it.end && !it.end.won && !act2(it)) { const gone = (tick - it.end.tick) / FADES; press.frame(last && gone < 1 ? { ...last, miss: true, broken: true, fades: Math.max(0, gone) } : undefined); return; }
       // Rings gone by, the server's word on them still to come: when they are the end of them already, there is no next one.
       const over = part.do === 'press' ? it.marks?.filter((m) => m.hit === undefined && tick > m.at + slack && pressed !== m.at) ?? [] : [];
-      const { steps, miss } = DANGER[it.id], fatal = over.length && it.closer + over.length * miss >= steps + (it.eased ? 1 : 0) ? over.at(-1) : undefined;
+      const fatal = over.length && it.closer + over.length * miss >= steps ? over.at(-1) : undefined;
       // The ring to press comes before how the last one went. One gone by stays until the server has said so, or it would go out for a moment.
       const mark = fatal ?? it.marks?.find((m) => m.hit === undefined && tick >= m.at - CHASE.lead && tick <= m.at + slack) ?? it.marks?.findLast((m) => m.hit === undefined ? tick > m.at : tick < (m.said ?? m.at) + SHOWN), holds = part.do === 'hold';
       if (part.do !== 'press' && part.do !== 'hold' || !mark && !(holds && t >= 0)) { press.frame(undefined); return; }

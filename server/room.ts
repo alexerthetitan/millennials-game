@@ -92,7 +92,7 @@ interface Climb { floor: number; since: number; entered: boolean;
 interface Home { closed: string[]; windows: string[]; open: RoomId[]; openedAt: [RoomId, number][]; openedBy: [RoomId, Character][]; items: Items; clothes: { id: number; x: number; z: number; since: number }[] }
 const copyOf = (home: Home): Home => ({ closed: [...home.closed], windows: [...home.windows], open: [...home.open], openedAt: [...home.openedAt], openedBy: [...home.openedBy],
   items: home.items.copy(), clothes: home.clothes.map((pile) => ({ ...pile })) });
-interface Flat extends Home { stat: Stat; burned: string[] }
+interface Flat extends Home { stat: Stat; burned: string[]; /** M-128: how often he had each of them on his shoulder. */ shouldered: [Character, number][] }
 
 /** M-044: a page that waits does not open over these: he is looking for somebody. */
 const ALERT = new Set<SebiState>(['Stare', 'Investigate', 'Check', 'Hunt', 'Signs', 'EjectPlayer', 'Stairs', 'LockUp', 'Watch', 'Flee']);
@@ -175,6 +175,8 @@ export class Room {
   private moment?: Hammer | Chase | Door;
   /** M-128: which chases there were this game, and whose the last one was. */
   private readonly chased = new Map<ChaseId, number>();
+  /** M-128: how often he had each of them on his shoulder: it gets harder (STRUGGLE.times). */
+  private shouldered = new Map<Character, number>();
   /** M-129: the animals before 16 °C. */
   private vermin = new Vermin();
   /** M-131. */
@@ -603,6 +605,7 @@ export class Room {
     this.finale = undefined;
     this.moment = undefined;
     this.chased.clear();
+    this.shouldered.clear();
     this.act2 = new Act2();
     this.red = { thermostat: 'wall', opened: false };
     this.bed = undefined;
@@ -669,7 +672,7 @@ export class Room {
   private mark(place: Place): Mark<Flat> {
     const c = this.climb, { closed, windows, open, items, clothes } = this;
     const home = c?.home && c.floor < HOME ? c.home : { closed, windows, open, items, clothes, openedAt: [...this.openedAt], openedBy: [...this.openedBy] };
-    return { place, temperature: this.round.temperature, flat: { ...copyOf(home), stat: { ...this.stat }, burned: [...this.burned] },
+    return { place, temperature: this.round.temperature, flat: { ...copyOf(home), stat: { ...this.stat }, burned: [...this.burned], shouldered: [...this.shouldered] },
       bags: new Map([...this.sessions.values()].filter((s) => s.character && !s.ghost).map((s) => [s.character!, [...s.items ?? []]])) };
   }
 
@@ -685,13 +688,14 @@ export class Room {
     const { mark, dead } = this.deaths.back(n as number), { place, flat } = mark, now = this.round.elapsed;
     this.returns++;
     this.round.resume(mark.temperature);
-    const { stat, burned, ...home } = flat, kept = copyOf(home);
+    const { stat, burned, shouldered, ...home } = flat, kept = copyOf(home);
     // (Before the climb's own list: the flat they come home to is this one.)
     kept.closed = [...kept.closed.filter((id) => !FALLEN.includes(id)), ...this.fallen];
     Object.assign(this, { closed: kept.closed, windows: kept.windows, open: kept.open, items: kept.items, clothes: kept.clothes, stat: { ...stat }, burned: [...burned] });
     this.closed = [...this.closed.filter((id) => id !== CHAIR_DOWN), ...this.chairDown ? [CHAIR_DOWN] : []];
     this.openedAt = new Map(kept.openedAt.map(([room]) => [room, now]));
     this.openedBy = new Map(kept.openedBy);
+    this.shouldered = new Map(shouldered);
     this.items.tune = undefined;
     this.danced = false;
     // A page that has been found since is not found again.
@@ -1794,7 +1798,7 @@ export class Room {
   // ── M-128: a chase ─────────────────────────────────────────────────────────
   private mayChase(player: Session) { return !(this.moment || this.stopped || this.climb?.walk || this.ballot.open || this.sebi?.lecture || player.ghost); }
   /** Begins one, unless something else has the screens. False: not now, ask again. `place`: where in the story they come back to if somebody dies. */
-  private chase(id: ChaseId, player: Session, stand?: Stand, place?: Place) {
+  private chase(id: ChaseId, player: Session, stand?: Stand, place?: Place, times = 0) {
     if (!player.character || !this.mayChase(player)) return false;
     const nth = this.chased.get(id) ?? 0;
     this.chased.set(id, nth + 1);
@@ -1802,7 +1806,7 @@ export class Room {
     this.back = undefined;
     this.drawing = 0;
     this.hushSax();
-    this.moment = new Chase(id, player.character, this.round.elapsed, { stand, nth, returns: this.returns });
+    this.moment = new Chase(id, player.character, this.round.elapsed, { stand, nth, returns: this.returns, times });
     // M-123: whoever dies in it comes back together. A struggle is one catch of one player: the last checkpoint.
     if (place !== undefined) this.deaths.big(this.mark(place));
     return true;
@@ -1915,7 +1919,9 @@ export class Room {
     const player = [...this.sessions.values()].find((s) => s.character === who);
     if (!player || !this.sebi || !this.mayChase(player)) return false;
     const stand = shoulderAt(player.pose, this.closed), was = { his: { ...this.sebi.snapshot() }, theirs: { ...player.pose } };
-    if (!this.chase('struggle', player, stand)) return false;
+    const times = this.shouldered.get(who) ?? 0;
+    if (!this.chase('struggle', player, stand, undefined, times)) return false;
+    this.shouldered.set(who, times + 1);
     // What they carry falls where they were caught.
     if (player.carrying === 'thermostat') this.letFall(player);
     const { sebi, victim } = shouldering(stand);

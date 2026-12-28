@@ -347,3 +347,22 @@ test('M-117: a press right when the picture shows the ring closed counts, whatev
     assert.deepEqual([c.end?.won, c.closer], [true, 0], name);
   }
 });
+
+test('the same player on his shoulder again: a press has less time each time, and from the third time on no miss is forgiven', () => {
+  const run = (times: number, offs: (number | undefined)[], returns = 0) => {
+    const c = new Chase('struggle', 'alex', 0, { times, returns }), marks = c.view().marks!.map((m) => m.at);
+    for (let now = 0; now < 20 * HZ; now++) { marks.forEach((at, i) => { if (offs[i] !== undefined && now === at + offs[i]!) c.act({ part: 'held', at: now }, now); }); if (c.tick(now, true)) break; }
+    return c.end!.won;
+  };
+  const wide = DANGER.struggle.window;
+  // Everybody can: as far off as the first time allows, less one tick each time.
+  for (const [times, w] of [[0, wide], [1, wide - 1], [2, wide - 2], [7, wide - 2]]) {
+    assert.equal(run(times, [w, -w, w]), true, `${times}`);
+    assert.equal(run(times, [w + 1, w + 1, 0]), false, `${times}`);
+    assert.equal(run(times, [undefined, 0, 0]), times < 2, `one miss, ${times}`);
+    assert.equal(run(times, [0, 0, undefined]), times < 2, `the last one missed, ${times}`);
+    assert.equal(run(times, [undefined, 0, 0], 1), true, `after a return one more is forgiven, ${times}`);
+  }
+  assert.ok(wide - 2 >= 3, 'a person can still do it');
+  assert.equal(new Chase('struggle', 'alex', 0).view().times, undefined);
+});
