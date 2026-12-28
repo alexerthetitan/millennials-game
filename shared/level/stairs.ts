@@ -55,8 +55,8 @@ export const PUZZLE_ROOM = { lamp: 'hall', adverts: 'living', lock: 'hall' } as 
 export interface WalkView { way: 'up' | 'down'; since: number; turned?: true; under: Character[]; fetched?: Partial<Record<Character, number>>;
   /** Adiță, and the lift of floor 23, as those still `under` have them. */
   adita?: AditaView; lift?: LiftView }
-/** Adiță on the flight up from the building's door, as far as he gets: whoever goes down passes him by the railing. */
-export const DRUNKARD = { id: 'adita:below', box: { x: 10.5, z: 12.65, w: 2.75, d: .46 } } as const;
+/** Adiță on the last steps up from the building's door, his hands on the landing: whoever goes down passes him by the railing. */
+export const DRUNKARD = { id: 'adita:below', box: { x: 9.76, z: 12.65, w: 2.4, d: .46 } } as const;
 /** M-127: the grating between the building's door and the cellar's steps: solid for whoever is down there. */
 export const CELLAR = { id: 'cellar:shut', box: { x: WELL.x + WELL.run, z: WELL.middle - .03, w: WELL.half, d: .06 } } as const;
 /** `unseen`: he lies there, but this screen has no picture of him (adita/show.ts). */

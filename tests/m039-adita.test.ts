@@ -11,7 +11,7 @@ import { HOME, TOP } from '../shared/level/stairs.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { ADITA_SOUNDS, type AditaSound } from '../shared/adita/lines.ts';
-import { crawl, BELOW, CRAWL_CYCLE, liftPose, LIFT_SPOT, mouthAt, POOLS, sliding, STEP, talkPoint } from '../shared/adita/story.ts';
+import { crawl, CRAWL, BELOW, handDown, CRAWL_CYCLE, liftPose, LIFT_SPOT, mouthAt, POOLS, sliding, STEP, talkPoint } from '../shared/adita/story.ts';
 import { adita as text } from '../shared/strings.ro.ts';
 import type { AditaView } from '../shared/protocol.ts';
 import type { ThermalRound } from '../server/thermal.ts';
@@ -154,18 +154,19 @@ test('USE: his next line, then 6 s of rest', () => {
 });
 
 test('his timetable: the crawl has no jumps, the mouth stays small', () => {
-  // The clip itself climbs two steps: its end is its start plus two.
-  const at = (t: number) => { const c = crawl(t); return c.up + (c.next ? 2 * (1 - c.next) : c.time >= 11.5 ? 2 : NaN); };
-  let last = at(0);
+  // The clip runs on, or its end melts into the pose it begins again from.
+  let last = crawl(0);
   for (let t = 0; t < 2 * CRAWL_CYCLE; t += 1 / 60) {
-    const now = at(t);
-    if (!Number.isNaN(now) && !Number.isNaN(last)) assert.ok(Math.abs(now - last) < .25, `jump at ${t}`);
+    const now = crawl(t);
+    assert.equal(now.up, last.up);
+    assert.ok(Math.abs(now.time - last.time) < .05 || last.next > .95 && Math.abs(now.time - CRAWL.from) < .05, `jump at ${t}`);
     last = now;
     const pose = liftPose(t);
     assert.ok(pose.weight >= .5 && pose.weight <= 1 && pose.time >= 0);
   }
   for (const id of Object.keys(ADITA_SOUNDS) as AditaSound[]) for (let t = 0; t < 6; t += .05) { const m = mouthAt(id, t); assert.ok(m >= 0 && m <= .45 + 1e-9); }
   assert.ok(STEP.run > 0 && BELOW.y < 0);
+  assert.ok(handDown(10.4) === 0 && Math.abs(handDown(9.8) - STEP.rise) < 1e-9, 'on the landing his hands lie on the floor');
   for (const pool of Object.values(POOLS)) for (const id of pool) assert.ok(text.lines[id], `subtitle of ${id}`);
   for (const id of ['A01', 'A11', 'A16', 'A17']) assert.ok(text.lines[id]);
 });

@@ -2,10 +2,11 @@
 // timetable of his scene in the lift before floor 23. Pure (the server, the pages and the tests share it): everything
 // follows from ticks, so all screens show the same thing.
 import { HZ } from '../constants.ts';
+import { WELL } from '../level/apartment.ts';
 import { HOME, TOP } from '../level/stairs.ts';
 import { ADITA_SOUNDS, type AditaSound } from './lines.ts';
 
-/** `floor`: up from the building's door, on the flight below the ground floor, crawling; `steps`: the same on floors 1 to 3: he crawls after them, always the
+/** `floor`: up from the building's door, on the last steps below the ground floor's landing, crawling; `steps`: the same on floors 1 to 3: he crawls after them, always the
  *  flight below theirs (Xer, 2026-12-28); `far`: only heard, far up; `inside`: in the lift of the last landing, humming behind its shut doors (M-052).
  *  `lift` (arguing with it) and `above` (only heard, a flight up) are where he was on floors 2 and 3 before: kept, no floor has them now. */
 export type AditaPlace = 'floor' | 'steps' | 'lift' | 'above' | 'far' | 'inside';
@@ -36,35 +37,34 @@ export function voicePoint(place: AditaPlace) {
   if (place === 'lift') return { x: LIFT_SPOT.x, y: 1.5, z: LIFT_SPOT.z };
   if (place === 'inside') return LIFT_AT;
   if (place === 'above' || place === 'far') return { x: 10.6, y: 4.6, z: 12.2 };
-  return { x: BELOW.x - .5, y: BELOW.y + .8, z: BELOW.z };
+  return { x: BELOW.x - 2.2, y: BELOW.y + 1.7, z: BELOW.z };
 }
 
 // ── The crawl ───────────────────────────────────────────────────────────────────────────────────────────────────
-/** The clip climbs four steps and slides back two. Two rounds of it, a rest, then he slides all the way down. */
-export const CRAWL = { clip: 347 / 30, blend: .4, rest: 6, down: 2, fold: .9, slideFrom: 9.25, slideTo: 10.4 } as const;
-const second = CRAWL.clip + CRAWL.blend, resting = second + CRAWL.clip, falling = resting + CRAWL.rest,
-  landing = falling + CRAWL.down;
-export const CRAWL_CYCLE = landing;
+/** The clip climbs four steps and slides back two; its last pose is almost the one it has at `from`. He is on the last steps from the first look
+ *  (Xer, 2026-12-28): he climbs the end of the flight, rests with his hands on the landing, slides back two steps, and again. */
+export const CRAWL = { clip: 347 / 30, blend: .4, from: 5.2, top: 9.1, rest: 5, slideTo: 10.4 } as const;
+/** Steps his model stands up the flight. */
+const UP_THERE = 4;
+const resting = CRAWL.top - CRAWL.from, slipping = resting + CRAWL.rest, blending = slipping + CRAWL.clip - CRAWL.top;
+export const CRAWL_CYCLE = blending + CRAWL.blend;
 const smooth = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u * u * (3 - 2 * u); };
 
-/** `t` seconds since they came to this landing: the clip's time, how much of its first frame is mixed in (`next`), and
- *  how many steps up his model stands (`bump`: metres on top, as he thuds down over the edges). */
-export function crawl(t: number): { time: number; next: number; up: number; bump: number } {
-  const p = Math.max(0, t) % CRAWL_CYCLE;
-  if (p < CRAWL.clip) return { time: p, next: 0, up: 0, bump: 0 };
-  if (p < second) { const k = smooth((p - CRAWL.clip) / CRAWL.blend); return { time: CRAWL.clip, next: k, up: 2 * k, bump: 0 }; }
-  if (p < resting) return { time: p - second, next: 0, up: 2, bump: 0 };
-  if (p < falling) return { time: CRAWL.clip, next: 0, up: 2, bump: 0 };
-  // Four steps down, back to where he began. On the way he folds up into the clip's first pose (kneeling on the landing):
-  // his straight legs would go through its floor. The clip's end is two steps above its start.
-  const at = 4 - 4 * smooth((p - falling) / CRAWL.down), next = smooth((p - landing + CRAWL.fold) / CRAWL.fold);
-  return { time: CRAWL.clip, next, up: at - 2 * (1 - next), bump: .05 * Math.abs(Math.sin(Math.PI * at)) };
+/** `t` seconds since they came to this landing: the clip's time, how much of its pose at `CRAWL.from` is mixed in (`next`), and how many steps up
+ *  his model stands. */
+export function crawl(t: number): { time: number; next: number; up: number } {
+  const p = Math.max(0, t) % CRAWL_CYCLE, up = UP_THERE;
+  if (p < resting) return { time: CRAWL.from + p, next: 0, up };
+  if (p < slipping) return { time: CRAWL.top, next: 0, up };
+  if (p < blending) return { time: CRAWL.top + p - slipping, next: 0, up };
+  return { time: CRAWL.clip, next: smooth((p - blending) / CRAWL.blend), up };
 }
+/** How far a hand at `x` on the flight below comes down, metres: the clip goes on climbing where the landing is already flat. */
+export const handDown = (x: number) => STEP.rise * Math.max(0, Math.min(1, (WELL.x - .14 - x) / .19));
 /** Is he sliding back down `t` seconds after they came? (A07 is said then.) */
 export function sliding(t: number) {
   const p = t % CRAWL_CYCLE;
-  const slide = (from: number) => p >= from + CRAWL.slideFrom - .3 && p < from + CRAWL.slideTo;
-  return slide(0) || slide(second) || p >= falling && p < landing;
+  return p >= slipping - .15 && p < slipping + CRAWL.slideTo - CRAWL.top;
 }
 
 // ── At the lift ─────────────────────────────────────────────────────────────────────────────────────────────────

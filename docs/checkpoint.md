@@ -27,6 +27,8 @@ Branch card/linear-story (logs/.wt/linear), with card/m-145-bed joined; main's M
 - OPEN: card/all-in-scene (others in the scene, the kitchen jump) rebases on this one.
 
 # Run (2026-12-28): M-183 Xer's first playtest, the small repairs · BUILT on card/playtest-28, not merged
+
+- DONE, on top of join/playtest-2: Adiță on the last steps (`UP_THERE`, `CRAWL` in shared/adita/story.ts), hands on the landing; the way down past him walked in the browser.
 Branch card/playtest-28 (logs/.wt/playtest-28) from main 6c13d3b2. Choices: docs/DECISIONS.md, M-183.
 - Santas: one step up from floor 0 and back shut the flight down for good (Room.setOff); Room.turnBack undoes it. The flight also stays free after the film. Their saxophone is the only one (Room.horned).
 - Thermostat of the living room on the bare wall beside the door; "Trebuie o cheie" at the red door and as the goal; page zoom off (client/zoom.ts); one ring for every held USE; the washing machine's film at the first opening (server/vermin.ts `late`); Adiță crawls up from the building's door and is a flight behind them on floors 1 to 3.

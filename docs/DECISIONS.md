@@ -1,4 +1,6 @@
 ## M-183: Xer's first playtest, the small repairs (2026-12-28)
+
+- **Adiță stands higher (Xer, 28 Dec, evening):** he is on the last steps of the flight from the first look, his hands on the landing, as if he had just arrived; nobody has to look down for him. Loop: he climbs the last steps, rests, slides back two. His hands come down to the landing's floor by an arm of two bones (`lower()` in shared/adita/model.ts).
 - **Adiță:** he never gets past the players. On floors 0 to 3 he crawls up the flight below theirs; from floor 1 on he comes round the turn of the stairs only while nobody looks down there. So he no longer argues with the lift on floor 2 nor calls from above on floor 3: those lines are said on the stairs. Floor 23 and the lift scene are unchanged.
 - **The walk up from floor 0 can be taken back** until the half-landing: the flat opens again, and the flight down to the building's door is free.
 - **Santas:** the flight down stays free after the film; the door does nothing then. Whoever opened it gets the saxophone, or it lies on the landing if the bag is full. No other saxophone in the game. From 16 °C on Sebi does not dance to it: it is a lure.
