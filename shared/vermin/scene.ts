@@ -12,12 +12,26 @@ import ratFace from '../players/alex-rat.json' with { type: 'json' };
 import type { SlapClip } from '../players/slaps.ts';
 import type { SlapPose } from '../players/slapping.ts';
 import { preload } from '../sound.ts';
-import { closeAt, CUTS, filmShot, flowTick, LANDS, LATE, runAt, SQUAT, VERMIN } from '../vermin.ts';
+import { CLOSE, closeAt, CUTS, filmShot, flowTick, LANDS, LATE, runAt, SQUAT, VERMIN } from '../vermin.ts';
 
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = (x: number) => { const u = clamp(x); return u * u * (3 - 2 * u); };
 const mix = (a: number, b: number, k: number) => a + (b - a) * k, ramp = (t: number, a: number, b: number) => smooth((t - a) / (b - a)), wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** M-174: Alex, right after the leap (tools/faces). */
 const RAT_FACE = createActed(ratFace);
+/** M-177: as the close-up ends the filmed man's head comes round in .07 s. It takes its time, and has caught up with the body at the end: seconds of the picture, seconds of the clip. */
+const SWING = [[1.03, 1.03], [1.31, 1.13], [1.9, 1.9]] as const;
+export function swings(t: number) {
+  const i = SWING.findIndex(([at]) => at > t);
+  if (i < 1) return t;
+  const [a, from] = SWING[i - 1], [b, to] = SWING[i];
+  return from + (to - from) * (t - a) / (b - a);
+}
+const softened = new WeakMap<SlapClip, SlapClip>();
+function soft(clip: SlapClip) {
+  let it = softened.get(clip);
+  if (!it) softened.set(clip, it = clip.map((track) => /^(Neck|Head)$/.test(track.bone) ? { ...track, at: (t: number) => track.at(swings(t)) } : track));
+  return it;
+}
 const DEG = Math.PI / 180, RAT = 1.2, RUNNER = 1.7, ROACH = 1.7;
 
 /** The eyes it jumps at: a place, and which way they look. */
@@ -204,7 +218,7 @@ export function createCritters(phone: boolean, real: Real) {
         for (const [name, from, fade] of parts) {
           const own = clip(who, name), weight = (fade ? ramp(t, from, from + fade) : 1) * out;
           if (t < from || !own) continue;
-          const top: SlapPose = { clip: own, t: t - from, weight, x: (SQUAT.x - you.x) * weight, z: (SQUAT.z - you.z) * weight, turn: wrap(SQUAT.yaw - you.yaw) * weight, whole: true, ...filming && closeAt(t, who) ? { face: RAT_FACE.at(t - CUTS.hall).shapes } : {} };
+          const top: SlapPose = { clip: filming && name === 'WasherBack' && who === CLOSE.who ? soft(own) : own, t: t - from, weight, x: (SQUAT.x - you.x) * weight, z: (SQUAT.z - you.z) * weight, turn: wrap(SQUAT.yaw - you.yaw) * weight, whole: true, ...filming && closeAt(t, who) ? { face: RAT_FACE.at(t - CUTS.hall).shapes } : {} };
           if (!pose || !fade || t >= from + fade) pose = top; else pose = { ...pose, over: { ...top, weight: weight / (out || 1) } };
         }
         return pose && { who, pose };

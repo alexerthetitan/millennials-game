@@ -1,3 +1,8 @@
+# Run (2026-12-28) · M-177 · the first picture after a cut · DONE, waits for the merge
+Branch card/m-177 from ac622f49. Choices: docs/DECISIONS.md, M-177.
+- DONE: `world.cut()`, on the TV and the phones; the red door filmed on main and on the branch, picture by picture (logs/m177 in the worktree). The hammer's cuts as before.
+- DONE: Alex's head after his close-up at the washing machine, softer. Measured on the clip, NOT filmed: the run's washer part did not begin (Sebi had him by the ear). Phones not filmed either.
+
 # M-174 · Alex's acted face in the washing machine's film · DONE, in local main (28 Dec)
 Branch card/m-174 from a0c81311. Checker: PASS in round 3; Xer's yes on 28 Dec. The trial page stays in tools/faces.
 - DONE: measured all 24 Alex shapes, fitted one take and compared with the game's rat panic. MP4, enlarged sheet and FOR-CHECKER.md in MAIN/logs/m174.
