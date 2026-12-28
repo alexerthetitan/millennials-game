@@ -1,4 +1,4 @@
-# Run (2026-12-26): M-145 the bookcase's chase (number 6) · DONE, in local main without BED's struggle (28 Dec); Xer's yes to film 45
+# Run (2026-12-26): M-145 the bookcase's chase (number 6) · DONE; film 45 has Xer's yes and is in local main, BED's struggle (3d93fb06) waits on the branch for the merge
 Branch card/m-145 (logs/.wt/m-145), local main 97aaf94f joined (28 Dec). Not pushed. Choices: docs/DECISIONS.md, M-145.
 - Step 1 DONE (75b2bc5): rules, script, places, cameras on the server; tests/m145-bookcase.test.ts.
 - Step 2 DONE: the picture (what is where: docs/cards/M-145-bookcase.md), reviewed (7 findings, repaired), all four players' movement extracted and packed.
@@ -26,6 +26,7 @@ Branch card/m-145 (logs/.wt/m-145), local main 97aaf94f joined (28 Dec). Not pus
 - NEXT, after Xer's yes: tools/moves/bookcase/films.mjs for the other three (logs/m145/films), bake all, pack.mjs, all four on TV and phone, checker of M-135. In the pull: knees less bent, Sebi not in front of the case in the third one. RUN in the hall has its slow motion and its sprint (done, filmed with Alex). HOLD waits for M-128's `slow` on `hold` parts, BED for its new struggle (the coordinator sends both commits). Then main (the old race goes out), the light rule, bots, report.
 - 28 Dec: the shoulder carry, round 3 handed to the checker (Alex only): clip b0a5455d, film and walls.txt in logs/check-carry3/. The hall path runs down the middle (nobody within 4 cm of a wall). Next, only after it passes: Klax, Rada, Marica; then the carry goes into the bookcase scene in place of the hand hold, pull tuning, HOLD at the door, BED with M-128's struggle, whole film 18.
 - 28 Dec: round 3 PASS (b0a5455d). DONE after it, seen on stills only, not with the checker: Alex repaired (8b1d4916), Klax, Rada and Marica baked (5b5542bd). NEXT, for a fresh session: the handover in the vault, `Codex/Notes/M-145 - Handover, the bookcase and the shoulder carry 2026-12-28.md` (join main first, then the carry into the bookcase).
+- 28 Dec: the carry repaired for Alex, Rada and Marica (fd7896d6, bedcb3c1); card/m-128 897d94b1 joined (bed21a48); BED goes on with the struggle on his shoulder (3d93fb06, check green), filmed once with Rada and looked at once. No reviewer and no checker (Xer: fewer checks, 28 Dec). Not filmed: BED lost (`carried`), BED with the other three.
 
 # Run (2026-12-27): M-128 the struggle on Sebi's shoulder · SKETCH, Alex only, round 2 for the checker, not in main
 
