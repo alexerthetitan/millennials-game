@@ -35,3 +35,106 @@ test('saved: it goes over and lies, its door out of the floor; missed: it stands
     assert.ok(Math.abs(tiltAt(8, end) - (end === 'saved' ? LIES : 0)) < .001); assert.ok(LANDS > GOES);
   }
 });
+
+// ── In a real game ──
+import { Room } from '../server/room.ts';
+import { reachableNear, route, seatVisitors } from '../server/navigation.ts';
+import type { Finale } from '../server/finale.ts';
+import type { Items } from '../server/items.ts';
+import type { Sebi } from '../server/sebi.ts';
+import { routines } from '../server/routines.ts';
+import { ACTS, HZ } from '../shared/constants.ts';
+import { doors, FRIDGE_DOWN, FRIDGE_LIES, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
+import { allTargets, FRIDGE } from '../shared/level/items.ts';
+import { blocked, distanceTo, freeNear, RADIUS } from '../shared/level/motion.ts';
+import { PLACES, TIPS_FROM } from '../shared/act5/fridge/stage.ts';
+import { chaseOf } from '../shared/moment.ts';
+
+type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; carrying?: string; ghost?: boolean };
+type Inside = { sessions: Map<string, Session>; round: { temperature: number }; sebi: Sebi; closed: string[]; fallen: string[]; finale?: Finale; items: Items; moments: { last: number };
+  red: { thermostat: string; at?: Point }; clothes: { id: number; x: number; z: number; since: number }[]; beginEnding(): void; phase: string };
+
+/** The ending at 21 °C, Alex in the kitchen with the thermostat, a minute since the last scare. */
+function kitchen(characters = ['alex', 'rada']) {
+  const room = new Room('FRIG'), inside = room as unknown as Inside;
+  characters.forEach((c, i) => { room.join('p' + i, 'FRIG'); room.pick('p' + i, c); });
+  room.start();
+  const session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;
+  const place = (c: string, p: Point) => { session(c).pose = { ...freeNear(p, inside.closed), yaw: 0 }; };
+  let seq = 0;
+  const tick = (n = 1) => { while (n--) { characters.forEach((c, i) => { if (session(c).socket) room.input('p' + i, { x: 0, z: 0, yaw: session(c).pose.yaw, seq: ++seq }); }); room.tick(); } };
+  inside.round.temperature = ACTS.horror;
+  tick();
+  characters.forEach((c) => place(c, landmarks.patrol.gaming));
+  inside.red.thermostat = 'hung';
+  inside.beginEnding();
+  for (let n = 0; n < 40 * HZ && !(inside.finale!.phase === 'chase' && inside.sebi.afoot); n++) tick();
+  assert.equal(inside.finale!.phase, 'chase');
+  const ready = (at: Point = landmarks.patrol.kitchen) => { inside.finale!.air = undefined; session('alex').carrying = 'thermostat'; inside.red.thermostat = 'carried'; inside.round.temperature = TIPS_FROM; inside.moments.last = -1e9; inside.sebi.place(freeNear(landmarks.patrol.sebi, inside.closed)); place('alex', at); };
+  const chase = () => chaseOf(room.snapshot().moment);
+  /** Plays it to its end: the choice, and whether the rings are pressed. */
+  const through = (pick: 0 | 1, presses: boolean) => {
+    const parts: string[] = [];
+    for (let n = 0, it = chase(); it && n < 60 * HZ; n++, it = chase()) {
+      const now = room.snapshot().tick;
+      if (parts.at(-1) !== it.part) parts.push(it.part);
+      if (it.part === 'what' && it.picked === undefined && now >= it.at + 10) room.chaseAct('p0', { part: it.part, at: now, pick });
+      if (presses) for (const mark of it.marks ?? []) if (mark.hit === undefined && mark.at === now) room.chaseAct('p0', { part: it.part, at: now });
+      tick();
+    }
+    return parts;
+  };
+  return { room, inside, session, place, tick, ready, chase, through };
+}
+const under = (at: Point) => distanceTo(at, FRIDGE_LIES) < RADIUS - 1e-6;
+
+test('a game begins it by itself: 21 °C, the thermostat in the kitchen; not colder, not elsewhere, not right after a scare', () => {
+  const t = kitchen();
+  t.ready(); t.inside.round.temperature = TIPS_FROM - .5; t.tick(); assert.equal(t.chase(), undefined);
+  t.ready(landmarks.patrol.hall); t.tick(); assert.notEqual(t.chase()?.id, 'fridge');
+  t.ready(); t.inside.moments.last = t.room.snapshot().tick; t.tick(); assert.equal(t.chase(), undefined);
+  t.ready(); t.tick();
+  assert.equal(t.chase()?.id, 'fridge'); assert.equal(t.chase()?.who, 'alex');
+});
+test('saved: they keep the thermostat, are out in the hall, and the fridge lies there for good; it does not come twice', () => {
+  const t = kitchen(); t.ready(); t.place('rada', { x: 9.9, z: 5.2 });
+  const { items } = t.inside, was = items.things.length;
+  items.things.push({ id: 900, kind: 'fuse', in: FRIDGE, x: 0, z: 0, y: 1 } as never); items.things.push({ id: 901, kind: 'fuse', x: 9.9, z: 5.2, y: 0 } as never);
+  items.pages.push({ id: 900, key: 'x', in: FRIDGE, x: 0, z: 0, y: 1 });
+  t.inside.clothes.push({ id: 900, x: 9.8, z: 5.2, since: 0 });
+  t.tick(); assert.deepEqual(t.through(0, true), ['meets', 'what', 'push', 'over', 'out']);
+  const alex = t.session('alex');
+  assert.equal(alex.carrying, 'thermostat'); assert.equal(t.inside.red.thermostat, 'carried'); assert.equal(roomAt(alex.pose), 'hall'); assert.ok(!alex.ghost);
+  assert.ok(t.inside.closed.includes(FRIDGE_DOWN)); assert.ok(!t.inside.closed.includes('kitchen')); assert.ok(!t.inside.sebi.afoot);
+  // Nothing and nobody is under it, and what was in it can be had.
+  assert.equal(items.things.length, was + 2); assert.ok(items.things.every((it) => it.in !== FRIDGE && (it.in || it.place || !under(it))));
+  assert.ok(items.pages.every((page) => page.in !== FRIDGE)); assert.ok(t.inside.clothes.every((pile) => !under(pile)));
+  for (const { pose } of t.inside.sessions.values()) assert.ok(!blocked(pose, t.inside.closed));
+  assert.ok(!blocked(t.inside.sebi.snapshot(), t.inside.closed));
+  assert.ok(!items.open.has(FRIDGE));
+  t.ready(); t.tick(5); assert.notEqual(t.chase()?.id, 'fridge');
+});
+test('DOOR costs a step: one miss more and he has them; it can be played again from home, with the fridge on its feet', () => {
+  const t = kitchen(); t.ready(); t.tick();
+  assert.deepEqual(t.through(1, false), ['meets', 'what', 'push', 'under']);
+  assert.ok(t.session('alex').ghost || t.inside.phase !== 'playing'); assert.ok(!t.inside.closed.includes(FRIDGE_DOWN)); assert.notEqual(t.inside.red.thermostat, 'carried');
+  const won = kitchen(); won.ready(); won.tick(); assert.deepEqual(won.through(1, true), ['meets', 'what', 'push', 'over', 'out']);
+});
+test('where it lies it is in nobody\'s way: the whole kitchen can still be reached, and no other door of the flat is touched', () => {
+  const closed = [FRIDGE_DOWN]; seatVisitors(closed);
+  try {
+    const hall = freeNear(landmarks.patrol.hall, closed);
+    for (const [name, at] of [['patrol', landmarks.patrol.kitchen], ['cooking', landmarks.cooking], ['bill', landmarks.bill], ['air', landmarks.airKitchen], ['letters', landmarks.letters]] as [string, Point][]) {
+      const to = reachableNear(freeNear(at, closed), hall), path = route(hall, to);
+      assert.ok(path.length, name); assert.ok(path.every((p) => !blocked(p, closed)), name);
+      assert.ok(Math.hypot(to.x - at.x, to.z - at.z) < .6, `${name} ${Math.hypot(to.x - at.x, to.z - at.z)}`);
+    }
+    // From the door to the table's far side a body goes straight.
+    for (let x = 8.8; x < 10.1; x += .05) assert.ok(!blocked({ x, z: 6.2 }, closed), x.toFixed(2));
+    assert.ok(doors.every(({ box }) => distanceTo({ x: box.x + box.w / 2, z: box.z + box.d / 2 }, FRIDGE_LIES) > .5)); assert.ok(routines.length);
+    assert.ok(!blocked(freeNear(PLACES.runs, closed), closed));
+  } finally { seatVisitors([]); }
+  const view = { open: [], things: [], pages: [] } as never, at = { x: 8.85, z: 5.8 };
+  const has = (closed: string[]) => allTargets(at, 0, { items: view, closed } as never).some((it) => it.id === FRIDGE);
+  assert.ok(has([])); assert.ok(!has([FRIDGE_DOWN]));
+});

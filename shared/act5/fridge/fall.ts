@@ -33,5 +33,7 @@ export function leafAt(g: number, end: End) {
   const tries = smooth((g - FILM.first + .5) / .35) * (1 - smooth((g - FILM.lets.missed + .3) / .4)), past = smooth((g - FILM.leaves - .24) / .54);
   return mix(mix(shoved + trembles, OPEN, tries), ASIDE, past);
 }
+/** After its chase, until a new game: on its side, its door fallen shut behind him as he got out. */
+export const DOWN = { tilt: LIES, leaf: 0 } as const;
 /** A point of the fridge as it stood, to where it is at that tilt. */
 export function toRoom({ x, y, z }: { x: number; y: number; z: number }, tilt: number) { const c = Math.cos(tilt), s = Math.sin(tilt), dx = x - FOOT; return { x: FOOT + c * dx + s * y, y: -s * dx + c * y, z }; }

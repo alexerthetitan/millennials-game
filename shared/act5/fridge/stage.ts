@@ -1,12 +1,14 @@
 // M-169: where chase 11 is, its cameras, and which second of the film (fall.ts) it is at.
-import { HZ } from '../../constants.ts';
+import { HZ, type Character } from '../../constants.ts';
 import type { ChaseView } from '../../chases.ts';
 import type { RoomId } from '../../level/apartment.ts';
 import { FILM } from './fall.ts';
 
 export const atFridge = (it: Pick<ChaseView, 'id'>): it is ChaseView & { id: 'fridge' } => it.id === 'fridge';
 /** Where the server has them meanwhile. */
-export const PLACES = { you: { x: 8.85, z: 6.08, yaw: 0 }, him: { x: 10.6, z: 6.35, yaw: Math.PI / 2 } } as const;
+export const PLACES = { you: { x: 8.85, z: 6.08, yaw: 0 }, him: { x: 10.6, z: 6.35, yaw: Math.PI / 2 }, /** Saved: as far down the hall as the last picture has them. */ runs: { x: 7.86, z: 9.6 } } as const;
+/** When a game begins it, in the ending: whoever stands in the kitchen with the thermostat from so many degrees on. */
+export const TIPS_FROM = 21;
 
 type Spot = readonly [x: number, y: number, z: number];
 interface Eye { key: string; room?: RoomId; at: Spot; to: Spot; fov: number; end?: { after?: number; over: number; at?: Spot; to?: Spot; fov?: number } }
@@ -28,6 +30,8 @@ const EYES: Record<string, Eye> = {
   // The same picture goes on and widens: he comes round the door into it, both of his hands on them.
   under: { ...PUSHING, end: { after: .4, over: .55, at: [9.31, 1.36, 6.95], to: [9.27, 1.28, 5.9], fov: 78 } },
 };
+/** The first camera is in the fridge with their face right before it: so much up or down for each of them, itself and where it looks (Rada's from under the brim). */
+const TALLER: Record<Character, readonly [number, number]> = { alex: [0, 0], klax: [-.03, -.1], marica: [.06, .19], rada: [-.08, .23] };
 /** Seconds the first camera stays: he is at the door then, and both palms lie on it. */
 const CUT = FILM.shove + .17;
 /** The picture is black: he has them. */
@@ -35,8 +39,8 @@ export const fridgeBlack = (it: ChaseView | undefined, tick: number) => it?.id =
 export function fridgeEye(it: ChaseView, tick = it.at) {
   const sec = (tick - it.at) / HZ, { key, room = 'kitchen', at, to, fov, end } = it.part === 'meets' && sec < CUT ? SHELF : EYES[it.part] ?? SIDE;
   const u = end ? Math.max(0, Math.min(1, (sec - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
-  const [x, y, z] = at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = to.map((v, i) => mix(v, end?.to?.[i]));
-  return { feed: room, key: 'fridge:' + key, x, y, z, tx, ty, tz, fov: mix(fov, end?.fov) };
+  const [up, high] = key === 'shelf' && it.who ? TALLER[it.who] : [0, 0], [x, y, z] = at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = to.map((v, i) => mix(v, end?.to?.[i]));
+  return { feed: room, key: 'fridge:' + key, x, y: y + up, z, tx, ty: ty + high, tz, fov: mix(fov, end?.fov) };
 }
 
 /** The film's speed while they choose: it never stands. */

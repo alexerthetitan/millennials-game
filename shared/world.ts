@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { CHARACTERS, COLORS, HZ, LOCKUP, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { AFTERGLOW, TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
-import { CHAIR_DOWN, CURTAIN_TORN, DOOR_ROOMS, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
+import { CHAIR_DOWN, CURTAIN_TORN, DOOR_ROOMS, FRIDGE_DOWN, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
 import { createRedRoom } from './redroom.ts';
 import { createStairwell } from './stairwell.ts';
 import { heightOn, SEARCHED, TOP } from './level/stairs.ts';
@@ -51,7 +51,7 @@ import { createStruggling } from './players/struggling.ts';
 import { createDoorBodies } from './act2/bodies.ts';
 import { createRaceBodies } from './act2/racing.ts';
 import { createFridgeBodies } from './act5/fridge/bodies.ts';
-import { OPEN } from './act5/fridge/fall.ts';
+import { DOWN, OPEN } from './act5/fridge/fall.ts';
 import { createFridge } from './act5/fridge/prop.ts';
 import { atFridge } from './act5/fridge/stage.ts';
 import { act2, clothAt, COFFEE_TABLE, goesIn, hisEyes, seenHiding, tableAt } from './act2/stage.ts';
@@ -726,10 +726,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-072: by the ear, and whatever led to it over that until it has faded.
     filmed = security && !!shotOf(state, state.tick, true);
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
-    if (state.phase === 'playing' && state.act === 3) for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) fridgeBodies.want(who);
-    const tipped = fridgeBodies.update(state, roundNow(), drawnAt);
-    props.lean(tipped && { open: tipped.leaf / OPEN, tilt: tipped.tilt });
-    fridge?.(tipped?.tilt);
+    if (state.phase === 'playing' && state.act === 3) for (const { character } of state.players) fridgeBodies.want(character);
+    const tipped = fridgeBodies.update(state, roundNow(), drawnAt), leans = tipped ?? (state.closed.includes(FRIDGE_DOWN) ? DOWN : undefined);
+    props.lean(leans && { open: leans.leaf / OPEN, tilt: leans.tilt });
+    fridge?.(leans?.tilt);
     const wrestle = wrestling(state, roundNow(), drawnAt), struggle = tipped ?? struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
     // M-140: past an open leaf he keeps to one side.
     const off = sebi && !sebi.ceiling && !onStairs(sebi) ? aside(sebi, state.closed, roundNow()) : undefined, share = off ? freeOf(had) : 0;

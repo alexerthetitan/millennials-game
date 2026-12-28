@@ -5,10 +5,12 @@ import { figure, draw, sheet, type Fig } from './figure.ts'; import * as THREE f
 import { FILM, HINGE, LEAF, leafAt, tiltAt, toRoom, type End } from '../../../shared/act5/fridge/fall.ts';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), Y = V(0, 1);
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (v: number) => { const u = clamp(v); return u * u * (3 - 2 * u); }, mixn = (a: number, b: number, u: number) => a + (b - a) * u;
-export const A = await figure('alex'), S = await figure('sebi');
+/** Who is chased (WHO=rada: her). */
+export const WHO = (process.env.WHO ?? 'alex') as 'alex' | 'klax' | 'marica' | 'rada';
+export const A = await figure(WHO), S = await figure('sebi');
 export type P = { q: Record<string, THREE.Quaternion>; h: THREE.Vector3 };
 const names = (F: Fig) => Object.keys(F.rest).filter((b) => /^(Hips|Spine|Chest|UpperChest|Neck|Head|(Left|Right)(Shoulder|UpperArm|LowerArm|Hand|UpperLeg|LowerLeg|Foot|Toes|(Index|Middle|Ring|Little|Thumb)\w+))$/.test(b));
-const NA = { alex: names(A), sebi: names(S) } as Record<string, string[]>;
+const NA = { [WHO]: names(A), sebi: names(S) } as Record<string, string[]>;
 export const read = (F: Fig): P => ({ q: Object.fromEntries(NA[F.who].map((b) => [b, F.bones[b].quaternion.clone()])), h: F.bones.Hips.position.clone() });
 const put = (F: Fig, p: P) => { F.reset(); for (const b in p.q) F.bones[b].quaternion.copy(p.q[b]); F.bones.Hips.position.copy(p.h); F.root.updateMatrixWorld(true); };
 const FINGERS = /Index|Middle|Ring|Little|Thumb/;
@@ -32,7 +34,7 @@ const leg = (s: string) => [s + 'UpperLeg', s + 'LowerLeg', s + 'Foot'], arm = (
 export const SIDES = ['Left', 'Right'] as const; type Side = typeof SIDES[number];
 
 // ── Where the palms go: metres along the door from its hinge, and height; Alex on its inner side, Sebi on its outer one. ──
-const PALMS: Record<string, Record<Side, [number, number]>> = { alex: { Left: [.25, 1.36], Right: [.56, 1.34] }, sebi: { Left: [.55, 1.45], Right: [.24, 1.47] } };
+const PALMS: Record<string, Record<Side, [number, number]>> = { [WHO]: { Left: [.25, 1.36], Right: [.56, 1.34] }, sebi: { Left: [.55, 1.45], Right: [.24, 1.47] } };
 const face = (F: Fig) => F === A ? -LEAF.inner : LEAF.outer;
 /** The door's plane as that one feels it: a point on it, the way out of it towards them, and up along it. */
 export function plate(F: Fig, s: Side, g: number, end: End) {
@@ -72,10 +74,12 @@ function pushing(F: Fig, g: number, end: End, t: number, extra = 0): P {
 const X0 = 8.8, Z0 = 6.08, WALL = 8.62;
 export function alex(g: number, end: End): Body {
   const t = 3 + clamp(g - HOLD, 0, 9) * 1.1, idle = moved(take(A, 'Idle01', 1 + g), look(.35, -.94), X0, Z0), on = sm((g - HOLD + .28) / .26);
-  if (g < HOLD - .3) return { p: idle, on: 0, free: 0 };
+  // They look at what is in the fridge, and then at the door. (Alex's own way of standing has him do it.)
+  const looks = { at: V(8.8, 1.3, 5.3).lerp(HIS, sm((g - HOLD + .3) / .6)), w: .8 };
+  if (g < HOLD - .3) return { p: idle, on: 0, free: 0, ...WHO === 'alex' ? {} : { eyes: looks } };
   const push = pushing(A, g, end, t), back = (p: P) => { p.h.x = Math.max(p.h.x, 8.76); return p; };
   const over = FILM.lets[end], p = mix(idle, back(push), sm((g - HOLD + .3) / .36));
-  if (g < over) return { p, on, free: 0, eyes: { at: HIS, w: .85 * sm((g - HOLD) / .4) } };
+  if (g < over) return { p, on, free: 0, eyes: WHO === 'alex' || g > HOLD + .3 ? { at: HIS, w: .85 * sm((g - HOLD) / .4) } : looks };
   const e = g - over;
   if (end === 'saved') { const last = back(pushing(A, over, end, t)), c = take(A, 'HighA', 11 + e * 1.35), c0 = take(A, 'HighA', 11), n = plate(A, 'Left', over, end).n, off = moved({ q: c.q, h: c.h.clone().sub(c0.h).setY(c.h.y) }, look(-n.x, -n.z, true), last.h.x - .32 * sm((e - .1) / .6), last.h.z);
     // It goes: the arms sink with it, their eyes on it, and then on the way out.
@@ -88,6 +92,12 @@ export function alex(g: number, end: End): Body {
     const w = sm((e - .04) / .4), c = pos(A, 'UpperChest');
     hand(A, 'Left', V(c.x + .17 - .05 * pull, c.y - .03 + .02 * Math.sin(g * 7), 6.05), V(.25, 1, -.15), V(1, -.1, .25), w, 'Open');
     hand(A, 'Right', V(8.76 + .1 * pull, 1, 6.53 + .12 * (1 - w)), V(-.25, -1, .1), V(-1, .2, -.2), w, 'Open'); } };
+}
+/** They chose DOOR: one hand off the fridge and back for the handle, their eyes with it; he pushes, and it has to be both hands again before the first ring. */
+export const DOOR_ENDS = 3.6;
+export function alexDoor(g: number, end: End): Body {
+  const it = alex(g, end), w = sm((g - 2) / .3) * (1 - sm((g - 3.02) / .4)); if (w <= 0) return it;
+  return { ...it, eyes: { at: HIS.clone().lerp(V(8.75, 1.3, 7.3), w), w: .85 }, clear: SIDES, after() { hand(A, 'Right', V(8.7, 1.12, 6.58), V(-1, -.1, .35), V(0, -1, 0), w, 'Open'); } };
 }
 /** Where the other one's eyes are: over the door, and when he has them. */
 const HIS = V(9.75, 1.52, 6), HIM = V(9.55, 1.62, 6.34);
@@ -104,10 +114,12 @@ function grasp(s: Side, at: THREE.Vector3, w: number, fist: number) {
   if (w <= 0) return; const [u, l, h] = arm(s), side = s === 'Left' ? 1 : -1, axis = pos(S, h).sub(pos(S, u)).normalize(), bone = S.bones[u], q = Q().setFromAxisAngle(axis, side * ELBOW * w);
   const p = bone.parent.getWorldQuaternion(Q()); bone.quaternion.premultiply(p.clone().invert().multiply(q).multiply(p)); S.root.updateMatrixWorld(true);
   for (let i = 0; i < 4; i++) { const now = pos(S, h), way = now.clone().sub(pos(S, l)).normalize(); hand(S, s, now.lerp(at.clone().addScaledVector(way, -KNUCKLES), w), way, V(0, -.6, -side), w, 'Open', fist); } }
-const ELBOW = -.3, KNUCKLES = .1;
+const ELBOW = -.3, KNUCKLES = .1, /** His wrist at the door's edge: past its end, off its face. */ ENDS = .035, WRIST = .015;
 /** Head and neck to what they look at. */
 const FACE = new Map([A, S].map((F) => { F.reset(); F.root.updateMatrixWorld(true); return [F.who, F.bones.Head.getWorldQuaternion(Q()).invert()] as const; }));
 function gaze(F: Fig, at: THREE.Vector3, w: number) { if (w <= 0) return; for (const [b, share] of [['Neck', .45], ['Head', 1]] as const) { const head = F.bones.Head, now = V(0, 0, 1).applyQuaternion(head.getWorldQuaternion(Q()).multiply(FACE.get(F.who)!)), to = at.clone().sub(pos(F, 'Head')).normalize(), way = now.clone().lerp(to, w * share).normalize(); turnTo(F, b, now, way); } }
+/** How high their eyes are: he looks at them. */
+const TALL = (() => { put(A, take(A, 'Idle01', 1)); return pos(A, 'Head').y + .01; })();
 /** Where he comes from: round the table. */
 const FROM = V(10.98, 0, 6.42);
 /** Metres a second the filmed walk goes over the floor. */
@@ -115,7 +127,7 @@ const PACE = (() => { const L = S.clips.get("Walk").len; let far = 0; for (let i
 /** Walking so far (metres) along (x, z). */
 const walking = (far: number, from: THREE.Vector3, x: number, z: number, faces = 1) => moved(take(S, 'Walk', far / PACE * faces + 20 * S.clips.get('Walk').len, true), look(x * faces, z * faces), from.x + x * far, from.z + z * far);
 export function sebi(g: number, end: End): Body {
-  const over = end === 'saved' ? FILM.lets.saved : FILM.leaves, hit = FILM.shove, t = 2.5 + (g - hit) * 1.05, eyes = { at: V(8.95, 1.55, 6.1), w: .7 * sm((g - hit) / .4) };
+  const over = end === 'saved' ? FILM.lets.saved : FILM.leaves, hit = FILM.shove, t = 2.5 + (g - hit) * 1.05, eyes = { at: V(8.95, TALL, 6.1), w: .7 * sm((g - hit) / .4) };
   if (g < over) {
     const push = pushing(S, Math.max(g, hit), end, g < hit ? Math.max(1.9, t) : t); if (g > hit + .1) return { p: push, on: end === 'saved' ? 1 - sm((g - over + .24) / .2) : 1, free: 0, eyes };
     const way = push.h.clone().sub(FROM).setY(0), long = way.length() - .1; way.normalize(); const walk = walking(long * clamp(g / hit + .02), FROM, way.x, way.z), w = sm((g - hit + .42) / .4);
@@ -127,13 +139,16 @@ export function sebi(g: number, end: End): Body {
     const grip = SHIRT(g), mid = grip.Left.clone().add(grip.Right).multiplyScalar(.5), q = take(S, 'HighA', Math.min(t, 7.4 + (t - 7.4) * .6)), c = meanHands(S, q), holds = moved({ q: q.q, h: q.h.clone().sub(V(c.x, 0, c.z)) }, look(-1, -.04, true), mid.x + .09 + .06 * tug(g), mid.z), w = sm(e / .36);
     holds.h.z = Math.min(holds.h.z, 6.4);
     const steps = mix(last, holds, sm(e / .6)); steps.h.x = mixn(last.h.x, holds.h.x, sm((e - .5) / .38));
-    return { p: steps, on: 1 - sm(e / .16), free: 0, clear: e < .3 ? SIDES : [], eyes: { at: V(8.95, 1.55, 6.28), w: .75 }, after() {
-      const a = leafAt(g, end), along = V(-Math.cos(a), 0, Math.sin(a)), off = V(Math.sin(a), 0, Math.cos(a)), edge = V(HINGE.x, 1.42, HINGE.z).addScaledVector(along, .665).addScaledVector(off, LEAF.outer + .06);
-      const shirt = (s: Side) => grip[s].clone().add(V(.142, .01, 0)), ahead = (s: Side) => V(-1, .05, s === 'Left' ? -.12 : .12), closes = sm((g - FILM.grabs + .1) / .2), goes = sm((e - .44) / .5), round = sm((e - .5) / .38);
-      const by = V(9.6, 1.2, 6.44), past = V(HINGE.x, 1.36, HINGE.z + .16).addScaledVector(along, .75), way = edge.clone().lerp(past, goes).lerp(past.clone().lerp(shirt('Right'), goes), goes);
+    return { p: steps, on: 1 - sm(e / .16), free: 0, clear: e < .3 ? SIDES : [], eyes: { at: V(8.95, TALL, 6.28), w: .75 }, after() {
+      const a = leafAt(g, end), along = V(-Math.cos(a), 0, Math.sin(a)), off = V(Math.sin(a), 0, Math.cos(a)), // (The palm on the door's end, the fingers round it on the inner face.)
+        edge = V(HINGE.x, 1.42, HINGE.z).addScaledVector(along, LEAF.long + ENDS).addScaledVector(off, LEAF.outer + WRIST);
+      const shirt = (s: Side) => grip[s].clone().add(V(.142, .01, 0)), ahead = (s: Side) => V(-1, .05, s === 'Left' ? -.12 : .12), closes = sm((g - FILM.grabs + .1) / .2), goes = sm((e - .52) / .4), round = sm((e - .5) / .38);
+      const by = V(9.6, 1.2, 6.44), past = V(HINGE.x, 1.36, HINGE.z + .36).addScaledVector(along, .75), way = edge.clone().lerp(past, goes).lerp(past.clone().lerp(shirt('Right'), goes), goes);
       hand(S, 'Left', by.clone().lerp(shirt('Left'), round), V(-.4, 1, 0).lerp(ahead('Left'), round), V(-1, -.4, 0).lerp(V(0, -1, 0), round), sm(e / .3), 'Open', closes);
-      hand(S, 'Right', way, along.clone().lerp(ahead('Right'), goes), off.clone().negate().lerp(V(0, -1, 0), goes), sm(e / .34), goes < .3 ? 'Grip' : 'Open', closes);
-      const holds = sm((g - FILM.grabs + .25) / .25); for (const s of SIDES) grasp(s, grip[s], holds, closes); } };
+// (First round the edge, then turned over on its way to the shirt: as one mean of both the palm would flip over.)
+      hand(S, 'Right', way, off.clone().negate().addScaledVector(along, -.25), along.clone().negate(), sm(e / .34), goes < .3 ? 'Grip' : 'Open', closes);
+      hand(S, 'Right', way, ahead('Right'), V(0, -1, 0), goes, 'Open', closes);
+      const holds = sm((g - FILM.grabs + .2) / .2); for (const s of SIDES) grasp(s, grip[s], holds, closes); } };
   }
   // The door comes down on him: backwards, on his back, and there he lies.
   const c = take(S, 'SlipFallGetUp', Math.min(1.9, .12 + e * 1.42)), n = plate(S, 'Left', over, end).n, d = moved(c, look(mixn(-n.x, -1, sm(e / .6)), mixn(-n.z, .06, sm(e / .6))), mixn(last.h.x, 10.5, 1 - (1 - clamp(e / .7)) ** 2), mixn(last.h.z, 5.93, sm(e / .6)));
@@ -166,6 +181,9 @@ export function run(F: Fig, who: typeof alex, a: number, b: number, end: End, ea
   out.forEach(({ p }, i) => { let s = 0, w = 0; for (let k = -3; k <= 3; k++) { const v = low[clamp(i + k, 0, n - 1)], g = Math.exp(-k * k / 4); s += v * g; w += g; } if (Math.abs(s / w) > .0005) p.h.y += s / w; });
   // One frame's flutter out of the legs.
   const was = out.map(({ p }) => p.q), LEGS = /Leg|Foot/; out.forEach(({ p }, i) => { if (!i || i === n - 1) return; p.q = { ...p.q }; for (const b in p.q) if (LEGS.test(b)) p.q[b] = was[i - 1][b].clone().slerp(was[i + 1][b], .5).slerp(was[i][b], .5); });
+  // His right arm from the door's edge to the shirt: the hand comes by close to its own shoulder, where the elbow has no one way to point. A tenth of a second to each side as one.
+  if (F === S && end === 'missed') { const had = out.map(({ p }) => p.q), ARM = /^Right(UpperArm|LowerArm|Hand|Index|Middle|Ring|Little|Thumb)/; out.forEach(({ p, t }, i) => { const w = sm((t - 5.2) / .1) * (1 - sm((t - 6) / .1)); if (w <= 0 || i < 4 || i > n - 5) return; p.q = { ...p.q };
+    for (const b in p.q) if (ARM.test(b)) { const sum = [0, 0, 0, 0]; for (let k = -4; k <= 4; k++) { const q = had[i + k][b], g = Math.exp(-k * k / 6) * (q.dot(had[i][b]) < 0 ? -1 : 1); q.toArray().forEach((v: number, c: number) => { sum[c] += v * g; }); } p.q[b] = had[i][b].clone().slerp(Q().fromArray(sum).normalize(), w); } }); }
   return out; }
 /** Where his fists are in their shirt at that second: two places on the skin of their chest, which go with it. */
 let caught: { frames: { p: P }[]; at: Record<Side, THREE.Vector3> } | undefined;
@@ -173,7 +191,7 @@ export function SHIRT(g: number) {
   if (!caught) {
     const off = new Map(OFF), frames = run(A, alex, 0, FILM.end.missed, 'missed'); put(A, frames[Math.round(FILM.grabs * 30)].p); A.settle(); A.skin();
     // (His left hand is on their right.)
-    const find = (z: number) => { let best = V(-9); for (const q of A.parts) for (let i = 0; i < q.n; i++) if (/Chest|Spine/.test(q.dom[i]) && Math.abs(q.out[i * 3 + 1] - 1.27) < .025 && Math.abs(q.out[i * 3 + 2] - z) < .02 && q.out[i * 3] > best.x) best = V(q.out[i * 3], q.out[i * 3 + 1], q.out[i * 3 + 2]); return A.bones.UpperChest.worldToLocal(best); }, c = pos(A, 'UpperChest').z;
+    const find = (z: number) => { let best = V(-9); for (let wide = 1; best.x < x + .06; wide *= 1.3) for (const q of A.parts) for (let i = 0; i < q.n; i++) if (/Chest|Spine/.test(q.dom[i]) && Math.abs(q.out[i * 3 + 1] - high) < .025 * wide && Math.abs(q.out[i * 3 + 2] - z) < .02 * wide && q.out[i * 3] > best.x) best = V(q.out[i * 3], q.out[i * 3 + 1], q.out[i * 3 + 2]); return A.bones.UpperChest.worldToLocal(best); }, { x, y, z: c } = pos(A, 'UpperChest'), high = y + .066;
     caught = { frames, at: { Left: find(c + .085), Right: find(c - .085) } }; OFF.clear(); for (const [k, v] of off) OFF.set(k, v);
   }
   put(A, caught.frames[Math.min(caught.frames.length - 1, Math.max(0, Math.round(g * 30)))].p); return { Left: A.bones.UpperChest.localToWorld(caught.at.Left.clone()), Right: A.bones.UpperChest.localToWorld(caught.at.Right.clone()) };

@@ -17,6 +17,7 @@ export class Chase {
   private held = false;
   private slack = 0;
   private lost = 0;
+  private chose?: 0 | 1;
   private gone = 0;
   readonly id: ChaseId;
   readonly who: Character;
@@ -42,6 +43,7 @@ export class Chase {
     this.answer(now);
     // (The last one may still be on its way back to full speed.)
     this.asks = this.asks.filter(({ to }) => to! > now - SLOW.out);
+    if (this.picked) this.chose = this.picked.way;
     this.part = part;
     this.at = now;
     this.picked = undefined;
@@ -136,7 +138,7 @@ export class Chase {
 
   view(): ChaseView {
     return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}),
-      ...(this.picked ? { picked: this.picked.way } : {}), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
+      ...(this.picked ? { picked: this.picked.way } : {}), ...(this.chose === undefined ? {} : { chose: this.chose }), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
       ...(this.before.length ? { before: this.before.map((mark) => ({ ...mark })) } : {}),
       ...(this.asks.length ? { asks: this.asks.map((ask) => ({ ...ask })) } : {}),
       ...(this.lost ? { lost: this.lost } : {}), ...(this.eased ? { eased: this.eased } : {}), ...(this.held ? { held: true as const } : {}), ...(this.gone ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };

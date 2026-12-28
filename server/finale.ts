@@ -17,6 +17,8 @@ export class Finale {
   /** The only one left: they carry it at a full walk. */
   alone = false;
   ask?: FinaleView['ask'];
+  /** M-169: chase 11, the fridge, has had its turn. */
+  tipped = false;
   private hands = new Map<Character, number>();
   constructor(now: number) { this.since = now; }
 
