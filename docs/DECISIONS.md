@@ -1747,6 +1747,12 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The box and the bottles on the fridge are hidden while the chase plays (they stayed glued to it as it tipped). The inside is one painted picture with shelves and food.
 - Round 3: on a miss Sebi pulls the open door aside to the table's side with his far hand. It does not swing shut: whoever is chased stands in that way.
 
+### M-169, the finished version (2026-12-28)
+- **Begins** in the ending from 21 °C on, for whoever stands in the kitchen with the thermostat, a minute after the last scare at the least, once per ending; not behind a chained kitchen door. The thermostat is not drawn in the scene (both palms are on the door); they still have it afterwards, in the hall by the front door.
+- **DOOR** is seen now: they reach back for the handle and look at it, he pushes, and both hands have to be on the fridge again before the first ring. It costs a step, so one miss kills.
+- **Lies there until a new game** (`FRIDGE_DOWN`), also in a checkpoint from before it, its door fallen shut. It cannot be opened; what was in it lies on the floor before it, a notebook page moves to the next piece of the kitchen. The stool under it is gone and is no seat. The way through the kitchen stays free.
+- A phone that drops in the middle: back in time they have the thermostat, otherwise it lies in the hall where the picture left them.
+- Each of the four has a file with their own body, and Sebi one with each of them, because he takes the shirt where that body has it (45 kB each).
 
 ## M-171: the song of Proprietara's flat (2026-12-27)
 - Xer's song plays in all of her flat from the moment somebody enters it, on the TV and on the pages of the players who are inside; not on the stairs. On the TV it takes the place of act 3's music (`bunica.scored`).

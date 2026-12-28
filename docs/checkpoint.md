@@ -1,10 +1,9 @@
-# Run (2026-12-27): M-169 chase 11, the kitchen and the fridge · SKETCH on its branch, not in main
-Branch card/m-169 (logs/.wt/m-169) from 2e4a3045. Choices: docs/DECISIONS.md, M-169. Vault: Handoff/Task 169. Pictures: logs/m169 in the worktree.
-Round 2 (after the checker's first FAIL): on a miss the fridge stands again and he takes them by the shirt, black; the load on top is hidden while the chase plays; the inside is painted. Round 3: on a miss he pulls the fridge's door aside before he takes them, no hand goes through it. Round 4: fists in line with the forearms, the filmed run in the hall (3.6 to 4 m/s), the struggle goes on to the black. Passed by the checker (round 4); film "35 Frigiderul, schita" shown to Xer, waits for a yes. Main f5399ba7 joined. For the final: Sebi's far fist round the door's edge (missed 260 to 266). Then: Xer, the fridge staying down after a saved run only, the other players, join main.
-Second round (2026-12-27, night): first-second jump gone (the pose has its own hips: `eased` in bodies.ts; shared/players/actor.ts is card/m-131b's, verbatim), hall ends on Alex, sounds (shared/act5/fridge/sounds.ts), fridge drawn empty in the scene. Filmed as v7 with sound and skin check: logs/m169/FOR-CHECKER.md. Waits for the checker. Not built: the fridge staying down after the chase, other players.
-- DONE: the filmed bodies (tools/moves/fridge), the fridge that goes over, cameras, choice and rings (shared/act5/fridge), tests/m169-fridge.test.ts. Nothing in a game begins it (`Room.toFridge`).
-- DONE: filmed on the TV page (v3), npm run check. Films, measurements and known faults: logs/m169/FOR-CHECKER.md.
-- OPEN: Alex jumps to his place in the first second (first fault there); the checker and the coordinator look, then Xer. Not made: the other players, sound, the fridge lying there afterwards.
+# Run (2026-12-28): M-169 chase 11, the kitchen and the fridge · FINAL VERSION on its branch, not in main
+Branch card/m-169 (logs/.wt/m-169), main a0c81311 joined. Xer said yes to the sketch (28 Dec); the finished film goes to the checker, then to Xer, before any merge. Choices: docs/DECISIONS.md, M-169. Vault: Handoff/Task 169.
+- DONE: all four of them, saved, missed and the DOOR way (tools/moves/fridge/bake.ts, WHO=…), cameras by height, Sebi's far hand round the door's edge.
+- DONE: the ending begins it (`fridgeBegins`: 21 °C, the thermostat in the kitchen, once), and after a saved run the fridge lies there until a new game (`FRIDGE_DOWN` in FALLEN). Tests: tests/m169-fridge.test.ts, with the real furniture.
+- DONE: one review of the diff, its five points repaired.
+- OPEN: film with all four, speed, logs/m169/FOR-CHECKER.md.
 
 # M-065 water, ice and candle · DONE, in local main (28 Dec)
 Branch card/m-065 from b3bc3f67, built by GPT Astra. Choices: docs/DECISIONS.md, M-065.
