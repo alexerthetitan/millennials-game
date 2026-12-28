@@ -1615,6 +1615,35 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - In act 3 the time is light and turns red when it runs out (it was red from the start and said nothing).
 - Later the same day (Xer): choices in English too, not Romanian, and a more minimal look after Until Dawn: the boxes of look A are gone. The ring starts nearer the button (1.9 instead of 2.5 times its size) so it clears the word; its time is the same.
 
+## M-145 (2026-12-26): the bookcase, chase 6, in the game
+- Built from the clip that passed the animation check; Xer said yes to the clip on 26 Dec, with two changes: his catch by the hand, and what falls stays fallen. It needs card/m-131 (the staged chases) in main first.
+- **BED** (never designed) costs a step: he drags them out by the arm, two PULLs tear them loose, and there is still the case to pull down. So both ways meet at the bookcase, and the bed is only the worse way there.
+- **RUN** (never designed) costs a step too: he is up again and after them down the hall, two presses of RUN; got away, he stops at the corner.
+- **A miss at HOLD** (never designed): the door is torn open a hand's breadth further and he is a step nearer; the hold goes on. At none left he comes through the door and has them.
+- **A missed PULL is done again**: the hand slips, the case rocks back. The clip has three heaves; the third brings it down.
+- Three steps, death at none left, the first mistake never kills (`DANGER.bookcase`). No answer to a choice: the better way, and a step nearer.
+- Words: SHELF | BED, RUN | DOOR, each on the side where the thing is in the picture.
+- It begins on one of his visits after 16 °C, four seconds after he came in, while he is after nobody and somebody is in the inner hall or the gaming room; once in a game, and once more for whoever comes back from a death in it. Ten seconds of quiet since the last scare are enough (the usual minute is almost never free in act 3). Not while anybody is behind the red door: players who go through it before his first visit do not meet the scene until they are out again.
+- **What falls stays fallen** (Xer): the case and its books lie there for the rest of the game, for whoever reconnects and after any checkpoint, also one from before it fell. Only two things stand it up: a new game, and taking back a death in the scene itself (it is played again then). `CASE_DOWN` in the snapshot's `closed` list.
+- The fallen case shuts off half the room (wardrobe, bed, radiator), and there is no gap wide enough beside it. So nobody is stopped by it: players, Sebi and bots step up on it (.4 m) and down again, at their usual pace. What lay or stood under it is put beside it; what is dropped on it lies on it.
+- **His catch is two shots** (Xer: the hand looked odd; two tries at one long shot failed on the turn of the arms). `dragged`: over their shoulder, his hand comes down on the forearm on the case and the fingers shut. Cut. Then the pull M-128 made and the checker passed (`createStruggling`, from its second hit on), at a place of its own: `hauls` beside the case, `grabbed` and `torn` in the hall (`HAULED`, shared/act3/stage.ts). One grip for the whole game; the clip's own pull is not used any more.
+- **The cut in his catch at the case goes by a shot from behind them** (27 Dec, the checker: straight from the first shot to the hold it read as a jump, and by the player's face too). A third of a second from low behind the player, who is torn off the case and round, their back before the two hands while those cross; then the hold, the bodies already moving, and the camera opens out. It is so near that the free arm is out of the picture: all four arms end just inside the sleeve, and one saw into it. In the hall the shot before is a run or the door, so there it is not needed.
+- **The hold on Marică starts wider** than on the others: close up his thick sleeve makes the hand look laid on. **On Rada his knuckles go 2 cm further over the arm** (`past` .065): one finger stood up there, now all of them stay closed.
+- **Caught on the run, Sebi comes up the middle of the hall**, not along the wall: his arm went through its corner.
+- **Off the fallen case it is one quick step** (`EDGE`, shared/level/motion.ts): the floor's height stays till 6 cm past the edge and is gone at 28, so the foot behind the body is not in the shelves for long and nobody who stands beside it hovers.
+- **To Sebi's feet the fallen case is floor** (`closed`, shared/sebi/rig.ts): what plants his feet on the ground took him down through it again, to the thighs in the shelves.
+- In the hall there is one place only where no limb of any of the four, nor of his, is in a wall, and the camera is clear: both hall catches use it.
+- A caught part may lead on to another (server/chase.ts); the round has them dead when the last one is over, so the ghost comes with the cut.
+- No cracked glass over the catch of a staged chase: it lay on the two hands.
+- While a staged chase goes on he does not hang his possessed head (`handsBusy`): he sees them.
+- A cut inside a part falls on a whole tick (`cutsBy`, shared/act2/stage.ts), bodies and camera together; nobody is drawn in their next place before the cut (shared/interpolation.ts).
+- When the scene is over the door they pulled shut stays shut and he takes nobody of them for 15 s.
+- BED, torn loose (27 Dec, the checker's round 3): the short struggle's own ending stumbles nearly 2 m back, and here the window is behind them: they went through its board. There is no room for those steps toward the case either, so they tear loose on the spot (`short`, as M-128 does it on little floor) and the picture cuts to the case about a second after the press (`gripped` 58 ticks instead of 66), in one steady shot. Two presses do there what takes three in the struggle: one counts as given. Their place afterwards is the free floor at the case, as before.
+- 27 Dec, after Xer saw film 18: a run is a filmed run by its own clock over its own ground, never a clip wound by metres over a short way (that looked like slow motion). The hall begins .7 s later in the film, the part is 48 ticks.
+- PULL: both hands on the front post, from a filmed pull; the camera stands beside them. The pulls run on through the rings in slow motion; the parts are 32, 28 and 37 ticks long so that each ring is where its own pull is.
+- RUN in the hall: 48 ticks, slow at both rings, 3.7 m/s in the film's own time. `pace` on a way (shared/act2/stage.ts, new, only used here): the legs by m/s from wherever they are, because a missed ring leaves them further back when the part ends.
+- The carry on the shoulder (28 Dec): all four fold over by the same angle but Rada (pelvis -97, not -150): over the deep fold the short shirt stood open and Sebi's face came through it. Rada's and Marica's thighs hang closer, or his sleeve sinks into them (`OWN`, tools/moves/shoulder/shoulder.ts.txt).
+
 ## M-140 (2026-12-26): the ear catch
 - **He or the player steps into place** (server/grab.ts, up to 1 m): the pair's clips need them at .72 m to his right, so the server looks for a spot where that is free. Where none is, the old catch stays.
 - **He stands and pulls for .9 s** (2 s with the film) before the walk: a catch before 16 °C is that much longer. `GRAB` in shared/level/ear.ts.
@@ -1763,6 +1792,52 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
   At first he said it only when setting off to another room: 1 bot round in 30. "From the middle of act 1 on" gave 7 in 30, because the second half of act 1 is nearly all hunt and tea. As it is now: 30 in 30 (1, 2 and 4 players, 10 each), at minute 1.0 to 1.4 in 28 of them, 2.4 and 2.8 in the other two.
 - **The scratches** (shared/sebi/scratches.ts; Xer's ok on 27 Dec): left forearm, half under the cuff, always there while he is himself, hidden while possessed. No model file changed: a piece of the forearm's own skin drawn once more, 0.6 mm out. On the TV he is too small for them to be seen; they are for the phones.
 - **He does not pull his sleeve over them.** Tried and taken out: no filmed pull fits (165 CMU takes on disk scanned; 80_41, a man rubbing his arms, has 0.4 s of it), and one stroke of the players' `Brush` lifted both arms stiffly to the chest, far too big for a sign one should half notice. Not on disk and not tried: CMU 79_23, 79_24, 80_11, 80_15 (putting on a jacket or a sweater).
+## M-128, slow motion (2026-12-27)
+- Only the picture is slow. The ring, the press's window, the server and the scene's length stay in real time, so it is as hard as before.
+- It is worked out from the snapshot on every page alike; the server only adds how far the picture had fallen behind when a part began (`lost`).
+- Sound is not stretched: the high end goes off everything while the picture is slow (18 kHz to 420 Hz) and comes back at the press. Nothing announces it.
+- Only parts that ask for it (`slow`). The struggle has it; the approved scenes (hammer, race, red door) are as they were.
+- A `hold` part is slow while they are asked to hold and do not, and runs in real time once the finger is down. After a miss it is at full speed for a moment, so that the miss is seen, then slow again. A `watch` part may name a stretch (`slow: [from, till]`, from M-131).
+
+## M-128, one rule of light for filmed scenes (2026-12-27)
+- The room lights the whole person, face and body alike. Only where a person would be lost in the dark do they get a soft light of their own (`LIFT.fill`), from the hat to the shoes, on the TV and on phones; in a lit room none. It replaces the light on faces alone (M-115a) and the exception for act 2's chases in the dark.
+- `LIFT.fill` is .03: at .05 black clothes in the dark went grey and flat, at .03 they read as black and the face can still be read. Judged on stills of the hammer scene.
+- In act 3 the measured light of a spot is not what bodies are lit by, so there the room's switch decides (dark: all of it, lit: none).
+- A ghost's phone shows a filmed scene with the TV's light, without the glow it has for walking about in the dark.
+- Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
+
+## M-164: chase 7, the balcony, a sketch (2026-12-27)
+- "You lean out over the drop" is read as: out of the window, hanging by both hands under the sill, while he looks out over them.
+- The north sash slides aside: 1.94 m of sash cannot swing on a balcony .78 m deep. Nobody holds anybody in this one.
+- It runs on act 2's stage (`SCENES`, server/act2.ts `place`), data in shared/balcony. `Act2.ready` never gives it: only a script starts it. BOXES is a stub.
+- `choose` may have `slow: true` (server/chase.ts): slow motion from its first moment to the answer, the way a hold has it.
+- The house outside (wall, windows below, street) is there only while the chase is on; the windows' photo of the street is put on a dome then, as it is looked up by direction.
+- One mistake is the fall: DANGER.balcony, `kills`, one step.
+- The players' clip file may be 830 kB now (tests/m067, was 820): Alex's two clips add 29 kB, though kept at 15 and 20 pictures a second. The other three will grow the same way if the chase is built out.
+- Round 2 (the checker's list): the street is Xer's night photo on a dome 18 m round the window, the same behind the pane and the opening; the plain road and lamp pools are gone.
+- Round 2: a part `over` (20 ticks since round 3: longer, and the arms no longer reach the rail) between climbing out and hanging: CMU 01_11, 34.7 to 35.85 s, the man coming down his frame. So the clip file is 837 kB and the test's limit 850 kB (was 830).
+- Round 2: while GRAB waits the swing is worked out (a pendulum about the hand, on the filmed one-hand hang), and the free hand is led down the wall and back by the arm solver: the film has only .4 s of one hand.
+- Final: BOXES: up over the stack (BalconyClimb), then on one knee behind it (WasherSearch), HOLD; Sebi leans in and looks over. The stack stands against the end wall, so for the chase it is turned half round and moved (`STACK`, shared/balcony/stage.ts; model.ts keeps it out of the merged meshes).
+- Final: DANGER.balcony has 2 steps; a press may say `kills` (GRAB). So a missed GRAB is death at once, also after a return from a checkpoint (where M-123 forgives one miss more); a hold let go is forgiven once.
+- Final: a phone gone in the middle of a hold gets 1.2 s more when it is back (`CHASE.back`, all chases).
+- BOXES round 2: a part `down` (they are seen coming down behind the stack), he comes to the door about 2 s later and looks at the window first; the stack hides the head from his eyes (measured: logs/m164/hides.py). Found: a start, back onto the seat (GetUpBack, run backwards). Where he faces hangs on the part's own time, no longer on the page's clock.
+- BOXES round 3: the way down is the filmed GetUpBack run backwards (2.34 to 2.01 s), then the crouch; he keeps 10 cm more from the sill. A soft spot of shadow under the hand on the wall (`contactShadow`). Sebi's colours at .45 in this scene (`dim`, sebi/rig.ts): the lamp there is close to his face.
+- After BOXES passed: `dim` (.45) counts on the TV at night too, and only there. From out in the air (`eye.x < 0`) only Sebi's room is drawn (the TV: showRoom; the phones: view(), `fromOutside`). On the TV the rings (HOLD at the window and behind the boxes, GRAB) are beside the player, not on them: Klax's shirt has print there, and GRAB could not be read on Rada's hat. The right elbow behind the boxes goes under the chest: beside the wall the upper arm had to turn 180 degrees about its own length, so Rada's jumped from one end of its reach to the other (`logs/m164/roll.ts` calculates it). The fall after a missed GRAB has no gasp: only clothes, then nothing. The climb's camera ends higher and wider, so that a hat stays in the picture. Whoever is taller than Alex ducks lower behind the boxes (100 degrees per unit of TALL over 1).
+- Final: after a return from a checkpoint Sebi's visits count from the start again (`Act2.again`). A chase on the balcony that was survived does not come again after a return, like the other scares (M-123).
+- Final: it begins on Sebi's second visit after 16 °C (`ACT3`, shared/balcony/chase.ts), for somebody in his room, the red door shut. The lines in server/act2.ts, sebi.ts (`prowls`) and room.ts follow card/m-145's, so that a join is easy.
+- Final: `TALL` (shared/balcony/bodies.ts) fits the numbers measured on Alex to the other three.
+
+## M-165, held by the ankle: a sketch (2026-12-27)
+- The simplest reading: one choice (THROW or KEEP the thermostat), one press (KICK). A missed kick kills at once; the choice itself never does, and no answer keeps the thermostat.
+- He holds the right ankle from the inner side, fingers over the outer edge, elbow DOWN and the arm nearly straight (Xer, 27 Dec: with the elbow up it looked broken). For that the held leg lies at a slant and his shoulder further to the side. The trouser leg is gathered in his fist, for as long as he holds it.
+- It lies in the hall outside the bathroom, its widest stretch.
+- **When (from the plan, row 12):** in the ending, once, from 22.5 °C on, when whoever carries the thermostat is in the hall, Sebi is on his feet and it is a minute since the last scare or chase. Come back from a death there, it can happen again. Whoever else is in the hall is left out of the picture, as in act 2's chases; nothing waits for them.
+- **THROW:** it slides away, and afterwards it is on its way to whoever is nearest to the door, as an ordinary throw; alone, it lies down the hall. **KEEP** (also no answer): the hand goes round it, palm on top, fingers over the far edge, draws it in and gets up with it; that needs clips of its own for the kick and after (`...Kept`), theirs only.
+- **A missed KICK is a lasting death** at the first miss; with M-123's mercy (one miss more is forgiven after a return) it is not the first any more. The thermostat is never lost with them.
+- The bathroom door opens for them. A phone that drops out keeps the thermostat until the chase is over (it waits 10 s for them); gone for good, the easier way is taken as in every chase, which is THROW here, so a friend gets it.
+- Loose, they are down the hall and he is on the floor for the ending's four seconds.
+- The sounds (shared/act5/sounds.ts) go by the picture's time, slow motion and all; two new ones, both low and synthesised. The picture jolts at the heel and as they hit the floor.
+
 
 ## M-174 (2026-12-27) · Alex at the washer, isolated face trial
 
@@ -1798,6 +1873,21 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Floor 23 already has a black tub. Its surface follows the existing outstanding find and leaves the original mesh to burn on USE. The other floors keep their own decorations.
 - Use the four existing spouts, including the wall mixer over the second shower tray. M-051's cold spots stay as drawn. Only the dresser gets new frost and vapour. The ice follows red.hits (three visible cracks, the fourth hit breaks it).
 
+## M-128, slow motion (2026-12-27)
+- Only the picture is slow. The ring, the press's window, the server and the scene's length stay in real time, so it is as hard as before.
+- It is worked out from the snapshot on every page alike; the server only adds how far the picture had fallen behind when a part began (`lost`).
+- Sound is not stretched: the high end goes off everything while the picture is slow (18 kHz to 420 Hz) and comes back at the press. Nothing announces it.
+- Only parts that ask for it (`slow`). The struggle has it; the approved scenes (hammer, race, red door) are as they were.
+- A `hold` part is slow while they are asked to hold and do not, and runs in real time once the finger is down. After a miss it is at full speed for a moment, so that the miss is seen, then slow again. A `watch` part may name a stretch (`slow: [from, till]`, from M-131).
+
+## M-128, one rule of light for filmed scenes (2026-12-27)
+- The room lights the whole person, face and body alike. Only where a person would be lost in the dark do they get a soft light of their own (`LIFT.fill`), from the hat to the shoes, on the TV and on phones; in a lit room none. It replaces the light on faces alone (M-115a) and the exception for act 2's chases in the dark.
+- `LIFT.fill` is .03: at .05 black clothes in the dark went grey and flat, at .03 they read as black and the face can still be read. Judged on stills of the hammer scene.
+- Acts 1-2, 28 Dec: there the fill is no self-light any more. The TV's glow map has black lifted, so black clothes went flat grey. It is now a soft light in the measured light of the spot (`FILM_FILL`, characters/light.ts), times their own colours: from beside the film's camera, on the side they look to, at about the height of a face (from higher up, a bent head stayed dark). It throws no shadow of its own. Act 3 keeps `LIFT.fill`.
+- In act 3 the measured light of a spot is not what bodies are lit by, so there the room's switch decides (dark: all of it, lit: none).
+- A ghost's phone shows a filmed scene with the TV's light, without the glow it has for walking about in the dark.
+- Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
+
 ## M-177: the first picture after a cut (2026-12-28)
 - A player whom no camera drew in the last frame keeps still for one more (shared/players/actor.ts, for speed). On the wall most small pictures are not drawn every frame, so the first picture of a scene could show the pose of before. It was no late clip. Now whoever draws says so before the update: `world.cut()`, called by host/monitor.ts whenever its shot changes, and by client/play.ts for film shots and a ghost's cameras. It costs one update of each player in that frame. Sebi is posed every frame and never had this.
 - Softer turning of Alex's head after his close-up at the washing machine: taken out again, on branch card/m-177-head until it has been seen on film.
@@ -1806,6 +1896,26 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The catch looked like the same motion twice because he hauled twice (a pull every .62 s), not because of the cut. He hauls once now and holds; `grabbed` is 26 ticks.
 - The kicked table stays where it went (`living:table` in FALLEN), also for walking and for Sebi's ways, and what lay on it lies on the rug, also after a return to a checkpoint. The films of the end (won, lost) are made for the table in its place, so it stands there again for them.
 - A run that begins from standing gathers speed (`gathers`, stage.ts): the feet slid when they were at full speed at once. `round` is 22 ticks, `out` 39; they set off 13 ticks after the kick, so that they do not run through the picture while he goes over the table.
-- The cracked ring fades after a miss in the race only; the other chases keep it to the end.
 - The game plays the race now (`ACT2.plays`), from 11 °C, before the red door when both could begin.
-- The players' move files may be 900 KB (tests/m067-moves.test.ts; it was 820): main's moves and the race's together are up to 885.
+- The players' move files may be 950 KB (tests/m067-moves.test.ts; it was 850): main's moves and the race's together are up to 923.
+
+## M-145: the rest of the bookcase chase (2026-12-28)
+- The catch by the hand is gone: a player's hand or wrist is not held after 16 °C. He takes them onto his shoulder with M-128's shared carry, 3.6 s, on one place in the gaming room and one in the hall. The hall's place (x 6.2, z 8.6) was searched: no head, hand or foot of him or of any of the four comes within 5 cm of a wall, a door or furniture.
+- The pull begins with both hands on the case, at the cut. Reaching for it within a quarter of a second turned the arm by 61 degrees in one frame.
+- The camera of the three pulls stands further left and comes nearer with every pull, so that he does not hide the case in the third.
+- The HOLD at the door runs in slow motion while the ring waits, as every other choice does.
+- They and he run down the hall at 3.9 m/s (they 4.7, he 4.3 before): the speed of a real person who runs indoors.
+- The carry, Rada and Marica: the far thigh lies 13 and 8 degrees further forward (`far`, tools/moves/shoulder/shoulder.ts.txt). Their knee went into their belly in every loop: 1.5 and 5 cm from it, now 11 cm as Alex's and Klax's. Only that leg moved, and his hand along with it by at most 3 cm.
+- The older notes on `dragged`, `hauls`, `torn` and `grabbed` (M-145, 2026-12-26 and 27) no longer hold: those shots are gone.
+- The door is two parts now, `slam` and `shut`: the leaf falls shut at full speed, then the HOLD is asked. In one part the slow motion began before the leaf had moved, so sounds came before what they belonged to and a miss had no open door to show.
+- A hold may be `whole`: it lasts longer by as much as its slow picture fell behind. Without it a late HOLD cut the film off with the door ajar. Only this hold uses it; M-128's rule (as long as ever) stays for the others.
+- Where a hand slips or lets go of the case, the whole pose is blended into the next. Freeing only the arm turned it by up to 110 degrees in one frame.
+- A slip sets them back half a step. Further back they sat down on their heels with both arms stretched out.
+- The look through the gap stands 26 cm higher for Rada and 10 cm for Marica: her hat hid his face.
+- A HOLD at the door that is missed goes on in a part of its own, `again`: he tears the door open and they pull it shut once more. Before, the film was torn back inside the same part, so it could end with the door ajar and its sounds came twice.
+- The ring of that HOLD closes at the moment from which it must be held, on the picture's time. Before, the first step was lost with the ring still 79 % open.
+- Marica's jacket is drawn dark in that front shot only (`lining`): its light inside came through the back in stripes. Her model is untouched.
+- The catch in the room begins from the side and is cut to the front after .3 s: from the side his hand lay hidden and the forearm seemed to end in the air. It ends 8 ticks earlier, before he fills the picture.
+- The catch, in the room and in the hall, is cut in 15 ticks late, when they already fold over his shoulder: the first moments from behind him could be read as something else.
+- A HOLD lost for good shows the door torn wide open for 12 ticks before the hall: the film of pulling it shut, run backwards, so the handle takes them along.
+- The film for the checker leaves BED out; that branch waits for M-128's struggle on the shoulder, and the card merges only with it.

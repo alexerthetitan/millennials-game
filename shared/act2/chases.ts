@@ -2,16 +2,18 @@
 // Where everybody is during them and the cameras: stage.ts. When they begin and what they lead to: server/act2.ts.
 import { HZ } from '../constants.ts';
 import type { ChaseScript } from '../chases.ts';
+import { BALCONY_CHASE, type BalconyWord } from '../balcony/chase.ts';
 
 /** `race`: both run for the living room's radiator. `redDoor`: he comes into his room and only looks towards the red door. */
-export type Act2Chase = 'race' | 'redDoor';
-export type Act2Word = 'turn' | 'kick' | 'bed' | 'curtain' | 'hold' | 'hush';
+/** `balcony`: M-164, act 3: played by the same rules on the same kind of stage (shared/balcony). */
+export type Act2Chase = 'race' | 'redDoor' | 'balcony';
+export type Act2Word = 'turn' | 'kick' | 'run' | 'bed' | 'curtain' | 'hold' | 'hush' | BalconyWord;
 
 /** When each may begin: from this many degrees on (before 16), once in a game. */
 export const ACT2 = {
   /** Which of them the game plays: one that waits for the animation checker or for Xer is left out here (now: none). */
-  plays: ['race', 'redDoor'] as readonly Act2Chase[],
-  from: { race: 11, redDoor: 13 } satisfies Record<Act2Chase, number>,
+  plays: ['race', 'redDoor', 'balcony'] as readonly Act2Chase[],
+  from: { race: 11, redDoor: 13, balcony: 16 } satisfies Record<Act2Chase, number>,
   /** Who had the last one leaves the next to somebody else, for so long. */
   yieldTicks: 60 * HZ,
   /** Got away: he takes nobody's ear for so long. */
@@ -22,6 +24,7 @@ export const ACT2 = {
 export const KICKED = 13;
 
 export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
+  balcony: BALCONY_CHASE,
   race: { first: 'seen', caught: 'taken', caughtIn: { kick: 'grabbed' }, parts: {
     // He sees them in the inner hall, and both know where to; they have the start of him.
     seen: { do: 'watch', ticks: 14, next: 'run' },

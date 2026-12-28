@@ -1,5 +1,5 @@
 import { SEBI } from '../shared/constants.ts';
-import { BALCONY, TABLE_SHOVED, doors, FRONT_OPEN, onStairs, WELL, fromRed, furniture, heaters, inRed, landingWalls, landmarks, RED, roomAt, toRed, walls, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { BALCONY, CASE_DOWN, TABLE_SHOVED, doors, FRONT_OPEN, onStairs, WELL, fromRed, furniture, heaters, inRed, landingWalls, landmarks, RED, roomAt, toRed, walls, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, crosses, RADIUS, solidsIn } from '../shared/level/motion.ts';
 import { fromHinge, hinges } from '../shared/level/swing.ts';
 import { VISITORS } from '../shared/level/stairs.ts';
@@ -16,10 +16,10 @@ const walkable = new Uint8Array(width * height);
 let visiting = '';
 const fillWalkable = () => { const closed = [FRONT_OPEN, ...visiting.split(',')]; for (let i = 0; i < walkable.length; i++) walkable[i] = Number(!blocked(point(i), closed) && !(onStairs(point(i)) && point(i).x > WELL.x)); };
 fillWalkable();
-/** M-042: Bunica's armchair and her TV, M-050: the last landing's sofa, M-131: the kicked coffee table, while they are in the round's `closed` list. A Room
+/** M-042: Bunica's armchair and her TV, M-050: the last landing's sofa, M-145: the bookcase on the floor, M-131: the kicked coffee table, while they are in the round's `closed` list. A Room
  *  says so at the start of each of its ticks: every path of that tick goes round them. */
 export function seatVisitors(closed: readonly string[]) {
-  const now = [...VISITORS.map(({ id }) => id), TABLE_SHOVED].filter((id) => closed.includes(id)).join();
+  const now = [...VISITORS.map(({ id }) => id), CASE_DOWN, TABLE_SHOVED].filter((id) => closed.includes(id)).join();
   if (now === visiting) return;
   visiting = now;
   fillWalkable();

@@ -4,7 +4,7 @@ import { ANOMALIES, atHome, CELLAR, DRUNKARD, TOP, VISITORS } from './stairs.ts'
 import { downstairs, isBelow, STREET } from '../santas/story.ts';
 import { LIFT, LIFT_SCENE, talkPoint } from '../adita/story.ts';
 import { ANVIL, FINALE } from '../finale.ts';
-import { BALCONY, CURTAIN_TORN, SHOVED, TABLE_SHOVED, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, laneGates, landingWalls, wellWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, livingScreen, taps, toRed, walls, windows,
+import { BALCONY, CASE_DOWN, CURTAIN_TORN, SHOVED, TABLE_SHOVED, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, laneGates, landingWalls, wellWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, stepHeight, livingScreen, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
 import { inSweep, openLeaves } from './swing.ts';
 import { handlePlace, LAMP_DOOR, lampSpot } from './lamp.ts';
@@ -23,11 +23,45 @@ fillSolids();
 const table = furniture.find((piece) => piece.id === 'coffeeTable')!;
 /** M-131: where the coffee table stands once it has been kicked. */
 export const shovedTable = (): Rect => ({ ...table.box, x: table.box.x + SHOVED.x, z: table.box.z + SHOVED.z });
-/** The same with what has moved for good since the round began (FALLEN) where it is now. */
-const moved: Rect[] = [];
-const fillMoved = () => moved.splice(0, moved.length, ...solids.map((box) => box === table.box ? shovedTable() : box));
+const upright = furniture.find((piece) => piece.id === 'gamingBookcase')!;
+/** M-145: the gaming room's bookcase stands where its scene was filmed (not so in a flat arranged otherwise: then there is no scene). */
+export const caseStands = () => !upright.hidden && Math.abs(upright.box.x - 3) <= .05 && Math.abs(upright.box.z + upright.box.d - 9.13) <= .05;
+/** The bookcase on its face: what it covers then. It lies as low as a bench and shuts off the window's side of the
+ *  room (wardrobe, bed, radiator), so nobody is stopped by it: they step up on it and down again. */
+export const caseLies = (): Rect => { const { x, z, w, d } = upright.box; return { x, z: z + d, w, d: 1.9 }; };
+/** All of its height to just past its edge, then down in one step: the foot behind the body is over the shelves till then. Who stands beside it (besideCase) stands on the floor. */
+const EDGE = [.06, .28];
+/** Metres the floor is higher for somebody at `at`: up in half a step, on its back, down in half a step. */
+export function onCase(at: Point, closed: readonly string[]) {
+  if (!closed.includes(CASE_DOWN) || upright.hidden) return 0;
+  const box = caseLies(), out = distanceTo(at, box);
+  if (out > EDGE[1]) return 0;
+  const deep = out || -Math.min(at.x - box.x, box.x + box.w - at.x, at.z - box.z, box.z + box.d - at.z), u = clamp((EDGE[1] - deep) / (EDGE[1] - EDGE[0]), 0, 1);
+  return u * u * (3 - 2 * u) * (.39 + .07 * clamp(at.z - box.z, 0, box.d));
+}
+/** The floor under a foot: the steps, and what lies on them. */
+export const footing = (at: Point, closed: readonly string[]) => stepHeight(at) + onCase(at, closed);
+/** What stood where it falls lies beside it then: the nearest free floor clear of it. */
+export function besideCase(at: Point, closed: string[]): Point {
+  const { x, z, w, d } = caseLies(), off = RADIUS + .06;
+  if (distanceTo(at, caseLies()) >= off) return { x: at.x, z: at.z };
+  const ways = [{ x: x - off, z: at.z }, { x: x + w + off, z: at.z }, { x: at.x, z: z - off }, { x: at.x, z: z + d + off }].filter((p) => !blocked(p, closed))
+    .sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z));
+  return ways[0] ?? freeNear(at, closed);
+}
+/** The same with what has moved for good since the round began (FALLEN) where it is now: the table, the bookcase, both. */
+let kicked = shovedTable();
+const MOVED: Record<'table' | 'case' | 'both', Rect[]> = { table: [], case: [], both: [] };
+function fillMoved() {
+  kicked = shovedTable();
+  const shoved = (boxes: Rect[]) => boxes.map((box) => box === table.box ? kicked : box), open = solids.filter((box) => box !== upright.box);
+  for (const [name, boxes] of [['table', shoved(solids)], ['case', open], ['both', shoved(open)]] as const) MOVED[name].splice(0, MOVED[name].length, ...boxes);
+}
 fillMoved();
-export const solidsIn = (closed: readonly string[]) => closed.includes(TABLE_SHOVED) ? moved : solids;
+export const solidsIn = (closed: readonly string[]) => {
+  const down = closed.includes(CASE_DOWN), away = closed.includes(TABLE_SHOVED);
+  return down && away ? MOVED.both : down ? MOVED.case : away ? MOVED.table : solids;
+};
 const clamp = (n: number, a: number, b: number) => Math.min(Math.max(a, n), b);
 export function distanceTo({ x, z }: Point, r: Rect) {
   return Math.hypot(x - clamp(x, r.x, r.x + r.w), z - clamp(z, r.z, r.z + r.d));
@@ -40,7 +74,7 @@ const RED_DOORS = ['sebi', NO_BALCONY];
 export function blocked(at: Point, closed: string[], room = RADIUS, over = 0): boolean {
   // The red room: Sebi's room again, with its door shut for good (the way out is USE on that door).
   if (inRed(at)) return roomAt(fromRed(at)) !== 'sebi' || blocked(fromRed(at), RED_DOORS, room, over);
-  return solidsIn(closed).some((box, n) => distanceTo(at, box) < room - 1e-8 && !(over && furniture.some((piece) => piece.box === solids[n] && piece.height <= over)))
+  return solidsIn(closed).some((box) => distanceTo(at, box) < room - 1e-8 && !(over && furniture.some((piece) => piece.box === (box === kicked ? table.box : box) && piece.height <= over)))
     || !closed.includes(FRONT_OPEN) && distanceTo(at, frontDoor) < room - 1e-8
     || laneGates.some(({ id, box }) => !closed.includes(id) && distanceTo(at, box) < room - 1e-8)
     || [...VISITORS, DRUNKARD, CELLAR].some(({ id, box }) => closed.includes(id) && distanceTo(at, box) < room - 1e-8)

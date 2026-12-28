@@ -15,7 +15,7 @@ import type { Snapshot } from '../shared/protocol.ts';
 import { createDoorBodies } from '../shared/act2/bodies.ts';
 import { act2Eye, COFFEE_TABLE, onCoffeeTable, OUT_OF_SOFA, SCENES, seenHiding, tableAt } from '../shared/act2/stage.ts';
 import { HZ, type Character } from '../shared/constants.ts';
-import { CURTAIN_TORN, FRONT_OPEN, furniture, landmarks, roomAt, rooms, TABLE_SHOVED, type Point } from '../shared/level/apartment.ts';
+import { CASE_DOWN, CURTAIN_TORN, FRONT_OPEN, furniture, landmarks, roomAt, rooms, SHOVED, TABLE_SHOVED, type Point } from '../shared/level/apartment.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { blocked, distanceTo, freeNear, hideSpots, move, RADIUS, shovedTable, standSpot, targetsInView } from '../shared/level/motion.ts';
 import { frontPoint, containers, onTop } from '../shared/level/items.ts';
@@ -27,9 +27,9 @@ useLayout(readLayout('public/levels/apartment-layout.json'));
 type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; hidden?: string; ghost?: boolean };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; dark: string[]; open: string[]; closed: string[]; moments: { note(now: number, by: string): void };
   sebi: { spared: Map<string, number>; stunned: number; shaken: boolean; state: string; target?: string | null; pose: Point & { yaw: number }; cycle: string; takeable: boolean; snapshot(): { slip?: object } } };
-const START: Record<Act2Chase, Point> = { race: { x: 6, z: 7 }, redDoor: { x: 3, z: 3.4 } };
+const START: Record<Exclude<Act2Chase, 'balcony'>, Point> = { race: { x: 6, z: 7 }, redDoor: { x: 3, z: 3.4 } };
 
-function setup(id: Act2Chase, names: Character[] = ['alex', 'rada'], animals = false) {
+function setup(id: Exclude<Act2Chase, 'balcony'>, names: Character[] = ['alex', 'rada'], animals = false) {
   const room = new Room('ACTU');
   names.forEach((c, i) => { room.join('p' + i, 'ACTU'); room.pick('p' + i, c); });
   room.start();
@@ -137,6 +137,14 @@ test('the game starts the race by itself: from 11 °C on, for whoever is in the 
   const after = (temperature: number) => { t.inside.round.temperature = temperature; for (let n = 0; n < 40; n++) { t.free(); t.tick(); } t.free(); t.session('alex').pose = { ...hall }; t.tick(); return t.view()?.id; };
   assert.equal(after(10), undefined);
   assert.equal(after(11.5), 'race');
+});
+
+test('the kicked table and the fallen bookcase together: free where they stood, blocked where the table is now', () => {
+  const box = furniture.find((f) => f.id === COFFEE_TABLE)!.box, was = { x: box.x + box.w / 2, z: box.z + .1 }, now = { x: was.x, z: box.z + box.d + SHOVED.z - .1 };
+  for (const more of [[], [CASE_DOWN]]) {
+    assert.ok(blocked(was, more) && !blocked(was, [...more, TABLE_SHOVED]));
+    assert.ok(!blocked(now, more) && blocked(now, [...more, TABLE_SHOVED]));
+  }
 });
 
 /** The coffee table where it stands during the race. */

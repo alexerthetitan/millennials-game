@@ -76,7 +76,7 @@ function above(clip: SlapClip, legs: SlapClip, t: () => number): SlapClip {
   } });
 }
 /** Reaching for them his right hand is behind his left (metres): lower, further out, and not so far. */
-const OTHER = { out: .14, low: .3, back: .34 } as const;
+const OTHER = { out: .18, low: .42, back: .42 } as const;
 /** He has them by the shirt over the table (seconds since the miss): his fist is there at `gets`, and from `from` on he hauls once, for `over`
  *  seconds, and holds what he has got until it is dark. `back`: so much further into DoorGrab, where the filmed man draws back; `bows`: degrees he
  *  lies over the table, and comes up from it (`up`) with it; `tug`: how far it brings them out of their fall backwards; `near`: metres he
@@ -252,8 +252,8 @@ export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip 
         const bowed = -his.work.upright;
         his.work = { ...his.work, upright: -(bowed + (HAULS.bows - HAULS.up * pulls - bowed) * gets), holds: { Left: t > .2 ? 'Fist' : 'Open', Right: 'Open' }, hands: {
           Left: { share: 1, held: 1, grasp: { at: [you.x + x * ahead - .13 * (1 - gets), y + (1.22 - y) * (1 - gets), you.z + z * ahead + .1 * (1 - gets)], fingers: [-x + z * .75, .7, -z - x * .75], palm: [z * .7, -.7, -x * .7], elbow: [-z * .8, -.6, x * .8] } },
-          // The other one comes down on the table: he holds himself up on it.
-          Right: { share: 1, held: 1, grasp: { at: [KICKS.x + .13 + OTHER.out + (.1 - OTHER.out) * gets, 1.22 - OTHER.low - (.73 - OTHER.low) * gets, KICKS.z + .3 + OTHER.back + (.38 - OTHER.back) * gets], fingers: [.3, -.1 * gets, -1], palm: [-.5 * (1 - gets), -1, 0], elbow: [.7, -.7 + 1 * gets, .2 + .2 * gets] } } } };
+          // The other one comes down on the table's edge, clear of what lies there: he holds himself up on it.
+          Right: { share: 1, held: 1, grasp: { at: [KICKS.x + .13 + OTHER.out + (.1 - OTHER.out) * gets, 1.22 - OTHER.low - (.73 - OTHER.low) * gets, KICKS.z + .3 + OTHER.back + (.46 - OTHER.back) * gets], fingers: [.3 + .5 * gets, -.1 * gets, -1 + .35 * gets], palm: [-.5 * (1 - gets), -1, 0], elbow: [.7, -.7 + 1 * gets, .2 + .2 * gets] } } } };
       }
     }
     if (name === 'taken' && you) {

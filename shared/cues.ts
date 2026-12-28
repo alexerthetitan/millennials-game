@@ -1,5 +1,6 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
+import { chaseSounds } from './act3/sounds.ts';
 import { hunting } from './moment.ts';
 import { CUTS, runAt, SQUAT, VERMIN } from './vermin.ts';
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
@@ -8,6 +9,8 @@ import { KICKED } from './act2/chases.ts';
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
 import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
+import { ankleSounds } from './act5/sounds.ts';
+import { ANKLE } from './act5/stage.ts';
 import { DOOR, DOOR_ID } from './door.ts';
 import { ANVIL, FINALE } from './finale.ts';
 import { hideout } from './level/hideouts.ts';
@@ -52,6 +55,8 @@ doorAt.set(FRONT_OPEN, { x: frontDoor.x + frontDoor.w / 2, z: frontDoor.z });
 
 /** M-094: how loud the wind blows in through an open window: louder nearer it, even and low on the TV. */
 export function draftLevel(state: Snapshot, me?: Character) {
+  // M-164: whoever sees the scene out there hears it blow, wherever they are.
+  if (state.phase === 'playing' && state.moment?.kind === 'chase' && state.moment.id === 'balcony' && /^(climb|over|hang|slip|leaves|drops)$/.test(state.moment.part)) return me ? .8 : .5;
   if (state.phase !== 'playing' || !state.windows.length) return 0;
   if (!me) return .3;
   const ear = state.players.find((p) => p.character === me);
@@ -98,6 +103,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (!arrived) for (const id of new Set([...now.closed, ...before.closed])) {
     const shut = now.closed.includes(id), at = doorAt.get(id);
     if (shut === before.closed.includes(id) || !at) continue;
+    // M-145: it has its door's sounds itself.
+    if (id === 'gaming' && now.moment?.kind === 'chase' && now.moment.id === 'bookcase') continue;
     // The front door (its token means open) is heard through the whole flat.
     if (id === FRONT_OPEN) add(shut ? 'redDoorCreak' : 'doorClose', shut ? .9 : 1, from(at));
     // M-049: Bunica slams hers herself (shared/granny/sound.ts).
@@ -260,7 +267,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-128: how a press went; and torn loose.
   if (it?.kind === 'chase') {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
-    for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
+    if (it.id !== 'bookcase') for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined && !(it.id === 'ankle' && mark.hit)) add(mark.hit ? 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
     // (The miss that ends it is in the part before: it is over in the same tick.)
     if (it.part === 'taken' && prior && prior.part !== it.part) add('dropThud', 1, spot);
@@ -269,6 +276,25 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (it.id === 'race' && (it.part === 'kicked' || it.part === 'out') && now.sebi) {
       const since = (view: typeof it | undefined, tick: number) => view?.part === 'kicked' ? tick - view.at : view?.part === 'out' ? KICKED + tick - view.at : -1, had = since(prior, before.tick), has = since(it, now.tick);
       for (const [at, what, loud] of [[3, 'doorShove', 1], [19, 'slipThud', 1]] as const) if (had < at && has >= at) add(what, loud, from(now.sebi));
+    }
+    // M-164: the pane goes aside, their clothes on the sill, a hand off the rail; their heart out there. The fall is not heard to end.
+    if (it.id === 'balcony') {
+      const had = prior?.part === it.part ? before.tick - prior.at : -1, has = now.tick - it.at, at = (tick: number) => had < tick && has >= tick;
+      if (it.part === 'climb') { if (at(3)) add('windowOpen', .9); if (at(20)) add('clothesDrop', .8); }
+      // Over the boxes and down behind them; he breathes over them, and is louder for every sound they make.
+      if (it.part === 'boxes') { if (at(7)) add('dropThud', .45); if (at(16)) add('clothesDrop', .8); }
+      if (it.part === 'down') { if (at(1)) add('clothesDrop', .8); if (at(8)) add('dropThud', .5); }
+      if (it.part === 'low') { if (at(42)) add('sebiBreath', .8); if (every(HZ)) add('heartbeat', .8); }
+      if (it.part !== 'slip' && it.closer > (prior?.closer ?? 0) && !it.end) add('gasp', .7);
+      if (it.part === 'found' && at(4)) add('sebiGrowl', 1);
+      if (it.part === 'slip' && at(7) || it.part === 'drops' && at(2)) add('clothesDrop', .9);
+      if (/^(hang|slip)$/.test(it.part) && every(HZ)) add('heartbeat', .8);
+    }
+    if (it.id === 'bookcase') chaseSounds(it, now.tick, prior, before.tick, (name, volume, at) => add(name, volume, from(at)));
+    // M-165: held by the ankle; and their heart while the kick is to come.
+    if (it.id === 'ankle') {
+      for (const [, name, volume] of ankleSounds(before, now)) add(name, volume, from(ANKLE));
+      if (it.part === 'kick' && !it.waits && every(HZ * .8, now.tick - it.at)) add('heartbeat', personal ? .8 : .45);
     }
     // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
     if (it.id === 'redDoor') {

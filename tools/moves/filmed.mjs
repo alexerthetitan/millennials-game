@@ -94,9 +94,10 @@ function unwind({ bones, rest }, side, all) {
  *  forearm is made smaller, all of the clip alike.
  *  `course`: a run round a corner, on the spot: every frame by where it is on its way then, and the way it goes there (evened out).
  *  `low`: a leg kept lower than the film's, as { LeftUpperLeg: [[seconds, degrees], ...] }.
+ *  `pitch`: all of it, floor and all, leant back about where it stands (radians).
  *  `spread`: both whole arms turned outwards (radians), for shoulders narrower than the person's; or `left`, `right`. `fps`: pictures of the film kept a second. `line`: the way to the other, in the film. `mirror`: left for right, and the other way round the line. */
-export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, fps = FPS, spread = 0, left = spread, right = spread, roll = false, floor, lies = false, joints = false, course = false, tip = .07, low }) {
-  const it = await skeleton(model), y = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion().setFromAxisAngle(y, -line + Math.PI), scale = it.tall / (actor.tall - (floor ?? 0));
+export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, fps = FPS, spread = 0, left = spread, right = spread, roll = false, floor, lies = false, joints = false, course = false, tip = .07, pitch = 0, low }) {
+  const it = await skeleton(model), y = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion().setFromAxisAngle(y, -line + Math.PI).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), pitch)), scale = it.tall / (actor.tall - (floor ?? 0));
   const from = Object.fromEntries(Object.entries(BONES).map(([a, b]) => [mirror ? b.replace(/^(Left|Right)/, (s) => s === 'Left' ? 'Right' : 'Left') : b, a]));
   const order = []; it.root.traverse((bone) => { if (it.bones[bone.name] === bone && from[bone.name]) order.push(bone); });
   actor.to(MIDDLE);

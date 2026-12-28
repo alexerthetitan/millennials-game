@@ -36,21 +36,28 @@ export class Chase {
     this.enter(script.first, now);
   }
 
+  private chose?: 0 | 1;
   private get it(): Part { return this.script.parts[this.part]; }
   private enter(part: string, now: number) {
-    this.lost = Math.round((this.lost + lostIn([...this.before, ...this.marks, ...asked(this.asks), ...stretch(this.script.parts[this.part], this.at)], this.at, now)) * 1000) / 1000;
+    this.lost = Math.round((this.lost + this.behind(now)) * 1000) / 1000;
     this.answer(now);
     // (The last one may still be on its way back to full speed.)
     this.asks = this.asks.filter(({ to }) => to! > now - SLOW.out);
     this.part = part;
     this.at = now;
+    if (this.picked) this.chose = this.picked.way;
     this.picked = undefined;
     this.slack = 0;
     const it = this.it;
     // (A ring nobody came to any more is none.)
     this.before = this.marks.filter((mark) => mark.hit !== undefined);
+    // M-164: a choice in slow motion: the picture goes on slowly from its first moment to the answer.
+    if (it.do === 'choose' && it.slow) this.asks.push({ from: now });
     this.marks = it.do === 'press' ? it.marks[this.nth % it.marks.length].map((t) => ({ at: now + t, ...it.slow ? { slow: true as const } : {} })) : [];
   }
+
+  /** Ticks the picture of this part is behind by now. */
+  private behind(now: number) { return lostIn([...this.before, ...this.marks, ...asked(this.asks), ...stretch(this.script.parts[this.part], this.at)], this.at, now); }
 
   /** They hold, or it is too late: the picture is back at full speed. */
   private answer(now: number) { const last = this.asks.at(-1); if (last && last.to === undefined) last.to = now; }
@@ -74,18 +81,21 @@ export class Chase {
   }
   private decide(mark: { at: number; hit?: boolean; said?: number }, hit: boolean, now: number) {
     mark.hit = hit;
+    const it = this.it, costs = it.do === 'press' ? it.kills ? this.danger.steps : it.costs : undefined;
     // (Where a miss `costs` more, the picture stays slow until the ring would have closed: only then it happens, below.)
-    mark.said = !hit && this.it.do === 'press' && this.it.costs ? Math.max(now, mark.at) : now;
-    if (!hit) this.closer += this.it.do === 'press' && this.it.costs || this.danger.miss;
+    mark.said = !hit && it.do === 'press' && it.costs ? Math.max(now, mark.at) : now;
+    if (!hit) this.closer += costs ?? this.danger.miss;
   }
   private pick(way: 0 | 1, now: number, costs: number) {
     this.picked = { way, tick: now };
+    this.answer(now);
     this.closer += costs;
   }
 
   /** Every tick; `there`: their phone is. True once: the scene is over. */
   tick(now: number, there: boolean) {
-    if (there) this.gone = 0; else if (this.gone < CHASE.waits) {
+    // (Back again: a second more before an open hand counts; they have to find the button first.)
+    if (there) { if (this.gone) this.slack = -CHASE.back; this.gone = 0; } else if (this.gone < CHASE.waits) {
       this.gone++;
       this.held = false;
       this.at++;
@@ -95,7 +105,7 @@ export class Chase {
       for (const ask of this.asks) { ask.from++; if (ask.to !== undefined) ask.to++; }
       return false;
     }
-    const it = this.it, t = now - this.at, last = !!this.end;
+    const it = this.it, t = now - this.at, last = !!this.end, late = it.do === 'hold' && it.whole ? this.behind(now) : 0, ticks = it.ticks + Math.ceil(late);
     if (it.do === 'choose') {
       if (!this.picked) {
         if (!there) this.pick((it.ways[0].costs ?? 0) <= (it.ways[1].costs ?? 0) ? 0 : 1, now, 0);
@@ -107,13 +117,14 @@ export class Chase {
         else if (now > mark.at + this.danger.window + CHASE.late) this.decide(mark, false, now);
       }
     } else if (it.do === 'hold') {
-      if (!there || t >= it.ticks) this.answer(now);
+      if (!there || t >= ticks) this.answer(now);
       else {
         const last = this.asks.at(-1);
         // (Let go or missed: at full speed first, for as long as it took to get there.)
         if (it.slow && !this.held && (!last || last.to !== undefined && now >= last.to + 2 * SLOW.out)) this.asks.push({ from: now });
-        if (t >= it.from) this.slack = this.held ? 0 : this.slack + 1;
-        if (this.slack >= CHASE.slack) { this.slack = 0; this.closer += this.danger.miss; this.answer(now); }
+        // (A `whole` one goes by the picture, as its ring does.)
+        if (t - late >= it.from) this.slack = this.held ? 0 : this.slack + 1;
+        if (this.slack >= CHASE.slack) { this.slack = 0; this.closer += this.danger.miss; this.answer(now); if (it.missed && this.closer < this.danger.steps) return this.go(it.missed, now); }
       }
     }
     // (Pressed far too early where it `costs` more: it still happens when the ring would have closed, or he would be on them too soon.)
@@ -127,8 +138,9 @@ export class Chase {
       if (this.picked && now >= this.picked.tick + CHASE.cut) return this.go(it.ways[this.picked.way].to, now);
       return false;
     }
-    if (t < it.ticks || this.marks.some((mark) => mark.hit === undefined)) return false;
-    return last || this.go(it.do === 'press' && it.missed && this.marks.some((mark) => !mark.hit) ? it.missed : it.next, now);
+    if (t < ticks || this.marks.some((mark) => mark.hit === undefined)) return false;
+    // (Once he has them too: a catch may have more than one shot, and ends in `away`.)
+    return this.go(it.do === 'press' && it.missed && this.marks.some((mark) => !mark.hit) ? it.missed : it.next, now);
   }
   private go(to: string, now: number) {
     if (to === 'away') { this.end ??= { tick: now, won: true }; return true; }
@@ -139,7 +151,7 @@ export class Chase {
 
   view(): ChaseView {
     return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}),
-      ...(this.picked ? { picked: this.picked.way } : {}), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
+      ...(this.picked ? { picked: this.picked.way } : {}), ...(this.chose === undefined ? {} : { chose: this.chose }), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
       ...(this.before.length ? { before: this.before.map((mark) => ({ ...mark })) } : {}),
       ...(this.asks.length ? { asks: this.asks.map((ask) => ({ ...ask })) } : {}),
       ...(this.lost ? { lost: this.lost } : {}), ...(this.eased ? { eased: this.eased } : {}), ...(this.held ? { held: true as const } : {}), ...(this.gone ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };

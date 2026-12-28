@@ -1,0 +1,55 @@
+  // M-145: his catch, anew (Xer, 26 Dec, on clip 18: "the way he takes the hand is odd"). One hand from the reach to the end, it closes before
+  // he pulls; his face on theirs; wrist and neck come into their limits before the hand is on the arm, not after: that had turned it off again.
+  const GRAB = { along: .5, near: .55, aside: .3, yaw: -50, twist: 30, round: -10, over: 1, straight: .7, reach: [.88, .95], past: .045, slant: 35 };
+  const pair = (m: number, g0: number, mixK?: () => void, mixS?: [Any, number], away = 0, back = 0) => {
+    const [x, z, hd] = PX, h = hd * Math.PI / 180, f = V(Math.sin(h), 0, Math.cos(h)), u = m - 4 / 30, G = { ...GRAB, ...g.__grab };
+    K.reset(); K.play('PairB', u, 1, undefined, false); K.at(x, z, hd); K.mirror(); mixK?.(); sole(K); K.light(3, 9.9); K.done();
+    S.reset(); S.play('PairA', u, 1, undefined, false); S.at(x - f.x * G.near - f.z * G.aside, z - f.z * G.near + f.x * G.aside, hd);
+    // Turned where he stands.
+    { const hips = () => S.bones.Hips.getWorldPosition(V()), was = hips(); S.at(S.holder.position.x, S.holder.position.z, hd + G.yaw); S.holder.position.add(was.sub(hips()).setY(0)); S.holder.updateMatrixWorld(true); }
+    if (mixS) S.from(...mixS); S.light(3.6, 9.95);
+    { const up = S.bones.Neck.getWorldPosition(V()).sub(S.bones.Hips.getWorldPosition(V())).normalize(), ax = up.clone().cross(UP).normalize(), over = Math.max(0, up.angleTo(UP) * 57.3 - 14) * G.straight * Math.max(g0, mixS ? mixS[1] : 1); S.turn('Spine', ax, over * .4); S.turn('Chest', ax, over * .6); }
+    // In the film he walks off with his back to them: his trunk comes round to whom he holds, neck and eyes do the rest.
+    { const to = K.bones.Head.getWorldPosition(V()).sub(S.bones.Head.getWorldPosition(V())).setY(0).normalize(), now = V(0, 0, 1).applyQuaternion(S.bones.UpperChest.getWorldQuaternion(Q())).setY(0).normalize(), off = Math.atan2(now.clone().cross(to).y, now.dot(to)) * 57.3, by = Math.sign(off) * Math.min(G.twist, Math.max(0, Math.abs(off) - 20)) * (mixS ? mixS[1] : 1); for (const [b, k] of [['Spine', .3], ['Chest', .35], ['UpperChest', .35]]) S.turn(b, UP, by * (k as number)); }
+    gaze(K.bones.Head.getWorldPosition(V()), Math.max(g0, .4));
+    { const was = g.__ease; g.__ease = [.9, .5]; S.holder.updateMatrixWorld(true); S.ease(); g.__ease = was; }
+    if (g0 > 0) {
+      const limb = ['Shoulder', 'UpperArm', 'LowerArm', 'Hand'].map((b) => S.bones['Right' + b]), q0 = limb.map((b: Any) => b.quaternion.clone()), f0 = S.clasp.turned('Right').map((b: Any) => b.quaternion.clone());
+      const arm = K.bones.LeftHand.getWorldPosition(V()).sub(K.bones.LeftLowerArm.getWorldPosition(V())).normalize(), palm = V(0, -1, 0).applyAxisAngle(arm, G.round * Math.PI / 180), over = arm.clone().cross(palm).multiplyScalar(G.over).toArray();
+      let on = G.along; const grab = () => { limb.forEach((b: Any, n: number) => b.quaternion.copy(q0[n])); S.clasp.turned('Right').forEach((b: Any, n: number) => b.quaternion.copy(f0[n])); if (!g.__keep) S.clasp.loose(); S.holder.updateMatrixWorld(true); return S.clasp.hold('Right', { bones: K.bones, meshes: K.meshes, side: 'Left' }, { closed: g0, palm: palm.toArray(), over, along: on, past: G.past, slant: G.slant * Math.PI / 180, away }); };
+      let far = grab();
+      // He stands where the arm that pulls is nearly straight (`reach`: parts of its length): closer his elbow folds and there is no weight in it, further it is too short.
+      { const at = (b: string) => S.bones['Right' + b].getWorldPosition(V()), long = at('UpperArm').distanceTo(at('LowerArm')) + at('LowerArm').distanceTo(at('Hand'));
+        for (let n = 0; n < 4; n++) { const on = K.bones.LeftLowerArm.getWorldPosition(V()).lerp(K.bones.LeftHand.getWorldPosition(V()), G.along).addScaledVector(arm, .07), way = on.sub(at('UpperArm')), dy = way.y, flat = way.setY(0).length(), near = Math.sqrt(Math.max(.01, (G.reach[0] * long) ** 2 - dy * dy)), most = Math.sqrt(Math.max(.01, (G.reach[1] * long) ** 2 - dy * dy)), by = (flat < near ? flat - near : flat > most ? flat - most : 0) * ramp(g0, .55, 1);
+          if (Math.abs(by) < .002) break; S.holder.position.addScaledVector(way.normalize(), by); far = grab(); }
+        // It stays where it took hold, however the two arms lie: the knuckles over one place of the forearm.
+        if (g0 >= .64) { const el = K.bones.LeftLowerArm.getWorldPosition(V()), long = K.bones.LeftHand.getWorldPosition(V()).distanceTo(el);
+          for (let n = 0; n < 5; n++) { const off = G.along - S.bones.RightMiddleProximal.getWorldPosition(V()).sub(el).dot(arm) / long; if (Math.abs(off) < .015) break; on = Math.max(.2, Math.min(.85, on + off * .9)); far = grab(); } } }
+      // Shut, the fingers stay as they shut.
+      if (g0 >= 1) { if (g.__shutting) g.__fist = S.clasp.turned('Right').map((b: Any) => b.quaternion.clone()); else if (g.__fist) { S.clasp.turned('Right').forEach((b: Any, n: number) => b.quaternion.copy(g.__fist[n])); limb[3].updateMatrixWorld(true); } }
+      // Until it is higher than their arm his hand stays on his own side of it: straight from below, it went through.
+      if (back > 0) { const at = limb[3].getWorldPosition(V()), way = limb[1].getWorldPosition(V()).sub(at).setY(0); way.addScaledVector(arm, -way.dot(arm)).setY(0).normalize(); S.ik('Right', at.addScaledVector(way, back), 1); }
+      // On the way there his hand turns no further than a wrist does.
+      if (g0 < 1) { const hand = limb[3], solved = hand.quaternion.clone(), bad = () => { S.holder.updateMatrixWorld(true); const [bend, side] = S.wrist('Right'); return bend > 58 || bend < -55 || side > 18 || side < -28; }; for (let k = 1; k > 0 && bad(); k -= .1) hand.quaternion.copy(q0[3]).slerp(solved, k - .1); }
+      (g.__gaps ??= []).push(far.toFixed(3));
+    }
+    sole(S); S.holder.updateMatrixWorld(true); S.settle(); };
+  /** Cause first, then effect (the checker: "the arm comes by itself"). They hang on to the case with the hand that pulled; he comes, his open hand lands
+   *  on that forearm, the fingers shut (five pictures), and only then he tears it off the case: their wrist first, the arm straight after
+   *  it, then shoulders and head, hips and feet last. Seconds from where `Drag` begins. */
+  const CATCH = { reach: [0, .38], down: [.3, .46], shut: [.46, .68], pull: [.78, 1.2], trunk: [.86, 1.32], hips: [.94, 1.46], him: [.7, 1.35], off: .13, lift: .22, fall: [.2, .42], back: .13, hold: [.06, .2], go: [.24, .38], sx: 3.72, z: 9.72, bend: 8, film: 1.3, rate: .95, dip: .03 };
+  const TRUNK = ['Spine', 'Chest', 'UpperChest', 'Neck', 'Head', 'RightShoulder', 'RightUpperArm', 'RightLowerArm', 'RightHand', 'LeftShoulder'];
+  const shutting = () => { if (g.__fist || g.__shutting) return; const was = tilt; g.__shutting = true; miss(1.4 + { ...CATCH, ...g.__catch }.shut[1]); g.__shutting = false; tilt = was; };
+  const miss = (t: number): void => { shutting(); const C = { ...CATCH, ...g.__catch }, u = t - 1.4; tilt = Math.max(0, 5 * ramp(t, .5, .75) - 2.5 * ramp(t, .8, 1.1) - 2.5 * ramp(t, 1.5, 1.9)); const arm = ramp(u, ...C.pull), trunk = ramp(u, ...C.trunk), hips = ramp(u, ...C.hips);
+    heave(.5 + Math.min(t, 2.1) * .84, 1, 0, 1); g.__open?.(ramp(u, 0, .42), () => { const G = onPost(); const aim = V(.6, .12, -.8).normalize(); G.addScaledVector(aim, -.085); G.x -= .02; G.z += .02; K.ik('Left', G, 1, { aim, thumb: V(0, 1, 0), pole: V(-.2, -1, .3) }); }); const ks = K.save(), own = K.bones.LeftHand.getWorldPosition(V());
+    const sx = path(t, [[0, 5.2], [.9, 4.5], [1.4, C.sx + .25], [1.8, C.sx]])[1], r = ramp(u, ...C.reach);
+    stalk(t, [[0, sx, C.z, -90, 5.2 - sx], [9, sx, C.z, -90, 5.2 - sx]]); rise(1, .62); slim(ramp(sx, 4.6, 4.9));
+    S.turn('Spine', V(0, 0, 1), C.bend * .45 * r); S.turn('Chest', V(0, 0, 1), C.bend * .55 * r); S.play('HandOpen_R', 9, r, FING('Right'), false); const ss = S.save();
+    pair(C.film + Math.max(0, u - C.pull[0]) * C.rate, .64 * r + .36 * Math.max(0, Math.min(1, (u - C.shut[0]) / (C.shut[1] - C.shut[0]))), () => {
+      const film = K.save(), goal = K.bones.LeftHand.getWorldPosition(V()); K.from(ks, hips);
+      for (const b of TRUNK) K.bones[b].quaternion.copy(ks.b[b][0].clone().slerp(film.b[b][0], trunk));
+      for (const b in K.bones) if (/^Left(UpperArm|LowerArm|Hand|Thumb|Index|Middle|Ring|Little|Pinky)/.test(b)) K.bones[b].quaternion.copy(ks.b[b][0].clone().slerp(film.b[b][0], arm));
+      K.holder.updateMatrixWorld(true); const hand = K.bones.LeftHand, bent = hand.quaternion.clone(); if (hips < 1) K.ik('Left', own.lerp(goal, arm).add(V(0, C.dip * Math.sin(Math.PI * arm), 0)), 1);
+      // The hand goes with its forearm, from the one pose to the other: kept level in the room, the wrist had to give way in one picture.
+      hand.quaternion.copy(bent); hand.updateMatrixWorld(true);
+    }, [ss, ramp(u, ...C.him)], C.off * (1 - ramp(u, ...C.down)) + C.lift * (1 - ramp(u, ...C.fall)), C.back * ramp(u, ...C.hold) * (1 - ramp(u, ...C.go))); };

@@ -4,6 +4,7 @@ import './chase.css';
 import { createPress, createWays } from './press.ts';
 import { CHASE, DANGER, partOf, type ChaseAct, type ChaseView, type ChaseWord } from './chases.ts';
 import { HZ } from './constants.ts';
+import { behind } from './slowmo.ts';
 
 /** How long it is seen how a press went. */
 const SHOWN = .35 * HZ;
@@ -55,11 +56,14 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
       box.dataset.it = it.id;
       box.classList.toggle('mine', yours);
       box.classList.toggle('watch', !yours);
-      const part = partOf(it), t = tick - it.at, slack = DANGER[it.id].window + (it.eased ?? 0);
+      // M-164: on the balcony the middle is their back, or a hat as light as the words.
+      box.classList.toggle('aside', it.id === 'balcony' && /^(hang|slip|low|found)$/.test(it.part));
+      // (A `whole` hold lasts longer by what its picture is behind: its ring with it.)
+      const part = partOf(it), t = tick - it.at - (part.do === 'hold' && part.whole ? behind(it, tick) : 0), slack = DANGER[it.id].window + (it.eased ?? 0);
       ways.frame(part.do === 'choose' && t >= 0 ? { words: [words[part.ways[0].word], words[part.ways[1].word]], left: Math.max(0, 1 - t / part.ticks), picked: it.picked } : undefined);
-      // Over, and he has them: no ring any more, the cracked glass stays until the picture goes. In the race that is a film of its own: it fades before it.
-      box.classList.toggle('over', it.id === 'race' && !!it.end && !it.end.won && tick > it.end.tick + SHOWN);
-      if (it.end && !it.end.won) { press.frame(last && { ...last, miss: true, broken: true }); return; }
+      // Over, and he has them: no ring any more, the cracked glass stays until the picture goes. (In a staged chase the catch is a picture
+      // of its own, and the glass would lie on their hands.)
+      if (it.end && !it.end.won && (it.id === 'struggle' || it.id === 'hammer')) { press.frame(last && { ...last, miss: true, broken: true }); return; }
       // Rings gone by, the server's word on them still to come: when they are the end of them already, there is no next one.
       const over = part.do === 'press' ? it.marks?.filter((m) => m.hit === undefined && tick > m.at + slack && pressed !== m.at) ?? [] : [];
       const { steps, miss } = DANGER[it.id], fatal = over.length && it.closer + over.length * miss >= steps + (it.eased ? 1 : 0) ? over.at(-1) : undefined;
@@ -72,8 +76,8 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
         ...last, broken: !!fatal,
         hit: holds ? !!it.held : mark?.hit === true,
         miss: mark?.hit === false || !!mark && mark.hit === undefined && tick > mark.at + slack && pressed !== mark.at,
-        // It closes on the button: there, now.
-        open: mark ? Math.max(0, (mark.at - tick) / CHASE.lead) : holds ? Math.max(0, 1 - t / part.ticks) : 0,
+        // It closes on the button: there, now. (A `whole` hold: from there on it has to be held.)
+        open: mark ? Math.max(0, (mark.at - tick) / CHASE.lead) : part.do === 'hold' ? Math.max(0, 1 - t / (part.whole ? part.from : part.ticks)) : 0,
         done: part.do === 'hold' ? Math.min(1, Math.max(0, (t - part.from) / (part.ticks - part.from))) : 0,
       });
     },

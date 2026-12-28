@@ -1,0 +1,47 @@
+  // M-145 (Xer, 27 Dec, on clip 18: "their running looks like slow motion", "both hands on the case"): the players' own movement, anew. The ways in and
+  // out had wound the run by the metres of a short way, at half and a third of its speed. Now a filmed run that comes to a stand (Dash) goes
+  // by its own clock over its own ground, and ends where they stand. The case: one man's goes at another's arm (Yank), both hands on the front post.
+  const hipsAt = (x: number, z: number, head: number) => { K.at(0, 0, head); const h = K.bones.Hips.getWorldPosition(V()); K.at(x - h.x, z - h.z, head); };
+  const dashed = (u: number) => { K.bare(); K.play('Dash', u, 1, undefined, false); K.at(0, 0, 0); return K.bones.Hips.getWorldPosition(V()).z; };
+  /** `u`: seconds of the film. Its last stand is at x, z; it comes there along `way` (degrees) and looks along `head`. */
+  const DASH = { ends: 1.75, lean: 13 };
+  const dash = (u: number, x: number, z: number, way: number, head: number, stood: number, wait: number) => { const left = dashed(DASH.ends) - dashed(Math.min(DASH.ends, u)), a = way * Math.PI / 180, fast = 1 - ramp(u, .5, 1.3);
+    K.reset(); K.play('Scared', wait); K.play('Dash', u, 1 - stood, undefined, false); hipsAt(x - Math.sin(a) * left, z - Math.cos(a) * left, head);
+    const h = head * Math.PI / 180, over = V(Math.cos(h), 0, -Math.sin(h)); K.turn('Spine', over, DASH.lean * .5 * fast); K.turn('Chest', over, DASH.lean * .5 * fast); K.turn('Neck', over, -DASH.lean * .5 * fast); return [x - Math.sin(a) * left, z - Math.cos(a) * left]; };
+  // Where the hands are on the case, and the two feet before it. The picture cuts in with both hands on it: reaching for it was a snap.
+  // (The wardrobe beside it stands out to z 9.36, x 2.86: nothing of them is in there.)
+  const TWO = { head: 165, gone: 140, y: [1.4, 1.2], back: [.68, .92], turn: -14, lean: 25, sits: 0, feet: [[2.72, 9.77, 160], [3.0, 9.5, 172]], ...g.__two }; g.__TWO = TWO;
+  /** Seconds of Yank at each second of the heaves: they reach, take hold and try it, and then three goes, each a little longer; at the end they are let go of backwards. */
+  const GO = [[0, .27], [.3, .3], [.5, .46], [.74, .31], [1.02, .62], [1.4, .36], [1.58, .36], [1.88, .66], [2.24, .38], [2.42, .4], [2.74, .74], [3.45, 1.45]];
+  const goes = (t: number) => path(t, GO)[1];
+  /** `f`: seconds of Yank; `l`, `r`: how far each hand has hold; `off`: metres back from it; `feet`: 1 they stand where they brace. */
+  const two = (f: number, l: number, r: number, off = 0, feet = 1, head = TWO.head) => { K.reset(); K.play('Yank1', f, 1, undefined, false); K.play('HandGrip_L', .8, l, FING('Left')); K.play('HandGrip_R', .8, r, FING('Right'));
+    const h = head * Math.PI / 180, d = V(Math.sin(h), 0, Math.cos(h)), side = V(-d.z, 0, d.x), at = (y: number, s: number) => onPost(y).addScaledVector(d, -.075).addScaledVector(side, s), L = at(TWO.y[0], -.035), R = at(TWO.y[1], .045), M = onPost(1.3);
+    // The further into it, the longer the arms and the further back the seat.
+    const far = lerp(TWO.back[0], TWO.back[1], ramp(f, .3, .66)) + off; hipsAt(M.x - d.x * far, M.z - d.z * far, head); K.holder.position.y -= TWO.sits * ramp(f, .34, .66) * Math.max(l, r); K.holder.updateMatrixWorld(true);
+    { K.turn('Spine', UP, TWO.turn * .5 * l); K.turn('Chest', UP, TWO.turn * .5 * l); const lean = TWO.lean * ramp(f, .34, .66) * Math.max(l, r), ax = V(-d.z, 0, d.x); K.turn('Spine', ax, lean * .5); K.turn('Chest', ax, lean * .5); }
+    const hold = () => { const up = V(0, 1, 0); if (l > 0) K.ik('Left', L, l, { aim: d.clone().addScaledVector(side, .25).normalize(), thumb: up, pole: V(-side.x * .5, -1, -side.z * .5) }); if (r > 0) K.ik('Right', R, r, { aim: d.clone().addScaledVector(side, -.25).normalize(), thumb: up, pole: V(side.x * .5, -1, side.z * .5) }); };
+    // No further than the longer way to a hand lets them: both arms nearly straight, and both hands on it.
+    { const q0: Any = {}; for (const s of ['Left', 'Right']) for (const b of ['UpperArm', 'LowerArm', 'Hand']) q0[s + b] = K.bones[s + b].quaternion.clone(); for (let i = 0; i < 6; i++) { let gap = 0; for (const [s, G, w] of [['Left', L, l], ['Right', R, r]] as Any[]) { if (w <= 0) continue; K.ik(s, G, 1); gap = Math.max(gap, K.gap * ramp(w, .15, .85)); } for (const b in q0) K.bones[b].quaternion.copy(q0[b]); K.holder.position.addScaledVector(d, gap * 1.1 * Math.max(l, r)); K.holder.updateMatrixWorld(true); if (gap < .003) break; } }
+    hold(); const [a, b] = TWO.feet; K.stand(() => { K.plant('Left', a[0], a[1], a[2], feet); K.plant('Right', b[0], b[1], b[2], feet); }, hold); };
+  /** From one whole pose into another, `w` 0 to 1: no hand, elbow or knee changes its mind on the way, as it did when each let go by itself. */
+  const into = (a: () => void, b: () => void, w: number) => { if (w <= 0) return a(); if (w >= 1) return b(); a(); const was = K.save(); b(); K.from(was, w); K.holder.updateMatrixWorld(true); };
+  /** Over the shoulder to him who comes. */
+  const glance = (w: number) => { if (w > 0) { K.turn('UpperChest', UP, -8 * w); K.turn('Neck', UP, -16 * w); K.turn('Head', UP, -30 * w); } };
+  const own = shots.map((s: Any) => s[2]) as ((t: number, T: number) => void)[];
+  // The hall: cut in as they look round, and they are off at once.
+  const HALL = .7;
+  shots[0][2] = (t0: number) => { const t = t0 + HALL; own[0](t, t); const run = Math.max(0, t - 1.3), A = .35, V1 = 3.9, rd = run < A ? V1 / (2 * A) * run * run : V1 * (run - A / 2), d = 1.35 * Math.min(t, 1.3) + rd, w = ramp(t, 1.28, 1.5), z = 6.1 + d;
+    K.reset(); K.play('Walk', d / 1.55 * K.len.Walk + .1); K.play('Run', d / 2.35 * K.len.Run, w); K.at(5.86 + .1 * ramp(z, 9.2, 10), z, 0); K.holder.visible = z < 11.2; K.light(5.9, Math.min(z, 10), 'innerHall');
+    const look = ramp(t, .55, .95) * (1 - ramp(t, 1.25, 1.5)); if (look) { K.turn('UpperChest', UP, 22 * look); K.turn('Neck', UP, 30 * look); K.turn('Head', UP, 42 * look); } K.done(); };
+  shots[1][2] = (t: number) => { own[1](t, t); const s = t < 1.15 ? t : 1.15 + (t - 1.15) * .28, u = .12 + s; const [x, z] = dash(u, 2.66, 10.2, -80, path(s, [[0, -80], [1.12, -80], [1.7, 95], [9, 95]])[1], ramp(s, 1.1, 1.5), .6 + s); K.light(Math.min(x, 5.1), z); K.done(); };
+  shots[2][2] = (t: number) => { own[2](t, t); const off = ramp(t, 2.56, 2.98), back = .16 * ramp(t, 2.72, 3.22); into(() => two(goes(Math.min(t, 2.74)), 1, 1), () => two(goes(t), 0, 0, back, 0, lerp(TWO.head, TWO.gone, ramp(t, 2.68, 3.15))), off);
+    glance(Math.max(ramp(t, 1, 1.2) * (1 - ramp(t, 1.36, 1.54)), ramp(t, 1.9, 2.1) * (1 - ramp(t, 2.2, 2.38)))); K.light(2.7, 9.8); K.done(); };
+  shots[4][2] = (t: number) => { own[4](t, t); const s = t < .85 ? t : .85 + (t - .85) * .3; const [x, z] = dash(.78 + s, 5.84, 9.7, 104, path(s, [[0, 100], [.8, 92], [1.3, -80], [3, -88]])[1], ramp(s, .85, 1.2), 1 + s); K.light(Math.max(5.6, x), z, x > 5.3 ? 'innerHall' : 'gaming'); K.done(); };
+  /** A miss at the ring of heave `n`: both hands come off it, they reel half a step and are at it again. */
+  const HITS = [.75, 1.6, 2.45], FROMS = [0, 1.05, 1.85];
+  const slipped = (n: number, u: number) => { const [a, b] = TWO.feet, free = () => two(.37, 0, 0, .05, 1);
+    if (u < .34) into(() => two(goes(HITS[n]), 1, 1), free, ramp(u, 0, .34)); else into(free, () => two(goes(n ? FROMS[n] : .3), 1, 1), ramp(u, .36, .78));
+    K.stand(() => { K.plant('Left', a[0], a[1], a[2], 1); K.plant('Right', b[0], b[1], b[2], 1); }, () => {}); glance(.8 * ramp(u, .1, .3) * (1 - ramp(u, .45, .7))); };
+  /** Before he has them: the near hand has come off the case, they swing open and hang on it with the other (as the filmed drag begins). `w`: 0 both hands, 1 that. */
+  g.__open = (w: number, G: Any) => { if (w >= 1) return; const to = K.save(); two(goes(1.6), 1, 1 - ramp(w, 0, .35)); const o = K.save(); K.from(to, 0); K.from(o, w); G(); };
