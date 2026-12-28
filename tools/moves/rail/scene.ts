@@ -179,11 +179,13 @@ function descent(t: number, upper: boolean) {
   for (const s of sides) {
     const odd = +(s === (upper ? 'Right' : 'Left'));
     const last = 2 * Math.floor((count - odd) / 2) + odd;
-    const phase = clamp((count - last - .36) / 1.28), travel = sm(phase);
-    const x = lane + (s === 'Left' ? .096 : -.096), from = start - last * RUN, to = from - 2 * RUN;
+    const phase = clamp((count - last - .36) / 1.28), travel = sm(phase / .74);
+    // The heel has to clear the nose early, or the shoe hangs over the tread and drops at the last moment.
+    const stands = (n: number) => { const d = start - n * RUN; return d - (!upper && d < .76 ? 0 : .04); };
+    const x = lane + (s === 'Left' ? .096 : -.096), from = stands(last), to = stands(last + 2);
     const dist = mixn(from, to, travel);
     const lift = Math.sin(Math.PI * phase);
-    const y = Math.max(tread(dist + .095) + .015 * lift, mixn(tread(from), tread(to), sm((phase - .44) / .56)) + .115 * lift);
+    const y = Math.max(tread(dist + .095) + .015 * lift, mixn(tread(from), tread(to), sm((phase - .46) / .54)) + .115 * lift);
     plant(A, s, V(x, y + FLAT, GAP - dist), 0, 1 - .55 * lift);
   }
   carry();
@@ -352,9 +354,9 @@ function falls(f: number, stomp = 0, s = 0): P {
   folds(A); ankles(A); return read(A);
 }
 /** After the kick from the ground: up from where they lie, round the end of the railing, over his feet and down his flight. Which foot is down, where, and when it is under them. */
-const UP: [string, number, number, number][] = [['Right', .42, -.52, 1.5], ['Left', .7, -.2, 1.56], ['Right', 1.3, -.03, 1.84], ['Left', 1.585, .2, 1.55], ['Right', 1.87, .37, 1.3], ['Left', 2.155, .19, 1.03], ['Right', 2.44, .37, .77], ['Left', 2.725, .19, .5], ['Right', 3.03, .28, -.08], ['Left', 3.315, .24, -.34], ['Right', 3.6, .44, -.62], ['Left', 3.885, .28, -.9], ['Right', 4.17, .46, -1.18]];
+const UP: [string, number, number, number][] = [['Right', .42, -.52, 1.5], ['Left', .7, -.2, 1.56], ['Right', 1.3, -.03, 1.84], ['Left', 1.585, .2, 1.55], ['Right', 1.87, .47, 1.3], ['Left', 2.155, .29, 1.03], ['Right', 2.44, .47, .77], ['Left', 2.725, .29, .5], ['Right', 3.03, .38, -.08], ['Left', 3.315, .34, -.34], ['Right', 3.6, .54, -.62], ['Left', 3.885, .38, -.9], ['Right', 4.17, .56, -1.18]];
 /** The middle between two bodies' feet, and which way they face. */
-const ROUND: [number, number, number, number][] = [[0, -.44, 0, 1.47], [.45, -.42, 0, 1.56], [.95, -.34, 0, 1.68], [1.3, -.02, 0, 1.74], [1.585, .24, 0, 1.6], [1.87, .29, 0, 1.3], [2.155, .28, 0, 1.03], [2.725, .28, 0, .5], [3.03, .29, 0, .16], [3.315, .31, 0, -.2], [3.6, .34, 0, -.52], [4.17, .37, 0, -1.08]];
+const ROUND: [number, number, number, number][] = [[0, -.44, 0, 1.47], [.45, -.42, 0, 1.56], [.95, -.34, 0, 1.68], [1.3, -.02, 0, 1.74], [1.585, .24, 0, 1.6], [1.87, .44, 0, 1.3], [2.155, .43, 0, 1.03], [2.725, .43, 0, .5], [3.03, .44, 0, .16], [3.315, .46, 0, -.2], [3.6, .49, 0, -.52], [4.17, .52, 0, -1.08]];
 const floorOf = (z: number) => z > GAP ? 0 : below(GAP - z), mean = (z: number) => -.607 * Math.max(0, GAP - z) - .085 * sm((GAP - z + .1) / .2);
 export const SHORT = { box: 0 };
 /** The right hand turned as it holds the box where that stands. */
@@ -382,6 +384,11 @@ function rises(t: number): P {
     reach(A, arm('Right'), V(-.62, .08, 1.95), 1, V(-.7, .4, -.3), 1); lays('Right', own.Right, V(0, 1, 0), V(-.2, 0, 1), 55);
     if (g > 0) part(A, arm('Right'), g, () => { const far = pos(A, 'RightHand').distanceTo(pos(A, 'RightMiddleProximal')), to = V(0, 1, 0).applyQuaternion(STANDS.hand).multiplyScalar(-far).add(STANDS.palm); to.y += .24 * Math.sin(Math.PI * g ** .8) + .16 * sm((t - TAKES - .1) / .24); SHORT.box = reach(A, arm('Right'), to, 1, V(-.7, .4, -.3), 1); holdsBox(); }); }); }
   carry(sm((t - .95) / .33));
+  // The free arm swings short beside the ribs: the railing and the flight above are next to it.
+  { const w = sm((t - 1.05) / .3), front = V(Math.sin(yaw), 0, Math.cos(yaw)), out = V(front.z, 0, -front.x);
+    const rest = pos(A, 'Spine').addScaledVector(front, .2).addScaledVector(out, .19).add(V(0, .02, 0));
+    const hand = pos(A, 'LeftHand').sub(rest).clampLength(0, .13).add(rest);
+    if (w > 0) reach(A, arm('Left'), hand, w, front.clone().multiplyScalar(-1).add(V(0, -.7, 0)).addScaledVector(out, .1), .85 * w); }
   looks(t < 1 ? V(-.95, .05, 2.2) : V(.75, -.1, .4), .6 * (t < 1 ? sm(t / .3) * (1 - sm((t - .7) / .3)) : sm((t - 1.5) / .3) * (1 - sm((t - 2.7) / .3))));
   folds(A, 1); for (const s of ['Left', 'Right']) { const under = t > 1 ? floorOf : (z: number) => tread(GAP - z); toes(s, under); for (let i = 0; i < 2; i++) { const d = deep(A, new RegExp(`^${s}(Foot|Toes)`), under); if (d > .006) reach(A, leg(s), pos(A, s + 'Foot').add(V(0, Math.min(d, .15), 0)), 1); } } ankles(A); return read(A);
 }
@@ -449,7 +456,7 @@ function brace(t: number, fall?: number): P {
   reach(S, arm('Right'), V(.223, .423, .186), sm((t + .566) / .249), V(.4, -.35, -.9), .87);
   gaze(S, V(-.47, 1.05, 3.4), w);
   const out = sm((t + .306) / .275), give = pressure(t);
-  const armEnd = V(-.286, .834, .599 + .043 * give);
+  const armEnd = V(-.286, .834, .629 + .033 * give);
   const target = V(.194, .81, .646).lerp(armEnd, out);
   if (fall !== undefined) {
     const foot = held(fall);
@@ -663,8 +670,24 @@ export function bake(F: Fig, who: (part: Part, t: number) => P, part: Part, a: n
         ankles(F); frame.p = read(F);
       }
     }
-    frame.p = contacts(F, part, frame.t, frame.p);
   }
+  // No foot or knee goes further between two pictures than a fast leg can swing it: the way over the railing is spread over its neighbours.
+  if (F === A && part === 'vault') for (const s of sides) {
+    const [foot, knee] = ([['Foot', .2], ['LowerLeg', .15]] as const).map(([bone, most]) => {
+      const way = f.map(({ p }) => { put(F, p); return pos(F, s + bone); });
+      for (let turn = 0; turn < 160; turn++) {
+        const far = way.map((v, i) => i ? v.distanceTo(way[i - 1]) : 0); if (Math.max(...far) <= most) break;
+        const old = way.map((v) => v.clone());
+        way.forEach((v, i) => { if (i && i < way.length - 1 && Math.max(far[i - 1], far[i], far[i + 1], far[i + 2] ?? 0) > most) v.copy(old[i - 1]).lerp(old[i + 1], .5).lerp(old[i], .5); });
+      }
+      return way;
+    });
+    f.forEach((frame, i) => {
+      put(F, frame.p); if (foot[i].distanceTo(pos(F, s + 'Foot')) < .004 && knee[i].distanceTo(pos(F, s + 'LowerLeg')) < .004) return;
+      reach(F, leg(s), foot[i], 1, knee[i].clone().sub(pos(F, s + 'UpperLeg').lerp(foot[i], .5)), 1); ankles(F); frame.p = read(F);
+    });
+  }
+  for (const frame of f) frame.p = contacts(F, part, frame.t, frame.p);
   return f;
 }
 import { railEye, RAIL } from '../../../shared/act4/stage.ts'; import { HZ } from '../../../shared/constants.ts';

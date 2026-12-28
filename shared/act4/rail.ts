@@ -31,8 +31,8 @@ const KNOCKS = [1.73, 2.13] as const, OFF = { x: -1.1, z: 1.5, turn: 2.2 } as co
 /** As they fall he has the ankle already, through the bars: closed so many seconds into `fall`; and open again as it is torn out (`stomp`), or as he lets go to
  *  come up after them (`taken`). */
 const KEEPS = [.05, .2] as const, LETS = { stomp: .06, taken: .16 } as const;
-/** … the palm on the front of the shin, which turns under as they go down over it; the fingers over to the far side. */
-const keeps = (sec: number) => { const a = .55 - 1.25 * smooth(sec / .65); return { slant: .95, palm: [Math.sin(a), Math.cos(a), 0], over: [0, 0, -1] } as const; };
+/** … his left hand, from above: the palm down on the ankle, the fingers over to the far side, all the time he has it. */
+const PALM = [Math.sin(-2.5), Math.cos(-2.5), 0] as const, keeps = () => ({ slant: .95, palm: PALM, over: [0, 0, -1] } as const);
 /** How far down the shin he has it. */
 const HOLDS = TAKEN - .02;
 /** How his hand lies: the palm from above, the fingers over to the far side. In the house's directions. */
@@ -93,7 +93,7 @@ export function createRailBodies(clip: (who: Catcher, name: string) => SlapClip 
     const lets = it.part === 'stomp' || it.part === 'taken' ? 1 - smooth(sec / LETS[it.part]) : 0, first = it.part === 'fall' || lets > 0;
     const holds = it.part === 'fall' ? smooth((sec - KEEPS[0]) / (KEEPS[1] - KEEPS[0])) : first ? lets : it.part === 'taken' ? smooth((sec - SHUTS[0]) / (SHUTS[1] - SHUTS[0])) : 0;
     const stat = it.part === 'taken' || it.part === 'stomp' ? 0 : it.part === 'up' ? smooth((sec - PICKS[0]) / (PICKS[1] - PICKS[0])) : it.part === 'fall' ? 1 - Math.max(0, Math.min(1, (sec - DROPS[0]) / (DROPS[1] - DROPS[0]))) : 1;
-    return { victim: it.who, sebi: his, caught: theirs, gathers: holds, stat, flies: it.part === 'fall', knocked: it.part === 'taken' ? Math.max(0, Math.min(1, (sec - KNOCKS[0]) / (KNOCKS[1] - KNOCKS[0]))) : 0, ...(holds > 0 ? { clasp: { closed: holds, along: HOLDS, ...(first ? keeps(it.part === 'fall' ? sec : 1) : GRIP) } as Clasping } : {}) };
+    return { victim: it.who, sebi: his, caught: theirs, gathers: holds, stat, flies: it.part === 'fall', knocked: it.part === 'taken' ? Math.max(0, Math.min(1, (sec - KNOCKS[0]) / (KNOCKS[1] - KNOCKS[0]))) : 0, ...(holds > 0 ? { clasp: { closed: holds, along: HOLDS, ...(first ? keeps() : GRIP) } as Clasping } : {}) };
   };
 }
 
