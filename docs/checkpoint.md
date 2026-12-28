@@ -1,4 +1,4 @@
-# Run (2026-12-28): M-130b · the slipper, new motion · APPROVED by Xer; on top of card/m-130 c5fa803e and back in the game (RESTING is empty) · NEXT: stills of the other three, then its start as a step of the story (M-180, shared/rhythm.ts) once main has it. Chase music plays by itself (M-179)
+# Run (2026-12-28): M-130b · the slipper, new motion · APPROVED by Xer; on top of card/m-130 c5fa803e and back in the game (RESTING is empty) · all four players and the phone looked at · NEXT: its start as a step of the story (M-180, shared/rhythm.ts) once main has it. Chase music plays by itself (M-179)
 Branch card/m-130b (logs/.wt/m-130b) from card/m-130 fec82996. Choices: docs/DECISIONS.md, M-130b. Clips: tools/moves/slipper.mjs into shared/act1/moves. Quick look without a browser: logs/m130/prev.ts.
 
 # Run (2026-12-28, 16:00): M-130 · FINALS DONE: bill (SIT with the red face and the cry) and bathroom, all four players, phone, sound; local main 1f97ea0c joined; the slipper rests until its new film · NEXT: merge into local main by the coordinator
