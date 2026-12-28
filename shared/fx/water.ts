@@ -4,12 +4,13 @@ import * as THREE from 'three';
 import { probeBox } from '../level/probes.ts';
 import type { RoomId } from '../level/apartment.ts';
 import { TOP } from '../level/stairs.ts';
-import { fillLevel } from './level.ts';
+import { TUB, tubLevel } from './level.ts';
+import { shower } from './shower.ts';
 import type { Snapshot } from '../protocol.ts';
 import { illuminate, lighting, LIGHT } from './light.ts';
 import type { Fx } from './textures.ts';
 
-type WaterState = Pick<Snapshot, 'tick' | 'dark' | 'stairs'>;
+type WaterState = Pick<Snapshot, 'tick' | 'dark' | 'stairs' | 'water' | 'tub' | 'temperature'>;
 
 const REFLECT = /* glsl */ `
 uniform samplerCube sky; uniform vec3 low, high, eyeAt;
@@ -23,7 +24,8 @@ export const mouths: Record<string, [number, number, number, number, number]> = 
   bathtub: [5.112, .685, 1.45, .16, .013],
   bathSink: [6.53, .925, 2.51, .70, .0085],
   bath2Sink: [5.55, .992, 11.891, .74, .0085],
-  bath2Shower: [6.30, .992, 11.936, .09, .01],
+  // M-176: wider than a real spout, so that it is seen from the door.
+  bath2Shower: [6.30, .992, 11.936, .102, .017],
 };
 
 // Start with the blockout stream. Only replace it when both the study and its room probe are available.
@@ -58,7 +60,7 @@ export function runningWater(fx: Fx, id: string, room: RoomId, security: boolean
   const [x, y, z, bottom, radius] = mouths[id];
   const box = probeBox(room);
   const u = { ...lighting(), map: { value: fx.water }, sky: { value: sky }, low: { value: box.min },
-    high: { value: box.max }, eyeAt: { value: box.position }, size: { value: new THREE.Vector2(radius, y - bottom) } };
+    high: { value: box.max }, eyeAt: { value: box.position }, size: { value: new THREE.Vector2(radius, y - bottom) }, thick: { value: id === 'bath2Shower' ? 1 : 0 } };
   const geometry = new THREE.CylinderGeometry(1, 1, 1, fx.phone ? 8 : 14, fx.phone ? 8 : 16, true).translate(0, -.5, 0);
   geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, (bottom - y) / 2, 0), (y - bottom) / 2 + .02);
   const material = fx.material?.('stream', u) ?? new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, premultipliedAlpha: true,
@@ -68,7 +70,7 @@ void main() { float down = -position.y * size.y;
   vec3 p = vec3(position.x * r + .0016 * sin(time * 9. - down * 14.) * down * 3., -down, position.z * r);
   way = normalize(vec3(normal.x, 0., normal.z)); on = vec2(atan(position.z, position.x) * .16, down);
   vec4 w = modelMatrix * vec4(p, 1.); at = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: LIGHT + REFLECT + /* glsl */ `varying vec3 at, way; varying vec2 on; uniform sampler2D map;
+    fragmentShader: LIGHT + REFLECT + /* glsl */ `varying vec3 at, way; varying vec2 on; uniform sampler2D map; uniform float thick;
 void main() { vec3 v = normalize(cameraPosition - at);
   vec4 a = texture2D(map, vec2(on.x * 2.2, on.y * .55 - time * 1.35));
   vec3 n = normalize(way + vec3(0., (a.y - .5) * .9, 0.) + (a.x - .5) * .8 * cross(way, vec3(0., 1., 0.)));
@@ -79,17 +81,18 @@ void main() { vec3 v = normalize(cameraPosition - at);
   vec3 colour = mirrored(at, reflect(-v, n)) * (.10 + .80 * edge) + lit * (vec3(.80, .90, .95) * (.06 + .45 * a.a * a.a) + .9 * glint);
   float cover = .12 + .45 * edge + .34 * a.a * a.a + .4 * glint;
   colour -= vec3(.10, .08, .07) * lit * smoothstep(.45, .75, edge) * (1. - smoothstep(.75, 1., edge));
+  float body = thick * (.22 + .3 * a.a); colour += vec3(.66, .86, .96) * lit * body; cover += body;
   gl_FragColor = show(colour, clamp(cover, 0., 1.));
 }` });
   const mesh = new THREE.Mesh(geometry, material);
   mesh.position.set(x, y, z);
   mesh.renderOrder = 3;
-  const bath = id === 'bathtub' ? surface(fx, u) : undefined;
+  const extra = id === TUB ? surface(fx, u) : id === 'bath2Shower' ? shower(fx, u, (inputs) => pool(fx, inputs), x, z) : undefined;
   const group = new THREE.Group();
   group.add(mesh);
-  if (bath) group.add(bath.mesh);
+  if (extra) group.add(...extra.parts);
   return { mesh: group, update(state: WaterState, on: boolean) {
-    const wet = bath?.update(state, on) ?? false;
+    const wet = extra?.update(state, on) ?? false;
     mesh.visible = on;
     if (on || wet) {
       illuminate(u, state.dark.includes(room), security);
@@ -105,12 +108,9 @@ type Water = ReturnType<typeof lighting> & {
 
 const world = 'varying vec3 at; void main() { vec4 w = modelMatrix * vec4(position, 1.); at = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }';
 
-function surface(fx: Fx, water: Water) {
-  const box = { x: 4.98, z: 1.14, w: 1.66, d: .63 };
-  const [x, y, z, bottom] = mouths.bathtub;
-  const uniforms = { ...water, hit: { value: new THREE.Vector2(x, z) }, run: { value: 1 }, depth: { value: .2 },
-    rim: { value: .15 }, tub: { value: new THREE.Vector4(box.x, box.z, box.x + box.w, box.z + box.d) }, black: { value: 0 } };
-  const material = fx.material?.('bath', uniforms) ?? new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, premultipliedAlpha: true, defines: fx.phone ? { PHONE: 1 } : {},
+/** Water lying in something: the tub, the shower's tray. */
+function pool(fx: Fx, uniforms: Record<string, { value: unknown }>) {
+  return fx.material?.('bath', uniforms) ?? new THREE.ShaderMaterial({ uniforms, transparent: true, depthWrite: false, premultipliedAlpha: true, defines: fx.phone ? { PHONE: 1 } : {},
     vertexShader: world, fragmentShader: LIGHT + REFLECT + /* glsl */ `
 varying vec3 at; uniform sampler2D map; uniform vec2 hit; uniform float run, depth, black, rim; uniform vec4 tub;
 // First the tub's own white side above the water, then the room.
@@ -145,14 +145,21 @@ void main() {
   colour = mix(colour, vec3(.92, .97, 1.) * light, foam * .75);
   gl_FragColor = show(colour, 1. - (1. - cover) * (1. - fresnel) * (1. - foam * .75));
 }` });
+}
+
+function surface(fx: Fx, water: Water) {
+  const box = { x: 4.98, z: 1.14, w: 1.66, d: .63 };
+  const [x, y, z, bottom] = mouths.bathtub;
+  const uniforms = { ...water, hit: { value: new THREE.Vector2(x, z) }, run: { value: 1 }, depth: { value: .2 },
+    rim: { value: .15 }, tub: { value: new THREE.Vector4(box.x, box.z, box.x + box.w, box.z + box.d) }, black: { value: 0 } };
+  const material = pool(fx, uniforms);
   const mesh = new THREE.Mesh(new THREE.PlaneGeometry(box.w, box.d).rotateX(-Math.PI / 2).translate(box.x + box.w / 2, 0, box.z + box.d / 2), material);
   mesh.renderOrder = 2;
-  const level = fillLevel();
-  return { mesh, update(state: WaterState, on: boolean) {
+  return { parts: [mesh], update(state: WaterState, on: boolean) {
     const top = state.stairs?.floor === TOP;
     // The existing find still owns the model underneath, its outline and the fire after USE.
     const black = top && !!state.stairs?.odd?.includes('tub');
-    const height = level(state.tick, on, top);
+    const height = top ? 0 : tubLevel(state);
     mesh.visible = black || height > 0;
     mesh.position.y = black ? .546 : bottom + height;
     water.size.value.y = y - mesh.position.y;

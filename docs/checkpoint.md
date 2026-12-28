@@ -1,3 +1,10 @@
+# Run (2026-12-28): M-176 the shower of Baia 2 is seen from the door · DONE, in local main (28 Dec); Xer's ok
+Branch card/m-176 (logs/.wt/m-176), from local main 6ea0c576.
+- Shower: shared/fx/shower.ts (film in the tray, drops, wet wall, steam by the flat's temperature), wider stream in water.ts, the same in nodes.ts for WebGPU. No new files to load, no sound, Sebi unchanged.
+- Tub: server/taps.ts sends `tub` (tick of the last change, level then); every page works the level out (shared/fx/level.ts).
+- One browser look (WebGL and WebGPU, 60 pictures a second in the middle of every series): clear in the dark, weaker by day on the TV (white on white; the wet wall looks lit, not dark). With the door open, the TV's own camera has the door in front of the shower, as before.
+- Pictures: logs/m176/run.sh through logs/slot.py; tests/m176-water.test.ts.
+
 # Run (2026-12-28): M-148 second round, the last picture finishes (M-150, M-152) · DONE, in local main (28 Dec); Xer's yes
 Branch card/m-148 (logs/.wt/m-148) from main c87c157a. Snow and frost at the windows, one's own breath in the cold, light in eyes, hair and skin. Choices: docs/DECISIONS.md, "M-148, second round".
 - Speed, TV, four players and Sebi, act 1, old and new by turns: chip 4.9 to 6.1 ms old, 5.0 to 5.9 new; main thread 9.2 to 13.3 for both; 60 pictures a second. An earlier run at load 150 to 220 had one act 1 chip value of 13.7 with the new things; it did not come back in four more. Act 3 in that run: chip 6.1 old, 5.8 new. Phone page: median 16.7 both.

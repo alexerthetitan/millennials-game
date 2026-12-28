@@ -2,6 +2,7 @@
 // of materials/09 (baked, one texture), the Fresnel and the inner cracks after ice/13.
 import * as THREE from 'three';
 import { LIGHT, illuminate, lighting } from './light.ts';
+import { mist, plane } from './steam.ts';
 import type { Fx } from './textures.ts';
 
 /** A box that has melted a little: round edges, no flat side. */
@@ -83,15 +84,6 @@ void main() {
 
 
 // A patch on the dresser and a shallow bank of mist below the dial.
-const plane = /* glsl */ `
-varying vec3 at; varying vec2 on;
-void main() {
-  on = uv;
-  vec4 w = modelMatrix * vec4(position, 1.);
-  at = w.xyz;
-  gl_Position = projectionMatrix * viewMatrix * w;
-}`;
-
 export function frozen(fx: Fx, security: boolean) {
   const shared = lighting();
   const ice = block(fx, shared);
@@ -114,22 +106,8 @@ void main() {
   }));
   frost.rotation.x = -Math.PI / 2;
   frost.renderOrder = 2;
-  const steamInputs = { ...shared, map: { value: fx.water } };
-  const steam = new THREE.Mesh(new THREE.PlaneGeometry(.61, .22), fx.material?.('steam', steamInputs) ?? new THREE.ShaderMaterial({
-    uniforms: steamInputs,
-    vertexShader: plane, transparent: true, depthWrite: false, premultipliedAlpha: true,
-    fragmentShader: LIGHT + /* glsl */ `
-varying vec3 at; varying vec2 on; uniform sampler2D map;
-void main() {
-  vec2 p = on * vec2(.61, .22) * .34;
-  float mask = smoothstep(0., .30, min(on.x, 1. - on.x)) * smoothstep(0., .18, on.y) * (1. - smoothstep(.65, 1., on.y));
-  float a = texture2D(map, p + vec2(.02, .05) * time, 2.).a;
-  float cover = .48 * mask * smoothstep(-.15, 1.05, a) * smoothstep(.25, .8, distance(at, cameraPosition));
-  gl_FragColor = show(vec3(.74, .85, .93) * (room * 1.1 + beamAt(at) * .75) * cover, cover);
-}`,
-  }));
+  const steam = mist(fx, shared, .61, .22, [.02, .05]).mesh;
   steam.rotation.y = Math.PI;
-  steam.renderOrder = 4;
   return { block: ice.mesh, frost, steam, update(visible: boolean, hits: number, dark: boolean) {
     ice.mesh.visible = frost.visible = steam.visible = visible;
     if (!visible) return;
