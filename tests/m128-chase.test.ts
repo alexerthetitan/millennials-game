@@ -275,7 +275,10 @@ test('the struggle: the game stands still, every screen has the picture; torn lo
   t.tick(10);
   const during = t.room.snapshot();
   assert.equal(during.temperature, before.temperature);
-  assert.equal(during.players.find((p) => p.character === 'rada')!.x, rada.x, 'nobody walks');
+  // (M-184: whoever is in the room with them steps aside, on their own feet.)
+  assert.deepEqual(t.view()!.beside, ['rada']);
+  const aside = during.players.find((p) => p.character === 'rada')!;
+  assert.ok(Math.hypot(aside.x - rada.x, aside.z - rada.z) < 2.4 * 10 / HZ, 'they walk, nobody puts them anywhere');
   const ticks = t.run(true);
   assert.ok(ticks < 8 * HZ, `${ticks / HZ} s`);
   t.tick(2);

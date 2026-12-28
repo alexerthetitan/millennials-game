@@ -1,3 +1,8 @@
+# Run (2026-12-28): M-184 everybody in the room is in the scene · IN PROGRESS, not in main
+Branch card/all-in-scene (logs/.wt/all-in-scene), on card/linear-story a0340baf; main's M-181 is not in it. Choices: docs/DECISIONS.md, M-184.
+- DONE: free places in all chases but `burst` (server/bystanders.ts `groundOf`, `groundOfStage`, `groundOfFilm`, `aroundStand`); nobody is put into another room; test over 13 chases. Only Sebi's room was looked at (before the rebase): logs/beside/film.ts (not in git).
+- NEXT, after Xer has seen the clip: how they react; one look at each other scene, first the small rooms (Baia, kitchen, gaming room), where bodies may touch.
+
 # Run (2026-12-28): M-182 one line through the story · DONE on its branch, NOT in main; next: the coordinator joins it, then Xer's test
 Branch card/linear-story (logs/.wt/linear), with card/m-145-bed joined; main's M-181 is not in it yet. Choices: docs/DECISIONS.md, M-182.
 - DONE: scenes wait for him and begin where people are; holds; bookcase on floor 1; quiet key search; Sebi in the red room's bed; watchers without buttons; 16 °C holds. Tests: tests/m182-linear.test.ts and the adapted ones; check green.

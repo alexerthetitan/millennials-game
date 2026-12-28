@@ -2344,4 +2344,15 @@ Xer, after the first playtest: scenes that move people, Sebi all over the flat, 
 - **The struggle** no longer cuts to the next room: he pulls them there first, 8 s at most.
 - **The red room's bed:** Sebi himself, with Rada's film (the closest build). The sheet slides all the time: his hand is out after about 20 s, he sits up at about 42, sits and looks at 65; each blow, knock or searched place makes it sooner. He never gets up in there; he comes as they leave with the thermostat. The red door stays shut while he is still on his way out of the flat (4.3 s after the balcony in the test).
 - **Watchers** have no buttons and one line, "Te uiți la …".
-- **Left as it is:** the 6 m move of others at the red door's scene (`aside()` in `stages()`): repaired on card/all-in-scene. Cuts within a room still move people by 1 to 2.8 m.
+- **The 6 m move of others at the red door's scene** (`aside()` in `stages()`): gone with M-184. **Left as it is:** Cuts within a room still move people by 1 to 2.8 m.
+
+## M-184: everybody in the room is in the scene (2026-12-28)
+Xer's wish. server/bystanders.ts, shared/bystanders.ts, shared/players/cowering.ts.
+- **Who:** everybody living and not hidden in one of the rooms the scene's cameras and ways are in. Whoever sits in the hiding place the scene goes to comes out of it. Elsewhere, dead, locked up or on the stairs: not in the picture.
+- **Where:** from where they stand, on their own feet, to the best free place of that room: worked out at the start from the scene's own tables (both ways, every camera), so a scene that moves takes these places along. Near a wall, off the ways and the cameras' lines, apart from each other. There they stay when it is over. This replaces being put into another room (M-180).
+- **Motion:** the game's own walk, and filmed clips it had: `Scared` (Alex, Rada), `RaceWary` (Klax), `DoorHush` (Marica, whose `Scared` is stiff). No new files.
+- **Sebi does not see them:** he is after the one he chases; nobody else is caught in a scene.
+- **Every scene (rebased on M-182):** act 1's from their stage's marks and takes, the struggle, ankle, man of roaches and fridge from their cameras and the clips' ways. Nobody but the chased one is put anywhere (tests/bystanders.test.ts plays 13 chases with all four in the room, won and lost). `aside()` is gone.
+- **Stairs and banister:** whoever is on the landing steps aside, whoever is on a flight stays. On the very steps the filmed two use they are not drawn.
+- **Too small for all:** with four in Baia, the kitchen (slipper, fridge) and the gaming room, some still stand .1 to .3 m from the two's way: bodies may touch. Not looked at yet.
+- **The red door breaking (`burst`)** is unchanged: whoever is in the hall is on its film's marks (M-160).

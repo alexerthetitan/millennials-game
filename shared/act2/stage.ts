@@ -227,6 +227,8 @@ const EYES: Record<StagedChase, Record<string, (who: Character) => Eye>> = {
 };
 /** M-145: a cut inside a part falls on a whole tick of the server's: the bodies change with it, in the same picture (the phone's camera runs on between two). */
 export const cutsBy = (it: { at: number }, tick: number, after: number) => (Math.floor(tick) - it.at) / HZ >= after;
+/** Has this part a camera of its own (the bookcase's struggle has M-128's)? */
+export const ownEye = (id: StagedChase, part: string) => part in EYES[id];
 /** The camera of this part. The same `key`: no cut. */
 export function act2Eye(it: ChaseView & { id: StagedChase }, tick = it.at, you?: Point, calm = false) {
   // Before the picture parts, whoever is caught is seen where they are.

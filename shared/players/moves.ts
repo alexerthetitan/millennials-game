@@ -1,5 +1,6 @@
 // M-038: what a player's model does, as plain rules (tested without a screen): the gait for a speed, which way the body
 // turns when somebody walks sideways or backwards, and which small move or gesture plays while they stand.
+import { stoodBy } from '../bystanders.ts';
 import type { Holds } from '../characters/fingers.ts';
 import { HZ } from '../constants.ts';
 import type { Player, Snapshot } from '../protocol.ts';
@@ -170,8 +171,9 @@ export function doing(player: Player, state: Pick<Snapshot, 'vote' | 'phase' | '
   // M-117: whoever is in the red room stands before the film camera, near: nothing but a breath.
   const watching = !!state.red?.bed && state.red.inside === player.character;
   const attacked = player.held === 'slap' && sebi?.slap?.victim === player.character && sebi.slap.strike?.kind === 'scratch';
-  const scared = attacked || !voting && state.phase === 'playing' && state.act === 3 && player.connected && !player.held && !carry && !player.hidden
+  const beside = stoodBy(player.character, state);
+  const scared = attacked || beside && !carry || !voting && state.phase === 'playing' && state.act === 3 && player.connected && !player.held && !carry && !player.hidden
     && !!sebi && !sebi.away && (sebi.cycle?.phase === 'hunt' || sebi.state === 'EjectPlayer') && Math.hypot(sebi.x - player.x, sebi.z - player.z) < SCARY;
-  const mood: Mood = scared || act || !player.connected || ear || reach || carry || watching ? 'still' : lecture ? 'lecture' : voting ? 'vote' : 'calm';
+  const mood: Mood = scared || beside || act || !player.connected || ear || reach || carry || watching ? 'still' : lecture ? 'lecture' : voting ? 'vote' : 'calm';
   return { mood, base: lecture ? 'Idle02' : watching ? 'Quiet' : 'Idle01', carry, reach, ear, holds: holding(player, state, act, reach), chased: isChased(player, sebi), scared, ...(player.seat && !player.held ? { sit: true } : {}), ...(act ? { act } : {}) };
 }
