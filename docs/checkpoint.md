@@ -879,8 +879,9 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - Bots, 6 rounds each with 1, 2, 4 players: none lost. (Nothing on the server changed.)
 - Not in main, not pushed.
 
-## M-166 (chase 8, the stairs): round 4 is filmed, waits for the checker
+## M-166 (chase 8, the stairs): round 5 is filmed, waits for the checker
 - DONE: round 1 (failed by the checker) and all its points repaired: the fall, the wait, the grab, his way round the half-landing, both cameras, the clock; filmed again; `npm run check` passes.
 - NEXT: the checker's word on `logs/m166/FOR-CHECKER.md`, then Xer. Nothing more before that.
 - Round 3: the hold done again (fists in the shirt, elbows low, `holds` on SlapPose), knees over the landing, both move to the black, UP at the left on the stairs. Film: logs/m166/out/nine, clip and note as before. Next: the checker's verdict; after it passes, join local main (f5399ba7 or later). Later: at a chase's end on the climb use `spare`, `leaveBe` pulls Sebi off the stairs.
 - Round 4: the hold from behind is gone (it read as something else in one picture). He climbs during the whole second UP, beside Alex along the wall; one fist between the shoulder blades, a jerk, black (BLACK 12 ticks); the camera before Alex's face (FACE in stage.ts). The save: contacts overlap, speed gathers slowly. Film: logs/m166/out/twelve.
+- Round 5: only his right arm on its way up: round the shoulder by the side and the front, elbow open (`AHEAD`, `RAISED` in plans.ts). Film: logs/m166/out/thirteen. Waits for the checker.

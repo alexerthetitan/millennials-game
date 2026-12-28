@@ -52,11 +52,14 @@ const FIST = handOf(S, 'Right');
 /** That spot of the shirt, on the bone under it: the fist goes with it. */
 export const SPOT = V(SIDE + .08, .635, .39), spot = (() => { falls.pose(PULL); return A.bones.UpperChest.worldToLocal(SPOT.clone()); })();
 const by = (t: number, foot: Side, at: { z: number; y: number }, x: number, mid: number, hip: number, back: number): Step => ({ t, foot, ...at, w: 0, x, mid, hip, back, off: 9 });
+const AHEAD = V(-.6, .15, .6).normalize(), RAISED = V(-.6, .3, .7).normalize(), turned = (a: THREE.Vector3, b: THREE.Vector3, u: number) => a.clone().applyQuaternion(Q().slerp(Q().setFromUnitVectors(a, b), u));
 const takes = gait(S, { steps: [...sebiSteps().slice(0, -1), { ...s(.98, 'Left', 4), x: .26, mid: .2, off: 1.18 }, { ...s(1.32, 'Right', 2), w: .3, x: .28, mid: .33, hip: .88, off: 9 }, by(1.68, 'Left', { z: .13, y: 0 }, .48, .42, .66, .42), by(2.15, 'Right', on(2), .32, .45, .92, .0), by(2.8, 'Left', { z: .13, y: 0 }, .48, .46, .6, .6)],
   body: (g, p) => nod(S, bow(S, p, .32 * sm((g - 1.3) / .48) - .6 * sm((g - PULL) / .3)), -.35 * sm((g - 1.1) / .4), -.45 * sm((g - 1.1) / .4)),
-  hands: (g) => { const w = sm((g - 1.1) / .4); if (w <= 0) return; falls.pose(g); const h = S.bones.RightHand, own = h.quaternion.clone(), pulled = sm((g - PULL) / .25);
-    const to = A.bones.UpperChest.localToWorld(spot.clone()).add(V(0, .05, -.02).multiplyScalar(pulled)).add(V(.1, .4, -.16).multiplyScalar(1 - sm((g - 1.62) / .19)));
-    reach(S, arm('Right'), to, w, V(-.5, -.2, -.8), w); const fore = pos(S, 'RightHand').sub(pos(S, 'RightLowerArm')).normalize();
+  hands: (g) => { const w = sm((g - .98) / .4); if (w <= 0) return; falls.pose(g); const h = S.bones.RightHand, own = h.quaternion.clone(), pulled = sm((g - PULL) / .25);
+    // Round his shoulder, never through it: forwards, up at the side, and down; the elbow stays open and the hand in sight.
+    const from = pos(S, 'RightUpperArm'), was = pos(S, 'RightHand').sub(from), long = was.length(), way = turned(turned(was.normalize(), AHEAD, sm((g - .98) / .24)), RAISED, sm((g - 1.16) / .36));
+    const to = from.clone().addScaledVector(way, mixn(long, .46, sm((g - .98) / .2))).lerp(A.bones.UpperChest.localToWorld(spot.clone()).add(V(0, .05, -.02).multiplyScalar(pulled)), sm((g - 1.62) / .19));
+    reach(S, arm('Right'), to, 1, V(-.5, -.7, -.5), w); const fore = pos(S, 'RightHand').sub(pos(S, 'RightLowerArm')).normalize();
     h.quaternion.copy(own).slerp(h.parent!.getWorldQuaternion(Q()).invert().multiply(FIST(fore, V(0, 1, .3))), w); h.updateWorldMatrix(false, true);
     // The other arm hangs, off the wall.
     reach(S, arm('Left'), pos(S, 'LeftUpperArm').add(V(-.07, -.46, .16)), w, V(.3, -.1, -1), w); } });
