@@ -26,6 +26,8 @@ export const RHYTHM = {
   campTicks: 40 * HZ,
   /** The heat has waited so long at a `most` for somebody to go into the kitchen or the bathroom: the goal says where it is still cold. */
   coldTicks: 30 * HZ,
+  /** M-182: so long at most he pulls somebody along to where they fight. */
+  pullTicks: 8 * HZ,
   /** Before 16 °C: from so many degrees on the step can be taken, and until the chase was there it gets no warmer than `most`. */
   heat: { bill: { from: 0, most: 3 }, slipper: { from: 4, most: 6 }, bath: { from: 7, most: 9 }, race: { from: 11, most: 12 }, redDoor: { from: 14, most: 15 } } as Partial<Record<StoryChase, { from: number; most: number }>>,
   /** The ending, after the fridge: he drags himself off and leaves them alone for so long, and it heats slower (a degree in `lateTicks`), so that a

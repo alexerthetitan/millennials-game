@@ -7,7 +7,7 @@ import type { Snapshot } from './protocol.ts';
 import { quest, redDoor, ro, stairwell } from './strings.ro.ts';
 
 /** Before 16 °C, in this order. A step that has come stays until the next one: the server keeps it, so every screen agrees. */
-export const EARLY = ['cold', 'secret', 'watched', 'strange', 'stopped', /** M-130: the heat waits for somebody to go in there (server/room.ts, `coldIn`). */ 'kitchen', 'bath'] as const;
+export const EARLY = ['cold', 'secret', 'watched', 'strange', 'stopped', /** M-130: the heat waits for somebody to go in there (server/room.ts, `coldIn`). */ 'kitchen', 'bath', 'hall'] as const;
 export type Early = (typeof EARLY)[number];
 interface Flat { act: number; /** Open radiators. */ open: number; thermostat: { room: string; on: boolean; tape?: number; carried?: boolean }; /** M-180: he has switched it off and nobody has been there yet. */ stopped?: boolean }
 

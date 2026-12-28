@@ -1991,8 +1991,8 @@ export class Room {
   }
   /** Where the next of them would begin, while the heat waits for it and nobody is in there. */
   private get coldIn() {
-    const id = FIRST.find((one) => this.rhythm.waits(one)), room = id === 'slipper' ? 'kitchen' : id === 'bath' ? 'bath' : undefined;
-    return room && this.round.act < 3 && this.round.temperature >= RHYTHM.heat[id!]!.most - .01 && this.rhythm.quiet(this.round.elapsed) && !this.living().some((s) => roomAt(s.pose) === room) ? room : undefined;
+    const id = ([...FIRST, 'race'] as const).find((one) => this.rhythm.waits(one)), room = id === 'slipper' ? 'kitchen' : id === 'bath' ? 'bath' : id === 'race' ? 'hall' : undefined;
+    return room && this.round.act < 3 && this.round.temperature >= RHYTHM.heat[id!]!.most - .01 && this.rhythm.quiet(this.round.elapsed) && !this.living().some((s) => id === 'race' ? setsOff(id, s.pose) : roomAt(s.pose) === room) ? room : undefined;
   }
   /** M-130, M-180: the story's first three (somebody at an open radiator; in the kitchen; in the bathroom), while he is about his own business. */
   private comedy() {
@@ -2002,12 +2002,19 @@ export class Room {
     const id = FIRST.find((one) => rhythm.waits(one));
     if (!id || temperature < RHYTHM.heat[id]!.from || !rhythm.quiet(now) || this.visit.view || sebi.trapped || this.scares.brewing) return;
     // (On his way to one already he is not asked again.)
-    if (this.cue?.id !== id && (!sebi.easy || !sebi.approachable)) return;
+    if (this.cue?.id !== id && !sebi.waits && (!sebi.easy || !sebi.approachable)) return;
     const chain = this.items.chain?.door, living = this.living();
     const able = living.filter((s) => s.socket && !s.hidden && !sebi.spares(s.character!) && !s.carrying && !s.page?.open);
     const it = this.cue?.id === id && this.cue.stage && able.some((s) => s.character === this.cue!.who && roomAt(s.pose) === this.cue!.stage!.room) ? { stage: this.cue.stage, who: this.cue.who }
       : this.act1.next({ now, act, temperature, living: living.length, open: this.open, closed: this.closed, barred: chain ? [chain] : [], players: able.map((s) => ({ who: s.character!, at: s.pose })) }, [id]);
-    if (!it) { this.cueKept(id); return; }
+    if (!it) {
+      this.cueKept(id);
+      // Nobody comes by for long, and the goal names the kitchen: he is there before them, so that who only looks in has him too.
+      const soon = id === 'slipper' && this.waited >= RHYTHM.coldTicks && living[0] && this.act1.next({ now, act, temperature, living: living.length, open: this.open, closed: this.closed, barred: chain ? [chain] : [],
+        players: [{ who: living[0].character!, at: landmarks.patrol.kitchen }] }, [id])?.stage;
+      if (soon) { const you = soon.marks[soon.start.you], him = soon.marks[soon.start.sebi]; this.comes({ ...him, yaw: Math.atan2(him.x - you.x, him.z - you.z) }); }
+      return;
+    }
     const { stage } = it, { room, marks, start } = stage, you = marks[start.you], him = marks[start.sebi];
     // The bathroom's door falls shut behind them, once, as soon as nobody stands in it: he waits before it.
     if (id === 'bath' && this.cue?.id !== id && !this.closed.includes(room) && !this.inTheWay(room)) { this.closed = [...this.closed, room]; this.shutBefore?.push(room); }
@@ -2141,6 +2148,8 @@ export class Room {
         if (!rhythm.waits(id)) continue;
         if (round.temperature < RHYTHM.heat[id]!.from || !rhythm.quiet(now)) return;
         if (id === 'redDoor' && !this.switchedOff(here)) return;
+        // Nothing to do for the race but to come by: he stands there already.
+        if (id === 'race' && this.cue?.id !== 'race') this.comes(SCENES.race.him);
         const { you, him } = SCENES[id], holds = id === 'redDoor' && !(this.stat.on && this.cue?.done) ? ['thermostat:sebi'] : undefined;
         const doer = this.cued(id, here.filter((s) => !s.hidden && setsOff(id, s.pose)), him, you, holds);
         if (doer && this.stages(id, doer)) this.cue = undefined;
@@ -2470,7 +2479,10 @@ export class Room {
   private struggle(who: Character) {
     const player = [...this.sessions.values()].find((s) => s.character === who);
     if (!player || !this.sebi || !this.mayChase(player)) return false;
-    const stand = shoulderAt(player.pose, this.closed), was = { his: { ...this.sebi.snapshot() }, theirs: { ...player.pose } };
+    const stand = shoulderAt(player.pose, this.closed);
+    // M-182: never cut to the next room: he pulls them there first (for so long at most).
+    if (this.told && stand.room !== roomAt(player.pose) && this.sebi.pulled < RHYTHM.pullTicks) return shouldering(stand).sebi;
+    const was = { his: { ...this.sebi.snapshot() }, theirs: { ...player.pose } };
     const times = this.shouldered.get(who) ?? 0;
     if (!this.chase('struggle', player, stand, undefined, times)) return false;
     this.shouldered.set(who, times + 1);
@@ -3944,7 +3956,7 @@ export class Room {
         : Math.max(0, Math.ceil(this.left(droppedAt) / 1000));
       const frozen = this.phase === 'playing' && this.sebi?.frozen() === character;
       const locked = this.phase === 'playing' ? this.lockup?.state(character) : undefined;
-      const held = this.phase === 'playing' && this.adverts?.has(character) ? { held: 'granny' as const } : !frozen || this.moment?.kind === 'chase' ? {} : this.sebi?.gripping ? { held: 'slap' as const } : { held: this.sebi?.lecture ? 'lecture' as const : this.sebi?.slapping ? 'slap' as const : 'ear' as const };
+      const held = this.phase === 'playing' && this.adverts?.has(character) ? { held: 'granny' as const } : !frozen || this.moment?.kind === 'chase' ? {} : this.sebi?.gripping ? { held: this.sebi.pulled ? 'ear' as const : 'slap' as const } : { held: this.sebi?.lecture ? 'lecture' as const : this.sebi?.slapping ? 'slap' as const : 'ear' as const };
       return [{ character, ack, connected: socket !== null, ...pose, ...(this.phase === 'playing' && this.sebi?.weary(character) ? { talkRest: true as const } : {}), ...(reconnect === undefined ? {} : { reconnect }), ...held,
         ...(device ? { device } : {}), ...(this.phase === 'loading' ? { ready: !!ready, ...(loaded ? { loaded } : {}) } : {}),
         ...(hidden && this.phase === 'playing' ? { hidden } : {}), ...(seat && this.phase === 'playing' ? { seat: seat.id } : {}), ...(carrying && this.phase === 'playing' ? { carrying } : {}),

@@ -356,7 +356,7 @@ export const quest = {
     /** M-180, from 14 °C. */
     stopped: 'A oprit Sebi căldura?',
     /** M-130: it gets no warmer until somebody goes in there. */
-    kitchen: 'În bucătărie e încă frig.', bath: 'În baie e încă frig.',
+    kitchen: 'În bucătărie e încă frig.', bath: 'În baie e încă frig.', hall: 'Pe hol e încă frig.',
   },
   where: 'Unde duce Sebi termostatul?',
   redDoor: 'Ce se află după ușa roșie???',

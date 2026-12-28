@@ -177,7 +177,7 @@ export interface World {
   lockIn?(who?: Character): Character[];
   /** M-128: he has `who`, and Baia 2 is used up: they fight for it on every screen, and struggled() says how it went. False: not now, he holds on
    *  to them. Left out by older tests: it is over at once. */
-  struggle?(who: Character): boolean;
+  struggle?(who: Character): boolean | Point;
   /** M-123, until Xer has said yes to that struggle: whoever he catches once Baia 2 is used up goes in there again. */
   mercy?: boolean;
   unbar?(room: RoomId): void;
@@ -1065,12 +1065,23 @@ export class Sebi {
   }
   private usedCatch = new Set<string>();
   /** M-128: somebody he has for good, unless they tear loose: until it began, and once it is over. */
-  private grip?: { player: Player; loose?: boolean };
+  private grip?: { player: Player; loose?: boolean; /** M-182: ticks he has been pulling them to where there is room for it. */ pulled?: number };
   /** They fight for it: not his, and not free. */
   get gripping() { return !!this.grip; }
+  get pulled() { return this.grip?.pulled ?? 0; }
   private fight(world: World) {
     const { player, loose } = this.grip!, who = player.character;
-    if (loose === undefined) { world.struggle!(who); return; }
+    if (loose === undefined) {
+      const to = world.struggle!(who), grip = this.grip!;
+      if (typeof to !== 'object') return;
+      // M-182: not in here: he pulls them along, at a walk, and they fight once they are there.
+      if (!grip.pulled) this.path = route(this.pose, to);
+      grip.pulled = (grip.pulled ?? 0) + 1;
+      this.walk(world.closed, true);
+      const dx = this.pose.x - player.x, dz = this.pose.z - player.z, far = Math.hypot(dx, dz), step = Math.max(0, far - .5) / (far || 1);
+      grip.player = { ...player, x: player.x + dx * step, z: player.z + dz * step, yaw: Math.atan2(-dx, -dz) };
+      return;
+    }
     this.grip = undefined;
     if (!loose) { this.holding = false; this.lose([who]); this.resume(world); return; }
     // Torn out of his hand he goes down, as on the oil, and lets them be for a while.
@@ -1116,7 +1127,7 @@ export class Sebi {
   /** M-180: a chase of the story can have him: he has nobody in his hands and is no part of another scene. Out of the flat after 16 °C he comes in for it. */
   get seizable() {
     return this.ejects && (!this.busy || this.gone || !!this.sweep && this.state === 'Stairs') && !this.guard && !this.slap && !this.grip && !this.held && !this.nabbed && !this.lockup.shut && this.stunned <= 0 && !this.aloft
-      && (this.sweep === undefined || !!this.haunt || this.state === 'Stairs');
+      && (this.sweep === undefined || !!this.haunt || !!this.post || this.state === 'Stairs');
   }
   // ── M-182: he is where a scene begins before it begins.
   private post?: { at: Point & { yaw: number }; until: number };
@@ -1143,6 +1154,8 @@ export class Sebi {
     }
     return !this.path.length && Math.hypot(this.pose.x - at.x, this.pose.z - at.z) < POST.near;
   }
+  /** M-182: he is on his way to where a scene begins, or stands there. */
+  get waits() { return !!this.post; }
   /** M-182: out of the flat: he is nowhere anybody could see him. */
   get offstage() { return !!this.sweep && (this.state === 'Stairs' || !!this.haunt?.sign); }
   /** Every tick of it. False: he is his own man again. */
@@ -1151,7 +1164,8 @@ export class Sebi {
     if (!post) return false;
     if (this.lastTick > post.until) {
       this.post = undefined;
-      if (this.sweep && !this.ends) this.leaveFloor(); else this.carryOn(world);
+      // (Behind a door that does not open nobody has seen him: he was never there.)
+      if (this.sweep && !this.ends) { if (this.cut(this.pose)) this.goDown(); else this.leaveFloor(); } else this.carryOn(world);
       return false;
     }
     this.walk(world.closed, world.round.act === 3);
@@ -1770,7 +1784,7 @@ export class Sebi {
   }
   private get warnTicks() { return this.sweep ? SWEEP.warnTicks : STAIRS.stepsTicks; }
   /** Since the warning, and until his steps are gone again. */
-  get about() { return !!this.sweep && (this.state !== 'Stairs' || this.warned || this.sweep.going > 0); }
+  get about() { return !!this.sweep && !this.post && (this.state !== 'Stairs' || this.warned || this.sweep.going > 0); }
 
   /** The hunt warning he said longest ago: this one always comes, whatever he has said lately. */
   private warn(now: number) {
@@ -2413,6 +2427,8 @@ export class Sebi {
   /** Every tick: is he behind boards or a chain? Then he drops what he was doing and goes to the door; what he can finish in
    *  there (a lecture in the kitchen, a player he is after, a lure, the thermostat) comes first. Once it gives he goes on. */
   private imprisoned(world: World) {
+    // M-182: behind the door a scene begins with: he waits there without a sound.
+    if (this.post) { this.pen = undefined; return; }
     const here = inRed(this.pose) || onStairs(this.pose) ? 'hall' : roomAt(this.pose);
     this.pen = this.locked.includes(here) ? here : undefined;
     if (this.state === 'Locked') { if (!this.pen) this.freed(world); return; }
@@ -2937,7 +2953,8 @@ export class Sebi {
     const way = haunt && this.about ? haunt.sign?.way ?? haunt.way : undefined, door = this.leaf;
     return { ...this.pose, ...(stairs && !here ? { away: true } : {}), ...(this.post && this.act === 3 ? { lurks: true as const } : {}),
       ...(way ? { way } : {}), ...(door ? { door } : {}), ...(haunt?.far && this.lastTick - haunt.far.tick < 3 * HZ ? { far: haunt.far } : {}),
-      ...(sweep && (here || way) ? { sweep: stairs && !sweep.going ? 'warn' as const : stairs || this.state === 'Leave' ? 'leave' as const : 'here' as const } : {}),
+      // (M-182: nobody is told that he waits for a scene.)
+      ...(sweep && !this.post && (here || way) ? { sweep: stairs && !sweep.going ? 'warn' as const : stairs || this.state === 'Leave' ? 'leave' as const : 'here' as const } : {}),
       ...(sweep && here && stairs && !haunt ? { steps: Math.round((sweep.going ? .7 * sweep.going / SWEEP.goneTicks : 1 - .7 * this.coming / SWEEP.warnTicks) * 100) / 100 } : {}), state: this.state, variant: this.variant, activity: this.destination.activity,
       ...(this.pen && this.locked.includes(this.pen) ? { shut: this.pen } : {}), ...(this.bang.tick ? { bang: this.bang.tick } : {}),
       moving: this.path.length > 0 && !this.blocked && !haunt?.heed && !this.looks && !this.aside && this.stunned <= 0 || stairs && here, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
