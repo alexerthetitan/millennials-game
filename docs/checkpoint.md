@@ -45,7 +45,7 @@ Branch card/m-164 (logs/.wt/m-164) from 2e4a3045, with card/m-128's slow motion 
 - DONE: all four filmed, the last repairs seen; one film (logs/m164/out/final), logs/m164/FOR-CHECKER.md.
 - NEXT: the checker's verdict; then Xer sees the film; the merge waits for the coordinator's turn. No push.
 
-# Run (2026-12-28): M-170 no coloured blocks on the phone's dark walls · DONE, joined for local main (28 Dec)
+# Run (2026-12-28): M-170 no coloured blocks on the phone's dark walls · DONE, in local main (28 Dec)
 Branch card/m-170, with local main 362e98c8 joined. Choices: docs/DECISIONS.md, M-170.
 - DONE: the eight `-off-lite` light maps are UASTC (tools/gltf/pack.mjs `darkmap`), tests/m170-dark-maps.test.ts. Seen on the phone page before and after, hall and Sebi's room (logs/m170/shots).
 - Open: a real phone, and its load time (2.68 MB more).
@@ -175,7 +175,7 @@ Branch card/m-129 (logs/.wt/m-129), on top of card/m-115a (34ddfa2) and main 0a5
 - NOW (2026-12-27): the rat's head passed the checker (round 14, 0e773a99). Local main 8e2e7a85 (M-147, the red door) joined; the four .glb are main's with this card's five clips laid on (tools/moves/vermin.mjs). NEXT: Xer's yes and choice of sting, then the merge turn.
 - For the join with M-112: its drawers open in `snatch()` through `this.items.open`; `moments` is the same field in both.
 
-# Run (2026-12-25): M-131 the chases of act 2 · the RED DOOR is DONE, in local main (27 Dec), Xer's yes on 26 Dec ("ok 19 usa rosie"); the RACE (chase 3) DONE, joined for local main (28 Dec), Xer's yes to film 24
+# Run (2026-12-25): M-131 the chases of act 2 · the RED DOOR is DONE, in local main (27 Dec), Xer's yes on 26 Dec ("ok 19 usa rosie"); the RACE (chase 3) DONE, in local main (28 Dec), Xer's yes to film 24
 Branch card/m-131 (logs/.wt/m-131), with card/m-128 62db1c5 (M-123, main 0a52f66) joined. Not pushed. What is where: docs/cards/M-131-act2.md. Choices: docs/DECISIONS.md, M-131.
 - Step 1 DONE: scripts, places, rules, tests, reviewed, bots, seen on the TV and a phone (logs/m131/out).
 - The race DONE in code (shared/act2/racing.ts): filmed, measured for all four players, reviewed; its film goes to the checker next. The red door, round 5, waits for the checker.
@@ -1007,7 +1007,7 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - Bots, 6 rounds each with 1, 2, 4 players: none lost. (Nothing on the server changed.)
 - Not in main, not pushed.
 
-## M-166 (chase 8, the stairs): the final · DONE, joined for local main (28 Dec), Xer's yes to the film
+## M-166 (chase 8, the stairs): the final · DONE, in local main (28 Dec), Xer's yes to the film
 - Xer, 28 Dec: the run (film 36) is approved, LIGHT is out. DONE: LIGHT removed, all four bodies, start and death in the game, phones, sounds, main ec9d3459 joined (`npm run check` passes).
 - DONE: filmed through the real start and looked at, all four on TV and phone; the review's points repaired; speed on TV and phone as on the stairs before it; main c87c157a joined, `npm run check` passes.
 - Not filmed: the code after the last join (c87c157a), and the drunk's silence (only a test). Nobody has listened to the sounds.
@@ -1045,7 +1045,7 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 
 Handover for the finished version: vault, Handoff/Task 167 - Handover.md
 
-## M-179 (background, chase music, choice and heartbeat) · DONE, joined for local main (28 Dec)
+## M-179 (background, chase music, choice and heartbeat) · DONE, in local main (28 Dec)
 - DONE: built, joined with main 362e98c8 (slow motion), reviewer's findings repaired, `npm run check` passes. docs/cards/M-179-music.md says what each waiting chase needs.
 - DONE: film with sound, `MAIN/logs/m179/M-179-sunet-1.mp4` (filmed on card/m-179-film, a trial join with card/m-128, never for main). Report in the vault.
 - Xer said ok to the film (28 Dec). Joined with main c87c157a: the balcony, the bookcase, the ankle, the man of cockroaches and the fridge have music, heart and click too (parts in hiding: `STILL`).
