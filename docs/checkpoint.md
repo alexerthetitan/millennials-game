@@ -14,11 +14,11 @@ Branch card/m-181 (logs/.wt/m-181) from main 6c13d3b2. Choices: docs/DECISIONS.m
 - Measured in headless Chrome as a phone, over plain http: second visit 0.1 MB; in a started round only the texture decoder comes from the network. Scripts: logs/m181 (not in git).
 - OPEN: a real phone, an iPhone above all (time, storage kept until the next evening). `npm run play` starts, serves and stops on its real ports. The flat's TV clips (webm) still stream.
 
-# Run (2026-12-28): M-184 everybody in the room is in the scene · IN PROGRESS, not in main
-Branch card/all-in-scene (logs/.wt/all-in-scene), on join/playtest-2 5f810f4d. Choices: docs/DECISIONS.md, M-184.
-- DONE: free places in all chases but `burst` (server/bystanders.ts); nobody is put into another room; nobody stands in a used doorway, in the two's way or before the camera, on TV and phone; tested over 13 chases. Check green.
-- Seen with all four, TV page and phone page: Sebi's room, bath, slipper, fridge, bookcase. Whoever has no free place there is left out of the picture until the scene is over. Weakest: in the bookcase's struggle the kicked leg comes close to those by the wall.
-- NEXT, after Xer has seen the clip: how they react; one look at race, balcony, bill, struggle, stairs, banister, ankle, man of roaches. Pictures: logs/beside/film.ts (not in git).
+# Run (2026-12-28): M-184 the others run out of a scene's room · BUILT, not in main; next: Xer's look at the clip
+Branch card/all-in-scene (logs/.wt/all-in-scene), on join/playtest-2 2284b55b. Choices: docs/DECISIONS.md, M-184.
+- DONE: server/leaving.ts; the places by the wall and the reactions are gone. tests/leaving.test.ts: slipper, bath and his room as the story brings them with all four, and 13 chases won and lost. Check green.
+- Seen on a TV page and a phone page through the story: his room and the bath with all four, the slipper with one other still in the kitchen; the phone of one who runs out. Not seen: the other scenes, a real phone. Pictures: logs/beside/film.ts (TOLD=1, not in git).
+- `burst` keeps everybody in the hall in its film.
 
 # Run (2026-12-28): M-182 one line through the story · DONE on its branch, NOT in main; next: the coordinator joins it, then Xer's test
 Branch card/linear-story (logs/.wt/linear), with card/m-145-bed joined; main's M-181 is not in it yet. Choices: docs/DECISIONS.md, M-182.

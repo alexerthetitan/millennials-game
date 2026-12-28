@@ -271,7 +271,6 @@ test('whoever stands in the way, their phone gone too, steps out of it in the ro
   s.inside.round.temperature = RHYTHM.heat.redDoor!.from;
   assert.equal(s.enter('alex')?.who, 'alex');
   assert.equal(roomAt(s.session('rada').pose), 'sebi');
-  assert.deepEqual(s.view()?.beside, ['rada']);
   assert.ok(!blocked(s.session('rada').pose, s.inside.closed));
 });
 

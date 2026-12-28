@@ -32,7 +32,6 @@ export class Chase {
   private began = 0;
   stand?: Stand;
   readonly cast?: readonly Character[];
-  beside?: readonly Character[];
   private readonly nth: number;
   private readonly script: ChaseScript;
   private readonly danger: Danger;
@@ -189,7 +188,7 @@ export class Chase {
   get dead() { return !!this.end && !this.end.won && this.danger.kills; }
 
   view(): ChaseView {
-    return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}), ...(this.cast ? { cast: this.cast } : {}), ...(this.beside?.length ? { beside: this.beside } : {}),
+    return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}), ...(this.cast ? { cast: this.cast } : {}), 
       ...(this.picked ? { picked: this.picked.way } : {}), ...(this.chose === undefined ? {} : { chose: this.chose }), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
       ...(this.before.length ? { before: this.before.map((mark) => ({ ...mark })), began: this.began } : {}),
       ...(this.asks.length ? { asks: this.asks.map((ask) => ({ ...ask })) } : {}),

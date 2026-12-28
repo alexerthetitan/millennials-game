@@ -6,7 +6,7 @@ import type { PerspectiveCamera } from 'three';
 import type { ChaseView } from './chases.ts';
 import { HZ, REDROOM, type Character } from './constants.ts';
 import { ANVIL, FINALE, SMITH } from './finale.ts';
-import { RED, roomAt, type RoomId } from './level/apartment.ts';
+import { RED, type RoomId } from './level/apartment.ts';
 import { FILM, type BedView } from './possessed.ts';
 import { onCase } from './level/motion.ts';
 import { backing, gone, shoulderEye } from './level/shoulder.ts';
@@ -189,10 +189,9 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
   return undefined;
 }
 
-/** M-130: who else stands where a chase with a place of its own is filmed is left out of its picture. M-184: but not whom the server has found a place for. */
+/** M-184: a chase is filmed with the two of them only; whoever is still running out of its room is seen doing it. (The red door's has all of them in it, M-160.) */
 export function leftOut({ moment, players }: Pick<Snapshot, 'moment' | 'players'>): Character[] {
-  const stand = moment?.kind === 'chase' ? moment.stand : undefined;
-  return stand?.eye ? players.filter((p) => p.character !== (moment as ChaseView).who && !(moment as ChaseView).beside?.includes(p.character) && [stand.room, stand.eye!.room].includes(roomAt(p))).map((p) => p.character) : [];
+  return moment?.kind === 'chase' && moment.id !== 'burst' ? players.filter((p) => p.character !== moment.who && !p.flees).map((p) => p.character) : [];
 }
 
 /** Puts a page's camera there. Framed for 16:9: a narrower screen sees the same width. */

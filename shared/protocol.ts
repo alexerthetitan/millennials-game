@@ -41,6 +41,8 @@ export interface Player extends Intent {
   held?: 'slap' | 'ear' | 'lecture' | 'granny';
   /** M-182: the server walks them the last steps to where a scene begins: the stick rests. */
   led?: true;
+  /** M-184: they run out of the room a scene begins in (with `led`). */
+  flees?: true;
   /** The bed or wardrobe this player is hiding in. */
   hidden?: string;
   /** Sebi left a sweater on them: slowed for a few seconds. M-054: from 16 °C on there is no sweater, only `cold` legs. */
