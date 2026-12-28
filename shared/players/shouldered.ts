@@ -16,11 +16,13 @@ import type { SlapPose } from './slapping.ts';
  *  stays there, and how long the leg takes to hang again. `out`: how much of the clip is in the leg before the press (his arm
  *  is round both thighs: with less the leg hardly comes out from under it; the one in the film stood, all of it is too high). */
 const KICK = { from: .05, drawn: .38, rate: .8, lands: .49, stays: .02, hangs: .28, out: .85 } as const;
-/** On his shoulder their pelvis is folded forward (LIFT.pelvis of the carry, tools/moves/shoulder): the film's leg is turned back by so
- *  many degrees, or the knee comes down inside his belly. */
-const FOLDED: Q4 = about(53);
+/** How their pelvis is turned on his shoulder in the carry the kick was fitted to (degrees, back from upright). Folded further forward in
+ *  theirs (LIFT.pelvis, tools/moves/shoulder), the film's leg is turned back by as much, or the knee comes down inside his belly. */
+const FITTED = -82.2;
 /** How much of his tipping over their near leg does not take part in (more of it, and the thigh comes up through his forearm). */
 const HOLDS = .4;
+/** And over the far one: he folds onto it, and with less the shin comes out through his belly. */
+const GIVES = 1.5;
 /** He folds over it: how fast, how much of it, and from which second to which he comes up again. */
 const GUT = { rate: 1.7, weight: .7, in: .1, up: [.42, .95] } as const;
 /** The way down is a filmed jump backwards off a ledge: over so many seconds they come off his shoulder into it, `ahead` metres clear of him. */
@@ -54,8 +56,11 @@ function laid(clip: SlapClip, turn: number, t: number, to: { x: number; z: numbe
 /** The way the hips look in the clip. */
 const faces = (clip: SlapClip, t: number) => { const [x, , z] = spin(turnAt(clip, 'Hips', t), [0, 0, 1]); return Math.atan2(x, z); };
 
-/** The leg of the kick as it is in the room, whatever way their pelvis is folded. */
-const unfolded = (track: SlapClip[number]) => track.bone === 'RightUpperLeg' ? { ...track, at: (t: number) => mul(FOLDED, track.at(t) as unknown as Q4) } : track;
+/** The leg of the kick as it is in the room, whatever way the carry folds their pelvis. */
+function unfolded(kick: SlapClip, walk: SlapClip): SlapClip {
+  const [, y, z] = spin(turnAt(walk, 'Hips', 0), [0, 1, 0]), back = about(Math.atan2(z, y) * 180 / Math.PI - FITTED);
+  return kick.filter((track) => LEG.test(track.bone)).map((track) => track.bone === 'RightUpperLeg' ? { ...track, at: (t) => mul(back, turnAt(kick, 'RightUpperLeg', t)) } : track);
+}
 
 const REEL = [STAGGER_CLIP, SWAY_CLIP];
 type Reel = { clip: SlapClip; s: number; weight: number };
@@ -117,7 +122,7 @@ export function createShouldered(clip: (who: Catcher, name: string) => SlapClip 
     const { t, rings, loose } = story, { c, on, reels } = wrestled(stand, story, (name) => clip('sebi', name));
     const up = c < LIFTED, name = up ? SHOULDER_UP : SHOULDER_WALK, when = up ? c : (c - LIFTED) % LOOP, his = clip('sebi', shoulderClip(name, who)), theirs = clip(who, name), kick = clip(who, KICK_CLIP), drop = clip(who, DROP_CLIP), turn = clip(who, TURN_CLIP), run = clip(who, OFF_CLIP);
     if (!his || !theirs || !kick || !drop || !turn || !run) return undefined;
-    const hips = hipsAt(his, when), body = hipsAt(theirs, when), e = loose === undefined ? -1 : t - loose;
+    const leg = unfolded(kick, up ? clip(who, SHOULDER_WALK) ?? theirs : theirs), hips = hipsAt(his, when), body = hipsAt(theirs, when), e = loose === undefined ? -1 : t - loose;
     const flat = { x: 0, z: 0, turn: 0 };
     let over: SlapPose | undefined, caught: SlapPose | undefined, lean: Q4 = [0, 0, 0, 1];
     // The place a clip goes to is the carry's already: of its hips only the height is his here.
@@ -144,13 +149,13 @@ export function createShouldered(clip: (who: Catcher, name: string) => SlapClip 
       if (t < from) continue;
       const press = at === undefined ? Infinity : at - (hit ? LANDS : 0), pulled = Math.min(KICK.drawn + .05, KICK.from + (Math.min(t, press) - from) * KICK.rate), lands = at === undefined ? -1 : t - at, s = hit && t > press ? Math.min(KICK.lands, pulled + (KICK.lands - pulled) * (t - press) / LANDS) : pulled;
       const weight = smooth((t - from) / .24) * (hit && t > press ? KICK.out + (1 - KICK.out) * Math.min(1, (t - press) / LANDS) : KICK.out) * (at === undefined ? 1 : 1 - smooth((lands - (hit ? KICK.stays : 0)) / KICK.hangs)) * (calm ? .6 : 1) * (e < 0 ? 1 : 1 - smooth(e / .22));
-      if (weight > 0) kicks = { ...flat, clip: kick.filter((track) => BACK.test(track.bone)), t: s, weight: weight * .35, over: { ...flat, clip: kick.filter((track) => LEG.test(track.bone)).map(unfolded), t: s, weight, over: kicks } };
+      if (weight > 0) kicks = { ...flat, clip: kick.filter((track) => BACK.test(track.bone)), t: s, weight: weight * .35, over: { ...flat, clip: leg, t: s, weight, over: kicks } };
     }
     if (e < 0) {
       const arm = spin(lean, [body[0] - shoulder[0], body[1] - shoulder[1], body[2] - shoulder[2]]);
-      // (The near leg is the one in his arm: it stays where he holds it, and does not swing out through his sleeve as they tip.)
-      const hung = turnAt(theirs, 'Hips', when), near = mul(mul(back(mul(lean, hung)), partly(lean, 1 - HOLDS)), mul(hung, turnAt(theirs, NEAR, when)));
-      const swung: SlapClip = [{ bone: NEAR, what: 'quaternion', at: () => near }, { bone: 'Hips', what: 'quaternion', at: () => mul(lean, hung) }, { bone: 'Hips', what: 'position', at: () => [shoulder[0] + arm[0], shoulder[1] + arm[1], shoulder[2] + arm[2]] }];
+      // (The near leg is the one in his arm: it stays where he holds it, and does not swing out through his sleeve as they tip; the far one gives way to him.)
+      const hung = turnAt(theirs, 'Hips', when), swings = (bone: string, holds: number) => { const q = mul(mul(back(mul(lean, hung)), partly(lean, 1 - holds)), mul(hung, turnAt(theirs, bone, when))); return { bone, what: 'quaternion' as const, at: () => q }; };
+      const swung: SlapClip = [swings(NEAR, HOLDS), swings(FAR, GIVES), { bone: 'Hips', what: 'quaternion', at: () => mul(lean, hung) }, { bone: 'Hips', what: 'position', at: () => [shoulder[0] + arm[0], shoulder[1] + arm[1], shoulder[2] + arm[2]] }];
       caught = { ...flat, clip: swung, t: 0, weight: 1, over: kicks };
     } else {
       const go = escape(drop, turn, run, { x: body[0], z: body[2] }), long = (TURNS.to - TURNS.from) / TURNS.rate, off = TURNS.starts + long - RUNS.in;
@@ -168,4 +173,4 @@ export function createShouldered(clip: (who: Catcher, name: string) => SlapClip 
     return { ...pair, caught: { ...pair.caught!, x: pair.caught!.x + a.x - b.x, z: pair.caught!.z + a.z - b.z } };
   }
 }
-const NEAR = 'LeftUpperLeg', ARMS = /^(Left|Right)(Shoulder|UpperArm|LowerArm|Hand)$/, ARM = /^Right(Shoulder|UpperArm|LowerArm|Hand)/, BACK = /^(Spine|Chest|UpperChest)$/, LEG = /^Right(UpperLeg|LowerLeg|Foot|Toes)$/, TRUNK = /^(Spine|Chest|UpperChest)$/;
+const NEAR = 'LeftUpperLeg', FAR = 'RightUpperLeg', ARMS = /^(Left|Right)(Shoulder|UpperArm|LowerArm|Hand)$/, ARM = /^Right(Shoulder|UpperArm|LowerArm|Hand)/, BACK = /^(Spine|Chest|UpperChest)$/, LEG = /^Right(UpperLeg|LowerLeg|Foot|Toes)$/, TRUNK = /^(Spine|Chest|UpperChest)$/;
