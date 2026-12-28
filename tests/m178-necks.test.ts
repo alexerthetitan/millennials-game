@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { BROWS, createFace, MOODS, OWN, type Mood } from '../shared/characters/face.ts';
 import { MOVE_FILES } from '../shared/characters/moves.ts';
 import { createNeck, NAPE } from '../shared/characters/neck.ts';
+import { THROAT } from '../shared/characters/throat.ts';
 import { CHARACTERS, type Character } from '../shared/constants.ts';
 import { createGrapple } from '../shared/granny/grapple.ts';
 import type { Moment } from '../shared/granny/attack.ts';
@@ -109,6 +110,7 @@ test('M-178: Proprietara has them by the throat and throws them: the neck comes 
 
 test('M-178: the filmed scenes\' people have it too', () => {
   assert.match(readFileSync(new URL('../host/win/cast.ts', import.meta.url), 'utf8'), /nape = who && createNeck\(gltf\.scene\), settle = \(\) => \{ nape\?\.\(\); follow\(\); \}/);
+  assert.match(readFileSync(new URL('../host/win/cast.ts', import.meta.url), 'utf8'), /if \(who\) holdThroat\(gltf\.scene, who\);/);
 });
 
 test('M-178: a second fright opens the mouth again, the same one every frame does not', () => {
@@ -156,4 +158,52 @@ test('M-178: Klax alone has more of the frightened brows, and only while he is s
   assert.deepEqual(Object.keys(BROWS), ['klax']);
   assert.ok(Math.abs(brows('scared', BROWS.klax) / brows('scared') - BROWS.klax!) < .01);
   assert.equal(brows('worried', BROWS.klax), brows('worried'));
+});
+
+/** The skin on the underside of the jaw, from the chin back to the throat's corner; `left()` is how far it has come away from the skull, metres. */
+function underJaw(model: THREE.Object3D, who: Character) {
+  model.updateMatrixWorld(true);
+  const mesh = model.getObjectByName(`${who[0].toUpperCase()}${who.slice(1)}_Face`) as THREE.SkinnedMesh, head = model.getObjectByName('Head')!, { z, y } = THROAT[who];
+  const at = (i: number) => mesh.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(mesh.matrixWorld), joint = head.getWorldPosition(new THREE.Vector3());
+  const all = Array.from({ length: mesh.geometry.attributes.position.count }, (_, i) => at(i));
+  const under = all.flatMap((p, i) => Math.abs(p.x) < .025 && p.z - joint.z > z && p.z - joint.z < z + .05 && Math.abs(p.y - joint.y - y) < .015 ? [i] : []);
+  const scale = head.getWorldScale(new THREE.Vector3()).x;
+  let skull: THREE.Vector3[] = [];
+  return { all, at, mesh, under, rest: () => { skull = all.map((_, i) => head.worldToLocal(at(i))); }, left: () => {
+    model.updateMatrixWorld(true);
+    return Math.max(...under.map((i) => head.worldToLocal(at(i)).distanceTo(skull[i]) * scale));
+  } };
+}
+
+for (const who of CHARACTERS) for (const size of ['tv', 'phone'] as const) test(`M-178: ${who}'s skin under the jaw (${size}): a drawn-in corner at rest, and it stays on the jaw when the head comes up over a leaning neck`, async (t) => {
+  const left: number[] = [];
+  let face = 0, drawn = 0;
+  for (const on of [false, true]) {
+    const { scene } = await load(PLAYER_MODELS[who][size]), it = underJaw(scene, who);
+    assert.ok(it.under.length > 5, 'there is skin to look at');
+    const joint = scene.getObjectByName('Head')!.getWorldPosition(new THREE.Vector3());
+    const { normal } = it.mesh.geometry.attributes, facing = it.under.map((i) => new THREE.Vector3().fromBufferAttribute(normal, i));
+    // As the game does it.
+    if (on) {
+      createRig(who, scene, [], []);
+      assert.ok(Math.max(...it.under.map((i, k) => new THREE.Vector3().fromBufferAttribute(normal, i).angleTo(facing[k]))) * DEG > 5, 'the light sees the new shape');
+      scene.rotation.y = 0;
+      scene.updateMatrixWorld(true);
+    }
+    const { skinWeight } = it.mesh.geometry.attributes;
+    for (let i = 0; i < it.all.length; i++) {
+      const far = it.at(i).distanceTo(it.all[i]), from = it.all[i].clone().sub(joint), { z, y } = THROAT[who];
+      if (Math.abs(from.x) > .05 || Math.abs(from.y - y) > .045 || Math.abs(from.z - z) > .05) face = Math.max(face, far);
+      else drawn = Math.max(drawn, far);
+      assert.ok(Math.abs([0, 1, 2, 3].reduce((sum, k) => sum + skinWeight.getComponent(i, k), 0) - 1) < 1e-3);
+    }
+    it.rest();
+    scene.getObjectByName('Neck')!.rotateX(20 / DEG);
+    scene.getObjectByName('Head')!.rotateX(-30 / DEG);
+    left.push(it.left());
+  }
+  t.diagnostic(JSON.stringify({ who, size, mm: left.map((m) => +(m * 1000).toFixed(1)), face, drawn }));
+  assert.ok(face < 5e-4, 'the face, the jaw and the nape are where they were');
+  assert.ok(drawn > .008 && drawn < .015, 'the corner is drawn in');
+  assert.ok(left[1] < .004 && left[1] < left[0] / 2, 'the skin stays on the jaw');
 });

@@ -1768,3 +1768,10 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **Mouth:** a fright opens it, it closes within about a second and a half and then opens a little only for breath (`gasp()`, shared/characters/face.ts). Brows and lids stay frightened. For scared, panic, surprised and pain. Klax's inner brows go up 20 % more while scared: with the mouth shut he looked watchful. The losing scene's faces are drawn by hand and stay: they shiver, then freeze.
 - **Every filmed chase** now shows its player scared, and so does running from Proprietara (`hunted` in shared/players/moods.ts); only those with a row of their own had it. `race` was surprised, now scared.
 - `card/m-177-head` is not part of this: it is about how fast Alex's head turns, not about the neck's shape.
+
+### M-178, round 2: the double chins (2026-12-28)
+Xer refused round 1's necks beside Sebi's. Round 1's claim that the meshes and skin weights are fine was wrong.
+- **Two causes, measured on the middle slice.** The weights: the skin on the underside of the jaw belonged partly to the neck and chest, and came 12 to 73 mm away from the jaw with the head raised 30° over a neck leaning 20°. The rest shape: the angle from chin to throat was 122 to 129°, Sebi's about 90°, the surgeons' ideal 105 to 120° (Ellenbogen and Karlin).
+- **Repair at load, in shared code, not in the files** (`shared/characters/throat.ts`): the four locked files stay as they were, TV and phone get the same, and taking it out is one line in each of two places. The head holds the skin back to the corner under the jaw; that corner is drawn in 13.6 mm, up and back.
+- After: 102 to 116° at rest, and at most 1.3 mm away from the jaw in the same pose. No point outside a box of 10 x 9 x 10 cm round the corner changes place.
+- Not made: an Adam's apple and neck muscles. The models have too few points there for either.

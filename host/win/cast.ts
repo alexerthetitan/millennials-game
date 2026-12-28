@@ -8,6 +8,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { eyesOf, prefetchAdita } from '../../shared/adita/model.ts';
 import { BROWS, createFace } from '../../shared/characters/face.ts';
 import { createNeck } from '../../shared/characters/neck.ts';
+import { holdThroat } from '../../shared/characters/throat.ts';
 import { CHARACTERS, type Character } from '../../shared/constants.ts';
 import { dress } from '../../shared/characters/person.ts';
 import { moveClips, withMoves } from '../../shared/characters/moves.ts';
@@ -64,6 +65,7 @@ export function createCast(renderer: object, transcoder: string) {
       for (const eyes of ['Adita_Eyes', 'Adita_EyesScare']) { const mesh = gltf.scene.getObjectByName(eyes) as THREE.Mesh; mesh.removeFromParent(); mesh.geometry.dispose(); }
     }
     // In the rest pose still.
+    if (who) holdThroat(gltf.scene, who);
     const follow = createDriver(gltf.scene), nape = who && createNeck(gltf.scene), settle = () => { nape?.(); follow(); }, face = who && createFace(gltf.scene, CHARACTERS.indexOf(who) + 1, BROWS[who]);
     outfit(gltf.scene);
     // M-083: with room for frost, less of it on Adiță.
