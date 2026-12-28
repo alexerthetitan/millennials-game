@@ -1,3 +1,11 @@
+## M-183: Xer's first playtest, the small repairs (2026-12-28)
+- **Adiță:** he never gets past the players. On floors 0 to 3 he crawls up the flight below theirs; from floor 1 on he comes round the turn of the stairs only while nobody looks down there. So he no longer argues with the lift on floor 2 nor calls from above on floor 3: those lines are said on the stairs. Floor 23 and the lift scene are unchanged.
+- **The walk up from floor 0 can be taken back** until the half-landing: the flat opens again, and the flight down to the building's door is free.
+- **Santas:** the flight down stays free after the film; the door does nothing then. Whoever opened it gets the saxophone, or it lies on the landing if the bag is full. No other saxophone in the game. From 16 °C on Sebi does not dance to it: it is a lure.
+- **Washing machine:** its film waits for no minute since the last scare and not for a calm Sebi, only for the players to be free (nobody chased, held, voting). Opened at such a moment, it comes as soon as they are free, for whoever still stands there.
+- **Held USE:** the button fills and a ring outside it, which the thumb does not cover, fills with it: the same on every skin. At Bunica's aerial, which has no end, it shows how clear the picture is.
+- **Page zoom** is off on phones; fingers may still zoom out if a page is ever zoomed.
+
 ## M-160 · The red door in the game (28 Dec)
 - Xer: better sounds, the other players, a truer door, no more videos, straight into the game. The scene is a chase without a button, played live; the old film of the snatch is no longer shown (its files stay).
 - It starts in one place only: the thermostat leaves the red room. While somebody is in there Sebi is gone and silent; this also means nobody is hunted in there or meanwhile.

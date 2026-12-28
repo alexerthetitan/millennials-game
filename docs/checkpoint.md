@@ -1,3 +1,9 @@
+# Run (2026-12-28): M-183 Xer's first playtest, the small repairs · BUILT on card/playtest-28, not merged
+Branch card/playtest-28 (logs/.wt/playtest-28) from main 6c13d3b2. Choices: docs/DECISIONS.md, M-183.
+- Santas: one step up from floor 0 and back shut the flight down for good (Room.setOff); Room.turnBack undoes it. The flight also stays free after the film. Their saxophone is the only one (Room.horned).
+- Thermostat of the living room on the bare wall beside the door; "Trebuie o cheie" at the red door and as the goal; page zoom off (client/zoom.ts); one ring for every held USE; the washing machine's film at the first opening (server/vermin.ts `late`); Adiță crawls up from the building's door and is a flight behind them on floors 1 to 3.
+- Pictures: logs/pt/look.ts (not in git). Open: a real iPhone.
+
 # Run (2026-12-28): M-176 the shower of Baia 2 is seen from the door · DONE, in local main (28 Dec); Xer's ok
 Branch card/m-176 (logs/.wt/m-176), from local main 6ea0c576.
 - Shower: shared/fx/shower.ts (film in the tray, drops, wet wall, steam by the flat's temperature), wider stream in water.ts, the same in nodes.ts for WebGPU. No new files to load, no sound, Sebi unchanged.
