@@ -598,7 +598,7 @@ export class Room {
    *  LOADING_MS; then it starts without them, and their token brings them back into it as who they were (M-046). With
    *  nobody connected there is no round to start: after RESERVE_MS back to the lobby, where sweep() frees the seats.
    *  True when the phase changed. */
-  private launch() {
+  private launch(without = false) {
     if (this.phase !== 'loading') return false;
     const seated = [...this.sessions.values()].filter((s) => s.character);
     if (!seated.length) { this.setPhase('lobby'); return true; }
@@ -607,9 +607,12 @@ export class Room {
       this.setPhase('lobby');
       return true;
     }
-    if (!seated.every((s) => s.socket !== null ? s.ready : s.droppedAt !== undefined && this.left(s.droppedAt) <= 0)) return false;
+    if (without ? !seated.some((s) => s.socket !== null && s.ready) : !seated.every((s) => s.socket !== null ? s.ready : s.droppedAt !== undefined && this.left(s.droppedAt) <= 0)) return false;
     return this.opens ? this.curtainUp() : this.start().ok;
   }
+
+  /** M-190: the TV begins without the phones that are not READY. Their seats stay: they come into the round as soon as they can. */
+  without() { return this.launch(true); }
 
   // --- M-076: the opening scene, between the loading screen and the round. The TV plays it, the room keeps the time.
   private cast() { return this.players().map((p) => p.character); }

@@ -144,6 +144,20 @@ test('11: a READY of an earlier loading screen, or before the flat is there, doe
   assert.ok(is().loaded && is().ready);
 });
 
+test('3: the TV begins without a phone that is not READY; its seat waits in the round', () => {
+  const t = pages(true);
+  t.tv('tv'); t.say('tv', 'mode', 'heat');
+  for (const [id, who] of [['a', 'alex'], ['b', 'rada']]) { t.open(id!); t.say(id!, 'join', 'ABCD', null); t.say(id!, 'pick', who); }
+  t.say('tv', 'navigate', 1);
+  t.on.tv.without();
+  assert.equal(t.state('a').phase, 'loading', 'nobody is READY yet');
+  t.on.a.loaded(); t.on.a.ready();
+  assert.equal(t.on.a.without, undefined, 'not a phone');
+  t.on.tv.without();
+  assert.equal(t.state('a').phase, 'playing');
+  assert.deepEqual(t.state('b').players.map((p: any) => [p.character, p.connected]), [['alex', true], ['rada', true]]);
+});
+
 test('16: a phone hears which run of the server it is talking to', () => {
   const t = pages();
   t.open('a');

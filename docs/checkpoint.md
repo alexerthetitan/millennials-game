@@ -1,6 +1,6 @@
-# Run (2026-12-29): M-190 the phones and the connection · on main 93d2dfdb, ready to join
+# Run (2026-12-29): M-190 the phones and the connection · DONE, in local main (29 Dec)
 Branch card/m-190 (logs/.wt/m-190). Choices and what is left for Xer: docs/DECISIONS.md, M-190. Tests: tests/m190-connection.test.ts, tests/m190-santas.test.ts, two in tests/m023-desktop.test.ts (all failed on the old code).
-- NOT in main: branch card/m-190-button, one commit, the TV's button "Începeți fără <nume>" after 45 s. Waits for Xer's yes.
+- The TV's button "Începeți fără <nume>" after 45 s is in it too (Xer's yes to both, 29 Dec, 08:29).
 - Seen in Chrome (a TV page, three phone pages, logs/m190, not in git): the line dead for 2, 10 and 60 s in a scene, a reload in a scene, the phone upright in a scene (it stands still, then goes on), a second tab, the TV page loaded again in a pause and in the losing film, a download cut in the middle that goes on by itself or after a tap, a full store, a store that never opens, a page without sound device, store or graphics.
 - No test that failed before: what only a page can show (the client's half of 2, 5, 16, 18's voices, 22 to 25, the losing film in 10). Of these 2, 5, 10 and 23 were seen in the browser; 16, 18, 22, 24 and 25 only read in the code.
 - `npm run check` green on 93d2dfdb. Bots, 3 players, 6 rounds, all won.

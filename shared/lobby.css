@@ -126,6 +126,7 @@ h2 { font-weight: 900; line-height: 1.15 }
 .loading-tv { position: absolute; inset: 0; width: calc(1160 * var(--u)); height: calc(660 * var(--u)); margin: auto; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; gap: calc(14 * var(--u)) }
 .loading-tv h1 { font-size: calc(38 * var(--u)); line-height: calc(48 * var(--u)) }
 .loading-tv .back { position: absolute; top: 0; right: 0; font-size: calc(20 * var(--u)); font-weight: 800; padding: calc(11 * var(--u)) calc(22 * var(--u)) }
+.loading-tv .without { position: absolute; top: 0; right: calc(216 * var(--u)); font-size: calc(20 * var(--u)); font-weight: 800; padding: calc(11 * var(--u)) calc(22 * var(--u)) }
 .howto-tv { gap: calc(14 * var(--u)) }
 .howto-tv .howto-page { grid-template-columns: calc(400 * var(--u)) 1fr; border-radius: calc(34 * var(--u)) }
 .howto-tv .howto-page .art { padding: calc(26 * var(--u)) }
