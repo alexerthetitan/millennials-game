@@ -2,127 +2,118 @@
 import * as THREE from 'three';
 import { RED } from '../../shared/level/apartment.ts';
 import { unseen, type Stage } from '../snatch/scene.ts';
-import * as taken from '../snatch/shots.ts';
 import { setUp } from './scene.ts';
+import { fingers, hold } from './grip.ts';
+import type { Body } from '../../host/opening/body.ts';
 
-export const times = { hall: 3, shut: 4.875, hit: 8, grab: 9.25, end: 14.375 };
-const { smoothstep, degToRad, lerp } = THREE.MathUtils;
+export const times = { hall: 3, shut: 4.875, hit: 8, split: 8.583333, grab: 9.25, rip: 10.5, end: 14 };
+const { smoothstep, radToDeg, lerp, clamp } = THREE.MathUtils;
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 type Point = [number, number, number];
-const delay = times.grab - taken.T.grab;
-const offset = .36;
-const pivot = v(5.86, 0, 6.17);
-// The near shoulder and the latch must both clear the hinged side.
-const landing = v(6.035, 0, 6.405);
 const up = v(0, 1, 0);
 
-// Sample the existing two-hand hold once. The capture moves the chest and
-// shoulders. Only the contacts follow the original thermostat grip.
-function carry(s: Stage) {
-  const alex = s.bodies.get('alex')!;
-  taken.pose(s, taken.T.grab - .001);
-  const chest = alex.bone('UpperChest'), local = chest.matrixWorld.clone().invert();
-  const box = local.clone().multiply(s.stat.matrixWorld);
-  const hold = (['Left', 'Right'] as const).map((side) => ({
-    side, palm: local.clone().multiply(alex.palm(side)),
-    elbow: alex.spot(side + 'LowerArm').applyMatrix4(local),
-  }));
-  return () => {
-    const world = chest.matrixWorld;
-    world.clone().multiply(box).decompose(s.stat.position, s.stat.quaternion, s.stat.scale);
-    s.stat.visible = true;
-    for (const { side, palm, elbow } of hold) {
-      const m = world.clone().multiply(palm);
-      const column = (i: number) => new THREE.Vector3().setFromMatrixColumn(m, i);
-      alex.arm(side, column(3), elbow.clone().applyMatrix4(world), 1, column(0), column(1));
-    }
+// Partial layers on the borrowed bodies only. The two TV rigs share a
+// skeleton. Borrow the existing CMU two-hand strike from Alex's clip set.
+function layers(body: Body) {
+  return body as unknown as {
+    clips: Map<string, THREE.AnimationClip>;
+    put(name: string, t: number, share: number, only: RegExp): void;
   };
 }
 
-// The walk turns onto the second foot. Use the toe at double support
-// to register one planted step to the next, including the blend to idle.
-function steps(s: Stage) {
-  const b = s.bodies.get('alex')!;
-  b.place('hall', landing.x, landing.z, 62);
-  b.pose('Idle01', .21);
-  const right = b.spot('RightToes');
-  b.place('hall', 0, 0, 59);
-  b.pose('WalkCarry', 1);
-  const left = b.spot('LeftToes').sub(b.spot('RightToes')).add(right);
-  return (time: number) => {
-    const shift = left.clone().sub(b.spot('LeftToes')).lerp(right.clone().sub(b.spot('RightToes')), smoothstep(time, .93, 1.07));
-    b.root.position.add(shift.setY(0));
-    b.root.updateMatrixWorld(true);
-  };
-}
-
-function walk(s: Stage, t: number, grip: () => void, pin: (time: number) => void) {
-  const alex = s.bodies.get('alex')!, u = t - times.hall, since = t - times.hit;
-  const walkTime = Math.min(2, u * 1.17);
-  const step = smoothstep(walkTime, 1.34, 1.95), turn = smoothstep(since, .36, 1.16);
-  // Clear the jamb before bearing right. The last stride shortens into the idle.
-  const facing = 90 - 31 * smoothstep(walkTime, .43, 1) + 3 * step;
-  const at = landing.clone().lerp(v(pivot.x, 0, pivot.z + offset), smoothstep(since, .64, 1.17));
-  alex.place('hall', at.x, at.z, facing + 73 * turn);
-  const hands = { left: ['HandGrip', .5] as const, right: ['HandGrip', .5] as const };
-  const idle = { clip: 'Idle01', t: t - 4.5, share: step };
-  if (walkTime < 2) alex.pose('WalkCarry', walkTime, { ...hands, and: idle });
-  else if (since < 0) {
-    // The settling half of the recorded shrug, then enough quiet to forget it.
-    const share = smoothstep(t, 4.75, 5.42) * (1 - smoothstep(t, 6.32, 6.93));
-    alex.pose('Idle01', idle.t, hands);
-    // As in the snatch's partial overlays, keep both feet in the idle.
-    const layer = alex as unknown as { put(name: string, t: number, share: number, only: RegExp): void };
-    layer.put('MxShrug', THREE.MathUtils.clamp(t - 4.95, .25, 1.55), share, /Spine|Chest|Neck|Head|Shoulder/);
-    alex.root.updateMatrixWorld(true);
+function carrier(b: Body, t: number) {
+  const turn = smoothstep(t, 8.04, 8.55);
+  const walk = clamp(t - times.hall, 0, 1.35);
+  const rest = smoothstep(walk, .86, 1.35);
+  const remaining = Math.max(0, 1.105 - walk + .49 * integral((walk - .86) / .49));
+  const reel = Math.max(0, t - 10.49);
+  const fall = smoothstep(reel, .35, .63);
+  const down = Math.max(0, reel - .48);
+  const bearing = 90 - 16 * smoothstep(walk, .5, 1.25) + 190 * turn;
+  const yaw = lerp(bearing - 16 * smoothstep(reel, 0, .35), 180, fall);
+  // Register the lateral displacement baked into Reel at the start of
+  // SlipFallGetUp. Translate the fall by the travel of its toes.
+  b.place('hall', 6.06 - remaining * 1.22, 6.18 + .085 * smoothstep(walk, .5, 1.25)
+    + .47 * fall + .82 * smoothstep(down, 0, .52), yaw);
+  const hands = fingers(true), idle = t - 4.12;
+  // Stay within the part of Scared that faces the threat.
+  const reaction = 1.07 + (t - 8.45) * .28;
+  if (t < 8) {
+    b.pose('Walk', .12 + walk * .71, { ...hands, and: { clip: 'Idle01', t: idle, share: .23 + .77 * rest } });
+    // Keep head, spine and feet in the upright performance throughout.
+    const breath = smoothstep(t, 4.94, 5.41) * (1 - smoothstep(t, 6.42, 6.95));
+    if (breath) layers(b).put('MxShrug', clamp((t - 4.88) * .86, .23, 1.59), breath, /Shoulder$/);
+  } else if (t < 8.75) {
+    const spin = smoothstep(t, 8, 8.15) * (1 - smoothstep(t, 8.46, 8.75));
+    b.pose('Idle01', idle, { ...hands, and: { clip: 'TurnLeft', t: (t - 8) * 1.1, share: spin } });
+    layers(b).put('Scared', reaction, smoothstep(t, 8.45, 8.75), /^(?!.*(?:Index|Middle|Thumb|Ring|Little))/);
+  } else if (reel < .35) {
+    b.pose('Scared', reaction, { ...hands, and: { clip: 'Reel', t: reel, share: smoothstep(reel, 0, .22) } });
   } else {
-    const share = smoothstep(since, .12, .35) * (1 - smoothstep(since, .86, 1.23));
-    alex.pose('Scared', since, { ...hands, and: { clip: 'TurnLeft', t: Math.max(0, since - .18), share } });
+    b.pose('Reel', Math.min(.72, reel), { and: { clip: 'SlipFallGetUp', t: down, share: fall } });
   }
-  if (walkTime < 2) pin(walkTime);
-  grip();
-  alex.feel(since >= 0 ? 'scared' : t > 5.69 ? 'amused' : 'worried', t);
-  alex.done();
+  b.root.updateMatrixWorld(true);
+  b.feel(reel > 0 ? 'pain' : t >= 8 ? 'scared' : t > 5.69 ? 'amused' : 'worried', t);
 }
 
-const charge = new THREE.CatmullRomCurve3([
-  v(4.59, 0, 6.19), v(5.32, 0, 6.21), v(5.63, 0, 5.99),
-  v(5.97, 0, 5.68), v(6.31, 0, 5.69), v(6.53, 0, 5.85),
-]);
-function rush(s: Stage, u: number) {
-  const he = s.sebi;
-  he.root.visible = u >= 0;
-  if (!he.root.visible) return;
-  // The door conceals the wind-up. The hands are already at its inner face.
-  const k = THREE.MathUtils.clamp((u - .17) / .95, 0, 1);
-  const p = charge.getPointAt(k), d = charge.getTangentAt(k);
-  const yaw = lerp(90, THREE.MathUtils.radToDeg(Math.atan2(d.x, d.z)), smoothstep(p.x, 5.25, 5.6));
-  const arriving = smoothstep(u, .88, 1.16);
-  he.place('hall', p.x, p.z, lerp(yaw, -45, arriving));
-  const stride = smoothstep(u, .06, .32) * (1 - smoothstep(u, .96, 1.23));
-  he.pose('DoorGrab', u < .65 ? .63 + u : u - .63,
-    { and: { clip: 'Walk', t: k * charge.getLength() / 2.28 + .15, share: stride } });
-  he.face({ horror_stare: 1, brows_possessed: 1, snarl: .8, eyes_wide: .6 });
-  he.done();
+// Integral of smoothstep over the acceleration interval.
+function integral(u: number) {
+  const k = clamp(u, 0, 1);
+  return k ** 3 * (1 - k / 2);
 }
 
-// Carry the existing two-person shot around the corner as one rigid group.
-// On release Alex keeps the extra floor space down the hall. Sebi rejoins
-// the original route before his first running stride.
-function snatch(s: Stage, t: number) {
-  const turn = degToRad(45 * (1 - smoothstep(t, taken.T.grab + .15, taken.T.rip)));
-  const move = (item: THREE.Object3D, dz: number) => {
-    item.position.sub(pivot).applyAxisAngle(up, turn).add(pivot);
-    item.position.z += dz;
-    item.rotateOnWorldAxis(up, turn);
-    item.updateMatrixWorld(true);
-  };
-  move(s.bodies.get('alex')!.root, offset);
-  if (t < taken.T.run) {
-    const dz = offset * (1 - smoothstep(t, taken.T.rip, taken.T.rip + .29));
-    move(s.sebi.root, dz);
-    move(s.stat, dz);
+const escape = new THREE.CatmullRomCurve3([
+  [5.26, 6.19], [5.76, 5.91], [6.62, 5.82], [7.05, 5.92], [7.6, 5.98],
+  [7.92, 6.55], [7.93, 7.6], [7.9, 8.9], [7.82, 9.9], [7.85, 10.6],
+  [8.4, 11.02], [9.6, 11.08], [10.6, 11.08],
+].map(([x, z]) => v(x, 0, z)));
+
+function striker(b: Body, t: number) {
+  const u = Math.max(0, t - times.split);
+  const step = smoothstep(u, .07, .59);
+  const push = Math.max(0, t - 10.55), ramp = .9;
+  const distance = 4 * (push < ramp ? ramp * integral(push / ramp) : push - ramp / 2);
+  const k = Math.min(1, distance / escape.getLength());
+  const p = escape.getPointAt(k), d = escape.getTangentAt(k);
+  const yaw = lerp(84, radToDeg(Math.atan2(d.x, d.z)), smoothstep(push, 0, .45));
+  b.place('hall', p.x - .5 * (1 - step), p.z, yaw);
+  const reach = .41 + .45 * smoothstep(u, .09, .7) + .27 * smoothstep(t, 9.28, 10.23)
+    + .41 * smoothstep(t, 10.33, 10.63);
+  const hands = fingers(false);
+  if (push === 0) {
+    // At impact the palms stop on the leaf. The same thrust continues
+    // through the split. One half cycle of Walk under the upper body.
+    const strike = .367 + Math.min(u, .37);
+    b.pose('Shove', strike, { ...hands, and: { clip: 'DoorGrab', t: reach, share: smoothstep(u, .17, .51) } });
+    const leg = smoothstep(u, .01, .16) * (1 - smoothstep(u, .45, .64));
+    if (leg) layers(b).put('Walk', .11 + .333 * step, .71 * leg, /Leg|Foot|Toes/);
+  } else {
+    // Two footfalls per half-second of capture, 2.8 per second at 4 m/s.
+    b.pose('DoorGrab', reach, { ...hands, and: { clip: 'Run', t: .105 + distance * .175, share: smoothstep(push, 0, .64) } });
   }
+  b.root.updateMatrixWorld(true);
+  b.face({ horror_stare: 1, brows_possessed: 1, snarl: .8, eyes_wide: .6 });
+}
+
+function transfer(s: Stage, a: Body, t: number) {
+  const { stat, sebi } = s;
+  const height = (b: Body) => (b.spot('LeftUpperArm').y + b.spot('RightUpperArm').y) * .5;
+  const tug = smoothstep(t, 9.23, 9.54);
+  const away = smoothstep(t, 10.48, 10.74);
+  const high = height(a) - .24 + .11 * smoothstep(t, 8, 8.55);
+  stat.position.copy(a.at(0, high, .38));
+  stat.quaternion.copy(a.root.quaternion);
+  if (sebi.root.visible) {
+    // The reach and recoil of the filmed wrist lead the shared object.
+    const reach = sebi.spot('LeftHand').sub(sebi.root.position).dot(sebi.way(0, 0, 1));
+    stat.position.lerp(sebi.at(0, height(sebi) - .14, .39 + (reach - .62) * .37), tug);
+    stat.position.lerp(sebi.at(0, height(sebi) - .23, .325), away);
+    stat.quaternion.slerp(sebi.root.quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(up, Math.PI)), away);
+    hold(sebi, stat, false, .105 * (1 - smoothstep(t, 9, times.grab)), smoothstep(t, 8.765, 9.015),
+      .19 * (1 - smoothstep(t, 8.93, 9.19)));
+  }
+  hold(a, stat, true, .105 * smoothstep(t, 10.45, 10.56), 1 - smoothstep(t, 10.56, 10.8), .13 * smoothstep(t, 10.54, 10.69));
+  stat.updateMatrixWorld(true);
 }
 
 function frame(s: Stage, a: Point, b: Point, fov: number, source: Point, power: number, colour: string, gain: number) {
@@ -145,42 +136,52 @@ function frame(s: Stage, a: Point, b: Point, fov: number, source: Point, power: 
 }
 
 export async function prepare(s: Stage) {
-  taken.cast('alex', []);
-  await taken.prepare(s);
   const { room, breakAt } = await setUp(s);
-  const grip = carry(s), pin = steps(s);
-  const glow = s.root.getObjectByName('red-glow')!;
   const alex = s.bodies.get('alex')!;
+  layers(s.sebi).clips.set('Shove', layers(alex).clips.get('Shove')!);
   const mirror = s.root.getObjectByName('snatch-mirror')!;
-  // The climb normally leaves a third person visible beyond the front door.
   const bystander = s.scene.getObjectByName('adita');
   return (t: number) => {
-    const bed = t < times.hall, old = t - delay, hit = t - times.hit;
-    if (t < times.grab) {
-      s.loan.room(bed ? 'andrei' : 'hall');
-      s.loan.door('kitchen', 1);
-      s.loan.door('front', 0);
-      s.loan.door('andrei', 1 - smoothstep(t, 4.26, times.shut));
-      if (bed) {
-        frame(s, [RED.dx + 4.42, 1.43, 3.27], [RED.dx + 2.85, .92, 1.48], 39,
-          [RED.dx + 1.74, 1.64, 2.62], 2.15, '#ff7563', .54);
-      } else {
-        walk(s, t, grip, pin);
-        rush(s, hit);
-        if (hit < .58) frame(s, [7.02, 1.51, 5.43], [5.66, 1.25, 6.43], 42, [7.19, 2.2, 5.86], 3.7, '#ffe9cf', .73);
-        else frame(s, [6.45, 1.73, 7.59], [5.99, 1.29, 6.06], 43, [6.32, 2.34, 6.62], 3.3, '#ffe9cf', 1.1);
-      }
+    const bed = t < times.hall;
+    s.loan.room(bed ? 'andrei' : 'hall');
+    s.loan.door('kitchen', 1);
+    s.loan.door('front', smoothstep(t, 11.98, 12.35));
+    const kick = t < times.hit ? 0 : .025 * Math.exp(-8 * (t - times.hit));
+    s.loan.door('andrei', 1 - smoothstep(t, 4.26, times.shut) + kick);
+    for (const body of s.bodies.values()) body.root.visible = false;
+    s.stat.visible = !bed && t < 13.125;
+    s.sebi.root.visible = s.stat.visible && t >= times.split;
+    if (bed) {
+      frame(s, [RED.dx + 4.42, 1.43, 3.27], [RED.dx + 2.98, .86, 1.58], 39,
+        [RED.dx + 1.74, 1.64, 2.62], 2.15, '#ff7563', .54);
     } else {
-      taken.pose(s, old);
-      snatch(s, old);
-      if (old < taken.SHOTS.fall) frame(s, [6.48, 1.4, 7.32], [6.17, 1.31, 6.21], 46, [5.75, 2.2, 7.32], 3.2, '#ffe9cf', 1.45);
+      carrier(alex, t);
+      if (s.sebi.root.visible) striker(s.sebi, t);
+      if (s.stat.visible) transfer(s, alex, t);
+      alex.done();
+      if (s.sebi.root.visible) s.sebi.done();
+      if (t < 8.875) {
+        frame(s, [7.02, 1.51, 5.43], [5.66, 1.25, 6.43], 42, [7.19, 2.2, 5.86], 3.7, '#ffe9cf', .73);
+      } else if (t < 10.625) {
+        frame(s, [6.29, 1.415, 5.32], [5.68, 1.345, 6.22], 43, [6.05, 2.24, 5.44], 3.1, '#ffe9cf', 1.22);
+      } else if (t < 11.625) {
+        const follow = 5.94 + 1.02 * smoothstep(t, 10.8, 11.625);
+        frame(s, [follow, 2.46, 6.3], [follow, 0, 6.42], 89, [6.6, 2.4, 5.6], 3.4, '#ffe9cf', 1);
+        s.camera.up.set(1, 0, 0);
+        s.camera.lookAt(follow, 0, 6.42);
+        s.camera.updateMatrixWorld();
+      } else if (t < 13.125) {
+        frame(s, [7.8, 1.32, 4.86], [8, .83, 7.6], 64, [7.6, 2.3, 4.95], 5, '#ffe9cf', .9);
+      } else {
+        frame(s, [6.29, 1.28, 6.59], [6, .41, 7.84], 48, [6.24, 2, 7.28], 2.4, '#ffe9cf', 1);
+      }
     }
     if (bystander) bystander.visible = false;
     room.visible = bed;
     s.root.visible = !bed;
-    glow.visible = mirror.visible = false;
+    mirror.visible = false;
     s.loan.thermostat()!.visible = false;
-    breakAt(hit);
+    breakAt(t - times.split);
     unseen(s, true);
     for (const body of [alex, s.sebi]) if (!bed && body.root.visible) {
       const p = body.spot('Hips');

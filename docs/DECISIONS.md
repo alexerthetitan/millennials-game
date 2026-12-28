@@ -1,4 +1,10 @@
-## M-160 · Red door sketch
+## M-160 · Second sketch for review
+
+- Keep the impact at 8 s. The latch moves at that sound. Hold the leaf until Alex has turned, then show the follow-through of CMU 79_30 and one step out. Keep both cameras on the same side of the line.
+- Keep the TV case at its real size. Alex holds the sides and Sebi takes the top and bottom. Fit the contacts to the skinned hands in HandGrip and let them separate along the edge normals. Use the filmed reach to move the case.
+- Use the shoulder tracks of MxShrug over the upright idle. Replace the simulated fall with a continuous fall and recovery from SlipFallGetUp. Let Sebi build up to 4 m/s in 0.9 s and end on Alex sitting up. No changes to the game or the existing films.
+
+## M-160 · Red door sketch, first pass
 
 - Use the covered shape from frame zero of the game's blanket bake. Freeze that sample and leave out live breathing, tracking and any identifiable face.
 - Keep the camera and light fixed in the hall until after the impact. The lead-in is silent. The local CMU set has no listed kick or shoulder charge. Use the existing filmed two-hand reach (DoorGrab) against the inside of the leaf and show the damage from outside.

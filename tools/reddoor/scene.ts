@@ -19,8 +19,24 @@ async function cover(s: Stage) {
     const a = (x - 1) * nz + z - 1;
     indices.push(a, a + 1, a + nz, a + 1, a + 1 + nz, a + nz);
   }
+  // Extend the top hem over the empty pillow end. Keep the outline of
+  // a covered head and shoulders continuous with the captured cloth.
+  const cloth = Array.from(points);
+  for (let row = 1; row <= 13; row++) for (let x = 0; x < nx; x++) {
+    const i = x * nz * 3, k = row / 13;
+    const px = THREE.MathUtils.lerp(points[i], 2.77 + x * .036, k);
+    const pz = THREE.MathUtils.lerp(points[i + 2], .84, k);
+    const crown = Math.exp(-(((px - 3.46) / .16) ** 2 + ((pz - 1.17) / .19) ** 2));
+    const py = THREE.MathUtils.lerp(points[i + 1], .61, Math.min(1, k * 2.7)) + .29 * crown;
+    const a = cloth.length / 3, prev = row === 1 ? i / 3 : a - nx;
+    cloth.push(px, py, pz);
+    if (x > 0) {
+      const left = prev - (row === 1 ? nz : 1);
+      indices.push(a - 1, left, a, left, prev, a);
+    }
+  }
   const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(points, 3));
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(cloth, 3));
   geo.setIndex(indices);
   geo.computeVertexNormals();
   const sheet = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
