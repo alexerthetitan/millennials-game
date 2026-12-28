@@ -5,8 +5,8 @@ import { A, S, V, Q, X, type Side, type Step, arm, bow, clamp, gait, handOf, mix
 
 /** Seconds: the button; he stands before them; he turns away; or he has them. */
 export const D = { button: 1.42, stands: 4.55, leaves: 6.1, found: 4.6, grip: 5.05, end: 9, over: 6.6 } as const;
-/** The lamp's button: on the wall to their left, .745 from the middle of the flight (shared/stairwell.ts has it). */
-export const BUTTON = V(.73, 1.16, .5);
+/** The lamp's button: on the wall to their left, .698 from the middle of the flight (shared/stairwell.ts has it). */
+export const BUTTON = V(.69, 1.16, .5);
 /** A shoe on flat ground beside where the hips are, whichever way the body looks. */
 const beside = (F: any, t: number, foot: Side, x: number, z: number, yaw: number, more: Partial<Step> & { ahead?: number; wide?: number } = {}): Step => { const { ahead = 0, wide = .09, ...rest } = more, side = foot === 'Left' ? wide : -wide, fx = x + side * Math.cos(yaw) + ahead * Math.sin(yaw), fz = z - side * Math.sin(yaw) + ahead * Math.cos(yaw);
   return { t, foot, z: fz, y: 0, w: 0, low: true, x: fx - (foot === 'Left' ? .072 : -.072), mid: x, yaw, back: fz - z, ...rest }; };
@@ -31,7 +31,7 @@ const steps = (): Step[] => [{ t: -.05, foot: 'Right', z: -4.7, y: -1.7, w: 0 },
 const X0 = -.3, Z0 = .2, FACES = .55;
 /** The filmed stoop is his legs' only: from the waist up he is upright, a little forward, or his head would be in their chest. */
 const upright = (g: number, p: any, yaw: number, lean = .16) => { const w = sm((g - 1.5) / .7); return w <= 0 ? p : bow(S, mix(p, spun(take(S, 'IdleWatch', g * .8, true), Y, yaw), w, /Spine|Chest|Neck|Head|Shoulder|Arm|Hand/), lean * w); };
-const passes = gait(S, { walk: { clip: 'Possessed', from: 1.3, over: .6 }, steps: stays([...steps(), beside(S, 4.12, 'Left', -.24, .04, .25, { ahead: .1, w: .3, wide: .05 }), beside(S, D.stands, 'Right', X0, Z0, FACES, { ahead: .04, hip: .92 }),
+const passes = gait(S, { walk: { clip: 'Possessed', from: 1.35, over: .9 }, steps: stays([...steps(), beside(S, 4.12, 'Left', -.24, .04, .25, { ahead: .1, w: .3, wide: .05 }), beside(S, D.stands, 'Right', X0, Z0, FACES, { ahead: .04, hip: .92 }),
   beside(S, D.leaves, 'Left', -.46, .34, -.45, { ahead: .1, hip: .92 }), beside(S, 6.6, 'Right', -.76, .44, -1.35, { ahead: .14, hip: .91 }), beside(S, 7.1, 'Left', -1.05, .4, -2.2, { ahead: .14, hip: .91 }), beside(S, 7.6, 'Right', -1.24, .1, -2.95, { ahead: .12, hip: .91 }),
   ...([[8.12, 'Left', 1], [8.64, 'Right', 2], [9.16, 'Left', 3], [9.7, 'Right', 4]] as const).map(([t, foot, k]): Step => ({ t, foot, z: .13 - .28 * k, y: .17 * k, w: 1, x: -1.27 + (foot === 'Left' ? -.15 : .15), mid: -1.27, yaw: -Math.PI, back: -.12 }))], .46),
   body: (g, p) => { const still = sm((g - 4.5) / .4) * (1 - sm((g - 5.75) / .4)); const q = still > 0 ? { q: mix(p, spun(take(S, 'PossessedIdle', g - 4.4, true), Y, passes.turn(g)), still).q, h: p.h } : p; return nod(S, upright(g, q, passes.turn(g)), listens(g), .12 * still); },
@@ -45,7 +45,7 @@ function feels(g: number, w: number, on?: any, more = 0) { if (w <= 0) return; c
 
 /** Heard: the same hand goes on to the shirt at their shoulder and pulls. */
 export const SHOULDER = V(-.02, .02, .07);
-const finds = gait(S, { walk: { clip: 'Possessed', from: 1.3, over: .6 }, steps: stays([...steps(), beside(S, 4.12, 'Left', -.24, .04, .25, { ahead: .1, w: .3, wide: .05 }), beside(S, D.stands, 'Right', X0, Z0, FACES, { ahead: .04, hip: .92, off: 4.66 }), beside(S, 4.96, 'Right', -.1, .38, .8, { ahead: .16, hip: .9, off: 99 }), beside(S, 5.5, 'Left', -.16, .33, .8, { ahead: -.16, hip: .9, off: 99 })], .3),
+const finds = gait(S, { walk: { clip: 'Possessed', from: 1.35, over: .9 }, steps: stays([...steps(), beside(S, 4.12, 'Left', -.24, .04, .25, { ahead: .1, w: .3, wide: .05 }), beside(S, D.stands, 'Right', X0, Z0, FACES, { ahead: .04, hip: .92, off: 4.66 }), beside(S, 4.96, 'Right', -.1, .38, .8, { ahead: .16, hip: .9, off: 99 }), beside(S, 5.5, 'Left', -.16, .33, .8, { ahead: -.16, hip: .9, off: 99 })], .3),
   body: (g, p) => { const still = sm((g - 4.5) / .4), q = still > 0 ? { q: mix(p, spun(take(S, 'PossessedIdle', g - 4.4, true), Y, finds.turn(g)), still).q, h: p.h } : p; return nod(S, bow(S, upright(g, q, finds.turn(g)), .1 * sm((g - 4.65) / .35) - .16 * sm((g - D.grip - .05) / .2)), .5 * sm((g - 4.45) / .3), .1); },
   hands: (g) => { const w = sm((g - 1.45) / .5); if (w <= 0) return; held.pose(g); feels(g, w, A.bones.RightUpperArm.localToWorld(SHOULDER.clone()), sm((g - D.found + .12) / (D.grip - D.found + .12))); } });
 /** Held at the shoulder: pulled off the wall, half a step. */

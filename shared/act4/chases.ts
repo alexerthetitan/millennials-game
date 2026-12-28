@@ -18,8 +18,8 @@ export const STAIRS_CHASE: ChaseScript = { first: 'run', caught: 'taken', caught
   trip: { do: 'press', ticks: 1, word: 'up', marks: [[22], [24], [20]], next: 'over', missed: 'down', slow: true },
   over: { do: 'watch', ticks: 36, next: 'away' },
   down: { do: 'press', ticks: 1, word: 'up', marks: [[24], [22], [27]], next: 'flee', slow: true },
-  flee: { do: 'watch', ticks: 34, next: 'away' },
+  flee: { do: 'watch', ticks: 24, next: 'away' },
   taken: { do: 'watch', ticks: 38, next: 'away' },
 } };
-/** Ticks after he has them until the picture is black. */
-export const BLACK: Readonly<Record<string, number>> = { taken: 12, found: 18 };
+/** Ticks into a part until the picture is black: he has them, or he is gone and they are still there in the dark. */
+export const BLACK: Readonly<Record<string, number>> = { taken: 12, found: 18, past: 30 };

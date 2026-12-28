@@ -20,6 +20,7 @@ export const STAIRS_SOUNDS: Record<string, readonly Heard[]> = {
   // The toe against the edge; the left palm; and on they go.
   StairsOver: [...LAST, [.2, 'dropThud', .35], [.62, 'palmDown', .6], ...theirs(.76, 1.08, 1.35, 1.6, 1.85, 2.1), ...his(.93, 1.19, 1.46, 1.76, 2.06)],
   // Both palms, the knees; he comes up beside them; his fist in the shirt, and the jerk.
+  StairsFlee: [...LAST, [.2, 'dropThud', .35], [.62, 'palmDown', .6], [.79, 'palmDown', .6], [.8, 'bodyFall', .45], ...theirs(1.7, 2, 2.27, 2.53, 2.78, 3.03), ...his(.98, 1.32, 1.68, 2.24, 2.6, 2.9)],
   StairsDown: [...LAST, [.2, 'dropThud', .35], [.62, 'palmDown', .6], [.79, 'palmDown', .6], [.8, 'bodyFall', .45], ...his(.98, 1.32, 1.68), [1.8, 'clothesDrop', .8], [1.86, 'shoveHit', .5]],
 };
 

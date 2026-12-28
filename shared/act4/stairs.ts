@@ -53,7 +53,7 @@ export function createStairsBodies(clip: (who: Catcher, name: string) => SlapCli
     const t = within(piece.clip, on_.from + sec), share = was ? smooth(sec / OVER) : 1, place = SHOTS[shot], you = at(it.who) ?? state.players.find((p) => p.character === it.who);
     const pose = (who: Catcher, body: Intent): SlapPose | undefined => {
       const mine = clip(who, piece.clip), before = was && share < 1 ? clip(who, was.clip) : undefined;
-      return mine && { clip: before ? between(before, within(was!.clip, was!.from + (tick - was!.at) / HZ), mine, t, share) : mine, t, weight: 1, x: place.x - body.x, z: place.z - body.z, turn: wrap(place.yaw - body.yaw), whole: true, floor: (x) => treadAt(shot, x), ...who === 'sebi' && piece.clip === 'StairsFound' && on_.from + sec > GRIP ? { holds: { Right: 'Fist' as const } } : who === 'sebi' && piece.clip === 'StairsDown' && on_.from + sec > LEANS ? { holds: { Left: 'Open', ...on_.from + sec > GRAB ? { Right: 'Fist' as const } : {} } } : {} };
+      return mine && { clip: before ? between(before, within(was!.clip, was!.from + (tick - was!.at) / HZ), mine, t, share) : mine, t, weight: 1, x: place.x - body.x, z: place.z - body.z, turn: wrap(place.yaw - body.yaw), whole: true, floor: (x) => treadAt(shot, x), ...who === 'sebi' && piece.clip === 'StairsFound' && on_.from + sec > GRIP ? { holds: { Right: 'Fist' as const } } : who === 'sebi' && (piece.clip === 'StairsDown' || piece.clip === 'StairsFlee' && on_.from + sec < 2.1) && on_.from + sec > LEANS ? { holds: { Left: 'Open', ...on_.from + sec > GRAB ? { Right: 'Fist' as const } : {} } } : {} };
     };
     const his = pose('sebi', sebi), theirs = you && pose(it.who, you);
     return his && theirs ? { victim: it.who, sebi: his, caught: theirs } : undefined;

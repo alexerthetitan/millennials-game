@@ -59,3 +59,11 @@ test('LIGHT: held on, he goes past; not held, he has them; the lamp goes out as 
     assert.deepEqual(lamp.filter((v, i) => v !== lamp[i - 1]), [1, BUTTON.dark], 'out once, and it stays out');
   }
 });
+
+test('missed once, then up: off both palms, and they run; he never has them', () => {
+  const { heard, parts } = play(false, true);
+  assert.deepEqual(parts, ['run', 'choose', 'flight', 'trip', 'down', 'flee']);
+  assert.equal(count(heard, 'palmDown'), 2);
+  assert.equal(count(heard, 'clothesDrop'), 0);
+  assert.ok(count(heard, 'flee runStair') >= 3, heard.join());
+});
