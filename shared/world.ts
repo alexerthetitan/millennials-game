@@ -61,7 +61,7 @@ import { createFeelings } from './players/moods.ts';
 import { createSlapping } from './players/slapping.ts';
 import { atDoor, DOOR_ID, doorYaw } from './door.ts';
 import type { Holding } from './players/door/holding.ts';
-import { PC_SEAT, seatById, TOPPLES } from './level/seats.ts';
+import { crushed, PC_SEAT, seatById, TOPPLES } from './level/seats.ts';
 import { createSeatBack } from './seat-back.ts';
 import { createSeating } from './players/seating.ts';
 import { createTurning } from './players/turning.ts';
@@ -439,16 +439,16 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const stoolsOf = (root: THREE.Object3D) => { const found: THREE.Object3D[] = []; root.traverse((it) => { if (String(it.userData.furniture).startsWith('kitchenStoolWest')) found.push(it); }); return found; };
   /** A phone cuts to the film with the newest snapshot, a moment before the pictures get there: it says so itself. */
   let cleared = false;
-  const clearStools = (on: boolean) => {
+  const clearStools = (on: boolean, under: readonly string[] = []) => {
     if (!model) return;
-    for (const chair of stools ??= stoolsOf(model.root)) chair.visible = !on;
+    for (const chair of stools ??= stoolsOf(model.root)) chair.visible = !on && !under.some((id) => String(chair.userData.furniture).startsWith(id));
     // The kitchen's door stands open with its dark side to the camera: a black strip down the picture's edge.
     swings.clear('kitchen', on);
   };
   function pullChairs(state: Snapshot) {
     // M-115a: the one behind whoever pulls would stand before their legs in the film camera's picture.
     const shot = shotOf(state, state.tick, security);
-    clearStools(!!shot?.key.startsWith('hammer') || shot?.key.startsWith('fridge') || cleared);
+    clearStools(!!shot?.key.startsWith('hammer') || shot?.key.startsWith('fridge') || cleared, crushed(state.closed));
     const now = performance.now(), step = Math.min(.1, (now - pulledAt) / 1000) / .35;
     pulledAt = now;
     for (const [id, chair] of model!.chairs) {

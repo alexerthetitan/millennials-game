@@ -49,6 +49,12 @@ import { allTargets, FRIDGE } from '../shared/level/items.ts';
 import { blocked, distanceTo, freeNear, RADIUS } from '../shared/level/motion.ts';
 import { PLACES, TIPS_FROM } from '../shared/act5/fridge/stage.ts';
 import { chaseOf } from '../shared/moment.ts';
+import { readFileSync } from 'node:fs';
+import { useLayout } from '../shared/level/layout.ts';
+import { crushed, takenSeats } from '../shared/level/seats.ts';
+
+// The flat as it is played: with its furniture arranged.
+useLayout(JSON.parse(readFileSync(new URL('../public/levels/apartment-layout.json', import.meta.url), 'utf8')));
 
 type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; carrying?: string; ghost?: boolean };
 type Inside = { sessions: Map<string, Session>; round: { temperature: number }; sebi: Sebi; closed: string[]; fallen: string[]; finale?: Finale; items: Items; moments: { last: number };
@@ -137,4 +143,20 @@ test('where it lies it is in nobody\'s way: the whole kitchen can still be reach
   const view = { open: [], things: [], pages: [] } as never, at = { x: 8.85, z: 5.8 };
   const has = (closed: string[]) => allTargets(at, 0, { items: view, closed } as never).some((it) => it.id === FRIDGE);
   assert.ok(has([])); assert.ok(!has([FRIDGE_DOWN]));
+});
+
+test('a phone that drops in the middle and is back has the thermostat; one that stays away leaves it in the hall', () => {
+  for (const back of [true, false]) {
+    const t = kitchen(); t.ready(); t.tick(4);
+    const alex = t.session('alex'), { socket } = alex;
+    t.room.disconnect('p0'); assert.equal(t.inside.red.thermostat, 'floor');
+    if (back) alex.socket = socket;
+    for (let n = 0; t.chase() && n < 60 * HZ; n++) { const it = t.chase()!; for (const mark of it.marks ?? []) if (mark.hit === undefined && mark.at === t.room.snapshot().tick) t.room.chaseAct('p0', { part: it.part, at: mark.at }); t.tick(); }
+    if (back) { assert.equal(alex.carrying, 'thermostat'); assert.equal(t.inside.red.thermostat, 'carried'); }
+    else assert.equal(t.inside.red.thermostat !== 'floor' || roomAt(t.inside.red.at!) === 'hall', true);
+  }
+});
+test('not behind a chained door, and with the flat as it is furnished the stool it falls on is no seat any more', () => {
+  const t = kitchen(); t.ready(); (t.inside.items as { chain?: object }).chain = { door: 'kitchen', until: 1e9 }; t.inside.closed.push('kitchen'); t.tick(); assert.equal(t.chase(), undefined);
+  assert.deepEqual(crushed([]), []); assert.ok(crushed([FRIDGE_DOWN]).some((id) => id.startsWith('kitchenStoolWest'))); assert.ok(takenSeats([], [FRIDGE_DOWN]).length);
 });

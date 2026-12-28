@@ -48,7 +48,7 @@ import { actTicks, type ActKind } from '../shared/players/acts.ts';
 import { barred, busy, CLIP_TICKS, HIT_TICKS, maySlap, slapSide } from '../shared/level/slap.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
-import { canSit, maySit, PC_SEAT, PCS, SEAT, seatById, standUp, takenSeats, TOPPLES, type Seat } from '../shared/level/seats.ts';
+import { canSit, crushed, maySit, PC_SEAT, PCS, SEAT, seatById, standUp, takenSeats, TOPPLES, type Seat } from '../shared/level/seats.ts';
 import { AERIAL_ID, allTargets, atAerial, canChain, containerById, containers, FRIDGE, FRIDGE_DOOR, fusePoint, placeOf, scatter, type ItemKind } from '../shared/level/items.ts';
 import { FIRST_KNOCK, PARTING, CHARACTERS, CHATTER, CHECK, paceFor, BARE, type Level, type Levels, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, KEY, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, RUN, SANTAS, SEARCH, SLAP, SNATCH, LAMP, LAST, STAIRS, STARS, WALK_SPEED, type Character, WALK } from '../shared/constants.ts';
 import { CHAIR_DOWN, CURTAIN_TORN, FALLEN, frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRIDGE_DOWN, FRIDGE_LIES, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
@@ -1826,7 +1826,7 @@ export class Room {
   /** In the ending, from 21 °C on: whoever stands in the kitchen with the thermostat, a minute after the last scare at the least. */
   private fridgeBegins(f: Finale, holder: Session | undefined) {
     if (f.tipped || !holder?.socket || holder.hidden || this.red.thermostat !== 'carried' || this.round.temperature < TIPS_FROM || this.fallen.includes(FRIDGE_DOWN) || !this.sebi?.afoot
-      || this.sebi.frozen() || !this.moments.free(this.round.elapsed) || !this.mayChase(holder) || roomAt(holder.pose) !== 'kitchen') return false;
+      || this.sebi.frozen() || !this.moments.free(this.round.elapsed) || !this.mayChase(holder) || roomAt(holder.pose) !== 'kitchen' || this.locked.includes(FRIDGE_DOOR)) return false;
     return f.tipped = this.toFridge(holder);
   }
   /** They stand at the open fridge, the kitchen's door is shut. False: something else has the screens. */
@@ -1852,6 +1852,11 @@ export class Room {
     else {
       this.closed = this.closed.filter((id) => id !== FRIDGE_DOOR);
       if (player) player.pose = { ...player.pose, ...freeNear(FRIDGE_PLACES.runs, this.closed), yaw: Math.PI };
+      // Their phone was gone for a moment and it fell from their hand: in the picture they have run off with it.
+      const { red } = this;
+      if (red.thermostat === 'floor' && red.at && Math.hypot(red.at.x - FRIDGE_PLACES.you.x, red.at.z - FRIDGE_PLACES.you.z) < .6) {
+        if (player?.socket && !player.carrying) { player.carrying = 'thermostat'; red.thermostat = 'carried'; red.at = undefined; } else red.at = freeNear(FRIDGE_PLACES.runs, this.closed);
+      }
       this.falls(FRIDGE_DOWN);
       this.fridgeLies();
     }
@@ -1867,6 +1872,8 @@ export class Room {
     for (const thing of this.items.things) if (!thing.in && !thing.place && under(thing)) Object.assign(thing, freeNear(thing, this.closed));
     for (const pile of this.clothes) if (under(pile)) Object.assign(pile, freeNear(pile, this.closed));
     if (this.red.thermostat === 'floor' && this.red.at && under(this.red.at)) this.red.at = freeNear(this.red.at, this.closed);
+    const gone = crushed(this.closed);
+    for (const s of this.sessions.values()) if (s.seat && gone.includes(s.seat.id)) this.rise(s);
     for (const s of this.sessions.values()) if (s.character && !s.hidden && under(s.pose)) Object.assign(s.pose, freeNear(s.pose, this.closed));
     const he = this.sebi?.snapshot();
     if (he && under(he)) this.sebi!.place(freeNear({ x: he.x, z: he.z }, this.closed));

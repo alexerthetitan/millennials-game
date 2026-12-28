@@ -341,7 +341,8 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
     const place = red?.thermostat;
     const carrier = place === 'carried' ? state.players.find((p) => p.carrying === 'thermostat') : undefined;
     const hand = place === 'sebi' || moving ? state.sebi : carrier;
-    thermostat.visible = place === 'ice' || place === 'floor' || place === 'table' || place === 'air' && !!state.finale?.air || elsewhere || !!hand && (place === 'sebi' || moving || carrier?.character !== eye && !(state.moment?.kind === 'chase' && state.moment.id === 'fridge'));
+// M-169: nobody has a hand for it while both of them push.
+        thermostat.visible = !(state.moment?.kind === 'chase' && state.moment.id === 'fridge') && (place === 'ice' || place === 'floor' || place === 'table' || place === 'air' && !!state.finale?.air || elsewhere || !!hand && (place === 'sebi' || moving || carrier?.character !== eye));
     // M-115a: each blow leaves a crack and makes the light fail for a moment; the one that ends the round puts it out.
     const hits = state.finale?.blows ?? 0, broken = place === 'table' && !!red?.broken;
     if (hits !== struck.hits) { if (hits > struck.hits) struck.at = time; struck.hits = hits; }
