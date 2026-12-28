@@ -1933,6 +1933,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Softer turning of Alex's head after his close-up at the washing machine: taken out again, on branch card/m-177-head until it has been seen on film.
 
 ## M-159, after Xer saw film 43 (2026-12-28)
+
+- The rendered films show all four, nobody hurt: one film cannot know who died. The TV's live scene does. The phones thus show no bandages.
+- Xer (28 Dec): fewer checks, finish the game. So no extra round for the black eye or the plaster hand, and no separate speed pass: measured in the one live run.
 - **Sebi's cries as he burns** are three recordings of a man from the Soundspack (`human-shout-scream-male-pain-05`, `-04`, `-06`), 7 % lower and without the edge above 2.6 kHz. Made by tools/sound/party.sh. Private play only, like the pack's others.
 - **The song is one piece now**, from second 6 to 39.7 of the ending: through the walls first, open when we get to the kitchen, a good third as loud from the moment Sebi stands there, and full again when they pull him in. So that the strongest part still comes there and the beat never stumbles, seven seconds of it run 3.5 % faster and 12 beats are left out at 28.
 - **Blood:** `SOAKED_SKIN` (shared/level/look.ts) switches it off on his skin and eyes alone. From his own face on only the clothes have it, to the end of the film.
