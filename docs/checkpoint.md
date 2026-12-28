@@ -1,4 +1,4 @@
-# Run (2026-12-28): M-130b · the slipper, new motion · DONE as a sketch, film with Xer · NEXT: his answer; then join (not pushed, not joined). Fewer checks at his wish: no checker
+# Run (2026-12-28): M-130b · the slipper, new motion · DONE as a sketch, APPROVED by Xer (28 Dec) · NEXT: join with card/m-130 (not pushed, not joined). Fewer checks at his wish: no checker
 Branch card/m-130b (logs/.wt/m-130b) from card/m-130 fec82996. Choices: docs/DECISIONS.md, M-130b. Clips: tools/moves/slipper.mjs into shared/act1/moves. Quick look without a browser: logs/m130/prev.ts.
 
 # Run (2026-12-28, 10:15): M-130 · bill, slipper and bathroom PASSED the checker (Alex, TV), all three with Xer · NEXT, in a fresh session: read the vault's Codex/Notes/M-130 - Handover, act 1 chases 2026-12-28.md; join local main, then the finals
