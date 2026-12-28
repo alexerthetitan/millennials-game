@@ -12,6 +12,7 @@ import { targetsInView } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { heightOn } from '../shared/level/stairs.ts';
 import { carolOn, isBelow, loudness, STREET, veil } from '../shared/santas/story.ts';
+import { through } from './burst.ts';
 
 const EAST = -Math.PI / 2;
 interface Seat { character: Character; pose: { x: number; z: number; yaw: number }; carrying?: string; hidden?: string; ghost?: boolean; items?: string[] }
@@ -28,6 +29,7 @@ function start(who: readonly Character[] = CHARACTERS) {
   t.red = { ...t.red, thermostat: 'carried', found: ['a', 'b', 'c'] };
   Object.assign(seat(who[0]), { carrying: 'thermostat', pose: { ...redPoints.entry, yaw: 0 } });
   t.leave(seat(who[0]), false);
+  through(room);
   const run = (n: number) => { for (let i = 0; i < n; i++) room.tick(); };
   run(SNATCH.stillTicks + 1);
   let seq = 0;

@@ -1,5 +1,5 @@
-# M-160 · Red door sketch, fourth pass for Xer
-Branch card/m-160, on top of f302329d. Fourth pass: Sebi's hands go straight to the case, Alex's stay up and draw back, the case is held against the chest, and Sebi knocks Alex over with the shoulder on his way out (CMU 22_12 with 23_12, then Stumble and SlipFallGetUp). Pictures 0 to 211 as before. 334 pictures. Choices: docs/DECISIONS.md; what to look at: MAIN/logs/m160/FOR-CHECKER.md. Sketch only, not in main.
+# M-160 · The red door breaks, in the game
+Branch card/m-160. Scene, door, sounds, quiet, still body and tests are written (docs/cards/M-160-red-door.md). Left: one still per player, join newest main, check, commit.
 
 # Run (2026-12-26): M-145 the bookcase's chase (number 6) · DONE, in local main without BED's struggle (28 Dec); Xer's yes to film 45
 Branch card/m-145 (logs/.wt/m-145), local main 97aaf94f joined (28 Dec). Not pushed. Choices: docs/DECISIONS.md, M-145.

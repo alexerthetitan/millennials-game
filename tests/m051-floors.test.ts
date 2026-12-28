@@ -17,6 +17,7 @@ import { onCamera } from '../shared/level/cameras.ts';
 import { ANOMALIES, DIGIT_ROOMS, HOME, PADLOCK, SEARCHED, TOP } from '../shared/level/stairs.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { FRONT_OPEN, landmarks, onStairs, roomAt, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { through } from './burst.ts';
 
 type Session = { socket: string | null; character: string | null; pose: Point & { yaw: number }; ghost?: boolean; hidden?: string; carrying?: string; items?: string[] };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; climb?: { floor: number; since: number; puzzle?: Puzzle; hurried: number }; arrive(floor: number): void;
@@ -36,6 +37,7 @@ function setup(floor: number, characters = ['alex', 'rada', 'marica']) {
   session(characters[0]).carrying = 'thermostat';
   session(characters[0]).pose = { ...redPoints.entry, yaw: 0 };
   inside.leave(session(characters[0]), false);
+  through(room);
   for (let f = 1; f <= floor; f++) inside.arrive(f);
   inside.sebi.coming = 1e6;
   const socket = (c: string) => 'p' + characters.indexOf(c);

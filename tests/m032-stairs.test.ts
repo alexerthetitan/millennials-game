@@ -17,6 +17,7 @@ import { climb } from '../scripts/climb.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { approachable, redObjective } from '../shared/highlight.ts';
 import { redPoints } from '../shared/level/red.ts';
+import { through } from './burst.ts';
 
 type Session = { character: string | null; pose: Point & { yaw: number }; ghost?: boolean; hidden?: string; carrying?: string; items?: string[]; quietUntil?: number };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; closed: string[]; items: Items; open: string[]; noises: { kind: string }[];
@@ -40,6 +41,7 @@ function setup(characters = ['alex', 'rada']) {
     session('alex').carrying = 'thermostat';
     session('alex').pose = { ...redPoints.entry, yaw: 0 };
     inside.leave(session('alex'), false);
+    through(room);
   };
   const place = (c: string, at: Point, yaw = 0) => { session(c).pose = { x: at.x, z: at.z, yaw }; };
   const landing = () => characters.forEach((c, i) => place(c, stairPoints.arrive[i]));

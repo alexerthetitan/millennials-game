@@ -1,6 +1,7 @@
 // A moment: every screen of the room shows the same film camera, and everybody taps against Sebi. The hammer in the kitchen is the first
 // (M-115a); the door of the ending (M-115b) takes the same one: docs/cards/M-115-moment.md says how. The rules are in
 // server/moment.ts, the bar and the full-screen page part in shared/momentbar.ts.
+import { burstEye, bursting } from './reddoor/scene.ts';
 import type { PerspectiveCamera } from 'three';
 import type { ChaseView } from './chases.ts';
 import { HZ, REDROOM, type Character } from './constants.ts';
@@ -156,6 +157,7 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
   if (it?.kind === 'chase' && act5(it)) return ankleEye(it, tick);
   if (it?.kind === 'chase' && roachChase(it)) return roachEye(it, tick);
   if (it?.kind === 'chase' && atFridge(it)) return fridgeEye(it, tick);
+  if (bursting(it)) return burstEye(it, tick);
   if (it?.kind === 'chase') return struggle(it, tick, jolt([...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said), it.stand ? onCase(it.stand, state.closed ?? []) : 0);
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return blows();

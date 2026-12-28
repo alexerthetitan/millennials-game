@@ -1,14 +1,10 @@
-// M-160. Dev TV only, after __takenStage(). Seconds on the sketch clock.
+// M-160: the red door's scene, posed picture by picture out of filmed clips for bake.ts. Seconds: shared/reddoor/scene.ts.
 import * as THREE from 'three';
-import { RED } from '../../shared/level/apartment.ts';
-import { unseen, type Stage } from '../snatch/scene.ts';
-import { setUp } from './scene.ts';
+import { PLACES, times } from '../../shared/reddoor/scene.ts';
 import { fingers, hold } from './grip.ts';
 import type { Body } from '../../host/opening/body.ts';
 import pull from './moves/pull.json' with { type: 'json' };
 
-// `hall`, `close`, `fall`, `run` and `floor` are cuts. From `grab` to `rip`, .625 s, is the tug.
-export const times = { hall: 3, shut: 4.875, hit: 8, split: 8.583333, close: 8.875, grab: 9.125, rip: 9.75, fall: 10, run: 11.625, floor: 13.125, end: 13 + 11 / 12 };
 /** Sebi comes out with the case, and his shoulder is at Alex. */
 const OUT = 10, KNOCK = 10.56;
 /** Alex's hips: where he stands when he is hit, and where they come down. */
@@ -20,11 +16,12 @@ const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 type Point = [number, number, number];
 const up = v(0, 1, 0);
 
-/** The filmed pairs of moves/pull.mjs: `Drag` and `Bump` for Sebi, `Dragged` and `Bumped` for Alex. Seconds of the film. */
-function filmed(name: keyof typeof pull) {
+/** The filmed pairs of moves/pull.mjs: `Drag` and `Bump` for Sebi, `Dragged` and `Bumped` for whoever carries it. Made with Alex: `tall` is
+ *  how much higher the hips of this one are. */
+function filmed(name: keyof typeof pull, tall = 1) {
   const { times: at, tracks } = pull[name];
   return new THREE.AnimationClip(name, -1, Object.entries(tracks).map(([key, values]) =>
-    key.endsWith('position') ? new THREE.VectorKeyframeTrack(key, at, values) : new THREE.QuaternionKeyframeTrack(key, at, values)));
+    key.endsWith('position') ? new THREE.VectorKeyframeTrack(key, at, values.map((value) => value * tall)) : new THREE.QuaternionKeyframeTrack(key, at, values)));
 }
 const during = (name: keyof typeof pull, second: number) => clamp(second - pull[name].from, 0, pull[name].times.at(-1)! - .001);
 
@@ -171,8 +168,7 @@ function striker(b: Body, t: number) {
   b.face({ horror_stare: 1, brows_possessed: 1, snarl: .8, eyes_wide: .6 });
 }
 
-function transfer(s: Stage, a: Body, t: number) {
-  const { stat, sebi } = s;
+function transfer(stat: THREE.Object3D, sebi: Body, a: Body, t: number) {
   const height = (b: Body) => (b.spot('LeftUpperArm').y + b.spot('RightUpperArm').y) * .5;
   const tug = smoothstep(t, times.grab, times.grab + .35);
   const away = smoothstep(t, times.rip, times.rip + .3);
@@ -209,77 +205,42 @@ function transfer(s: Stage, a: Body, t: number) {
   stat.updateMatrixWorld(true);
 }
 
-function frame(s: Stage, a: Point, b: Point, fov: number, source: Point, power: number, colour: string, gain: number) {
-  const { camera, light } = s;
-  camera.position.set(...a);
-  camera.up.set(0, 1, 0);
-  camera.lookAt(...b);
-  camera.fov = fov;
-  camera.updateProjectionMatrix();
-  camera.updateMatrixWorld();
-  const key = (globalThis as unknown as { __key: { watch(eye: object, height: number, gain: number): void } }).__key;
-  key.watch({ x: a[0], z: a[2], tx: b[0], tz: b[2] }, a[1], gain);
-  Object.assign(light, { distance: 9, decay: 1.1, angle: .8, intensity: power, penumbra: .8, castShadow: true });
-  light.shadow.autoUpdate = true;
-  light.color.set(colour);
-  light.position.set(...source);
-  light.target.position.set(...b);
-  light.updateMatrixWorld();
-  light.target.updateMatrixWorld();
+/** The others: they stand there and are glad, the door bursts, they shrink from him, step back and go down. */
+function friend(b: Body, place: number, t: number, sebi: Body) {
+  const { x, z, yaw, falls, to, turn } = PLACES[place], reacts = 8.05 + .12 * place, u = t - falls;
+  const scared = smoothstep(t, reacts, reacts + .4), gone = smoothstep(u, 0, .25), down = Math.max(0, u - .35), fall = smoothstep(u, .35, .7);
+  b.place('hall', x, z, yaw + turn * smoothstep(u, 0, .5));
+  const reaction = Math.min(1.07 + Math.max(0, t - reacts) * .3, 1.9);
+  b.pose('Idle01', t + place * 1.7, { and: { clip: 'Scared', t: reaction, share: scared } });
+  if (u > 0) {
+    layers(b).put('Stumble', Math.min(u, 1.05), gone, /./);
+    if (fall) layers(b).put('SlipFallGetUp', Math.min(down, 1.78), fall, /./);
+    b.root.updateMatrixWorld(true);
+    // Their hips go where the fall takes them, fastest at once.
+    const hips = b.spot('Hips'), way = smoothstep(u, 0, .12) * (1 - (1 - clamp(u / 1.15, 0, 1)) ** 2), sure = smoothstep(u, 0, .4);
+    b.root.position.x += (lerp(x, to[0], way) - hips.x) * sure;
+    b.root.position.z += (lerp(z, to[1], way) - hips.z) * sure;
+  }
+  b.root.updateMatrixWorld(true);
+  if (fall < 1) b.look(sebi.root.visible ? sebi.spot('Head') : v(5.6, 1.3, 6.17), .7 * (1 - fall));
+  b.root.updateMatrixWorld(true);
 }
 
-export async function prepare(s: Stage) {
-  const { room, breakAt } = await setUp(s);
-  const alex = s.bodies.get('alex')!;
-  layers(s.sebi).clips.set('Shove', layers(alex).clips.get('Shove')!);
-  layers(s.sebi).clips.set('Drag', filmed('Drag'));
-  layers(s.sebi).clips.set('Bump', filmed('Bump'));
-  layers(alex).clips.set('Dragged', filmed('Dragged'));
-  layers(alex).clips.set('Bumped', filmed('Bumped'));
-  const mirror = s.root.getObjectByName('snatch-mirror')!;
-  const bystander = s.scene.getObjectByName('adita');
+const hipsOf = (b: Body) => { b.relax(); b.root.updateMatrixWorld(true); return b.spot('Hips').y; };
+/** `alex`: his clips and the height of his hips, which the filmed pairs were fitted to. */
+export function prepare(carrying: Body, sebi: Body, others: readonly (readonly [number, Body])[], stat: THREE.Object3D, alex: { shove: THREE.AnimationClip; hips: number }) {
+  const tall = hipsOf(carrying) / alex.hips;
+  layers(sebi).clips.set('Shove', alex.shove);
+  layers(sebi).clips.set('Drag', filmed('Drag'));
+  layers(sebi).clips.set('Bump', filmed('Bump'));
+  layers(carrying).clips.set('Dragged', filmed('Dragged', tall));
+  layers(carrying).clips.set('Bumped', filmed('Bumped', tall));
   return (t: number) => {
-    const bed = t < times.hall;
-    s.loan.room(bed ? 'andrei' : 'hall');
-    s.loan.door('kitchen', 1);
-    s.loan.door('front', smoothstep(t, 11.98, 12.35));
-    const kick = t < times.hit ? 0 : .025 * Math.exp(-8 * (t - times.hit));
-    s.loan.door('andrei', 1 - smoothstep(t, 4.26, times.shut) + kick);
-    for (const body of s.bodies.values()) body.root.visible = false;
-    s.stat.visible = !bed && t < times.floor;
-    s.sebi.root.visible = s.stat.visible && t >= times.split;
-    if (bed) {
-      frame(s, [RED.dx + 4.42, 1.43, 3.27], [RED.dx + 2.98, .86, 1.58], 39,
-        [RED.dx + 1.74, 1.64, 2.62], 2.15, '#ff7563', .54);
-    } else {
-      carrier(alex, t);
-      if (s.sebi.root.visible) striker(s.sebi, t);
-      if (s.stat.visible) transfer(s, alex, t);
-      alex.done();
-      if (s.sebi.root.visible) s.sebi.done();
-      if (t < times.close) {
-        frame(s, [7.02, 1.51, 5.43], [5.66, 1.25, 6.43], 42, [7.19, 2.2, 5.86], 3.7, '#ffe9cf', .73);
-      } else if (t < times.fall) {
-        frame(s, [6.44, 1.4, 5.14], [5.56, 1.3, 6.22], 47, [6.05, 2.24, 5.44], 3.1, '#ffe9cf', 1.22);
-      } else if (t < times.run) {
-        // Chest height, on the same side of the two as before: the knock and the whole fall.
-        frame(s, [6.32, 1.22, 4.3], [5.6, .98, 6.7], 50, [6.1, 2.35, 4.7], 4.4, '#ffe9cf', 1.1);
-      } else if (t < times.floor) {
-        frame(s, [7.8, 1.32, 4.86], [8, .83, 7.6], 64, [7.6, 2.3, 4.95], 5, '#ffe9cf', .9);
-      } else {
-        frame(s, [6.56, .86, 7.3], [5.95, .45, 7.9], 50, [6.3, 1.9, 6.9], 2.4, '#ffe9cf', 1);
-      }
-    }
-    if (bystander) bystander.visible = false;
-    room.visible = bed;
-    s.root.visible = !bed;
-    mirror.visible = false;
-    s.loan.thermostat()!.visible = false;
-    breakAt(t - times.split);
-    unseen(s, true);
-    for (const body of [alex, s.sebi]) if (!bed && body.root.visible) {
-      const p = body.spot('Hips');
-      body.puppet.light?.at('hall', p.x, Math.min(10, p.z), true, 0);
-    }
+    sebi.root.visible = t >= times.split;
+    carrier(carrying, t);
+    if (sebi.root.visible) striker(sebi, t);
+    transfer(stat, sebi, carrying, t);
+    for (const [place, body] of others) friend(body, place, t, sebi);
   };
 }
+export { hipsOf };

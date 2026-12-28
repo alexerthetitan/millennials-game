@@ -8,6 +8,7 @@ import { ACTS, HZ, LOCKUP, SEBI, SWEEP } from '../shared/constants.ts';
 import { landmarks, onStairs } from '../shared/level/apartment.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { skipErrand } from './places.ts';
+import { through } from './burst.ts';
 
 type Session = { character: string | null; pose: { x: number; z: number; yaw: number }; ghost?: boolean; items?: string[]; carrying?: string };
 type Inside = { sebi: Sebi; sessions: Map<string, Session>; red: { thermostat: string; found: string[]; at?: { x: number; z: number } };
@@ -64,6 +65,7 @@ for (const [who, seconds] of [[['alex'], SWEEP.firstSoloTicks[1] / HZ], [['alex'
     t.session().carrying = 'thermostat';
     t.session().pose = { ...redPoints.entry, yaw: 0 };
     t.inside.leave(t.session(), false);
+    through(t.room);
     // Up to a floor where standing still is no mistake (floor 1 has its lamp, M-109).
     (t.room as unknown as { arrive(floor: number): void }).arrive(2);
     for (const c of who) t.session(c).pose = { ...landmarks.patrol.gaming, yaw: 0 };

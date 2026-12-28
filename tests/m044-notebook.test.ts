@@ -17,7 +17,7 @@ import { notebookPages } from '../shared/strings.ro.ts';
 import { facing } from './places.ts';
 
 type Session = { socket: string | null; character: string | null; pose: Point & { yaw: number }; items?: ItemKind[]; hidden?: string; page?: unknown };
-type Inside = { sessions: Map<string, Session>; phase: string; round: ThermalRound; items: Items; closed: string[]; climb?: { floor: number }; arrive(floor: number): void; snatch(s: Session): void;
+type Inside = { sessions: Map<string, Session>; phase: string; round: ThermalRound; items: Items; closed: string[]; climb?: { floor: number }; arrive(floor: number): void; snatch(who: string): void;
   sebi: { snapshot(): object; frozen(): string | undefined }; reading(): void };
 
 const two = ['home:0', 'home:1'];
@@ -197,7 +197,7 @@ test('a page beside an item never takes its place: every item is picked from whe
 test('M-123, the climb: one page on each themed floor, none behind its puzzle, none on the last; those at home are still there after it', () => {
   for (let n = 0; n < 25; n++) {
     const t = setup(), left = structuredClone(t.room.snapshot().items!.pages);
-    t.inside.snatch([...t.inside.sessions.values()][0]);
+    t.inside.snatch([...t.inside.sessions.values()][0].character!);
     for (const floor of [1, 2, 3]) {
       t.inside.arrive(floor);
       const { pages } = t.room.snapshot().items!, piece = containerById(pages![0].in)!;

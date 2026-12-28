@@ -13,6 +13,7 @@ import { AERIAL_ID, allTargets, atAerial, containerById, frontPoint } from '../s
 import { blocked, hideSpots } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { GRANNY, SEARCHED } from '../shared/level/stairs.ts';
+import { through } from './burst.ts';
 
 type Session = { socket: string | null; character: string | null; pose: Point & { yaw: number }; carrying?: string; hidden?: string };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; climb?: { puzzle?: Adverts; done?: number }; arrive(floor: number): void; closed: string[];
@@ -33,6 +34,7 @@ function setup(characters = ['alex', 'rada']) {
   session(characters[0]).carrying = 'thermostat';
   session(characters[0]).pose = { ...redPoints.entry, yaw: 0 };
   inside.leave(session(characters[0]), false);
+  through(room);
   inside.arrive(1);
   inside.arrive(2);
   inside.sebi.coming = 1e6;

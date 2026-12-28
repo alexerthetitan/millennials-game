@@ -15,6 +15,7 @@ import { redObjective, useLabel } from '../shared/highlight.ts';
 import { ADITA_SOUNDS } from '../shared/adita/lines.ts';
 import { hitAt, LIFT, LIFT_CLEAR, LIFT_SCENE, liftDoors, liftLight, liftLine, liftShake, liftShot, liftSilence, lookUp, offWay, POOLS, SCARE, standStill, thuds, thudsBetween, type LiftView, UP } from '../shared/adita/story.ts';
 import { adita as text, stairwell } from '../shared/strings.ro.ts';
+import { through } from './burst.ts';
 
 type Session = { character: string | null; socket: string | null; pose: Point & { yaw: number }; ghost?: boolean; carrying?: string; items?: string[] };
 type Inside = { sessions: Map<string, Session>; round: { elapsed: number; extra: number; temperature: number }; closed: string[];
@@ -37,6 +38,7 @@ function landing({ ready = true, characters = ['alex', 'rada'] } = {}) {
   session('alex').carrying = 'thermostat';
   session('alex').pose = { ...redPoints.entry, yaw: 0 };
   inside.leave(session('alex'), false);
+  through(room);
   // How often the door of 23 went from shut to open, and Sebi's moves while it was shut.
   const seen = { opened: 0, follows: 0, moves: 0 };
   const { follow, tick } = inside.sebi;

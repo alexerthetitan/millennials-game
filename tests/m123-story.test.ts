@@ -14,7 +14,7 @@ import { atHome, HOME, TOP } from '../shared/level/stairs.ts';
 
 type Session = { socket: string | null; character: Character | null; pose: { x: number; z: number; yaw: number }; ghost?: boolean; items?: ItemKind[]; carrying?: string };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; items: Items; closed: string[]; red: { thermostat: string; found: string[]; drawn: string[]; broken?: true }; climb?: { floor: number; home?: { items: Items } };
-  sebi: { lockup: { used: boolean } }; notebook: { lies(place: string): boolean }; lose(s: Session): void; snatch(s: Session): void; arrive(floor: number): void; beginEnding(): void; inPieces(): boolean; finaleWorld(): { blow(): void } };
+  sebi: { lockup: { used: boolean } }; notebook: { lies(place: string): boolean }; lose(s: Session): void; snatch(who: string): void; arrive(floor: number): void; beginEnding(): void; inPieces(): boolean; finaleWorld(): { blow(): void } };
 
 function setup(characters: Character[] = ['alex', 'rada', 'klax'], clock = { now: 0 }) {
   const room = new Room('BACK', () => clock.now, { ejects: false });
@@ -27,7 +27,7 @@ function setup(characters: Character[] = ['alex', 'rada', 'klax'], clock = { now
   const up = (floor: number) => {
     session(characters[0]).carrying = 'thermostat';
     inside.red.thermostat = 'carried';
-    inside.snatch(session(characters[0]));
+    inside.snatch(characters[0]);
     run(SNATCH.stillTicks + 1);
     for (let f = 1; f <= floor; f++) inside.arrive(f);
   };

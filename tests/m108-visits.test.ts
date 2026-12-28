@@ -114,14 +114,21 @@ test('on a visit a noise turns him first, then he comes', () => {
   t.until(() => t.him().state === 'Investigate', 2);
 });
 
-test('somebody in the bathroom, hidden or not: he does not come out of the pipes; behind the red door: not through it', () => {
+test('somebody in the bathroom, hidden or not: he does not come out of the pipes', () => {
   for (let seed = 1; seed < 12; seed++) {
     const t = setup(seed);
     if (seed % 2) t.place('rada', landmarks.patrol.bath); else { t.place('rada', { x: 5.6, z: 2.2 }); t.hide('rada', 'bathCurtain'); }
-    t.place('alex', redPoints.stand);
     t.until(() => signed(t), 110);
-    assert.equal(t.him().way, 'front');
+    assert.notEqual(t.him().way, 'pipes');
   }
+});
+
+test('M-160: while somebody is behind the red door he is gone and nothing is heard of him; afterwards he comes again', () => {
+  const t = setup(3);
+  t.place('alex', redPoints.stand);
+  for (let n = 0; n < 200 * HZ; n++) { t.tick(); assert.ok(t.him().away && !signed(t), String(n)); }
+  t.place('alex', { x: 5.6, z: 2.2 });
+  t.until(() => signed(t), 110);
 });
 
 test('the bathroom is watched as the knocking ends: the front door gets its own sign and he comes that way', () => {

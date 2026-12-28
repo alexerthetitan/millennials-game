@@ -181,6 +181,8 @@ export interface World {
   unbar?(room: RoomId): void;
   /** The red door: where the thermostat is, how cracked the ice is, and his two moves in it (he rips the thermostat
    *  off his wall, he sets it in the ice). */
+  /** M-160: somebody is behind the red door for the thermostat: he is gone, and nothing is heard of him. */
+  hush?: boolean;
   /** `occupied`: someone living, or the dropped thermostat, is in the red room. */
   red: { thermostat: ThermostatPlace; occupied?: boolean; rip(): void; place(): void };
   /** M-115a, the ending, from 20 °C on: where the thermostat lies or lands, who has it, and what he does with it. */
@@ -1799,6 +1801,7 @@ export class Sebi {
   /** Out of the flat: he listens, and at the right moment the sign begins; when it ends he is in. */
   private waiting(world: World, haunt: Haunt) {
     const now = world.round.elapsed, { sign, when } = haunt;
+    if (world.hush) { this.vanished(haunt); return; }
     if (sign) { this.signing(world, haunt, sign); return; }
     for (const noise of world.noises) if (noise.loud || (noise.range ?? 0) >= HAUNT.loud) this.stir('noise', noise);
     const water = world.lures.find((l) => l.kind === 'water' && now - l.since >= HAUNT.waterTicks);
@@ -1820,6 +1823,14 @@ export class Sebi {
     this.warned = true;
     this.cycle = 'signs';
     this.cycleLeft = until - now;
+  }
+
+  private vanished(haunt: Haunt) {
+    haunt.sign = haunt.far = undefined;
+    haunt.farAt = Math.max(haunt.farAt, this.lastTick + 10 * HZ);
+    this.warned = false;
+    this.cycle = 'calm';
+    this.cycleLeft = 0;
   }
 
   private signing(world: World, haunt: Haunt, sign: NonNullable<Haunt['sign']>) {
@@ -2598,6 +2609,7 @@ export class Sebi {
       }
       // On his way to a lure, or fixing it, he does not turn for footsteps (they would restart the fix forever).
       if (this.state !== 'Distracted' && this.state !== 'Leave' && this.state !== 'Locked' && !this.visit?.over && (this.cycle === 'calm' || this.cycle === 'hunt') && this.state !== 'Signs') this.listen(world);
+      if (world.hush && this.haunt && this.visit?.over === false && !this.target) this.leaveFloor();
       if (this.haunt && this.visit?.over === false) this.glared(world, this.haunt);
       // M-108: what they set up for him works on a visit too.
       if (this.cycle === 'calm' && !this.sweep || this.haunt && this.visit?.over === false) this.tempt(world);

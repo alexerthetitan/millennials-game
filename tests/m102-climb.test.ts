@@ -9,6 +9,7 @@ import { heightOn, lanes, TOP, type WalkView } from '../shared/level/stairs.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { cues } from '../shared/cues.ts';
 import type { Snapshot } from '../shared/protocol.ts';
+import { through } from './burst.ts';
 
 type Session = { character: string | null; pose: Point & { yaw: number }; ghost?: boolean; hidden?: string; carrying?: string };
 interface Inside { sessions: Map<string, Session>; closed: string[]; round: { temperature: number; elapsed: number; extra: number }; climb?: { floor: number; since: number; done?: number; hello?: number; entered: boolean; odd: string[] };
@@ -28,6 +29,7 @@ function setup(characters = ['alex', 'rada'], floor = 0) {
   session('alex').carrying = 'thermostat';
   session('alex').pose = { ...redPoints.entry, yaw: 0 };
   inside.leave(session('alex'), false);
+  through(room);
   const run = (ticks: number) => { for (let i = 0; i < ticks; i++) room.tick(); };
   run(SNATCH.stillTicks + 1);
   park();

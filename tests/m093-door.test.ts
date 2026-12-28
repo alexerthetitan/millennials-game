@@ -237,7 +237,7 @@ test('the snatch while somebody is locked in: the door stands open, and they wal
   const rada = [...t.inside.sessions.values()].find((s: Any) => s.character === 'rada');
   rada.carrying = 'thermostat';
   assert.ok(t.inside.closed.includes('bath2'));
-  t.inside.snatch(rada);
+  t.inside.snatch('rada');
   // M-095: the film first.
   t.run(SNATCH.stillTicks / HZ + .5);
   assert.equal(t.inside.closed.includes('bath2'), false);

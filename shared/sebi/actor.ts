@@ -176,12 +176,12 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       has = slap ? undefined : inHands(sebi, speed);
       const dazed = state.items?.dazed, zapped = dazed?.by !== 'oil' && !!dazed && state.tick < dazed.until;
       rig.light.at(roomAt(sebi), sebi.x, sebi.z, dark, speed > 9 ? 0 : dt);
-      const player = up || sebi.away ? undefined : followed(state, follows);
+      const player = up || sebi.away || state.moment?.kind === 'chase' && state.moment.id === 'burst' ? undefined : followed(state, follows);
       follows = player?.character;
       if (player) target.set(player.x, FOLLOW.head, player.z);
       leads = state.players.some((p) => p.held === 'ear');
       rig.update(dt, {
-        handsBusy: state.moment?.kind === 'chase' && (act2(state.moment) || act5(state.moment) || atFridge(state.moment)),
+        handsBusy: state.moment?.kind === 'chase' && (act2(state.moment) || act5(state.moment) || atFridge(state.moment) || state.moment.id === 'burst'),
         speed: up ? 0 : speed, turn: up ? 0 : turn,
         mood: horror && (s === 'Hunt' || s === 'Stare' || s === 'Ceiling' || s === 'Watch' || s === 'LockUp' || up) ? 'stare'
           : s === 'Lecture' || s === 'Debate' || s === 'EjectPlayer' ? 'annoyed' : 'calm',

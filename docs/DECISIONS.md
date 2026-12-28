@@ -1,3 +1,10 @@
+## M-160 · The red door in the game (28 Dec)
+- Xer: better sounds, the other players, a truer door, no more videos, straight into the game. The scene is a chase without a button, played live; the old film of the snatch is no longer shown (its files stay).
+- It starts in one place only: the thermostat leaves the red room. While somebody is in there Sebi is gone and silent; this also means nobody is hunted in there or meanwhile.
+- The door is the flat's own leaf, cut in two. It stays broken and blocked for the rest of the round; there is no way back into the red room, as before.
+- Nothing hints at the blow: before it only steps, the door and cloth are heard. The scene waits for no phone.
+- Whoever lies under the sheet stays still (one switch, `WAKES`).
+
 ## M-160 · Fourth sketch, the shoulder knock
 
 - No free capture has one person knock another over with the shoulder. The knock is put together from filmed parts: CMU 22_12 and 23_12 (one stumbles into the other, both filmed together) for the two upper bodies at the contact, Stumble for Alex's steps back and SlipFallGetUp for the fall. The clips stay in tools/reddoor/moves/pull.json.
