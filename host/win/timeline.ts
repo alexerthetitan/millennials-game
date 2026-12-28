@@ -1,6 +1,21 @@
 // M-037: the win cutscene's one clock, in seconds. The 3D scene and the fallback video share it (the video is the
 // reference the scene was built from), so a scene that fails half way hands its time over to the video.
+import { BEFORE, NEW_ENDING } from '../../shared/film.ts';
 import { WAKE } from './wake/data.ts';
+
+/** M-159: the new ending plays on this page. In development `?ending=new` or `old` in the TV's address chooses one. */
+export function freshEnding() {
+  const asked = import.meta.env?.DEV && typeof location !== 'undefined' ? /[?&]ending=(new|old)\b/.exec(location.search)?.[1] : undefined;
+  return asked ? asked === 'new' : NEW_ENDING;
+}
+/** M-159, the new beginning's own clock, from its first picture: he burns in the light from the room, he runs, the four hear the quiet,
+ *  they dance, nearer, the door creaks, once more and they turn, the music is cut and he stands there, he comes in, he lifts his head,
+ *  they pull him in, they dance with him, the morning, he comes in; at `film` the old one goes on where he reads the bill (SHOTS.reading). */
+export const BEATS = { burn: 0, flee: 4.2, quiet: 5.8, party: 10, near: 13, creak: 15.6, again: 17.2, turn: 19.2, cut: 21, enters: 23.6, seen: 25.3, face: 26, pulled: 28.6,
+  cake: 30.1, side: 34.5, morning: 38, comes: 40, film: 42 } as const;
+
+/** M-159: so much later than in the times below comes everything in the rendered films (win.mp4, win-cutscene.mp4) and on the server's clock. */
+export const FILMED = NEW_ENDING ? BEFORE : 0;
 
 /** Shot 1 is the last of the horror; here the lights come on and the song starts. */
 export const LIGHTS_AT = 1.9;
@@ -14,6 +29,8 @@ export const SHOTS = { opening: 0, jumping: 2.8, side: 6.3, reading: 8.6, bill: 
 export const LINES_AT = { D1: 8.6, L24: 16.2 } as const;
 /** When he hits the floor: the song stops there. */
 export const KNEES_AT = 14.72;
+/** M-159: his crying wakes them; the last is awake before the next shot. */
+export const WOKEN_AT = 14.1;
 
 /** M-045, seconds after CREDITS_AT. `cut`: to the camera that stays; then the credits' panel comes, scrolls and goes;
  *  `wake`: everybody has left, the music is over, and Adiță's clip starts (wake/data.ts counts from here). `spared`: with
@@ -42,6 +59,10 @@ export function skipTo(t: number, wakes = false): number | undefined {
   return wakes && t < WAKE_AT - .05 ? WAKE_AT : undefined;
 }
 
+/** The same two for a film or a clock that has the new beginning too (none before NEW_ENDING). */
+export const spareFilmed = (t: number) => spare(t - FILMED) + FILMED;
+export function skipFilmed(t: number) { const to = skipTo(t - FILMED, true); return to === undefined ? undefined : to + FILMED; }
+
 /** Best first: the 3D scene, the video of it, the old drawn film (always there). A win never waits for the first two. */
 export type Ending = 'scene' | 'video' | 'drawn';
 export function pickEnding(ready: { scene: boolean; video: boolean }): Ending {
@@ -52,7 +73,7 @@ export function pickEnding(ready: { scene: boolean; video: boolean }): Ending {
 export function afterFailure(ending: Ending, t: number, video: boolean): Ending | undefined {
   // `video`: it is there to play. One that has just failed is not tried again.
   if (ending === 'scene' && video) return 'video';
-  return t < CREDITS_AT ? 'drawn' : undefined;
+  return t < CREDITS_AT + FILMED ? 'drawn' : undefined;
 }
 
 /** The scene's frame rate over whole windows. It starts counting a second late, after the first frame's work and after

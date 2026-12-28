@@ -5,7 +5,7 @@ import type { Character } from '../shared/constants.ts';
 import { metrics } from '../shared/metrics.ts';
 import type { Connection } from '../shared/connection.ts';
 import { playVideo, type Playing } from './win/video.ts';
-import { afterFailure, CREDITS_AT, LIGHTS_AT, SCARE_AT, spare, type Ending } from './win/timeline.ts';
+import { afterFailure, CREDITS_AT, FILMED, LIGHTS_AT, SCARE_AT, spareFilmed, type Ending } from './win/timeline.ts';
 import type { FilmStep } from '../shared/film.ts';
 import { holdToSkip, seen, type SceneName } from './skip.ts';
 
@@ -75,11 +75,11 @@ export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection
           console.warn('win scene: could not start', error);
           failed(t);
         }
-      // The lobby's switch against flashing lights: the video starts after its torch flicker (the scene has a steady one).
+      // The lobby's switch against flashing lights: the old video starts after its torch flicker (the scene has a steady one).
       } else if (what === 'video') {
         let scared = false;
-        hold(playVideo(panel, state.calm ? Math.max(t, LIGHTS_AT) : t, finish, failed, { onAt, next: gentle ? spare : undefined, onTime(at) {
-          if (!gentle && !scared && at >= CREDITS_AT + SCARE_AT.from) { scared = true; socket.emit('scared'); }
+        hold(playVideo(panel, state.calm && !FILMED ? Math.max(t, LIGHTS_AT) : t, finish, failed, { onAt, next: gentle ? spareFilmed : undefined, onTime(at) {
+          if (!gentle && !scared && at >= FILMED + CREDITS_AT + SCARE_AT.from) { scared = true; socket.emit('scared'); }
         } }));
       }
       else {

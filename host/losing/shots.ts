@@ -9,11 +9,10 @@ import { V } from '../win/puppet.ts';
 import type { LossProps } from './props.ts';
 import { clamp, CLOCK, DOOR, doorAt, MORNING_LINES, seatOf, SHOTS, ss, VISIT, VISIT_LINES, type Said, type Seat, type Visit } from './timeline.ts';
 import grips from './grips.json' with { type: 'json' };
+import type { Lamp } from '../win/lamps.ts';
 
 const RAD = Math.PI / 180, { sin, cos, abs } = Math, mix = THREE.MathUtils.lerp;
 type P3 = readonly [number, number, number];
-/** A small lamp the film had and the flat does not: it only lights people, as numbers in their measured light. */
-export interface Lamp { at: P3; colour: THREE.Color; candela: number }
 export interface Stage {
   people: ReadonlyMap<Character, Body>;
   seats: ReadonlyMap<Character, Seat>;

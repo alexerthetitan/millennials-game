@@ -64,14 +64,27 @@ export class Body {
     for (const [bone, { q, p }] of this.rest) { bone.quaternion.copy(q); bone.position.copy(p); }
   }
   /** Clip `name` at `t`, some of a second one, and a hand on either side. */
-  pose(name: string, t: number, { and, right, left }: { and?: { clip: string; t: number; share: number }; right?: Hand; left?: Hand } = {}) {
+  pose(name: string, t: number, { and, right, left }: { and?: { clip: string; t: number; share: number; /** These bones only. */ only?: RegExp }; right?: Hand; left?: Hand } = {}) {
     this.relax();
     this.put(name, t, 1);
-    if (and) this.put(and.clip, and.t, and.share);
+    if (and && and.share > 0) this.put(and.clip, and.t, and.share, and.only);
     if (this.clips.has(HANDS)) this.put(HANDS, 0, 1, FINGER);
     if (right) this.put(right[0] + '_R', Infinity, right[1], /^Right(Thumb|Index|Middle|Ring|Little)/);
     if (left) this.put(left[0] + '_L', Infinity, left[1], /^Left(Thumb|Index|Middle|Ring|Little)/);
     this.root.updateMatrixWorld(true);
+  }
+  /** M-159: some of another clip over the pose as it is, on these bones only. */
+  lean(name: string, t: number, share: number, only: RegExp) {
+    if (share <= 0) return;
+    this.put(name, t, share, only);
+    this.root.updateMatrixWorld(true);
+  }
+  /** M-159: where a clip has the hips at `t`, against its start: to their left, ahead. */
+  travel(name: string, t: number): [number, number] {
+    const at = (when: number) => { this.relax(); this.put(name, when, 1); return this.bone('Hips').position.clone(); };
+    const from = at(0), to = at(t);
+    this.relax();
+    return [to.x - from.x, to.z - from.z];
   }
   /** `t` Infinity: its last picture. */
   private put(name: string, t: number, share: number, only?: RegExp) {

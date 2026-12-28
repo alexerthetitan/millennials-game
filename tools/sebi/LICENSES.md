@@ -36,3 +36,12 @@ THE SOFTWARE.
 One cycle (4.58 to 6.08 s) of subject 133, trial 02 "Walk Crawl" of the CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), in the
 BVH conversion of github.com/una-dinosauria/cmu-mocap. Free for research and commercial use, no restrictions. "The data used in this
 project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217." Made by `node tools/sebi/crawl.mjs`.
+
+## host/win/moves/*.glb (M-159, the new ending)
+Parts of subjects 13 (trial 14), 14 (17), 15 (04), 18 (05), 19 (05), 20 (01), 21 (01), 76 (05), 80 (43) and 142 (05) of the CMU Graphics Lab Motion Capture
+Database (mocap.cs.cmu.edu), the same conversion and terms as above. Laid on the models by `node tools/moves/ending.mjs`.
+
+## host/win/acted.json (M-159, his face as he lifts his head)
+Only numbers: turns of the head and the eyes and shape weights, measured from about seven seconds of "The Last Man on Earth" (1964),
+archive.org item `lastmanonearth-1964`, marked Public Domain Mark 1.0 there (the uploader's statement; its status outside the USA was not
+checked: look at it again before publishing). No picture, sound or likeness of an actor is in it. Packed by `node tools/sebi/pack-face.mjs`.

@@ -154,6 +154,7 @@ test('missed twice: dead, and the way back is to floor 23 with everything found 
   t.step('alex', 1);
   t.play();
   assert.ok(t.session('alex').ghost);
+  assert.equal((t.room as unknown as { lastDeath: Record<string, string> }).lastDeath.alex, 'rail', 'the leg, at the party');
   for (let i = 0; i < 60 * HZ && t.inside.phase !== 'lost'; i++) t.run(1);
   assert.equal(t.inside.phase, 'lost');
   assert.ok(t.inside.again(0).ok);
