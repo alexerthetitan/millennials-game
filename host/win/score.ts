@@ -22,7 +22,7 @@ const FILES = {
 };
 /** M-159: what only the new beginning needs. */
 const BEFORE_FILES = {
-  party: new URL('./audio/party-song.m4a', import.meta.url).href,
+  party: new URL('./audio/party-song.m4a', import.meta.url).href, burn: new URL('./audio/burn.m4a', import.meta.url).href,
   cry: own('sebiAuHorror'), creak: own('redDoorCreak'), creak2: own('omenCreak'), doorOpen: own('doorOpen'), doorClose: own('doorClose'),
   M11: friend('M11'), A11: friend('A11'), K11: friend('K11'), R07: friend('R07'),
 };
@@ -67,10 +67,12 @@ const EFFECTS: readonly (readonly [Name, number, number])[] = [
 
 /** M-159, the new beginning, by its own clock: what, when, how loud, and whose voice it is. */
 const BEFORE_EFFECTS: readonly (readonly [Name, number, number, Character?])[] = [
-  ['doorOpen', .05, .6], ['cry', .75, 1], ['cry', 2.7, 1], ['cry', 4.5, .8], ['doorClose', 5.7, .7],
+  ['doorOpen', .05, .6], ['burn', .1, .5], ['cry', .75, 1], ['cry', 2.7, 1], ['cry', 4.5, .8], ['doorClose', 5.7, .7],
   ['M11', 7.35, 1, 'marica'], ['A11', 8.3, 1, 'alex'], ['K11', 9.1, 1, 'klax'], ['R07', 10.35, 1, 'rada'],
   ['creak2', BEATS.creak + .1, .9], ['creak', BEATS.turn, .8],
 ];
+/** His soles as he runs out (before.ts: the clip's contacts at its rate). */
+const RUNS: readonly number[] = [4.325, 4.617, 4.926, 5.218, 5.528];
 /** The party's song: the scene's second, the file's, how long, and its level over that time. Its pauses are the creaks'. */
 const PARTY_SONG: readonly { at: number; from: number; seconds: number; level: typeof SONG }[] = [
   { at: 7, from: 0, seconds: 14, level: [[7, 0], [7.05, .6], [20.985, .6], [BEATS.cut, 0]] },
@@ -81,7 +83,7 @@ const PARTY_SONG: readonly { at: number; from: number; seconds: number; level: t
 const SHOES: Record<Leaver, keyof typeof STEPS> = { alex: 'sneakerWood', marica: 'sneakerWood', rada: 'leatherWood', klax: 'bootWood', sebi: 'sebiWood' };
 /** dBFS in the loudest 100 ms, in the film's own mix (the takes are at -20): out of the door, away under the credits, Adiță's. `room`: the
  *  room's echo against the step. */
-const STEP = { door: -36, credits: -40, adita: -35, room: -17 } as const;
+const STEP = { run: -28, door: -36, credits: -40, adita: -35, room: -17 } as const;
 
 /** M-045: what follows the credits: who leaves, and whether the scare comes. */
 export interface Afterwards { spared: boolean }
@@ -161,6 +163,7 @@ function play(second: number, cast: readonly Character[], after?: Afterwards): (
     if (fresh) {
       for (const [name, at, volume, who] of BEFORE_EFFECTS) if (at - BEFORE >= from && (!who || cast.includes(who))) record(name, at - BEFORE, level(volume));
       for (const { at, from: offset, seconds, level: curve } of PARTY_SONG) record('party', at - BEFORE, rides(curve, BEFORE), offset, seconds);
+      for (const at of RUNS) step('sebiWood', at - BEFORE, STEP.run);
     }
     const songs = [...fresh ? [] : [['song', SONG]], ['credits', after ? LEAVING_SONG : CREDITS_SONG]] as [Name, typeof SONG][];
     if (after) {

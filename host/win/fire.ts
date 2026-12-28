@@ -13,6 +13,10 @@ const SOOT = 130, PUFFS = 330, THIN = .098, SPARKS = 70, SIZE = 1024;
 const FROM = ['LeftUpperArm', 'RightUpperArm', 'Head', 'LeftHand', 'RightHand', 'LeftLowerArm', 'RightLowerArm', 'UpperChest', 'LeftUpperArm', 'RightUpperArm', 'LeftLowerLeg', 'RightLowerLeg'] as const;
 const { smoothstep: ss, lerp } = THREE.MathUtils;
 
+/** `draw` at a place and wherever it comes in again over an edge: the picture goes on without a seam when it repeats. */
+function round(x: number, y: number, r: number, draw: (x: number, y: number) => void) {
+  for (const i of [-SIZE, 0, SIZE]) for (const k of [-SIZE, 0, SIZE]) if (x + i > -r && x + i < SIZE + r && y + k > -r && y + k < SIZE + r) draw(x + i, y + k);
+}
 function lines(c: CanvasRenderingContext2D, count: number, wide: number, long: number) {
   c.lineCap = 'round';
   for (let i = 0; i < count; i++) {
@@ -27,25 +31,63 @@ function lines(c: CanvasRenderingContext2D, count: number, wide: number, long: n
 }
 function blots(c: CanvasRenderingContext2D, count: number, least: number, most: number, seed: number, rings: readonly (readonly [number, string])[]) {
   for (let i = 0; i < count; i++) {
-    const x = rnd(i, seed) * SIZE, y = rnd(i, seed + 1) * SIZE, r = lerp(least, most, rnd(i, seed + 2) ** 2), g = c.createRadialGradient(x, y, 0, x, y, r);
-    for (const [at, colour] of rings) g.addColorStop(at, colour);
-    c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r);
+    const x = rnd(i, seed) * SIZE, y = rnd(i, seed + 1) * SIZE, r = lerp(least, most, rnd(i, seed + 2) ** 2);
+    round(x, y, r, (x, y) => {
+      const g = c.createRadialGradient(x, y, 0, x, y, r);
+      for (const [at, colour] of rings) g.addColorStop(at, colour);
+      c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r);
+    });
   }
 }
 /** Burnt through, no two alike: torn edges that still glow, here more, there less. */
 function holes(c: CanvasRenderingContext2D, count: number) {
   c.lineJoin = 'round';
   for (let i = 0; i < count; i++) {
-    const x = rnd(i, 30) * SIZE, y = rnd(i, 31) * SIZE, r = lerp(5, 26, rnd(i, 32) ** 2.2), long = lerp(.55, 1.5, rnd(i, 33)), turn = rnd(i, 34) * 6;
+    const r = lerp(7, 38, rnd(i, 32) ** 2.2), long = lerp(.55, 1.5, rnd(i, 33)), turn = rnd(i, 34) * 6;
     const rim: [number, number][] = Array.from({ length: 26 }, (_, k) => {
       const a = k / 26 * Math.PI * 2, far = r * (.62 + .5 * rnd(i * 26 + k, 35) + .3 * Math.sin(a * 2 + i) + .18 * Math.sin(a * 5 + i * 3)), u = Math.cos(a) * far * long, v = Math.sin(a) * far;
-      return [x + u * Math.cos(turn) - v * Math.sin(turn), y + u * Math.sin(turn) + v * Math.cos(turn)];
+      return [u * Math.cos(turn) - v * Math.sin(turn), u * Math.sin(turn) + v * Math.cos(turn)];
     });
-    const path = (from: number, count: number) => { c.beginPath(); for (let k = 0; k <= count; k++) { const [px, py] = rim[(from + k) % 26]; if (k) c.lineTo(px, py); else c.moveTo(px, py); } };
-    path(0, 26); c.strokeStyle = 'rgba(16,8,5,.7)'; c.lineWidth = 12; c.stroke(); c.fillStyle = 'rgba(7,4,3,.97)'; c.fill();
-    const from = Math.floor(rnd(i, 36) * 26), length = 9 + Math.floor(rnd(i, 37) * 15);
-    for (const [w, colour] of [[6, 'rgba(255,50,0,.4)'], [2.6, '#ff5c10'], [1, '#ffc060']] as const) { path(from, length); c.strokeStyle = colour; c.lineWidth = w; c.stroke(); }
+    round(rnd(i, 30) * SIZE, rnd(i, 31) * SIZE, r * 2.5, (x, y) => {
+      const path = (from: number, count: number) => { c.beginPath(); for (let k = 0; k <= count; k++) { const [px, py] = rim[(from + k) % 26]; if (k) c.lineTo(x + px, y + py); else c.moveTo(x + px, y + py); } };
+      path(0, 26); c.strokeStyle = 'rgba(16,8,5,.7)'; c.lineWidth = 12; c.stroke(); c.fillStyle = 'rgba(7,4,3,.97)'; c.fill();
+      const from = Math.floor(rnd(i, 36) * 26), length = 9 + Math.floor(rnd(i, 37) * 15);
+      for (const [w, colour] of [[6, 'rgba(255,50,0,.4)'], [2.6, '#ff5c10'], [1, '#ffc060']] as const) { path(from, length); c.strokeStyle = colour; c.lineWidth = w; c.stroke(); }
+    });
   }
+}
+/** Metres of cloth its picture covers, and the three ways it is laid on him: from the front and the back, from the sides, from above. */
+const COVERS = .95, LAID = [[0, 1, 2], [2, 1, 0], [0, 2, 1]] as const;
+/** The shape of `mesh` three times, each with the picture laid on by the place on the body as it stands at rest, and seen only where it
+ *  looks that way: nothing ends at a seam of the clothes' own texture. `body` is at rest. */
+function laid(mesh: THREE.SkinnedMesh) {
+  const { geometry } = mesh, { count } = geometry.attributes.position, index = geometry.index!, spots: THREE.Vector3[] = [], same: number[] = [], known = new Map<string, number>(), out: THREE.Vector3[] = [];
+  mesh.skeleton.update();
+  for (let i = 0; i < count; i++) {
+    const p = mesh.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(mesh.matrixWorld), key = p.toArray().map((v) => Math.round(v * 2000)).join();
+    spots.push(p); out.push(new THREE.Vector3());
+    if (!known.has(key)) known.set(key, i);
+    same.push(known.get(key)!);
+  }
+  const u = new THREE.Vector3(), v = new THREE.Vector3();
+  for (let f = 0; f < index.count; f += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => index.getX(f + k));
+    u.subVectors(spots[b], spots[a]).cross(v.subVectors(spots[c], spots[a]));
+    for (const i of [a, b, c]) out[same[i]].add(u);
+  }
+  for (const it of out) it.normalize();
+  return LAID.map(([across, up, facing], n) => {
+    const uv = new Float32Array(count * 2), seen = new Float32Array(count * 4).fill(1);
+    for (let i = 0; i < count; i++) {
+      const p = spots[i], way = out[same[i]].getComponent(facing);
+      uv.set([p.getComponent(across) / COVERS + n * .37 + (way < 0 ? .5 : 0), p.getComponent(up) / COVERS + n * .23], i * 2);
+      seen[i * 4 + 3] = ss(Math.abs(way), .35, .62);
+    }
+    const it = new THREE.BufferGeometry();
+    Object.assign(it.attributes, geometry.attributes); it.morphAttributes = geometry.morphAttributes; it.morphTargetsRelative = geometry.morphTargetsRelative;
+    it.setIndex(index); it.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); it.setAttribute('color', new THREE.BufferAttribute(seen, 4));
+    return it;
+  });
 }
 const picture = (draw: (c: CanvasRenderingContext2D) => void) => { const it = drawn(SIZE, SIZE, draw); it.flipY = false; return it; };
 
@@ -99,8 +141,10 @@ export function createFire() {
     lines(c, 420, 1, 13);
   })), cloth = over(picture((c) => {
     blots(c, 60, 30, 120, 20, [[0, 'rgba(14,9,7,.95)'], [.5, 'rgba(18,10,7,.85)'], [1, 'rgba(30,16,10,0)']]);
-holes(c, 95);
+    holes(c, 85);
   }));
+  cloth.vertexColors = true;
+  cloth.map!.wrapS = cloth.map!.wrapT = THREE.RepeatWrapping;
   const worn: THREE.Mesh[] = [];
   /** Where he was, not longer ago than the oldest puff. */
   let past: { t: number; spots: THREE.Vector3[] }[] = [];
@@ -115,19 +159,25 @@ holes(c, 95);
     root,
     /** The second picture over his skin and clothes: the same shapes on the same bones. */
     wear(body: Body) {
+      const { root: him } = body, p = him.position.clone(), q = him.quaternion.clone();
+      body.relax();
+      him.position.set(0, 0, 0); him.quaternion.identity(); him.updateMatrixWorld(true);
       for (const mesh of [...body.puppet.meshes] as THREE.SkinnedMesh[]) {
         const name = (mesh.material as THREE.Material).name, material = /^(SV3_Head|SV3_Face|M13_Hands_Tripo|Hands_B)$/.test(name) ? skin : name === 'M12_Linen_Body' ? cloth : undefined;
         if (!material || !mesh.isSkinnedMesh) continue;
-        const it = new THREE.SkinnedMesh(mesh.geometry, material);
-        it.position.copy(mesh.position); it.quaternion.copy(mesh.quaternion); it.scale.copy(mesh.scale);
-        it.bind(mesh.skeleton, mesh.bindMatrix);
-        it.morphTargetInfluences = mesh.morphTargetInfluences;
-        it.morphTargetDictionary = mesh.morphTargetDictionary;
-        it.frustumCulled = false;
-        it.renderOrder = 2;
-        mesh.parent!.add(it);
-        worn.push(it);
+        for (const geometry of material === cloth ? laid(mesh) : [mesh.geometry]) {
+          const it = new THREE.SkinnedMesh(geometry, material);
+          it.position.copy(mesh.position); it.quaternion.copy(mesh.quaternion); it.scale.copy(mesh.scale);
+          it.bind(mesh.skeleton, mesh.bindMatrix);
+          it.morphTargetInfluences = mesh.morphTargetInfluences;
+          it.morphTargetDictionary = mesh.morphTargetDictionary;
+          it.frustumCulled = false;
+          it.renderOrder = 2;
+          mesh.parent!.add(it);
+          worn.push(it);
+        }
       }
+      him.position.copy(p); him.quaternion.copy(q); him.updateMatrixWorld(true);
     },
     /** Second `t`: he has burnt since `since`. `cut`: a new picture began then, he was somewhere else before; `way`: how fast he goes; `thick`: how much smoke hides. */
     at(t: number, body: Body, camera: THREE.Camera, { since, cut, way, thick }: { since: number; cut: number; way: THREE.Vector3; thick: number }) {
@@ -167,7 +217,7 @@ holes(c, 95);
     },
     out() { root.visible = false; for (const it of worn) it.visible = false; past = []; },
     dispose() {
-      for (const it of worn) it.removeFromParent();
+      for (const it of worn) { it.removeFromParent(); if (it.material === cloth) it.geometry.dispose(); }
       worn.length = 0;
       for (const material of [skin, cloth]) { material.map!.dispose(); material.dispose(); }
       for (const { mesh } of [soot, smoke, embers]) { mesh.geometry.dispose(); mesh.material.map!.dispose(); mesh.material.dispose(); }

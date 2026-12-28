@@ -75,7 +75,9 @@ const finish = (body: Body, mood: Mood, t: number, over: Readonly<Record<string,
  *  track's look to his other side, between the two, is left out behind the blink. */
 const LIFT = .45, SMILE = { at: 1.9, over: .35, track: 4.85 } as const;
 /** Both on this face, tried out one by one: with his brows as they are he looks angry, and with the track's mouth he shows a stripe of teeth. */
-const SORRY = { brows_scared: .45, brows_up: .4 } as const, GLAD_FACE = { smile: 1, smile_big: .3, brows_up: .5, brows_scared: .5, brows_down: 0, frown: 0, viseme_B: 0, viseme_D: 0, viseme_G: 0 } as const;
+const SORRY = { brows_scared: 1.1, brows_up: .1 } as const, GLAD_FACE = { smile: 1, smile_big: .3, brows_up: .5, brows_scared: .5, brows_down: 0, frown: 0, viseme_B: 0, viseme_D: 0, viseme_G: 0 } as const;
+/** Seconds of the picture in which his eyes come up. */
+const ASHAMED = [.75, 1.35] as const;
 function acting(t: number): Acted {
   const u = Math.max(0, t - BEATS.face), k = ease(SMILE.at, SMILE.at + SMILE.over, u), blink = Math.max(0, 1 - Math.abs(u - SMILE.at - SMILE.over / 2) / .13);
   const it = between(acted(Math.min(u + LIFT, SMILE.at + SMILE.over + LIFT)), acted(SMILE.track + Math.max(0, u - SMILE.at)), k);
@@ -85,7 +87,9 @@ function acting(t: number): Acted {
   for (const part of ['viseme_B', 'viseme_D', 'viseme_G']) it.shapes[part] *= .25;
   for (const [shape, least] of Object.entries(SORRY)) it.shapes[shape] = Math.max(it.shapes[shape], least);
   for (const [shape, most] of Object.entries(GLAD_FACE)) it.shapes[shape] = lerp(it.shapes[shape] ?? 0, most, glad);
-  for (const lid of ['blink_L', 'blink_R']) it.shapes[lid] = Math.max(it.shapes[lid], blink);
+  // Ashamed first: his eyes stay on the floor for a second.
+  const down = 1 - ease(...ASHAMED, u);
+  for (const lid of ['blink_L', 'blink_R']) it.shapes[lid] = Math.max(it.shapes[lid], blink, .42 * down, .25 * (1 - glad));
   return it;
 }
 /** Sebi's face, a track of its own: only here is it set. */
@@ -93,7 +97,8 @@ function his(t: number): Record<string, number> {
   if (t < BEATS.quiet) { const cry = .7 + .3 * Math.sin(t * 9); return { horror_stare: 1, brows_possessed: 1, viseme_D: 1.3 * cry, snarl: .5, eyes_wide: .8 }; }
   if (t < BEATS.face) return { blink_L: .75, blink_R: .75 };
   if (t < BEATS.cake) return acting(t).shapes;
-  if (t < BEATS.morning) return { smile_big: .8, smile_calm: .4, brows_up: .5, blink_L: .15, blink_R: .15 };
+  // Glad and at ease: the cheeks up, the lids a little down, the mouth nearly closed.
+  if (t < BEATS.morning) { const k = ease(BEATS.cake + .5, BEATS.cake + 2, t), lids = lerp(.35, .12, k); return { smile: lerp(.8, 1.3, k), smile_big: .2 * k, viseme_X: .3, brows_up: .6 * k, brows_scared: .4, blink_L: lids, blink_R: lids }; }
   return { frown: 1, brows_up: 1, viseme_D: .3, blink_L: .4, blink_R: .4 };
 }
 
@@ -109,7 +114,7 @@ const DANCES: readonly { from: number; steps: readonly Step[] }[] = [
   { from: BEATS.near, steps: [step('ChickenA', 4.4), step('Twist', 3.8, 1.17), step('Circle', 5, 1.17), step('Fists', 1.3)] },
   { from: BEATS.creak, steps: [step('Twist', 1.9, 1.17), step('Steps', .3, .85), step('ChickenB', 1.3), step('Circle', 1.5, 1.17)] },
   { from: BEATS.again, steps: [step('ChickenA', 6.1), step('Twist', 2.2, 1.17), step('ChickenB', 5.8), step('Circle', 3.4, 1.17)] },
-  { from: BEATS.cake, steps: [step('Steps', .6, .85), step('Twist', 1.9, 1.17), step('ChickenB', 1.4), step('Circle', 1.8, 1.17)] },
+  { from: BEATS.cake, steps: [step('ChickenA', 4.4), step('Twist', 1.4, 1.17), step('ChickenB', 1.4), step('Circle', 1.8, 1.17)] },
   { from: BEATS.side, steps: [step('ChickenA', 1.4), step('Fists', 1.3), step('Twist', 2.6, 1.17), step('ChickenB', 1.3)] },
 ];
 const danceAt = (i: number, t: number) => {
@@ -120,8 +125,10 @@ const danceAt = (i: number, t: number) => {
  *  (to x 9.2, z 5.56), the counter from z 6.67 on, the wall at z 4.74. */
 const FLOOR: readonly Spot[] = [[10.35, 5.2, 78], [10.35, 6.25, 102], [9.52, 5.42, 86], [9.18, 6.15, 95]];
 /** And with him in the middle. */
-const ROUND: readonly Spot[] = [[10.32, 5.1, 70], [10.52, 6.25, 112], [8.98, 6.2, 98], [9.42, 5.12, 80]];
-const HIM: Spot = [9.92, 5.78, 90];
+const ROUND: readonly Spot[] = [[10.1, 5.02, 72], [9.85, 6.3, 108], [9.05, 6.05, 96], [9.42, 5.25, 82]];
+/** Nobody stands between him and either camera. */
+const ROUND_SIDE: readonly Spot[] = [[10.25, 5.0, 70], [9.85, 6.3, 104], [9.0, 5.85, 92], [9.5, 5.05, 80]];
+const HIM: Spot = [10.15, 5.7, 90];
 
 /** The room by the party's lamp: how much of the ceiling lamp's own light is left in its colour, the light on the people, the dots. */
 const colour = new THREE.Color(), second = new THREE.Color(), WARM = new THREE.Color('#ffb45a');
@@ -170,6 +177,8 @@ function burning(s: Before, t: number) {
   s.fire.at(t, sebi, s.camera, { since: LIGHT, cut: 1.9, way: V(0, 0, 0), thick: 1 });
 }
 /** He runs down the hall and out, his arms still before his face. */
+/** A real person's run, on the soles: metres a second, and the clip's rate for them (3.3 steps a second). */
+const SPRINT = { speed: 3.43, rate: .72 };
 function fleeing(s: Before, t: number) {
   const { sebi } = s, u = t - BEATS.flee;
   s.room('hall');
@@ -180,18 +189,18 @@ function fleeing(s: Before, t: number) {
   LANTERN.at.value.set(6.4, 1.6, 5.2);
   LANTERN.colour.value.set('#ff8a2e').multiplyScalar(1.6);
   aim(s, '#ffc08a', 18, [7.7, 2.2, 5.0], [7.8, .9, 8.6], 34);
-  const z = 6.1 + u * 4.1;
+  const z = 6.1 + u * SPRINT.speed;
   sebi.place('hall', 7.78, Math.min(z, 12), 1);
   sebi.root.visible = z < 11.6;
-  sebi.pose('Sprint', u * .86, { and: { clip: 'Burn', t: 2.4 + u, share: 1, only: UPPER } });
+  sebi.pose('Sprint', u * SPRINT.rate, { and: { clip: 'Burn', t: 2.4 + u, share: 1, only: UPPER } });
   sebi.face(his(t));
   settle(sebi);
   shine([sebi], [{ at: [7.4, 1.8, 5.6], colour: new THREE.Color('#ff9a4a'), candela: 9 }], .3);
-  drift(s, u / 1.6, [7.98, 1.5, 5.15], [7.95, 1.45, 5.6], [7.78, 1.05, 9.2], [7.78, 1.05, 9.2], 46);
-  s.fire.at(t, sebi, s.camera, { since: LIGHT, cut: BEATS.flee, way: V(0, 0, 4.1), thick: .85 });
+  drift(s, u / 1.6, [7.95, 1.5, 5.15], [7.93, 1.45, 5.6], [7.93, 1.05, 9.2], [7.93, 1.05, 9.2], 42);
+  s.fire.at(t, sebi, s.camera, { since: LIGHT, cut: BEATS.flee, way: V(0, 0, SPRINT.speed), thick: .85 });
 }
 
-const ROOM: readonly Spot[] = [[3.1, 2.95, 62], [4.0, 3.15, 45], [3.4, 4.08, 88], [2.5, 3.25, 68]];
+const ROOM: readonly Spot[] = [[2.75, 3.05, 62], [3.55, 2.95, 45], [2.75, 3.95, 88], [2.05, 3.3, 72]];
 /** 2 · A second of quiet, they look at each other, and it is over. */
 function quiet(s: Before, t: number) {
   s.room('sebi');
@@ -210,7 +219,7 @@ function quiet(s: Before, t: number) {
     if (seen > 0 && other !== body) body.look(other.spot('Head'), seen * (1 - .6 * wild));
     finish(body, t < 7.2 + i * .15 ? 'surprised' : 'happy', t);
   });
-  drift(s, (t - BEATS.quiet) / 4.2, [5.35, 1.5, 4.5], [5.2, 1.5, 4.48], [3.3, 1.2, 3.72], [3.3, 1.2, 3.72], 46);
+  drift(s, (t - BEATS.quiet) / 4.2, [4.72, 1.5, 4.32], [4.6, 1.5, 4.29], [2.9, 1.2, 3.25], [2.9, 1.2, 3.25], 50);
 }
 
 /** The four in the kitchen; from `stop` on (each a little later than the one before) they stand and look at `to`. */
@@ -277,10 +286,10 @@ function comesIn(s: Before, t: number) {
     // The acted face says how far his head still hangs, and where it turns.
     const { head: [down, left, slant], eyes } = acting(t), hangs = THREE.MathUtils.clamp(down / 32, 0, 1), own = ease(0, .5, t - BEATS.face);
     sebi.lean('HeadHung', Math.min(walk, STOP.at), hangs, HEAD);
-    for (const [bone, share] of [['Neck', .4], ['Head', .6]] as const) sebi.turn(bone, Math.min(0, down) * share, left * share * own, slant * share * own);
+    for (const [bone, share] of [['Neck', .4], ['Head', .6]] as const) sebi.turn(bone, (Math.min(0, down) + 8 * (1 - ease(...ASHAMED, t - BEATS.face))) * share, left * share * own, slant * share * own);
     // His eyes go to where they stand: first those on his left, then the one before him. The track's own small moves on top.
-    const smiles = ease(SMILE.at, SMILE.at + SMILE.over, t - BEATS.face), up = 1 - hangs, to = lerp(30, -4, smiles) - left;
-    for (const eye of ['LeftEye', 'RightEye']) sebi.turn(eye, eyes[0] * .5, THREE.MathUtils.clamp(to * up + eyes[1] * .4, -22, 22));
+    const smiles = ease(SMILE.at, SMILE.at + SMILE.over, t - BEATS.face), up = 1 - hangs, to = lerp(12, -4, smiles) - left;
+    for (const eye of ['LeftEye', 'RightEye']) sebi.turn(eye, eyes[0] * .5 + lerp(15, 5, ease(...ASHAMED, t - BEATS.face)) * (1 - smiles), THREE.MathUtils.clamp(to * up + eyes[1] * .4, -22, 22));
   }
   sebi.face(his(t));
   settle(sebi);
@@ -302,6 +311,16 @@ function comesIn(s: Before, t: number) {
   else if (t < BEATS.face) drift(s, (t - BEATS.enters) / 2.4, [11.85, 1.6, 5.75], [11.6, 1.55, 5.75], [9, 1.05, 6.1], [9, 1.1, 6.1], 50);
   else drift(s, (t - BEATS.face) / 2.6, [10.3, 1.4, 6.1], [10.2, 1.42, 6.1], [9, 1.42, 6.2], [9, 1.47, 6.2], 36);
 }
+/** His right hand closed round the other's left forearm from the outside: the palm on it, turned as little as it can be from the film's. */
+function grips(body: Body, other: Body, share: number) {
+  if (share <= 0) return;
+  const elbow = other.spot('LeftLowerArm'), wrist = other.spot('LeftHand'), along = wrist.clone().sub(elbow).normalize(), hand = body.palm('Right');
+  const fingers = V(0, 0, 0).setFromMatrixColumn(hand, 0), palm = V(0, 0, 0).setFromMatrixColumn(hand, 1);
+  fingers.addScaledVector(along, -fingers.dot(along)).normalize();
+  palm.addScaledVector(along, -palm.dot(along)).addScaledVector(fingers, -palm.dot(fingers)).normalize();
+  const at = elbow.lerp(wrist, .6).addScaledVector(fingers, -.085).addScaledVector(palm, -.05);
+  body.arm('Right', at, body.spot('RightLowerArm'), share, fingers, palm);
+}
 /** 4 · The first of them comes to him, takes his arm and pulls him in: the two of the film, as they stood to each other in it. */
 const PAIR = { x: 9.0, z: 6.2, yaw: 130, apart: 1.42 };
 function pulling(s: Before, t: number) {
@@ -318,7 +337,8 @@ function pulling(s: Before, t: number) {
   each(s, (body, i) => {
     if (!i) {
       body.place('kitchen', PAIR.x + Math.sin(way) * PAIR.apart, PAIR.z + Math.cos(way) * PAIR.apart, PAIR.yaw + 180);
-      body.pose('Pull', .15 + u * .93);
+      body.pose('Pull', .15 + u * .93, { right: ['HandGrip', ease(.45, .8, u)] });
+      grips(body, sebi, ease(.4, .8, u));
     } else {
       const [x, z] = others[i], glad = i === 1 ? ease(.5, .9, u) : 0;
       body.place('kitchen', x, z, Math.atan2(9.6 - x, 5.75 - z) / RAD);
@@ -335,17 +355,20 @@ function together(s: Before, t: number) {
   s.room('kitchen');
   s.possess(false);
   sebi.place('kitchen', x, z, yaw);
-  sebi.pose(near ? 'DanceCalus' : 'DanceCalusKick', (t - (near ? BEATS.cake : BEATS.side)) * 1.05);
+  // One take over both pictures: he stands, sees them dance, turns and joins in, small and late. The song's beat.
+  sebi.pose('Joins', (t - BEATS.cake) * .9);
+  const looks = ease(BEATS.cake + .4, BEATS.cake + 1.5, t);
+  sebi.turn('Neck', lerp(8, -2, looks)); sebi.turn('Head', lerp(12, -8, looks));
   sebi.face(his(t));
   settle(sebi);
-  dancing(s, t, ROUND);
+  dancing(s, t, near ? ROUND : ROUND_SIDE);
   party(s, t, false);
   const { cake } = s.party;
   cake.visible = true;
   cake.position.set(10.98, .76, 5.74);
   cake.rotation.y = 90 * RAD;
-  if (near) drift(s, (t - BEATS.cake) / 3.6, [12.5, 1.55, 5.7], [12.2, 1.5, 5.72], [9.7, 1.05, 5.74], [9.7, 1.05, 5.74], 50);
-  else drift(s, (t - BEATS.side) / 3.5, [11.9, 1.35, 6.4], [11.7, 1.35, 6.2], [9.7, 1.1, 5.7], [9.7, 1.1, 5.7], 54);
+  if (near) drift(s, (t - BEATS.cake) / 4.4, [12.5, 1.55, 5.7], [12.25, 1.5, 5.72], [9.8, 1.08, 5.7], [9.8, 1.08, 5.7], 50);
+  else drift(s, (t - BEATS.side) / 3.5, [11.9, 1.35, 6.4], [11.75, 1.35, 6.25], [9.8, 1.1, 5.65], [9.8, 1.1, 5.65], 54);
 }
 
 /** 5 · Everybody asleep on the sofa. Also while he reads the bill: until `up` they sit. */
