@@ -30,7 +30,7 @@ const OFF = { on: .09, side: .05 };
 /** Metres his fist goes out to the side and up as he winds up: at his ear the slipper would be in his neck. */
 const COCKS = { side: .21, up: .1 };
 /** Metres his fist stays further out before him as the slap's arm comes round, and as it goes back: the toe of the slipper would be at his mouth. */
-const SPARES = { side: .05, on: .13 };
+const SPARES = { side: .05, on: .2 };
 /** Metres his fist stops short with the sole on their head; radians he looks past them on his right as they run by: the sole is to meet them, not the fist. */
 const SHORT = .06, PAST = .32;
 
@@ -62,7 +62,7 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
     }
     // The flat of it, from the side, `s` seconds after it is at their head: the arm goes back slowly, and comes round as in the film.
     const flat = (s: number): Act => {
-      const { hit, end } = CATCH_CLIP, out = swell(s + .42, .2, .27, .12) + swell(s - .06, .08, .16, .35), on = swell(s + .1, .1, .16, .12);
+      const { hit, end } = CATCH_CLIP, out = swell(s + .8, .25, .65, .12) + swell(s - .06, .08, .16, .35), on = swell(s + .1, .1, .16, .12);
       return { clip: clip('sebi', catchClip(it.who)), t: s < BACK - hit ? BACK * Math.max(0, 1 + (s - BACK + hit) / DRAWS) : Math.min(end, hit + s), weight: smooth((s - BACK + hit + DRAWS) / .35) * (1 - smooth((s - .35) / .4)), top: true, work: { ...looks(you, .5)!, hands: { Right: { share: smooth((out + on) * 3), shift: [-SPARES.side * out, 0, SPARES.on * out - SHORT * on], own: true } } } };
     };
     if (it.part === 'cut' && mark) return [flat(t - (mark.at - it.at + SWAT) / HZ)];
