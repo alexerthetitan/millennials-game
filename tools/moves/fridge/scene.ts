@@ -34,7 +34,9 @@ const leg = (s: string) => [s + 'UpperLeg', s + 'LowerLeg', s + 'Foot'], arm = (
 export const SIDES = ['Left', 'Right'] as const; type Side = typeof SIDES[number];
 
 // ── Where the palms go: metres along the door from its hinge, and height; Alex on its inner side, Sebi on its outer one. ──
-const PALMS: Record<string, Record<Side, [number, number]>> = { [WHO]: { Left: [.25, 1.36], Right: [.56, 1.34] }, sebi: { Left: [.55, 1.45], Right: [.24, 1.47] } };
+/** The taller ones push higher up, or their wrists would be bent back too far. */
+const HIGHER = { alex: 0, klax: 0, marica: .12, rada: .16 }[WHO];
+const PALMS: Record<string, Record<Side, [number, number]>> = { [WHO]: { Left: [.25, 1.36 + HIGHER], Right: [.56, 1.34 + HIGHER] }, sebi: { Left: [.55, 1.45], Right: [.24, 1.47] } };
 const face = (F: Fig) => F === A ? -LEAF.inner : LEAF.outer;
 /** The door's plane as that one feels it: a point on it, the way out of it towards them, and up along it. */
 export function plate(F: Fig, s: Side, g: number, end: End) {
@@ -87,17 +89,19 @@ export function alex(g: number, end: End): Body {
     return { p: mix(mix(last, off, sm(e / .3)), rest, sm((e - .1) / .4)), on: 1 - sm(e / .16), free: 0, eyes: { at: V(mixn(HIS.x, 10.2, sm(e / .5)), mixn(HIS.y, .5, sm(e / .5)), 5.95), w: .85 * (1 - sm((e - .75) / .4)) } }; }
   // Their arms give: back from the door on their heels, the hands up before them. He has the shirt and pulls: they come up to him and hang back again.
   const last = back(pushing(A, over, end, t)), pull = tug(g), r = .15 * sm(e / .5) + .015 * Math.sin(e * 5) * sm(e / .5) - .1 * pull, p1 = moved(take(A, 'SlipFallGetUp', Math.max(.02, r)), look(1, 0), 8.95 + .1 * pull, 6.3);
-  return { p: mix(last, p1, sm(e / .42)), on: 1 - sm(e / .2), free: 0, clear: e < .7 ? SIDES : ['Left'], eyes: { at: HIS.clone().lerp(HIM, sm(e / .6)), w: .85 }, after() {
+  return { p: mix(last, p1, sm(e / .42)), on: 1 - sm(e / (HIGHER ? .3 : .2)), free: 0, clear: e < .7 ? SIDES : ['Left'], eyes: { at: HIS.clone().lerp(HIM, sm(e / .6)), w: .85 }, after() {
     // The left hand up between them, the right one back at their side, for balance: so his fists are seen.
     const w = sm((e - .04) / .4), c = pos(A, 'UpperChest');
     hand(A, 'Left', V(c.x + .17 - .05 * pull, c.y - .03 + .02 * Math.sin(g * 7), 6.05), V(.25, 1, -.15), V(1, -.1, .25), w, 'Open');
-    hand(A, 'Right', V(8.76 + .1 * pull, 1, 6.53 + .12 * (1 - w)), V(-.25, -1, .1), V(-1, .2, -.2), w, 'Open'); } };
+    hand(A, 'Right', V((WHO === 'klax' ? 8.86 : 8.76) + .1 * pull, 1, 6.53 + .12 * (1 - w)), V(-.25, -1, .1), V(-1, .2, -.2), w, 'Open'); } };
 }
 /** They chose DOOR: one hand off the fridge and back for the handle, their eyes with it; he pushes, and it has to be both hands again before the first ring. */
 export const DOOR_ENDS = 3.6;
 export function alexDoor(g: number, end: End): Body {
-  const it = alex(g, end), w = sm((g - 2) / .3) * (1 - sm((g - 3.02) / .4)); if (w <= 0) return it;
-  return { ...it, eyes: { at: HIS.clone().lerp(V(8.75, 1.3, 7.3), w), w: .85 }, clear: SIDES, after() { hand(A, 'Right', V(8.7, 1.12, 6.58), V(-1, -.1, .35), V(0, -1, 0), w, 'Open'); } };
+  const it = alex(g, end), w = sm((g - 2) / .55) * (1 - sm((g - 3) / .48)); if (w <= 0) return it;
+  // The chest goes round with the head: a neck alone does not look behind itself.
+  put(A, it.p); for (const b of ['Spine', 'Chest']) { const bone = A.bones[b], up = bone.parent.getWorldQuaternion(Q()); bone.quaternion.premultiply(up.clone().invert().multiply(Q().setFromAxisAngle(Y, -.27 * w)).multiply(up)); bone.updateWorldMatrix(false, true); }
+  return { ...it, p: read(A), eyes: { at: HIS.clone().lerp(V(8.95, 1.3, 7.3), w), w: .85 }, clear: SIDES, after() { hand(A, 'Right', V(8.7, 1.12, 6.58), V(-1, -.1, .35), V(0, -1, 0), w, 'Open'); trail(A, 'Right', V(1, 0, 0).lerp(V(0, -1, 0), w), Math.min(1, 5 * w * (1 - w))); } };
 }
 /** Where the other one's eyes are: over the door, and when he has them. */
 const HIS = V(9.75, 1.52, 6), HIM = V(9.55, 1.62, 6.34);
@@ -109,6 +113,8 @@ function hand(F: Fig, s: Side, wrist: THREE.Vector3, fingers: THREE.Vector3, pal
   reach(F, arm(s), wrist, w);
   const want = Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, up, V().crossVectors(x, up))).multiply(bind), to = bone.getWorldQuaternion(Q()).slerp(want, w); bone.quaternion.copy(bone.parent.getWorldQuaternion(Q()).invert().multiply(to)); bone.updateWorldMatrix(false, true);
   for (const [name, much] of [[shape, w], ['Fist', fist]] as const) if (much > 0) F.play(`Hand${name}_${s[0]}`, 9, much, new RegExp(`^${s}(Index|Middle|Ring|Little|Thumb)`)); F.root.updateMatrixWorld(true); }
+/** On its way from one hold to another a hand hangs on in the line of its forearm: as the mean of both holds the wrist would fold. */
+function trail(F: Fig, s: Side, palm: THREE.Vector3, w: number) { hand(F, s, pos(F, s + 'Hand'), pos(F, s + 'Hand').sub(pos(F, s + 'LowerArm')), palm, w, 'Open'); }
 /** His fist in their shirt at `at`: the elbow under it, the hand on in the line of the forearm, the knuckles at the cloth. */
 function grasp(s: Side, at: THREE.Vector3, w: number, fist: number) {
   if (w <= 0) return; const [u, l, h] = arm(s), side = s === 'Left' ? 1 : -1, axis = pos(S, h).sub(pos(S, u)).normalize(), bone = S.bones[u], q = Q().setFromAxisAngle(axis, side * ELBOW * w);
@@ -143,11 +149,11 @@ export function sebi(g: number, end: End): Body {
       const a = leafAt(g, end), along = V(-Math.cos(a), 0, Math.sin(a)), off = V(Math.sin(a), 0, Math.cos(a)), // (The palm on the door's end, the fingers round it on the inner face.)
         edge = V(HINGE.x, 1.42, HINGE.z).addScaledVector(along, LEAF.long + ENDS).addScaledVector(off, LEAF.outer + WRIST);
       const shirt = (s: Side) => grip[s].clone().add(V(.142, .01, 0)), ahead = (s: Side) => V(-1, .05, s === 'Left' ? -.12 : .12), closes = sm((g - FILM.grabs + .1) / .2), goes = sm((e - .52) / .4), round = sm((e - .5) / .38);
-      const by = V(9.6, 1.2, 6.44), past = V(HINGE.x, 1.36, HINGE.z + .36).addScaledVector(along, .75), way = edge.clone().lerp(past, goes).lerp(past.clone().lerp(shirt('Right'), goes), goes);
+      const by = V(9.6, 1.2, 6.44), past = V(HINGE.x - .12, 1.15, HINGE.z + .36).addScaledVector(along, .75), way = edge.clone().lerp(past, goes).lerp(past.clone().lerp(shirt('Right'), goes), goes);
       hand(S, 'Left', by.clone().lerp(shirt('Left'), round), V(-.4, 1, 0).lerp(ahead('Left'), round), V(-1, -.4, 0).lerp(V(0, -1, 0), round), sm(e / .3), 'Open', closes);
 // (First round the edge, then turned over on its way to the shirt: as one mean of both the palm would flip over.)
       hand(S, 'Right', way, off.clone().negate().addScaledVector(along, -.25), along.clone().negate(), sm(e / .34), goes < .3 ? 'Grip' : 'Open', closes);
-      hand(S, 'Right', way, ahead('Right'), V(0, -1, 0), goes, 'Open', closes);
+      hand(S, 'Right', way, ahead('Right'), V(0, -1, 0), goes, 'Open', closes); trail(S, 'Right', along.clone().negate().lerp(V(0, -1, 0), goes), Math.min(1, 6 * goes * (1 - goes)));
       const holds = sm((g - FILM.grabs + .2) / .2); for (const s of SIDES) grasp(s, grip[s], holds, closes); } };
   }
   // The door comes down on him: backwards, on his back, and there he lies.
