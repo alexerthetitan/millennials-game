@@ -9,13 +9,13 @@ import { act4 } from './stage.ts';
 type Heard = readonly [at: number, name: SoundName, volume: number];
 const feet = (volume: number, ...at: number[]): Heard[] => at.map((t) => [t, 'stairStep', volume]);
 export const RAIL_SOUNDS: Record<string, readonly Heard[]> = {
-  run: [...feet(.55, .13, .42, .71, .99, 1.28, 1.56), ...feet(.75, 1.75, 2.04, 2.32, 2.61, 2.89)],
-  trip: [...feet(.75, .18), [.22, 'shoveHit', .8], [.3, 'clothesDrop', .6], [.42, 'dropThud', .5], [.46, 'sebiBreath', .6]],
+  run: [...feet(.55, .25, .62, .98, 1.35), ...feet(.75, 2.03, 2.39, 2.76)],
+  trip: [...feet(.75, .12), [.22, 'shoveHit', .8], [.3, 'clothesDrop', .6], [.42, 'dropThud', .5], [.46, 'sebiBreath', .6]],
   kick: [[.14, 'clothesDrop', .5], [.36, 'shoveHit', 1], [.44, 'sebiGrowl', .6], [.7, 'clothesDrop', .5]],
-  vault: [[.03, 'bodyFall', .7], [.13, 'dropThud', .5], [.3, 'clothesDrop', .6], [1.24, 'bodyFall', .5], ...feet(.9, 1.26), ...feet(.75, 1.61, 1.9)],
+  vault: [[.03, 'bodyFall', .7], [.13, 'dropThud', .5], [.3, 'clothesDrop', .6], [1.24, 'bodyFall', .5], ...feet(.9, 1.26), ...feet(.75, 1.86)],
   fall: [[.1, 'clothesDrop', .6], [.56, 'dropThud', .6], [.62, 'bodyFall', .6], [.88, 'bodyFall', 1], [1.2, 'sebiBreath', .6], [1.4, 'clothesDrop', .4]],
   stomp: [[.3, 'shoveHit', 1], [.38, 'sebiGrowl', .6], [1, 'bodyFall', .8]],
-  up: [[.1, 'clothesDrop', .5], ...feet(.6, .42), [.66, 'dropThud', .2], ...feet(.6, .7), [1, 'clothesDrop', .4], ...feet(.7, 1.3, 1.59, 1.87, 2.16, 2.44, 2.73, 3.03, 3.32, 3.6)],
+  up: [[.1, 'clothesDrop', .5], ...feet(.6, .42), [.66, 'dropThud', .2], ...feet(.6, .7), [1, 'clothesDrop', .4], ...feet(.7, 1.3, 1.59, 1.87, 2.16, 2.52, 2.88, 3.25, 3.61)],
   taken: [...feet(.7, .32, .64, .96, 1.27, 1.59), [1.74, 'dropThud', .3], [2.1, 'shoveHit', .6], [2.36, 'clothesDrop', .7], [2.5, 'sebiGrowl', .6]],
 };
 /** Seconds of the picture since its part began. */

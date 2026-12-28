@@ -1753,6 +1753,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
 
 ## M-168, chase 10, the trip on the stairs, a sketch of Xer's own idea (2026-12-28; replaces the hand through the banister, which Xer refused)
+
+- The way down (28 Dec): a sprint's arms over a walk looked wrong to Xer. `Down` is one uncut CMU take of a man on real stairs, looped, and its feet are moved only by what the building's steps differ. 2.75 steps/s instead of 3.5.
 - When: on the way down from 23, on the last flight before home, the thermostat in hand. Sebi comes up the flight below, his face to the camera; he is under the edge of the landing until just before the arm comes, and nothing announces him.
 - He trips them: his right arm, straight, through the gap between two bars, in front of the left shin. He holds nothing; after 16 °C never a hand or a wrist.
 - One press, KICK, in slow motion that starts as the shin meets the arm. The way over the railing needs no second press: it is what they get for the kick.

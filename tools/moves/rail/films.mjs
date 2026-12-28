@@ -7,8 +7,8 @@ const to = process.argv[2] ?? 'logs/m168/films-b2'; mkdirSync(join(repo, to), { 
 // Keep vertical travel even when both feet leave the ground. Orient each take
 // by the chest at a reference frame (the approach, or the end of the fall).
 const TAKES = {
-  Upper: ['114_08', 6.7, 11, 7],
-  Lower: ['114_09', 12.9, 16.4, 14],
+  // Down real stairs, one foot to a step: from the right foot's touch at 14.07 to its next at 15.5 the whole cycle.
+  Down: ['114_09', 13.5, 16.1, 14.5],
   Pitch: ['104_13', 3.5, 4.55, 3.96],
   Snap: ['74_05', 1.1, 2.45, 1.23, { mirror: true }],
   Hurdle: ['127_26', .1, 1.96, .8, { mirror: true }],
@@ -28,7 +28,7 @@ const TAKES = {
   Leans: ['22_02', .5, 2.4, .6],
   Haul: ['81_08', 3.4, 11.2, 3.4, { mirror: true }],
 };
-const WHO = { alex: ['Upper', 'Lower', 'Pitch', 'Snap', 'Hurdle', 'Prone', 'Rise', 'Scramble', 'Yank', 'SnapR', 'Crawl'], sebi: ['Climb', 'Brace', 'Knock', 'Haul', 'Sits', 'Leans', 'Weeps'] };
+const WHO = { alex: ['Down', 'Pitch', 'Snap', 'Hurdle', 'Prone', 'Rise', 'Scramble', 'Yank', 'SnapR', 'Crawl'], sebi: ['Climb', 'Brace', 'Knock', 'Haul', 'Sits', 'Leans', 'Weeps'] };
 for (const who of (process.env.WHO ?? 'alex sebi').split(' ')) {
   const file = join(to, `${who}.glb`), his = who === 'sebi';
   copyFileSync(join(repo, his ? 'shared/sebi/moves.glb' : `shared/players/moves/${who}.glb`), join(repo, file));

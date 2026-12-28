@@ -1,4 +1,6 @@
 # Run (2026-12-28): M-168b the banister, new motion · third pass, with Xer, not merged
+
+- Fourth pass (28 Dec): only the way down. Xer refused the third pass's descent; it is now one uncut take (114_09, 13.5 to 16.1), one foot to a step, 2.75 steps/s, also after the jump and after the second chance. Shown to Xer; waits for the answer, then for the merge turn.
 Branch card/m-168. Begun by GPT Astra, finished by Claude. Choices: docs/DECISIONS.md, M-168.
 - DONE: new filmed motion for both bodies (tools/moves/rail), his left hand on the ankle, three film rounds (the last: 4d788439, logs/m168/out/astra3). No checker on the third, Xer asked for fewer checks. Open: Xer's word.
 
