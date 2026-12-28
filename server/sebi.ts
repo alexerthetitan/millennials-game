@@ -8,6 +8,7 @@ import { FINALE, SMITH } from '../shared/finale.ts';
 import { clearLine } from '../shared/level/plush.ts';
 import { Dread } from './dread.ts';
 import { Visits, type Why } from './visits.ts';
+import type { Memories } from './memories.ts';
 import { ACT3 } from '../shared/act3/chases.ts';
 import { WAYS, type Way } from '../shared/haunt.ts';
 import { watched } from './horror.ts';
@@ -296,6 +297,10 @@ export class Sebi {
   private cycles = 0;
   /** Where the players are (connected, not hidden): a hunt heads for their rooms. */
   private prey: Point[] = [];
+  /** M-161: what they chose early; who is in the flat and not hidden; the one the vote named, while he is here for them. */
+  private readonly memories?: Memories;
+  private around: readonly Player[] = [];
+  private after?: Character;
   /** Which leg of a red-door trip he is on (carrying the thermostat there, or one of his checks), and when the next
    *  check is due. */
   private errand = 0;
@@ -323,7 +328,8 @@ export class Sebi {
 
   /** `ejects: false` only for flow tests that walk a scripted player into his room. `random`: seeded in sims. `visits`: M-108, from 16 °C on he is away and comes by (the real round); without it he walks about as at home after the climb. */
   constructor(variant = Math.floor(Math.random() * routines.length),
-    { ejects = true, random = Math.random, freeTalk = false, stale, levels = BARE, visits = false, jailed = false }: { ejects?: boolean; random?: () => number; freeTalk?: boolean; stale?: TakeDeck['used']; levels?: Levels; visits?: boolean; /** M-123: Baia 2 has been used in this game. */ jailed?: boolean } = {}) {
+    { ejects = true, random = Math.random, freeTalk = false, stale, levels = BARE, visits = false, jailed = false, memories }: { ejects?: boolean; random?: () => number; freeTalk?: boolean; stale?: TakeDeck['used']; levels?: Levels; visits?: boolean; /** M-123: Baia 2 has been used in this game. */ jailed?: boolean; /** M-161 */ memories?: Memories } = {}) {
+    this.memories = memories;
     this.comesBy = visits;
     this.levels = levels;
     this.lockup = new Lockup(jailed);
@@ -1721,11 +1727,31 @@ export class Sebi {
     const sweep = this.sweep!;
     this.check = this.lure = undefined;
     let room: RoomId | undefined;
+    if (this.act === 3 && !sweep.over && sweep.left > 0 && this.remembers(sweep)) return;
     if (!sweep.over && sweep.left > 0) do room = sweep.rooms.shift(); while (room && (this.barred.includes(room) || this.cutOff(room)));
     if (!room) { this.leaveFloor(); return; }
     this.huntRoom = room;
     this.pause = SWEEP.lookTicks;
     this.travel('Hunt', landmarks.patrol[room]);
+  }
+
+  /** M-161: straight to where they hid from him in act 2, then to the room of the one they named, at home or, if he never came there, on the first floor he searches: once each. True: he is on his way to the hiding place. */
+  private remembers(sweep: Sweep) {
+    const { spot, person } = this.memories ?? {}, open = (room: RoomId) => !this.barred.includes(room) && !this.cutOff(room);
+    if (spot && this.haunt && open('sebi')) {
+      this.memories!.use('spot');
+      if (covers(spot, this.shutDoors)) { this.huntRoom = 'sebi'; this.walkToSpot({ spot, ticks: 0, queue: [] }); return true; }
+      // (The curtain is torn down: into the room all the same.)
+      sweep.rooms = ['sebi', ...sweep.rooms.filter((id) => id !== 'sebi')];
+      return false;
+    }
+    // Whoever is hidden is not among `around`: he does not know where they are.
+    const them = person && this.around.find((p) => p.character === person && p.connected && !inRed(p) && !onStairs(p));
+    if (!them || !open(roomAt(them))) return false;
+    this.memories!.use('person');
+    this.after = person;
+    sweep.rooms = [roomAt(them), ...sweep.rooms.filter((id) => id !== roomAt(them))];
+    return false;
   }
 
   /** Every tick of a visit: the time he has, and the tea that ends one. */
@@ -1745,7 +1771,7 @@ export class Sebi {
     this.parted = true;
     this.check = this.lure = undefined;
     this.cycle = 'calm';
-    this.huntRoom = undefined;
+    this.huntRoom = this.after = undefined;
     // Now and then he says that he found nobody, never twice running.
     const pool = this.haunt ? this.pools.lost : this.pools.leave;
     sweep.said = !sweep.said && !this.huntCaught && (this.sayFrom(pool, this.lastTick, 'news') || this.queued?.pool === pool);
@@ -1851,7 +1877,7 @@ export class Sebi {
     this.cycleLeft = HAUNT.searchTicks;
     this.huntCaught = false;
     // First a look behind the red door, then the rooms. M-117: whoever is in there is left alone with what lies in the bed.
-    if (world.red.occupied || sign.way === 'red' || !sign.red) { this.nextRoom(); return; }
+    if (world.red.occupied || sign.way === 'red' || !sign.red || this.memories?.spot) { this.nextRoom(); return; }
     this.errand = 0;
     this.travel('RedCheck', redPoints.hall);
   }
@@ -2528,6 +2554,7 @@ export class Sebi {
     // M-108: at home only where he saw them last.
     this.prey = quarry && this.haunt ? this.quarryAt ? [this.quarryAt] : [] : quarry ? [{ x: quarry.x, z: quarry.z }] : world.players.filter((p) => p.connected).map((p) => ({ x: p.x, z: p.z }));
     if (this.haunt) this.watchRed(world, this.haunt);
+    this.around = world.players;
     if (this.state === 'Stairs') { this.climbStairs(world); return; }
     if (round.act === 3) this.lit(world);
     // M-027: stunned (the fuse, the window trap): he stands where he is; the world goes on around him.
@@ -2755,9 +2782,12 @@ export class Sebi {
       // M-055: after the light it is that one player he is after, the others only when he walks into them.
       // M-053: whoever is in Bunica's room while she is up is hers, seen through the door or not.
       // M-093: nobody at all while he keeps away from the door that gave, not even a phone that has just come back.
-      const prey = this.keen && now >= (this.guard?.calm ?? 0) && players.find((p) => this.seen.includes(p.character) && !world.barred?.includes(roomAt(p)) && (this.spared.get(p.character) ?? 0) <= now
-        && (hunting && (!this.guard || p.character === this.guard.quarry) || Math.hypot(p.x - this.pose.x, p.z - this.pose.z) <= CYCLE.closeCatch));
+      const able = this.keen && now >= (this.guard?.calm ?? 0) ? players.filter((p) => this.seen.includes(p.character) && !world.barred?.includes(roomAt(p)) && (this.spared.get(p.character) ?? 0) <= now
+        && (hunting && (!this.guard || p.character === this.guard.quarry) || Math.hypot(p.x - this.pose.x, p.z - this.pose.z) <= CYCLE.closeCatch)) : [];
+      // M-161: of several, first the one they named.
+      const named = round.act === 3 ? this.after ?? this.memories?.person : undefined, prey = able.find((p) => p.character === named) ?? able[0];
       if (prey) {
+        if (prey.character === named) { this.memories?.use('person'); this.after = undefined; }
         // Your name once per act; after that one of the chase lines.
         if (this.named.get(prey.character) !== round.act) {
           this.named.set(prey.character, round.act);

@@ -2022,3 +2022,12 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - So all eight `-off-lite` maps are UASTC, not only the hall and Sebi's room. Settings as for the players' phone faces (RDO 1.5), with a larger dictionary and stronger zstd: 3.72 MB together, 4.00 without those two. Plain UASTC (5.69 MB) is .1 to .3 better and would break the 20 MB limit.
 - The price: the phone's download grows by 2.68 MB to 19.66 of 20 MB, its video memory by 5.6 MB. The next card that adds to the phone's flat has .34 MB left.
 - Left as they are: the `-on-lite` maps and all of the TV's, byte for byte. They are ETC1S too; not measured.
+
+## M-161: choices that come back later (2026-12-28)
+- All four are in `server/memories.ts`, each with its own switch (REMEMBERS). It reads the choice from the finished chase, so nothing in the chases changes.
+- BED / CURTAIN: his first visit after 16 °C goes straight there, before the red door and the rooms of his way in. That is his one hiding place of the visit's first room; the warning is as long as ever. Torn curtain: into the room all the same.
+- The vote: a poll nobody answered names nobody. The one named is not looked for while hidden; it waits for the next time. If he never came by at home, it counts on the first floor he searches: quick groups are through the flat before his first visit.
+- COVER IT: their check blanket over the one in the red room, as colour on the cloth's own points (no new material). SIT ON IT or no chase: today's plain one.
+- SING / LIGHTS OFF: once, dull, behind the red door while he is out and somebody stands in the hall near it. The song is M-130's own recording at six tenths of its speed; the breath is `omenBreath`.
+- The two of act 1 wait for M-130 in main: their chases `bill` and `bath` are read by themselves then.
+- A checkpoint keeps what was chosen; what had come back since the power cut may come again if they go back to it.

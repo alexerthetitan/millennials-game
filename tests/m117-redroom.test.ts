@@ -199,7 +199,7 @@ test('M-128: a struggle that ends in the flat does not close the entry of whoeve
     it.deaths.reach(it.mark('dark'));
     enter('alex');
     it.lose(who('klax'));
-    it.chasing({ id, who: 'rada', dead: false, tick: () => true });
+    it.chasing({ id, who: 'rada', dead: false, tick: () => true, view: () => ({ id }) });
     it.lose(who('marica'));
     assert.deepEqual(it.deaths.choices([...CHARACTERS]).map((c) => c.who), entries, id);
   }

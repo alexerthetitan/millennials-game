@@ -220,6 +220,8 @@ export interface Snapshot {
   knock?: { room: string; tick: number };
   /** M-118: the tick something knocked behind the door that turns red later, once a round. */
   firstKnock?: number;
+  /** M-161: what was heard behind the red door, and at which tick, once a game. */
+  echo?: { what: 'song' | 'breath'; tick: number };
   /** M-112: the house's own events (server/house.ts). */
   house?: HouseView;
   /** From the flip on: the red door, the ice and the thermostat's whereabouts. */

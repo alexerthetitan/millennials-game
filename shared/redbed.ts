@@ -30,6 +30,13 @@ export function readFilm(bytes: ArrayBuffer): RedFilm {
 
 /** Greyed like the dead, white eyes. */
 const PALE = new THREE.Color('#8f9aa0'), WHITE = '#e9e6da', CLOTH = '#8f887b';
+/** M-161: the blanket from the bill's chase (M-130, `wool` in shared/act1/props.ts): its check, over CLOTH. One check is eight points of the cloth wide, three of them dark. */
+const PLAID = (() => {
+  const base = new THREE.Color(CLOTH), over = (r: number, g: number, b: number) => { const c = new THREE.Color().setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace); return [c.r / base.r, c.g / base.g, c.b / base.b] as const; };
+  const both = over(92, 34, 30), one = over(150, 62, 46), none = over(214, 178, 128);
+  return (i: number, j: number) => { const a = i % 8 < 3, b = j % 8 < 3; return a && b ? both : a || b ? one : none; };
+})();
+const PLAIN = [1, 1, 1] as const;
 /** The head (bedlook.ts): how fast it follows (per second), and from when on. */
 const LOOK = { rate: 1.6, from: FILM.out + 2, whole: FILM.sat } as const;
 /** The blanket stands this much nearer to the eye than it is: a knee under it never comes through. */
@@ -159,7 +166,8 @@ export function createRedBed(phone: boolean) {
     }
   }
   /** Breath, the light on the folds as seen from `eye`, and a little nearer to it. */
-  function shade(t: number, now: number, eye: THREE.Vector3) {
+  function shade(t: number, now: number, eye: THREE.Vector3, theirs: boolean) {
+    const { nz } = film!;
     const { position, normal, color } = sheet!.geometry.attributes as Record<string, THREE.BufferAttribute>, p = position.array as Float32Array;
     p.set(still);
     const breath = Math.max(0, 1 - Math.max(0, t - 4) / 2) * (.5 + .5 * Math.sin(now / 1000 * 1.6)) * .012;
@@ -172,7 +180,8 @@ export function createRedBed(phone: boolean) {
       from.copy(n).normalize();
       n.y += .5;
       const l = .13 + .87 * Math.abs(n.normalize().dot(to.fromBufferAttribute(normal, i))) ** 1.4;
-      color.setXYZ(i, l, l * .98, l * .94);
+      const [r, g, b] = theirs ? PLAID(Math.floor(i / nz), i % nz) : PLAIN;
+      color.setXYZ(i, l * r, l * .98 * g, l * .94 * b);
       v.addScaledVector(from, nearer);
       position.setXYZ(i, v.x, v.y, v.z);
     }
@@ -220,7 +229,7 @@ export function createRedBed(phone: boolean) {
         pose(shown, share, dt);
       }
       drawn = shown;
-      shade(shown, now, eye);
+      shade(shown, now, eye, !!view.blanket);
     },
     dispose() {
       disposed = true;

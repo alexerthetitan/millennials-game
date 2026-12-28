@@ -1062,3 +1062,8 @@ Handover for the finished version: vault, Handoff/Task 167 - Handover.md
 - DONE: film with sound, `MAIN/logs/m179/M-179-sunet-1.mp4` (filmed on card/m-179-film, a trial join with card/m-128, never for main). Report in the vault.
 - Xer said ok to the film (28 Dec). Joined with main c87c157a: the balcony, the bookcase, the ankle, the man of cockroaches and the fridge have music, heart and click too (parts in hiding: `STILL`).
 - NEXT: goes into main by the merge thread. Not pushed.
+
+## M-161 (choices that come back later): DONE, joined for local main (28 Dec); Xer's ok
+- DONE: `server/memories.ts`, hooks in room.ts and sebi.ts, the blanket in the red room, the slow song, tests/m161-memories.test.ts.
+- When M-130 is joined: nothing to hook up (`bill`, `bath` are read by themselves), but in act 3 leave `left.blanket` out of the snapshot if `memories.covered`: it lies in the red room then. tests/m024-cues counts one sound more.
+- Not in main, not pushed.
