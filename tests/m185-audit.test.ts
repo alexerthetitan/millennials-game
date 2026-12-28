@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readLayout } from '../server/layout.ts';
+import { route } from '../server/navigation.ts';
 import { Moments } from '../server/moments.ts';
 import { Rhythm } from '../server/rhythm.ts';
 import { Room } from '../server/room.ts';
@@ -266,6 +267,21 @@ test('the last scene is still to come: in his room it does not get to 23 °C, on
   // Out in the hall it is soon there again, and he comes.
   for (let k = 0; k < 60 * HZ && !t.chase(); k++) { if (t.who('alex').carrying !== 'thermostat') t.carries('alex', ROUND.target - 1); if (!room.cue?.leads) t.place('alex', ANKLE_AT.you); t.tick(); }
   assert.equal(t.chase()?.id, 'ankle');
+});
+test('the last scene has whoever only runs through the hall: to and fro between it and his room is no way past', () => {
+  const t = game(1, ['ankle']), { room } = t;
+  t.ending(); t.carries('alex', ROUND.target); t.place('alex', { x: 4.5, z: 3.303 });
+  let before = t.who('alex').pose, jump = 0;
+  // As the bots did it: at 23 °C to his wall, under it out again.
+  for (let k = 0; k < 60 * HZ && !t.chase(); k++) {
+    if (t.who('alex').carrying !== 'thermostat') t.carries('alex', ROUND.target);
+    const at = t.who('alex').pose, to = room.red.end === 'ready' ? { x: 4.5, z: 3.303 } : { x: 5.6, z: 5 }, next = route(at, to).find((p) => Math.hypot(p.x - at.x, p.z - at.z) > .25) ?? to, d = Math.hypot(next.x - at.x, next.z - at.z) || 1;
+    t.sticks.set('alex', { x: (next.x - at.x) / d, z: (next.z - at.z) / d });
+    before = at; t.tick();
+    jump = Math.hypot(t.who('alex').pose.x - before.x, t.who('alex').pose.z - before.z);
+  }
+  assert.equal(t.chase()?.id, 'ankle');
+  assert.ok(jump < .3, `they walked there: ${jump.toFixed(2)} m at the cut`);
 });
 test('thrown along the floor it reaches nobody behind a shut door', () => {
   for (const shut of [true, false]) {

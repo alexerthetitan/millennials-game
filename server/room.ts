@@ -2125,7 +2125,8 @@ export class Room {
     if (!cue.there || cue.holds?.length || doer.valve || doer.exiting || roomAt(doer.pose) !== room) { cue.met = cue.leads = undefined; return undefined; }
     cue.met ??= now;
     const waited = now - cue.met, far = Math.hypot(doer.pose.x - you.x, doer.pose.z - you.z);
-    if (!cue.leads && far > C.near * (waited > C.nearTicks ? 2 : 1) && waited <= 2 * C.nearTicks) return undefined;
+    // M-185: with the thermostat ready they are on their way through the hall to his room: they stop for nothing, so there it begins at once.
+    if (!cue.leads && id !== 'ankle' && far > C.near * (waited > C.nearTicks ? 2 : 1) && waited <= 2 * C.nearTicks) return undefined;
     // The last steps to where the scene has them they walk by themselves: no jump at the cut.
     cue.leads ??= { to: { x: you.x, z: you.z }, since: now };
     return far < .15 && !this.clearing?.size || now - cue.leads.since > C.leadTicks ? doer : undefined;
@@ -2358,7 +2359,14 @@ export class Room {
   // ── M-165: chase 12, held by the ankle (shared/act5) ───────────────────────────────────────────────────────
   /** M-180: in the ending, at 23 °C and on the way to its wall: whoever carries it through the hall. */
   private ankleBegins(holder: Session | undefined) {
-    if (!this.rhythm.waits('ankle') || !holder?.socket || this.red.thermostat !== 'carried' || this.red.end !== 'ready' || !this.sebi?.afoot || this.sebi.frozen()) return false;
+    if (!this.rhythm.waits('ankle') || !holder?.socket || this.red.thermostat !== 'carried' || !this.sebi?.afoot || this.sebi.frozen()) return false;
+    if (this.red.end !== 'ready') {
+      // M-185: a step into his room takes it under 23 °C again (`keptIn`): he keeps his place a moment, or they would
+      // go to and fro between the two rooms for ever. Whoever stays in there he fetches.
+      if (this.cue?.id === 'ankle' && this.round.elapsed - this.cue.seen <= RHYTHM.cue.keepTicks) this.comes({ ...PLACES.him });
+      this.cueKept('ankle');
+      return false;
+    }
     // He waits in the hall for whoever brings it.
     if (!this.cued('ankle', [holder], { ...PLACES.him }, PLACES.you) || !this.ankle(holder)) return false;
     this.cue = undefined;

@@ -37,6 +37,18 @@ test('Every thing has a file for each screen, the phone\'s lighter than the TV\'
   }
 });
 
+test('M-185: no point of an animal faces nowhere: one such, in a lamp, took the whole picture from the TV', () => {
+  for (const kind of ['rat', 'ratface', 'roach'] as const) for (const [i, screen] of (['tv', 'phone'] as const).entries()) {
+    const file = read(FILES[kind][i]);
+    for (const gait of ['walk', 'run'] as const) for (const g of poses(kind, { bones: file.bones!, mesh: file[screen] as never }, gait)) {
+      const n = g.getAttribute('normal').array;
+      let none = 0;
+      for (let k = 0; k < n.length; k += 3) if (!n[k] && !n[k + 1] && !n[k + 2]) none++;
+      assert.equal(none, 0, `${kind} ${screen} ${gait}`);
+    }
+  }
+});
+
 test('An animal steps by the ground it covers and rests by the clock, in shapes of its own size', () => {
   for (const kind of ['rat', 'roach'] as const) {
     const file = read(FILES[kind][1]), data = { bones: file.bones!, mesh: file.phone } as unknown as Parameters<typeof poses>[1];

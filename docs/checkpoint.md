@@ -1,9 +1,10 @@
-# Run (2026-12-28): M-185 the audit's findings, floor 1 to the ending · PAUSED by Xer (22:27), NOT finished, not in main
-Branch card/m-185 (logs/.wt/m-185), on main 0479273e. Choices: docs/DECISIONS.md, M-185. Of 21 findings 5 were repaired before (7, 8, 12, 16, 17); the other 16 are repaired here, tests/m185-audit.test.ts (22 tests; 21 of them failed before).
-- `npm run check` green before the rebase onto 0479273e; after it only the types and 6 bot rounds from the start with 3 players: all won, all 13 scenes in each.
-- On screen: nothing proven yet. The first look (logs/m185/look.ts, MODE=checks) had its stick the wrong way round: the "fast exit" walked away from the door. Turn z to +1 there and check rada's stick on the landing; the banister part was stopped before its scene.
-- NEXT: 1. rebase onto main 885cb3ea (Adiță, the others leave the room; server/bystanders.ts is free). 2. check. 3. a bot round from the beginning. 4. TV page and two phones from the BEGINNING of the game to the end (MODE=run starts at floor 1 now), with floor 3's fast exit, the watchers' buttons, the banister with a split team, the ending. 5. hand over.
-- Left: the last one inside floor 3 dies while all others are out: no man of roaches. A carrier whose phone drops on the way down can still miss the banister.
+# Run (2026-12-28, 29): M-185 the audit's findings, floor 1 to the ending · DONE, in local main (29 Dec)
+Branch card/m-185 (logs/.wt/m-185), on main 885cb3ea. Choices: docs/DECISIONS.md, M-185. Of 21 findings 5 were repaired before (7, 8, 12, 16, 17); the other 16 are repaired here, tests/m185-audit.test.ts.
+- Found while playing it through: (a) at 23 °C whoever ran to and fro between the hall and Sebi's room never got the last scene (one bot round in six stood there to the end); it now begins as soon as he is at his place and they are in the hall. (b) From the man of roaches to floor 23 the TV showed only blue: some points of the rats' models faced nowhere, which gives no colour under a lamp, and the TV's glow spread it (shared/real/skin.ts; test in tests/m105-real.test.ts).
+- `npm run check` green. Bots, 3 players, 6 rounds from the beginning, after the last repair: all won, all 13 scenes in each. 4 rounds alone before it: all won.
+- On screen (TV page, two phone pages, headless Chrome): the whole game from the beginning to the ending film, played by bots, before (a) and (b) were repaired; floor 3's fast exit, the watchers without buttons, the banister with a split team, back on floor 23; the man of roaches again after (b).
+- Not seen: the start of the ankle after (a), a real phone, three or four players on screen.
+- Left: the last one inside floor 3 dies while all others are out: no man of roaches. A carrier whose phone drops on the way down can still miss the banister. (After a banister death with one player left alive, that one can take the thermostat and the goal goes on: checked without a screen.)
 
 # Run (2026-12-28): the joined branch for the second playtest · DONE, in local main (28 Dec), Xer's yes; next: their second test
 Branch join/playtest-2 (logs/.wt/linear): main 2a7fbe4f (M-181), card/linear-story (M-182), card/playtest-28 (M-183), card/ghost-view, card/all-in-scene (M-184). Check green.

@@ -5,6 +5,8 @@
 - **Floor 2:** the cabinet takes one second however many hold it; Bunica's evening ends as the first one gets near the door. **Floor 23:** its door counts anew when nobody is inside; the goal then names the thermostat.
 - **Ending:** the fridge is for whoever carries the thermostat; lost with somebody left, it can be had again. It burns only from 21 °C on. While the ankle is still to come it gets no warmer than just under 23 °C in Sebi's room, and the goal says to go out into the hall (`quest.out`). Thrown, it reaches nobody through a wall or a shut door.
 - **Hammer:** its two choices are shown from the tick they count.
+- **The ankle takes whoever only runs through the hall:** with 23 °C it begins as soon as Sebi stands at his place, wherever in the hall they are, and he keeps that place 4 s when they step into his room.
+- **Fridge, the goal's words:** "Duceți-l la ceva rece!" instead of "Găsiți ceva rece!", since only whoever carries it can do it.
 
 ## M-183: Xer's first playtest, the small repairs (2026-12-28)
 

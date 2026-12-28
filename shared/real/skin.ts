@@ -33,6 +33,8 @@ export function skinner(animal: Animal, scale: number) {
       const l = 127 / (Math.hypot(nx, ny, nz) || 1);
       at[i] = px * scale; at[i + 1] = py * scale; at[i + 2] = pz * scale;
       to[i] = Math.round(nx * l); to[i + 1] = Math.round(ny * l); to[i + 2] = Math.round(nz * l);
+      // M-185: a point that faces nowhere (some of the files' do) gives no colour at all under a lamp, and the TV's glow then spreads that over the whole picture.
+      if (!to[i] && !to[i + 1] && !to[i + 2]) to[i + 1] = 127;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(at, 3));

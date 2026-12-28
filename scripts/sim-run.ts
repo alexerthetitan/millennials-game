@@ -692,7 +692,8 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
         if (go.there) room.use(bot.socket, { kind: 'hang', yaw: face(pose, mountPoint('sebi')), id: 'sebi' });
         return go;
       }
-      if (red.burns && f.alone) return chill(bot, pose, state);
+      // M-185: whoever has it takes it there (a friend may have opened the fridge already).
+      if (red.burns && (f.alone || (me.hot ?? 0) < .8 && far(him, pose) > 1.5)) return chill(bot, pose, state);
       // Too hot, or he is close: to somebody in sight who is further from him.
       const near = far(him, pose);
       if ((me.hot ?? 0) > .55 || near < 2.2) {
