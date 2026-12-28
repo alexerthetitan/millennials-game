@@ -20,6 +20,13 @@ export const CUT = 1.7;
 /** From the half-landing up; then from the floor of the landing at home up the last flight: so low that nothing of him is seen before he comes up beside it. */
 const ABOVE: Eye = { key: 'above', at: [.35, 2.35, -2.62], to: [.8, 3.1, -.4], fov: 60, end: { over: 1.7, to: [.75, 3.15, -1] } };
 const LANDING: Eye = { key: 'foot', at: [-.25, .27, 3.7], to: [-.3, 1.65, -.6], fov: 47, end: { after: .3, over: 1.1, at: [-.2, .27, 3.45], to: [-.85, 1.25, .3], fov: 50 } };
+/** From the half-landing below, up his flight: how they land and run on down, their legs in sight, and he behind them. */
+const BELOW: Record<string, Eye> = {
+  vault: { key: 'below', at: [1.25, -.6, -2.62], to: [.6, -.12, -.4], fov: 64, end: { after: .15, over: .7, to: [.66, -.58, -.8], fov: 75 } },
+  up: { key: 'below', at: [1.25, -.6, -2.62], to: [.5, .02, -.2], fov: 58, end: { after: .2, over: 1.2, to: [.5, -.42, -.7], fov: 68 } },
+};
+/** Seconds into the part the picture goes there. */
+const DOWN: Record<string, number> = { vault: 1, up: 2.3 };
 const EYES: Record<string, Eye> = {
   // The same shot goes on and creeps in: the arm, the stumble, his face and theirs.
   trip: { key: 'foot', at: [-.2, .27, 3.45], to: [-.85, 1.25, .3], fov: 50, end: { over: .8, at: [-.16, .32, 3.15], to: [-.95, 1.3, .45], fov: 54 } },
@@ -29,6 +36,8 @@ const EYES: Record<string, Eye> = {
   fall: { key: 'low', at: [-1.15, .85, 3.95], to: [-.15, .85, .9], fov: 46, end: { over: .7, at: [-1.12, .9, 3.95], to: [-.12, .5, 1], fov: 44 } },
   // From his side, on the hit itself: the sole and his face, the post beside them. It goes down with him; meanwhile they get to their feet.
   stomp: { key: 'him', at: [1.15, .95, 2.75], to: [.47, .68, .6], fov: 24, end: { after: .3, over: .5, to: [1.05, -.05, .4], fov: 37 } },
+  // They get up where they fell, and go round the railing's end.
+  up: { key: 'low', at: [-1.12, .9, 3.95], to: [-.3, .45, 1.6], fov: 50, end: { after: .5, over: 1.2, at: [-1.05, 1.25, 4], to: [.15, .6, 1.4], fov: 56 } },
   taken: { key: 'low', at: [-1.12, .9, 3.95], to: [-.12, .5, 1], fov: 44, end: { over: 1.4, at: [-1.15, 1.05, 3.98], to: [0, .5, 1.5], fov: 50 } },
 };
 /** Caught: the picture goes black as his hand closes on the ankle (seconds into `taken`), and stays so to the end. */
@@ -37,6 +46,7 @@ export const RAIL_DARK = 'rail:dark';
 export function railEye(it: ChaseView, tick = it.at) {
   let sec = (tick - it.at) / HZ, eye = EYES[it.part] ?? LANDING;
   if (it.part === 'run') { eye = sec < CUT ? ABOVE : LANDING; if (sec >= CUT) sec -= CUT; }
+  else if (sec >= DOWN[it.part]) { eye = BELOW[it.part]; sec -= DOWN[it.part]; }
   const { key, at, to, fov, end } = eye, u = end ? Math.max(0, Math.min(1, (sec - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const [x, y, z] = at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = to.map((v, i) => mix(v, end?.to?.[i])), from = onStage(x, z), aim = onStage(tx, tz);
   // (The camera of the red door is the stairwell's as long as they climb.)

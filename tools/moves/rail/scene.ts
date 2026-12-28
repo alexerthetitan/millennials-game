@@ -74,13 +74,13 @@ export const WOOD: [number[], number[], number][] = (() => { const o: [number[],
   for (const [x, w] of [[0, 1], [LOWER, -1]]) { o.push([[x, .95 + w * .85, GAP - 1.4], [.05, .05, Math.hypot(2.8, 1.7)], w * ang]); for (let i = 0; i < 9; i++) o.push([[x, .45 + w * (.15 + i * .3) * .607, GAP - .15 - i * .3], [.025, .9, .025], 0]); }
   o.push([[LOWER / 2, .5, GAP + .02], [.07, 1, .07], 0], [[0, -.05, GAP + 1.5], [2.9, .1, 3], 0]); return o; })();
 
-export type Part = 'run' | 'trip' | 'kick' | 'vault' | 'fall' | 'stomp' | 'taken';
+export type Part = 'run' | 'trip' | 'kick' | 'vault' | 'fall' | 'stomp' | 'up' | 'taken';
 /** Seconds of the run: where it begins, the cut from the upper flight to the last one, where the next part takes over (0: the shin is on his arm). */
 export const T = { from: -3.2, cut: -1.5, held: -.2 } as const;
 /** Seconds into a part: the foot is on his head (kick, stomp); his hand is on the leg (taken). */
-export const HIT = { kick: .36, stomp: .26 } as const, GRABS = 2.1;
+export const HIT = { kick: .36, stomp: .18 } as const, GRABS = 2.1, /** `up`: the right hand has the thermostat. */ TAKES = .62;
 /** Where each part takes over from the one before, on that one's clock. */
-const FROM = { kick: .32, fall: .42, vault: .95, taken: 1.7, stomp: 1.35 } as const;
+const FROM = { kick: .32, fall: .42, vault: .95, taken: 1.7, stomp: 1.35, up: 1.2 } as const;
 const line = (t: number, ...keys: [number, ...number[]][]) => { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = sm((t - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, n) => mixn(v, b[n + 1], u)); };
 /** Through all of them without a stop at any. */
 const flow = (t: number, ...k: [number, number, number, number][]) => { const n = k.length; if (t <= k[0][0]) return at3(k[0].slice(1)); if (t >= k[n - 1][0]) return at3(k[n - 1].slice(1)); let i = 0; while (t > k[i + 1][0]) i++; const d = (j: number, c: number) => j <= 0 || j >= n - 1 ? 0 : (k[j + 1][c] - k[j - 1][c]) / (k[j + 1][0] - k[j - 1][0]), L = k[i + 1][0] - k[i][0], u = (t - k[i][0]) / L;
@@ -143,6 +143,7 @@ export function alex(part: Part, t: number): P {
   if (part === 'kick') return kicks(t);
   if (part === 'vault') return vaults(t);
   if (part === 'fall') return falls(t);
+  if (part === 'up') return rises(t);
   if (part === 'stomp') return falls(FROM.stomp + t * .3, 1, t);
   return dragged(t);
 }
@@ -225,11 +226,35 @@ function falls(f: number, stomp = 0, s = 0): P {
   // They look back at him, over the left shoulder.
   { const w = sm((f - .75) / .4); twist(A, 'Chest', Y, .25 * w); twist(A, 'Neck', Y, .16 * w); twist(A, 'Head', Y, .2 * w); }
   // The left foot draws up, and goes through the bars.
-  if (f > .5) { const w = sm((f - .5) / .4), rest = pos(A, 'LeftFoot'), ready = V(-.2, .62, .78 + .03 * Math.sin(f * 7)), g = stomp ? at3(line(s, [0, ...ready.toArray()], [.14, -.26, .6, .86], [HIT.stomp, ANKLE.x, ANKLE.y - .04, .6], [HIT.stomp + .07, ANKLE.x + .04, ANKLE.y - .04, .6], [.62, -.22, .55, .8])) : ready; reach(A, leg('Left'), rest.lerp(g, w), 1, V(-.3, -1, .5), .5 * w); }
+  if (f > .5) { const w = sm((f - .5) / .4), rest = pos(A, 'LeftFoot'), ready = V(-.2, .62, .78 + .03 * Math.sin(f * 7)), g = stomp ? at3(line(s, [0, ...ready.toArray()], [.07, -.26, .6, .86], [HIT.stomp, ANKLE.x, ANKLE.y - .04, .6], [HIT.stomp + .07, ANKLE.x + .04, ANKLE.y - .04, .6], [.62, -.22, .55, .8])) : ready; reach(A, leg('Left'), rest.lerp(g, w), 1, V(-.3, -1, .5), .5 * w); }
   for (const s of ['Left', 'Right'] as const) { const b = A.bones[s + 'Hand'], far = b.quaternion.angleTo(own[s]) * 57.3; if (far > 25) { b.quaternion.slerp(own[s], (1 - 25 / far) * sm(f / .1)); b.updateWorldMatrix(false, true); } }
   // The left hand flat on the floor beside the chest, the whole arm on this side of the post.
   { const w = sm((f - .4) / .3); if (w > 0) part(A, arm('Left'), w, () => { reach(A, arm('Left'), V(-.02, .08, LIE.z + .5), 1, V(.7, .5, -.1), 1); lays('Left', own.Left, V(0, 1, 0), V(.1, 0, 1), 50); }); }
   folds(A, 1); ankles(A); return read(A);
+}
+/** After the kick from the ground: up from where they lie, round the end of the railing, over his feet and down his flight. Which foot is down, where, and when it is under them. */
+const UP: [string, number, number, number][] = [['Right', .42, -.52, 1.5], ['Left', .7, -.2, 1.56], ['Right', 1.3, -.03, 1.84], ['Left', 1.585, .2, 1.55], ['Right', 1.87, .37, 1.3], ['Left', 2.155, .19, 1.03], ['Right', 2.44, .37, .77], ['Left', 2.725, .19, .5], ['Right', 3.03, .28, -.08], ['Left', 3.315, .24, -.34], ['Right', 3.6, .44, -.62], ['Left', 3.885, .28, -.9], ['Right', 4.17, .46, -1.18]];
+/** The middle between two bodies' feet, and which way they face. */
+const ROUND: [number, number, number, number][] = [[0, -.44, 0, 1.47], [.45, -.42, 0, 1.56], [.95, -.34, 0, 1.68], [1.3, -.02, 0, 1.74], [1.585, .24, 0, 1.6], [1.87, .29, 0, 1.3], [2.155, .28, 0, 1.03], [2.725, .28, 0, .5], [3.03, .29, 0, .16], [3.315, .31, 0, -.2], [3.6, .34, 0, -.52], [4.17, .37, 0, -1.08]];
+const floorOf = (z: number) => z > GAP ? 0 : below(GAP - z), mean = (z: number) => -.607 * Math.max(0, GAP - z) - .085 * sm((GAP - z + .1) / .2);
+function rises(t: number): P {
+  const c = flow(t, ...ROUND), yaw = line(t, [.8, 0], [1.3, 1.15], [1.75, 2.75], [2.05, Math.PI])[0], x = V(Math.cos(yaw), 0, -Math.sin(yaw)), go = sm((t - .85) / .4);
+  // The film: on the hands, the knees under them, up. Then the run, turned the way they go.
+  const r = Math.min(3.75, 2.05 + t * 1.4), film = take(A, 'Rise', r), gets = at(spun(film, Y, yaw), V(c.x, film.h.y + .08 * (1 - sm((r - 2) / 1.3)), c.z));
+  let i = 2; while (i < UP.length - 1 && t > UP[i][1]) i++; const beat = i - 1 + (t - UP[i - 1][1]) / (UP[i][1] - UP[i - 1][1]), runs = take(A, 'Sprint', DOWN + (beat - 1) * LA / 2 + 10 * LA, true);
+  put(A, joins(gets, at(spun(runs, Y, yaw), V(c.x, mean(c.z) + runs.h.y - .045, c.z)), go));
+  for (const b of ['Spine', 'Chest']) twist(A, b, x, -.09 * go); twist(A, 'Head', x, .1 * go); const own = { Left: A.bones.LeftHand.quaternion.clone(), Right: A.bones.RightHand.quaternion.clone() };
+  for (const [s, x0, z0] of [['Left', -.24, .82], ['Right', -.6, .74]] as const) {
+    const mine = UP.filter(([n]) => n === s), n = mine.findIndex(([, w]) => t < w - STANCE), b = mine[n < 0 ? mine.length - 1 : n], a = n > 0 ? mine[n - 1] : undefined;
+    const from = a ? V(a[2], floorOf(a[3]) + FLAT, a[3]) : V(x0, tread(GAP - z0) + .09, z0), to = V(b[2], floorOf(b[3]) + FLAT, b[3]), ta = a ? a[1] + STANCE : b[1] - STANCE - .3, u = n < 0 ? 1 : clamp((t - ta) / (b[1] - STANCE - ta)), w = sm(u);
+    const raise = (Math.abs(b[3] + .08) < .01 ? .4 : a ? .15 : .1) * Math.sin(Math.PI * u), goal = from.clone().lerp(to, w); goal.y = mixn(from.y, to.y, sm((u - .35) / .65)) + raise;
+    const fwd = V(Math.sin(yaw), .15, Math.cos(yaw)); reach(A, leg(s), goal, 1, fwd.lerp(V(0, -1, .5), 1 - sm(t / .5)), .5);
+  }
+  // Both hands on the floor until the feet are under them; the right one takes the thermostat along.
+  { const w = 1 - sm((t - .42) / .22); if (w > 0) part(A, arm('Left'), w, () => { reach(A, arm('Left'), V(-.12, .08, 1.95), 1, V(.7, .4, -.3), 1); lays('Left', own.Left, V(0, 1, 0), V(.1, 0, 1), 55); }); }
+  { const w = 1 - sm((t - TAKES - .08) / .3), g = sm((t - .28) / (TAKES - .28)), to = V(-.72, .08, 1.95).lerp(V(-.93, .1, 2.14), g); to.y += .06 * Math.sin(Math.PI * g); if (w > 0) part(A, arm('Right'), w, () => { reach(A, arm('Right'), to, 1, V(-.7, .4, -.3), 1); lays('Right', own.Right, V(0, 1, 0), V(-.2, 0, 1), 55); }); }
+  looks(t < 1 ? V(-.95, .05, 2.2) : V(.75, -.1, .4), .6 * (t < 1 ? sm(t / .3) * (1 - sm((t - .7) / .3)) : sm((t - 1.5) / .3) * (1 - sm((t - 2.7) / .3))));
+  folds(A, 1); for (const s of ['Left', 'Right']) { const under = t > 1 ? floorOf : (z: number) => tread(GAP - z); toes(s, under); for (let i = 0; i < 2; i++) { const d = deep(A, new RegExp(`^${s}(Foot|Toes)`), under); if (d > .006) reach(A, leg(s), pos(A, s + 'Foot').add(V(0, Math.min(d, .15), 0)), 1); } } ankles(A); return read(A);
 }
 /** Caught: he has the ankle; what hangs on it follows it, the way a thing on a string does. */
 const LONG = .86;
@@ -254,6 +279,7 @@ export function sebi(part: Part, t: number): P {
   if (part === 'vault') return struck(lunges(FROM.kick + .3), FROM.vault - HIT.kick + t);
   if (part === 'fall') return gropes(t);
   if (part === 'stomp') return struck(gropes(FROM.stomp + t * .3), t - HIT.stomp);
+  if (part === 'up') return struck(gropes(FROM.stomp + .36), FROM.up - HIT.stomp + t);
   return takes(t);
 }
 const stairs = (z: number) => below(GAP - z);
@@ -284,7 +310,7 @@ function struck(from: P, h: number): P {
   put(S, joins(from, p, sm(h / .3)));
   const snap = sm((h - .03) / .09) * (1 - .6 * sm((h - .15) / .4)); twist(S, 'Neck', Z, -.32 * snap); twist(S, 'Head', Z, -.3 * snap); twist(S, 'Head', Y, .25 * snap); for (const b of ['Chest', 'UpperChest']) twist(S, b, Z, -.12 * snap);
   // (The arm comes back through the gap before he goes.)
-const back = 1 - sm((h - .2) / .25); if (back > 0) reach(S, arm('Right'), h < .13 ? V(mixn(-.38, .16, sm(h / .13)), .74, .62) : V(.16, .74, .62).lerp(V(.36, .8, .92), sm((h - .13) / .14)), back, V(-.05, -1, -.2), Math.max(.6, back) * back);
+  const back = 1 - sm((h - .2) / .25); if (back > 0) reach(S, arm('Right'), h < .13 ? V(mixn(-.38, .16, sm(h / .13)), .74, .62) : V(.16, .74, .62).lerp(V(.36, .8, .92), sm((h - .13) / .14)), back, V(-.05, -1, -.2), Math.max(.6, back) * back);
   // Dazed: the head sinks.
   { const w = sm((h - .6) / .8); twist(S, 'Neck', X, .1 * w); twist(S, 'Head', Z, .3 * w + .05 * Math.sin(h * 2.6) * w); }
   for (const [s, x, z] of [['Left', .52, .3], ['Right', .5, .17]] as const) reach(S, leg(s), V(x, stairs(z) + .1, z), 1, V(-.3, 1, 0), .6 * sm(h / .3));

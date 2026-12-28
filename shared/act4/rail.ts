@@ -15,15 +15,17 @@ import { act4, CUT, onStage, RAIL } from './stage.ts';
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); }, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Each part: its clip and its length. */
 const CLIPS: Record<string, { clip: string; long: number }> = {
-  run: { clip: 'Rail', long: 3 }, trip: { clip: 'RailTrip', long: 1.1 }, kick: { clip: 'RailKick', long: 1 }, vault: { clip: 'RailVault', long: 2.2 },
-  fall: { clip: 'RailFall', long: 2 }, stomp: { clip: 'RailStomp', long: 1.3 }, taken: { clip: 'RailTaken', long: 2.9 },
+  run: { clip: 'Rail', long: 3 }, trip: { clip: 'RailTrip', long: 1.1 }, kick: { clip: 'RailKick', long: 1 }, vault: { clip: 'RailVault', long: 2.4 },
+  fall: { clip: 'RailFall', long: 2 }, stomp: { clip: 'RailStomp', long: 1.3 }, up: { clip: 'RailUp', long: 4 }, taken: { clip: 'RailTaken', long: 2.9 },
 };
 /** Seconds one piece takes to go over into the next. */
 const OVER = .2;
 /** Seconds into `taken`: his fingers close round the ankle. */
 const SHUTS = [2.07, 2.25] as const;
 /** The thermostat: it stays in their right hand, and flies out of it as they fall (seconds into `fall`). Where it lies then (the scene's metres). */
-const DROPS = [.12, .55] as const, LIES = { x: -1.15, z: 2.3 };
+const DROPS = [.12, .55] as const, LIES = { x: -.98, z: 2.25 };
+/** … and back into it as they get up (seconds into `up`). */
+const PICKS = [.6, .7] as const;
 /** How far down the shin he has it. */
 const HOLDS = TAKEN - .02;
 /** How his hand lies: the palm from above, the fingers over to the far side. In the house's directions. */
@@ -48,7 +50,7 @@ function between(a: SlapClip, ta: number, b: SlapClip, tb: number, share: number
 }
 
 /** What the world does for it besides the two bodies. `gathers`, 0 to 1: the trouser leg in his fist; `stat`, 1 to 0: the thermostat in their hand. */
-export interface RailScene extends Catching { gathers: number; stat: number }
+export interface RailScene extends Catching { gathers: number; stat: number; /** … through the air. */ flies: boolean }
 
 export function createRailBodies(clip: (who: Catcher, name: string) => SlapClip | undefined) {
   /** The piece that was on, and where it had got to when the next one began. */
@@ -60,8 +62,8 @@ export function createRailBodies(clip: (who: Catcher, name: string) => SlapClip 
     if (state.tick !== seen.tick) seen = { tick: state.tick, now };
     const tick = state.tick + Math.max(0, Math.min(1, (now - seen.now) / TICK_MS)), piece = CLIPS[it.part], sec = Math.max(0, (tick - it.at) / HZ);
     if (!piece) return undefined;
-    if (part !== it.part) { was = part && !(part === 'stomp' && it.part === 'vault') ? last : undefined; part = it.part; }
-    // (From `stomp` to `vault` the picture cuts: nothing goes over there.) At the cut the clip jumps from one flight to the next: no picture lies between the two.
+    if (part !== it.part) { was = part && !(part === 'stomp' && it.part === 'up') ? last : undefined; part = it.part; }
+    // (From `stomp` to `up` the picture cuts: nothing goes over there.) At the cut the clip jumps from one flight to the next: no picture lies between the two.
     const ran = it.part === 'run' && sec < CUT ? Math.min(sec, CUT - .034) : it.part === 'run' ? Math.max(sec, CUT + .034) : sec;
     const t = Math.min(piece.long - .001, ran);
     last = { name: piece.clip, t };
@@ -73,8 +75,8 @@ export function createRailBodies(clip: (who: Catcher, name: string) => SlapClip 
     const his = pose('sebi', sebi), theirs = you && pose(it.who, you);
     if (!his || !theirs) return undefined;
     const holds = it.part === 'taken' ? smooth((sec - SHUTS[0]) / (SHUTS[1] - SHUTS[0])) : 0;
-    const stat = it.part === 'taken' || it.part === 'stomp' ? 0 : it.part === 'fall' ? 1 - smooth((sec - DROPS[0]) / (DROPS[1] - DROPS[0])) : 1;
-    return { victim: it.who, sebi: his, caught: theirs, gathers: holds, stat, ...(holds > 0 ? { clasp: { closed: holds, along: HOLDS, ...GRIP } as Clasping } : {}) };
+    const stat = it.part === 'taken' || it.part === 'stomp' ? 0 : it.part === 'up' ? smooth((sec - PICKS[0]) / (PICKS[1] - PICKS[0])) : it.part === 'fall' ? 1 - smooth((sec - DROPS[0]) / (DROPS[1] - DROPS[0])) : 1;
+    return { victim: it.who, sebi: his, caught: theirs, gathers: holds, stat, flies: it.part === 'fall', ...(holds > 0 ? { clasp: { closed: holds, along: HOLDS, ...GRIP } as Clasping } : {}) };
   };
 }
 
@@ -98,7 +100,7 @@ export function createRailDress() {
     along.subVectors(palmAt, wrist).normalize(); out.subVectors(index, little).cross(along).normalize(); across.crossVectors(along, out);
     palmAt.addScaledVector(across, HOLDS_STAT.at[0]).addScaledVector(along, HOLDS_STAT.at[1]).addScaledVector(out, HOLDS_STAT.at[2]);
     inHand.setFromRotationMatrix(frame.makeBasis(across, along, out)).multiply(HOLDS_STAT.turn);
-    stat.position.set(there.x, .03, there.z).lerp(palmAt, scene.stat); stat.position.y += .25 * Math.sin(Math.PI * scene.stat);
+    stat.position.set(there.x, .03, there.z).lerp(palmAt, scene.stat); if (scene.flies) stat.position.y += .25 * Math.sin(Math.PI * scene.stat);
     stat.rotation.set(-Math.PI / 2, 0, .5); stat.quaternion.slerp(inHand, scene.stat);
   };
 }

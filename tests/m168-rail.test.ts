@@ -44,17 +44,17 @@ function play(hits: readonly boolean[]) {
   return { parts, last: last!, dead: !!alex.ghost, seconds: n / HZ };
 }
 
-test('over the railing at the first press, or from the steps after one miss; dead after two', () => {
+test('over the railing at the first press, or up and round it after one miss; dead after two', () => {
   const first = play([true]);
   assert.deepEqual([first.parts, first.dead], [['run', 'trip', 'kick', 'vault'], false]);
   const second = play([false, true]);
-  assert.deepEqual([second.parts, second.dead], [['run', 'trip', 'fall', 'stomp', 'vault'], false]);
+  assert.deepEqual([second.parts, second.dead], [['run', 'trip', 'fall', 'stomp', 'up'], false]);
   const lost = play([false, false]);
   assert.deepEqual([lost.parts, lost.dead], [['run', 'trip', 'fall', 'taken'], true]);
   assert.ok(first.seconds < 9 && lost.seconds < 13, `${first.seconds} s, ${lost.seconds} s`);
 });
 
-test('its words and numbers; the cameras stand on the landing at home or on the half-landing above, inside the walls', () => {
+test('its words and numbers; the cameras stand on the landing at home or a half-landing above or below it, inside the walls', () => {
   assert.deepEqual([DANGER.rail.kills, DANGER.rail.steps, DANGER.rail.miss], [true, 2, 1]);
   for (const [name, part] of Object.entries(CHASES.rail.parts)) {
     for (const word of part.do === 'choose' ? part.ways.map((w) => w.word) : 'word' in part ? [part.word] : []) assert.match(chaseWords[word], /^[A-Z]+$/);
@@ -63,7 +63,8 @@ test('its words and numbers; the cameras stand on the landing at home or on the 
       assert.equal(eye.feed, RED.door);
       assert.ok(eye.z > LANDING.z + .15 && eye.z < LANDING.z + LANDING.d - .15 && eye.x > LANDING.x + .15 && eye.x < WELL.x + WELL.run + WELL.half - .15, `${name} ${t}: ${eye.x}, ${eye.z}`);
       const step = Math.max(0, eye.x - WELL.x) * WELL.rise / WELL.run;
-      assert.ok(eye.y > Math.min(WELL.rise, step) + .15, `${name} ${t}: over the steps`);
+      const floor = eye.y < 0 ? -Math.min(WELL.rise, step) : Math.min(WELL.rise, step);
+      assert.ok(eye.y > floor + .15, `${name} ${t}: over the steps`);
     }
   }
 });
