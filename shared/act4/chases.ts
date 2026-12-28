@@ -17,4 +17,4 @@ export const STAIRS_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts:
   taken: { do: 'watch', ticks: 38, next: 'away' },
 } };
 /** Ticks into a part until the picture is black: he has them, or they are away. */
-export const BLACK: Readonly<Record<string, number>> = { taken: 12, flee: 16 };
+export const BLACK: Readonly<Record<string, number>> = { taken: 12, flee: 13 };

@@ -15,10 +15,13 @@ export const SLAP_FILES: Record<Character, string> = {
   klax: new URL('./slap/klax.glb', import.meta.url).href,
 };
 
-/** M-166: chase 8's (tools/moves/stairs): a sketch, only Alex so far. */
-export const STAIRS_FILES: Partial<Record<Catcher, string>> = {
+/** M-166: chase 8's (tools/moves/stairs). */
+export const STAIRS_FILES: Record<Catcher, string> = {
   sebi: new URL('../act4/moves/sebi.glb', import.meta.url).href,
   alex: new URL('../act4/moves/alex.glb', import.meta.url).href,
+  rada: new URL('../act4/moves/rada.glb', import.meta.url).href,
+  marica: new URL('../act4/moves/marica.glb', import.meta.url).href,
+  klax: new URL('../act4/moves/klax.glb', import.meta.url).href,
 };
 
 /** One clip as it is read: each bone's turn (and the hips' place) at a time. */
@@ -85,7 +88,7 @@ export const createSlapClips = (load = (who: Character) => fetchClips(SLAP_FILES
 /** M-061. `failed`: one of them is not coming: this round's catches go without the slap. */
 export const createCatchClips = (failed: () => void, load = catches) => createClips<Catcher>(load, 'no catch clip, he catches without a slap', failed);
 
-export const createStairsClips = (load = (who: Catcher) => STAIRS_FILES[who] ? fetchClips(STAIRS_FILES[who]) : Promise.resolve<SlapClips>(new Map())) => createClips<Catcher>(load, 'no clips for the stairs');
+export const createStairsClips = (load = (who: Catcher) => fetchClips(STAIRS_FILES[who])) => createClips<Catcher>(load, 'no clips for the stairs');
 
 function createClips<Who extends string>(load: (who: Who) => Promise<SlapClips>, without: string, failed?: () => void) {
   const have = new Map<Who, SlapClips>(), asked = new Set<Who>();

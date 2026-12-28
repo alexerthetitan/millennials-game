@@ -51,11 +51,13 @@ const phase = (from: Side, u: number, C: { Left: number; Right: number; long: nu
 export function line(ts: number[], vs: number[]) { const n = ts.length, d = ts.slice(1).map((t, i) => (vs[i + 1] - vs[i]) / (t - ts[i])), m = vs.map((_, i) => i === 0 ? d[0] : i === n - 1 ? d[n - 2] : d[i - 1] * d[i] <= 0 ? 0 : 2 / (1 / d[i - 1] + 1 / d[i]));
   return (t: number) => { if (t <= ts[0]) return vs[0] + m[0] * (t - ts[0]); if (t >= ts[n - 1]) return vs[n - 1]; let i = 0; while (t > ts[i + 1]) i++; const h = ts[i + 1] - ts[i], u = (t - ts[i]) / h; return vs[i] * (1 + 2 * u) * (1 - u) ** 2 + m[i] * h * u * (1 - u) ** 2 + vs[i + 1] * u * u * (3 - 2 * u) + m[i + 1] * h * u * u * (u - 1); }; }
 export const HIP = .905;
+/** The plans are Alex's: how much longer another one's legs are. */
+export const TALL = Object.fromEntries([A, S].map((F) => { F.reset(); F.root.updateMatrixWorld(true); return [F.who, F.who === 'alex' || F.who === 'sebi' ? 1 : (pos(F, 'LeftUpperLeg').distanceTo(pos(F, 'LeftLowerLeg')) + pos(F, 'LeftLowerLeg').distanceTo(pos(F, 'LeftFoot')) + pos(F, 'LeftFoot').y) / .913]; })) as Record<string, number>;
 export interface Plan { steps: Step[]; /** The film over it: another body from some moment on. */ body?: (g: number, p: P) => P; /** The floor's height in this shot. */ x?: number; hands?: (g: number) => void; /** No planned shoes from here on. */ until?: number; /** From then on (over so long) it is this filmed walk instead of the sprint. */ walk?: { clip: string; from: number; over: number } }
 export function gait(F: Fig, plan: Plan) {
-  const st = plan.steps, sp = SPRINT[F.who], ts = st.map((s) => s.t), lane = plan.x ?? 0, wk = plan.walk && cycle(F, plan.walk.clip);
+  const st = plan.steps, sp = SPRINT[F.who], ts = st.map((s) => s.t), lane = plan.x ?? 0, k = TALL[F.who], wk = plan.walk && cycle(F, plan.walk.clip);
   const back = (s: Step) => s.back ?? mixn(sp[s.foot + 'Ahead'], .3, s.w), z = line(ts, st.map((s) => s.z - back(s))), yaw = line(ts, st.map((s) => s.yaw ?? 0)), xs = line(ts, st.map((s) => s.mid ?? s.x ?? 0));
-  const y = line(ts, st.map((s, i) => { const under = i ? st[i - 1].y : s.y - (st[1].y - s.y); return (s.w ? mixn(s.y, under, s.w) : s.y) + (s.hip ?? mixn(sp.high, HIP, s.w)); }));
+  const y = line(ts, st.map((s, i) => { const under = i ? st[i - 1].y : s.y - (st[1].y - s.y); return (s.w ? mixn(s.y, under, s.w) : s.y) + (s.hip !== undefined ? s.hip * k : mixn(sp.high, HIP * k, s.w)); }));
   const at = (g: number) => { let i = 0; while (i < st.length - 2 && g >= ts[i + 1]) i++; return { i, u: (g - ts[i]) / (ts[i + 1] - ts[i]) }; };
   /** The body as filmed, on its way. */
   const raw = (g: number): P => { const { i, u } = at(g), c = clamp(u, -1, 1), w = mixn(st[i].w, st[i + 1].w, sm(u)), slow = wk ? sm((g - plan.walk!.from) / plan.walk!.over) : 0, fast = take(F, 'Sprint', phase(st[i].foot, c, sp), true), run = slow > 0 ? mix(fast, take(F, plan.walk!.clip, phase(st[i].foot, c, wk), true), slow) : fast, high = slow > 0 ? mixn(sp.high, wk.high, slow) : sp.high; let p = run;
