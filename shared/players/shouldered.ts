@@ -11,12 +11,13 @@ import { carriedOn, createCarrying, LIFTED, type CarryStand } from './carrying.t
 import { DROP_CLIP, GUT_CLIP, KICK_CLIP, OFF_CLIP, SHOULDER_UP, SHOULDER_WALK, shoulderClip, STAGGER_CLIP, SWAY_CLIP, TURN_CLIP, type Catcher, type SlapClip } from './slaps.ts';
 import type { SlapPose } from './slapping.ts';
 
-/** Of the kick's clip: the leg goes out behind them from `from` to `drawn` (a second of it in how many), and the knee lands at `lands`. How long it
+/** Of the kick's clip: the leg goes out behind them from `from` to `drawn` (a second of it in how many), and the knee lands at `lands`
+ *  (on the front of his chest: further on in the clip it goes through him). How long it
  *  stays there, and how long the leg takes to hang again. `out`: how much of the clip is in the leg before the press (his arm
  *  is round both thighs: with less the leg hardly comes out from under it; the one in the film stood, all of it is too high). */
-const KICK = { from: .05, drawn: .38, rate: .8, lands: .55, stays: .02, hangs: .28, out: .85 } as const;
+const KICK = { from: .05, drawn: .38, rate: .8, lands: .49, stays: .02, hangs: .28, out: .85 } as const;
 /** He folds over it: how fast, how much of it, and from which second to which he comes up again. */
-const GUT = { rate: 1.7, weight: .8, in: .1, up: [.42, .95] } as const;
+const GUT = { rate: 1.7, weight: .7, in: .1, up: [.42, .95] } as const;
 /** The way down is a filmed jump backwards off a ledge: over so many seconds they come off his shoulder into it, `ahead` metres clear of him. */
 const DROPS = { from: .05, to: .92, rate: 1.05, in: .24, ahead: .3 } as const;
 /** Round, low, on one foot (seconds of the clip, how fast), then off. */

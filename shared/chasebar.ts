@@ -8,6 +8,8 @@ import { HZ } from './constants.ts';
 
 /** How long it is seen how a press went. */
 const SHOWN = .35 * HZ;
+/** Ticks until the cracked glass at the end is gone: longer looks like a picture that hangs. */
+const FADES = .5 * HZ;
 
 /** `send`: a player's page (false: it could not be sent). `keys`: a laptop. */
 export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, string>, mine?: { keys: boolean; send(what: ChaseAct): boolean }) {
@@ -19,7 +21,7 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
   let it: ChaseView | undefined, tick = 0, yours = false, down = false, holding = false;
   /** The ring this page has pressed: the server's word on it is on its way. */
   let pressed: number | undefined;
-  /** The last button shown: when it was the end of them, it stays, cracked. */
+  /** The last button shown: when it was the end of them, it stays a moment, cracked. */
   let last: { kind: 'hold' | 'ring'; word: string; missed?: number } | undefined;
   const send = (what: Partial<ChaseAct>) => !!it && yours && !it.end && mine!.send({ part: it.part, at: tick, ...what });
   function pick(way: 0 | 1) { if (it && partOf(it).do === 'choose' && it.picked === undefined) send({ pick: way }); }
@@ -58,9 +60,9 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
       box.classList.toggle('watch', !yours);
       const part = partOf(it), t = tick - it.at, slack = DANGER[it.id].window + (it.eased ?? 0);
       ways.frame(part.do === 'choose' && t >= 0 ? { words: [words[part.ways[0].word], words[part.ways[1].word]], left: Math.max(0, 1 - t / part.ticks), picked: it.picked } : undefined);
-      // Over, and he has them: no ring any more, the cracked glass stays until the picture goes. (In a staged chase the catch is a picture
+      // Over, and he has them: no ring any more, the cracked glass is seen for a moment and fades. (In a staged chase the catch is a picture
       // of its own, and the glass would lie on their hands.)
-      if (it.end && !it.end.won && !act2(it)) { press.frame(last && { ...last, miss: true, broken: true }); return; }
+      if (it.end && !it.end.won && !act2(it)) { const gone = (tick - it.end.tick) / FADES; press.frame(last && gone < 1 ? { ...last, miss: true, broken: true, fades: Math.max(0, gone) } : undefined); return; }
       // Rings gone by, the server's word on them still to come: when they are the end of them already, there is no next one.
       const over = part.do === 'press' ? it.marks?.filter((m) => m.hit === undefined && tick > m.at + slack && pressed !== m.at) ?? [] : [];
       const { steps, miss } = DANGER[it.id], fatal = over.length && it.closer + over.length * miss >= steps + (it.eased ? 1 : 0) ? over.at(-1) : undefined;
