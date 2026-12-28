@@ -1,5 +1,5 @@
 # M-160 · The red door breaks, in the game
-Branch card/m-160. Scene, door, sounds, quiet, still body and tests are written (docs/cards/M-160-red-door.md). Left: one still per player, join newest main, check, commit.
+Branch card/m-160, main 1f97ea0c joined. DONE, ready for main: scene, door, sounds, quiet, still body, tests (docs/cards/M-160-red-door.md). Seen in the game on the TV with each of the four carrying it. Not heard by anybody yet; not seen on a phone's page.
 
 # Run (2026-12-26): M-145 the bookcase's chase (number 6) · DONE, in local main without BED's struggle (28 Dec); Xer's yes to film 45
 Branch card/m-145 (logs/.wt/m-145), local main 97aaf94f joined (28 Dec). Not pushed. Choices: docs/DECISIONS.md, M-145.

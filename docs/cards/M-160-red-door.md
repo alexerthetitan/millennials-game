@@ -16,3 +16,5 @@ The order of the last chases and the lock on the red door are M-180's.
 - `RED_BROKEN` in `closed` (and `Room.fallen`): the halves hang ajar for good, nobody gets past them. Back at the mark `dark` the door is whole.
 
 **Under the sheet** somebody lies still and never gets up (`WAKES` in shared/possessed.ts; `true` brings M-117's friend back).
+
+Music (M-179): this chase alone has none until the blow that splits the door (`chaseScore`), or it would tell.
