@@ -22,6 +22,7 @@ type Session = { character: string; socket: string | null; pose: Point & { yaw: 
 type Inside = { sessions: Map<string, Session>; round: { temperature: number; elapsed: number }; closed: string[]; moments: { note(now: number, by: string): void }; items: { open: Set<string> }; phase: string };
 function setup(characters = ['alex', 'rada']) {
   const room = new Room('VERM');
+  room.story = [];
   characters.forEach((c, i) => { room.join('p' + i, 'VERM'); room.pick('p' + i, c); });
   room.start();
   // All of them, whichever the game plays now.

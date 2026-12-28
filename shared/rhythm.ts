@@ -10,16 +10,23 @@ export type StoryChase = (typeof STORY)[number];
 export const RED_KEY = 'redKey';
 export const KEY_LIES = { x: 3.36, z: 1.22, y: .5 } as const;
 
+/** How long a game is, all in one place: these numbers, and PACE (shared/constants.ts), how long a degree takes for one to four players. */
 export const RHYTHM = {
   /** Those the game plays. A card that is merged later adds its name here and its start in the Room; without its name its step is skipped
    *  whole: nothing waits for it, no goal speaks of it, no quiet follows. */
-  plays: ['redDoor', 'bookcase', 'balcony', 'roachman', 'fridge', 'ankle'] as readonly StoryChase[],
+  plays: ['race', 'redDoor', 'bookcase', 'balcony', 'stairs', 'roachman', 'fridge', 'ankle'] as readonly StoryChase[],
   /** After each: nobody is hunted and nothing else happens for so long, and the next goal comes at its end. */
   quietTicks: 60 * HZ,
   /** After a try at the locked door he may still be busy with something else: so long it counts. */
   triedTicks: 30 * HZ,
+  /** Before the red door's key is there he comes home once (M-161: he looks where they hid before); after so long it is there without him. */
+  visitTicks: 60 * HZ,
   /** He switches the thermostat off unseen, or after so long under their eyes. */
   campTicks: 40 * HZ,
   /** Before 16 °C: from so many degrees on the step can be taken, and until the chase was there it gets no warmer than `most`. */
   heat: { bill: { from: 0, most: 3 }, slipper: { from: 4, most: 6 }, bath: { from: 7, most: 9 }, race: { from: 11, most: 12 }, redDoor: { from: 14, most: 15 } } as Partial<Record<StoryChase, { from: number; most: number }>>,
+  /** The ending, after the fridge: he drags himself off and leaves them alone for so long, and it heats slower (a degree in `lateTicks`), so that a
+   *  minute lies between that chase and the last one. Pushed over again and again he is out of breath for `tiredTicks` longer each time, up to
+   *  `tiredMost`: nobody is stuck there for good. */
+  ending: { restTicks: 55 * HZ, lateTicks: 30 * HZ, tiredTicks: 4 * HZ, tiredMost: 24 * HZ },
 } as const;

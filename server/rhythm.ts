@@ -38,6 +38,8 @@ export class Rhythm {
     this.ended = now;
     if (died) had.died = true;
   }
+  /** Since when he is wanted at home, before the key is there. */
+  called?: number;
   /** The minute after the last one is over. */
   quiet(now: number) { return now - this.ended >= RHYTHM.quietTicks; }
 
@@ -45,7 +47,7 @@ export class Rhythm {
   back(n: number) {
     for (const [id, { who, death, died }] of this.had) if (died && death >= n) { this.had.delete(id); this.times.set(who, this.times.get(who)! - 1); if (this.last === id) this.last = undefined; }
     this.ended = -Infinity;
-    this.tried = undefined;
+    this.tried = this.called = undefined;
   }
 
   /** Never twice running: `doer`, unless they had the last one and somebody else can; then the first of `others` (the nearest first). */

@@ -58,6 +58,8 @@ function late(names = ['alex', 'rada']) {
   const put = (c: string, at: { x: number; z: number }) => { who(c).pose = { ...freeNear(at, room.closed), yaw: 0 }; };
   room.round.temperature = ACTS.horror; tick(5 * HZ);
   room.red.thermostat = 'ice';
+  // He has put it there, and from now on he only comes by.
+  room.sebi.beginHaunt({ round: room.round });
   names.forEach((c) => put(c, landmarks.patrol.kitchen));
   const chase = () => room.snapshot().moment?.kind === 'chase' ? room.snapshot().moment : undefined;
   /** Got through, whatever they do. */
@@ -85,7 +87,10 @@ test('the locked red door: the first try, the key a minute later, the balcony on
   t.put('alex', landmarks.patrol.kitchen); t.put('rada', landmarks.patrol.kitchen);
   t.tick(RHYTHM.quietTicks - 5);
   assert.equal(t.room.snapshot().red.key, undefined);
-  t.tick(10);
+  // He comes home first. (And locks nobody in here: that is M-077's test.)
+  t.room.sebi.spare(['alex', 'rada'], 1e9);
+  for (let n = 0; n < RHYTHM.visitTicks && !t.room.snapshot().red.key; n++) t.tick();
+  assert.ok(t.room.sebi.cameIn > 0, 'a visit');
   assert.deepEqual(t.room.snapshot().red.key, { ...KEY_LIES });
   assert.equal(questStep(t.room.snapshot(), false).text, quest.key);
   // Locked still; and nobody is chased for trying again.

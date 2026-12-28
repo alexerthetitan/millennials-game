@@ -2,6 +2,7 @@
 // the kitchen table for his hammer, somebody snatches it, and from there it only heats in a hand, up to 23. The numbers and
 // the kitchen spot: the server and the screens go by the same ones. All of them are starting values, to tune by playing.
 import { HZ, type Character } from './constants.ts';
+import { RHYTHM } from './rhythm.ts';
 import { furniture, type Point } from './level/apartment.ts';
 import { onLayout } from './level/layout.ts';
 
@@ -10,8 +11,8 @@ export const FINALE = {
   rushTicks: 5 * HZ, rushTo: 20,
   /** In a hand: so long a degree. */
   holdTicks: 20 * HZ,
-  /** M-180: after the fridge: he drags himself off and leaves them alone for so long, and it heats slower, so that a minute lies between that chase and the last one. */
-  restTicks: 55 * HZ, lateTicks: 30 * HZ,
+  /** M-180: after the fridge, and pushed over once more (shared/rhythm.ts). */
+  ...RHYTHM.ending,
   /** One blow every so often, the first after `firstTicks`; each costs a degree, and one at `breaksAt` breaks it. */
   blowTicks: 6 * HZ, firstTicks: 4 * HZ, breaksAt: 16,
   /** Kept from them, he strikes: so long the hammer is on its way down. */
@@ -22,8 +23,6 @@ export const FINALE = {
   glowTicks: 8 * HZ, burnTicks: 12 * HZ,
   /** Snatched from under his hammer: he catches nobody for so long. */
   graceTicks: 4 * HZ,
-  /** M-180: every further time he is pushed over he is out of breath for so much longer, up to `tiredMost`: nobody is stuck in this for good. */
-  tiredTicks: 4 * HZ, tiredMost: 24 * HZ,
   /** Pushed over: so long after it the thermostat is in their hand. */
   snatchTicks: 32,
   /** They have stepped back with it by then (the picture is on his face): he needs the room to get up. */
