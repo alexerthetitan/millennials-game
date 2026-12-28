@@ -25,10 +25,10 @@ const EYES: Record<string, Eye> = {
   trip: { key: 'foot', at: [-.2, .27, 3.45], to: [-.85, 1.25, .3], fov: 50, end: { over: .8, at: [-.16, .32, 3.15], to: [-.95, 1.3, .45], fov: 54 } },
   // From the other side of the railing's end: the foot, his head, and the way over him.
   kick: { key: 'over', at: [.72, 1.2, 3.7], to: [.1, 1.12, .5], fov: 51 },
-  vault: { key: 'over', at: [.72, 1.2, 3.7], to: [.1, 1.12, .5], fov: 51, end: { over: .9, at: [.62, 2.15, 3.5], to: [.4, .62, .1], fov: 62 } },
+  vault: { key: 'over', at: [.72, 1.2, 3.7], to: [.1, 1.12, .5], fov: 51, end: { over: .8, at: [.62, 1.75, 4], to: [.36, .92, .1], fov: 62 } },
   fall: { key: 'low', at: [-1.15, .85, 3.95], to: [-.15, .85, .9], fov: 46, end: { over: .7, at: [-1.12, .9, 3.95], to: [-.12, .5, 1], fov: 44 } },
   // From his side, on the hit itself: the sole and his face, the post beside them. It goes down with him; meanwhile they get to their feet.
-  stomp: { key: 'him', at: [1.15, .95, 2.75], to: [.35, .66, .6], fov: 34, end: { after: .32, over: .55, to: [.95, -.05, .4], fov: 40 } },
+  stomp: { key: 'him', at: [1.15, .95, 2.75], to: [.47, .68, .6], fov: 24, end: { after: .3, over: .5, to: [1.05, -.05, .4], fov: 37 } },
   taken: { key: 'low', at: [-1.12, .9, 3.95], to: [-.12, .5, 1], fov: 44, end: { over: 1.4, at: [-1.15, 1.05, 3.98], to: [0, .5, 1.5], fov: 50 } },
 };
 /** Caught: the picture goes black as his hand closes on the ankle (seconds into `taken`), and stays so to the end. */

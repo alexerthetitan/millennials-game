@@ -184,13 +184,15 @@ function vaults(v: number): P {
   const yaw = line(v, [0, 1.35], [DIPS, 1.6], [TOP, 1.85], [LANDED, 2.95])[0], leans = sm((v - .28) / .28) * (1 - sm((v - .6) / .32));
   // The film of one who goes over a bar, a hand on it; then a landing after a jump from a height. The trunk goes over to the hand, the legs to the other side.
   const up = spun(take(A, 'Over', line(v, [0, .4], [DIPS, .55], [TOP, 1.5], [.9, 1.75])[0]), Y, yaw), low = spun(take(A, 'Drop', line(v, [TOP, .42], [LANDED, .82], [1.7, 1.1])[0]), Y, yaw);
-  // (Not the arms of that jump, that hang from a bar: out to the sides, half as they run.)
-  { const own = take(A, 'Sprint', DOWN); A.reset(); for (const b in low.q) if (/Shoulder|Arm|Hand/.test(b)) low.q[b].copy(A.bones[b].quaternion).slerp(own.q[b], .6); }
+  // (Not the arms of that jump, that hang from a bar: out to the sides, half as they run; the free arm stays down on the way up too.)
+  { const own = take(A, 'Sprint', DOWN); A.reset(); for (const b in low.q) if (/Shoulder|Arm|Hand/.test(b)) { low.q[b].copy(A.bones[b].quaternion).slerp(own.q[b], .6); if (/Right/.test(b)) up.q[b].slerp(own.q[b], /Hand/.test(b) ? 1 : .8); } }
   put(A, joins(from, at(spun(mix(up, low, sm((v - TOP - .02) / .3)), X, -.6 * leans), h), sm(v / .18))); const own = A.bones.LeftHand.quaternion.clone();
   twist(A, 'Head', X, .28 * leans);
   const L = flow(v, [0, -.24, .51 + FLAT, .5], [.2, -.26, .58 + FLAT, .56], [.4, -.22, 1.36, .96], [.52, .16, 1.46, 1.02], [.72, .48, 1.1, .6], [.95, .6, .28, .05], [LANDED - .1, LANDS.x - .06, LANDS.y + FLAT + .36, LANDS.z + .1], [LANDED, LANDS.x - .08, LANDS.y + FLAT, LANDS.z]);
   const R = flow(v, [0, -.5, .51 + FLAT, .46], [.24, -.5, .51 + FLAT, .46], [.46, -.36, 1.28, .98], [.6, .06, 1.42, 1.04], [.78, .42, 1.05, .66], [1, .56, .32, .08], [LANDED - .08, LANDS.x + .02, LANDS.y + FLAT + .46, LANDS.z + .16], [LANDED + .1, LANDS.x + .08, LANDS.y + FLAT + .2, LANDS.z + .02]);
   reach(A, leg('Left'), L, 1, V(.5, .8, .2), .5 * leans); reach(A, leg('Right'), R, 1, V(.5, .8, .4), .5 * leans);
+  // The free arm out to the side, for balance, no higher than the shoulder.
+{ const palm = A.bones.RightHand.quaternion.clone(); reach(A, arm('Right'), h.clone().add(V(-.12, .16, .5)), sm((v - .08) / .22) * (1 - sm((v - .75) / .3)), V(-.4, -.6, .5), .8); A.bones.RightHand.quaternion.copy(palm); A.root.updateMatrixWorld(true); }
   // The left hand on the rail, the arm straight, until the hips are past it.
   onRail(mixn(.88, .46, sm(v / .15)), 1 - sm((v - TOP - .03) / .1), own, V(-.4, .1, -.9), V(.9, -.1, -.3)); folds(A, 1);
   // Down, and on at once, down his flight: the next foot comes at a run's own time.
