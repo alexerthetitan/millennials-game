@@ -6,9 +6,9 @@ import { HZ } from './constants.ts';
 export const STORY = ['bill', 'slipper', 'bath', 'race', 'redDoor', 'bookcase', 'balcony', 'stairs', 'roachman', 'banister', 'fridge', 'ankle'] as const;
 export type StoryChase = (typeof STORY)[number];
 
-/** The red door's key, as a target of USE, and where it lies: on the nightstand at the far end of his room. */
+/** The red door's key, as a target of USE, and where it lies: on the white sheet of his bed. */
 export const RED_KEY = 'redKey';
-export const KEY_LIES = { x: 3.36, z: 1.22, y: .5 } as const;
+export const KEY_LIES = { x: 3.36, z: 1.22, y: .56 } as const;
 
 /** How long a game is, all in one place: these numbers, and PACE (shared/constants.ts), how long a degree takes for one to four players. */
 export const RHYTHM = {
