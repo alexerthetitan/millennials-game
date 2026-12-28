@@ -25,6 +25,14 @@ export const ANKLE_FILES: Partial<Record<Catcher, string>> = {
   klax: new URL('../act5/moves/klax.glb', import.meta.url).href,
 };
 
+/** M-167: chase 9's (tools/moves/roachman). */
+export const ROACH_FILES: Record<Character, string> = {
+  alex: new URL('../roachman/moves/alex.glb', import.meta.url).href,
+  rada: new URL('../roachman/moves/rada.glb', import.meta.url).href,
+  marica: new URL('../roachman/moves/marica.glb', import.meta.url).href,
+  klax: new URL('../roachman/moves/klax.glb', import.meta.url).href,
+};
+
 /** One clip as it is read: each bone's turn (and the hips' place) at a time. */
 export interface SlapTrack { bone: string; what: 'quaternion' | 'position'; at: (t: number) => ArrayLike<number> }
 export type SlapClip = readonly SlapTrack[];
@@ -52,7 +60,7 @@ export function readClips(clips: readonly THREE.AnimationClip[]): SlapClips {
 
 /** Once per page. A fetch that failed is tried again in the next round. */
 const files = new Map<string, Promise<SlapClips>>();
-function fetchClips(url: string) {
+export function fetchClips(url: string) {
   let got = files.get(url);
   if (!got) {
     got = fetch(url).then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${url}: ${r.status}`)))
@@ -113,8 +121,9 @@ export const createSlapClips = (load = (who: Character) => fetchClips(SLAP_FILES
 export const createCatchClips = (failed: () => void, load = catches) => createClips<Catcher>(load, 'no catch clip, he catches without a slap', failed);
 
 export const createAnkleClips = (load = (who: Catcher) => ANKLE_FILES[who] ? fetchClips(ANKLE_FILES[who]) : Promise.resolve<SlapClips>(new Map())) => createClips<Catcher>(load, 'no clips for the ankle');
+export const createRoachClips = (load = (who: Character) => fetchClips(ROACH_FILES[who])) => createClips<Character>(load, 'no clips for the man of cockroaches');
 
-function createClips<Who extends string>(load: (who: Who) => Promise<SlapClips>, without: string, failed?: () => void) {
+export function createClips<Who extends string>(load: (who: Who) => Promise<SlapClips>, without: string, failed?: () => void) {
   const have = new Map<Who, SlapClips>(), asked = new Set<Who>();
   /** One after the other: a file is unpacked between two frames, not four of them in one. */
   let line = Promise.resolve();

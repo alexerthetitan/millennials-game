@@ -3,7 +3,7 @@
 import { ITEMS, SEBI_TV } from '../shared/constants.ts';
 import { CARTON, containerById, containers, isTop, onTop, pagePlaces, pageSlot, slotIn, type Container, type ItemKind } from '../shared/level/items.ts';
 import type { ItemsView, PageThing, SebiTvView, Thing } from '../shared/protocol.ts';
-import type { RoomId } from '../shared/level/apartment.ts';
+import type { Point, RoomId } from '../shared/level/apartment.ts';
 
 interface Placed extends Omit<Thing, 'thrown'> { place?: string; thrownAt?: number }
 
@@ -92,6 +92,14 @@ export class Items {
 
   /** M-100: shut by something else than a hand: never a slam. */
   shutAway(id: string) { this.open.delete(id); }
+
+  /** M-169: it has gone over and nobody opens it again: its things lie on the floor (`where`: the nth of them), its page is in the next piece of that room. */
+  spill(id: string, where: (nth: number) => Point) {
+    this.open.delete(id);
+    this.things.filter((t) => t.in === id).forEach((t, n) => { const { x, z } = where(n); Object.assign(t, { in: undefined, place: undefined, x, z, y: 0 }); });
+    const next = pagePlaces().find((c) => c.id !== id && c.room === containerById(id)?.room) ?? pagePlaces().find((c) => c.id !== id);
+    if (next) for (const page of this.pages) if (page.in === id) Object.assign(page, { in: next.id, ...pageSlot(next) });
+  }
 
   /** Take an item out of the flat (into an inventory). */
   take(id: number): Placed | undefined {

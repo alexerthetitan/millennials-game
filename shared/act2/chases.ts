@@ -7,7 +7,7 @@ import { BALCONY_CHASE, type BalconyWord } from '../balcony/chase.ts';
 /** `race`: both run for the living room's radiator. `redDoor`: he comes into his room and only looks towards the red door. */
 /** `balcony`: M-164, act 3: played by the same rules on the same kind of stage (shared/balcony). */
 export type Act2Chase = 'race' | 'redDoor' | 'balcony';
-export type Act2Word = 'turn' | 'kick' | 'run' | 'bed' | 'curtain' | 'hold' | 'hush' | BalconyWord;
+export type Act2Word = 'turn' | 'kick' | 'run' | 'light' | 'bed' | 'curtain' | 'hold' | 'hush' | BalconyWord;
 
 /** When each may begin: from this many degrees on (before 16), once in a game. */
 export const ACT2 = {
