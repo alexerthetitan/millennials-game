@@ -8,11 +8,12 @@ from scipy.signal import savgol_filter
 
 response = json.loads(Path('response.json').read_text())
 source = json.loads(Path('lift.json').read_text())
-rows = source['rows'][:58]
-assert source['start'] == 106501 and len(rows) == 58 and all(rows)
+rows = source['rows']
+start = 10  # Shift playback only. Fit against the original calm reference.
+assert source['start'] == 106501 and len(rows) == 77 and all(rows)
 fps = 30
-times = np.arange(72) * source['fps'] / fps
-assert 56 < times[-1] <= 57
+times = start + np.arange(72) * source['fps'] / fps
+assert 0 <= times[0] < times[-1] <= len(rows) - 1
 
 
 def curve(key):
@@ -50,7 +51,7 @@ weights.update(fit(['scared_mouth', 'viseme_D', 'frown_mouth'],
                     ('chin', 1.4, 4)], [.94, .72, .45]))
 
 # Keep the sampled blink sharp. The minimum falls between two output frames.
-# Stretch the recorded partial closure to the model's full closure at the peak.
+# Normalize the recorded closure before attenuating gaze and widening.
 opening = (curve('left') + curve('right')) / 2
 peak = np.argmin(opening)
 assert curve('blink')[peak] > .2
@@ -58,7 +59,9 @@ open_level = np.median(opening[:18])
 dip = np.maximum(0, open_level - .022 - opening)
 blink = sample(dip)
 blink /= blink.max()
-weights['blink_L'] = weights['blink_R'] = blink
+# Alex's raised brows pull the lids apart. At these brow caps a unit blink
+# leaves sclera visible. 1.70 covers both eyes from the trial camera.
+weights['blink_L'] = weights['blink_R'] = 1.70 * blink
 aperture = np.maximum(0, opening - opening[0])
 wide = sample(savgol_filter(aperture, 5, 2))
 unit = np.mean([effect('eyes_wide', k) for k in ('left', 'right')])
@@ -80,7 +83,12 @@ points = [np.median(xy[a:b][seen[a:b]], axis=0) for a, b in zip(cuts, cuts[1:])]
 gaze = np.empty((len(times), 2))
 gaze[:] = points[0]
 for index, point in zip(changes[1:], points[1:]):
-    j = round(index * fps / source['fps'])
+    j = round((index - start) * fps / source['fps'])
+    if j < 0:
+        gaze[:] = point
+        continue
+    if j >= len(times):
+        break
     gaze[j] = (gaze[j-1]+point)/2
     gaze[j+1:] = point
 # Offset to the porthole below the lens. Alex has four gaze shapes, no eye bones.
@@ -91,12 +99,9 @@ for axis, key, pair in [(0, 'gx', ['look_L', 'look_R']), (1, 'gy', ['look_U', 'l
         travel = max(.13, abs(effect(name, key)))
         weights[name] = np.clip(sign*gaze[:, axis]/travel, 0, .52)
 
-# On Alex, both raised-brow morphs also separate the lids. At the blink
-# trough, leave only the two unit blink shapes around his eyes. The gaze
-# target in degrees stays fixed while hidden. Fade the coupled morphs back
-# with the recorded reopening, without adding another blink or moving its peak.
+# Keep the measured brow lift. Suppress gaze only while the iris is hidden.
 release = 1 - blink**2 * (3 - 2*blink)
-for name in ('brows_scared', 'brows_up', 'look_L', 'look_R', 'look_U', 'look_D'):
+for name in ('look_L', 'look_R', 'look_U', 'look_D'):
     weights[name] *= release
 
 angles = np.degrees(np.arcsin(2.5*gaze))

@@ -8,13 +8,17 @@ import { player } from './player.js';
 const { fps, frames } = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const shapes = Object.keys(frames[0].s);
 assert.equal(fps, 30);
-assert(frames.length >= 2 * fps && frames.length <= 3 * fps);
+assert.equal(frames.length, 72);
+assert(frames[0].s.brows_up > .7 && frames[0].s.eyes_wide > .7);
 assert(shapes.every(name => OWN.includes(name)));
 const rows = frames.map(({ head, eye, s }) => {
   assert.deepEqual(Object.keys(s), shapes);
   assert.deepEqual(head, [0, 0, 0]);
   assert(eye.length === 2 && eye.every(Number.isFinite));
-  assert(Object.values(s).every(v => v >= 0 && v <= 1));
+  assert.equal(s.blink_L, s.blink_R);
+  for (const [name, v] of Object.entries(s)) {
+    assert(v >= 0 && v <= (name === 'blink_L' || name === 'blink_R' ? 1.7 : 1));
+  }
   assert(!(s.look_L * s.look_R || s.look_D * s.look_U));
   return [...head, ...eye, ...Object.values(s)];
 });
@@ -37,14 +41,18 @@ for (const [i, row] of rows.entries()) {
     assert(Math.abs(v - row[j]) <= range[j][1] / 510 + .00001);
   });
 }
-// A unit blink alone is insufficient if either brow is still opening the lids.
-const shut = frames.findIndex(f => f.s.blink_L === 1 && f.s.blink_R === 1);
-assert(shut >= 0);
+// Check the decoded track, including the three frames either side of closure.
+const shut = frames.findIndex(f => f.s.blink_L === 1.7);
+assert.equal(shut, 14);
 const closed = sample(shut / fps).shapes;
-assert.equal(closed.blink_L, 1);
-assert.equal(closed.blink_R, 1);
-for (const name of ['eyes_wide', 'brows_up', 'brows_scared', 'look_L', 'look_R', 'look_U', 'look_D']) {
+assert.equal(closed.blink_L, 1.7);
+assert.equal(closed.blink_R, 1.7);
+for (const name of ['eyes_wide', 'look_L', 'look_R', 'look_U', 'look_D']) {
   assert.equal(closed[name], 0);
+}
+for (const name of ['brows_up', 'brows_scared']) {
+  const values = Array.from({ length: 7 }, (_, i) => sample((shut - 3 + i) / fps).shapes[name]);
+  assert(Math.min(...values) >= .8 && Math.max(...values) - Math.min(...values) < .05);
 }
 const file = JSON.stringify(track) + '\n';
 writeFileSync(new URL('./alex-rat.json', import.meta.url), file);
