@@ -408,7 +408,7 @@ test('where he takes them onto his shoulder, no wall, door or furniture cuts thr
   const points = [['Head', .12], ['Head', 0], ['LeftHand', 0], ['RightHand', 0], ['LeftLowerArm', 0], ['RightLowerArm', 0], ['LeftFoot', 0], ['RightFoot', 0]] as const;
   const sebi = skeleton('shared/sebi/phone/sebi.glb'), his = await clips('shared/players/carry/sebi.glb');
   for (const part of ['lifted', 'borne'] as const) {
-    const on = TAKEN[part], closed = part === 'lifted' ? [] : [CASE_DOWN], room = part === 'lifted' ? 'gaming' : 'hall', ends = (CHASES.bookcase.parts[part].ticks + (part === 'borne' ? LATE : 0)) / HZ;
+    const on = TAKEN[part], closed = part === 'lifted' ? [] : [CASE_DOWN], room = part === 'lifted' ? 'gaming' : 'hall', ends = (CHASES.bookcase.parts[part].ticks + LATE) / HZ;
     for (const who of ['alex', 'klax', 'rada', 'marica'] as const) for (const [root, films, of] of [[skeleton(`shared/players/tv/${who}.glb`), await clips(`shared/players/carry/${who}.glb`), ''], [sebi, his, '_' + who]] as const) {
       const lift = pathOf(root, [...films], 'ShoulderUp' + of, 0, LIFTED - .01, points), walk = pathOf(root, [...films], 'ShoulderWalk' + of, 0, ends - LIFTED, points).map((p) => ({ ...p, t: p.t + LIFTED }));
       for (const { t, left, ahead } of [...lift, ...walk]) {
@@ -423,7 +423,7 @@ test('his catch is the shared carry, on its own places, and nobody of the two is
   const clip = (who: string, name: string) => ({ who, name }) as unknown as SlapClip, carry = createCarrying(clip), sebi = { x: 5, z: 9, yaw: 0 }, alex = { character: 'alex', x: 4, z: 9, yaw: 1 };
   for (const part of ['lifted', 'borne'] as const) for (const t of [.5, 2, 3.4]) {
     const got = createBookcase(clip)({ phase: 'playing', tick: 1000 + t * HZ, sebi, players: [alex], moment: { kind: 'chase', id: 'bookcase', who: 'alex', part, at: 1000, since: 900, closer: 3, end: { tick: 1000, won: false } } } as unknown as Snapshot, 9000, () => undefined);
-    assert.deepEqual(got, carry.at('alex', t + (part === 'borne' ? LATE / HZ : 0), TAKEN[part], sebi, alex as unknown as typeof sebi));
+    assert.deepEqual(got, carry.at('alex', t + LATE / HZ, TAKEN[part], sebi, alex as unknown as typeof sebi));
     assert.equal(got?.clasp, undefined);
   }
 });

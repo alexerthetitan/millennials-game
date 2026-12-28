@@ -168,9 +168,9 @@ export function createBookcase(clip: Clip) {
       }
       case 'lifted': case 'borne': {
         // (The case rocks back; in the hall it is down already.)
-        wreck = it.part === 'borne' ? { tilt: DOWN, mess: 9 } : { tilt: before * (1 - ramp(t, 0, .4)) };
+        wreck = it.part === 'borne' ? { tilt: DOWN, mess: 9 } : { tilt: before * (1 - ramp(t + LATE / HZ, 0, .4)) };
         drawn = {};
-        return carry.at(it.who, t + (it.part === 'borne' ? LATE / HZ : 0), TAKEN[it.part], sebi, you);
+        return carry.at(it.who, t + LATE / HZ, TAKEN[it.part], sebi, you);
       }
       // Down the hall they run as they always do.
       default: wreck = { tilt: DOWN, mess: 9 }; drawn = {}; return undefined;

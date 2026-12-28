@@ -18,7 +18,7 @@ export const ACT3 = {
 
 /** Ticks until the leaf is shut behind them and he is at it: the film of the door goes on over both parts. */
 export const SLAM = 16;
-/** In the hall the picture cuts to the lift so many ticks after he has bent down to them: only there is it plainly a lift. */
+/** The picture cuts to the lift so many ticks after he has bent down to them: only there is it plainly a lift. */
 export const LATE = 15;
 /** The door torn open: seconds that takes, where the film goes on then (ajar), and where it is when the hold is over; and the ticks from the tear to that. */
 export const TEAR = .2, AJAR = 1.62, HELD = 2.85, AGAIN = Math.round((TEAR + HELD - AJAR) * 20);
@@ -60,7 +60,7 @@ export const ACT3_CHASES: Record<Act3Chase, ChaseScript> = {
     flee: { do: 'press', ticks: 48, word: 'run', marks: [[18, 38], [19, 38]], next: 'gone', slow: true },
     gone: { do: 'watch', ticks: 26, next: 'away' },
     // He has them: onto his shoulder and off, in the room and in the hall. (Cut before he is at the door: nobody on a shoulder fits through it.)
-    lifted: { do: 'watch', ticks: 72, next: 'away' },
+    lifted: { do: 'watch', ticks: 64 - LATE, next: 'away' },
     // The door is lost: he tears it wide open, and them with it.
     burst: { do: 'watch', ticks: 12, next: 'borne' },
     borne: { do: 'watch', ticks: 72 - LATE, next: 'away' },

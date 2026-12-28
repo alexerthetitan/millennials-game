@@ -8,7 +8,7 @@ import type { Point } from '../level/apartment.ts';
 
 const CASE: Point = { x: 3.6, z: 9.3 }, HALL: Point = { x: 6.2, z: 8.3 }, LEAF: Point = { x: 5.26, z: 9.7 }, FLOOR: Point = { x: 3.9, z: 10.3 }, BED: Point = { x: 2.9, z: 11 };
 type Cue = readonly [at: number, name: SoundName, volume: number, from: Point];
-const taken = (from: Point, late = 0): readonly Cue[] => ([[14, 'clothesDrop', .7, from], [16, 'dropThud', .35, from], [25, 'clothesDrop', .5, from], [51, 'dropThud', .35, from], [53, 'clothesDrop', .3, from], [66, 'dropThud', .35, from], [68, 'clothesDrop', .3, from]] as const).map(([at, ...rest]) => [at - late, ...rest] as const).filter(([at]) => at >= 0);
+const taken = (from: Point): readonly Cue[] => ([[14, 'clothesDrop', .7, from], [16, 'dropThud', .35, from], [25, 'clothesDrop', .5, from], [51, 'dropThud', .35, from], [53, 'clothesDrop', .3, from], [66, 'dropThud', .35, from], [68, 'clothesDrop', .3, from]] as const).map(([at, ...rest]) => [at - LATE, ...rest] as const).filter(([at]) => at >= 0);
 /** Ticks of the door's film that lie before `again`. */
 const BACK = Math.round((AJAR - TEAR) * HZ);
 const SOUNDS: Readonly<Record<string, readonly Cue[]>> = {
@@ -23,7 +23,7 @@ const SOUNDS: Readonly<Record<string, readonly Cue[]>> = {
   again: [[1, 'doorShove', 1, LEAF], [2, 'drawerOpen', .8, LEAF], [46 - BACK, 'doorShove', 1, LEAF], [47 - BACK, 'drawerOpen', .8, LEAF]],
   closed: [[0, 'dropThud', 1, LEAF]],
   // Cloth as he has them round the legs and as he comes up with them, then his steps under both.
-  lifted: taken(CASE), burst: [[1, 'doorShove', 1, LEAF], [2, 'drawerOpen', .8, LEAF]], borne: taken(HALL, LATE),
+  lifted: taken(CASE), burst: [[1, 'doorShove', 1, LEAF], [2, 'drawerOpen', .8, LEAF]], borne: taken(HALL),
 };
 const HEART = /^(where|under|door|gripped)$/;
 
