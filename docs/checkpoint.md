@@ -1,5 +1,5 @@
 # Run (2026-12-26): M-145 the bookcase's chase (number 6) · BUILT, with the checker, not in main
-Branch card/m-145 (logs/.wt/m-145), local main 6259aee joined (27 Dec). Not pushed. Choices: docs/DECISIONS.md, M-145.
+Branch card/m-145 (logs/.wt/m-145), local main 97aaf94f joined (28 Dec). Not pushed. Choices: docs/DECISIONS.md, M-145.
 - Step 1 DONE (75b2bc5): rules, script, places, cameras on the server; tests/m145-bookcase.test.ts.
 - Step 2 DONE: the picture (what is where: docs/cards/M-145-bookcase.md), reviewed (7 findings, repaired), all four players' movement extracted and packed.
 - Step 3 DONE: bots with 1, 2 and 4 players. They showed that the scene could never begin by itself (a visit's own plan, `sweep`, ruled it out); repaired, tested on a real visit. `VISIT=5 node scripts/sim-run.ts 10 2` meets it.
@@ -23,6 +23,51 @@ Branch card/m-145 (logs/.wt/m-145), local main 6259aee joined (27 Dec). Not push
 - NEXT, after Xer's yes: tools/moves/bookcase/films.mjs for the other three (logs/m145/films), bake all, pack.mjs, all four on TV and phone, checker of M-135. In the pull: knees less bent, Sebi not in front of the case in the third one. RUN in the hall has its slow motion and its sprint (done, filmed with Alex). HOLD waits for M-128's `slow` on `hold` parts, BED for its new struggle (the coordinator sends both commits). Then main (the old race goes out), the light rule, bots, report.
 - 28 Dec: the shoulder carry, round 3 handed to the checker (Alex only): clip b0a5455d, film and walls.txt in logs/check-carry3/. The hall path runs down the middle (nobody within 4 cm of a wall). Next, only after it passes: Klax, Rada, Marica; then the carry goes into the bookcase scene in place of the hand hold, pull tuning, HOLD at the door, BED with M-128's struggle, whole film 18.
 - 28 Dec: round 3 PASS (b0a5455d). DONE after it, seen on stills only, not with the checker: Alex repaired (8b1d4916), Klax, Rada and Marica baked (5b5542bd). NEXT, for a fresh session: the handover in the vault, `Codex/Notes/M-145 - Handover, the bookcase and the shoulder carry 2026-12-28.md` (join main first, then the carry into the bookcase).
+
+# Run (2026-12-28) · M-177 · the first picture after a cut · DONE, in local main (28 Dec)
+Branch card/m-177 from ac622f49. Choices: docs/DECISIONS.md, M-177.
+- DONE: `world.cut()`, on the TV and the phones; the red door filmed on main and on the branch, picture by picture (logs/m177 in the worktree). The hammer's cuts as before.
+- DONE: a phone page filmed too (Rada's, Alex chased): right from the first picture.
+- OPEN: Alex's head after his close-up, softer: on card/m-177-head (10851504), calculated, never filmed (twice the script's fault).
+
+# M-174 · Alex's acted face in the washing machine's film · DONE, in local main (28 Dec)
+Branch card/m-174 from a0c81311. Checker: PASS in round 3; Xer's yes on 28 Dec. The trial page stays in tools/faces.
+- DONE: measured all 24 Alex shapes, fitted one take and compared with the game's rat panic. MP4, enlarged sheet and FOR-CHECKER.md in MAIN/logs/m174.
+- DONE: second pass closes both eyes at frame 26. The brows dip with the blink. Studio only, no phone or in-game cut. See docs/DECISIONS.md and tools/faces/README.md.
+- DONE: third pass after the motion checker: 31 frames instead of 72, frightened in the first picture, lids open faster after the blink and stay wide. Filmed once in the real hall with his body (MAIN/logs/m174/alex-rat-hall.mp4), through a patch outside git.
+- DONE: in the game, 9.00 to 10.03 s of the film, TV only, Alex only. Filmed on TV high, TV low (WebGL), Alex's phone and with Rada (MAIN/logs/m174/game-*). Not checked: a real TV or phone, by ear.
+
+# M-065 water, ice and candle · DONE, in local main (28 Dec)
+Branch card/m-065 from b3bc3f67, built by GPT Astra. Choices: docs/DECISIONS.md, M-065.
+- 1. Baked candle and soft halo in Bunica’s existing load and warm-up. Original visuals with `?fx=none`.
+- 2. WebGL streams at the four spouts, room probes and texture preload. WebGPU uses the original streams until step 5.
+- 3. Fill and drain by round tick, black surface while the floor 23 tub is outstanding. See DECISIONS and tests/m065-water.test.ts.
+- 4. Rounded WebGL ice, dial sight-line mask, frost on the dresser and low mist. All disappear together on the last blow.
+- 5. WebGPU kit injects five TSL materials. The apartment loader owns the maps and supplies its existing lit probes. Compared in step 6.
+- 6. WebGL phone and TV median 16.7 ms before and after in all five views. WebGPU after 16.7 ms on both. WebGPU before timed out at Ready, no retry per Xer. No physical iPhone. Evidence in MAIN/logs/m065/comparison/.
+- Known, for the later sweep: on WebGPU the TV's tub can have less water than the phone's when a page stalls just as the tap opens (shared/fx/level.ts); the black water on floor 23 is hard to see on the TV. Open: a real phone.
+
+# Run (2026-12-27): M-175 the server's ticks keep real time · DONE, in local main (27 Dec)
+Branch card/m-139-turn31 on top of card/m-172. Choices: docs/DECISIONS.md, M-175.
+- DONE: server/ticker.ts, tests/m175-ticks.test.ts; the check gives the tests 240 s (scripts/check.ts). A real round, TV and two phone pages: 243.6 s of game in 243.6 s, M-171's song at 0.999 to 1.000 of its speed (before: 2.5 % slow, at its 3 % limit half of the time).
+- Seen once, not again: about 2 s lost in the minute after a chase, on every page at once; the song started again there. Cause not known. Open: a real phone.
+
+# Run (2026-12-27): M-172 her TV's sound keeps up without starting again · DONE, in local main (27 Dec)
+Branch card/m-172 on top of card/m-171. Choices: docs/DECISIONS.md, M-172.
+- DONE: shared/granny/show-sound.ts and pace.ts, tests/m172-show.test.ts. Nothing to be seen; not heard by a person yet.
+
+# Run (2026-12-27): M-171 the music of Proprietara's flat · DONE, in local main (27 Dec); Xer said yes to the piece
+Branch card/m-171 from b3bc3f67. Choices: docs/DECISIONS.md, M-171; sources: CREDITS.md.
+- DONE: the song from the first step in (shared/granny/song.ts), the chase track, tests/m171-song.test.ts. Open: a real phone, heard by a person.
+
+# Run (2026-12-27): M-148 light and shadows · DONE, in local main (27 Dec)
+Branch card/m-148 (logs/.wt/m-148) from c5c7397b. Choices: docs/DECISIONS.md, M-148. Off with `?light=none`, or one by one: `?light=-haze,-torch,-window,-screen`.
+- DONE: no haze by day; one form for every torch; the windows' light in the shape of the window (cast.ts); a TV that is on lights its room (screens.ts); the rooms' lamp colours in kelvin.
+- LEFT OUT: softer shadows with distance (built, no difference to be seen on the TV), capsule shadows (contact discs are there). WAITS for the chase cards: the film scenes' visible lamp.
+- DONE: two Opus reviews, all repaired but one rare case (cast.ts, CAST_MAP); pictures logs/m148/f1, h2 and gl1 (WebGL TV). No bots: no rule changed.
+- Speed, by turns on one page: TV with four players 60 pictures a second, graphics chip +0.35 ms by day, +0.2 in the dark, main thread +0.15 and +0.05; phone page no difference (p1.out, w1.out, w2.out).
+- DONE, found before the merge: by day with Sebi's lamp off the light on his bed glared, with steps in its edge. One blurred lookup now, weaker where the lamps are off; an Opus review, its three small points repaired; pictures logs/m148/r2 (all five rooms, lamp on and off) and r3 (the last code). Speed not measured again: by day one lookup instead of five.
+- Open: a real phone.
 
 # Run (2026-12-27): M-162 two small signs in act 1 · DONE, in local main (27 Dec), with Xer's ok to the scratches
 Branch card/m-162 (logs/.wt/m-162) from c5c7397b. Choices: docs/DECISIONS.md, M-162.
