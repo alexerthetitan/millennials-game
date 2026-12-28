@@ -23,7 +23,8 @@ const FILES = {
 /** M-159: what only the new beginning needs. */
 const BEFORE_FILES = {
   party: new URL('./audio/party-song.m4a', import.meta.url).href, burn: new URL('./audio/burn.m4a', import.meta.url).href,
-  cry: own('sebiAuHorror'), creak: own('redDoorCreak'), creak2: own('omenCreak'), doorOpen: own('doorOpen'), doorClose: own('doorClose'),
+  burnt1: new URL('./audio/burnt-1.m4a', import.meta.url).href, burnt2: new URL('./audio/burnt-2.m4a', import.meta.url).href, burnt3: new URL('./audio/burnt-3.m4a', import.meta.url).href,
+  creak: own('redDoorCreak'), creak2: own('omenCreak'), doorOpen: own('doorOpen'), doorClose: own('doorClose'),
   M11: friend('M11'), A11: friend('A11'), K11: friend('K11'), R07: friend('R07'),
 };
 type Name = keyof typeof FILES | keyof typeof BEFORE_FILES;
@@ -67,7 +68,7 @@ const EFFECTS: readonly (readonly [Name, number, number])[] = [
 
 /** M-159, the new beginning, by its own clock: what, when, how loud, and whose voice it is. */
 const BEFORE_EFFECTS: readonly (readonly [Name, number, number, Character?])[] = [
-  ['doorOpen', .05, .6], ['burn', .1, .5], ['cry', .75, 1], ['cry', 2.7, 1], ['cry', 4.5, .8], ['doorClose', 5.7, .7],
+  ['doorOpen', .05, .6], ['burn', .1, .5], ['burnt1', .4, .85], ['burnt2', 2.2, .9], ['burnt3', 4.15, .8], ['doorClose', 5.7, .7],
   ['M11', 7.35, 1, 'marica'], ['A11', 8.3, 1, 'alex'], ['K11', 9.1, 1, 'klax'], ['R07', 10.35, 1, 'rada'],
   ['creak2', BEATS.creak + .1, .9], ['creak', BEATS.turn, .8],
 ];
@@ -75,10 +76,10 @@ const BEFORE_EFFECTS: readonly (readonly [Name, number, number, Character?])[] =
 const RUNS: readonly number[] = [4.325, 4.617, 4.926, 5.218, 5.528];
 /** And in the morning, slowly, with the bill. */
 const COMES: readonly number[] = [40.3, 41.43];
-/** The party's song: the scene's second, the file's, how long, and its level over that time. Its pauses are the creaks'. */
+/** The party's song: the scene's second, the file's, how long, and its level over that time. It comes from the kitchen first, through the walls
+ *  (that is in the file, tools/sound/party.sh), opens as we get there, and goes on under Sebi, lower. The quiet places in it are the creaks'. */
 const PARTY_SONG: readonly { at: number; from: number; seconds: number; level: typeof SONG }[] = [
-  { at: 7, from: 0, seconds: 14, level: [[7, 0], [7.05, .6], [20.985, .6], [BEATS.cut, 0]] },
-  { at: 28, from: 14, seconds: 12, level: [[28, 0], [28.05, .6], [BEATS.morning - .3, .6], [BEATS.morning + 1.7, 0]] },
+  { at: 6, from: 0, seconds: 33.8, level: [[6, 0], [7.2, .2], [9.8, .4], [10.05, .6], [20.95, .6], [21.4, .17], [27.4, .17], [28.6, .6], [BEATS.morning - .3, .6], [BEATS.morning + 1.7, 0]] },
 ];
 
 /** M-116: whose shoes, on the living room's floor: one recording each time, never one of the last two. */

@@ -75,6 +75,7 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
       if (first?.at(at)) { titles.at(0); return; }
       const t = at - shift;
       pose(stage, t);
+      if (first) bloody();
       // Their clothes to that pose.
       set.sebi.settle();
       if (!stage.seated || t >= SHOTS.share) first?.mend();
@@ -95,7 +96,7 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
 }
 
 /** M-159: the people of the new beginning, on the same models: a second Sebi in his rest pose, whom the old shots never move. */
-function beginning({ scene, camera, set }: Screen, { players, before: more, props, stage: root }: ReturnType<Cast['take']>, who: readonly Character[], lastDeath: SceneOptions['lastDeath'], fallen = false) {
+function beginning({ scene, camera, set }: Screen, { players, before: more, props, adita, stage: root }: ReturnType<Cast['take']>, who: readonly Character[], lastDeath: SceneOptions['lastDeath'], fallen = false) {
   const twin = more && set.twin();
   if (!more || !twin) return undefined;
   const sebi = new Body(new Puppet(twin.model, twin.clips), [...twin.clips, ...more.sebi], twin.settle), bodies = new Map<Character, Body>();
@@ -116,7 +117,7 @@ function beginning({ scene, camera, set }: Screen, { players, before: more, prop
   }
   more.fire.wear(sebi);
   root.add(sebi.root);
-  const mine = new Set<THREE.Object3D>([sebi.root, more.party.root, more.fire.root, ...[...bodies.values()].map((body) => body.root)]);
+  const mine = new Set<THREE.Object3D>([sebi.root, more.party.root, more.fire.root, adita.root, ...[...bodies.values()].map((body) => body.root)]);
   const things = new Map<THREE.Object3D, boolean>();
   /** The other film's things share a group with the bill: they are put aside, and back. */
   function paper(on: boolean) {
@@ -125,7 +126,7 @@ function beginning({ scene, camera, set }: Screen, { players, before: more, prop
     else { for (const [it, seen] of things) it.visible = seen; things.clear(); }
     props.root.visible = on;
   }
-  const stage: Before = { cast: who, people: bodies, sebi, party: more.party, fire: more.fire, camera, room: set.room, leaf: set.leaf, dim: set.dim, hour: set.hour, key: set.key, possess: set.sebi.possess, bill: props.bill, bend: props.bend, paper, hurt, fallen, lamps() {} };
+  const stage: Before = { cast: who, people: bodies, sebi, party: more.party, fire: more.fire, camera, room: set.room, leaf: set.leaf, dim: set.dim, hour: set.hour, key: set.key, possess: set.sebi.possess, bill: props.bill, bend: props.bend, adita, paper, hurt, fallen, lamps() {} };
   // Two lamps hang low over the floor they dance on: tied up under the ceiling for the party, and lit in its colour. The chairs are out.
   const lamps: THREE.Mesh[] = [], chairs: THREE.Object3D[] = [], others = new Map<THREE.Object3D, boolean>();
   scene.traverse((o) => {
@@ -185,6 +186,6 @@ function beginning({ scene, camera, set }: Screen, { players, before: more, prop
         for (const mesh of body.puppet.meshes) for (const [name, level] of Object.entries(kit.over)) { const i = mesh.morphTargetDictionary?.[name]; if (i !== undefined) mesh.morphTargetInfluences![i] = Math.max(mesh.morphTargetInfluences![i], level); }
       }
     },
-    free() { for (const { kit } of hurt.values()) kit.dispose(); twin.dispose(); sebi.root.removeFromParent(); },
+    free() { clean(); for (const { kit } of hurt.values()) kit.dispose(); twin.dispose(); sebi.root.removeFromParent(); },
   };
 }

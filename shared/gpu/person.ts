@@ -4,12 +4,13 @@ import { attribute, cameraProjectionMatrix, cameraWorldMatrix, diffuseColor, dot
 import { FROST, PERSON, RIME, rimeOf, SOAKED, TORCH_ON_HIM, type PersonKit } from '../characters/person.ts';
 import type { Light, Standing } from '../characters/light.ts';
 import { AWAY, type Deeper } from '../characters/waist.ts';
-import { TONE, SOAKED_NOW } from '../level/look.ts';
+import { TONE, SOAKED_NOW, SOAKED_SKIN } from '../level/look.ts';
 import { EYES, torchOnGranny, torchOnWet } from './torch.ts';
 
 type AnyNode = any;
 const look = (): AnyNode => uniform(0).onRenderUpdate(() => TONE.value);
 const wet = (): AnyNode => uniform(0).onRenderUpdate(() => SOAKED_NOW.value);
+const wetSkin = (): AnyNode => uniform(0).onRenderUpdate(() => SOAKED_NOW.value * SOAKED_SKIN.value);
 const frosty = (): AnyNode => uniform(0).onRenderUpdate(() => FROST.value);
 const rgb = (c: readonly number[]): AnyNode => vec3(...c as [number, number, number]);
 const luma = (c: AnyNode): AnyNode => dot(c, vec3(.2126, .7152, .0722));
@@ -149,30 +150,31 @@ export const personKit: PersonKit = (source, light, soaked, frost) => {
   // room's darkness and a caught player's grey are colours (rig.ts paint). Both held
   // here: the shadow pass draws these nodes with a stand-in material that has neither.
   const part = soaked?.part(source.name), mask: AnyNode = part?.channel && (texture(soaked!.map) as AnyNode)[part.channel];
+  const soak = part?.skin || part?.eyes ? wetSkin : wet;
   const unlit: AnyNode = part?.skin ? uniform(1).onRenderUpdate(() => soaked!.unlit.value) : float(1);
   if (source.map) {
     const own: AnyNode = (texture(source.map) as AnyNode).bias(look().mul(PERSON.mips)).onObjectUpdate(() => material.map).mul(vec4(uniform(material.color), 1));
     // M-033: the blood over whichever map he wears (person.ts soakedShader).
-    material.colorNode = mask ? vec4(mix(own.rgb, mix(rgb(SOAKED.thin), rgb(SOAKED.thick), smoothstep(.45, .95, mask)).mul(uniform(material.color)).mul(unlit), mask.mul(wet())), own.a) : own;
+    material.colorNode = mask ? vec4(mix(own.rgb, mix(rgb(SOAKED.thin), rgb(SOAKED.thick), smoothstep(.45, .95, mask)).mul(uniform(material.color)).mul(unlit), mask.mul(soak())), own.a) : own;
   }
   material.frosted = !!rime;
   if (rime) material.colorNode = frosted(material.colorNode ?? uniform(material.color), rime, frost!);
   // The wall lifts him with his own colours: not through the blood.
-  if (mask && !part!.eyes) material.emissiveNode = (materialEmissive as AnyNode).mul(mask.mul(wet()).mul(.85).oneMinus());
+  if (mask && !part!.eyes) material.emissiveNode = (materialEmissive as AnyNode).mul(mask.mul(soak()).mul(.85).oneMinus());
   if (source.metalness < .5 && source.roughness > .45) {
     const own: AnyNode = rime ? under() : diffuseColor.rgb, l = luma(own), skin = skinOf(own);
     const rough = mix(mix(float(PERSON.hair), PERSON.cloth, smoothstep(.02, .06, l)), mix(float(PERSON.skin[0]), PERSON.skin[1], smoothstep(.1, .45, l)), skin);
     let all: AnyNode = mix(materialRoughness, rough, look());
-    if (part?.skin) all = mix(all, SOAKED.damp, wet().mul(smoothstep(.02, .08, dot(diffuseColor.rgb, vec3(1 / 3)))));
-    if (mask) all = mix(all, SOAKED.rough, wet().mul(mask));
-    if (part?.eyes) all = mix(all, SOAKED.eyes, wet().mul(smoothstep(.2, 1, (materialEmissive as AnyNode).r)));
+    if (part?.skin) all = mix(all, SOAKED.damp, soak().mul(smoothstep(.02, .08, dot(diffuseColor.rgb, vec3(1 / 3)))));
+    if (mask) all = mix(all, SOAKED.rough, soak().mul(mask));
+    if (part?.eyes) all = mix(all, SOAKED.eyes, soak().mul(smoothstep(.2, 1, (materialEmissive as AnyNode).r)));
     material.roughnessNode = all;
   }
   if (rime) material.roughnessNode = mix((material.roughnessNode ?? materialRoughness) as AnyNode, RIME.rough, lying());
   if (EYES.on && part) {
     const blood: AnyNode = mask ? mask.mul(.6) : float(0), eyes: AnyNode = part.eyes ? smoothstep(.05, .3, (materialEmissive as AnyNode).r) : float(0);
     const damp: AnyNode = part.skin ? smoothstep(.02, .08, dot(diffuseColor.rgb, vec3(1 / 3))).mul(SOAKED.shine) : float(0);
-    material.soaked = blood.max(eyes).max(damp).mul(wet());
+    material.soaked = blood.max(eyes).max(damp).mul(soak());
   }
   return material as unknown as THREE.MeshStandardMaterial;
 };

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import type { Character } from '../../shared/constants.ts';
 import type { Mood } from '../../shared/characters/face.ts';
 import { frontDoor, furniture, walls, type RoomId } from '../../shared/level/apartment.ts';
-import { LANTERN, roomLight, SOAKED_NOW } from '../../shared/level/look.ts';
+import { LANTERN, roomLight, SOAKED_NOW, SOAKED_SKIN } from '../../shared/level/look.ts';
 import type { createBandages, Injury } from '../../shared/players/bandages.ts';
 import type { Body } from '../opening/body.ts';
 import { acted, between, type Acted } from './acted.ts';
@@ -16,8 +16,9 @@ import { shine, type Lamp } from './lamps.ts';
 import { partyColour, type Party } from './party.ts';
 import { LINE } from './places.ts';
 import type { SceneProps } from './props.ts';
-import { holdBill } from './shots.ts';
-import { V } from './puppet.ts';
+import { BEFORE } from '../../shared/film.ts';
+import { holdBill, lies } from './shots.ts';
+import { V, type Puppet } from './puppet.ts';
 import { BEATS } from './timeline.ts';
 
 type P3 = readonly [number, number, number];
@@ -46,6 +47,8 @@ export interface Before {
   bill: SceneProps['bill'];
   /** The bill, and nothing else of those things, is in the picture. */
   paper(on: boolean): void;
+  /** Nobody invited him, and there he lies in the morning. */
+  adita: Puppet;
   /** The sheet's own bend (props.ts). */
   bend: SceneProps['bend'];
   /** M-173: who died wears it. */
@@ -367,9 +370,7 @@ function comesIn(s: Before, t: number) {
     finish(s, body, relief < .4 ? 'scared' : relief < 1 ? 'surprised' : 'happy', t);
   });
   party(s, t, true, [11.9, 2.2, 5.6], [9.0, 1, 6.1], t < BEATS.face);
-  // After the light, which dries him.
   s.possess(t < BEATS.face);
-  SOAKED_NOW.value = t < BEATS.face ? 1 : 0;
   // The friends, as he would see them: behind this picture he becomes himself again.
   if (t >= BEATS.seen && t < BEATS.face) { sebi.root.visible = false; drift(s, (t - BEATS.seen) / .7, [9.0, 1.55, 6.12], [9.06, 1.55, 6.1], [10.3, 1.4, 5.62], [10.3, 1.4, 5.62], 56); }
   else if (t < BEATS.face) kitchen(s, (t - BEATS.enters) / 2.4, [[11.85, 1.6, 5.75], [11.6, 1.55, 5.75], [9, 1.05, 6.1], [9, 1.1, 6.1], 50], [[11.9, 1.7, 6.1], [11.7, 1.68, 6.1], [9, 1.05, 6.05], [9, 1.1, 6.05], 50]);
@@ -395,7 +396,6 @@ function pulling(s: Before, t: number) {
   const { sebi } = s, u = t - BEATS.pulled, turned = s.fallen ? 92 : PAIR.yaw, way = turned * RAD;
   s.room('kitchen');
   s.leaf('kitchen', 1);
-  SOAKED_NOW.value = 0;
   s.possess(false);
   sebi.place('kitchen', PAIR.x, PAIR.z, turned);
   sebi.pose('Pulled', .15 + u * .93);
@@ -498,16 +498,18 @@ function reads({ sebi, bill, bend, paper }: Before, yaw: number) {
   bill.visible = true;
   paper(true);
 }
-/** Where he stops before the film goes on: from the door (x 7.92, z 4.45) to where he reads. */
-const HOME: { x: number; z: number; yaw: number; from: number; way?: [number, number] } = { x: 9.75, z: 2.85, yaw: 131, from: 6 };
+/** Where he stops before the film goes on: from the door (x 7.92, z 4.45) round Adiță's head (x 8.8, z 3.4) to where he reads. */
+const HOME: { x: number; z: number; yaw: number; from: number; way?: [number, number] } = { x: 9.72, z: 2.7, yaw: 96, from: 6 };
 function morning(s: Before, t: number) {
   const { sebi } = s, u = t - BEATS.comes, yaw = HOME.yaw * RAD;
   s.room('living');
   s.hour(false);
   s.possess(false);
-  SOAKED_NOW.value = 0;
   s.leaf('living', 1);
   asleep(s, t, Infinity);
+  lies(s.adita, t - BEFORE);
+  s.adita.root.visible = true;
+  s.adita.settle?.(t - BEFORE);
   if (u < 0) { drift(s, (t - BEATS.morning) / (BEATS.comes - BEATS.morning), [10.75, 1.3, 3.05], [10.6, 1.28, 2.95], [9.95, .78, .9], [9.95, .78, .9], 44); return; }
   // His filmed walk with the head hanging; its last step puts him before the table.
   const till = HOME.from + BEATS.film - BEATS.comes, [left, ahead] = HOME.way ??= sebi.travel('HeadHung', till);
@@ -528,7 +530,7 @@ export function before(s: Before, t: number) {
   LANTERN.colour.value.setRGB(0, 0, 0);
   for (const body of [s.sebi, ...s.people.values()]) measure(body);
   posed.length = 0;
-  s.sebi.root.visible = false;
+  s.sebi.root.visible = s.adita.root.visible = false;
   each(s, (body) => { body.root.visible = false; });
   if (t < BEATS.quiet) s.possess(true);
   if (t < BEATS.flee) burning(s, t);
@@ -557,19 +559,22 @@ export function before(s: Before, t: number) {
     party(s, t, false);
     kitchen(s, (t - BEATS.turn - .85) / .95, [[11.7, 1.5, 5.6], [11.6, 1.5, 5.6], [9.5, 1.2, 5.8], [9.5, 1.2, 5.8], 48], [[12.0, 1.5, 6.4], [11.9, 1.5, 6.4], [9.6, 1.2, 5.7], [9.6, 1.2, 5.7], 50]);
   } else if (t < BEATS.enters) {
-    SOAKED_NOW.value = 1; s.possess(true);
+    s.possess(true);
     atDoor(s, t, .94 + .06 * ease(BEATS.cut, BEATS.cut + .8, t), true);
-    SOAKED_NOW.value = 1;
     drift(s, (t - BEATS.cut) / 2.6, [7.98, 1.35, 6.4], [7.98, 1.35, 6.7], [7.8, 1.1, 9.8], [7.8, 1.1, 9.8], 40);
   } else if (t < BEATS.pulled) comesIn(s, t);
   else if (t < BEATS.cake) pulling(s, t);
   else if (t < BEATS.morning) together(s, t);
   else morning(s, t);
+  bloody(t < BEATS.face);
 }
+/** The blood stays on his clothes to the end of the film; from his skin it goes with the possessed look. Last in every picture: the flat's light sets it too. */
+export function bloody(skin = false) { SOAKED_NOW.value = 1; SOAKED_SKIN.value = skin ? 1 : 0; }
+/** The film is over. */
+export function clean() { SOAKED_NOW.value = 0; SOAKED_SKIN.value = 1; }
 /** The flat as the film after this knows it. */
 export function rest(s: Before) {
   LANTERN.colour.value.setRGB(0, 0, 0);
-  SOAKED_NOW.value = 0;
   s.party.root.visible = false;
   s.fire.out();
   s.leaf('front', 0); s.leaf('sebi', 0); s.leaf('kitchen', 0);

@@ -6,7 +6,7 @@
 //   cloth   rough, a little light caught at its edges
 //   hair    (what is nearly black on a head, dark cloth too) hardly any shine
 import * as THREE from 'three';
-import { TONE, torchUniforms, TORCH_TINT, SOAKED_NOW } from '../level/look.ts';
+import { TONE, torchUniforms, TORCH_TINT, SOAKED_NOW, SOAKED_SKIN } from '../level/look.ts';
 import { TORCH, TORCH_SHINE } from '../level/model.ts';
 import { createStanding, type Standing } from './light.ts';
 import { deeperVertex, tuck, type Deeper } from './waist.ts';
@@ -147,7 +147,7 @@ function patch(material: THREE.MeshStandardMaterial, light: Standing, soaked?: S
       shader.fragmentShader = frostShader(shader.fragmentShader, rime, frost!);
     }
     if (!part) return;
-    Object.assign(shader.uniforms, { wet: SOAKED_NOW, torch: TORCH, torchOnHim: TORCH_ON_HIM, torchTint: TORCH_TINT, bloodMap: { value: soaked!.map }, unlit: soaked!.unlit }, torchUniforms());
+    Object.assign(shader.uniforms, { wet: part.skin || part.eyes ? { get value() { return SOAKED_NOW.value * SOAKED_SKIN.value; } } : SOAKED_NOW, torch: TORCH, torchOnHim: TORCH_ON_HIM, torchTint: TORCH_TINT, bloodMap: { value: soaked!.map }, unlit: soaked!.unlit }, torchUniforms());
     shader.fragmentShader = soakedShader(shader.fragmentShader, part);
   };
   material.customProgramCacheKey = () => (deeper ? `deeper-${deeper}-` : '') + (part ? `person-soaked-${part.channel}-${part.skin}-${part.eyes}` : rime ? `person-frost-${rime === RIME.hair}-${frost}` : 'person');

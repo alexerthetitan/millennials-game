@@ -51,6 +51,12 @@ export interface Stage {
 /** Xer's song: its beat, and its first one after the lights. */
 const BEAT = .4245, FIRST_BEAT = LIGHTS_AT + .15;
 
+/** Adiță, passed out on the living room's floor. */
+export function lies(adita: Puppet, t: number) {
+  adita.place(9.62, 3.42, PI / 2, .012);
+  adita.clip('PassedOut', t * 4 / 4.8);
+}
+
 export function pose(s: Stage, t: number) {
   s.props.clear();
   s.headless(false);
@@ -59,10 +65,9 @@ export function pose(s: Stage, t: number) {
   // The torch flickers a few times a second; steady with the switch on.
   s.lights(dark, !dark ? 0 : s.calm ? 6 : rnd(Math.floor(t * 12)) > .12 ? 9 : 3.15);
   s.door(t < SHOTS.door);
-  s.adita.place(9.62, 3.42, PI / 2, .012);
-  s.adita.clip('PassedOut', t * 4 / 4.8);
-  // Out of the picture until shot 8 finds him.
-  s.adita.root.visible = t < SHOTS.knees || t >= SHOTS.door;
+  lies(s.adita, t);
+  // Out of the picture until shot 8 finds him; after the new beginning he has lain there since the morning.
+  s.adita.root.visible = !!s.seated || t < SHOTS.knees || t >= SHOTS.door;
   s.props.bill.visible = t > 7.8;
   if (s.wake) s.wake.puppet.root.visible = false;
   if (s.wake && t >= CREDITS_AT + AFTER.cut) { after(s, t - CREDITS_AT); return; }
