@@ -59,7 +59,7 @@ export function readClips(clips: readonly THREE.AnimationClip[]): SlapClips {
 
 /** Once per page. A fetch that failed is tried again in the next round. */
 const files = new Map<string, Promise<SlapClips>>();
-function fetchClips(url: string) {
+export function fetchClips(url: string) {
   let got = files.get(url);
   if (!got) {
     got = fetch(url).then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${url}: ${r.status}`)))
@@ -122,7 +122,7 @@ export const createCatchClips = (failed: () => void, load = catches) => createCl
 export const createAnkleClips = (load = (who: Catcher) => ANKLE_FILES[who] ? fetchClips(ANKLE_FILES[who]) : Promise.resolve<SlapClips>(new Map())) => createClips<Catcher>(load, 'no clips for the ankle');
 export const createRoachClips = (load = (who: Character) => fetchClips(ROACH_FILES[who])) => createClips<Character>(load, 'no clips for the man of cockroaches');
 
-function createClips<Who extends string>(load: (who: Who) => Promise<SlapClips>, without: string, failed?: () => void) {
+export function createClips<Who extends string>(load: (who: Who) => Promise<SlapClips>, without: string, failed?: () => void) {
   const have = new Map<Who, SlapClips>(), asked = new Set<Who>();
   /** One after the other: a file is unpacked between two frames, not four of them in one. */
   let line = Promise.resolve();

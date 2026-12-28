@@ -60,6 +60,15 @@ Branch card/m-177 from ac622f49. Choices: docs/DECISIONS.md, M-177.
 - DONE: a phone page filmed too (Rada's, Alex chased): right from the first picture.
 - OPEN: Alex's head after his close-up, softer: on card/m-177-head (10851504), calculated, never filmed (twice the script's fault).
 
+# Run (2026-12-28): M-169 chase 11, the kitchen and the fridge · DONE, in local main (28 Dec); Xer's yes to film 41
+Branch card/m-169 (logs/.wt/m-169), main ac622f49 joined. Xer said yes to the sketch (28 Dec); the finished film goes to the checker, then to Xer, before any merge. Choices: docs/DECISIONS.md, M-169. Vault: Handoff/Task 169.
+- DONE: all four of them, saved, missed and the DOOR way (tools/moves/fridge/bake.ts, WHO=…), cameras by height, Sebi's far hand round the door's edge.
+- DONE: the ending begins it (`fridgeBegins`: 21 °C, the thermostat in the kitchen, once), and after a saved run the fridge lies there until a new game (`FRIDGE_DOWN` in FALLEN). Tests: tests/m169-fridge.test.ts, with the real furniture.
+- DONE: one review of the diff, its five points repaired.
+- DONE: film with all four (logs/m169/fridge-final.mp4), speed 60 fps on TV and phone, notes and known faults in logs/m169/FOR-CHECKER.md.
+- DONE: the checker's round 1: Rada's first camera, the fall .2 s longer. Round 2: DOOR keeps its first camera and motion (a shot of its own showed the arm bent wrongly).
+- OPEN: the checker, then Xer sees the film; no merge before that.
+
 # M-174 · Alex's acted face in the washing machine's film · DONE, in local main (28 Dec)
 Branch card/m-174 from a0c81311. Checker: PASS in round 3; Xer's yes on 28 Dec. The trial page stays in tools/faces.
 - DONE: measured all 24 Alex shapes, fitted one take and compared with the game's rat panic. MP4, enlarged sheet and FOR-CHECKER.md in MAIN/logs/m174.

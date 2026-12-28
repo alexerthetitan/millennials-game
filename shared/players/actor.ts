@@ -67,6 +67,7 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       if (!rig) return;
       const { at } = sight;
       const dt = last ? (now - last.at) / 1000 : 0;
+      let put = false;
       if (last && dt > 0) {
         // From the pose between frames (the snapshot's are 20 Hz, interpolated), eased. A jump is not a sprint: told by
         // its length, as a late snapshot moves a running player 10 cm in one frame.
@@ -76,7 +77,7 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
         vx += ((jump ? 0 : dx) - vx) * k;
         vz += ((jump ? 0 : dz) - vz) * k;
         turn += (dy - turn) * k;
-        if (jump) jumped = true;
+        if (jump) jumped = put = true;
       } else if (!last) { vx = vz = turn = 0; jumped = true; }
       if (at.still) vx = vz = turn = 0;
       last = { x: at.x, z: at.z, yaw: at.yaw, at: now };
@@ -85,11 +86,11 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       // (Not one frame, but a while: a screen that is drawn every second frame still sees them turn.)
       // This frame may be drawn, though: in the pose they have, so facing as they did when they got it.
       if (held) rig.root.rotation.y = held = 0;
-      // (Not in a pose of the whole body: the picture may cut to them in this very frame, and there they are held, not standing about; nor when it has just ended, or they would be left in it.)
+      // (Not in a pose of the whole body: the picture may cut to them in this very frame, and there they are held, not standing about; nor when a scene has just put them somewhere else: they stood there one picture long with their back turned; nor when it has just ended, or they would be left in it.)
       const taken = whole;
       whole = !!sight.slap?.whole;
       if (!rig.drawn && !fresh && since > .3) jumped = true;
-      if (!rig.drawn && !fresh && !whole && !taken) {
+      if (!rig.drawn && !fresh && !whole && !taken && !put) {
         if (since <= .3 && !rig.hammering) rig.root.rotation.y = held = Math.atan2(Math.sin(posed - at.yaw), Math.cos(posed - at.yaw));
         return;
       }
