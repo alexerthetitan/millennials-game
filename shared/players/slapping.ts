@@ -26,6 +26,8 @@ export interface SlapPose { clip: SlapClip; t: number; weight: number; x: number
   shock?: number;
   /** And how far the jaw has slipped to the other side, 0 to 1. */
   jaw?: number;
+  /** M-174: an acted face for this moment: the weights of its shapes. */
+  face?: Readonly<Record<string, number>>;
   /** M-061: another one on top (its place and turn are in this one's already). */
   over?: SlapPose; /** M-166: the floor's height there, for the shadow, where it is not the group's own (stairs). */ floor?: (x: number, z: number) => number; /** M-166: what his hands close on. */ holds?: Holds }
 const { start, hit, end } = SLAP_CLIP;

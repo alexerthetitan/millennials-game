@@ -60,6 +60,8 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
     get speed() { return Math.hypot(vx, vz); },
     /** Out of the picture (hidden, a ghost): the next time they appear is not a sprint from here. */
     rest() { last = undefined; fresh = true; },
+    /** M-177: the picture cuts to another camera: in its first frame they stand as they do now, not as they were last drawn. */
+    cut() { fresh = true; },
     update(player: Player, state: Snapshot, sight: PlayerSight, now: number) {
       if (!rig) return;
       const { at } = sight;

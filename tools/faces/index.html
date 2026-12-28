@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alex · Washer reaction</title>
+  <link rel="icon" href="data:,">
+  <style>
+    * { box-sizing: border-box }
+    body { background: #10161a; margin: 0; color: #e8ecea; font: 16px system-ui; display: grid; min-height: 100dvh; place-items: center }
+    main { width: min(100%, 1280px, calc((100dvh - 64px) * 16 / 9)) }
+    canvas { width: 100%; display: block }
+    footer { display: flex; padding: 10px 12px; align-items: center; gap: 14px; background: #1c252b }
+    input { flex: 1; min-width: 24px; accent-color: #83e7cb }
+    output { font: 14px monospace }
+    button,select { color: inherit; background: #303c42; font: 600 14px system-ui; border: 0; border-radius: 6px; padding: 8px; cursor: pointer }
+    button { min-width: 69px }
+    @media (max-width: 530px) { footer { gap: 5px } output { font-size: 11px } }
+  </style>
+</head>
+<body>
+  <main>
+    <canvas width="1280" height="720" aria-label="Alex at the washer, game on the left and acted on the right"></canvas>
+    <footer>
+      <button disabled>Loading</button>
+      <input type="range" min="0" value="0" aria-label="Frame" disabled>
+      <output></output>
+      <select aria-label="Speed"><option value="1">1×</option><option value=".5">½×</option><option value=".25">¼×</option></select>
+    </footer>
+  </main>
+  <script type="module">
+    if (!new URLSearchParams(location.search).has('calibrate')) {
+      import('./trial.js').catch(e => { document.querySelector('output').textContent = e.message; console.error(e); });
+    }
+  </script>
+</body>
+</html>
