@@ -31,8 +31,8 @@ export const DANGER: Record<ChaseId, Danger> = {
   // checkpoint before 16 °C to come back to: M-123's places need one first).
   race: { kills: false, steps: 3, miss: 1, silent: 1, window: 5 },
   redDoor: { kills: false, steps: 3, miss: 1, silent: 1, window: 6 },
-  // M-166, after 16 °C: a first miss does not kill here; the way up and two misses, and he has them.
-  stairs: { kills: true, steps: 3, miss: 1, silent: 1, window: 5 },
+  // M-166, after 16 °C: a first miss does not kill here; two, and he has them.
+  stairs: { kills: true, steps: 2, miss: 1, silent: 1, window: 5 },
 };
 
 /** M-128, the struggle: torn loose, he takes nobody of them for so long. */

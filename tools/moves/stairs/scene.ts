@@ -3,7 +3,7 @@
 // is planned, step by step; the body between is filmed (Climb, Sprint, Stumble, Rise, Haul), and a shoe that is down stays where it is.
 import { figure, draw, sheet, type Fig } from './figure.ts'; import * as THREE from 'three';
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (v: number) => { const u = clamp(v); return u * u * (3 - 2 * u); }, mixn = (a: number, b: number, u: number) => a + (b - a) * u;
-export const A = await figure('alex'), S = await figure('sebi');
+export const A = await figure(process.env.WHO ?? 'alex'), S = await figure('sebi');
 export type P = { q: Record<string, THREE.Quaternion>; h: THREE.Vector3 };
 export type Side = 'Left' | 'Right'; export const SIDES = ['Left', 'Right'] as const, X = V(1), Y = V(0, 1);
 const NA = Object.fromEntries([A, S].map((F) => [F.who, Object.keys(F.rest).filter((b) => /^(Hips|Spine|Chest|UpperChest|Neck|Head|(Left|Right)(Shoulder|UpperArm|LowerArm|Hand|UpperLeg|LowerLeg|Foot|Toes))$/.test(b))]));

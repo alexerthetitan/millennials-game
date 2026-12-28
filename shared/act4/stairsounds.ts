@@ -11,12 +11,8 @@ type Heard = readonly [at: number, name: SoundName, volume: number];
 const theirs = (...at: number[]): Heard[] => at.map((t) => [t, 'runStair', .8]), his = (...at: number[]): Heard[] => at.map((t) => [t, 'stairStep', .8]);
 /** Up to the landing, both of them; his way round on the half-landing is out of the picture, but he is heard. */
 const LAST = [...theirs(-1.2, -.9, -.6, -.3, 0), ...his(-1.22, -.95, -.68, -.41, -.14, .14, .41, .67)];
-/** The way LIGHT: the button, their shoes into the corner, and then only his, slower and slower, and at last up the next flight. */
-const CREEP: Heard[] = [...theirs(0, .3, .6, .9, 1.2, 1.5), ...[1.82, 2.14, 2.44, 2.72].map((t): Heard => [t, 'runStair', .3]), [1.42, 'lampClick', .7], ...his(-.05, .19, .43, .69, .96, 1.23, 1.53, 2.05, 2.6, 3.15, 3.68, 4.12, 4.55)];
 export const STAIRS_SOUNDS: Record<string, readonly Heard[]> = {
   StairsUp: [...theirs(0, .3, .6, .9, 1.2, 1.5, 1.8, 2.1, 2.4), ...his(-.05, .19, .43, .69, .96, 1.23, 1.5, 1.77, 2.04, 2.3)],
-  StairsDark: [...CREEP, ...his(6.1, 6.6, 7.1, 7.6, 8.12, 8.64)],
-  StairsFound: [...CREEP, ...his(4.96), [5.02, 'clothesDrop', .8], [5.1, 'shoveHit', .5]],
   // The toe against the edge; the left palm; and on they go.
   StairsOver: [...LAST, [.2, 'dropThud', .35], [.62, 'palmDown', .6], ...theirs(.76, 1.08, 1.35, 1.6, 1.85, 2.1), ...his(.93, 1.19, 1.46, 1.76, 2.06)],
   // Both palms, the knees; he comes up beside them; his fist in the shirt, and the jerk.

@@ -17,7 +17,7 @@ import { contactShadow, disposeShadow, shadowUnder } from './body.ts';
 import type { Double } from './double.ts';
 import { inHands } from '../level/items.ts';
 import { act2, unseeing } from '../act2/stage.ts';
-import { act4, stairsDim } from '../act4/stage.ts';
+import { act4 } from '../act4/stage.ts';
 import { loadSebi, type SebiProfile, type SebiRig } from './rig.ts';
 
 /** M-067: he looks for somebody (or for what is wrong). */
@@ -181,7 +181,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         speed: up ? 0 : speed, turn: up ? 0 : turn,
         mood: horror && (s === 'Hunt' || s === 'Stare' || s === 'Ceiling' || s === 'Watch' || s === 'LockUp' || up) ? 'stare'
           : s === 'Lecture' || s === 'Debate' || s === 'EjectPlayer' ? 'annoyed' : 'calm',
-        dark, near: near * stairsDim(state), carry: carry || !!has, ear: s === 'EjectPlayer' || s === 'LockUp' && leads, ceiling: up,
+        dark, near, carry: carry || !!has, ear: s === 'EjectPlayer' || s === 'LockUp' && leads, ceiling: up,
         cower: s === 'Flee' || zapped, smash: armed, filmed, strip: filmed && !!state.sebi?.grab?.film, listen: s === 'Watch' && speed < .2, slap,
         possessed: horror, search: dark && LOOKING.has(s),
         target: player && target, jumped, limp: wholeBody(slap),

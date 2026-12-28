@@ -4,7 +4,6 @@ import { HZ } from '../constants.ts';
 import { DANGER, type ChaseView } from '../chases.ts';
 import { LANDING, STEP, WELL, type RoomId } from '../level/apartment.ts';
 import { BLACK, type Act4Chase } from './chases.ts';
-import { createClock } from './clock.ts';
 
 const HALF = (WELL.middle - LANDING.z) / 2;
 /** The lower flight goes up to the half-landing, the upper one comes back to the landing: both along the middle of their half. */
@@ -16,23 +15,11 @@ export type ShotName = keyof typeof SHOTS;
 /** Where the server has them meanwhile: on the landing. */
 export const PLACES = { you: { x: 9.2, z: 12.4, yaw: Math.PI / 2 }, him: { x: 9.2, z: 11.2, yaw: Math.PI / 2 } } as const;
 export const act4 = (it: Pick<ChaseView, 'id'>): it is ChaseView & { id: Act4Chase } => it.id === 'stairs';
-export const shotNow = (part: string): ShotName => ['run', 'choose', 'dark', 'still', 'past', 'found'].includes(part) ? 'lower' : 'upper';
+export const shotNow = (part: string): ShotName => part === 'run' ? 'lower' : 'upper';
 /** The end of it: black. */
 export const stairsBlack = (it: ChaseView | undefined, tick: number) => !!it && act4(it) && tick - it.at >= (BLACK[it.part] ?? Infinity);
-/** The lamp's button on the half-landing's wall, in the lower scene's metres, and when on its clock their palm is on it (tools/moves/stairs/dark.ts). */
-export const BUTTON = { x: .698, y: 1.12, z: 1, at: 1.42, dark: .3, faces: .4, bodies: .3 } as const;
-/** What light is left on the wall behind them then, in the same metres (linear colour: about 15 of 255 on the TV). */
-export const SPILL = { z: [-2, 1.17], y: [-.6, 1.5], colour: [.005, .007, .0058] } as const;
-const clock = createClock();
-/** The stairwell's lamp in this chase: its timer waits, only LIGHT puts it out. */
-export function stairsLamp(it: ChaseView | undefined, tick: number) {
-  if (!it || !act4(it)) return undefined;
-  const at = clock(it);
-  return at && (at.clip === 'StairsDark' || at.clip === 'StairsFound') && at.from + (tick - it.at) / HZ >= BUTTON.at ? BUTTON.dark : 1;
-}
-
-/** How much of their light the two bodies keep while it is out: as dark as the walls. */
-export const stairsDim = (state: { tick: number; moment?: { kind: string } }) => state.moment?.kind === 'chase' && stairsLamp(state.moment as ChaseView, state.tick) === BUTTON.dark ? BUTTON.bodies : 1;
+/** The stairwell's lamp in this chase: its timer waits. */
+export const stairsLamp = (it: Pick<ChaseView, 'id'> | undefined) => it && act4(it) ? 1 : undefined;
 
 type Spot = readonly [x: number, y: number, z: number];
 interface Eye { key: string; at: Spot; to: Spot; fov: number; end?: { after?: number; over: number; at?: Spot; to?: Spot; fov?: number } }
@@ -43,16 +30,9 @@ const BESIDE: Spot = [-1.95, -1.02, -1.75];
 const FACE: Spot = [-.1, 1.1, 1.85];
 /** The first UP missed (by the clock its ring goes by: the server says so later): a cut to here, from above, he comes up the steps behind them with his head over theirs. */
 const HIGH: Spot = [.6, 1.3, 1.9];
-const CORNER: Spot = [-1.8, 1.6, 1.05];
 const EYES: Record<string, Eye> = {
   // From the side: they run past, up the flight, the camera turns after them.
-  run: { key: 'lower', at: BESIDE, to: [0, -.75, -2.6], fov: 62, end: { over: .4, to: [0, -.6, -2.2] } },
-  choose: { key: 'lower', at: BESIDE, to: [0, -.6, -2.2], fov: 62, end: { over: 1, at: [-1.95, -1.1, -1.45], to: [0, .1, -.95], fov: 60 } },
-  // LIGHT: on the half-landing, across from the button and the corner they stand in; he comes up into the picture, and goes out of it past the camera.
-  dark: { key: 'lower:corner', at: CORNER, to: [.1, .95, 0], fov: 56 },
-  still: { key: 'lower:corner', at: CORNER, to: [.1, .95, 0], fov: 56, end: { after: .4, over: 1.8, to: [.12, 1.14, .5], fov: 50 } },
-  past: { key: 'lower:corner', at: CORNER, to: [.12, 1.14, .5], fov: 50, end: { after: .5, over: 1.2, to: [.4, .85, .8], fov: 36 } },
-  found: { key: 'lower:corner', at: CORNER, to: [.12, 1.14, .5], fov: 50, end: { over: .5, to: [.2, 1.08, .6], fov: 44 } },
+  run: { key: 'lower', at: BESIDE, to: [0, -.75, -2.6], fov: 62, end: { after: .1, over: 1.35, at: [-1.95, -1.1, -1.45], to: [0, .1, -.95], fov: 60 } },
   // Low on the landing, over its edge: they run up at it, trip, and are past it or down before it.
   flight: { key: 'upper', at: LAND, to: [-.02, .25, 0], fov: 52 },
   trip: { key: 'upper', at: LAND, to: [-.02, .25, 0], fov: 52, end: { over: .6, to: [0, .2, .2], fov: 48 } },
@@ -72,5 +52,5 @@ export function inWell(shot: ShotName, x: number, z: number) { const { yaw, ...a
 export function stairsEye(it: ChaseView, tick = it.at) {
   const { key, at, to, fov, end } = EYES[it.part === 'trip' && it.marks?.some((mark) => mark.hit === false || mark.hit === undefined && tick > mark.at + DANGER.stairs.window + (it.eased ?? 0)) ? 'missed' : it.part] ?? EYES.flight, u = end ? Math.max(0, Math.min(1, ((tick - it.at) / HZ - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const shot = shotNow(it.part), { y } = SHOTS[shot], [ex, ey, ez] = at.map((v, i) => mix(v, end?.at?.[i])), [ax, ay, az] = to.map((v, i) => mix(v, end?.to?.[i])), eye = inWell(shot, ex, ez), aim = inWell(shot, ax, az);
-  return { feed: 'hall' as RoomId, key: 'stairs:' + key, x: eye.x, y: ey + y, z: eye.z, tx: aim.x, ty: ay + y, tz: aim.z, fov: mix(fov, end?.fov), ...stairsLamp(it, tick) === BUTTON.dark ? { light: BUTTON.faces } : {} };
+  return { feed: 'hall' as RoomId, key: 'stairs:' + key, x: eye.x, y: ey + y, z: eye.z, tx: aim.x, ty: ay + y, tz: aim.z, fov: mix(fov, end?.fov) };
 }

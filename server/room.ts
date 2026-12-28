@@ -80,7 +80,7 @@ interface Climb { floor: number; since: number; entered: boolean;
    *  opened (see openTop()). */
   lift?: LiftView; opened?: boolean;
   /** M-102: they are between two floors: who has not turned on the half-landing yet; since when somebody is up; who is brought up. */
-  walk?: { way: WalkView['way']; since: number; turned: boolean; under: Set<Session>; first?: number; fetched: Map<Session, number>; adita?: AditaView; lift?: LiftView };
+  walk?: { way: WalkView['way']; since: number; turned: boolean; /** M-166: he came up behind the first of them. */ fled?: true; under: Set<Session>; first?: number; fetched: Map<Session, number>; adita?: AditaView; lift?: LiftView };
   /** M-042: this floor's puzzle, its last mistake, how many of them brought Sebi closer. */
   puzzle?: Puzzle; mistake?: MistakeView; hurried: number;
   /** M-056, floor 1: the plush animals. */
@@ -156,6 +156,8 @@ interface Session {
 /** How long a door's swing pushes people aside (the screens' SWING_MS). */
 /** M-112: the one on the ceiling has just fled down the stairs: so much later the real Sebi comes up them. */
 const FLED_TICKS = 15 * HZ;
+/** M-166: metres up the flight from floor 1 when he comes from below. */
+const FLIGHT_FROM = .9;
 const SWING_TICKS = Math.ceil(SWING_MS / 1000 * HZ);
 
 export class Room {
@@ -746,6 +748,7 @@ export class Room {
         this.bringIn();
         this.sebi.snatch(now);
       } else this.arrive(place);
+      if (mark.searched) this.searched();
       const bearer = place === HOME && (this.living().find((s) => s.socket) ?? this.living()[0]);
       if (bearer) { bearer.carrying = 'thermostat'; this.red.thermostat = 'carried'; }
     }
@@ -1785,10 +1788,10 @@ export class Room {
   }
 
   // ── M-128: a chase ─────────────────────────────────────────────────────────
-  private mayChase(player: Session) { return !(this.moment || this.stopped || this.climb?.walk || this.ballot.open || this.sebi?.lecture || player.ghost); }
+  private mayChase(player: Session, id?: ChaseId) { return !(this.moment || this.stopped || this.climb?.walk && id !== 'stairs' || this.ballot.open || this.sebi?.lecture || player.ghost); }
   /** Begins one, unless something else has the screens. False: not now, ask again. `place`: where in the story they come back to if somebody dies. */
   private chase(id: ChaseId, player: Session, stand?: Stand, place?: Place) {
-    if (!player.character || !this.mayChase(player)) return false;
+    if (!player.character || !this.mayChase(player, id)) return false;
     const nth = this.chased.get(id) ?? 0;
     this.chased.set(id, nth + 1);
     this.rise(player);
@@ -1807,7 +1810,7 @@ export class Room {
     const now = this.round.elapsed, player = [...this.sessions.values()].find((s) => s.character === it.who);
     // A page that was loaded anew is there once it sends again, and has had a second to draw the flat.
     if (player && !(player.socket && player.input)) this.drawing = HZ; else if (this.drawing) this.drawing--;
-    if (player && !it.tick(now, !this.drawing)) { this.act2Plays(it, player); return; }
+    if (player && !it.tick(now, !this.drawing)) { this.act2Plays(it, player); this.flightPlays(it); return; }
     this.moment = undefined;
     this.drawing = 0;
     this.moments.note(now, 'chase');
@@ -1854,7 +1857,18 @@ export class Room {
     if (view.part === 'falls' && now === view.at) sebi.tumble(now, him.yaw);
     else if ((view.part === 'falls' || view.part === 'valve') && view.waits) sebi.lies();
   }
-  // ── M-166: chase 8, the stairs (shared/act4). A sketch: no rule of the game begins it yet ──────────
+  // ── M-166: chase 8, the stairs (shared/act4) ───────────────────────────────────────────────────
+  /** From floor 1 to 2, once: the first of them is some steps up, and he comes from below. Whoever dies of it comes back to floor 1, its
+   *  way up already free. */
+  private flightBegins(living: Session[]) {
+    const c = this.climb!, w = c.walk!;
+    if (w.way !== 'up' || c.floor !== 1 || w.turned || w.fled || !this.moments.free(this.round.elapsed)) return false;
+    const first = living.find((s) => s.pose.x > WELL.x + FLIGHT_FROM);
+    if (!first || !this.flight(first)) return false;
+    w.fled = true;
+    this.deaths.big({ ...this.mark(1), searched: true });
+    return true;
+  }
   /** They are on the way up and he comes from below. False: something else has the screens. */
   flight(player: Session) {
     if (!this.sebi || !this.climb || !this.chase('stairs', player)) return false;
@@ -1863,8 +1877,17 @@ export class Room {
     this.sebi.stand({ ...PLACES.him }, player.pose);
     return true;
   }
-  /** Past the landing he lets them go; else he has them. */
+  /** Past the half-landing it is the next floor's landing they run to. */
+  private flightPlays(it: Chase) { if (it.id === 'stairs' && this.climb?.walk && it.view().part !== 'run') this.turnFloor(); }
+  /** Past the landing he lets them go; else he has them. The others come up after them. */
   private flightEnds(it: Chase, player: Session | undefined) {
+    const w = this.climb?.walk;
+    if (w && player) {
+      this.turnFloor();
+      this.settle(player, 0);
+      w.under.delete(player);
+      w.first ??= this.round.elapsed;
+    }
     if (player && it.dead) this.lose(player);
     // (Not `leaveBe`: that sends him off, and he would speak in the same moment.)
     this.sebi?.spare([it.who], this.round.elapsed + ACT2.spareTicks);
@@ -2382,6 +2405,15 @@ export class Room {
     this.ballot.drop();
   }
 
+  /** What is behind the flat's shut door is the next floor's from now on, and so is the landing up there. */
+  private turnFloor() {
+    const c = this.climb!, w = c.walk!;
+    if (w.turned) return;
+    w.turned = true;
+    w.adita = c.adita.view(this.round.elapsed);
+    w.lift = c.lift;
+    this.enter(c.floor + 1);
+  }
   /** Every tick of it. The flat becomes the next one while its door is shut and nobody is before the new one yet. */
   private walking(living: Session[]) {
     const c = this.climb!, w = c.walk!, now = this.round.elapsed;
@@ -2390,14 +2422,8 @@ export class Room {
       if (near === undefined) continue;
       if (near) w.under.add(s); else w.under.delete(s);
     }
-    const turn = () => {
-      if (w.turned) return;
-      w.turned = true;
-      w.adita = c.adita.view(now);
-      w.lift = c.lift;
-      this.enter(c.floor + 1);
-    };
-    if (living.some((s) => !w.under.has(s))) turn();
+    if (this.flightBegins(living)) return;
+    if (living.some((s) => !w.under.has(s))) this.turnFloor();
     if (!living.length) return;
     const up = (s: Session) => !w.under.has(s) && s.pose.x < WELL.x - RADIUS + .02;
     if (living.some(up)) w.first ??= now;
@@ -2410,7 +2436,7 @@ export class Room {
     }
     for (const [s, since] of w.fetched) {
       if (now - since < WALK.fadeTicks || up(s)) continue;
-      turn();
+      this.turnFloor();
       const spots = c.floor === TOP ? stairPoints.arriveTop : stairPoints.arrive;
       const free = spots.findIndex((at) => living.every((o) => o === s || !up(o) || Math.hypot(o.pose.x - at.x, o.pose.z - at.z) >= 2 * RADIUS));
       this.settle(s, Math.max(0, free));

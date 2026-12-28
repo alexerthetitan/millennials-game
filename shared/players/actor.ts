@@ -4,7 +4,6 @@
 import * as THREE from 'three';
 import type { Character } from '../constants.ts';
 import { keepTrying } from '../fetch-model.ts';
-import { stairsDim } from '../act4/stage.ts';
 import { roomAt } from '../level/apartment.ts';
 import { TONE } from '../level/look.ts';
 import type { Player, Snapshot } from '../protocol.ts';
@@ -110,7 +109,7 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       rig.light.at(roomAt(at), at.x, at.z, sight.dark, step);
       if (TONE.value) rig.paint(1, sight.glow && sight.dark ? DARK_LIFT : 0, sight.grey, ...sight.fill ? [sight.fill] : []);
       // (Here bodies are not lit by the measured light of the spot: the room's switch decides.)
-      else { const dim = stairsDim(state); rig.paint((sight.dark ? DARK : 1) * sight.near * dim, (sight.dark && sight.fill ? Math.max(sight.glow, sight.fill) : sight.glow) * dim, sight.grey); }
+      else rig.paint((sight.dark ? DARK : 1) * sight.near, sight.dark && sight.fill ? Math.max(sight.glow, sight.fill) : sight.glow, sight.grey);
     },
     dispose() {
       gone = true;

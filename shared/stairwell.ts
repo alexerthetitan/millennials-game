@@ -27,7 +27,7 @@ import type { Intent, Snapshot } from './protocol.ts';
 import { LIFT, liftDoors, liftLight, liftShake } from './adita/story.ts';
 import { stairwell as text } from './strings.ro.ts';
 import { chaseOf } from './moment.ts';
-import { BUTTON, inWell, SPILL, stairsLamp } from './act4/stage.ts';
+import { stairsLamp } from './act4/stage.ts';
 
 type Ctx = CanvasRenderingContext2D;
 type Theme = Floor['id'] | 'home';
@@ -263,21 +263,6 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   put(cabin, plane(.34, .16), tube, 0, tall - .008, -deep / 2, 0, Math.PI / 2);
   const button = new THREE.MeshBasicMaterial({ color: '#ff5a22' });
   const call = put(landing, plane(.045, .045), button, liftX + .6, 1.12, north + .042);
-  // M-166: the lamp's button on the half-landing above the first floor, with its small light: a plate on the wall they run up beside.
-  const lampAt = inWell('lower', BUTTON.x, BUTTON.z);
-  put(shaft, solid([{ at: [lampAt.x, WELL.rise + BUTTON.y, lampAt.z + .01], size: [.085, .085, .024], color: '#cfc8b4' }, { at: [lampAt.x, WELL.rise + BUTTON.y, lampAt.z + .026], size: [.05, .05, .012], color: '#e9e2cc' }]), hallMaterial({ vertexColors: true, side: THREE.FrontSide }), 0, 0, 0);
-  put(shaft, plane(.012, .012), new THREE.MeshBasicMaterial({ color: '#ff7a2a' }), lampAt.x, WELL.rise + BUTTON.y, lampAt.z + .0335);
-  // M-166: with the lamp out in the chase a little light comes up the stairwell onto that wall alone: whoever stands before it is a dark shape on it, not black on black.
-  const spill = phone ? undefined : (() => {
-    const { z: [z0, z1], y: [y0, y1], colour } = SPILL, sheet = new THREE.PlaneGeometry(1, 1, 16, 12), at = sheet.getAttribute('position') as THREE.BufferAttribute, shade = new Float32Array(at.count * 3), soft = (v: number) => THREE.MathUtils.smoothstep(v, 0, 1);
-    for (let i = 0; i < at.count; i++) {
-      const z = z0 + (z1 - z0) * (at.getX(i) + .5), y = y0 + (y1 - y0) * (at.getY(i) + .5), spot = inWell('lower', BUTTON.x - .003, z), k = soft((z - z0) / 1.1) * soft((y - y0) / .5) * soft((y1 - y) / .2);
-      at.setXYZ(i, spot.x, WELL.rise + y, spot.z);
-      colour.forEach((c, n) => { shade[i * 3 + n] = c * k; });
-    }
-    sheet.setAttribute('color', new THREE.BufferAttribute(shade, 3));
-    return put(shaft, sheet, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }), 0, 0, 0);
-  })();
   const signs = ['P', '1', '2', '3', '23', 'P'].map((label) => picture(160, 160, number(label)));
   const sign = hallMaterial({ map: signs[0] });
   const plate = put(landing, plane(.4, .4), sign, 8.53, 1.75, north + .015);
@@ -460,9 +445,8 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     hideouts.update(state, time);
     // The timer starts again when he is out.
     const scripted = t === undefined ? undefined : liftLight(t, !!state.calm);
-    const level = !s ? state.visit?.phase === 'slam' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1 : scripted ?? stairsLamp(chaseOf(state.moment), state.tick) ?? timerLight(state.tick, Math.max(s.since, walk?.since ?? 0, from === undefined ? 0 : from + LIFT.light * HZ));
+    const level = !s ? state.visit?.phase === 'slam' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1 : scripted ?? stairsLamp(chaseOf(state.moment)) ?? timerLight(state.tick, Math.max(s.since, walk?.since ?? 0, from === undefined ? 0 : from + LIFT.light * HZ));
     lamp = level;
-    if (spill) spill.visible = stairsLamp(chaseOf(state.moment), state.tick) === BUTTON.dark;
     // M-113: for a player the lamp is weaker than it was painted.
     LAMP.value = phone ? level * eyesNight('stairs') : level;
     // Outside, the lamp; inside, the dark hall's level, as every other door (model.ts lightDoors); by day its own colour.

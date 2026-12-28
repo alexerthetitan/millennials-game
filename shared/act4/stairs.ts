@@ -15,8 +15,6 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 const OVER = .25;
 /** His right hand is on the shirt from here on the clip's clock (PULL in tools/moves/stairs/plans.ts), and closes. */
 const GRAB = 1.8;
-/** The same in the dark (D.grip in tools/moves/stairs/dark.ts). */
-const GRIP = 5;
 /** From here his left palm is on its way to the wall (WALL in tools/moves/stairs/plans.ts): the fingers open. */
 const LEANS = 1.3;
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
@@ -53,7 +51,7 @@ export function createStairsBodies(clip: (who: Catcher, name: string) => SlapCli
     const t = within(piece.clip, on_.from + sec), share = was ? smooth(sec / OVER) : 1, place = SHOTS[shot], you = at(it.who) ?? state.players.find((p) => p.character === it.who);
     const pose = (who: Catcher, body: Intent): SlapPose | undefined => {
       const mine = clip(who, piece.clip), before = was && share < 1 ? clip(who, was.clip) : undefined;
-      return mine && { clip: before ? between(before, within(was!.clip, was!.from + (tick - was!.at) / HZ), mine, t, share) : mine, t, weight: 1, x: place.x - body.x, z: place.z - body.z, turn: wrap(place.yaw - body.yaw), whole: true, floor: (x) => treadAt(shot, x), ...who === 'sebi' && piece.clip === 'StairsFound' && on_.from + sec > GRIP ? { holds: { Right: 'Fist' as const } } : who === 'sebi' && (piece.clip === 'StairsDown' || piece.clip === 'StairsFlee' && on_.from + sec < 2.1) && on_.from + sec > LEANS ? { holds: { Left: 'Open', ...on_.from + sec > GRAB ? { Right: 'Fist' as const } : {} } } : {} };
+      return mine && { clip: before ? between(before, within(was!.clip, was!.from + (tick - was!.at) / HZ), mine, t, share) : mine, t, weight: 1, x: place.x - body.x, z: place.z - body.z, turn: wrap(place.yaw - body.yaw), whole: true, floor: (x) => treadAt(shot, x), ...who === 'sebi' && (piece.clip === 'StairsDown' || piece.clip === 'StairsFlee' && on_.from + sec < 2.1) && on_.from + sec > LEANS ? { holds: { Left: 'Open', ...on_.from + sec > GRAB ? { Right: 'Fist' as const } : {} } } : {} };
     };
     const his = pose('sebi', sebi), theirs = you && pose(it.who, you);
     return his && theirs ? { victim: it.who, sebi: his, caught: theirs } : undefined;
