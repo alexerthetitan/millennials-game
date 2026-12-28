@@ -1774,3 +1774,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 ## M-177: the first picture after a cut (2026-12-28)
 - A player whom no camera drew in the last frame keeps still for one more (shared/players/actor.ts, for speed). On the wall most small pictures are not drawn every frame, so the first picture of a scene could show the pose of before. It was no late clip. Now whoever draws says so before the update: `world.cut()`, called by host/monitor.ts whenever its shot changes, and by client/play.ts for film shots and a ghost's cameras. It costs one update of each player in that frame. Sebi is posed every frame and never had this.
 - Softer turning of Alex's head after his close-up at the washing machine: taken out again, on branch card/m-177-head until it has been seen on film.
+
+## M-170: no coloured blocks on the phone's dark walls (2026-12-28)
+- The cause is the same in all eight rooms, Sebi's too: ETC1S keeps 5 bits a channel for a block's colour, and on a nearly black map one step of that is a green, pink, yellow or blue block. Measured against the bake, 34 to 77 % of the blocks were off by 3 or more of 256 in hue; now at most .6 %.
+- So all eight `-off-lite` maps are UASTC, not only the hall and Sebi's room. Settings as for the players' phone faces (RDO 1.5), with a larger dictionary and stronger zstd: 3.72 MB together, 4.00 without those two. Plain UASTC (5.69 MB) is .1 to .3 better and would break the 20 MB limit.
+- The price: the phone's download grows by 2.68 MB to 19.66 of 20 MB, its video memory by 5.6 MB. The next card that adds to the phone's flat has .34 MB left.
+- Left as they are: the `-on-lite` maps and all of the TV's, byte for byte. They are ETC1S too; not measured.
