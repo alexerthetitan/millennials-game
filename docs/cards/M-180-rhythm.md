@@ -9,13 +9,15 @@ Every chase is set off by a step of the story. `shared/rhythm.ts` holds the data
 | from 7 °C somebody in the bathroom, or at its door while water runs | bath (no warmer than 9 °C) |
 | act 2, from 11 °C, somebody in the inner hall | race (no warmer than 12 °C until then) |
 | from 14 °C Sebi has switched the thermostat off in his room; somebody goes in there | redDoor (no warmer than 15 °C) |
-| act 3, first USE of the locked red door | bookcase |
 | a minute later Sebi visits (at most 60 s are waited for him), then the key lies in his room; its holder steps into the hall | balcony |
+| floor 1, the handle held on the bathroom's door (M-182; the locked red door only says that it wants its key) | bookcase |
 | first steps up from floor 1 | stairs |
 | floor 3, padlock open, somebody heads for the front door | roachman |
 | down from floor 23, whoever carries the thermostat, some steps down | rail, the banister |
 | ending, 21 °C, thermostat burns; somebody opens the fridge | fridge |
 | 23 °C, the thermostat's holder in the hall or at the wall | ankle |
+
+**How each begins (M-182):** `cued()` in server/room.ts brings Sebi to the scene's `him` mark (`Sebi.comesTo`), its hold (`cue.holds`, `RHYTHM.cue`) fills, and the scene starts only once he stands there. The doer is the one chased.
 
 After each: `quietTicks` (60 s) in which Sebi hunts nobody and no next step comes.
 
@@ -25,7 +27,7 @@ All in `RHYTHM` (shared/rhythm.ts): `quietTicks`, `visitTicks`, `campTicks`, `he
 ## How a later card adds its chase
 All of them are in `STORY` and `plays`; the first three have their degrees in `heat`, too.
 1. Add the name to `RHYTHM.plays`. Without it the step is skipped whole.
-2. At its step ask `this.rhythm.waits(id)`, pick the player with `this.chosen(doer)` (never twice running), begin the chase. `Room.chase()` and its end tell the rhythm by themselves.
+2. At its step ask `this.rhythm.waits(id)`, let `this.cued(id, able, him, you, holds)` bring him, and begin the chase with the player it returns. `Room.chase()` and its end tell the rhythm by themselves.
 3. The first three begin in `Room.comedy()` (stages of their own, server/act1.ts), the others in `steps()`, which waits for them.
 4. scripts/sim-run.ts prints how often each began.
 The struggle on the shoulder comes from ordinary catches and has no step; the ending (M-159) and the red door breaking (M-160, `takesIt()`) are no chases of this table.

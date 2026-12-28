@@ -1,3 +1,9 @@
+# Run (2026-12-28): M-182 one line through the story · DONE on its branch, NOT in main; next: the coordinator joins it, then Xer's test
+Branch card/linear-story (logs/.wt/linear), with card/m-145-bed joined; main's M-181 is not in it yet. Choices: docs/DECISIONS.md, M-182.
+- DONE: scenes wait for him and begin where people are; holds; bookcase on floor 1; quiet key search; Sebi in the red room's bed; watchers without buttons; 16 °C holds. Tests: tests/m182-linear.test.ts and the adapted ones; check green.
+- Seen on a TV page and two phone pages: bath, red room, red door breaking, floor 1. The flow in between only by two bots (2 rounds, both to 23 °C). Not seen on screen: slipper, race, thermostat, balcony and ending with the new starts; a real phone.
+- OPEN: card/all-in-scene (others in the scene, the kitchen jump) rebases on this one.
+
 # Run (2026-12-28): M-176 the shower of Baia 2 is seen from the door · DONE, in local main (28 Dec); Xer's ok
 Branch card/m-176 (logs/.wt/m-176), from local main 6ea0c576.
 - Shower: shared/fx/shower.ts (film in the tray, drops, wet wall, steam by the flat's temperature), wider stream in water.ts, the same in nodes.ts for WebGPU. No new files to load, no sound, Sebi unchanged.
