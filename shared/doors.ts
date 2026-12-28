@@ -6,6 +6,7 @@ import { DOOR_ROOMS, RED, type RoomId } from './level/apartment.ts';
 import { RADIUS } from './level/motion.ts';
 import { fromHinge, hinges, inSweep, SLAM_MS, SWING_MS } from './level/swing.ts';
 import type { Snapshot } from './protocol.ts';
+import { FILM_DOOR } from './vermin.ts';
 
 /** A leaf waits this long for somebody stepping out of its way. */
 const WAIT_MS = 500;
@@ -50,7 +51,7 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
     const turn = h.max * Math.sign(h.along.z * h.out.x - h.along.x * h.out.z);
     list.push({ id, pivot, leaf, turn, t: 0, open: false, since: -Infinity, slam: false, rattle: 0 });
   }
-  let last: number | undefined, floor: number | undefined, bang: number | undefined;
+  let last: number | undefined, floor: number | undefined, bang: number | undefined, filmed = false;
 
   const smooth = THREE.MathUtils.smoothstep;
   const pose = (d: Door, angle: number) => {
@@ -66,18 +67,19 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
   const eased = (d: Door) => d.slam ? 1 - (1 - d.t) ** 2 : d.t * d.t * (3 - 2 * d.t);
 
   /** `now`: the round's clock (it stands still in a pause). */
-  function update(state: Pick<Snapshot, 'closed' | 'players' | 'sebi' | 'stairs' | 'slam' | 'lockup'>, now: number) {
+  function update(state: Pick<Snapshot, 'closed' | 'players' | 'sebi' | 'stairs' | 'slam' | 'lockup'>, now: number, film = false) {
     const dt = last === undefined ? 0 : now - last;
     // The first picture, a page that slept, another floor of the climb: the doors just stand as they are.
-    const jump = last === undefined || dt > 1000 || dt < 0 || state.stairs?.floor !== floor;
+    const jump = last === undefined || dt > 1000 || dt < 0 || state.stairs?.floor !== floor || film !== filmed;
     last = now;
     floor = state.stairs?.floor;
+    filmed = film;
     const bodies = [...state.players.filter((p) => !p.hidden && !p.ghost), ...state.sebi && !state.sebi.away && !state.sebi.ceiling ? [state.sebi] : []];
     const shoved = state.lockup?.shut && state.lockup.bang !== undefined && state.lockup.bang !== bang;
     bang = state.lockup?.bang;
     for (const d of list) {
       // M-108: the red door lets Sebi out; it stays shut in `closed`.
-      const open = !state.closed.includes(d.id) || d.id === RED.door && state.sebi?.door === 'red';
+      const open = !state.closed.includes(d.id) || d.id === RED.door && state.sebi?.door === 'red' || filmed && d.id === FILM_DOOR;
       if (jump) { Object.assign(d, { open, t: open ? 1 : 0, rattle: 0 }); pose(d, wide(d)); continue; }
       if (open !== d.open) {
         Object.assign(d, { open, since: now, slam: !open && state.slam === d.id, rattle: 0 });

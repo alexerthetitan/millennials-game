@@ -193,3 +193,14 @@ test('M-069: a change that comes with a picture of the same tick is not missed',
   r.next();
   assert.equal(r.mood(), 'amused');
 });
+
+test('M-129: under the cockroaches they panic, and once the last strokes are done they are worried', () => {
+  const r = round(), brush = (end?: { tick: number; won: boolean }) => ({ vermin: { brush: { kind: 'brush', since: 100, bar: 0, who: 'alex', ...(end ? { end } : {}) } } });
+  assert.equal(r.next(brush(), .5 * HZ).mood(), 'neutral');
+  assert.equal(r.next(brush(), 1.5 * HZ).mood(), 'panic');
+  assert.equal(r.mood('rada'), 'neutral');
+  const end = { tick: r.tick, won: true };
+  assert.equal(r.next(brush(end), .5 * HZ).mood(), 'panic');
+  assert.equal(r.next(brush(end), .7 * HZ).mood(), 'worried');
+  assert.equal(r.next({ vermin: undefined }, HZ).mood(), 'neutral');
+});

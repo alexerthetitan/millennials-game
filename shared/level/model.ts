@@ -5,10 +5,12 @@
 // Each room has two lightmaps (lights on / off); setDark() swaps them when a switch is flipped.
 // Gameplay never reads this file: colliders, doors, hide spots and USE targets stay in apartment.ts.
 import * as THREE from 'three';
+import { loadFx, type Fx } from '../fx/textures.ts';
 import type { WebGPURenderer } from 'three/webgpu';
 import {
   aimProbes, boxProject, PHONE_PROBE_TOOLS, phoneReflect, mirrorBox, probeBox, renderProbes, type ProbeBox, type ProbeState, type ProbeTools, type Probes,
 } from './probes.ts';
+import { lampOf, surfaceKey, surfacePatch } from './surfaces.ts';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -21,7 +23,9 @@ import { hinges } from './swing.ts';
 import { containers } from './items.ts';
 import { fitKitchen } from './kitchen.ts';
 import { loadView, NIGHT_PICTURE, VIEW_NIGHT, viewMaterial, viewSheets } from './view.ts';
-import { AMBIENT, CAMERA_LIT, GLASS_NIGHT, BEAM, BEAM_GLSL, beamUniforms, BOUNCE, BOUNCE_GLSL, WET, DETAIL, LANTERN, LANTERN_GLSL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, eyesNight, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, setTaking, TONE, type RoomLight, TORCH_TINT } from './look.ts';
+import { depthShader, shineNone, takeCast } from './cast.ts';
+import { screensOff } from './screens.ts';
+import { TORCH_CONE, torchUniforms, AMBIENT, CAMERA_LIT, GLASS_NIGHT, BEAM, BEAM_GLSL, beamUniforms, BOUNCE, BOUNCE_GLSL, WET, DETAIL, LANTERN, LANTERN_GLSL, CURVE_PARS, curved, curveUniforms, currentLook, DOOR_LIGHT, eyesNight, oldLook, roomLight, SOAKED_NOW, setCameras, setLook, setOldLook, setTaking, TONE, type RoomLight, TORCH_TINT } from './look.ts';
 import { doorLight } from '../characters/light.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 import { CURTAINS, DOORED } from './hiding.ts';
@@ -38,10 +42,11 @@ export type ThreeRenderer = THREE.WebGLRenderer | WebGPURenderer;
  *  so this file never imports three/webgpu (the phones load it too). The node materials keep MeshStandardMaterial's
  *  property names (color, lightMap, emissiveIntensity, envMapIntensity...), which is all this file touches. */
 export interface TvKit {
+  fx?: Fx['material'];
   /** Baked surface: lightmap for diffuse light, reflections from its room's probe only (box-projected). */
   /** `light`: the room's lightmap curve (look.ts), read every render. */
   /** `door`: a door's jamb, which the bake left black behind the shut leaf. */
-  baked(source: THREE.MeshStandardMaterial, box: ProbeBox, light: RoomLight, door?: DoorLight): THREE.MeshStandardMaterial;
+  baked(source: THREE.MeshStandardMaterial, box: ProbeBox, light: RoomLight, door?: DoorLight, moves?: boolean): THREE.MeshStandardMaterial;
   /** M-040: the view outside the windows (view.ts). */
   view(map: THREE.Texture, night: THREE.Texture): THREE.Material;
   /** Unbaked part (door leaf, no lightmap UV): diffuse light and reflections from a room's probe. */
@@ -50,6 +55,8 @@ export interface TvKit {
   setProbe(material: THREE.Material, texture: THREE.Texture): void;
   /** The studio environment (RoomEnvironment) for what has no room: the actors. */
   environment(renderer: ThreeRenderer): THREE.Texture;
+  /** M-148: how far along the light a dot of a window's picture is (cast.ts depthShader). */
+  depth(): THREE.Material;
   tools: ProbeTools;
 }
 
@@ -88,6 +95,7 @@ export interface Sources {
 }
 
 export interface ApartmentModel {
+  fx?: Fx;
   root: THREE.Group;
   /** Door leaves by door id (shown while the door is closed). */
   leaves: Map<string, THREE.Object3D>;
@@ -319,7 +327,7 @@ export function grainTexture() {
 }
 /** M-033, act 3 on phones: the torch's own reflection (GGX), in view space. The torch is in the right hand, so its highlight
  *  slides over a surface as the player turns; it is as wide as a real lens, so even a mirror shows a spot, not a point. */
-export const TORCH_SHINE = `uniform float wet;
+export const TORCH_SHINE = `${TORCH_CONE}uniform float wet;
 float torchShine( const in vec3 at, const in vec3 n, const in float rough ) {
 	vec3 v = normalize( - at ), l = normalize( vec3( 0.16, - 0.2, 0.05 ) - at ), h = normalize( l + v );
 	float a = max( rough * rough, 0.012 ), a2 = a * a, nh = saturate( dot( n, h ) ), lh = saturate( dot( l, h ) );
@@ -355,6 +363,7 @@ const OWN_LIGHT = '// (own light)';
 /** `room`: whose lightmap curve (look.ts) the material's lightmap goes through; none = as baked. */
 export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, room?: RoomId, sheen = 0, door?: DoorLight, weave = 0) {
   shader.uniforms.torch = TORCH;
+  Object.assign(shader.uniforms, torchUniforms());
   shader.uniforms.afterglow = AFTERGLOW;
   shader.uniforms.detail = DETAIL;
   shader.uniforms.wet = WET;
@@ -385,13 +394,14 @@ export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, roo
 	}`)
     .replace('#include <envmap_fragment>', `${OWN_LIGHT}
 	float torchDistance = length( vTorch );
-	float torchAxis = - vTorch.z / max( torchDistance, 1e-4 );
-	float torchBeam = smoothstep( 0.78, 0.96, torchAxis ) / ( 1.0 + 0.2 * torchDistance * torchDistance );
+	float torchBeam = torchCone( vTorch ) / ( 1.0 + 0.2 * torchDistance * torchDistance );
 	// Dimmer on what is right in front of the lens: a wall at arm's length must not burn out to white.
 	torchBeam *= mix( 0.42, 1.0, smoothstep( 0.3, 1.6, torchDistance ) );
 	outgoingLight += diffuseColor.rgb * ( torch * ( torchBeam * ( 1.35 - 0.4 * wet ) + wet * 0.035 / ( 1.0 + 0.5 * torchDistance * torchDistance ) ) + afterglow * ( 1.0 - smoothstep( 0.3, 1.9, torchDistance ) ) ) * torchTint;
 	// M-110: the others' torches.
 	outgoingLight += diffuseColor.rgb * beamed( vGrain * 0.5, vec3( 0.0 ), 0.0 );
+	// M-148: the light of the room's window and of its TV.
+	outgoingLight += diffuseColor.rgb * ( windowCast( vGrain * 0.5, normalize( cross( dFdx( vGrain ), dFdy( vGrain ) ) ) ) + screenCast( vGrain * 0.5, normalize( cross( dFdx( vGrain ), dFdy( vGrain ) ) ) ) );
 	// M-109: the coloured lamp. A little of it whatever the colour under it: a blue lamp shows on a yellow wall too.
 	outgoingLight += lantern( vGrain * 0.5, normalize( cross( dFdx( vGrain ), dFdy( vGrain ) ) ) ) * ( diffuseColor.rgb * 0.75 + 0.25 * dot( diffuseColor.rgb, vec3( 0.3, 0.5, 0.2 ) ) );
 	#include <envmap_fragment>`);
@@ -443,7 +453,7 @@ function bakedOnly(material: THREE.MeshStandardMaterial, room: RoomId, door?: Do
     shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float newLook;\n' + BOUNCE_GLSL + CURVE_PARS)
       .replace('#include <lights_fragment_begin>', 'float keyShade = 1.0;\n' + keyShades())
       .replace('#include <lights_fragment_maps>', THREE.ShaderChunk.lights_fragment_maps.replace(IBL_DIFFUSE, '')
-        .replace('lightMapTexel.rgb * lightMapIntensity', curved('lightMapTexel.rgb') + ' * lightMapIntensity * keyShade + bounced( vProbeWorld, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) * PI'))
+        .replace('lightMapTexel.rgb * lightMapIntensity', curved('lightMapTexel.rgb') + ' * lightMapIntensity * keyShade + ( bounced( vProbeWorld, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) + windowCast( vProbeWorld, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) + screenCast( vProbeWorld, transformNormalByInverseViewMatrix( geometryNormal, viewMatrix ) ) ) * PI'))
       // Rough paint and wood reflect a third of the room only, as on the WebGPU wall (kit.ts probeGain).
       .replace('#include <lights_fragment_end>', `radiance *= mix( 1.0, ${ROUGH_SHARE}, newLook * smoothstep( 0.4, 0.7, material.roughness ) );\n#include <lights_fragment_end>`);
     // M-021: reflections come from the room's own probe, box-projected onto its walls (probes.ts).
@@ -491,7 +501,7 @@ function byTorch(material: THREE.MeshStandardMaterial) {
   };
   material.onBeforeCompile = (shader, renderer) => {
     before.call(material, shader, renderer);
-    Object.assign(shader.uniforms, { torch: TORCH, afterglow: AFTERGLOW, torchTint: TORCH_TINT, wet: WET });
+    Object.assign(shader.uniforms, { torch: TORCH, afterglow: AFTERGLOW, torchTint: TORCH_TINT, wet: WET }, torchUniforms());
     let out = shader.fragmentShader.replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin);
     const sun = 'getDirectionalLightInfo( directionalLight, directLight );', sky = 'irradiance += getHemisphereLightIrradiance(';
     out = put(out, sun, `${sun}\n\t\tdirectLight.color = vec3( 0.0 );`);
@@ -500,7 +510,7 @@ function byTorch(material: THREE.MeshStandardMaterial) {
     shader.fragmentShader = put(out, '#include <opaque_fragment>', `if ( torch + afterglow > 0.0 ) {
 		vec3 torchAt = - vViewPosition, torchTo = normalize( vViewPosition );
 		float torchDistance = length( torchAt );
-		float torchBeam = smoothstep( 0.78, 0.96, torchTo.z ) / ( 1.0 + 0.2 * torchDistance * torchDistance );
+		float torchBeam = torchCone( torchAt ) / ( 1.0 + 0.2 * torchDistance * torchDistance );
 		torchBeam *= mix( 0.42, 1.0, smoothstep( 0.3, 1.6, torchDistance ) );
 		float relief = clamp( ( dot( normal, torchTo ) + 0.3 ) / ( max( dot( nonPerturbedNormal, torchTo ), 0.0 ) + 0.3 ), 0.6, 1.4 );
 		outgoingLight += diffuseColor.rgb * relief * ( torch * ( torchBeam * ( 1.35 - 0.4 * wet ) + wet * 0.035 / ( 1.0 + 0.5 * torchDistance * torchDistance ) ) + afterglow * ( 1.0 - smoothstep( 0.3, 1.9, torchDistance ) ) ) * torchTint;
@@ -925,7 +935,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   }));
   ktx2.dispose();
   // M-040: the view outside; without it the windows show the plain sky.
-  const [picture, night] = await Promise.all([loadView(), loadView(NIGHT_PICTURE)]);
+  const [picture, night, fx] = await Promise.all([loadView(), loadView(NIGHT_PICTURE), loadFx(profile, kit?.fx, (room) => probes?.get(room)?.on)]);
 
   const root = gltf.scene;
   root.updateMatrixWorld(true);
@@ -977,7 +987,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   /** M-050: what each baked surface was made from, for coat(). */
   const origins = new Map<THREE.Material, { source: THREE.MeshStandardMaterial; room: RoomId }>();
   /** The material a surface is drawn with: its own light, its room's switch, reflections and torch, on this renderer. */
-  function build(sourceMaterial: THREE.MeshStandardMaterial, room: RoomId | undefined, door?: string, lightRoom = room, between?: DoorLight, glass?: ProbeBox) {
+  function build(sourceMaterial: THREE.MeshStandardMaterial, room: RoomId | undefined, door?: string, lightRoom = room, between?: DoorLight, glass?: ProbeBox, moves = false) {
     // CC0 exports sometimes mark matte plastic as metal (the rubber duck): metal at roughness 1 renders black.
     // roughnessOf: a detail-kind metal has roughness factor 1 under its roughness map (M-021).
     if (sourceMaterial.metalness >= .5 && roughnessOf(sourceMaterial) > .8) sourceMaterial.metalness = 0;
@@ -985,7 +995,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       ? new THREE.MeshBasicMaterial({ map: sourceMaterial.map, color: phoneColour(sourceMaterial),
         transparent: sourceMaterial.transparent, opacity: sourceMaterial.opacity, side: sourceMaterial.side,
         alphaTest: sourceMaterial.alphaTest, vertexColors: sourceMaterial.vertexColors })
-      : kit && room ? kit.baked(sourceMaterial, glass ?? probeBox(room), roomLight(room), between)
+      : kit && room ? kit.baked(sourceMaterial, glass ?? probeBox(room), roomLight(room), between, moves)
       : kit && (door || lightRoom) ? kit.probeLit(sourceMaterial, between)
       : sourceMaterial.clone();
     // TV: the lightmap carries all diffuse light; the environment would add a flat floor of light on matte
@@ -1001,8 +1011,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     }
     const gloss = profile === 'phone' && lightRoom ? phoneGloss(sourceMaterial) : undefined;
     if (material instanceof THREE.MeshBasicMaterial) {
-      material.onBeforeCompile = (shader) => torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial));
-      material.customProgramCacheKey = () => 'phone-torch' + (between ? '-door' : '');
+      material.onBeforeCompile = (shader) => { torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial)); if (room && !moves) surfacePatch(shader, sourceMaterial, lampOf(probeBox(room))); };
+      material.customProgramCacheKey = () => 'phone-torch' + (between ? '-door' : '') + (room && !moves ? surfaceKey(sourceMaterial) : '');
     }
     if (gloss && material instanceof THREE.MeshBasicMaterial) {
       const box = probeBox(lightRoom!);
@@ -1010,8 +1020,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       material.onBeforeCompile = (shader) => { torchPatch(shader, room, sheenOf(sourceMaterial), between, grainOf(sourceMaterial));
         // M-113: what has no bake stood in the dark as bright as its own colour. Door leaves have their own number (lightDoors).
         dimOwnLight(shader, { get value() { return between || door || (material as THREE.MeshBasicMaterial).lightMap || !darkNow.includes(lightRoom!) ? 1 : eyesNight('metal'); } });
-        phoneReflect(shader, box, gloss.blur, gloss.fresnel, phoneMetal(sourceMaterial)); };
-      material.customProgramCacheKey = () => 'phone-torch-probe' + (between ? '-door' : '');
+        phoneReflect(shader, box, gloss.blur, gloss.fresnel, phoneMetal(sourceMaterial)); if (room && !moves) surfacePatch(shader, sourceMaterial, lampOf(box)); };
+      material.customProgramCacheKey = () => 'phone-torch-probe' + (between ? '-door' : '') + (room && !moves ? surfaceKey(sourceMaterial) : '');
       material.combine = gloss.combine;
       material.reflectivity = gloss.reflectivity;
       phoneGlossy.push({ material, room: lightRoom!, source: sourceMaterial, base: material.color.clone() });
@@ -1073,8 +1083,12 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     const jamb = !door ? /^shell__[a-z0-9]+__jamb_([a-z0-9]+)_/i.exec(named.name)?.[1] : undefined;
     const between = lightOf(door ?? jamb);
     const glass = profile === 'tv' && !eyes && room && named.name === `${room}__decor__mirror` ? mirrorBox(room) : undefined;
-    const id = `${sourceMaterial.uuid}:${room ?? '-'}:${door ?? '-'}:${lightRoom ?? '-'}:${jamb ?? '-'}${glass ? ':glass' : ''}`;
-    if (!clones.has(id)) clones.set(id, build(sourceMaterial, room, door, lightRoom, between, glass));
+    // M-149: what is later marked loose below, by the same names: its surface may not hang on its place in the flat.
+    let moves = false;
+    for (let it: THREE.Object3D | null = node; it && it !== root && !moves; it = it.parent) moves = /__open_/.test(it.name) || isAired(it.name)
+      || Object.values(CURTAINS).some((name) => name.test(it!.name)) || it.userData?.furniture === COFFEE_TABLE || seats.some((seat) => seat.pull && seat.piece === it!.userData?.furniture);
+    const id = `${sourceMaterial.uuid}:${room ?? '-'}:${door ?? '-'}:${lightRoom ?? '-'}:${jamb ?? '-'}${glass ? ':glass' : ''}${moves ? ':moves' : ''}`;
+    if (!clones.has(id)) clones.set(id, build(sourceMaterial, room, door, lightRoom, between, glass, moves));
     sources_.set(sourceMaterial.uuid, sourceMaterial);
     node.material = clones.get(id)!;
     node.matrixAutoUpdate = false;
@@ -1365,9 +1379,19 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     material.dispose();
   }
 
+  /** M-148: what stands in the windows' light: nothing one sees through, no cloth, no leaf that opens, no blind that rolls up. */
+  function stands(mesh: THREE.Mesh) {
+    if (mesh === sheets || (mesh.material as THREE.Material).transparent) return false;
+    for (let it: THREE.Object3D | null = mesh; it && it !== root; it = it.parent) if (/^door__|roller_blind|curtain|__glass/i.test(it.name)) return false;
+    return true;
+  }
   /** `again`: after a restored GPU context the probe targets are empty: render them once more. */
   function useProbes(renderer: ThreeRenderer, environment?: THREE.Texture, background?: THREE.Color, again = false) {
     if (probes && !again) return;
+    // M-148: the windows' pictures, and none of their light, nor a TV's, in the reflections.
+    shineNone();
+    screensOff();
+    takeCast(renderer, root, kit?.depth() ?? depthShader(), stands);
     if (probes) {
       // Drop the old cubes from every material first: the captures must not read them.
       for (const { material } of phoneGlossy) material.envMap = null;
@@ -1508,6 +1532,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
 
   function dispose() {
     grain?.dispose();
+    fx?.dispose();
     probes?.dispose();
     picture?.dispose();
     night?.dispose();
@@ -1542,6 +1567,6 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (sheets) sheets.visible = on;
     return !!sheets && (!dark || !!night);
   }
-  return { root, leaves, shapes, byRoom: nodesByRoom, thermostat, chairs, jumpers, dresser, mirrors, lightmaps: [...textures.values()], setDark, showView, views: [picture, night].filter((t) => !!t), useProbes, paintDoor,
+  return { fx, root, leaves, shapes, byRoom: nodesByRoom, thermostat, chairs, jumpers, dresser, mirrors, lightmaps: [...textures.values()], setDark, showView, views: [picture, night].filter((t) => !!t), useProbes, paintDoor,
     dispose, movables: editable ? movables : [], openParts, skins, surfaces, coat, relight };
 }

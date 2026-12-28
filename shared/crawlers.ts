@@ -65,7 +65,9 @@ export function createCrawlers(real: Real) {
   group.name = 'crawlers';
   group.visible = false;
   for (const { mesh } of [...roaches, rat]) { mesh.matrixAutoUpdate = false; group.add(mesh); }
-  let paths: Crawl[] = [], peek = 0, side = 1, since = 0, on = false;
+  let paths: (Crawl | undefined)[] = [], peek = 0, side = 1, since = 0, on = false;
+  /** M-129: where each was in the last picture, and those that have been brushed off: from where, which way, since when. */
+  const seen: ({ x: number; y: number; k: number } | undefined)[] = [], flung: ({ x: number; y: number; k: number; vx: number; vy: number; at: number } | undefined)[] = [];
   /** `ahead` and `up` are set: a right-handed animal of `size` at `at`. */
   function put(mesh: THREE.Mesh, size: number) {
     ahead.normalize();
@@ -79,7 +81,24 @@ export function createCrawlers(real: Real) {
     group,
     get on() { return on; },
     /** `now`: seconds, the clock of frame(). `wide`: the picture's width to its height. */
-    roaches(count: number, now: number, wide: number, random = Math.random) { paths = crawls(Math.min(MOST, count), wide, random); peek = 0; since = now; on = true; },
+    roaches(count: number, now: number, wide: number, random = Math.random) { paths = crawls(Math.min(MOST, count), wide, random); seen.length = flung.length = 0; peek = 0; since = now; on = true; },
+    /** M-129: as many as this on their way: whichever is gone, another follows. */
+    keep(count: number, now: number, wide: number, random = Math.random) {
+      if (!on || peek) { this.roaches(count, now, wide, random); return; }
+      let some = roaches.filter((_, i) => paths[i] && !flung[i]).length;
+      for (let i = 0; i < MOST && some < count; i++) if (!paths[i]) { paths[i] = { ...crawls(1, wide, random)[0], wait: now - since }; some++; }
+    },
+    /** M-129: the one nearest the middle of the picture flies off, or all of them. False: none is in it yet. */
+    fling(all: boolean, now: number, wide: number, random = Math.random) {
+      const there = roaches.flatMap((_, i) => { const at = seen[i]; return paths[i] && !flung[i] && at && Math.abs(at.x) < wide * .92 && Math.abs(at.y) < .92 ? [{ i, at }] : []; }).sort((a, b) => Math.hypot(a.at.x / wide, a.at.y) - Math.hypot(b.at.x / wide, b.at.y));
+      for (const { i, at } of all ? there : there.slice(0, 1)) {
+        const turn = Math.atan2(at.y, at.x) + (random() - .5) * .8, fast = 5.5 + random() * 1.5;
+        flung[i] = { ...at, vx: Math.cos(turn) * fast, vy: Math.sin(turn) * fast, at: now };
+      }
+      // Whoever was still outside, or half in at the edge, turns back.
+      if (all) roaches.forEach((_, i) => { if (paths[i] && !flung[i]) { const at = seen[i], away = at && Math.hypot(at.x, at.y) || 1; if (at) flung[i] = { ...at, vx: at.x / away * 4, vy: at.y / away * 4, at: now }; else paths[i] = undefined; } });
+      return there.length > 0;
+    },
     /** From the lower left (-1) or right (1) corner. */
     rat(from: -1 | 1, now: number) { paths = []; peek = 1; side = from; since = now; on = true; },
     stop() { on = false; },
@@ -94,13 +113,27 @@ export function createCrawlers(real: Real) {
       roaches.forEach(({ mesh, pose }, i) => {
         const path = paths[i];
         mesh.visible = false;
-        if (!path) return;
+        if (!path) { seen[i] = flung[i] = undefined; return; }
+        const off = flung[i];
+        if (off) {
+          const s = now - off.at, x = off.x + off.vx * s, y = off.y + off.vy * s;
+          if (Math.abs(x) > camera.aspect + .5 || Math.abs(y) > 1.5) { paths[i] = seen[i] = flung[i] = undefined; return; }
+          left++;
+          const [ax, ay] = bend(path, off.k + .01), [bx, by] = bend(path, off.k), spin = (off.vx > 0 ? -1 : 1) * s * 13;
+          ahead.set(ax - bx, ay - by, 0).normalize().applyAxisAngle(up.set(0, 0, 1), spin);
+          up.set(Math.sin(s * 9) * .7, .3, Math.cos(s * 9)).normalize();
+          at.set(x * high, y * high, -FAR);
+          pose({ moving: true, gone: s * .5, time: t + i });
+          put(mesh, LOOK.roach.size);
+          return;
+        }
         const long = high * (Math.hypot(path.by[0] - path.from[0], path.by[1] - path.from[1]) + Math.hypot(path.to[0] - path.by[0], path.to[1] - path.by[1])), whole = long / path.speed, run = t - path.wait, halt = whole * path.stop;
         const moving = run < halt || run > halt + path.rest, k = (run < halt ? run : Math.max(halt, run - path.rest)) / whole;
-        if (k >= 1) return;
+        if (k >= 1) { paths[i] = seen[i] = undefined; return; }
         left++;
         if (run <= 0) return;
         const [x, y] = bend(path, k), [ax, ay] = bend(path, k + .01), sway = Math.sin(k * 19 + i * 2) * .16;
+        seen[i] = { x, y, k };
         ahead.set(ax - x, ay - y, 0).normalize();
         ahead.applyAxisAngle(up.set(0, 0, 1), sway);
         // Its back to the eye, tipped a little: that is what one knows it by.

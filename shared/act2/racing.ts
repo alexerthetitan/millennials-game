@@ -75,12 +75,12 @@ function above(clip: SlapClip, legs: SlapClip, t: () => number): SlapClip {
     return times(times([-x, -y, -z, w], turned(own, s)), turned(b, s));
   } });
 }
-/** He has them by the shirt over the table (seconds since the miss): his fist is there at `gets`, and from `from` on he hauls, once every
- *  `every`, until it is dark. `back`: so much further into DoorGrab, where the filmed man draws back; `bows`: degrees he lies over the table,
- *  and comes up from it (`up`) with each; `tug`: how far it brings them out of their fall backwards; `near`: metres he
+/** He has them by the shirt over the table (seconds since the miss): his fist is there at `gets`, and from `from` on he hauls once, for `over`
+ *  seconds, and holds what he has got until it is dark. `back`: so much further into DoorGrab, where the filmed man draws back; `bows`: degrees he
+ *  lies over the table, and comes up from it (`up`) with it; `tug`: how far it brings them out of their fall backwards; `near`: metres he
  *  throws himself forward; `gives`: metres their chest goes with each second of that fall, and the fist with it. */
-const HAULS = { gets: .28, from: .4, every: .62, back: .3, bows: 43, up: 12, tug: .05, near: .06, gives: 2.39 } as const;
-const hauls = (t: number) => t > HAULS.from ? Math.sin((t - HAULS.from) / HAULS.every * Math.PI) ** 2 : 0;
+const HAULS = { gets: .28, from: .4, over: .5, back: .3, bows: 43, up: 12, tug: .05, near: .06, gives: 2.39 } as const;
+const hauls = (t: number) => smooth((t - HAULS.from) / HAULS.over);
 const NONE: SlapPose = { clip: [], t: 0, weight: 0, x: 0, z: 0, turn: 0 };
 
 /** What is left of a pose as it is let go, `u` 0-1. */

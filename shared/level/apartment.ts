@@ -56,7 +56,9 @@ export const FRONT_OPEN = 'front:open';
  *  every snapshot and checkpoint after it, for whoever comes in later too (server/room.ts, `fallen`). The other floors' flats have their own.
  *  M-131: Sebi's south balcony curtain, half off its rod: nobody can hide behind it any more. */
 export const CURTAIN_TORN = 'sebi:curtain';
-export const FALLEN: readonly string[] = [CURTAIN_TORN];
+/** M-131: the living room's coffee table, kicked into his legs: how far (metres). It stays there. */
+export const TABLE_SHOVED = 'living:table', SHOVED = { x: 0, z: .8 } as const;
+export const FALLEN: readonly string[] = [CURTAIN_TORN, TABLE_SHOVED];
 /** M-048, in the `closed` list a ghost moves with: no door of the flat stops it, shut or open. */
 export const NO_DOORS = 'doors:none';
 /** M-075: in a list of shut doors: the balcony door's leaf is only a picture (the red room, a copy where it never moves). */

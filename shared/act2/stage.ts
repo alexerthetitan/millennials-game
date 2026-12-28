@@ -3,7 +3,7 @@
 // filmed version come on top. Metres on the plan. The cameras follow the rules of number 6 (docs/cards/M-131-act2.md).
 import { HZ } from '../constants.ts';
 import type { ChaseView } from '../chases.ts';
-import { doors, furniture, RED, type Point, type RoomId } from '../level/apartment.ts';
+import { doors, furniture, RED, SHOVED, type Point, type RoomId } from '../level/apartment.ts';
 import { fromNook, nookOf } from '../level/hiding.ts';
 import { KICKED, type Act2Chase } from './chases.ts';
 
@@ -110,15 +110,18 @@ export function tableAt(it: Pick<ChaseView, 'id' | 'part' | 'at'>, tick: number)
   // Missed, he pushes it at them with his legs as he throws himself over it.
   if (it.part === 'grabbed') { const k = Math.max(0, Math.min(1, (tick - it.at) / HZ / .28)); return { x: 0, z: OUT_OF_SOFA - .2 * k * k * (3 - 2 * k) }; }
   const s = it.part === 'kicked' ? (tick - it.at) / HZ - HIT : it.part === 'out' ? 9 : -1, i = PUSHED.findIndex(([at]) => at > s);
-  if (i < 0) return { x: 0, z: OUT_OF_SOFA + PUSHED.at(-1)![1] };
+  if (i < 0) return SHOVED;
   if (i === 0) return { x: 0, z: OUT_OF_SOFA };
   const [a, from] = PUSHED[i - 1], [b, to] = PUSHED[i];
   return { x: 0, z: OUT_OF_SOFA + from + (to - from) * (s - a) / (b - a) };
 }
+/** So far (metres) it slides on, against the way the table went, and to the side; there it lies from then on (server/room.ts, `swept`). */
+export const SWEPT = { far: .62, aside: -.3 } as const;
 /** What lies on it goes over the edge before him: how far along (metres), how far to the side, and how much lower; seconds since his hands are at it. */
 export function sweptOff(it: Pick<ChaseView, 'id' | 'part' | 'at'>, tick: number) {
   const s = it.id !== 'race' ? 0 : it.part === 'kicked' ? Math.max(0, (tick - it.at) / HZ - .36) : it.part === 'out' ? KICKED / HZ - .36 + (tick - it.at) / HZ : 0;
-  return { far: 2.3 * Math.min(s, .27), aside: -1.1 * Math.min(s, .27), down: Math.max(0, 4.9 * s * s - .4 * s) };
+  const k = Math.min(1, s / .27);
+  return { far: SWEPT.far * k, aside: SWEPT.aside * k, down: Math.max(0, 4.9 * s * s - .4 * s) };
 }
 
 /** He runs past them, or stands before them, and does not see them: his head follows nobody. */

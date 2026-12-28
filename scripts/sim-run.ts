@@ -792,6 +792,9 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
       // M-115b: still while he listens; once in a while somebody's thumb goes on a second too long.
       if (state.moment?.kind === 'door' && listening(state.moment.door!, state.tick)) { if (random() < SKILL.fidget / HZ) room.tap(bot.socket); send(); return; }
       if (state.moment) { if (!state.moment.end && random() < SKILL.tapRate / HZ) room.tap(bot.socket); send(); return; }
+      // M-129: the washing machine's film; the cockroaches on this one.
+      if (state.vermin?.film?.who === CHARACTERS[i]) { send(); return; }
+      if (state.vermin?.brush?.who === CHARACTERS[i]) { if (!state.vermin.brush.end && random() < SKILL.tapRate / HZ) room.tap(bot.socket); send(); return; }
       if (me.ghost) { send(); return; }
       // A lecture: answer after a second of thought.
       const lecture = room.lectureView(bot.socket);
@@ -1120,8 +1123,8 @@ function simulate(index: number) {
   room.navigate('select');
   room.navigate(1);
   if (process.env.LIFT !== '0') room.prepared('tv', true);
-  // M-123: MERCY=1: whoever he catches after Baia 2 has been used goes in there again, as in the game until M-128's struggle is on.
-  room.mercy = process.env.MERCY === '1';
+  // M-123/M-158: the game's own setting (`mercy` in server/room.ts), unless told otherwise: MERCY=0 is M-128's struggle, MERCY=1 Baia 2 every time.
+  if (process.env.MERCY) room.mercy = process.env.MERCY === '1';
   let bots = drive(room, sockets, index);
   const story = room as unknown as { deaths: { safe?: { place: unknown } } };
   let place: unknown, since = 0;

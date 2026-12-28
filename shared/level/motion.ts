@@ -4,7 +4,7 @@ import { ANOMALIES, atHome, CELLAR, DRUNKARD, TOP, VISITORS } from './stairs.ts'
 import { downstairs, isBelow, STREET } from '../santas/story.ts';
 import { LIFT, LIFT_SCENE, talkPoint } from '../adita/story.ts';
 import { ANVIL, FINALE } from '../finale.ts';
-import { BALCONY, CURTAIN_TORN, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, laneGates, landingWalls, wellWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, livingScreen, taps, toRed, walls, windows,
+import { BALCONY, CURTAIN_TORN, SHOVED, TABLE_SHOVED, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, laneGates, landingWalls, wellWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, livingScreen, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
 import { inSweep, openLeaves } from './swing.ts';
 import { handlePlace, LAMP_DOOR, lampSpot } from './lamp.ts';
@@ -20,6 +20,14 @@ const thermostat = furniture.find((piece) => piece.kind === 'thermostat')!.box;
 export const solids: Rect[] = [];
 const fillSolids = () => solids.splice(0, solids.length, ...walls.filter((wall) => wall !== frontDoor), ...landingWalls.slice(0, 3), ...wellWalls, ...furniture.filter((piece) => piece.solid && !piece.hidden).map((piece) => piece.box));
 fillSolids();
+const table = furniture.find((piece) => piece.id === 'coffeeTable')!;
+/** M-131: where the coffee table stands once it has been kicked. */
+export const shovedTable = (): Rect => ({ ...table.box, x: table.box.x + SHOVED.x, z: table.box.z + SHOVED.z });
+/** The same with what has moved for good since the round began (FALLEN) where it is now. */
+const moved: Rect[] = [];
+const fillMoved = () => moved.splice(0, moved.length, ...solids.map((box) => box === table.box ? shovedTable() : box));
+fillMoved();
+export const solidsIn = (closed: readonly string[]) => closed.includes(TABLE_SHOVED) ? moved : solids;
 const clamp = (n: number, a: number, b: number) => Math.min(Math.max(a, n), b);
 export function distanceTo({ x, z }: Point, r: Rect) {
   return Math.hypot(x - clamp(x, r.x, r.x + r.w), z - clamp(z, r.z, r.z + r.d));
@@ -32,7 +40,7 @@ const RED_DOORS = ['sebi', NO_BALCONY];
 export function blocked(at: Point, closed: string[], room = RADIUS, over = 0): boolean {
   // The red room: Sebi's room again, with its door shut for good (the way out is USE on that door).
   if (inRed(at)) return roomAt(fromRed(at)) !== 'sebi' || blocked(fromRed(at), RED_DOORS, room, over);
-  return solids.some((box) => distanceTo(at, box) < room - 1e-8 && !(over && furniture.some((piece) => piece.box === box && piece.height <= over)))
+  return solidsIn(closed).some((box, n) => distanceTo(at, box) < room - 1e-8 && !(over && furniture.some((piece) => piece.box === solids[n] && piece.height <= over)))
     || !closed.includes(FRONT_OPEN) && distanceTo(at, frontDoor) < room - 1e-8
     || laneGates.some(({ id, box }) => !closed.includes(id) && distanceTo(at, box) < room - 1e-8)
     || [...VISITORS, DRUNKARD, CELLAR].some(({ id, box }) => closed.includes(id) && distanceTo(at, box) < room - 1e-8)
@@ -49,7 +57,7 @@ const leafBox = (door: typeof doors[number], closed: readonly string[]): Rect =>
  *  out of its reach, in a straight walk. Undefined when there is none (the door cannot shut on them). */
 export function stepAside(id: string, at: Point, closed: string[], others: readonly Point[] = []): Point | undefined {
   const free = (p: Point) => !inSweep(id, p, RADIUS) && roomAt(p) === roomAt(at) && !pastBalcony(at, p, closed) && !blocked(p, closed)
-    && !solids.some((box) => crosses(at, p, box)) && others.every((o) => Math.hypot(o.x - p.x, o.z - p.z) >= 2 * RADIUS);
+    && !solidsIn(closed).some((box) => crosses(at, p, box)) && others.every((o) => Math.hypot(o.x - p.x, o.z - p.z) >= 2 * RADIUS);
   for (let r = .05; r <= 1.2; r += .05) {
     for (let i = 0; i < 24; i++) {
       const a = i / 24 * 2 * Math.PI, p = { x: at.x + r * Math.cos(a), z: at.z + r * Math.sin(a) };
@@ -105,7 +113,7 @@ function walk(pos: Point, dx: number, dz: number, closed: string[]): Point {
   for (let i = 0; i < steps; i++) {
     const next = { x: current.x + dx / steps, z: current.z + dz / steps };
     for (let pass = 0; pass < 3; pass++) {
-      for (const box of solids) slide(next, box);
+      for (const box of solidsIn(closed)) slide(next, box);
       if (!closed.includes(FRONT_OPEN)) slide(next, frontDoor);
       for (const { id, box } of laneGates) if (!closed.includes(id)) slide(next, box);
       for (const { id, box } of [...VISITORS, DRUNKARD, CELLAR]) if (closed.includes(id)) slide(next, box);
@@ -145,6 +153,7 @@ const fillSpotRooms = () => {
 fillSpotRooms();
 onLayout(() => {
   fillSolids();
+  fillMoved();
   hideSpots.splice(0, hideSpots.length, ...hideable());
   fillSpotRooms();
 });
@@ -196,6 +205,8 @@ export interface Scene {
   closed?: readonly string[];
   /** M-055: Baia 2 is somebody's prison: no chain on it (M-103). */
   lockup?: { shut?: true };
+  /** M-129: somebody has their arm in this piece: nobody else gets at it, nor at what lies in it. */
+  busy?: string;
   /** 3 in the horror act: Andrei's door is the red door, and the thermostat is wherever `red` says. */
   act?: number;
   red?: Pick<RedState, 'thermostat' | 'at' | 'hits' | 'searched' | 'hammer' | 'end' | 'broken'>;

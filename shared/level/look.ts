@@ -9,6 +9,9 @@
 // AMBIENT below.
 import * as THREE from 'three';
 import { rooms, type RoomId } from './apartment.ts';
+import { CAST_GLSL, castUniforms, roomCast, type RoomCast } from './cast.ts';
+import { roomScreen, SCREEN_GLSL, screenUniforms, type RoomScreen } from './screens.ts';
+import { LIGHT } from './lighting.ts';
 
 // M-040: M-025's curve made the rooms two to four times darker than the bake (Cycles pictures of the same views:
 // tools/blender/reference.py). In acts 1-2 the bake is now shown as it is, through the reference's own tone mapping
@@ -28,6 +31,43 @@ export const SOAKED_NOW = { value: 0 };
 export const DETAIL = { value: 1 }, GLOSS = { value: 1 };
 /** AgX at +1 stop, as the reference pictures. */
 export const EXPOSURE = 2;
+
+/** M-146: 1: the torch is a real one's light (its hot spot, a ring, a weak spill, and it comes a moment after the eye), and dust hangs in it
+ *  (shared/dust.ts), and the windows' light stands in the air (shared/shafts.ts). 0: as before. A number: nothing compiles when it changes. */
+export const AIR = { value: typeof location !== 'undefined' && /[?&]air=0\b/.test(location.search) ? 0 : 1 };
+/** Where the torch points, off the middle of the picture: across and up, metres for each metre ahead. */
+export const TORCH_AIM = { value: new THREE.Vector2() };
+/** Radii for each metre ahead, and how much of the light: `hot` the spot, `body` the round field, `ring` its rim, `spill` round it. */
+export const TORCH_FORM = { hot: [.3, .8], body: [.36, .68, .5], ring: [.55, .06, .05], spill: [.55, 1.15, .12] } as const;
+const n3 = (n: number) => n.toFixed(3);
+/** GLSL: that form as a function of its own name (three's chunk of lights has one too): `r` radii off the middle for each metre ahead. */
+export const torchSpread = (name: string) => `float ${name}( const in float r ) {
+	float hot = r / ${n3(TORCH_FORM.hot[0])}, ring = ( r - ${n3(TORCH_FORM.ring[0])} ) / ${n3(TORCH_FORM.ring[1])};
+	return ${n3(TORCH_FORM.hot[1])} * exp( - hot * hot ) + ${n3(TORCH_FORM.body[2])} * ( 1.0 - smoothstep( ${n3(TORCH_FORM.body[0])}, ${n3(TORCH_FORM.body[1])}, r ) )
+		+ ${n3(TORCH_FORM.ring[2])} * exp( - ring * ring ) + ${n3(TORCH_FORM.spill[2])} * ( 1.0 - smoothstep( ${n3(TORCH_FORM.spill[0])}, ${n3(TORCH_FORM.spill[1])}, r ) );
+}
+`;
+/** M-148: a spot light as wide as this (the half-angle where the spill ends) is a torch and gets its form: nothing else is told by it, so
+ *  no material needs a number more. The TV's one lamp is a torch in act 3 (keylight.ts). */
+export const TORCH_ANGLE = Math.atan(TORCH_FORM.spill[1]);
+const chunk = THREE.ShaderChunk as unknown as Record<string, string>, cone = 'return smoothstep( coneCosine, penumbraCosine, angleCosine );', head = 'float getSpotAttenuation(';
+if (!chunk.lights_pars_begin.includes(cone) || !chunk.lights_pars_begin.includes(head)) throw new Error('look: three changed getSpotAttenuation');
+if (!chunk.lights_pars_begin.includes('spotSpread')) chunk.lights_pars_begin = chunk.lights_pars_begin.replace(head, torchSpread('spotSpread') + head)
+  .replace(cone, `if ( abs( coneCosine - ${Math.cos(TORCH_ANGLE).toFixed(6)} ) < 2e-5 ) return angleCosine > 0.0 ? spotSpread( sqrt( max( 1.0 - angleCosine * angleCosine, 0.0 ) ) / max( angleCosine, 1e-3 ) ) : 0.0;\n\t${cone}`);
+/** GLSL: how much of the torch goes towards `at` (view space); before M-146 a plain cone. */
+export const TORCH_CONE = torchSpread('torchSpread') + `uniform float air;
+uniform vec2 torchAim;
+float torchCone( const in vec3 at ) {
+	float plain = smoothstep( 0.78, 0.96, - at.z / max( length( at ), 1e-4 ) );
+	vec2 off = at.xy / max( - at.z, 1e-3 ) - torchAim;
+	float r = length( off ) * step( 1e-3, - at.z ) + 9.0 * step( - at.z, 1e-3 );
+	float form = torchSpread( r );
+	// The lens is not clean: a faint, uneven field.
+	form *= 1.0 + 0.07 * sin( off.x * 23.0 + 1.3 * sin( off.y * 17.0 ) ) * sin( off.y * 19.0 + 0.7 );
+	return mix( plain, form, air );
+}
+`;
+export const torchUniforms = () => ({ air: AIR, torchAim: TORCH_AIM });
 
 export interface RoomLook {
   /** Exponent on the lightmap texel (1 = as baked). */
@@ -110,7 +150,7 @@ const AMBIENT_NEW = { sky: .55, sun: .5, environment: .32, key: .5 };
 export const fill = () => TONE.value ? AMBIENT_NEW : { ...AMBIENT, key: 1 };
 
 /** One uniform pair per room, shared by every baked material of that room (and a neutral pair for the rest). */
-export interface RoomLight { id: string; curve: { value: number }; tint: { value: THREE.Color }; cap: { value: number } }
+export interface RoomLight { id: string; cast: RoomCast; screen: RoomScreen; curve: { value: number }; tint: { value: THREE.Color }; cap: { value: number } }
 /** M-033, act 3's dark rooms: the bake without lamps is a winter afternoon, and its window frames and sills stayed white
  *  at night. Light x becomes x / (1 + x · cap): the dark stays as it is, nothing goes over 1 / cap. */
 const NIGHT_CAP = 12;
@@ -124,9 +164,10 @@ export const GLASS_NIGHT = { dark: 4, lit: 6 };
 export const BEAMS = 3;
 const fours = () => Array.from({ length: BEAMS }, () => new THREE.Vector4());
 export const BEAM = { at: { value: fours() }, to: { value: fours() }, area: { value: fours() }, side: { value: Array.from({ length: BEAMS }, () => 0) }, count: { value: 0 } };
-export const beamUniforms = () => ({ beamAt: BEAM.at, beamTo: BEAM.to, beamArea: BEAM.area, beamSide: BEAM.side, beamCount: BEAM.count });
+export const beamUniforms = () => ({ beamAt: BEAM.at, beamTo: BEAM.to, beamArea: BEAM.area, beamSide: BEAM.side, beamCount: BEAM.count, beamForm: LIGHT.torch });
 /** `facing`: 1 where the surface's normal `n` is known, 0 where it is not. */
-export const BEAM_GLSL = `uniform vec4 beamAt[ ${BEAMS} ];
+export const BEAM_GLSL = torchSpread('beamSpread') + `uniform float beamForm;
+uniform vec4 beamAt[ ${BEAMS} ];
 uniform vec4 beamTo[ ${BEAMS} ];
 uniform vec4 beamArea[ ${BEAMS} ];
 uniform float beamSide[ ${BEAMS} ];
@@ -139,7 +180,7 @@ vec3 beamed( const in vec3 at, const in vec3 n, const in float facing ) {
 		float d = length( to ), along = dot( to, way ), reach = beamTo[ i ].w, side = beamSide[ i ];
 		vec4 inside = step( vec4( beamArea[ i ].xy, at.xz ), vec4( at.xz, beamArea[ i ].zw ) );
 		float keep = max( inside.x * inside.y * inside.z * inside.w, ( 1.0 - smoothstep( side * 0.6, side + 1e-3, sqrt( max( d * d - along * along, 0.0 ) ) ) ) * step( 1e-3, side ) );
-		sum += beamAt[ i ].w * keep * smoothstep( 0.82, 0.95, along / max( d, 1e-3 ) ) * ( 1.0 - smoothstep( reach + 0.2, reach + 0.6, along ) ) / ( 1.0 + 0.12 * d * d )
+		sum += beamAt[ i ].w * keep * mix( smoothstep( 0.82, 0.95, along / max( d, 1e-3 ) ), step( 1e-3, along ) * beamSpread( sqrt( max( d * d - along * along, 0.0 ) ) / max( along, 1e-3 ) ), beamForm ) * ( 1.0 - smoothstep( reach + 0.2, reach + 0.6, along ) ) / ( 1.0 + 0.12 * d * d )
 			* mix( 1.0, max( 0.0, - dot( n, way ) * 0.7 + 0.3 ), facing );
 	}
 	return vec3( 1.0, 0.95, 0.84 ) * sum;
@@ -168,7 +209,7 @@ uniform vec3 bounceAt;
 uniform float bounceLevel;
 vec3 bounced( const in vec3 at, const in vec3 n ) { vec3 to = bounceAt - at; float d = dot( to, to ); return beamed( at, n, 1.0 ) + vec3( 1.0, 0.95, 0.88 ) * bounceLevel * ( 0.6 + 0.4 * dot( n, to ) * inversesqrt( max( d, 1e-4 ) ) ) / ( 1.0 + d * 0.6 ) + lantern( at, n ); }`;
 const lights = new Map<RoomId | undefined, RoomLight>([...rooms.map((r) => r.id), undefined].map((id) =>
-  [id, { id: id ?? 'none', curve: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) }, cap: { value: 0 } }]));
+  [id, { id: id ?? 'none', cast: roomCast(id), screen: roomScreen(id), curve: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) }, cap: { value: 0 } }]));
 export function roomLight(room: RoomId | undefined): RoomLight {
   return lights.get(room)!;
 }
@@ -195,6 +236,8 @@ export const cameraNight = () => cameras && horrorLook && nightLook && !old;
 export const watched = (id: RoomId) => cameraNight() && darkLook.includes(id);
 /** M-115a: those lamps, in the flat as it is (Bunica's living room has its own light). */
 export const lampsOn = (id: RoomId) => cameraNight() && !theme && !darkLook.includes(id);
+/** M-148: acts 1-2, room `id` with its lamps off. */
+export const unlit = (id: RoomId) => !horrorLook && darkLook.includes(id);
 /** Of the light measured on the door leaves (their rooms' lamps on or off): act 3 has none, but on those cameras. */
 export const leafLight = () => rooms.some(({ id }) => lampsOn(id)) ? CAMERA_LIT.doors : 0;
 /** The look now: act 3 or not, and the rooms switched off. */
@@ -287,7 +330,7 @@ export function flickerLevel(ms: number, steady?: number | false) {
 }
 
 /** GLSL for a lightmap texel through the room's curve (phones and the TV's WebGL path). */
-export const CURVE_PARS = `uniform float lightCurve;
+export const CURVE_PARS = CAST_GLSL + SCREEN_GLSL + `uniform float lightCurve;
 uniform vec3 lightTint;
 uniform float lightCap;
 vec3 nightCap( const in vec3 light ) { return light / ( 1.0 + lightCap * light ); }`;
@@ -297,4 +340,5 @@ export function curveUniforms(shader: THREE.WebGLProgramParametersWithUniforms, 
   shader.uniforms.lightCurve = light.curve;
   shader.uniforms.lightTint = light.tint;
   shader.uniforms.lightCap = light.cap;
+  Object.assign(shader.uniforms, castUniforms(room), screenUniforms(room));
 }

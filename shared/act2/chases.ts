@@ -39,7 +39,7 @@ export const ACT2_CHASES: Record<Act2Chase, ChaseScript> = {
     // The table into his legs, he goes over it; they round the other end of it and out. He gets up when they are gone.
     kicked: { do: 'watch', ticks: KICKED, next: 'out' },
     out: { do: 'watch', ticks: 34, next: 'away' },
-    grabbed: { do: 'watch', ticks: 36, next: 'away' },
+    grabbed: { do: 'watch', ticks: 26, next: 'away' },
     taken: { do: 'watch', ticks: 36, next: 'away' },
   } },
   redDoor: { first: 'steps', caught: 'foundUnder', caughtIn: { underHush: 'foundLow', behind: 'foundBehind', behindHush: 'foundBehind' }, parts: {

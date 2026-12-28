@@ -14,3 +14,17 @@ Sources that must be named, or that limit what may be done with the game. They a
 - The dance: motion read from footage of Călușari, archive.org, "Video by TvEuroFolk", CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/). Changed to fit our characters.
 - The killing and the eating: mocap.cs.cmu.edu, as above.
 - The carol is a commercial recording and some of the sounds are library previews: for private play only. **Replace them before the game is published.**
+
+## The scare's hit, hammer, ghosts' signal, glitter, rats and roaches (M-141)
+- shared/audio/horror/hit.m4a, sfx/hammerSmash, hammerBlow, ghostPing, ratRun, ratPatter, and the hit in the lost game's film: library previews, for private play only. **License or replace them before the game is published.**
+- sfx/glitter, faceRoach, skitter, bugRustle: made with Magnific.
+
+## The song of Proprietara's flat (M-171)
+- shared/granny/audio/song-tv.m4a and song-phone.m4a: "TRAVEL IN TIME ♪ Dark Piano Song Royalty Free", a file Xer sent on 27 December 2026, made into a loop. Source, from Xer: https://www.youtube.com/watch?v=9b4rd8SF6Mk. Xer says it is free to use; its page could not be opened by us, so author and terms are not read yet. **Before the game is published: read them there, name the author, or replace it.**
+- shared/granny/audio/chase.m4a, her chase: "Right Behind You" (faster version) by David Robson, https://www.fesliyanstudios.com/royalty-free-music/download/right-behind-you/2864, 26 seconds of it made into a loop. Terms (https://www.fesliyanstudios.com/policy, read on 27 December 2026): allowed in games; free while the game earns nothing, and they ask to be credited; **a donation buys the licence if it ever earns money.** YouTube may mark videos of the game; the uploader can dispute it. No livestreams on YouTube with it.
+
+## Alex's fright at the washing machine (M-174)
+- shared/players/alex-rat.json: the movement of a face, read as numbers from [The Last Man on Earth (1964)](https://archive.org/details/lastmanonearth-1964), Internet Archive, item `lastmanonearth-1964`, marked Public Domain by its uploader; the rights outside the US are not checked. No picture, sound or likeness of the actor is in the game. Tools and the exact seconds: [tools/faces/LICENSES.md](tools/faces/LICENSES.md).
+
+## Water, ice and candle
+- Baked textures and shader adaptations from [glsl-studies](https://github.com/gokayfem/glsl-studies), © 2026 Gökay Aydoğan, MIT. See [notices and additional credits](shared/fx/textures/NOTICES.md) and [licence](shared/fx/textures/LICENSE-glsl-studies.txt).

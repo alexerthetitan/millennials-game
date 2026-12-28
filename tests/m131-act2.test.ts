@@ -4,6 +4,7 @@ import test from 'node:test';
 import type { ChaseView } from '../shared/chases.ts';
 import { CHASE, CHASES, DANGER } from '../shared/chases.ts';
 import { readLayout } from '../server/layout.ts';
+import { doorSide, radiatorStand, route, seatVisitors, tvStand } from '../server/navigation.ts';
 import { APART as QUIET } from '../server/moments.ts';
 import { Room } from '../server/room.ts';
 import { Act2 } from '../server/act2.ts';
@@ -12,11 +13,13 @@ import type { ThermalRound } from '../server/thermal.ts';
 import { ACT2, type Act2Chase } from '../shared/act2/chases.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { createDoorBodies } from '../shared/act2/bodies.ts';
-import { act2Eye, COFFEE_TABLE, OUT_OF_SOFA, SCENES, seenHiding, tableAt } from '../shared/act2/stage.ts';
+import { act2Eye, COFFEE_TABLE, onCoffeeTable, OUT_OF_SOFA, SCENES, seenHiding, tableAt } from '../shared/act2/stage.ts';
 import { HZ, type Character } from '../shared/constants.ts';
-import { CURTAIN_TORN, furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
+import { CURTAIN_TORN, FRONT_OPEN, furniture, landmarks, roomAt, rooms, TABLE_SHOVED, type Point } from '../shared/level/apartment.ts';
 import { useLayout } from '../shared/level/layout.ts';
-import { blocked, freeNear, RADIUS, standSpot, targetsInView } from '../shared/level/motion.ts';
+import { blocked, distanceTo, freeNear, hideSpots, move, RADIUS, shovedTable, standSpot, targetsInView } from '../shared/level/motion.ts';
+import { frontPoint, containers, onTop } from '../shared/level/items.ts';
+import { seats, standUp } from '../shared/level/seats.ts';
 import { chaseWords } from '../shared/strings.ro.ts';
 
 useLayout(readLayout('public/levels/apartment-layout.json'));
@@ -26,12 +29,15 @@ type Inside = { sessions: Map<string, Session>; round: ThermalRound; dark: strin
   sebi: { spared: Map<string, number>; stunned: number; shaken: boolean; state: string; target?: string | null; pose: Point & { yaw: number }; cycle: string; takeable: boolean; snapshot(): { slip?: object } } };
 const START: Record<Act2Chase, Point> = { race: { x: 6, z: 7 }, redDoor: { x: 3, z: 3.4 } };
 
-function setup(id: Act2Chase, names: Character[] = ['alex', 'rada']) {
+function setup(id: Act2Chase, names: Character[] = ['alex', 'rada'], animals = false) {
   const room = new Room('ACTU');
   names.forEach((c, i) => { room.join('p' + i, 'ACTU'); room.pick('p' + i, c); });
   room.start();
   // Both, whichever of them the game plays now.
   (room as unknown as { act2: Act2 }).act2 = new Act2(['race', 'redDoor']);
+  // Without the small animals (M-129): the rat that runs through the hall would take the minute between two moments.
+  if (animals) (room as unknown as { vermin: { plays: string[] } }).vermin.plays = ['roaches', 'film', 'run'];
+  else for (const kind of ['roaches', 'film', 'run']) (room as unknown as { vermin: { had: Set<string> } }).vermin.had.add(kind);
   const inside = room as unknown as Inside, session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;
   let seq = 0;
   const tick = (n = 1) => { while (n--) { names.forEach((c, i) => { if (session(c).socket) room.input('p' + i, { x: 0, z: 0, yaw: session(c).pose.yaw, seq: ++seq }); }); room.tick(); } };
@@ -109,6 +115,20 @@ test('the second one goes to somebody else, for a minute; alone it is theirs at 
   t.session('alex').pose = { ...freeNear(landmarks.patrol.gaming, []), yaw: 0 };
   enter('rada');
   assert.equal(t.view()?.who, 'rada');
+});
+
+test('the red door goes before the rat that runs through the hall (M-129), and neither comes within a minute of the other', () => {
+  const t = setup('redDoor', ['alex', 'rada'], true), hall = { x: 5.8, z: 5, yaw: Math.PI };
+  (t.room as unknown as { act2: Act2 }).act2 = new Act2();
+  t.inside.round.temperature = 14.6;
+  assert.equal(roomAt(hall), 'hall');
+  for (let n = 0; n < 40; n++) { t.free(); t.tick(); }
+  t.free(); t.session('alex').pose = hall; t.tick();
+  assert.equal(t.view()?.id, 'redDoor');
+  assert.equal(t.room.snapshot().vermin, undefined);
+  t.run({ way: 0 });
+  t.session('alex').pose = hall; t.tick();
+  assert.equal(t.room.snapshot().vermin, undefined);
 });
 
 /** The coffee table where it stands during the race. */
@@ -404,4 +424,61 @@ test('the curtain he tears aside stays torn: for whoever comes in, after a death
   deaths.phase = 'lobby';
   assert.ok(t.room.start().ok);
   assert.ok(!t.room.snapshot().closed.includes(CURTAIN_TORN), 'a new game is tidy');
+});
+
+test('the coffee table kicked into his legs stays there, and what lay on it on the rug: for walking, after a death, not in a new game', () => {
+  type Thing = Point & { id: number; y: number; in?: string; place?: string };
+  type Flat = { closed: string[]; clothes: Point[]; items: { things: Thing[]; put(kind: string, at: Point, now: number, thrown: boolean): void }; phase: string; choices(): { n: number }[]; deaths: { back(n: number): unknown }; mark(place: string): { flat: Flat } };
+  const home = furniture.find((f) => f.id === 'coffeeTable')!.box, middle = (b: typeof home) => ({ x: b.x + b.w / 2, z: b.z + b.d / 2 }), now = shovedTable();
+  const lay = (flat: Flat) => { const thing = flat.items.things[0]!; delete thing.in; Object.assign(thing, onTop('coffeeTable', 0), { place: 'coffeeTable' }); return thing.id; };
+  // Caught before it: it has not moved.
+  const lost = setup('race');
+  lost.begin();
+  lost.run({ press: (n) => n < 1 });
+  assert.ok(!lost.room.snapshot().closed.includes(TABLE_SHOVED));
+
+  const t = setup('race'), flat = t.room as unknown as Flat, id = lay(flat);
+  const thing = () => t.room.snapshot().items!.things.find((it) => it.id === id)!;
+  t.begin();
+  flat.items.put('ceai', middle(now), 0, false);
+  const low = flat.items.things.at(-1)!.id;
+  flat.clothes.push({ ...flat.clothes[0], ...middle(now) });
+  t.session('rada').pose = { ...middle(now), yaw: 0 };
+  t.run({}, (it) => { if (it.part === 'out') { assert.ok(t.room.snapshot().closed.includes(TABLE_SHOVED)); assert.ok(!blocked(t.session('rada').pose, flat.closed), 'Rada stands beside it'); } });
+  const after = (flat: Flat, under = flat.items.things.find((it) => it.id === low)!) => {
+    assert.ok(!onCoffeeTable(thing()) && thing().y < .1 && !blocked(thing(), flat.closed), 'on the rug, in reach');
+    for (const it of [under, ...flat.clothes]) assert.ok(distanceTo(it, now) >= RADIUS - 1e-6, 'nothing lies inside it');
+    assert.ok(blocked(middle(now), flat.closed) && !blocked(middle(home), flat.closed));
+  };
+  after(flat);
+  for (const who of ['alex', 'rada']) assert.ok(!blocked(t.session(who).pose, flat.closed), who);
+  assert.ok(!blocked(t.inside.sebi.pose, flat.closed));
+  // Walked into it stops them, where it was they go through.
+  assert.ok(move({ x: now.x + .3, z: now.z + now.d + .5 }, 0, -1, flat.closed).z >= now.z + now.d + RADIUS - 1e-6);
+  // Whoever walks, he too, still gets everywhere in the room, and to its door.
+  const closed = [FRONT_OPEN, TABLE_SHOVED], hall = landmarks.patrol.hall;
+  seatVisitors(closed);
+  try {
+    const goals = [landmarks.airLiving, radiatorStand('living'), tvStand(), doorSide('living').inside, ...rooms.filter((r) => r.id !== 'hall').map((r) => landmarks.patrol[r.id as 'living']),
+      ...hideSpots.filter((s) => s.id === 'livingWardrobe').map((s) => standSpot(s.id, landmarks.patrol.living)), ...seats.filter((s) => roomAt(s) === 'living').map((s) => standUp(s, s, [], closed)),
+      ...containers.filter((c) => c.room === 'living').map((c) => freeNear(frontPoint(c), closed))];
+    for (const to of goals) { assert.ok(!blocked(to, closed), `free: ${JSON.stringify(to)}`); assert.ok(route(hall, to).length, `he gets to ${JSON.stringify(to)}`); }
+    for (const p of route(hall, landmarks.airLiving)) assert.ok(!blocked(p, closed));
+  } finally { seatVisitors([]); }
+  // On from a checkpoint of before it.
+  t.tick(HZ);
+  const mark = flat.mark('dark');
+  mark.flat.closed = mark.flat.closed.filter((it) => it !== TABLE_SHOVED);
+  Object.assign(mark.flat.items.things.find((it) => it.id === id)!, onTop('coffeeTable', 0), { place: 'coffeeTable' });
+  Object.assign(mark.flat.items.things.find((it) => it.id === low)!, middle(now));
+  Object.assign(mark.flat.clothes.at(-1)!, middle(now));
+  flat.choices = () => [{ n: 0 }];
+  flat.deaths.back = () => ({ mark, dead: [] });
+  flat.phase = 'lost';
+  assert.ok(t.room.again(0).ok);
+  assert.equal(t.room.snapshot().closed.filter((it) => it === TABLE_SHOVED).length, 1);
+  after(flat);
+  flat.phase = 'lobby';
+  assert.ok(t.room.start().ok);
+  assert.ok(!t.room.snapshot().closed.includes(TABLE_SHOVED), 'a new game is tidy');
 });
