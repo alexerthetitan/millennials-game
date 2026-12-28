@@ -1827,3 +1827,4 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The catch, in the room and in the hall, is cut in 15 ticks late, when they already fold over his shoulder: the first moments from behind him could be read as something else.
 - A HOLD lost for good shows the door torn wide open for 12 ticks before the hall: the film of pulling it shut, run backwards, so the handle takes them along.
 - The film for the checker leaves BED out; that branch waits for M-128's struggle on the shoulder, and the card merges only with it.
+- The carry, Rada and Marica: once lifted they lie 4 cm nearer his neck and his hand is 4 to 6 cm further out (`out`, `handX`, `handZ`, tools/moves/shoulder/shoulder.ts.txt). The middle of his holding arm lay in their near thigh, so that only shoulder and cuff showed: seen from its side 49 % of it was under Marica and 21 % under Rada, now 12 and 8. Same clips and lengths; Alex and Klax are unchanged.
