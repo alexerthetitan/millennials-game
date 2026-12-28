@@ -1,3 +1,9 @@
+# Run (2026-12-28): M-188 the second audit, lobby to floor 1 · BUILT, not in main; next: the coordinator joins it
+Branch card/m-188 (logs/.wt/m-188), on card/m-185 58c030d7 (rebase onto main once M-185 is in it). Choices: docs/DECISIONS.md, M-188.
+- 15 of 16 findings repaired, tests/m188-audit.test.ts (16 tests, all failed before); 7 is not a bug.
+- Seen on a TV page and two phone pages (logs/m188, not in git): it cools while Alex is led to the race (stick back, race later); Rada quits in the bathroom's doorway (the scene comes, door shut); the key taken with Rada a ghost (he starts at 5.6, 5.2, which no camera shows; her page was on the living room's camera, the hall's was only seen on the TV); floor 1's handle (the door stays shut until the bookcase). Not seen: the other eleven, a real phone.
+- Taken in: M-187 (07904764).
+
 # Run (2026-12-28, 29): M-185 the audit's findings, floor 1 to the ending · DONE, in local main (29 Dec)
 Branch card/m-185 (logs/.wt/m-185), on main 885cb3ea. Choices: docs/DECISIONS.md, M-185. Of 21 findings 5 were repaired before (7, 8, 12, 16, 17); the other 16 are repaired here, tests/m185-audit.test.ts.
 - Found while playing it through: (a) at 23 °C whoever ran to and fro between the hall and Sebi's room never got the last scene (one bot round in six stood there to the end); it now begins as soon as he is at his place and they are in the hall. (b) From the man of roaches to floor 23 the TV showed only blue: some points of the rats' models faced nowhere, which gives no colour under a lamp, and the TV's glow spread it (shared/real/skin.ts; test in tests/m105-real.test.ts).

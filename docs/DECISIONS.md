@@ -2383,3 +2383,16 @@ Xer, 21:52: "fa-i sa iasa din camera mai bine si sa ramana doar cel din scene". 
 - **In the hall (ankle, man of roaches):** "out" is the nearest open room. Race: the living room is left, whoever is in the hall stays and is not drawn. Stairs and banister: everybody stays, only the two are drawn.
 - **Every chase:** only the chased one, Sebi and whoever is still running are drawn (`leftOut`).
 - **The red door breaking (`burst`)** is unchanged: its film has everybody in the hall in it (M-160).
+
+## M-188: the second audit, lobby to floor 1 (2026-12-28)
+GPT Astra's 16 findings, each confirmed in the code first. 15 were still there after M-185 and are repaired, each with a test that failed before (tests/m188-audit.test.ts). One is not a bug (7).
+- **A step that lapses** (it gets colder while somebody is led to a scene) gives them their legs back at once; the step itself stays open and the scene comes when it is warm again.
+- **Led and something is in the way:** legs back for 3 s, then once more; only if that fails too is it a cut.
+- **A hold waits for Sebi** at 95 % for as long as he needs. The 12 s after which it filled without him are gone, also for the thermostat, the fridge and floor 1's handle: that one opens onto the bookcase or not yet.
+- **A scene with a hold is for whoever holds it**, not for whoever was in the room first; the others leave only once somebody holds. A scene does not begin while somebody still stands in there who has not been sent out.
+- **The bathroom's door falls shut although somebody's body is in it** (quit, asleep, dropped): they are put aside behind the cut.
+- **He takes no short cut while he is on the flight**, coming or going, nor (with a ghost at the cameras) into a camera's picture: he starts at the nearest place no camera shows and walks in. In a small room he can only start in it when its door does not open; if no place is hidden he is simply there.
+- **The Santas' film moves nobody** (it used to stand all of them on the landing, M-127): whoever was down at the door walks back up, whoever hid is still hidden.
+- **What falls out of a bag behind the red door** lies in the hall before it.
+- **Adiță on floor 1:** near him counts from .5 m, not 1.2: alone they see him behind them as soon as they look back. Whoever climbs backwards still has to look away once (M-183).
+- **7, no hunt on sight in the dark: left as it is.** M-182 made hunts rare on purpose, and act 3 at home is quiet for the key and the balcony. Xer is asked.

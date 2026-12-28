@@ -1963,8 +1963,8 @@ export class Room {
     const { cue, sebi } = this, now = this.round.elapsed;
     if (!cue || !sebi || now - cue.seen > 2) {
       this.clearing = undefined;
-      // M-188: its step does not count any more (it has got colder, say): nobody is led to it, and after a while it is none.
-      if (cue) { cue.met = cue.leads = undefined; if (now - cue.seen > RHYTHM.cue.keepTicks) this.cue = undefined; }
+      // M-188: its step does not count just now (it has got colder, say): nobody is led to it. The step itself stays open.
+      if (cue) cue.met = cue.leads = undefined;
       return;
     }
     // M-188: one with something to hold is for whoever holds it: until then, and once they let go, nobody has to leave.
