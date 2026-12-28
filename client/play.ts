@@ -19,6 +19,7 @@ import { approachable, helpOf, helpReady, lockedDoor, outlineState, shapeKey, us
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
+import { fridgeBlack } from '../shared/act5/fridge/stage.ts';
 import { aim as aimFilm, blackOut, chaseOf, flowing, shotOf } from '../shared/moment.ts';
 import { hammerOf } from '../shared/players/moves.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
@@ -221,7 +222,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const eerie = createHaunt(), house = createHouseSound();
   /** M-116: where this page's ear is drawn. */
   let ear = { x: 0, z: 0 };
-  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'skitter', 'faceRoach', 'ratRun', 'bugRustle', 'ratPatter');
+  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'ankleKick', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'skitter', 'faceRoach', 'ratRun', 'bugRustle', 'ratPatter');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
@@ -627,7 +628,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-044: the last page found that this phone knows of. */
   let paged = first.pages?.last?.tick;
   let latest = first;
-  let yaw = self.yaw;
+  let yaw = self.yaw, fled = false;
   let pitch = -.13;
   /** Where USE aims: where they look, or during a press where they looked when the finger went down (`pin`). */
   let aim = { yaw, pitch };
@@ -1424,7 +1425,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (wish.x || wish.z || pressing) dark.move(night);
     // M-106: by the throat, thrown, or in the dark on the way out: where the server has them, as smooth as the others are.
     const gripped = ghost ? undefined : throat.frame(state, me, night);
-    const see = throat.over(dark.look(night)), black = dark.black(night) || see.veil >= 1 || state.red?.caught?.who === me && blackOut(state.red, state.tick);
+    const see = throat.over(dark.look(night)), black = dark.black(night) || see.veil >= 1 || fridgeBlack(chaseOf(state.moment), state.tick) || state.red?.caught?.who === me && blackOut(state.red, state.tick);
     if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
@@ -1437,6 +1438,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const brush = brushing();
     moment.frame(latest.moment ?? (brush && state.tick >= brush.since + VERMIN.climbTicks ? brush : undefined), !!shot);
     choices.frame(chaseOf(latest.moment), state.tick, latest.moment?.who === me);
+    // M-169: they have run off down the hall: that is where they look afterwards.
+    if (fled && !latest.moment) yaw = Math.PI;
+    fled = latest.moment?.who === me && chaseOf(latest.moment)?.id === 'fridge' && chaseOf(latest.moment)?.part === 'out';
     if (shot ? lens === undefined : lens !== undefined) {
       root.classList.toggle('in-moment', !!shot);
       if (shot) lens = camera.fov; else { camera.fov = lens!; lens = undefined; camera.updateProjectionMatrix(); }
@@ -1526,6 +1530,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     valve();
     if (shot) { world.hide(undefined, 0, { spot: undefined, calm: true, shut: false }); aimFilm(camera, shot); }
     world.view(camera.position, ghost ? undefined : shot ? Math.atan2(shot.x - shot.tx, shot.z - shot.tz) : den.view.yaw, shot ? 0 : den.view.pitch);
+    world.look(shot);
     drawSlow(reel.lag, () => world.update(reel.state, shot ? undefined : me, throat.eye));
     if (latest.finale && carrying === 'thermostat' && !shot && !ghost && !held) world.inHand(camera, aiming);
     const facing = !shot && throat.look(camera, throat.eye && world.grannyHead(hisHead));
@@ -1538,7 +1543,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     tone(renderer);
     // M-105: over their own face, on floor 3.
     const taken = blind() || snatched() || pollOpen || pad.open || sheetOpen || leaf.open || pc.open || held || !!hidden || announcer.open;
-    crawl.frame(camera, night / 1000, { brush: brush && { on: !brush.end && state.tick - brush.since > HZ, left: 1 - brush.bar }, puzzle: latest.stairs?.floor === 3 && latest.phase === 'playing' && !latest.noScares && !ghost ? latest.stairs.puzzle : undefined, eye: { x: player.x, z: player.z, yaw },
+    crawl.frame(camera, night / 1000, { brush: brush && { on: !brush.end && state.tick - brush.since > HZ, left: 1 - brush.bar }, puzzle: latest.stairs?.floor === 3 && latest.phase === 'playing' && !latest.noScares && !ghost ? latest.stairs.puzzle : undefined, tall: latest.moment?.kind === 'chase' && latest.moment.id === 'roachman', eye: { x: player.x, z: player.z, yaw },
       free: !taken && !black && !den.nook && !latest.paused && latest.sebi?.target !== me && !(latest.stairs?.mistake?.kind === 'lock' && latest.tick - latest.stairs.mistake.tick < RATS.darkTicks) });
     if (black) { renderer.clear(); drawn = 0; } else if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else renderer.render(world.scene, camera);
     guest?.removeFromParent();

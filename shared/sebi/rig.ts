@@ -15,7 +15,7 @@ import { sampleLike } from '../characters/looks.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
 import { onFloor, undersides } from '../characters/grounded.ts';
 import { likeIdle } from '../characters/stances.ts';
-import { closed } from '../characters/seam.ts';
+import { closed as seamless } from '../characters/seam.ts';
 import { dress, type SoakedPart } from '../characters/person.ts';
 import { createSetOff } from '../characters/setoff.ts';
 import type { Standing } from '../characters/light.ts';
@@ -47,6 +47,8 @@ export interface SebiLook {
   dark: boolean;
   /** 0–1: how much of his own colour to keep near the room's key light (1 away from it; see world.ts). */
   near: number;
+  /** M-164: a film picture that stands too near a lamp: what is left of his colours. */
+  dim?: number;
   /** Both hands out in front (the thermostat); he has somebody by the ear, or is after them (M-072: that pose is a clip, over all of this: `slap`). */
   carry: boolean;
   ear: boolean;
@@ -164,6 +166,8 @@ export interface SebiRig {
   /** `ear`: M-081, an ear in his right hand: from the left one, not in the air between them. */
   holdPoint(out: THREE.Vector3, ear?: boolean): THREE.Vector3 | undefined;
   headPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
+  /** M-128: his right hand round somebody's arm (M-165: ankle), once both bodies are drawn. */
+  clasp(arm: Arm, how: Clasping): void;
   update(dt: number, look: SebiLook, now: number): void;
   /** M-140: as a mirror shows him (Handwork `mirrored`), until what it returns is called; undefined: as he is. */
   mirrored(): (() => void) | undefined;
@@ -258,7 +262,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     const found = moving.find((c) => c.name === name);
     if (!found) continue;
     // M-138: he looks at his watch on the feet he stands on, and his own walk and turns come down to the floor.
-    const clip = name === 'IdleWatch' ? likeIdle(bones, moving.find((c) => c.name === 'Idle01'), found, 'whole') : closed(onFloor(bones, soles, found));
+    const clip = name === 'IdleWatch' ? likeIdle(bones, moving.find((c) => c.name === 'Idle01'), found, 'whole') : seamless(onFloor(bones, soles, found));
     // Only rotations below the hips (the hips' height bob stays; no root travel: he moves by the server's pose).
     const action = mixer.clipAction(clip);
     action.setEffectiveWeight(0).play();
@@ -585,7 +589,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // A dark room: the model dims like the capsule did (the baked flat has no light for him there).
       // Near the key light (decay 2, tuned for the capsule's middle) his face took 4–50× the light: scaled back
       // (steps of .05: a repaint is only colours, but not every frame).
-      const fresh = TONE.value > 0, want = fresh ? 1 : Math.round((look.dark ? .45 : 1) * look.near * 20) / 20;
+      const fresh = TONE.value > 0, want = (look.dim ?? 1) * (fresh ? 1 : Math.round((look.dark ? .45 : 1) * look.near * 20) / 20);
       const up = look.filmed ? 0 : look.smash ? lift * SMASH_LIFT : !fresh ? lift : look.dark ? lift * DARK_LIFT : 0;
       cuff(!!look.strip);
       const hate = Math.round(rage * 20) / 20;

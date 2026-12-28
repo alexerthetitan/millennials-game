@@ -3,7 +3,7 @@
 import { AERIAL, ITEMS, KEY, LOCKUP, NOTEBOOK } from '../constants.ts';
 import { hinges } from './swing.ts';
 import type { ItemsView, SebiSnapshot, UseKind } from '../protocol.ts';
-import { BALCONY, doors, furniture, inRed, landmarks, onStairs, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
+import { BALCONY, doors, FRIDGE_DOWN, furniture, inRed, landmarks, onStairs, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { centreOf, currentLayout, defaultBox, onLayout, pending, placedBox } from './layout.ts';
 import { blocked, distanceTo, pastBalcony, pieceRoom, bestFirst, doorsInReach, heaterInReach, rank, targetsInView, throughWall, tilted, type Band, type Scene, type Target } from './motion.ts';
 import { atHome, floorOf, GRANNY, PADLOCK, SEARCHED, TOP } from './stairs.ts';
@@ -286,7 +286,7 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
     if (distanceTo(pos, box) <= ITEMS.reach && !throughWall(pos, box)) consider('search', searching.id, at);
   }
   for (const c of containers) {
-    if (searching && c.piece === searching.piece || c.id === scene.busy) continue;
+    if (searching && c.piece === searching.piece || c.id === scene.busy || c.id === FRIDGE && scene.closed?.includes(FRIDGE_DOWN)) continue;
     if (c.room !== room || distanceTo(pos, c.box) > ITEMS.reach || throughWall(pos, c.box)) continue;
     // Open, it shuts from left of its middle; its items lie right of it (tester M-027: a piece with an item in the
     // middle could not be shut).

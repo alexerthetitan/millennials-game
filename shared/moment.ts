@@ -10,6 +10,9 @@ import { FILM, type BedView } from './possessed.ts';
 import { onCase } from './level/motion.ts';
 import { backing, gone, shoulderEye } from './level/shoulder.ts';
 import { act2, act2Eye } from './act2/stage.ts';
+import { act5, ankleEye } from './act5/stage.ts';
+import { roachChase, roachEye } from './roachman/stage.ts';
+import { atFridge, fridgeEye } from './act5/fridge/stage.ts';
 import { atDoor, type DoorView } from './door.ts';
 import type { Snapshot } from './protocol.ts';
 import { brushShot, filmShot } from './vermin.ts';
@@ -59,9 +62,9 @@ export interface MomentView {
 export const chaseOf = (it?: MomentView | ChaseView) => it?.kind === 'chase' ? it : it?.chase;
 
 /** A film camera: its room's feed shows it. `key`: another one is a cut. `light`: of the TV's film lamp, for this picture. */
-export interface Shot { feed: RoomId; key: string; x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number; light?: number }
+export interface Shot { feed: RoomId; key: string; x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number; light?: number; /** M-145: how light Marica's jacket is drawn, where one looks up into it. */ lining?: number }
 /** Where a film camera stands and looks. */
-export type Frame = Omit<Shot, 'feed' | 'key' | 'light'>;
+export type Frame = Omit<Shot, 'feed' | 'key' | 'light' | 'lining'>;
 
 /** His blows: low over the table, from the bench: the thermostat, his face and the hammer over it. */
 const blows = (): Shot => ({ feed: 'kitchen', key: 'hammer', x: ANVIL.x + .5, y: 1.12, z: ANVIL.z - .85, tx: ANVIL.x - .14, ty: 1.13, tz: ANVIL.z + .55, fov: 62 });
@@ -151,6 +154,9 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
   }
   if (it?.kind === 'door' && it.door) return door(it.door, tick, !!state.calm);
   if (it?.kind === 'chase' && act2(it)) return act2Eye(it, tick, state.players?.find((p) => p.character === it.who), state.calm);
+  if (it?.kind === 'chase' && act5(it)) return ankleEye(it, tick);
+  if (it?.kind === 'chase' && roachChase(it)) return roachEye(it, tick);
+  if (it?.kind === 'chase' && atFridge(it)) return fridgeEye(it, tick);
   if (it?.kind === 'chase') return struggle(it, tick, jolt([...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said), it.stand ? onCase(it.stand, state.closed ?? []) : 0);
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return blows();

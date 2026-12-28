@@ -59,7 +59,9 @@ export const CURTAIN_TORN = 'sebi:curtain';
 /** M-145: in the round's `closed` list from the moment the gaming room's bookcase has come down: it lies there for the rest of the game
  *  (in every checkpoint after it, for whoever comes in later), and everybody walks round it. */
 export const CASE_DOWN = 'gaming:case';
-export const FALLEN: readonly string[] = [CURTAIN_TORN, CASE_DOWN];
+/** M-169: the fridge, over on its side against the corner bench since chase 11: the floor it lies on, and nothing is in it any more. */
+export const FRIDGE_DOWN = 'kitchen:fridge', FRIDGE_LIES = { x: 9.2, z: 4.85, w: 1.75, d: .68 } as const;
+export const FALLEN: readonly string[] = [CURTAIN_TORN, CASE_DOWN, FRIDGE_DOWN];
 /** M-048, in the `closed` list a ghost moves with: no door of the flat stops it, shut or open. */
 export const NO_DOORS = 'doors:none';
 /** M-075: in a list of shut doors: the balcony door's leaf is only a picture (the red room, a copy where it never moves). */

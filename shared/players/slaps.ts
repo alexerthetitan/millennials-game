@@ -15,6 +15,23 @@ export const SLAP_FILES: Record<Character, string> = {
   klax: new URL('./slap/klax.glb', import.meta.url).href,
 };
 
+/** M-165: chase 12's (tools/moves/ankle). */
+export const ANKLE_FILES: Partial<Record<Catcher, string>> = {
+  sebi: new URL('../act5/moves/sebi.glb', import.meta.url).href,
+  alex: new URL('../act5/moves/alex.glb', import.meta.url).href,
+  rada: new URL('../act5/moves/rada.glb', import.meta.url).href,
+  marica: new URL('../act5/moves/marica.glb', import.meta.url).href,
+  klax: new URL('../act5/moves/klax.glb', import.meta.url).href,
+};
+
+/** M-167: chase 9's (tools/moves/roachman). */
+export const ROACH_FILES: Record<Character, string> = {
+  alex: new URL('../roachman/moves/alex.glb', import.meta.url).href,
+  rada: new URL('../roachman/moves/rada.glb', import.meta.url).href,
+  marica: new URL('../roachman/moves/marica.glb', import.meta.url).href,
+  klax: new URL('../roachman/moves/klax.glb', import.meta.url).href,
+};
+
 /** One clip as it is read: each bone's turn (and the hips' place) at a time. */
 export interface SlapTrack { bone: string; what: 'quaternion' | 'position'; at: (t: number) => ArrayLike<number> }
 export type SlapClip = readonly SlapTrack[];
@@ -42,7 +59,7 @@ export function readClips(clips: readonly THREE.AnimationClip[]): SlapClips {
 
 /** Once per page. A fetch that failed is tried again in the next round. */
 const files = new Map<string, Promise<SlapClips>>();
-function fetchClips(url: string) {
+export function fetchClips(url: string) {
   let got = files.get(url);
   if (!got) {
     got = fetch(url).then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${url}: ${r.status}`)))
@@ -64,13 +81,15 @@ export const earClip = (who: Character) => `Ear_${who[0].toUpperCase()}${who.sli
 /** M-131: the race (shared/act2/racing.ts, tools/moves/race.mjs); the red door (shared/act2/bodies.ts, tools/moves/door.mjs). */
 export const RACE = { push: 'RacePush', dive: 'RaceDive', grope: 'RaceGrope' } as const;
 export const DOOR = { look: 'DoorLook', dive: 'DoorDive', hush: 'DoorHush', bend: 'DoorBend', grab: 'DoorGrab' } as const;
+/** M-164: out of the balcony's window (shared/balcony/bodies.ts, tools/moves/balcony.mjs). */
+export const BALCONY_CLIPS = { climb: 'BalconyClimb', over: 'BalconyOver', hang: 'BalconyHang' } as const;
 /** M-115a: his hammer, how he goes over the chair and gets up again; theirs: the push, the hand on the thermostat, the steps back. */
 export const SMASH_CLIP = 'Smash', STAGGER_CLIP = 'Stagger', FALL_CLIP = 'Topple', RISE_CLIP = 'GetUpBack', SHOVE_CLIP = 'Shove', REACH_CLIP = 'Reach', STUMBLE_CLIP = 'Stumble';
 /** M-128: they sit back into it and tear their arm loose; and quick steps backwards. */
 export const PULLER_CLIP = 'Tug', REEL_CLIP = 'Reel';
 /** M-128: on his shoulder: they kick; down, back and round, and off; he nearly goes over with them, and folds as a knee lands (tools/moves/struggle.mjs). */
 export const KICK_CLIP = 'HangKick', DROP_CLIP = 'DropOff', TURN_CLIP = 'LandTurn', OFF_CLIP = 'RunOff', SWAY_CLIP = 'LoadSway', GUT_CLIP = 'GutBend';
-export const MORE = /^(Pull|Door|Race|Scratch$|SlipFall(GetUp|Back)$|GetUpBack$|Dance|Ear|Smash$|Shove$|Reach$|Stumble$|Stagger$|Topple$|Tug$|Reel$|Scared$|HangKick$|DropOff$|LandTurn$|RunOff$|LoadSway$|GutBend$|Washer(Open|Search|Back)$|Brush(End)?$)/;
+export const MORE = /^(Pull|Balcony|Door|Race|Scratch$|SlipFall(GetUp|Back)$|GetUpBack$|Dance|Ear|Smash$|Shove$|Reach$|Stumble$|Stagger$|Topple$|Tug$|Reel$|Scared$|HangKick$|DropOff$|LandTurn$|RunOff$|LoadSway$|GutBend$|Washer(Open|Search|Back)$|Brush(End)?$)/;
 /** M-145: onto his shoulder and off (shared/players/carrying.ts; tools/moves/shoulder), his for each of them and theirs. */
 export const SHOULDER_UP = 'ShoulderUp', SHOULDER_WALK = 'ShoulderWalk', shoulderClip = (name: string, who: Character) => `${name}_${who}`;
 export const CARRY_FILES: Record<Catcher, string> = {
@@ -102,7 +121,10 @@ export const createSlapClips = (load = (who: Character) => fetchClips(SLAP_FILES
 /** M-061. `failed`: one of them is not coming: this round's catches go without the slap. */
 export const createCatchClips = (failed: () => void, load = catches) => createClips<Catcher>(load, 'no catch clip, he catches without a slap', failed);
 
-function createClips<Who extends string>(load: (who: Who) => Promise<SlapClips>, without: string, failed?: () => void) {
+export const createAnkleClips = (load = (who: Catcher) => ANKLE_FILES[who] ? fetchClips(ANKLE_FILES[who]) : Promise.resolve<SlapClips>(new Map())) => createClips<Catcher>(load, 'no clips for the ankle');
+export const createRoachClips = (load = (who: Character) => fetchClips(ROACH_FILES[who])) => createClips<Character>(load, 'no clips for the man of cockroaches');
+
+export function createClips<Who extends string>(load: (who: Who) => Promise<SlapClips>, without: string, failed?: () => void) {
   const have = new Map<Who, SlapClips>(), asked = new Set<Who>();
   /** One after the other: a file is unpacked between two frames, not four of them in one. */
   let line = Promise.resolve();

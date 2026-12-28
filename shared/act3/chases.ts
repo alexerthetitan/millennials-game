@@ -16,6 +16,13 @@ export const ACT3 = {
   spareTicks: 15 * HZ,
 } as const;
 
+/** Ticks until the leaf is shut behind them and he is at it: the film of the door goes on over both parts. */
+export const SLAM = 16;
+/** The picture cuts to the lift so many ticks after he has bent down to them: only there is it plainly a lift. */
+export const LATE = 15;
+/** The door torn open: seconds that takes, where the film goes on then (ajar), and where it is when the hold is over; and the ticks from the tear to that. */
+export const TEAR = .2, AJAR = 1.62, HELD = 2.85, AGAIN = Math.round((TEAR + HELD - AJAR) * 20);
+
 const heave = (n: 1 | 2 | 3, ticks: number, next: string, marks: readonly (readonly number[])[]) => ({
   [`pull${n}`]: { do: 'press', ticks, word: 'pull', marks, next, missed: `slip${n}`, slow: true },
   // Their hand slips off, the case rocks back; he is a step nearer, and they take hold again.
@@ -23,7 +30,7 @@ const heave = (n: 1 | 2 | 3, ticks: number, next: string, marks: readonly (reado
 } as const);
 
 export const ACT3_CHASES: Record<Act3Chase, ChaseScript> = {
-  bookcase: { first: 'hall', caught: 'dragged', caughtIn: { gripped: 'hauled', shut: 'torn', door: 'torn', flee: 'grabbed' }, parts: {
+  bookcase: { first: 'hall', caught: 'lifted', caughtIn: { shut: 'burst', again: 'burst', door: 'borne', flee: 'borne' }, parts: {
     // He is there already. They look round and run, and he runs after them.
     hall: { do: 'watch', ticks: 48, next: 'in' },
     // One door, and he is in it.
@@ -34,8 +41,13 @@ export const ACT3_CHASES: Record<Act3Chase, ChaseScript> = {
     ...heave(1, 32, 'pull2', [[24], [25]]), ...heave(2, 28, 'pull3', [[21], [20]]), ...heave(3, 37, 'falls', [[22], [21]]),
     falls: { do: 'watch', ticks: 40, next: 'out' },
     out: { do: 'watch', ticks: 17, next: 'door' },
-    door: { do: 'choose', ticks: 52, ways: [{ word: 'run', to: 'flee', costs: 1 }, { word: 'door', to: 'shut' }], silent: 1 },
-    shut: { do: 'hold', ticks: 57, word: 'hold', from: 20, next: 'closed' },
+    door: { do: 'choose', ticks: 52, ways: [{ word: 'run', to: 'flee', costs: 1 }, { word: 'door', to: 'slam' }], silent: 1 },
+    // (Slow while they are asked to hold and do not.)
+    // The leaf falls shut at their own speed; from then on he pulls at it, and slowly as long as they do not hold.
+    slam: { do: 'watch', ticks: SLAM, next: 'shut' },
+    shut: { do: 'hold', ticks: 57 - SLAM, word: 'hold', from: 14, next: 'closed', missed: 'again', slow: true, whole: true },
+    // Not held: he tears it open, and they pull it shut once more. The film goes on from there (AJAR, bookcase.ts).
+    again: { do: 'hold', ticks: AGAIN, word: 'hold', from: 14, next: 'closed', missed: 'again', slow: true, whole: true },
     closed: { do: 'watch', ticks: 12, next: 'away' },
     // The bed: he has them out from under it again. Torn loose, there is still the case.
     // (Cut before they are down: their film goes through the edge of the bed.)
@@ -47,12 +59,10 @@ export const ACT3_CHASES: Record<Act3Chase, ChaseScript> = {
     // On down the hall: he is up again, behind them. (Slow at the rings, at their full pace before, between and after them.)
     flee: { do: 'press', ticks: 48, word: 'run', marks: [[18, 38], [19, 38]], next: 'gone', slow: true },
     gone: { do: 'watch', ticks: 26, next: 'away' },
-    // He has them: at the case, in the hall, through the door they could not hold, and by the arm already.
-    // (His fingers have shut: cut to the pull itself, with the arm level.)
-    dragged: { do: 'watch', ticks: 24, next: 'hauls' },
-    hauls: { do: 'watch', ticks: 34, next: 'away' },
-    grabbed: { do: 'watch', ticks: 34, next: 'away' },
-    torn: { do: 'watch', ticks: 34, next: 'away' },
-    hauled: { do: 'watch', ticks: 26, next: 'away' },
+    // He has them: onto his shoulder and off, in the room and in the hall. (Cut before he is at the door: nobody on a shoulder fits through it.)
+    lifted: { do: 'watch', ticks: 64 - LATE, next: 'away' },
+    // The door is lost: he tears it wide open, and them with it.
+    burst: { do: 'watch', ticks: 12, next: 'borne' },
+    borne: { do: 'watch', ticks: 72 - LATE, next: 'away' },
   } },
 };

@@ -4,7 +4,7 @@ import { ANOMALIES, atHome, CELLAR, DRUNKARD, TOP, VISITORS } from './stairs.ts'
 import { downstairs, isBelow, STREET } from '../santas/story.ts';
 import { LIFT, LIFT_SCENE, talkPoint } from '../adita/story.ts';
 import { ANVIL, FINALE } from '../finale.ts';
-import { BALCONY, CASE_DOWN, CURTAIN_TORN, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, laneGates, landingWalls, wellWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, stepHeight, livingScreen, taps, toRed, walls, windows,
+import { BALCONY, CASE_DOWN, CURTAIN_TORN, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, FRIDGE_DOWN, FRIDGE_LIES, frontDoor, laneGates, landingWalls, wellWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, stepHeight, livingScreen, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
 import { inSweep, openLeaves } from './swing.ts';
 import { handlePlace, LAMP_DOOR, lampSpot } from './lamp.ts';
@@ -56,6 +56,8 @@ export function distanceTo({ x, z }: Point, r: Rect) {
   return Math.hypot(x - clamp(x, r.x, r.x + r.w), z - clamp(z, r.z, r.z + r.d));
 }
 
+/** In the way only while it is in the round's `closed` list. */
+const LYING: readonly { id: string; box: Rect }[] = [...VISITORS, DRUNKARD, CELLAR, { id: FRIDGE_DOWN, box: FRIDGE_LIES }];
 /** The red room: its door shut, its balcony's open and only a picture. */
 const RED_DOORS = ['sebi', NO_BALCONY];
 
@@ -66,7 +68,7 @@ export function blocked(at: Point, closed: string[], room = RADIUS, over = 0): b
   return solidsIn(closed).some((box) => distanceTo(at, box) < room - 1e-8 && !(over && furniture.some((piece) => piece.box === box && piece.height <= over)))
     || !closed.includes(FRONT_OPEN) && distanceTo(at, frontDoor) < room - 1e-8
     || laneGates.some(({ id, box }) => !closed.includes(id) && distanceTo(at, box) < room - 1e-8)
-    || [...VISITORS, DRUNKARD, CELLAR].some(({ id, box }) => closed.includes(id) && distanceTo(at, box) < room - 1e-8)
+    || LYING.some(({ id, box }) => closed.includes(id) && distanceTo(at, box) < room - 1e-8)
     || !closed.includes(NO_DOORS) && doors.some((door) => solidLeaf(door.id, closed) && distanceTo(at, leafBox(door, closed)) < room - 1e-8);
 }
 const solidLeaf = (id: string, closed: readonly string[]) => id !== BALCONY || !closed.includes(NO_BALCONY);
@@ -139,7 +141,7 @@ function walk(pos: Point, dx: number, dz: number, closed: string[]): Point {
       for (const box of solidsIn(closed)) slide(next, box);
       if (!closed.includes(FRONT_OPEN)) slide(next, frontDoor);
       for (const { id, box } of laneGates) if (!closed.includes(id)) slide(next, box);
-      for (const { id, box } of [...VISITORS, DRUNKARD, CELLAR]) if (closed.includes(id)) slide(next, box);
+      for (const { id, box } of LYING) if (closed.includes(id)) slide(next, box);
       if (!closed.includes(NO_DOORS)) for (const door of doors) if (solidLeaf(door.id, closed)) slide(next, leafBox(door, closed));
     }
     if (!blocked(next, closed)) current = next;

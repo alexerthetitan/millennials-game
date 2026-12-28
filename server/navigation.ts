@@ -1,5 +1,5 @@
 import { SEBI } from '../shared/constants.ts';
-import { BALCONY, CASE_DOWN, doors, FRONT_OPEN, onStairs, WELL, fromRed, furniture, heaters, inRed, landingWalls, landmarks, RED, roomAt, toRed, walls, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { BALCONY, CASE_DOWN, doors, FRIDGE_DOWN, FRONT_OPEN, onStairs, WELL, fromRed, furniture, heaters, inRed, landingWalls, landmarks, RED, roomAt, toRed, walls, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, crosses, RADIUS, solidsIn } from '../shared/level/motion.ts';
 import { fromHinge, hinges } from '../shared/level/swing.ts';
 import { VISITORS } from '../shared/level/stairs.ts';
@@ -19,7 +19,7 @@ fillWalkable();
 /** M-042: Bunica's armchair and her TV, M-050: the last landing's sofa, M-145: the bookcase on the floor, while they are in the round's `closed` list. A Room
  *  says so at the start of each of its ticks: every path of that tick goes round them. */
 export function seatVisitors(closed: readonly string[]) {
-  const now = [...VISITORS.map(({ id }) => id), CASE_DOWN].filter((id) => closed.includes(id)).join();
+  const now = [...VISITORS.map(({ id }) => id), CASE_DOWN, FRIDGE_DOWN].filter((id) => closed.includes(id)).join();
   if (now === visiting) return;
   visiting = now;
   fillWalkable();
