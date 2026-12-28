@@ -46,7 +46,7 @@ export function openingFlow(app: HTMLElement, socket: Connection, open: (box: HT
     wings?.remove();
     wings = undefined;
   }
-  async function begin() {
+  async function begin(since?: number) {
     begun = true;
     const over = () => { if (begun) socket.emit('opening', 'over'); };
     const whole = () => { if (begun) seen.add('opening'); over(); };
@@ -57,7 +57,18 @@ export function openingFlow(app: HTMLElement, socket: Connection, open: (box: HT
       playing = { skip() {}, stop() { clearTimeout(timer); } };
       return;
     }
-    // This page came in the middle of it (a reload): nothing to show.
+    // This page came in the middle of it (a reload): nothing to show. M-190: the players' phones play it: their film is not cut short, here it is
+    // dark until the round (by its own time, or somebody's skip).
+    if (!wall && since !== undefined) {
+      listen(true);
+      panel = document.createElement('section');
+      panel.className = 'cinematic';
+      panel.dataset.ending = 'video';
+      app.replaceChildren(panel);
+      const timer = setTimeout(over, Math.max(0, openingPlan(cast).seconds * 1000 - since));
+      playing = { skip() {}, stop() { clearTimeout(timer); } };
+      return;
+    }
     if (!wall) { over(); return; }
     // Until something plays the loading screen is still there, with its way back to the lobby.
     const instead = (t: number) => {
@@ -105,7 +116,11 @@ export function openingFlow(app: HTMLElement, socket: Connection, open: (box: HT
       };
       wall = open(box, state, () => lost());
     },
-    intro() { if (!begun) void begin(); },
+    intro(state?: Snapshot) {
+      if (begun) return;
+      if (!wall && state?.opening) cast = state.opening.cast;
+      void begin(state?.opening?.at);
+    },
     /** The round begins: its wall, if it was built for these players (one may have left since). */
     take(state: Snapshot, onLost: () => void): Wall | undefined {
       end();

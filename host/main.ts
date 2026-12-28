@@ -17,7 +17,8 @@ import { showRecap } from './recap.ts';
 import { createRecorder } from './recorder.ts';
 import { app, avatar, chevron, FACES } from '../shared/lobby.ts';
 import { CHARACTERS, HZ } from '../shared/constants.ts';
-import { connect } from '../shared/connection.ts';
+import { FILM_SECONDS } from '../shared/film.ts';
+import { connect, newPage } from '../shared/connection.ts';
 import { ro, safety } from '../shared/strings.ro.ts';
 import { roundTimeout } from '../shared/pause.ts';
 import { pausePanel } from './pause.ts';
@@ -187,8 +188,11 @@ connect((socket) => {
   let loss: ReturnType<typeof lossEnding>;
   /** M-114: the film of this result is over. */
   let recapped = false;
+  /** M-190: dark, until a film that this page came too late for is over on the phones. */
+  let awaited = false;
   function showResult(index: number) {
     cancelMovie = undefined;
+    awaited = false;
     app.replaceChildren(resultScreen(result, navigate, (n) => socket.emit('again', n, () => {})));
     focus(index);
   }
@@ -227,11 +231,7 @@ connect((socket) => {
   // models would be missing. The new server has no round yet, nothing is lost.
   let run: string | undefined;
   socket.on('run', (id) => {
-    if (run && run !== id) void (async () => {
-      // The game answers before the server of the pages does: a reload would end on the browser's own error page.
-      while (!await fetch(location.href, { cache: 'no-store' }).then((r) => r.ok, () => false)) await new Promise((next) => setTimeout(next, 500));
-      location.reload();
-    })();
+    if (run && run !== id) void newPage();
     run = id;
   });
   onTrouble((text) => socket.emit('trouble', text));
@@ -244,6 +244,7 @@ connect((socket) => {
     drawQr(qr);
   });
   socket.on('state', (state) => {
+    const fresh = seen === undefined;
     seen = state.phase;
     // M-098: npm run online built this page: the players are not in this room. M-114: they hear the scenes on their own pages too.
     const over = state.phase === 'won' || state.phase === 'lost';
@@ -354,7 +355,7 @@ connect((socket) => {
       return;
     }
     // M-037: the wall turns into the win scene, which frees it when it is over.
-    if (state.phase === 'intro') { opening.intro(); return; }
+    if (state.phase === 'intro') { opening.intro(state); return; }
     if (state.phase !== 'loading') opening.drop();
     const wall = receive;
     receive = undefined;
@@ -395,6 +396,16 @@ connect((socket) => {
       else if (newEnd && loss) cancelMovie = lament(app, loss, { who, calm: !!state.calm, spared, tell: (step) => socket.emit('film', step),
         scene: filmed ? (panel, options, onEnd, onFail) => wall!.lament(panel, who, options, onEnd, onFail) : undefined }, recap);
       else if (newEnd) recap();
+      // M-190: this page came in the middle of the losing film (a reload): the phones still play it, so nothing is told here before its end.
+      else if (fresh && state.phase === 'lost' && state.film) {
+        const dark = document.createElement('section'), timer = setTimeout(() => showResult(0), Math.max(0, FILM_SECONDS.lost * 1000 - (state.film.at ?? 0)));
+        dark.className = 'cinematic';
+        dark.dataset.ending = 'video';
+        app.replaceChildren(dark);
+        cancelMovie = () => { clearTimeout(timer); awaited = false; };
+        awaited = true;
+      }
+      else if (awaited && !state.film) { cancelMovie?.(); showResult(0); }
       else if (!cancelMovie) showResult(oldIndex);
       return;
     }

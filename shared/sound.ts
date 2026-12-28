@@ -28,7 +28,8 @@ export const MASTER = .9;
 
 export function audio() {
   if (!context) {
-    context = new AudioContext();
+    // M-190: a browser that gives none (no sound device, too many of them): one that never runs, and the page goes on in silence.
+    try { context = new AudioContext(); } catch { context = new OfflineAudioContext(2, 1, 44_100) as unknown as AudioContext; }
     master = context.createGain();
     master.gain.value = MASTER;
     house = context.createGain();
@@ -567,9 +568,12 @@ export function draw(name: string, n: number) {
 }
 const pick = (name: string, sound: Sound) => sound.files?.length ? sound.files[draw(name, sound.files.length)] : sound.file;
 
+/** A file that did not come is left alone so long, ms. */
+export const AGAIN_MS = 10_000;
 function load(ctx: AudioContext, file: string) {
   if (!files.has(file)) {
-    files.set(file, fetch(file).then((r) => r.arrayBuffer()).then((b) => ctx.decodeAudioData(b)).catch(() => undefined));
+    // M-190: one that did not come is asked for again, but not by every sound of the next moment.
+    files.set(file, fetch(file).then((r) => r.ok ? r.arrayBuffer() : Promise.reject(new Error(`${r.status}`))).then((b) => ctx.decodeAudioData(b)).catch(() => { setTimeout(() => files.delete(file), AGAIN_MS); return undefined; }));
   }
   return files.get(file)!;
 }

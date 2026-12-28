@@ -2404,6 +2404,20 @@ Xer, 23:10, with a picture of a phone's view from inside another player: "putem 
 - **Not** in films and scenes, during a slap, for a ghost, on the TV, or a storey apart. Sebi never dissolves.
 - No gentle push apart: it would move people who are aiming at something, and the phones predict their own walk.
 
+## M-190: the phones and the connection (2026-12-29)
+From the third audit (25 findings). All were found in the code; choices made while repairing them:
+- **A chase waits for a silent phone** as for one that dropped: after half a second without a word, or while the phone lies hidden or upright. It waits as long as before (`CHASE.waits`), then goes on by itself the safer way (M-128). Only silent: HOLD stays held. Dropped, or another tab: it is let go.
+- **A press may come half a second late** (10 ticks, was 8), but in the parts that go by a film's ticks still 8: the next ring is on the picture by then.
+- **Second tab:** the newer one plays; the older one says so and takes the player back only when it is tapped.
+- **READY** belongs to one loading screen (`Snapshot.load`) and needs the flat loaded first. A phone's store that does not answer for 5 s is given up: the files come from the network.
+- **The download** says which files are missing (a tap asks again) and when the phone cannot keep them all.
+- **The menu pause** outlives the TV page being loaded again: another TV has it, or the next one within a minute; after that the round goes on.
+- **No word from the server for .4 s:** nobody walks on alone; after 1.5 s the page says that the connection is being made again.
+- **A TV page loaded again** during the opening scene or the losing film stays dark until it is over on the phones; it does not end it for them.
+- **Another run of the server:** the phone's page loads itself again, as the TV's does (M-101).
+- **No sound device:** the page has an audio context that never runs, so nothing else has to know.
+- **Left, for Xer:** a ghost that reloads starts at the first camera; the connection script is not asked for again by itself when the network comes back before the first connection; the texture decoder is not in the download; a phone that was refused goes on downloading; the hammer does not wait for a phone that is gone; a press shows that it was sent, not that it counted.
+
 ## M-189: the living room's TV has sound (2026-12-29)
 Xer: "pe tv din sufragerie daca il pornesc nu am sunet". It never had any: M-027 made it a muted picture, M-092 gave a sound only to Sebi's.
 - **The same five sounds, loudness and rule as Sebi's TV** (shared/tv-sound.ts, one set per TV): heard in the living room, dull in the hall within 3 m of its door, nowhere else, from the players' own pages. The TV page stays silent for both (M-098).

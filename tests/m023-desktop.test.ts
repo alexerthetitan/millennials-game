@@ -166,13 +166,13 @@ function grab(start: string, end = '\n  }\n') {
   assert.ok(at >= 0, start);
   return stripTypeScriptTypes(play.slice(at, play.indexOf(end, at) + end.length));
 }
-type Env = { keys: Set<string>; strafe: number; forward: number; yaw: number; ghost: boolean; menuHidden: boolean; paused?: boolean; page?: boolean; /** M-125: at the little game. */ game?: boolean };
+type Env = { keys: Set<string>; strafe: number; forward: number; yaw: number; ghost: boolean; menuHidden: boolean; paused?: boolean; page?: boolean; /** M-125: at the little game. */ game?: boolean; /** M-190: no word from the server for a moment. */ silent?: boolean };
 function intentOf(env: Partial<Env>) {
   const e: Env = { keys: new Set(), strafe: 0, forward: 0, yaw: 0, ghost: false, menuHidden: true, ...env };
   const body = grab('  function intent() {');
-  const run = new Function('keys', 'RUN', 'strafe', 'forward', 'yaw', 'ghost', 'menu', 'document', 'online', 'held', 'hidden', 'upright', 'latest', 'leaf', 'standStill', 'away', 'blind', 'snatched', 'pc',
-    `const pressed = (key, arrow) => Number(keys.has(key) || keys.has(arrow)), gripping = () => false, rooted = false;\n${body}\nreturn intent();`);
-  return run(e.keys, RUN, e.strafe, e.forward, e.yaw, e.ghost, { hidden: e.menuHidden }, { hidden: false }, true, false, undefined, () => false, { paused: e.paused }, { open: !!e.page }, standStill, { busy: false }, () => false, () => false, { playing: !!e.game }) as
+  const run = new Function('keys', 'RUN', 'strafe', 'forward', 'yaw', 'ghost', 'menu', 'document', 'online', 'held', 'hidden', 'upright', 'latest', 'leaf', 'standStill', 'away', 'blind', 'snatched', 'pc', 'silent',
+    `const SILENT = {}, pressed = (key, arrow) => Number(keys.has(key) || keys.has(arrow)), gripping = () => false, rooted = false;\n${body}\nreturn intent();`);
+  return run(e.keys, RUN, e.strafe, e.forward, e.yaw, e.ghost, { hidden: e.menuHidden }, { hidden: false }, true, false, undefined, () => false, { paused: e.paused }, { open: !!e.page }, standStill, { busy: false }, () => false, () => false, { playing: !!e.game }, () => !!e.silent) as
     { x: number; z: number; yaw: number };
 }
 const len = (v: { x: number; z: number }) => Math.hypot(v.x, v.z);
@@ -203,6 +203,7 @@ test('keys: WASD and arrows give the joystick\'s world deltas; W walks just unde
   assert.equal(len(intentOf({ keys: new Set(['KeyW']), ghost: true })), 0, 'a ghost does not walk');
   assert.equal(len(intentOf({ keys: new Set(['KeyW']), page: true })), 0, 'nor somebody reading a page (M-044)');
   assert.equal(len(intentOf({ keys: new Set(['KeyW']), game: true })), 0, 'the keys are the little game\'s (M-125)');
+  assert.equal(len(intentOf({ keys: new Set(['KeyW']), silent: true })), 0, 'nor on alone while the line is dead (M-190)');
   assert.equal(len(intentOf({ keys: new Set(['KeyW']), paused: true })), 0, 'nobody walks while the TV edits the layout (M-025)');
 });
 
@@ -295,4 +296,20 @@ test('mouse: yaw/pitch follow movementX/Y at 0.0022 rad/px × sensitivity, spike
   assert.ok(near(run([[0, 100]], 1, true).pitch, .22), 'inverted');
   assert.ok(near(run([[0, -10000 / 50]]).pitch, .44));
   assert.ok(run(Array(40).fill([0, -200])).pitch <= 1.15, 'pitch clamped');
+});
+
+test('M-190: a slot: the press belongs to one finger, and drops only what lay there when it began', (c) => {
+  c.mock.timers.enable({ apis: ['setTimeout'] });
+  const dropped: number[] = [], pocket = ['ceai'], button: Record<string, any> = {};
+  const body = grab('  const slots = Array.from({ length: ITEMS.slots }', '\n  });\n');
+  new Function('ITEMS', 'document', 'bag', 'pocket', 'discard', 'choose', `const lets = [];\n${body}`)({ slots: 1 }, { createElement: () => button }, { append() {} }, pocket, (i: number) => dropped.push(i), () => {});
+  const finger = (pointerId: number) => ({ pointerId, stopPropagation() {} });
+  button.onpointerdown(finger(1)); button.onpointerdown(finger(2)); button.onpointerup(finger(2)); button.onpointerup(finger(1));
+  c.mock.timers.tick(1000);
+  assert.deepEqual(dropped, [], 'both are up again');
+  button.onpointerdown(finger(1)); pocket[0] = 'cheie';
+  c.mock.timers.tick(1000); button.onpointerup(finger(1));
+  assert.deepEqual(dropped, [], 'another thing lies there now');
+  button.onpointerdown(finger(1)); c.mock.timers.tick(1000);
+  assert.deepEqual(dropped, [0]);
 });

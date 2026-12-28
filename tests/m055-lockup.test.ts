@@ -45,7 +45,7 @@ function setup(characters = ['alex', 'rada'], seed = 11) {
   const input: Record<string, { x?: number; z?: number; yaw?: number; hold?: boolean } | undefined> = {};
   let seq = 0;
   const tick = () => {
-    for (const c of characters) if (input[c]) room.input(socket(c), { x: 0, z: 0, yaw: session(c).pose.yaw, ...input[c], seq: ++seq });
+    for (const c of characters) room.input(socket(c), { x: 0, z: 0, yaw: session(c).pose.yaw, ...input[c], seq: ++seq });
     room.tick();
   };
   const run = (seconds: number, until: () => boolean = () => false, each: () => void = () => {}) => {

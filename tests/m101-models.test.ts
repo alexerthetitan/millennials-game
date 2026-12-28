@@ -60,7 +60,7 @@ test('M-101: the capsule gives way to a model that comes at the third try; the r
   } finally { console.warn = warn; onTrouble(() => {}); page.document = was; }
 });
 
-test('M-101: a TV hears which start of the server this is, and its troubles reach the log; a phone\'s do not', () => {
+test('M-101: a TV hears which start of the server this is, and its troubles reach the log; a phone has none to tell', () => {
   const log: string[] = [];
   const start = () => {
     let join: Parameters<Hub['on']>[1] = () => {};
@@ -76,7 +76,8 @@ test('M-101: a TV hears which start of the server this is, and its troubles reac
   assert.ok(tv.sent.get('run'));
   assert.equal(tv.sent.get('run'), again.sent.get('run'), 'a line that dropped is no new start');
   assert.notEqual(tv.sent.get('run'), other.sent.get('run'));
-  assert.ok(!phone.sent.has('run') && !phone.heard.has('trouble'));
+  assert.equal(phone.sent.get('run'), tv.sent.get('run'), 'M-190: a phone hears it too');
+  assert.ok(!phone.heard.has('trouble'));
   tv.heard.get('trouble')!('klax: ' + 'x'.repeat(1000));
   tv.heard.get('trouble')!({ not: 'text' });
   assert.equal(log.length, 1);

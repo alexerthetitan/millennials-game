@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Commands, Events } from '../shared/protocol.ts';
 import type { Layout } from '../shared/level/layout.ts';
 import type { Room } from './room.ts';
+import { HZ } from '../shared/constants.ts';
 import { REMOTE } from './gateway.ts';
 
 interface Peer {
@@ -11,6 +12,8 @@ interface Peer {
   on<K extends keyof Commands | 'disconnect'>(name: K, handler: (Commands & { disconnect: (reason?: string) => void })[K]): void;
   emit<K extends keyof Events>(name: K, ...args: Parameters<Events[K]>): void;
   join(channel: string): void;
+  /** Absent in some tests. */
+  leave?(channel: string): void;
 }
 
 /** socket.io's heartbeat (index.ts): a phone that says nothing for `pingTimeout` ms after a ping is gone. */
@@ -18,6 +21,10 @@ export const HEARTBEAT = { pingInterval: 10_000, pingTimeout: 20_000 } as const;
 
 /** Wrong room codes one address may send through the link in an evening (M-082). */
 export const WRONG_CODES = 40;
+
+/** M-190: a paused round whose only TV went away waits this long for it, ticks. */
+export const TV_BACK = 60 * HZ;
+const NOBODY = '';
 
 export interface Hub {
   on(event: 'connection', handle: (peer: Peer) => void): void;
@@ -38,8 +45,10 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
   }
   // TVs in the F2 layout editor: while any is, the round stands still (no tick, no USE) and says so.
   const editing = new Set<string>();
-  // M-046: TVs that paused the round (Esc, "Niveluri"). The same standstill; it ends with the round or with that TV.
+  // M-046: TVs that paused the round (Esc, "Niveluri"). The same standstill; it ends with the round.
+  // M-190: a TV page that is loaded again keeps it: another TV has it then, or the next one that comes within TV_BACK ticks.
   const pausing = new Set<string>();
+  let orphan: number | undefined;
   const paused = () => editing.size ? true : room.playing && pausing.size ? 'menu' as const : undefined;
   const still = () => !!paused();
   const snapshot = () => still() ? { ...room.snapshot(), paused: paused() } : room.snapshot();
@@ -51,7 +60,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
   const edit = (id: string, on: boolean) => change(() => { if (on) editing.add(id); else editing.delete(id); });
   // Lecture screens are private: each phone gets only its own, and only when it changes.
   // M-044: so is a page of the notebook.
-  const phones = new Map<string, { peer: Peer; sent: string; page: string; pages: string }>();
+  const phones = new Map<string, { peer: Pick<Peer, 'emit' | 'leave'>; sent: string; page: string; pages: string }>();
   function whisper(id: string) {
     const phone = phones.get(id);
     if (!phone) return;
@@ -90,10 +99,11 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
   const guesses = new Map<string, number>();
   io.on('connection', (page) => {
     // Every message of this page through attempt(); a reply it waits for comes in any case.
-    const peer: Pick<Peer, 'id' | 'handshake' | 'on' | 'emit' | 'join'> = {
+    const peer: Pick<Peer, 'id' | 'handshake' | 'on' | 'emit' | 'join' | 'leave'> = {
       id: page.id, handshake: page.handshake,
       emit: (name, ...args) => page.emit(name, ...args),
       join: (channel) => page.join(channel),
+      leave: (channel) => page.leave?.(channel),
       on(name, handler) {
         page.on(name, ((...args: unknown[]) => {
           const reply = args.at(-1);
@@ -113,7 +123,13 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
       hosts.set(peer.id, who(peer));
       tvs.set(peer.id, peer);
       room.screens = tvs.size;
-      peer.on('disconnect', () => { hosts.delete(peer.id); tvs.delete(peer.id); room.screens = tvs.size; room.unopened(peer.id); room.prepared(peer.id, false); change(() => { editing.delete(peer.id); pausing.delete(peer.id); }); });
+      if (pausing.delete(NOBODY)) { pausing.add(peer.id); orphan = undefined; }
+      peer.on('disconnect', () => { hosts.delete(peer.id); tvs.delete(peer.id); room.screens = tvs.size; room.unopened(peer.id); room.prepared(peer.id, false); change(() => {
+        editing.delete(peer.id);
+        if (!pausing.delete(peer.id) || pausing.size || !room.playing) return;
+        const [other] = tvs.keys();
+        if (other) pausing.add(other); else { pausing.add(NOBODY); orphan = TV_BACK; }
+      }); });
       peer.on('adita', (ready) => room.prepared(peer.id, ready === true));
       peer.on('slapless', () => room.slapless());
       // M-101: into the Terminal and logs/server-errors.log.
@@ -154,14 +170,24 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
       });
       return;
     }
+    // M-190: the page may be from the evening before: it loads itself again when this is another run than its first.
+    peer.emit('run', run);
     peer.on('join', (code, token, reply) => {
       if (typeof reply !== 'function') return;
       if ([...hosts.values()].includes(who(peer))) { reply({ ok: false, error: 'host' }); return; }
       const remote = peer.handshake.headers[REMOTE] && String(peer.handshake.headers[REMOTE]), tries = remote ? guesses.get(remote) ?? 0 : 0;
       if (tries >= WRONG_CODES) { reply({ ok: false, error: 'wrongCode' }); return; }
-      const result = room.join(peer.id, code, token);
+      const before = room.holder(token), result = room.join(peer.id, code, token);
       if (remote && !result.ok && result.error === 'wrongCode') guesses.set(remote, tries + 1);
       if (result.ok) {
+        // M-190: the same player in a second tab: the first one is told, and hears no more of the room.
+        if (before && before !== peer.id && room.holder(token) === peer.id) {
+          const old = phones.get(before)?.peer;
+          phones.delete(before);
+          room.prepared(before, false);
+          old?.leave?.('public');
+          old?.emit('replaced');
+        }
         peer.join('public');
         // Nothing sent yet on this connection: a phone that slept through the end of its lecture still shows the
         // sheet, so "no lecture" is news to it (M-009).
@@ -181,7 +207,8 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
     peer.on('input', (intent) => room.input(peer.id, intent));
     peer.on('interact', (request) => { if (!still()) room.use(peer.id, request); });
     peer.on('tap', (at, moved) => { if (!still()) room.tap(peer.id, typeof at === 'number' ? at : undefined, moved === true); });
-    peer.on('chase', (what) => { if (!still()) room.chaseAct(peer.id, what); });
+    // (M-190: a finger may come up in a pause.)
+    peer.on('chase', (what) => { if (!still() || what?.hold === false) room.chaseAct(peer.id, what); });
     peer.on('ghost', (action) => { if (!still()) room.ghost(peer.id, action); });
     peer.on('adita', (ready) => { if (phones.has(peer.id)) room.prepared(peer.id, ready === true); });
     peer.on('slapless', () => { if (phones.has(peer.id)) room.slapless(); });
@@ -196,8 +223,8 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
     // M-028: a vote and advice change what every screen shows: published on the next tick.
     peer.on('vote', (character) => { if (!still()) room.vote(peer.id, character); });
     peer.on('advise', (choice) => { if (!still()) room.advise(peer.id, choice); });
-    peer.on('ready', () => { if (room.ready(peer.id)) publish(); });
-    peer.on('loaded', () => { if (room.loaded(peer.id)) publish(); });
+    peer.on('ready', (load) => { if (room.ready(peer.id, load)) publish(); });
+    peer.on('loaded', (load) => { if (room.loaded(peer.id, load)) publish(); });
     peer.on('quit', () => {
       phones.delete(peer.id);
       room.prepared(peer.id, false);
@@ -213,6 +240,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
     });
   });
   return () => {
+    if (orphan !== undefined && (!room.playing || !--orphan)) { orphan = undefined; change(() => pausing.delete(NOBODY)); }
     if (room.playing && still()) return;
     if (room.playing) {
       attempt('tick', () => room.tick());

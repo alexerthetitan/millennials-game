@@ -58,7 +58,12 @@ export const ro = {
   failed: 'Nu am găsit serverul. Verifică rețeaua și reîncarcă pagina.',
   wifi: 'Conectează-te la aceeași rețea Wi-Fi ca laptopul.',
   download: { title: 'Descărcarea jocului', now: (done: number, total: number) => `Se descarcă jocul: ${done} din ${total} MB`,
-    stuck: 'Descărcarea s-a oprit. Încerc din nou…', over: 'Jocul e descărcat' },
+    stuck: 'Descărcarea s-a oprit. Încerc din nou…', over: 'Jocul e descărcat',
+    missing: (n: number) => n === 1 ? 'Un fișier n-a venit. Atinge aici ca să încerci din nou.' : `${n} fișiere n-au venit. Atinge aici ca să încerci din nou.`,
+    loose: 'Poți juca. Telefonul n-are loc să păstreze tot jocul.' },
+  /** M-190. */
+  elsewhere: 'Joci acum în altă filă.', playHere: 'Joacă aici',
+  unsaved: 'Nu închide pagina: telefonul nu poate ține minte locul tău.',
   device: { label: 'Joc de pe', phone: '📱 Telefon', desktop: '💻 Laptop', auto: 'automat' },
   errors: {
     wrongCode: 'Cod greșit. Uită-te pe televizor și mai încearcă.',

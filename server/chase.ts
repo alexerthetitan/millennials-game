@@ -100,6 +100,8 @@ export class Chase {
     if (what.part !== this.part || !Number.isFinite(what.at)) return;
     const at = Math.max(now - CHASE.late, Math.min(now, what.at)), it = this.it;
     if (it.do === 'choose') {
+      // M-190: nobody chooses between words they have not seen yet.
+      if (what.at < this.at) return;
       if (!this.picked && (what.pick === 0 || what.pick === 1) && at <= this.at + it.ticks) this.pick(what.pick, now, it.ways[what.pick].costs ?? 0);
       return;
     }
@@ -124,15 +126,16 @@ export class Chase {
     this.closer += costs;
   }
 
-  /** Every tick; `there`: their phone is. True once: the scene is over. */
-  tick(now: number, there: boolean) {
+  /** Every tick; `there`: their phone is. `open`: it is only silent, its page is still there: a finger that lay on HOLD may lie there yet (M-190).
+   *  True once: the scene is over. */
+  tick(now: number, there: boolean, open = false) {
     this.waits = !there && this.gone < CHASE.waits;
     this.alone = !there && !this.waits;
     // (Back again: a second more before an open hand counts; they have to find the button first.)
     if (there) { if (this.gone) this.slack = -CHASE.back; this.gone = 0; }
     if (this.waits) {
       // (M-188: once: what they press again while their phone still draws the flat counts.)
-      if (!this.gone++) this.held = false;
+      if (!this.gone++ && !open) this.held = false;
       this.at++;
       this.began++;
       this.since++;
@@ -150,7 +153,7 @@ export class Chase {
     } else if (it.do === 'press') {
       for (const mark of this.marks) if (mark.hit === undefined) {
         if (!there) { if (now >= mark.at) this.decide(mark, true, now); }
-        else if (now > mark.at + this.danger.window + CHASE.late) this.decide(mark, false, now);
+        else if (now > mark.at + this.danger.window + (it.film ? CHASE.lateFilm : CHASE.late)) this.decide(mark, false, now);
       }
     } else if (it.do === 'hold') {
       if (!there || t >= (it.till ?? ticks)) this.answer(now);

@@ -7,7 +7,8 @@ import type { Item } from '../scripts/download-list.ts';
 type Fetch = typeof fetch;
 /** Files by address. A phone that keeps nothing (a private tab, a full disk) throws. */
 export interface Store { keys(): Promise<string[]>; get(url: string): Promise<ArrayBuffer | undefined>; put(url: string, data: ArrayBuffer): Promise<void>; drop(urls: string[]): Promise<void> }
-export interface Progress { done: number; total: number; /** A file did not come and is asked for again. */ stuck: boolean; over: boolean }
+/** `missing`: files that did not come (nothing asks for them again by itself). `loose`: this phone does not keep them all: some come again when they are needed. */
+export interface Progress { done: number; total: number; /** A file did not come and is asked for again. */ stuck: boolean; over: boolean; missing: number; loose: boolean }
 
 /** At once; in a round one, so that the round's own messages get through. */
 const ABREAST = 4;
@@ -15,28 +16,34 @@ const ABREAST = 4;
 const AGAIN_MS = [1000, 3000, 8000, 15_000, 30_000];
 /** No byte for this long: the line is dead, ms. */
 const STALLED_MS = 30_000;
+/** The phone's own store that does not answer for this long is left alone, ms: nobody waits at READY for it. */
+const STORE_MS = 5000;
 const TYPES: Record<string, string> = { glb: 'model/gltf-binary', ktx2: 'image/ktx2', webp: 'image/webp', jpg: 'image/jpeg', json: 'application/json', m4a: 'audio/mp4', ogg: 'audio/ogg', mp4: 'video/mp4' };
 
-export function createDownload(items: readonly Item[], store: Store, net: Fetch, tell: (now: Progress) => void, again: readonly number[] = AGAIN_MS) {
-  const known = new Map(items.map((item) => [item.url, item])), kept = new Set<string>(), left = new Set<string>();
+export function createDownload(items: readonly Item[], store: Store, net: Fetch, tell: (now: Progress) => void, again: readonly number[] = AGAIN_MS, { stalled = STALLED_MS, storing = STORE_MS } = {}) {
+  /** `kept`: has come; `stored`: lies in the phone's store; `left`: given up. */
+  const known = new Map(items.map((item) => [item.url, item])), kept = new Set<string>(), stored = new Set<string>(), left = new Set<string>();
   /** On their way: whoever needs one of these waits for it. */
   const coming = new Map<string, Promise<ArrayBuffer>>(), parts = new Map<string, number>(), tries = new Map<string, number>();
-  let waiting = [...items], keeps = true, urgent = 0, running = 0, calm = false, asleep = 0;
+  let waiting = [...items], reads = true, writes = true, urgent = 0, running = 0, calm = false;
+  /** Did not come, and wait to be asked for again. */
+  const asleep = new Set<string>();
 
   function report() {
     let done = 0, total = 0;
-    for (const { url, size } of items) if (!left.has(url)) { total += size; done += kept.has(url) ? size : Math.min(size, parts.get(url) ?? 0); }
-    tell({ done, total, stuck: asleep > 0, over: kept.size + left.size === items.length });
+    for (const { url, size } of items) { total += size; done += kept.has(url) ? size : Math.min(size, parts.get(url) ?? 0); }
+    tell({ done, total, stuck: asleep.size > 0, over: kept.size + left.size === items.length, missing: left.size, loose: stored.size < kept.size });
   }
+  const inTime = <T>(work: Promise<T>) => { let timer: ReturnType<typeof setTimeout>; return Promise.race([work, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('the store does not answer')), storing); })]).finally(() => clearTimeout(timer)); };
 
   async function pull({ url, size }: Item) {
     const stop = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(new Error(`${url}: nothing came`)), STALLED_MS); };
+    const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(new Error(`${url}: nothing came`)), stalled); };
     alive();
     try {
       // Kept here: not in the browser's cache as well. Without a store that cache has to do, and for a picture, which an <img> asks for.
-      const response = await net(url, { signal: stop.signal, cache: keeps && !/\.(webp|jpg)$/.test(url) ? 'no-store' : 'default' });
+      const response = await net(url, { signal: stop.signal, cache: writes && !/\.(webp|jpg)$/.test(url) ? 'no-store' : 'default' });
       if (!response.ok || !response.body) throw new Error(`${url}: ${response.status}`);
       const data = new Uint8Array(size);
       let at = 0;
@@ -57,38 +64,71 @@ export function createDownload(items: readonly Item[], store: Store, net: Fetch,
     let it = coming.get(item.url);
     if (it) return it;
     waiting = waiting.filter((other) => other !== item);
+    // Fetched for the store only, not for the browser's cache as well.
+    const hoped = writes;
     it = pull(item).then(async (data) => {
-      if (keeps) try { await store.put(item.url, data); } catch (error) { keeps = false; console.warn('download: this phone keeps nothing', error); }
-      kept.add(item.url);
+      if (writes) try { await inTime(store.put(item.url, data)); stored.add(item.url); } catch (error) { writes = false; console.warn('download: this phone keeps no more', error); }
+      // Then this one is nowhere: once more, for the cache.
+      if (hoped && !stored.has(item.url)) waiting.push(item); else { kept.add(item.url); left.delete(item.url); }
       return data;
     }).finally(() => { coming.delete(item.url); report(); });
     coming.set(item.url, it);
     return it;
   }
+  /** It did not come: again in a while, or it is given up. */
+  function later(item: Item) {
+    if (asleep.has(item.url)) return;
+    const n = tries.get(item.url) ?? 0, wait = again[n];
+    tries.set(item.url, n + 1);
+    if (wait === undefined) { left.add(item.url); report(); return; }
+    asleep.add(item.url);
+    report();
+    setTimeout(() => { asleep.delete(item.url); if (!kept.has(item.url) && !coming.has(item.url) && !waiting.includes(item)) waiting.unshift(item); report(); pump(); }, wait);
+  }
+  /** Straight from the network, whole, for whoever needs it now: a dead line ends it here too. */
+  async function whole(input: RequestInfo | URL, init?: RequestInit) {
+    const stop = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const alive = () => { clearTimeout(timer); timer = setTimeout(() => stop.abort(new Error('nothing came')), stalled); };
+    alive();
+    try {
+      const response = await net(input, { ...init, signal: stop.signal });
+      if (!response.ok || !response.body) return response;
+      const parts: Uint8Array<ArrayBuffer>[] = [];
+      for (const reader = response.body.getReader();;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        alive();
+        parts.push(value);
+      }
+      const all = new Blob(parts);
+      return new Response(all, { status: response.status, headers: { 'content-type': response.headers.get('content-type') ?? '', 'content-length': String(all.size) } });
+    } finally { clearTimeout(timer); }
+  }
   function pump() {
     while (!urgent && waiting.length && running < (calm ? 1 : ABREAST)) {
       const item = waiting[0]!;
       running++;
-      take(item).catch(() => {
-        const n = tries.get(item.url) ?? 0, wait = again[n];
-        tries.set(item.url, n + 1);
-        if (wait === undefined) { left.add(item.url); report(); return; }
-        asleep++;
-        report();
-        setTimeout(() => { asleep--; if (!kept.has(item.url) && !coming.has(item.url)) waiting.unshift(item); report(); pump(); }, wait);
-      }).finally(() => { running--; pump(); });
+      take(item).catch(() => later(item)).finally(() => { running--; pump(); });
     }
   }
 
   return {
     async start() {
       try {
-        const there = await store.keys(), old = there.filter((url) => !known.has(url));
-        for (const url of there) if (known.has(url)) kept.add(url);
+        const there = await inTime(store.keys()), old = there.filter((url) => !known.has(url));
+        for (const url of there) if (known.has(url)) { kept.add(url); stored.add(url); }
         // An older version of the game.
-        if (old.length) await store.drop(old);
-      } catch (error) { keeps = false; console.warn('download: this phone keeps nothing', error); }
+        if (old.length) await inTime(store.drop(old));
+      } catch (error) { writes = false; if (!stored.size) reads = false; console.warn('download: this phone keeps nothing', error); }
       waiting = waiting.filter(({ url }) => !kept.has(url) && !coming.has(url));
+      report();
+      pump();
+    },
+    /** The files given up, from the beginning. */
+    retry() {
+      for (const url of left) { tries.delete(url); waiting.push(known.get(url)!); }
+      left.clear();
       report();
       pump();
     },
@@ -100,7 +140,10 @@ export function createDownload(items: readonly Item[], store: Store, net: Fetch,
       // three.js asks with a Request.
       const asked = input instanceof Request ? input : undefined, url = new URL(asked ? asked.url : input as string | URL, base);
       const item = url.origin === new URL(base).origin && (init?.method ?? asked?.method ?? 'GET') === 'GET' ? known.get(url.pathname) : undefined;
-      if (!item || left.has(item.url)) return net(input, init);
+      if (!item) return net(input, init);
+      // A piece of a film (client/reels.ts): from the store whole, else that piece and no more.
+      const piece = new Headers(init?.headers ?? asked?.headers).has('range');
+      if (piece && !(reads && stored.has(item.url)) && !coming.has(item.url)) return net(input, init);
       let data: ArrayBuffer | undefined;
       try {
         if (!kept.has(item.url)) {
@@ -109,9 +152,14 @@ export function createDownload(items: readonly Item[], store: Store, net: Fetch,
           try { data = await take(item); } finally { urgent--; pump(); }
           // Two may have waited for the same one, and a loader may give its bytes away.
           data = data.slice(0);
-        } else if (keeps) data = await store.get(item.url);
-      } catch (error) { console.warn('download: asked for again', error); }
-      if (data?.byteLength !== item.size) return net(input, init);
+        } else if (reads && stored.has(item.url)) {
+          try { data = await inTime(store.get(item.url)); } catch (error) { reads = false; throw error; }
+        }
+      } catch (error) {
+        console.warn('download: asked for again', error);
+        if (!kept.has(item.url) && !waiting.includes(item) && !coming.has(item.url) && !left.has(item.url)) later(item);
+      }
+      if (data?.byteLength !== item.size) return whole(input, init);
       return new Response(data, { headers: { 'content-type': TYPES[item.url.split('.').pop()!] ?? 'application/octet-stream', 'content-length': String(item.size) } });
     },
   };

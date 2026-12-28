@@ -4,21 +4,26 @@
 export type Device = 'phone' | 'desktop';
 
 const FORCED = 'device';
+// M-190: a browser that lets a page store nothing throws at every touch of it.
+const read = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
+const write = (key: string, value: string) => { try { localStorage.setItem(key, value); } catch { /* Not remembered. */ } };
+let mine: Device | undefined;
 export const settings = {
   /** Mouse look speed, 1 = default. */
-  get sensitivity() { return Math.min(3, Math.max(.2, Number(localStorage.getItem('mouse-sensitivity')) || 1)); },
-  set sensitivity(value: number) { localStorage.setItem('mouse-sensitivity', String(value)); },
-  get invertY() { return localStorage.getItem('mouse-invert') === '1'; },
-  set invertY(on: boolean) { localStorage.setItem('mouse-invert', on ? '1' : '0'); },
+  get sensitivity() { return Math.min(3, Math.max(.2, Number(read('mouse-sensitivity')) || 1)); },
+  set sensitivity(value: number) { write('mouse-sensitivity', String(value)); },
+  get invertY() { return read('mouse-invert') === '1'; },
+  set invertY(on: boolean) { write('mouse-invert', on ? '1' : '0'); },
 };
 
 export function forced(): Device | undefined {
-  const value = localStorage.getItem(FORCED);
-  return value === 'phone' || value === 'desktop' ? value : undefined;
+  const value = read(FORCED);
+  return value === 'phone' || value === 'desktop' ? value : mine;
 }
 export function force(device: Device | undefined) {
-  if (device) localStorage.setItem(FORCED, device);
-  else localStorage.removeItem(FORCED);
+  mine = device;
+  if (device) write(FORCED, device);
+  else try { localStorage.removeItem(FORCED); } catch { /* It was never there. */ }
 }
 
 let seen: Device = matchMedia('(pointer: fine) and (hover: hover)').matches ? 'desktop' : 'phone';

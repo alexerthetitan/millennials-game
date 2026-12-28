@@ -121,8 +121,12 @@ export const settled = (it: { id: ChaseId; at: number }, tick: number) => it.id 
 export const CHASE = {
   /** The ring appears so long before its press. */
   lead: 16,
-  /** What a phone sends may arrive so much later than its picture showed it. */
-  late: 8,
+  /** What a phone sends may arrive so much later than its picture showed it. (M-190: two of them are the picture's own delay, interpolation.ts.) */
+  late: 10,
+  /** The same where the ticks are the film's: a miss known any later, and the next ring is on the picture already and cannot move with it. */
+  lateFilm: 8,
+  /** M-190: a phone that has sent nothing for longer than this is not there. Shorter than it takes a missed press to count. */
+  silent: 10,
   /** A choice made: the picture parts ways so long after, when every page knows. */
   cut: 8,
   /** Let go for so long costs a miss, and again. */
