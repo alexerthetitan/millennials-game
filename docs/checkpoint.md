@@ -4,6 +4,7 @@ Branch card/m-169 (logs/.wt/m-169), main a0c81311 joined. Xer said yes to the sk
 - DONE: the ending begins it (`fridgeBegins`: 21 °C, the thermostat in the kitchen, once), and after a saved run the fridge lies there until a new game (`FRIDGE_DOWN` in FALLEN). Tests: tests/m169-fridge.test.ts, with the real furniture.
 - DONE: one review of the diff, its five points repaired.
 - DONE: film with all four (logs/m169/fridge-final.mp4), speed 60 fps on TV and phone, notes and known faults in logs/m169/FOR-CHECKER.md.
+- DONE: the checker's round 1: Rada's first camera, DOOR's own shot with the hand on the handle, the fall .2 s longer.
 - OPEN: the checker, then Xer sees the film; no merge before that.
 
 # M-065 water, ice and candle · DONE, in local main (28 Dec)
