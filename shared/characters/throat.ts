@@ -27,18 +27,6 @@ function hollow(who: Character, x: number, y: number, z: number) {
   const { y: under, collar } = THROAT[who], down = (under - y) / collar, side = 1 - (x / WIDE) ** 2;
   return down <= 0 || down >= 1 || side <= 0 ? 0 : (4 * down * (1 - down)) ** 1.25 * side * side * THREE.MathUtils.smoothstep(z, 0, .04);
 }
-/** Klax's and Marica's necks are nearly as wide as their heads (Sebi's: three quarters). So much of the width and of the depth goes, about the neck's own middle
- *  (`axis`: metres before the head's joint at its height, and how much further with each metre up). `ends`: Klax's skin stops just inside his collar, which
- *  a slim neck would show: from the collar's line (at the joint, and with each metre forward) it is drawn out downwards by so much. */
-export const SLIM: Partial<Record<Character, { wide: number; deep: number; axis: readonly [number, number]; ends?: readonly [number, number, number] }>> = {
-  marica: { wide: .25, deep: .18, axis: [.03, .12] },
-  klax: { wide: .24, deep: .16, axis: [.01, .14], ends: [-.082, -.6, .035] },
-};
-/** How much of it a point has, from the head's joint: none on the jaw, the ears and the skull, all of it from a little under them down. */
-function slim(who: Character, y: number, z: number) {
-  const { z: front, y: under } = THROAT[who];
-  return THREE.MathUtils.smoothstep(under + LINE.rise * Math.max(0, front - z) - y, -.012, .03);
-}
 const STEPS = 255;
 const done = new WeakSet<THREE.BufferAttribute | THREE.InterleavedBufferAttribute>();
 
@@ -103,42 +91,8 @@ export function holdThroat(model: THREE.Object3D, who: Character): () => void {
     shapes.normal?.push(new THREE.BufferAttribute(light, 3));
     names[HOLLOW.name] = influences.push(0) - 1;
   });
-  slimNeck(model, who);
   return follow(model);
 }
-
-/** The neck drawn in all round, skin and the hair on it alike. In the rest pose. */
-function slimNeck(model: THREE.Object3D, who: Character) {
-  const it = SLIM[who], head = model.getObjectByName('Head');
-  if (!it || !head) return;
-  const own = new THREE.Matrix4().copy(model.matrixWorld).invert(), joint = new THREE.Vector3().setFromMatrixPosition(head.matrixWorld).applyMatrix4(own), p = new THREE.Vector3(), n = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), E = .0005;
-  const drawn = (v: THREE.Vector3) => {
-    const part = slim(who, v.y, v.z), middle = it.axis[0] + it.axis[1] * v.y, [at, on, by] = it.ends ?? [0, 0, 0];
-    return v.set(v.x * (1 - it.wide * part), v.y - by * THREE.MathUtils.smoothstep(at + on * v.z - v.y, 0, .035), middle + (v.z - middle) * (1 - it.deep * part));
-  };
-  model.traverse((o) => {
-    const mesh = o as THREE.SkinnedMesh;
-    if (!mesh.isSkinnedMesh || !/_(Face|Hair)$/.test(mesh.name)) return;
-    const { position, normal } = mesh.geometry.attributes, i0 = mesh.skeleton.bones.indexOf(head as THREE.Bone);
-    if (i0 < 0 || slimmed.has(position)) return;
-    slimmed.add(position);
-    const out = new THREE.Matrix4().multiplyMatrices(own, mesh.matrixWorld).multiply(mesh.bindMatrixInverse).multiply(head.matrixWorld).multiply(mesh.skeleton.boneInverses[i0]).multiply(mesh.bindMatrix);
-    const back = out.clone().invert(), turn = new THREE.Matrix3().getNormalMatrix(out), unturn = turn.clone().invert(), bend = new THREE.Matrix3();
-    for (let i = 0; i < position.count; i++) {
-      p.fromBufferAttribute(position, i).applyMatrix4(out).sub(joint);
-      if (!slim(who, p.y, p.z)) continue;
-      // How the place itself is bent there: the normal turns with it.
-      const [x, y, z] = [[E, 0, 0], [0, E, 0], [0, 0, E]].map(([dx, dy, dz]) => drawn(a.set(p.x + dx, p.y + dy, p.z + dz)).sub(drawn(b.set(p.x - dx, p.y - dy, p.z - dz))).divideScalar(2 * E).clone());
-      bend.set(x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z).invert().transpose();
-      n.fromBufferAttribute(normal, i).applyMatrix3(turn).applyMatrix3(bend).applyMatrix3(unturn).normalize();
-      normal.setXYZ(i, n.x, n.y, n.z);
-      drawn(p).add(joint).applyMatrix4(back);
-      position.setXYZ(i, p.x, p.y, p.z);
-    }
-    position.needsUpdate = normal.needsUpdate = true;
-  });
-}
-const slimmed = new WeakSet<THREE.BufferAttribute | THREE.InterleavedBufferAttribute>();
 
 function follow(model: THREE.Object3D) {
   const worn: [influences: number[], i: number][] = [], chest = model.getObjectByName('UpperChest'), head = model.getObjectByName('Head');

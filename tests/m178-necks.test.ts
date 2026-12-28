@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { BROWS, createFace, MOODS, OWN, type Mood } from '../shared/characters/face.ts';
 import { MOVE_FILES } from '../shared/characters/moves.ts';
 import { createNeck, LOWER, NAPE, shortenNeck } from '../shared/characters/neck.ts';
-import { HOLLOW, holdThroat, SLIM, THROAT } from '../shared/characters/throat.ts';
+import { HOLLOW, holdThroat, THROAT } from '../shared/characters/throat.ts';
 import { CHARACTERS, type Character } from '../shared/constants.ts';
 import { createGrapple } from '../shared/granny/grapple.ts';
 import type { Moment } from '../shared/granny/attack.ts';
@@ -199,7 +199,7 @@ for (const who of CHARACTERS) for (const size of ['tv', 'phone'] as const) test(
     const { skinWeight } = it.mesh.geometry.attributes;
     for (let i = 0; i < it.all.length; i++) {
       const far = it.at(i).distanceTo(it.all[i]), from = it.all[i].clone().sub(joint), { z, y } = THROAT[who];
-      if (Math.abs(from.x) > .05 || Math.abs(from.y - y) > .045 || Math.abs(from.z - z) > .05) { if (!SLIM[who] || from.y > -.01) face = Math.max(face, far); }
+      if (Math.abs(from.x) > .05 || Math.abs(from.y - y) > .045 || Math.abs(from.z - z) > .05) face = Math.max(face, far);
       else drawn = Math.max(drawn, far);
       assert.ok(Math.abs([0, 1, 2, 3].reduce((sum, k) => sum + skinWeight.getComponent(i, k), 0) - 1) < 1e-3);
     }
@@ -210,7 +210,7 @@ for (const who of CHARACTERS) for (const size of ['tv', 'phone'] as const) test(
   }
   t.diagnostic(JSON.stringify({ who, size, mm: left.map((m) => +(m * 1000).toFixed(1)), face, drawn }));
   assert.ok(face < 5e-4, 'the face, the jaw and the nape are where they were');
-  assert.ok(drawn > .008 && drawn < (SLIM[who]?.ends ? .05 : SLIM[who] ? .022 : .015), 'the corner is drawn in');
+  assert.ok(drawn > .008 && drawn < .015, 'the corner is drawn in');
   assert.ok(left[1] < .004 && left[1] < left[0] / 2, 'the skin stays on the jaw');
 });
 
@@ -268,11 +268,11 @@ for (const who of CHARACTERS) for (const size of ['tv', 'phone'] as const) test(
     mixer.stopAllAction();
   }
   t.diagnostic(JSON.stringify({ who, size, mm: most.map((m) => +(m * 1000).toFixed(1)), jump: +jump.toFixed(2) }));
-  assert.ok(most[2] < .006 && most[1] < .009 && most[1] < Math.max(most[0], .004), 'no belly');
+  assert.ok(most[2] < .006 && most[1] < .009 && most[1] < most[0], 'no belly');
   assert.ok(jump < .25, 'no jump');
 });
 
-for (const who of CHARACTERS) test(`M-178: ${who}'s head sits lower on a shorter neck, in the game's own body, and by the ear it is as far back as the walk makes up for`, async () => {
+for (const who of CHARACTERS) test(`M-178: ${who}'s head sits ${LOWER[who] ? 'lower on a shorter neck' : 'where it was'}, in the game's own body, and by the ear it is as far back as the walk makes up for`, async () => {
   const { scene } = await load(PLAYER_MODELS[who].phone), moves = (await load(MOVE_FILES[who])).animations, head = scene.getObjectByName('Head')!, at = () => head.getWorldPosition(new THREE.Vector3());
   const mixer = new THREE.AnimationMixer(scene), nape = createNeck(scene), led = () => { mixer.stopAllAction(); mixer.clipAction(moves.find((clip) => clip.name === 'EarWalk')!).play(); mixer.setTime(.6); scene.updateMatrixWorld(true); nape(); return at(); };
   const bones: [THREE.Object3D, THREE.Quaternion, THREE.Vector3][] = [];
@@ -286,24 +286,6 @@ for (const who of CHARACTERS) test(`M-178: ${who}'s head sits lower on a shorter
   for (const [bone, q, p] of bones) { bone.quaternion.copy(q); if (bone !== head) bone.position.copy(p); }
   scene.updateMatrixWorld(true);
   const lower = stood.sub(at());
-  assert.ok(Math.abs(lower.length() - LOWER[who]) < 1e-4 && lower.y > LOWER[who] * .9, `${lower.toArray()}`);
+  assert.ok(Math.abs(lower.length() - LOWER[who]) < 1e-4 && lower.y > LOWER[who] * .9 - 1e-4, `${lower.toArray()}`);
   assert.ok(Math.abs(bent.sub(led()).z - LOWER[who] * .9) < .004, 'as far back');
-});
-
-for (const [who, most] of [['klax', .84], ['marica', .84]] as const) for (const size of ['tv', 'phone'] as const) test(`M-178: ${who}'s neck is slimmer than the head by as much as a person's (${size}), and the jaw and the skull are where they were`, async () => {
-  const wide = async (on: boolean) => {
-    const { scene } = await load(PLAYER_MODELS[who][size]);
-    scene.updateMatrixWorld(true);
-    const joint = scene.getObjectByName('Head')!.getWorldPosition(new THREE.Vector3());
-    if (on) holdThroat(scene, who);
-    let mesh!: THREE.SkinnedMesh;
-    scene.traverse((o) => { if (/_Face$/.test(o.name)) mesh = o as THREE.SkinnedMesh; });
-    const all = Array.from({ length: mesh.geometry.attributes.position.count }, (_, i) => mesh.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(mesh.matrixWorld).sub(joint));
-    const across = (y: number, far = 9) => 2 * Math.max(...all.filter((p) => Math.abs(p.y - y) < .008 && p.z < far).map((p) => Math.abs(p.x)));
-    return { all, neck: across(THROAT[who].y - .005, .05) / across(.12) };
-  };
-  const was = await wide(false), is = await wide(true);
-  assert.ok(is.neck < most && is.neck < was.neck * .9, `${was.neck} ${is.neck}`);
-  // The face, the ears and the skull: whatever is above the joint, and the chin.
-  was.all.forEach((p, i) => { if (p.y > -.01 || p.z > .15) assert.ok(p.distanceTo(is.all[i]) < 1e-3, `${p.toArray()}`); });
 });

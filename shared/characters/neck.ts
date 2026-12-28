@@ -10,9 +10,9 @@ export const NAPE = { part: .45, free: 3 * Math.PI / 180, most: 8 * Math.PI / 18
 /** Radians it strays for `off` in the clip: the same up to `free`, then ever less more. */
 export const strays = (off: number) => off <= NAPE.free ? off : NAPE.most - (NAPE.most - NAPE.free) * Math.exp((NAPE.free - off) / (NAPE.most - NAPE.free));
 
-/** The models' necks are long beside Sebi's, Alex's and Rada's most: metres the head sits lower, down along the neck. What is fitted to a head's height
+/** Alex's and Rada's necks are long beside Sebi's: metres the head sits lower, down along the neck (Klax and Marica stay as they were: Xer). What is fitted to a head's height
  *  from outside (a hand before the mouth, on the ear) comes down by as much; the eye they play with stays. */
-export const LOWER: Record<Character, number> = { alex: .026, rada: .028, marica: .014, klax: .012 };
+export const LOWER: Record<Character, number> = { alex: .026, rada: .028, marica: 0, klax: 0 };
 /** Once per model, in the rest pose, after the skin is right (throat.ts) and before anything remembers where the bones are. No clip moves the head's joint,
  *  only turns it, so it stays; the skin between the two joints draws together by its own weights. */
 export function shortenNeck(model: THREE.Object3D, who: Character) {
