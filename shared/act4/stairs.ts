@@ -14,7 +14,7 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 const CLIPS = { StairsUp: [-.3, 2.6], StairsOver: [-1.25, 2.3], StairsDown: [-1.25, 3.5] } as const;
 type Name = keyof typeof CLIPS;
 /** Each part: its clip, and where on the clock it begins. `on`: from wherever the part before had got to (a press comes when it comes). */
-const PARTS: Record<string, { clip: Name; from: number; on?: true }> = {
+export const PARTS: Record<string, { clip: Name; from: number; on?: true }> = {
   run: { clip: 'StairsUp', from: -.3 }, choose: { clip: 'StairsUp', from: .1, on: true }, dark: { clip: 'StairsUp', from: 1, on: true },
   // They trip and fall in either case; a press in time takes them out of it.
   flight: { clip: 'StairsDown', from: -1.25 }, trip: { clip: 'StairsDown', from: -.1, on: true }, over: { clip: 'StairsOver', from: .5, on: true },
