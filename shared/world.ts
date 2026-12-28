@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { CHARACTERS, COLORS, HZ, LOCKUP, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { AFTERGLOW, TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
-import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, DOOR_ROOMS, FRIDGE_DOWN, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
+import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, SHOVED, TABLE_SHOVED, DOOR_ROOMS, FRIDGE_DOWN, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
 import { createRedRoom } from './redroom.ts';
 import { createStairwell } from './stairwell.ts';
 import { heightOn, SEARCHED, TOP } from './level/stairs.ts';
@@ -67,7 +67,7 @@ import { createFridgeBodies } from './act5/fridge/bodies.ts';
 import { DOWN, OPEN } from './act5/fridge/fall.ts';
 import { createFridge } from './act5/fridge/prop.ts';
 import { atFridge } from './act5/fridge/stage.ts';
-import { act2, clothAt, COFFEE_TABLE, goesIn, hisEyes, seenHiding, tableAt } from './act2/stage.ts';
+import { act2, clothAt, COFFEE_TABLE, goesIn, hisEyes, seenHiding, SWEPT, sweptOff, tableAt } from './act2/stage.ts';
 import { shotOf, type Shot } from './moment.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
 import { createFeelings } from './players/moods.ts';
@@ -502,15 +502,32 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (on) boxes.matrix.multiply(shift.makeRotationY(Math.PI).setPosition(STACK.x, 0, STACK.z));
     boxes.updateMatrixWorld(true);
   }
-  /** M-131: the coffee table in Sebi's way, and back where it was once the picture is gone. */
-  let shoved = 0;
+  /** M-131: the coffee table in Sebi's way; there it stays, and what lay on it beside it. */
+  let shoved = 0, fallen = 0;
   const rugLight = createRugLight(scene);
   function shove(state: Snapshot, table: THREE.Object3D) {
-    const { x, z } = state.moment?.kind === 'chase' && state.phase === 'playing' ? tableAt(state.moment, raceBodies.tick(state, roundNow())) : { x: 0, z: 0 };
-    if (shoved === z) return;
-    shoved = z;
+    const { x, z } = state.moment?.kind === 'chase' && state.phase === 'playing' && state.moment.id === 'race' ? tableAt(state.moment, raceBodies.tick(state, roundNow())) : state.closed.includes(TABLE_SHOVED) ? SHOVED : { x: 0, z: 0 };
+    const off = z ? state.moment?.kind === 'chase' && state.moment.id === 'race' ? sweptOff(state.moment, raceBodies.tick(state, roundNow())) : { ...SWEPT, down: 1 } : undefined;
+    putTable(table, x, z, off);
+  }
+  function putTable(table: THREE.Object3D, x: number, z: number, off?: { far: number; aside: number; down: number }) {
+    if (shoved === z && fallen === (off?.down ?? 0)) return;
+    shoved = z; fallen = off?.down ?? 0;
     rugLight(z > .25);
     table.matrix.copy(table.userData.home as THREE.Matrix4).multiply(shift.makeTranslation(x, 0, z));
+    table.updateMatrixWorld(true);
+    // Mugs and papers: over the edge before him, onto their side, and on the floor.
+    for (const it of table.children) if (/^living__decor__/.test(it.name)) {
+      const home = (it.userData.home ??= it.matrix.clone()) as THREE.Matrix4;
+      const tall = (it.userData.tall ??= new THREE.Box3().setFromObject(it).getSize(new THREE.Vector3()).y > .07) as boolean;
+      it.matrixAutoUpdate = false;
+      it.matrix.copy(home);
+      if (off?.far) {
+        const at = new THREE.Vector3().setFromMatrixPosition(home).applyMatrix4(table.matrixWorld), rolls = tall ? Math.min(1, off.down / .3) * 1.45 : 0;
+        const world = new THREE.Matrix4().makeTranslation(at.x + off.aside, Math.max(.04, at.y - off.down), at.z - off.far).multiply(new THREE.Matrix4().makeRotationX(-rolls)).multiply(new THREE.Matrix4().makeTranslation(-at.x, -at.y, -at.z));
+        it.matrix.premultiply(table.matrixWorld).premultiply(world).premultiply(new THREE.Matrix4().copy(table.matrixWorld).invert());
+      }
+    }
     table.updateMatrixWorld(true);
   }
   /** M-115a: the chair he goes over, out of its place as long as the film camera is there, and for good once it lies (M-115c). `spot`: metres and radians from there; none: back. */
@@ -1298,7 +1315,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   }
   /** Everything but the flat and its lights is put away. */
   function clear(flat: ApartmentModel) {
-    const living = SEEN_FROM.get('living')!;
+    const living = SEEN_FROM.get('living')!, table = flat.chairs.get(COFFEE_TABLE);
+    // The films of the end are made for the table in its place; the round's next update() moves it again.
+    if (table) putTable(table, 0, 0);
     const stay = new Set<THREE.Object3D>([flat.root, lamp.light, lamp.light.target, sun, sky]);
     for (const child of scene.children) if (!stay.has(child)) child.visible = false;
     shafts.show(horror, 1, NOTHING);

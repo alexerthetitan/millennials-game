@@ -7,6 +7,7 @@ import { HEARD } from './roachman/chases.ts';
 import { CUTS, runAt, SQUAT, VERMIN } from './vermin.ts';
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
 import { FILM } from './possessed.ts';
+import { KICKED } from './act2/chases.ts';
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
 import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
@@ -287,10 +288,11 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
       // On the phone of the one he is after, their own heart too, once he stands there.
       if (me === it.who && /^(stands|brush)$/.test(it.part) && every(HZ)) add('heartbeat', .7);
     }
-    // M-131: over the coffee table.
-    if (it.id === 'race' && it.part === 'falls' && now.sebi) {
-      const had = prior?.part === 'falls' ? before.tick - prior.at : -1, has = now.tick - it.at;
-      for (const [at, what] of [[4, 'clothesDrop'], [17, 'slipThud']] as const) if (had < at && has >= at) add(what, .9, from(now.sebi));
+    // M-131: the kick on the coffee table, and him over it and down on the other side; or his hands on their shirt.
+    if (it.id === 'race' && it.part === 'grabbed' && prior?.part !== it.part) add('clothesDrop', 1);
+    if (it.id === 'race' && (it.part === 'kicked' || it.part === 'out') && now.sebi) {
+      const since = (view: typeof it | undefined, tick: number) => view?.part === 'kicked' ? tick - view.at : view?.part === 'out' ? KICKED + tick - view.at : -1, had = since(prior, before.tick), has = since(it, now.tick);
+      for (const [at, what, loud] of [[3, 'doorShove', 1], [19, 'slipThud', 1]] as const) if (had < at && has >= at) add(what, loud, from(now.sebi));
     }
     // M-164: the pane goes aside, their clothes on the sill, a hand off the rail; their heart out there. The fall is not heard to end.
     if (it.id === 'balcony') {

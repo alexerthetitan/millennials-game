@@ -1711,6 +1711,24 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Nobody's way changes: it lies where the table already stops everybody. Nobody can sit on it.
 - The TV's kitchen camera does not see it there, the table is in front. In the aisle it would be seen, but that is the only way to the radiator.
 
+## M-131 (2026-12-27): the race again, as a feint (sketch)
+- He does not hop back from the table, he dives over it (the filmed dive of the old race): on the floor he is out of it long enough for the radiator and the run.
+- The table only jolts (4.5 cm and back), nothing on it falls.
+- A missed FAKE is not the end: he comes round one step closer, and it is tried again. Three faults and he has them.
+- Slow motion is M-128's (`slow: true` on FAKE and RUN). His flight has no ring: a `watch` part may name a stretch of its ticks instead (`slow: [from, till]`), worked out by the same shared/slowmo.ts.
+
+## M-131 (2026-12-27): the race, sketch 2, in Xer's order
+- The radiator first, then once round the table, he leaps, they duck out from under him and are gone. Two presses, TURN and DODGE; no choice of a side, no feint.
+- A missed TURN only costs time; a missed DODGE is the end (the scolding), with the radiator on: that was done already.
+- A missed DODGE knocks them down in the middle of the run, beside him and not under him: bodies on each other went through each other (up to 14 cm).
+- DODGE pressed far too early is a miss, but it happens when the ring would have closed: at once, he was not in the air yet and they ran through the table.
+- The race waits while a friend stands on the way round the table.
+- The sprint of all five gets the step its loop had lost (shared/characters/seam.ts): 11 poses, 24 a second, so a round is 11/24 s.
+- He begins to come up from the floor at once but slowly: he is on his knee when they are out of the door, and never sits and watches.
+- After the checker's round 1: the coffee table stands 30 cm further from the sofa while the race lasts (`OUT_OF_SOFA`), because their legs swing back into the lane. Nobody sees it move: it is there from the scene's first picture and back after its last.
+- The slow motion at TURN shows the reach itself: the hand goes out as the ring appears and closes on the knob as the ring does (`REACH`). A pose that is already finished stands still however slowly time runs.
+- Sebi's arms in RaceLeft and RaceRight are turned out to where his own run has them, one fixed turn per joint (`elbows.ts`); the footage's swing stays.
+
 ## M-128, slow motion (2026-12-27)
 - Only the picture is slow. The ring, the press's window, the server and the scene's length stay in real time, so it is as hard as before.
 - It is worked out from the snapshot on every page alike; the server only adds how far the picture had fallen behind when a part began (`lost`).
@@ -1724,6 +1742,12 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - In act 3 the measured light of a spot is not what bodies are lit by, so there the room's switch decides (dark: all of it, lit: none).
 - A ghost's phone shows a filmed scene with the TV's light, without the glow it has for walking about in the dark.
 - Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
+
+## M-131 (2026-12-27): the race, sketch 3: the two sides of the table and KICK (Xer's order)
+- Xer did not like the run round the table. They now stop on opposite sides of it: the player behind it (the sofa at their back), Sebi before the television. He steps in and leans over it with both arms; KICK (in DODGE's place) sends the table into his legs, he goes over it, and they run round its other end and out.
+- They kick from the sofa's side, because the way out is on his side: he must come over to theirs.
+- The old end of a missed press (he lands on them, they sit on the floor) does not fit: the sofa is right behind them. Missed, he has them by the shirt across the table, with the two tugs of `taken`. Never by the hand or wrist.
+- In the sketch the table is back in its place after the scene. That it stays kicked until a new game is ready on card/m-131 (e93559bc: `TABLE_SHOVED`, `SHOVED`, `swept`) and comes with the final.
 
 ## M-149 (2026-12-27): surfaces that look real up close
 - **Everything is made in the page** (shared/level/surfaces.ts): three small tileable pictures and one map of the flat from above for the wear. No downloads, no new licences.
@@ -1923,8 +1947,15 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The heart beats while two words wait and while a ring or a hold is slow, on every page, loudest on the player's own.
 - A filmed chase has its music from its first tick; parts in hiding, and parts where nothing may say that he is there, are named in `STILL`.
 - Xer heard the film and said ok (28 Dec).
-- Quiet in hiding also in the later chases: behind the boxes and under the sill (balcony), in the dark beside the switch (race); and the fridge until he is at its door.
+- Quiet in hiding also in the later chases: behind the boxes and under the sill (balcony); and the fridge until he is at its door.
 - A chase's own heartbeat keeps still wherever shared/pulse.ts beats, in one place for all (shared/cues.ts).
+
+## M-131 (2026-12-28): the race, final
+- The catch looked like the same motion twice because he hauled twice (a pull every .62 s), not because of the cut. He hauls once now and holds; `grabbed` is 26 ticks.
+- The kicked table stays where it went (`living:table` in FALLEN), also for walking and for Sebi's ways, and what lay on it lies on the rug, also after a return to a checkpoint. The films of the end (won, lost) are made for the table in its place, so it stands there again for them.
+- A run that begins from standing gathers speed (`gathers`, stage.ts): the feet slid when they were at full speed at once. `round` is 22 ticks, `out` 39; they set off 13 ticks after the kick, so that they do not run through the picture while he goes over the table.
+- The game plays the race now (`ACT2.plays`), from 11 °C, before the red door when both could begin.
+- The players' move files may be 950 KB (tests/m067-moves.test.ts; it was 850): main's moves and the race's together are up to 923.
 
 ## M-145: the rest of the bookcase chase (2026-12-28)
 - The catch by the hand is gone: a player's hand or wrist is not held after 16 °C. He takes them onto his shoulder with M-128's shared carry, 3.6 s, on one place in the gaming room and one in the hall. The hall's place (x 6.2, z 8.6) was searched: no head, hand or foot of him or of any of the four comes within 5 cm of a wall, a door or furniture.

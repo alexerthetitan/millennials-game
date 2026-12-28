@@ -12,9 +12,9 @@ import { APART, Moments } from './moments.ts';
 import { onFilm } from '../shared/slowmo.ts';
 import { Chase } from './chase.ts';
 import { Act2 } from './act2.ts';
-import { ACT2, LIGHT_OFF, TURNED } from '../shared/act2/chases.ts';
+import { ACT2 } from '../shared/act2/chases.ts';
 import { BALCONY } from '../shared/level/apartment.ts';
-import { act2, SCENES } from '../shared/act2/stage.ts';
+import { act2, onCoffeeTable, SCENES, SWEPT } from '../shared/act2/stage.ts';
 import { act4, PLACES as FLIGHT } from '../shared/act4/stage.ts';
 import { ACT3 } from '../shared/act3/chases.ts';
 import { act5, CLUTCH, inHall, PLACES } from '../shared/act5/stage.ts';
@@ -58,7 +58,7 @@ import { digitSpot } from '../shared/level/digits.ts';
 import { canSit, crushed, maySit, PC_SEAT, PCS, SEAT, seatById, standUp, takenSeats, TOPPLES, type Seat } from '../shared/level/seats.ts';
 import { AERIAL_ID, allTargets, atAerial, canChain, containerById, containers, FRIDGE, FRIDGE_DOOR, fusePoint, placeOf, scatter, type ItemKind } from '../shared/level/items.ts';
 import { FIRST_KNOCK, PARTING, CHARACTERS, CHATTER, CHECK, paceFor, BARE, type Level, type Levels, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, KEY, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, RUN, SANTAS, SEARCH, SLAP, SNATCH, SWEEP, LAMP, LAST, STAIRS, STARS, WALK_SPEED, type Character, WALK } from '../shared/constants.ts';
-import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, FALLEN, frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRIDGE_DOWN, FRIDGE_LIES, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, FALLEN, SHOVED, TABLE_SHOVED, frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRIDGE_DOWN, FRIDGE_LIES, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, covers, freeAlong, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, pastBalcony, RADIUS, stepAside, targetsInView, throughWall,
   windowInReach, besideCase, onCase, type Scene, type Target } from '../shared/level/motion.ts';
@@ -711,6 +711,7 @@ export class Room {
     kept.closed = [...kept.closed.filter((id) => !FALLEN.includes(id)), ...this.fallen];
     Object.assign(this, { closed: kept.closed, windows: kept.windows, open: kept.open, items: kept.items, clothes: kept.clothes, stat: { ...stat }, burned: [...burned] });
     this.closed = [...this.closed.filter((id) => id !== CHAIR_DOWN), ...this.chairDown ? [CHAIR_DOWN] : []];
+    this.swept();
     this.openedAt = new Map(kept.openedAt.map(([room]) => [room, now]));
     this.openedBy = new Map(kept.openedBy);
     this.items.tune = undefined;
@@ -755,7 +756,7 @@ export class Room {
       s.items = [...mark.bags.get(s.character) ?? []];
       if (dead.includes(s.character)) s.ghost = true;
       s.pose = place === 'dark' ? { ...spawns[CHARACTERS.indexOf(s.character)] } : { ...stairPoints.arrive[0], yaw: 0 };
-      if (place === 'dark') Object.assign(s.pose, freeNear(s.pose, []));
+      if (place === 'dark') Object.assign(s.pose, freeNear(s.pose, this.fallen));
     }
     if (this.participants.size > 1) this.solo = false;
     this.setPhase('playing');
@@ -1448,6 +1449,7 @@ export class Room {
   relayout() {
     // What lies in the furniture moves with it (M-027).
     this.items.arrange();
+    this.swept();
     for (const session of this.sessions.values()) {
       if (!session.character || session.hidden) continue;
       this.rise(session);
@@ -1942,7 +1944,7 @@ export class Room {
     player.pose = you;
     sebi.stand(him, you);
     // They go through the doors as they come to them.
-    if (view.id === 'race' && view.part === 'door' || view.part === 'run' && now - view.at >= 28 || (view.id === 'redDoor' || view.id === 'balcony') && !view.end) this.closed = this.closed.filter((id) => id !== (view.id === 'race' ? 'living' : 'sebi'));
+    if (view.id === 'race' && (view.part === 'into' || view.part === 'run' && now - view.at >= 8) || (view.id === 'redDoor' || view.id === 'balcony') && !view.end) this.closed = this.closed.filter((id) => id !== (view.id === 'race' ? 'living' : 'sebi'));
     if (view.id === 'balcony') this.closed = this.closed.filter((id) => id !== BALCONY);
     if (hides && !player.hidden && !view.end) { player.hidden = hides; this.resting(); }
     // M-145: he has them out from under the bed; the door they pulled shut stays shut.
@@ -1951,11 +1953,12 @@ export class Room {
       if (view.part === 'closed' && !this.closed.includes('gaming')) this.closed = [...this.closed, 'gaming'];
       if (view.part === 'out' && !this.fallen.includes(CASE_DOWN)) this.caseFalls(player);
     }
-    if (view.part === 'dark' && now - view.at === LIGHT_OFF && !this.dark.includes('living')) { this.dark = [...this.dark, 'living']; this.bait.delete('living'); this.did(player, 'use'); }
+    if (view.id !== 'race') return;
     // As their hands turn it (shared/act2/racing.ts).
-    if (view.part === 'valve' && now - view.at === TURNED.on || view.part === 'past' && now - view.at === TURNED.off) this.act2Turns(view.part, view.who);
-    if (view.id === 'race' && view.part === 'falls' && now === view.at) sebi.tumble(now, him.yaw);
-    else if (view.id === 'race' && (view.part === 'falls' || view.part === 'valve') && view.waits) sebi.lies();
+    if (view.part === 'round' && now === view.at || view.part === 'turned' && now - view.at === 6) this.act2Turns(view.part, view.who);
+    if (view.part === 'kicked' && now === view.at) sebi.tumble(now, him.yaw);
+    if (view.part === 'out' && now === view.at) this.shoves(player);
+    else if ((view.part === 'kicked' || view.part === 'out') && view.waits) sebi.lies();
   }
   /** The bookcase is down, for good: whoever stood there and what lay there is beside it now. */
   private caseFalls(by: Session) {
@@ -2090,13 +2093,14 @@ export class Room {
   }
   /** The radiator is whose way it was. */
   private act2Turns(part: string, who: Character) {
-    if (part === 'valve') { if (!this.open.includes('living')) { this.open.push('living'); this.openedAt.set('living', this.round.elapsed); } this.openedBy.set('living', who); }
-    if (part === 'past') this.open = this.open.filter((room) => room !== 'living');
+    if (part === 'round' || part === 'turned') { if (!this.open.includes('living')) { this.open.push('living'); this.openedAt.set('living', this.round.elapsed); } this.openedBy.set('living', who); }
   }
   private act2Ends(it: Chase, player: Session | undefined) {
     const sebi = this.sebi, who = it.who, won = !player || !!it.end?.won, last = it.view().part, hiding = !!player?.hidden;
     if (!sebi) return;
     if (last === 'foundBehind') this.falls(CURTAIN_TORN);
+    // (The scene may have ended before its last picture: a phone that has gone.)
+    if (last === 'kicked' || last === 'out') { this.shoves(player); this.swept(); }
     // (Out of the picture the boxes stand where they always do.)
     if (it.id === 'balcony' && player) player.pose = { x: .5, z: 2.9, yaw: 0 };
     if (won) {
@@ -2106,6 +2110,23 @@ export class Room {
     }
     if (player!.hidden) this.comeOut(player!);
     if (it.dead) { this.lose(player!); if (it.id === 'bookcase') this.caseDeath = this.deaths.count - 1; if (it.id === 'balcony') this.balconyDeath = this.deaths.count - 1; sebi.leaveBe(who, this.round.elapsed); } else sebi.nab(who, hiding);
+  }
+  /** The coffee table is where the kick has sent it, for good: who stood there stands beside it now. */
+  private shoves(by: Session | undefined) {
+    if (this.fallen.includes(TABLE_SHOVED)) return;
+    this.falls(TABLE_SHOVED);
+    seatVisitors(this.closed);
+    for (const s of this.sessions.values()) if (s !== by && s.character && !s.hidden && !s.seat && roomAt(s.pose) === 'living') Object.assign(s.pose, freeNear(s.pose, this.closed));
+  }
+  /** What lay on it is on the rug, where the picture has let it fall (props.ts); what lay where it stands now is beside it. */
+  private swept() {
+    if (!this.closed.includes(TABLE_SHOVED)) return;
+    for (const thing of this.items.things) {
+      if (thing.in) continue;
+      if (onCoffeeTable(thing)) Object.assign(thing, { x: thing.x + SHOVED.x + SWEPT.aside, z: thing.z + SHOVED.z - SWEPT.far, y: .02, place: undefined });
+      if (roomAt(thing) === 'living' && thing.y < .3) Object.assign(thing, freeNear(thing, this.closed));
+    }
+    for (const pile of this.clothes) if (roomAt(pile) === 'living') Object.assign(pile, freeNear(pile, this.closed));
   }
   /** For the rest of the game. */
   private falls(id: string) {

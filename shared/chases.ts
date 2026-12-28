@@ -63,7 +63,7 @@ export type Part =
   /** Presses at `marks` ticks into the part; several lists: the next time round another one, never by chance. */
   | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** Another way on when one was missed. */ missed?: string;
     /** M-164: a miss is the end at once, whatever else is forgiven. */ kills?: true;
-    /** Slow motion while a ring closes (shared/slowmo.ts). */ slow?: true }
+    /** Slow motion while a ring closes (shared/slowmo.ts). */ slow?: true; /** A miss here brings him so many steps nearer, not DANGER's. */ costs?: number }
   /** Hold from `from` to the end and do not let go. `slow`: slow motion as long as they are asked to and do not. */
   | { do: 'hold'; ticks: number; word: ChaseWord; from: number; next: string; /** Not held in time: this part instead of going on with it. */ missed?: string; slow?: true;
     /** It lasts longer by as much as its picture fell behind while they did not hold: its film is always seen to the end. */ whole?: true };
