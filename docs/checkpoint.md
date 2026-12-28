@@ -59,7 +59,7 @@ Branch card/m-174 from a0c81311. Checker: PASS in round 3; Xer's yes on 28 Dec. 
 - DONE: in the game, 9.00 to 10.03 s of the film, TV only, Alex only. Filmed on TV high, TV low (WebGL), Alex's phone and with Rada (MAIN/logs/m174/game-*). Not checked: a real TV or phone, by ear.
 
 
-# Run (2026-12-27): M-167 chase 9, the tall man made of cockroaches · DONE, joined for local main (28 Dec); Xer's yes to film 31
+# Run (2026-12-27): M-167 chase 9, the tall man made of cockroaches · DONE, in local main (28 Dec); Xer's yes to film 31
 Branch card/m-167 (logs/.wt/m-167) from 2e4a3045 with M-128's three commits. How it is built: docs/cards/M-167-roachman.md. Choices: docs/DECISIONS.md, M-167. Xer said ok to the sketch (27 Dec); that is not a yes to merge.
 - DONE: all four players (clips, ways, falls), the start in a game on floor 3 (server/room.ts, `roachBegins`), phone and sound. 92 bot games past the padlock: he came in 85; after the last guard 57 of 62.
 - DONE: Opus review and its repairs; a trial film of all four on floor 3 (two faults found there and repaired: Sebi spoke right after it, Rada's and Marica's heads were cut off); speed, with him and without: TV page 14.2 and 11.7 ms a picture, phone page 10.5 and 9.3, on this Mac under load; no real phone.
