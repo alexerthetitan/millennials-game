@@ -9,10 +9,12 @@ from scipy.signal import savgol_filter
 response = json.loads(Path('response.json').read_text())
 source = json.loads(Path('lift.json').read_text())
 rows = source['rows']
-start = 10  # Shift playback only. Fit against the original calm reference.
 assert source['start'] == 106501 and len(rows) == 77 and all(rows)
 fps = 30
-times = start + np.arange(72) * source['fps'] / fps
+# Shift playback only, 17 output frames into the take: the first picture is frightened already.
+# It ends before the wide eyes settle. The fit keeps the original calm reference.
+start = 10 + 7 * source['fps'] / fps
+times = start + np.arange(31) * source['fps'] / fps
 assert 0 <= times[0] < times[-1] <= len(rows) - 1
 
 
@@ -59,13 +61,19 @@ open_level = np.median(opening[:18])
 dip = np.maximum(0, open_level - .022 - opening)
 blink = sample(dip)
 blink /= blink.max()
+# The actor's lids stay heavy for 0.3 s after the blink, which reads as sleepy on Alex. Open them in four frames.
+shut = int(np.argmax(blink))
+blink[shut+1:shut+4] *= [1, .6, .2]
+blink[shut+4:] = 0
 # Alex's raised brows pull the lids apart. At these brow caps a unit blink
 # leaves sclera visible. 1.70 covers both eyes from the trial camera.
 weights['blink_L'] = weights['blink_R'] = 1.70 * blink
 aperture = np.maximum(0, opening - opening[0])
 wide = sample(savgol_filter(aperture, 5, 2))
 unit = np.mean([effect('eyes_wide', k) for k in ('left', 'right')])
-weights['eyes_wide'] = np.clip(wide * 3.8 / max(.08, unit), 0, .92) * (1-blink)
+wide = np.clip(wide * 3.8 / max(.08, unit), 0, .92)
+wide[shut:] = np.maximum(wide[shut:], .55)  # Set by hand: at least about half wide once the blink is over.
+weights['eyes_wide'] = wide * (1-blink)
 
 # Mask occluded iris samples. Split the recorded gaze at changes in the local
 # median, hold each fixation and spend two output intervals changing direction.

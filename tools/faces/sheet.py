@@ -12,7 +12,7 @@ while True:
         break
     frames.append(frame)
 cap.release()
-assert fps == 30 and len(frames) == 72
+assert fps == 30 and len(frames) == 31
 # Same crop throughout for checking the pupil position and lip edges.
 tiles = []
 for item in sys.argv[1:]:

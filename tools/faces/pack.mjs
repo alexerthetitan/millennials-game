@@ -8,8 +8,8 @@ import { player } from './player.js';
 const { fps, frames } = JSON.parse(readFileSync(process.argv[2], 'utf8'));
 const shapes = Object.keys(frames[0].s);
 assert.equal(fps, 30);
-assert.equal(frames.length, 72);
-assert(frames[0].s.brows_up > .7 && frames[0].s.eyes_wide > .7);
+assert.equal(frames.length, 31);
+assert(frames[0].s.brows_up > .7 && frames[0].s.brows_scared > .8 && frames[0].s.eyes_wide > .7);
 assert(shapes.every(name => OWN.includes(name)));
 const rows = frames.map(({ head, eye, s }) => {
   assert.deepEqual(Object.keys(s), shapes);
@@ -43,7 +43,8 @@ for (const [i, row] of rows.entries()) {
 }
 // Check the decoded track, including the three frames either side of closure.
 const shut = frames.findIndex(f => f.s.blink_L === 1.7);
-assert.equal(shut, 14);
+assert.equal(shut, 7);
+assert(frames.slice(shut + 4).every(f => f.s.blink_L === 0 && f.s.eyes_wide >= .5));
 const closed = sample(shut / fps).shapes;
 assert.equal(closed.blink_L, 1.7);
 assert.equal(closed.blink_R, 1.7);
