@@ -1,3 +1,20 @@
+# M-174 · Alex's acted face in the washing machine's film · DONE, in local main (28 Dec)
+Branch card/m-174 from a0c81311. Checker: PASS in round 3; Xer's yes on 28 Dec. The trial page stays in tools/faces.
+- DONE: measured all 24 Alex shapes, fitted one take and compared with the game's rat panic. MP4, enlarged sheet and FOR-CHECKER.md in MAIN/logs/m174.
+- DONE: second pass closes both eyes at frame 26. The brows dip with the blink. Studio only, no phone or in-game cut. See docs/DECISIONS.md and tools/faces/README.md.
+- DONE: third pass after the motion checker: 31 frames instead of 72, frightened in the first picture, lids open faster after the blink and stay wide. Filmed once in the real hall with his body (MAIN/logs/m174/alex-rat-hall.mp4), through a patch outside git.
+- DONE: in the game, 9.00 to 10.03 s of the film, TV only, Alex only. Filmed on TV high, TV low (WebGL), Alex's phone and with Rada (MAIN/logs/m174/game-*). Not checked: a real TV or phone, by ear.
+
+# M-065 water, ice and candle · DONE, in local main (28 Dec)
+Branch card/m-065 from b3bc3f67, built by GPT Astra. Choices: docs/DECISIONS.md, M-065.
+- 1. Baked candle and soft halo in Bunica’s existing load and warm-up. Original visuals with `?fx=none`.
+- 2. WebGL streams at the four spouts, room probes and texture preload. WebGPU uses the original streams until step 5.
+- 3. Fill and drain by round tick, black surface while the floor 23 tub is outstanding. See DECISIONS and tests/m065-water.test.ts.
+- 4. Rounded WebGL ice, dial sight-line mask, frost on the dresser and low mist. All disappear together on the last blow.
+- 5. WebGPU kit injects five TSL materials. The apartment loader owns the maps and supplies its existing lit probes. Compared in step 6.
+- 6. WebGL phone and TV median 16.7 ms before and after in all five views. WebGPU after 16.7 ms on both. WebGPU before timed out at Ready, no retry per Xer. No physical iPhone. Evidence in MAIN/logs/m065/comparison/.
+- Known, for the later sweep: on WebGPU the TV's tub can have less water than the phone's when a page stalls just as the tap opens (shared/fx/level.ts); the black water on floor 23 is hard to see on the TV. Open: a real phone.
+
 # Run (2026-12-27): M-175 the server's ticks keep real time · DONE, in local main (27 Dec)
 Branch card/m-139-turn31 on top of card/m-172. Choices: docs/DECISIONS.md, M-175.
 - DONE: server/ticker.ts, tests/m175-ticks.test.ts; the check gives the tests 240 s (scripts/check.ts). A real round, TV and two phone pages: 243.6 s of game in 243.6 s, M-171's song at 0.999 to 1.000 of its speed (before: 2.5 % slow, at its 3 % limit half of the time).
