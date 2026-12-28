@@ -37,7 +37,7 @@ import { createTvs } from './tvs.ts';
 import { createPc } from './pc.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, LIFT, type PlayerActor } from './players/actor.ts';
-import { createAnkleClips, createBookClips, createCatchClips, createSlapClips } from './players/slaps.ts';
+import { createAnkleClips, createBookClips, createCatchClips, createRoachClips, createSlapClips } from './players/slaps.ts';
 import { createAside, freeOf, createCatching, over } from './players/catching.ts';
 import { createEarHold } from './players/earhold.ts';
 import { after, createEarWalk } from './players/earwalk.ts';
@@ -52,6 +52,8 @@ import { createDoorBodies } from './act2/bodies.ts';
 import { ankleGrip, createAnkleBodies, inHand } from './act5/ankle.ts';
 import { act5 } from './act5/stage.ts';
 import { createGather } from './characters/gather.ts';
+import { createRoachBodies, createRoachMan } from './roachman/bodies.ts';
+import { roachChase } from './roachman/stage.ts';
 import { createRaceBodies } from './act2/racing.ts';
 import { createBalconyBodies } from './balcony/bodies.ts';
 import { createOutside } from './balcony/outside.ts';
@@ -212,6 +214,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const ankleClips = createAnkleClips(), ankleBodies = createAnkleBodies(ankleClips.clip);
   /** M-165: whose trouser leg is taken together in his fist, and what does it. */
   let grasped = false, gathered: { who: Character; rig: object; set: (much: number) => void } | undefined;
+  // M-167: the tall man of cockroaches.
+  const roachClips = createRoachClips(), roachBodies = createRoachBodies((who, name) => roachClips.clip(who, name) ?? catchClips.clip(who, name)), roachMan = createRoachMan(!security);
+  scene.add(roachMan.group);
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
   const hammering = createHammering(), saxing = createSaxing(), handlamps = createHandlamps(CHARACTERS);
   let enlist: ((who: Character) => void) | undefined;
@@ -352,13 +357,18 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   }
   /** M-110: the torch in each hand that is drawn, once the bodies stand, and on a player's page what the others' light up, as far
    *  as the wall in front of each; one's own is the beam above. The cameras have the light of whoever is in the room (showRoom). */
-  function shine(state: Snapshot, bodies: ReadonlyMap<Character, { x: number; z: number; yaw: number }>, me?: Character) {
+  function shine(state: Snapshot, bodies: ReadonlyMap<Character, { x: number; z: number; yaw: number }>, me?: Character, scene?: { victim: Character; torch?: { level: number; x: number; z: number; to: THREE.Vector3 } }) {
     BEAM.count.value = 0;
     const puzzle = state.stairs?.puzzle;
     for (const it of state.players) {
       const body = bodies.get(it.character), rig = models.get(it.character)?.rig, n = BEAM.count.value;
       // (In a chase no cone at all, it would lie over the two; the light stays. M-115a: both hands on the thermostat, M-115b: or behind them, on the door; its cone would lie over Sebi in the picture.)
       const on = horror && body && shines(it) && state.moment?.who !== it.character && state.moment?.kind !== 'door';
+      if (rig && body && scene?.torch && scene.victim === it.character) {
+        // M-167: in their fist, on the man of cockroaches.
+        const { level, to, ...here } = scene.torch; rig.root.updateWorldMatrix(true, true);
+        handlamps.follow(it.character, rig, { turn: 0, to, level, busy: false, air: ({ x, z }, far, wide) => airOf(here, { x, z, yaw: Math.atan2(x - to.x, z - to.z) }, state.closed, far, wide) }); continue;
+      }
       if (!on) { if (rig) handlamps.follow(it.character, rig); continue; }
       const at = { x: body.x, z: body.z, yaw: it.character === me ? body.yaw : it.yaw }, { reach, area, leaves } = beamOf(at, state.closed);
       // (Hers go out for whoever is in her room, on the cameras too.)
@@ -719,7 +729,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const sebi = state.sebi;
     // M-026: in the horror act the cameras lose him during a hunt (the TV only; the phones still see him).
     const lostOnCameras = security && horror && offCameras(sebi);
-    npcRoom = sebi && !sebi.away && !lostOnCameras && !washing ? roomAt(sebi) : undefined;
+    // (M-167: nor in the chase he has no part in: a camera's own list would have him back.)
+    npcRoom = sebi && !sebi.away && !lostOnCameras && !washing && !(state.moment?.kind === 'chase' && roachChase(state.moment)) ? roomAt(sebi) : undefined;
     // M-081: right behind the locked door of Baia 2 his head came through the leaf: whoever wakes up in there faces it.
     const boxed = !!alive && !!state.lockup?.shut && state.closed.includes(LOCKUP.room) && roomAt(alive) === LOCKUP.room && npcRoom !== LOCKUP.room;
     // M-131: and not while the picture is what he himself sees.
@@ -749,6 +760,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-072: by the ear, and whatever led to it over that until it has faded.
     filmed = security && !!shotOf(state, state.tick, true);
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
+    if (state.phase === 'playing' && state.act === 3) { roachMan.want(); for (const { character } of state.players) roachClips.want(character); }
+    const roaches = roachBodies(state, roundNow(), drawnAt);
+    roachMan.update(roaches);
+    if (roaches) npc.group.visible = false;
     if (state.phase === 'playing' && state.act === 3) for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) ankleClips.want(who);
     const ankle = ankleBodies(state, roundNow(), drawnAt);
     const wrestle = wrestling(state, roundNow(), drawnAt), struggle = ankle ?? struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt) ?? bookcase(state, roundNow(), drawnAt) ?? balconyBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
@@ -808,7 +823,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const drawn = !!sebi && npc.group.visible && sebiModel?.ready;
     reactions.update(state, roundNow(), drawn ? { head: sebiModel!.headPoint(brow), hands: sebiModel!.holdPoint(handsAt), has: sebiModel!.has, yaw: sebi.yaw } : undefined);
     locations.clear();
-    const duo = state.moment?.kind === 'chase' && (act2(state.moment) || act5(state.moment)) ? state.moment : undefined;
+    const duo = state.moment?.kind === 'chase' && (act2(state.moment) || act5(state.moment) || roachChase(state.moment)) ? state.moment : undefined;
     const bodies = new Map<Character, { x: number; z: number; yaw: number }>();
     const own = me && state.players.find((p) => p.character === me);
     self = me && own && eyeRoom && mirrors.some((mirror) => mirror.room === eyeRoom) && !own.hidden && !own.ghost
@@ -897,11 +912,12 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     hammering.carry(smith, smith && smith !== me ? models.get(smith)?.rig : undefined);
     // M-106: her hand on somebody's throat, once both bodies stand.
     stairs?.parlour.seize(state.players, (who) => { const { group } = characters.get(who)!; return group.visible ? models.get(who)?.rig : undefined; }, eye, me);
-    shine(state, bodies, me);
+    shine(state, bodies, me, roaches);
     if (film) npc.group.visible = false;
     const itchy = state.vermin?.brush?.who, crawled = itchy && characters.get(itchy)!.group;
     if (crawled) crawled.updateMatrixWorld(true);
     critters?.crawlOver(state, crawled && crawled.visible && itchy !== me ? models.get(itchy)?.rig?.bones : undefined);
+    if (roaches) { const { group } = characters.get(roaches.victim)!; if (group.visible) { group.updateMatrixWorld(true); roachMan.crawl(roaches, models.get(roaches.victim)?.rig?.bones); } }
     /** M-038: the model does what the snapshot says. */
     function embody(player: Snapshot['players'][number], at: { x: number; z: number; yaw: number; still?: boolean }) {
       const actor = models.get(player.character);
@@ -913,7 +929,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       actor.update(ankle?.victim === player.character ? { ...player, carrying: undefined } : player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? door ? LIFT.film : shot ? LIFT.scene : LIFT.ghost : 0,
         ...(shot ? { fill: LIFT.fill, lens: shot } : {}), grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
-        slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : itch?.who === player.character ? itch.pose : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
+        slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : roaches?.caught && roaches.victim === player.character ? roaches.caught : itch?.who === player.character ? itch.pose : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
       saxing.follow(player.character, actor.rig, !!player.items?.includes('saxofon'), now);
       // M-115a: from the table it goes where the hand goes that has closed on it, and only then between both.
@@ -1466,6 +1482,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     red?.dispose();
     stairs?.dispose();
     critters?.dispose();
+    roachMan.dispose();
     washer?.dispose();
     curtains?.dispose();
     airing?.dispose();

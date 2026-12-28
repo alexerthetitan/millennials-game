@@ -41,7 +41,7 @@ export function createHandlamps(who: readonly Character[]) {
     away() { for (const { lamp } of lamps.values()) lamp.removeFromParent(); },
     /** Once the body stands. `turn`: from where the body faces to where they look, which is where it points; `air`: how far and
      *  how wide the beam may be from the lamp at a place in the world (torchlight.ts airOf); `level`: 0 to 1; `busy`: the hands hold something else, so it hangs on the chest. */
-    follow(id: Character, rig: PlayerRig, on?: { turn: number; air(at: THREE.Vector3, far: number, wide: number): { reach: number; left: number; right: number }; level: number; busy: boolean }): void {
+    follow(id: Character, rig: PlayerRig, on?: { turn: number; air(at: THREE.Vector3, far: number, wide: number): { reach: number; left: number; right: number }; level: number; busy: boolean; /** Held in a closed fist and pointed there (M-167), however the arm is. */ to?: THREE.Vector3 }): void {
       const { lamp, ray, beam, lens, body } = lamps.get(id)!, hand = on ? rig.root.getObjectByName('RightHand') : undefined;
       if (!hand || !on) { lamp.removeFromParent(); return; }
       if (lamp.parent !== rig.root) rig.root.add(lamp);
@@ -52,8 +52,13 @@ export function createHandlamps(who: readonly Character[]) {
         lamp.position.y -= .06;
         lamp.position.z -= .03;
       }
-      const { turn } = on;
-      lamp.rotation.y = turn;
+      lamp.rotation.y = on.turn; lamp.rotation.x = -DOWN;
+      if (on.to) {
+        lamp.position.set(0, 0, 0);
+        for (const bone of ['RightIndexProximal', 'RightIndexDistal', 'RightThumbDistal']) lamp.position.addScaledVector(rig.root.getObjectByName(bone)?.getWorldPosition(at) ?? at, 1 / 3);
+        rig.root.worldToLocal(lamp.position); rig.root.worldToLocal(at.copy(on.to)).sub(lamp.position);
+        lamp.rotation.y = Math.atan2(-at.x, -at.z); lamp.rotation.x = Math.atan2(at.y, Math.hypot(at.x, at.z));
+      }
       body.visible = !on.busy;
       lens.visible = on.level > .05;
       // Never into the next room: as long and, to each side, as wide as the walls let it.

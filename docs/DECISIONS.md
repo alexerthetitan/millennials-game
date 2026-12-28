@@ -1828,6 +1828,23 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The camera is 12 cm higher than in the trial, so that the wall lamp stays clear of his hair to the end and his eyes stay free of the brows.
 - `shared/characters/acted.ts` plays a packed face track, in the format of M-159's Sebi. When both are in main, M-159's host/win/acted.ts can use it and lose its own decoder. `face.wear()` writes the whole face for one frame; the mood is back in the next.
 
+## M-167: chase 9, the tall man made of cockroaches (sketch, 27 Dec)
+- He stands in the hall before the front door: the way out is behind him. Both ways, LIGHT and RUN, get past him; neither is worse.
+- TAP three times at the door takes them off; a miss lets him come a step nearer, the second miss is death (Xer's rule: the first one does not kill here). Saying nothing at the choice counts as one.
+- Caught: they pour over the player, who goes down. No blood, no wound.
+- He is as tall as the ceiling allows (about 2.2 m), thin, his arms as filmed. He makes no sound of his own yet.
+- The TV draws him with the phones' cockroach: at that number nobody sees the difference, and the TV's has three times the triangles.
+- Final version (27 Dec). He comes on floor 3 for the first one who heads out after the padlock, once per visit of the floor. A minute of quiet is kept before him, but whoever is already at the door meets him after 20 s of quiet: otherwise most would be out before he comes.
+- Caught is death as in the other chases, and the dead begin floor 3 again; the scene has no checkpoint of its own.
+- The front door is shut in the scene even though it stands open on the floors: he stands before it, and the three TAPs need a door that gives.
+- After him no cockroaches on the face and no rat on that floor: he is the floor's roach scare.
+- Sound: one low brush as he comes apart, and the chased one's heart on their own phone while they choose and at the door. Still no voice of his own.
+- He does not come while Sebi is on the floor or his warning runs, and Sebi's next warning comes 15 s after the scene at the earliest: no line right after a scare.
+- On phones he is darker and has 950 cockroaches instead of 750: he looked thin and orange beside the TV's.
+- Checker's rounds (28 Dec): Marica has his own brushing (`RoachBrush`): the filmed stroke of the left hand along the right forearm, done nearer to the body (tools/moves/roachman/closer.ts), because his open jacket tore where the others reach far across; his model stays as it is. His door camera is wider, so that the hand on the arm is in the picture. The low camera stands in front of the player's feet, no longer under them. Before Rada the door camera sinks while he brushes, so his face shows under the hat; the man behind him is hidden for a while there.
+- The run at him and out of the door speeds up over about half a second, at most 4.4 m/s; before it was over 6 m/s within three pictures. Both ways past him are a little longer for it, the TAPs are unchanged.
+- Caught: the player stays on their feet for .65 s while the cockroaches come down over head and shoulders; only then their knees give. So no picture shows them bent over with him upright behind.
+
 ## M-171: the song of Proprietara's flat (2026-12-27)
 - Xer's song plays in all of her flat from the moment somebody enters it, on the TV and on the pages of the players who are inside; not on the stairs. On the TV it takes the place of act 3's music (`bunica.scored`).
 - Every page is at the same place in the song: it counts from `stairs.hello`, the tick of the first step inside, and keeps up with it by playing up to 3 % slower or faster, changed so slowly that nobody hears it (shared/granny/pace.ts). It never jumps while it is heard: the round's clock runs up to 2 % slower than a sound card under load, and the first version, which started again when it was .12 s off, did so every few seconds. After a chase it starts anew, unheard, at the right place.
@@ -1888,3 +1905,4 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The catch, in the room and in the hall, is cut in 15 ticks late, when they already fold over his shoulder: the first moments from behind him could be read as something else.
 - A HOLD lost for good shows the door torn wide open for 12 ticks before the hall: the film of pulling it shut, run backwards, so the handle takes them along.
 - The film for the checker leaves BED out; that branch waits for M-128's struggle on the shoulder, and the card merges only with it.
+

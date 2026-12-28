@@ -17,6 +17,8 @@ import { BALCONY } from '../shared/level/apartment.ts';
 import { act2, SCENES } from '../shared/act2/stage.ts';
 import { ACT3 } from '../shared/act3/chases.ts';
 import { act5, CLUTCH, inHall, PLACES } from '../shared/act5/stage.ts';
+import { DOOR as ROACH_DOOR } from '../shared/roachman/chases.ts';
+import { FELL as ROACH_FELL, leaves, PLACE as ROACH_PLACE, roachChase, STARTS as ROACH_STARTS } from '../shared/roachman/stage.ts';
 import { Door } from './door.ts';
 import { within } from '../shared/level/clearance.ts';
 import { struggleAt, struggling } from '../shared/level/struggle.ts';
@@ -53,7 +55,7 @@ import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
 import { canSit, maySit, PC_SEAT, PCS, SEAT, seatById, standUp, takenSeats, TOPPLES, type Seat } from '../shared/level/seats.ts';
 import { AERIAL_ID, allTargets, atAerial, canChain, containerById, containers, FRIDGE, FRIDGE_DOOR, fusePoint, placeOf, scatter, type ItemKind } from '../shared/level/items.ts';
-import { FIRST_KNOCK, PARTING, CHARACTERS, CHATTER, CHECK, paceFor, BARE, type Level, type Levels, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, KEY, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, RUN, SANTAS, SEARCH, SLAP, SNATCH, LAMP, LAST, STAIRS, STARS, WALK_SPEED, type Character, WALK } from '../shared/constants.ts';
+import { FIRST_KNOCK, PARTING, CHARACTERS, CHATTER, CHECK, paceFor, BARE, type Level, type Levels, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, KEY, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, RUN, SANTAS, SEARCH, SLAP, SNATCH, SWEEP, LAMP, LAST, STAIRS, STARS, WALK_SPEED, type Character, WALK } from '../shared/constants.ts';
 import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, FALLEN, frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, NO_DOORS, onStairs, RED, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { approach, blocked, canHide, covers, freeAlong, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, pastBalcony, RADIUS, stepAside, targetsInView, throughWall,
@@ -88,6 +90,8 @@ interface Climb { floor: number; since: number; entered: boolean;
   puzzle?: Puzzle; mistake?: MistakeView; hurried: number;
   /** M-056, floor 1: the plush animals. */
   plush?: Plushes;
+  /** M-167, floor 3: the tall man of cockroaches was there. */
+  tall?: true;
   home?: Home }
 
 /** Our own flat, while they are on another floor or in a checkpoint (M-123). */
@@ -1825,7 +1829,7 @@ export class Room {
     const now = this.round.elapsed, player = [...this.sessions.values()].find((s) => s.character === it.who);
     // A page that was loaded anew is there once it sends again, and has had a second to draw the flat.
     if (player && !(player.socket && player.input)) this.drawing = HZ; else if (this.drawing) this.drawing--;
-    if (player && !it.tick(now, !this.drawing)) { this.act2Plays(it, player); return; }
+    if (player && !it.tick(now, !this.drawing)) { this.act2Plays(it, player); this.roachPlays(it); return; }
     this.moment = undefined;
     this.drawing = 0;
     this.moments.note(now, 'chase');
@@ -1834,6 +1838,7 @@ export class Room {
     if (it.id === 'struggle') this.sebi?.struggled(!player || !it.dead);
     else if (act2(it)) this.act2Ends(it, player);
     else if (act5(it)) this.ankleEnds(it, player);
+    else if (roachChase(it)) this.roachEnds(it, player);
     else if (player && it.dead) this.lose(player);
     // (A struggle has no entry of its own: whoever is in the red room keeps theirs.)
     if (it.id !== 'struggle') this.deaths.over();
@@ -1932,6 +1937,46 @@ export class Room {
     this.sebi?.leaveBe(it.who, now + ACT2.spareTicks);
     // The heel has thrown him off: the ending's few seconds without him.
     if (f && !it.dead) this.sebi?.robbed(now);
+  }
+  // ── M-167: chase 9, the tall man made of cockroaches (shared/roachman): floor 3, after the padlock, on the way out ──────────
+  /** Every tick of floor 3 until it was: the first one who heads for the front door meets him. */
+  private roachBegins(living: Session[]) {
+    const c = this.climb!, now = this.round.elapsed, sebi = this.sebi;
+    if (c.tall || c.done === undefined || !(c.puzzle instanceof Lock) || !this.scares.on || now < c.done + ROACH_STARTS.least || sebi?.frozen() || sebi?.about || sebi?.snapshot().target) return;
+    const settled = now >= c.done + ROACH_STARTS.after && this.moments.free(now), last = this.moments.free(now, ROACH_STARTS.apart);
+    const first = living.filter((s) => s.socket && s.input && !s.hidden && !s.seat && !s.valve && !s.exiting && roomAt(s.pose) === 'hall' && leaves(s.pose) && (settled || last && s.pose.z > ROACH_STARTS.door))
+      .sort((a, b) => b.pose.z - a.pose.z).find((s) => (s.moved ?? 0) > 0);
+    if (first && this.roachman(first)) c.tall = true;
+  }
+  /** They run for the front door, and he piles up before it. False: something else has the screens. */
+  roachman(player: Session) {
+    if (!this.chase('roachman', player)) return false;
+    player.pose = { ...player.pose, ...ROACH_PLACE };
+    player.act = undefined;
+    // Shut, whatever it was: on the floors it stands open.
+    this.frontWas = this.closed.includes(FRONT_OPEN);
+    this.front(false);
+    return true;
+  }
+  private frontWas = false;
+  private front(open: boolean) { if (this.closed.includes(FRONT_OPEN) !== open) this.closed = open ? [...this.closed, FRONT_OPEN] : this.closed.filter((id) => id !== FRONT_OPEN); }
+  /** The front door gives as the last ring closes, and falls shut behind them. */
+  private roachPlays(it: Chase) {
+    const view = it.view(), t = this.round.elapsed - view.at;
+    if (!roachChase(view)) return;
+    this.front(view.part === 'brush' && t >= ROACH_DOOR.gives || view.part === 'out' && t < ROACH_DOOR.shuts);
+  }
+  private roachEnds(it: Chase, player: Session | undefined) {
+    this.front(this.frontWas);
+    if (player && it.dead) { Object.assign(player.pose, freeNear(ROACH_FELL, this.closed)); this.lose(player); }
+    // Out on the landing, where nobody stands yet.
+    else if (player && this.climb) {
+      const others = this.living().filter((s) => s !== player), at = stairPoints.arrive.find((p) => others.every((s) => Math.hypot(s.pose.x - p.x, s.pose.z - p.z) >= 2 * RADIUS)) ?? stairPoints.arrive[0];
+      player.pose = { ...player.pose, ...at, yaw: Math.PI };
+    }
+    // He is on the stairs (`roachBegins`) and stays there: no warning of his right after it.
+    this.sebi?.spare([it.who], this.round.elapsed + ACT2.spareTicks);
+    this.sebi?.delay(Math.max(0, ROACH_STARTS.sebi + SWEEP.warnTicks - this.sebi.due));
   }
   /** The radiator is whose way it was. */
   private act2Turns(part: string, who: Character) {
@@ -2526,7 +2571,7 @@ export class Room {
       c.home = { closed: this.closed, windows: this.windows, open: this.open, openedAt: [...this.openedAt], openedBy: [...this.openedBy], items: this.items, clothes: this.clothes };
     }
     Object.assign(c, { floor, since: now, entered: false, taken: undefined, hello: undefined, done: undefined, inside: undefined, find: undefined, glow: undefined,
-      search: SEARCH.holdTicks, odd: floor === TOP ? ANOMALIES.map((a) => a.id) : [], puzzle: undefined, mistake: undefined, hurried: 0, plush: undefined });
+      search: SEARCH.holdTicks, odd: floor === TOP ? ANOMALIES.map((a) => a.id) : [], puzzle: undefined, mistake: undefined, hurried: 0, plush: undefined, tall: undefined });
     // M-052: once per climb there is something in the lift of the last landing.
     if (floor === TOP && !c.opened && this.aware.size) c.lift = {};
     c.adita.move(floor !== TOP || !c.opened && !c.lift ? placeOn(floor) : c.opened ? undefined : 'inside', now);
@@ -2768,6 +2813,7 @@ export class Room {
       const held = this.sebi?.frozen();
       for (const slip of c.puzzle.tick(now, living.map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw,
         moved: s.character === held || s.hidden ? 0 : s.moved ?? 0, hidden: !!s.hidden, held: s.character === held })), this.parlour)) this.slip(slip);
+      this.roachBegins(living);
       if (this.lantern?.open && c.done === undefined) { this.closed = this.closed.filter((id) => id !== LAMP_DOOR); this.searched(); }
     }
     if (c.floor === HOME) this.slammed();
