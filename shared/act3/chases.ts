@@ -23,7 +23,7 @@ const heave = (n: 1 | 2 | 3, ticks: number, next: string, marks: readonly (reado
 } as const);
 
 export const ACT3_CHASES: Record<Act3Chase, ChaseScript> = {
-  bookcase: { first: 'hall', caught: 'dragged', caughtIn: { gripped: 'hauled', shut: 'torn', door: 'torn', flee: 'grabbed' }, parts: {
+  bookcase: { first: 'hall', caught: 'lifted', caughtIn: { shut: 'borne', door: 'borne', flee: 'borne' }, parts: {
     // He is there already. They look round and run, and he runs after them.
     hall: { do: 'watch', ticks: 48, next: 'in' },
     // One door, and he is in it.
@@ -35,7 +35,8 @@ export const ACT3_CHASES: Record<Act3Chase, ChaseScript> = {
     falls: { do: 'watch', ticks: 40, next: 'out' },
     out: { do: 'watch', ticks: 17, next: 'door' },
     door: { do: 'choose', ticks: 52, ways: [{ word: 'run', to: 'flee', costs: 1 }, { word: 'door', to: 'shut' }], silent: 1 },
-    shut: { do: 'hold', ticks: 57, word: 'hold', from: 20, next: 'closed' },
+    // (Slow while they are asked to hold and do not.)
+    shut: { do: 'hold', ticks: 57, word: 'hold', from: 20, next: 'closed', slow: true },
     closed: { do: 'watch', ticks: 12, next: 'away' },
     // The bed: he has them out from under it again. Torn loose, there is still the case.
     // (Cut before they are down: their film goes through the edge of the bed.)
@@ -47,12 +48,8 @@ export const ACT3_CHASES: Record<Act3Chase, ChaseScript> = {
     // On down the hall: he is up again, behind them. (Slow at the rings, at their full pace before, between and after them.)
     flee: { do: 'press', ticks: 48, word: 'run', marks: [[18, 38], [19, 38]], next: 'gone', slow: true },
     gone: { do: 'watch', ticks: 26, next: 'away' },
-    // He has them: at the case, in the hall, through the door they could not hold, and by the arm already.
-    // (His fingers have shut: cut to the pull itself, with the arm level.)
-    dragged: { do: 'watch', ticks: 24, next: 'hauls' },
-    hauls: { do: 'watch', ticks: 34, next: 'away' },
-    grabbed: { do: 'watch', ticks: 34, next: 'away' },
-    torn: { do: 'watch', ticks: 34, next: 'away' },
-    hauled: { do: 'watch', ticks: 26, next: 'away' },
+    // He has them: onto his shoulder and off, in the room and in the hall. (Cut before he is at the door: nobody on a shoulder fits through it.)
+    lifted: { do: 'watch', ticks: 72, next: 'away' },
+    borne: { do: 'watch', ticks: 72, next: 'away' },
   } },
 };

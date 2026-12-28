@@ -16,9 +16,9 @@ import { timeline } from '../shared/interpolation.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import type { SlapClip } from '../shared/players/slaps.ts';
 import { act2Eye, SCENES } from '../shared/act2/stage.ts';
-import { GRIP, HAULED } from '../shared/act3/stage.ts';
-import { AT, HIM, SHORT } from '../shared/players/struggling.ts';
-import { clear } from '../shared/level/struggle.ts';
+import { GRIP, TAKEN } from '../shared/act3/stage.ts';
+import { AT } from '../shared/players/struggling.ts';
+import { carriedOn, createCarrying, LIFTED } from '../shared/players/carrying.ts';
 import { HZ, type Character, REDROOM } from '../shared/constants.ts';
 import { CASE_DOWN, furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
 import { OVER, within } from '../shared/level/clearance.ts';
@@ -134,7 +134,7 @@ test('a missed heave is done again; letting go of the door lets him nearer; thre
   const { parts, last } = once.run({ way: 0, then: 1, press: (n) => n !== 1 });
   assert.deepEqual(parts.slice(3, 9), ['pull1', 'pull2', 'slip2', 'pull2', 'pull3', 'falls']);
   assert.deepEqual([last.closer, last.end], [1, undefined]);
-  for (const [how, part] of [[{ way: 0, press: false }, 'hauls'], [{ way: 1, press: false }, 'hauled'], [{ way: 0, then: 1, hold: false }, 'torn'], [{ way: 0, then: 0, press: (n: number) => n < 3 }, 'grabbed']] as const) {
+  for (const [how, part] of [[{ way: 0, press: false }, 'lifted'], [{ way: 1, press: false }, 'lifted'], [{ way: 0, then: 1, hold: false }, 'borne'], [{ way: 0, then: 0, press: (n: number) => n < 3 }, 'borne']] as const) {
     const t = setup();
     t.enter();
     // (Letting go costs a step each time, so the door is lost by itself; in the hall two presses and the way there make three.)
@@ -341,26 +341,32 @@ test('killed in it after the case came down, and taken back: it stands again and
 test('nobody is drawn in their new place before the picture cuts to it; a step into the next part is drawn as ever', () => {
   const state = (tick: number, part: string, x: number) => ({ tick, players: [{ character: 'alex', x, z: 6, yaw: 0 }], moment: { kind: 'chase', since: 0, part } }) as unknown as Snapshot;
   const between = (part: string, x: number) => { const line = timeline(state(0, 'flee', 7), 0); for (let n = 1; n <= 3; n++) line.push(state(n, n < 3 ? 'flee' : part, n < 3 ? 7 : x), n * 50); return line.sample(225).players[0].x; };
-  assert.equal(between('grabbed', 6), 7);
-  assert.equal(between('grabbed', 5), 7);
+  assert.equal(between('borne', 6), 7);
+  assert.equal(between('borne', 5), 7);
   assert.ok(Math.abs(between('gone', 7.2) - 7.1) < .06, String(between('gone', 7.2)));
 });
 
-test('where he drags them off, no wall, door or wardrobe cuts through either of them, whoever they are, and nothing stands between them and the camera', async () => {
+test('where he takes them onto his shoulder, no wall, door or furniture cuts through either of them, whoever they are', async () => {
   const points = [['Head', .12], ['Head', 0], ['LeftHand', 0], ['RightHand', 0], ['LeftLowerArm', 0], ['RightLowerArm', 0], ['LeftFoot', 0], ['RightFoot', 0]] as const;
-  const sebi = skeleton('shared/sebi/phone/sebi.glb'), his = await clips('shared/sebi/moves.glb'), from = AT[2], till = SHORT;
-  for (const part of ['hauls', 'grabbed', 'torn'] as const) {
-    const on = HAULED[part], closed = part === 'hauls' ? [] : [CASE_DOWN], sin = Math.sin(on.yaw), cos = Math.cos(on.yaw);
-    assert.ok(clear(on, closed), part);
-    // He drags them to the cut: a film that ends sooner stands still.
-    assert.ok(CHASES.bookcase.parts[part].ticks / HZ <= .1 + (till - from) / .8 + .2, part);
-    for (const who of ['alex', 'klax', 'rada', 'marica'] as const) {
-      const paths = [pathOf(skeleton(`shared/players/tv/${who}.glb`), await clips(`shared/players/moves/${who}.glb`), 'PullVictim', from, till, points), pathOf(sebi, his, 'Pull_' + who[0].toUpperCase() + who.slice(1), from, till, points, HIM)];
-      for (const [i, path] of paths.entries()) for (const { t, left, ahead } of path) {
-        const at = { x: on.x - sin * ahead - cos * left, z: on.z - cos * ahead + sin * left };
-        assert.ok(within(at, on.room) && !blocked(at, closed, .05, OVER), `${part}, ${i ? 'Sebi with ' + who : who} at ${t.toFixed(2)} s: ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`);
+  const sebi = skeleton('shared/sebi/phone/sebi.glb'), his = await clips('shared/players/carry/sebi.glb');
+  for (const part of ['lifted', 'borne'] as const) {
+    const on = TAKEN[part], closed = part === 'lifted' ? [] : [CASE_DOWN], room = part === 'lifted' ? 'gaming' : 'hall', ends = CHASES.bookcase.parts[part].ticks / HZ;
+    for (const who of ['alex', 'klax', 'rada', 'marica'] as const) for (const [root, films, of] of [[skeleton(`shared/players/tv/${who}.glb`), await clips(`shared/players/carry/${who}.glb`), ''], [sebi, his, '_' + who]] as const) {
+      const lift = pathOf(root, [...films], 'ShoulderUp' + of, 0, LIFTED - .01, points), walk = pathOf(root, [...films], 'ShoulderWalk' + of, 0, ends - LIFTED, points).map((p) => ({ ...p, t: p.t + LIFTED }));
+      for (const { t, left, ahead } of [...lift, ...walk]) {
+        const from = carriedOn(on, t), sin = Math.sin(on.yaw), cos = Math.cos(on.yaw), at = { x: from.x - sin * ahead - cos * left, z: from.z - cos * ahead + sin * left };
+        assert.ok(within(at, room) && !blocked(at, closed, .05, OVER), `${part}, ${of ? 'Sebi with ' : ''}${who} at ${t.toFixed(2)} s: ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`);
       }
     }
+  }
+});
+
+test('his catch is the shared carry, on its own places, and nobody of the two is held by the hand', () => {
+  const clip = (who: string, name: string) => ({ who, name }) as unknown as SlapClip, carry = createCarrying(clip), sebi = { x: 5, z: 9, yaw: 0 }, alex = { character: 'alex', x: 4, z: 9, yaw: 1 };
+  for (const part of ['lifted', 'borne'] as const) for (const t of [.5, 2, 3.4]) {
+    const got = createBookcase(clip)({ phase: 'playing', tick: 1000 + t * HZ, sebi, players: [alex], moment: { kind: 'chase', id: 'bookcase', who: 'alex', part, at: 1000, since: 900, closer: 3, end: { tick: 1000, won: false } } } as unknown as Snapshot, 9000, () => undefined);
+    assert.deepEqual(got, carry.at('alex', t, TAKEN[part], sebi, alex as unknown as typeof sebi));
+    assert.equal(got?.clasp, undefined);
   }
 });
 

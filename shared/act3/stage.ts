@@ -3,41 +3,21 @@
 import type { Character } from '../constants.ts';
 import type { Eye, Scene } from '../act2/stage.ts';
 import type { Stand } from '../chases.ts';
-import { struggleEye, struggling } from '../level/struggle.ts';
+import { carriedOn, LIFTED, type CarryStand } from '../players/carrying.ts';
 
 /** In front of the gaming room's bed, and where he stands to bend down to it; where the camera under it is. */
 export const BED = { front: { x: 2.917, z: 11.197 }, dive: { x: 2.91, z: 9.63, yaw: Math.PI }, stand: { x: 2.91, z: 9.93 }, eye: [2.917, .13, 11.117] as const };
 /** Where he has them by the arm once they are out from under it: the shot of the short struggle (players/struggling.ts). */
 export const GRIP: Stand = { x: 3.5, z: 10.35, yaw: -Math.PI / 2, room: 'gaming', side: 1, far: 1.5 };
-/** And where he drags them off by the arm, the same piece of film, once he has them: at the case, in the hall behind them, through the
- *  door. All of both has room there, and the camera sees both faces (tests/m145-bookcase.test.ts); found with M-128's own rules. */
-export const HAULED: Record<'hauls' | 'grabbed' | 'torn', Stand> = {
-  hauls: { x: 3.45, z: 10.05, yaw: -Math.PI / 2, room: 'gaming', side: 1, far: 1.6, short: true },
-  // The one place of the hall with room for every limb of all of them, and for the camera: up the hall, the way he wants them.
-  grabbed: { x: 5.95, z: 5.85, yaw: 15 * Math.PI / 180, room: 'hall', side: 1, far: 1.4, short: true },
-  torn: { x: 5.95, z: 5.85, yaw: 15 * Math.PI / 180, room: 'hall', side: 1, far: 1.4, short: true },
+/** And where he takes them onto his shoulder (players/carrying.ts), once he has them: across the room toward its door, and down the middle of
+ *  the hall, where nobody comes near a wall. */
+export const TAKEN: Record<'lifted' | 'borne', CarryStand> = { lifted: { x: 2.95, z: 10.15, yaw: -Math.PI / 2 }, borne: { x: 6.2, z: 8.6, yaw: 0 } };
+/** Metres: he comes on from so far behind his place, they stand so far before it. */
+const COMES = .42, STANDS = .62;
+const takenOff = (on: CarryStand) => {
+  const by = (d: number) => [on.x - Math.sin(on.yaw) * d, on.z - Math.cos(on.yaw) * d] as const, goes = (d: number) => { const p = carriedOn(on, LIFTED + 1.2); return [p.x - Math.sin(on.yaw) * d, p.z - Math.cos(on.yaw) * d] as const; };
+  return { you: { legs: [[0, ...by(STANDS)], [LIFTED - .6, ...by(.1)], [LIFTED, ...by(.1)], [LIFTED + 1.2, ...goes(.1)]] as const }, him: { legs: [[0, ...by(-COMES)], [.6, ...by(0)], [LIFTED, ...by(0)], [LIFTED + 1.2, ...goes(0)]] as const, look: { x: on.x - Math.sin(on.yaw) * 9, z: on.z - Math.cos(on.yaw) * 9 } } };
 };
-/** Metres the film takes them his way: from here to there, in so many seconds. */
-const HAUL = { from: -.12, to: .8, over: 1.55 } as const;
-/** Seconds of that piece that are left out: they pull already in its first picture. */
-export const UNDERWAY = .4;
-const hauledOff = (on: Stand) => {
-  const { sebi, victim } = struggling(on), go = (p: { x: number; z: number }) => ({ legs: [[0, ...by(p, HAUL.from)], [HAUL.over, ...by(p, HAUL.to)]] as const });
-  function by(p: { x: number; z: number }, d: number) { return [p.x - Math.sin(on.yaw) * d, p.z - Math.cos(on.yaw) * d] as const; }
-  return { you: go(victim), him: go(sebi) };
-};
-/** Beside them, on the side of the arm he has, at its height; it goes with them. It begins close on the hold and opens out: what comes before
- *  it has them elsewhere. Wider for a sleeve, on which a hand looks only laid from near by; higher for the tall ones. */
-const OPENS = { over: .5, y: 1.03, fov: { klax: 14, alex: 14, rada: 14, marica: 27 }, head: { klax: 1.25, alex: 1.25, rada: 1.33, marica: 1.33 } } as const;
-const hauledEye = (on: Stand, who: Character): Eye => {
-  const goes = (t: number) => struggleEye(on, HAUL.from + (HAUL.to - HAUL.from) * Math.min(1, t / HAUL.over)), a = goes(0), m = goes(OPENS.over), b = goes(HAUL.over), key = `hauls ${on.x} ${on.z}`, y = OPENS.head[who];
-  const wide = { at: [m.x, 1.42, m.z] as const, to: [m.tx, y, m.tz] as const, fov: 57 };
-  return { feed: on.room, key, at: [a.x, 1.42, a.z], to: [a.tx, OPENS.y, a.tz], fov: OPENS.fov[who], end: { over: OPENS.over, ...wide },
-    then: { after: OPENS.over, eye: { feed: on.room, key, ...wide, end: { over: HAUL.over - OPENS.over, at: [b.x, 1.42, b.z], to: [b.tx, y, b.tz], fov: 62 } } } };
-};
-/** His hand comes down on their arm and shuts. Then from behind them, low: they are torn off the case and round, their own back before the two
- *  hands while those cross; so near that the other arm is out of the picture (one would see into its sleeve). */
-const CAUGHT: Eye = { feed: 'gaming', at: [2.3, 1.92, 10.3], to: [3.1, 1.27, 9.38], fov: 34, then: { after: .9, eye: { feed: 'gaming', at: [2.02, .7, 9.62], to: [3.2, 1.32, 9.56], fov: 38 } } };
 const IN = { x: 5.92, z: 9.3 }, CASE = { x: 3.6, z: 9.1 }, DOOR = { x: 5.25, z: 9.7 };
 
 export const BOOKCASE: Scene = { room: 'gaming', you: { x: 5.86, z: 6.1, yaw: Math.PI }, him: { x: 5.74, z: 3.95, yaw: Math.PI }, parts: {
@@ -57,18 +37,18 @@ export const BOOKCASE: Scene = { room: 'gaming', you: { x: 5.86, z: 6.1, yaw: Ma
   closed: { you: { look: DOOR }, him: { look: DOOR } },
   dive: { you: { legs: [[0, BED.dive.x, BED.dive.z], [.7, BED.dive.x, 10.55]] }, him: { legs: [[.7, 5.05, 9.7]] } },
   under: { hides: { spot: 'gamingBed', at: .05 }, him: { legs: [[1.4, BED.stand.x, BED.stand.z]], look: BED.front } },
-  gripped: {}, loose: {}, hauled: {},
+  gripped: {}, loose: {},
   // (Seconds of the film, which is slow while a ring closes: 1.4 of the 2.4. A missed ring takes more: then they are not so far when it ends.)
   flee: { you: { legs: [[0, 5.85, 9], [.75, 5.95, 6.2], [.95, 6.4, 5.6], [1.22, 7.35, 5.42]], going: true }, him: { legs: [[0, 5.3, 9.7], [.25, 5.8, 9.15], [1.25, 5.68, 6.7]], nearer: true, going: true } },
   gone: { you: { legs: [[.2, 8.05, 5.4], [.4, 8.2, 6.1]], pace: 3.6 }, him: { legs: [[1, 6.05, 6]], look: { x: 7.6, z: 5.4 } } },
-  dragged: { you: { legs: [[0, 2.72, 9.72]] }, him: { legs: [[.5, 3.6, 10]] } },
-  hauls: hauledOff(HAULED.hauls), grabbed: hauledOff(HAULED.grabbed), torn: hauledOff(HAULED.torn),
+  lifted: takenOff(TAKEN.lifted), borne: takenOff(TAKEN.borne),
 } };
 
-/** The camera at the case, beside them: their hands and arms on it, him between it and the door. It creeps in heave by heave (`k`, 0 to 1), one shot for all of them. */
+/** The camera at the case, beside them: their hands and arms on it. Heave by heave (`k`, 0 to 1) it goes round behind them, one shot for all of
+ *  them: where it began he would stand before the case by the third. */
 const heaves = (k: number, to = k): Eye => {
-  const at = (u: number): [number, number, number] => [4.4 - .05 * u, 1.5 - .05 * u, 11.5 - .1 * u], look = (u: number): [number, number, number] => [3.4 - .12 * u, 1, 9.6 + .05 * u];
-  return { feed: 'gaming', key: 'heaves', at: at(k), to: look(k), fov: 62 - 5 * k, end: { over: 1.1, at: at(to), to: look(to), fov: 62 - 5 * to } };
+  const at = (u: number): [number, number, number] => [4.4 - .8 * u, 1.5 - .05 * u, 11.5 + .25 * u], look = (u: number): [number, number, number] => [3.4 - .05 * u, 1 + .05 * u, 9.6];
+  return { feed: 'gaming', key: 'heaves', at: at(k), to: look(k), fov: 62 - 2 * k, end: { over: 1.1, at: at(to), to: look(to), fov: 62 - 2 * to } };
 };
 const where = (gone: number): Eye => ({ feed: 'gaming', at: [2.05, 1.52, 11.35], to: [4.42, .84, 10.22], fov: 73, gone, end: { after: .6, over: 3.4, at: [2.05, 1.5, 11.12], to: [4.45, .86, 10.26], fov: 68 } });
 const out = (gone: number): Eye => ({ feed: 'hall', at: [5.96, 1.5, 8.35], to: [5.46, 1.15, 9.9], fov: 66, gone, end: { after: .4, over: 2.9, at: [5.96, 1.48, 8.5], to: [5.5, 1.22, 9.9], fov: 58 } });
@@ -90,10 +70,11 @@ export const BOOKCASE_EYES: Record<string, (who: Character) => Eye> = {
   dive: () => ({ feed: 'gaming', at: [4.55, 1.05, 10.45], to: [2.9, .6, 10.6], fov: 60 }),
   // It is pulled along as his hand shuts.
   under: () => ({ ...LOW, end: { after: 1.5, over: .6, to: [2.917, .4, 10.22], fov: 68 }, pulled: { after: 3, over: .4, by: [-.03, .06, -.2] } }),
-  gripped: () => grip, loose: () => ({ ...grip, gone: 2.9 }), hauled: () => ({ ...grip, gone: 2.9 }),
+  gripped: () => grip, loose: () => ({ ...grip, gone: 2.9 }),
   flee: () => ({ ...CORRIDOR, end: { after: .75, over: .5, to: [7.4, 1.15, 5.9], fov: 58 } }),
   gone: () => ({ ...CORRIDOR, to: [7.4, 1.15, 5.9], fov: 58, end: { after: .2, over: .8, to: [6.1, 1.35, 7], fov: 50 } }),
-  // Over their shoulder, on the arm that hangs on to the case, from the side his fingers close on.
-  dragged: () => CAUGHT,
-  hauls: (who) => hauledEye(HAULED.hauls, who), grabbed: (who) => hauledEye(HAULED.grabbed, who), torn: (who) => hauledEye(HAULED.torn, who),
+  // From the side of the shoulder they come to lie on; it goes with him as he walks off.
+  lifted: () => ({ feed: 'gaming', at: [3.3, 1.3, 11.92], to: [3.2, 1.05, 10.1], fov: 62, end: { after: 1.3, over: 2.3, at: [3.55, 1.3, 11.92], to: [3.95, .93, 10.1] } }),
+  // Behind him: their face before he bends down, and again as they hang there.
+  borne: () => ({ feed: 'hall', at: [5.55, 1.4, 10.12], to: [6.1, 1.1, 8.2], fov: 62, end: { after: 1.3, over: 2.3, to: [6.05, 1.1, 7.6], fov: 50 } }),
 };

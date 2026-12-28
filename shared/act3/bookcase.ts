@@ -1,6 +1,7 @@
 // M-145: the filmed movements of the bookcase's chase, baked from the clip that passed the animation check (tools/moves/bookcase): both bodies
 // of a part stand in one place of the world, whatever the walk under them does. The heaves run on through their rings, in slow motion (slowmo.ts):
-// nobody ever waits in a pose. The bed and the arm he holds are act 2's (bodies.ts, struggling.ts), put into this room.
+// nobody ever waits in a pose. The bed and the arm he holds are act 2's (bodies.ts, struggling.ts), put into this room;
+// his catch is the one onto the shoulder (players/carrying.ts).
 // Worked out by every screen for itself from the snapshot. Where the two stand, and the cameras: stage.ts; the case itself: case.ts.
 import { HZ, TICK_MS, type Character } from '../constants.ts';
 import { createDoorBodies } from '../act2/bodies.ts';
@@ -9,10 +10,11 @@ import type { Intent, Snapshot } from '../protocol.ts';
 import type { Catching } from '../players/catching.ts';
 import type { Catcher, SlapClip } from '../players/slaps.ts';
 import type { SlapPose } from '../players/slapping.ts';
+import { createCarrying } from '../players/carrying.ts';
 import { createStruggling } from '../players/struggling.ts';
 import type { Handwork } from '../characters/arms.ts';
 import { DOORWAY, tiltIn } from './film.ts';
-import { GRIP, HAULED, UNDERWAY } from './stage.ts';
+import { GRIP, TAKEN } from './stage.ts';
 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a: number, b: number, w: number) => a + (b - a) * w;
@@ -57,11 +59,10 @@ function works(work: Handwork): Handwork {
 }
 const turned = (pose: SlapPose): SlapPose => ({ ...pose, x: -pose.x, z: -pose.z, ...(pose.work ? { work: works(pose.work) } : {}) });
 /** The parts that act 2 has already. */
-/** (Those of `HAULED` have a place of their own.) */
-const LOWS: Record<string, string> = { dive: 'dive', under: 'foundUnder' }, ARMS: Record<string, string> = { gripped: 'held', loose: 'loose', hauled: 'taken', hauls: 'taken', grabbed: 'taken', torn: 'taken' };
+const LOWS: Record<string, string> = { dive: 'dive', under: 'foundUnder' }, ARMS: Record<string, string> = { gripped: 'held', loose: 'loose' };
 
 export function createBookcase(clip: Clip) {
-  const low = createDoorBodies(clip), arm = createStruggling(clip);
+  const low = createDoorBodies(clip), arm = createStruggling(clip), carry = createCarrying(clip);
   let key = '', from = 0, since = 0, last = 0, wreck = STILL, before = 0;
   /** The heave: when its press was known here and how it went; his own film; how many steps were gone when the door was held. */
   let said: { at: number; hit: boolean; film?: number } | undefined, his = 0, start = 0;
@@ -93,17 +94,14 @@ export function createBookcase(clip: Clip) {
     last = now;
     // ── act 2's
     if (LOWS[it.part] || ARMS[it.part]) {
-      drawn = {}; wreck = it.part === 'grabbed' || it.part === 'torn' ? { tilt: DOWN, mess: 9 } : STILL;
-      const same = LOWS[it.part], on = it.part in HAULED ? HAULED[it.part as keyof typeof HAULED] : undefined;
+      drawn = {}; wreck = STILL;
+      const same = LOWS[it.part];
       if (!same) {
-        // Dragged off (`on`): the film begins as far back as it goes, with their whole weight against him. In front of the bed two presses do
-        // what takes three elsewhere (one is given), and they stay where they tear loose: behind them is the window, and the next is the case.
-        const given = { at: it.at - 2 * HZ, hit: true }, short = !on && it.part !== 'hauled', marks = short && it.marks ? [given, ...it.marks] : it.marks;
+        // In front of the bed two presses do what takes three elsewhere (one is given), and they stay where they tear loose: behind them is
+        // the window, and the next is the case.
+        const given = { at: it.at - 2 * HZ, hit: true };
         const torn = it.part === 'loose' && (it.before ?? []).every((mark) => mark.hit) ? it.before! : [{ at: it.at, hit: true }];
-        const got = arm({ ...state, moment: { ...it, id: 'struggle', part: ARMS[it.part], stand: on ?? (short ? { ...GRIP, short } : GRIP), marks,
-          ...on ? { at: it.at - UNDERWAY * HZ, before: [given] } : it.part === 'loose' ? { before: [given, ...torn] } : it.before ? { before: [given, ...it.before] } : {} } }, now, at);
-        // (On Rada's arm one finger stood up; with the knuckles 2 cm further over it all of them close.)
-        return got && { ...got, clasp: { ...got.clasp!, ...on && it.who === 'rada' ? { past: .065 } : {} } };
+        return arm({ ...state, moment: { ...it, id: 'struggle', part: ARMS[it.part], stand: { ...GRIP, short: true }, marks: it.marks && [given, ...it.marks], ...it.part === 'loose' ? { before: [given, ...torn] } : it.before ? { before: [given, ...it.before] } : {} } }, now, at);
       }
       const got = low({ ...state, moment: { ...it, id: 'redDoor', part: same }, sebi: there(sebi), players: state.players.map(there) }, now, (who) => { const p = at(who); return p && there(p); });
       return got && { ...got, sebi: turned(got.sebi), ...(got.caught ? { caught: turned(got.caught) } : {}) };
@@ -165,9 +163,11 @@ export function createBookcase(clip: Clip) {
         wreck = { tilt: tiltIn('Shut', shut), mess: 6 + shut, door: DOORWAY(shut) };
         return plain('Shut', shut);
       }
-      case 'dragged': {
-        wreck = { tilt: before * (1 - ramp(t, 0, .4)) };
-        return both(onward(pose(it.who, 'Drag', t, you), it.who, left.you), onward(pose('sebi', 'Drag_' + it.who, t, sebi), 'sebi', left.him, .3));
+      case 'lifted': case 'borne': {
+        // (The case rocks back; in the hall it is down already.)
+        wreck = it.part === 'borne' ? { tilt: DOWN, mess: 9 } : { tilt: before * (1 - ramp(t, 0, .4)) };
+        drawn = {};
+        return carry.at(it.who, t, TAKEN[it.part], sebi, you);
       }
       // Down the hall they run as they always do.
       default: wreck = { tilt: DOWN, mess: 9 }; drawn = {}; return undefined;

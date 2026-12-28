@@ -4,8 +4,9 @@ import type { ChaseView } from '../chases.ts';
 import type { SoundName } from '../sound.ts';
 import type { Point } from '../level/apartment.ts';
 
-const CASE: Point = { x: 3.6, z: 9.3 }, HALL: Point = { x: 5.9, z: 5.8 }, LEAF: Point = { x: 5.26, z: 9.7 }, FLOOR: Point = { x: 3.9, z: 10.3 }, BED: Point = { x: 2.9, z: 11 };
+const CASE: Point = { x: 3.6, z: 9.3 }, HALL: Point = { x: 6.2, z: 8.3 }, LEAF: Point = { x: 5.26, z: 9.7 }, FLOOR: Point = { x: 3.9, z: 10.3 }, BED: Point = { x: 2.9, z: 11 };
 type Cue = readonly [at: number, name: SoundName, volume: number, from: Point];
+const taken = (from: Point): readonly Cue[] => [[14, 'clothesDrop', .7, from], [16, 'dropThud', .35, from], [25, 'clothesDrop', .5, from], [51, 'dropThud', .35, from], [53, 'clothesDrop', .3, from], [66, 'dropThud', .35, from], [68, 'clothesDrop', .3, from]];
 const SOUNDS: Readonly<Record<string, readonly Cue[]>> = {
   dive: [[4, 'clothesDrop', .8, BED]],
   under: [[34, 'sebiGrowl', .8, BED], [54, 'clothesDrop', 1, BED]],
@@ -14,11 +15,8 @@ const SOUNDS: Readonly<Record<string, readonly Cue[]>> = {
   door: [[1, 'dropThud', .4, FLOOR], [17, 'drawerOpen', .7, CASE]],
   shut: [[14, 'doorClose', 1, LEAF], [15, 'dropThud', .7, LEAF], [22, 'doorShove', .6, LEAF], [29, 'doorShove', .9, LEAF], [30, 'drawerOpen', .8, LEAF], [46, 'doorShove', 1, LEAF], [47, 'drawerOpen', .8, LEAF]],
   closed: [[0, 'dropThud', 1, LEAF]],
-  dragged: [[9, 'clothesDrop', 1, CASE], [10, 'dropThud', .8, CASE]],
-  // Cloth, and a foot that gives.
-  hauls: [[2, 'clothesDrop', .8, CASE], [14, 'clothesDrop', .5, CASE], [26, 'clothesDrop', .5, CASE]],
-  grabbed: [[1, 'clothesDrop', .8, HALL], [14, 'clothesDrop', .5, HALL], [26, 'clothesDrop', .5, HALL]],
-  torn: [[1, 'clothesDrop', .8, HALL], [14, 'clothesDrop', .5, HALL], [26, 'clothesDrop', .5, HALL]],
+  // Cloth as he has them round the legs and as he comes up with them, then his steps under both.
+  lifted: taken(CASE), borne: taken(HALL),
 };
 const HEART = /^(where|under|door|gripped)$/;
 
