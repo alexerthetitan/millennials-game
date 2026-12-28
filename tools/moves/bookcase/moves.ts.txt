@@ -40,7 +40,7 @@
   shots[4][2] = (t: number) => { own[4](t, t); const s = t < .85 ? t : .85 + (t - .85) * .3; const [x, z] = dash(.78 + s, 5.84, 9.7, 104, path(s, [[0, 100], [.8, 92], [1.3, -80], [3, -88]])[1], ramp(s, .85, 1.2), 1 + s); K.light(Math.max(5.6, x), z, x > 5.3 ? 'innerHall' : 'gaming'); K.done(); };
   /** A miss at the ring of heave `n`: both hands come off it, they reel half a step and are at it again. */
   const HITS = [.75, 1.6, 2.45], FROMS = [0, 1.05, 1.85];
-  const slipped = (n: number, u: number) => { const [a, b] = TWO.feet, free = () => two(.5, 0, 0, .08, 1);
+  const slipped = (n: number, u: number) => { const [a, b] = TWO.feet, free = () => two(.37, 0, 0, .05, 1);
     if (u < .34) into(() => two(goes(HITS[n]), 1, 1), free, ramp(u, 0, .34)); else into(free, () => two(goes(n ? FROMS[n] : .3), 1, 1), ramp(u, .36, .78));
     K.stand(() => { K.plant('Left', a[0], a[1], a[2], 1); K.plant('Right', b[0], b[1], b[2], 1); }, () => {}); glance(.8 * ramp(u, .1, .3) * (1 - ramp(u, .45, .7))); };
   /** Before he has them: the near hand has come off the case, they swing open and hang on it with the other (as the filmed drag begins). `w`: 0 both hands, 1 that. */
