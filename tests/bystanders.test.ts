@@ -1,7 +1,7 @@
 // Whoever is in the room of a scene is in its picture: from where they stand, out of its way, and still there when it is over.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BESIDE, besideLine, groundOf } from '../server/bystanders.ts';
+import { BESIDE, besideLine, groundOf, inDoor, inView } from '../server/bystanders.ts';
 import { readLayout } from '../server/layout.ts';
 import { Room } from '../server/room.ts';
 import type { Rhythm } from '../server/rhythm.ts';
@@ -103,7 +103,18 @@ for (const [id, { floor, room: where }] of Object.entries(EVERY) as [Exclude<Cha
   };
   assert.equal(begins[id] ? begins[id]() : inside.stages(id, alex, floor), true, 'it begins');
   const view = () => { const it = room.snapshot().moment; return it?.kind === 'chase' ? it : undefined; };
-  assert.deepEqual([...view()!.beside ?? []].sort(), ['klax', 'marica', 'rada'], 'all of them are in the picture');
+  // (Too little floor for five or six in there: whoever has no place that is out of the way is left out of the picture, but not all of them.)
+  const small = ['slipper', 'bath', 'fridge'].includes(id);
+  assert.ok((view()!.beside?.length ?? 0) >= (small ? 1 : 3), 'they are in the picture');
+  /** Who stands: in no doorway the two go through, in nobody's way, and not before the camera. */
+  const clear = () => {
+    const it = view()!, { ground, ones } = inside.bystanders, now = ground.parts ? ground.parts[it.part] : ground.stairs ? undefined : ground;
+    if (now) for (const one of ones) if (it.beside?.includes(one.who) && !one.path.length) {
+      const at = one.pose as Point, says = `${one.who} in ${it.part}, at ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`;
+      assert.ok(inDoor(at, now) < .06, 'a doorway: ' + says);
+      assert.ok(inView(at, now) < .15, 'before the camera: ' + says);
+    }
+  };
   let most = 0, n = 0;
   const look = () => { for (const c of ALL.slice(1)) { const { pose } = session(c), before = was.get(c)!; most = Math.max(most, far(pose, before)); assert.ok(far(pose, before) < .3, `${c} jumps ${far(pose, before).toFixed(2)} m in ${view()?.part ?? 'the end'} (${n})`); was.set(c, { x: pose.x, z: pose.z }); } };
   look();
@@ -111,6 +122,7 @@ for (const [id, { floor, room: where }] of Object.entries(EVERY) as [Exclude<Cha
     const it = view()!, now = room.snapshot().tick;
     if (wins) { if (!it.held) room.chaseAct('p0', { part: it.part, at: now, hold: true }); for (const m of it.marks ?? []) if (m.hit === undefined && m.at === now) room.chaseAct('p0', { part: it.part, at: now }); }
     tick(); look();
+    if (view()) clear();
   }
   assert.ok(n < 60 * HZ, 'it ends');
   for (const c of ALL.slice(1)) assert.equal(blocked(session(c).pose, inside.closed), false, `${c} is not in the furniture`);
