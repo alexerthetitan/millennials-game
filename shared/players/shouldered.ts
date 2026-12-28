@@ -16,8 +16,11 @@ import type { SlapPose } from './slapping.ts';
  *  stays there, and how long the leg takes to hang again. `out`: how much of the clip is in the leg before the press (his arm
  *  is round both thighs: with less the leg hardly comes out from under it; the one in the film stood, all of it is too high). */
 const KICK = { from: .05, drawn: .38, rate: .8, lands: .49, stays: .02, hangs: .28, out: .85 } as const;
-/** How much of his tipping over their near leg does not take part in (a bit over all of it: 1 left a rag of the sleeve under the thigh). */
-const HOLDS = 1.4;
+/** On his shoulder their pelvis is folded forward (LIFT.pelvis of the carry, tools/moves/shoulder): the film's leg is turned back by so
+ *  many degrees, or the knee comes down inside his belly. */
+const FOLDED: Q4 = about(53);
+/** How much of his tipping over their near leg does not take part in (more of it, and the thigh comes up through his forearm). */
+const HOLDS = .4;
 /** He folds over it: how fast, how much of it, and from which second to which he comes up again. */
 const GUT = { rate: 1.7, weight: .7, in: .1, up: [.42, .95] } as const;
 /** The way down is a filmed jump backwards off a ledge: over so many seconds they come off his shoulder into it, `ahead` metres clear of him. */
@@ -28,6 +31,7 @@ const TURNS = { from: .1, to: .92, rate: 1.25, in: .16, starts: .62 } as const, 
 const AFTER = { at: .62, in: .4, from: 1.3, to: 2.85 } as const;
 type V3 = readonly [number, number, number];
 type Q4 = readonly [number, number, number, number];
+function about(degrees: number): Q4 { const a = degrees * Math.PI / 360, v = [.99, .06, .14]; return [v[0] * Math.sin(a), v[1] * Math.sin(a), v[2] * Math.sin(a), Math.cos(a)]; }
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 const mul = (a: Q4, b: Q4): Q4 => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]];
 const back = (q: Q4): Q4 => [-q[0], -q[1], -q[2], q[3]];
@@ -49,6 +53,9 @@ function laid(clip: SlapClip, turn: number, t: number, to: { x: number; z: numbe
 }
 /** The way the hips look in the clip. */
 const faces = (clip: SlapClip, t: number) => { const [x, , z] = spin(turnAt(clip, 'Hips', t), [0, 0, 1]); return Math.atan2(x, z); };
+
+/** The leg of the kick as it is in the room, whatever way their pelvis is folded. */
+const unfolded = (track: SlapClip[number]) => track.bone === 'RightUpperLeg' ? { ...track, at: (t: number) => mul(FOLDED, track.at(t) as unknown as Q4) } : track;
 
 const REEL = [STAGGER_CLIP, SWAY_CLIP];
 type Reel = { clip: SlapClip; s: number; weight: number };
@@ -137,7 +144,7 @@ export function createShouldered(clip: (who: Catcher, name: string) => SlapClip 
       if (t < from) continue;
       const press = at === undefined ? Infinity : at - (hit ? LANDS : 0), pulled = Math.min(KICK.drawn + .05, KICK.from + (Math.min(t, press) - from) * KICK.rate), lands = at === undefined ? -1 : t - at, s = hit && t > press ? Math.min(KICK.lands, pulled + (KICK.lands - pulled) * (t - press) / LANDS) : pulled;
       const weight = smooth((t - from) / .24) * (hit && t > press ? KICK.out + (1 - KICK.out) * Math.min(1, (t - press) / LANDS) : KICK.out) * (at === undefined ? 1 : 1 - smooth((lands - (hit ? KICK.stays : 0)) / KICK.hangs)) * (calm ? .6 : 1) * (e < 0 ? 1 : 1 - smooth(e / .22));
-      if (weight > 0) kicks = { ...flat, clip: kick.filter((track) => BACK.test(track.bone)), t: s, weight: weight * .35, over: { ...flat, clip: kick.filter((track) => LEG.test(track.bone)), t: s, weight, over: kicks } };
+      if (weight > 0) kicks = { ...flat, clip: kick.filter((track) => BACK.test(track.bone)), t: s, weight: weight * .35, over: { ...flat, clip: kick.filter((track) => LEG.test(track.bone)).map(unfolded), t: s, weight, over: kicks } };
     }
     if (e < 0) {
       const arm = spin(lean, [body[0] - shoulder[0], body[1] - shoulder[1], body[2] - shoulder[2]]);

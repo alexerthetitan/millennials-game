@@ -1,7 +1,7 @@
   /** Onto his shoulder and off, on a floor of its own: he comes along +z, they stand before him with their face to him. Everything hangs on one
    *  joint: from `on` their belly lies on his right shoulder; they fold over it with their feet still on the floor, his arm shuts round the outside
    *  of both thighs, he waits there a moment, and only then rises with them from the knees. Seconds from the cut. */
-  const LIFT = { loop: 88 / 30, low: .6, come: .42, on: .74, folds: 1.1, rise: 1.08, up: 1.95, go: 2, pace: .8, from: .62, shy: .3, belly: .95, thick: .14, top: .09, out: .145, yaw: 9, inward: .09, shut: .08, thigh: 27, along: .62, heavy: .035, off: .2, lean: 5, ...g.__lift };
+  const LIFT = { loop: 88 / 30, low: .6, come: .42, on: .74, folds: 1.1, bends: [.53, 1.1], pelvis: -150, waist: -96, outY: 0, rise: 1.08, up: 1.95, go: 2, pace: .8, from: .62, shy: .3, belly: .95, thick: .14, top: .09, out: .18, yaw: 9, inward: .16, handX: -.07, handZ: .21, holds: .54, shin: 24, shut: .08, thigh: 14, along: .62, heavy: .035, off: .2, lean: 5, outLow: .125, lowX: -.26, lowY: -.02, lowZ: .1, wide: .45, over: .5, aside: .45, reach: .3, open: [.08, .5], swing: 32, away: [.56, .82], step: [1.2, 1.58], ...g.__lift };
   const X1 = V(1, 0, 0), Z1 = V(0, 0, 1), W = (A: Any, b: string) => A.bones[b].getWorldPosition(V());
   const anchor = () => W(S, 'RightUpperArm').lerp(W(S, 'Neck'), .12);
   /** Turns a bone in the plane they both move in, until the next one lies so many degrees from straight down, forward of him positive. */
@@ -10,11 +10,11 @@
   const hisAt = (u: number, x = 0, z = 0) => { const L = LIFT; S.reset();
     const heft = u < L.low ? lerp(0, .7, ramp(u, 0, L.low)) : u < L.rise ? .7 + .05 * ramp(u, L.low, L.rise) : lerp(.75, 1.32, ramp(u, L.rise, L.up)), w = ramp(u, L.go - .16, L.go + .24), load = ramp(u, L.rise, L.up);
     S.play('Heft', heft, 1, undefined, false); if (w > 0) S.play('Haul', Math.max(0, u - L.go) * L.pace, w, undefined, false);
-    S.at(x, z, 0); S.holder.position.y = -(L.down ?? 0) * ramp(u, .1, L.low) * (1 - load) - L.heavy * load; S.holder.updateMatrixWorld(true); S.turn('Spine', Z1, L.lean * load); };
+    S.at(x, z, 0); S.holder.position.y = -(L.down ?? 0) * ramp(u, .02, L.on - .04) * (1 - load) - L.heavy * load; S.holder.updateMatrixWorld(true); S.turn('Spine', Z1, L.lean * load); };
   /** What the legs do in a filmed walk, `v` seconds in: degrees at the hip, and of the knee. */
   const kicks = (v: number) => { K.play('Walk', v, 1); K.at(0, 0, 0); return ['Left', 'Right'].map((s) => { const t = W(K, s + 'LowerLeg').sub(W(K, s + 'UpperLeg')), f = W(K, s + 'Foot').sub(W(K, s + 'LowerLeg')), a = Math.atan2(t.z, -t.y) * 57.3; return [a, Math.max(0, a - Math.atan2(f.z, -f.y) * 57.3)]; }); };
   const cycle = () => K.len.Walk * 3 / LIFT.loop;
-  const theirsAt = (u: number, z: number) => { const L = LIFT, wraps = ramp(u, L.on - .06, L.folds), hangs = ramp(u, L.rise + .1, L.rise + .74), beat = ramp(u, L.rise + .3, L.up);
+  const theirsAt = (u: number, z: number) => { const L = LIFT, wraps = ramp(u, L.bends[0], L.bends[1]), hangs = ramp(u, L.rise + .1, L.rise + .74), beat = ramp(u, L.rise + .3, L.up);
     K.reset(); const legs = kicks(Math.max(0, u - L.rise) * cycle()); K.reset();
     // (He is on them: they start back a step, the walk run backwards, before he has them.)
     K.play('Fold', .05 + .5 * wraps, 1, undefined, false); K.play('Walk', K.len.Walk * (1.23 - .28 * ramp(u, .02, L.on - .16)), 1 - ramp(u, L.on - .24, L.on));
@@ -25,8 +25,8 @@
     // The feet, where they stand until he has lifted them off it.
     const feet = ['Left', 'Right'].map((s) => { const a = W(K, s + 'Foot'), b = W(K, s + 'Toes'); return [a.x, a.z, Math.atan2(b.x - a.x, b.z - a.z) * 57.3]; });
     // The back of their pelvis turns up, the spine rounds over the shoulder, the chest comes to his back.
-    const hipTo = lerp(-150, -97, hangs); swing2(K, 'Hips', 'Spine', hipTo, wraps); swing2(K, 'Spine', 'Chest', lerp(-118, -74, hangs), wraps); swing2(K, 'Chest', 'UpperChest', lerp(-88, -45, hangs), wraps); swing2(K, 'UpperChest', 'Neck', lerp(-60, -20, hangs), wraps); swing2(K, 'Neck', 'Head', lerp(-50, -12, hangs), wraps * .9);
-    ['Left', 'Right'].forEach((s, i) => { const t = L.thigh + (legs[i][0] - 8) * .42; swing2(K, s + 'UpperLeg', s + 'LowerLeg', t, hangs); swing2(K, s + 'LowerLeg', s + 'Foot', t + 8 + legs[i][1] * .65, hangs); });
+    const hipTo = lerp(-150, L.pelvis, hangs); swing2(K, 'Hips', 'Spine', hipTo, wraps); swing2(K, 'Spine', 'Chest', lerp(-118, L.waist, hangs), wraps); swing2(K, 'Chest', 'UpperChest', lerp(-88, -45, hangs), wraps); swing2(K, 'UpperChest', 'Neck', lerp(-60, -20, hangs), wraps); swing2(K, 'Neck', 'Head', lerp(-50, -12, hangs), wraps * .9);
+    ['Left', 'Right'].forEach((s, i) => { const t = L.thigh + (legs[i][0] - 8) * .42; swing2(K, s + 'UpperLeg', s + 'LowerLeg', t, hangs); swing2(K, s + 'LowerLeg', s + 'Foot', t + L.shin + legs[i][1] * .65, hangs); });
     return { feet, arm, hangs, beat, wraps }; };
   /** The legs together over his chest: each knee under its own hip, no wider than `shut` from the middle. */
   const close = (w: number) => { if (w <= 0) return; for (let i = 0; i < 2; i++) for (const [s, k] of [['Left', -1], ['Right', 1]] as [string, number][]) { const h = W(K, s + 'UpperLeg'), n = W(K, s + 'LowerLeg'), mid = W(K, 'Hips').x + LIFT.inward;
@@ -47,6 +47,17 @@
     const into = (m: Any[], p: number[]) => { let least = 9; for (let k = 0; k < 3; k++) { const it = m[k].get(Math.round(p[(k + 1) % 3] * D) + ' ' + Math.round(p[(k + 2) % 3] * D)); if (!it) return 0; least = Math.min(least, p[k] - it[0], it[1] - p[k]); } return Math.max(0, least); };
     const out: Any = {}, his = maps(S, ARM), theirs = maps(K, ARM), note = (n: string, d: number) => { if (d > .005) out[n] = Math.max(out[n] ?? 0, +d.toFixed(3)); };
     all(K, (p, b) => note(short(b), into(his, p))); all(S, (p, b) => { if (ARM.test(b) || /Head|Neck/.test(b)) note('his ' + short(b), into(theirs, p)); }); return out; };
+  /** The same between single limbs, each nearly round: his arms in each leg, their arms in his arms and in their own legs; and how far his face is from their clothes. */
+  const limbs = () => { const inv = new THREE.Matrix4().copy(S.holder.matrixWorld).invert(), at = V(), D = 50, sets: Any = {}, out: Any = {};
+    const kind = (b: string) => { const m = /^(Left|Right)(UpperArm|LowerArm|Hand|UpperLeg|LowerLeg)/.exec(b.replace(/^(Left|Right)(Thumb|Index|Middle|Ring|Little|Pinky).*/, '$1Hand')); return m && m[1][0] + ' ' + m[2]; };
+    for (const [n, A] of [['his', S], ['their', K]] as [string, Any][]) A.frame.traverse((o: Any) => { if (!o.isSkinnedMesh || !o.visible) return; const si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight; o.skeleton.update(); for (let i = 0; i < o.geometry.attributes.position.count; i++) { let b = 0, w = 0; for (let j = 0; j < 4; j++) if (sw.getComponent(i, j) > w) { w = sw.getComponent(i, j); b = si.getComponent(i, j); } const k = kind(o.skeleton.bones[b].name); if (!k && n === 'his') continue; o.getVertexPosition(i, at).applyMatrix4(o.matrixWorld).applyMatrix4(inv); (sets[n + ' ' + (k ?? 'body')] ??= []).push(at.toArray()); } });
+    const map = (ps: number[][]) => { const m = [0, 1, 2].map(() => new Map<string, [number, number]>()); for (const p of ps) for (let k = 0; k < 3; k++) { const q = Math.round(p[(k + 1) % 3] * D) + ' ' + Math.round(p[(k + 2) % 3] * D), it = m[k].get(q); if (!it) m[k].set(q, [p[k], p[k]]); else { it[0] = Math.min(it[0], p[k]); it[1] = Math.max(it[1], p[k]); } } return m; };
+    const into = (m: Any[], p: number[]) => { let least = 9; for (let k = 0; k < 3; k++) { const it = m[k].get(Math.round(p[(k + 1) % 3] * D) + ' ' + Math.round(p[(k + 2) % 3] * D)); if (!it) return 0; least = Math.min(least, p[k] - it[0], it[1] - p[k]); } return Math.max(0, least); };
+    const pair = (a: string, b: string) => { if (!sets[a] || !sets[b]) return; const m = map(sets[b]); let d = 0; for (const p of sets[a]) d = Math.max(d, into(m, p)); if (d > .008) out[a + ' in ' + b] = +(d * 100).toFixed(1); };
+    for (const s of ['L', 'R']) for (const l of ['L', 'R']) { for (const a of ['UpperArm', 'LowerArm', 'Hand']) { for (const g of ['UpperLeg', 'LowerLeg']) pair(`his ${s} ${a}`, `their ${l} ${g}`); if (a !== 'UpperArm') pair(`their ${s} ${a}`, `their ${l} UpperLeg`); for (const h of ['UpperArm', 'LowerArm']) pair(`their ${s} ${a}`, `his ${l} ${h}`); } }
+    const h = W(S, 'Head'), up = h.clone().sub(W(S, 'Neck')).normalize(), face = h.addScaledVector(up, .09).applyMatrix4(inv).toArray(); let near = 9; for (const k in sets) if (k.startsWith('their') && !/Arm|Hand/.test(k)) for (const p of sets[k]) near = Math.min(near, Math.hypot(p[0] - face[0], p[1] - face[1], p[2] - face[2])); out.face = +(near * 100).toFixed(1); return out; };
+  /** Tries other numbers (LIFT) and measures them at these seconds. */
+  const probe = (o: Any, us: number[]) => { const own = { ...LIFT }; Object.assign(LIFT, o); meet = stands = undefined; const rows = us.map((u) => { carry(u); const f = (s: string) => { const p = W(S, s + 'Foot'); return [p.x, p.z, p.y].map((v) => Math.round(v * 100)); }; const d = deep(); return { u: +u.toFixed(2), ...limbs(), 'their R arm in his body': +(100 * Math.max(...['RightHand', 'RightLowerArm', 'RightLowerArm2'].map((n) => d[n] ?? 0))).toFixed(1), L: f('Left'), R: f('Right'), by: +(meet.by * 100).toFixed(1), hip: Math.round(W(S, 'Hips').y * 100) }; }); const stood = { come: meet.come, stands }; Object.assign(LIFT, own); meet = stands = undefined; return { rows, stood }; };
   let meet: Any;
   /** Where his feet stand while they carry him: the film lets them drift a little under the weight of the other body. */
   let stands: { s: string; a: number; b: number; x: number; z: number; yaw: number }[] | undefined;
@@ -54,38 +65,48 @@
       let from = -1; for (let i = Math.round(LIFT.go * 30) - 3; i <= 185; i++) { const v = i < 185 ? Math.hypot(at[i + 1].x - at[i].x, at[i + 1].z - at[i].z) * 30 : 9, still = v < .75 && at[i].y < .045; if (still && from < 0) from = i; if (!still && from >= 0) { if (i - from >= 6) { const m = at[(from + i) >> 1]; stands.push({ s, a: from / 30, b: i / 30, x: m.x, z: m.z, yaw: m.yaw }); } from = -1; } } } g.__stands = stands; hisAt(u, meet.x, meet.z); }
     // One solve a foot in every picture, so that the knee always looks the way the toes do: held where it stands; between two stands it clears the
     // floor (in the film it brushes it); its sole flat only while it is held or would go into the floor.
+    const stand: Any[] = [];
     for (const s of ['Left', 'Right']) { const f = W(S, s + 'Foot'), t = W(S, s + 'Toes'), own = stands.filter((it) => it.s === s); let x = f.x, z = f.z, up = Math.max(0, f.y - S.ankle), held = ramp(Math.max(S.ankle - f.y, .03 - t.y), 0, .05), yaw = Math.atan2(t.x - f.x, t.z - f.z) * 57.3;
       // (Until he walks they stay where he bent and lifted.)
-      { const late = own[0]?.a > LIFT.go + .2, w = 1 - (late ? ramp(u, own[0].a - .48, own[0].a - .3) : ramp(u, (own[0]?.a ?? 9) - .1, (own[0]?.a ?? 9) + .1)), at = meet.come[s]; x = lerp(x, at.x, w); z = lerp(z, at.z, w); up *= 1 - w; held = Math.max(held, w); }
+      // The foot that carries first steps in under the load as he rises; the other one stays until he walks.
+      const late = own[0]?.a > LIFT.go + .2, at0 = meet.come[s];
+      if (late || !own[0]) { const w = 1 - (own[0] ? ramp(u, own[0].a - .48, own[0].a - .3) : 0); x = lerp(x, at0.x, w); z = lerp(z, at0.z, w); up *= 1 - w; held = Math.max(held, w); }
       if (own[0]?.a > LIFT.go + .2) up += .055 * Math.sin(cl((u - own[0].a + .5) / .6, 0, 1) * Math.PI) ** 2; // (his first step)
       own.forEach((it, i) => { const w = ramp(u, it.a - .1, it.a + .1) * (1 - ramp(u, it.b - .1, it.b + .1)); x = lerp(x, it.x, w); z = lerp(z, it.z, w); up *= 1 - w; held = Math.max(held, w); const next = own[i + 1]; if (next && u > it.b - .1 && u < next.a + .1) up += .055 * Math.sin((u - it.b + .1) / (next.a - it.b + .2) * Math.PI) ** 2;
         yaw = i ? lerp(yaw, it.yaw, ramp(u, own[i - 1].b, it.a)) : lerp(yaw, it.yaw, ramp(u, it.a - .4, it.a)); });
+      if (own[0] && !late && u < own[0].a + .1) { const [t0, t1] = LIFT.step, w = ramp(u, t0 + .04, t1 - .02); x = lerp(at0.x, own[0].x, w); z = lerp(at0.z, own[0].z, w); yaw = lerp(at0.yaw, own[0].yaw, w); up = .06 * Math.sin(cl((u - t0) / (t1 - t0), 0, 1) * Math.PI); held = 1; }
       if (u < LIFT.low) { // (He comes up to them in two steps, one foot after the other, onto the place where he bends and lifts.)
         const at = meet.come[s], [t0, t1] = s === 'Left' ? [0, .32] : [.24, .6], w = ramp(u, t0 + .06, t1 - .02); x = at.x; z = at.z - LIFT.come * (1 - w); yaw = at.yaw; up = .09 * Math.sin(cl((u - t0) / (t1 - t0), 0, 1) * Math.PI); held = 1; }
-      S.plant(s, x, z, yaw, 1, up, undefined, held); } };
-  const carry = (u: number) => { const L = LIFT, seat = () => anchor().add(V(-L.out, L.top, 0));
+      stand.push([s, x, z, yaw, up, held]); }
+    // (No lower than the feet reach: with both held wide apart he stays in his knees.)
+    { let by = 0; for (const [s, x, z, , up] of stand) { const h = W(S, s + 'UpperLeg'), k = W(S, s + 'LowerLeg'), long = (h.distanceTo(k) + k.distanceTo(W(S, s + 'Foot'))) * .985, flat = Math.hypot(x - h.x, z - h.z); by = Math.max(by, h.y - (S.ankle + up + Math.sqrt(Math.max(.01, long * long - flat * flat)))); }
+      meet.by = by; by *= 1 - ramp(u, LIFT.go + .2, LIFT.go + .6); if (by > 0) { S.holder.position.y -= by; S.holder.updateMatrixWorld(true); } }
+    for (const [s, x, z, yaw, up, held] of stand) S.plant(s, x, z, yaw, 1, up, undefined, held); };
+  const carry = (u: number) => { const L = LIFT, sits = ramp(u, L.rise - .04, L.rise + .4), seat = (k = sits) => anchor().add(V(-lerp(L.outLow, L.out, k), L.top, 0));
     // Where he has to stand, and how low he has to go, for his shoulder to be at their belly where they stand.
-    if (!meet) { L.down = 0; theirsAt(L.on, L.from); const b = belly(); hisAt(L.on); sole(S); S.holder.updateMatrixWorld(true); const s = seat(); L.down = cl(s.y - b.y, 0, .22); hisAt(L.on); sole(S); const s2 = seat(); meet = { x: b.x - s2.x, z: b.z - s2.z, up: b.y - s2.y, down: L.down, feet: theirsAt(L.on - .22, L.from).feet }; g.__meet = meet; hisAt(0, meet.x, meet.z); planted(0); S.reset(); K.reset();  S.reset(); K.reset(); }
+    if (!meet) { L.down = 0; theirsAt(L.on, L.from); const b = belly(); hisAt(L.on); sole(S); S.holder.updateMatrixWorld(true); const s = seat(0); L.down = cl(s.y - b.y, 0, .22); hisAt(L.on); sole(S); const s2 = seat(0); meet = { x: b.x - s2.x, z: b.z - s2.z, up: b.y - s2.y, down: L.down, feet: theirsAt(L.on - .22, L.from).feet }; g.__meet = meet; hisAt(0, meet.x, meet.z); planted(0); S.reset(); K.reset();  S.reset(); K.reset(); }
     // (What he does with his hips reaches them a little later: his step up, their back swings after.)
     const hip = (v: number) => { hisAt(Math.max(L.on, v)); return W(S, 'Hips'); }, h1 = hip(u - .1), h2 = hip(u - .26), sway = ramp(u, L.rise + .2, L.up);
-    hisAt(u, meet.x, meet.z - L.come * (1 - ramp(u, 0, L.low))); S.turn('Neck', Z1, (L.tilt ?? -21) * ramp(u, L.on - .2, L.on + .2)); planted(u); S.holder.updateMatrixWorld(true);
-    const { arm, hangs, beat, wraps } = theirsAt(u, L.from); close(hangs); K.turn('Hips', V(0, 1, 0), LIFT.yaw * hangs); K.turn('Spine', X1, cl((h1.y - h2.y) * 90, -6, 6) * sway); K.turn('Chest', Z1, cl((h1.x - h2.x) * 90, -6, 6) * sway);
+    hisAt(u, meet.x, meet.z - L.come * (1 - ramp(u, 0, L.low))); S.turn('Neck', Z1, (L.tilt ?? -28) * ramp(u, L.on - .2, L.on + .2)); planted(u); S.holder.updateMatrixWorld(true);
+    const { arm, hangs, beat, wraps } = theirsAt(u, L.from); close(ramp(u, L.rise + .05, L.rise + .5)); K.turn('Hips', V(0, 1, 0), LIFT.yaw * hangs); K.turn('Spine', X1, cl((h1.y - h2.y) * 90, -6, 6) * sway); K.turn('Chest', Z1, cl((h1.x - h2.x) * 90, -6, 6) * sway);
     // Fists: the one that is drawn back in the film comes away from his back, and lands on it again.
-    ['Left', 'Right'].forEach((s, i) => { K.turn(s + 'UpperArm', X1, cl((.45 - arm[i]) * 260, 0, 34) * beat); K.turn(s + 'UpperArm', Z1, (i ? 1 : -1) * (L.apart ?? 9) * beat); });
-    { const on = ramp(u, L.on - .14, L.on + .04); K.holder.position.addScaledVector(seat().sub(belly()), on); K.holder.updateMatrixWorld(true); }
+    ['Left', 'Right'].forEach((s, i) => { K.turn(s + 'UpperArm', X1, cl((.45 - arm[i]) * 260, 0, 34) * beat); K.turn(s + 'UpperArm', Z1, (i ? 1 : -1) * (L.apart ?? 9) * beat); if (!i) K.turn('LeftUpperArm', V(0, 1, 0), -L.swing * ramp(u, L.away[0], L.away[1]) * (1 - ramp(u, 1.66, 1.95))); });
+    { const on = ramp(u, L.on - .2, L.on + .06); K.holder.position.addScaledVector(seat().sub(belly()), on); K.holder.updateMatrixWorld(true); }
     // (From the step back on they stay where they stand, until he has lifted them off it.)
     { const w = ramp(u, L.on - .26, L.on - .18) * (1 - hangs); if (w > 0) meet.feet.forEach(([x, z, a]: number[], i: number) => { // (Solved whole and turned back into the film's leg, like the arm below.)
       const leg = ['UpperLeg', 'LowerLeg', 'Foot'].map((n) => K.bones[(i ? 'Right' : 'Left') + n]), was = leg.map((o: Any) => o.quaternion.clone()); K.plant(i ? 'Right' : 'Left', x, z, a, 1); leg.forEach((o: Any, k: number) => { o.quaternion.copy(was[k].slerp(o.quaternion, w)); o.updateMatrixWorld(true); }); }); }
     // While they go over, the inner hand holds itself off his back.
-    { const brace = ramp(u, .05, L.on + .2) * (1 - ramp(u, L.rise + .15, L.up + .1));
-      // (The hand goes from where the film has it to his back, straight, the elbow out to their side; the arm is turned into that solution as a whole.)
+    { const off = 1 - ramp(u, L.rise + .15, L.up + .1), there = ramp(u, L.reach, L.on + .2) * off, raised = ramp(u, .06, L.reach + .02) * (1 - ramp(u, L.on - .2, L.on + .2)), brace = Math.max(there, raised);
+      // (The hand comes up beside him first and goes over his shoulder to his back once he is down; the elbow out to their side; the arm is turned into that solution as a whole.)
       if (brace > 0) { const h = W(S, 'Hips'), c = W(S, 'UpperChest'), d = c.clone().sub(h).normalize(), n = V(0, d.z, -d.y).normalize(), arm = ['RightUpperArm', 'RightLowerArm'].map((b) => K.bones[b]), was = arm.map((o: Any) => o.quaternion.clone());
-        K.ik('Right', W(K, 'RightHand').lerp(h.clone().lerp(c, .5).addScaledVector(n, .27).add(V(.02, 0, 0)), brace), 1, { loose: true, pole: V(1, .35, 0) }); const w = Math.min(1, brace * 3);
+        K.ik('Right', W(K, 'RightHand').lerp(h.clone().lerp(c, .5).addScaledVector(n, .27).add(V(.02, 0, 0)), there).add(V(L.aside, L.over, 0).multiplyScalar(raised)), 1, { loose: true, pole: V(1, .35, 0) }); const w = Math.min(1, brace * 3);
         arm.forEach((o: Any, i: number) => { o.quaternion.copy(was[i].slerp(o.quaternion, w)); o.updateMatrixWorld(true); }); }
-      clear([wraps, wraps * (1 - brace)]); }
+      { const w = ramp(u, L.on - .06, L.folds); clear([w, w * (1 - brace)]); } }
     // Round the outside of both thighs, the palm on the back of them.
-    const side = (b: string) => W(K, b + 'UpperLeg').lerp(W(K, b + 'LowerLeg'), L.along), t = side('Left').add(side('Right')).multiplyScalar(.5), hold = ramp(u, L.on - .3, L.folds + .02);
-    S.play('HandGrip_R', .4, hold, FING('Right')); S.ik('Right', t.clone().add(V(L.handX ?? -.07, 0, L.handZ ?? .21)), hold, { aim: V(1, 0, -.25).normalize(), thumb: V(0, 1, 0), pole: V(-1, 0, -.5) });
-    const left = ramp(u, L.on - .35, L.on + .15) * (1 - ramp(u, L.up - .62, L.up - .3)); S.ik('Left', t.clone().add(V(.3, -.12, .2)), left, { aim: V(-.9, .1, -.2).normalize(), thumb: V(0, 1, 0), pole: V(1, -.4, 0) });
+    const shut = ramp(u, L.rise + .02, L.rise + .4), side = (b: string) => W(K, b + 'UpperLeg').lerp(W(K, b + 'LowerLeg'), lerp(L.along, L.holds, shut)), t = side('Left').add(side('Right')).multiplyScalar(.5), hold = ramp(u, L.open[0], L.open[1]);
+    // (While they stand with their feet apart it lies along the outer thigh only; it swings out round it, and shuts over both as their legs come together.)
+    const out = V(-.4, L.outY, .25).multiplyScalar(L.wide / .4 * (1 - ramp(u, L.on, L.folds + .1))), at = side('Left').add(V(L.lowX, L.lowY, L.lowZ)).lerp(t.clone().add(V(L.handX, 0, L.handZ)), shut).add(out);
+    S.play('HandGrip_R', .4, hold, FING('Right')); S.ik('Right', at, hold, { aim: V(lerp(.3, 1, shut), 0, lerp(.9, -.25, shut)).normalize(), thumb: V(0, 1, 0), pole: V(-1, 0, -.5) });
+    const left = ramp(u, L.on - .35, L.on + .15) * (1 - ramp(u, L.up - .62, L.up - .3)); S.ik('Left', t.clone().add(V(.38, -.12, .2)), left, { aim: V(-.9, .1, -.2).normalize(), thumb: V(0, 1, 0), pole: V(1, -.4, 0) });
     if (u > L.up - .55) S.play('Walk', u, ramp(u, L.up - .55, L.up - .1), /^Left(Shoulder|UpperArm|LowerArm|Hand)$/, true);
     S.done(); K.done(); };
