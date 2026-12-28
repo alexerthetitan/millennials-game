@@ -42,7 +42,9 @@ const EYES: Record<string, Eye> = {
 };
 /** Caught: black once he has the ankle and hauls them back by it (seconds into `taken`), and to the end. */
 const DARK = 3.2;
-export const railBlack = (it: ChaseView | undefined, tick: number) => !!it && railChase(it) && it.part === 'taken' && tick - it.at >= DARK * HZ;
+/** Away: black for the last half second, in ticks into the part. */
+const GONE: Record<string, number> = { taken: DARK * HZ, vault: 40, up: 74 };
+export const railBlack = (it: ChaseView | undefined, tick: number) => !!it && railChase(it) && tick - it.at >= (GONE[it.part] ?? Infinity);
 /** The stairwell's lamp in this chase: its timer waits. */
 export const railLamp = (it: Pick<ChaseView, 'id'> | undefined) => it && railChase(it) ? 1 : undefined;
 /** The tread under a spot of the house, for their shadows. `first`: the upper flight, before the cut. */

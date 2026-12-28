@@ -13,7 +13,7 @@ export const SHOTS = {
 } as const;
 export type ShotName = keyof typeof SHOTS;
 /** Where the server has them meanwhile: on the landing. */
-export const PLACES = { you: { x: 9.2, z: 12.4, yaw: Math.PI / 2 }, him: { x: 9.2, z: 11.2, yaw: Math.PI / 2 } } as const;
+export const PLACES = { you: { x: 9.2, z: 12.4, yaw: Math.PI / 2 }, him: { x: 9.2, z: 11.2, yaw: Math.PI / 2 }, /** Past the camera and across the landing, as far as it goes. */ ends: { x: 7.52, z: 12.59 } } as const;
 export const act4 = (it: Pick<ChaseView, 'id'>): it is ChaseView & { id: Act4Chase } => it.id === 'stairs';
 export const shotNow = (part: string): ShotName => part === 'run' ? 'lower' : 'upper';
 /** The end of it: black. */

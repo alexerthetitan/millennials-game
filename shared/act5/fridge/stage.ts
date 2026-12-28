@@ -6,7 +6,7 @@ import { FILM } from './fall.ts';
 
 export const atFridge = (it: Pick<ChaseView, 'id'>): it is ChaseView & { id: 'fridge' } => it.id === 'fridge';
 /** Where the server has them meanwhile. */
-export const PLACES = { you: { x: 8.85, z: 6.08, yaw: 0 }, him: { x: 10.6, z: 6.35, yaw: Math.PI / 2 }, /** Saved: as far down the hall as the last picture has them. */ runs: { x: 7.86, z: 9.6 } } as const;
+export const PLACES = { you: { x: 8.85, z: 6.08, yaw: 0 }, him: { x: 10.6, z: 6.35, yaw: Math.PI / 2 }, /** Saved: as far down the hall as the last picture has them. */ runs: { x: 7.93, z: 8.06 }, /** He gets up beside it, turned like this. */ lies: { x: 10.48, z: 5.94, yaw: Math.PI / 2 } } as const;
 /** When a game begins it, in the ending: whoever stands in the kitchen with the thermostat from so many degrees on. */
 export const TIPS_FROM = 21;
 

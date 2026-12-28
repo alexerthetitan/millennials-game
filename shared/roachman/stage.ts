@@ -8,6 +8,8 @@ import type { RoachChase } from './chases.ts';
 export const PLACE = { x: 7.9, z: 7.4, yaw: Math.PI } as const;
 /** Where whoever he got lies: what they carried falls there. */
 export const FELL = { x: 7.9, z: 9 } as const;
+/** Out on the landing: as far as the last picture has them. */
+export const ENDS = { x: 7.87, z: 13.02 } as const;
 /** When it begins, in ticks after the padlock is open: `after` it for whoever heads for the front door (M-105b's cockroaches over the face are
  *  gone by then), but whoever is already at the door (`door`, metres) from `least` on, or they would be out. `apart`: then so long after the
  *  last scare is enough, not the whole minute. `sebi`: his warning on the stairs comes no sooner than that after it. */

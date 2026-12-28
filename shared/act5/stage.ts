@@ -9,7 +9,7 @@ export const ANKLE = { x: 5.58, z: 6.78, yaw: Math.PI } as const;
 /** Thrown, it goes on from `slides`; loose, they are at `runs` (the scene's metres down the hall). */
 export const CLUTCH = { x: .12, slides: 3, runs: 2.6 } as const;
 /** Where the server has them meanwhile. */
-export const PLACES = { you: { x: 5.9, z: 7.5, yaw: Math.PI }, him: { x: 6.1, z: 5.7, yaw: Math.PI } } as const;
+export const PLACES = { you: { x: 5.9, z: 7.5, yaw: Math.PI }, him: { x: 6.1, z: 5.7, yaw: Math.PI }, /** Kicked off, he lies there, turned like this, and gets up. */ lies: { x: 6.23, z: 5.94, yaw: 0 } } as const;
 export const act5 = (it: Pick<ChaseView, 'id'>): it is ChaseView & { id: Act5Chase } => it.id === 'ankle';
 
 /** From the scene's own metres (x to their left, z to the front door) to the flat's. */

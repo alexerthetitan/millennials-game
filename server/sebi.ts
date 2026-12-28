@@ -221,6 +221,8 @@ function crosses(a: Point, b: Point, box: Rect) {
   return false;
 }
 
+/** Into his fall he lies still, before he gets up. */
+const RISES = 2 * HZ;
 export class Sebi {
   private variant: number;
   private state: SebiState = 'Routine';
@@ -1198,6 +1200,13 @@ export class Sebi {
     this.slip = undefined;
     this.shake(0);
     this.spare([who], until);
+  }
+  /** A scene left him on the floor: he lies there still, his head the way it lay, and gets up (`RISES` ticks of his fall are over). */
+  rises(now: number, at: Point & { yaw: number }) {
+    const { yaw } = at;
+    Object.assign(this.pose, at);
+    this.slip = { tick: now - RISES, x: this.pose.x, z: this.pose.z, yaw, far: 0 };
+    this.stunned = Math.max(1, ITEMS.slipTicks - RISES);
   }
   /** The scene waits for a phone: so does his fall. */
   lies() { if (this.slip) this.slip.tick++; }

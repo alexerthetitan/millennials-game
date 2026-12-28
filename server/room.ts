@@ -27,7 +27,7 @@ import { PLACES as BANISTER, railChase } from '../shared/rail/stage.ts';
 import { ACT3 } from '../shared/act3/chases.ts';
 import { act5, CLUTCH, inHall, PLACES } from '../shared/act5/stage.ts';
 import { DOOR as ROACH_DOOR } from '../shared/roachman/chases.ts';
-import { FELL as ROACH_FELL, leaves, PLACE as ROACH_PLACE, roachChase, STARTS as ROACH_STARTS } from '../shared/roachman/stage.ts';
+import { ENDS as ROACH_ENDS, FELL as ROACH_FELL, leaves, PLACE as ROACH_PLACE, roachChase, STARTS as ROACH_STARTS } from '../shared/roachman/stage.ts';
 import { atFridge, PLACES as FRIDGE_PLACES, TIPS_FROM } from '../shared/act5/fridge/stage.ts';
 import { Door } from './door.ts';
 import { within } from '../shared/level/clearance.ts';
@@ -1569,7 +1569,7 @@ export class Room {
     // From the flip until the thermostat hangs on Sebi's wall again nothing heats, and the flat slowly cools.
     const away = this.round.act === 3 && this.red.thermostat !== 'hung' && this.red.thermostat !== 'wall';
     this.valves(held.character);
-    this.round.tick({ radiators: this.heaters, windows: this.windows.length, away, ...(this.round.act === 3 ? this.red.thermostat === 'wall' ? { most: REDROOM.homeMost } : {} : { most: this.rhythm.most() }), own: this.burning ? 0 : this.finale?.warmth(this.red.thermostat === 'carried' && !this.moment, !this.rhythm.quiet(this.round.elapsed)) });
+    this.round.tick({ radiators: this.heaters, windows: this.windows.length, away, ...(this.round.act === 3 ? this.red.thermostat === 'wall' ? { most: REDROOM.homeMost } : {} : { most: this.rhythm.most() }), own: this.burning || this.keptIn ? 0 : this.finale?.warmth(this.red.thermostat === 'carried' && !this.moment, !this.rhythm.quiet(this.round.elapsed)) });
     if (this.round.flipTick === this.round.elapsed) this.flip();
     if (this.settled()) return;
     const rooted = !!this.climb && standStill(this.climb.lift, this.round.elapsed);
@@ -2111,6 +2111,12 @@ export class Room {
   // ── M-169: chase 11, the kitchen and the fridge (shared/act5/fridge) ───────────────────────────────────────
   /** No warmer than this for now, whoever holds it. */
   private get burning() { return !!this.finale?.burns && this.round.temperature >= TIPS_FROM; }
+  /** The last scene begins as they bring it through the hall: while it is in his room it does not get to 23 °C, or they would be at the wall already. */
+  private get keptIn() {
+    if (!this.finale || !this.rhythm.waits('ankle') || this.round.temperature < ROUND.target - .1) return false;
+    const at = [...this.sessions.values()].find((s) => s.carrying === 'thermostat')?.pose ?? this.red.at;
+    return !!at && roomAt(at) === 'sebi';
+  }
   /** In the ending, once it burns: somebody has the fridge open. Not while it is under his hammer. */
   private fridgeBegins(f: Finale) {
     if (!f.burns || this.red.thermostat === 'table' || !this.sebi?.afoot || this.sebi.frozen()) { this.cueKept('fridge'); return false; }
@@ -2158,7 +2164,7 @@ export class Room {
     }
     this.sebi?.leaveBe(it.who, now + ACT2.spareTicks);
     // He has to get out from under it first.
-    if (this.finale && !it.dead) this.sebi?.robbed(now, FINALE.restTicks);
+    if (this.finale && !it.dead) { this.sebi?.robbed(now, FINALE.restTicks); this.sebi?.rises(now, { ...FRIDGE_PLACES.lies, ...freeNear(FRIDGE_PLACES.lies, this.closed) }); }
   }
   /** On the floor since: what was in it lies before it, and nobody and nothing is under it. */
   private fridgeLies() {
@@ -2344,7 +2350,7 @@ export class Room {
     if (this.red.thermostat === 'carried' && !it.dead && !player?.socket) { this.lay(freeNear(inHall(CLUTCH.x, CLUTCH.runs), this.closed)); if (player) player.carrying = undefined; }
     this.sebi?.leaveBe(it.who, now + ACT2.spareTicks);
     // The heel has thrown him off: the ending's few seconds without him.
-    if (f && !it.dead) this.sebi?.robbed(now);
+    if (f && !it.dead) { this.sebi?.robbed(now); this.sebi?.rises(now, { ...PLACES.lies, ...freeNear(PLACES.lies, this.closed) }); }
   }
   // ── M-166: chase 8, the stairs (shared/act4) ───────────────────────────────────────────────────
   /** From floor 1 to 2, once: the first of them is some steps up, and he comes from below. Whoever dies of it comes back to floor 1, its
@@ -2379,7 +2385,7 @@ export class Room {
     const w = this.climb?.walk;
     if (w && player) {
       this.turnFloor();
-      this.lands(player);
+      if (it.dead) this.lands(player); else player.pose = { ...this.stops(player, FLIGHT.ends), yaw: Math.PI / 2 };
       w.under.delete(player);
       w.first ??= this.round.elapsed;
     }
@@ -2456,8 +2462,7 @@ export class Room {
     if (player && it.dead) { Object.assign(player.pose, freeNear(ROACH_FELL, this.closed)); this.lose(player, it.id); }
     // Out on the landing, where nobody stands yet.
     else if (player && this.climb) {
-      const others = this.living().filter((s) => s !== player), at = stairPoints.arrive.find((p) => others.every((s) => Math.hypot(s.pose.x - p.x, s.pose.z - p.z) >= 2 * RADIUS)) ?? stairPoints.arrive[0];
-      player.pose = { ...player.pose, ...at, yaw: Math.PI };
+      player.pose = { ...player.pose, ...this.stops(player, ROACH_ENDS), yaw: Math.PI };
     }
     // He is on the stairs (`roachBegins`) and stays there: no warning of his right after it.
     this.sebi?.spare([it.who], this.round.elapsed + ACT2.spareTicks);
@@ -2473,8 +2478,8 @@ export class Room {
     if (last === 'foundBehind') this.falls(CURTAIN_TORN);
     // (The scene may have ended before its last picture: a phone that has gone.)
     if (last === 'kicked' || last === 'out') { this.shoves(player); this.swept(); }
-    // (Out of the picture the boxes stand where they always do.)
-    if (it.id === 'balcony' && player) player.pose = { x: .5, z: 2.9, yaw: 0 };
+    // They stay where the last picture has them, beside the boxes they lay behind.
+    if (it.id === 'balcony' && player) player.pose = { ...freeNear(player.pose, this.closed), yaw: player.pose.yaw };
     if (won) {
       this.act2Turns(last, who);
       sebi.leaveBe(who, this.round.elapsed + (it.id === 'bookcase' ? ACT3 : ACT2).spareTicks);
@@ -3023,6 +3028,12 @@ export class Room {
     this.land();
   }
   /** M-184: there, where nobody stands yet. */
+  /** On the landing where a scene's last picture leaves them, or the free place there nearest to it. */
+  private stops(s: Session, at: Point): Point {
+    const others = this.living().filter((o) => o !== s && !this.climb?.walk?.under.has(o)), far = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.z - q.z);
+    const spots = [{ x: at.x, z: at.z }, ...stairPoints.arrive].filter((p) => others.every((o) => far(o.pose, p) >= 2 * RADIUS)).sort((a, b) => far(a, at) - far(b, at));
+    return spots[0] ?? { x: at.x, z: at.z };
+  }
   private lands(s: Session) {
     const spots = this.climb!.floor === TOP ? stairPoints.arriveTop : stairPoints.arrive, others = this.living().filter((o) => o !== s && !this.climb!.walk?.under.has(o));
     this.settle(s, Math.max(0, spots.findIndex((at) => others.every((o) => Math.hypot(o.pose.x - at.x, o.pose.z - at.z) >= 2 * RADIUS))));

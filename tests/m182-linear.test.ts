@@ -85,3 +85,12 @@ test('the hall: whoever stands off the mark walks the last steps to it, nobody j
   assert.equal(t.chase()?.id, 'race');
   assert.ok(most < .2 && walked > 1, `${most} ${walked}`);
 });
+
+test('the last scene never finds them at the wall: in his room it does not get to 23 °C, in the hall it does', () => {
+  const t = flat([...HOME, 'burst', 'bookcase', 'stairs', 'roachman', 'rail', 'fridge']), { room } = t;
+  room.red.thermostat = 'hung'; room.beginEnding();
+  for (let n = 0; n < 40 * HZ && room.finale.phase !== 'chase'; n++) t.tick();
+  const holds = (x: number, z: number) => { room.sebi.spare(['alex', 'rada'], 1e9); for (const s of room.sessions.values()) s.carrying = undefined; t.who('alex').carrying = 'thermostat'; room.red.thermostat = 'carried'; room.round.temperature = 22.95; t.who('alex').pose = { x, z, yaw: 0 }; return room.keptIn; };
+  assert.equal(roomAt({ x: 3.4, z: 3.4 }), 'sebi');
+  assert.deepEqual([holds(3.4, 3.4), holds(9.5, 3)], [true, false]);
+});

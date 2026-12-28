@@ -12,11 +12,12 @@ export const RAIL_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts: {
   // The shin is on his arm, and it slows down as they stumble. One press; the way over the railing is what they get for it.
   trip: { do: 'press', ticks: 1, word: 'kick', marks: [[28], [30], [27]], next: 'kick', missed: 'fall', slow: true },
   kick: { do: 'watch', ticks: 19, next: 'vault' },
-  vault: { do: 'watch', ticks: 40, next: 'away' },
+  // (The last half second of these two is black: they run on down past home, and the landing is where they are next.)
+  vault: { do: 'watch', ticks: 50, next: 'away' },
   // The first miss does not kill; the second does, after a return too (the film has no third press): down on the steps, his head still at the bars, and one more try.
   fall: { do: 'press', ticks: 1, word: 'kick', marks: [[42], [45], [40]], next: 'stomp', slow: true, kills: true },
   stomp: { do: 'watch', ticks: 24, next: 'up' },
   // From the landing they are past the railing's end already: up, round it, and over his feet.
-  up: { do: 'watch', ticks: 74, next: 'away' },
+  up: { do: 'watch', ticks: 84, next: 'away' },
   taken: { do: 'watch', ticks: 68, next: 'away' },
 } };
