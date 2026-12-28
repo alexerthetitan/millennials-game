@@ -18,5 +18,6 @@ export const WAYS: Record<Way, { at: Point; rooms: readonly RoomId[] }> = {
 export const SIGN_ROOMS: Record<Way, RoomId> = { front: 'hall', red: 'hall', pipes: 'bath' };
 
 /** The horror act's hunt: the cameras do not show him (M-026). On a visit only while he is after somebody. */
-export const offCameras = (sebi: Pick<SebiSnapshot, 'cycle' | 'way' | 'state'> | undefined) =>
-  sebi?.cycle?.phase === 'hunt' && (!sebi.way || sebi.state === 'EjectPlayer');
+/** (M-182: nor while he waits at the place of the next scene.) */
+export const offCameras = (sebi: Pick<SebiSnapshot, 'cycle' | 'way' | 'state' | 'lurks'> | undefined) =>
+  !!sebi?.lurks || sebi?.cycle?.phase === 'hunt' && (!sebi.way || sebi.state === 'EjectPlayer');

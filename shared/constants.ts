@@ -349,8 +349,9 @@ export const REDROOM = {
   /** Caught in there: so long nothing but black, then they stand at the red door again. */
   blackTicks: 1.6 * HZ,
   /** M-123, after the power cut: so long until he fetches the thermostat. For the first `quietTicks` he keeps to a room away from them and
-   *  catches nobody, then he searches the flat. It goes on heating meanwhile, up to `homeMost` °C. */
-  homeTicks: 60 * HZ, quietTicks: 25 * HZ, homeMost: 19,
+   *  catches nobody, then he searches the flat, once. M-182: from the cut on it stays at `homeMost` °C until the
+   *  thermostat hangs at home again. */
+  homeTicks: 60 * HZ, quietTicks: 25 * HZ, homeMost: ACTS.horror,
 } as const;
 
 /** Ghosts keep playing: a radiator knock (a loud lure) and a glint where the red room's hammer is, each with its own rest. */

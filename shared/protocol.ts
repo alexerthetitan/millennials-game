@@ -159,6 +159,8 @@ export type ScareVariant = 'behind' | 'doorway' | 'second' | 'grab' | 'walk' | '
 export type FalseVariant = 'nobody' | 'silent' | 'back' | 'normal' | 'frozen' | 'door';
 
 export interface Snapshot {
+  /** M-182: what USE holds down now although it is a tap elsewhere, as `kind:id`: the next scene comes when it is done. */
+  holds?: string[];
   /** M-115a: the ending, from the moment the thermostat hangs at home again. */
   finale?: FinaleView;
   /** M-115a: every screen shows one film camera, and everybody taps. M-128: or one is chased, chooses and presses, and the others watch. */
@@ -582,6 +584,8 @@ export type CyclePhase = 'calm' | 'signs' | 'hunt' | 'release';
 export interface GrabView extends Intent { who: Character; since: number; hand: number; until: number;
   film?: { room: RoomId; since: number; until: number; from: Frame; to: Frame } }
 export interface SebiSnapshot extends Intent {
+  /** M-182, after 16 °C: he is on his way to where the next scene begins, or waits there. The cameras do not show him. */
+  lurks?: true;
   state: SebiState;
   /** M-029 step 4: he is on the ceiling of `room`, staring at its camera; `zoom` while the TV fills the screen with it. */
   ceiling?: { room: RoomId; zoom: boolean };
