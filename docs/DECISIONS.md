@@ -2395,7 +2395,7 @@ GPT Astra's 16 findings, each confirmed in the code first. 15 were still there a
 - **The Santas' film moves nobody** (it used to stand all of them on the landing, M-127): whoever was down at the door walks back up, whoever hid is still hidden.
 - **What falls out of a bag behind the red door** lies in the hall before it.
 - **Adiță on floor 1:** near him counts from .5 m, not 1.2: alone they see him behind them as soon as they look back. Whoever climbs backwards still has to look away once (M-183).
-- **7, no hunt on sight in the dark: left as it is.** M-182 made hunts rare on purpose, and act 3 at home is quiet for the key and the balcony. Xer is asked.
+- **7, no hunt on sight in the dark: left as it is.** M-182 made hunts rare on purpose, and act 3 at home is quiet for the key and the balcony. Xer agreed (29 Dec).
 
 ## M-187: whoever stands in a player's own eyes dissolves (2026-12-28)
 Xer, 23:10, with a picture of a phone's view from inside another player: "putem sa evitam asta cumva cand intram intr-un player?". Xer wants no hard collision (24 Dec: people would block each other in the doorways), so players still walk through each other.
