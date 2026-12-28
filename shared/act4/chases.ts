@@ -12,9 +12,9 @@ export const RAIL_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts: {
   // The shin is on his arm, and it slows down as they stumble. One press; the way over the railing is what they get for it.
   trip: { do: 'press', ticks: 1, word: 'kick', marks: [[20], [23], [18]], next: 'kick', missed: 'fall', slow: true },
   kick: { do: 'watch', ticks: 19, next: 'vault' },
-  vault: { do: 'watch', ticks: 37, next: 'away' },
+  vault: { do: 'watch', ticks: 36, next: 'away' },
   // The first miss does not kill: down on the steps, his head still at the bars, and one more try.
   fall: { do: 'press', ticks: 1, word: 'kick', marks: [[34], [37], [32]], next: 'stomp', slow: true },
   stomp: { do: 'watch', ticks: 25, next: 'vault' },
-  taken: { do: 'watch', ticks: 66, next: 'away' },
+  taken: { do: 'watch', ticks: 56, next: 'away' },
 } };

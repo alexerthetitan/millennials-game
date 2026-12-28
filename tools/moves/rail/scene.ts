@@ -78,10 +78,13 @@ export type Part = 'run' | 'trip' | 'kick' | 'vault' | 'fall' | 'stomp' | 'taken
 /** Seconds of the run: where it begins, the cut from the upper flight to the last one, where the next part takes over (0: the shin is on his arm). */
 export const T = { from: -3.2, cut: -1.5, held: -.2 } as const;
 /** Seconds into a part: the foot is on his head (kick, stomp); his hand is on the leg (taken). */
-export const HIT = { kick: .36, stomp: .26 } as const, GRABS = 1.45;
+export const HIT = { kick: .36, stomp: .26 } as const, GRABS = 2.1;
 /** Where each part takes over from the one before, on that one's clock. */
 const FROM = { kick: .32, fall: .42, vault: .95, taken: 1.7, stomp: 1.35 } as const;
 const line = (t: number, ...keys: [number, ...number[]][]) => { let i = 0; while (i < keys.length - 2 && t > keys[i + 1][0]) i++; const a = keys[i], b = keys[i + 1], u = sm((t - a[0]) / (b[0] - a[0])); return a.slice(1).map((v, n) => mixn(v, b[n + 1], u)); };
+/** Through all of them without a stop at any. */
+const flow = (t: number, ...k: [number, number, number, number][]) => { const n = k.length; if (t <= k[0][0]) return at3(k[0].slice(1)); if (t >= k[n - 1][0]) return at3(k[n - 1].slice(1)); let i = 0; while (t > k[i + 1][0]) i++; const d = (j: number, c: number) => j <= 0 || j >= n - 1 ? 0 : (k[j + 1][c] - k[j - 1][c]) / (k[j + 1][0] - k[j - 1][0]), L = k[i + 1][0] - k[i][0], u = (t - k[i][0]) / L;
+  return at3([1, 2, 3].map((c) => (2 * u ** 3 - 3 * u * u + 1) * k[i][c] + (u ** 3 - 2 * u * u + u) * L * d(i, c) + (3 * u * u - 2 * u ** 3) * k[i + 1][c] + (u ** 3 - u * u) * L * d(i + 1, c))); };
 const at3 = (v: number[]) => V(v[0], v[1], v[2]);
 /** From one part's pose into the next one's. */
 const joins = (a: P, b: P, w: number) => w >= 1 ? b : mix(a, b, w);
@@ -91,7 +94,7 @@ const LA = A.clips.get('Sprint').len;
 const DOWN = (() => { let best = 0, d = 9; for (let i = 0; i < 60; i++) { const t = i * LA / 60; put(A, take(A, 'Sprint', t, true)); const f = pos(A, 'LeftFoot'), h = pos(A, 'Hips'), b = pos(A, 'RightFoot'); const v = Math.abs(f.z - h.z - .03) + (f.y > b.y ? 9 : 0); if (v < d) { d = v; best = t; } } return best; })();
 const FLAT = (() => { put(A, take(A, 'Sprint', DOWN, true)); return pos(A, 'LeftFoot').y; })();
 /** A foot on every step, so many a second: as fast as a person really runs down stairs. */
-export const PACE = 4.6; const HALF = 1 / PACE, STANCE = .4 * HALF, LANE = -.36;
+export const PACE = 3.5; const HALF = 1 / PACE, STANCE = .4 * HALF, LANE = -.36;
 /** The treads with their edges rounded off: never under them. */
 const edges = (d: number) => { const f = d / RUN, n = Math.floor(f); return d <= 0 ? 0 : Math.min(1.7, RISE * (n + 1 + sm((f - n - .84) / .16))); };
 /** Running down, `g` before the last foot is down, `last` metres from the landing's edge. `first` 1: the right foot is the last. */
@@ -172,30 +175,29 @@ function kicks(k: number): P {
   { const w = sm((k - .16) / .14) * (1 - sm((k - hit - .1) / .2)), b = A.bones.LeftFoot, to = Q().setFromAxisAngle(Z, 1.25).multiply(Q().setFromAxisAngle(Y, Math.PI / 2)).multiply(REST[A.who].LeftFoot.q), l = b.parent.getWorldQuaternion(Q()).invert().multiply(to); b.quaternion.slerp(l, .75 * w); b.updateWorldMatrix(false, true); }
   onRail(.92 - .04 * sm(k / .3), 1, own, V(-.5, -.6, .4), V(.9, -.1, .2)); looks(HEAD.clone().lerp(V(.95, .1, .4), sm((k - .4) / .4)), .8); folds(A, 1); for (const f of ['Right', 'Left']) toes(f); ankles(A); return read(A);
 }
-/** On his flight they land here; from there they run on down. */
-const LANDS = V(.62, below(GAP + .1), -.1), LANDED = .98;
+/** On his flight they land here, clear of him; from there they run on down. When: the knees dip, the hips are highest, the feet are down. */
+const LANDS = V(.7, below(GAP + .62), -.62), DIPS = .17, TOP = .6, HIGH = 1.66, LANDED = TOP + Math.sqrt((HIGH - LANDS.y - .8) / 4.9);
 function vaults(v: number): P {
-  const from = kicks(FROM.vault);
-  const h = at3(v < .34 ? line(v, [0, -.4, 1.34, .57], [.14, -.36, 1.2, .56], [.34, -.04, 1.93, .55]) : [0, 0, 0]);
-  if (v >= .34) { const u = (v - .34) / (LANDED - .34), y0 = 1.93, y1 = LANDS.y + .8; h.set(mixn(-.04, LANDS.x, Math.min(1, u) ** .9), y0 + (y1 - y0) * Math.min(1, u) ** 1.75, mixn(.55, LANDS.z, Math.min(1, u) ** 1.15)); }
-  const yaw = line(v, [0, 1.35], [.3, 1.7], [LANDED, 2.75], [LANDED + .3, Math.PI])[0];
-  // The leap of the film, then its landing after a jump from a height.
-  const up = spun(take(A, 'Vault', line(v, [0, .72], [.34, 1.1], [.5, 1.15])[0]), Y, yaw), low = spun(take(A, 'Drop', line(v, [.34, .42], [LANDED, .82], [1.4, 1.18])[0]), Y, yaw);
-  if (v > LANDED) { const e = v - LANDED; h.set(LANDS.x, LANDS.y + .8 - .16 * Math.sin(Math.PI * clamp(e / .34)) + .06 * sm(e / .34), LANDS.z - .1 * e); }
-  let p = at(mix(up, low, sm((v - .4) / .25)), h);
-  { const w = .75 * sm((v - .4) / .2) * (1 - sm((v - LANDED - .1) / .25)); p = mix(p, mix(take(A, 'Vault', 1.3), take(A, 'Sprint', DOWN), .35), w, /X/); for (const b in p.q) if (/Shoulder|Arm|Hand/.test(b)) p.q[b].slerp(up.q[b], w); }
-  put(A, joins(from, p, sm(v / .16))); const own = A.bones.LeftHand.quaternion.clone();
-  // The knees up over the railing, then the legs down for the landing.
-  const tuck = sm((v - .12) / .16) * (1 - sm((v - .56) / .2));
-  for (const [s, x, late] of [['Left', .1, 0], ['Right', -.12, .05]] as const) {
-    if (v < .22 + late) reach(A, leg(s), V(s === 'Left' ? -.24 : -.5, .51 + FLAT, s === 'Left' ? .5 : .46), 1 - sm((v - .14 - late) / .08));
-    else if (tuck > 0) reach(A, leg(s), h.clone().add(V(x * .4 - .02 + .1 * sm((v - .3) / .15), -.4, x * -.8 + .02)), tuck, V(.7, .7, x * -2), .6 * tuck);
-    if (v > LANDED - .12) { const w = sm((v - LANDED + .12) / .12); reach(A, leg(s), V(LANDS.x + x * -1.1, LANDS.y + FLAT, LANDS.z + (s === 'Left' ? .06 : -.06)), w); }
-  }
-  onRail(.4, sm(v / .14) * (1 - sm((v - .27) / .12)), own, V(-.3, .3, -.9), V(.9, -.1, -.3)); folds(A, 1);
-  // And on, down his flight.
-  if (v > 1.3) { const w = sm((v - 1.3) / .22), was = read(A), r = run(v - 1.3 - 5 * HALF, .1 + (2.8 - GAP - .1) - 5 * RUN - .12), q = spun(r.p, Y, Math.PI); put(A, joins(was, at(q, V(LANDS.x - r.p.h.x, r.p.h.y - 1.87, GAP - 2.8 - r.p.h.z)), w)); }
-  return read(A);
+  const from = kicks(FROM.vault), u = clamp((v - DIPS) / (LANDED - DIPS)), out = clamp((v - .5) / (LANDED - .5));
+  // Down in the knees, up on the hand in .43 s, and then as fast as things fall.
+  const h = V(mixn(-.4, -.44, sm(v / DIPS)) + (LANDS.x + .44) * u ** 1.12, v < DIPS ? mixn(1.34, 1.19, sm(v / DIPS)) : v < TOP ? mixn(1.19, HIGH, sm((v - DIPS) / (TOP - DIPS))) : HIGH - 4.9 * (Math.min(v, LANDED) - TOP) ** 2, .57 + (LANDS.z - .57) * out ** 1.25);
+  const yaw = line(v, [0, 1.35], [DIPS, 1.6], [TOP, 1.85], [LANDED, 2.95])[0], leans = sm((v - .28) / .28) * (1 - sm((v - .6) / .32));
+  // The film of one who goes over a bar, a hand on it; then a landing after a jump from a height. The trunk goes over to the hand, the legs to the other side.
+  const up = spun(take(A, 'Over', line(v, [0, .4], [DIPS, .55], [TOP, 1.5], [.9, 1.75])[0]), Y, yaw), low = spun(take(A, 'Drop', line(v, [TOP, .42], [LANDED, .82], [1.7, 1.1])[0]), Y, yaw);
+  // (Not the arms of that jump, that hang from a bar: out to the sides, half as they run.)
+  { const own = take(A, 'Sprint', DOWN); A.reset(); for (const b in low.q) if (/Shoulder|Arm|Hand/.test(b)) low.q[b].copy(A.bones[b].quaternion).slerp(own.q[b], .6); }
+  put(A, joins(from, at(spun(mix(up, low, sm((v - TOP - .02) / .3)), X, -.6 * leans), h), sm(v / .18))); const own = A.bones.LeftHand.quaternion.clone();
+  twist(A, 'Head', X, .28 * leans);
+  const L = flow(v, [0, -.24, .51 + FLAT, .5], [.2, -.26, .58 + FLAT, .56], [.4, -.22, 1.36, .96], [.52, .16, 1.46, 1.02], [.72, .48, 1.1, .6], [.95, .6, .28, .05], [LANDED - .1, LANDS.x - .06, LANDS.y + FLAT + .36, LANDS.z + .1], [LANDED, LANDS.x - .08, LANDS.y + FLAT, LANDS.z]);
+  const R = flow(v, [0, -.5, .51 + FLAT, .46], [.24, -.5, .51 + FLAT, .46], [.46, -.36, 1.28, .98], [.6, .06, 1.42, 1.04], [.78, .42, 1.05, .66], [1, .56, .32, .08], [LANDED - .08, LANDS.x + .02, LANDS.y + FLAT + .46, LANDS.z + .16], [LANDED + .1, LANDS.x + .08, LANDS.y + FLAT + .2, LANDS.z + .02]);
+  reach(A, leg('Left'), L, 1, V(.5, .8, .2), .5 * leans); reach(A, leg('Right'), R, 1, V(.5, .8, .4), .5 * leans);
+  // The left hand on the rail, the arm straight, until the hips are past it.
+  onRail(mixn(.88, .46, sm(v / .15)), 1 - sm((v - TOP - .03) / .1), own, V(-.4, .1, -.9), V(.9, -.1, -.3)); folds(A, 1);
+  // Down, and on at once, down his flight: the next foot comes at a run's own time.
+  if (v > LANDED) { const e = v - LANDED, was = read(A), n = run(e - .06 - 3 * HALF, .14, 1), q = spun(n.p, Y, Math.PI); put(A, joins(was, at(q, V(LANDS.x - n.p.h.x, n.p.h.y - 1.87, GAP - 2.8 - n.p.h.z)), sm(e / .2)));
+    // (The knees give; the feet stay where they are.)
+    const f = ['Left', 'Right'].map((s) => pos(A, s + 'Foot')); A.bones.Hips.position.y -= .15 * Math.sin(Math.PI * clamp(e / .34)); A.root.updateMatrixWorld(true); ['Left', 'Right'].forEach((s, i) => reach(A, leg(s), f[i], 1)); }
+  ankles(A); return read(A);
 }
 /** Lying on the last steps and the landing, by `k`: the trunk on them, then head, arms and legs out of them. */
 function lies(k: number) {
@@ -223,6 +225,8 @@ function falls(f: number, stomp = 0, s = 0): P {
   // The left foot draws up, and goes through the bars.
   if (f > .5) { const w = sm((f - .5) / .4), rest = pos(A, 'LeftFoot'), ready = V(-.2, .62, .78 + .03 * Math.sin(f * 7)), g = stomp ? at3(line(s, [0, ...ready.toArray()], [.14, -.26, .6, .86], [HIT.stomp, ANKLE.x, ANKLE.y - .04, .6], [HIT.stomp + .07, ANKLE.x + .04, ANKLE.y - .04, .6], [.62, -.22, .55, .8])) : ready; reach(A, leg('Left'), rest.lerp(g, w), 1, V(-.3, -1, .5), .5 * w); }
   for (const s of ['Left', 'Right'] as const) { const b = A.bones[s + 'Hand'], far = b.quaternion.angleTo(own[s]) * 57.3; if (far > 25) { b.quaternion.slerp(own[s], (1 - 25 / far) * sm(f / .1)); b.updateWorldMatrix(false, true); } }
+  // The left hand flat on the floor beside the chest, the whole arm on this side of the post.
+  { const w = sm((f - .4) / .3); if (w > 0) part(A, arm('Left'), w, () => { reach(A, arm('Left'), V(-.02, .08, LIE.z + .5), 1, V(.7, .5, -.1), 1); lays('Left', own.Left, V(0, 1, 0), V(.1, 0, 1), 50); }); }
   folds(A, 1); ankles(A); return read(A);
 }
 /** Caught: he has the ankle; what hangs on it follows it, the way a thing on a string does. */
@@ -268,19 +272,23 @@ function lunges(g: number, out = sm((g + .3) / .26)): P {
   reach(S, arm('Right'), goal, sm((g + .5) / .15), V(.1, -1, -.2), .6); S.bones.RightHand.quaternion.slerp(own, .6); S.bones.RightHand.updateWorldMatrix(false, true);
   { const w = 1 - .75 * sm((g + .35) / .4); reach(S, arm('Left'), pos(S, 'LeftUpperArm').add(V(.02, -.42, .12)), Math.max(w, .55), V(.4, -.3, -1), .5); }
   { const w = Math.max(0, g), k = w / (1 + w * .6); twist(S, 'Chest', Y, .45 * k); twist(S, 'Spine', X, .22 * k); twist(S, 'Neck', Y, -.35 * k); twist(S, 'Head', X, -.12 * k); reach(S, arm('Right'), goal, out); }
+  if (g > 0) { const w = sm(g / .15); twist(S, 'Chest', X, .035 * Math.sin(g * 15) * w); twist(S, 'Head', Z, .06 * Math.sin(g * 12) * w); twist(S, 'Head', Y, .06 * Math.sin(g * 17) * w); twist(S, 'RightHand', Z, .16 * Math.sin(g * 19) * w); }
   folds(S, 1); ankles(S); return read(S);
 }
 /** The foot is on his head at 0: the head goes with it, then all of him, back against the wall, and he sits on the steps. */
 function struck(from: P, h: number): P {
   if (h <= 0) return from;
-  const top = spun(take(S, 'Topple', Math.min(.12 + h * .85, .56) + .012 * Math.sin(h * 3)), Y, -1.25), seat = V(.82, stairs(.4) + .17, .42), u = clamp((h - .05) / .55), p = at(top, V(mixn(from.h.x, seat.x, sm(u)), mixn(from.h.y, seat.y, u * u), mixn(from.h.z, seat.z, sm(u))));
+  const top = spun(take(S, 'Topple', Math.min(.12 + h * .85, .56) + .012 * Math.sin(h * 3)), Y, -1.25), seat = V(.84, stairs(.4) + .17, .42), u = clamp((h - .05) / .55), p = at(top, V(mixn(from.h.x, seat.x, sm(u)), mixn(from.h.y, seat.y, u * u), mixn(from.h.z, seat.z, sm(u))));
   put(S, joins(from, p, sm(h / .3)));
-  const snap = sm(h / .07) * (1 - .6 * sm((h - .15) / .4)); twist(S, 'Neck', Z, -.32 * snap); twist(S, 'Head', Z, -.3 * snap); twist(S, 'Head', Y, .25 * snap); for (const b of ['Chest', 'UpperChest']) twist(S, b, Z, -.12 * snap);
+  const snap = sm((h - .03) / .09) * (1 - .6 * sm((h - .15) / .4)); twist(S, 'Neck', Z, -.32 * snap); twist(S, 'Head', Z, -.3 * snap); twist(S, 'Head', Y, .25 * snap); for (const b of ['Chest', 'UpperChest']) twist(S, b, Z, -.12 * snap);
   // (The arm comes back through the gap before he goes.)
-  const back = 1 - sm((h - .12) / .16); if (back > 0) reach(S, arm('Right'), V(mixn(-.38, .26, sm(h / .17)), mixn(.75, .7, sm(h / .17)), .62), back, V(.1, -1, -.2), .5 * back);
+const back = 1 - sm((h - .2) / .25); if (back > 0) reach(S, arm('Right'), h < .13 ? V(mixn(-.38, .16, sm(h / .13)), .74, .62) : V(.16, .74, .62).lerp(V(.36, .8, .92), sm((h - .13) / .14)), back, V(-.05, -1, -.2), Math.max(.6, back) * back);
   // Dazed: the head sinks.
   { const w = sm((h - .6) / .8); twist(S, 'Neck', X, .1 * w); twist(S, 'Head', Z, .3 * w + .05 * Math.sin(h * 2.6) * w); }
-  for (const [s, x, z] of [['Left', .46, .52], ['Right', .42, .3]] as const) reach(S, leg(s), V(x, stairs(z) + .1, z), 1, V(-.3, 1, 0), .6 * sm(h / .3));
+  for (const [s, x, z] of [['Left', .52, .3], ['Right', .5, .17]] as const) reach(S, leg(s), V(x, stairs(z) + .1, z), 1, V(-.3, 1, 0), .6 * sm(h / .3));
+  // His hand goes to his face, and he rocks behind it.
+  { const w = sm((h - .62) / .4); if (w > 0) { twist(S, 'Chest', Z, .07 * Math.sin(h * 4.4) * w); twist(S, 'Neck', Z, (.22 + .08 * Math.sin(h * 4.4 + 1)) * w); twist(S, 'Head', Y, .16 * Math.sin(h * 3.6) * w);
+    const face = V(0, 0, 1).applyQuaternion(S.bones.Head.getWorldQuaternion(Q()).multiply(REST[S.who].Head.q.clone().invert())), own = S.bones.RightHand.quaternion.clone(); reach(S, arm('Right'), pos(S, 'Head').addScaledVector(face, .17).add(V(0, -.02, 0)), w, V(-.2, -1, -.3), .6 * w); S.bones.RightHand.quaternion.slerp(own, .5); S.bones.RightHand.updateWorldMatrix(false, true); } }
   folds(S, 1); ankles(S); lifts(); return read(S);
 }
 /** They are down: he feels for the foot, through the same gap. */
@@ -289,18 +297,18 @@ function gropes(f: number): P {
   // He crouches to the bars after the leg: his face comes down to where a foot can reach it.
   put(S, at(p, p.h.clone().add(V(-.1 * low, -.14 * low, .05 * low)))); for (const s of ['Left', 'Right'] as const) reach(S, leg(s), feet[s], 1); const own = S.bones.RightHand.quaternion.clone();
   reach(S, arm('Right'), ARM_AT.clone().lerp(V(-.34 + .06 * Math.sin(f * 6), .73 + .03 * Math.cos(f * 5), .62 + .04 * Math.sin(f * 4.2)), w), 1, V(.1, -1, -.2), .6); S.bones.RightHand.quaternion.copy(own); S.bones.RightHand.updateWorldMatrix(false, true);
-  twist(S, 'Chest', Y, .06 * Math.sin(f * 6)); twist(S, 'Head', Y, .15 * w + .05 * Math.sin(f * 4)); folds(S, 1); ankles(S); lifts(); return read(S);
+  twist(S, 'Chest', Y, .06 * Math.sin(f * 6)); twist(S, 'Chest', X, .03 * Math.sin(f * 13)); twist(S, 'Head', Y, .15 * w + .07 * Math.sin(f * 9)); twist(S, 'RightHand', Z, .2 * Math.sin(f * 14) * w); folds(S, 1); ankles(S); lifts(); return read(S);
 }
 /** Up the last steps, round the end of the railing, down to the foot; and backwards with it. */
 const LS = S.clips.get('Sprint').len, WAY: [string, number, number][] = [['Right', .3, .11], ['Left', .5, .14], ['Right', .42, .41], ['Left', .56, .69], ['Right', .42, .97], ['Left', .58, 1.32], ['Right', .5, 1.68], ['Left', .42, 1.46]];
 function takes(c: number): P {
-  const from = gropes(FROM.taken + Math.min(c, .3) * .4), e = c - GRABS, u = clamp(c / 1.1) * 5 + 1, i = Math.min(5, Math.floor(u)), w = sm(u - i), a = WAY[i], b = WAY[Math.min(i + 1, 7)];
+  const from = gropes(FROM.taken + Math.min(c, .3) * .4), e = c - GRABS, m = Math.min(c, GRABS) * 1.45 / GRABS + Math.max(0, c - GRABS), u = clamp(m / 1.1) * 5 + 1, i = Math.min(5, Math.floor(u)), w = sm(u - i), a = WAY[i], b = WAY[Math.min(i + 1, 7)];
   // (Which foot is on which step: each in turn over the other.)
   const foot = (s: string) => { let was = WAY.findIndex(([n]) => n === s), to = was; for (let n = 0; n < WAY.length; n++) if (WAY[n][0] === s) { if (n <= i) was = to = n; else if (n === i + 1) { to = n; break; } else break; } const A0 = WAY[was], B0 = WAY[to], v = to === was ? 0 : w; const z = mixn(A0[2], B0[2], v); return V(mixn(A0[1], B0[1], v), mixn(stairs(A0[2]), stairs(B0[2]), sm(v * 1.6)) + .1 + .1 * Math.sin(Math.PI * v), z); };
-  const L = foot('Left'), R = foot('Right'), mid = L.clone().add(R).multiplyScalar(.5), climb = spun(take(S, 'Sprint', (u % 2) / 2 * LS, true), Y, line(c, [0, 0], [.75, 0], [1.2, -2])[0]);
+  const L = foot('Left'), R = foot('Right'), mid = L.clone().add(R).multiplyScalar(.5), climb = spun(take(S, 'Sprint', (u % 2) / 2 * LS, true), Y, line(m, [0, 0], [.75, 0], [1.2, -2])[0]);
   let p = at(climb, V(mid.x, mid.y - .1 + .84, mid.z + .04)); p = joins(from, p, sm(c / .22));
-  const stoop = sm((c - 1.02) / .38);
-  if (stoop > 0) { const an = ankle(c), h = spun(take(S, 'Haul', 2 + Math.max(0, e) * 1.15), Y, line(c, [1, -1.75], [GRABS + .6, -1.5])[0]), far = .74 + .08 * sm(e / .4); p = mix(p, at(h, V(Math.min(an.x + far - .1, .84), .78 - .16 * (1 - sm(e / .5)), an.z + .17)), stoop); }
+  const stoop = sm((m - 1.04) / .38);
+  if (stoop > 0) { const an = ankle(c), h = spun(take(S, 'Haul', 2 + Math.max(0, e) * 1.15), Y, line(m, [1, -1.75], [2.05, -1.5])[0]), far = .74 + .08 * sm(e / .4); p = mix(p, at(h, V(Math.min(an.x + far - .1, .84), .78 - .16 * (1 - sm(e / .5)), an.z + .17)), stoop); }
   put(S, p);
   if (stoop < 1) for (const [s, f] of [['Left', L], ['Right', R]] as const) reach(S, leg(s), f, 1 - stoop, V(0, 0, 1), .3);
   if (stoop > 0) { for (const s of ['Left', 'Right']) { const low = pos(S, s + 'Foot'); if (low.y < .1) reach(S, leg(s), low.setY(.1), stoop); }

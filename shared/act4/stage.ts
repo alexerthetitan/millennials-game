@@ -25,22 +25,18 @@ const EYES: Record<string, Eye> = {
   trip: { key: 'foot', at: [-.2, .27, 3.45], to: [-.85, 1.25, .3], fov: 50, end: { over: .8, at: [-.16, .32, 3.15], to: [-.95, 1.3, .45], fov: 54 } },
   // From the other side of the railing's end: the foot, his head, and the way over him.
   kick: { key: 'over', at: [.72, 1.2, 3.7], to: [.1, 1.12, .5], fov: 51 },
-  vault: { key: 'over', at: [.72, 1.2, 3.7], to: [.1, 1.12, .5], fov: 51, end: { over: .3, at: [.7, 1.35, 3.95], to: [.2, 1.12, .3], fov: 62 } },
+  vault: { key: 'over', at: [.72, 1.2, 3.7], to: [.1, 1.12, .5], fov: 51, end: { over: .9, at: [.62, 2.15, 3.5], to: [.4, .62, .1], fov: 62 } },
   fall: { key: 'low', at: [-1.15, .85, 3.95], to: [-.15, .85, .9], fov: 46, end: { over: .7, at: [-1.12, .9, 3.95], to: [-.12, .5, 1], fov: 44 } },
-  stomp: { key: 'low', at: [-1.12, .9, 3.95], to: [-.12, .5, 1], fov: 44, end: { over: .5, at: [-1.05, .9, 3.8], fov: 40 } },
-  // (Him alone, as he goes down: meanwhile they get to their feet.)
-  him: { key: 'him', at: [1.25, .85, 2.9], to: [1.12, .38, .4], fov: 38, end: { over: .6, to: [1.12, -.08, .4] } },
+  // From his side, on the hit itself: the sole and his face, the post beside them. It goes down with him; meanwhile they get to their feet.
+  stomp: { key: 'him', at: [1.15, .95, 2.75], to: [.35, .66, .6], fov: 34, end: { after: .32, over: .55, to: [.95, -.05, .4], fov: 40 } },
   taken: { key: 'low', at: [-1.12, .9, 3.95], to: [-.12, .5, 1], fov: 44, end: { over: 1.4, at: [-1.15, 1.05, 3.98], to: [0, .5, 1.5], fov: 50 } },
 };
-/** Seconds into `stomp` the picture goes over to him. */
-const HIM = .5;
-/** Caught: the picture goes black while he drags them off (seconds into `taken`), and stays so to the end. */
-const DARK = 2.75;
+/** Caught: the picture goes black as his hand closes on the ankle (seconds into `taken`), and stays so to the end. */
+const DARK = 2.4;
 export const RAIL_DARK = 'rail:dark';
 export function railEye(it: ChaseView, tick = it.at) {
   let sec = (tick - it.at) / HZ, eye = EYES[it.part] ?? LANDING;
   if (it.part === 'run') { eye = sec < CUT ? ABOVE : LANDING; if (sec >= CUT) sec -= CUT; }
-  if (it.part === 'stomp' && sec >= HIM) { eye = EYES.him; sec -= HIM; }
   const { key, at, to, fov, end } = eye, u = end ? Math.max(0, Math.min(1, (sec - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const [x, y, z] = at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = to.map((v, i) => mix(v, end?.to?.[i])), from = onStage(x, z), aim = onStage(tx, tz);
   // (The camera of the red door is the stairwell's as long as they climb.)

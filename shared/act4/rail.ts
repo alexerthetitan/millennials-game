@@ -15,13 +15,13 @@ import { act4, CUT, onStage, RAIL } from './stage.ts';
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); }, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Each part: its clip and its length. */
 const CLIPS: Record<string, { clip: string; long: number }> = {
-  run: { clip: 'Rail', long: 3 }, trip: { clip: 'RailTrip', long: 1.1 }, kick: { clip: 'RailKick', long: 1 }, vault: { clip: 'RailVault', long: 1.9 },
-  fall: { clip: 'RailFall', long: 2 }, stomp: { clip: 'RailStomp', long: 1.3 }, taken: { clip: 'RailTaken', long: 3.4 },
+  run: { clip: 'Rail', long: 3 }, trip: { clip: 'RailTrip', long: 1.1 }, kick: { clip: 'RailKick', long: 1 }, vault: { clip: 'RailVault', long: 2.2 },
+  fall: { clip: 'RailFall', long: 2 }, stomp: { clip: 'RailStomp', long: 1.3 }, taken: { clip: 'RailTaken', long: 2.9 },
 };
 /** Seconds one piece takes to go over into the next. */
 const OVER = .2;
 /** Seconds into `taken`: his fingers close round the ankle. */
-const SHUTS = [1.42, 1.6] as const;
+const SHUTS = [2.07, 2.25] as const;
 /** The thermostat: it stays in their right hand, and flies out of it as they fall (seconds into `fall`). Where it lies then (the scene's metres). */
 const DROPS = [.12, .55] as const, LIES = { x: -1.15, z: 2.3 };
 /** How far down the shin he has it. */

@@ -9,13 +9,13 @@ import { act4 } from './stage.ts';
 type Heard = readonly [at: number, name: SoundName, volume: number];
 const feet = (volume: number, ...at: number[]): Heard[] => at.map((t) => [t, 'stairStep', volume]);
 export const RAIL_SOUNDS: Record<string, readonly Heard[]> = {
-  run: [...feet(.55, .11, .33, .55, .76, .98, 1.2, 1.42, 1.63), ...feet(.75, 1.88, 2.09, 2.31, 2.53, 2.75, 2.94)],
+  run: [...feet(.55, .13, .42, .71, .99, 1.28, 1.56), ...feet(.75, 1.75, 2.04, 2.32, 2.61, 2.89)],
   trip: [...feet(.75, .18), [.22, 'shoveHit', .8], [.3, 'clothesDrop', .6], [.42, 'dropThud', .5], [.46, 'sebiBreath', .6]],
   kick: [[.14, 'clothesDrop', .5], [.36, 'shoveHit', 1], [.44, 'sebiGrowl', .6], [.7, 'clothesDrop', .5]],
-  vault: [[.03, 'bodyFall', .7], [.12, 'dropThud', .5], [.28, 'clothesDrop', .6], [.96, 'bodyFall', .5], ...feet(.9, .98), ...feet(.75, 1.52, 1.74)],
+  vault: [[.03, 'bodyFall', .7], [.13, 'dropThud', .5], [.3, 'clothesDrop', .6], [1.24, 'bodyFall', .5], ...feet(.9, 1.26), ...feet(.75, 1.6)],
   fall: [[.05, 'clothesDrop', .6], [.42, 'bodyFall', 1], [.5, 'dropThud', .6], [.9, 'sebiBreath', .6], [1.1, 'clothesDrop', .4]],
   stomp: [[.26, 'shoveHit', 1], [.34, 'sebiGrowl', .6], [.86, 'bodyFall', .8]],
-  taken: [...feet(.7, .22, .44, .66, .88, 1.1), [1.45, 'shoveHit', .6], [1.5, 'clothesDrop', .7], [1.6, 'sebiGrowl', .6], [1.95, 'clothesDrop', .8], [2.4, 'clothesDrop', .8]],
+  taken: [...feet(.7, .32, .64, .96, 1.27, 1.59), [2.1, 'shoveHit', .6], [2.16, 'clothesDrop', .7], [2.3, 'sebiGrowl', .6]],
 };
 /** Seconds of the picture since its part began. */
 const film = (state: Snapshot) => { const { state: { moment: it }, tick } = onFilm(state, state.tick); return it?.kind === 'chase' && act4(it) ? { part: it.part, sec: (tick - it.at) / HZ } : undefined; };
