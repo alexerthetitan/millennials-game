@@ -6,7 +6,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { CHARACTERS, type Character } from '../constants.ts';
-import { createFace, type Viseme } from '../characters/face.ts';
+import { BROWS, createFace, type Viseme } from '../characters/face.ts';
 import { createArms, WORKED } from '../characters/arms.ts';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
 import { createNeck } from '../characters/neck.ts';
@@ -141,7 +141,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const root = new THREE.Group();
   root.name = 'player-model-' + character;
   // In the rest pose still.
-  const settle = createDriver(model), nape = createNeck(model), face = createFace(model, CHARACTERS.indexOf(character) + 1);
+  const settle = createDriver(model), nape = createNeck(model), face = createFace(model, CHARACTERS.indexOf(character) + 1, BROWS[character]);
   outfit(model);
   // glTF faces +z; the game's actors face -z.
   model.rotation.y = Math.PI;

@@ -55,8 +55,10 @@ const JUMP = .5;
 export const mouthFor = (loud: number): Viseme | null => loud < .08 ? null : loud < .35 ? 'B' : loud < .7 ? 'C' : 'D';
 
 export type Face = ReturnType<typeof createFace>;
-/** Every mesh of `model` that has a face's shapes. `seed`: another for each character, or they all blink together. */
-export function createFace(model: THREE.Object3D, seed: number) {
+/** M-178: with the mouth shut again, Klax's calm brows look watchful, not afraid: so much more of them while he is scared. By character, as in CHARACTERS. */
+export const BROWS: Partial<Record<string, number>> = { klax: 1.2 };
+/** Every mesh of `model` that has a face's shapes. `seed`: another for each character, or they all blink together. `brows`: how much of the frightened ones. */
+export function createFace(model: THREE.Object3D, seed: number, brows = 1) {
   const slots = new Map<Shape, [influences: number[], i: number][]>();
   model.traverse((o) => {
     const { morphTargetDictionary: names, morphTargetInfluences: influences } = o as THREE.Mesh;
@@ -99,6 +101,7 @@ export function createFace(model: THREE.Object3D, seed: number) {
       // Talking: the mood stays in the brows and the eyes, the mouth is the line's.
       talk += ((time < talkUntil ? 1 : 0) - talk) * (1 - Math.exp(-dt * 12));
       for (const n of OWN) goal[n] = (TALKING.has(n) ? ((s[n] ?? 0) * open + (closed?.s[n] ?? 0) * (1 - open)) * (1 - .7 * talk) : s[n] ?? 0) * strength;
+      if (mood === MOODS.scared) goal.brows_scared *= brows;
       if (viseme) goal[viseme] = Math.max(goal[viseme], .95);
       // Who has no frown for the mouth alone has the whole one.
       if (!slots.has('frown_mouth')) goal.frown = goal.frown_mouth;

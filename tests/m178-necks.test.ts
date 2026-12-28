@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import * as THREE from 'three';
-import { createFace, MOODS, OWN, type Mood } from '../shared/characters/face.ts';
+import { BROWS, createFace, MOODS, OWN, type Mood } from '../shared/characters/face.ts';
 import { MOVE_FILES } from '../shared/characters/moves.ts';
 import { createNeck, NAPE } from '../shared/characters/neck.ts';
 import { CHARACTERS, type Character } from '../shared/constants.ts';
@@ -140,4 +140,20 @@ test('M-178: whoever is hunted in a filmed chase, or by Proprietara, is scared; 
   }
   const stairs = { puzzle: { kind: 'adverts', aerial: {}, granny: { act: 'chase', since: 90, x: 10, z: 3 } } };
   assert.deepEqual([mood({ stairs }), mood({ stairs }, 'rada'), mood({ stairs }, 'alex', { hidden: true })], ['scared', 'worried', 'worried']);
+});
+
+test('M-178: Klax alone has more of the frightened brows, and only while he is scared', () => {
+  const brows = (mood: Mood, much?: number) => {
+    const root = new THREE.Group(), mesh = new THREE.Mesh();
+    mesh.morphTargetDictionary = Object.fromEntries(OWN.map((n, i) => [n, i]));
+    mesh.morphTargetInfluences = OWN.map(() => 0);
+    root.add(mesh);
+    const face = createFace(root, 4, much);
+    face.setMood(mood);
+    for (let t = 0; t < 2; t += 1 / 60) face.update(1 / 60);
+    return mesh.morphTargetInfluences[mesh.morphTargetDictionary.brows_scared];
+  };
+  assert.deepEqual(Object.keys(BROWS), ['klax']);
+  assert.ok(Math.abs(brows('scared', BROWS.klax) / brows('scared') - BROWS.klax!) < .01);
+  assert.equal(brows('worried', BROWS.klax), brows('worried'));
 });
