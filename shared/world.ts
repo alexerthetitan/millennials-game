@@ -29,7 +29,7 @@ import { createCurtains, type Curtains } from './curtains.ts';
 import { createWindows, type Windows } from './windows.ts';
 import { createDust } from './dust.ts';
 import { setLighting } from './level/lighting.ts';
-import { createShafts } from './shafts.ts';
+import { createShafts, SHAFTS } from './shafts.ts';
 import { createPile, HEAP_DIM } from './clothes/pile.ts';
 import { loadClothes } from './clothes/models.ts';
 import { createTvs } from './tvs.ts';
@@ -1070,7 +1070,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     props.show(seen);
     reactions.show(seen);
     comedy.show(seen);
-    shafts.show(horror, security ? 1 : .6, out || behind || horror && !watched(id) ? NOTHING : seen, airing?.rolled);
+    // (M-130: a chase by day is filmed close at a window: in the full light in the air whoever stands there was as pale as a ghost.)
+    shafts.show(horror, !security ? .6 : last?.moment?.kind === 'chase' && !horror ? SHAFTS.filmed : 1, out || behind || horror && !watched(id) ? NOTHING : seen, airing?.rolled);
     swings.show(seen);
     stairs?.show(seen, out || id === 'hall');
     critters?.show(seen);

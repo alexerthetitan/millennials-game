@@ -152,8 +152,8 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     const left = long('bill', 'cover') - (ACT1_CHASES.bill.parts.cover as Extract<Part, { do: 'press' }>).marks[0][0] - AWAY, chosen = long('bill', 'comes') + long('bill', 'pick') / 2;
     const falls = onWay(near, begins, length(near, begins) * (1 - chosen / until) * left / long('bill', 'cover'));
     const reads = find({ ...all, who: [falls], y: 1.5, of: falls, near: 1.3, far: 2, face: theirs, see: [dot(falls, HEAD, 3), dot(falls, CHEST, 2)] });
-    // From the side: nose to nose.
-    const side = find({ ...all, who: [theirs, near], y: 1.4, of: between(theirs, near, .5), near: 1.3, far: 2.2, apart: [theirs, near], not: low, see: [dot(theirs, HEAD, 2), dot(near, HEAD, 2), dot(hot, .6, .5)] });
+    // From the side: nose to nose, and what they sit on, or have covered, under them.
+    const side = find({ ...all, who: [theirs, near], y: 1.1, of: between(seat, near, .4), near: 1.3, far: 1.9, apart: [seat, near], not: both, see: [dot(seat, 1.5, 2), dot(near, HEAD + .1, 2), dot(hot, .3, 2), dot(seat, .3)] });
     // Too much the same: no cut for it when they sit down.
     const turned = Math.abs(Math.atan2(both.x - theirs.x, both.z - theirs.z) - Math.atan2(side.x - theirs.x, side.z - theirs.z)), cut = Math.min(turned, 2 * Math.PI - turned) > .6;
     return { room, turns: lit('comes', room), marks: { you: theirs, seat, over, door: freeNear(door, shut), far: begins }, sights: { hot, pile: folded, away: seatAt(hot, 3) }, start: { sebi: 'far', you: 'you' }, parts: {
@@ -220,7 +220,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       low: [shot('low', low)],
       over: [shot('low', low), shot('alone', alone, { at: LEFT, to: nearer(alone, .12), ticks: long('slipper', 'over') - LEFT })],
       // (Up as they come by: the slipper on their head is in the picture.)
-      round: [shot('run', run), shot('run', run, { ring: 1, at: GRASP - 9, to: lifted(run, .1, 54), ticks: 8 })],
+      round: [shot('run', run), shot('run', run, { moves: true, ring: 1, at: GRASP - 12, to: lifted(run, .12, 56), ticks: 9 })],
       // (Cut before they are so near that only a neck is in the picture.)
       door: [shot('flight', flight, { at: 4, room: 'hall' })],
     } };
