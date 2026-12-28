@@ -1,7 +1,7 @@
 import { player, current } from './player.js';
 import { studio } from './studio.js';
 
-const track = await (await fetch('./alex-rat.json')).json();
+const track = await (await fetch('/shared/players/alex-rat.json')).json();
 const rig = await studio();
 const { count, fps, sample } = player(track);
 for (const name of track.shapes) if (!rig.names.includes(name)) throw Error('Missing shape ' + name);

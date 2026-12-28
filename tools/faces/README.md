@@ -3,8 +3,8 @@
 This is an isolated comparison. Open `/tools/faces/index.html` from a Vite server rooted at this worktree. The two sides loop together. Pause and move the slider with the arrow keys to inspect a frame. The counter on the page starts at 1. The sheet and scripts use zero-based indices.
 
 - A uses the game's `createFace`, Alex seed, actual washer and rat entries of `MOOD_TABLE`, a silent mouth and 30 updates per second starting at washer opening. Panic begins at 8.5 s. The proposed close-up begins at 9.0 s.
-- B reads `alex-rat.json` in the M-159 packed format. It samples 31 rows of 17 bytes. Three head channels are zero. Two angles describe the fitted gaze in degrees. Its motion is already in the four look channels among the 12 morphs. The page never writes a bone.
-- Each render starts with the same model and resets all of Alex's facial channels. Mesh, camera, light and clock are shared. There is no washer scene or change to a game entry point.
+- B reads `shared/players/alex-rat.json` in the M-159 packed format. It samples 31 rows of 17 bytes. Three head channels are zero. Two angles describe the fitted gaze in degrees. Its motion is already in the four look channels among the 12 morphs. The page never writes a bone.
+- Each render starts with the same model and resets all of Alex's facial channels. Mesh, camera, light and clock are shared. The page has no washer scene. Since 2026-12-28 the game plays the same file in the washing machine's film on the TV (`CLOSE` in shared/vermin.ts, `RAT_FACE` in shared/vermin/scene.ts).
 
 ## Reproduce locally
 

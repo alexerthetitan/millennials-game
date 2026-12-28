@@ -56,5 +56,5 @@ for (const name of ['brows_up', 'brows_scared']) {
   assert(Math.min(...values) >= .8 && Math.max(...values) - Math.min(...values) < .05);
 }
 const file = JSON.stringify(track) + '\n';
-writeFileSync(new URL('./alex-rat.json', import.meta.url), file);
+writeFileSync(new URL('../../shared/players/alex-rat.json', import.meta.url), file);
 console.log({ count, channels: range.length, bytes: raw.length, json: file.length, gzip: gzipSync(file).length });
