@@ -1,6 +1,7 @@
 # Run (2026-12-27): M-128 the struggle on Sebi's shoulder · SKETCH, Alex only, round 2 for the checker, not in main
 
 - 28 Dec: M-145's b0a5455d is in (9ac11c3d), light fixed (bd6e1f3a), all four films made, package round 3 in logs/m128/check-shoulder/FOR-CHECKER.md. Verdict: not free PASS, free way FAIL for the knee only.
+- 28 Dec, round 5: 3ab2609e: the near leg stays in his arm (round 4 passed but for the thigh through the sleeve after the first kick). All four films made again, every picture of the free way looked at. Package round 5 and Xer's film "37 Lupta de pe umar.mp4" (not posted) in logs/m128/check-shoulder. NEXT: the checker's verdict on pictures 85-105, then as below.
 - 28 Dec: 03e081cb: the knee stops on his chest, the broken ring fades in .5 s; his face in the way not free left out (a round of its own). `npm run check` passes. All four films made again, package round 4 in logs/m128/check-shoulder/FOR-CHECKER.md. NEXT: the checker's verdict; the coordinator hands both films to Xer; then join local main (f5399ba7 or later); M-145 still repairs Sebi's hand and the shirt's hem for the final version.
 Branch card/m-128 (logs/.wt/m-128), local main 2e4a3045 joined. Not pushed. Choices: docs/DECISIONS.md, "M-128, the struggle on his shoulder".
 - DONE: the checker's four points in code (222d6c0e): knee that lands and folds him, jump off backwards, quick turn, run with free floor, he comes after them. `npm run check` passes after the join.
