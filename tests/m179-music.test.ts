@@ -68,12 +68,15 @@ test('beats and clicks: a beat at once, the last one cut off; the choice clicks 
   mine.press(it, true);
   assert.equal(cut, 1);
   mine.press(it, true);
+  mine.frame(2950, it, 158, true);
+  assert.equal(heard.length, 1, 'no beat while the server has not answered');
   mine.frame(3000, { ...it, picked: 1 }, 159, true);
   assert.deepEqual(heard, [`choice ${PULSE.choice.mine}`]);
   heard.length = 0;
   const wall = createPulse({ tv: true, sound });
   for (const tick of [158, 159, 160]) wall.frame(tick * 50, { ...it, picked: 1 }, tick);
-  assert.deepEqual(heard, [`choice ${PULSE.choice.tv}`]);
+  for (let n = 1; n < 10; n++) wall.frame(8000 + n * 50, { ...it, at: it.at + n, since: it.since + n, picked: 1, waits: true }, 160 + n);
+  assert.deepEqual(heard, [`choice ${PULSE.choice.tv}`], 'once, however long the server waits for a phone');
 });
 
 test('the files are there', () => { for (const file of Object.values(CALM)) assert.ok(existsSync(fileURLToPath(file))); });

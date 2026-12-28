@@ -637,17 +637,17 @@ const RISE = Float32Array.from({ length: 64 }, (_, i) => Math.sin(i / 63 * Math.
 const FALL = Float32Array.from({ length: 64 }, (_, i) => Math.cos(i / 63 * Math.PI / 2));
 /** Play `buffer` round and round into `out`: the next pass starts `overlap` s before the last one ends, with an
  *  equal-power seam (sine in, cosine out: a steady level, no 3 dB dip). `from`: the first pass begins there (s), at once. Returns the stop. */
-function loop(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer, overlap: number, from = 0) {
+function loop(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer, overlap: number, from = 0, /** Where every later pass starts. */ again = 0) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   // Every pass not yet over: several wait in the queue when the buffer is shorter than it.
   const sources = new Set<AudioBufferSourceNode>();
-  const pass = (at: number, from = 0) => {
+  const pass = (at: number, from: number, rise = overlap) => {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     const part = ctx.createGain();
     const end = at + buffer.duration - from;
     part.gain.value = 0;
-    part.gain.setValueCurveAtTime(RISE, at, from ? .05 : overlap);
+    part.gain.setValueCurveAtTime(RISE, at, rise);
     part.gain.setValueCurveAtTime(FALL, end - overlap, overlap);
     source.connect(part).connect(out);
     source.start(at, from);
@@ -658,12 +658,12 @@ function loop(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer, overlap: n
     // Queued well ahead (a throttled tab's timers run late): the start time itself is exact on the audio clock.
     // While the audio clock stands (a pause, a locked phone) it waits: or the passes would pile up.
     const queue = () => {
-      if (ctx.state === 'running') pass(Math.max(next, ctx.currentTime + .05));
+      if (ctx.state === 'running') pass(Math.max(next, ctx.currentTime + .05), again);
       else timer = setTimeout(queue, 1000);
     };
     timer = setTimeout(queue, Math.max(0, (next - ctx.currentTime - 15) * 1000));
   };
-  pass(ctx.currentTime + .05, Math.min(from, Math.max(0, buffer.duration - 2 * overlap)));
+  pass(ctx.currentTime + .05, Math.min(from, Math.max(0, buffer.duration - 2 * overlap)), from ? .05 : overlap);
   return () => {
     clearTimeout(timer);
     for (const source of sources) try { source.stop(); } catch { /* Ended. */ }
@@ -830,7 +830,7 @@ export function createChase({ fade = 3, mix = MIX.chase as number } = {}) {
         const into = gain;
         const asked = ctx.currentTime;
         void load(ctx, music('chase')).then((buffer) => {
-          if (buffer && playing && gain === into && !stop && !disposed) stop = loop(ctx, into, buffer, 2, film === undefined ? 0 : CHASE_FULL + film + ctx.currentTime - asked);
+          if (buffer && playing && gain === into && !stop && !disposed) stop = loop(ctx, into, buffer, 2, film === undefined ? 0 : CHASE_FULL + film + ctx.currentTime - asked, film === undefined ? 0 : CHASE_FULL);
         });
       }
     } catch { /* No audio on this page. */ }
@@ -842,14 +842,15 @@ export function createChase({ fade = 3, mix = MIX.chase as number } = {}) {
 }
 
 const CLOSE = { heart: horror('heartbeat'), choice: horror('choice') } as const;
-/** M-179: the player's own heart and the click of a choice (shared/pulse.ts): past every silence and what slow motion dulls. Returns a stop. */
+/** M-179: the player's own heart and the click of a choice (shared/pulse.ts): past every silence and what slow motion dulls,
+ *  but under a player's page's ceiling. Returns a stop. */
 export function closeUp(name: keyof typeof CLOSE, volume: number): () => void {
   try {
     const { context: ctx, exit } = audio();
     if (ctx.state !== 'running' || apart) return () => {};
     const gain = new GainNode(ctx, { gain: volume });
     let source: AudioBufferSourceNode | undefined, stopped = false;
-    gain.connect(exit);
+    gain.connect(tail ?? exit);
     void load(ctx, CLOSE[name]).then((buffer) => {
       if (!buffer || stopped) return;
       source = new AudioBufferSourceNode(ctx, { buffer });

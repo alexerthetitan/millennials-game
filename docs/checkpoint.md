@@ -924,3 +924,8 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - Frame time, emulated phone, a choice up: 3.70 ms with blur, 3.55 without, 3.55 with nothing. No real phone yet.
 - Bots, 6 rounds each with 1, 2, 4 players: none lost. (Nothing on the server changed.)
 - Not in main, not pushed.
+
+## M-179 (background, chase music, choice and heartbeat)
+- DONE: built, joined with main 362e98c8 (slow motion), reviewer's findings repaired, `npm run check` passes. docs/cards/M-179-music.md says what each waiting chase needs.
+- NOW: a short film with sound for Xer (branch card/m-179-film, a trial join with card/m-128, never for main).
+- Not in main, not pushed.

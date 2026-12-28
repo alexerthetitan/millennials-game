@@ -815,7 +815,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('keyup', (e) => { breathKey(e); keys.delete(e.code); send(); }, options);
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
-  document.addEventListener('visibilitychange', reset, options);
+  document.addEventListener('visibilitychange', () => { reset(); if (document.hidden) { eerie.rest(); backdrop.rest(); pulse.rest(); } }, options);
   function offline() { online = false; reset(); chase.set(0); breeze.set(0); sax.quiet(); eerie.rest(); backdrop.rest(); pulse.rest(); edge(0); blood.clear(); fingers.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   let watered = false;

@@ -1774,3 +1774,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 ## M-177: the first picture after a cut (2026-12-28)
 - A player whom no camera drew in the last frame keeps still for one more (shared/players/actor.ts, for speed). On the wall most small pictures are not drawn every frame, so the first picture of a scene could show the pose of before. It was no late clip. Now whoever draws says so before the update: `world.cut()`, called by host/monitor.ts whenever its shot changes, and by client/play.ts for film shots and a ghost's cameras. It costs one update of each player in that frame. Sebi is posed every frame and never had this.
 - Softer turning of Alex's head after his close-up at the washing machine: taken out again, on branch card/m-177-head until it has been seen on film.
+
+## M-179: background, chase music, choice, heartbeat (2026-12-28)
+- Acts 1 and 2 get a background on players' pages only where there was silence; it never changes, so it gives nothing away. No new recordings: made from sounds the game already has (tools/sound/calm.py).
+- The heart beats while two words wait and while a ring or a hold is slow, on every page, loudest on the player's own.
+- A filmed chase has its music from its first tick; parts in hiding, and parts where nothing may say that he is there, are named in `STILL`.
+- Nobody has listened yet: levels are measured only. Not in main before Xer's yes on the film.

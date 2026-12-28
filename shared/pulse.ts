@@ -27,13 +27,17 @@ export function deciding(it: ChaseView | undefined, tick: number): number | unde
 export function createPulse({ tv = false, sound = closeUp }: { tv?: boolean; sound?: typeof closeUp } = {}) {
   readyCloseUp();
   let next: number | undefined, still: (() => void) | undefined, clicked: number | undefined;
+  /** This choice, however long the server waits for a phone that is gone (`at` and `since` move on together then). */
+  const which = (it: ChaseView) => it.at - it.since;
   function rest() { next = undefined; still?.(); still = undefined; }
   return {
     /** Every frame: the page's time in ms, the chase, the picture's real tick, whether it is this page's player. */
     frame(now: number, it: ChaseView | undefined, tick: number, mine = false) {
       const who = tv ? 'tv' : mine ? 'mine' : 'theirs';
-      if (it && it.picked !== undefined && !it.end && clicked !== it.at) { clicked = it.at; sound('choice', PULSE.choice[who]); }
-      const left = deciding(it, tick);
+      if (!it) clicked = undefined;
+      else if (it.picked !== undefined && !it.end && clicked !== which(it)) { clicked = which(it); sound('choice', PULSE.choice[who]); }
+      // (Pressed here already: the server's word on it is still on its way.)
+      const left = it && partOf(it).do === 'choose' && clicked === which(it) ? undefined : deciding(it, tick);
       if (left === undefined) { if (next !== undefined) rest(); return; }
       if (next !== undefined && now < next) return;
       still = sound('heart', PULSE.heart[who]);
@@ -41,7 +45,7 @@ export function createPulse({ tv = false, sound = closeUp }: { tv?: boolean; sou
     },
     /** This page's player has just pressed: at once, not when the server knows. */
     press(it: ChaseView | undefined, choice: boolean) {
-      if (choice && it) { if (clicked === it.at) return; clicked = it.at; rest(); }
+      if (choice && it) { if (clicked === which(it)) return; clicked = which(it); rest(); }
       sound('choice', choice ? PULSE.choice.mine : PULSE.press);
     },
     rest,

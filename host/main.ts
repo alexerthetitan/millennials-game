@@ -308,7 +308,7 @@ connect((socket) => {
     if (phase === 'playing') adita?.update(state, { late });
     bunica.update(state);
     chase.set(...chaseScore(state));
-    music.under(state.phase === 'playing' && !!chaseOf(state.moment));
+    music.under(state.phase === 'playing' && !isOnlyMusic() && !!chaseOf(state.moment));
     breeze.set(draftLevel(state));
     sax.update(state, !!state.moment || late >= 500);
     // Screens of other phases are built afresh next time (a round or the level list may have replaced them).
