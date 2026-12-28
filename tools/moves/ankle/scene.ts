@@ -68,14 +68,22 @@ const pulled = (e: number) => { const t = Math.max(0, e - STAND) * HAUL, c = tak
 
 /** How far fingertips and elbows go to either side, the scene's metres: the hall is 1.36 m wide there. */
 const WALLS = [VICTIM === 'alex' ? -.24 : -.21, .94] as const;
+/** Metres from the middle of the hat to where a hand is clear of its brim. */
+const BRIM = +(process.env.BRIM ?? .27);
 /** Fingers and elbows out of the walls, and the hands off the face: the filmed man had room, and no thermostat to fall over. */
-function tidy(face: number) {
+function tidy(face: number, brim = 0) {
   for (const s of ['Left', 'Right']) {
     const side = s === 'Left' ? 1 : -1, tips = ['Hand', 'MiddleDistal', 'IndexDistal', 'LittleDistal', 'ThumbDistal'].map((b) => pos(A, s + b)), by = V();
     const most = Math.max(...tips.map((t) => t.x)), least = Math.min(...tips.map((t) => t.x)); by.x = Math.min(0, WALLS[1] - most) + Math.max(0, WALLS[0] - least);
     if (face > 0) { const h = pos(A, 'Head').add(V(0, .1, .03).applyQuaternion(A.bones.Head.getWorldQuaternion(Q()))); let far = 0; const way = V(); for (const t of tips) { const d = t.clone().add(by).sub(h), gap = .2 - d.length(); if (gap > far) { far = gap; way.copy(d).setY(0).normalize(); } } way.x += side * .6; way.normalize(); by.addScaledVector(way, far * 1.6 * face); }
     if (by.length() > .0005) reach(A, arm(s), pos(A, s + 'Hand').add(by), 1);
     const el = pos(A, s + 'LowerArm').x, out = Math.max(0, el - WALLS[1], WALLS[0] - el); if (out > 0) reach(A, arm(s), pos(A, s + 'Hand'), 1, V(0, 1, -.3), sm(out / .2));
+  }
+  // Rada's hat is wider than his face: dragged, hands and forearms go round the brim, each on its own side.
+  if (brim > 0) for (const s of ['Left', 'Right']) {
+    const side = s === 'Left' ? 1 : -1, hat = pos(A, 'Head').add(V(0, .1, .02).applyQuaternion(A.bones.Head.getWorldQuaternion(Q()))), hand = pos(A, s + 'Hand'), el = pos(A, s + 'LowerArm'); let far = 0;
+    for (const t of ['MiddleDistal', 'IndexDistal', 'LittleDistal', 'ThumbDistal', 'MiddleProximal', 'IndexProximal'].map((b) => pos(A, s + b)).concat(hand, hand.clone().lerp(el, .4))) { const z = Math.abs(t.z - hat.z); if (z < BRIM) far = Math.max(far, (Math.sqrt(BRIM * BRIM - z * z) - side * (t.x - hat.x)) * sm((BRIM - z) / .06)); }
+    if (far > 0) reach(A, arm(s), hand.add(V(side * far * brim, 0, 0)), 1);
   }
 }
 
@@ -150,6 +158,8 @@ export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; /** 0 t
     }
     // The heel onto his hand; missed, short of it, on the floor.
     const s = sm((e + .14) / .2) * (1 - sm((e - .16) / .26)); if (s > 0) reach(A, leg('Left'), a.clone().add(r.end === 'free' ? V(.09, .13, -.06) : V(.16, 0, .58)), s);
+    // Klax's shoe, pulled up as far as the film has it here, goes through his wide trouser leg.
+    if (VICTIM === 'klax') { const f = A.bones.LeftFoot, by = f.quaternion.angleTo(A.rest.LeftFoot.q), most = +(process.env.FOOT ?? 45) / 57.3; if (by > most) { f.quaternion.slerp(A.rest.LeftFoot.q, 1 - most / by); f.updateWorldMatrix(false, true); } }
     // The filmed man threw his head back as he fell; so far no neck goes.
     const ease = .6 * sm((g - .08) / .12) * (1 - sm((g - .6) / .35)); if (ease > 0) { for (const b of ['Neck', 'Head']) A.bones[b].quaternion.slerp(A.rest[b].q, ease); A.root.updateMatrixWorld(true); }
     // Dragged on his belly, the hands stay beside him.
@@ -164,7 +174,7 @@ export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; /** 0 t
     if (r.way === 'keep') { const by = r.end === 'drag' ? -.07 * sm((e - .4) / .2) * (1 - sm((e - 1.6) / .4)) : 0; if (by) { reach(A, arm('Right'), pos(A, 'RightHand').add(V(by, 0, 0)), 1); reach(A, arm('Left'), pos(A, 'LeftHand').add(V(-by, 0, 0)), 1); } shut(sm((g - T.act - .16) / .12) * (r.end === 'drag' ? has : 1));
       if (free) { const under = .004 - lowBox(); if (under > 0) reach(A, arm('Right'), pos(A, 'RightHand').add(V(0, under, 0)), 1); } }
 
-    if (g > 0) tidy(Math.max(sm((g - .1) / .15) * (1 - sm((g - 1) / .4)), r.end === 'drag' ? sm((e - .5) / .5) : 0));
+    if (g > 0) tidy(Math.max(sm((g - .1) / .15) * (1 - sm((g - 1) / .4)), r.end === 'drag' ? sm((e - .5) / .5) : 0), VICTIM === 'rada' && r.end === 'drag' ? sm((e - .3) / .4) : 0);
   } };
 }
 /** His wrist beside the ankle: he reaches across from the inner side, the palm on the back of it, the fingers over the outer edge, the thumb inside. */
