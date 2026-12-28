@@ -1,7 +1,7 @@
 // M-145: the two bodies of the scene as M-128's trial set them up (logs/m128/inpage.ts), for any of the four players. Runs in the page.
 type Any = any;
 export async function inPage({ root, scenePath, who, films, pullL, heave, crash, pairA, pairB }: Any) {
-  const g = globalThis as Any, src = async (f: string) => (await fetch(`/@fs${root}/${f}`)).text(), pick = (t: string, re: RegExp) => [...t.matchAll(/from "([^"]+)"/g)].map((m) => m[1]).find((n) => re.test(n))!;
+  const g = globalThis as Any; g.__who = who; const src = async (f: string) => (await fetch(`/@fs${root}/${f}`)).text(), pick = (t: string, re: RegExp) => [...t.matchAll(/from "([^"]+)"/g)].map((m) => m[1]).find((n) => re.test(n))!;
   const world = await src('shared/world.ts'), sr = await src('shared/sebi/rig.ts'), mv = await src('shared/characters/moves.ts');
   const THREE = await import(pick(world, /deps\/three(_webgpu|\.webgpu)?\.js|three\.module/)), { moveClips } = await import(pick(sr, /characters\/moves\.ts/)), { GLTFLoader } = await import(pick(mv, /GLTFLoader/)), { MeshoptDecoder } = await import(pick(mv, /meshopt/)), { createDriver } = await import(pick(sr, /driver\.ts/));
   const { prop } = await import(pick(world, /redroom\.ts/));

@@ -1,7 +1,9 @@
   /** Onto his shoulder and off, on a floor of its own: he comes along +z, they stand before him with their face to him. Everything hangs on one
    *  joint: from `on` their belly lies on his right shoulder; they fold over it with their feet still on the floor, his arm shuts round the outside
    *  of both thighs, he waits there a moment, and only then rises with them from the knees. Seconds from the cut. */
-  const LIFT = { loop: 88 / 30, low: .6, come: .42, on: .74, folds: 1.1, bends: [.53, 1.1], pelvis: -150, waist: -96, outY: 0, rise: 1.08, up: 1.95, go: 2, pace: .8, from: .62, shy: .3, belly: .95, thick: .14, top: .09, out: .18, yaw: 9, inward: .16, handX: -.07, handZ: .21, holds: .54, shin: 24, shut: .08, thigh: 14, along: .62, heavy: .035, off: .2, lean: 5, outLow: .125, lowX: -.26, lowY: -.02, lowZ: .1, wide: .45, over: .5, aside: .45, reach: .3, open: [.08, .5], swing: 32, away: [.56, .82], step: [1.2, 1.58], ...g.__lift };
+  // Their own numbers where Alex's do not fit: Rada's short shirt stands open over a deep fold and his face came through it; the thinner thighs of both let his sleeve sink in.
+  const OWN: Any = { rada: { pelvis: -97, waist: -74, thigh: 6 }, marica: { thigh: 6 } };
+  const LIFT = { loop: 88 / 30, low: .6, come: .42, on: .74, folds: 1.1, bends: [.53, 1.1], pelvis: -150, waist: -96, outY: 0, rise: 1.08, up: 1.95, go: 2, pace: .8, from: .62, shy: .3, belly: .95, thick: .14, top: .09, out: .18, yaw: 9, inward: .16, handX: -.07, handZ: .21, holds: .54, shin: 24, shut: .08, thigh: 14, along: .62, heavy: .035, off: .2, lean: 5, outLow: .125, lowX: -.26, lowY: -.02, lowZ: .1, wide: .45, over: .5, aside: .45, reach: .3, open: [.08, .5], swing: 32, away: [.56, .82], step: [1.2, 1.58], ...OWN[g.__who], ...g.__lift };
   const X1 = V(1, 0, 0), Z1 = V(0, 0, 1), W = (A: Any, b: string) => A.bones[b].getWorldPosition(V());
   const anchor = () => W(S, 'RightUpperArm').lerp(W(S, 'Neck'), .12);
   /** Turns a bone in the plane they both move in, until the next one lies so many degrees from straight down, forward of him positive. */
