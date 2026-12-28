@@ -23,9 +23,9 @@ useLayout(readLayout('public/levels/apartment-layout.json'));
 type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; hidden?: string; ghost?: boolean };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; dark: string[]; open: string[]; closed: string[]; moments: { note(now: number, by: string): void };
   sebi: { spared: Map<string, number>; stunned: number; shaken: boolean; state: string; target?: string | null; pose: Point & { yaw: number }; cycle: string; takeable: boolean; snapshot(): { slip?: object } } };
-const START: Record<Act2Chase, Point> = { race: { x: 6, z: 7 }, redDoor: { x: 3, z: 3.4 } };
+const START: Record<Exclude<Act2Chase, 'balcony'>, Point> = { race: { x: 6, z: 7 }, redDoor: { x: 3, z: 3.4 } };
 
-function setup(id: Act2Chase, names: Character[] = ['alex', 'rada'], animals = false) {
+function setup(id: Exclude<Act2Chase, 'balcony'>, names: Character[] = ['alex', 'rada'], animals = false) {
   const room = new Room('ACTU');
   names.forEach((c, i) => { room.join('p' + i, 'ACTU'); room.pick('p' + i, c); });
   room.start();

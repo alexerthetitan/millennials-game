@@ -70,10 +70,10 @@ export function createPile() {
       group.add(...heaps, ...dims, shade);
     },
     /** Lie where this throw landed, or nowhere. `dark`: in the dimmed cloth. */
-    lay(pile: { id: number; x: number; z: number } | undefined, dark = false) {
+    lay(pile: { id: number; x: number; z: number } | undefined, dark = false, up = 0) {
       group.visible = !!pile;
       if (!pile) return;
-      group.position.set(pile.x, 0, pile.z);
+      group.position.set(pile.x, up, pile.z);
       group.rotation.y = pile.id * 2.4;
       heaps.forEach((mesh, i) => { mesh.visible = !dark && i === heapOf(pile.id); });
       dims.forEach((mesh, i) => { mesh.visible = dark && i === heapOf(pile.id); });
