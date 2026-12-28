@@ -7,7 +7,7 @@ import { readLayout } from '../server/layout.ts';
 import { radiatorStand, route, seatVisitors } from '../server/navigation.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { ACT3 } from '../shared/act3/chases.ts';
+import { LATE, ACT3 } from '../shared/act3/chases.ts';
 import { chaseSounds } from '../shared/act3/sounds.ts';
 import { behind, onFilm } from '../shared/slowmo.ts';
 import { createBookcase } from '../shared/act3/bookcase.ts';
@@ -381,6 +381,21 @@ test('killed in it after the case came down, and taken back: it stands again and
   assert.ok(!t.room.snapshot().closed.includes(CASE_DOWN) && !t.inside.act2.done.has('bookcase'));
 });
 
+test('the HOLD lost: the door flies wide open, them with it, before the picture goes to the hall', () => {
+  const { room, enter, run } = setup(['klax', 'rada']), bodies = createBookcase((who, name) => ({ who, name }) as unknown as SlapClip);
+  enter('klax');
+  let wide = 0, was = 9, jump = 0;
+  const { parts, last } = run({ way: 0, then: 1, hold: false }, (it) => {
+    const s = room.snapshot(), seen = onFilm(s, s.tick), got = bodies(seen.state, seen.tick * 1000 / HZ, () => undefined), door = bodies.wreck().door;
+    if (!/^(shut|again|burst)$/.test(it.part)) return;
+    if (it.part === 'burst') { assert.ok(got?.caught && door! >= was - .001, `opens only: ${was} ${door}`); jump = Math.max(jump, door! - was); wide = door!; }
+    was = door!;
+  });
+  assert.deepEqual(parts.slice(-3), ['again', 'burst', 'borne']);
+  assert.ok(last.end && !last.end.won);
+  assert.ok(wide > .8 && jump < .2, `${wide}, ${jump} in a tick`);
+});
+
 test('nobody is drawn in their new place before the picture cuts to it; a step into the next part is drawn as ever', () => {
   const state = (tick: number, part: string, x: number) => ({ tick, players: [{ character: 'alex', x, z: 6, yaw: 0 }], moment: { kind: 'chase', since: 0, part } }) as unknown as Snapshot;
   const between = (part: string, x: number) => { const line = timeline(state(0, 'flee', 7), 0); for (let n = 1; n <= 3; n++) line.push(state(n, n < 3 ? 'flee' : part, n < 3 ? 7 : x), n * 50); return line.sample(225).players[0].x; };
@@ -393,7 +408,7 @@ test('where he takes them onto his shoulder, no wall, door or furniture cuts thr
   const points = [['Head', .12], ['Head', 0], ['LeftHand', 0], ['RightHand', 0], ['LeftLowerArm', 0], ['RightLowerArm', 0], ['LeftFoot', 0], ['RightFoot', 0]] as const;
   const sebi = skeleton('shared/sebi/phone/sebi.glb'), his = await clips('shared/players/carry/sebi.glb');
   for (const part of ['lifted', 'borne'] as const) {
-    const on = TAKEN[part], closed = part === 'lifted' ? [] : [CASE_DOWN], room = part === 'lifted' ? 'gaming' : 'hall', ends = CHASES.bookcase.parts[part].ticks / HZ;
+    const on = TAKEN[part], closed = part === 'lifted' ? [] : [CASE_DOWN], room = part === 'lifted' ? 'gaming' : 'hall', ends = (CHASES.bookcase.parts[part].ticks + (part === 'borne' ? LATE : 0)) / HZ;
     for (const who of ['alex', 'klax', 'rada', 'marica'] as const) for (const [root, films, of] of [[skeleton(`shared/players/tv/${who}.glb`), await clips(`shared/players/carry/${who}.glb`), ''], [sebi, his, '_' + who]] as const) {
       const lift = pathOf(root, [...films], 'ShoulderUp' + of, 0, LIFTED - .01, points), walk = pathOf(root, [...films], 'ShoulderWalk' + of, 0, ends - LIFTED, points).map((p) => ({ ...p, t: p.t + LIFTED }));
       for (const { t, left, ahead } of [...lift, ...walk]) {
@@ -408,7 +423,7 @@ test('his catch is the shared carry, on its own places, and nobody of the two is
   const clip = (who: string, name: string) => ({ who, name }) as unknown as SlapClip, carry = createCarrying(clip), sebi = { x: 5, z: 9, yaw: 0 }, alex = { character: 'alex', x: 4, z: 9, yaw: 1 };
   for (const part of ['lifted', 'borne'] as const) for (const t of [.5, 2, 3.4]) {
     const got = createBookcase(clip)({ phase: 'playing', tick: 1000 + t * HZ, sebi, players: [alex], moment: { kind: 'chase', id: 'bookcase', who: 'alex', part, at: 1000, since: 900, closer: 3, end: { tick: 1000, won: false } } } as unknown as Snapshot, 9000, () => undefined);
-    assert.deepEqual(got, carry.at('alex', t, TAKEN[part], sebi, alex as unknown as typeof sebi));
+    assert.deepEqual(got, carry.at('alex', t + (part === 'borne' ? LATE / HZ : 0), TAKEN[part], sebi, alex as unknown as typeof sebi));
     assert.equal(got?.clasp, undefined);
   }
 });

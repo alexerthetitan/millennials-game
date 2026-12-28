@@ -1822,4 +1822,6 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The look through the gap stands 26 cm higher for Rada and 10 cm for Marica: her hat hid his face.
 - A HOLD at the door that is missed goes on in a part of its own, `again`: he tears the door open and they pull it shut once more. Before, the film was torn back inside the same part, so it could end with the door ajar and its sounds came twice.
 - The ring of that HOLD closes at the moment from which it must be held, on the picture's time. Before, the first step was lost with the ring still 79 % open.
+- The catch in the hall is cut in 15 ticks late, when they already fold over his shoulder: the first moments from behind him could be read as something else.
+- A HOLD lost for good shows the door torn wide open for 12 ticks before the hall: the film of pulling it shut, run backwards, so the handle takes them along.
 - The film for the checker leaves BED out; that branch waits for M-128's struggle on the shoulder, and the card merges only with it.

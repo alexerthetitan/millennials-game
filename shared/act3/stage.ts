@@ -1,7 +1,7 @@
 // M-145: where the two are in every part of the bookcase's chase, and its cameras: those of the clip that passed the animation check
 // (docs/cards/M-128-biblioteca-clip.ts.txt). What is drawn is baked (bookcase.ts) and stands on these places. Played by act2/stage.ts.
 import { HZ, type Character } from '../constants.ts';
-import { SLAM } from './chases.ts';
+import { LATE, SLAM } from './chases.ts';
 import type { Eye, Scene } from '../act2/stage.ts';
 import type { Stand } from '../chases.ts';
 import { carriedOn, LIFTED, type CarryStand } from '../players/carrying.ts';
@@ -15,9 +15,9 @@ export const GRIP: Stand = { x: 3.5, z: 10.35, yaw: -Math.PI / 2, room: 'gaming'
 export const TAKEN: Record<'lifted' | 'borne', CarryStand> = { lifted: { x: 2.95, z: 10.15, yaw: -Math.PI / 2 }, borne: { x: 6.2, z: 8.6, yaw: 0 } };
 /** Metres: he comes on from so far behind his place, they stand so far before it. */
 const COMES = .42, STANDS = .62;
-const takenOff = (on: CarryStand) => {
+const takenOff = (on: CarryStand, late = 0) => {
   const by = (d: number) => [on.x - Math.sin(on.yaw) * d, on.z - Math.cos(on.yaw) * d] as const, goes = (d: number) => { const p = carriedOn(on, LIFTED + 1.2); return [p.x - Math.sin(on.yaw) * d, p.z - Math.cos(on.yaw) * d] as const; };
-  return { you: { legs: [[0, ...by(STANDS)], [LIFTED - .6, ...by(.1)], [LIFTED, ...by(.1)], [LIFTED + 1.2, ...goes(.1)]] as const }, him: { legs: [[0, ...by(-COMES)], [.6, ...by(0)], [LIFTED, ...by(0)], [LIFTED + 1.2, ...goes(0)]] as const, look: { x: on.x - Math.sin(on.yaw) * 9, z: on.z - Math.cos(on.yaw) * 9 } } };
+  return { you: { legs: [[0, ...by(STANDS)], [LIFTED - .6 - late, ...by(.1)], [LIFTED - late, ...by(.1)], [LIFTED + 1.2 - late, ...goes(.1)]] as const }, him: { legs: [[0, ...by(late ? 0 : -COMES)], [.6, ...by(0)], [LIFTED - late, ...by(0)], [LIFTED + 1.2 - late, ...goes(0)]] as const, look: { x: on.x - Math.sin(on.yaw) * 9, z: on.z - Math.cos(on.yaw) * 9 } } };
 };
 const IN = { x: 5.92, z: 9.3 }, CASE = { x: 3.6, z: 9.1 }, DOOR = { x: 5.25, z: 9.7 };
 
@@ -37,14 +37,14 @@ export const BOOKCASE: Scene = { room: 'gaming', you: { x: 5.86, z: 6.1, yaw: Ma
   slam: { you: { legs: [[0, 5.84, 9.7]], look: DOOR }, him: { legs: [[1.1, 4.55, 9.95]], look: DOOR } },
   shut: { you: { look: DOOR }, him: { legs: [[.3, 4.55, 9.95]], look: DOOR } },
   again: { you: { look: DOOR }, him: { look: DOOR } },
-  closed: { you: { look: DOOR }, him: { look: DOOR } },
+  closed: { you: { look: DOOR }, him: { look: DOOR } }, burst: { you: { look: DOOR }, him: { look: DOOR } },
   dive: { you: { legs: [[0, BED.dive.x, BED.dive.z], [.7, BED.dive.x, 10.55]] }, him: { legs: [[.7, 5.05, 9.7]] } },
   under: { hides: { spot: 'gamingBed', at: .05 }, him: { legs: [[1.4, BED.stand.x, BED.stand.z]], look: BED.front } },
   gripped: {}, loose: {},
   // (Seconds of the film, which is slow while a ring closes: 1.4 of the 2.4. A missed ring takes more: then they are not so far when it ends.)
   flee: { you: { legs: [[0, 5.85, 9], [.75, 5.95, 6.2], [.95, 6.4, 5.6], [1.22, 7.35, 5.42]], going: true }, him: { legs: [[0, 5.3, 9.7], [.25, 5.8, 9.15], [1.25, 5.68, 6.7]], nearer: true, going: true } },
   gone: { you: { legs: [[.2, 8.05, 5.4], [.4, 8.2, 6.1]], pace: 3.6 }, him: { legs: [[1, 6.05, 6]], look: { x: 7.6, z: 5.4 } } },
-  lifted: takenOff(TAKEN.lifted), borne: takenOff(TAKEN.borne),
+  lifted: takenOff(TAKEN.lifted), borne: takenOff(TAKEN.borne, LATE / HZ),
 } };
 
 /** The camera at the case, beside them: their hands and arms on it. Heave by heave (`k`, 0 to 1) it goes round behind them, one shot for all of
@@ -70,7 +70,7 @@ export const BOOKCASE_EYES: Record<string, (who: Character) => Eye> = {
   // It lands: the floor shakes.
   falls: () => ({ feed: 'gaming', at: [1.95, .5, 11.1], to: [3.5, .62, 9.95], fov: 64, end: { over: 2, at: [1.95, .4, 11.05], to: [3.4, .42, 10.1], fov: 54 }, jolt: { at: .24, by: .06 } }),
   out: () => out(0), door: () => out(.85),
-  slam: () => door(), shut: (who) => ({ ...door(SLAM / HZ), then: { after: 1.5 - SLAM / HZ, eye: gap(who) } }), again: (who) => ({ ...gap(who), gone: .1 }), closed: () => door(2.85),
+  slam: () => door(), shut: (who) => ({ ...door(SLAM / HZ), then: { after: 1.5 - SLAM / HZ, eye: gap(who) } }), again: (who) => ({ ...gap(who), gone: .1 }), closed: () => door(2.85), burst: () => door(2.85),
   dive: () => ({ feed: 'gaming', at: [4.55, 1.05, 10.45], to: [2.9, .6, 10.6], fov: 60 }),
   // It is pulled along as his hand shuts.
   under: () => ({ ...LOW, end: { after: 1.5, over: .6, to: [2.917, .4, 10.22], fov: 68 }, pulled: { after: 3, over: .4, by: [-.03, .06, -.2] } }),

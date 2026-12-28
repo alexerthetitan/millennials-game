@@ -13,7 +13,7 @@ import type { SlapPose } from '../players/slapping.ts';
 import { createCarrying } from '../players/carrying.ts';
 import { createStruggling } from '../players/struggling.ts';
 import type { Handwork } from '../characters/arms.ts';
-import { AJAR, HELD, SLAM, TEAR } from './chases.ts';
+import { AJAR, HELD, LATE, SLAM, TEAR } from './chases.ts';
 import { DOORWAY, tiltIn } from './film.ts';
 import { GRIP, TAKEN } from './stage.ts';
 
@@ -31,7 +31,7 @@ const SLIP = .8, BLEND = .16;
 /** Seconds the film of a heave may run on past its ring until the server has said how it went; and all there is of the last one. */
 const WAITS = .2, LAST = 3.4;
 /** The film of the choice goes on slowly (in the bake already); of the door held, from where the choice is over. */
-const WHERE = 1.15, DOOR = .85, UP = 3.4;
+const WHERE = 1.15, DOOR = .85, UP = 3.4, /** The door's film with the leaf as far open as he has it when they lose it; from there back to wide open. */ WIDE = .57;
 /** Where the 0 of each baked piece is. */
 const AT = { Hall: [5.9, 6], Out: [5, 10], Shut: [5, 10] } as Record<string, readonly [number, number]>, ROOM = [4, 10] as const;
 
@@ -78,7 +78,7 @@ export function createBookcase(clip: Clip) {
       key = name; from = it.at; since = ago(it.at); left = drawn; before = wreck.tilt;
       // A press known late leaves the heave short of its end: the next goes on from there.
       start = left.you?.[0] === 'Pull' ? left.you[1] : 0;
-      if (it.part === 'again') torn = left.you?.[0] === 'Shut' ? left.you[1] : AJAR;
+      if (it.part === 'again' || it.part === 'burst') torn = left.you?.[0] === 'Shut' ? left.you[1] : AJAR;
       if (!it.part.startsWith('slip')) said = undefined;
       // (Act 2's arm forgets what it held before.)
       if (!ARMS[it.part]) arm(state, now, at);
@@ -159,11 +159,18 @@ export function createBookcase(clip: Clip) {
         wreck = { tilt: tiltIn('Shut', shut), mess: 6 + shut, door: DOORWAY(shut) };
         return plain('Shut', shut);
       }
+      case 'burst': {
+        // Where they pulled it shut, the other way round: the handle takes them along. From how they stood into that as it comes loose.
+        const back = Math.max(.08, WIDE - t), w = 1 - smooth(t / .15), of = { you: pose(it.who, 'Shut', torn, you), him: pose('sebi', 'Shut', torn, sebi) }, on = both(pose(it.who, 'Shut', back, you), pose('sebi', 'Shut', back, sebi));
+        wreck = { tilt: tiltIn('Shut', torn), mess: 6 + torn, door: mix(DOORWAY(back), DOORWAY(torn), w) };
+        drawn = {};
+        return on && of.you && of.him && w > 0 ? { ...on, sebi: { ...on.sebi, over: { ...of.him, weight: w } }, ...(on.caught ? { caught: { ...on.caught, over: { ...of.you, weight: w } } } : {}) } : on;
+      }
       case 'lifted': case 'borne': {
         // (The case rocks back; in the hall it is down already.)
         wreck = it.part === 'borne' ? { tilt: DOWN, mess: 9 } : { tilt: before * (1 - ramp(t, 0, .4)) };
         drawn = {};
-        return carry.at(it.who, t, TAKEN[it.part], sebi, you);
+        return carry.at(it.who, t + (it.part === 'borne' ? LATE / HZ : 0), TAKEN[it.part], sebi, you);
       }
       // Down the hall they run as they always do.
       default: wreck = { tilt: DOWN, mess: 9 }; drawn = {}; return undefined;
