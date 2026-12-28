@@ -1,6 +1,8 @@
 // M-145: what is heard in the bookcase's chase: the film's own mix, low and only with what is seen, nothing before it. [tick of the part, what, how loud, from where]
 import { HZ } from '../constants.ts';
 import type { ChaseView } from '../chases.ts';
+import { behind } from '../slowmo.ts';
+import { SLAM } from './chases.ts';
 import type { SoundName } from '../sound.ts';
 import type { Point } from '../level/apartment.ts';
 
@@ -13,7 +15,8 @@ const SOUNDS: Readonly<Record<string, readonly Cue[]>> = {
   falls: [[1, 'sebiAuHorror', 1, FLOOR], [6, 'dropThud', 1, FLOOR], [7, 'clothesDrop', 1, FLOOR], [11, 'omenSlam', 1, FLOOR], [11, 'dropThud', 1, CASE], [12, 'cupboardClose', 1, CASE], [16, 'drawerClose', .8, FLOOR], [20, 'dropThud', .4, FLOOR]],
   out: [[14, 'drawerOpen', .5, CASE]],
   door: [[1, 'dropThud', .4, FLOOR], [17, 'drawerOpen', .7, CASE]],
-  shut: [[14, 'doorClose', 1, LEAF], [15, 'dropThud', .7, LEAF], [22, 'doorShove', .6, LEAF], [29, 'doorShove', .9, LEAF], [30, 'drawerOpen', .8, LEAF], [46, 'doorShove', 1, LEAF], [47, 'drawerOpen', .8, LEAF]],
+  slam: [[14, 'doorClose', 1, LEAF], [15, 'dropThud', .7, LEAF]],
+  shut: [[22 - SLAM, 'doorShove', .6, LEAF], [29 - SLAM, 'doorShove', .9, LEAF], [30 - SLAM, 'drawerOpen', .8, LEAF], [46 - SLAM, 'doorShove', 1, LEAF], [47 - SLAM, 'drawerOpen', .8, LEAF]],
   closed: [[0, 'dropThud', 1, LEAF]],
   // Cloth as he has them round the legs and as he comes up with them, then his steps under both.
   lifted: taken(CASE), borne: taken(HALL),
@@ -22,7 +25,9 @@ const HEART = /^(where|under|door|gripped)$/;
 
 /** Between two pictures; `prior`: the chase as it was in the one before. */
 export function chaseSounds(it: ChaseView, tick: number, prior: ChaseView | undefined, was: number, add: (name: SoundName, volume: number, from: Point) => void) {
-  const same = prior && prior.part === it.part && prior.at - prior.since === it.at - it.since, had = same ? was - prior.at : -1, has = tick - it.at;
+  const same = prior && prior.part === it.part && prior.at - prior.since === it.at - it.since, 
+    // (He pulls at the door on the picture's time, which is slow until they hold.)
+    into = (of: ChaseView, by: number) => by - of.at - (of.part === 'shut' ? behind(of, by) : 0), had = same ? into(prior, was) : -1, has = into(it, tick);
   for (const [at, name, volume, from] of SOUNDS[it.part] ?? []) if (had < at && has >= at) add(name, volume, from);
   // How a press went, when it is seen: at the ring at the earliest; known only as the part ends, the next part says it.
   const told = (of: ChaseView, by: number, at: number) => of.marks?.find((m) => m.at === at && m.hit !== undefined && by >= at)?.hit;

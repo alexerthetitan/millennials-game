@@ -13,6 +13,7 @@ import type { SlapPose } from '../players/slapping.ts';
 import { createCarrying } from '../players/carrying.ts';
 import { createStruggling } from '../players/struggling.ts';
 import type { Handwork } from '../characters/arms.ts';
+import { SLAM } from './chases.ts';
 import { DOORWAY, tiltIn } from './film.ts';
 import { GRIP, TAKEN } from './stage.ts';
 
@@ -79,7 +80,7 @@ export function createBookcase(clip: Clip) {
       key = name; from = it.at; since = ago(it.at); left = drawn; before = wreck.tilt;
       // A press known late leaves the heave short of its end: the next goes on from there.
       start = left.you?.[0] === 'Pull' ? left.you[1] : 0;
-      if (it.part === 'shut') { shut = Math.max(0, (now - since) / 1000); steps0 = it.closer; torn = undefined; } else if (it.part === 'closed') { if (!left.you) shut = HELD; torn = undefined; }
+      if (it.part === 'shut') { shut = SLAM / HZ + Math.max(0, (now - since) / 1000); steps0 = it.closer; torn = undefined; } else if (it.part === 'closed') { if (!left.you) shut = HELD; torn = undefined; }
       if (!it.part.startsWith('slip')) said = undefined;
       // (Act 2's arm forgets what it held before.)
       if (!ARMS[it.part]) arm(state, now, at);
@@ -154,12 +155,13 @@ export function createBookcase(clip: Clip) {
       case 'where': return plain('In', WHERE + t);
       case 'falls': wreck = { tilt: tiltIn('Falls', t), mess: t + .5, lands: .72 }; return plain('Falls', t);
       case 'out': case 'door': { const s = t + (it.part === 'door' ? DOOR : 0); wreck = { tilt: tiltIn('Out', s), mess: 3 + s }; return plain('Out', s); }
+      case 'slam': wreck = { tilt: tiltIn('Shut', t), mess: 6 + t, door: DOORWAY(t) }; return plain('Shut', t);
       case 'shut': case 'closed': {
-        // Let go: he tears it open again as far as it was, and they have to pull it shut once more.
-        if (it.part === 'shut' && it.closer > steps0) { steps0 = it.closer; if (shut > AJAR) torn = { at: now, from: shut }; }
+        // Let go: he tears it open, again or for the first time, and they have to pull it shut once more.
+        if (it.part === 'shut' && it.closer > steps0) { steps0 = it.closer; torn = { at: now, from: shut }; }
         const back = torn ? (now - torn.at) / 1000 / TEAR : 1;
         if (torn && back < 1) shut = mix(torn.from, AJAR, smooth(back));
-        else { if (torn) { shut = AJAR; torn = undefined; } const left = (it.part === 'shut' ? UP : UP - HELD) - t; shut = Math.min(UP, shut + dt * Math.max(1, Math.min(2, (UP - shut) / Math.max(.05, left)))); }
+        else { if (torn) { shut = AJAR; torn = undefined; } const left = (it.part === 'shut' ? UP - SLAM / HZ : UP - HELD) - t; shut = Math.min(UP, shut + dt * Math.max(1, Math.min(2, (UP - shut) / Math.max(.05, left)))); }
         wreck = { tilt: tiltIn('Shut', shut), mess: 6 + shut, door: DOORWAY(shut) };
         return plain('Shut', shut);
       }

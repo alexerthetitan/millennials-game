@@ -38,7 +38,7 @@ export class Chase {
 
   private get it(): Part { return this.script.parts[this.part]; }
   private enter(part: string, now: number) {
-    this.lost = Math.round((this.lost + lostIn([...this.before, ...this.marks, ...asked(this.asks), ...stretch(this.script.parts[this.part], this.at)], this.at, now)) * 1000) / 1000;
+    this.lost = Math.round((this.lost + this.behind(now)) * 1000) / 1000;
     this.answer(now);
     // (The last one may still be on its way back to full speed.)
     this.asks = this.asks.filter(({ to }) => to! > now - SLOW.out);
@@ -51,6 +51,9 @@ export class Chase {
     this.before = this.marks.filter((mark) => mark.hit !== undefined);
     this.marks = it.do === 'press' ? it.marks[this.nth % it.marks.length].map((t) => ({ at: now + t, ...it.slow ? { slow: true as const } : {} })) : [];
   }
+
+  /** Ticks the picture of this part is behind by now. */
+  private behind(now: number) { return lostIn([...this.before, ...this.marks, ...asked(this.asks), ...stretch(this.script.parts[this.part], this.at)], this.at, now); }
 
   /** They hold, or it is too late: the picture is back at full speed. */
   private answer(now: number) { const last = this.asks.at(-1); if (last && last.to === undefined) last.to = now; }
@@ -94,7 +97,7 @@ export class Chase {
       for (const ask of this.asks) { ask.from++; if (ask.to !== undefined) ask.to++; }
       return false;
     }
-    const it = this.it, t = now - this.at, last = !!this.end;
+    const it = this.it, t = now - this.at, last = !!this.end, ticks = it.ticks + (it.do === 'hold' && it.whole ? Math.ceil(this.behind(now)) : 0);
     if (it.do === 'choose') {
       if (!this.picked) {
         if (!there) this.pick((it.ways[0].costs ?? 0) <= (it.ways[1].costs ?? 0) ? 0 : 1, now, 0);
@@ -106,7 +109,7 @@ export class Chase {
         else if (now > mark.at + this.danger.window + CHASE.late) this.decide(mark, false, now);
       }
     } else if (it.do === 'hold') {
-      if (!there || t >= it.ticks) this.answer(now);
+      if (!there || t >= ticks) this.answer(now);
       else {
         const last = this.asks.at(-1);
         // (Let go or missed: at full speed first, for as long as it took to get there.)
@@ -124,7 +127,7 @@ export class Chase {
       if (this.picked && now >= this.picked.tick + CHASE.cut) return this.go(it.ways[this.picked.way].to, now);
       return false;
     }
-    if (t < it.ticks || this.marks.some((mark) => mark.hit === undefined)) return false;
+    if (t < ticks || this.marks.some((mark) => mark.hit === undefined)) return false;
     // (Once he has them too: a catch may have more than one shot, and ends in `away`.)
     return this.go(it.do === 'press' && it.missed && this.marks.some((mark) => !mark.hit) ? it.missed : it.next, now);
   }

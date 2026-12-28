@@ -16,6 +16,9 @@ export const ACT3 = {
   spareTicks: 15 * HZ,
 } as const;
 
+/** Ticks until the leaf is shut behind them and he is at it: the film of the door goes on over both parts. */
+export const SLAM = 16;
+
 const heave = (n: 1 | 2 | 3, ticks: number, next: string, marks: readonly (readonly number[])[]) => ({
   [`pull${n}`]: { do: 'press', ticks, word: 'pull', marks, next, missed: `slip${n}`, slow: true },
   // Their hand slips off, the case rocks back; he is a step nearer, and they take hold again.
@@ -34,9 +37,11 @@ export const ACT3_CHASES: Record<Act3Chase, ChaseScript> = {
     ...heave(1, 32, 'pull2', [[24], [25]]), ...heave(2, 28, 'pull3', [[21], [20]]), ...heave(3, 37, 'falls', [[22], [21]]),
     falls: { do: 'watch', ticks: 40, next: 'out' },
     out: { do: 'watch', ticks: 17, next: 'door' },
-    door: { do: 'choose', ticks: 52, ways: [{ word: 'run', to: 'flee', costs: 1 }, { word: 'door', to: 'shut' }], silent: 1 },
+    door: { do: 'choose', ticks: 52, ways: [{ word: 'run', to: 'flee', costs: 1 }, { word: 'door', to: 'slam' }], silent: 1 },
     // (Slow while they are asked to hold and do not.)
-    shut: { do: 'hold', ticks: 57, word: 'hold', from: 20, next: 'closed', slow: true },
+    // The leaf falls shut at their own speed; from then on he pulls at it, and slowly as long as they do not hold.
+    slam: { do: 'watch', ticks: SLAM, next: 'shut' },
+    shut: { do: 'hold', ticks: 57 - SLAM, word: 'hold', from: 14, next: 'closed', slow: true, whole: true },
     closed: { do: 'watch', ticks: 12, next: 'away' },
     // The bed: he has them out from under it again. Torn loose, there is still the case.
     // (Cut before they are down: their film goes through the edge of the bed.)

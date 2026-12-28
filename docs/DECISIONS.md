@@ -1814,3 +1814,6 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The HOLD at the door runs in slow motion while the ring waits, as every other choice does.
 - They and he run down the hall at 3.9 m/s (they 4.7, he 4.3 before): the speed of a real person who runs indoors.
 - The carry, Rada and Marica: the far thigh lies 13 and 8 degrees further forward (`far`, tools/moves/shoulder/shoulder.ts.txt). Their knee went into their belly in every loop: 1.5 and 5 cm from it, now 11 cm as Alex's and Klax's. Only that leg moved, and his hand along with it by at most 3 cm.
+- The older notes on `dragged`, `hauls`, `torn` and `grabbed` (M-145, 2026-12-26 and 27) no longer hold: those shots are gone.
+- The door is two parts now, `slam` and `shut`: the leaf falls shut at full speed, then the HOLD is asked. In one part the slow motion began before the leaf had moved, so sounds came before what they belonged to and a miss had no open door to show.
+- A hold may be `whole`: it lasts longer by as much as its slow picture fell behind. Without it a late HOLD cut the film off with the door ajar. Only this hold uses it; M-128's rule (as long as ever) stays for the others.

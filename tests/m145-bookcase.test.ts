@@ -106,7 +106,7 @@ test('the case and the door: three heaves, it falls on him, he pulls at the door
   const t = setup();
   t.enter();
   const { parts, last, seconds } = t.run({ way: 0, then: 1 });
-  assert.deepEqual(parts, ['hall', 'in', 'where', ...PULLS, 'shut', 'closed']);
+  assert.deepEqual(parts, ['hall', 'in', 'where', ...PULLS, 'slam', 'shut', 'closed']);
   assert.ok(seconds >= 15 && seconds <= 30, String(seconds));
   assert.equal(last.closer, 0);
   assert.ok(t.inside.closed.includes('gaming'));
@@ -216,13 +216,36 @@ test('let go of the handle, the door comes open again and is shut all the same a
   const { room, enter, run } = setup(['klax', 'rada']), bodies = createBookcase((who, name) => ({ name, who }) as unknown as SlapClip);
   enter('klax');
   let was = 0, back = 0, end = 0;
-  run({ way: 0, then: 1, hold: (t) => t < 34 || t > 46 }, (it) => {
-    const s = room.snapshot(), got = bodies(s, s.tick * 50, () => undefined);
+  run({ way: 0, then: 1, hold: (t) => t < 18 || t > 30 }, (it) => {
+    const s = room.snapshot(), seen = onFilm(s, s.tick), got = bodies(seen.state, seen.tick * 50, () => undefined);
     if (it.part !== 'shut' && it.part !== 'closed') return;
     back = Math.max(back, was - got!.sebi.t); was = end = got!.sebi.t;
   });
   assert.ok(back > .02, 'goes back');
   assert.ok(end > 3.2, 'and is shut: ' + end);
+});
+
+test('held late, or let go: slow until they hold, and still the whole film, with every sound where it is seen, the door shut at the end', () => {
+  const clip = (who: string, name: string) => ({ who, name }) as unknown as SlapClip;
+  for (const [say, hold, slips] of [['at once', () => true, 0], ['late', (t: number) => t >= 12, 0], ['one step late', (t: number) => t >= 24, 1], ['let go', (t: number) => t < 6 || t > 16, 0]] as const) {
+    const { room, enter, run } = setup(['klax', 'rada']), bodies = createBookcase(clip);
+    enter('klax');
+    let was = room.snapshot(), film = 0, most = 0, closer = 0;
+    const heard: [string, number][] = [];
+    run({ way: 0, then: 1, hold }, (it) => {
+      const s = room.snapshot(), seen = onFilm(s, s.tick), got = bodies(seen.state, seen.tick * 1000 / HZ, () => undefined);
+      if (/^(slam|shut|closed)$/.test(it.part)) {
+        const now = got!.sebi.t;
+        most = Math.max(most, now - film); film = now; closer = it.closer;
+        for (const c of cues(was, s, 'klax')) if (/^door/.test(c.name)) heard.push([c.name, now]);
+      }
+      was = s;
+    });
+    assert.equal(closer, slips, say);
+    assert.ok(film > 3.2, `${say}: shut at the end, ${film}`);
+    assert.ok(film >= 2.8 && heard.length >= 4, `${say}: ${JSON.stringify(heard)}`);
+    if (!slips) for (const [i, at] of [.7, 1.1, 1.45, 2.3].entries()) assert.ok(Math.abs(heard[i][1] - at) < .13, `${say}: ${JSON.stringify(heard)}`);
+  }
 });
 
 test('every press is heard once, whenever it is known', () => {
