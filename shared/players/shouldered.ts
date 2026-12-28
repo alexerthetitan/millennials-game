@@ -16,6 +16,8 @@ import type { SlapPose } from './slapping.ts';
  *  stays there, and how long the leg takes to hang again. `out`: how much of the clip is in the leg before the press (his arm
  *  is round both thighs: with less the leg hardly comes out from under it; the one in the film stood, all of it is too high). */
 const KICK = { from: .05, drawn: .38, rate: .8, lands: .49, stays: .02, hangs: .28, out: .85 } as const;
+/** How much of his tipping over their near leg does not take part in (a bit over all of it: 1 left a rag of the sleeve under the thigh). */
+const HOLDS = 1.4;
 /** He folds over it: how fast, how much of it, and from which second to which he comes up again. */
 const GUT = { rate: 1.7, weight: .7, in: .1, up: [.42, .95] } as const;
 /** The way down is a filmed jump backwards off a ledge: over so many seconds they come off his shoulder into it, `ahead` metres clear of him. */
@@ -139,7 +141,9 @@ export function createShouldered(clip: (who: Catcher, name: string) => SlapClip 
     }
     if (e < 0) {
       const arm = spin(lean, [body[0] - shoulder[0], body[1] - shoulder[1], body[2] - shoulder[2]]);
-      const swung: SlapClip = [{ bone: 'Hips', what: 'quaternion', at: () => mul(lean, turnAt(theirs, 'Hips', when)) }, { bone: 'Hips', what: 'position', at: () => [shoulder[0] + arm[0], shoulder[1] + arm[1], shoulder[2] + arm[2]] }];
+      // (The near leg is the one in his arm: it stays where he holds it, and does not swing out through his sleeve as they tip.)
+      const hung = turnAt(theirs, 'Hips', when), near = mul(mul(back(mul(lean, hung)), partly(lean, 1 - HOLDS)), mul(hung, turnAt(theirs, NEAR, when)));
+      const swung: SlapClip = [{ bone: NEAR, what: 'quaternion', at: () => near }, { bone: 'Hips', what: 'quaternion', at: () => mul(lean, hung) }, { bone: 'Hips', what: 'position', at: () => [shoulder[0] + arm[0], shoulder[1] + arm[1], shoulder[2] + arm[2]] }];
       caught = { ...flat, clip: swung, t: 0, weight: 1, over: kicks };
     } else {
       const go = escape(drop, turn, run, { x: body[0], z: body[2] }), long = (TURNS.to - TURNS.from) / TURNS.rate, off = TURNS.starts + long - RUNS.in;
@@ -157,4 +161,4 @@ export function createShouldered(clip: (who: Catcher, name: string) => SlapClip 
     return { ...pair, caught: { ...pair.caught!, x: pair.caught!.x + a.x - b.x, z: pair.caught!.z + a.z - b.z } };
   }
 }
-const ARMS = /^(Left|Right)(Shoulder|UpperArm|LowerArm|Hand)$/, ARM = /^Right(Shoulder|UpperArm|LowerArm|Hand)/, BACK = /^(Spine|Chest|UpperChest)$/, LEG = /^Right(UpperLeg|LowerLeg|Foot|Toes)$/, TRUNK = /^(Spine|Chest|UpperChest)$/;
+const NEAR = 'LeftUpperLeg', ARMS = /^(Left|Right)(Shoulder|UpperArm|LowerArm|Hand)$/, ARM = /^Right(Shoulder|UpperArm|LowerArm|Hand)/, BACK = /^(Spine|Chest|UpperChest)$/, LEG = /^Right(UpperLeg|LowerLeg|Foot|Toes)$/, TRUNK = /^(Spine|Chest|UpperChest)$/;
