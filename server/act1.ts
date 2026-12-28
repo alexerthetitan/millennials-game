@@ -5,7 +5,7 @@ import { foldedAt, radiatorAt } from '../shared/act1/blanket.ts';
 import { CRIES, leaves, LETS_GO, SEAT, seatAt, STARES, TURNS } from '../shared/act1/bill.ts';
 import { ENTERS, FINDS, HIDES, INSIDE, LEAVES, LIGHT, OPENS, PULLS, SHUTS, STORM, SWITCH, TAP } from '../shared/act1/bath.ts';
 import { BENDS, GRASP, off, pair, spots, SWAT, UP } from '../shared/act1/slipper.ts';
-import { ACT1, ACT1_CHASES, RESTING, type Act1Chase } from '../shared/chases-act1.ts';
+import { ACT1, ACT1_CHASES, type Act1Chase } from '../shared/chases-act1.ts';
 import { HZ, type Character } from '../shared/constants.ts';
 import { furniture, heaters, landmarks, roomAt, rooms, taps, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { blocked, freeNear, pieceRoom } from '../shared/level/motion.ts';
@@ -33,31 +33,19 @@ export interface Act1World {
 export interface Act1Start { id: Act1Chase; who: Character; stage: Stage }
 
 export class Act1 {
-  /** `rests`: those that never begin (a test may want them all). */
-  readonly done: Set<Act1Chase>;
-  constructor(rests: readonly Act1Chase[] = RESTING) { this.done = new Set(rests); }
-  private last?: Character;
-  private since = new Map<Act1Chase, number>();
-
   private rests = -Infinity;
 
   /** He has just let go of somebody, or put a sweater on them: everyday business, no big moment, but nothing right on top of it. */
   breathe(now: number) { this.rests = now + ACT1.breath; }
-  /** What could begin now. It counts only once `began` says so. */
-  next(w: Act1World): Act1Start | undefined {
+  /** What could begin now, of `ids` (whose step it is: the Room, by shared/rhythm.ts). `who`: whoever set it off. */
+  next(w: Act1World, ids: readonly Act1Chase[] = ['bill', 'slipper', 'bath']): Act1Start | undefined {
     if (w.now < this.rests) return undefined;
-    for (const id of ['bill', 'slipper', 'bath'] as const) {
-      if (this.done.has(id)) continue;
-      const found = FIND[id](w).filter((f) => !w.barred.includes(f.room));
-      if (!found.length) continue;
-      if (!this.since.has(id)) this.since.set(id, w.now);
-      // Somebody else first, for about a minute.
-      const it = found.find((f) => f.who !== this.last) ?? (w.living < 2 || w.now - this.since.get(id)! >= ACT1.turnTicks ? found[0] : undefined);
+    for (const id of ids) {
+      const it = FIND[id](w).find((f) => !w.barred.includes(f.room));
       if (it) return { id, who: it.who, stage: STAGES[id](it.room, it.at, [...w.closed.filter((door) => door !== it.room), ...(id === 'bath' ? [it.room] : [])]) };
     }
     return undefined;
   }
-  began({ id, who }: Act1Start) { this.done.add(id); this.last = who; }
 }
 
 interface Found { who: Character; at: Point; room: RoomId }

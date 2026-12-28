@@ -18,7 +18,7 @@ type Inside = { sessions: Map<string, Session>; round: ThermalRound; bed?: Bed; 
   redUse(who: Session, kind: 'red' | 'ice' | 'take'): void; leave(who: Session, creak: boolean): void };
 
 function setup(cast: Character[] = ['alex', 'rada']) {
-  const room = new Room('REDD', Date.now, { stairs: false });
+  const room = new Room('REDD', Date.now, { stairs: false }); room.story = [];
   cast.forEach((character, i) => { room.join('p' + i, 'REDD'); room.pick('p' + i, character); });
   assert.equal(room.start().ok, true);
   const inside = room as unknown as Inside;
@@ -199,7 +199,7 @@ test('M-128: a struggle that ends in the flat does not close the entry of whoeve
     it.deaths.reach(it.mark('dark'));
     enter('alex');
     it.lose(who('klax'));
-    it.chasing({ id, who: 'rada', dead: false, tick: () => true });
+    it.chasing({ id, who: 'rada', dead: false, tick: () => true, view: () => ({ id }) });
     it.lose(who('marica'));
     assert.deepEqual(it.deaths.choices([...CHARACTERS]).map((c) => c.who), entries, id);
   }

@@ -64,6 +64,7 @@ type Inside = { sessions: Map<string, Session>; round: { temperature: number }; 
 /** The ending at 21 °C, Alex in the kitchen with the thermostat, a minute since the last scare. */
 function kitchen(characters = ['alex', 'rada']) {
   const room = new Room('FRIG'), inside = room as unknown as Inside;
+  room.story = ['fridge'];
   characters.forEach((c, i) => { room.join('p' + i, 'FRIG'); room.pick('p' + i, c); });
   room.start();
   const session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;
@@ -77,7 +78,7 @@ function kitchen(characters = ['alex', 'rada']) {
   inside.beginEnding();
   for (let n = 0; n < 40 * HZ && !(inside.finale!.phase === 'chase' && inside.sebi.afoot); n++) tick();
   assert.equal(inside.finale!.phase, 'chase');
-  const ready = (at: Point = landmarks.patrol.kitchen) => { inside.finale!.air = undefined; session('alex').carrying = 'thermostat'; inside.red.thermostat = 'carried'; inside.round.temperature = TIPS_FROM; inside.moments.last = -1e9; inside.sebi.place(freeNear(landmarks.patrol.sebi, inside.closed)); place('alex', at); };
+  const ready = (at: Point = landmarks.patrol.kitchen) => { inside.finale!.air = undefined; session('alex').carrying = 'thermostat'; inside.red.thermostat = 'carried'; inside.round.temperature = TIPS_FROM; inside.items.open.add(FRIDGE); inside.moments.last = -1e9; inside.sebi.place(freeNear(landmarks.patrol.sebi, inside.closed)); place('alex', at); };
   const chase = () => chaseOf(room.snapshot().moment);
   /** Plays it to its end: the choice, and whether the rings are pressed. */
   const through = (pick: 0 | 1, presses: boolean) => {
@@ -95,12 +96,12 @@ function kitchen(characters = ['alex', 'rada']) {
 }
 const under = (at: Point) => distanceTo(at, FRIDGE_LIES) < RADIUS - 1e-6;
 
-test('a game begins it by itself: 21 °C, the thermostat in the kitchen; not colder, not elsewhere, not right after a scare', () => {
+test('a game begins it by itself: 21 °C and the fridge open; not colder, not with it shut, and a scare just before does not matter', () => {
   const t = kitchen();
   t.ready(); t.inside.round.temperature = TIPS_FROM - .5; t.tick(); assert.equal(t.chase(), undefined);
-  t.ready(landmarks.patrol.hall); t.tick(); assert.notEqual(t.chase()?.id, 'fridge');
-  t.ready(); t.inside.moments.last = t.room.snapshot().tick; t.tick(); assert.equal(t.chase(), undefined);
-  t.ready(); t.tick();
+  t.ready(); t.inside.items.open.delete(FRIDGE); t.tick(); assert.equal(t.chase(), undefined);
+  t.ready(landmarks.patrol.hall); t.tick(); assert.notEqual(t.chase()?.id, 'fridge', 'nobody is at it');
+  t.ready(); t.inside.moments.last = t.room.snapshot().tick; t.tick();
   assert.equal(t.chase()?.id, 'fridge'); assert.equal(t.chase()?.who, 'alex');
 });
 test('saved: they keep the thermostat, are out in the hall, and the fridge lies there for good; it does not come twice', () => {
@@ -157,8 +158,9 @@ test('a phone that drops in the middle and is back has the thermostat; one that 
     else assert.equal(t.inside.red.thermostat !== 'floor' || roomAt(t.inside.red.at!) === 'hall', true);
   }
 });
-test('not behind a chained door, and with the flat as it is furnished the stool it falls on is no seat any more', () => {
-  const t = kitchen(); t.ready(); (t.inside.items as { chain?: object }).chain = { door: 'kitchen', until: 1e9 }; t.inside.closed.push('kitchen'); t.tick(); assert.equal(t.chase(), undefined);
+test('behind a chained door too, and with the flat as it is furnished the stool it falls on is no seat any more', () => {
+  // M-180: a chain on the kitchen's door does not keep it from coming: whoever has the fridge open is in there.
+  const t = kitchen(); t.ready(); (t.inside.items as { chain?: object }).chain = { door: 'kitchen', until: 1e9 }; t.inside.closed.push('kitchen'); t.tick(); assert.equal(t.chase()?.id, 'fridge');
   assert.deepEqual(crushed([]), []); assert.ok(crushed([FRIDGE_DOWN]).some((id) => id.startsWith('kitchenStoolWest'))); assert.ok(takenSeats([], [FRIDGE_DOWN]).length);
 });
 

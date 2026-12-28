@@ -18,6 +18,7 @@ import type { Early } from './quest.ts';
 import type { SlapSide } from './players/slap/table.ts';
 import type { ActKind } from './players/acts.ts';
 import type { Way } from './haunt.ts';
+import type { Death } from './players/injury.ts';
 import type { RedVisit } from './possessed.ts';
 import type { Left } from './act1/left.ts';
 
@@ -203,6 +204,8 @@ export interface Snapshot {
   /** M-074: the tick at which each resting hiding place is free again. Who is in one: `players[].hidden`. */
   rests?: Record<string, number>;
   participants?: Character[];
+  /** M-159, once it is won: how each of them died last in this game, also those who were won back; they come to the party bandaged. */
+  lastDeath?: Partial<Record<Character, Death>>;
   sebi?: SebiSnapshot;
   closed: string[];
   /** The door shut last was slammed: the screens swing it fast (its id stays until the next door moves). */
@@ -218,6 +221,8 @@ export interface Snapshot {
   knock?: { room: string; tick: number };
   /** M-118: the tick something knocked behind the door that turns red later, once a round. */
   firstKnock?: number;
+  /** M-161: what was heard behind the red door, and at which tick, once a game. */
+  echo?: { what: 'song' | 'breath'; tick: number };
   /** M-112: the house's own events (server/house.ts). */
   house?: HouseView;
   /** From the flip on: the red door, the ice and the thermostat's whereabouts. */
@@ -398,6 +403,11 @@ export interface RedState extends RedVisit {
   at?: { x: number; z: number };
   /** Someone has been through the red door. */
   opened: boolean;
+  /** M-180: in the ending, at 21 °C: the thermostat burns and gets no warmer until the fridge is opened. */
+  burns?: true;
+  /** M-180: it is locked; its key, where it lies or who has it. */
+  locked?: true;
+  key?: { x: number; z: number; y: number; by?: undefined } | { by: Character; x?: undefined };
   /** M-117: who was caught in there last, and when: black, and back at the red door. */
   caught?: { who: Character; tick: number };
   /** M-029: the living player in the red room (it lets in one at a time). */

@@ -23,6 +23,10 @@ Sources that must be named, or that limit what may be done with the game. They a
 - shared/audio/horror/hit.m4a, sfx/hammerSmash, hammerBlow, ghostPing, ratRun, ratPatter, and the hit in the lost game's film: library previews, for private play only. **License or replace them before the game is published.**
 - sfx/glitter, faceRoach, skitter, bugRustle: made with Magnific.
 
+## The song behind the red door (shared/audio/sfx/redSong.m4a, M-161)
+- Melody: "Ah! mes amis" from Gaetano Donizetti's opera "La fille du régiment" (1840), public domain.
+- Recording: "lowpitchTenor.wav" by carloso_ubuntu, https://freesound.org/s/329775/, CC0 1.0. The bathroom song of M-130, slowed to six tenths and dulled.
+
 ## The song of Proprietara's flat (M-171)
 - shared/granny/audio/song-tv.m4a and song-phone.m4a: "TRAVEL IN TIME ♪ Dark Piano Song Royalty Free", a file Xer sent on 27 December 2026, made into a loop. Source, from Xer: https://www.youtube.com/watch?v=9b4rd8SF6Mk. Xer says it is free to use; its page could not be opened by us, so author and terms are not read yet. **Before the game is published: read them there, name the author, or replace it.**
 - shared/granny/audio/chase.m4a, her chase: "Right Behind You" (faster version) by David Robson, https://www.fesliyanstudios.com/royalty-free-music/download/right-behind-you/2864, 26 seconds of it made into a loop. Terms (https://www.fesliyanstudios.com/policy, read on 27 December 2026): allowed in games; free while the game earns nothing, and they ask to be credited; **a donation buys the licence if it ever earns money.** YouTube may mark videos of the game; the uploader can dispute it. No livestreams on YouTube with it.

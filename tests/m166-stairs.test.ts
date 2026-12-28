@@ -61,6 +61,7 @@ interface Inside { sessions: Map<string, Session>; round: { temperature: number;
 /** Everybody on the landing of `floor`, the way up free. */
 function climbing(floor: number, characters = ['alex', 'rada']) {
   const room = new Room('FLED');
+  room.story = ['stairs'];
   characters.forEach((c, i) => { room.join('p' + i, 'FLED'); room.pick('p' + i, c); });
   assert.equal(room.start().ok, true);
   const inside = room as unknown as Inside, session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!, run = (ticks: number) => { for (let i = 0; i < ticks; i++) room.tick(); };
@@ -114,12 +115,12 @@ test('it begins on the way from floor 1 to 2, for the first of them, and they co
   t.up('alex', 1);
   assert.equal(t.inside.moment, undefined, 'once');
 });
-test('on no other floor, and not right after another scare', () => {
+test('on no other floor; right after another scare too (M-180: there is only this one way up)', () => {
   for (const floor of [2, 3]) { const t = climbing(floor); t.up('alex', 1); assert.equal(t.inside.moment, undefined, `from floor ${floor}`); }
   const t = climbing(1);
   t.inside.moments.note(t.inside.round.elapsed, 'scare');
   t.up('alex', 1);
-  assert.equal(t.inside.moment, undefined);
+  assert.notEqual(t.inside.moment, undefined);
 });
 test('two misses: dead, what they carried lies up there, and the way back is to floor 1 with its way up free', () => {
   const t = climbing(1, ['alex']);

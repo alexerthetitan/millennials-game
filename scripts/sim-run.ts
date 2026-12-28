@@ -48,6 +48,8 @@ import { ACT1, ACT1_CHASES } from '../shared/chases-act1.ts';
 import { chaseOf } from '../shared/moment.ts';
 import { listening } from '../shared/door.ts';
 
+import { KEY_LIES, RED_KEY, STORY } from '../shared/rhythm.ts';
+
 const rounds = Number(process.argv[2]) || 20;
 // FROM=<n>: start at round n (the same seeds as in one long series), to split a series over several processes.
 const first = Number(process.env.FROM) || 0;
@@ -194,6 +196,9 @@ const closeStands = new Map(hideSpots.filter((s) => !s.id.startsWith('red')).map
 const windowStands = new Map(windows.map((w) => [w.room, standAt(w.box, w.room, (at) => windowInReach(at, [w.room])?.room === w.room)]));
 const heaterStands = new Map(heaters.map((h) => [h.room, standAt(h.box, h.room as RoomId, (at) => heaterInReach(at)?.room === h.room)]));
 
+/** M-180: before the nightstand with the key, and before the fridge. */
+const KEY_STAND = standAt({ x: KEY_LIES.x - .14, z: KEY_LIES.z - .14, w: .28, d: .28 }, 'sebi', (at) => far(at, KEY_LIES) < 1 && !throughWall(at, { x: KEY_LIES.x, z: KEY_LIES.z, w: 0, d: 0 }));
+const fridge = containers.find((c) => c.id === 'fridge')!, FRIDGE_STAND = standAt(fridge.box, 'kitchen', (at) => far(at, frontPoint(fridge)) < .9);
 /** M-119: beside her TV, and at the arm of her chair. */
 const AERIAL_STAND = { x: 9.75, z: 1.42 }, STRING_STAND = { x: 9.95, z: 3.72 };
 
@@ -231,7 +236,7 @@ const freshStats = () => ({ /** M-123: deaths, and the ticks from each checkpoin
   /** M-110: since when the wrench is on; oil poured, and how often he slipped on it. */
   wrench: 0, oil: 0, fell: 0, dazed: 0,
   /** M-145: the chases: which, the way through it, whether they got away. */
-  chases: [] as { id: string; since: number; parts: string[]; won?: boolean }[],
+  chases: [] as { id: string; who: string; since: number; till: number; parts: string[]; won?: boolean }[],
   /** M-130: act 1's chases: which, the minute, how it ended. */
   act1: [] as string[], bathed: 0 });
 type Stats = ReturnType<typeof freshStats>;
@@ -666,6 +671,13 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
   const dodges: Point[] = [];
   for (let x = .5; x < 13; x += .9) for (let z = .5; z < 12; z += .9) { const p = { x, z }; if (rooms.some((r) => r.id !== RED.door && r.areas.some((a) => distanceTo(p, a) <= 0)) && !blocked(p, []) && !inRed(p) && !onStairs(p) && far(route(landmarks.patrol.hall, p).at(-1) ?? { x: 99, z: 99 }, p) < .3) dodges.push(p); }
 
+  /** M-180: to the fridge, and open it. */
+  function chill(bot: Bot, pose: Point & { yaw: number }, state: Snapshot) {
+    const go = walk(bot, pose, FRIDGE_STAND, true);
+    if (go.there && !state.items!.open.includes('fridge') && --bot.look <= 0) { bot.look = .5 * HZ; room.use(bot.socket, { kind: 'open', yaw: face(pose, frontPoint(fridge)), id: 'fridge' }); }
+    return go;
+  }
+
   /** M-115a: the ending as people play it: snatch it off the table, run, throw it before it burns, and put it back at 23 °C. */
   function finale(bot: Bot, i: number, state: Snapshot, me: Snapshot['players'][number], pose: Point & { yaw: number }, tick: number): { x: number; z: number; yaw: number; there?: boolean } {
     const f = state.finale!, red = state.red!, him = state.sebi!;
@@ -678,6 +690,7 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
         if (go.there) room.use(bot.socket, { kind: 'hang', yaw: face(pose, mountPoint('sebi')), id: 'sebi' });
         return go;
       }
+      if (red.burns && f.alone) return chill(bot, pose, state);
       // Too hot, or he is close: to somebody in sight who is further from him.
       const near = far(him, pose);
       if ((me.hot ?? 0) > .55 || near < 2.2) {
@@ -726,6 +739,9 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
         return go;
       }
     }
+    // M-180: it burns: whoever is free opens the fridge.
+    const idle = [i, ...others].filter((k) => state.players.find((q) => q.character === CHARACTERS[k])?.carrying !== 'thermostat');
+    if (red.burns && idle.sort((a, b) => far(sessions[a].pose, FRIDGE_STAND) - far(sessions[b].pose, FRIDGE_STAND))[0] === i) return chill(bot, pose, state);
     // Near whoever has it, but not on his heels.
     const bearer = bots.findIndex((_, k) => state.players.find((q) => q.character === CHARACTERS[k])?.carrying === 'thermostat');
     if (bearer >= 0) {
@@ -962,6 +978,22 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
         send();
         return;
       }
+      // M-180: the red door is locked: one tries it, then they look about until its key lies in his room; whoever has it goes to the door.
+      if (red?.locked && red.thermostat === 'ice') {
+        const key = red.key, able = bots.map((_, k) => k).filter((k) => { const p = state.players.find((q) => q.character === CHARACTERS[k]); return p && !p.ghost && !p.held && p.locked !== 'in'; });
+        const goer = key?.by ? CHARACTERS.indexOf(key.by) : able.sort((a, b) => far(sessions[a].pose, KEY_LIES) - far(sessions[b].pose, KEY_LIES))[0];
+        const tried = stats.chases.some((c) => c.id === 'bookcase' && tick - (c.till ?? tick) < 90 * HZ);
+        if (goer !== i || !key && tried) intent = walk(bot, pose, landmarks.patrol[(['kitchen', 'living', 'bath2', 'gaming'] as const)[(i + Math.floor(tick / (20 * HZ))) % 4]]);
+        else if (key && !key.by) {
+          intent = walk(bot, pose, far(key, KEY_LIES) < .1 ? KEY_STAND : key);
+          if (Math.hypot(key.x! - pose.x, key.z - pose.z) < 1) room.use(bot.socket, { kind: 'take', yaw: face(pose, { x: key.x!, z: key.z }), id: RED_KEY });
+        } else {
+          intent = walk(bot, pose, redPoints.hall);
+          if (intent.there) room.use(bot.socket, { kind: 'red', yaw: face(pose, { x: 5.26, z: 6.19 }), id: 'andrei' });
+        }
+        send();
+        return;
+      }
       if (red && !thermostatHere) {
         // The thermostat is behind the red door: heater and helper go in once the ice has set.
         if (bot.role !== 'lurer' && (red.thermostat === 'ice' || red.thermostat === 'floor' && red.at && inRed(red.at))) {
@@ -1001,7 +1033,7 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
       }
       // M-130: the last of them takes a bath, once, behind a shut door, for a minute at most.
       if (state.act <= 2 && state.temperature >= ACT1.bath) stats.bathed ||= tick;
-      if (tick - stats.bathed < 60 * HZ && i === bots.length - 1 && state.act <= 2 && state.temperature >= ACT1.bath && !stats.act1.some((c) => c.startsWith('bath')) && roomAt(him) !== 'bath' && tick > bot.wait) {
+      if (tick - stats.bathed < 240 * HZ && i === bots.length - 1 && state.act <= 2 && state.temperature >= ACT1.bath && !stats.act1.some((c) => c.startsWith('bath')) && roomAt(him) !== 'bath' && tick > bot.wait) {
         const tub = taps.find((t) => t.id === 'bathtub')!, at = approach(tub.box, 'bath'), shut = state.closed.includes('bath');
         intent = walk(bot, pose, at);
         if (roomAt(pose) === 'bath' && far(pose, at) < .5) {
@@ -1070,8 +1102,9 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
     });
     if (state.moment?.kind === 'chase') {
       const it = state.moment;
-      if (stats.chases.at(-1)?.since !== it.since) stats.chases.push({ id: it.id, since: it.since, parts: [] });
+      if (stats.chases.at(-1)?.since !== it.since) stats.chases.push({ id: it.id, who: it.who, since: it.since, till: 0, parts: [] });
       const seen = stats.chases.at(-1)!;
+      seen.till = tick;
       if (seen.parts.at(-1) !== it.part) seen.parts.push(it.part);
       if (it.end) seen.won = it.end.won;
     }
@@ -1270,6 +1303,15 @@ for (const id of ['struggle', 'race', 'redDoor', 'bookcase']) {
   for (const { parts } of all) last.set(parts.at(-1)!, (last.get(parts.at(-1)!) ?? 0) + 1);
   console.log('chase ' + id + ': ' + all.length + ' in ' + results.filter((r) => r.chases.some((c) => c.id === id)).length + ' of ' + results.length + ' rounds, lost ' + all.filter((c) => c.won === false).length + ', ends at ' + [...last].map(([part, n]) => part + ' ' + n).join(', '));
 }
+// M-180: every chase of the story, round by round: how often it came (again after a death counts too), the quiet before it, who had two running.
+const story = results.map((r) => r.chases.filter((c) => !['struggle', 'hammer'].includes(c.id)));
+for (const id of STORY) {
+  const times = story.map((list) => list.filter((c) => c.id === id).length), of = (want: (n: number) => boolean) => times.filter(want).length;
+  const quiet = story.flatMap((list) => list.flatMap((c, i) => c.id === id && i ? [(c.since - list[i - 1].till) / HZ] : []));
+  const twice = story.reduce((n, list) => n + list.filter((c, i) => c.id === id && i && list[i - 1].who === c.who && list[i - 1].id !== id).length, 0);
+  console.log('M-180 ' + id.padEnd(9) + ' began in ' + of(Boolean) + ' of ' + results.length + ' rounds (once ' + of((n) => n === 1) + ', more ' + of((n) => n > 1) + ') · s since the last chase ' + spread(quiet) + ' · same one twice running ' + twice);
+}
+console.log('M-180 rounds: ' + results.map((r, i) => (first + i) + ':' + r.result.split(' ')[0] + '[' + story[i].map((c) => c.id + (c.won === false ? '!' : '')).join(' ') + ']').join(' '));
 // M-085: what the players said (server/chatter.ts), and Sebi's share of new lines.
 const logs = results.map((r) => r.chatter!.log), spoken = logs.flat();
 const momentOf = (id: string) => /^D/.test(id) ? 'exchange' : PLAYER_LINES[id].moment;

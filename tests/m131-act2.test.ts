@@ -4,13 +4,13 @@ import test from 'node:test';
 import type { ChaseView } from '../shared/chases.ts';
 import { CHASE, CHASES, DANGER } from '../shared/chases.ts';
 import { readLayout } from '../server/layout.ts';
-import { doorSide, radiatorStand, route, seatVisitors, tvStand } from '../server/navigation.ts';
-import { APART as QUIET } from '../server/moments.ts';
 import { Room } from '../server/room.ts';
-import { Act2 } from '../server/act2.ts';
+import { Rhythm } from '../server/rhythm.ts';
+import { doorSide, radiatorStand, route, seatVisitors, tvStand } from '../server/navigation.ts';
 import { onFilm } from '../shared/slowmo.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { ACT2, type Act2Chase } from '../shared/act2/chases.ts';
+import { RHYTHM } from '../shared/rhythm.ts';
+import { type Act2Chase } from '../shared/act2/chases.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { createDoorBodies } from '../shared/act2/bodies.ts';
 import { act2Eye, COFFEE_TABLE, onCoffeeTable, OUT_OF_SOFA, SCENES, seenHiding, tableAt } from '../shared/act2/stage.ts';
@@ -32,9 +32,10 @@ const START: Record<Exclude<Act2Chase, 'balcony'>, Point> = { race: { x: 6, z: 7
 function setup(id: Exclude<Act2Chase, 'balcony'>, names: Character[] = ['alex', 'rada'], animals = false) {
   const room = new Room('ACTU');
   names.forEach((c, i) => { room.join('p' + i, 'ACTU'); room.pick('p' + i, c); });
+  // M-180: the steps of the story set them off, the race first.
+  room.story = id === 'race' ? ['race', 'redDoor'] : ['redDoor'];
   room.start();
-  // Both, whichever of them the game plays now.
-  (room as unknown as { act2: Act2 }).act2 = new Act2(['race', 'redDoor']);
+  const rhythm = (room as unknown as { rhythm: Rhythm }).rhythm;
   // Without the small animals (M-129): the rat that runs through the hall would take the minute between two moments.
   if (animals) (room as unknown as { vermin: { plays: string[] } }).vermin.plays = ['roaches', 'film', 'run'];
   else for (const kind of ['roaches', 'film', 'run']) (room as unknown as { vermin: { had: Set<string> } }).vermin.had.add(kind);
@@ -50,8 +51,8 @@ function setup(id: Exclude<Act2Chase, 'balcony'>, names: Character[] = ['alex', 
   const free = () => { Object.assign(inside.sebi, { state: 'Routine', cycle: 'calm' }); Object.assign(inside.sebi.pose, landmarks.patrol.kitchen); };
   const view = () => { const it = room.snapshot().moment; return it?.kind === 'chase' ? it : undefined; };
   /** Somebody walks in, and he is free for it. */
-  const enter = (who = names[0], ticks = 40) => { for (let n = 0; n < ticks && !view(); n++) { free(); session(who).pose = { ...START[id], yaw: 0 }; tick(); } return view(); };
-  const begin = (who = names[0]) => { inside.round.temperature = ACT2.from[id]; assert.equal(enter(who)?.id, id); };
+  const enter = (who = names[0], ticks = 40) => { for (let n = 0; n < ticks && !view(); n++) { free(); rhythm.off = true; session(who).pose = { ...START[id], yaw: 0 }; tick(); } return view(); };
+  const begin = (who = names[0]) => { inside.round.temperature = RHYTHM.heat[id]!.from; assert.equal(enter(who)?.id, id); };
   /** Plays it to the end: `way` chosen (none: no answer), presses in time or not at all, holding or not. */
   const run = ({ way, press = true, hold = true, by = 'p0', early = 0 }: { way?: 0 | 1; press?: boolean | ((n: number) => boolean); hold?: boolean; by?: string; early?: number }, each: (it: ChaseView) => void = () => {}) => {
     const parts: string[] = [];
@@ -68,65 +69,51 @@ function setup(id: Exclude<Act2Chase, 'balcony'>, names: Character[] = ['alex', 
     assert.ok(n < 60 * HZ, 'it ends');
     return { parts, last: last!, seconds: n / HZ };
   };
-  return { room, inside, session, tick, free, view, enter, begin, run };
+  return { room, inside, rhythm, session, tick, free, view, enter, begin, run };
 }
 
 test('each has its words, its numbers in the one table, and a scene for every part; nobody dies before 16 °C and the first miss costs nothing', () => {
   for (const id of ['race', 'redDoor'] as const) {
     assert.deepEqual(Object.keys(SCENES[id].parts).sort(), Object.keys(CHASES[id].parts).sort());
     assert.equal(DANGER[id].kills, false);
-    assert.ok(DANGER[id].steps >= 2 && ACT2.from[id] >= 10 && ACT2.from[id] < 16);
+    assert.ok(DANGER[id].steps >= 2 && RHYTHM.heat[id]!.from >= 10 && RHYTHM.heat[id]!.from < 16);
     for (const part of Object.values(CHASES[id].parts)) for (const word of part.do === 'choose' ? part.ways.map((w) => w.word) : 'word' in part ? [part.word] : []) assert.match(chaseWords[word], /^[A-ZĂÂÎȘȚ]+$/);
   }
 });
 
-test('when: only from its degree on, once, with a minute of quiet, and not while he is busy or the light is off', () => {
+test('when: only from its degree on, once, and not while he has somebody in his hands', () => {
   const t = setup('race');
-  t.inside.round.temperature = ACT2.from.race - .5;
+  t.inside.round.temperature = RHYTHM.heat.race!.from - .5;
   assert.equal(t.enter(), undefined, 'too cold');
-  t.inside.round.temperature = ACT2.from.race;
+  t.inside.round.temperature = RHYTHM.heat.race!.from;
+  // M-180: neither a scare just before nor the light keeps it from coming.
   t.inside.dark = ['living'];
-  assert.equal(t.enter(), undefined, 'the light is one of the ways');
-  t.inside.dark = [];
   t.inside.moments.note(t.room.snapshot().tick, 'test');
-  assert.equal(t.enter(), undefined, 'something was just seen');
-  t.inside.moments.note(-QUIET, 'test');
-  Object.assign(t.inside.moments, { last: -Infinity });
   assert.equal(t.enter()?.id, 'race');
-  assert.deepEqual([t.view()!.who, t.inside.round.temperature], ['alex', ACT2.from.race]);
+  assert.ok(!t.inside.dark.includes('living'), 'the light is one of the ways');
+  assert.deepEqual([t.view()!.who, t.inside.round.temperature], ['alex', RHYTHM.heat.race!.from]);
   t.run({ way: 0 });
-  Object.assign(t.inside.moments, { last: -Infinity });
   assert.equal(t.enter(), undefined, 'once in a game');
 });
 
-test('the second one goes to somebody else, for a minute; alone it is theirs at once', () => {
-  const t = setup('race');
-  t.begin('alex');
-  t.run({ way: 0 });
-  const next = (names: Character[]) => {
-    const s = setup('redDoor', names);
-    s.begin();
-    return s;
-  };
-  assert.equal(next(['alex']).view()!.who, 'alex');
-  t.inside.round.temperature = 15;
-  Object.assign(t.inside.moments, { last: -Infinity });
-  const enter = (who: Character) => { t.free(); t.session(who).pose = { ...START.redDoor, yaw: 0 }; t.tick(); };
-  enter('alex');
-  assert.equal(t.view(), undefined);
-  t.session('alex').pose = { ...freeNear(landmarks.patrol.gaming, []), yaw: 0 };
-  enter('rada');
-  assert.equal(t.view()?.who, 'rada');
+test('the next one goes to somebody else, a minute later; alone it is theirs again', () => {
+  for (const names of [['alex', 'rada'], ['alex']] as Character[][]) {
+    const t = setup('race', names);
+    t.begin('alex');
+    t.run({ way: 0 });
+    t.inside.round.temperature = RHYTHM.heat.redDoor!.from;
+    assert.equal(t.enter('alex'), undefined, 'not within the minute');
+    t.session('alex').pose = { ...freeNear(landmarks.patrol.gaming, []), yaw: 0 };
+    for (let n = 0; n < RHYTHM.quietTicks; n++) { t.free(); t.tick(); }
+    t.rhythm.off = true; t.free(); t.session('alex').pose = { ...START.redDoor, yaw: 0 }; t.tick();
+    assert.equal(t.view()?.id, 'redDoor');
+    assert.equal(t.view()!.who, names.at(-1));
+  }
 });
 
-test('the red door goes before the rat that runs through the hall (M-129), and neither comes within a minute of the other', () => {
+test('the red door goes before the rat that runs through the hall (M-129), and the rat does not come within a minute of it', () => {
   const t = setup('redDoor', ['alex', 'rada'], true), hall = { x: 5.8, z: 5, yaw: Math.PI };
-  (t.room as unknown as { act2: Act2 }).act2 = new Act2(['redDoor']);
-  t.inside.round.temperature = 14.6;
-  assert.equal(roomAt(hall), 'hall');
-  for (let n = 0; n < 40; n++) { t.free(); t.tick(); }
-  t.free(); t.session('alex').pose = hall; t.tick();
-  assert.equal(t.view()?.id, 'redDoor');
+  t.begin();
   assert.equal(t.room.snapshot().vermin, undefined);
   t.run({ way: 0 });
   t.session('alex').pose = hall; t.tick();
@@ -135,7 +122,6 @@ test('the red door goes before the rat that runs through the hall (M-129), and n
 
 test('the game starts the race by itself: from 11 °C on, for whoever is in the hall', () => {
   const t = setup('race', ['alex', 'rada'], true), hall = { x: 5.8, z: 5, yaw: Math.PI };
-  (t.room as unknown as { act2: Act2 }).act2 = new Act2();
   const after = (temperature: number) => { t.inside.round.temperature = temperature; for (let n = 0; n < 40; n++) { t.free(); t.tick(); } t.free(); t.session('alex').pose = { ...hall }; t.tick(); return t.view()?.id; };
   assert.equal(after(10), undefined);
   assert.equal(after(11.5), 'race');
@@ -175,6 +161,7 @@ test('the race: the radiator first, the table between them, they kick it at him,
   assert.ok(fell && on === 'turned', `${fell} ${on}`);
   assert.equal(last.closer, 0);
   assert.ok(!t.inside.closed.includes('living') && !t.inside.dark.includes('living'));
+  assert.equal(t.inside.sebi.spared.get('alex')! - t.room.snapshot().tick, RHYTHM.quietTicks, 'all of the peace is still to come');
   t.tick(3 * HZ);
   assert.notEqual(t.inside.sebi.target, 'alex');
   assert.equal(t.inside.sebi.snapshot().slip, undefined);
@@ -229,11 +216,12 @@ test('the race: KICK far too early is a miss, but he has them when he would have
   }
 });
 
-test('the race waits while somebody stands where they go behind the table', () => {
+test('somebody stands where they go behind the table: they are moved out of the way, and it begins (M-180)', () => {
   const t = setup('race');
-  t.inside.round.temperature = ACT2.from.race;
+  t.inside.round.temperature = RHYTHM.heat.race!.from;
   t.session('rada').pose = { x: 10.1, z: 1.6, yaw: 0 };
-  assert.equal(t.enter(), undefined);
+  assert.equal(t.enter()?.id, 'race');
+  assert.ok(Math.hypot(t.session('rada').pose.x - 10.1, t.session('rada').pose.z - 1.6) > .3);
 });
 
 test('slow motion: while the rings close; time never stands still or runs back, on the pages as on the server', () => {
@@ -268,23 +256,18 @@ test('his room: under the bed or behind the curtain he stops in front of them fo
     // Out at once: he does not turn round for them.
     t.session('alex').hidden = undefined;
     t.session('alex').pose = { ...START.redDoor, yaw: 0 };
-    for (let n = 0; n < ACT2.spareTicks - 5; n++) { t.tick(); assert.notEqual(t.inside.sebi.target, 'alex', `${n / HZ} s`); }
+    for (let n = 0; n < RHYTHM.quietTicks - 5; n++) { t.tick(); assert.notEqual(t.inside.sebi.target, 'alex', `${n / HZ} s`); }
   }
 });
 
-test('not in the tick in which he shakes something off; whose phone is gone stands in the way too', () => {
-  const t = setup('race');
-  t.inside.round.temperature = ACT2.from.race;
-  t.free();
-  t.inside.sebi.shaken = true;
-  assert.equal(t.inside.sebi.takeable, false);
-  t.inside.sebi.shaken = false;
-  assert.equal(t.inside.sebi.takeable, true);
+test('whoever stands in the way, their phone gone too, is somewhere else when it begins', () => {
   const s = setup('redDoor');
   s.session('rada').pose = { x: 3, z: 3.6, yaw: 0 };
   s.room.disconnect('p1');
-  s.inside.round.temperature = ACT2.from.redDoor;
-  assert.equal(s.enter('alex'), undefined);
+  s.inside.round.temperature = RHYTHM.heat.redDoor!.from;
+  assert.equal(s.enter('alex')?.who, 'alex');
+  assert.notEqual(roomAt(s.session('rada').pose), 'sebi');
+  assert.ok(!blocked(s.session('rada').pose, s.inside.closed));
 });
 
 test('mistakes bring him nearer; at none left he has them: the ear, not death; with `kills` it is death', () => {

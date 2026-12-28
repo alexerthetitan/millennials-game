@@ -538,6 +538,8 @@ export const SOUNDS = {
     grit(ctx, out, at + .06, .07, 3100, .4);
     thump(ctx, out, at + .12, 190, 90, .14, .5);
   } },
+  /** M-161: their song from the shower (M-130), slow and low, through the red door. Without its file it is not heard. */
+  redSong: { mix: 'events', file: sfx('redSong'), synth() {} },
   /** M-033 B: the scares (tools/scares/sounds.sh): a floorboard and a breath behind you, the hit, a hand on the wardrobe's door. */
   omenCreak: { mix: 'events', file: sfx('omenCreak'), synth(ctx, out, at) { grit(ctx, out, at, .5, 420, .12); } },
   omenBreath: { mix: 'events', file: sfx('omenBreath'), synth(ctx, out, at) { grit(ctx, out, at, .8, 1300, .08); grit(ctx, out, at + 1.2, 1.2, 700, .09); } },

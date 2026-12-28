@@ -87,7 +87,7 @@ test('an open window cools a degree per 15 s through the Room; USE on it closes 
   assert.deepEqual(room.snapshot().windows, [], 'USE on a closed window does nothing');
   act(inside.round, 1, 8);
   // (M-130: no chase in the kitchen meanwhile, it stops the clock.)
-  (room as unknown as { act1: { done: Set<string> } }).act1.done.add('slipper');
+  (room as unknown as { rhythm: { skip(id: string): void } }).rhythm.skip('slipper');
   inside.windows = ['kitchen'];
   for (let i = 0; i < 15 * HZ; i++) room.tick();
   assert.equal(room.snapshot().temperature, 7, 'one degree in 15 s');

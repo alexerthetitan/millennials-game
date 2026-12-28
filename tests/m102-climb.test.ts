@@ -16,6 +16,7 @@ interface Inside { sessions: Map<string, Session>; closed: string[]; round: { te
 
 function setup(characters = ['alex', 'rada'], floor = 0) {
   const room = new Room('KLIM');
+  room.story = [];
   characters.forEach((c, i) => { room.join('p' + i, 'KLIM'); room.pick('p' + i, c); });
   assert.equal(room.start().ok, true);
   const inside = room as unknown as Inside;

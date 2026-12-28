@@ -40,6 +40,8 @@ export interface Stage {
   headless(on: boolean): void;
   /** M-045: Adiță for the scene after the credits; without him the still stays to the end. */
   wake?: Wake;
+  /** M-159: after the new beginning they sit on the sofa until he is done reading, and do not jump. */
+  seated?(t: number): void;
   /** No scares in this room. */
   spared: boolean;
   /** The lobby's switch against flashing lights. */
@@ -49,6 +51,12 @@ export interface Stage {
 /** Xer's song: its beat, and its first one after the lights. */
 const BEAT = .4245, FIRST_BEAT = LIGHTS_AT + .15;
 
+/** Adiță, passed out on the living room's floor. */
+export function lies(adita: Puppet, t: number) {
+  adita.place(9.62, 3.42, PI / 2, .012);
+  adita.clip('PassedOut', t * 4 / 4.8);
+}
+
 export function pose(s: Stage, t: number) {
   s.props.clear();
   s.headless(false);
@@ -57,10 +65,9 @@ export function pose(s: Stage, t: number) {
   // The torch flickers a few times a second; steady with the switch on.
   s.lights(dark, !dark ? 0 : s.calm ? 6 : rnd(Math.floor(t * 12)) > .12 ? 9 : 3.15);
   s.door(t < SHOTS.door);
-  s.adita.place(9.62, 3.42, PI / 2, .012);
-  s.adita.clip('PassedOut', t * 4 / 4.8);
-  // Out of the picture until shot 8 finds him.
-  s.adita.root.visible = t < SHOTS.knees || t >= SHOTS.door;
+  lies(s.adita, t);
+  // Out of the picture until shot 8 finds him; after the new beginning he has lain there since the morning.
+  s.adita.root.visible = !!s.seated || t < SHOTS.knees || t >= SHOTS.door;
   s.props.bill.visible = t > 7.8;
   if (s.wake) s.wake.puppet.root.visible = false;
   if (s.wake && t >= CREDITS_AT + AFTER.cut) { after(s, t - CREDITS_AT); return; }
@@ -85,14 +92,14 @@ const everyone = (s: Stage, f: (c: Puppet, i: number, who: Character) => void) =
 
 /** How he has the sheet: `tilt` back from upright (radians), its print to him or to us, and how much of each hand is on it.
  *  `elbow`: which way they point, out and down from the sheet. */
-interface Holding { tilt?: number; shown?: boolean; left?: number; right?: number; stir?: number; elbow?: readonly [number, number] }
+interface Holding { /** Where his feet are, turned as he faces; without it, his place. */ stand?: THREE.Matrix4; tilt?: number; shown?: boolean; left?: number; right?: number; stir?: number; elbow?: readonly [number, number] }
 /** The sheet in front of his chest, in both of Sebi's hands: the thumbs on his side, four fingers behind it. */
-function holdBill(s: Stage, distance: number, height: number, { tilt = Math.atan2(.32, .33), shown = false, left = 1, right = 1, stir = 0, elbow = [.8, .7] }: Holding = {}) {
+export function holdBill(s: { sebi: Puppet; props: Pick<SceneProps, 'bill' | 'bend'> }, distance: number, height: number, { stand, tilt = Math.atan2(.32, .33), shown = false, left = 1, right = 1, stir = 0, elbow = [.8, .7] }: Holding = {}) {
   // Between the folds, above the big number; shown to us, a little higher and from the side.
   const edgeAt = shown ? .02 : -.012, rise = shown ? -.15 : .05;
   const { sebi, props: { bill, bend } } = s;
   // x his left, y up the sheet, z away from him.
-  const sheet = sebi.root.matrixWorld.clone()
+  const sheet = (stand ?? sebi.root.matrixWorld).clone()
     .multiply(new THREE.Matrix4().makeRotationX(tilt).setPosition(0, height, distance));
   bill.scale.setScalar(1);
   sheet.decompose(bill.position, bill.quaternion, V(0, 0, 0));
@@ -105,7 +112,9 @@ function holdBill(s: Stage, distance: number, height: number, { tilt = Math.atan
     const edge = new THREE.Matrix4().makeBasis(inward, thumb, inward.clone().cross(thumb)).setPosition(sign * WIDTH / 2, edgeAt, 0);
     const { hand: [x, y, z, ...turn], fingers } = GRIP[side];
     const hand = new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion(...(turn as [number, number, number, number])), V(1, 1, 1));
-    sebi.hold(side, sheet.clone().multiply(edge).multiply(hand), fingers, [sign * elbow[0], height - elbow[1], -.05], weight);
+    const pole = V(sign * elbow[0], height - elbow[1], -.05);
+    if (stand) sebi.root.worldToLocal(pole.applyMatrix4(stand));
+    sebi.hold(side, sheet.clone().multiply(edge).multiply(hand), fingers, [pole.x, pole.y, pole.z], weight);
   }
 }
 
@@ -172,7 +181,7 @@ function jumping(s: Stage, t: number) {
 /** 3, 4, 5 · He reads the bill: his face, the sheet through his eyes, his face again. */
 function reading(s: Stage, t: number) {
   const { sebi, props: { bill } } = s;
-  everyone(s, (c, i, who) => cheer(s, c, i, who, t));
+  if (s.seated) s.seated(t); else everyone(s, (c, i, who) => cheer(s, c, i, who, t));
   sebi.place(SEBI.x, SEBI.z, .1);
   sebi.clip('Idle01', (t - 3.2) * .7);
   const shock = ease(12.5, 12.9, t);
@@ -223,7 +232,7 @@ function cry(s: Stage, t: number) {
 function knees(s: Stage, t: number) {
   const { sebi, props } = s;
   const down = ease(14.2, 14.75, t), stop = ease(14.7, 15.3, t);
-  everyone(s, (c, i, who) => {
+  if (s.seated) s.seated(t); else everyone(s, (c, i, who) => {
     cheer(s, c, i, who, Math.min(t, 14.8 + i * .1), 1 - stop);
     c.look(V(SEBI.x, 1.2, SEBI.z), stop);
   });

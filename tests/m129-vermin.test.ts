@@ -22,12 +22,13 @@ type Session = { character: string; socket: string | null; pose: Point & { yaw: 
 type Inside = { sessions: Map<string, Session>; round: { temperature: number; elapsed: number }; closed: string[]; moments: { note(now: number, by: string): void }; items: { open: Set<string> }; phase: string };
 function setup(characters = ['alex', 'rada']) {
   const room = new Room('VERM');
+  room.story = [];
   characters.forEach((c, i) => { room.join('p' + i, 'VERM'); room.pick('p' + i, c); });
   room.start();
   // All of them, whichever the game plays now.
   (room as unknown as { vermin: { plays: string[] } }).vermin.plays = ['roaches', 'film', 'run'];
   // M-130's chases would come first.
-  for (const id of ['bill', 'slipper', 'bath']) (room as unknown as { act1: { done: Set<string> } }).act1.done.add(id);
+  for (const id of ['bill', 'slipper', 'bath']) (room as unknown as { rhythm: { skip(id: string): void } }).rhythm.skip(id);
   const inside = room as unknown as Inside, session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;
   let seq = 0;
   const tick = (n = 1, x = 0) => { while (n--) { characters.forEach((c, i) => { if (session(c).socket) room.input('p' + i, { x, z: 0, yaw: session(c).pose.yaw, seq: ++seq }); }); room.tick(); } };

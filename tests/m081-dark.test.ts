@@ -164,7 +164,7 @@ function real(temperature: number) {
   inside.red.thermostat = 'hung';
   const session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;
   // M-130: act 1's scenes have the kitchen and the bathroom too; not in here.
-  for (const id of ['bill', 'slipper', 'bath']) (room as unknown as { act1: { done: Set<string> } }).act1.done.add(id);
+  for (const id of ['bill', 'slipper', 'bath']) (room as unknown as { rhythm: { skip(id: string): void } }).rhythm.skip(id);
   const put = (c: string, at: Point) => { session(c).pose = { ...session(c).pose, x: at.x, z: at.z }; };
   put('alex', landmarks.patrol.kitchen); put('rada', landmarks.patrol.gaming);
   for (let i = 0; i < 3; i++) room.tick();

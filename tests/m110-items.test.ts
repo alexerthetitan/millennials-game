@@ -22,7 +22,7 @@ type Inside = { sessions: Map<string, Session>; round: ThermalRound; closed: str
   stat: { on: boolean }; snatch(s: Session): void; redUse(s: Session, kind: string, id: string): void; red: { thermostat: string } };
 
 function start(act: 1 | 3 = 1) {
-  const room = new Room('ONEJ', undefined, { ejects: true, freeTalk: true });
+  const room = new Room('ONEJ', undefined, { ejects: true, freeTalk: true }); room.story = [];
   for (const [socket, character] of [['one', 'alex'], ['two', 'rada']] as const) { room.join(socket, 'ONEJ'); room.pick(socket, character); }
   assert.equal(room.start().ok, true);
   calm(room);
@@ -197,7 +197,7 @@ test('chained in: letting go of USE starts over, and it works with the thermosta
 });
 
 test('a dropped phone: they come back where the chain holds the door', () => {
-  const room = new Room('DROP', undefined, { ejects: true, freeTalk: true }), joined = room.join('one', 'DROP');
+  const room = new Room('DROP', undefined, { ejects: true, freeTalk: true }), joined = room.join('one', 'DROP'); room.story = [];
   assert.ok(joined.ok);
   room.pick('one', 'alex'); room.join('two', 'DROP'); room.pick('two', 'rada');
   room.start(); calm(room);

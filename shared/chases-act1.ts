@@ -15,11 +15,8 @@ export type Act1Word = 'blanket' | 'sit' | 'left' | 'right' | 'sing' | 'lights' 
 const COMIC: Danger = { kills: false, steps: 3, miss: 1, silent: 1, window: 6 };
 export const ACT1_DANGER: Record<Act1Chase, Danger> = { bill: { ...COMIC }, slipper: { ...COMIC }, bath: { ...COMIC } };
 
-/** When: the bill not in the first seconds of a round, the other two from this temperature on, until 16 °C; and how long one waits for somebody else when the same player had the last one. */
-export const ACT1 = { bill: 45 * HZ, slipper: 4, bath: 7, /** The first knock (M-118) lets the slipper go first until then, °C. */ knock: 12, /** Metres from the door of the kitchen or a bathroom, in the hall. */ near: 2, turnTicks: 60 * HZ, /** After an ordinary catch. */ breath: 20 * HZ } as const;
-
-/** These do not begin in the game for now (none: the slipper is back with its new film, M-130b). */
-export const RESTING: readonly Act1Chase[] = [];
+/** When: the bill not in the first seconds of a round, the other two from this temperature on, until 16 °C. Which step sets off which: shared/rhythm.ts (M-180). */
+export const ACT1 = { bill: 45 * HZ, slipper: 4, bath: 7, /** The first knock (M-118) lets the slipper go first until then, °C. */ knock: 12, /** Metres from the door of the kitchen or a bathroom, in the hall. */ near: 2, /** After an ordinary catch. */ breath: 20 * HZ } as const;
 
 /** Until it lies on the floor. */
 const LANDED_ON = REACH + LANDS + 1;

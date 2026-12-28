@@ -40,3 +40,12 @@ project was obtained from mocap.cs.cmu.edu. The database was created with fundin
 ## shared/act1/moves/*.glb (M-130b, the slipper's chase; the players' too)
 Subject 124, trials 01 and 02 (his blow, his throw), 76, trials 03 and 11 (hands up and down under it; back), 78, trials 20 and 21 (the run past, the feint) of the
 same CMU database, in the same BVH conversion, on the same terms. Made by `node tools/moves/slipper.mjs`.
+
+## host/win/moves/*.glb (M-159, the new ending)
+Parts of subjects 13 (trial 14), 14 (17), 15 (04), 18 (05), 19 (05), 20 (01), 21 (01), 76 (05), 80 (43) and 142 (05) of the CMU Graphics Lab Motion Capture
+Database (mocap.cs.cmu.edu), the same conversion and terms as above. Laid on the models by `node tools/moves/ending.mjs`.
+
+## host/win/acted.json (M-159, his face as he lifts his head)
+Only numbers: turns of the head and the eyes and shape weights, measured from about seven seconds of "The Last Man on Earth" (1964),
+archive.org item `lastmanonearth-1964`, marked Public Domain Mark 1.0 there (the uploader's statement; its status outside the USA was not
+checked: look at it again before publishing). No picture, sound or likeness of an actor is in it. Packed by `node tools/sebi/pack-face.mjs`.

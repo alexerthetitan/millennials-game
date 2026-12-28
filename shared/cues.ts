@@ -108,6 +108,11 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     const at = doorAt.get(RED.door)!;
     add('wallKnock', personal ? Math.max(.4, near(ear, at, 14)) : .6, personal ? { ...at, dull: true } : undefined);
   }
+  // M-161: behind the red door, for whoever is near it.
+  if (now.echo && now.echo.tick !== before.echo?.tick) {
+    const at = doorAt.get(RED.door)!;
+    add(now.echo.what === 'song' ? 'redSong' : 'omenBreath', personal ? near(ear, at, 14) : .5, personal ? { ...at, dull: true } : undefined);
+  }
   // M-032: up a flight is another flat: its doors and furniture did not just move.
   // M-102: it becomes the next one while they are on the stairs; the door that opens for them up there is heard.
   const arrived = !!now.stairs?.floor && now.stairs.floor !== before.stairs?.floor;
