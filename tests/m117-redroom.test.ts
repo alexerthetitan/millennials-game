@@ -18,7 +18,7 @@ type Inside = { sessions: Map<string, Session>; round: ThermalRound; bed?: Bed; 
   redUse(who: Session, kind: 'red' | 'ice' | 'take'): void; leave(who: Session, creak: boolean): void };
 
 function setup(cast: Character[] = ['alex', 'rada']) {
-  const room = new Room('REDD', Date.now, { stairs: false });
+  const room = new Room('REDD', Date.now, { stairs: false }); room.story = [];
   cast.forEach((character, i) => { room.join('p' + i, 'REDD'); room.pick('p' + i, character); });
   assert.equal(room.start().ok, true);
   const inside = room as unknown as Inside;

@@ -8,7 +8,6 @@ import { FINALE, SMITH } from '../shared/finale.ts';
 import { clearLine } from '../shared/level/plush.ts';
 import { Dread } from './dread.ts';
 import { Visits, type Why } from './visits.ts';
-import { ACT3 } from '../shared/act3/chases.ts';
 import { WAYS, type Way } from '../shared/haunt.ts';
 import { watched } from './horror.ts';
 import { fromHinge } from '../shared/level/swing.ts';
@@ -1071,18 +1070,23 @@ export class Sebi {
     Object.assign(this.pose, his);
     if (this.grip) this.grip.player = { ...this.grip.player, ...theirs };
   }
-  /** M-131, act 2's chases: he is on his ordinary way and may be taken from it. */
-  get takeable() {
-    return this.ejects && !this.busy && !this.reading && !this.guard && !this.sweep && !this.haunt && !this.pen && !this.slap && !this.grip && !this.held && !this.nabbed && !this.shaken && this.stunned <= 0
-      && this.cycle === 'calm' && (this.state === 'Routine' || this.state === 'Investigate');
+  /** M-180: a chase of the story can have him: he has nobody in his hands and is no part of another scene. Out of the flat after 16 °C he comes in for it. */
+  get seizable() {
+    return this.ejects && (!this.busy || this.gone) && !this.guard && !this.slap && !this.grip && !this.held && !this.nabbed && !this.lockup.shut && this.stunned <= 0 && !this.aloft
+      && (this.sweep === undefined || !!this.haunt);
   }
-  /** Act 3's (M-145, M-164): in the flat on a visit for so long, at his search (`sweep`, not over) and after nobody. */
-  get prowls() {
-    return this.ejects && !!this.haunt && !this.haunt.sign && !this.gone && this.lastTick - this.haunt.at >= ACT3.inTicks && this.visit?.over !== true && !this.target && !this.aloft && !this.busy && !this.reading
-      && !this.guard && !this.pen && !this.slap && !this.grip && !this.held && !this.nabbed && !this.shaken && this.stunned <= 0 && (this.state === 'Hunt' || this.state === 'Check' && this.path.length > 0);
+  /** It has him: whatever he was at is over. */
+  seize(now: number) {
+    const { haunt } = this;
+    this.shake(0);
+    this.check = this.lure = undefined;
+    this.cycle = 'calm';
+    if (!haunt) return;
+    if (this.gone || haunt.sign) Object.assign(haunt, { at: now, sign: undefined, heed: undefined });
+    Object.assign(this.sweep!, { over: false, left: 0, rooms: [] });
   }
-  /** M-164: when he last came in after 16 °C (-Infinity: not yet). */
-  get cameIn() { return this.haunt?.at ?? -Infinity; }
+  /** Over: out of the flat by the front door, on his feet. */
+  goes() { if (this.sweep && !this.sweep.over && !this.gone && !this.guard && !this.nabbed) { this.shaken = false; this.leaveFloor(); } }
   /** M-165, the ending: he is on his feet and after whoever has the thermostat, with nobody in his hands. */
   get afoot() { return this.loose && this.stunned <= 0 && this.floored < this.lastTick && this.lastTick >= this.grace; }
   /** Over something in his way, on his back (`tick`: the round's clock, his own stands still meanwhile). */
@@ -1913,6 +1917,9 @@ export class Sebi {
   private grace = 0;
   /** Pushed over: on the floor up to this tick. */
   private floored = -1;
+  /** M-180: until `grace` is over he drags himself out of their sight. */
+  private away = false;
+  private refuge: Point = landmarks.patrol.living;
   private barring = 0;
   /** Nobody in his hands: oil, glitter and the rest work on him. */
   private get loose() { return this.ends && !this.holding && !this.slap && !this.grip && !this.guard; }
@@ -1941,7 +1948,7 @@ export class Sebi {
   wrestle(now: number, kept = false) { this.stunned = 0; this.blowAt = now + (kept ? FINALE.strikeTicks : HZ); }
   /** Every tick he lies there. */
   /** `now`: after a scene of its own, in which his own clock stood still. */
-  robbed(now = this.lastTick) { this.grace = now + FINALE.graceTicks; this.floored = now + 2; this.going = ''; }
+  robbed(now = this.lastTick, rest: number = FINALE.graceTicks) { this.away = rest > FINALE.graceTicks; this.grace = now + rest; this.floored = now + 2; this.going = ''; }
 
   private face(to: Point) { this.pose.yaw = Math.atan2(-(to.x - this.pose.x), -(to.z - this.pose.z)); }
   private head(state: SebiState, to: Point, pace: number, key: string) {
@@ -1993,6 +2000,17 @@ export class Sebi {
       const lure = world.lures.find((l) => l.kind !== 'radiator' && l.kind !== 'light' && l.kind !== 'film' && l.since >= it.since && now - l.since >= LURE.delayTicks
         && Math.hypot(l.x - this.pose.x, l.z - this.pose.z) <= FINALE.lure && !this.cut(l));
       if (lure) { this.lure = lure; this.fixing = 0; this.target = null; this.travel('Distracted', lure); return; }
+    }
+    // Hurt or out of breath: away from whoever has it.
+    if (this.away && now < this.grace && (place === 'carried' || place === 'floor' || place === 'air')) {
+      this.target = null;
+      this.holding = false;
+      const near = world.players.find((p) => p.character === it.holder) ?? it.at ?? this.pose;
+      if (this.going !== 'away') this.refuge = (['living', 'gaming', 'sebi'] as const).map((id) => landmarks.patrol[id]).sort((a, b) => Math.hypot(b.x - near.x, b.z - near.z) - Math.hypot(a.x - near.x, a.z - near.z))[0];
+      this.head('Hunt', this.refuge, FINALE.carry, 'away');
+      this.walk(world.closed, true);
+      this.unbar(world);
+      return;
     }
     if (place === 'hung') {
       this.head('Carry', this.dial(world), FINALE.fetch, place);

@@ -6,8 +6,8 @@ import type { Act5Chase } from './chases.ts';
 
 /** On the floor of the hall outside the bathroom, its widest and emptiest stretch: they run out of the bathroom's door, straight on. */
 export const ANKLE = { x: 5.58, z: 6.78, yaw: Math.PI } as const;
-/** When a game begins it, in the ending: from so many degrees on, whoever carries the thermostat through the hall. Thrown, it goes on from `slides`; loose, they are at `runs` (the scene's metres down the hall). */
-export const CLUTCH = { from: 22.5, x: .12, slides: 3, runs: 2.6 } as const;
+/** Thrown, it goes on from `slides`; loose, they are at `runs` (the scene's metres down the hall). */
+export const CLUTCH = { x: .12, slides: 3, runs: 2.6 } as const;
 /** Where the server has them meanwhile. */
 export const PLACES = { you: { x: 5.9, z: 7.5, yaw: Math.PI }, him: { x: 6.1, z: 5.7, yaw: Math.PI } } as const;
 export const act5 = (it: Pick<ChaseView, 'id'>): it is ChaseView & { id: Act5Chase } => it.id === 'ankle';

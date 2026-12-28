@@ -15,6 +15,7 @@ import { maySit, PCS, SEAT, seatBefore, seatById, seatInView, takenSeats } from 
 import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
 import { landing, maySlap, smacked } from '../shared/level/slap.ts';
+import { RED_KEY } from '../shared/rhythm.ts';
 import { approachable, helpOf, helpReady, lockedDoor, outlineState, shapeKey, useLabel } from '../shared/highlight.ts';
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
@@ -850,6 +851,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
         : selected.kind === 'down' && climb.here === climb.all ? stairwell.withoutIt : climb.here === climb.all && latest.sebi && !latest.sebi.away && onStairs(latest.sebi) ? stairwell.blocked : stairwell.waitAll(climb.here, climb.all), 2500);
       return;
     }
+    // M-180: it is locked; the server knows what the try sets off.
+    if (selected?.kind === 'red' && latest.red?.locked && latest.red.key?.by !== me) { sound('lockRattle', .5); toast(stairwell.locked); }
     if (selected?.kind === 'front') { sound('lockRattle', .5); toast(stairwell.locked); return; }
     if (selected?.kind === 'take' && latest.red?.thermostat === 'hidden' && climb?.odd?.length) { toast(stairwell.holds, 2500); return; }
     if (selected?.kind === 'fit') { if (performance.now() - pressAt < 600) toast(stairwell.fitHandle); return; }
@@ -1363,7 +1366,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'tap' ? state === 'on' ? controls.tapOff : controls.tapOn
       : selected.kind === 'tv' ? selected.id === 'living' ? state === 'on' ? controls.livingTvOff : controls.livingTvOn : state === 'on' ? controls.sebiTvOff : controls.sebiTvOn
       : selected.kind === 'red' ? controls.redDoor : selected.kind === 'exit' ? controls.leave
-      : selected.kind === 'take' ? controls.takeThermostat : selected.kind === 'hang' ? controls.hangUp
+      : selected.kind === 'take' ? selected.id === RED_KEY ? controls.pick : controls.takeThermostat : selected.kind === 'hang' ? controls.hangUp
       : selected.kind === 'rummage' ? controls.rummage : selected.kind === 'ice' ? controls.hitIce
       : selected.kind === 'sit' ? controls.sitHere : selected.kind === 'stand' ? controls.standUp : selected.kind === 'pc' ? controls.pcOn
       : selected.kind === 'lift' ? stairwell.openLift : selected.kind === 'up' ? stairwell.goUp : selected.kind === 'down' ? stairwell.goDown

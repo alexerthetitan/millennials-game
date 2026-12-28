@@ -269,7 +269,9 @@ export function atAerial(pos: Point, more = 0) {
 export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
   const view = scene.items;
   // On the climb the thermostat's carrier searches too (a solo player has nobody else to do it).
-  if (!view || scene.carrying && !(scene.stairs && scene.carrying === 'thermostat') || inRed(pos)) return [];
+  // M-180: with the burning thermostat in their hands: the fridge, and nothing else.
+  const cold = !!scene.red?.burns && scene.carrying === 'thermostat';
+  if (!view || scene.carrying && !cold && !(scene.stairs && scene.carrying === 'thermostat') || inRed(pos)) return [];
   const out: Target[] = [];
   const room = roomAt(pos);
   const consider = (kind: UseKind, id: string, at: Point, handicap = 0, band?: Band) => {
@@ -286,7 +288,7 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
     if (distanceTo(pos, box) <= ITEMS.reach && !throughWall(pos, box)) consider('search', searching.id, at);
   }
   for (const c of containers) {
-    if (searching && c.piece === searching.piece || c.id === scene.busy || c.id === FRIDGE && scene.closed?.includes(FRIDGE_DOWN)) continue;
+    if (cold && c.id !== FRIDGE || searching && c.piece === searching.piece || c.id === scene.busy || c.id === FRIDGE && scene.closed?.includes(FRIDGE_DOWN)) continue;
     if (c.room !== room || distanceTo(pos, c.box) > ITEMS.reach || throughWall(pos, c.box)) continue;
     // Open, it shuts from left of its middle; its items lie right of it (tester M-027: a piece with an item in the
     // middle could not be shut).
@@ -298,6 +300,7 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
     if (c.id === SEARCHED && puzzle?.kind === 'adverts' && scene.stairs?.done === undefined) { consider('search', c.id, frontPoint(c)); continue; }
     consider('open', c.id, open ? shutPoint(c) : frontPoint(c), .05, [c.low, c.high]);
   }
+  if (cold) return out;
   // M-119: the aerial, from beside or behind the set (in front they would stand in her picture), and the string on the arm of her chair.
   const show = scene.stairs?.puzzle;
   if (room === 'living' && show?.kind === 'adverts' && show.tv === 'show' && scene.stairs!.done === undefined && show.granny.act === 'sit') {

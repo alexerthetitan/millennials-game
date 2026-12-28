@@ -7,17 +7,17 @@ import type { Snapshot } from './protocol.ts';
 import { quest, redDoor, ro, stairwell } from './strings.ro.ts';
 
 /** Before 16 °C, in this order. A step that has come stays until the next one: the server keeps it, so every screen agrees. */
-export const EARLY = ['cold', 'secret', 'watched', 'strange'] as const;
+export const EARLY = ['cold', 'secret', 'watched', 'strange', 'stopped'] as const;
 export type Early = (typeof EARLY)[number];
-interface Flat { act: number; /** Open radiators. */ open: number; thermostat: { room: string; on: boolean; tape?: number; carried?: boolean } }
+interface Flat { act: number; /** Open radiators. */ open: number; thermostat: { room: string; on: boolean; tape?: number; carried?: boolean }; /** M-180: he has switched it off and nobody has been there yet. */ stopped?: boolean }
 
 export class EarlySteps {
   step: Early = 'cold';
   private open = 0;
-  tick({ act, open, thermostat: t }: Flat) {
+  tick({ act, open, thermostat: t, stopped }: Flat) {
     // He has shut a radiator, or done something to the thermostat: nobody else does either.
     const meddled = open < this.open || !t.on || !!t.tape || !!t.carried || t.room !== 'sebi';
-    if (act >= 2) this.step = 'strange';
+    if (act >= 2) this.step = stopped ? 'stopped' : 'strange';
     else if (this.step === 'secret' && meddled) this.step = 'watched';
     else if (this.step === 'cold' && open) this.step = 'secret';
     this.open = open;
@@ -43,7 +43,7 @@ export function questStep(state: State, climbing: boolean, me?: Character): Step
     return { text: stairwell.goal, also: now !== stairwell.goal ? now : stairs!.floor ? quest.neighbours : '' };
   }
   // M-115a: a goal for a moment, and then nothing: the rest they see.
-  if (state.finale) return { text: state.finale.ask ? state.finale.ask.what === 'smash' ? quest.smash : quest.wall : '' };
+  if (state.finale) return { text: state.finale.ask ? state.finale.ask.what === 'smash' ? quest.smash : quest.wall : state.red?.burns ? quest.cold : '' };
   // M-123: nothing says that he will come for it.
   if (!where || where === 'wall') return { text: quest.early[state.quest ?? (where ? 'strange' : 'cold')] };
   if (where === 'sebi') return { text: quest.where };
@@ -51,7 +51,8 @@ export function questStep(state: State, climbing: boolean, me?: Character): Step
   if (stairs?.floor === HOME) return { text: where === 'carried' ? quest.back : redDoor.floor };
   // Behind the red door. One living player at a time goes in; to the others and on the TV the room stays a question.
   const inside = state.red!.inside;
-  if (!inside) return { text: quest.redDoor };
+  // M-180: only once its key lies there to be found.
+  if (!inside) return { text: state.red!.key && !state.red!.key.by ? quest.key : quest.redDoor };
   if (inside !== me) return { text: quest.inside(ro.characters[inside]) };
   return { text: where === 'carried' ? quest.home : where === 'floor' ? redDoor.floor : state.red!.hits >= REDROOM.blows ? quest.take : quest.ice };
 }

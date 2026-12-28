@@ -2,13 +2,9 @@
 // the window. Out there they hang by their hands under the sill while he looks out over them. The first mistake is the last (DANGER).
 // Behind the boxes they crouch while he looks over them: there a first sound only brings him nearer, the second is the end; a missed GRAB is
 // death at once (`kills`).
-import { HZ } from '../constants.ts';
 import type { ChaseScript } from '../chases.ts';
 
 export type BalconyWord = 'boxes' | 'window' | 'grab';
-
-/** When it may begin: from his second visit after 16 °C on (chase 6 has the first), so long after he came in and after the last scare. */
-export const ACT3 = { inTicks: 4 * HZ + 1, apartTicks: 10 * HZ, visits: 2 } as const;
 
 export const BALCONY_CHASE: ChaseScript = { first: 'runs', caught: 'drops', caughtIn: { low: 'found' }, parts: {
   // From the hall through his room and out onto the balcony, as fast as they run.

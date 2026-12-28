@@ -15,6 +15,8 @@ import { eyesNight } from './level/look.ts';
 import { hinges } from './level/swing.ts';
 import { nooks, redPoints, type NookId } from './level/red.ts';
 import { TOP } from './level/stairs.ts';
+import { key as brassKey } from './granny/furniture.ts';
+import { KEY_LIES, RED_KEY } from './rhythm.ts';
 import type { RedState, Snapshot } from './protocol.ts';
 
 export function canvas(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
@@ -280,6 +282,11 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
     [.38, .012, .26, .34, -.05, .1, card]]);
   const bed = createRedBed(phone);
   shift.add(bed.group);
+  // M-180: the red door's own key, large enough to be seen by a torch.
+  const redKey = new THREE.Mesh(brassKey(), new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .3, roughness: .4, emissive: '#5a3a10' }));
+  redKey.name = 'redKey';
+  redKey.scale.setScalar(1.7);
+  redKey.visible = false;
   // The hammer's place after a while, or when a ghost shows it: a glint.
   const mark = new THREE.Mesh(new THREE.OctahedronGeometry(.035), new THREE.MeshBasicMaterial({ color: '#fff3c4',
     transparent: true, opacity: .9, depthTest: false }));
@@ -297,6 +304,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
   const sizes: Record<NookId, [number, number, number]> = { nightstand: [.44, .5, .44], dresser: [.8, .7, .46], plant: [.42, .5, .42], curtain: [.3, 2.1, .6], bed: [1.5, .34, .1] };
   for (const nook of nooks) shapes.set(`rummage:${nook.id}`, new THREE.BoxGeometry(...sizes[nook.id]).translate(nook.x, nook.y, nook.id === 'nightstand' ? toRed({ x: 0, z: .742 }).z : nook.id === 'dresser' ? 4.675 : nook.z));
   shapes.set('ice:ice', new THREE.BoxGeometry(.4, .36, .32).translate(redPoints.ice.x, .97, redPoints.ice.z));
+  shapes.set('take:' + RED_KEY, new THREE.BoxGeometry(.2, .06, .12).translate(KEY_LIES.x, KEY_LIES.y + .03, KEY_LIES.z));
   shapes.set('take:thermostat', new THREE.BoxGeometry(.4, .36, .32).translate(redPoints.ice.x, .97, redPoints.ice.z));
   const door = moved('door:sebi:closed', RED.dx);
   if (door) shapes.set('exit:red', door);
@@ -378,6 +386,8 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
       thermostat.position.set(hand.x - Math.sin(hand.yaw) * .32, 1.05, hand.z - Math.cos(hand.yaw) * .32);
       thermostat.rotation.set(0, hand.yaw + Math.PI, 0);
     }
+    redKey.visible = red?.key?.x !== undefined && !state.stairs;
+    if (red?.key?.x !== undefined) { redKey.position.set(red.key.x, red.key.y + .012, red.key.z); redKey.rotation.set(Math.PI / 2, 0, .7); }
     for (const [id, it] of left) it.visible = !!red?.searched?.includes(id);
     const glint = red?.glint && nooks.find((nook) => nook.id === red.glint);
     const me = state.players.find((p) => p.character === eye);
@@ -404,6 +414,6 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
     for (const shape of shapes.values()) shape.dispose();
   }
   // The pictures of the wrong objects are uploaded at load too: a round's draw must not wait for one.
-  return { holder, /** What hangs in here is placed in the real room's coordinates. */ inside: shift, bed, thermostat, /** What his last blow leaves of it. */ wreck: wreck.group, shapes, update, dispose, pictures: Promise.all(loading),
+  return { holder, redKey, /** What hangs in here is placed in the real room's coordinates. */ inside: shift, bed, thermostat, /** What his last blow leaves of it. */ wreck: wreck.group, shapes, update, dispose, pictures: Promise.all(loading),
     get textures() { return made.flatMap((mesh) => (mesh.material as THREE.MeshBasicMaterial).map ?? []); } };
 }
