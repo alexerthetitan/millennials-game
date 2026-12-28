@@ -99,7 +99,7 @@ const finish = (s: Before, body: Body, mood: Mood, t: number, over: Readonly<Rec
  *  track's look to his other side, between the two, is left out behind the blink. */
 const LIFT = .45, SMILE = { at: 1.9, over: .35, track: 4.85 } as const;
 /** Both on this face, tried out one by one: with his brows as they are he looks angry, and with the track's mouth he shows a stripe of teeth. */
-const SORRY = { brows_scared: 1.1, brows_up: .1 } as const, GLAD_FACE = { smile: 1, smile_big: .3, brows_up: .5, brows_scared: .5, brows_down: 0, frown: 0, viseme_B: 0, viseme_D: 0, viseme_G: 0 } as const;
+const SORRY = { brows_scared: 1.1, brows_up: .1 } as const, GLAD_FACE = { smile: 1, smile_big: .3, brows_up: .9, brows_scared: .2, eyes_wide: -.35, brows_down: 0, frown: 0, viseme_B: 0, viseme_D: 0, viseme_G: 0 } as const;
 /** Seconds of the picture in which his eyes come up. */
 const ASHAMED = [.75, 1.35] as const;
 function acting(t: number): Acted {
@@ -122,7 +122,7 @@ function his(t: number): Record<string, number> {
   if (t < BEATS.face) return { blink_L: .75, blink_R: .75 };
   if (t < BEATS.cake) return acting(t).shapes;
   // Glad and at ease: the cheeks up, the lids a little down, the mouth nearly closed.
-  if (t < BEATS.morning) { const k = ease(BEATS.cake + .5, BEATS.cake + 2, t), lids = lerp(.35, .12, k); return { smile: lerp(.8, 1.3, k), smile_big: .2 * k, viseme_X: .3, brows_up: .6 * k, brows_scared: .4, blink_L: lids, blink_R: lids }; }
+  if (t < BEATS.morning) { const k = ease(BEATS.cake + .5, BEATS.cake + 2, t), lids = lerp(.35, .12, k); return { smile: lerp(.8, 1.3, k), smile_big: .2 * k, viseme_X: .3, brows_up: lerp(.6, 1, k), brows_scared: lerp(.3, .1, k), eyes_wide: -.4 * k, blink_L: lids, blink_R: lids }; }
   return { frown: 1, brows_up: 1, viseme_D: .3, blink_L: .4, blink_R: .4 };
 }
 
@@ -447,10 +447,10 @@ function together(s: Before, t: number) {
  *  when negative. `hand`: where they lie, in metres of their own space (left, up, ahead). */
 interface Sleeper { x: number; z: number; yaw: number; at: number; hips: P3; spine: P3; chest: P3; neck: P3; head: P3; left?: P3; right?: P3; knees?: readonly [number, number]; mouth?: number }
 export const HEAP: Sleeper[] = [
-  { x: 9.3, z: .74, yaw: 6, at: .4, hips: [-6, 0, 0], spine: [-6, 0, -2], chest: [-2, 0, -3], neck: [-10, 6, -4], head: [-14, 8, -6], left: [.2, .56, .3], right: [-.24, .58, .28], knees: [10, -6], mouth: .5 },
-  { x: 9.82, z: .74, yaw: 4, at: 1.4, hips: [0, 0, -5], spine: [2, 0, -9], chest: [3, 0, -8], neck: [5, 0, -12], head: [6, 0, -14], left: [.1, .6, .34], right: [-.12, .6, .34] },
-  { x: 10.34, z: .76, yaw: -4, at: 2.2, hips: [0, 0, -9], spine: [4, 0, -13], chest: [4, 0, -11], neck: [6, 0, -12], head: [8, 0, -12], left: [-.02, .58, .36], right: [-.2, .56, .32] },
-  { x: 10.92, z: .8, yaw: -10, at: 3, hips: [0, 0, -18], spine: [6, 0, -22], chest: [6, 0, -18], neck: [4, 0, -8], head: [4, 0, -6], left: [-.2, .56, .36], right: [-.4, .5, .3], knees: [0, 14] },
+  { x: 9.3, z: .74, yaw: 6, at: .4, hips: [-6, 0, 0], spine: [-6, 0, 2], chest: [-2, 0, 3], neck: [-8, -6, 4], head: [-12, -8, 6], left: [.24, .66, .3], right: [-.3, .62, .26], knees: [10, -6], mouth: .5 },
+  { x: 9.8, z: .74, yaw: 4, at: 1.4, hips: [0, 0, 3], spine: [2, 0, 7], chest: [3, 0, 6], neck: [5, 0, 9], head: [6, 0, 11], left: [.06, .62, .34], right: [-.14, .62, .34] },
+  { x: 10.33, z: .76, yaw: 2, at: 2.2, hips: [0, 0, 5], spine: [4, 0, 10], chest: [4, 0, 9], neck: [4, 0, 10], head: [4, 0, 12], left: [.24, .86, .3], right: [-.22, .66, .32] },
+  { x: 10.95, z: .8, yaw: 0, at: 3, hips: [0, 0, 30], spine: [10, 0, 24], chest: [8, 0, 20], neck: [4, 0, 6], head: [0, -20, 4], left: [.1, .5, .45], right: [-.48, .68, .52], knees: [0, 14] },
 ];
 /** Who lies where: the hat at the end, where nobody's head comes against its brim. */
 const SLEEPERS: readonly Character[] = ['rada', 'alex', 'marica', 'klax'];
