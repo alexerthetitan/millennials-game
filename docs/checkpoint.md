@@ -1,4 +1,4 @@
-# Run (2026-12-27): M-159 the new ending · DONE, joined for local main (28 Dec); Xer's yes to film 46
+# Run (2026-12-27): M-159 the new ending · DONE, in local main (28 Dec); Xer's yes to film 46
 Branch card/m-159 (logs/.wt/m-159), main c87c157a joined. Not pushed. Choices: docs/DECISIONS.md, M-159. Report: vault Codex/Reports.
 - The ending: Sebi burns, the kitchen party, the morning (host/win/before.ts, 42 s), then the old film from the bill on; the injured wear bandages by how they died last (shared/players/injury.ts, tests/m173-bandages.test.ts: a new killing chase needs its injury, and `this.lose(player, it.id)`).
 - `NEW_ENDING` is on. The films for the phones and the TV's fallback (112.8 s): `node tools/sound/win-film.mjs FRAMES`; the frames: `logs/m159/whole.sh NAME`, about half an hour. **To do again after M-178 (the necks)**: the TV's live scene takes them by itself, these films do not.
@@ -1063,7 +1063,7 @@ Handover for the finished version: vault, Handoff/Task 167 - Handover.md
 - Xer said ok to the film (28 Dec). Joined with main c87c157a: the balcony, the bookcase, the ankle, the man of cockroaches and the fridge have music, heart and click too (parts in hiding: `STILL`).
 - NEXT: goes into main by the merge thread. Not pushed.
 
-## M-161 (choices that come back later): DONE, joined for local main (28 Dec); Xer's ok
+## M-161 (choices that come back later): DONE, in local main (28 Dec); Xer's ok
 - DONE: `server/memories.ts`, hooks in room.ts and sebi.ts, the blanket in the red room, the slow song, tests/m161-memories.test.ts.
 - When M-130 is joined: nothing to hook up (`bill`, `bath` are read by themselves), but in act 3 leave `left.blanket` out of the snapshot if `memories.covered`: it lies in the red room then. tests/m024-cues counts one sound more.
 - Not in main, not pushed.
