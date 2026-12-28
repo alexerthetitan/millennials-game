@@ -1783,15 +1783,17 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 ## M-166: chase 8, the stairs, a sketch (2026-12-27)
 - Chosen by Claude, for Xer to judge: only the way RUN is filmed; one word, UP, for both presses; two steps at a time; a cut hides most of the turn on the half-landing.
 - Saved: the left palm on the landing and on they go; Sebi stops at the top. Missed twice: down with the knees on the first step and the palms on the landing, he bends over them, both hands on the waist, black.
-- The first miss does not kill (three steps: RUN costs one, each miss one).
-- Round 2: the run up is seen from the side; the camera goes round to the side for the grab; the lamp's timer waits during this chase, only LIGHT puts it out; the hold lasts about 1 s before black.
+- The first miss does not kill (two steps, each miss one).
+- Round 2: the run up is seen from the side; the camera goes round to the side for the grab; the lamp's timer waits during this chase; the hold lasts about 1 s before black.
 - Round 3: his fists close on the shirt at the waist and stay on one spot of it; elbows low, he stands upright and leans back to pull. UP stands at the left on the stairs only (`data-chase` on the bar), because the hands are in the middle of that picture.
 - Round 4: whoever catches somebody on hands and knees stands beside them and takes them from above; from behind it can be misread in a single picture. The camera keeps the two bodies apart. This replaces the hold of round 3.
 - Sebi's legs in films: they share the clothes' picture, so the film light for skin (SKIN_FILMED) left them out and they were near black. They take it now, in every film scene, not only here. His hands stay dark: that is the blood of act 3 (M-033).
 - Alex's face in the stairs has two rows of its own in the mood table (`fallen`, `dragged`): the act's mild worry was all that showed.
-- The way LIGHT (Claude's own idea, for Xer to judge): the lamp's button is on the half-landing's wall; they press it as they arrive, crouch in the corner beside it, and he feels his way up in the dark. One HOLD, nothing else. Held: his hand passes over their head, his face never on them, and he goes on up. Let go for about 1.2 s in all: he has them by the shirt at the shoulder, black. LIGHT costs nothing, RUN one step.
-- No slow motion in that HOLD: it is no decision, and he has slowed down himself. In the dark the two bodies go down with the lamp (`stairsDim`), as dark as the walls; only his red eyes stay bright. A little light stays on the green wall behind them (`SPILL`, TV only), so they are dark shapes on it. (Round 1 left them bright, and it looked as if he saw them.)
+- The other way, LIGHT (hide in the dark on the half-landing), was built, filmed and refused by Xer (28 Dec: it makes no sense to put the light out and sit down). It is gone from the code; the chase is the run alone, without a choice.
 - The second UP in time: off both palms and away, his fist closes where the shirt was.
+- Final: it begins between floors 1 and 2 only, once in a climb. The return from a death there is to floor 1, its way up free: nobody has to search that floor again.
+- Final (after the review): the second miss is death after a return too, as with the balcony's GRAB: the film has no third press. Got away from him once, he does not come there again. The chase takes whoever is furthest up. Coming back to floor 1, its finds are not laid out again, they are in the bags.
+- Final: Marica is broader, so Sebi's hand comes down on his back from higher up; he stands 3 cm nearer the wall. At 10 cm his arm went into the wall and jumped as Marica got away.
 
 ## M-164: chase 7, the balcony, a sketch (2026-12-27)
 - "You lean out over the drop" is read as: out of the window, hanging by both hands under the sill, while he looks out over them.

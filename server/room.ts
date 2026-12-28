@@ -184,6 +184,8 @@ export class Room {
   private vermin = new Vermin();
   /** M-131. */
   private act2 = new Act2();
+  /** M-166: got away from him on the stairs: not again in this story, after a return either. */
+  private outrun = false;
   /** M-164: which of the deaths was on the balcony. */
   private balconyDeath?: number;
   private participants = new Set<Character>();
@@ -613,6 +615,7 @@ export class Room {
     this.moment = undefined;
     this.chased.clear();
     this.act2 = new Act2();
+    this.outrun = false;
     this.balconyDeath = undefined;
     this.red = { thermostat: 'wall', opened: false };
     this.bed = undefined;
@@ -764,13 +767,14 @@ export class Room {
         this.bringIn();
         this.sebi.snatch(now);
       } else this.arrive(place);
-      if (mark.searched) this.searched();
+      // Long since: nobody is shown again where the way was, and what lay there is in their bags already.
+      if (mark.searched) { this.climb.done = now - 60 * HZ; this.items.things = []; this.closed = this.closed.filter((id) => id !== LAMP_DOOR); }
       const bearer = place === HOME && (this.living().find((s) => s.socket) ?? this.living()[0]);
       if (bearer) { bearer.carrying = 'thermostat'; this.red.thermostat = 'carried'; }
     }
     // What the dead had, and who is away, is there for the others; and so it is the next time.
     for (const s of this.sessions.values()) if (s.ghost || !s.socket) this.spill(s);
-    this.deaths.reach(this.mark(place));
+    this.deaths.reach({ ...this.mark(place), ...(mark.searched ? { searched: true as const } : {}) });
     this.sebi.spare(CHARACTERS, now + SNATCH.truceTicks);
     return { ok: true };
   }
@@ -1943,9 +1947,9 @@ export class Room {
    *  way up already free. */
   private flightBegins(living: Session[]) {
     const c = this.climb!, w = c.walk!;
-    if (w.way !== 'up' || c.floor !== 1 || w.turned || w.fled || !this.moments.free(this.round.elapsed)) return false;
-    const first = living.find((s) => s.pose.x > WELL.x + FLIGHT_FROM);
-    if (!first || !this.flight(first)) return false;
+    if (w.way !== 'up' || c.floor !== 1 || w.turned || w.fled || this.outrun || !this.moments.free(this.round.elapsed)) return false;
+    const first = living.reduce((a, b) => b.pose.x > a.pose.x ? b : a, living[0]);
+    if (!first || first.pose.x <= WELL.x + FLIGHT_FROM || !this.flight(first)) return false;
     w.fled = true;
     this.deaths.big({ ...this.mark(1), searched: true });
     return true;
@@ -1974,6 +1978,7 @@ export class Room {
       w.first ??= this.round.elapsed;
     }
     if (player && it.dead) this.lose(player);
+    else this.outrun = true;
     // (Not `leaveBe`: that sends him off, and he would speak in the same moment.)
     this.sebi?.spare([it.who], this.round.elapsed + ACT2.spareTicks);
   }

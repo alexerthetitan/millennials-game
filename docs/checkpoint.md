@@ -980,19 +980,11 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - Bots, 6 rounds each with 1, 2, 4 players: none lost. (Nothing on the server changed.)
 - Not in main, not pushed.
 
-## M-166 (chase 8, the stairs): round 5 passed, the film for Xer is made, waits for the checker
-- DONE: round 1 (failed by the checker) and all its points repaired: the fall, the wait, the grab, his way round the half-landing, both cameras, the clock; filmed again; `npm run check` passes.
-- NEXT: the checker's word on `logs/m166/FOR-CHECKER.md`, then Xer. Nothing more before that.
-- Round 3: the hold done again (fists in the shirt, elbows low, `holds` on SlapPose), knees over the landing, both move to the black, UP at the left on the stairs. Film: logs/m166/out/nine, clip and note as before. Next: the checker's verdict; after it passes, join local main (f5399ba7 or later). Later: at a chase's end on the climb use `spare`, `leaveBe` pulls Sebi off the stairs.
-- Round 4: the hold from behind is gone (it read as something else in one picture). He climbs during the whole second UP, beside Alex along the wall; one fist between the shoulder blades, a jerk, black (BLACK 12 ticks); the camera before Alex's face (FACE in stage.ts). The save: contacts overlap, speed gathers slowly. Film: logs/m166/out/twelve.
-- Round 5: only his right arm on its way up: round the shoulder by the side and the front, elbow open (`AHEAD`, `RAISED` in plans.ts). Film: logs/m166/out/thirteen. Waits for the checker.
-- The checker passed round 5. Then: Sebi climbs half a step nearer the wall and upright while they lie there (`tall`, plans.ts), and the picture cuts higher after a first miss (HIGH in stage.ts); his bare legs take the light of his arms in every film (rig.ts, `legs`). Film for Xer, not posted: logs/m166/36 Scara, schita.mp4. The chase has no sounds of its own in the game yet: the film's are laid on it (logs/m166/xer.py).
-- Round 6 (one fault: his left hand through his own shin on the landing): that palm goes to the wall beside him and stays there (WALL, plans.ts; fingers open from LEANS, stairs.ts); the right hand comes up before his chest and goes up later; Alex's face is scared when down and panics when pulled (`fallen`, `dragged` in shared/players/moods.ts). Film 36 made again with the new missed way.
-- Round 7 passed; film 36 is with Xer. Main a0c81311 joined; the chase ends with `spare`. Sounds are in the game: shared/act4/stairsounds.ts, on the clips' own clock (new: runStair, palmDown, takes the game already had). Next: the way LIGHT, then getting up after the second UP.
-- The way LIGHT (parts dark, still, past, found; tools/moves/stairs/dark.ts) and getting up after the second UP (`flees`, `misses` in plans.ts, clip StairsFlee) are in. The clock of the scenes is shared/act4/clock.ts now. Film: logs/m166/out/dark4 (light, lightmiss, up). Next: the checker's word; the other three and the phones only after Xer's yes.
-- LIGHT round 2 (the checker failed round 1 on the hiding, the forearms and the hand at the second UP): crouched in the corner, the hand over the head, bodies dark with the lamp, the grip in sight, the fist closes on air. Clip logs/m166/light-sketch-2.mp4. Next: the checker's word.
-- LIGHT round 3 (round 2 failed only on "not held"): hands stay on the knees, a soft light on the green wall alone (`SPILL`, about 17 of 255). Clip logs/m166/light-sketch-3.mp4. Next: the checker's word.
-- LIGHT passed the check as a sketch (round 3). Film 39 (held, then not held) goes to Xer. Next: Xer's answer to films 36 and 39; what the finished film owes is on the card note.
+## M-166 (chase 8, the stairs): the final, on card/m-166, not in main, not pushed
+- Xer, 28 Dec: the run (film 36) is approved, LIGHT is out. DONE: LIGHT removed, all four bodies, start and death in the game, phones, sounds, main ec9d3459 joined (`npm run check` passes).
+- DONE: filmed through the real start; repaired: a storey too low, the drunk on the steps, Sebi's arm at Marica's flee.
+- NEXT: films a6/b6 on the joined code, speed once, the Opus review, the film with sound, logs/m166/FOR-CHECKER.md to the coordinator.
+
 ## M-165 (chase 12, held by the ankle): DONE, in local main (28 Dec); Xer's yes to film 35, his KICK sound is B
 - DONE: the scene of both bodies baked (`tools/moves/ankle`), the grip, chase data, cameras, bodies, server part; `npm run check` passes.
 - DONE: filmed saved and missed (logs/m165/ankle-*.mp4), looked at close, movement check clean but for the cut into the scene.

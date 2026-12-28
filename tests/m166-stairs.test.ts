@@ -131,3 +131,20 @@ test('two misses: dead, what they carried lies up there, and the way back is to 
   assert.notEqual(t.inside.climb!.done, undefined, 'floor 1 is not searched again');
   assert.ok(!t.session('alex').ghost);
 });
+
+test('after a return the second miss is still death; got away once, he does not come there again', () => {
+  for (const returns of [1, 2]) {
+    const chase = new Chase('stairs', 'alex', 0, { returns });
+    for (let n = 0; n < 900 && !chase.tick(n, true); n++);
+    assert.equal(chase.dead, true, `${returns} returns`);
+  }
+  const t = climbing(1);
+  t.up('rada', 1);
+  t.through('trip');
+  t.inside.climb!.walk = undefined;
+  t.inside.arrive(1);
+  t.run(61 * HZ);
+  t.inside.climb!.done = t.inside.round.elapsed;
+  t.up('rada', 1);
+  assert.equal(t.inside.moment, undefined);
+});
