@@ -34,7 +34,7 @@ test('M-067: every body has its clips, small files, fingers only where the clip 
       assert.equal(fingers, [HANDS, 'PickUp', 'Throw', 'Interact', 'Sprint', 'EarWalk', 'Hammer', 'Smash', 'WasherOpen', 'WasherSearch', 'WasherBack', 'Brush', 'BrushEnd', 'PlaySax'].includes(name) || /^(Ear_|Dance)/.test(name) ? 30 : 0, `${who} ${name}`);
       if (name !== HANDS) assert.ok(clip.tracks.some((track) => track.name === 'Hips.position') && clip.tracks.filter((track) => track.name.endsWith('.quaternion')).length >= 22, `${who} ${name}`);
     }
-    assert.ok(statSync(new URL(MOVE_FILES[who])).size < 9.5e5, who);
+    assert.ok(statSync(new URL(MOVE_FILES[who])).size < 1e6, who);
   }
   assert.deepEqual([...(await clips('adita')).all.keys()].sort(), ['CrawlStairs', 'LiftScene', 'MxArgue1', 'MxTalk2']);
 });

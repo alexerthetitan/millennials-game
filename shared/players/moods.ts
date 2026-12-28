@@ -18,6 +18,9 @@ export interface Feeling { mood: Mood; strength?: number; seconds?: number; pace
 const TABLE = {
   /** The round is lost. */
   lost: [{ mood: 'sad' }],
+  /** M-166, the stairs: they lie there and he comes up behind them; then he has them by the shirt. */
+  fallen: [{ mood: 'scared' }],
+  dragged: [{ mood: 'panic' }],
   ghost: [{ mood: 'sad' }],
   /** The race of act 2: out of breath, and he has them. */
   race: [{ mood: 'surprised' }],
@@ -119,7 +122,8 @@ export function createFeelings() {
     switch (why) {
       case 'lost': return on(state.phase === 'lost');
       case 'ghost': return on(player.ghost);
-      case 'race': case 'taken': { const it = state.moment; return on(it?.kind === 'chase' && it.who === player.character && (it.id === 'bookcase' ? why === (it.end && !it.end.won ? 'taken' : 'race') : it.id === 'race' && (why === 'race' ? it.part === 'seen' || it.part === 'run' : it.part === why))); }
+      case 'race': case 'taken': { const it = state.moment; return on(it?.kind === 'chase' && it.who === player.character && (it.id === 'bookcase' ? why === (it.end && !it.end.won ? 'taken' : 'race') : it.id === 'race' && (why === 'race' ? it.part === 'seen' || it.part === 'run' : it.part === 'taken' || it.part === 'grabbed'))); }
+      case 'fallen': case 'dragged': { const it = state.moment; return on(it?.kind === 'chase' && it.id === 'stairs' && it.who === player.character && it.part === (why === 'fallen' ? 'down' : 'taken')); }
       case 'attack': if (player.held === 'granny') { const g = state.stairs?.puzzle?.kind === 'adverts' ? state.stairs.puzzle.granny : undefined; return g?.grip?.who === player.character ? from(g.since) : undefined; }
         return player.held === 'slap' && sebi?.slap?.strike && sebi.slap.victim === player.character ? from(sebi.slap.tick) : undefined;
       case 'ear': return on(player.held === 'ear');

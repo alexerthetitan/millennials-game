@@ -1116,7 +1116,7 @@ export class Sebi {
   /** The scene waits for a phone: so does his fall. */
   lies() { if (this.slip) this.slip.tick++; }
   /** He has them, `hiding`: out of a hiding place. The rest is an ordinary catch, at his next tick. */
-  nab(who: Character, hiding: boolean) { this.nabbed = { who, hiding }; }
+  nab(who: Character, hiding: boolean) { this.slip = undefined; this.nabbed = { who, hiding }; }
   private nabbed?: { who: Character; hiding: boolean };
   private nabs(world: World) {
     const { who, hiding } = this.nabbed!, player = world.players.find((p) => p.character === who);

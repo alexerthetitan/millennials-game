@@ -7,7 +7,7 @@ import type { ChaseScript, Danger } from './chases.ts';
 import { HZ } from './constants.ts';
 
 export type Act1Chase = 'bill' | 'slipper' | 'bath';
-export type Act1Word = 'blanket' | 'sit' | 'left' | 'right' | 'sing' | 'lights' | /** On the button of a press. */ 'cover' | 'turn' | 'run' | 'duck' | 'voice';
+export type Act1Word = 'blanket' | 'sit' | 'left' | 'right' | 'sing' | 'lights' | /** On the button of a press. */ 'cover' | 'back' | 'run' | 'duck' | 'voice';
 
 /** All three alike. `kills` false: caught is a scolding (his ear walk and the lecture, or the sweater), as any catch before 16 °C. Xer has
  *  not decided that yet (2026-12-25): true makes it a death, but act 1 needs a checkpoint of
@@ -45,7 +45,7 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     aims: { do: 'watch', ticks: PICKS, next: 'pick' },
     pick: { do: 'choose', ticks: 60, ways: [{ word: 'left', to: 'cut', costs: 1 }, { word: 'right', to: 'round' }], silent: 0 },
     // (Long enough to see it hit them, and what they make of it.)
-    cut: { do: 'press', ticks: 62, word: 'turn', marks: [[24], [28]], next: 'low', slow: true, film: true },
+    cut: { do: 'press', ticks: 62, word: 'back', marks: [[24], [28]], next: 'low', slow: true, film: true },
     low: { do: 'press', ticks: 45, word: 'duck', marks: [[20]], next: 'over', lands: LANDED_ON, slow: true, film: true },
     over: { do: 'watch', ticks: 46, next: 'away' },
     round: { do: 'press', ticks: 58, word: 'run', marks: [[22, 46], [26, 48]], next: 'door', /* (The slipper on their head, before the picture cuts.) */ lands: GRASP + GIVES, clears: GRASP + 3, slow: true, film: true },
