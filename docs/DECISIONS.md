@@ -1742,8 +1742,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Round 4: whoever catches somebody on hands and knees stands beside them and takes them from above; from behind it can be misread in a single picture. The camera keeps the two bodies apart. This replaces the hold of round 3.
 - Sebi's legs in films: they share the clothes' picture, so the film light for skin (SKIN_FILMED) left them out and they were near black. They take it now, in every film scene, not only here. His hands stay dark: that is the blood of act 3 (M-033).
 - Alex's face in the stairs has two rows of its own in the mood table (`fallen`, `dragged`): the act's mild worry was all that showed.
-- The way LIGHT (Claude's own idea, for Xer to judge): the lamp's button is on the half-landing's wall; they press it as they arrive, stand in the corner beside it, and he feels his way up in the dark. One HOLD, nothing else. Held: his hand stops before their face, and he goes on up. Let go for about 1.2 s in all: he has them by the shirt at the shoulder, black. LIGHT costs nothing, RUN one step.
-- No slow motion in that HOLD: it is no decision, and he has slowed down himself. The dark is .3 of the lamp and .5 of the film's light on the two of them: less, and they looked cut out of a black picture.
+- The way LIGHT (Claude's own idea, for Xer to judge): the lamp's button is on the half-landing's wall; they press it as they arrive, crouch in the corner beside it, and he feels his way up in the dark. One HOLD, nothing else. Held: his hand passes over their head, his face never on them, and he goes on up. Let go for about 1.2 s in all: he has them by the shirt at the shoulder, black. LIGHT costs nothing, RUN one step.
+- No slow motion in that HOLD: it is no decision, and he has slowed down himself. In the dark the two bodies go down with the lamp (`stairsDim`), as dark as the walls; only his red eyes stay bright. (Round 1 left them bright, and it looked as if he saw them.)
 - The second UP in time: off both palms and away, his fist closes where the shirt was.
 
 ## M-171: the song of Proprietara's flat (2026-12-27)
