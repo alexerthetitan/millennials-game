@@ -69,7 +69,7 @@ function frame(now: number) {
   last = now;
   const width = area.clientWidth, height = area.clientHeight, cell = width / 4;
   if (canvas.width !== width || canvas.height !== height) renderer.setSize(width, height, false);
-  const size = detail.checked ? injury === 'leg' ? .64 : injury === 'arm' ? .5 : .32 : 2.1;
+  const size = detail.checked ? injury === 'leg' ? .78 : injury === 'arm' ? .56 : .32 : 2.1;
   camera.top = Math.max(size, (detail.checked ? size : 1.17) * height / cell) / 2;
   camera.right = camera.top * cell / height;
   camera.bottom = -camera.top; camera.left = -camera.right;
@@ -81,12 +81,13 @@ function frame(now: number) {
   for (const [i, { body, bandages }] of players.entries()) {
     body.root.rotation.y = THREE.MathUtils.degToRad(turn.valueAsNumber);
     body.pose(clip.value, time);
+    bandages.settle();
     body.feel('happy', time, { over: bandages.over });
     body.done();
     const at = new THREE.Vector3(0, .95, 0);
     if (detail.checked) {
-      if (injury === 'leg') at.lerpVectors(body.spot('LeftLowerLeg'), body.spot('LeftFoot'), .5);
-      else if (injury === 'arm') at.lerpVectors(body.spot('LeftLowerArm'), body.spot('LeftHand'), .55);
+      if (injury === 'leg') at.lerpVectors(body.spot('LeftLowerLeg'), body.spot('LeftFoot'), .55);
+      else if (injury === 'arm') at.lerpVectors(body.spot('LeftLowerArm'), body.spot('LeftHand'), .8);
       else {
         at.copy(body.spot('Head')).addScaledVector(body.ahead(), .055);
         at.y += .067;

@@ -1,5 +1,5 @@
-# Run (2026-12-27): M-173 bandaged friends at the party · visual follow-up pending
-Branch card/m-173 from b3bc3f67. Choices in docs/DECISIONS.md, M-173.
+# Run (2026-12-28): M-173 bandaged friends at the party · second pass on the casts DONE, waits for Xer's look
+Branch card/m-173 from b3bc3f67. Choices in docs/DECISIONS.md, M-173. The ending must call bandages.settle(floor) before Body.done().
 - DONE: TV props and last-death table, Vite preview in tools/bandages, switch and disposal test. No changes to the models, server or win scene.
 - Reviewed MAIN/logs/m173/fit-poses.jpg (WebGL) and fit-injuries.jpg (WebGPU). The first WebGPU capture shows displaced props. The capture requested two poses within one renderer frame. Use the renderer loop for the preview and keep one pose through the capture.
 - 28 Dec: moved Rada's wrap over the hat brim. Checked both casts numerically at six times per clip for all four guests, including M-159 at 843da1a0. New visual check pending. Integration lines in the vault report.
