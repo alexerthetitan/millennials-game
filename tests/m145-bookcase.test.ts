@@ -428,6 +428,11 @@ test('his catch is the shared carry, on its own places, and nobody of the two is
   }
 });
 
+test('a hold lost at any moment does not move the camera at the gap', () => {
+  const eye = (part: string, t: number) => act2Eye({ kind: 'chase', id: 'bookcase', who: 'rada', since: 0, part, at: 0, closer: 0 }, t);
+  for (const t of [30, 36, 50]) assert.deepEqual(eye('shut', t), eye('again', 0));
+});
+
 test('the jacket is darker only from in front, in the room, and only Marica\'s', () => {
   const lining = (who: 'marica' | 'rada', part: string, t: number) => act2Eye({ kind: 'chase', id: 'bookcase', who, since: 0, part, at: 0, closer: 0 }, t * HZ).lining;
   assert.deepEqual([FRONT - 1 / HZ, FRONT, 2].map((t) => lining('marica', 'lifted', t) !== undefined), [false, true, true]);

@@ -59,9 +59,10 @@ const heaves = (k: number, to = k): Eye => {
 const where = (gone: number): Eye => ({ feed: 'gaming', at: [2.05, 1.52, 11.35], to: [4.42, .84, 10.22], fov: 73, gone, end: { after: .6, over: 3.4, at: [2.05, 1.5, 11.12], to: [4.45, .86, 10.26], fov: 68 } });
 const out = (gone: number): Eye => ({ feed: 'hall', at: [5.96, 1.5, 8.35], to: [5.46, 1.15, 9.9], fov: 66, gone, end: { after: .4, over: 2.9, at: [5.96, 1.48, 8.5], to: [5.5, 1.22, 9.9], fov: 58 } });
 const door = (gone = 0): Eye => ({ feed: 'hall', at: [6.15, 1.2, 8.88], to: [5.7, 1.12, 9.9], fov: 60, gone, end: { after: .4, over: 2.6, at: [6.13, 1.34, 9], to: [5.62, 1.24, 9.95], fov: 56 } });
-/** Through the gap, over their shoulder: his face, and his fingers round the leaf. */
+/** Through the gap, over their shoulder: his face, and his fingers round the leaf. It stands still: a hold can be lost at any moment, and
+ *  the next part goes on in this shot. */
 // (Over Rada's hat, and over whoever is tall.)
-const gap = (who: Character): Eye => { const up = { alex: 0, klax: 0, rada: .26, marica: .1 }[who]; return { feed: 'hall', at: [5.86, 1.68 + up, 9.58], to: [5.2, 1.3, 10.1], fov: 46, end: { over: 1.3, at: [5.84, 1.68 + up, 9.62], fov: 43 } }; };
+const gap = (who: Character): Eye => { const up = { alex: 0, klax: 0, rada: .26, marica: .1 }[who]; return { feed: 'hall', at: [5.85, 1.68 + up, 9.6], to: [5.2, 1.3, 10.1], fov: 44.5 }; };
 const LOW: Eye = { feed: 'gaming', at: [...BED.eye], to: [2.917, .16, 9.62], fov: 62 };
 const grip: Eye = { feed: 'gaming', at: [3.3, 1.42, 11.85], to: [3.3, 1.18, 10.35], fov: 66, end: { over: 4, at: [3.3, 1.4, 11.7], fov: 62 } };
 const CORRIDOR: Eye = { feed: 'hall', at: [5.45, 1.5, 4.95], to: [5.95, 1.1, 8.5], fov: 50 };
@@ -73,7 +74,7 @@ export const BOOKCASE_EYES: Record<string, (who: Character) => Eye> = {
   // It lands: the floor shakes.
   falls: () => ({ feed: 'gaming', at: [1.95, .5, 11.1], to: [3.5, .62, 9.95], fov: 64, end: { over: 2, at: [1.95, .4, 11.05], to: [3.4, .42, 10.1], fov: 54 }, jolt: { at: .24, by: .06 } }),
   out: () => out(0), door: () => out(.85),
-  slam: () => door(), shut: (who) => ({ ...door(SLAM / HZ), then: { after: 1.5 - SLAM / HZ, eye: gap(who) } }), again: (who) => ({ ...gap(who), gone: .1 }), closed: () => door(2.85), burst: () => door(2.85),
+  slam: () => door(), shut: (who) => ({ ...door(SLAM / HZ), then: { after: 1.5 - SLAM / HZ, eye: gap(who) } }), again: gap, closed: () => door(2.85), burst: () => door(2.85),
   dive: () => ({ feed: 'gaming', at: [4.55, 1.05, 10.45], to: [2.9, .6, 10.6], fov: 60 }),
   // It is pulled along as his hand shuts.
   under: () => ({ ...LOW, end: { after: 1.5, over: .6, to: [2.917, .4, 10.22], fov: 68 }, pulled: { after: 3, over: .4, by: [-.03, .06, -.2] } }),
