@@ -11,7 +11,7 @@ import { furniture, heaters, landmarks, roomAt, rooms, taps, type Point, type Ro
 import { blocked, freeNear, pieceRoom } from '../shared/level/motion.ts';
 import { doorSide, radiatorStand, reachableNear, route } from './navigation.ts';
 import { PACE, type Cue, type Stage, type Take } from './staging.ts';
-import { find, nearer, sees, type Dot } from './takes.ts';
+import { find, leftward, nearer, sees, type Dot } from './takes.ts';
 
 /** Water runs in `room`. */
 export const wet = (room: RoomId, water: readonly string[]) => taps.some((t) => water.includes(t.id) && pieceRoom(t.box) === room);
@@ -249,7 +249,8 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     // Behind the door: the leaf from its edge, they on one side of it, he on the other in the light from the hall; and their face.
     const hide = { x: 5.19, z: 3.2 }, mid = { x: 5.95, z: 3.1 }, pulls = { x: 5.95, z: 2.42 };
     const cut = find({ ...all, who: [hide], y: 1.5, of: { x: 5.55, z: 3 }, near: 1.1, far: 1.75, hangs: .48, wish: { x: 5.5, z: 1.5 }, way: [plate], apart: [hide, mid], see: [dot(hide, HEAD, 3), dot(hide, 1.1, 2), dot(mid, HEAD, 3), dot(mid, 1.1), dot(leaf, HEAD, 2)] });
-    const breath = find({ ...all, who: [hide], y: 1.6, of: hide, near: .6, far: 1, hangs: .48, wish: { x: 5.32, z: 2.45 }, way: [hide], see: [dot(hide, HEAD, 3), dot(hide, HEAD + .14, 2), dot(hide, 1.35, 2)] });
+    // (Beside the button, which would lie on the hand over their mouth.)
+    const breath = leftward(find({ ...all, who: [hide], y: 1.6, of: hide, near: .6, far: 1, hangs: .48, wish: { x: 5.32, z: 2.45 }, way: [hide], see: [dot(hide, HEAD, 3), dot(hide, HEAD + .14, 2), dot(hide, 1.35, 2)] }), .18);
     const close = nearer(both, .14), here = { x: back.x - .24, z: back.z - .22 };
     return { room, opens: { part: 'caught', at: OPENS, door: room }, finds: room, turns: [
       ...lit('handle', room, 'hall'), { part: 'handle', at: 0, what: 'water', id: tub.id, on: true },
