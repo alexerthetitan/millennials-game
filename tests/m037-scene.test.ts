@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { celebrate } from '../host/celebration.ts';
 import { LINE, partyPlaces, SEBI, splitPlaces, walkOrder } from '../host/win/places.ts';
-import { CREDITS_AT, CREDITS_SONG, KNEES_AT, levelAt, LIGHTS_AT, LINES_AT, SHOTS, SONG, WIN_SECONDS } from '../host/win/timeline.ts';
+import { CREDITS_AT, CREDITS_SONG, FILMED, KNEES_AT, levelAt, LIGHTS_AT, LINES_AT, SHOTS, SONG, WIN_SECONDS } from '../host/win/timeline.ts';
 import { CHARACTERS, type Character } from '../shared/constants.ts';
 import { PLAYER_MODELS } from '../shared/players/models.ts';
 import { LINE_SECONDS } from '../shared/voice-lines.ts';
@@ -90,7 +90,7 @@ test('M-037: a scene that cannot start, or breaks, leaves the next ending on the
   const start = (_p: any, { onAt: _, ...options }: any, _end: any, onFail: any) => { assert.deepEqual(options, { from: 0, calm: false }); fail = onFail; return { skip() {}, stop() {} }; };
   run(start, () => ended++);
   assert.equal(root.children[0].dataset.ending, 'scene');
-  fail(30);
+  fail(30 + FILMED);
   assert.equal(root.children[0].dataset.ending, 'video');
   await new Promise((done) => setTimeout(done, 5));
   assert.equal(ended, 1, 'broken during the credits, and no video: on to the recap');

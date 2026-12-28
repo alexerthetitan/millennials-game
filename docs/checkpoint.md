@@ -5,6 +5,12 @@ Branch card/m-178 from 97aaf94f. Choices: docs/DECISIONS.md, M-178 and its round
 - DONE, round 4: shorter and slimmer necks made, shown and taken out again (Xer: "inainte" for all four); main joined; the back taken up in the bend at the radiator (racing.ts: 12 to 32 degrees).
 - OPEN: the merge (coordinator). After it, in motion: the balcony (Rada and one without a hat: does the arm go into the cheek?) and FridgeSaved; Klax's stronger brows; a real round and a real phone.
 
+# Run (2026-12-27): M-159 the new ending · DONE, in local main (28 Dec); Xer's yes to film 46
+Branch card/m-159 (logs/.wt/m-159), main c87c157a joined. Not pushed. Choices: docs/DECISIONS.md, M-159. Report: vault Codex/Reports.
+- The ending: Sebi burns, the kitchen party, the morning (host/win/before.ts, 42 s), then the old film from the bill on; the injured wear bandages by how they died last (shared/players/injury.ts, tests/m173-bandages.test.ts: a new killing chase needs its injury, and `this.lose(player, it.id)`).
+- `NEW_ENDING` is on. The films for the phones and the TV's fallback (112.8 s): `node tools/sound/win-film.mjs FRAMES`; the frames: `logs/m159/whole.sh NAME`, about half an hour. **To do again after M-178 (the necks)**: the TV's live scene takes them by itself, these films do not.
+- Played live once from the win to the result, 40 to 60 pictures a second. Not tried: a real phone, two players in motion.
+
 # Run (2026-12-26): M-145 the bookcase's chase (number 6) · DONE, in local main without BED's struggle (28 Dec); Xer's yes to film 45
 Branch card/m-145 (logs/.wt/m-145), local main 97aaf94f joined (28 Dec). Not pushed. Choices: docs/DECISIONS.md, M-145.
 - Step 1 DONE (75b2bc5): rules, script, places, cameras on the server; tests/m145-bookcase.test.ts.
@@ -108,6 +114,12 @@ Branch card/m-172 on top of card/m-171. Choices: docs/DECISIONS.md, M-172.
 # Run (2026-12-27): M-171 the music of Proprietara's flat · DONE, in local main (27 Dec); Xer said yes to the piece
 Branch card/m-171 from b3bc3f67. Choices: docs/DECISIONS.md, M-171; sources: CREDITS.md.
 - DONE: the song from the first step in (shared/granny/song.ts), the chase track, tests/m171-song.test.ts. Open: a real phone, heard by a person.
+# Run (2026-12-28): M-173 bandaged friends at the party · second pass on the casts DONE, waits for Xer's look
+Branch card/m-173 from b3bc3f67. Choices in docs/DECISIONS.md, M-173. The ending must call bandages.settle(floor) before Body.done().
+- DONE: TV props and last-death table, Vite preview in tools/bandages, switch and disposal test. No changes to the models, server or win scene.
+- Reviewed MAIN/logs/m173/fit-poses.jpg (WebGL) and fit-injuries.jpg (WebGPU). The first WebGPU capture shows displaced props. The capture requested two poses within one renderer frame. Use the renderer loop for the preview and keep one pose through the capture.
+- 28 Dec: moved Rada's wrap over the hat brim. Checked both casts numerically at six times per clip for all four guests, including M-159 at 843da1a0. New visual check pending. Integration lines in the vault report.
+- M-159 steps 5 and 6 (28 Dec): heap, waking, walk in with the bill, bandages (`lastDeath`), kitchen with the fallen fridge, warmer smile: drawn and measured; round 4 FAIL for three small places, repaired (film logs/m159/m1.mp4), round 5 PASS, with Xer since 28 Dec 07:42 (film 43). The softer places are changed in code, not yet filmed: film 21 to 23.6, 30.1 to 42 and 46 to 50 after Xer's answer. Next: step 7 (rendered films, `NEW_ENDING`), reviewer items 8 and 9, one speed pass, report.
 
 # Run (2026-12-27): M-148 light and shadows · DONE, in local main (27 Dec)
 Branch card/m-148 (logs/.wt/m-148) from c5c7397b. Choices: docs/DECISIONS.md, M-148. Off with `?light=none`, or one by one: `?light=-haze,-torch,-window,-screen`.
@@ -1057,3 +1069,8 @@ Handover for the finished version: vault, Handoff/Task 167 - Handover.md
 - DONE: film with sound, `MAIN/logs/m179/M-179-sunet-1.mp4` (filmed on card/m-179-film, a trial join with card/m-128, never for main). Report in the vault.
 - Xer said ok to the film (28 Dec). Joined with main c87c157a: the balcony, the bookcase, the ankle, the man of cockroaches and the fridge have music, heart and click too (parts in hiding: `STILL`).
 - NEXT: goes into main by the merge thread. Not pushed.
+
+## M-161 (choices that come back later): DONE, in local main (28 Dec); Xer's ok
+- DONE: `server/memories.ts`, hooks in room.ts and sebi.ts, the blanket in the red room, the slow song, tests/m161-memories.test.ts.
+- When M-130 is joined: nothing to hook up (`bill`, `bath` are read by themselves), but in act 3 leave `left.blanket` out of the snapshot if `memories.covered`: it lies in the red room then. tests/m024-cues counts one sound more.
+- Not in main, not pushed.

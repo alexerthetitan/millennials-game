@@ -1771,6 +1771,23 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **TV and mirror: left as they are.** Without their waits, and with somebody in Baia 2 not shutting them out, they still came 0 times in 10 rounds each with 1, 2 and 4 bots. In the flat there is hardly ever a minute without a moment between 16 °C and the climb: each catch starts it anew, then Marică's PC has its turn. Coming home from floor 23 is quiet, but that moment is Sebi's on the ceiling. A place for them needs a decision.
 - **For M-128:** with the struggle on, no catch after the first Baia 2 brings the scare of the catch (`taken()`), and each starts the minute anew: with four bots it came 0 times in 10 rounds, against 10.
 
+## M-159 (2026-12-27): the new ending
+- **The song is a commercial recording** (`host/win/audio/party-song.m4a`: 42 to 56 s and 68.7 to 80.7 s of the file Xer bought). Fine for private play; replace it before publishing, like the two of M-037.
+- **The switch:** `NEW_ENDING` in shared/film.ts, false until the phones' and the TV's rendered films show the new beginning too. In development the TV's address `?ending=new` or `old` chooses.
+- **The old film is not touched from second 8.6 on** (he reads the bill): the new beginning lies before it, 33.4 s longer in all, and `scene.ts` hands the old shots their old time. Only the friends sit on the sofa until "Pff... bine", instead of dancing behind him.
+- **No new light.** The party is the kitchen's own baked light in the party's colour, the one key spotlight, and numbers in the people's measured light (`host/win/lamps.ts`, taken out of the losing scene). The colour takes 3.6 s for each change. The dots are worked out each frame against the room's walls, its big furniture and the people.
+- The kitchen's two hanging lamps are tied up under the ceiling for the party: they hang at 1.62 m, at the height of the faces. Two chairs are out of the way.
+- His blood and the possessed look go at the cut to his face (26 s), so nobody sees them vanish.
+- His face in the new beginning is one function (`his()` in `host/win/before.ts`), so that acted face motion can replace it.
+- Every movement is filmed (CMU, tools/moves/ending.mjs) or already the game's own.
+- M-159: arms are lifted out of the own and other trunks picture by picture (`host/win/clear.ts`): the filmed people are slimmer than ours and stood further apart. The four dance on the kitchen's real free floor (x 9.2 to 10.8), checked against furniture and walls.
+- M-159, after the first check: each friend cheers in a take of his own (14_17, 80_43, 13_14); the pull is a filmed pair (18_05/19_05), one takes the other's arm and he follows on his feet.
+- M-159: he burns (`host/win/fire.ts`): glowing cracks in char on the skin, torn smouldering holes in the cloth, soot, haze and embers, all over his own meshes and without a new light. A see-through thing with an alpha of .1 or more writes its normals into the WebGPU effects and gets a dark outline on the walls, so the haze stays below that and the soot darkens by blending.
+- M-159: 25.3 to 26 s shows the friends as he sees them; behind that picture he goes from bloody to clean.
+- M-159: the acted face (M-163) plays from 26 s. The track's own smile hardly shows on his face and its brows look angry there, so the brows are raised a little and the smile at the end is the face's own shape; head, eyes and lids are the track's.
+- M-159: soot and holes lie on his clothes by the place on the body at rest (three layers over each piece: front, side, above), not by the texture: the shirt's own texture has 240 pieces that overlap, and the picture broke at each of them.
+- M-159: in the last party pictures he plays one filmed take in which a man stands, turns and starts to dance (15_04 from 131.2 s), instead of the game's DanceCalus, whose arms hang nearly still.
+- M-159: the hiss of the burning is computed (`tools/ending/hiss.mjs`), low on purpose: nothing high-pitched.
 ## M-148, light and shadows (2026-12-27)
 - Every step is a number in `shared/level/lighting.ts`: `?light=none`, `?light=-haze,-torch`. Nothing compiles when one changes.
 - **Haze by day.** M-146's window light was the same from every side, .4 for each metre before the tone, so from the window, with the eye in its brightest part, a black sofa lay in grey haze. White walls hid it. Now it depends on the way one looks, as dust does: full against the window, 4 % with the window straight behind the eye (`SHAFTS.day.away`). The moon's in act 3 is as it was: a tenth as strong, and approved.
@@ -1884,6 +1901,10 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - In the game since 2026-12-28 (Xer: yes to the film): the hall shot of the washing machine's film begins with this face, 9.00 to 10.03 s, on the TV only (`CLOSE`, `closeAt` in shared/vermin.ts). Only when Alex opened the machine: for the other three the film is as before until they have an acted face. The cuts, the sound and the server are untouched; nobody says a line during the film (server/chatter.ts, as before).
 - The camera is 12 cm higher than in the trial, so that the wall lamp stays clear of his hair to the end and his eyes stay free of the brows.
 - `shared/characters/acted.ts` plays a packed face track, in the format of M-159's Sebi. When both are in main, M-159's host/win/acted.ts can use it and lose its own decoder. `face.wear()` writes the whole face for one frame; the mood is back in the next.
+- **M-159, the friends at the party and in the morning (28 Dec):** each friend wears what their last death in this game left on them, also when a checkpoint won them back (`lastDeath`, sent only with the win; a new game forgets it). A death with no picture of its own counts as `bath2`. The bandages stay on from the party to the credits; the rendered film for the phones has none. With the fridge on the kitchen floor (M-169) the friends sit on it, whoever has a leg in plaster first, and the cameras stand further south.
+- **M-159, the heap on the sofa:** laid by hand (the card's one exception): each leans on the next, the last lies with the head in another's lap. While Sebi cries they lift only their heads, before the old film's cut to them standing. Sebi walks in with the bill in his right hand, a filmed walk, and stops short of where the old film finds him reading.
+- **M-159, after the checker's round 4:** Sebi reads the bill in both hands as he comes in, with the old film's own hold (`holdBill`), so the cut at 42 has the same hold on both sides; hanging from one hand it met his thigh. The friends' bandages come with the cut to the party: in the bedroom, seconds after Sebi burnt, nobody can wear any yet.
+- **M-159, prepared after round 5 and not yet seen in pictures:** Sebi's hands go by below his face and the two front friends' (`unveil` in `host/win/clear.ts`: the arm is lowered just as much as this camera needs); the landing's light falls onto the hall's floor, no longer along its wall; the first sleeper has the chin on the chest under the hat; his crying wakes them half a second sooner and slower (`WOKEN_AT`), their eyes open as the head comes up.
 
 ## M-167: chase 9, the tall man made of cockroaches (sketch, 27 Dec)
 - He stands in the hall before the front door: the way out is behind him. Both ways, LIGHT and RUN, get past him; neither is worse.
@@ -1922,6 +1943,12 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The tub fills 25 cm in 10 seconds and drains in about 16. Integrate the round tick even out of sight. A newly connected page knows only which taps are on, so it starts observing then. No server, timing or protocol changes.
 - Floor 23 already has a black tub. Its surface follows the existing outstanding find and leaves the original mesh to burn on USE. The other floors keep their own decorations.
 - Use the four existing spouts, including the wall mixer over the second shower tray. M-051's cold spots stay as drawn. Only the dresser gets new frost and vapour. The ice follows red.hits (three visible cracks, the fourth hit breaks it).
+## M-173: bandaged guests at the TV party (2026-12-27)
+- The ending supplies one last cause of death per character. The table in `shared/players/bandages.ts` follows the handoff, including Xer's leg cast for the balcony. The proposed keys for the bookcase and the Baia 2 timeout are `bookcase` and `bath2`. A guest without a death gets no prop. The proposed window is the kitchen party, from `BEATS.party` until `BEATS.morning`.
+- Second pass (Xer, 2026-12-28: "in reality it looks different, now it is partial"): the casts are whole. The arm's goes from under the elbow over wrist and palm to the knuckles, the thumb out at the side; the leg's from under the knee over heel and foot at a right angle, the toes out, no shoe. Shapes come from the TV models themselves (`tools/bandages/fit.mjs` writes `shared/players/casts.json`). Trouser legs and Marica's sleeve end in a roll above the plaster; what is under it is not drawn (the end of the index list, put back by `show(undefined)`).
+- What is in plaster does not bend: the ending calls `bandages.settle(floor)` after every pose, before `Body.done()`. The wrist and the thumb keep still. A stiff foot is flat only under an upright shin, so near the floor the shin comes upright and the thigh follows from the hip. In Arms and Fists that knee moves too fast (up to 20 cm a picture at 30 a second): not for whoever has the leg in plaster. The hand in plaster holds nothing.
+- The bandage follows the hairline. Rada's brim hid it from the party camera, so his wrap goes around the crown of the hat. A blue pen smile on the plaster keeps the tone light. The shut eye uses a separate purple layer and the caller passes `over` to `Body.feel` every frame. All geometry and canvas artwork are original. No model or texture file changes.
+
 
 ## M-128, slow motion (2026-12-27)
 - Only the picture is slow. The ring, the press's window, the server and the scene's length stay in real time, so it is as hard as before.
@@ -1977,6 +2004,16 @@ Xer refused round 1's necks beside Sebi's. Round 1's claim that the meshes and s
 - The game plays the race now (`ACT2.plays`), from 11 °C, before the red door when both could begin.
 - The players' move files may be 950 KB (tests/m067-moves.test.ts; it was 850): main's moves and the race's together are up to 923.
 
+## M-159, after Xer saw film 43 (2026-12-28)
+
+- The rendered films show all four, nobody hurt: one film cannot know who died. The TV's live scene does. The phones thus show no bandages.
+- Xer (28 Dec): fewer checks, finish the game. So no extra round for the black eye or the plaster hand, and no separate speed pass: measured in the one live run.
+- **Sebi's cries as he burns** are three recordings of a man from the Soundspack (`human-shout-scream-male-pain-05`, `-04`, `-06`), 7 % lower and without the edge above 2.6 kHz. Made by tools/sound/party.sh. Private play only, like the pack's others.
+- **The song is one piece now**, from second 6 to 39.7 of the ending: through the walls first, open when we get to the kitchen, a good third as loud from the moment Sebi stands there, and full again when they pull him in. So that the strongest part still comes there and the beat never stumbles, seven seconds of it run 3.5 % faster and 12 beats are left out at 28.
+- **Blood:** `SOAKED_SKIN` (shared/level/look.ts) switches it off on his skin and eyes alone. From his own face on only the clothes have it, to the end of the film.
+- **Adiță and the empty bottles** lie there from the morning on, in every picture. Sebi comes in on the table's side of him.
+- **Ways to die:** a test reads server/room.ts, because the chase cards were written before `lose` took the chase's id.
+
 ## M-145: the rest of the bookcase chase (2026-12-28)
 - The catch by the hand is gone: a player's hand or wrist is not held after 16 °C. He takes them onto his shoulder with M-128's shared carry, 3.6 s, on one place in the gaming room and one in the hall. The hall's place (x 6.2, z 8.6) was searched: no head, hand or foot of him or of any of the four comes within 5 cm of a wall, a door or furniture.
 - The pull begins with both hands on the case, at the cut. Reaching for it within a quarter of a second turned the arm by 61 degrees in one frame.
@@ -2005,3 +2042,12 @@ Xer refused round 1's necks beside Sebi's. Round 1's claim that the meshes and s
 - So all eight `-off-lite` maps are UASTC, not only the hall and Sebi's room. Settings as for the players' phone faces (RDO 1.5), with a larger dictionary and stronger zstd: 3.72 MB together, 4.00 without those two. Plain UASTC (5.69 MB) is .1 to .3 better and would break the 20 MB limit.
 - The price: the phone's download grows by 2.68 MB to 19.66 of 20 MB, its video memory by 5.6 MB. The next card that adds to the phone's flat has .34 MB left.
 - Left as they are: the `-on-lite` maps and all of the TV's, byte for byte. They are ETC1S too; not measured.
+
+## M-161: choices that come back later (2026-12-28)
+- All four are in `server/memories.ts`, each with its own switch (REMEMBERS). It reads the choice from the finished chase, so nothing in the chases changes.
+- BED / CURTAIN: his first visit after 16 °C goes straight there, before the red door and the rooms of his way in. That is his one hiding place of the visit's first room; the warning is as long as ever. Torn curtain: into the room all the same.
+- The vote: a poll nobody answered names nobody. The one named is not looked for while hidden; it waits for the next time. If he never came by at home, it counts on the first floor he searches: quick groups are through the flat before his first visit.
+- COVER IT: their check blanket over the one in the red room, as colour on the cloth's own points (no new material). SIT ON IT or no chase: today's plain one.
+- SING / LIGHTS OFF: once, dull, behind the red door while he is out and somebody stands in the hall near it. The song is M-130's own recording at six tenths of its speed; the breath is `omenBreath`.
+- The two of act 1 wait for M-130 in main: their chases `bill` and `bath` are read by themselves then.
+- A checkpoint keeps what was chosen; what had come back since the power cut may come again if they go back to it.
