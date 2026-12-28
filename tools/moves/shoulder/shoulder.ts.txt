@@ -1,7 +1,7 @@
   /** Onto his shoulder and off, on a floor of its own: he comes along +z, they stand before him with their face to him. Everything hangs on one
    *  joint: from `on` their belly lies on his right shoulder; they fold over it with their feet still on the floor, his arm shuts round the outside
    *  of both thighs, he waits there a moment, and only then rises with them from the knees. Seconds from the cut. */
-  const LIFT = { loop: 88 / 30, low: .6, come: .42, on: .74, folds: 1.1, rise: 1.08, up: 1.95, go: 2, pace: .8, from: .62, shy: .3, belly: .95, thick: .14, top: .09, out: .18, yaw: 9, inward: .16, shut: .08, thigh: 27, along: .62, heavy: .035, off: .2, lean: 5, outLow: .125, lowX: -.2, lowY: .04, lowZ: .1, wide: .34, over: .5, aside: .45, reach: .3, open: [.08, .5], swing: 32, away: [.56, .82], step: [1.2, 1.58], ...g.__lift };
+  const LIFT = { loop: 88 / 30, low: .6, come: .42, on: .74, folds: 1.1, bends: [.53, 1.1], pelvis: -150, waist: -96, outY: 0, rise: 1.08, up: 1.95, go: 2, pace: .8, from: .62, shy: .3, belly: .95, thick: .14, top: .09, out: .18, yaw: 9, inward: .16, handX: -.07, handZ: .21, holds: .54, shin: 24, shut: .08, thigh: 14, along: .62, heavy: .035, off: .2, lean: 5, outLow: .125, lowX: -.26, lowY: -.02, lowZ: .1, wide: .45, over: .5, aside: .45, reach: .3, open: [.08, .5], swing: 32, away: [.56, .82], step: [1.2, 1.58], ...g.__lift };
   const X1 = V(1, 0, 0), Z1 = V(0, 0, 1), W = (A: Any, b: string) => A.bones[b].getWorldPosition(V());
   const anchor = () => W(S, 'RightUpperArm').lerp(W(S, 'Neck'), .12);
   /** Turns a bone in the plane they both move in, until the next one lies so many degrees from straight down, forward of him positive. */
@@ -10,11 +10,11 @@
   const hisAt = (u: number, x = 0, z = 0) => { const L = LIFT; S.reset();
     const heft = u < L.low ? lerp(0, .7, ramp(u, 0, L.low)) : u < L.rise ? .7 + .05 * ramp(u, L.low, L.rise) : lerp(.75, 1.32, ramp(u, L.rise, L.up)), w = ramp(u, L.go - .16, L.go + .24), load = ramp(u, L.rise, L.up);
     S.play('Heft', heft, 1, undefined, false); if (w > 0) S.play('Haul', Math.max(0, u - L.go) * L.pace, w, undefined, false);
-    S.at(x, z, 0); S.holder.position.y = -(L.down ?? 0) * ramp(u, .1, L.low) * (1 - load) - L.heavy * load; S.holder.updateMatrixWorld(true); S.turn('Spine', Z1, L.lean * load); };
+    S.at(x, z, 0); S.holder.position.y = -(L.down ?? 0) * ramp(u, .02, L.on - .04) * (1 - load) - L.heavy * load; S.holder.updateMatrixWorld(true); S.turn('Spine', Z1, L.lean * load); };
   /** What the legs do in a filmed walk, `v` seconds in: degrees at the hip, and of the knee. */
   const kicks = (v: number) => { K.play('Walk', v, 1); K.at(0, 0, 0); return ['Left', 'Right'].map((s) => { const t = W(K, s + 'LowerLeg').sub(W(K, s + 'UpperLeg')), f = W(K, s + 'Foot').sub(W(K, s + 'LowerLeg')), a = Math.atan2(t.z, -t.y) * 57.3; return [a, Math.max(0, a - Math.atan2(f.z, -f.y) * 57.3)]; }); };
   const cycle = () => K.len.Walk * 3 / LIFT.loop;
-  const theirsAt = (u: number, z: number) => { const L = LIFT, wraps = ramp(u, L.on - .06, L.folds), hangs = ramp(u, L.rise + .1, L.rise + .74), beat = ramp(u, L.rise + .3, L.up);
+  const theirsAt = (u: number, z: number) => { const L = LIFT, wraps = ramp(u, L.bends[0], L.bends[1]), hangs = ramp(u, L.rise + .1, L.rise + .74), beat = ramp(u, L.rise + .3, L.up);
     K.reset(); const legs = kicks(Math.max(0, u - L.rise) * cycle()); K.reset();
     // (He is on them: they start back a step, the walk run backwards, before he has them.)
     K.play('Fold', .05 + .5 * wraps, 1, undefined, false); K.play('Walk', K.len.Walk * (1.23 - .28 * ramp(u, .02, L.on - .16)), 1 - ramp(u, L.on - .24, L.on));
@@ -25,8 +25,8 @@
     // The feet, where they stand until he has lifted them off it.
     const feet = ['Left', 'Right'].map((s) => { const a = W(K, s + 'Foot'), b = W(K, s + 'Toes'); return [a.x, a.z, Math.atan2(b.x - a.x, b.z - a.z) * 57.3]; });
     // The back of their pelvis turns up, the spine rounds over the shoulder, the chest comes to his back.
-    const hipTo = lerp(-150, -97, hangs); swing2(K, 'Hips', 'Spine', hipTo, wraps); swing2(K, 'Spine', 'Chest', lerp(-118, -74, hangs), wraps); swing2(K, 'Chest', 'UpperChest', lerp(-88, -45, hangs), wraps); swing2(K, 'UpperChest', 'Neck', lerp(-60, -20, hangs), wraps); swing2(K, 'Neck', 'Head', lerp(-50, -12, hangs), wraps * .9);
-    ['Left', 'Right'].forEach((s, i) => { const t = L.thigh + (legs[i][0] - 8) * .42; swing2(K, s + 'UpperLeg', s + 'LowerLeg', t, hangs); swing2(K, s + 'LowerLeg', s + 'Foot', t + 8 + legs[i][1] * .65, hangs); });
+    const hipTo = lerp(-150, L.pelvis, hangs); swing2(K, 'Hips', 'Spine', hipTo, wraps); swing2(K, 'Spine', 'Chest', lerp(-118, L.waist, hangs), wraps); swing2(K, 'Chest', 'UpperChest', lerp(-88, -45, hangs), wraps); swing2(K, 'UpperChest', 'Neck', lerp(-60, -20, hangs), wraps); swing2(K, 'Neck', 'Head', lerp(-50, -12, hangs), wraps * .9);
+    ['Left', 'Right'].forEach((s, i) => { const t = L.thigh + (legs[i][0] - 8) * .42; swing2(K, s + 'UpperLeg', s + 'LowerLeg', t, hangs); swing2(K, s + 'LowerLeg', s + 'Foot', t + L.shin + legs[i][1] * .65, hangs); });
     return { feet, arm, hangs, beat, wraps }; };
   /** The legs together over his chest: each knee under its own hip, no wider than `shut` from the middle. */
   const close = (w: number) => { if (w <= 0) return; for (let i = 0; i < 2; i++) for (const [s, k] of [['Left', -1], ['Right', 1]] as [string, number][]) { const h = W(K, s + 'UpperLeg'), n = W(K, s + 'LowerLeg'), mid = W(K, 'Hips').x + LIFT.inward;
@@ -91,7 +91,7 @@
     const { arm, hangs, beat, wraps } = theirsAt(u, L.from); close(ramp(u, L.rise + .05, L.rise + .5)); K.turn('Hips', V(0, 1, 0), LIFT.yaw * hangs); K.turn('Spine', X1, cl((h1.y - h2.y) * 90, -6, 6) * sway); K.turn('Chest', Z1, cl((h1.x - h2.x) * 90, -6, 6) * sway);
     // Fists: the one that is drawn back in the film comes away from his back, and lands on it again.
     ['Left', 'Right'].forEach((s, i) => { K.turn(s + 'UpperArm', X1, cl((.45 - arm[i]) * 260, 0, 34) * beat); K.turn(s + 'UpperArm', Z1, (i ? 1 : -1) * (L.apart ?? 9) * beat); if (!i) K.turn('LeftUpperArm', V(0, 1, 0), -L.swing * ramp(u, L.away[0], L.away[1]) * (1 - ramp(u, 1.66, 1.95))); });
-    { const on = ramp(u, L.on - .14, L.on + .04); K.holder.position.addScaledVector(seat().sub(belly()), on); K.holder.updateMatrixWorld(true); }
+    { const on = ramp(u, L.on - .2, L.on + .06); K.holder.position.addScaledVector(seat().sub(belly()), on); K.holder.updateMatrixWorld(true); }
     // (From the step back on they stay where they stand, until he has lifted them off it.)
     { const w = ramp(u, L.on - .26, L.on - .18) * (1 - hangs); if (w > 0) meet.feet.forEach(([x, z, a]: number[], i: number) => { // (Solved whole and turned back into the film's leg, like the arm below.)
       const leg = ['UpperLeg', 'LowerLeg', 'Foot'].map((n) => K.bones[(i ? 'Right' : 'Left') + n]), was = leg.map((o: Any) => o.quaternion.clone()); K.plant(i ? 'Right' : 'Left', x, z, a, 1); leg.forEach((o: Any, k: number) => { o.quaternion.copy(was[k].slerp(o.quaternion, w)); o.updateMatrixWorld(true); }); }); }
@@ -101,11 +101,11 @@
       if (brace > 0) { const h = W(S, 'Hips'), c = W(S, 'UpperChest'), d = c.clone().sub(h).normalize(), n = V(0, d.z, -d.y).normalize(), arm = ['RightUpperArm', 'RightLowerArm'].map((b) => K.bones[b]), was = arm.map((o: Any) => o.quaternion.clone());
         K.ik('Right', W(K, 'RightHand').lerp(h.clone().lerp(c, .5).addScaledVector(n, .27).add(V(.02, 0, 0)), there).add(V(L.aside, L.over, 0).multiplyScalar(raised)), 1, { loose: true, pole: V(1, .35, 0) }); const w = Math.min(1, brace * 3);
         arm.forEach((o: Any, i: number) => { o.quaternion.copy(was[i].slerp(o.quaternion, w)); o.updateMatrixWorld(true); }); }
-      clear([wraps, wraps * (1 - brace)]); }
+      { const w = ramp(u, L.on - .06, L.folds); clear([w, w * (1 - brace)]); } }
     // Round the outside of both thighs, the palm on the back of them.
-    const side = (b: string) => W(K, b + 'UpperLeg').lerp(W(K, b + 'LowerLeg'), L.along), t = side('Left').add(side('Right')).multiplyScalar(.5), hold = ramp(u, L.open[0], L.open[1]);
+    const shut = ramp(u, L.rise + .02, L.rise + .4), side = (b: string) => W(K, b + 'UpperLeg').lerp(W(K, b + 'LowerLeg'), lerp(L.along, L.holds, shut)), t = side('Left').add(side('Right')).multiplyScalar(.5), hold = ramp(u, L.open[0], L.open[1]);
     // (While they stand with their feet apart it lies along the outer thigh only; it swings out round it, and shuts over both as their legs come together.)
-    const shut = ramp(u, L.rise + .02, L.rise + .4), out = V(-.4, .1, .25).multiplyScalar(L.wide / .4 * (1 - ramp(u, L.on, L.folds + .1))), at = side('Left').add(V(L.lowX, L.lowY, L.lowZ)).lerp(t.clone().add(V(L.handX ?? -.07, 0, L.handZ ?? .21)), shut).add(out);
+    const out = V(-.4, L.outY, .25).multiplyScalar(L.wide / .4 * (1 - ramp(u, L.on, L.folds + .1))), at = side('Left').add(V(L.lowX, L.lowY, L.lowZ)).lerp(t.clone().add(V(L.handX, 0, L.handZ)), shut).add(out);
     S.play('HandGrip_R', .4, hold, FING('Right')); S.ik('Right', at, hold, { aim: V(lerp(.3, 1, shut), 0, lerp(.9, -.25, shut)).normalize(), thumb: V(0, 1, 0), pole: V(-1, 0, -.5) });
     const left = ramp(u, L.on - .35, L.on + .15) * (1 - ramp(u, L.up - .62, L.up - .3)); S.ik('Left', t.clone().add(V(.38, -.12, .2)), left, { aim: V(-.9, .1, -.2).normalize(), thumb: V(0, 1, 0), pole: V(1, -.4, 0) });
     if (u > L.up - .55) S.play('Walk', u, ramp(u, L.up - .55, L.up - .1), /^Left(Shoulder|UpperArm|LowerArm|Hand)$/, true);
