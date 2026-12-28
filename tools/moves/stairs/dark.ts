@@ -58,7 +58,7 @@ const finds = gait(S, { walk: { clip: 'Possessed', from: 1.35, over: .9 }, steps
   body: (g, p) => { const still = sm((g - 4.5) / .4), q = still > 0 ? { q: mix(p, spun(take(S, 'PossessedIdle', g - 4.4, true), Y, finds.turn(g)), still).q, h: p.h } : p; return nod(S, bow(S, upright(g, q, finds.turn(g)), .62 * sm((g - 4.65) / .35) - .22 * sm((g - D.grip - .05) / .25)), .5 * sm((g - 4.45) / .3), .1); },
   hands: (g) => { const w = sm((g - 1.45) / .5); if (w <= 0) return; held.pose(g); feels(g, w, pos(A, 'RightUpperArm').add(SHOULDER), sm((g - D.found + .12) / (D.grip - D.found + .12))); } });
 /** Held at the shoulder: pulled off the wall, half a step. */
-const held = { pose: (g: number) => { const r = hiding.pose(g), k = sm((g - D.grip) / .3); if (k > 0) { for (const b of ['Spine', 'Chest', 'UpperChest']) { const o = A.bones[b], u = o.parent!.getWorldQuaternion(Q()); o.quaternion.premultiply(u.clone().invert().multiply(Q().setFromAxisAngle(V(-.55, 0, .84), .07 * k)).multiply(u)); o.updateWorldMatrix(false, true); } } A.root.updateMatrixWorld(true); return r; } };
+const held = { pose: (g: number) => { const r = hiding.pose(g), k = sm((g - D.grip) / .3); if (k > 0) { for (const b of ['Spine', 'Chest', 'UpperChest']) { const o = A.bones[b], u = o.parent!.getWorldQuaternion(Q()); o.quaternion.premultiply(u.clone().invert().multiply(Q().setFromAxisAngle(V(-.55, 0, .84), .07 * k)).multiply(u)); o.updateWorldMatrix(false, true); } A.root.updateMatrixWorld(true); knees(g); } A.root.updateMatrixWorld(true); return r; } };
 
 export const alexDark = (g: number, end: 'past' | 'found') => (end === 'found' ? held : hiding).pose(g);
 export const sebiDark = (g: number, end: 'past' | 'found') => (end === 'found' ? finds : passes).pose(g);

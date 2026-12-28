@@ -21,6 +21,8 @@ export const shotNow = (part: string): ShotName => ['run', 'choose', 'dark', 'st
 export const stairsBlack = (it: ChaseView | undefined, tick: number) => !!it && act4(it) && tick - it.at >= (BLACK[it.part] ?? Infinity);
 /** The lamp's button on the half-landing's wall, in the lower scene's metres, and when on its clock their palm is on it (tools/moves/stairs/dark.ts). */
 export const BUTTON = { x: .698, y: 1.12, z: 1, at: 1.42, dark: .3, faces: .4, bodies: .3 } as const;
+/** What light is left on the wall behind them then, in the same metres (linear colour: about 15 of 255 on the TV). */
+export const SPILL = { z: [-2, 1.17], y: [-.6, 1.5], colour: [.0115, .0165, .0135] } as const;
 const clock = createClock();
 /** The stairwell's lamp in this chase: its timer waits, only LIGHT puts it out. */
 export function stairsLamp(it: ChaseView | undefined, tick: number) {
