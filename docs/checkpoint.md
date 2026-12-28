@@ -1,9 +1,9 @@
 # Run (2026-12-27): M-128 the struggle on Sebi's shoulder · SKETCH, Alex only, round 2 for the checker, not in main
 
 - 28 Dec: M-145's b0a5455d is in (9ac11c3d), light fixed (bd6e1f3a), all four films made, package round 3 in logs/m128/check-shoulder/FOR-CHECKER.md. Verdict: not free PASS, free way FAIL for the knee only.
-- 28 Dec, round 5: 3ab2609e: the near leg stays in his arm (round 4 passed but for the thigh through the sleeve after the first kick). All four films made again, every picture of the free way looked at. Package round 5 and Xer's film "37 Lupta de pe umar.mp4" (not posted) in logs/m128/check-shoulder. NEXT: the checker's verdict on pictures 85-105, then as below.
+- 28 Dec, round 5: 3ab2609e: the near leg stays in his arm (round 4 passed but for the thigh through the sleeve after the first kick). All four films made again, every picture of the free way looked at. Package round 5 and Xer's film "37 Lupta de pe umar.mp4" (not posted) in logs/m128/check-shoulder. Round 5 PASS; the film is with Xer. NEXT: the carry files of Rada, Marica and Klax (M-145), then their pictures in every shot; no films of them before Xer's yes.
 - 28 Dec: 03e081cb: the knee stops on his chest, the broken ring fades in .5 s; his face in the way not free left out (a round of its own). `npm run check` passes. All four films made again, package round 4 in logs/m128/check-shoulder/FOR-CHECKER.md. NEXT: the checker's verdict; the coordinator hands both films to Xer; then join local main (f5399ba7 or later); M-145 still repairs Sebi's hand and the shirt's hem for the final version.
-Branch card/m-128 (logs/.wt/m-128), local main 2e4a3045 joined. Not pushed. Choices: docs/DECISIONS.md, "M-128, the struggle on his shoulder".
+Branch card/m-128 (logs/.wt/m-128), local main a0c81311 joined (28 Dec). Not pushed. Choices: docs/DECISIONS.md, "M-128, the struggle on his shoulder".
 - DONE: the checker's four points in code (222d6c0e): knee that lands and folds him, jump off backwards, quick turn, run with free floor, he comes after them. `npm run check` passes after the join.
 - DONE: films of d096fd2d, TV and phone (`bash logs/m128/film5.sh alex`, `PHONE=1`), measures; logs/m128/check-shoulder/FOR-CHECKER.md, round 2. PASSED on its own (m-135/logs/check/m-128-shoulder-2.md).
 - DONE: M-145's clean carry (0be7f42d) taken, clips laid again, rings .4 s later, floor measured, check green. Seen in TV films of d86473ba: no leg snaps, no chair in the picture any more. The kick is drawn back further (`KICK.out` .85). WAITS for M-145's correction of the lift (coordinator), then `struggle.mjs`, `logs/m128/r2/floor.sh`, films TV and phone; FOR-CHECKER round 3; then Xer sees both films.
@@ -29,6 +29,29 @@ Branch card/m-145 (logs/.wt/m-145), local main 6259aee joined (27 Dec). Not push
 - 27 Dec, from the coordinator: Xer turned down the short struggle (bodies side by side, frozen while the ring closes) and wants slow motion there. M-128 builds it as a shared part of the moment machine and restages the struggle. Here: no slow motion of our own.
 - 27 Dec, SKETCH (Alex only) 48c6d882, M-128's slow motion b41e1c06 joined: filmed run in and out (CMU 104_57), both hands on the case (CMU 18_06), the three pulls `slow: true`. "18 Biblioteca, schita.mp4" is with Xer; WAIT for the answer. Klax, Rada, Marica still have their OLD clips under the new timings: do not join before they are baked.
 - NEXT, after Xer's yes: tools/moves/bookcase/films.mjs for the other three (logs/m145/films), bake all, pack.mjs, all four on TV and phone, checker of M-135. In the pull: knees less bent, Sebi not in front of the case in the third one. RUN in the hall has its slow motion and its sprint (done, filmed with Alex). HOLD waits for M-128's `slow` on `hold` parts, BED for its new struggle (the coordinator sends both commits). Then main (the old race goes out), the light rule, bots, report.
+
+# M-065 water, ice and candle · DONE, in local main (28 Dec)
+Branch card/m-065 from b3bc3f67, built by GPT Astra. Choices: docs/DECISIONS.md, M-065.
+- 1. Baked candle and soft halo in Bunica’s existing load and warm-up. Original visuals with `?fx=none`.
+- 2. WebGL streams at the four spouts, room probes and texture preload. WebGPU uses the original streams until step 5.
+- 3. Fill and drain by round tick, black surface while the floor 23 tub is outstanding. See DECISIONS and tests/m065-water.test.ts.
+- 4. Rounded WebGL ice, dial sight-line mask, frost on the dresser and low mist. All disappear together on the last blow.
+- 5. WebGPU kit injects five TSL materials. The apartment loader owns the maps and supplies its existing lit probes. Compared in step 6.
+- 6. WebGL phone and TV median 16.7 ms before and after in all five views. WebGPU after 16.7 ms on both. WebGPU before timed out at Ready, no retry per Xer. No physical iPhone. Evidence in MAIN/logs/m065/comparison/.
+- Known, for the later sweep: on WebGPU the TV's tub can have less water than the phone's when a page stalls just as the tap opens (shared/fx/level.ts); the black water on floor 23 is hard to see on the TV. Open: a real phone.
+
+# Run (2026-12-27): M-175 the server's ticks keep real time · DONE, in local main (27 Dec)
+Branch card/m-139-turn31 on top of card/m-172. Choices: docs/DECISIONS.md, M-175.
+- DONE: server/ticker.ts, tests/m175-ticks.test.ts; the check gives the tests 240 s (scripts/check.ts). A real round, TV and two phone pages: 243.6 s of game in 243.6 s, M-171's song at 0.999 to 1.000 of its speed (before: 2.5 % slow, at its 3 % limit half of the time).
+- Seen once, not again: about 2 s lost in the minute after a chase, on every page at once; the song started again there. Cause not known. Open: a real phone.
+
+# Run (2026-12-27): M-172 her TV's sound keeps up without starting again · DONE, in local main (27 Dec)
+Branch card/m-172 on top of card/m-171. Choices: docs/DECISIONS.md, M-172.
+- DONE: shared/granny/show-sound.ts and pace.ts, tests/m172-show.test.ts. Nothing to be seen; not heard by a person yet.
+
+# Run (2026-12-27): M-171 the music of Proprietara's flat · DONE, in local main (27 Dec); Xer said yes to the piece
+Branch card/m-171 from b3bc3f67. Choices: docs/DECISIONS.md, M-171; sources: CREDITS.md.
+- DONE: the song from the first step in (shared/granny/song.ts), the chase track, tests/m171-song.test.ts. Open: a real phone, heard by a person.
 
 # Run (2026-12-27): M-148 light and shadows · DONE, in local main (27 Dec)
 Branch card/m-148 (logs/.wt/m-148) from c5c7397b. Choices: docs/DECISIONS.md, M-148. Off with `?light=none`, or one by one: `?light=-haze,-torch,-window,-screen`.
