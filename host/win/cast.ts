@@ -52,7 +52,8 @@ export function createCast(renderer: object, transcoder: string) {
   const fresh = freshEnding(), filmed = new Map<Character | 'sebi', THREE.AnimationClip[]>();
   let party: Party | undefined, fire: Fire | undefined;
   async function film(loader: GLTFLoader, who: Character | 'sebi') {
-    if (fresh && !filmed.has(who)) filmed.set(who, (await loader.loadAsync(FILMED[who])).animations);
+    // Without one the win plays its video; the losing scene does not need them.
+    if (fresh && !filmed.has(who)) try { filmed.set(who, (await loader.loadAsync(FILMED[who])).animations); } catch (error) { if (!gone) console.warn('win scene: no filmed motion, the video will play', error); }
   }
   let gone = false, failed = false, busy = false;
   /** Not drawn yet: a mesh of a model at a time, the small things by the handful. */
@@ -211,9 +212,9 @@ export function createCast(renderer: object, transcoder: string) {
       held = false;
       this.want([]);
     },
-    /** Everybody in `who` is here and drawn once. */
-    ready(who: readonly Character[]) {
-      return !gone && !!adita && !!props && !!sync && !!low && !cold.length && (!shown || showingLate) && who.length > 0 && who.every((c) => players.has(c) && (!fresh || filmed.has(c)));
+    /** Everybody in `who` is here and drawn once. `win`: with the new beginning's motion too. */
+    ready(who: readonly Character[], win = true) {
+      return !gone && !!adita && !!props && !!sync && !!low && !cold.length && (!shown || showingLate) && who.length > 0 && who.every((c) => players.has(c) && (!win || !fresh || filmed.has(c) && filmed.has('sebi')));
     },
     /** M-045: 'ready' when the scene after the credits can follow. */
     get after() { return wakeFailed ? 'none' : wakeReady() ? 'ready' : 'loading'; },

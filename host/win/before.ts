@@ -472,6 +472,8 @@ export const HEAP: Sleeper[] = [
 const SLEEPERS: readonly Character[] = ['rada', 'alex', 'marica', 'klax'];
 /** Also while he reads the bill: from `woken` on they lift their heads, one after the other, and look at him. */
 export function asleep(s: Before, t: number, woken: number) {
+  // From the old film on nobody else empties it, and a list that grows would slow every picture down.
+  posed.length = 0;
   const all = SLEEPERS.filter((who) => s.people.has(who));
   all.forEach((who, i) => {
     const body = s.people.get(who)!, it = HEAP[i], up = ease(woken + i * .24, woken + 1.1 + i * .24, t), breath = Math.sin((t + i * .9) * 1.6), left = 1 - .3 * up;

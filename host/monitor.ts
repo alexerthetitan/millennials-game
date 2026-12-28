@@ -547,7 +547,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   /** M-031: the TV's voice started a line: Sebi's mouth follows the sound. */
   heard(id: string, horror: boolean, seconds: number) { world.sebi?.heard(id, horror, seconds); },
   /** M-037: the win scene can play now, with everybody in `who`. */
-  filmReady(who: readonly Character[]) { return !gone && !disposed && !!backend && !!world.model && !!world.sebi?.ready && !!cast?.ready(who); },
+  filmReady(who: readonly Character[], win: boolean) { return !gone && !disposed && !!backend && !!world.model && !!world.sebi?.ready && !!cast?.ready(who, win); },
   film, /** M-083: a lost round, with the same people as film(). */ lament, dispose,
   /** M-123, a lost round: nothing is drawn until begin(); `usable`: it can go on here. */ idle, get usable() { return !gone && !disposed && !!backend; }, element: host, /** M-076: true once the opening scene can play, false when it will not. */ curtain, playOpening, begin };
 

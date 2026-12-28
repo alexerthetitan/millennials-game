@@ -3,7 +3,7 @@ import { onTrouble } from '../shared/fetch-model.ts';
 import { prefetchSebi } from '../shared/sebi/rig.ts';
 import { celebrate } from './celebration.ts';
 import { prefetchVideo } from './win/video.ts';
-import { LINES_AT, pickEnding, type Ending } from './win/timeline.ts';
+import { FILMED, LINES_AT, pickEnding, type Ending } from './win/timeline.ts';
 import { lament, lossEnding, prefetchLoss } from './losing/flow.ts';
 import { menuControls } from './menu.ts';
 import type { Destination, Snapshot } from '../shared/protocol.ts';
@@ -292,13 +292,13 @@ connect((socket) => {
     // Also on the result screen: his last line comes with the win.
     // M-037: the scene and the video say his lines themselves.
     if (newWin) {
-      ending = pickEnding({ scene: !!receive?.filmReady(state.participants ?? []), video: true });
+      ending = pickEnding({ scene: !!receive?.filmReady(state.participants ?? [], true), video: true });
       if (ending !== 'drawn') voice.hush();
     } else if (state.phase !== 'won') ending = undefined;
     // M-083: so does the losing scene, and nobody else speaks over it.
     const who = state.participants ?? state.players.map((player) => player.character), spared = !!state.noScares;
     if (newEnd && state.phase === 'lost') {
-      loss = lossEnding(!!receive?.filmReady(who), who, spared || !!state.calm);
+      loss = lossEnding(!!receive?.filmReady(who, false), who, spared || !!state.calm);
       if (loss) voice.hush();
     } else if (state.phase !== 'lost') loss = undefined;
     if (!loss && (!ending || ending === 'drawn')) voice.update(state);
@@ -380,7 +380,7 @@ connect((socket) => {
       };
       if (newWin) cancelMovie = celebrate(app, state, socket, recap, { photos: FACES, ending,
         // His line for the win, unless the scene or the video has said it already.
-        onDrawn: (t) => { if (t < LINES_AT.L24) voice.say('L24', result); },
+        onDrawn: (t) => { if (t < LINES_AT.L24 + FILMED) voice.say('L24', result); },
         scene: filmed ? (panel, options, onEnd, onFail) => wall!.film(panel, state.participants ?? [],
           { ...options, lastDeath: state.lastDeath, fallen: state.closed.includes('kitchen:fridge'), spared: !!state.noScares, onScare: () => socket.emit('scared') }, onEnd, onFail) : undefined });
       // M-083: the loss, then its recap.
