@@ -112,12 +112,12 @@ export function seesRun(who: Point & { yaw: number }): boolean {
 /** The washing machine's film: seconds at which one picture cuts to the next: the player opens it, a look into the drum, a hand among the laundry
  *  (an ordinary moment: nothing announces the rat, no sound, no light, no camera), the leap, the hall. */
 export const CUTS = { drum: 3.6, search: 5, leap: 8.5, hall: 9 } as const;
-/** M-174: the hall begins with the face of whoever it jumped at, for these seconds, if there is an acted one for them: Alex so far (players/alex-rat.json).
- *  With anybody else the hall is there at once. Low, where he looks: from the height of his eyes the brows would hide them; and high enough that the wall
+/** M-174: the hall begins with the face of whoever it jumped at, for these seconds, acted (M-163: all four, players/*-rat.json). Low, where he looks: from the height of his eyes the brows would hide them; and high enough that the wall
  *  lamp stays clear of his hair. */
-export const CLOSE = { who: 'alex', seconds: 31 / 30, lens: [5.43, 1.138, 5.12, 5.42, 1.49, 4.394, 30] } as const satisfies { who: Character; seconds: number; lens: Lens };
+export const CLOSE = { seconds: 31 / 30, lens: { alex: [5.43, 1.138, 5.12, 5.42, 1.49, 4.394, 30], marica: [5.433, 1.277, 5.131, 5.423, 1.629, 4.405, 30],
+  rada: [5.438, 1, 5.152, 5.428, 1.538, 4.426, 30], klax: [5.417, 1.037, 5.103, 5.407, 1.389, 4.377, 30] } } as const satisfies { seconds: number; lens: Record<Character, Lens> };
 /** Whether that face is the picture now. */
-export const closeAt = (t: number, who?: Character) => who === CLOSE.who && t >= CUTS.hall && t < CUTS.hall + CLOSE.seconds;
+export const closeAt = (t: number, who?: Character) => !!who && t >= CUTS.hall && t < CUTS.hall + CLOSE.seconds;
 /** Seconds after the leap: it is in the lens, or in their face, and fills it until CUTS.hall. */
 export const LANDS = .24;
 /** Whether whoever opened it is in the picture: inside the drum they would squat where the camera is. */
@@ -137,7 +137,7 @@ export function filmShot(t: number, calm = false, who?: Character): Shot {
   if (t < CUTS.search) return still('drum', [5.62, .62, 4.12, 6.4, .42, 4.1, 46]);
   if (t < CUTS.leap) return still('search', [5.98, .9, 3.24, 5.98, .62, 4.2, 58]);
   if (t < CUTS.hall) { const u = (t - CUTS.leap - LANDS) / .22; return still('leap', LEAP, u > 0 && u < 1 ? .035 * Math.sin(Math.PI * u) * (1 - u) : 0); }
-  if (closeAt(t, who)) return still('face', CLOSE.lens);
+  if (who && closeAt(t, who)) return still('face', CLOSE.lens[who]);
   const s = t - CUTS.hall;
   return shot('hall', [6.3, .36, 6.5, 5.68, .86, 4.4, 54], [6.28, .3, 6.55, 5.72, .68, 4.5, 52], smooth((s - .3) / 3.2));
 }

@@ -2314,3 +2314,12 @@ Xer refused round 1's necks beside Sebi's. Round 1's claim that the meshes and s
 - Sebi on the ceiling at the homecoming (M-112, `crawl`) is out: the ending has its own two chases.
 - The ending alone was not winnable with slower heating (0 of 6 bots); so only the minute after the fridge is slower, and he is out of breath longer each time he is pushed over. Now 6 of 6.
 - How long the game is (24 to 26 minutes with bots) is not tuned: Xer decides after the test.
+
+## M-163: acted faces in the close-ups (2026-12-28)
+- **What is played.** Three moments get a face measured picture by picture from actors in "The Last Man on Earth" (1964, archive.org item `lastmanonearth-1964`, marked public domain there; its status outside the USA was not checked). Only numbers are taken: no picture, sound or likeness of an actor is in the repo.
+  - Sebi over the bill (`host/win/crying.ts`, scene seconds 13.1 to 17.2): a man breaking down, film seconds 1668.1 to 1672.3. While Sebi speaks the mouth is the line's. Possessed Sebi is as he was, and M-159's acted lift of his head is not touched.
+  - The washing machine (`CLOSE`, `RAT_FACE`): the close-up M-174 made for Alex now comes for whoever opened it. Same take, solved on each face; Alex's file is unchanged. Each has his own camera, moved by where his eyes are against Alex's; Rada's is 19 cm lower still, to see under the brim of his hat.
+  - The opening's cold shots (`host/opening/afraid.ts`): Rada and Klax from film seconds 3129.9 to 3131.9, Marica and Alex from M-174's take. The mouth stays nearly closed.
+- **Set by hand, not by the actor.** Sebi: lowest weights of the raised brows, the pulled down corners and the heavy lids, because the bare fit read as anger on his stern face. The four in the cold: lowest weights of brows, eyes and mouth corners. The other three at the washer: the mouth less than half as open as the fit asked for, its corners down (open alone, it read as a smile).
+- **Tools.** tools/faces/README.md, last section.
+- **Left as they are:** speaking close-ups (the mouth belongs to the line) and the phones' rendered films, which show the old faces until they are rendered again.

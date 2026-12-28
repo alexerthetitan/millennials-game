@@ -18,7 +18,7 @@ import { usePersonKit } from '../shared/characters/person.ts';
 import { useGrannyKit } from '../shared/granny/light.ts';
 import { ACTS, HZ } from '../shared/constants.ts';
 import { roundNow } from '../shared/pause.ts';
-import { CLOSE, CUTS, filmShot, flowTick } from '../shared/vermin.ts';
+import { CUTS, filmShot, flowTick } from '../shared/vermin.ts';
 import { createStatic } from '../shared/static.ts';
 import { SPEED, speed } from '../shared/speed.ts';
 import { nextFocus, type Focus } from './focus.ts';
@@ -125,7 +125,7 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
           const hall = feeds.findIndex((feed) => feed.id === 'hall'), camera = cameras[hall], place = camera.position.clone(), turn = camera.quaternion.clone(), { fov } = camera;
           for (const t of FILM_VIEWS) {
             await new Promise<void>((done) => requestAnimationFrame(() => done()));
-            aim(camera, filmShot(t, true, t === CUTS.hall ? CLOSE.who : undefined));
+            aim(camera, filmShot(t, true, t === CUTS.hall ? 'alex' : undefined));
             wall.draw(hall, true);
           }
           camera.position.copy(place);

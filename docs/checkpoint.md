@@ -1,3 +1,8 @@
+# Run (2026-12-28): M-163 acted faces in the close-ups · DONE, in local main (28 Dec); Xer's ok
+Branch card/m-163 from card/m-178 d8b7c04a. Choices: docs/DECISIONS.md, M-163.
+- DONE: Sebi cries over the bill (host/win/crying.ts), the washing machine's close-up for all four (shared/vermin.ts `CLOSE`), the opening's cold shots (host/opening/afraid.ts). Tests: tests/m163-acted.test.ts, tests/m174-acted.test.ts.
+- OPEN: Xer's look at the film. On joining M-159: both change host/win/shots.ts, on other lines. The phones' rendered films (client/film/win.mp4, open.mp4, host/win/win-cutscene.mp4) show the old faces until rendered again. Not checked: a real phone, the lowest preset.
+
 # Run (2026-12-28): M-178 necks and frightened mouths · round 2, the double chins · DONE, in local main (28 Dec)
 Branch card/m-178 from 97aaf94f. Choices: docs/DECISIONS.md, M-178 and its round 2.
 - DONE, round 1: shared/characters/neck.ts for all four in play, in films and in Proprietara's grip; mouths close after a fright; tests/m178-necks.test.ts goes through every clip file. Xer refused the necks: double chins.

@@ -1,12 +1,15 @@
-"""Transfer one continuous take to Alex. All input and uncompressed output stay in logs/m174."""
+"""Transfer one continuous take to Alex. All input and uncompressed output stay in logs/m174.
+M-163: solve.py <who> puts the same take on another player, from ../m163/response-<who>.json into ../m163/act-rat-<who>.json."""
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
 from scipy.optimize import lsq_linear
 from scipy.signal import savgol_filter
 
-response = json.loads(Path('response.json').read_text())
+who = sys.argv[1] if len(sys.argv) > 1 else None
+response = json.loads(Path(f'../m163/response-{who}.json' if who else 'response.json').read_text())
 source = json.loads(Path('lift.json').read_text())
 rows = source['rows']
 assert source['start'] == 106501 and len(rows) == 77 and all(rows)
@@ -51,6 +54,9 @@ weights = fit(['brows_scared', 'brows_up'],
 weights.update(fit(['scared_mouth', 'viseme_D', 'frown_mouth'],
                    [('gap', 2.45, 28), ('corner', 1.45, 12), ('width', 1.1, 9),
                     ('chin', 1.4, 4)], [.94, .72, .45]))
+if who:  # M-163, set by hand: the other three keep the mouth half as open, still moving as the actor's does.
+    for name in ('scared_mouth', 'viseme_D'): weights[name] = weights[name]*.42
+    weights['frown_mouth'] = np.maximum(weights['frown_mouth'], .55)  # Corners down, or the open mouth reads as a smile.
 
 # Keep the sampled blink sharp. The minimum falls between two output frames.
 # Normalize the recorded closure before attenuating gaze and widening.
@@ -116,7 +122,7 @@ angles = np.degrees(np.arcsin(2.5*gaze))
 frames = [dict(head=[0, 0, 0], eye=[round(y, 3), round(x, 3)],
                s={k: round(float(v[i]), 4) for k, v in weights.items()})
           for i, (x, y) in enumerate(angles)]
-Path('frames.json').write_text(json.dumps(dict(fps=fps, frames=frames), allow_nan=False))
+Path(f'../m163/act-rat-{who}.json' if who else 'frames.json').write_text(json.dumps(dict(fps=fps, frames=frames), allow_nan=False))
 print('Fixations at source offsets', changes, 'blink peak', np.argmax(blink))
 for name, v in weights.items():
     print(name.ljust(16), round(v.max(), 3), 'at', v.argmax(), ' / ', np.round(v[::6], 2))
