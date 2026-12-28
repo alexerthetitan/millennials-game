@@ -1408,6 +1408,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     useSlaps() { slaps = SLAP.on; }, slapReady: slapClips.ready,
     /** M-061: and those of Sebi's; `failed`: they are not coming. */
     useCatches(failed: () => void) { if (CATCH_SLAP.on) noCatch = failed; },
+    /** M-177: before the update of the first frame from another camera. */
+    cut() { for (const actor of models.values()) actor.cut(); },
     clearStools(on: boolean) { if (on === cleared) return; cleared = on; if (on) clearStools(true); },
     scene, hide, nook: (id: string) => wardrobes?.nook(id) ?? nookOf(id), update, showRoom, strike, lend, /** M-123: the TVs in the flat off, until the next update(). */ hush() { tvs.stop(); }, borrow, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
     /** M-106: her head, in the flat. */
