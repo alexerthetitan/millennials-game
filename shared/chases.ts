@@ -45,7 +45,7 @@ export type Part =
   /** Two words, left and right. No answer in time: `silent` (0 left, 1 right). */
   | { do: 'choose'; ticks: number; ways: readonly [Way, Way]; silent: 0 | 1 }
   /** Presses at `marks` ticks into the part; several lists: the next time round another one, never by chance. */
-  | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** M-130: so many ticks after a missed mark until it has hit them: caught waits for that. */ lands?: number; /** Another way on when one was missed. */ missed?: string;
+  | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** M-130: so many ticks after a missed mark until it has hit them: caught waits for that. */ lands?: number; /** The same after a press on time, where that is sooner over. */ clears?: number; /** Another way on when one was missed. */ missed?: string;
     /** Slow motion while a ring closes (shared/slowmo.ts). */ slow?: true; /** M-130: `ticks`, `marks` and `lands` are the film's: it takes as much longer as the picture is slow. */ film?: true }
   /** Hold from `from` to the end and do not let go. `slow`: slow motion as long as they are asked to and do not. `film`: as above. */
   | { do: 'hold'; ticks: number; word: ChaseWord; from: number; /** From this tick on, letting go is no miss any more. */ till?: number; next: string; slow?: true; film?: true };

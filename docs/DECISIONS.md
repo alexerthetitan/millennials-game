@@ -1457,6 +1457,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **Found behind the door**: he turns to the leaf first and only then takes its edge (`GRABS`, `PULLS`, `FINDS`), half a second longer. Reaching first put the arm behind his back.
 - **Through the bathroom's door** his hand goes before his belly: hanging, it went into the post.
 - **He knocks with one fist** (`RIGHTS`); two looked like boxing. After a wrong note he still bangs with both.
+- **His left arm hangs at his side** from the door until he has turned to go (`HUNG`, bathing.ts): the take has it across his belly, and leaning he was up to 5 cm in it.
+- **A `moves` take begins once a part**, **a phone gone for good counts as holding** (`alone`, server/chase.ts), and **RUN pressed on time is as short as before** (`clears`): found by the review of the night's code. The thinner light in the air holds for every chase by day, act 2's too.
 - **The towel rail's valve knob** sits on its post (shared/heaters.ts, `onPost`).
 
 ## M-130 (2026-12-27): repairs after the checker's three verdicts

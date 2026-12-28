@@ -89,7 +89,7 @@ export class Staging {
   tick(it: Pick<ChaseView, 'part' | 'at' | 'closer' | 'waits' | 'marks'>, now: number) {
     // Their phone is gone: they stand.
     if (it.waits) return;
-    if (it.part !== this.part) { if (this.part === 'pick') this.chose = it.part; this.part = it.part; this.begun.clear(); }
+    if (it.part !== this.part) { if (this.part === 'pick') this.chose = it.part; this.part = it.part; this.begun.clear(); this.moved.clear(); }
     // (In slow motion a tick is only a part of one.)
     const pass = this.last === undefined ? 1 : Math.max(0, Math.min(1, now - this.last));
     this.last = now;
@@ -107,13 +107,18 @@ export class Staging {
         return { ...f, tx: f.x + dx / far * 2, tz: f.z + dz / far * 2 };
       };
       this.eye = { since: it.at + starts(take), key: take.key, from: at(0), to: at(ticks), ticks };
-    } else if (take && (take.key !== this.eye?.key || take.moves && this.eye.since !== it.at + starts(take))) this.eye = { since: it.at + starts(take), key: take.key, from: take.from, ...(take.to ? { to: take.to, ticks: take.ticks } : {}), ...(take.room ? { room: take.room } : {}) };
+    } else if (take && (take.key !== this.eye?.key || take.moves && !this.moved.has(take))) {
+      // (Once: an early press moves its ring in the film's time, and the picture would start again.)
+      this.moved.add(take);
+      this.eye = { since: it.at + starts(take), key: take.key, from: take.from, ...(take.to ? { to: take.to, ticks: take.ticks } : {}), ...(take.room ? { room: take.room } : {}) };
+    }
     this.was = { x: this.poses.sebi.x, z: this.poses.sebi.z };
     this.passed = pass;
     for (const who of ['you', 'sebi'] as const) this.step(who, it.closer, pass);
   }
 
   private last?: number;
+  private readonly moved = new Set<Take>();
   private passed = 1;
   private step(who: Actor, closer: number, pass: number) {
     const walk = this.walks[who], me = this.poses[who], other = this.poses[OTHER[who]];

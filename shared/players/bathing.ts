@@ -50,7 +50,8 @@ const HANGS = .5;
 /** Fists, for the banging: the take has them, the fingers have a layer of their own. */
 const FIST: SlapPose['work'] = { upright: 0, hands: {}, holds: { Left: 'Fist', Right: 'Fist' } };
 /** He knocks with one: the other arm hangs, for so much of it. */
-const knocks = (hangs: number): SlapPose['work'] => ({ upright: 0, hands: { Left: { share: hangs, own: true, grasp: { at: [.29, .84, .08], fingers: [.05, -1, .15], palm: [-1, 0, -.1], elbow: [.4, -.2, -1] } } }, holds: { Right: 'Fist' } });
+const HUNG = { own: true as const, grasp: { at: [.29, .84, .08] as [number, number, number], fingers: [.05, -1, .15] as [number, number, number], palm: [-1, 0, -.1] as [number, number, number], elbow: [.4, -.2, -1] as [number, number, number] } };
+const knocks = (hangs: number): SlapPose['work'] => ({ upright: 0, hands: { Left: { ...HUNG, share: hangs } }, holds: { Right: 'Fist' } });
 /** Seconds a hand takes off their mouth when they let go (of the film, which is slow by then), and back onto it. */
 const GASPS = { off: .11, on: .25 } as const;
 export function createBathing(clip: (who: Catcher, name: string) => SlapClip | undefined) {
@@ -82,10 +83,14 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
       // (From the leaf the hand comes before his belly, and stays there past the door's post: hanging, it went through it.)
       const past = first ? smooth((n - ENTERS - 13) / 7) : 0, ahead = { x: -Math.sin(sebi.yaw), z: -Math.cos(sebi.yaw) }, by = (a: number, b: number) => a + (b - a) * past, hand = { x: by(on.x + face.x * clear, sebi.x + ahead.x * .33 - ahead.z * .1), y: by(1.12, 1.04), z: by(on.z + face.z * clear, sebi.z + ahead.z * .33 + ahead.x * .1) };
       const eyes = { at: [you.x, 1.55, you.z] as [number, number, number], share: .8 * heard }, free = first ? smooth((n - INSIDE - 16) / 8) : 1;
+      // (The take has the left arm across his belly, half in it as he leans: it hangs instead, until he has turned away.)
+      const hangs = smooth((n - ENTERS + 1) / 6) * (1 - smooth((n - LEAVES - 1) / 6));
+      // (As much of it under a layer that is only just there, or nearly gone.)
+      const hung = (under: number) => ({ ...HUNG, share: hangs / Math.max(.01, under) });
       // (Nearer to it only when his arms are down: fingers stood out of the wood on their side.)
       return [off(1 - smooth((n - ENTERS + 1) / 6)), ...(hears < 1 ? bang(1, 1 - hears) : []), ...(hears > 0 && comes < 1 ? [listens(Math.max(0, s), hears * (1 - comes))] : []),
-        ...(pushes > 0 ? [{ clip: look, t: .1, weight: pushes, top: true as const, work: { upright: 0, look: eyes, hands: { Right: { share: pushes, grasp: { at: [hand.x, hand.y, hand.z] as [number, number, number], fingers: [by(face.x * .12, ahead.x + ahead.z * .5), by(1, .1), by(face.z * .12, ahead.z - ahead.x * .5)] as [number, number, number], palm: [by(-face.x, ahead.z), by(0, -.6), by(-face.z, -ahead.x)] as [number, number, number] } } }, holds: past < .5 ? { Right: 'Open' as const } : {} } }] : []),
-        ...(looks > 0 ? [{ clip: look, t: Math.max(0, (n - INSIDE + 8) / HZ * .95), weight: looks, top: true as const, ...(pushes > 0 ? {} : { work: { upright: 0, look: eyes, hands: { Left: { ...FREE, share: free, shift: [.01, 0, .08] as [number, number, number] }, Right: { ...FREE, share: free, shift: [-.01, 0, .06] as [number, number, number] } }, holds: {} } }) }] : [])];
+        ...(pushes > 0 ? [{ clip: look, t: .1, weight: pushes, top: true as const, work: { upright: 0, look: eyes, hands: { ...(hangs > 0 ? { Left: hung(pushes) } : {}), Right: { share: pushes, grasp: { at: [hand.x, hand.y, hand.z] as [number, number, number], fingers: [by(face.x * .12, ahead.x + ahead.z * .5), by(1, .1), by(face.z * .12, ahead.z - ahead.x * .5)] as [number, number, number], palm: [by(-face.x, ahead.z), by(0, -.6), by(-face.z, -ahead.x)] as [number, number, number] } } }, holds: past < .5 ? { Right: 'Open' as const } : {} } }] : []),
+        ...(looks > 0 ? [{ clip: look, t: Math.max(0, (n - INSIDE + 8) / HZ * .95), weight: looks, top: true as const, ...(pushes > 0 ? {} : { work: { upright: 0, look: eyes, hands: { Left: hangs > 0 ? hung(looks) : { ...FREE, share: free, shift: [.01, 0, .08] as [number, number, number] }, Right: { ...FREE, share: free, shift: [-.01, 0, .06] as [number, number, number] } }, holds: {} } }) }] : [])];
     }
     if (part === 'song') {
       const wrong = missed(it, t), bangs = wrong.map((s) => swell(s, .3, AGAIN.for, .3));
@@ -102,8 +107,8 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
       on: { x: sebi.x, z: middle.z + side * Math.max(Math.abs(sebi.z - middle.z), LEAF + SINGS), yaw: facing({ x: 0, z: 0 }, { x: .5, z: side * 1.5 }) } }];
     if (part === 'found') {
       // His hand round the leaf's edge, and away from the wall with it: there they are.
-      const n = t * HZ, edge = onLeaf(leafAt(it, it.at + n) ?? 0, .84), holds = smooth((n - GRABS + 7) / 7) * (1 - smooth((n - FINDS + 5) / 5)), storms = smooth((n - FINDS + 5) / 6);
-      return [{ clip: look, t: .2 + t * .3, weight: 1 - storms, top: true, work: { upright: 0, look: { at: [you.x, 1.55, you.z], share: .8 }, hands: { Left: { share: holds, grasp: { at: [edge.x, 1.16, edge.z], fingers: [-1, .1, 0], palm: [0, 0, 1], elbow: [0, -1, 0] } } }, holds: { Left: 'Grip' } } },
+      const n = t * HZ, edge = onLeaf(leafAt(it, it.at + n) ?? 0, .84), reaches = smooth((n - GRABS + 7) / 7), ahead = { x: -Math.sin(sebi.yaw), z: -Math.cos(sebi.yaw) }, by = (a: number, b: number) => a + (b - a) * reaches, side = { x: ahead.z, z: -ahead.x }, holds = 1 - smooth((n - FINDS + 5) / 5), storms = smooth((n - FINDS + 5) / 6);
+      return [{ clip: look, t: .2 + t * .3, weight: 1 - storms, top: true, work: { upright: 0, look: { at: [you.x, 1.55, you.z], share: .8 }, hands: { Left: { share: holds, grasp: { at: [by(sebi.x + side.x * .29 + ahead.x * .08, edge.x), by(.84, 1.16), by(sebi.z + side.z * .29 + ahead.z * .08, edge.z)], fingers: [by(0, -1), by(-1, .1), 0], palm: [by(-side.x, 0), 0, by(-side.z, 1)], elbow: [by(side.x * .4 - ahead.x, 0), by(-.2, -1), by(side.z * .4 - ahead.z, 0)] } } }, holds: reaches > .4 ? { Left: 'Grip' } : {} } },
         { clip: fume, top: true, t: Math.max(0, Math.min(1.96, t - FINDS / HZ + .25)), weight: storms, work: { upright: 0, look: { at: [you.x, 1.6, you.z], share: .8 }, hands: {}, holds: {} } }];
     }
     if (part === 'caught') {
@@ -185,14 +190,16 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
     came = it.stand.chose ?? '';
     // (By the picture's time: in the slow part it opens slowly.)
     const past = Math.max(0, was?.part === now ? t - was.t : t);
-    if (now === 'dark') bared = Math.max(0, Math.min(1, bared + (!it.waits && lets(it, beat) ? past / GASPS.off : -past / GASPS.on))); else if (now !== 'found') bared = 0;
+    if (now === 'dark') bared = Math.max(0, Math.min(1, bared + (lets(it, beat) ? past / GASPS.off : -past / GASPS.on))); else if (now !== 'found') bared = 0;
     if (now !== key) { before = was && { his: his(was.part, was.t, was.it, sebi, you), theirs: theirs(it.who, was.part, was.t, was.it, you, sebi), t: 0 }; key = now; slip = -9; }
     if (it.part === 'dark' && it.closer > closer) slip = t;
     closer = it.closer;
     was = { part: it.part, t, it };
     // The last part's ending goes on under this one until this one is there.
     const left = before ? 1 - smooth(t / (it.part === 'goes' ? .6 : .3)) : 0, under = (acts: Act[] | undefined, over: Act[]) => left > 0 && acts ? [...acts, ...(over.length ? over.map((act) => ({ ...act, weight: act.weight * (1 - left) })) : [])].map((act, i) => i < acts.length ? { ...act, weight: act.weight * (over.some((o) => o.weight > .9 && !o.top) ? 1 : left) } : act) : over;
-    const mine = pose(under(before?.his, his(it.part, t, it, sebi, you)), sebi), caught = pose(under(before?.theirs, theirs(it.who, it.part, t, it, you, sebi)), you);
+    // (As he finds them his arm stays down by his side while the one pose goes over into the other: at the share of a fading one it slipped back across his belly.)
+    const hung = it.part === 'found' && left > 0 ? before?.his?.map((act) => act.work?.hands.Left ? { ...act, work: { ...act.work, hands: { ...act.work.hands, Left: { ...act.work.hands.Left, share: act.work.hands.Left.share / Math.max(.02, left) } } } } : act) : before?.his;
+    const mine = pose(under(hung, his(it.part, t, it, sebi, you)), sebi), caught = pose(under(before?.theirs, theirs(it.who, it.part, t, it, you, sebi)), you);
     if (!mine && !caught) return undefined;
     // Nothing for one of them: they are as they are.
     const idle = (who: Catcher): SlapPose => ({ clip: clip(who, who === 'sebi' ? 'Knock' : 'Sing')!, t: 0, weight: 0, x: 0, z: 0, turn: 0 });

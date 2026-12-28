@@ -457,3 +457,36 @@ test('behind the door: letting go gives them away only until he has turned to go
   assert.deepEqual(run(LEAVES), { won: true, closer: 0 });
   assert.equal(run(LEAVES - 60).won, false);
 });
+
+test('the look up with the slipper begins once, however early they press RUN', () => {
+  const { stage } = stages().find((one) => one.id === 'slipper')!;
+  for (const early of [0, 4, 8, 12]) {
+    const it = new Chase('slipper', 'alex', 0), staging = new Staging(stage, []), begins = new Set<number>();
+    let pressed = 0;
+    for (let now = 1; now < 900; now++) {
+      const view = it.view();
+      if (view.part === 'pick' && now === view.at + 20) it.act({ part: view.part, at: now, pick: 1 }, now);
+      const mark = view.part === 'round' ? view.marks?.find((one) => one.hit === undefined) : undefined;
+      if (mark && now >= mark.at - (pressed ? early : 0)) { it.act({ part: view.part, at: now }, now); pressed++; }
+      if (it.tick(now, true)) break;
+      const after = it.view(), film = onFilm({ tick: now, phase: 'playing', moment: after }, now);
+      staging.tick(film.state.moment as ChaseView, film.tick);
+      if (after.part === 'round' && staging.eye?.to) begins.add(staging.eye.since);
+      if (after.part !== 'round' && pressed) break;
+    }
+    assert.equal(begins.size, 1, `${early} early: ${[...begins]}`);
+  }
+});
+
+test('behind the door with the phone gone for good: they keep still, as if HOLD were held', () => {
+  const it = new Chase('bath', 'alex', 0);
+  let there = true, dark = 0;
+  for (let now = 1; now < 2000; now++) {
+    if (it.view().part === 'pick' && now === it.view().at + 20) it.act({ part: 'pick', at: now, pick: 1 }, now);
+    if (it.view().part === 'dark') there = false;
+    if (it.tick(now, there)) break;
+    const view = it.view();
+    if (view.part === 'dark' && !view.waits && !there) { dark++; assert.ok(view.held); }
+  }
+  assert.ok(dark > 50);
+});

@@ -73,10 +73,10 @@ export function fists(it: Pick<ChaseView, 'part' | 'marks' | 'at'>, ticks: numbe
 }
 
 /** They let go behind the door: the hand comes off their mouth, and a breath with it. */
-export const lets = (it: Pick<ChaseView, 'part' | 'at' | 'held'>, tick: number) => it.part === 'dark' && !it.held && tick - it.at >= HUSH && tick - it.at < LEAVES;
+export const lets = (it: Pick<ChaseView, 'part' | 'at' | 'held' | 'waits'>, tick: number) => it.part === 'dark' && !it.held && !it.waits && tick - it.at >= HUSH && tick - it.at < LEAVES;
 
 /** Their face, so many seconds into a part: the knock startles them, they sing scared, and scared he has them; in between they play innocent. */
-export function faceIn(it: Pick<ChaseView, 'part' | 'marks' | 'at' | 'held'>, tick: number): { mood: Mood; strength?: number } | undefined {
+export function faceIn(it: Pick<ChaseView, 'part' | 'marks' | 'at' | 'held' | 'waits'>, tick: number): { mood: Mood; strength?: number } | undefined {
   const t = (tick - it.at) / HZ, wrong = (it.marks ?? []).some((mark) => mark.hit === false && tick - (mark.said ?? mark.at) >= 0 && tick - (mark.said ?? mark.at) < HZ);
   switch (it.part) {
     case 'handle': return t < 2.3 ? undefined : t < 3 ? { mood: 'surprised' } : { mood: 'worried', strength: 1.2 };

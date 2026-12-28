@@ -23,6 +23,8 @@ export class Chase {
   private gone = 0;
   /** This very tick: it stands still for their phone. */
   private waits = false;
+  /** Their phone is gone for good: it plays on as if they held. */
+  private alone = false;
   readonly id: ChaseId;
   readonly who: Character;
   private since: number;
@@ -108,6 +110,7 @@ export class Chase {
   /** Every tick; `there`: their phone is. True once: the scene is over. */
   tick(now: number, there: boolean) {
     this.waits = !there && this.gone < CHASE.waits;
+    this.alone = !there && !this.waits;
     if (there) this.gone = 0;
     if (this.waits) {
       this.gone++;
@@ -141,7 +144,7 @@ export class Chase {
       }
     }
     // What is in the air already lands first.
-    const air = (mark: { at: number }) => it.do === 'press' && !!it.lands && now - late < mark.at - (late ? lostIn([...this.before, ...this.marks], this.at, mark.at) : 0) + it.lands;
+    const air = (mark: { at: number; hit?: boolean }) => it.do === 'press' && !!it.lands && now - late < mark.at - (late ? lostIn([...this.before, ...this.marks], this.at, mark.at) : 0) + (mark.hit && it.clears || it.lands);
     if (this.closer >= this.danger.steps && this.marks.some((mark) => mark.hit === false && air(mark))) return false;
     if (this.closer >= this.danger.steps && !last) {
       // A choice still parts ways first: they see what they chose.
@@ -168,6 +171,6 @@ export class Chase {
       ...(this.picked ? { picked: this.picked.way } : {}), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
       ...(this.before.length ? { before: this.before.map((mark) => ({ ...mark })) } : {}),
       ...(this.asks.length ? { asks: this.asks.map((ask) => ({ ...ask })) } : {}),
-      ...(this.lost ? { lost: this.lost } : {}), ...(this.eased ? { eased: this.eased } : {}), ...(this.held ? { held: true as const } : {}), ...(this.waits ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
+      ...(this.lost ? { lost: this.lost } : {}), ...(this.eased ? { eased: this.eased } : {}), ...(this.held || this.alone ? { held: true as const } : {}), ...(this.waits ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
   }
 }
