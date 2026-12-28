@@ -1,23 +1,27 @@
-# M-159, round 5: the four repairs after round 4, pasted into the whole film
+# M-159, round 6: the whole film again, after Xer's notes on film 43
 
-- **Film:** `logs/m159/m1.mp4` (59.4 s, 1782 frames at 30/1, 1280x720, with sound). Frames: `logs/m159/m1/`. Sheets: `logs/m159/m1.mp4.check/`.
-- **New seconds: 5.8 to 10 (frames 174 to 299) and 38 to 50 (frames 1140 to 1499).** Every other picture is round 4's own frame. All joins but the last lie on a cut; the last is at 50, inside the friends' standing, where nothing was changed.
-- **Page:** the game's own TV win scene, as before. Alex wears `balcony` (leg), Rada `fridge` (arm).
+- **Film:** `logs/m159/q1.mp4` (59.4 s, 1782 frames at 30/1, 1280x720, with sound). Frames: `logs/m159/q1/`. Sheets: `logs/m159/q1.mp4.check/`. Every picture is new, from one state of the code.
+- **Page:** the game's own TV win scene. Alex wears `balcony` (leg), Rada `fridge` (arm). Newest main up to 97aaf94f is in it.
 
-## What changed
-1. **The bill (40 to 42).** Sebi reads it as he comes, in both hands before his belly, clear of his legs. I looked at M-130's repair first: there the paper hangs from one hand, along the fingers of its own clip. Here the next picture is the old film's, where he holds it in both hands, so I used the old film's own hold (`holdBill` in `shots.ts`, thumbs on his side, four fingers behind). The cut at 42 now has the same hold on both sides. Legs, back and head stay filmed (CMU 142_05); the arms are solved to the paper.
-2. **Rada's plaster (38 to 49.6).** Rada sits turned away a little and the arm lies on Rada's own thigh, the elbow in front of the body. The 7.0 cm in Alex is gone from the list.
-3. **Marica's hand** lies on Klax's upper arm and shoulder. Klax's head still lies on his thigh, on Klax's own hand. I looked at the heap from its own camera, from Sebi's, from the old film's two, and from three others.
-4. **The bandages** come with the cut to the party at 10. In the bedroom nobody wears any.
+## What Xer asked, and where to look
+1. **Sebi's cries as he burns (0.4, 2.2, 4.15):** three recordings of a man, 7 % lower, nothing steady above 1.5 kHz. The old sound is out.
+2. **The song** begins at 6, muffled and low, opens to the full sound at 10 with the cut to the kitchen.
+3. **It does not stop when Sebi stands there (21):** it goes on at a third of the level until 27.4, and is full again at 28.6. A join on the beat at 28.
+4. **Bloody clothes from 21 to the end;** skin, hands and eyes are clean from 26 on. The skin's blood goes at the cut to his face.
+5. **Adiță lies there from 40 on,** and in every picture after it; the empty bottles too. Sebi's way in is new: along the table, past Adiță's head and hand (same filmed walk, CMU 142_05, another line). Please look at his right foot and that hand, 40.0 to 40.8.
 
-## Numbers (`m1.moves`: 5.8 to 10, then 38 to 50; `m1n.txt`: bodies, 40.8 to 41.5, three moments)
-- No F in moves. One w: Klax's right foot slides 8.6 cm at 49.57, as they wake; the tool names only the largest slide of a run, so in round 4 it may have stood behind the 143 cm of the old film. Sebi's feet 1.6 cm at most.
-- Bodies over 5 cm: Marica's left forearm in Klax 7.6 (was 6.3: the arm now lies over him), Klax's right upper arm in Marica 7.6, right forearm 5.8, Alex's left upper arm in Marica 5.3; Rada's right hand in Rada's own body 5.9 (new, the hand on the far thigh).
-- Klax's back 41.5 degrees sideways (max 40), as before. `livingSofa` faults are the sofa as a solid box.
-- Sound: the same mix as in round 4.
+## Also new since round 5 (the softer places)
+- 30.1 to 38: Sebi's hands pass below his mouth and below the faces of the two in front (`unveil`). New cameras for the two pictures.
+- 38 to 50: the heads in the heap hang more; the lids open one after the other as they wake, 1.1 s each.
+- 21 to 23.6: the landing's light no longer leaves a pale patch on the hall's wall.
+
+## Numbers (`q1.moves`, `q1n.txt` for the bodies from 30.1 to 42)
+- Moves: one F before 54.8, Rada's left upper arm 5.9 degrees at 20.10, as in round 4. Those from 54.8 on are the old film's own poses, not touched. Foot slides as in round 4 (Sebi 15.3 cm at 31.8, Klax 15.0 at 28.5, Rada 11.9 at 28.1).
+- Bodies over 5 cm, 30.1 to 38: Rada's left arm in Marica 6.1 at 32.10 (behind Sebi), Sebi's forearm in his own shirt 6.3. In the heap: Klax's and Marica's arms in each other 7.8. Sofa faults are the sofa as a solid box.
+- Upper arm rolled past 110 degrees: Rada 121.8 at 32.8, Marica 122.1 at 36.1. Rada's ankle 78.7 at 37.3 (max 60), standing behind the cake.
 
 ## Not done, not looked at
-- I looked at single pictures and sheets, not at the running film, and have not listened to it.
-- The fallen fridge (`j2`) was not filmed again: nothing in it changed.
-- Making the bandages at the cut costs the TV some work in that one picture; not measured, it belongs to the speed pass.
-- Still open for the finished film: the hat's hand by Sebi's mouth, Sebi's hand before Alex's face, the pale patch on the purple wall, the faces in the heap that look posed, the photograph beside the pull, two players.
+- I looked at single pictures and sheets, and measured the sound. I cannot hear it, and have not watched it run.
+- Two players, and every set of dead friends in motion: single pictures only, all nine ways to die once each.
+- No photograph beside the pull: two searches found none that is free.
+- Speed (bandages made at the cut, smoke) belongs to the pass at the end.
