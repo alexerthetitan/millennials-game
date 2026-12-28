@@ -6,6 +6,13 @@ Branch card/m-159 (logs/.wt/m-159) from 54b7551e. Plan: vault Codex/Notes, "Plan
 - Xer said yes to the storyboard (27 Dec, 17:50). Main c5c7397b joined.
 - Steps 1 to 3 written: host/win/before.ts (the pictures), party.ts (dots, bottles, cake), lamps.ts, moves/*.glb (tools/moves/ending.mjs), sound tables in score.ts, switch NEW_ENDING (false) and `?ending=new`. Runner: main folder, logs/m159 (win.ts, win.sh: T= pictures or FILM=from,to,fps; mix.mjs adds the sound).
 - NOW: film of 0 to 42 s, measure, FOR-CHECKER.md, tell the coordinator; Xer sees it only after the checker. THEN steps 4 to 7 (smoke, heap, bandages, rendered films and the switch).
+
+# Run (2026-12-28) · M-177 · the first picture after a cut · DONE, in local main (28 Dec)
+Branch card/m-177 from ac622f49. Choices: docs/DECISIONS.md, M-177.
+- DONE: `world.cut()`, on the TV and the phones; the red door filmed on main and on the branch, picture by picture (logs/m177 in the worktree). The hammer's cuts as before.
+- DONE: a phone page filmed too (Rada's, Alex chased): right from the first picture.
+- OPEN: Alex's head after his close-up, softer: on card/m-177-head (10851504), calculated, never filmed (twice the script's fault).
+
 # M-174 · Alex's acted face in the washing machine's film · DONE, in local main (28 Dec)
 Branch card/m-174 from a0c81311. Checker: PASS in round 3; Xer's yes on 28 Dec. The trial page stays in tools/faces.
 - DONE: measured all 24 Alex shapes, fitted one take and compared with the game's rat panic. MP4, enlarged sheet and FOR-CHECKER.md in MAIN/logs/m174.

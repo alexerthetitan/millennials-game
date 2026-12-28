@@ -6,7 +6,7 @@ import type { createWorld } from '../../shared/world.ts';
 import type { Cast } from './cast.ts';
 import { BEFORE, NEW_ENDING } from '../../shared/film.ts';
 import { Body } from '../opening/body.ts';
-import { asleep, before, rest, type Before } from './before.ts';
+import { asleep, before, bloody, clean, rest, type Before } from './before.ts';
 import { isBody, isFace } from '../../shared/sebi/rig.ts';
 import { createBandages, INJURY, type Death, type Injury } from '../../shared/players/bandages.ts';
 import { Puppet } from './puppet.ts';

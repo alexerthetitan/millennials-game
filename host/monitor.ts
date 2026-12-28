@@ -436,6 +436,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       }
       if (shot) aim(cameras[solo], shot);
       chosen.renderer.info.reset();
+      if (cut) world.cut();
       world.update(state);
       omens.before(state);
       shades.before(state);
