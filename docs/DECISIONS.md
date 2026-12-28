@@ -1442,6 +1442,12 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Seen in the bathroom's films and mended: steam (a square with a soft picture on it) wiped out the wall's reflections behind the whole square on the TV. What is as good as air says so (`material.userData.air`, shared/gpu/wall.ts) and leaves them alone; nothing else changes. The towel rails and the hall's panel go dark with their room's lamp (shared/heaters.ts). In the dark the camera looks down at the light under the door and his feet in it, no longer at a back without a head; their face comes only after the shadows have left.
 - After a fresh viewer (told nothing; understood all six ways): in the dark a film lights the face a fifth as much as in the light (it looked like a mask; whole game, acts 1 and 2), steam keeps away from their head (it cut through the hair), and Sebi at the door is filmed wider.
 
+## M-130 (2026-12-28): the slipper in his hand
+
+- It hangs on the hand bone (`HELD`, shared/act1/props.ts), by the heel, toe out on the thumb's side like a hammer; measured on the grip pose. Along the fingers it would reach further, but in no hold we have do the fingers close round it without going into the sole.
+- He winds up for the throw with his fist out and up (`COCKS`): at his ear the slipper was in his neck.
+- A second RUN missed (too early, late, none) has it on their head as they run past: `heard`, `FINDS`, and `lands` keeps the part until then.
+
 ## M-130 (2026-12-27): repairs after the checker's three verdicts
 - **The body that turned round in one picture was the scene, not the recording**: whoever had been walking when the film began, or walked to their mark in it, kept the walk's sideways hip turn (up to 90 degrees) on top of the filmed pose until the walk ended. shared/players/rig.ts takes it out by the weight of any whole-body clip, in every scene; shared/players/actor.ts forgets the walk at the cut to a scene with its own camera.
 - **A missed BACK hits**: he steps up to .66 m, the slipper reaches the head, they are thrown back in the same pictures, and the sound comes then (`SWAT`, 18 ticks after the mark: only by then is a press that never came surely a miss). When it is hit he swings through air.
