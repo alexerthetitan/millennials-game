@@ -25,10 +25,14 @@ const REACH = { before: .15, till: .44 } as const;
 const CAME = CHASES.race.parts.into.do === 'watch' ? CHASES.race.parts.into.ticks / HZ : 1;
 /** RaceLeft and RaceRight: two steps from here on, so long, over so many metres. */
 const STRIDE = { from: .12, long: .5, far: 1.32 } as const;
+/** RaceDive begins so many seconds before its 0: bent forward, one foot before the other, as RaceReach leaves him. */
+const LEAD = 4 / 30;
 /** Seconds of RaceDive: over the edge and down again on the other side, sitting, and nearly up; metres he must be higher over the table. */
-const OVER = { up: [.2, .42], down: [.8, .98], sits: 1.02, end: 1.4, by: .46 } as const;
-/** The table has his legs so many seconds after the press, and he is that far into RaceDive then: his head is over it already. */
-const FALLS = { at: .25, from: .2 } as const;
+const OVER = { up: [.1, .58], down: [.8, .98], sits: 1.02, end: 1.4, by: .46 } as const;
+/** The table has his legs so many seconds after the press, and he is that far into RaceDive then; `blends`: seconds until all of him is.
+ *  The filmed man runs on; his own legs are at the edge: his hips are `ahead` (metres) of that man's, and as he tips over (until `till`, seconds of
+ *  RaceDive) they are where that man's are. */
+const FALLS = { at: .2, from: -.1, blends: .2, ahead: .76, till: .47 } as const;
 /** So much further than the filmed man (metres), or his back comes down through its edge. */
 const CLEAR = .26;
 /** How much of the filmed man's way he goes. */
@@ -172,7 +176,7 @@ export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip 
     // Seconds since the press.
     const gone = name === 'kicked' ? t : name === 'out' ? KICKED / HZ + t : -1;
     // His hands go out for them; with his legs gone from under him they come down on the table.
-    const drops = smooth((gone - FALLS.at + .05) / .16), aim = (side: 1 | -1, held: number, near = 1) => ({ share: 1, held, grasp: { at: [KICKS.x + .13 * side + (DIVE.x - KICKS.x + .06 * side) * drops, 1.22 - .72 * drops, KICKS.z + .3 + .16 * (1 - near) * (1 - drops) + 1 * drops] as const,
+    const drops = smooth((gone - FALLS.at + .02) / .22), aim = (side: 1 | -1, held: number, near = 1) => ({ share: 1, held, grasp: { at: [KICKS.x + .13 * side + (DIVE.x - KICKS.x + .06 * side) * drops, 1.22 - .72 * drops, KICKS.z + .3 + .16 * (1 - near) * (1 - drops) + .84 * drops] as const,
       fingers: [-.15 * (1 - drops), .1 - .2 * drops, -1] as const, palm: [-side * .5 * (1 - drops), -.6 - .4 * drops, 0] as const, elbow: [side * .7, -.7 + .5 * drops, .2] as const } });
     if (you && (name === 'across' || name === 'kick' || name === 'grabbed' || gone >= 0)) {
       // On either side of the table: neither stands still. Seconds since `across` began, and of the slow motion.
@@ -184,10 +188,9 @@ export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip 
       theirs = lay(lay(theirs, wary), foot);
       if (theirs) theirs.work = { upright: 0, look: { at: [sebi.x, 1.45, sebi.z - .3], share: .7 * smooth(s / .3) * stays }, holds: {}, hands: {} };
       // He: a long step at them, and both arms out over the table.
-      if (gone < FALLS.at + .14) {
-        // (After the press the table is what moves him: he only drifts on.)
-        const till = name === 'across' ? t : CROSSED + slow + .3 * Math.max(0, gone), leans = flows((till - LUNGE.leans) / (CROSSED + LIFTED - LUNGE.leans)), near = flows(slow / LIFTED), arms = smooth((s - LUNGE.out) / (CROSSED + LIFTED - LUNGE.out - .05)), goes = smooth(s / LUNGE.over),
-          steps = LUNGE.till * goes + (LUNGE.on - LUNGE.till) * Math.min(1, leans) + (name === 'grabbed' ? (LUNGE.holds - LUNGE.on) * smooth(t / HAULS.gets) + LUNGE.creeps * t : 0);
+      if (gone < FALLS.at + FALLS.blends) {
+        const till = name === 'across' ? t : CROSSED + slow, leans = flows((till - LUNGE.leans) / (CROSSED + LIFTED - LUNGE.leans)), near = flows(slow / LIFTED), arms = smooth((s - LUNGE.out) / (CROSSED + LIFTED - LUNGE.out - .05)), goes = smooth(s / LUNGE.over),
+          steps = LUNGE.till * goes + (LUNGE.on - LUNGE.till) * Math.min(1, leans) + (name === 'grabbed' ? (LUNGE.holds - LUNGE.on) * smooth(t / HAULS.gets) + LUNGE.creeps * t : Math.max(0, gone));
         const legs = pose('sebi', RACE.reach, steps, smooth(s / .25), { x: STEPS.x + (ACROSS.x - STEPS.x) * goes, z: STEPS.z, yaw: 0 }, sebi), all = clip('sebi', DOOR.grab);
         stride = steps;
         // Having them he draws back as the filmed man does, and in again.
@@ -202,15 +205,15 @@ export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip 
     if (gone >= FALLS.at) {
       // Over it, a roll, and with both hands off the floor he works himself up: he is on his knee when they are out.
       const s = gone - FALLS.at + FALLS.from, when = s < OVER.sits ? s : rises((s - OVER.sits) * .8), [a, b] = OVER.up, [c, d] = OVER.down;
-      const dive = pose('sebi', RACE.dive, when, smooth((gone - FALLS.at) / .14), DIVE, sebi), lean = his;
+      const dive = pose('sebi', RACE.dive, when + LEAD, smooth((gone - FALLS.at) / FALLS.blends), DIVE, sebi), lean = his;
       his = dive;
       if (his) {
         his.reach = FAR; his.rise = (OVER.by * smooth((when - a) / (b - a)) * (1 - smooth((when - c) / (d - c))) + lifts(when)) * his.weight;
-        const on = CLEAR * smooth((when - .5) / .38);
+        const on = CLEAR * smooth((when - .5) / .38) + FALLS.ahead * (1 - smooth((when - FALLS.from) / (FALLS.till - FALLS.from))) * his.weight;
         his.x -= Math.sin(DIVE.yaw) * on; his.z -= Math.cos(DIVE.yaw) * on;
-        his.work = { bare: true, upright: 0, holds: { Left: 'Open', Right: 'Open' }, ...(sees ? { look: { ...sees, share: .8 * Math.max(1 - smooth((gone - FALLS.at) / .1), smooth((gone - FALLS.at - .14) / .15)) * (1 - smooth((when - .6) / .2)) } } : {}), hands: {} };
+        his.work = { bare: true, upright: 0, holds: { Left: 'Open', Right: 'Open' }, ...(sees ? { look: { ...sees, share: .8 * Math.max(1 - smooth((gone - FALLS.at) / .1), smooth((when - .34) / .15)) * (1 - smooth((when - .6) / .2)) } } : {}), hands: {} };
         // Both hands on the floor beside him.
-        const hip = his.clip.find((b) => b.bone === 'Hips' && b.what === 'position')?.at(when), held = smooth((s - .86) / .2), [fx, fz] = [-Math.sin(DIVE.yaw), -Math.cos(DIVE.yaw)];
+        const hip = his.clip.find((b) => b.bone === 'Hips' && b.what === 'position')?.at(when + LEAD), held = smooth((s - .86) / .2), [fx, fz] = [-Math.sin(DIVE.yaw), -Math.cos(DIVE.yaw)];
         if (hip && held > 0) {
           // (The clip's x and z are the model's, turned round.)
           const ax = -hip[0] * FAR, az = -hip[2] * FAR, hx = DIVE.x + ax * -fz - az * fx + fx * on, hz = DIVE.z + ax * fx - az * fz + fz * on;
@@ -223,7 +226,7 @@ export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip 
           const k = 1 - his.weight;
           his.work.upright = lean.work.upright * k;
         }
-        const lets = 1 - smooth((gone - FALLS.at - .1) / .16);
+        const lets = 1 - smooth((when - .3) / .2);
         if (lets > 0) his.work.hands = { Left: aim(-1, lets), Right: aim(1, lets) };
         if (his.weight < 1) his = lay(lean, his);
       }

@@ -117,7 +117,7 @@ export function tableAt(it: Pick<ChaseView, 'id' | 'part' | 'at'>, tick: number)
 }
 /** What lies on it goes over the edge before him: how far along (metres), how far to the side, and how much lower; seconds since his hands are at it. */
 export function sweptOff(it: Pick<ChaseView, 'id' | 'part' | 'at'>, tick: number) {
-  const s = it.id !== 'race' ? 0 : it.part === 'kicked' ? Math.max(0, (tick - it.at) / HZ - .3) : it.part === 'out' ? KICKED / HZ - .3 + (tick - it.at) / HZ : 0;
+  const s = it.id !== 'race' ? 0 : it.part === 'kicked' ? Math.max(0, (tick - it.at) / HZ - .36) : it.part === 'out' ? KICKED / HZ - .36 + (tick - it.at) / HZ : 0;
   return { far: 2.3 * Math.min(s, .27), aside: -1.1 * Math.min(s, .27), down: Math.max(0, 4.9 * s * s - .4 * s) };
 }
 

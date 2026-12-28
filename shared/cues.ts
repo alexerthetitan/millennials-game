@@ -239,7 +239,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (it.id === 'race' && it.part === 'grabbed' && prior?.part !== it.part) add('clothesDrop', 1);
     if (it.id === 'race' && (it.part === 'kicked' || it.part === 'out') && now.sebi) {
       const since = (view: typeof it | undefined, tick: number) => view?.part === 'kicked' ? tick - view.at : view?.part === 'out' ? KICKED + tick - view.at : -1, had = since(prior, before.tick), has = since(it, now.tick);
-      for (const [at, what, loud] of [[3, 'doorShove', 1], [14, 'slipThud', 1]] as const) if (had < at && has >= at) add(what, loud, from(now.sebi));
+      for (const [at, what, loud] of [[3, 'doorShove', 1], [19, 'slipThud', 1]] as const) if (had < at && has >= at) add(what, loud, from(now.sebi));
     }
     // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
     if (it.id === 'redDoor') {
