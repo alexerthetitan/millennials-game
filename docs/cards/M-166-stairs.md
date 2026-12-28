@@ -13,3 +13,11 @@ He comes up from below between floors 1 and 2. Alex only, the TV only; nothing i
 - `StairsDown` is trip and fall in one; a press in time changes over to `StairsOver` (they part after the toe). `flee` is `StairsFlee`: the fall itself up to the press, then off both palms.
 - The scene's clock between two server ticks runs on by itself and is only nudged (`seen` in stairs.ts): begun anew at each tick, the bodies went 4, 8 and 12 cm in turn.
 - LIGHT: dark (the button, `BUTTON` in stage.ts) → still (HOLD) → past, or found; the clips `StairsDark` and `StairsFound` (tools/moves/stairs/dark.ts). `stairsLamp`: the timer light waits during this chase; it goes out when the palm is on the button. Sounds: `stairsounds.ts`, on the clips' clock (`clock.ts`).
+
+## For the finished film (start only after Xer has answered both sketches: RUN = film 36, LIGHT = film 39)
+- The light on the wall (`SPILL`) in both ways, held and not held: the code does it already, "held" has only not been filmed since.
+- The end wall right of the button not pure black: the same soft light there, no hard edge in the corner.
+- The hold on the shoulder a little longer than .4 s before the black (`BLACK.found`).
+- The thumb behind the shoulder seen, or at least plausible; the fingers now read as one dark patch.
+- A photo of a real grab at the shoulder to compare with, if one turns up; two searches found none.
+- The other three players and the phones.
