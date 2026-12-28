@@ -1448,6 +1448,17 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - He winds up for the throw with his fist out and up (`COCKS`): at his ear the slipper was in his neck.
 - A second RUN missed (too early, late, none) has it on their head as they run past: `heard`, `FINDS`, and `lands` keeps the part until then.
 
+## M-130 (2026-12-28): the checker's rounds of the night
+- **The blow** (RIGHT and LEFT): the slipper lies along his arm, sole down; the fist stops short of the head (`SHORT`, `PAST` in shared/players/slippers.ts) and goes up well before his own face (`SPARES`). Eyes shut at the hit (`winces`, both ways), the picture stays `GIVES` ticks longer.
+- **A shot may begin to move without a cut**: `moves: true` on a take of the same key (server/staging.ts); the camera looks up with the slipper (`lifted`, server/takes.ts). Without the flag a take of the same key is ignored, as before.
+- **The windows' light in the air** is at 5 % by day while a chase is filmed (`SHAFTS.filmed`): it lay between the camera and whoever stands at the window, who looked like a ghost, and a ghost is a dead player here. Other scenes keep it (the lead's list).
+- **SIT ON IT**: half a seat on the radiator's front edge, both hands on the sill (`SILL`, `leans` in billing.ts); the side camera is lower and wider, for COVER IT's end too.
+- **LIGHTS OFF, letting go**: the hand comes off the mouth, a breath (`gasp`, half volume) instead of a thud, his head turns after it (`lets` in shared/act1/bath.ts, `bared` in bathing.ts). Chosen over a sign on the screen: it is seen on the body.
+- **Found behind the door**: he turns to the leaf first and only then takes its edge (`GRABS`, `PULLS`, `FINDS`), half a second longer. Reaching first put the arm behind his back.
+- **Through the bathroom's door** his hand goes before his belly: hanging, it went into the post.
+- **He knocks with one fist** (`RIGHTS`); two looked like boxing. After a wrong note he still bangs with both.
+- **The towel rail's valve knob** sits on its post (shared/heaters.ts, `onPost`).
+
 ## M-130 (2026-12-27): repairs after the checker's three verdicts
 - **The body that turned round in one picture was the scene, not the recording**: whoever had been walking when the film began, or walked to their mark in it, kept the walk's sideways hip turn (up to 90 degrees) on top of the filmed pose until the walk ended. shared/players/rig.ts takes it out by the weight of any whole-body clip, in every scene; shared/players/actor.ts forgets the walk at the cut to a scene with its own camera.
 - **A missed BACK hits**: he steps up to .66 m, the slipper reaches the head, they are thrown back in the same pictures, and the sound comes then (`SWAT`, 18 ticks after the mark: only by then is a press that never came surely a miss). When it is hit he swings through air.
