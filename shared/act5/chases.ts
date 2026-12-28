@@ -15,5 +15,6 @@ export const ANKLE_CHASE: ChaseScript = { first: 'run', caught: 'drag', parts: {
   // Over as soon as it is pressed: what the heel does is the next part.
   kick: { do: 'press', ticks: 1, word: 'kick', marks: [[26], [30], [24]], next: 'free', slow: true },
   free: { do: 'watch', ticks: 38, next: 'away' },
-  drag: { do: 'watch', ticks: 74, next: 'away' },
+  // Short: he is up with the foot in his hand and has begun to pull, and that is enough (a moment later the filmed left hand turns over).
+  drag: { do: 'watch', ticks: 31, next: 'away' },
 } };

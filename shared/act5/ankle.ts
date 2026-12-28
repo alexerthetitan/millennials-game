@@ -17,7 +17,7 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 const CLIPS: Record<string, { clip: string; from: number; long: number; /** Round and round, so much slower: time nearly stands while they choose, and never quite. */ loops?: number }> = {
   run: { clip: 'Ankle', from: -.55, long: 2.55 }, held: { clip: 'AnkleHold', from: 1.9, long: 1.7, loops: .45 },
   throw: { clip: 'AnkleThrow', from: 3.1, long: 1.2 }, keep: { clip: 'AnkleKeep', from: 3.1, long: 1.2 }, kick: { clip: 'AnkleKick', from: 4.3, long: 1.1 },
-  free: { clip: 'AnkleFree', from: 5, long: 2.4 }, drag: { clip: 'AnkleDrag', from: 5.4, long: 3.7 },
+  free: { clip: 'AnkleFree', from: 5, long: 2.4 }, drag: { clip: 'AnkleDrag', from: 5.4, long: 1.56 },
 };
 /** Seconds one piece takes to go over into the next. */
 const OVER = .2;

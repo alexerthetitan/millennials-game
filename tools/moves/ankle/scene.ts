@@ -38,7 +38,7 @@ export const LEG = (() => { A.reset(); A.root.updateMatrixWorld(true); return po
 const RUNS = (() => { A.reset(); A.root.updateMatrixWorld(true); return pos(A, 'Hips').y - .049; })();
 
 /** Seconds: the hold on the floor begins, the choice is made, the kick, and what comes of it. */
-export const T = { from: -.55, cut: .2, hold: 1, act: 3.2, kick: 4.3, strike: 5.1, end: 9 } as const;
+export const T = { from: -.55, cut: .2, hold: 1, act: 3.2, kick: 4.3, strike: 5.1, end: 7.2 } as const;
 export type Way = 'throw' | 'keep'; export type End = 'free' | 'drag';
 export interface Route { way: Way; end: End; /** Seconds of the hold while they choose: both go on pulling, round and round (SWAY seconds). */ sway?: number }
 export const SWAY = 1.7, HELD = 1.9;
@@ -177,6 +177,8 @@ export function alex(g: number, r: Route): { p: P; low: 'lift' | 'free'; /** 0 t
     if (g > 0) tidy(Math.max(sm((g - .1) / .15) * (1 - sm((g - 1) / .4)), r.end === 'drag' ? sm((e - .5) / .5) : 0), VICTIM === 'rada' && r.end === 'drag' ? sm((e - .3) / .4) : 0);
   } };
 }
+/** Metres his free hand is to his left of his hips while he hauls. */
+const OUT = +(process.env.OUT_X ?? .44);
 /** His wrist beside the ankle: he reaches across from the inner side, the palm on the back of it, the fingers over the outer edge, the thumb inside. */
 const E = (k: string, v: number) => +(process.env[k] ?? v);
 export const WRIST = V(E('WX', .088), E('WY', .078), E('WZ', .008)), SIDE = E('SIDE', .5), DIST = E('DIST', .395);
@@ -226,6 +228,10 @@ export function sebi(g: number, r: Route): { p: P; low: 'lift' | 'free'; after: 
     if (r.end === 'drag' && e > .3) {
       const lo = pos(S, 'Hips'), hi = pos(S, 'UpperChest'), ax = hi.clone().sub(lo), len = ax.length(); ax.divideScalar(len); let far = 0; const way = V(), hand = pos(S, 'LeftHand'), el = pos(S, 'LeftLowerArm');
       for (const [t, wide] of [[pos(S, 'LeftMiddleDistal'), .24], [hand, .25], [hand.clone().lerp(el, .5), .25]] as const) { const d = t.clone().sub(lo), al = clamp(d.dot(ax), 0, len); d.addScaledVector(ax, -al); const gap = wide - d.length(); if (gap > far) { far = gap; way.copy(d).normalize(); } }
+      // Out to his left for balance, never before his own shorts (a still of it, over somebody on the floor, reads as something else).
+      // The whole filmed arm swings out from the shoulder: elbow and wrist stay as they were.
+      const out = Math.max(0, lo.x + OUT - hand.x) * sm((e - .25) / .4), from = pos(S, 'LeftUpperArm');
+      if (out > .001) { turnTo(S, 'LeftUpperArm', hand.clone().sub(from), hand.clone().add(V(out, .2 * out, 0)).sub(from)); return; }
       if (far > 0) { way.x += .7; way.normalize(); reach(S, arm('Left'), hand.addScaledVector(way, far * 1.4 * sm((e - .3) / .4)), 1, V(1, .1, -.2), .4 * sm((e - .3) / .6)); }
     }
     // Hit: the hand flies open and off to his right, the arm nearly straight, then he lies there with it.

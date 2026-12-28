@@ -8,7 +8,6 @@ import type { SoundName } from '../sound.ts';
 
 /** The pictures are so many ticks behind the server (interpolation.ts). */
 const BEHIND = 2;
-const DRAGS = [.9, 1.75, 2.6].map((at) => [at, 'floorDrag', .8] as const);
 export const ANKLE_SOUNDS: Record<string, readonly (readonly [at: number, name: SoundName, volume: number])[]> = {
   // His hand closes; they hit the floor; the thermostat after them.
   run: [[.57, 'shoveHit', .7], [.62, 'clothesDrop', .7], [.98, 'bodyFall', .95], [1.04, 'catchIt', .7]],
@@ -17,7 +16,7 @@ export const ANKLE_SOUNDS: Record<string, readonly (readonly [at: number, name: 
   // The heel on his hand.
   free: [[.05, 'shoveHit', 1], [.05, 'dropThud', .6], [.3, 'clothesDrop', .7]],
   // He gets up with the ankle in his hand, and goes.
-  drag: [[.1, 'sebiGrowl', .7], [.25, 'clothesDrop', .8], ...DRAGS],
+  drag: [[.1, 'sebiGrowl', .7], [.25, 'clothesDrop', .8], [.9, 'floorDrag', .8]],
 };
 /** What begins between the two snapshots. */
 export function ankleSounds(before: Snapshot, now: Snapshot) {
