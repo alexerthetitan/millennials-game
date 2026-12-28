@@ -2328,5 +2328,6 @@ Xer refused round 1's necks beside Sebi's. Round 1's claim that the meshes and s
 - M-146, M-148 and M-149 were in main already. Of the two cards left, only what shows most for the least work. Switches: `?light=-snow,-breath,-gloss`.
 - **Snow and frost** (`shared/level/view.ts`, `shared/gpu/kit.ts`): sums in the windows' view, no new file. Three depths of flakes; frost grows from the pane's edges as the flat cools (none at 22 °C, all at 15), so heating the flat clears the panes. The ground in the photo stays bare. The balcony chase's view from outside has no snow.
 - **Breath** (`shared/breath.ts`): one's own, on a player's page, from under 18 °C, whole at 15.5; in the dark only the torch shows it. Not on the TV and not from others' mouths.
+- On joining (28 Dec): by day it was a white glare on a phone's page (`room` .04, now .012, chosen from pictures), and it is not drawn while a filmed scene has the screen (`posed`, shared/world.ts).
 - **Eyes, hair, skin** (`GLOSS`, characters/person.ts and gpu/person.ts): small highlights from the direction of the measured light, acts 1 and 2 only. Off in filmed scenes: Xer approved their light as it is. Act 3 is unchanged.
 - **Left out:** pores, light through ears, a shadow under the lid, cloth by its kind, heat shimmer, drops on the glass, haze on the floor, moving curtains, soft smoke edges.

@@ -12,7 +12,7 @@ export const BREATH = {
   /** Metres: before the eye and under it where it begins, how far it goes a second, its size at first and at the end. */
   ahead: .32, under: .17, speed: .3, size: [.12, .55],
   /** How bright, in the torch and in a lit room. */
-  torch: .03, room: .04,
+  torch: .03, room: .012,
 } as const;
 
 /** How cold it is for a breath, 0 to 1. */
