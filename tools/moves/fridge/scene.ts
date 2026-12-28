@@ -36,11 +36,12 @@ export const SIDES = ['Left', 'Right'] as const; type Side = typeof SIDES[number
 // ── Where the palms go: metres along the door from its hinge, and height; Alex on its inner side, Sebi on its outer one. ──
 /** The taller ones push higher up, or their wrists would be bent back too far. */
 const HIGHER = { alex: 0, klax: 0, marica: .12, rada: .16 }[WHO];
+const REACH = 9.05, SLIDE = .12;
 const PALMS: Record<string, Record<Side, [number, number]>> = { [WHO]: { Left: [.25, 1.36 + HIGHER], Right: [.56, 1.34 + HIGHER] }, sebi: { Left: [.55, 1.45], Right: [.24, 1.47] } };
 const face = (F: Fig) => F === A ? -LEAF.inner : LEAF.outer;
 /** The door's plane as that one feels it: a point on it, the way out of it towards them, and up along it. */
 export function plate(F: Fig, s: Side, g: number, end: End) {
-  const a = leafAt(g, end), t = tiltAt(g, end), [l, y] = PALMS[F.who][s], n = V(-Math.sin(a), 0, -Math.cos(a)), out = face(F), sign = F === A ? 1 : -1;
+  const a = leafAt(g, end), t = tiltAt(g, end), [l, high] = PALMS[F.who][s], /* As it goes over their palms slide down it, or it would take them along. */ y = high - (F === A && HIGHER && end === 'saved' ? SLIDE * sm(t / .2) : 0), n = V(-Math.sin(a), 0, -Math.cos(a)), out = face(F), sign = F === A ? 1 : -1;
   const p = V(HINGE.x - Math.cos(a) * l - n.x * out, y, HINGE.z + Math.sin(a) * l - n.z * out), at = toRoom(p, t);
   return { at: V(at.x, at.y, at.z), n: V(...Object.values(toRoom({ x: p.x + n.x, y: p.y, z: p.z + n.z }, t)) as [number, number, number]).sub(V(at.x, at.y, at.z)).multiplyScalar(sign), up: V(...Object.values(toRoom({ x: p.x, y: p.y + 1, z: p.z }, t)) as [number, number, number]).sub(V(at.x, at.y, at.z)) };
 }
@@ -79,7 +80,7 @@ export function alex(g: number, end: End): Body {
   // They look at what is in the fridge, and then at the door. (Alex's own way of standing has him do it.)
   const looks = { at: V(8.8, 1.3, 5.3).lerp(HIS, sm((g - HOLD + .3) / .6)), w: .8 };
   if (g < HOLD - .3) return { p: idle, on: 0, free: 0, ...WHO === 'alex' ? {} : { eyes: looks } };
-  const push = pushing(A, g, end, t), back = (p: P) => { p.h.x = Math.max(p.h.x, 8.76); return p; };
+  const push = pushing(A, g, end, t), back = (p: P) => { p.h.x = Math.max(p.h.x, 8.76); /* (The tall ones reach after it, or they would go down on a knee.) */ if (HIGHER && end === 'saved' && p.h.x > REACH) p.h.x = REACH + (p.h.x - REACH) * .3; return p; };
   const over = FILM.lets[end], p = mix(idle, back(push), sm((g - HOLD + .3) / .36));
   if (g < over) return { p, on, free: 0, eyes: WHO === 'alex' || g > HOLD + .3 ? { at: HIS, w: .85 * sm((g - HOLD) / .4) } : looks };
   const e = g - over;
