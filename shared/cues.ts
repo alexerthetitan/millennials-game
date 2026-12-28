@@ -20,6 +20,7 @@ import type { Snapshot } from './protocol.ts';
 import { filmOn } from './snatch/story.ts';
 import { carolOn } from './santas/story.ts';
 import { CARTON, containerById, fusePoint, inHands } from './level/items.ts';
+import { deciding } from './pulse.ts';
 import type { SoundName, Spot } from './sound.ts';
 
 /** M-129: the washing machine's film, by its own seconds: the door and the laundry, nothing that announces the rat; then all of it at once, and low. */
@@ -272,7 +273,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
       if (begins && /^(dive|slip)$/.test(it.part)) add('clothesDrop', .8);
       if (begins && /Stare$|^found/.test(it.part)) add('sebiGrowl', it.part.startsWith('found') ? 1 : .7);
       if (begins && it.part === 'foundBehind') add('clothesDrop', 1);
-      if (/^(under|behind)(Hush|Stare)?$/.test(it.part) && every(HZ)) add('heartbeat', .8);
+      // (M-179: while the picture is slow for a ring, shared/pulse.ts has it.)
+      if (/^(under|behind)(Hush|Stare)?$/.test(it.part) && every(HZ) && deciding(it, now.tick) === undefined) add('heartbeat', .8);
     }
   }
 

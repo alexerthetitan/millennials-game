@@ -17,7 +17,7 @@ A full-screen scene on every phone, laptop and the TV. One player is chased: onl
 1. `shared/chases.ts`: the id, its line in `DANGER`, its script. A word: `ChaseWord`, and `chaseWords` in `shared/strings.ro.ts`.
 2. Its start: one line at the story place in `server/room.ts`: if `this.moments.free(now)`, `this.chase('id', player)`. False means not now (vote, lecture, stairs, another scene): ask again next tick. What a lost one that does not kill means goes into `chasing()`.
 3. Bodies: beside `shared/players/struggling.ts`, called in `shared/world.ts` (`smack`). Everything comes from the snapshot's part and tick, so every screen shows the same. Cameras: `shotOf()` in `shared/moment.ts`.
-4. Sounds: `shared/cues.ts`.
+4. Sounds: `shared/cues.ts`. Music, heartbeat and the click of a choice come by themselves (M-179, docs/cards/M-179-music.md); name the parts in hiding in `STILL` (`shared/chase.ts`).
 5. Tests as in `tests/m128-chase.test.ts`: every way through ends, cameras stand in the room.
 6. Look at the bodies from the front, both sides and close to the hands, for all four players.
 

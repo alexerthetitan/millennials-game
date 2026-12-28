@@ -151,7 +151,8 @@ function sweep(ctx: AudioContext, out: AudioNode, at: number, from: number, to: 
  *  its loudest 100 ms, against the files' -20) stays above all of it. */
 export const MIX = {
   doors: .45, furniture: .35, steps: .6, house: .6, events: 1,
-  music: { 1: .22, 2: .22, 3: .28 }, chase: .35, chasePhone: .9, montage: .4,
+  /** (Acts 1 and 2: .22 until M-179, 20 dB under his voice and not noticed.) */
+  music: { 1: .3, 2: .3, 3: .28 }, chase: .35, chasePhone: .9, montage: .4,
   /** M-171: the song of Proprietara's flat: on the TV a little louder than act 3's music (2 dB); a player's page plays it too, as it has no other music there. */
   hers: .36, hersPhone: .45,
   /** M-092: Sebi's own TV, on the page of a player in his room (M-098: the TV page is silent, so this is all there is of it). */
@@ -613,21 +614,21 @@ export const foley = (kind: keyof typeof FOLEY, db: number, spot?: Spot, rate = 
 const RISE = Float32Array.from({ length: 64 }, (_, i) => Math.sin(i / 63 * Math.PI / 2));
 const FALL = Float32Array.from({ length: 64 }, (_, i) => Math.cos(i / 63 * Math.PI / 2));
 /** Play `buffer` round and round into `out`: the next pass starts `overlap` s before the last one ends, with an
- *  equal-power seam (sine in, cosine out: a steady level, no 3 dB dip). Returns the stop. */
-function loop(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer, overlap: number) {
+ *  equal-power seam (sine in, cosine out: a steady level, no 3 dB dip). `from`: the first pass begins there (s), at once. Returns the stop. */
+function loop(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer, overlap: number, from = 0) {
   let timer: ReturnType<typeof setTimeout> | undefined;
   // Every pass not yet over: several wait in the queue when the buffer is shorter than it.
   const sources = new Set<AudioBufferSourceNode>();
-  const pass = (at: number) => {
+  const pass = (at: number, from = 0) => {
     const source = ctx.createBufferSource();
     source.buffer = buffer;
     const part = ctx.createGain();
-    const end = at + buffer.duration;
+    const end = at + buffer.duration - from;
     part.gain.value = 0;
-    part.gain.setValueCurveAtTime(RISE, at, overlap);
+    part.gain.setValueCurveAtTime(RISE, at, from ? .05 : overlap);
     part.gain.setValueCurveAtTime(FALL, end - overlap, overlap);
     source.connect(part).connect(out);
-    source.start(at);
+    source.start(at, from);
     source.stop(end);
     sources.add(source);
     source.onended = () => { part.disconnect(); sources.delete(source); };
@@ -640,7 +641,7 @@ function loop(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer, overlap: n
     };
     timer = setTimeout(queue, Math.max(0, (next - ctx.currentTime - 15) * 1000));
   };
-  pass(ctx.currentTime + .05);
+  pass(ctx.currentTime + .05, Math.min(from, Math.max(0, buffer.duration - 2 * overlap)));
   return () => {
     clearTimeout(timer);
     for (const source of sources) try { source.stop(); } catch { /* Ended. */ }
@@ -650,10 +651,11 @@ function loop(ctx: AudioContext, out: AudioNode, buffer: AudioBuffer, overlap: n
 /** The music under each act (TV only): one bed per act, looped; a new act crossfades beds. Levels: MIX.music. */
 const music = (name: string) => new URL(`./audio/music/${name}.m4a`, import.meta.url).href;
 const BEDS = { 1: music('act1'), 2: music('act2'), 3: music('act3') } as const;
-export const AMBIENCE = { level: MIX.music, overlap: 2.5, fade: 2 } as const;
+/** `under`: what is left of it while a filmed chase has the music (M-179). */
+export const AMBIENCE = { level: MIX.music, overlap: 2.5, fade: 2, under: .2 } as const;
 
 export function createAmbience() {
-  let current: { bed: 1 | 2 | 3; gain: GainNode; stop?: () => void } | undefined;
+  let current: { bed: 1 | 2 | 3; gain: GainNode; stop?: () => void } | undefined, low = false;
   function fadeOut(playing: NonNullable<typeof current>) {
     const at = playing.gain.context.currentTime;
     playing.gain.gain.cancelScheduledValues(at);
@@ -673,7 +675,7 @@ export function createAmbience() {
       void load(ctx, BEDS[bed]).then((buffer) => {
         if (!buffer || current !== playing) return;
         gain.gain.setValueAtTime(0, ctx.currentTime);
-        gain.gain.linearRampToValueAtTime(AMBIENCE.level[bed], ctx.currentTime + AMBIENCE.fade);
+        gain.gain.linearRampToValueAtTime(AMBIENCE.level[bed] * (low ? AMBIENCE.under : 1), ctx.currentTime + AMBIENCE.fade);
         playing.stop = loop(ctx, gain, buffer, AMBIENCE.overlap);
       });
     } catch { /* No audio on this page. */ }
@@ -681,12 +683,18 @@ export function createAmbience() {
   return {
     start,
     stop() { if (current) fadeOut(current); current = undefined; },
+    /** M-179: a filmed chase begins, or is over. */
+    under(on: boolean) {
+      if (on === low) return;
+      low = on;
+      if (current?.stop) glide(current.gain.gain, AMBIENCE.level[current.bed] * (on ? AMBIENCE.under : 1), on ? .4 : AMBIENCE.fade, current.gain.context.currentTime);
+    },
   };
 }
 
 /** M-116: the quiet under everything on a player's page from 16 °C on: the flat, a radiator, a low tone. `set(db)`: its level (rms, dBFS;
- *  -Infinity: none), reached in about `seconds`. */
-export function createBed() {
+ *  -Infinity: none), reached in about `seconds`. `file`: another quiet (CALM), at -20 dBFS rms like this one. */
+export function createBed(file = horror('bed')) {
   let gain: GainNode | undefined, stop: (() => void) | undefined, sleep: ReturnType<typeof setTimeout> | undefined, on = false, now = -Infinity;
   return {
     set(db: number, seconds: number) {
@@ -702,12 +710,15 @@ export function createBed() {
         if (on) return;
         on = true;
         const into = gain;
-        void load(ctx, horror('bed')).then((buffer) => { if (buffer && on && !stop) stop = loop(ctx, into, buffer, 3); });
+        void load(ctx, file).then((buffer) => { if (buffer && on && !stop) stop = loop(ctx, into, buffer, 3); });
       } catch { /* No audio on this page. */ }
     },
     dispose() { clearTimeout(sleep); on = false; stop?.(); stop = undefined; gain?.disconnect(); gain = undefined; now = -Infinity; },
   };
 }
+
+/** M-179: the quiet of acts 1 and 2 on a player's page (tools/sound/calm.py). */
+export const CALM = { 1: music('calm1'), 2: music('calm2') } as const;
 
 /** M-094: the wind through an open window, for as long as it is open. Drawn here, no file: soft noise in slow gusts, looped. */
 export function createDraft() {
@@ -746,18 +757,33 @@ export function createDraft() {
   };
 }
 
+/** Seconds into its file: before that it only builds up (-45 dBFS at its start, -21 from 70 s on). */
+const CHASE_FULL = 66;
+/** Seconds in which it goes once a filmed chase is over. */
+export const AFTER_FILM = 1.6;
 /** The chase layer: a recorded loop. `set(level)` 0–1 follows the danger (MIX.chase at 1); going to 0 fades out over
  *  `fade` s, then the loop stops (no CPU when nothing chases). */
 /** `mix`: a phone's little speaker needs it over his steps (M-090). */
 export function createChase({ fade = 3, mix = MIX.chase as number } = {}) {
   let gain: GainNode | undefined;
-  let level = 0, playing = false, disposed = false;
+  let level = 0, playing = false, disposed = false, filmed = false;
   let stop: (() => void) | undefined;
   let sleep: ReturnType<typeof setTimeout> | undefined;
-  /** `away`: seconds to silence, where it is not `fade`. */
-  function set(target: number, away: number = fade) {
+  /** M-179: what plays goes in a moment, and the next starts afresh. */
+  function drop() {
+    const old = gain, end = stop;
+    clearTimeout(sleep);
+    gain = stop = undefined; playing = false; level = 0;
+    if (!old) return;
+    glide(old.gain, 0, .2, old.context.currentTime);
+    setTimeout(() => { end?.(); old.disconnect(); }, 400);
+  }
+  /** `away`: seconds to silence, where it is not `fade`. `film`: a filmed chase is on, for so many seconds: then the loop starts where it is
+   *  at its fullest, on every page at the same place. */
+  function set(target: number, away: number = fade, film?: number) {
     try {
       const { context: ctx, out } = audio();
+      if (film === undefined) { if (filmed) away = Math.min(away, AFTER_FILM); filmed = false; } else if (!filmed) { filmed = true; drop(); }
       if (!gain) {
         gain = ctx.createGain();
         gain.gain.value = 0;
@@ -780,7 +806,10 @@ export function createChase({ fade = 3, mix = MIX.chase as number } = {}) {
       else if (!playing) {
         playing = true;
         const into = gain;
-        void load(ctx, music('chase')).then((buffer) => { if (buffer && playing && !stop && !disposed) stop = loop(ctx, into, buffer, 2); });
+        const asked = ctx.currentTime;
+        void load(ctx, music('chase')).then((buffer) => {
+          if (buffer && playing && gain === into && !stop && !disposed) stop = loop(ctx, into, buffer, 2, film === undefined ? 0 : CHASE_FULL + film + ctx.currentTime - asked);
+        });
       }
     } catch { /* No audio on this page. */ }
   }
@@ -789,3 +818,30 @@ export function createChase({ fade = 3, mix = MIX.chase as number } = {}) {
     dispose() { disposed = true; clearTimeout(sleep); stop?.(); stop = undefined; playing = false; gain?.disconnect(); gain = undefined; level = 0; },
   };
 }
+
+const CLOSE = { heart: horror('heartbeat'), choice: horror('choice') } as const;
+/** M-179: the player's own heart and the click of a choice (shared/pulse.ts): past every silence and what slow motion dulls. Returns a stop. */
+export function closeUp(name: keyof typeof CLOSE, volume: number): () => void {
+  try {
+    const { context: ctx, exit } = audio();
+    if (ctx.state !== 'running' || apart) return () => {};
+    const gain = new GainNode(ctx, { gain: volume });
+    let source: AudioBufferSourceNode | undefined, stopped = false;
+    gain.connect(exit);
+    void load(ctx, CLOSE[name]).then((buffer) => {
+      if (!buffer || stopped) return;
+      source = new AudioBufferSourceNode(ctx, { buffer });
+      source.connect(gain);
+      source.onended = () => gain.disconnect();
+      source.start();
+    });
+    return () => {
+      if (stopped) return;
+      stopped = true;
+      gain.gain.setTargetAtTime(0, ctx.currentTime, .03);
+      try { source?.stop(ctx.currentTime + .2); } catch { /* Ended. */ }
+    };
+  } catch { return () => {}; /* No audio on this page. */ }
+}
+/** Loads both ahead: they must be there at once. */
+export function readyCloseUp() { try { for (const file of Object.values(CLOSE)) void load(audio().context, file); } catch { /* No audio on this page. */ } }
