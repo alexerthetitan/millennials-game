@@ -74,19 +74,21 @@ const takes = gait(S, { steps: [...climbs(), by(2.15, 'Right', on(2), .32, .45, 
   body: (g, p) => nod(S, bow(S, p, tall(g) + .32 * sm((g - 1.3) / .48) - .6 * sm((g - PULL) / .3)), -.35 * sm((g - 1.1) / .4), -.45 * sm((g - 1.1) / .4)),
   hands: (g) => claws(g, false) });
 /** Missed, his left hand leaves the wall here, as bent as it is then. */
-const LETS = 1.9; let left: THREE.Quaternion[] = [];
+const AIR = V(-.5, .02, .7).normalize(), LETS = 1.9; let left: THREE.Quaternion[] = [];
 /** `missed`: they are not under it any more: it comes down on the place, closes on nothing and goes on down with his weight behind it. */
 function claws(g: number, missed: boolean) { const w = sm((g - .98) / .4); if (w <= 0 || !arms.length || missed && g > 2.62) return; const LIMBS = [...SET, 'RightUpperArm', 'RightLowerArm', 'RightHand'], filmed = LIMBS.map((b) => S.bones[b].quaternion.clone()); falls.pose(missed ? Math.min(g, 1.6) : g); const h = S.bones.RightHand, own = h.quaternion.clone(), pulled = missed ? 0 : sm((g - PULL) / .25);
     // Round his shoulder, never through it: forwards, up at the side, and down; the elbow stays open and the hand in sight.
     const from = pos(S, 'RightUpperArm'), was = pos(S, 'RightHand').sub(from), long = was.length(), way = turned(turned(was.normalize(), CHEST, sm((g - .98) / .26)), RAISED, sm((g - 1.27) / .3));
-    const to = from.clone().addScaledVector(way, mixn(mixn(long, .36, sm((g - .98) / .24)), .46, sm((g - 1.27) / .3))).lerp(A.bones.UpperChest.localToWorld(spot.clone()).add(V(0, .05, -.02).multiplyScalar(pulled)).add(V(-.02, -.22, .16).multiplyScalar(missed ? sm((g - 1.74) / .3) : 0)), sm((g - 1.62) / .19));
+    const to = from.clone().addScaledVector(way, mixn(mixn(long, .36, sm((g - .98) / .24)), .46, sm((g - 1.27) / .3))).lerp(A.bones.UpperChest.localToWorld(spot.clone()).add(V(0, .05, -.02).multiplyScalar(pulled)), sm((g - 1.62) / .19));
+    // Missed: their back is gone from there: it closes on the air behind it, at the height of the shoulders.
+    if (missed) to.copy(from).addScaledVector(turned(way, AIR, sm((g - 1.76) / .26)), mixn(.46, .3, sm((g - 1.6) / .24)));
     reach(S, arm('Right'), to, 1, V(-.5, -.7, -.5), w); const fore = pos(S, 'RightHand').sub(pos(S, 'RightLowerArm')).normalize();
     h.quaternion.copy(own).slerp(h.parent!.getWorldQuaternion(Q()).invert().multiply(FIST(fore, V(0, 1, .3))), w); h.updateWorldMatrix(false, true);
     // The other hand goes to the wall beside him and he leans on it: it stays there while he comes up past it.
     const lean = sm((g - LEANS) / .28), l = S.bones.LeftHand; SET.forEach((b, i) => S.bones[b].quaternion.slerp(arms[i], sm((g - LEANS) / .1))); S.bones.LeftShoulder.updateWorldMatrix(false, true); const free = l.quaternion.clone();
     reach(S, arm('Left'), WALL, lean, V(-.45, -1, -.1), lean); l.quaternion.copy(free).slerp(l.parent!.getWorldQuaternion(Q()).invert().multiply(FLAT(V(-.12, .75, .65), V(-1, 0, -.1))), lean); l.updateWorldMatrix(false, true);
   // Missed: joint by joint back into the run.
-  if (missed) { if (g > LETS && left.length) SET.forEach((b, i) => S.bones[b].quaternion.copy(left[i])); LIMBS.forEach((b, i) => S.bones[b].quaternion.slerp(filmed[i], b.startsWith('Left') ? sm((g - LETS) / .45) : sm((g - 2.05) / .55))); S.root.updateMatrixWorld(true); } }
+  if (missed) { if (g > LETS && left.length) SET.forEach((b, i) => S.bones[b].quaternion.copy(left[i])); LIMBS.forEach((b, i) => S.bones[b].quaternion.slerp(filmed[i], b.startsWith('Left') ? sm((g - LETS) / .45) : sm((g - 1.96) / .5))); S.root.updateMatrixWorld(true); } }
 takes.pose(LEANS); arms = SET.map((b) => S.bones[b].quaternion.clone());
 /** Missed: over his own hand, a foot up onto the landing, and after them. */
 const misses = gait(S, { steps: [...climbs().map((k) => k.t === 1.32 ? { ...k, off: 1.9 } : k.t === 1.68 ? { ...k, off: 2.3 } : k), { t: 2.24, foot: 'Right', z: .56, y: 0, w: 0, x: .2, mid: .24, hip: .74, back: .06, off: 2.62 }, flat(2.6, 'Left', 1.05, { x: .1, hip: .86, back: .16 }), flat(2.9, 'Right', 1.7, { x: 0 }), flat(3.18, 'Left', 2.45, { x: -.08 }), flat(3.45, 'Right', 3.25, { x: -.1 })],

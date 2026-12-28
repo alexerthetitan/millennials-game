@@ -20,7 +20,7 @@ export const shotNow = (part: string): ShotName => ['run', 'choose', 'dark', 'st
 /** The end of it: black. */
 export const stairsBlack = (it: ChaseView | undefined, tick: number) => !!it && act4(it) && tick - it.at >= (BLACK[it.part] ?? Infinity);
 /** The lamp's button on the half-landing's wall, in the lower scene's metres, and when on its clock their palm is on it (tools/moves/stairs/dark.ts). */
-export const BUTTON = { x: .698, y: 1.12, z: 1, at: 1.42, dark: .3, faces: .5 } as const;
+export const BUTTON = { x: .698, y: 1.12, z: 1, at: 1.42, dark: .3, faces: .14 } as const;
 const clock = createClock();
 /** The stairwell's lamp in this chase: its timer waits, only LIGHT puts it out. */
 export function stairsLamp(it: ChaseView | undefined, tick: number) {
@@ -45,9 +45,9 @@ const EYES: Record<string, Eye> = {
   choose: { key: 'lower', at: BESIDE, to: [0, -.6, -2.2], fov: 62, end: { over: 1, at: [-1.95, -1.1, -1.45], to: [0, .1, -.95], fov: 60 } },
   // LIGHT: on the half-landing, across from the button and the corner they stand in; he comes up into the picture, and goes out of it past the camera.
   dark: { key: 'lower:corner', at: CORNER, to: [.1, .95, 0], fov: 56 },
-  still: { key: 'lower:corner', at: CORNER, to: [.1, .95, 0], fov: 56, end: { after: .4, over: 1.8, to: [.12, 1.22, .45], fov: 46 } },
-  past: { key: 'lower:corner', at: CORNER, to: [.12, 1.22, .45], fov: 46, end: { after: .5, over: 1.2, to: [.4, 1.35, .8], fov: 34 } },
-  found: { key: 'lower:corner', at: CORNER, to: [.12, 1.22, .45], fov: 46, end: { over: .5, to: [.15, 1.3, .55], fov: 40 } },
+  still: { key: 'lower:corner', at: CORNER, to: [.1, .95, 0], fov: 56, end: { after: .4, over: 1.8, to: [.12, 1.02, .5], fov: 46 } },
+  past: { key: 'lower:corner', at: CORNER, to: [.12, 1.02, .5], fov: 46, end: { after: .5, over: 1.2, to: [.4, .85, .8], fov: 36 } },
+  found: { key: 'lower:corner', at: CORNER, to: [.12, 1.02, .5], fov: 46, end: { over: .5, to: [.2, .98, .6], fov: 40 } },
   // Low on the landing, over its edge: they run up at it, trip, and are past it or down before it.
   flight: { key: 'upper', at: LAND, to: [-.02, .25, 0], fov: 52 },
   trip: { key: 'upper', at: LAND, to: [-.02, .25, 0], fov: 52, end: { over: .6, to: [0, .2, .2], fov: 48 } },
