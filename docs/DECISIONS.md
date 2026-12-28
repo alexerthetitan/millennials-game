@@ -1766,6 +1766,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 ## M-128, one rule of light for filmed scenes (2026-12-27)
 - The room lights the whole person, face and body alike. Only where a person would be lost in the dark do they get a soft light of their own (`LIFT.fill`), from the hat to the shoes, on the TV and on phones; in a lit room none. It replaces the light on faces alone (M-115a) and the exception for act 2's chases in the dark.
 - `LIFT.fill` is .03: at .05 black clothes in the dark went grey and flat, at .03 they read as black and the face can still be read. Judged on stills of the hammer scene.
+- Acts 1-2, 28 Dec: there the fill is no self-light any more. The TV's glow map has black lifted, so black clothes went flat grey. It is now a soft light in the measured light of the spot (`FILM_FILL`, characters/light.ts), times their own colours: from beside the film's camera, on the side they look to, a little above. It throws no shadow of its own. Act 3 keeps `LIFT.fill`.
 - In act 3 the measured light of a spot is not what bodies are lit by, so there the room's switch decides (dark: all of it, lit: none).
 - A ghost's phone shows a filmed scene with the TV's light, without the glow it has for walking about in the dark.
 - Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
