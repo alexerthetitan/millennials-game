@@ -206,7 +206,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const ballot = pollCard(root, socket, me);
   let pollOpen = false;
   // Sebi's voice comes from where he stands; in your own lecture he talks straight at you.
-  const bunica = createGrannySound({ positional: true }), hisTv = createTvSound();
+  const bunica = createGrannySound({ positional: true }), tvSound = createTvSound();
   const voice = createVoice({ positional: true, volume: 1,
     onStart: (id, horror, seconds) => world.sebi?.heard(id, horror, seconds) });
   // M-085: the players' own voices, from where they stand.
@@ -1090,7 +1090,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     chatter.update(state, { ear: player, quiet: omens.muted });
     adita?.update(state, { late, ghost: !!player.ghost });
     bunica.update(state, player, me);
-    hisTv.update(state, player);
+    tvSound.update(state, player);
     pollOpen = ballot.update(state);
     if (state.sebi?.cycle?.phase === 'signs' && !ghost) hint(state.calm ? 'dim' : 'flicker');
     const [danger, away = state.act === 3 && player.held ? 1.6 : undefined, film] = chaseScore(state, me);
@@ -1610,7 +1610,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     fingers.clear();
     carol.dispose();
     bunica.dispose();
-    hisTv.dispose();
+    tvSound.dispose();
     chatter.dispose();
     // On a win his last line is still said over the result screen.
     if (final) voice.finish(final); else voice.dispose();

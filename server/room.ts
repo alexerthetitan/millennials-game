@@ -1290,7 +1290,7 @@ export class Room {
       if (!aimed && !targetsInView(player.pose, player.input?.yaw ?? player.pose.yaw, this.scene(player)).some((o) => o.kind === 'tv' && o.id === id)) return;
       if (id === 'living') {
         const on = this.items.tvSince === undefined;
-        this.items.tvSince = on ? this.round.elapsed : undefined;
+        this.items.switchTv(this.round.elapsed);
         this.tvBy = on ? player.character ?? undefined : undefined;
       } else this.items.switchSebiTv(this.round.elapsed);
       this.did(player, 'use');
@@ -3654,7 +3654,7 @@ export class Room {
     // M-092: off again, and no vote about it.
     if (lure.id === 'sebi' && (lure.kind === 'film' || lure.kind === 'tv')) this.items.sebiTv = undefined;
     else if (lure.kind === 'tv') {
-      this.items.tvSince = undefined;
+      if (this.items.tvSince !== undefined) this.items.switchTv(this.round.elapsed);
       // A TV that switched itself on (M-029's director) has nobody to blame: no vote (review M-029).
       if (this.tvBy) this.blame('tv', undefined, this.tvBy);
     }

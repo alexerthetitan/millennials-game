@@ -184,3 +184,28 @@ test('M-092: everybody is at the same second of the same clip; heard in his room
   for (const room of ['living', 'kitchen', 'andrei', 'gaming', 'bath', 'bath2'] as const) for (const { x, z, w, d } of rooms.find((r) => r.id === room)!.areas)
     assert.equal(hearsTv({ x: x + w / 2, z: z + d / 2 }, false).level, 0, room);
 });
+
+test('M-189: the living room\'s TV has a film too: since when and which clip, the next one each time; heard there and by its door', () => {
+  const t = start(LEVELS), at = { x: 9.5, z: 2.9 }, near = { ...at, yaw: facing(at, livingScreen()) };
+  const film = () => t.room.snapshot().items!.tv.film, press = () => t.room.use('s0', { kind: 'tv', id: 'living', yaw: near.yaw });
+  t.put(near);
+  assert.equal(film(), undefined);
+  press();
+  assert.deepEqual(film(), { since: t.inside.round.elapsed, clip: 2 });
+  press();
+  assert.equal(film(), undefined, 'off: nothing to hear');
+  press();
+  assert.equal(film()!.clip, 3);
+  assert.ok(t.until(() => !film(), 60 * HZ), 'Sebi switches it off');
+  t.put(near); press();
+  assert.equal(film()!.clip, 4);
+  assert.equal(hearsTv(near, true, 'living').level, 1);
+  assert.equal(hearsTv(near, false).level, 0, 'his own is not heard there');
+  assert.equal(hearsTv(before, false, 'living').level, 0);
+  const leaf = doors.find((door) => door.id === 'living')!.box, hall = { x: leaf.x + leaf.w / 2, z: leaf.z + leaf.d / 2 + .7 };
+  assert.equal(roomAt(hall), 'hall');
+  const open = hearsTv(hall, false, 'living'), shut = hearsTv(hall, true, 'living');
+  assert.ok(open.level > shut.level && shut.level > 0 && open.level < .6);
+  for (const room of ['kitchen', 'andrei', 'gaming', 'bath', 'bath2'] as const) for (const { x, z, w, d } of rooms.find((r) => r.id === room)!.areas)
+    assert.equal(hearsTv({ x: x + w / 2, z: z + d / 2 }, false, 'living').level, 0, room);
+});

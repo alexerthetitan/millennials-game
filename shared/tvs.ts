@@ -1,6 +1,6 @@
-// M-027 step 6: the in-game TVs play a looping muted video. Sebi's dresser TV (M-092: once a player turns it on; every
-// screen shows the same moment of the list, and its sound is shared/tv-sound.ts) and the
-// living-room TV on the TV unit (M-121: turned on with USE too). M-032b: Xer's five clips one after another, each TV from its own
+// M-027 step 6: the in-game TVs play a looping muted video. Sebi's dresser TV (M-092: once a player turns it on) and the
+// living-room TV on the TV unit (M-121: turned on with USE too). Every screen shows the same moment of the list, and the
+// sound of both is shared/tv-sound.ts (M-189: the living room's too). M-032b: Xer's five clips one after another, each TV from its own
 // place in the list; in act 3 the horror montage, looped, with its sound on the host page only (from one TV). A video decodes only while its TV is on and was drawn in the last moment (frustum and
 // room visibility decide that: three skips the mesh, so onBeforeRender does not run and the video pauses).
 import { floorOf } from './level/stairs.ts';
@@ -20,7 +20,7 @@ const CLIPS = [
 const HORROR = new URL('./video/sebi-tv-horror.webm', import.meta.url).href;
 /** How long after its last draw a video keeps decoding (a feed redraws at least this often). */
 const SEEN_MS = 700;
-/** Sebi's picture out of step with the round by more than this (s) jumps to its place, once that has loaded (M-121; `far` off it does not
+/** A picture out of step with the round by more than this (s) jumps to its place, once that has loaded (M-121; `far` off it does not
  *  wait for that: on a slow line each jump threw away what was loading, and the screen stayed black); less, it catches up as its sound does. The next
  *  jump waits `every` ms, and twice as long each time one did not help (a slow line). */
 const STEP = { off: 1, every: 3000, most: 48000, far: 8 };
@@ -187,8 +187,8 @@ export function createTvs(sound = false) {
     // M-039: a video has its own volume, past the game's master: silent on Adiță's last landing, until he sleeps.
     const loud = sound && horror && !(state.stairs?.lift && !state.stairs.lift.open);
     // One of the two has the montage's sound, so it does not double.
-    drive(living, flat, horror, loud, now);
     const s = clock(state.tick, roundNow());
+    drive(living, flat, horror, loud, now, tv?.film && filmOf(tv.film, s));
     drive(sebi, !!tv?.sebi, horror, loud && !flat, now, tv?.sebi && filmOf(tv.sebi, s));
     shed(living, LIVING_SCREEN, now);
     shed(sebi, SEBI_SCREEN, now);

@@ -197,7 +197,7 @@ export const MIX = {
   music: { 1: .3, 2: .3, 3: .28 }, chase: .35, chasePhone: .9, montage: .4,
   /** M-171: the song of Proprietara's flat: on the TV a little louder than act 3's music (2 dB); a player's page plays it too, as it has no other music there. */
   hers: .36, hersPhone: .45,
-  /** M-092: Sebi's own TV, on the page of a player in his room (M-098: the TV page is silent, so this is all there is of it). */
+  /** M-092: Sebi's own TV (M-189: and the living room's), on the page of a player in that room (M-098: the TV page is silent, so this is all there is of it). */
   hisTv: .28,
   /** M-037, the win cutscene as a whole: the TV's voice level (host/main.ts), so his lines are as loud as in the round. */
   film: .7,

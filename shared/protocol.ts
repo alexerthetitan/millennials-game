@@ -93,7 +93,8 @@ export interface ItemsView {
   open: string[];
   things: Thing[];
   /** The living-room TV is on (a lure). M-092: Sebi's own, once a player has turned it on: since when, and the clip it began with. */
-  tv: { living: boolean; sebi?: SebiTvView };
+  /** M-189: `film`: the same for the living-room TV, there while it is on. */
+  tv: { living: boolean; film?: SebiTvView; sebi?: SebiTvView };
   /** M-075: somebody has opened the taped carton on the balcony this round. */
   untaped?: true;
   /** The latest slam and drop (the screens play each once). */

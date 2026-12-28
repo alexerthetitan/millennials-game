@@ -14,6 +14,11 @@ export class Items {
   private next = 1;
   /** The living-room TV: on since this tick (a lure), or undefined. M-121: a player's USE on it, or the horror act by itself. */
   tvSince?: number;
+  /** M-189: the clip it goes on with: the third the first time, then the next one each time. */
+  private tvClip = 2;
+  switchTv(now: number) {
+    if (this.tvSince !== undefined) { this.tvSince = undefined; this.tvClip = (this.tvClip + 1) % SEBI_TV.clips.length; } else this.tvSince = now;
+  }
   /** M-092: Sebi's own TV, once a player has turned it on. Each time it goes on with the next clip. */
   sebiTv?: SebiTvView;
   private clip?: number;
@@ -169,7 +174,7 @@ export class Items {
       things: this.things.map(({ id, kind, in: inside, x, z, y, thrownAt }) => ({ id, kind, ...(inside ? { in: inside } : {}),
         ...(thrownAt !== undefined ? { thrown: true } : {}), x, z, y })),
       ...(this.pages.length ? { pages: this.pages.map(({ id, in: inside, x, z, y }) => ({ id, in: inside, x, z, y })) } : {}),
-      tv: { living: this.tvSince !== undefined, ...(this.sebiTv ? { sebi: { ...this.sebiTv } } : {}) },
+      tv: { living: this.tvSince !== undefined, ...(this.tvSince !== undefined ? { film: { since: this.tvSince, clip: this.tvClip } } : {}), ...(this.sebiTv ? { sebi: { ...this.sebiTv } } : {}) },
       ...(this.untaped ? { untaped: true as const } : {}),
       ...(this.slam ? { slam: this.slam } : {}),
       ...(this.drop ? { drop: this.drop } : {}),

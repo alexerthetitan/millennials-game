@@ -1,6 +1,6 @@
-// M-092: the sound of Sebi's own TV, from files of its own (never from the video element: an iPhone does not let a page set a
-// video's volume, and a video with sound may be refused; the picture stays muted and plays either way). M-098: heard in his
-// room, dull from the hall within a few steps of his door, nowhere else; never on the TV's page, which is in no room.
+// M-092: the sound of Sebi's own TV, and since M-189 of the living room's, from files of its own (never from the video element: an iPhone does not let a page set a
+// video's volume, and a video with sound may be refused; the picture stays muted and plays either way). M-098: heard in its
+// room, dull from the hall within a few steps of that room's door, nowhere else; never on the TV's page, which is in no room.
 // Everybody hears the same moment of the same clip.
 import { HZ, SEBI_TV } from './constants.ts';
 import { tickClock } from './granny/act.ts';
@@ -23,7 +23,7 @@ const SETTLE = 300;
 /** A TV's sound does not need more, and the longest clip takes 11 MB decoded instead of 23. */
 const RATE = 24000;
 
-/** What his TV shows at second `s` of the round: the clips one after another, from the one it began with. */
+/** What a TV shows at second `s` of the round: the clips one after another, from the one it began with. */
 export function filmOf(tv: SebiTvView, s: number) {
   const { clips } = SEBI_TV, all = clips.reduce((sum, length) => sum + length, 0);
   let clip = tv.clip, at = Math.max(0, s - tv.since / HZ) % all;
@@ -31,20 +31,22 @@ export function filmOf(tv: SebiTvView, s: number) {
   return { clip, at };
 }
 
-const leaf = doors.find((door) => door.id === 'sebi')!.box, DOOR = { x: leaf.x + leaf.w / 2, z: leaf.z + leaf.d / 2 };
-/** From his door this far into the hall (m) it can still be heard. */
+export type TvRoom = 'sebi' | 'living';
+const doorOf = (room: TvRoom): Point => { const { box } = doors.find((door) => door.id === room)!; return { x: box.x + box.w / 2, z: box.z + box.d / 2 }; };
+const DOOR = { sebi: doorOf('sebi'), living: doorOf('living') };
+/** From the room's door this far into the hall (m) it can still be heard. */
 const REACH = 3;
-/** How loud (0 to 1) it is for a player at `ear`, and what comes through (Hz). `shut`: his door. */
-export function hearsTv(ear: Point, shut: boolean): { level: number; top: number } {
+/** How loud (0 to 1) the TV of `room` is for a player at `ear`, and what comes through (Hz). `shut`: that room's door. */
+export function hearsTv(ear: Point, shut: boolean, room: TvRoom = 'sebi'): { level: number; top: number } {
   if (!inRed(ear) && !onStairs(ear)) {
-    if (roomAt(ear) === 'sebi') return { level: 1, top: 18000 };
-    const near = roomAt(ear) === 'hall' ? 1 - Math.hypot(ear.x - DOOR.x, ear.z - DOOR.z) / REACH : 0;
+    if (roomAt(ear) === room) return { level: 1, top: 18000 };
+    const near = roomAt(ear) === 'hall' ? 1 - Math.hypot(ear.x - DOOR[room].x, ear.z - DOOR[room].z) / REACH : 0;
     if (near > 0) return shut ? { level: near * .25, top: 560 } : { level: near * .6, top: 1300 };
   }
   return { level: 0, top: 560 };
 }
 
-export function createTvSound() {
+function createSet(room: TvRoom) {
   const clock = tickClock();
   /** One clip at a time: they are long. `buffer` is not there while it loads, or when it could not be loaded. */
   let loaded: { clip: number; buffer?: AudioBuffer } | undefined;
@@ -62,7 +64,7 @@ export function createTvSound() {
         if (loaded !== mine) return;
         const buffer = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(bytes);
         if (loaded === mine) mine.buffer = buffer;
-      } catch (error) { console.warn(`Sebi's TV: clip ${clip + 1} is not heard on this page`, error); }
+      } catch (error) { console.warn(`TV (${room}): clip ${clip + 1} is not heard on this page`, error); }
     })();
   }
   function quiet() {
@@ -75,9 +77,9 @@ export function createTvSound() {
   return {
     /** With every snapshot. `ear`: the player of this page. */
     update(state: Snapshot, ear: Point) {
-      const tv = state.phase === 'playing' && state.act < 3 ? state.items?.tv.sebi : undefined, s = clock(state.tick, roundNow());
+      const tv = state.phase === 'playing' && state.act < 3 ? state.items?.tv[room === 'living' ? 'film' : 'sebi'] : undefined, s = clock(state.tick, roundNow());
       if (!tv) { quiet(); loaded = undefined; return; }
-      const { level, top } = hearsTv(ear, state.closed.includes('sebi'));
+      const { level, top } = hearsTv(ear, state.closed.includes(room), room);
       if (!level) { quiet(); return; }
       const { clip, at } = filmOf(tv, s);
       if (loaded?.clip !== clip) load(clip);
@@ -98,11 +100,19 @@ export function createTvSound() {
       const source = new AudioBufferSourceNode(ctx, { buffer: loaded.buffer }), gain = new GainNode(ctx, { gain: 0 }), filter = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: top, Q: .5 });
       gain.gain.setTargetAtTime(level * MIX.hisTv, ctx.currentTime, .05);
       source.connect(filter).connect(gain).connect(out);
-      if (import.meta.env?.DEV) (globalThis as { __hisTv?: GainNode }).__hisTv = gain;
+      if (import.meta.env?.DEV) ((globalThis as { __tvs?: Partial<Record<TvRoom, GainNode>> }).__tvs ??= {})[room] = gain;
       source.start(0, at);
-      if (import.meta.env?.DEV) (globalThis as { __hisTvStarts?: number }).__hisTvStarts = ((globalThis as { __hisTvStarts?: number }).__hisTvStarts ?? 0) + 1;
       playing = { clip, source, gain, filter, pos: at, at: ctx.currentTime, rate: 1 };
     },
     dispose() { quiet(); loaded = undefined; },
+  };
+}
+
+/** Both TVs of the flat, on a player's page. */
+export function createTvSound() {
+  const sets = [createSet('sebi'), createSet('living')];
+  return {
+    update(state: Snapshot, ear: Point) { for (const set of sets) set.update(state, ear); },
+    dispose() { for (const set of sets) set.dispose(); },
   };
 }
