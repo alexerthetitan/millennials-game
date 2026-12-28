@@ -5,7 +5,7 @@ import type { Stand } from '../../shared/chases.ts';
 import { roomAt, rooms } from '../../shared/level/apartment.ts';
 import { HEAD, within } from '../../shared/level/clearance.ts';
 import { blocked, freeAlong } from '../../shared/level/motion.ts';
-import { EYE_OVER, FAR, fits, NEAR, shoulderEye } from '../../shared/level/shoulder.ts';
+import { ASIDE, EYE_OVER, FAR, fits, NEAR, shoulderEye } from '../../shared/level/shoulder.ts';
 
 const SHUT = ['bath', 'bath2', 'sebi', 'gaming', 'andrei', 'living', 'kitchen'], out: Stand[] = [];
 for (const room of rooms) {
@@ -14,7 +14,7 @@ for (const room of rooms) {
     if (roomAt({ x, z }) !== room.id || !within({ x, z }, room.id) || blocked({ x, z }, [])) continue;
     for (let i = 0; i < 16; i++) for (const [n, behind] of [0, .55, 1.1, 1.35].entries()) {
       const yaw = i * Math.PI / 8, stand: Stand = { x: +x.toFixed(2), z: +z.toFixed(2), yaw: +yaw.toFixed(4), room: room.id, side: 1, far: FAR, ...behind ? { behind } : {} }, eye = shoulderEye(stand);
-      const far = Math.floor(freeAlong({ x: eye.tx, z: eye.tz }, yaw - Math.PI / 2 - behind, FAR, [], HEAD, EYE_OVER) * 100) / 100;
+      const far = Math.floor(freeAlong({ x: eye.tx, z: eye.tz }, yaw - ASIDE - behind, FAR, [], HEAD, EYE_OVER) * 100) / 100;
       if (far < NEAR) continue;
       // With the doors open, and (better) with all of them shut.
       for (const [k, closed] of [SHUT, []].entries()) {

@@ -67,9 +67,11 @@ export function gone(it: ChaseView, tick: number) {
   const walked = carriedOn(from, Math.max(LIFTED, c)).z, steps = reels.reduce((sum, { kind, since }) => sum + REELS[kind].ahead * smooth(since * REELS[kind].rate / REELS[kind].long), 0);
   return walked + steps + (story.loose === undefined ? 0 : AFTER * smooth((story.t - story.loose - .2) / 1.1));
 }
-/** Where the camera stands, on the side they hang on, and what it looks at: it goes most of the way with them (`still`: none of it). */
+/** The camera's angle from straight ahead of him: from his side the hand that holds them is behind their thigh, and his arm ends in a stump. */
+export const ASIDE = 40 / 180 * Math.PI;
+/** Where the camera stands, before him on the side they hang on, and what it looks at: it goes most of the way with them (`still`: none of it). */
 export function shoulderEye(on: Stand, went = 0) {
-  const off = forward(on.yaw - on.side * (Math.PI / 2 + (on.behind ?? 0))), to = put(on, .2, MIDDLE + went), from = put(on, .2, MIDDLE + (on.still ? .45 : went * .8));
+  const off = forward(on.yaw - on.side * (ASIDE + (on.behind ?? 0))), to = put(on, .2, MIDDLE + went), from = put(on, .2, MIDDLE + (on.still ? .45 : went * .8));
   return { x: from.x + off.x * on.far, z: from.z + off.z * on.far, tx: to.x, tz: to.z };
 }
 
