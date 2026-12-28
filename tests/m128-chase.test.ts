@@ -7,11 +7,12 @@ import { Chase } from '../server/chase.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { CHASE, CHASES, DANGER, STRUGGLE, type ChaseId, type ChaseScript, type ChaseView, type Danger } from '../shared/chases.ts';
-import { ACTS, CHARACTERS, HZ, type Character } from '../shared/constants.ts';
+import { ACTS, CHARACTERS, HZ, TICK_MS, type Character } from '../shared/constants.ts';
+import { kneeLands } from '../shared/shouldersounds.ts';
 import { landmarks, onStairs, roomAt, type Point } from '../shared/level/apartment.ts';
 import { within } from '../shared/level/clearance.ts';
 import { blocked } from '../shared/level/motion.ts';
-import { fits, freed, gone, REELS, shoulderAt, shoulderEye, shouldering } from '../shared/level/shoulder.ts';
+import { fits, freed, gone, REELS, shoulderAt, shoulderEye, shouldering, told } from '../shared/level/shoulder.ts';
 import { HELD, LOOSE, TAKEN } from '../shared/level/shoulderpath.ts';
 import { createShouldered } from '../shared/players/shouldered.ts';
 import { readClips, type SlapClip } from '../shared/players/slaps.ts';
@@ -365,4 +366,22 @@ test('the same player on his shoulder again: a press has less time each time, an
   }
   assert.ok(wide - 2 >= 3, 'a person can still do it');
   assert.equal(new Chase('struggle', 'alex', 0).view().times, undefined);
+});
+
+test('every knee that lands is heard once, as it lands in the picture; a miss is not', () => {
+  for (const [hits, want] of [['hhh', 3], ['hmh', 2], ['hhm', 3], ['mm', 0]] as const) {
+    const c = new Chase('struggle', 'alex', 0, { stand: { x: 0, z: 0, yaw: 0, room: 'living', side: 1, far: 2.1 } }), snap = (tick: number) => ({ tick, phase: 'playing', players: [], closed: [], moment: c.view() }) as unknown as Snapshot;
+    let before = snap(0); const heard: number[] = [], seen: number[] = [];
+    for (let tick = 1; tick < 20 * HZ; tick++) {
+      c.view().marks?.forEach((m, i) => { if (m.hit === undefined && tick === m.at && hits[i] === 'h') c.act({ part: c.view().part, at: m.at }, tick); });
+      const over = c.tick(tick, true), now = snap(tick);
+      if (kneeLands(before, now)) heard.push(tick * TICK_MS / 1000 + .067);
+      // When it lands on the screen, two ticks behind the server.
+      for (let k = 0; k < 10; k++) { const film = onFilm(now, tick - 2 + k / 10), it = film.state.moment as ChaseView, story = told(it, (film.tick - it.since) * TICK_MS / 1000), n = story.rings.filter((g) => g.hit && g.at !== undefined && story.t >= g.at).length; if (n > seen.length) seen.push((tick + k / 10) * TICK_MS / 1000); }
+      before = now;
+      if (over) break;
+    }
+    assert.equal(heard.length, want, hits);
+    heard.forEach((at, i) => assert.ok(Math.abs(at - seen[i]) <= .05, `${hits} ${i}: heard ${at.toFixed(3)}, seen ${seen[i]?.toFixed(3)}`));
+  }
 });
