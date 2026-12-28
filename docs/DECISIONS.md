@@ -1752,6 +1752,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **DOOR** is seen now: they reach back for the handle and look at it, he pushes, and both hands have to be on the fridge again before the first ring. It costs a step, so one miss kills.
 - **Lies there until a new game** (`FRIDGE_DOWN`), also in a checkpoint from before it, its door fallen shut. It cannot be opened; what was in it lies on the floor before it, a notebook page moves to the next piece of the kitchen. The stool under it is gone and is no seat. The way through the kitchen stays free.
 - A phone that drops in the middle: back in time they have the thermostat, otherwise it lies in the hall where the picture left them.
+- The tall ones (Rada, Marica) push higher up on the door, so their wrists stay in what a hand can do. The lens sits under the wall cupboards: for them it looks up, it does not go up.
 - Each of the four has a file with their own body, and Sebi one with each of them, because he takes the shirt where that body has it (45 kB each).
 
 ## M-171: the song of Proprietara's flat (2026-12-27)
