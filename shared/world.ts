@@ -588,7 +588,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       if (seat && chair) seatBack = createSeatBack(chair, seat);
     }
     red = createRedRoom(loaded, !security, !detailed);
-    scene.add(red.holder, red.thermostat, red.wreck);
+    scene.add(red.holder, red.thermostat, red.wreck, red.redKey);
     stairs = createStairwell(loaded, !security, !detailed);
     scene.add(stairs.group);
     if (stairs.crawlers) scene.add(stairs.crawlers.group);

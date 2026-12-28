@@ -4,7 +4,7 @@ Branch card/m-159 (logs/.wt/m-159), main c87c157a joined. Not pushed. Choices: d
 - `NEW_ENDING` is on. The films for the phones and the TV's fallback (112.8 s): `node tools/sound/win-film.mjs FRAMES`; the frames: `logs/m159/whole.sh NAME`, about half an hour. **To do again after M-178 (the necks)**: the TV's live scene takes them by itself, these films do not.
 - Played live once from the win to the result, 40 to 60 pictures a second. Not tried: a real phone, two players in motion.
 
-# Run (2026-12-28): M-180 the rhythm of the chases · DONE, joined for local main (28 Dec)
+# Run (2026-12-28): M-180 the rhythm of the chases · DONE, in local main (28 Dec)
 Branch card/m-180 (logs/.wt/m-180). What sets off what, the pace numbers and how later cards add theirs: docs/cards/M-180-rhythm.md.
 - DONE: all eight chases that are in main have their step; `npm run check` green; 18 bot rounds (logs/m180/final-*.txt): every chase in every round.
 - NEXT: merge (coordinator). Then bill, bath, slipper, banister join `RHYTHM.plays` with their cards.

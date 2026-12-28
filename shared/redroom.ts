@@ -304,7 +304,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
   const sizes: Record<NookId, [number, number, number]> = { nightstand: [.44, .5, .44], dresser: [.8, .7, .46], plant: [.42, .5, .42], curtain: [.3, 2.1, .6], bed: [1.5, .34, .1] };
   for (const nook of nooks) shapes.set(`rummage:${nook.id}`, new THREE.BoxGeometry(...sizes[nook.id]).translate(nook.x, nook.y, nook.id === 'nightstand' ? toRed({ x: 0, z: .742 }).z : nook.id === 'dresser' ? 4.675 : nook.z));
   shapes.set('ice:ice', new THREE.BoxGeometry(.4, .36, .32).translate(redPoints.ice.x, .97, redPoints.ice.z));
-  shapes.set('take:' + RED_KEY, new THREE.BoxGeometry(.2, .06, .12).translate(KEY_LIES.x, KEY_LIES.y + .03, KEY_LIES.z));
+  shapes.set('take:' + RED_KEY, new THREE.BoxGeometry(.17, .05, .16).translate(KEY_LIES.x + .035, KEY_LIES.y + .025, KEY_LIES.z + .03));
   shapes.set('take:thermostat', new THREE.BoxGeometry(.4, .36, .32).translate(redPoints.ice.x, .97, redPoints.ice.z));
   const door = moved('door:sebi:closed', RED.dx);
   if (door) shapes.set('exit:red', door);
