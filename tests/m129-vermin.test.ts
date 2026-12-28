@@ -194,6 +194,21 @@ test('the rat runs once, when somebody in the hall looks along its way and it is
   assert.ok(seconds > RUN_LENGTH / 2.2 && seconds < VERMIN.runTicks / HZ - .1);
 });
 
+test('the washing machine waits for no minute; opened while they are busy, its rat comes as soon as they are free', () => {
+  const soon = setup();
+  soon.inside.moments.note(soon.inside.round.elapsed, 'scare');
+  soon.open('alex', VERMIN.washer);
+  assert.ok(soon.at().vermin?.film);
+  const t = setup(), { ballot } = t.room as unknown as { ballot: object };
+  Object.defineProperty(ballot, 'busy', { configurable: true, get: () => true });
+  t.open('alex', VERMIN.washer);
+  t.tick(HZ);
+  assert.equal(t.at().vermin?.film, undefined);
+  Object.defineProperty(ballot, 'busy', { configurable: true, get: () => false });
+  t.tick(2);
+  assert.equal(t.at().vermin?.film?.who, 'alex');
+});
+
 test('a minute after another scare, never from 16 °C on; a new game has them again', () => {
   const t = setup();
   t.inside.moments.note(t.inside.round.elapsed, 'scare');

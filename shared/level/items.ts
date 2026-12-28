@@ -210,8 +210,9 @@ const ON_TOP: Record<string, { piece: string; y: number }> = {
 /** M-110: what lies in the flat (Xer, 25 Dec: 20 for four players, a bag's five for each; random places). Alone: one of each of
  *  the flat's own. From two on the floors' finds too. The wrench stays one: it heats twice for the whole round.
  *  M-126: the one saxophone comes on top. */
+/** (Not the saxophone: that one comes only from the Santas, Room.horned().) */
 export function itemsFor(players: number): Partial<Record<ItemKind, number>> {
-  const one = Object.fromEntries([...ITEM_KINDS, ...(players > 1 ? FINDS : [])].map((kind) => [kind, 1]));
+  const one = Object.fromEntries([...ITEM_KINDS.filter((kind) => kind !== 'saxofon'), ...(players > 1 ? FINDS : [])].map((kind) => [kind, 1]));
   return players > 3 ? { ...one, zara: 3, ceai: 3, ulei: 3, haine: 2, siguranta: 2, sclipici: 2, spray: 2 }
     : players > 2 ? { ...one, zara: 2, ceai: 2, ulei: 2, sclipici: 2, spray: 2 } : one;
 }

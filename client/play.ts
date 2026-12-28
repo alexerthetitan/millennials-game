@@ -856,11 +856,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       return;
     }
     // M-180: it is locked; the server knows what the try sets off.
-    if (selected?.kind === 'red' && latest.red?.locked && latest.red.key?.by !== me) { sound('lockRattle', .5); toast(stairwell.locked); }
+    if (selected?.kind === 'red' && latest.red?.locked && latest.red.key?.by !== me) { sound('lockRattle', .5); toast(stairwell.needsKey, 3500); }
     if (selected?.kind === 'front') { sound('lockRattle', .5); toast(stairwell.locked); return; }
     if (selected?.kind === 'take' && latest.red?.thermostat === 'hidden' && climb?.odd?.length) { toast(stairwell.holds, 2500); return; }
     if (selected?.kind === 'fit') { if (performance.now() - pressAt < 600) toast(stairwell.fitHandle); return; }
-    if (selected?.kind === 'search') { if (!unlocked()) { sound('lockRattle', .5); toast(stairwell.locked); } return; }
+    if (selected?.kind === 'search') { if (!unlocked()) { sound('lockRattle', .5); toast(stairwell.needsKey, 3500); } return; }
     if (selected?.kind === 'rummage') { if (performance.now() - pressAt < 600) toast(controls.rummage); return; }
     if (selected?.kind === 'aerial' || selected?.kind === 'string') return;
     if (heldNow()) { if (performance.now() - pressAt < 600) toast(controls.keepHolding); return; }
@@ -1199,7 +1199,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       ice.textContent = cracks;
       ice.hidden = !cracks;
     }
-    // The ring on USE: the red door from inside, a radiator's valve, the thermostat's tape.
+    // The ring on USE: everything that has to be held (Room.valves, Room.leaving); at the aerial, how clear the picture is.
     const ring = player.exiting ?? player.valve;
     const leaving = String(ring ?? '');
     if (use.dataset.leaving !== leaving) {

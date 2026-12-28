@@ -5,21 +5,22 @@ import { HZ } from '../constants.ts';
 import { HOME, TOP } from '../level/stairs.ts';
 import { ADITA_SOUNDS, type AditaSound } from './lines.ts';
 
-/** `floor`: on the ground floor's first steps; `steps`: crawling; `lift`: arguing with it; `above`: only heard, a flight
- *  up; `far`: the same, quieter; `inside`: in the lift of the last landing, humming behind its shut doors (M-052). */
+/** `floor`: up from the building's door, on the flight below the ground floor, crawling; `steps`: the same on floors 1 to 3: he crawls after them, always the
+ *  flight below theirs (Xer, 2026-12-28); `far`: only heard, far up; `inside`: in the lift of the last landing, humming behind its shut doors (M-052).
+ *  `lift` (arguing with it) and `above` (only heard, a flight up) are where he was on floors 2 and 3 before: kept, no floor has them now. */
 export type AditaPlace = 'floor' | 'steps' | 'lift' | 'above' | 'far' | 'inside';
 export function placeOn(floor: number): AditaPlace | undefined {
-  return floor === HOME ? undefined : floor === TOP ? 'far' : (['floor', 'steps', 'lift', 'above'] as const)[floor];
+  return floor === HOME ? undefined : floor === TOP ? 'far' : floor ? 'steps' : 'floor';
 }
 
 /** The lines he says by himself (or at USE) in each place. A01, A07 and A11 have their own moments: see server/adita.ts. */
 export const POOLS: Record<AditaPlace, readonly AditaSound[]> = {
   // A03 is kept for the lift (M-116): new there, right before his face.
-  floor: ['A02', 'A04'], steps: ['A05', 'A06', 'A07'], lift: ['A08', 'A09', 'A10'], above: [], far: [], inside: [],
+  floor: ['A02', 'A04'], steps: ['A05', 'A06', 'A07', 'A08', 'A09', 'A10', 'A11'], lift: ['A08', 'A09', 'A10'], above: [], far: [], inside: [],
 };
 
-/** The foot of the flight up: his model stands here for the crawl, facing up the stairs (+x). */
-export const FOOT = { x: 10.258, z: 10.74 } as const;
+/** The foot of the flight below the landing, facing up it (-x): its first step rises there. Along the outer wall. */
+export const BELOW = { x: 12.778, y: -1.7, z: 12.876 } as const;
 export const STEP = { run: .28, rise: .17 } as const;
 /** Behind the lift's doors (their middle is at x 9.35): the thuds, the humming. */
 const LIFT_AT = { x: 9.35, y: 1.1, z: 10 } as const;
@@ -28,13 +29,14 @@ export const LIFT_SPOT = { x: 9.35, z: 10.98 } as const;
 
 /** Where USE finds him, and where his voice comes from. */
 export function talkPoint(place: AditaPlace) {
-  return place === 'floor' || place === 'steps' ? FOOT : place === 'lift' ? LIFT_SPOT : undefined;
+  // From the landing they talk down to him over the first steps.
+  return place === 'floor' || place === 'steps' ? { x: 10.5, z: 12.5 } : place === 'lift' ? LIFT_SPOT : undefined;
 }
 export function voicePoint(place: AditaPlace) {
   if (place === 'lift') return { x: LIFT_SPOT.x, y: 1.5, z: LIFT_SPOT.z };
   if (place === 'inside') return LIFT_AT;
   if (place === 'above' || place === 'far') return { x: 10.6, y: 4.6, z: 12.2 };
-  return { x: FOOT.x + .5, y: .8, z: FOOT.z };
+  return { x: BELOW.x - .5, y: BELOW.y + .8, z: BELOW.z };
 }
 
 // ── The crawl ───────────────────────────────────────────────────────────────────────────────────────────────────

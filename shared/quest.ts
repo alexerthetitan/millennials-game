@@ -52,7 +52,8 @@ export function questStep(state: State, climbing: boolean, me?: Character): Step
   // Behind the red door. One living player at a time goes in; to the others and on the TV the room stays a question.
   const inside = state.red!.inside;
   // M-180: only once its key lies there to be found.
-  if (!inside) return { text: state.red!.key && !state.red!.key.by ? quest.key : quest.redDoor };
+  // Before that, whoever has tried the door knows that it wants one.
+  if (!inside) return { text: state.red!.key ? state.red!.key.by ? quest.redDoor : quest.key : state.red!.locked && state.red!.tried ? quest.needsKey : quest.redDoor };
   if (inside !== me) return { text: quest.inside(ro.characters[inside]) };
   return { text: where === 'carried' ? quest.home : where === 'floor' ? redDoor.floor : state.red!.hits >= REDROOM.blows ? quest.take : quest.ice };
 }

@@ -4,11 +4,18 @@ Branch card/m-181 (logs/.wt/m-181) from main 6c13d3b2. Choices: docs/DECISIONS.m
 - client/download.ts: 685 files, 121 MB (126 on an iPhone), into IndexedDB; `fetch` hands them out. List: scripts/download-list.ts at build. server/gateway.ts now also serves .bin (the red bed's film was a 404 in `npm run online`).
 - Measured in headless Chrome as a phone, over plain http: second visit 0.1 MB; in a started round only the texture decoder comes from the network. Scripts: logs/m181 (not in git).
 - OPEN: a real phone, an iPhone above all (time, storage kept until the next evening). `npm run play` starts, serves and stops on its real ports. The flat's TV clips (webm) still stream.
+
 # Run (2026-12-28): M-182 one line through the story · DONE on its branch, NOT in main; next: the coordinator joins it, then Xer's test
 Branch card/linear-story (logs/.wt/linear), with card/m-145-bed joined; main's M-181 is not in it yet. Choices: docs/DECISIONS.md, M-182.
 - DONE: scenes wait for him and begin where people are; holds; bookcase on floor 1; quiet key search; Sebi in the red room's bed; watchers without buttons; 16 °C holds. Tests: tests/m182-linear.test.ts and the adapted ones; check green.
 - Seen on a TV page and two phone pages: bath, red room, red door breaking, floor 1. The flow in between only by two bots (2 rounds, both to 23 °C). Not seen on screen: slipper, race, thermostat, balcony and ending with the new starts; a real phone.
 - OPEN: card/all-in-scene (others in the scene, the kitchen jump) rebases on this one.
+
+# Run (2026-12-28): M-183 Xer's first playtest, the small repairs · BUILT on card/playtest-28, not merged
+Branch card/playtest-28 (logs/.wt/playtest-28) from main 6c13d3b2. Choices: docs/DECISIONS.md, M-183.
+- Santas: one step up from floor 0 and back shut the flight down for good (Room.setOff); Room.turnBack undoes it. The flight also stays free after the film. Their saxophone is the only one (Room.horned).
+- Thermostat of the living room on the bare wall beside the door; "Trebuie o cheie" at the red door and as the goal; page zoom off (client/zoom.ts); one ring for every held USE; the washing machine's film at the first opening (server/vermin.ts `late`); Adiță crawls up from the building's door and is a flight behind them on floors 1 to 3.
+- Pictures: logs/pt/look.ts (not in git). Open: a real iPhone.
 
 # Run (2026-12-28): M-176 the shower of Baia 2 is seen from the door · DONE, in local main (28 Dec); Xer's ok
 Branch card/m-176 (logs/.wt/m-176), from local main 6ea0c576.

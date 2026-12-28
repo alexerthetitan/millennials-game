@@ -10,6 +10,7 @@ import './page.css';
 import { setupInstall } from './install.ts';
 import { play } from './play.ts';
 import { keepAwake } from './awake.ts';
+import { noZoom } from './zoom.ts';
 import { helpButton, helpSheet, setCalm, setPages, type Sheet } from './help.ts';
 import { device, force, forced, watchInput } from './device.ts';
 import { closeGpu, decideAgain, failed, gpu as gpuNow, gpuKnown, graphics, openGpu } from './graphics.ts';
@@ -59,6 +60,7 @@ const saved = {
   forget() { localStorage.removeItem('room'); },
 };
 const awake = keepAwake();
+noZoom();
 startSound();
 // M-181: a phone gets the whole game first; a laptop draws from other files, which come with the loading screen.
 const box = document.querySelector<HTMLElement>('#download')!, bar = box.querySelector('i')!;

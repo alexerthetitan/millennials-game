@@ -213,7 +213,7 @@ export const stairwell = {
   inLift: 'E ceva în lift · deschideți-l', openLift: 'Deschide liftul',
   carried: 'Termostatul e la voi', gone: 'Termostatul a dispărut', seen: 'Termostatul e pe perete',
   goUp: 'Urcă pe scară', goDown: 'Coboară pe scară', notHome: 'Asta nu e la locul ei', search: 'Deschide dulapul', aerial: 'Ține antena', string: 'Trage de sfoară', frontDoor: 'Ușa de la intrare',
-  locked: 'Încuiat',
+  locked: 'Încuiat', needsKey: 'E încuiat. Trebuie o cheie.',
   /** M-109, floor 1. */
   noHandle: 'Ușa n-are clanță', lamp: 'Schimbă culoarea lămpii', takeHandle: 'Ia clanța', fitHandle: 'Ține apăsat ca să pui clanța',
   mistakes: { adverts: 'Proprietara: Cine-i acolo?', lock: 'Cod greșit!' },
@@ -363,7 +363,7 @@ export const quest = {
   where: 'Unde duce Sebi termostatul?',
   redDoor: 'Ce se află după ușa roșie???',
   /** M-180: a minute after the bookcase; and at 21 °C in the ending. */
-  key: 'Ușa roșie e încuiată. Unde ține Sebi cheia?',
+  key: 'Ușa roșie e încuiată. Unde ține Sebi cheia?', needsKey: 'Ușa roșie e încuiată. Trebuie o cheie.',
   cold: 'Termostatul frige! Găsiți ceva rece!',
   ice: 'Scoate termostatul din gheață!', take: 'Ia termostatul!',
   inside: (name: string) => name + ' a intrat pe ușa roșie…',

@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { climb } from '../scripts/climb.ts';
 import { Room } from '../server/room.ts';
-import { ACTS, CHARACTERS, HZ, SANTAS, SNATCH, SWEEP, type Character } from '../shared/constants.ts';
+import { ACTS, CHARACTERS, HZ, ITEMS, SANTAS, SNATCH, SWEEP, type Character } from '../shared/constants.ts';
 import { cues } from '../shared/cues.ts';
 import { onStairs, WELL } from '../shared/level/apartment.ts';
 import { targetsInView } from '../shared/level/motion.ts';
@@ -138,16 +138,49 @@ test('a door still swinging takes nobody off the landing', () => {
   assert.equal(t.swinging[0]?.to.size ?? 0, 0);
 });
 
-test('once per game: afterwards the flight down is shut and the door is nothing', () => {
+test('a few steps up and back again: the flight down is still free, all the way to the film and up to floor 1', () => {
+  const g = start(['alex']);
+  g.put('alex', 9.5, 11.2);
+  g.walk('alex', 11.5, 11.2);
+  assert.ok(g.view().walk);
+  g.walk('alex', 9.5, 11.3);
+  assert.equal(g.view().walk, undefined);
+  assert.ok(g.view().gate && !g.view().shut, 'as before that step');
+  g.walk('alex', 9.6, 12.3);
+  g.walk('alex', STREET.x - .4, 12.3, 90);
+  assert.ok(isBelow(g.seat('alex').pose));
+  g.room.use('p0', { kind: 'entrance', id: 'street', yaw: EAST });
+  g.run(SANTAS.filmTicks + 2);
+  assert.ok(g.seat('alex').items!.includes('saxofon'));
+  climb(g.room, [{ socket: 'p0', character: 'alex' }]);
+  assert.equal(g.view().floor, 1);
+});
+
+test('once per game: afterwards one still walks down, and the door is nothing', () => {
   const g = start();
   g.open('alex');
   const { tick } = g.view().santas!;
   g.run(SANTAS.filmTicks + 1);
   g.put('rada', 9.8, STREET.z);
-  g.walk('rada', STREET.x, STREET.z);
-  assert.ok(!isBelow(g.seat('rada').pose));
+  g.walk('rada', STREET.x - .3, STREET.z - .4);
+  assert.ok(isBelow(g.seat('rada').pose), 'nothing in the way that nobody sees');
   g.open('rada');
   assert.equal(g.view().santas!.tick, tick);
+});
+
+test('their saxophone goes to whoever opened the door, once; with a full bag it lies on the landing', () => {
+  const horns = (g: ReturnType<typeof start>) => g.t.items.things.filter((i) => i.kind === 'saxofon').length;
+  for (const full of [false, true]) {
+    const g = start();
+    assert.equal(horns(g), 0);
+    g.seat('alex').items = full ? ['zara', 'ceai', 'ulei', 'haine', 'cheie', 'siguranta'].slice(0, ITEMS.slots) : [];
+    g.open('alex');
+    g.run(SANTAS.filmTicks - 1);
+    assert.ok(!g.seat('alex').items!.includes('saxofon') && !horns(g), 'not before it is over');
+    g.run(HZ);
+    assert.equal(g.seat('alex').items!.filter((i) => i === 'saxofon').length, full ? 0 : 1);
+    assert.equal(horns(g), full ? 1 : 0);
+  }
 });
 
 test('a TV skips it for everybody; there is nothing to skip before or after', () => {

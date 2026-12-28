@@ -13,8 +13,8 @@ export const carolTime = (santas: NonNullable<Santas>, tick: number) => (tick - 
 
 /** The door: in the wall of the half-landing under floor 0. `y`: that half-landing. */
 export const STREET = { x: WELL.x + WELL.run + WELL.half, z: WELL.middle + .745, y: -WELL.rise, w: 1.24, h: 2.12 } as const;
-/** The flight down to it is free: floor 0, and nobody has opened it yet. */
-export const downstairs = (stairs: { floor: number; walk?: unknown; santas?: unknown } | undefined) => stairs?.floor === 0 && !stairs.walk && !stairs.santas;
+/** The flight down to it is free: on floor 0, before and after the film (Xer, 2026-12-28: steps one sees are never shut without a word). */
+export const downstairs = (stairs: { floor: number; walk?: unknown } | undefined) => stairs?.floor === 0 && !stairs.walk;
 /** On that flight, or at the door. */
 export const isBelow = (at: Point) => onStairs(at) && at.z > WELL.middle && at.x > WELL.x - .16;
 

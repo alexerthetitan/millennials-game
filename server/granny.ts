@@ -180,6 +180,9 @@ export class Adverts implements Puzzle {
     return pair.every((p) => apart(p, to) >= ROOM || apart(p, to) >= apart(p, from));
   }
 
+  /** How clear her picture is, 0 to 1. */
+  get picture() { return this.signal; }
+
   view(): PuzzleView {
     const { x, z, yaw, grip, out } = this.granny, fine = (n: number) => Math.round(n * 1000) / 1000;
     return { kind: 'adverts', tv: this.tv, since: this.since, film: { ...this.film }, breaks: this.breaks, takes: [...this.takes],

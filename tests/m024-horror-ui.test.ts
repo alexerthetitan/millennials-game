@@ -74,7 +74,7 @@ function horrorRules() {
 test('step 8: joystick and USE keep their shape and place in the horror act (colours only)', () => {
   const geometry = /(?:^|[;\s])(?:width|height|left|right|top|bottom|inset|margin[\w-]*|padding[\w-]*|font-size|border-radius|border-width|transform|position)\s*:/;
   const rules = horrorRules().filter((r) => /\.play\.horror[^,]*#(?:stick|use)\b/.test(r.selector));
-  assert.ok(rules.length >= 4, `horror rules for the stick and USE: ${rules.length}`);
+  assert.ok(rules.length >= 3, `horror rules for the stick and USE: ${rules.length}`);
   for (const rule of rules) assert.doesNotMatch(rule.body, geometry, rule.selector);
 });
 

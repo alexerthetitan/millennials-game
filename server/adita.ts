@@ -21,6 +21,10 @@ export class Drunk {
   private due = false;
   private greeted = false;
   private busy = false;
+  /** On the ground floor he sets off from the building's door when the first of them comes out. */
+  private waiting = false;
+  /** Further up he is a flight behind them: he comes round the turn of the stairs while nobody looks down there. */
+  private hiding = false;
   private readonly random: () => number;
   constructor(random: () => number = Math.random) { this.random = random; }
 
@@ -33,6 +37,8 @@ export class Drunk {
     this.line = undefined;
     this.due = this.greeted = false;
     this.restUntil = 0;
+    this.waiting = place === 'floor';
+    this.hiding = place === 'steps';
     this.wait = place === 'floor' ? DRUNK.hello : this.span(DRUNK.first);
   }
 
@@ -55,10 +61,16 @@ export class Drunk {
     return pool[Math.floor(this.random() * pool.length)];
   }
 
-  /** `seen`: someone living is on the landing. `busy`: Sebi is speaking, or somebody is in a lecture: he is quiet then. */
-  tick(now: number, seen: boolean, busy: boolean) {
+  /** `seen`: someone living is on the landing. `watched`: and looks at the flight below, or walks on the stairs. `busy`: Sebi is speaking, or somebody is in a lecture: he is quiet then. */
+  tick(now: number, seen: boolean, busy: boolean, watched = false) {
     this.busy = busy;
     if (this.line && (busy || now > this.line.until + HZ / 4)) this.line = undefined;
+    if (this.waiting) { this.since = now; this.waiting = !seen; }
+    if (this.hiding) {
+      if (watched) return;
+      this.hiding = false;
+      this.since = now;
+    }
     if (!this.place || !seen) return;
     if (this.wait > 0) this.wait--;
     if (this.wait > 0 || busy || this.line) return;
@@ -76,7 +88,7 @@ export class Drunk {
   }
 
   private free(now: number) {
-    return !this.busy && !this.line && now >= this.restUntil && !!this.place && POOLS[this.place].length > 0;
+    return !this.hiding && !this.busy && !this.line && now >= this.restUntil && !!this.place && POOLS[this.place].length > 0;
   }
   /** USE on him. */
   use(now: number) {
@@ -90,7 +102,7 @@ export class Drunk {
   }
 
   view(now: number): AditaView | undefined {
-    if (!this.place) return undefined;
+    if (!this.place || this.hiding) return undefined;
     const { line } = this;
     return { place: this.place, since: this.since, ...(line ? { line: { id: line.id, n: line.n, tick: line.tick } } : {}), ...(this.free(now) ? { free: true } : {}) };
   }
