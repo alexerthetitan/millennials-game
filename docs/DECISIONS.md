@@ -1711,6 +1711,24 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Nobody's way changes: it lies where the table already stops everybody. Nobody can sit on it.
 - The TV's kitchen camera does not see it there, the table is in front. In the aisle it would be seen, but that is the only way to the radiator.
 
+## M-131 (2026-12-27): the race again, as a feint (sketch)
+- He does not hop back from the table, he dives over it (the filmed dive of the old race): on the floor he is out of it long enough for the radiator and the run.
+- The table only jolts (4.5 cm and back), nothing on it falls.
+- A missed FAKE is not the end: he comes round one step closer, and it is tried again. Three faults and he has them.
+- Slow motion is M-128's (`slow: true` on FAKE and RUN). His flight has no ring: a `watch` part may name a stretch of its ticks instead (`slow: [from, till]`), worked out by the same shared/slowmo.ts.
+
+## M-131 (2026-12-27): the race, sketch 2, in Xer's order
+- The radiator first, then once round the table, he leaps, they duck out from under him and are gone. Two presses, TURN and DODGE; no choice of a side, no feint.
+- A missed TURN only costs time; a missed DODGE is the end (the scolding), with the radiator on: that was done already.
+- A missed DODGE knocks them down in the middle of the run, beside him and not under him: bodies on each other went through each other (up to 14 cm).
+- DODGE pressed far too early is a miss, but it happens when the ring would have closed: at once, he was not in the air yet and they ran through the table.
+- The race waits while a friend stands on the way round the table.
+- The sprint of all five gets the step its loop had lost (shared/characters/seam.ts): 11 poses, 24 a second, so a round is 11/24 s.
+- He begins to come up from the floor at once but slowly: he is on his knee when they are out of the door, and never sits and watches.
+- After the checker's round 1: the coffee table stands 30 cm further from the sofa while the race lasts (`OUT_OF_SOFA`), because their legs swing back into the lane. Nobody sees it move: it is there from the scene's first picture and back after its last.
+- The slow motion at TURN shows the reach itself: the hand goes out as the ring appears and closes on the knob as the ring does (`REACH`). A pose that is already finished stands still however slowly time runs.
+- Sebi's arms in RaceLeft and RaceRight are turned out to where his own run has them, one fixed turn per joint (`elbows.ts`); the footage's swing stays.
+
 ## M-128, slow motion (2026-12-27)
 - Only the picture is slow. The ring, the press's window, the server and the scene's length stay in real time, so it is as hard as before.
 - It is worked out from the snapshot on every page alike; the server only adds how far the picture had fallen behind when a part began (`lost`).
@@ -1749,6 +1767,12 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **The scare after a catch does not come with the struggle on:** the struggle is the scare.
 - **The camera stands 40 degrees from straight ahead of him** (`ASIDE`, shared/level/shoulder.ts), not at his side any more: from the side the hand that holds them was behind their thigh and his arm ended in a stump. Drawn for all four from eight angles: 40 is where the hand shows in every moment (at least 31 cm2 of it, 1 to 8 before) and the kick still reads from the side. While they jump off, towards it, the camera goes back .5 m and up .1 (`BACKS`): their head left the picture. No place turns it further than 11 degrees from there, or the hand is hidden again; all places are in the living room.
 - **Harder each time for the same player** (Xer, 28 Dec; `STRUGGLE.times`): the first time as before (a press may be 5 ticks off, one miss allowed), the second time 4 ticks, from the third time on 3 ticks and no miss. The ring looks the same: nothing announces it. The count is the player's for the game; after a death it goes back with the story. A return still makes it easier (M-123) on top of that.
+
+## M-131 (2026-12-27): the race, sketch 3: the two sides of the table and KICK (Xer's order)
+- Xer did not like the run round the table. They now stop on opposite sides of it: the player behind it (the sofa at their back), Sebi before the television. He steps in and leans over it with both arms; KICK (in DODGE's place) sends the table into his legs, he goes over it, and they run round its other end and out.
+- They kick from the sofa's side, because the way out is on his side: he must come over to theirs.
+- The old end of a missed press (he lands on them, they sit on the floor) does not fit: the sofa is right behind them. Missed, he has them by the shirt across the table, with the two tugs of `taken`. Never by the hand or wrist.
+- In the sketch the table is back in its place after the scene. That it stays kicked until a new game is ready on card/m-131 (e93559bc: `TABLE_SHOVED`, `SHOVED`, `swept`) and comes with the final.
 
 ## M-149 (2026-12-27): surfaces that look real up close
 - **Everything is made in the page** (shared/level/surfaces.ts): three small tileable pictures and one map of the flat from above for the wear. No downloads, no new licences.
@@ -1799,13 +1823,26 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Sound is not stretched: the high end goes off everything while the picture is slow (18 kHz to 420 Hz) and comes back at the press. Nothing announces it.
 - Only parts that ask for it (`slow`). The struggle has it; the approved scenes (hammer, race, red door) are as they were.
 - A `hold` part is slow while they are asked to hold and do not, and runs in real time once the finger is down. After a miss it is at full speed for a moment, so that the miss is seen, then slow again. A `watch` part may name a stretch (`slow: [from, till]`, from M-131).
-
 ## M-128, one rule of light for filmed scenes (2026-12-27)
 - The room lights the whole person, face and body alike. Only where a person would be lost in the dark do they get a soft light of their own (`LIFT.fill`), from the hat to the shoes, on the TV and on phones; in a lit room none. It replaces the light on faces alone (M-115a) and the exception for act 2's chases in the dark.
 - `LIFT.fill` is .03: at .05 black clothes in the dark went grey and flat, at .03 they read as black and the face can still be read. Judged on stills of the hammer scene.
 - In act 3 the measured light of a spot is not what bodies are lit by, so there the room's switch decides (dark: all of it, lit: none).
 - A ghost's phone shows a filmed scene with the TV's light, without the glow it has for walking about in the dark.
 - Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
+## M-166: chase 8, the stairs, a sketch (2026-12-27)
+- Chosen by Claude, for Xer to judge: only the way RUN is filmed; one word, UP, for both presses; two steps at a time; a cut hides most of the turn on the half-landing.
+- Saved: the left palm on the landing and on they go; Sebi stops at the top. Missed twice: down with the knees on the first step and the palms on the landing, he bends over them, both hands on the waist, black.
+- The first miss does not kill (two steps, each miss one).
+- Round 2: the run up is seen from the side; the camera goes round to the side for the grab; the lamp's timer waits during this chase; the hold lasts about 1 s before black.
+- Round 3: his fists close on the shirt at the waist and stay on one spot of it; elbows low, he stands upright and leans back to pull. UP stands at the left on the stairs only (`data-chase` on the bar), because the hands are in the middle of that picture.
+- Round 4: whoever catches somebody on hands and knees stands beside them and takes them from above; from behind it can be misread in a single picture. The camera keeps the two bodies apart. This replaces the hold of round 3.
+- Sebi's legs in films: they share the clothes' picture, so the film light for skin (SKIN_FILMED) left them out and they were near black. They take it now, in every film scene, not only here. His hands stay dark: that is the blood of act 3 (M-033).
+- Alex's face in the stairs has two rows of its own in the mood table (`fallen`, `dragged`): the act's mild worry was all that showed.
+- The other way, LIGHT (hide in the dark on the half-landing), was built, filmed and refused by Xer (28 Dec: it makes no sense to put the light out and sit down). It is gone from the code; the chase is the run alone, without a choice.
+- The second UP in time: off both palms and away, his fist closes where the shirt was.
+- Final: it begins between floors 1 and 2 only, once in a climb. The return from a death there is to floor 1, its way up free: nobody has to search that floor again.
+- Final (after the review): the second miss is death after a return too, as with the balcony's GRAB: the film has no third press. Got away from him once, he does not come there again. The chase takes whoever is furthest up. Coming back to floor 1, its finds are not laid out again, they are in the bags.
+- Final: Marica is broader, so Sebi's hand comes down on his back from higher up; he stands 3 cm nearer the wall. At 10 cm his arm went into the wall and jumped as Marica got away.
 
 ## M-164: chase 7, the balcony, a sketch (2026-12-27)
 - "You lean out over the drop" is read as: out of the window, hanging by both hands under the sill, while he looks out over them.
@@ -1930,6 +1967,21 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - A player whom no camera drew in the last frame keeps still for one more (shared/players/actor.ts, for speed). On the wall most small pictures are not drawn every frame, so the first picture of a scene could show the pose of before. It was no late clip. Now whoever draws says so before the update: `world.cut()`, called by host/monitor.ts whenever its shot changes, and by client/play.ts for film shots and a ghost's cameras. It costs one update of each player in that frame. Sebi is posed every frame and never had this.
 - Softer turning of Alex's head after his close-up at the washing machine: taken out again, on branch card/m-177-head until it has been seen on film.
 
+## M-179: background, chase music, choice, heartbeat (2026-12-28)
+- Acts 1 and 2 get a background on players' pages only where there was silence; it never changes, so it gives nothing away. No new recordings: made from sounds the game already has (tools/sound/calm.py).
+- The heart beats while two words wait and while a ring or a hold is slow, on every page, loudest on the player's own.
+- A filmed chase has its music from its first tick; parts in hiding, and parts where nothing may say that he is there, are named in `STILL`.
+- Xer heard the film and said ok (28 Dec).
+- Quiet in hiding also in the later chases: behind the boxes and under the sill (balcony); and the fridge until he is at its door.
+- A chase's own heartbeat keeps still wherever shared/pulse.ts beats, in one place for all (shared/cues.ts).
+
+## M-131 (2026-12-28): the race, final
+- The catch looked like the same motion twice because he hauled twice (a pull every .62 s), not because of the cut. He hauls once now and holds; `grabbed` is 26 ticks.
+- The kicked table stays where it went (`living:table` in FALLEN), also for walking and for Sebi's ways, and what lay on it lies on the rug, also after a return to a checkpoint. The films of the end (won, lost) are made for the table in its place, so it stands there again for them.
+- A run that begins from standing gathers speed (`gathers`, stage.ts): the feet slid when they were at full speed at once. `round` is 22 ticks, `out` 39; they set off 13 ticks after the kick, so that they do not run through the picture while he goes over the table.
+- The game plays the race now (`ACT2.plays`), from 11 °C, before the red door when both could begin.
+- The players' move files may be 950 KB (tests/m067-moves.test.ts; it was 850): main's moves and the race's together are up to 923.
+
 ## M-145: the rest of the bookcase chase (2026-12-28)
 - The catch by the hand is gone: a player's hand or wrist is not held after 16 °C. He takes them onto his shoulder with M-128's shared carry, 3.6 s, on one place in the gaming room and one in the hall. The hall's place (x 6.2, z 8.6) was searched: no head, hand or foot of him or of any of the four comes within 5 cm of a wall, a door or furniture.
 - The pull begins with both hands on the case, at the cut. Reaching for it within a quarter of a second turned the arm by 61 degrees in one frame.
@@ -1954,3 +2006,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The film for the checker leaves BED out; that branch waits for M-128's struggle on the shoulder, and the card merges only with it.
 
 
+
+## M-170: no coloured blocks on the phone's dark walls (2026-12-28)
+- The cause is the same in all eight rooms, Sebi's too: ETC1S keeps 5 bits a channel for a block's colour, and on a nearly black map one step of that is a green, pink, yellow or blue block. Measured against the bake, 34 to 77 % of the blocks were off by 3 or more of 256 in hue; now at most .6 %.
+- So all eight `-off-lite` maps are UASTC, not only the hall and Sebi's room. Settings as for the players' phone faces (RDO 1.5), with a larger dictionary and stronger zstd: 3.72 MB together, 4.00 without those two. Plain UASTC (5.69 MB) is .1 to .3 better and would break the 20 MB limit.
+- The price: the phone's download grows by 2.68 MB to 19.66 of 20 MB, its video memory by 5.6 MB. The next card that adds to the phone's flat has .34 MB left.
+- Left as they are: the `-on-lite` maps and all of the TV's, byte for byte. They are ETC1S too; not measured.

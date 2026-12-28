@@ -2,7 +2,7 @@
 //   tv/apartment.glb      full PBR (base colour ≤ TV_MAX px, normal/roughness ≤ TV_DATA_MAX px), KTX2 (Basis ETC1S)
 //   phone/apartment.glb   base colour only, textures ≤ PHONE_MAX px, KTX2
 //   lightmaps/<room>-<on|off>.ktx2        TV, bake size
-//   lightmaps/<room>-<on|off>-lite.ktx2   phone, half size
+//   lightmaps/<room>-<on|off>-lite.ktx2   phone, half size; -off-lite is UASTC (M-170: ETC1S left coloured blocks in the dark)
 //   manifest.json         per room lightmap scale, byte sizes
 // The phone GLB is also simplified (meshopt, 30 % of the triangles within 5 mm) and has no normals or data maps. Copies three's basis transcoder to
 // client/public/basis and host/public/basis.
@@ -51,8 +51,11 @@ function basis(bytes, mime, max, kind) {
   const scale = Math.min(1, max / Math.max(w, h));
   // Lightmaps (M-021 bake v2): smooth gradients, so the highest ETC1S quality (UASTC was 5x the size).
   const q = kind === 'lightmap' ? '255' : kind === 'normal' ? '200' : '160';
-  const args = ['-ktx2', '-mipmap', '-comp_level', '2', '-q', q, '-output_file', output];
-  if (kind !== 'colour' && kind !== 'lightmap') args.push('-linear');
+  // M-170: ETC1S keeps 5 bits a channel for a block's colour, steps of 8 of 256: on a nearly black map that is a green or pink block.
+  // The phone's dark maps are UASTC, made small for the download by RDO with a large dictionary (one thread: the same bytes every time).
+  const how = kind === 'darkmap' ? ['-uastc', '-uastc_level', '2', '-uastc_rdo_l', '1.5', '-uastc_rdo_d', '32768', '-uastc_rdo_m', '-ktx2_zstandard_level', '20'] : ['-comp_level', '2', '-q', q];
+  const args = ['-ktx2', '-mipmap', ...how, '-output_file', output];
+  if (kind !== 'colour' && kind !== 'lightmap' && kind !== 'darkmap') args.push('-linear');
   if (kind === 'normal') args.push('-normal_map');
   // Block-compressed formats want sizes in multiples of 4.
   const four = (v) => Math.max(4, Math.round(v / 4) * 4);
@@ -127,7 +130,7 @@ if (parts.includes('lightmaps')) for (const file of readdirSync(join(src, 'light
   const [w] = size(bytes);
   const name = file.replace(/\.png$/, '');
   writeFileSync(join(dst, 'lightmaps', `${name}.ktx2`), basis(bytes, 'image/png', w, 'lightmap'));
-  writeFileSync(join(dst, 'lightmaps', `${name}-lite.ktx2`), basis(bytes, 'image/png', Math.max(128, w / 2), 'lightmap'));
+  writeFileSync(join(dst, 'lightmaps', `${name}-lite.ktx2`), basis(bytes, 'image/png', Math.max(128, w / 2), name.endsWith('-off') ? 'darkmap' : 'lightmap'));
 }
 if (process.env.PARTS && !process.env.MANIFEST) { rmSync(work, { recursive: true, force: true }); process.exit(0); }
 const manifest = { generated: new Date().toISOString(), rooms: {}, bytes: {} };

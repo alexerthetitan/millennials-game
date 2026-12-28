@@ -10,6 +10,7 @@ import { FILM, type BedView } from './possessed.ts';
 import { onCase } from './level/motion.ts';
 import { backing, gone, shoulderEye } from './level/shoulder.ts';
 import { act2, act2Eye } from './act2/stage.ts';
+import { act4, stairsEye } from './act4/stage.ts';
 import { act5, ankleEye } from './act5/stage.ts';
 import { roachChase, roachEye } from './roachman/stage.ts';
 import { atFridge, fridgeEye } from './act5/fridge/stage.ts';
@@ -154,6 +155,7 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
   }
   if (it?.kind === 'door' && it.door) return door(it.door, tick, !!state.calm);
   if (it?.kind === 'chase' && act2(it)) return act2Eye(it, tick, state.players?.find((p) => p.character === it.who), state.calm);
+  if (it?.kind === 'chase' && act4(it)) return stairsEye(it, tick);
   if (it?.kind === 'chase' && act5(it)) return ankleEye(it, tick);
   if (it?.kind === 'chase' && roachChase(it)) return roachEye(it, tick);
   if (it?.kind === 'chase' && atFridge(it)) return fridgeEye(it, tick);
