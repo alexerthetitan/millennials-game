@@ -26,7 +26,9 @@ import { struggleAt, struggling } from '../shared/level/struggle.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
 import { atDoor, DOOR_ID, doorRows, doorYaw } from '../shared/door.ts';
 import { catcher } from '../shared/level/throw.ts';
+import { WAYS } from '../shared/haunt.ts';
 import { Visit } from './visit.ts';
+import { ECHO, Memories, type Kept } from './memories.ts';
 import { LAMP_DOOR, lampFoot } from '../shared/level/lamp.ts';
 import { Lamp, Lock, puzzleOf, type Puzzle, type Slip } from './puzzles.ts';
 import { Adverts, type Parlour } from './granny.ts';
@@ -99,7 +101,7 @@ interface Climb { floor: number; since: number; entered: boolean;
 interface Home { closed: string[]; windows: string[]; open: RoomId[]; openedAt: [RoomId, number][]; openedBy: [RoomId, Character][]; items: Items; clothes: { id: number; x: number; z: number; since: number }[] }
 const copyOf = (home: Home): Home => ({ closed: [...home.closed], windows: [...home.windows], open: [...home.open], openedAt: [...home.openedAt], openedBy: [...home.openedBy],
   items: home.items.copy(), clothes: home.clothes.map((pile) => ({ ...pile })) });
-interface Flat extends Home { stat: Stat; burned: string[] }
+interface Flat extends Home { stat: Stat; burned: string[]; remembered: Kept }
 
 /** M-044: a page that waits does not open over these: he is looking for somebody. */
 const ALERT = new Set<SebiState>(['Stare', 'Investigate', 'Check', 'Hunt', 'Signs', 'EjectPlayer', 'Stairs', 'LockUp', 'Watch', 'Flee']);
@@ -186,6 +188,8 @@ export class Room {
   private vermin = new Vermin();
   /** M-131. */
   private act2 = new Act2();
+  /** M-161: what they chose early, and what has come back of it. */
+  private memories = new Memories();
   /** M-164: which of the deaths was on the balcony. */
   private balconyDeath?: number;
   private participants = new Set<Character>();
@@ -615,6 +619,7 @@ export class Room {
     this.moment = undefined;
     this.chased.clear();
     this.act2 = new Act2();
+    this.memories = new Memories();
     this.balconyDeath = undefined;
     this.red = { thermostat: 'wall', opened: false };
     this.bed = undefined;
@@ -663,7 +668,7 @@ export class Room {
     this.visit = new Visit();
     this.notebook.begin();
     this.items.hide(Array.from({ length: NOTEBOOK.home }, (_, i) => 'home:' + i));
-    this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed, levels: this.levels, visits: true });
+    this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed, levels: this.levels, visits: true, memories: this.memories });
     this.setPhase('playing');
     return { ok: true };
   }
@@ -681,7 +686,7 @@ export class Room {
   private mark(place: Place): Mark<Flat> {
     const c = this.climb, { closed, windows, open, items, clothes } = this;
     const home = c?.home && c.floor < HOME ? c.home : { closed, windows, open, items, clothes, openedAt: [...this.openedAt], openedBy: [...this.openedBy] };
-    return { place, temperature: this.round.temperature, flat: { ...copyOf(home), stat: { ...this.stat }, burned: [...this.burned] },
+    return { place, temperature: this.round.temperature, flat: { ...copyOf(home), stat: { ...this.stat }, burned: [...this.burned], remembered: this.memories.keep() },
       bags: new Map([...this.sessions.values()].filter((s) => s.character && !s.ghost).map((s) => [s.character!, [...s.items ?? []]])) };
   }
 
@@ -700,7 +705,8 @@ export class Room {
     this.returns++;
     this.act2.again();
     this.round.resume(mark.temperature);
-    const { stat, burned, ...home } = flat, kept = copyOf(home);
+    const { stat, burned, remembered, ...home } = flat, kept = copyOf(home);
+    this.memories.back(remembered, place === 'dark');
     // (Before the climb's own list: the flat they come home to is this one.)
     kept.closed = [...kept.closed.filter((id) => !FALLEN.includes(id)), ...this.fallen];
     Object.assign(this, { closed: kept.closed, windows: kept.windows, open: kept.open, items: kept.items, clothes: kept.clothes, stat: { ...stat }, burned: [...burned] });
@@ -735,7 +741,7 @@ export class Room {
     this.visit = Object.assign(new Visit(), { sent: this.visit.sent, over: true });
     // A TV that cannot show his slaps said so once, for the whole game.
     const slapless = this.sebi?.slapless, hinted = this.sebi?.hinted;
-    this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed, levels: this.levels, visits: true, jailed: this.lockup?.used });
+    this.sebi = new Sebi(undefined, { ejects: this.ejects, freeTalk: this.freeTalk, stale: this.sebi?.takesUsed, levels: this.levels, visits: true, memories: this.memories, jailed: this.lockup?.used });
     if (slapless) this.sebi.slapless = true;
     if (hinted) this.sebi.hinted = true;
     this.red = place === 'dark' ? { thermostat: 'wall', opened: false }
@@ -1097,7 +1103,18 @@ export class Room {
     return this.find(socket)?.[1].character ? this.notebook.readable(this.phase === 'playing') : [];
   }
 
-  private visitView(): RedVisit { return this.bed?.view() ?? { hits: 0, knocks: 0, searched: [] }; }
+  private visitView(): RedVisit {
+    const view: RedVisit = this.bed?.view() ?? { hits: 0, knocks: 0, searched: [] };
+    return view.bed && this.memories.covered ? { ...view, bed: { ...view.bed, blanket: true } } : view;
+  }
+  /** M-161: once, while he is out and nothing happens, for whoever is near the red door: something behind it. */
+  private echoing() {
+    const { round: { act, elapsed }, sebi } = this, door = WAYS.red.at;
+    if (act !== 3 || !sebi || this.climb || this.finale) return;
+    const him = sebi.snapshot(), quiet = !!him.away && !him.way && this.red.thermostat === 'ice' && !this.redOccupied() && !this.moment && this.moments.free(elapsed, ECHO.apartTicks)
+      && this.living().some((s) => !!s.socket && !inRed(s.pose) && !onStairs(s.pose) && roomAt(s.pose) === 'hall' && Math.hypot(s.pose.x - door.x, s.pose.z - door.z) <= ECHO.near);
+    if (this.memories.listens(elapsed, quiet)) this.moments.note(elapsed, 'echo');
+  }
 
   /** The state the USE targets depend on. */
   private scene(player?: Session): Scene {
@@ -1622,7 +1639,7 @@ export class Room {
       this.haunting(quiet);
     }
     for (const last of [this.scares.clock.at(-1), this.scares.falses.at(-1)]) if (last) this.moments.note(last.tick, 'scare');
-    if (!this.finale) { this.votes(); this.act2Begins(); }
+    if (!this.finale) { this.votes(); this.act2Begins(); this.echoing(); }
     // M-131's red door and the running rat both wait in the hall from 13 °C: the large scene goes first. The first knock comes last, it holds the animals.
     this.vermin.tick(this.critters());
     if (!this.finale) this.knocking();
@@ -1836,6 +1853,7 @@ export class Room {
     this.moment = undefined;
     this.drawing = 0;
     this.moments.note(now, 'chase');
+    this.memories.after(it.view());
     if (this.back && player) { player.pose = { ...this.back.theirs }; this.sebi?.stand(this.back.his, this.back.theirs); }
     this.back = undefined;
     if (it.id === 'struggle') this.sebi?.struggled(!player || !it.dead);
@@ -3532,6 +3550,7 @@ export class Room {
   private votes() {
     const verdict = this.ballot.tick(this.round.elapsed);
     if (verdict) {
+      if (verdict.votes) this.memories.named(verdict.character);
       const player = this.players().find((p) => p.character === verdict.character && !p.ghost && !p.hidden);
       if (player && this.sebi?.call(player, verdict.unanimous)) this.ballot.credit();
     }
@@ -3626,7 +3645,7 @@ export class Room {
       phase: this.phase, ...this.openingView(), ...this.film?.view(), ...(this.calm ? { calm: true } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
       tick: this.round.elapsed, players, ...(this.phase === 'playing' && Object.keys(this.rests).length ? { rests: { ...this.rests } } : {}), closed: [...this.closed], ...(this.slam ? { slam: this.slam } : {}), dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()],
-      knock: this.knock, ...(this.firstKnock === undefined ? {} : { firstKnock: this.firstKnock }), ...this.housed(),
+      knock: this.knock, ...(this.firstKnock === undefined ? {} : { firstKnock: this.firstKnock }), ...(this.memories.echo && act === 3 ? { echo: this.memories.echo } : {}), ...this.housed(),
       ...(this.climb && this.phase === 'playing' ? { stairs: this.stairsView() } : {}),
       red: this.round.act === 3 ? { thermostat: this.red.thermostat, ...(this.red.broken ? { broken: true as const } : {}), at: this.red.at, opened: this.red.opened, ...this.visitView(), ...(this.red.caught ? { caught: this.red.caught } : {}),
         ...(this.red.end ? { end: this.red.end } : {}), ...(this.redInside() ? { inside: this.redInside() } : {}) } : undefined,

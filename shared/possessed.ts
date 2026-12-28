@@ -33,6 +33,8 @@ export interface BedView {
   t: number;
   /** It is getting up: nothing stops it now. */
   up?: true;
+  /** M-161: under the blanket they once hid the hot radiator with. */
+  blanket?: true;
 }
 
 /** The red room's part of the snapshot that belongs to the one in there now. */

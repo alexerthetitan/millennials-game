@@ -803,6 +803,7 @@
 "shared/audio/sfx/ratRun.m4a": {"hash":"c0b8f4cfccdf9534","seconds":2.75,"loud":-26,"high":0.006,"highHit":0.003,"tones":[],"chirp":0,"chirpHz":0},
 "shared/audio/sfx/redDoorCreak.m4a": {"hash":"4b07e0325cb83903","seconds":3.99,"loud":-20.3,"high":0,"highHit":0,"tones":[],"chirp":0,"chirpHz":0},
 "shared/audio/sfx/redDoorHum.m4a": {"hash":"ff806a28e14d3f79","seconds":2.3,"loud":-19.9,"high":0,"highHit":0,"tones":[],"chirp":0,"chirpHz":0},
+"shared/audio/sfx/redSong.m4a": {"hash":"58167c1250113256","seconds":12.39,"loud":-16.9,"high":0,"highHit":0,"tones":[],"chirp":0,"chirpHz":0},
 "shared/audio/sfx/saxSquawk.m4a": {"hash":"463eb2a99f15ee14","seconds":2.7,"loud":-19.4,"high":0.023,"highHit":0.014,"tones":[{"at":2.12,"seconds":0.1,"hz":1500,"db":-13.9},{"at":1.52,"seconds":0.14,"hz":2508,"db":-29}],"chirp":0,"chirpHz":0,"whine":{"at":0.06,"seconds":0.22,"hz":8191,"db":-41.2}},
 "shared/audio/sfx/saxTune1.m4a": {"hash":"acca806ff836f10d","seconds":5.32,"loud":-20.1,"high":0.037,"highHit":0.016,"tones":[{"at":1.96,"seconds":0.12,"hz":2203,"db":-9.5},{"at":3.88,"seconds":0.34,"hz":2438,"db":-19.2},{"at":4.74,"seconds":0.14,"hz":6492,"db":-27.9}],"chirp":0.02,"chirpHz":2438,"whine":{"at":1.36,"seconds":0.28,"hz":12820,"db":-36.8}},
 "shared/audio/sfx/saxTune2.m4a": {"hash":"c860e0a3262271a3","seconds":5.32,"loud":-20.2,"high":0.046,"highHit":0.045,"tones":[{"at":0.2,"seconds":0.1,"hz":3844,"db":-26.8}],"chirp":0.02,"chirpHz":2227,"whine":{"at":4.88,"seconds":0.24,"hz":10734,"db":-39.9}},
