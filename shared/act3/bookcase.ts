@@ -6,6 +6,7 @@
 import { HZ, TICK_MS, type Character } from '../constants.ts';
 import { createDoorBodies } from '../act2/bodies.ts';
 import { DANGER, type ChaseView } from '../chases.ts';
+import { CASE_DOWN } from '../level/apartment.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
 import type { Catching } from '../players/catching.ts';
 import type { Catcher, SlapClip } from '../players/slaps.ts';
@@ -59,6 +60,9 @@ function works(work: Handwork): Handwork {
 const turned = (pose: SlapPose): SlapPose => ({ ...pose, x: -pose.x, z: -pose.z, ...(pose.work ? { work: works(pose.work) } : {}) });
 /** The parts that act 2 has already. */
 const LOWS: Record<string, string> = { dive: 'dive', under: 'foundUnder' };
+
+/** He goes as he always does: none of the film. */
+const onFoot = (clip: Clip): SlapPose | undefined => { const any = clip('sebi', 'BookShut'); return any && { clip: any, t: 0, weight: 0, x: 0, z: 0, turn: 0 }; };
 
 export function createBookcase(clip: Clip) {
   const low = createDoorBodies(clip), arm = createShouldered(clip), carry = createCarrying(clip);
@@ -137,6 +141,8 @@ export function createBookcase(clip: Clip) {
       return both(onward(mine, it.who, left.you?.[0] === 'Pull' || left.you?.[0].startsWith('Slip') ? left.you[0] === piece ? undefined : left.you : undefined), pose('sebi', 'Pull', his, sebi));
     }
     his = 0;
+    // Out of BED nothing fell: the case stands, and he with it, until he is at the door.
+    const down = state.closed?.includes(CASE_DOWN), lies = (tilt: number, mess: number): Wreck => down ? { tilt, mess } : STILL;
     const plain = (piece: string, when: number) => { drawn = { you: [piece, when], him: [piece, when] }; return both(pose(it.who, piece, when, you), pose('sebi', piece, when, sebi)); };
     switch (it.part) {
       case 'hall': wreck = STILL; return plain('Hall', t);
@@ -144,28 +150,34 @@ export function createBookcase(clip: Clip) {
       case 'where': return plain('In', WHERE + t);
       case 'falls': wreck = { tilt: tiltIn('Falls', t), mess: t + .5, lands: .72 }; return plain('Falls', t);
       case 'out': case 'door': { const s = t + (it.part === 'door' ? DOOR : 0); wreck = { tilt: tiltIn('Out', s), mess: 3 + s }; return plain('Out', s); }
-      case 'slam': wreck = { tilt: tiltIn('Shut', t), mess: 6 + t, door: DOORWAY(t) }; return plain('Shut', t);
+      case 'free': case 'stands': { const s = t + (it.part === 'stands' ? DOOR : 0); wreck = STILL; drawn = { you: ['Out', s] }; return both(pose(it.who, 'Out', s, you), onFoot(clip)); }
+      case 'slam': {
+        wreck = { ...lies(tiltIn('Shut', t), 6 + t), door: DOORWAY(t) };
+        const got = plain('Shut', t);
+        // (In the film he gets up from under the case behind the leaf.)
+        return got && !down ? { ...got, sebi: onFoot(clip)! } : got;
+      }
       case 'shut': case 'again': case 'closed': {
         // Not held (`again`): he tears it open, and they have to pull it shut once more.
         const shut = Math.min(UP, it.part === 'shut' ? SLAM / HZ + t : it.part === 'closed' ? HELD + t : t < TEAR ? mix(torn, AJAR, smooth(t / TEAR)) : AJAR + t - TEAR);
-        wreck = { tilt: tiltIn('Shut', shut), mess: 6 + shut, door: DOORWAY(shut) };
+        wreck = { ...lies(tiltIn('Shut', shut), 6 + shut), door: DOORWAY(shut) };
         return plain('Shut', shut);
       }
       case 'burst': {
         // Where they pulled it shut, the other way round: the handle takes them along. From how they stood into that as it comes loose.
         const back = Math.max(.08, WIDE - t), w = 1 - smooth(t / .15), of = { you: pose(it.who, 'Shut', torn, you), him: pose('sebi', 'Shut', torn, sebi) }, on = both(pose(it.who, 'Shut', back, you), pose('sebi', 'Shut', back, sebi));
-        wreck = { tilt: tiltIn('Shut', torn), mess: 6 + torn, door: mix(DOORWAY(back), DOORWAY(torn), w) };
+        wreck = { ...lies(tiltIn('Shut', torn), 6 + torn), door: mix(DOORWAY(back), DOORWAY(torn), w) };
         drawn = {};
         return on && of.you && of.him && w > 0 ? { ...on, sebi: { ...on.sebi, over: { ...of.him, weight: w } }, ...(on.caught ? { caught: { ...on.caught, over: { ...of.you, weight: w } } } : {}) } : on;
       }
       case 'lifted': case 'borne': {
         // (The case rocks back; in the hall it is down already.)
-        wreck = it.part === 'borne' ? { tilt: DOWN, mess: 9 } : { tilt: before * (1 - ramp(t + LATE / HZ, 0, .4)) };
+        wreck = it.part === 'borne' ? lies(DOWN, 9) : { tilt: before * (1 - ramp(t + LATE / HZ, 0, .4)) };
         drawn = {};
         return carry.at(it.who, t + LATE / HZ, TAKEN[it.part], sebi, you);
       }
       // Down the hall they run as they always do.
-      default: wreck = { tilt: DOWN, mess: 9 }; drawn = {}; return undefined;
+      default: wreck = lies(DOWN, 9); drawn = {}; return undefined;
     }
   }, { /** What the room does. */ wreck: () => wreck });
 }

@@ -15,6 +15,6 @@ The order of the last chases and the lock on the red door are M-180's.
 - After it: `snatch()` as before (climb, front door open, everybody on the floor), minus the film: `SNATCH.filmTicks` is 0. The mp4 files are still there.
 - `RED_BROKEN` in `closed` (and `Room.fallen`): the halves hang ajar for good, nobody gets past them. Back at the mark `dark` the door is whole.
 
-**Under the sheet** somebody lies still and never gets up (`WAKES` in shared/possessed.ts; `true` brings M-117's friend back).
+**Under the sheet** lies Sebi (M-182): it slides off him all the time (`BED.slides` in shared/possessed.ts, `slidTo`), sooner with blows and searches; he sits up and looks, and never gets up in there. `WAKES = true` brings M-117's friend back. `burst` takes only who is in the hall.
 
 Music (M-179): this chase alone has none until the blow that splits the door (`chaseScore`), or it would tell.

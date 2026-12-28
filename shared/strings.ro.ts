@@ -126,6 +126,10 @@ export const controls = {
   loadingApartment: 'Se încarcă apartamentul…',
   // M-030 step 2: a tap on a radiator explains the hold; a disabled USE says why.
   holdHint: 'Ține apăsat ca să deschizi robinetul',
+  /** M-182: a hold that is a tap elsewhere, let go of at once. */
+  keepHolding: 'Ține apăsat până se umple',
+  /** M-182: on the phone of whoever only watches somebody else's scene. */
+  watching: (who: string) => 'Te uiți la ' + who,
   // M-054: the finds of the floors.
   force: 'FORCE', forceDoor: 'Ține apăsat ca să forțezi ușa',
   unchain: 'Ține apăsat ca să scoți lanțul', chainOff: 'Scoate lanțul', hit: 'HIT', hitAria: 'Dă-i cu făcălețul', slap: 'SLAP', slapAria: (name: string) => 'Dă-i o palmă lui ' + name, spray: 'SPRAY', sprayAria: 'Dă cu sprayul',
@@ -354,7 +358,7 @@ export const quest = {
     /** M-180, from 14 °C. */
     stopped: 'A oprit Sebi căldura?',
     /** M-130: it gets no warmer until somebody goes in there. */
-    kitchen: 'În bucătărie e încă frig.', bath: 'În baie e încă frig.',
+    kitchen: 'În bucătărie e încă frig.', bath: 'În baie e încă frig.', hall: 'Pe hol e încă frig.',
   },
   where: 'Unde duce Sebi termostatul?',
   redDoor: 'Ce se află după ușa roșie???',

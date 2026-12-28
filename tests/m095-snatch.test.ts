@@ -26,6 +26,8 @@ function start(who: readonly Character[] = CHARACTERS) {
   const t = room as unknown as Inside;
   t.round.temperature = ACTS.horror;
   room.tick();
+  // M-182: only who is in the hall is in it.
+  [...t.sessions.values()].forEach((s, i) => { s.pose = { x: 5.8, z: 5 + i * .8, yaw: 0 }; });
   const seat = (c: Character) => [...t.sessions.values()].find((s) => s.character === c)!;
   const leave = (c: Character) => {
     t.red = { ...t.red, thermostat: 'carried', found: ['a', 'b', 'c'] };
@@ -111,10 +113,19 @@ test('he was busy with somebody: that is over, and they are in it like the other
 test('a ghost is not in it; whoever was hiding is', () => {
   const g = start();
   g.seat('klax').ghost = true;
-  g.seat('rada').hidden = 'sebiCurtain';
+  Object.assign(g.seat('rada'), { hidden: 'builtInWardrobe', pose: { x: 5.95, z: 9.5, yaw: 0 } });
   g.snatch('alex');
   assert.equal(g.room.snapshot().stairs!.taken!.cast.join(), 'alex,rada,marica');
   assert.equal(g.seat('rada').hidden, undefined);
+});
+
+test('M-182: who is in another room stays there', () => {
+  const g = start(), at = { x: 9.5, z: 6, yaw: 0 };
+  g.seat('rada').pose = { ...at };
+  g.snatch('alex');
+  assert.equal(g.room.snapshot().stairs!.taken!.cast.join(), 'alex,marica,klax');
+  const { x, z } = g.seat('rada').pose;
+  assert.deepEqual([x, z], [at.x, at.z]);
 });
 
 test('no cue sounds in the dark after it', () => {

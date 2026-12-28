@@ -8,7 +8,8 @@ import type { NookId } from './level/red.ts';
  *  `seated` and `lean` nothing moves but its head. (`leant` is a little of the way: bent further, a head that looks at somebody lies on its side.) */
 export const FILM = { out: 4.6, sat: 10.2, seated: 14.9, lean: 15, leant: 15.9, up: 19.7, end: 20.5 } as const;
 
-/** M-160 (Xer, 27 Dec): whoever lies there lies still and never gets up, so that nobody thinks of Sebi anywhere else. `true`: M-117's friend again. */
+/** M-182 (Xer, 28 Dec): it is Sebi who lies there, and the longer somebody searches the further the sheet slides off him; he sits and looks, and never gets up in here: he comes
+ *  as they leave (M-160's break through the door). `true`: M-117's friend again, who catches them. */
 export const WAKES = false;
 
 /** All of them are starting values. */
@@ -19,6 +20,8 @@ export const BED = {
   blow: 7, knock: 3,
   /** Still there by then: it gets up. */
   patience: 100,
+  /** M-182: how far it has slid after so many seconds in there: [seconds, the film's], never still; and so much sooner with each place they search. */
+  slides: [[0, 0], [20, FILM.out], [42, FILM.sat], [65, FILM.seated]], search: 3,
   /** From the ice breaking, or from the end of its patience, until it has them. */
   riseTicks: 4 * HZ,
 } as const;
@@ -30,8 +33,17 @@ export function stageAt(seconds: number) {
   return to;
 }
 
+/** M-182: the same while he only slides out from under it. */
+export function slidTo(seconds: number) {
+  const { slides } = BED;
+  const next = slides.findIndex(([at]) => seconds < at);
+  if (next < 0) return slides[slides.length - 1][1];
+  const [a, from] = slides[Math.max(0, next - 1)], [b, to] = slides[next];
+  return from + (to - from) * (seconds - a) / (b - a);
+}
+
 export interface BedView {
-  who: Character;
+  who: Character | 'sebi';
   /** Seconds into the film. */
   t: number;
   /** It is getting up: nothing stops it now. */

@@ -17,6 +17,11 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
   box.className = 'chase';
   box.hidden = true;
   const ways = createWays(box, mine?.keys ? ['A', 'D'] : undefined), press = createPress(box, mine?.keys ? 'E' : undefined);
+  // M-182: on a phone whose player only watches there is nothing to press, only whom it is about.
+  const seen = document.createElement('p');
+  seen.className = 'seen';
+  seen.hidden = true;
+  if (mine) box.append(seen);
   host.append(box);
   let it: ChaseView | undefined, tick = 0, yours = false, down = false, holding = false;
   /** The ring this page has pressed: the server's word on it is on its way. */
@@ -47,8 +52,8 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
   }
   return {
     pick, hit, up,
-    /** Every frame, with the tick the picture shows. `you`: this page's player. */
-    frame(moment: ChaseView | undefined, now: number, you?: boolean) {
+    /** Every frame, with the tick the picture shows. `you`: this page's player; `watching`: the line for a phone that only watches. */
+    frame(moment: ChaseView | undefined, now: number, you?: boolean, watching = '') {
       if (!moment && !it) return;
       it = moment;
       tick = now;
@@ -59,6 +64,10 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
       box.classList.toggle('mine', yours);
       box.classList.toggle('watch', !yours);
       box.dataset.chase = it.id;
+      if (mine) {
+        if (seen.hidden === !yours) seen.hidden = yours;
+        if (!yours) { if (seen.textContent !== watching) seen.textContent = watching; ways.frame(undefined); press.frame(undefined); last = undefined; return; }
+      }
       // M-164: on the balcony the middle is their back, or a hat as light as the words.
       box.classList.toggle('aside', it.id === 'balcony' && /^(hang|slip|low|found)$/.test(it.part));
       const part = partOf(it), reel = part.do === 'hold' && part.film ? onFilm({ tick, phase: 'playing', moment: it }, tick) : undefined,

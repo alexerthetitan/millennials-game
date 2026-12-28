@@ -21,6 +21,8 @@ function setup(tell: (it: Memories) => void = () => {}, seed = 7) {
   const random = Math.random;
   Math.random = seeded(seed);
   const room = new Room('MEMO'), names = ['alex', 'rada', 'klax'], inside = room as unknown as Inside;
+  // (M-182: the rules without the story; with it he hardly comes by at all.)
+  room.story = [];
   names.forEach((c, i) => { room.join('p' + i, 'MEMO'); room.pick('p' + i, c); });
   room.start();
   inside.scares.on = false;

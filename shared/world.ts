@@ -7,6 +7,7 @@ import { buildApartment } from './level/blockout.ts';
 import { AFTERGLOW, TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
 import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, SHOVED, TABLE_SHOVED, DOOR_ROOMS, FRIDGE_DOWN, furniture, inRed, onStairs, RED, RED_BROKEN, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
 import { createRedRoom, prop } from './redroom.ts';
+import type { Lying } from './redbed.ts';
 import { createStairwell } from './stairwell.ts';
 import { heightOn, SEARCHED, TOP } from './level/stairs.ts';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
@@ -1338,7 +1339,15 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const bodies = playerLoader(profile, renderer, transcoder);
     bedding = () => {
       if (!red) return;
-      red.bed.use((who) => bodies.load(who), (texture) => renderer.initTexture(texture));
+      // M-182: he lies there himself, as one more of him (his own group is away meanwhile).
+      const him = () => {
+        const one = sebiModel?.standIn();
+        if (!one) throw new Error('no Sebi yet');
+        const root = new THREE.Group();
+        root.add(one.model);
+        return { root, light: one.model.userData.light as Lying['light'], dispose: one.dispose };
+      };
+      red.bed.use(async (who) => who === 'sebi' ? him() : bodies.load(who), (texture) => renderer.initTexture(texture));
       red.bed.fetch(profile);
       bedding = undefined;
     };

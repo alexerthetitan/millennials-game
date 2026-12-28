@@ -27,6 +27,8 @@ const far = { x: 9.5, z: 3.8 };
 
 function setup(characters = ['alex', 'rada'], seed = 11) {
   const room = new Room('LOCK');
+  // (M-182: the rules without the story: caught, they fight at once; in it he pulls them there first, tests/m182-linear.)
+  room.story = [];
   const tokens = characters.map((c, i) => { const r = room.join('p' + i, 'LOCK'); room.pick('p' + i, c); assert.ok(r.ok); return r.token; });
   assert.ok(room.start().ok);
   const inside = room as unknown as Inside;

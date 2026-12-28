@@ -35,7 +35,7 @@ function setup(cast: Character[] = ['alex', 'rada']) {
     }
     return until();
   };
-  /** `wakes`: M-117's friend, who gets up; else the still one of M-160. */
+  /** `wakes`: M-117's friend, who gets up; else Sebi, who only sits up (M-182). */
   const enter = (character: Character, wakes = false) => { inside.redUse(who(character), 'red'); if (wakes) Object.assign(inside.bed!, { wakes }); };
   /** Stands where USE picks that first. */
   const aim = (character: Character, kind: UseKind, id: string, at: Point) => {
@@ -66,10 +66,11 @@ test('the hammer is in any of the five places, never twice running in the same',
   assert.equal(seen.size, nooks.length);
 });
 
-test('in the bed lies any of the others, never the one who goes in', () => {
+test('M-182: in the bed lies Sebi; M-117\'s friend was any of the others, never the one who goes in', () => {
   for (const visitor of CHARACTERS) {
-    const seen = new Set(Array.from({ length: 100 }, () => new Bed(visitor).who));
-    assert.equal(seen.has(visitor), false);
+    assert.equal(new Bed(visitor).who, 'sebi');
+    const seen = new Set(Array.from({ length: 100 }, () => new Bed(visitor, undefined, Math.random, true).who));
+    assert.equal(seen.has('sebi') || seen.has(visitor), false);
     assert.equal(seen.size, CHARACTERS.length - 1);
   }
 });
@@ -156,13 +157,31 @@ test('who does nothing in there is caught too, in the end', () => {
   assert.ok(t.run(BED.riseTicks / HZ + 1, () => !!t.red().caught));
 });
 
-test('M-160: whoever lies there lies still, however long it takes and whatever is broken', () => {
+test('M-182: the sheet slides off him all the time, sooner for who searches and strikes; he only sits and looks, and never has them', () => {
+  const at = (seconds: number, busy: boolean) => {
+    const bed = new Bed('alex', undefined, seeded(3), false);
+    let was = 0;
+    for (let tick = 1; tick <= seconds * HZ; tick++) {
+      if (busy && tick === 3 * HZ) bed.search(nooks.find(({ id }) => id !== bed.place)!.id);
+      if (busy && tick === 5 * HZ) bed.strike();
+      assert.equal(bed.tick(), false);
+      const { t } = bed.view().bed!;
+      assert.ok(t >= was && t - was < .1, `${was} to ${t}`);
+      if (tick % HZ === 0 && t < FILM.seated) assert.ok(t > was - .1);
+      was = t;
+    }
+    return was;
+  };
+  const calm = [5, 10, 20, 40, 60].map((seconds) => at(seconds, false));
+  calm.forEach((t, i) => assert.ok(t > (calm[i - 1] ?? 0) + .5, calm.join(' ')));
+  assert.ok(at(20, true) > at(20, false) + 1);
+  assert.equal(at(300, true), FILM.seated);
   const t = setup();
   t.enter('alex');
   t.search('alex', t.inside.bed!.place);
   for (let i = 0; i < REDROOM.blows; i++) t.hit('alex');
   t.inside.redUse(t.who('alex'), 'take');
-  assert.equal(t.run(BED.patience + 10, () => !!t.red().caught || t.red().bed!.t > 0), false);
+  assert.equal(t.run(BED.patience + 10, () => !!t.red().caught || !!t.red().bed!.up), false);
   assert.equal(t.who('alex').carrying, 'thermostat');
 });
 

@@ -269,6 +269,7 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
   let statRoom = 'sebi', movedAt = -Infinity, statSeen = true, openBefore = 0, wasOn = true;
   // Where the TV last showed him (the cameras lose him in act 3 hunts).
   let lastSeen: Point = { x: 0, z: 0 };
+  let cold: { room: 'kitchen' | 'hall'; till: number } | undefined;
   let lectureSeen = '', asked = { key: '', at: 0 };
 
   function walk(bot: Bot, pose: Point, to: Point, run = false) {
@@ -673,13 +674,14 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
 
   /** M-180: to the fridge, and open it. */
   function chill(bot: Bot, pose: Point & { yaw: number }, state: Snapshot) {
-    const go = walk(bot, pose, FRIDGE_STAND, true);
-    if (go.there && !state.items!.open.includes('fridge') && --bot.look <= 0) { bot.look = .5 * HZ; room.use(bot.socket, { kind: 'open', yaw: face(pose, frontPoint(fridge)), id: 'fridge' }); }
+    const go: ReturnType<typeof walk> & { hold?: boolean } = walk(bot, pose, FRIDGE_STAND, true);
+    if (go.there && state.holds?.includes('open:fridge')) { go.yaw = face(pose, frontPoint(fridge)); go.hold = true; }
+    else if (go.there && !state.items!.open.includes('fridge') && --bot.look <= 0) { bot.look = .5 * HZ; room.use(bot.socket, { kind: 'open', yaw: face(pose, frontPoint(fridge)), id: 'fridge' }); }
     return go;
   }
 
   /** M-115a: the ending as people play it: snatch it off the table, run, throw it before it burns, and put it back at 23 °C. */
-  function finale(bot: Bot, i: number, state: Snapshot, me: Snapshot['players'][number], pose: Point & { yaw: number }, tick: number): { x: number; z: number; yaw: number; there?: boolean } {
+  function finale(bot: Bot, i: number, state: Snapshot, me: Snapshot['players'][number], pose: Point & { yaw: number }, tick: number): { x: number; z: number; yaw: number; there?: boolean; hold?: boolean } {
     const f = state.finale!, red = state.red!, him = state.sebi!;
     const free = (k: number) => { const p = state.players.find((q) => q.character === CHARACTERS[k]); return !!p && p.connected && !p.ghost && !p.held && !p.locked && !p.hidden; };
     const others = bots.map((_, k) => k).filter((k) => k !== i && free(k));
@@ -763,6 +765,8 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
     // A page that reloads rejoins its seat under a new socket: the bot follows the seat.
     bots.forEach((bot, i) => { bot.socket = sessions[i].socket ?? bot.socket; });
     const state = room.snapshot();
+    // M-182: he waits where the story wants him: no camera shows him and nobody knows of it.
+    if (state.sebi?.lurks) state.sebi = { ...state.sebi, state: 'Stairs', away: true, x: 99, z: 99 };
     const sebi = state.sebi!;
     const red = state.red;
     const hunting = sebi.state === 'GoToThermostat' || sebi.state === 'EjectPlayer';
@@ -851,7 +855,7 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
       const lost = state.act === 3 && offCameras(sebi);
       const him: Point = !lost || inRed(sebi) === inRed(pose) && far(sebi, pose) < SKILL.hearRange ? sebi : lastSeen;
       // M-032: still on the stairs (out of sight, or climbing the last flight): nobody to hide from yet.
-      const below = sebi.state === 'Stairs';
+      const below = sebi.state === 'Stairs' || !!sebi.lurks;
       const sebiNear = !below && inRed(him) === inRed(pose) ? far(him, pose) : 99;
       // His steps on the last flight, heard and seen on every screen: time to hide.
       // M-108: or the last seconds before he comes in by a door that leads through this room.
@@ -870,7 +874,7 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
       if (me.locked) { intent = escape(bot, i, state, me, pose, tick); hold = !!(intent as { hold?: boolean }).hold; send(); return; }
       if (state.finale) {
         for (const door of doorsInReach(pose)) if (state.closed.includes(door.id) && door.id !== 'andrei' && bot.path.length && far(middle(door.box), bot.path[0]) < 1.2) room.use(bot.socket, { kind: 'door', yaw: face(pose, middle(door.box)), id: door.id });
-        intent = finale(bot, i, state, me, pose, tick);
+        const go = finale(bot, i, state, me, pose, tick); intent = go; hold = !!go.hold;
         send();
         return;
       }
@@ -978,12 +982,11 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
         send();
         return;
       }
-      // M-180: the red door is locked: one tries it, then they look about until its key lies in his room; whoever has it goes to the door.
+      // M-180: the red door is locked: its key lies in his room; whoever has it goes to the door, the others look about.
       if (red?.locked && red.thermostat === 'ice') {
         const key = red.key, able = bots.map((_, k) => k).filter((k) => { const p = state.players.find((q) => q.character === CHARACTERS[k]); return p && !p.ghost && !p.held && p.locked !== 'in'; });
         const goer = key?.by ? CHARACTERS.indexOf(key.by) : able.sort((a, b) => far(sessions[a].pose, KEY_LIES) - far(sessions[b].pose, KEY_LIES))[0];
-        const tried = stats.chases.some((c) => c.id === 'bookcase' && tick - (c.till ?? tick) < 90 * HZ);
-        if (goer !== i || !key && tried) intent = walk(bot, pose, landmarks.patrol[(['kitchen', 'living', 'bath2', 'gaming'] as const)[(i + Math.floor(tick / (20 * HZ))) % 4]]);
+        if (goer !== i || !key) intent = walk(bot, pose, landmarks.patrol[(['kitchen', 'living', 'bath2', 'gaming'] as const)[(i + Math.floor(tick / (20 * HZ))) % 4]]);
         else if (key && !key.by) {
           intent = walk(bot, pose, far(key, KEY_LIES) < .1 ? KEY_STAND : key);
           if (Math.hypot(key.x! - pose.x, key.z - pose.z) < 1) room.use(bot.socket, { kind: 'take', yaw: face(pose, { x: key.x!, z: key.z }), id: RED_KEY });
@@ -1038,7 +1041,8 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
         intent = walk(bot, pose, at);
         if (roomAt(pose) === 'bath' && far(pose, at) < .5) {
           const door = doors.find((d) => d.id === 'bath')!;
-          if (!state.water.includes('bathtub')) room.use(bot.socket, { kind: 'tap', yaw: face(pose, middle(tub.box)), id: 'bathtub' });
+          if (state.holds?.includes('tap:bathtub')) { intent.yaw = face(pose, middle(tub.box)); hold = true; }
+          else if (!state.water.includes('bathtub')) room.use(bot.socket, { kind: 'tap', yaw: face(pose, middle(tub.box)), id: 'bathtub' });
           else if (!shut) { intent = walk(bot, pose, doorSide('bath').inside); room.use(bot.socket, { kind: 'door', yaw: face(pose, middle(door.box)), id: 'bath' }); }
         } else if (roomAt(pose) === 'bath' && state.water.includes('bathtub') && !shut) {
           const door = doors.find((d) => d.id === 'bath')!;
@@ -1048,16 +1052,20 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
         send();
         return;
       }
+      // M-182: where the goal says it is still cold, somebody goes.
+      if (state.quest === 'kitchen' || state.quest === 'hall') cold = { room: state.quest, till: tick + 10 * HZ };
+      if (i === 0 && cold && tick < cold.till) { intent = walk(bot, pose, landmarks.patrol[cold.room]); send(); return; }
       // The thermostat: switched off (tap it on) or taped (hold 6 s), once the team knows where it hangs.
       const fixer = bot.role === 'heater' || bot.role === 'helper' && state.act >= 2;
       if (fixer && thermostatHere && !stat.on && !stat.carried && statKnown && sebi.state !== 'Relocate'
-        && !(roomAt(him) === stat.room && sebiNear < 5)) {
+        && (state.holds?.includes('thermostat:' + stat.room) || !(roomAt(him) === stat.room && sebiNear < 5))) {
         const stand = mountStand(stat.room);
         const mount = mounts[stat.room as RoomId];
         intent = walk(bot, pose, stand);
         if (far(pose, stand) < .35) {
           intent.yaw = face(pose, middle(mount.box));
-          if (stat.tape) hold = true;
+          // (M-182: or it takes a hold because something begins there.)
+          if (stat.tape || state.holds?.includes('thermostat:' + stat.room)) hold = true;
           else room.use(bot.socket, { kind: 'thermostat', yaw: intent.yaw, id: stat.room });
         }
         send();
@@ -1110,7 +1118,7 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
     }
     if (!(state.act === 3 && offCameras(sebi))) lastSeen = { x: sebi.x, z: sebi.z };
     if (process.env.TRACE2 === String(index) && tick % (10 * HZ) === 0) {
-      console.log(min(tick), state.temperature + '°', sebi.state, roomAt(sebi), JSON.stringify(state.heat), 'win', state.windows.join(','), '|',
+      console.log(min(tick), state.temperature + '°', sebi.state, roomAt(sebi), state.quest, JSON.stringify(state.heat), 'win', state.windows.join(','), '|',
         bots.map((b, k) => `${b.role}:${roomAt(sessions[k].pose)}:${b.radiator ?? '-'}${state.players[k].held ? ':' + state.players[k].held : ''}${state.players[k].hidden ? ':hid' : ''}`).join(' '));
     }
     if (process.env.TRACE === String(index) && tick % (5 * HZ) === 0 && state.act === 3) {

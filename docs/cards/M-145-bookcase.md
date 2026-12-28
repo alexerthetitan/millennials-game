@@ -2,7 +2,7 @@
 Goes into main after card/m-131. Xer said yes to the clip with two changes (26 Dec), both in here. Choices and why: docs/DECISIONS.md, M-145.
 
 ## The scene
-Hall, into the gaming room. SHELF or BED. SHELF: three PULLs, the case comes down on him; out; DOOR (HOLD it shut) or RUN (two presses). BED: under it, dragged out, two PULLs loose, then the case all the same. Three steps; at none left he has them.
+(M-182: on floor 1. It begins at the bathroom's door as its handle is held on: part `opens`, he stands behind it.) Hall, into the gaming room. SHELF or BED. SHELF: three PULLs, the case comes down on him; out; DOOR (HOLD it shut) or RUN (two presses). BED: under it, dragged out, two PULLs loose, then the case all the same. Three steps; at none left he has them.
 
 ## What is where
 - `shared/act3/chases.ts`: the script: parts, words, rings, lengths, when it may begin (ACT3). `shared/act3/stage.ts`: places, ways, cameras, where the pairs stand.

@@ -2295,6 +2295,7 @@ Xer refused round 1's necks beside Sebi's. Round 1's claim that the meshes and s
 - The film for the checker leaves BED out; that branch waits for M-128's struggle on the shoulder, and the card merges only with it.
 - BED in the bookcase's chase: once out from under it he takes them onto his shoulder (M-128's struggle, its bodies and its camera), KICK twice, not three times: the room is short. Free, they run and the next is the case; missed, he goes off with them. The place (`HELD_AT`, shared/act3/stage.ts) was searched for with every way it can go and all four players: nobody comes near a wall or a cupboard. The old hold by the arm (players/struggling.ts, level/struggle.ts) is gone from the code.
 - With BED chosen he is one step nearer already, so there one missed KICK is forgiven, two are not.
+- (Xer, 28 Dec) Torn loose after BED they are at the room's door at once, not at the case: `free` and `stands` are `out` and `door` with him on his feet, then RUN or DOOR as always. The case stays up for the rest of the game then; nothing later needs it down (the key, the red door and the balcony go by the chase being over).
 
 
 
@@ -2337,3 +2338,16 @@ Xer refused round 1's necks beside Sebi's. Round 1's claim that the meshes and s
 - On joining (28 Dec): by day it was a white glare on a phone's page (`room` .04, now .012, chosen from pictures), and it is not drawn while a filmed scene has the screen (`posed`, shared/world.ts).
 - **Eyes, hair, skin** (`GLOSS`, characters/person.ts and gpu/person.ts): small highlights from the direction of the measured light, acts 1 and 2 only. Off in filmed scenes: Xer approved their light as it is. Act 3 is unchanged.
 - **Left out:** pores, light through ears, a shadow under the lid, cloth by its kind, heat shimmer, drops on the glass, haze on the floor, moving curtains, soft smoke edges.
+
+## M-182: one line through the story (2026-12-28)
+Xer, after the first playtest: scenes that move people, Sebi all over the flat, no reason for some of them. What was asked is in the vault's Decision Log; these are our choices.
+- **He is there before the scene.** The step that sets a scene off is a hold with a visible fill (tap, thermostat, fridge, the handle). As it begins he walks to his place; the fill slows down until he stands there, and the picture cuts then. Whoever lets go loses nothing: the step stays open. Out of the flat, or behind a shut door, he may be put there, but only where neither a player nor a camera sees him go or come.
+- **Whose scene:** whoever does the step (before: a random one nearby if that player had been chased more often).
+- **Race and slipper have no hold.** For these he stands in the hall, or in the kitchen once the goal says it is cold there, and it begins as somebody comes in.
+- **Free hunts:** at most one before 16 °C, one visit a floor on the climb. None while they look for the key.
+- **Heat:** 16 °C holds from the flip until the thermostat hangs at home again. (The rise to 21 °C from the playtest was not reproduced; 16 to 19 was.)
+- **Bookcase:** floor 1, the bathroom door without a handle (Xer: floor 1 or 2). Handle on, the door opens, he stands behind it; down the hall to the gaming room; from there the approved scene as it was.
+- **The struggle** no longer cuts to the next room: he pulls them there first, 8 s at most.
+- **The red room's bed:** Sebi himself, with Rada's film (the closest build). The sheet slides all the time: his hand is out after about 20 s, he sits up at about 42, sits and looks at 65; each blow, knock or searched place makes it sooner. He never gets up in there; he comes as they leave with the thermostat. The red door stays shut while he is still on his way out of the flat (4.3 s after the balcony in the test).
+- **Watchers** have no buttons and one line, "Te uiți la …".
+- **Left as it is:** the 6 m move of others at the red door's scene (`aside()` in `stages()`): repaired on card/all-in-scene. Cuts within a room still move people by 1 to 2.8 m.

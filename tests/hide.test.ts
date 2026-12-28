@@ -22,6 +22,8 @@ const inside = (at: Point) => rooms.some((r) => r.areas.some((a) => at.x >= a.x 
 
 function round() {
   const room = new Room('ABCD');
+  // (M-182: without the story he looks for them on his own.)
+  room.story = [];
   room.join('a', 'ABCD'); room.pick('a', 'alex');
   room.join('b', 'ABCD'); room.pick('b', 'rada');
   room.start();

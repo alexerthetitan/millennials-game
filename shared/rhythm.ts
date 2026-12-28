@@ -3,7 +3,7 @@
 import { HZ } from './constants.ts';
 
 /** All twelve, in the order they come. */
-export const STORY = ['bill', 'slipper', 'bath', 'race', 'redDoor', 'bookcase', 'balcony', 'stairs', 'roachman', 'rail', 'fridge', 'ankle'] as const;
+export const STORY = ['bill', 'slipper', 'bath', 'race', 'redDoor', 'balcony', 'bookcase', 'stairs', 'roachman', 'rail', 'fridge', 'ankle'] as const;
 export type StoryChase = (typeof STORY)[number];
 
 /** The red door's key, as a target of USE, and where it lies: on the white sheet of his bed. */
@@ -14,17 +14,20 @@ export const KEY_LIES = { x: 3.36, z: 1.22, y: .56 } as const;
 export const RHYTHM = {
   /** Those the game plays. A card that is merged later adds its name here and its start in the Room; without its name its step is skipped
    *  whole: nothing waits for it, no goal speaks of it, no quiet follows. */
-  plays: ['bill', 'slipper', 'bath', 'race', 'redDoor', 'bookcase', 'balcony', 'stairs', 'roachman', 'rail', 'fridge', 'ankle'] as readonly StoryChase[],
+  plays: ['bill', 'slipper', 'bath', 'race', 'redDoor', 'balcony', 'bookcase', 'stairs', 'roachman', 'rail', 'fridge', 'ankle'] as readonly StoryChase[],
   /** After each: nobody is hunted and nothing else happens for so long, and the next goal comes at its end. */
   quietTicks: 60 * HZ,
-  /** After a try at the locked door he may still be busy with something else: so long it counts. */
-  triedTicks: 30 * HZ,
-  /** Before the red door's key is there he comes home once (M-161: he looks where they hid before); after so long it is there without him. */
-  visitTicks: 60 * HZ,
+  /** M-182: he hunts them through the flat so often before 16 °C, and comes by so often on a floor. */
+  roams: 1,
+  /** M-182, what sets a scene off while he is on his way to it: a hold of `holdTicks`, slower from `slows` (0 to 1) on until he is there, `waitTicks` at
+   *  most. Whoever began it and walks off has it for `keepTicks` more. He waits for them `near` metres from their place, after `nearTicks` twice as far, after as long again anywhere in the room. */
+  cue: { holdTicks: 2 * HZ, slows: .6, pace: .2, waitTicks: 12 * HZ, keepTicks: 4 * HZ, near: 2.5, nearTicks: 8 * HZ },
   /** He switches the thermostat off unseen, or after so long under their eyes. */
   campTicks: 40 * HZ,
   /** The heat has waited so long at a `most` for somebody to go into the kitchen or the bathroom: the goal says where it is still cold. */
   coldTicks: 30 * HZ,
+  /** M-182: so long at most he pulls somebody along to where they fight. */
+  pullTicks: 8 * HZ,
   /** Before 16 °C: from so many degrees on the step can be taken, and until the chase was there it gets no warmer than `most`. */
   heat: { bill: { from: 0, most: 3 }, slipper: { from: 4, most: 6 }, bath: { from: 7, most: 9 }, race: { from: 11, most: 12 }, redDoor: { from: 14, most: 15 } } as Partial<Record<StoryChase, { from: number; most: number }>>,
   /** The ending, after the fridge: he drags himself off and leaves them alone for so long, and it heats slower (a degree in `lateTicks`), so that a

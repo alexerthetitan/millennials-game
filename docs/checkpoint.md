@@ -4,6 +4,11 @@ Branch card/m-181 (logs/.wt/m-181) from main 6c13d3b2. Choices: docs/DECISIONS.m
 - client/download.ts: 685 files, 121 MB (126 on an iPhone), into IndexedDB; `fetch` hands them out. List: scripts/download-list.ts at build. server/gateway.ts now also serves .bin (the red bed's film was a 404 in `npm run online`).
 - Measured in headless Chrome as a phone, over plain http: second visit 0.1 MB; in a started round only the texture decoder comes from the network. Scripts: logs/m181 (not in git).
 - OPEN: a real phone, an iPhone above all (time, storage kept until the next evening). `npm run play` starts, serves and stops on its real ports. The flat's TV clips (webm) still stream.
+# Run (2026-12-28): M-182 one line through the story · DONE on its branch, NOT in main; next: the coordinator joins it, then Xer's test
+Branch card/linear-story (logs/.wt/linear), with card/m-145-bed joined; main's M-181 is not in it yet. Choices: docs/DECISIONS.md, M-182.
+- DONE: scenes wait for him and begin where people are; holds; bookcase on floor 1; quiet key search; Sebi in the red room's bed; watchers without buttons; 16 °C holds. Tests: tests/m182-linear.test.ts and the adapted ones; check green.
+- Seen on a TV page and two phone pages: bath, red room, red door breaking, floor 1. The flow in between only by two bots (2 rounds, both to 23 °C). Not seen on screen: slipper, race, thermostat, balcony and ending with the new starts; a real phone.
+- OPEN: card/all-in-scene (others in the scene, the kitchen jump) rebases on this one.
 
 # Run (2026-12-28): M-176 the shower of Baia 2 is seen from the door · DONE, in local main (28 Dec); Xer's ok
 Branch card/m-176 (logs/.wt/m-176), from local main 6ea0c576.
@@ -83,6 +88,7 @@ Branch card/m-128 (logs/.wt/m-128), local main a0c81311 joined (28 Dec). Not pus
 - Later, after Xer's yes: Rada, Marica, Klax (carry files from M-145 first), Opus review, `mercy` off as a commit of its own. M-145's repaired carry clip comes as a commit: then `struggle.mjs`, the floor tables, films again.
 
 # Run (2026-12-26): M-145 the bookcase's chase (number 6) · BUILT, with the checker, not in main
+- 28 Dec, branch card/m-145-bed (91313b48, from main 6c13d3b2): out of BED straight to the room's door, the case stays up (Xer's playtest). Check green, filmed once with Rada; waits for Xer's yes, then the merge.
 Branch card/m-145 (logs/.wt/m-145), local main 6259aee joined (27 Dec). Not pushed. Choices: docs/DECISIONS.md, M-145.
 
 # Run (2026-12-27): M-159 the new ending · DONE, in local main (28 Dec); Xer's yes to film 46
