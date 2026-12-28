@@ -1,3 +1,8 @@
+# Run (2026-12-28): M-180 the rhythm of the chases · built, joined with local main 1f97ea0c, not in main, not pushed
+Branch card/m-180 (logs/.wt/m-180). What sets off what, the pace numbers and how later cards add theirs: docs/cards/M-180-rhythm.md.
+- DONE: all eight chases that are in main have their step; `npm run check` green; 18 bot rounds (logs/m180/final-*.txt): every chase in every round.
+- NEXT: merge (coordinator). Then bill, bath, slipper, banister join `RHYTHM.plays` with their cards.
+
 # Run (2026-12-26): M-145 the bookcase's chase (number 6) · DONE, in local main without BED's struggle (28 Dec); Xer's yes to film 45
 Branch card/m-145 (logs/.wt/m-145), local main 97aaf94f joined (28 Dec). Not pushed. Choices: docs/DECISIONS.md, M-145.
 - Step 1 DONE (75b2bc5): rules, script, places, cameras on the server; tests/m145-bookcase.test.ts.

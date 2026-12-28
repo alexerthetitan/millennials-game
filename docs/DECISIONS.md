@@ -1985,3 +1985,11 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - So all eight `-off-lite` maps are UASTC, not only the hall and Sebi's room. Settings as for the players' phone faces (RDO 1.5), with a larger dictionary and stronger zstd: 3.72 MB together, 4.00 without those two. Plain UASTC (5.69 MB) is .1 to .3 better and would break the 20 MB limit.
 - The price: the phone's download grows by 2.68 MB to 19.66 of 20 MB, its video memory by 5.6 MB. The next card that adds to the phone's flat has .34 MB left.
 - Left as they are: the `-on-lite` maps and all of the TV's, byte for byte. They are ETC1S too; not measured.
+
+## M-180: the story sets off the chases (2026-12-28)
+- Xer's yes: after 16 °C the red door is locked and its key is in Sebi's room; at 21 °C the thermostat burns and something cold from the fridge is needed. Who is chased and which step does it are our choice (Xer): whoever takes the step, but nobody twice running if somebody else is there.
+- Whoever stands in the way of a chase is moved aside; it does not wait for them. The stairs' chase comes right after another scare too: there is only that one way up.
+- Before the key is there Sebi comes home once (M-161 needs that visit). If he can't within 60 s the key is there without him: nobody waits for ever.
+- Sebi on the ceiling at the homecoming (M-112, `crawl`) is out: the ending has its own two chases.
+- The ending alone was not winnable with slower heating (0 of 6 bots); so only the minute after the fridge is slower, and he is out of breath longer each time he is pushed over. Now 6 of 6.
+- How long the game is (24 to 26 minutes with bots) is not tuned: Xer decides after the test.
