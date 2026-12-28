@@ -7,6 +7,7 @@ import { PORT, TICK_MS, LEVELS } from '../shared/constants.ts';
 import { bind, HEARTBEAT, type Hub } from './bind.ts';
 import { errorLog } from './errors.ts';
 import { Room } from './room.ts';
+import { keepTicking } from './ticker.ts';
 import { FALSES, HITS, type Force } from './scares.ts';
 import { shadeSpot } from '../shared/level/shades.ts';
 import type { Scare } from '../shared/protocol.ts';
@@ -73,5 +74,5 @@ const tick = bind(io, room, url, matrix, { layout: currentLayout, failed, tvPort
 http.listen(port, online ? '127.0.0.1' : '0.0.0.0', () => {
   listening = true;
   console.log('\nHost     http://' + (online ? 'localhost:' + tvPort : lan + ':5173') + '/\nPhone    ' + url + '\nRoom     ' + room.code + '\n');
-  setInterval(tick, TICK_MS);
+  keepTicking(tick, TICK_MS);
 });
