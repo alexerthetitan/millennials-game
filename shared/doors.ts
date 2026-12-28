@@ -65,7 +65,7 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
   /** Where it is drawn: as it swings (eased), or wider for the film camera. */
   const wide = (d: Door) => eased(d) * (d.filmed ? WIDER : 1);
   /** M-115b: pushed in from behind by so many radians, though it is shut. */
-  const leant = new Map<string, number>();
+  const leant = new Map<string, number | undefined>();
   const eased = (d: Door) => d.slam ? 1 - (1 - d.t) ** 2 : d.t * d.t * (3 - 2 * d.t);
 
   /** `now`: the round's clock (it stands still in a pause). */
@@ -84,7 +84,7 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
     for (const d of list) {
       // M-108: the red door lets Sebi out; it stays shut in `closed`.
       const open = !state.closed.includes(d.id) || d.id === RED.door && state.sebi?.door === 'red' || filmed && d.id === FILM_DOOR;
-      if (jump) { Object.assign(d, { open, t: open ? 1 : 0, rattle: 0 }); pose(d, wide(d)); continue; }
+      if (jump) { Object.assign(d, { open, t: open ? 1 : 0, rattle: 0 }); pose(d, wide(d)); if (leant.get(d.id) === undefined) continue; }
       if (open !== d.open) {
         Object.assign(d, { open, since: now, slam: !open && state.slam === d.id, rattle: 0 });
         // The two kinds of swing ease differently: start from the angle it stands at.
@@ -99,7 +99,9 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
         if (!d.t && d.slam) Object.assign(d, { rattle: now, shove: false, knocked: false });
       } else if (shoved && d.id === LOCKUP.room && !open) Object.assign(d, { rattle: now, shove: true, knocked: false });
       const shake = d.rattle && now - d.rattle < RATTLE_MS ? 1 - (now - d.rattle) / RATTLE_MS : 0;
+      // (Held at 0 it is shut: the swing that went on behind it is over too, else it stood open again as it is let go.)
       const by = leant.get(d.id);
+      if (by === 0) d.t = 0;
       if (by) { pose(d, 0); d.pivot.rotation.y = Math.sign(d.turn) * by; continue; }
       pose(d, wide(d) + (shake ? (d.shove ? SHOVE : d.knocked ? KNOCK : RATTLE) * shake * Math.abs(Math.sin((now - d.rattle) / 28)) : 0));
     }
@@ -116,8 +118,8 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
     update,
     /** M-130: it trembles under a fist, while it is shut. */
     knock(id: string, now: number) { for (const d of list) if (d.id === id && !d.open && now - d.rattle > 120) Object.assign(d, { rattle: now, shove: false, knocked: true }); },
-    /** Before `update`: it gives by so much, or no longer. */
-    lean(id: string, by: number) { leant.set(id, by); },
+    /** Before `update`: it stands by so many radians, 0: held shut; undefined: no longer held. */
+    lean(id: string, by: number | undefined) { leant.set(id, by); },
     /** Stand still at once: 0 shut, 1 open. */
     set(id: string, t: number) { for (const d of list) if (d.id === id) { d.t = t; d.open = t > .5; pose(d, t); } },
     /** A TV feed draws only the doors of the rooms in its picture. */

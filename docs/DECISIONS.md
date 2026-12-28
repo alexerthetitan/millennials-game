@@ -1459,6 +1459,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **He knocks with one fist** (`RIGHTS`); two looked like boxing. After a wrong note he still bangs with both.
 - **His left arm hangs at his side** from the door until he has turned to go (`HUNG`, bathing.ts): the take has it across his belly, and leaning he was up to 5 cm in it.
 - **A `moves` take begins once a part**, **a phone gone for good counts as holding** (`alone`, server/chase.ts), and **RUN pressed on time is as short as before** (`clears`): found by the review of the night's code. The thinner light in the air holds for every chase by day, act 2's too.
+- **A leaf held at 0 is held shut** (`lean`, shared/doors.ts; undefined lets go of it): the ordinary door went on closing behind the scene's leaf and stood open again, with Sebi in the gap, for three pictures after he had shut it. tests/m130-door.test.ts.
 - **The towel rail's valve knob** sits on its post (shared/heaters.ts, `onPost`).
 
 ## M-130 (2026-12-27): repairs after the checker's three verdicts

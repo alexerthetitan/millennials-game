@@ -282,9 +282,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // It is shut in the first picture already: they lean on it, it does not swing through them.
     if (moment && moment.since !== shutFor) swings.set(DOOR_ID, 0);
     shutFor = moment?.since;
-    swings.lean(DOOR_ID, holding?.gap ?? 0);
+    swings.lean(DOOR_ID, holding?.gap || undefined);
     // M-130: the bathroom's leaf is the scene's while somebody hides behind it.
-    swings.lean('bath', state.moment?.kind === 'chase' && state.moment.id === 'bath' ? leafAt(state.moment, state.tick) ?? 0 : 0);
+    swings.lean('bath', state.moment?.kind === 'chase' && state.moment.id === 'bath' ? leafAt(state.moment, state.tick) : undefined);
     if (model && (emptied || moment)) { emptied = !!moment; for (const node of model.dresser) node.visible = !emptied; }
   }
   /** From the side and above their heads: every hand has its shadow on the wood, every shoe on the floor. */
