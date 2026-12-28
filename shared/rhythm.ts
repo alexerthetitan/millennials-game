@@ -29,7 +29,13 @@ export const RHYTHM = {
   /** M-182: so long at most he pulls somebody along to where they fight. */
   pullTicks: 8 * HZ,
   /** Before 16 °C: from so many degrees on the step can be taken, and until the chase was there it gets no warmer than `most`. */
-  heat: { bill: { from: 0, most: 3 }, slipper: { from: 4, most: 6 }, bath: { from: 7, most: 9 }, race: { from: 11, most: 12 }, redDoor: { from: 14, most: 15 } } as Partial<Record<StoryChase, { from: number; most: number }>>,
+  heat: { bill: { from: 0, most: 3 }, slipper: { from: 6, most: 6 }, bath: { from: 8, most: 9 }, race: { from: 12, most: 12 }, redDoor: { from: 14, most: 15 } } as Partial<Record<StoryChase, { from: number; most: number }>>,
+  /** M-191: the three scenes before 14 °C begin where he has meddled with the heating (server/room.ts, `errands`). At each thing he does he
+   *  stands for `doTicks`; done, he paces the hall near by, `paceTicks` at each end, until somebody comes to undo it. */
+  errand: { doTicks: 1.5 * HZ, paceTicks: 5 * HZ },
+  /** M-191: until 16 °C he shuts a radiator about so often, going there for it, with one player so many times more seldom. THE number for how
+   *  busy the radiators keep them. Never the one somebody stands at (`near` metres), never the last `leaves` that are open. */
+  chores: { everyTicks: 60 * HZ, alone: 1.5, near: 1.6, leaves: 1 },
   /** The ending, after the fridge: he drags himself off and leaves them alone for so long, and it heats slower (a degree in `lateTicks`), so that a
    *  minute lies between that chase and the last one. Pushed over again and again he is out of breath for `tiredTicks` longer each time, up to
    *  `tiredMost`: nobody is stuck there for good. */

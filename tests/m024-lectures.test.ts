@@ -15,7 +15,7 @@ import { doors, landmarks, roomAt } from '../shared/level/apartment.ts';
 import { blocked, canHide, targetsInView } from '../shared/level/motion.ts';
 import type { Player, SebiState } from '../shared/protocol.ts';
 import { controls } from '../shared/strings.ro.ts';
-import { behind, byAndreiBed, center, door, facing, farHall, inFront, piece, sebiAnswer, skipErrand, world } from './places.ts';
+import { behind, byAndreiBed, center, door, facing, farHall, inFront, noErrands, piece, sebiAnswer, skipErrand, world } from './places.ts';
 
 type Pose = { x: number; z: number; yaw: number };
 type Session = { character: string | null; pose: Pose; hidden?: string; ghost?: boolean };
@@ -35,6 +35,7 @@ function setup(characters = ['alex', 'rada'], beforeStart: (room: Room) => void 
   beforeStart(room);
   assert.equal(room.start().ok, true);
   const inside = room as unknown as Inside;
+  noErrands(room);
   inside.sebi = new Sebi(0, { random: seeded(11) });
   const socket = (character: string) => 'p' + characters.indexOf(character);
   const session = (character: string) => [...inside.sessions.values()].find((s) => s.character === character)!;

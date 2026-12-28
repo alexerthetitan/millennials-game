@@ -1,6 +1,7 @@
 // M-089: the difficulty sets Sebi and the heat before 16 °C; from 16 °C on every level is the same.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { noErrands } from './places.ts';
 import { Room } from '../server/room.ts';
 import type { Sebi } from '../server/sebi.ts';
 import type { ThermalRound } from '../server/thermal.ts';
@@ -173,16 +174,17 @@ test('from 16 °C on he can be asked again at once, and radiators pull him as so
   assert.equal(t.room.snapshot().players[0].talkRest, undefined);
 });
 
-test('M-123: at 10 and at 13 °C he switches the thermostat off and moves it', () => {
+test('M-123: at 10 and at 13 °C he switches the thermostat off, and since M-191 it stays on his wall', () => {
   for (const level of [MEDIUM]) for (const degrees of [10, 13]) {
     const t = start(level);
     t.seat(0).pose = { ...landmarks.patrol.living, yaw: 0 };
     t.seat(1).pose = { ...landmarks.patrol.living, yaw: 0 };
+    noErrands(t.room);
     t.inside.round.temperature = degrees;
     const stat = () => t.room.snapshot().heat!.thermostat, from = stat().room;
     let moved = false;
     for (let i = 0; i < 60 * HZ; i++) { t.room.tick(); moved ||= !!stat().carried || stat().room !== from; }
     assert.equal(stat().on, false);
-    assert.equal(moved, true, `${level.chases} chases, ${degrees} °C`);
+    assert.equal(moved, false, `${level.chases} chases, ${degrees} °C`);
   }
 });

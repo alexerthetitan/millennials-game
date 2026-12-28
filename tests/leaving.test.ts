@@ -10,6 +10,7 @@ import { inRed, landmarks, onStairs, roomAt, rooms, type Point } from '../shared
 import { useLayout } from '../shared/level/layout.ts';
 import { blocked, freeNear } from '../shared/level/motion.ts';
 import { leftOut } from '../shared/moment.ts';
+import { meddled } from './places.ts';
 
 useLayout(readLayout('public/levels/apartment-layout.json'));
 type Session = { character: Character; pose: Point & { yaw: number }; hidden?: string; ghost?: boolean };
@@ -20,7 +21,7 @@ const far = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 /** The story comes to `id` with all four in its room: he sets off, and Alex does what the step asks for once he is near. */
 const STORY = {
   slipper: { room: 'kitchen', skip: ['bill'], heat: 9, at: [{ x: 10.5, z: 6.2 }, { x: 9.4, z: 6.2 }, { x: 10, z: 6.4 }, { x: 9.6, z: 5.6 }] },
-  bath: { room: 'bath', skip: ['bill', 'slipper'], heat: 10.5, at: [{ x: 5.4, z: 2.4 }, { x: 5.9, z: 2.6 }, { x: 5.3, z: 3 }, { x: 5.8, z: 3.2 }] },
+  bath: { room: 'bath', skip: ['bill', 'slipper'], heat: 10.5, at: [{ x: 5.277, z: 3.312 }, { x: 5.9, z: 2.6 }, { x: 5.4, z: 2.4 }, { x: 5.8, z: 3.2 }] },
   redDoor: { room: 'sebi', skip: ['bill', 'slipper', 'bath', 'race'], heat: 14.5, at: [{ x: 2.9, z: 4.1 }, { x: 2.4, z: 3.6 }, { x: 3.5, z: 3.6 }, { x: 4.3, z: 4.1 }] },
 } as const;
 for (const [id, { room: where, skip, heat, at }] of Object.entries(STORY)) test(`${id}, as the story brings it, all four in there: the other three have run out of the room on their own feet before it begins`, () => {
@@ -33,8 +34,9 @@ for (const [id, { room: where, skip, heat, at }] of Object.entries(STORY)) test(
   tick(); tick();
   room.rhythm.ended = -Infinity;
   if (id === 'redDoor') { room.rhythm.off = true; room.stat = { ...room.stat, room: 'sebi', on: false, tape: 0 }; }
+  else meddled(room, id as 'slipper' | 'bath');
   Object.assign(room.sebi.pose, landmarks.patrol.gaming);
-  ALL.forEach((c, i) => { session(c).pose = { ...freeNear(at[i], room.closed), yaw: 0 }; });
+  ALL.forEach((c, i) => { session(c).pose = { ...freeNear(at[i], room.closed), yaw: id === 'bath' && !i ? 2.656 : 0 }; });
   const was = new Map(ALL.map((c) => [c, { ...session(c).pose }]));
   let n = 0, fled = 0;
   for (; n < 90 * HZ && !room.moment; n++) {

@@ -1321,9 +1321,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // (M-128: none of it in a film.)
     const state = selected && !latest.moment ? outlineState(selected.kind, selected.id, latest) : undefined;
     // No shape for what has no fixed place (a drop, Sebi himself, the thermostat lying on the floor).
-    const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'adita' || selected?.kind === 'stand' || selected?.kind === 'pc' || selected?.kind === 'take' && (selected.id === RED_KEY ? fell(latest.red?.key) : latest.red?.thermostat === 'floor');
+    const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'adita' || selected?.kind === 'stand' || selected?.kind === 'pc' || selected?.kind === 'take' && (selected.id === RED_KEY ? fell(latest.red?.key) : latest.red?.thermostat === 'floor' || !!latest.heat?.thermostat.at);
     // M-051: on floor 23 it hangs on Sebi's wall.
-    const key = selected?.kind === 'take' && latest.red?.thermostat === 'hidden' ? 'hang:sebi' : selected && !latest.moment && !hidden && !loose ? world.outlineOf(shapeKey(selected.kind, selected.id, latest.closed), latest.items?.open.includes(selected.id)) : undefined;
+    const key = selected?.kind === 'take' && latest.red?.thermostat === 'hidden' ? 'hang:sebi' : selected?.kind === 'take' && selected.id !== RED_KEY && latest.heat?.thermostat.loose && !latest.moment && !hidden ? 'thermostat:' + latest.heat.thermostat.room : selected && !latest.moment && !hidden && !loose ? world.outlineOf(shapeKey(selected.kind, selected.id, latest.closed), latest.items?.open.includes(selected.id)) : undefined;
     outline.show(key, state ?? 'neutral', now, renderer);
     // Only one outline at a time: whatever USE would act on (an object, Sebi) comes first. Clothes in the arms can be
     // dropped anywhere: that is no object.

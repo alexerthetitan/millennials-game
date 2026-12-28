@@ -311,7 +311,8 @@ export const mounts: Record<RoomId, { box: Rect; normal: Point }> = {
   andrei: { box: box(414, 533, 416, 547), normal: { x: -1, z: 0 } },
   gaming: { box: box(414, 765, 416, 779), normal: { x: -1, z: 0 } },
   bath2: { box: box(513, 765, 515, 779), normal: { x: -1, z: 0 } },
-  hall: { box: box(591, 705, 593, 719), normal: { x: -1, z: 0 } },
+  // M-191: on the bare wall between Andrei's door and the gaming room's, where the race through the hall begins.
+  hall: { box: { x: 5.32, z: 8.1, w: .03, d: .212 }, normal: { x: 1, z: 0 } },
 };
 /** The middle of a mount, on the wall face. */
 export const mountPoint = (room: RoomId): Point => {

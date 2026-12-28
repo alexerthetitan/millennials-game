@@ -65,7 +65,7 @@ import { carolOn, downstairs, isBelow } from '../shared/santas/story.ts';
 import { lineSeconds } from '../shared/voice-lines.ts';
 import { createFilmClock, FILM_AGAIN_MS } from '../shared/film.ts';
 import { OPENING_ALONE_MS, OPENING_SPARE_MS, OPENING_WAIT_MS, openingPlan } from '../shared/opening.ts';
-import { EarlySteps } from '../shared/quest.ts';
+import { EarlySteps, type Early } from '../shared/quest.ts';
 import { feeds, onCamera } from '../shared/level/cameras.ts';
 import { actTicks, type ActKind } from '../shared/players/acts.ts';
 import { barred, busy, CLIP_TICKS, HIT_TICKS, maySlap, slapSide } from '../shared/level/slap.ts';
@@ -74,10 +74,10 @@ import { digitSpot } from '../shared/level/digits.ts';
 import { canSit, crushed, maySit, PC_SEAT, PCS, SEAT, seatById, standUp, takenSeats, TOPPLES, type Seat } from '../shared/level/seats.ts';
 import { AERIAL_ID, allTargets, atAerial, canChain, containerById, containers, frontPoint, FRIDGE, FRIDGE_DOOR, fusePoint, placeOf, scatter, type ItemKind } from '../shared/level/items.ts';
 import { FIRST_KNOCK, PARTING, CHARACTERS, CHATTER, CHECK, paceFor, BARE, type Level, type Levels, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, KEY, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, RUN, SANTAS, SEARCH, SLAP, SNATCH, SWEEP, LAMP, LAST, STAIRS, STARS, WALK_SPEED, type Character, WALK } from '../shared/constants.ts';
-import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, FALLEN, SHOVED, TABLE_SHOVED, frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRIDGE_DOWN, FRIDGE_LIES, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, NO_DOORS, onStairs, RED, RED_BROKEN, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, FALLEN, SHOVED, TABLE_SHOVED, frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRIDGE_DOWN, FRIDGE_LIES, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, RED_BROKEN, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { caseStands, approach, blocked, canHide, covers, freeAlong, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, pastBalcony, RADIUS, stepAside, targetsInView, throughWall,
-  windowInReach, besideCase, onCase, type Scene, type Target } from '../shared/level/motion.ts';
+  windowInReach, mountStand, besideCase, onCase, type Scene, type Target } from '../shared/level/motion.ts';
 import { holders, placeShut } from '../shared/level/places.ts';
 import { nooks, redPoints, type NookId } from '../shared/level/red.ts';
 import type { RedVisit } from '../shared/possessed.ts';
@@ -86,7 +86,8 @@ import type { AditaView, AdviceView, GhostAction, Intent, JoinResult, LectureVie
 
 /** The thermostat (M-026): on its wall in `room` unless Sebi carries it; `tape` ticks of held USE still needed to
  *  pull his tape off (0: none); `shown`: tick until which the TV shows where he put it; `last`: the room it came from. */
-export interface Stat { room: RoomId; on: boolean; tape: number; carried: boolean; shown?: number; last?: RoomId }
+/** M-191: `loose`: without tape, to be taken down; `by`, `at`: in whose hands, or where on the floor (before 16 °C; after it `red` says so). */
+export interface Stat { room: RoomId; on: boolean; tape: number; carried: boolean; shown?: number; last?: RoomId; loose?: true; by?: Character; at?: Point }
 const freshStat = (): Stat => ({ room: 'sebi', on: true, tape: 0, carried: false });
 
 /** M-032: the climb. `entered`: someone has walked into this floor's flat; `home`: our flat as it was left. */
@@ -682,6 +683,9 @@ export class Room {
     this.open = [];
     this.openedAt.clear();
     this.stat = freshStat();
+    this.errand = undefined;
+    this.shutAt = 0;
+    this.shuts.clear();
     this.early = new EarlySteps();
     this.waited = 0;
     this.ballot = new Ballot();
@@ -1099,7 +1103,7 @@ export class Room {
   private get mounted() {
     // 'wall' until Sebi rips it off after the flip, 'hung' once a player has brought it back from the red room (or a test
     // skipped the errand).
-    return !this.stat.carried && (this.red.thermostat === 'wall' || this.red.thermostat === 'hung');
+    return !this.stat.carried && !this.stat.by && !this.stat.at && (this.red.thermostat === 'wall' || this.red.thermostat === 'hung');
   }
 
   /** Open radiators that heat this tick: the thermostat must be on, on its wall and free of tape. */
@@ -1277,7 +1281,9 @@ export class Room {
       const target = aimed ? id : targetsInView(player.pose, player.input?.yaw ?? player.pose.yaw, this.scene(player))
         .find((option) => option.kind === kind && (!id || option.id === id))?.id;
       if (target === RED_KEY) { if (this.red.key && !this.red.key.by) { this.red.key = { by: player.character! }; this.did(player, 'floor'); } return; }
-      if (target) this.redUse(player, kind);
+      if (target === 'thermostat' && kind === 'take' && this.round.act < 3) this.takesDown(player);
+      else if (kind === 'hang' && this.round.act < 3) this.putsBack(player);
+      else if (target) this.redUse(player, kind);
       return;
     }
     if (kind === 'window') {
@@ -1309,7 +1315,7 @@ export class Room {
     }
     const fixtures = fixturesInReach(player.pose);
     if (kind === 'clothes' && fixtures.some((piece) => piece.id === CLOTHES_FROM)) player.carrying = 'clothes';
-    if (kind === 'drop' && player.carrying) {
+    if (kind === 'drop' && player.carrying === 'clothes') {
       player.carrying = undefined;
       this.did(player, 'put');
       this.clothes.push({ id: ++this.piles, x: player.pose.x, z: player.pose.z, since: this.round.elapsed });
@@ -1726,6 +1732,7 @@ export class Room {
       this.haunting(quiet);
     }
     for (const last of [this.scares.clock.at(-1), this.scares.falses.at(-1)]) if (last) this.moments.note(last.tick, 'scare');
+    this.errands();
     if (!this.finale) { this.votes(); this.steps(); this.fitting(); this.echoing(); }
     // M-131's red door and the running rat both wait in the hall from 13 °C: the large scene goes first. The first knock comes last, it holds the animals.
     this.vermin.tick(this.critters());
@@ -2082,8 +2089,10 @@ export class Room {
   }
   /** Where the next of them would begin, while the heat waits for it and nobody is in there. */
   private get coldIn() {
-    const id = ([...FIRST, 'race'] as const).find((one) => this.rhythm.waits(one)), room = id === 'bill' ? 'living' : id === 'slipper' ? 'kitchen' : id === 'bath' ? 'bath' : id === 'race' ? 'hall' : undefined;
-    return room && this.round.act < 3 && this.round.temperature >= RHYTHM.heat[id!]!.most - .01 && this.rhythm.quiet(this.round.elapsed) && !this.living().some((s) => id === 'bill' ? this.open.includes(roomAt(s.pose)) && BILL_ROOMS.has(roomAt(s.pose)) : id === 'race' ? setsOff(id, s.pose) : roomAt(s.pose) === room) ? room : undefined;
+    const id = this.nextStep, room = id === 'bill' ? 'living' : id === 'slipper' ? 'kitchen' : id === 'bath' ? 'bath' : id === 'race' ? 'hall' : undefined;
+    if (!room || this.round.act > 2) return undefined;
+    if (id === 'bill') return this.round.temperature >= RHYTHM.heat.bill!.most - .01 && this.rhythm.quiet(this.round.elapsed) && !this.living().some((s) => this.open.includes(roomAt(s.pose)) && BILL_ROOMS.has(roomAt(s.pose))) ? room : undefined;
+    return this.errand?.set && !this.stat.by && !this.stat.at && !this.living().some((s) => id === 'race' ? setsOff(id, s.pose) : roomAt(s.pose) === room) ? room : undefined;
   }
   /** M-130, M-180: the story's first three (somebody at an open radiator; in the kitchen; in the bathroom), while he is about his own business. */
   private comedy() {
@@ -2092,32 +2101,146 @@ export class Room {
     if (act > 2 && this.cue && FIRST.some((one) => one === this.cue!.id)) this.cue = undefined;
     if (act > 2 || this.phase !== 'playing' || !sebi || !this.ejects || this.climb) return;
     if (this.visit.view) this.moments.note(now, 'visit');
-    const id = FIRST.find((one) => rhythm.waits(one));
-    if (!id || temperature < RHYTHM.heat[id]!.from || !rhythm.quiet(now) || this.visit.view || sebi.trapped || this.scares.brewing) return;
+    const id = this.nextStep;
+    if (!id || id === 'race' || this.visit.view || sebi.trapped) return;
+    // M-191: the kitchen's and the bathroom's once he has been there, and then nothing else holds them up.
+    const set = id === 'bill' ? undefined : this.errandFor(id);
+    if (id === 'bill' ? temperature < RHYTHM.heat.bill!.from || !rhythm.quiet(now) || this.scares.brewing : !set) return;
     // (On his way to one already he is not asked again.)
     if (this.cue?.id !== id && !sebi.waits && (!sebi.easy || !sebi.approachable)) return;
     const chain = this.items.chain?.door, living = this.living();
-    const able = living.filter((s) => s.socket && !s.hidden && !sebi.spares(s.character!) && !s.carrying && !s.page?.open);
+    const able = living.filter((s) => s.socket && !s.hidden && !s.page?.open && (id === 'bill' ? !sebi.spares(s.character!) && !s.carrying : s.carrying !== 'clothes')
+      // It is for whoever has it in their hands.
+      && (id !== 'bath' || (this.stat.by ? this.stat.by === s.character : !this.stat.at || roomAt(this.stat.at) === 'bath')));
+    // (He has let the kitchen cool, or nobody has heated since.)
+    const warm = Math.max(temperature, RHYTHM.heat[id]!.from);
     const it = this.cue?.id === id && this.cue.stage && able.some((s) => s.character === this.cue!.who && roomAt(s.pose) === this.cue!.stage!.room) ? { stage: this.cue.stage, who: this.cue.who }
-      : this.act1.next({ now, act, temperature, living: living.length, open: this.open, closed: this.closed, barred: chain ? [chain] : [], players: able.map((s) => ({ who: s.character!, at: s.pose })) }, [id]);
+      : this.act1.next({ now, act, temperature: warm, living: living.length, open: this.open, closed: this.closed, barred: chain ? [chain] : [], players: able.map((s) => ({ who: s.character!, at: s.pose })) }, [id]);
     if (!it) {
       this.cueKept(id);
-      // Nobody comes by for long, and the goal names the kitchen: he is there before them, so that who only looks in has him too.
-      const soon = id === 'slipper' && this.waited >= RHYTHM.coldTicks && living[0] && this.act1.next({ now, act, temperature, living: living.length, open: this.open, closed: this.closed, barred: chain ? [chain] : [],
-        players: [{ who: living[0].character!, at: landmarks.patrol.kitchen }] }, [id])?.stage;
-      if (soon) { const you = soon.marks[soon.start.you], him = soon.marks[soon.start.sebi]; this.comes({ ...him, yaw: Math.atan2(him.x - you.x, him.z - you.z) }); }
       return;
     }
     const { stage } = it, { room, marks, start } = stage, you = marks[start.you], him = marks[start.sebi];
+    // M-191: he comes in behind them while they undo what he did; it begins with the last of it.
+    if (id === 'slipper' && !this.undone) { this.cueKept(id); if (!this.cue) this.comes({ ...him, yaw: Math.atan2(him.x - you.x, him.z - you.z) }); return; }
     // The bathroom's door falls shut behind them, once, as soon as nobody stands in it: he waits before it.
     if (id === 'bath' && this.cue?.id !== id && !this.closed.includes(room) && !this.inTheWay(room)) { this.closed = [...this.closed, room]; this.shutBefore?.push(room); }
-    const holds = id !== 'bath' || wet(room, [...this.water.keys()]) ? undefined : taps.filter((t) => pieceRoom(t.box) === room).map((t) => 'tap:' + t.id);
+    const holds = id === 'bath' && !this.stat.by ? ['take:thermostat'] : undefined;
     const player = this.cued(id, able.filter((s) => roomAt(s.pose) === room).sort((a, b) => +(b.character === it.who) - +(a.character === it.who)), { ...him, yaw: Math.atan2(him.x - you.x, him.z - you.z) }, you, holds, stage);
     if (!player || !this.mayChase(player)) return;
     // He comes in: the door is open. In the bathroom's own he stays outside: it is shut, unless somebody stands in it (behind the cut: it swings at nobody).
     if (id !== 'bath') this.closed = this.closed.filter((id) => id !== room);
     else if (!this.closed.includes(room)) { if (this.inTheWay(room, [player])) this.shut(room); else this.closed = [...this.closed, room]; this.shutBefore?.push(room); }
     if (this.staged(id, player, stage)) this.cue = undefined;
+  }
+  // ── M-191: what he does to the heating before 16 °C. Each of the three scenes of the kitchen, the bathroom and the hall begins where he has just
+  // been: he does it on his feet, they come to undo it, and there he is. In between, chores: a radiator now and then.
+  private errand?: { id: 'slipper' | 'bath' | 'race'; stop: number; ticks: number; /** All done: it waits for them. */ set?: true };
+  private chore?: { room: RoomId; ticks: number };
+  /** When he last shut a radiator, and when which. */
+  private shutAt = 0;
+  private readonly shuts = new Map<RoomId, number>();
+  private shutsOff(room: RoomId) {
+    if (!this.open.includes(room)) return;
+    this.open = this.open.filter((r) => r !== room);
+    this.openedAt.delete(room);
+    this.shutAt = this.round.elapsed;
+    this.shuts.set(room, this.round.elapsed);
+  }
+  /** The scene of the story that comes next before 14 °C. */
+  private get nextStep() { return ([...FIRST, 'race'] as const).find((id) => this.rhythm.waits(id) && !(id === 'bill' && this.round.act > 1)); }
+  private errandFor(id: StoryChase) { return this.errand?.id === id && this.errand.set; }
+  /** The kitchen is as it was before him. */
+  private get undone() { return !this.windows.includes('kitchen') && this.open.includes('kitchen'); }
+  private get atHome() { return this.mounted && this.stat.room === 'sebi'; }
+  /** The one goal before 16 °C: what he has just done, then after a while where; or what is in their hands. */
+  private get earlyGoal(): Early {
+    if (this.stat.by) return 'back';
+    if (this.stat.at) return 'floor';
+    const cold = this.coldIn;
+    if (cold && this.waited >= RHYTHM.coldTicks) return cold;
+    return this.errand?.set && this.rhythm.waits(this.errand.id) ? ({ slipper: 'draught', bath: 'gone', race: 'again' } as const)[this.errand.id] : this.early.step;
+  }
+  private errandStops(id: 'slipper' | 'bath' | 'race'): { at: Point & { yaw: number }; does: () => void }[] {
+    const now = this.round.elapsed, sebi = this.sebi!, facing = (at: Point, to: Point) => ({ x: at.x, z: at.z, yaw: Math.atan2(at.x - to.x, at.z - to.z) });
+    const radiator = (room: RoomId) => { const { box: b } = heaters.find((h) => h.room === room)!; return facing(radiatorStand(room), { x: b.x + b.w / 2, z: b.z + b.d / 2 }); };
+    const shuts = (room: RoomId) => ({ at: radiator(room), does: () => { if (this.open.includes(room)) sebi.mutters('radiator', now); this.shutsOff(room); } });
+    const wall = (room: RoomId) => facing(mountStand(room), mountPoint(room));
+    const lifts = { at: wall('sebi'), does: () => { this.stat = { ...this.stat, on: false, tape: 0, carried: true, last: 'sebi' }; sebi.mutters('move', now); } };
+    const hangs = (room: RoomId) => ({ at: wall(room), does: () => { this.stat = { room, on: false, tape: 0, carried: false, last: 'sebi', loose: true, shown: now + HEAT.shownTicks }; } });
+    if (id === 'slipper') return [
+      { at: { ...landmarks.airKitchen }, does: () => { if (!this.windows.includes('kitchen')) this.windows = [...this.windows, 'kitchen']; sebi.mutters('window', now); } },
+      shuts('kitchen')];
+    if (id === 'race') return [shuts('living'), lifts, hangs('hall')];
+    const off = shuts('bath');
+    return [lifts, { at: off.at, does: () => {
+      off.does();
+      for (const tap of taps) if (pieceRoom(tap.box) === 'bath') this.water.delete(tap.id);
+      if (!this.dark.includes('bath')) this.dark = [...this.dark, 'bath'];
+    } }, hangs('bath')];
+  }
+  /** Every tick before 16 °C, before the scenes ask for him. */
+  private errands() {
+    const { round, sebi, rhythm } = this, now = round.elapsed;
+    if (!this.told || !sebi || this.phase !== 'playing' || round.act > 2 || this.climb) { this.errand = this.chore = undefined; return; }
+    // Whoever brings it home is left alone on the way: caught, they would only start over.
+    if (this.stat.by) sebi.spare([this.stat.by], now + 3 * HZ);
+    if (this.moment || this.visit.view || sebi.trapped) return;
+    const step = this.nextStep, id = step === 'bill' ? undefined : step;
+    if (this.errand && this.errand.id !== id) this.errand = undefined;
+    // It hangs in his room again and the scene has not been: once more.
+    if (this.errand?.set && id !== 'slipper' && this.atHome) this.errand = undefined;
+    if (id && !this.errand && round.temperature >= RHYTHM.heat[id]!.from - .01 && rhythm.quiet(now) && (id === 'slipper' || this.atHome)) { this.errand = { id, stop: 0, ticks: 0 }; this.chore = undefined; }
+    const { errand } = this;
+    if (!errand) { this.chores(now); return; }
+    if (errand.set) {
+      // Somebody is at it: the scene has him now.
+      const room = errand.id === 'slipper' ? 'kitchen' : 'bath';
+      if (errand.id === 'race' || this.cue || this.living().some((s) => roomAt(s.pose) === room)) return;
+      const near = errand.id === 'slipper' ? [doorSide('kitchen').hall, landmarks.patrol.hall] : [landmarks.ejectDrop, doorSide('living').hall];
+      const at = freeNear(near[Math.floor(now / RHYTHM.errand.paceTicks) % 2], this.closed), he = sebi.snapshot();
+      this.comes({ x: at.x, z: at.z, yaw: Math.hypot(at.x - he.x, at.z - he.z) > .3 ? Math.atan2(he.x - at.x, he.z - at.z) : he.yaw });
+      return;
+    }
+    const stops = this.errandStops(errand.id), { at, does } = stops[errand.stop];
+    if (!this.comes(at)) { errand.ticks = 0; return; }
+    if (++errand.ticks < RHYTHM.errand.doTicks) return;
+    does();
+    errand.ticks = 0;
+    if (++errand.stop >= stops.length) errand.set = true;
+  }
+  /** Now and then he goes and shuts a radiator, a different one each time, so that they have to go round the flat. */
+  private chores(now: number) {
+    const { chores: C } = RHYTHM, { sebi } = this, living = this.living();
+    const at = (room: RoomId) => living.some((s) => Math.hypot(s.pose.x - radiatorStand(room).x, s.pose.z - radiatorStand(room).z) < C.near);
+    if (this.chore && (this.cue || !this.open.includes(this.chore.room) || at(this.chore.room) || this.open.length <= C.leaves)) this.chore = undefined;
+    if (!this.chore) {
+      if (this.cue || now - this.shutAt < C.everyTicks * (living.length === 1 ? C.alone : 1) || this.open.length <= C.leaves || !sebi!.easy || !sebi!.approachable) return;
+      const room = this.open.filter((r) => !at(r)).sort((a, b) => (this.shuts.get(a) ?? 0) - (this.shuts.get(b) ?? 0))[0];
+      if (!room) return;
+      this.chore = { room, ticks: 0 };
+    }
+    const { room } = this.chore, stand = radiatorStand(room), { box: b } = heaters.find((h) => h.room === room)!;
+    if (!this.comes({ x: stand.x, z: stand.z, yaw: Math.atan2(stand.x - b.x - b.w / 2, stand.z - b.z - b.d / 2) })) return;
+    if (++this.chore.ticks < HEAT.closeTicks) return;
+    this.chore = undefined;
+    sebi!.mutters('radiator', now);
+    this.shutsOff(room);
+  }
+  /** Off the wall where he hung it, or off the floor, into their hands. */
+  private takesDown(player: Session) {
+    const { stat } = this;
+    if (player.carrying || !stat.loose && !stat.at) return;
+    player.carrying = 'thermostat';
+    this.did(player, stat.at ? 'floor' : 'use');
+    this.stat = { room: stat.room, on: false, tape: 0, carried: false, by: player.character! };
+  }
+  /** Back on its own wall, and on. */
+  private putsBack(player: Session) {
+    if (player.carrying !== 'thermostat') return;
+    player.carrying = undefined;
+    this.stat = freshStat();
+    this.worked(player);
   }
   // ── M-182: a scene begins where people are. Its step brings him: he sets off as somebody is about to do it, a hold keeps them there meanwhile, and
   // the picture cuts only once both are in place. Not done, or walked off: nothing is lost, it stays open.
@@ -2151,7 +2274,7 @@ export class Room {
     const waited = now - cue.met, far = Math.hypot(doer.pose.x - you.x, doer.pose.z - you.z);
     if (waited < 0) return undefined;
     // M-185: with the thermostat ready they are on their way through the hall to his room: they stop for nothing, so there it begins at once.
-    if (!cue.leads && id !== 'ankle' && far > C.near * (waited > C.nearTicks ? 2 : 1) && waited <= 2 * C.nearTicks) return undefined;
+    if (!cue.leads && id !== 'ankle' && !(this.errand?.set && this.errand.id === id) && far > C.near * (waited > C.nearTicks ? 2 : 1) && waited <= 2 * C.nearTicks) return undefined;
     // The last steps to where the scene has them they walk by themselves: no jump at the cut.
     // (M-188: out of their seat first.)
     if (!cue.leads) { const sat = !!doer.seat; this.rise(doer); cue.leads = { to: { x: you.x, z: you.z }, since: now, least: far }; if (sat) return undefined; }
@@ -2285,13 +2408,18 @@ export class Room {
       if (FIRST.some((id) => rhythm.waits(id))) return;
       for (const id of ['race', 'redDoor'] as const) {
         if (!rhythm.waits(id)) continue;
-        if (round.temperature < RHYTHM.heat[id]!.from || !rhythm.quiet(now)) return;
+        if (id === 'race' ? !this.errandFor('race') : round.temperature < RHYTHM.heat[id]!.from || !rhythm.quiet(now)) return;
         if (id === 'redDoor' && !this.switchedOff(here)) return;
         // Nothing to do for the race but to come by: he stands there already.
         if (id === 'race' && this.cue?.id !== 'race') this.comes(SCENES.race.him);
-        const { you, him } = SCENES[id], holds = id === 'redDoor' && !(this.stat.on && this.cue?.done) ? ['thermostat:sebi'] : undefined;
-        const doer = this.cued(id, here.filter((s) => !s.hidden && setsOff(id, s.pose)), him, you, holds);
-        if (doer && this.stages(id, doer)) this.cue = undefined;
+        const { you, him } = SCENES[id], holds = id === 'redDoor' ? this.stat.on && this.cue?.done ? undefined : ['thermostat:sebi'] : this.stat.by ? undefined : ['take:thermostat'];
+        // (M-191: the race is for whoever has it in their hands.)
+        const doer = this.cued(id, here.filter((s) => !s.hidden && setsOff(id, s.pose) && (id !== 'race' || s.carrying !== 'clothes' && (this.stat.by ? this.stat.by === s.character : !this.stat.at || roomAt(this.stat.at) === 'hall'))), him, you, holds);
+        if (doer && this.stages(id, doer)) {
+          this.cue = undefined;
+          // It is cold when they come to it, whoever has turned it on since: this one they turn on themselves.
+          if (id === 'race') this.shutsOff('living');
+        }
         return;
       }
       return;
@@ -2330,7 +2458,7 @@ export class Room {
       rhythm.off = true;
     }
     if (this.cue?.id === 'redDoor' && this.cue.done) return true;
-    if (!stat.carried && (stat.on || stat.room !== 'sebi' || stat.tape)) this.stat = { ...stat, room: 'sebi', on: false, tape: 0 };
+    if (!stat.carried && !stat.by && !stat.at && (stat.on || stat.room !== 'sebi' || stat.tape)) this.stat = { ...stat, room: 'sebi', on: false, tape: 0 };
     return true;
   }
   /** The red door is locked until its key is there: the key, the balcony. */
@@ -2915,6 +3043,8 @@ export class Room {
 
   /** The thermostat falls there. M-117: in the red room it is back in the ice. */
   private lay(at: Point) {
+    // (M-191: before 16 °C it is no matter of the red room's.)
+    if (this.round.act < 3) { this.stat = { room: this.stat.room, on: false, tape: 0, carried: false, at: freeNear({ x: at.x, z: at.z }, this.closed) }; return; }
     const cold = inRed(at);
     this.red.thermostat = cold ? 'ice' : 'floor';
     this.red.at = cold ? undefined : { x: at.x, z: at.z };
@@ -3631,7 +3761,8 @@ export class Room {
     // M-026: every open radiator (not the sealed room's after the flip). Seen when he looks at it while it is fresh;
     // after HEAT.noticeTicks he notices it anyway (the warm air), wherever he is.
     for (const room of this.open) {
-      if (this.round.act === 3 && room === RED.door) continue;
+      // (M-191: before 16 °C they are his chores, at a pace of their own.)
+      if (this.round.act === 3 ? room === RED.door : this.told) continue;
       const heater = heaters.find((h) => h.room === room)!;
       const since = this.openedAt.get(room) ?? 0;
       list.push({ kind: 'radiator', id: room, since, ...radiatorStand(room),
@@ -4100,7 +4231,7 @@ export class Room {
   private heatControls(): HeatControls {
     return {
       open: this.open, thermostat: this.stat, mounted: this.mounted,
-      close: (room) => { this.open = this.open.filter((r) => r !== room); this.openedAt.delete(room); },
+      close: (room) => this.shutsOff(room),
       off: () => { this.stat.on = false; },
       lift: () => { this.stat.last = this.stat.room; this.stat.carried = true; },
       mount: (room, tape) => {
@@ -4136,6 +4267,8 @@ export class Room {
     // ...and its radiator goes cold: nobody can reach it any more.
     this.open = this.open.filter((room) => room !== RED.door);
     // A thermostat taped in his room, or in Sebi's hands mid-move, goes back on Sebi's wall: he fetches it from there.
+    // (M-191: or in a player's, or on the floor.)
+    if (this.stat.by || this.stat.at || this.stat.loose) { for (const s of this.sessions.values()) if (s.carrying === 'thermostat') s.carrying = undefined; this.stat = freshStat(); }
     if (this.stat.carried || this.stat.room === RED.door) this.stat = { ...this.stat, room: 'sebi', carried: false, tape: 0 };
     // His spot: one of these, farthest from the players (the hall's middle too, when three were put out).
     this.sebi?.flip([...spots, landmarks.patrol.hall], [...this.sessions.values()].filter((p) => p.character && !p.ghost).map((p) => p.pose));
@@ -4292,10 +4425,11 @@ export class Room {
     const { temperature, heating, holdTicks, act, flipTick } = this.round;
     return {
       ...(this.phase === 'playing' && this.heldNow.length ? { holds: [...this.heldNow] } : {}),
-      ...(this.phase === 'playing' && act < 3 ? { quest: this.waited >= RHYTHM.coldTicks && this.coldIn || this.early.step } : {}),
+      ...(this.phase === 'playing' && act < 3 ? { quest: this.earlyGoal } : {}),
       temperature, heating, holdTicks, act, flipTick, cleared: this.cleared,
       heat: { open: [...this.open], degreeSeconds: this.round.degreeTicks / HZ, thermostat: { room: this.stat.room, on: this.stat.on,
         ...(this.stat.tape ? { tape: this.stat.tape / HEAT.untapeTicks } : {}), ...(this.stat.carried ? { carried: true } : {}),
+        ...(this.stat.loose ? { loose: true as const } : {}), ...(this.stat.by ? { by: this.stat.by } : {}), ...(this.stat.at ? { at: { ...this.stat.at } } : {}),
         ...(this.stat.shown && this.stat.shown > this.round.elapsed ? { shown: this.stat.shown } : {}) } },
       ...(this.moment && this.phase === 'playing' ? { moment: this.moment.view() } : {}),
       ...(this.phase === 'playing' && this.vermin.view() ? { vermin: this.vermin.view() } : {}),

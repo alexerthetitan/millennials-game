@@ -1158,6 +1158,10 @@ export class Sebi {
     }
     return !this.path.length && Math.hypot(this.pose.x - at.x, this.pose.z - at.z) < POST.near;
   }
+  /** M-191: what he says as he does something to the heating on an errand of the story. */
+  mutters(what: 'window' | 'radiator' | 'move', now: number) {
+    if (what === 'window') this.say('L04', now, 0, 'news'); else this.sayFrom(what === 'move' ? this.pools.move : this.pools.radiator, now, 'news');
+  }
   /** M-182: he is on his way to where a scene begins, or stands there. */
   get waits() { return !!this.post; }
   /** M-182: out of the flat: he is nowhere anybody could see him (M-188: nor on the flight, coming or going). */
@@ -2833,7 +2837,7 @@ export class Sebi {
             // From act 2 on he takes it with him and tapes it to another room's wall (step 7).
             // Not while he is shut in with it (M-054).
             // M-089: before 16 °C from the level's own degree on on, by the alert he came for.
-            if (round.act >= 2 && !this.pen && (round.act === 3 || this.alerts === 0 || Math.max(this.level.alerts[this.alerts - 1], round.temperature) >= this.level.moves)) { this.relocate(world); break; }
+            if (round.act >= 2 && !this.pen && (round.act === 3 || this.alerts === 0 || Math.max(this.level.alerts[this.alerts - 1], round.temperature) >= this.level.moves) && (round.act === 3 || this.roams === Infinity)) { this.relocate(world); break; }
           }
           // From act 2 on he does not just leave: he looks under his own bed first.
           if (round.act === 1 || !this.startCheck('sebi', world)) this.carryOn(world);
