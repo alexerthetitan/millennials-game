@@ -1345,6 +1345,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     drunkAt.position.y = behind ? (walk.way === 'up' ? -1 : 1) * WELL.storey : 0;
     // M-052: on the last landing he is in the lift from the start, behind its doors.
     drunk.root.visible = !!lift || !!view && view.place !== 'above' && view.place !== 'far' && view.place !== 'inside';
+    // M-166: he is not in that chase: he would lie where they run.
+    if (state.moment?.kind === 'chase' && act4(state.moment)) drunk.root.visible = false;
     if (!drunk.root.visible) return;
     if (lift) {
       const t = lift.from === undefined ? 0 : Math.max(0, clock - lift.from / HZ), said = liftLine(t);

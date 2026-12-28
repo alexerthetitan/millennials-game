@@ -83,6 +83,7 @@ function climbing(floor: number, characters = ['alex', 'rada']) {
     for (let n = 0; inside.moment?.kind === 'chase'; n++) {
       assert.ok(n < 900, 'it ends');
       const it = inside.moment.view(), now = inside.round.elapsed;
+      if (it.part !== 'run' && inside.climb!.walk) assert.ok(!inside.climb!.walk.under.has(session(it.who)), 'the screens have them at the new landing, not a storey below');
       if (parts.at(-1) !== it.part) { parts.push(it.part); floors.push(inside.climb!.floor); }
       if (it.marks?.some((m) => m.hit === undefined && m.at === now + 1) && presses.includes(it.part)) inside.moment.act({ part: it.part, at: now }, now);
       for (const [i] of characters.entries()) room.input('p' + i, { x: 0, z: 0, yaw: 0, seq: now + 1 });

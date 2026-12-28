@@ -1810,7 +1810,7 @@ export class Room {
     const now = this.round.elapsed, player = [...this.sessions.values()].find((s) => s.character === it.who);
     // A page that was loaded anew is there once it sends again, and has had a second to draw the flat.
     if (player && !(player.socket && player.input)) this.drawing = HZ; else if (this.drawing) this.drawing--;
-    if (player && !it.tick(now, !this.drawing)) { this.act2Plays(it, player); this.flightPlays(it); return; }
+    if (player && !it.tick(now, !this.drawing)) { this.act2Plays(it, player); this.flightPlays(it, player); return; }
     this.moment = undefined;
     this.drawing = 0;
     this.moments.note(now, 'chase');
@@ -1878,7 +1878,11 @@ export class Room {
     return true;
   }
   /** Past the half-landing it is the next floor's landing they run to. */
-  private flightPlays(it: Chase) { if (it.id === 'stairs' && this.climb?.walk && it.view().part !== 'run') this.turnFloor(); }
+  private flightPlays(it: Chase, player: Session) {
+    if (it.id !== 'stairs' || !this.climb?.walk || it.view().part === 'run') return;
+    this.turnFloor();
+    this.climb.walk.under.delete(player);
+  }
   /** Past the landing he lets them go; else he has them. The others come up after them. */
   private flightEnds(it: Chase, player: Session | undefined) {
     const w = this.climb?.walk;
