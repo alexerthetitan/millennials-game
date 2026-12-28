@@ -927,5 +927,6 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 
 ## M-179 (background, chase music, choice and heartbeat)
 - DONE: built, joined with main 362e98c8 (slow motion), reviewer's findings repaired, `npm run check` passes. docs/cards/M-179-music.md says what each waiting chase needs.
-- NOW: a short film with sound for Xer (branch card/m-179-film, a trial join with card/m-128, never for main).
+- DONE: film with sound, `MAIN/logs/m179/M-179-sunet-1.mp4` (filmed on card/m-179-film, a trial join with card/m-128, never for main). Report in the vault.
+- NOW: waits for Xer: does it sound right?
 - Not in main, not pushed.
