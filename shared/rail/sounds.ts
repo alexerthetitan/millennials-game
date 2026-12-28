@@ -4,7 +4,7 @@ import { HZ } from '../constants.ts';
 import type { Snapshot } from '../protocol.ts';
 import { onFilm } from '../slowmo.ts';
 import type { SoundName } from '../sound.ts';
-import { act4 } from './stage.ts';
+import { railChase } from './stage.ts';
 
 type Heard = readonly [at: number, name: SoundName, volume: number];
 const feet = (volume: number, ...at: number[]): Heard[] => at.map((t) => [t, 'stairStep', volume]);
@@ -19,7 +19,7 @@ export const RAIL_SOUNDS: Record<string, readonly Heard[]> = {
   taken: [...feet(.7, .32, .64, .96, 1.27, 1.59), [1.74, 'dropThud', .3], [2.1, 'shoveHit', .6], [2.36, 'clothesDrop', .7], [2.5, 'sebiGrowl', .6]],
 };
 /** Seconds of the picture since its part began. */
-const film = (state: Snapshot) => { const { state: { moment: it }, tick } = onFilm(state, state.tick); return it?.kind === 'chase' && act4(it) ? { part: it.part, sec: (tick - it.at) / HZ } : undefined; };
+const film = (state: Snapshot) => { const { state: { moment: it }, tick } = onFilm(state, state.tick); return it?.kind === 'chase' && railChase(it) ? { part: it.part, sec: (tick - it.at) / HZ } : undefined; };
 /** What begins between two snapshots. */
 export function railSounds(before: Snapshot, now: Snapshot): readonly Heard[] {
   const is = film(now); if (!is) return [];

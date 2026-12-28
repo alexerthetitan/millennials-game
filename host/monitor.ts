@@ -18,7 +18,7 @@ import { usePersonKit } from '../shared/characters/person.ts';
 import { useGrannyKit } from '../shared/granny/light.ts';
 import { ACTS, HZ } from '../shared/constants.ts';
 import { roundNow } from '../shared/pause.ts';
-import { CUTS, filmShot, flowTick } from '../shared/vermin.ts';
+import { CLOSE, CUTS, filmShot, flowTick } from '../shared/vermin.ts';
 import { createStatic } from '../shared/static.ts';
 import { SPEED, speed } from '../shared/speed.ts';
 import { nextFocus, type Focus } from './focus.ts';
@@ -27,10 +27,13 @@ import type { Recorder } from './recorder.ts';
 import { createInset } from './inset.ts';
 import { drawSlow, onFilm } from '../shared/slowmo.ts';
 import { muffle } from '../shared/sound.ts';
-import { RAIL_DARK } from '../shared/act4/stage.ts';
+import { stairsBlack } from '../shared/act4/stage.ts';
+import { railBlack } from '../shared/rail/stage.ts';
+import { fridgeBlack } from '../shared/act5/fridge/stage.ts';
 import { chaseOf, aim, blackOut, flowing, shotOf, type Shot } from '../shared/moment.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { createChaseBar } from '../shared/chasebar.ts';
+import { createPulse } from '../shared/pulse.ts';
 import { createOmens } from './omens.ts';
 import { createShades } from './shades.ts';
 import { createFloorSign } from './floorsign.ts';
@@ -57,7 +60,7 @@ const ADITA_AFTER = 6000;
 const LIVING = feeds.findIndex((feed) => feed.id === 'living');
 
 /** M-129: seconds of the washing machine's film, a first and a last picture of each of its views. */
-const FILM_VIEWS = [0, CUTS.drum - .1, CUTS.drum, CUTS.search, CUTS.leap - .1, CUTS.hall, CUTS.hall + 2] as const;
+const FILM_VIEWS = [0, CUTS.drum - .1, CUTS.drum, CUTS.search, CUTS.leap - .1, CUTS.hall, CUTS.hall + .01, CUTS.hall + 2] as const;
 
 type Region = { x: number; y: number; w: number; h: number };
 
@@ -121,7 +124,7 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
           const hall = feeds.findIndex((feed) => feed.id === 'hall'), camera = cameras[hall], place = camera.position.clone(), turn = camera.quaternion.clone(), { fov } = camera;
           for (const t of FILM_VIEWS) {
             await new Promise<void>((done) => requestAnimationFrame(() => done()));
-            aim(camera, filmShot(t, true));
+            aim(camera, filmShot(t, true, t === CUTS.hall ? CLOSE.who : undefined));
             wall.draw(hall, true);
           }
           camera.position.copy(place);
@@ -214,7 +217,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   host.dataset.attempt = String(attempt);
   const snow = createStatic(host);
   const banner = createBanner(host);
-  const inset = createInset(host), bar = createMomentBar(host), chase = createChaseBar(host, chaseWords);
+  const inset = createInset(host), bar = createMomentBar(host), chase = createChaseBar(host, chaseWords), pulse = createPulse({ tv: true });
   const sign = createFloorSign(host);
   const announcer = createAnnouncer(host);
   banner.update(first);
@@ -425,7 +428,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (wide) resize();
       if (cut) host.classList.toggle('film', !!film);
       host.classList.toggle('possessed', !!next?.key.startsWith('red'));
-      host.classList.toggle('blackout', state.phase === 'playing' && (blackOut(state.red, state.tick) || next?.key === RAIL_DARK));
+      host.classList.toggle('blackout', state.phase === 'playing' && (blackOut(state.red, state.tick) || stairsBlack(chaseOf(state.moment), state.tick) || railBlack(chaseOf(state.moment), state.tick) || fridgeBlack(chaseOf(state.moment), state.tick)));
       if (cut || state.act !== aimedAct || !!state.stairs !== aimedStairs) {
         // The flip moves Andrei's camera behind the red door.
         aimedAct = state.act;
@@ -442,6 +445,8 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       }
       if (shot) aim(cameras[solo], shot);
       chosen.renderer.info.reset();
+      if (cut) world.cut();
+      world.look(shot);
       drawSlow(reel.lag, () => world.update(reel.state));
       omens.before(state);
       shades.before(state);
@@ -492,6 +497,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (shot) inset.clear(); else inset.frame(state, canvas, regions);
       bar.frame(state.moment, !!shotOf(state, state.tick, true));
       chase.frame(chaseOf(state.moment), state.tick);
+      pulse.frame(now, chaseOf(state.moment), state.tick);
       canvas.dataset.insetMs = inset.cost().toFixed(2);
       paint(state, !!shot);
       canvas.dataset.frame = String(++frames);
@@ -635,6 +641,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     inset.clear();
     // M-128: no frame comes any more that would take it away.
     chase.frame(undefined, 0);
+    pulse.rest();
   }
 
   /** The film camera of the ending lets go of the screen. */

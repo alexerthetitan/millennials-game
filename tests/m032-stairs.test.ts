@@ -29,6 +29,8 @@ function setup(characters = ['alex', 'rada']) {
   characters.forEach((c, i) => { room.join('p' + i, 'STAI'); room.pick('p' + i, c); });
   assert.equal(room.start().ok, true);
   const inside = room as unknown as Inside;
+  // M-168: he is not at the banister on the way down (tests/m168-rail.test.ts).
+  (room as unknown as { leapt: boolean }).leapt = true;
   inside.round.temperature = ACTS.horror;
   room.tick();
   const session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!;

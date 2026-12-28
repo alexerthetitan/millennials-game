@@ -1,22 +1,21 @@
-// M-168: chase 10, "the trip on the stairs" (Xer's own idea), as data: on the way down from 23, on the last flight before home, Sebi comes up the flight
-// below, his face to the camera, and puts his right arm through the bars in front of their shins. How deadly: DANGER in shared/chases.ts. Where it is and
-// the cameras: stage.ts; the bodies: rail.ts. A sketch: nothing in a game begins it yet (server/room.ts, `rail`).
+// M-166: chase 8, the stairs, as data: he comes up from below, faster than they are, between floors 1 and 2. How deadly: DANGER in
+// shared/chases.ts. Where it is and the cameras: stage.ts; the bodies: stairs.ts. What begins it: server/room.ts, `flight`.
+// (Xer, 2026-12-28: the run alone, without a choice.)
 import type { ChaseScript } from '../chases.ts';
 
-export type Act4Chase = 'rail';
-export type Act4Word = 'kick';
+export type Act4Chase = 'stairs';
+export type Act4Word = 'up';
 
-export const RAIL_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts: {
-  // They run down two flights: nothing says that he is there.
-  run: { do: 'watch', ticks: 60, next: 'trip' },
-  // The shin is on his arm, and it slows down as they stumble. One press; the way over the railing is what they get for it.
-  trip: { do: 'press', ticks: 1, word: 'kick', marks: [[28], [30], [27]], next: 'kick', missed: 'fall', slow: true },
-  kick: { do: 'watch', ticks: 19, next: 'vault' },
-  vault: { do: 'watch', ticks: 40, next: 'away' },
-  // The first miss does not kill: down on the steps, his head still at the bars, and one more try.
-  fall: { do: 'press', ticks: 1, word: 'kick', marks: [[42], [45], [40]], next: 'stomp', slow: true },
-  stomp: { do: 'watch', ticks: 24, next: 'up' },
-  // From the landing they are past the railing's end already: up, round it, and over his feet.
-  up: { do: 'watch', ticks: 74, next: 'away' },
-  taken: { do: 'watch', ticks: 68, next: 'away' },
+export const STAIRS_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts: {
+  run: { do: 'watch', ticks: 32, next: 'flight' },
+  flight: { do: 'watch', ticks: 23, next: 'trip' },
+  // The toe against the landing. Over as soon as it is pressed: what their hands do is the next part.
+  trip: { do: 'press', ticks: 1, word: 'up', marks: [[22], [24], [20]], next: 'over', missed: 'down', slow: true },
+  over: { do: 'watch', ticks: 36, next: 'away' },
+  // Missed is death, after a return too (there one miss more is forgiven): the film has no third press.
+  down: { do: 'press', ticks: 1, word: 'up', marks: [[24], [22], [27]], next: 'flee', slow: true, kills: true },
+  flee: { do: 'watch', ticks: 24, next: 'away' },
+  taken: { do: 'watch', ticks: 38, next: 'away' },
 } };
+/** Ticks into a part until the picture is black: he has them, or they are away. */
+export const BLACK: Readonly<Record<string, number>> = { taken: 12, flee: 13 };

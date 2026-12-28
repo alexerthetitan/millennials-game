@@ -8,6 +8,7 @@ import { FINALE, SMITH } from '../shared/finale.ts';
 import { clearLine } from '../shared/level/plush.ts';
 import { Dread } from './dread.ts';
 import { Visits, type Why } from './visits.ts';
+import { ACT3 } from '../shared/act3/chases.ts';
 import { WAYS, type Way } from '../shared/haunt.ts';
 import { watched } from './horror.ts';
 import { fromHinge } from '../shared/level/swing.ts';
@@ -1065,8 +1066,6 @@ export class Sebi {
   /** The game stands still for a tick: so does his time away from Baia 2. */
   still() { if (this.lockup.shut) this.lockup.until++; }
   struggled(loose: boolean) { if (this.grip) this.grip.loose = loose; }
-  /** M-168: in a scene on the stairs, though he is not about there otherwise. */
-  shown = false;
   /** Where the scene has them both. */
   stand(his: Point & { yaw: number }, theirs: Point & { yaw: number }) {
     Object.assign(this.pose, his);
@@ -1077,6 +1076,15 @@ export class Sebi {
     return this.ejects && !this.busy && !this.reading && !this.guard && !this.sweep && !this.haunt && !this.pen && !this.slap && !this.grip && !this.held && !this.nabbed && !this.shaken && this.stunned <= 0
       && this.cycle === 'calm' && (this.state === 'Routine' || this.state === 'Investigate');
   }
+  /** Act 3's (M-145, M-164): in the flat on a visit for so long, at his search (`sweep`, not over) and after nobody. */
+  get prowls() {
+    return this.ejects && !!this.haunt && !this.haunt.sign && !this.gone && this.lastTick - this.haunt.at >= ACT3.inTicks && this.visit?.over !== true && !this.target && !this.aloft && !this.busy && !this.reading
+      && !this.guard && !this.pen && !this.slap && !this.grip && !this.held && !this.nabbed && !this.shaken && this.stunned <= 0 && (this.state === 'Hunt' || this.state === 'Check' && this.path.length > 0);
+  }
+  /** M-164: when he last came in after 16 °C (-Infinity: not yet). */
+  get cameIn() { return this.haunt?.at ?? -Infinity; }
+  /** M-165, the ending: he is on his feet and after whoever has the thermostat, with nobody in his hands. */
+  get afoot() { return this.loose && this.stunned <= 0 && this.floored < this.lastTick && this.lastTick >= this.grace; }
   /** Over something in his way, on his back (`tick`: the round's clock, his own stands still meanwhile). */
   tumble(tick: number, yaw: number) { this.pose.yaw = yaw; this.slip = { tick, x: this.pose.x, z: this.pose.z, yaw, far: 0 }; }
   /** It is over and they got away: on with what he does, and he lets them be until then (the round's clock: his own stood still). */
@@ -1088,7 +1096,7 @@ export class Sebi {
   /** The scene waits for a phone: so does his fall. */
   lies() { if (this.slip) this.slip.tick++; }
   /** He has them, `hiding`: out of a hiding place. The rest is an ordinary catch, at his next tick. */
-  nab(who: Character, hiding: boolean) { this.nabbed = { who, hiding }; }
+  nab(who: Character, hiding: boolean) { this.slip = undefined; this.nabbed = { who, hiding }; }
   private nabbed?: { who: Character; hiding: boolean };
   private nabs(world: World) {
     const { who, hiding } = this.nabbed!, player = world.players.find((p) => p.character === who);
@@ -1932,7 +1940,8 @@ export class Sebi {
   /** At the hammer with one of them: no blow but the one he keeps it with. (Whatever had stunned him, that brings him round.) */
   wrestle(now: number, kept = false) { this.stunned = 0; this.blowAt = now + (kept ? FINALE.strikeTicks : HZ); }
   /** Every tick he lies there. */
-  robbed() { this.grace = this.lastTick + FINALE.graceTicks; this.floored = this.lastTick + 2; this.going = ''; }
+  /** `now`: after a scene of its own, in which his own clock stood still. */
+  robbed(now = this.lastTick) { this.grace = now + FINALE.graceTicks; this.floored = now + 2; this.going = ''; }
 
   private face(to: Point) { this.pose.yaw = Math.atan2(-(to.x - this.pose.x), -(to.z - this.pose.z)); }
   private head(state: SebiState, to: Point, pace: number, key: string) {
@@ -2778,7 +2787,7 @@ export class Sebi {
     const sweep = this.sweep, stairs = this.state === 'Stairs';
     const haunt = this.haunt, here = haunt ? !stairs : sweep ? this.about : this.coming <= STAIRS.stepsTicks;
     const way = haunt && this.about ? haunt.sign?.way ?? haunt.way : undefined, door = this.leaf;
-    return { ...this.pose, ...(stairs && !here && !this.shown ? { away: true } : {}),
+    return { ...this.pose, ...(stairs && !here ? { away: true } : {}),
       ...(way ? { way } : {}), ...(door ? { door } : {}), ...(haunt?.far && this.lastTick - haunt.far.tick < 3 * HZ ? { far: haunt.far } : {}),
       ...(sweep && (here || way) ? { sweep: stairs && !sweep.going ? 'warn' as const : stairs || this.state === 'Leave' ? 'leave' as const : 'here' as const } : {}),
       ...(sweep && here && stairs && !haunt ? { steps: Math.round((sweep.going ? .7 * sweep.going / SWEEP.goneTicks : 1 - .7 * this.coming / SWEEP.warnTicks) * 100) / 100 } : {}), state: this.state, variant: this.variant, activity: this.destination.activity,

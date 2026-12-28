@@ -1,9 +1,10 @@
 // M-168: the two of them at the banister on one timeline for each part (seconds of the film). Xer's idea (2026-12-28): Sebi comes up the lower flight, his face to
 // the camera, and puts a straight arm through the bars to trip them; they kick him in the head and jump the railing over him, or fall. Metres of the scene: z the way they
 // run (down the last flight to the landing), x to their left (over the railing to the flight below), y up from the landing. Filmed clips joined; feet stand on the real steps, hands and feet reach what they touch. Bakes Rail* (bake.ts).
-import { figure, draw, sheet, type Fig } from './figure.ts'; import * as THREE from 'three'; import { STANDS } from '../../../shared/act4/rail.ts';
+import { figure, draw, sheet, type Fig } from './figure.ts'; import * as THREE from 'three'; import { STANDS } from '../../../shared/rail/bodies.ts';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Q = () => new THREE.Quaternion(), clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), sm = (v: number) => { const u = clamp(v); return u * u * (3 - 2 * u); }, mixn = (a: number, b: number, u: number) => a + (b - a) * u;
-export const A = await figure('alex'), S = await figure('sebi');
+/** `BODY`: which of the four is chased. */
+export const A = await figure(process.env.BODY ?? 'alex'), S = await figure('sebi');
 export type P = { q: Record<string, THREE.Quaternion>; h: THREE.Vector3 };
 const X = V(1), Y = V(0, 1), Z = V(0, 0, 1);
 const names = (F: Fig) => Object.keys(F.rest).filter((b) => /^(Hips|Spine|Chest|UpperChest|Neck|Head|(Left|Right)(Shoulder|UpperArm|LowerArm|Hand|UpperLeg|LowerLeg|Foot|Toes))$/.test(b));
@@ -88,7 +89,8 @@ const joins = (a: P, b: P, w: number) => w >= 1 ? b : mix(a, b, w);
 
 const sides = ['Left', 'Right'] as const;
 type Side = typeof sides[number];
-const FLAT = .104, LANE = -.353;
+/** The ankle over a floor it stands on: by the body (Alex .104). */
+const FLAT = REST[A.who].LeftFoot.p.y + .006, LANE = -.353;
 export const PACE = 3.5;
 const HALF = 1 / PACE, STANCE = .4 * HALF;
 const LA = A.clips.get('Sprint').len;
@@ -188,7 +190,7 @@ function walks(count: number, odd: number, lane: number, step: (n: number) => TH
   put(A, at(g.p, h));
   for (const { s, goal, last, rests } of feet) {
     reach(A, leg(s), goal, 1, V(0, .15, 1), .25);
-    const foot = A.bones[s + 'Foot'], flat = REST.alex[s + 'Foot'].q, want = g.pitch[s].clone().slerp(flat, Math.max(rests, sm((count - last - 1.85) / .15)));
+    const foot = A.bones[s + 'Foot'], flat = REST[A.who][s + 'Foot'].q, want = g.pitch[s].clone().slerp(flat, Math.max(rests, sm((count - last - 1.85) / .15)));
     foot.quaternion.copy(foot.parent.getWorldQuaternion(Q()).invert().multiply(want)); foot.updateWorldMatrix(false, true);
   }
   return h;
@@ -752,12 +754,14 @@ export function bake(F: Fig, who: (part: Part, t: number) => P, part: Part, a: n
   for (const frame of f) frame.p = contacts(F, part, frame.t, frame.p);
   return f;
 }
-import { railEye, RAIL } from '../../../shared/act4/stage.ts'; import { HZ } from '../../../shared/constants.ts';
+import { railEye, RAIL } from '../../../shared/rail/stage.ts'; import { HZ } from '../../../shared/constants.ts';
 if (import.meta.main) {
+  // MOMENTS=trip:.3,kick:.36: those only, else
   // PART, A, B, STEP, VIEW (side, over, tv, close, top), COLS, W, OUT: grey pictures of a part.
   const part = (process.env.PART ?? 'trip') as Part, from = +(process.env.A ?? 0), to = +(process.env.B ?? 1), cols = +(process.env.COLS ?? 6), step = +(process.env.STEP ?? .1), W = +(process.env.W ?? 300), H = Math.round(W * (process.env.VIEW === 'cam' ? .46 : .75)), pics: Uint8Array[] = [];
   const VIEWS: Record<string, [THREE.Vector3, THREE.Vector3, number]> = { side: [V(-4.5, 1.1, .5), V(0, .7, .5), 38], over: [V(4, 1.5, .9), V(0, .5, .5), 42], tv: [V(-1.05, .75, 3.4), V(-.05, .95, .3), 46], close: [V(-1.1, 1.3, 1.5), V(0, .85, .5), 42], front: [V(.75, 1.25, 3.5), V(.05, .7, .3), 46], top: [V(.01, 5, .4), V(0, .5, .4), 40] };
-  for (let i = 0, n = Math.round((to - from) / step) + 1; i < n; i++) { const g = from + i * step, p = alex(part, g), q = sebi(part, g); pose(A, p); pose(S, q);
+  const list: [Part, number][] = process.env.MOMENTS ? process.env.MOMENTS.split(',').map((m) => { const [a, b] = m.split(':'); return [a as Part, +b]; }) : Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => [part, from + i * step]);
+  for (const [part, g] of list) { const p = alex(part, g), q = sebi(part, g); pose(A, p); pose(S, q);
     for (const v of (process.env.VIEW ?? 'side').split(',')) { const c = v === 'cam' ? railEye({ kind: 'chase', id: 'rail', part, at: 0 } as any, (g - (part === 'run' ? T.from : part === 'trip' ? T.held : 0)) * HZ) : undefined, [eye, look, fov] = c ? [V(c.z - RAIL.z, c.y, RAIL.x - c.x), V(c.tz - RAIL.z, c.ty, RAIL.x - c.tx), /* COVER: what the bars leave */ 2 * Math.atan(.817 * Math.tan(c.fov * Math.PI / 360)) * 180 / Math.PI] as const : VIEWS[v]; pics.push(draw({ who: 'both', parts: [wood, ...A.parts, ...S.parts] } as any, W, H, eye, look, fov)); } }
   sheet(import.meta.dirname + `/../../../logs/m168/out/${process.env.OUT ?? 'scene'}.jpg`, pics, W, H, cols);
 }

@@ -53,8 +53,6 @@ export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleArms', 'Fix
 const FADE = .25;
 /** M-126: both hands have a long way up to it, and down. */
 const SAX_IN = ITEMS.saxLead / HZ, SAX_OUT = .45;
-/** M-128: a film picture's fill is for whoever would be lost in the dark: none in a room as bright as `to` (characters/light.ts). */
-const FILL = { from: .03, to: .16 } as const, LUMA = new THREE.Vector3(.2126, .7152, .0722);
 const leaving = (clip: string | undefined) => SITTING.has(clip ?? '') ? SIT_FADE : clip === 'FixKneeling' || Object.values(ACTS).some((act) => act.clip === clip) ? .15 : clip === 'Happy' || clip === 'Scared' ? .2 : FADE;
 /** M-073: held at their end. SitDown and SitUp have the arms of their clips, SitIdle its own: a longer way between them. */
 const SITTING = new Set(['SitDown', 'SitIdle', 'SitUp']), SIT_FADE = .3;
@@ -429,8 +427,9 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         turnBone(model, bones.RightLowerArm, -14 * reach, 0, 0);
       }
       model.position.set(0, 0, 0);
-      // Legs toward the walk, chest and head toward the look. M-138: and none of them in one frame. (M-131: a whole-body clip has its own hips.)
-      const walks = isStep(gait), hips = walks ? look.hips * (slap?.whole && slap.eased ? 1 - slap.weight : 1) : 0, yaw = facingNow();
+      // Legs toward the walk, chest and head toward the look. M-138: and none of them in one frame. (M-131, M-145: a whole-body clip has its
+      // own hips: turned with the legs of a walk it stood a metre off, wherever it is not laid at its own feet.)
+      const walks = isStep(gait), hips = walks ? look.hips * (slap?.whole ? 1 - slap.weight : 1) : 0, yaw = facingNow();
       model.rotation.y = Math.PI + hips;
       if (slap) {
         model.rotation.y += slap.turn;
@@ -448,6 +447,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       if (look.feeling !== feeling) { feeling = look.feeling; face.setMood(feeling?.mood ?? 'neutral', feeling?.strength, 0, feeling?.pace); }
       face.setViseme(mouth);
       face.update(dt);
+      if (slap?.face) face.wear(slap.face);
       // M-066: last, what the hands hold. A gesture a step has ended holds nothing; a slap has its own open palm, and what it
       // makes them drop is gone from the fingers too.
       fingers.lay(dt, busy ? busy.work!.holds : slap && (slap.whole || !doing.carry) || doing.act && !act ? {} : doing.holds);
@@ -466,10 +466,9 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       return point.lerp(b, one);
     },
     /** Their colours times `level` (a dark room, a lamp close by), `glow` of them as self-light (the camera wall),
-     *  `grey`: a dropped phone. `fill`, a film picture: at least so much self-light in the dark. All of them alike, from the hat
+     *  `grey`: a dropped phone. All of them alike, from the hat
      *  to the shoes (M-128): a face is lit by the room, as the body under it is. */
-    paint(level: number, glow: number, grey?: THREE.Color, fill = 0) {
-      if (fill) { const { rest, lamp } = light, on = LUMA.dot(rest[0]) + LUMA.dot(lamp[0]); glow = Math.max(glow, fill * (1 - THREE.MathUtils.smoothstep(on, FILL.from, FILL.to))); }
+    paint(level: number, glow: number, grey?: THREE.Color) {
       for (const m of materials) {
         m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
         if (grey) m.color.multiply(grey);

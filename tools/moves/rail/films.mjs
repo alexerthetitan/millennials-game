@@ -29,10 +29,10 @@ const TAKES = {
   Haul: ['81_08', 3.4, 11.2, 3.4, { mirror: true }],
 };
 const WHO = { alex: ['Down', 'Pitch', 'Snap', 'Hurdle', 'Prone', 'Rise', 'Scramble', 'Yank', 'SnapR', 'Crawl'], sebi: ['Climb', 'Brace', 'Knock', 'Haul', 'Sits', 'Leans', 'Weeps'] };
-for (const who of (process.env.WHO ?? 'alex sebi').split(' ')) {
+for (const who of (process.env.WHO ?? 'alex rada marica klax sebi').split(' ')) {
   const file = join(to, `${who}.glb`), his = who === 'sebi';
   copyFileSync(join(repo, his ? 'shared/sebi/moves.glb' : `shared/players/moves/${who}.glb`), join(repo, file));
-  for (const name of WHO[who]) {
+  for (const name of WHO[his ? 'sebi' : 'alex']) {
     const [from, FROM, TO, facing, more] = TAKES[name], actor = film(from);
     // Some takes have their T-pose off the floor: the size goes by the legs, not by how high the hips are.
     actor.to(0); actor.tall -= Math.min(actor.at('LeftToeBase').y, actor.at('RightToeBase').y) - .03;

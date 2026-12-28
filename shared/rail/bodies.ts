@@ -1,4 +1,4 @@
-// M-168: the two of them in chase 10, worked out by every screen for itself from the snapshot: one filmed scene in pieces (tools/moves/rail, shared/act4/moves),
+// M-168: the two of them in chase 10, worked out by every screen for itself from the snapshot: one filmed scene in pieces (tools/moves/rail, shared/rail/moves),
 // both bodies on one clock and from one place, so that his arm is where the shin is. Caught, his fingers close round the ankle as the two skins really lie
 // (characters/clasp.ts), and the cloth of the trouser leg goes together in his fist (characters/gather.ts): both from M-165.
 import * as THREE from 'three';
@@ -10,7 +10,7 @@ import type { Catching } from '../players/catching.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
 import type { Catcher, SlapClip } from '../players/slaps.ts';
 import type { SlapPose } from '../players/slapping.ts';
-import { act4, CUT, onStage, RAIL } from './stage.ts';
+import { railChase, CUT, onStage, RAIL, railFloor } from './stage.ts';
 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); }, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 /** Each part: its clip and its length. */
@@ -72,7 +72,7 @@ export function createRailBodies(clip: (who: Catcher, name: string) => SlapClip 
   /** The piece that was on, and where it had got to when the next one began. */
   let seen = { tick: -1, now: 0 }, part = '', was: { name: string; t: number } | undefined, last: { name: string; t: number } | undefined;
   return function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): RailScene | undefined {
-    const it: ChaseView | undefined = state.phase === 'playing' && state.moment?.kind === 'chase' && act4(state.moment) ? state.moment : undefined, { sebi } = state;
+    const it: ChaseView | undefined = state.phase === 'playing' && state.moment?.kind === 'chase' && railChase(state.moment) ? state.moment : undefined, { sebi } = state;
     if (!it || !sebi) { part = ''; was = last = undefined; return undefined; }
     // Between two of the server's ticks it goes on; in slow motion the ticks themselves are in between.
     if (state.tick !== seen.tick) seen = { tick: state.tick, now };
@@ -85,15 +85,16 @@ export function createRailBodies(clip: (who: Catcher, name: string) => SlapClip 
     last = { name: piece.clip, t };
     const share = was ? smooth(sec / OVER) : 1, you = at(it.who) ?? state.players.find((p) => p.character === it.who);
     const pose = (who: Catcher, body: Intent): SlapPose | undefined => {
-      const mine = clip(who, piece.clip), before = was && share < 1 ? clip(who, was.name) : undefined;
-      return mine && { clip: before ? between(before, was!.t, mine, t, share) : mine, t, weight: 1, x: RAIL.x - body.x, z: RAIL.z - body.z, turn: wrap(RAIL.yaw - body.yaw), whole: true };
+      // His arm lies where each of them's leg is: a clip of his own wherever that is not Alex's.
+      const of = (name: string) => (who === 'sebi' ? clip(who, `${name}_${it.who}`) : undefined) ?? clip(who, name), mine = of(piece.clip), before = was && share < 1 ? of(was.name) : undefined;
+      return mine && { clip: before ? between(before, was!.t, mine, t, share) : mine, t, weight: 1, x: RAIL.x - body.x, z: RAIL.z - body.z, turn: wrap(RAIL.yaw - body.yaw), whole: true, floor: (x, z) => railFloor(x, z, it.part === 'run' && sec < CUT) };
     };
     const his = pose('sebi', sebi), theirs = you && pose(it.who, you);
     if (!his || !theirs) return undefined;
     const lets = it.part === 'stomp' || it.part === 'taken' ? 1 - smooth(sec / LETS[it.part]) : 0, first = it.part === 'fall' || lets > 0;
     const holds = it.part === 'fall' ? smooth((sec - KEEPS[0]) / (KEEPS[1] - KEEPS[0])) : first ? lets : it.part === 'taken' ? smooth((sec - SHUTS[0]) / (SHUTS[1] - SHUTS[0])) : 0;
     const stat = it.part === 'taken' || it.part === 'stomp' ? 0 : it.part === 'up' ? smooth((sec - PICKS[0]) / (PICKS[1] - PICKS[0])) : it.part === 'fall' ? 1 - Math.max(0, Math.min(1, (sec - DROPS[0]) / (DROPS[1] - DROPS[0]))) : 1;
-    return { victim: it.who, sebi: his, caught: theirs, gathers: holds, stat, flies: it.part === 'fall', knocked: it.part === 'taken' ? Math.max(0, Math.min(1, (sec - KNOCKS[0]) / (KNOCKS[1] - KNOCKS[0]))) : 0, ...(holds > 0 ? { clasp: { closed: holds, along: HOLDS, ...(first ? keeps() : GRIP) } as Clasping } : {}) };
+    return { victim: it.who, sebi: his, caught: theirs, gathers: holds, stat, flies: it.part === 'fall', knocked: it.part === 'taken' ? Math.max(0, Math.min(1, (sec - KNOCKS[0]) / (KNOCKS[1] - KNOCKS[0]))) : 0, ...(holds > 0 ? { clasp: { hand: 'Left', closed: holds, along: HOLDS, ...(first ? keeps() : GRIP) } as Clasping } : {}) };
   };
 }
 

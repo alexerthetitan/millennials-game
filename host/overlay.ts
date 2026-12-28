@@ -438,7 +438,8 @@ export function createOverlay(canvas: HTMLCanvasElement) {
     // M-085: what the players say, under the camera that shows them. Sebi and Adiță come first.
     const chat = captions(state);
     const lift = state.stairs?.lift?.from, drunk = lift === undefined ? state.stairs?.adita?.line : liftLine((state.tick - lift) / HZ);
-    drunkSaid = drunk ? adita.lines[drunk.id] ?? '' : '';
+    // (M-167: a chase stands the floor still, and his last line with it: not across the film.)
+    drunkSaid = drunk && state.moment?.kind !== 'chase' ? adita.lines[drunk.id] ?? '' : '';
     const mistake = state.stairs?.mistake;
     slip = mistake && state.tick - mistake.tick < 2.5 * HZ ? { room: roomAt(mistake),
       text: stairwell.mistakes[mistake.kind] + (mistake.hurry ? ' ' + stairwell.hurry : '') } : undefined;

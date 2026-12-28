@@ -8,7 +8,7 @@ import { createHolds } from './hold.ts';
 import { prediction } from './prediction.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
-import { hideSpots, personInView, targetInView } from '../shared/level/motion.ts';
+import { hideSpots, onCase, personInView, targetInView } from '../shared/level/motion.ts';
 import { placeShut } from '../shared/level/places.ts';
 import { AERIAL_ID, allTargets, atAerial, chainOn, ICONS, placeOf, type ItemKind } from '../shared/level/items.ts';
 import { maySit, PCS, SEAT, seatBefore, seatById, seatInView, takenSeats } from '../shared/level/seats.ts';
@@ -19,6 +19,7 @@ import { approachable, helpOf, helpReady, lockedDoor, outlineState, shapeKey, us
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
+import { fridgeBlack } from '../shared/act5/fridge/stage.ts';
 import { aim as aimFilm, blackOut, chaseOf, flowing, shotOf } from '../shared/moment.ts';
 import { hammerOf } from '../shared/players/moves.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
@@ -39,6 +40,8 @@ import { createShades } from './shades.ts';
 import { asSeen, barred as inTheirWay } from '../shared/granny/attack.ts';
 import { createThroat } from './throat.ts';
 import { roundNow, roundTimeout } from '../shared/pause.ts';
+import { stairsBlack } from '../shared/act4/stage.ts';
+import { railBlack } from '../shared/rail/stage.ts';
 import { drawSlow, onFilm } from '../shared/slowmo.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
@@ -83,10 +86,12 @@ import { cues, draftLevel } from '../shared/cues.ts';
 import { createSaxSound } from '../shared/saxsound.ts';
 import { audio, createChase, createDraft, foley, MIX, muffle, play as sound, preload, step, upClose } from '../shared/sound.ts';
 import { air } from '../shared/level/air.ts';
+import { createBackdrop } from './backdrop.ts';
 import { createHaunt } from './haunt.ts';
 import { createHouseSound } from './house.ts';
 import { createTread } from './tread.ts';
-import { chaseEdge, chaseLevel } from '../shared/chase.ts';
+import { chaseEdge, chaseScore } from '../shared/chase.ts';
+import { createPulse } from '../shared/pulse.ts';
 import { createStatic } from '../shared/static.ts';
 import { DAYLIGHT, NIGHT } from '../shared/world.ts';
 import { Color } from 'three';
@@ -218,10 +223,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   // M-116: sounds have a place here, walls, an echo.
   upClose((at) => air(at, ear, latest.closed));
-  const eerie = createHaunt(), house = createHouseSound();
+  const eerie = createHaunt(), house = createHouseSound(), backdrop = createBackdrop(), pulse = createPulse();
   /** M-116: where this page's ear is drawn. */
   let ear = { x: 0, z: 0 };
-  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'skitter', 'faceRoach', 'ratRun', 'bugRustle', 'ratPatter');
+  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'ankleKick', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'skitter', 'faceRoach', 'ratRun', 'bugRustle', 'ratPatter');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
@@ -627,7 +632,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-044: the last page found that this phone knows of. */
   let paged = first.pages?.last?.tick;
   let latest = first;
-  let yaw = self.yaw;
+  let yaw = self.yaw, fled = false;
   let pitch = -.13;
   /** Where USE aims: where they look, or during a press where they looked when the finger went down (`pin`). */
   let aim = { yaw, pitch };
@@ -813,8 +818,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('keyup', (e) => { breathKey(e); keys.delete(e.code); send(); }, options);
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
-  document.addEventListener('visibilitychange', reset, options);
-  function offline() { online = false; reset(); chase.set(0); breeze.set(0); sax.quiet(); eerie.rest(); edge(0); blood.clear(); fingers.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
+  document.addEventListener('visibilitychange', () => { reset(); if (document.hidden) { eerie.rest(); backdrop.rest(); pulse.rest(); } }, options);
+  function offline() { online = false; reset(); chase.set(0); breeze.set(0); sax.quiet(); eerie.rest(); backdrop.rest(); pulse.rest(); edge(0); blood.clear(); fingers.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   let watered = false;
   const tap = () => { act(); pin = undefined; };
@@ -1006,7 +1011,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const listens = () => latest.moment?.kind === 'door' && !latest.moment.end && listening(latest.moment.door!, latest.tick);
   watchStill(listens, () => { if (online) socket.emit('tap', drawnTick, true); }, controller.signal, desktop);
   /** M-128: the choices and presses of a chase: this page's when its player is the one chased. */
-  const choices = createChaseBar(root, chaseWords, { keys: desktop, send(what) { if (online) { socket.emit('chase', what); if (what.hold !== false) navigator.vibrate?.(12); } return online; } });
+  const choices = createChaseBar(root, chaseWords, { keys: desktop, send(what) { if (online) { socket.emit('chase', what); if (what.hold !== false) { navigator.vibrate?.(12); pulse.press(chaseOf(latest.moment), what.pick !== undefined); } } return online; } });
   /** M-129: the cockroaches are on this player. */
   function brushing() { const it = latest.vermin?.brush; return it?.who === me ? it : undefined; }
   /** M-129: they are at the washing machine. */
@@ -1084,7 +1089,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     hisTv.update(state, player);
     pollOpen = ballot.update(state);
     if (state.sebi?.cycle?.phase === 'signs' && !ghost) hint(state.calm ? 'dim' : 'flicker');
-    chase.set(chaseLevel(state, me), state.act === 3 && player.held ? 1.6 : undefined);
+    const [danger, away = state.act === 3 && player.held ? 1.6 : undefined, film] = chaseScore(state, me);
+    chase.set(danger, away, film);
     const { strength, beat } = chaseEdge(state, me);
     edge(strength, beat, !!state.calm);
     breeze.set(draftLevel(state, me));
@@ -1396,12 +1402,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let stood: { x: number; z: number } | undefined;
   /** M-115a: this page's own lens, while the film camera has the picture. */
   let lens: number | undefined;
+  /** M-177: whose eyes or which camera the last picture was from. */
+  let lensWas = '';
   /** M-115a: the tick the film camera is at, between two of the server's. */
   let flow = 0;
   let turnedAt = 0;
   const loop = (now: number) => {
     guardBlur(now);
-    if (upright() || document.hidden) { eerie.rest(); muffle(1); return; }
+    if (upright() || document.hidden) { eerie.rest(); backdrop.rest(); pulse.rest(); muffle(1); return; }
     stats?.frame(now);
     // M-062: nor do a laptop's first seconds, when every page of the room starts at once.
     if (flatShown && (!full || now - shownAt > LIGHTER.grace)) lighter.frame(now);
@@ -1422,16 +1430,23 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (wish.x || wish.z || pressing) dark.move(night);
     // M-106: by the throat, thrown, or in the dark on the way out: where the server has them, as smooth as the others are.
     const gripped = ghost ? undefined : throat.frame(state, me, night);
-    const see = throat.over(dark.look(night)), black = dark.black(night) || see.veil >= 1 || state.red?.caught?.who === me && blackOut(state.red, state.tick);
+    const see = throat.over(dark.look(night)), black = dark.black(night) || see.veil >= 1 || stairsBlack(chaseOf(state.moment), state.tick) || railBlack(chaseOf(state.moment), state.tick) || fridgeBlack(chaseOf(state.moment), state.tick) || state.red?.caught?.who === me && blackOut(state.red, state.tick);
     if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
     // (Of the picture's own state, not the latest: the cut and the bodies come together.)
     const shot = shotOf(reel.state, world.reel ?? reel.tick, false);
     world.clearStools(!!shot?.key.startsWith('hammer'));
+    // (A ghost's own cameras are cuts too.)
+    const lensNow = shot?.key ?? (ghost ? feeds[feed].id : '');
+    if (lensNow !== lensWas) { lensWas = lensNow; world.cut(); }
     const brush = brushing();
     moment.frame(latest.moment ?? (brush && state.tick >= brush.since + VERMIN.climbTicks ? brush : undefined), !!shot);
     choices.frame(chaseOf(latest.moment), state.tick, latest.moment?.who === me);
+    pulse.frame(now, online ? chaseOf(latest.moment) : undefined, state.tick, latest.moment?.who === me);
+    // M-169: they have run off down the hall: that is where they look afterwards.
+    if (fled && !latest.moment) yaw = Math.PI;
+    fled = latest.moment?.who === me && chaseOf(latest.moment)?.id === 'fridge' && chaseOf(latest.moment)?.part === 'out';
     if (shot ? lens === undefined : lens !== undefined) {
       root.classList.toggle('in-moment', !!shot);
       if (shot) lens = camera.fov; else { camera.fov = lens!; lens = undefined; camera.updateProjectionMatrix(); }
@@ -1450,6 +1465,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     tread(state, me, player, !held && !hidden && !seat && !see.down, heard, now);
     eerie.frame(night, latest, { x: player.x, z: player.z, yaw }, heard, held || checked || !!chaseEdge(latest, me).strength || dark.on);
     house.frame(latest, heard);
+    backdrop.frame(latest, heard, bunica.scored);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
     picture.style.opacity = ghost && darkRooms(state).includes(feeds[feed].id) ? '0' : '';
     // M-081: they wake up facing the door.
@@ -1488,7 +1504,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // It ended before the rat was gone (the line dropped, act 3 began): the head comes up again by itself.
     if (!atIt && bend.down > bend.up) { const up = Math.min(bend.down - bend.up, span * 2.5); pitch -= DRUM_LOOK.pitch * up; bend.up += up; }
     const stoop = bent ? bent.down * (1 - bent.up) : 0;
-    const own = { x: gaze.atX, y: EYE_HEIGHT + (SEAT.eyes - EYE_HEIGHT) * lowness(now), z: gaze.atZ, yaw, pitch };
+    const own = { x: gaze.atX, y: EYE_HEIGHT + (SEAT.eyes - EYE_HEIGHT) * lowness(now) + onCase(player, state.closed), z: gaze.atZ, yaw, pitch };
     // (Closer still while they search.)
     if (stoop) { const lean = leanAt(into); own.x += (BENT.x + lean - own.x) * stoop; own.y += (BENT.y - lean - own.y) * stoop; own.z += (BENT.z - own.z) * stoop; }
     // His check of this very place: the head follows his to the crack.
@@ -1521,6 +1537,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     valve();
     if (shot) { world.hide(undefined, 0, { spot: undefined, calm: true, shut: false }); aimFilm(camera, shot); }
     world.view(camera.position, ghost ? undefined : shot ? Math.atan2(shot.x - shot.tx, shot.z - shot.tz) : den.view.yaw, shot ? 0 : den.view.pitch);
+    world.look(shot);
     drawSlow(reel.lag, () => world.update(reel.state, shot ? undefined : me, throat.eye));
     if (latest.finale && carrying === 'thermostat' && !shot && !ghost && !held) world.inHand(camera, aiming);
     const facing = !shot && throat.look(camera, throat.eye && world.grannyHead(hisHead));
@@ -1533,7 +1550,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     tone(renderer);
     // M-105: over their own face, on floor 3.
     const taken = blind() || snatched() || pollOpen || pad.open || sheetOpen || leaf.open || pc.open || held || !!hidden || announcer.open;
-    crawl.frame(camera, night / 1000, { brush: brush && { on: !brush.end && state.tick - brush.since > HZ, left: 1 - brush.bar }, puzzle: latest.stairs?.floor === 3 && latest.phase === 'playing' && !latest.noScares && !ghost ? latest.stairs.puzzle : undefined, eye: { x: player.x, z: player.z, yaw },
+    crawl.frame(camera, night / 1000, { brush: brush && { on: !brush.end && state.tick - brush.since > HZ, left: 1 - brush.bar }, puzzle: latest.stairs?.floor === 3 && latest.phase === 'playing' && !latest.noScares && !ghost ? latest.stairs.puzzle : undefined, tall: latest.moment?.kind === 'chase' && latest.moment.id === 'roachman', eye: { x: player.x, z: player.z, yaw },
       free: !taken && !black && !den.nook && !latest.paused && latest.sebi?.target !== me && !(latest.stairs?.mistake?.kind === 'lock' && latest.tick - latest.stairs.mistake.tick < RATS.darkTicks) });
     if (black) { renderer.clear(); drawn = 0; } else if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else renderer.render(world.scene, camera);
     guest?.removeFromParent();
@@ -1581,7 +1598,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     blood.dispose();
     gloom.stop();
     snatch.dispose();
-    beating.cancel(); chase.dispose(); breeze.dispose(); sax.quiet(); eerie.dispose(); house.dispose();
+    beating.cancel(); chase.dispose(); breeze.dispose(); sax.quiet(); eerie.dispose(); house.dispose(); backdrop.dispose(); pulse.rest();
     itself.dispose();
     fingers.clear();
     carol.dispose();

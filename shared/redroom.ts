@@ -1,9 +1,11 @@
 // What is behind the red door (gameplay v2 §7, M-117): a copy of Sebi's room RED.dx metres east of the flat, with a smiley in
 // blood on each scroll, knee-high red fog and the thermostat in a block of ice on the dresser. The copy reuses the
 // real room's meshes and materials (no new textures to download).
+import { onCase } from './level/motion.ts';
 import { createWreck } from './wreck.ts';
 import { ANVIL, FINALE, flying } from './finale.ts';
 import * as THREE from 'three';
+import { frozen } from './fx/ice.ts';
 import { eyesKit } from './level/eyes.ts';
 import { createRedBed } from './redbed.ts';
 import { HZ, REDROOM } from './constants.ts';
@@ -172,25 +174,35 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
   // The ice block on the dresser, the cracks on its face, and the thermostat (which later travels: in a hand,
   // on the floor).
   const ice = fromRed(redPoints.ice);
-  const block = add(new THREE.Mesh(new THREE.BoxGeometry(.38, .34, .3), new THREE.MeshBasicMaterial({ color: '#a9dcff',
-    transparent: true, opacity: .5, depthWrite: false })), ice.x, .97, ice.z);
-  block.renderOrder = 3;
-  const lines: number[] = [];
-  const zig = (x: number, y: number, steps: [number, number][]) => {
-    for (const [dx, dy] of steps) {
-      lines.push(x, y, 0, x + dx, y + dy, 0);
-      x += dx;
-      y += dy;
-    }
-  };
-  const perCrack = 5;
-  zig(-.17, .12, [[.06, -.05], [.03, .04], [.05, -.09], [.04, .03], [.05, -.06]]);
-  zig(.16, .15, [[-.05, -.07], [.03, -.04], [-.07, -.05], [-.02, -.06], [-.06, -.03]]);
-  zig(-.02, -.16, [[.03, .07], [-.05, .05], [.04, .06], [-.03, .05], [.05, .04]]);
-  const cracks = add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',
-    new THREE.Float32BufferAttribute(lines, 3)), new THREE.LineBasicMaterial({ color: '#ffffff' })), ice.x, .97, ice.z - .153);
-  cracks.renderOrder = 4;
-  cracks.geometry.setDrawRange(0, 0);
+  const winter = model.fx && frozen(model.fx, !phone);
+  if (winter) {
+    add(winter.block, ice.x, .97, ice.z);
+    add(winter.frost, ice.x - .10, .803, ice.z);
+    add(winter.steam, ice.x, .825, ice.z - .19);
+  }
+  const original = winter ? undefined : plainIce();
+  function plainIce() {
+    const block = add(new THREE.Mesh(new THREE.BoxGeometry(.38, .34, .3), new THREE.MeshBasicMaterial({ color: '#a9dcff',
+      transparent: true, opacity: .5, depthWrite: false })), ice.x, .97, ice.z);
+    block.renderOrder = 3;
+    const lines: number[] = [];
+    const zig = (x: number, y: number, steps: [number, number][]) => {
+      for (const [dx, dy] of steps) {
+        lines.push(x, y, 0, x + dx, y + dy, 0);
+        x += dx;
+        y += dy;
+      }
+    };
+    const perCrack = 5;
+    zig(-.17, .12, [[.06, -.05], [.03, .04], [.05, -.09], [.04, .03], [.05, -.06]]);
+    zig(.16, .15, [[-.05, -.07], [.03, -.04], [-.07, -.05], [-.02, -.06], [-.06, -.03]]);
+    zig(-.02, -.16, [[.03, .07], [-.05, .05], [.04, .06], [-.03, .05], [.05, .04]]);
+    const cracks = add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position',
+      new THREE.Float32BufferAttribute(lines, 3)), new THREE.LineBasicMaterial({ color: '#ffffff' })), ice.x, .97, ice.z - .153);
+    cracks.renderOrder = 4;
+    cracks.geometry.setDrawRange(0, 0);
+    return { block, cracks, perCrack };
+  }
 
   // The thermostat itself: dark body, lit display. Not under `shift`: it leaves the red room.
   // M-026: its face is drawn (plastic body, display, dial) so it reads as a thermostat on any wall; the display is lit
@@ -295,17 +307,19 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
 
   // The red door itself: Andrei's door leaf, repainted from the flip on. Its own materials change colour (the
   // leaves have one material set per door): no new material, so nothing compiles at the flip.
-  let painted = false;
+  let painted = false, filmed = false;
 
   let shown = -1;
   /** `eye`: the phone's own player (their thermostat-in-hand is not drawn, the HUD says it). `time` in ms. */
-  function update(state: { act?: number; red?: RedState; sebi?: { x: number; z: number; yaw: number }; heat?: Snapshot['heat']; stairs?: Snapshot['stairs'];
-    finale?: Snapshot['finale']; tick?: number; phase?: string; calm?: boolean; players: { character: string; x: number; z: number; yaw: number; carrying?: string; ghost?: boolean }[] },
+  function update(state: { act?: number; dark?: Snapshot['dark']; closed?: readonly string[]; red?: RedState; sebi?: { x: number; z: number; yaw: number }; heat?: Snapshot['heat']; stairs?: Snapshot['stairs'];
+    finale?: Snapshot['finale']; moment?: Snapshot['moment']; tick?: number; phase?: string; calm?: boolean; players: { character: string; x: number; z: number; yaw: number; carrying?: string; ghost?: boolean }[] },
   eye: string | undefined, time: number) {
     const red = state.red;
-    if (!!red !== painted) {
+    // While a scene is filmed it has the scene's light: with its own on top the leaf was one flat red, without grain or shadow.
+    if (!!red !== painted || !!state.moment !== filmed) {
       painted = !!red;
-      model.paintDoor(RED.door, painted ? '#b3121c' : undefined);
+      filmed = !!state.moment;
+      model.paintDoor(RED.door, painted ? '#b3121c' : undefined, filmed ? .06 : 1);
     }
     // M-026: on a wall (before the flip, or hung again) it may hang in another room than Sebi's, or be in his hands.
     const stat = state.heat?.thermostat;
@@ -316,17 +330,22 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
     const last = red?.thermostat === 'hidden' && state.stairs?.floor === TOP;
     for (const mesh of model.thermostat) mesh.visible = last || onWall && !elsewhere && !moving;
     const found = red?.hits ?? 0;
-    if (found !== shown) {
-      shown = found;
-      cracks.geometry.setDrawRange(0, Math.min(found, REDROOM.blows - 1) * perCrack * 2);
+    const frozenNow = !!red && found < REDROOM.blows && red.thermostat === 'ice';
+    winter?.update(frozenNow, found, state.dark?.includes('sebi') ?? true);
+    if (original) {
+      const { block, cracks, perCrack } = original;
+      if (found !== shown) {
+        shown = found;
+        cracks.geometry.setDrawRange(0, Math.min(found, REDROOM.blows - 1) * perCrack * 2);
+      }
+      block.visible = frozenNow;
+      cracks.visible = block.visible && found > 0;
     }
-    block.visible = !!red && found < REDROOM.blows && red.thermostat === 'ice';
-    // No cracks yet: nothing to draw (an empty draw is a GPU warning on the TV).
-    cracks.visible = block.visible && found > 0;
     const place = red?.thermostat;
     const carrier = place === 'carried' ? state.players.find((p) => p.carrying === 'thermostat') : undefined;
     const hand = place === 'sebi' || moving ? state.sebi : carrier;
-    thermostat.visible = place === 'ice' || place === 'floor' || place === 'table' || place === 'air' && !!state.finale?.air || elsewhere || !!hand && (place === 'sebi' || moving || carrier?.character !== eye);
+// M-169: nobody has a hand for it while both of them push.
+        thermostat.visible = !(state.moment?.kind === 'chase' && state.moment.id === 'fridge') && (place === 'ice' || place === 'floor' || place === 'table' || place === 'air' && !!state.finale?.air || elsewhere || !!hand && (place === 'sebi' || moving || carrier?.character !== eye));
     // M-115a: each blow leaves a crack and makes the light fail for a moment; the one that ends the round puts it out.
     const hits = state.finale?.blows ?? 0, broken = place === 'table' && !!red?.broken;
     if (hits !== struck.hits) { if (hits > struck.hits) struck.at = time; struck.hits = hits; }
@@ -353,7 +372,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
       thermostat.position.set(at.x, at.y, at.z);
       thermostat.rotation.set(time / 90, time / 160, 0);
     } else if (place === 'floor' && red?.at) {
-      thermostat.position.set(red.at.x, .05 + .02 * Math.sin(time / 300), red.at.z);
+      thermostat.position.set(red.at.x, .05 + onCase(red.at, state.closed ?? []) + .02 * Math.sin(time / 300), red.at.z);
       thermostat.rotation.set(-Math.PI / 2, 0, time / 900);
     } else if (hand) {
       thermostat.position.set(hand.x - Math.sin(hand.yaw) * .32, 1.05, hand.z - Math.cos(hand.yaw) * .32);

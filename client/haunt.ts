@@ -7,7 +7,7 @@ import { createBed, foley, play, type Spot } from '../shared/sound.ts';
 
 /** Seconds, but `bed` (dBFS rms): how long between two things, and between two with a voice in them; how long the quiet lasts before it drains,
  *  and how long it stays drained. */
-export const HAUNT = { bed: -40, drained: -64, gap: [16, 46], voices: 75, first: [8, 25], full: [18, 70], empty: [2.5, 8] } as const;
+export const HAUNT = { bed: -37, drained: -64, gap: [16, 46], voices: 75, first: [8, 25], full: [18, 70], empty: [2.5, 8] } as const;
 export type Oddity = 'thud' | 'slide' | 'creak' | 'step' | 'gasp' | 'voices' | 'hum' | 'laugh';
 /** `voice`: one of the rare ones; `sudden`: close by (not with the scares off). */
 export const ODDITIES: Record<Oddity, { weight: number; voice?: true; sudden?: true }> = {

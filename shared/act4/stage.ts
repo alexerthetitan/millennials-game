@@ -1,54 +1,56 @@
-// M-168: where chase 10 is on the stairs, and its cameras. The two of them are one filmed scene (tools/moves/rail) in metres of its own: z the way they
-// run, down the last flight to the landing at home; x to their left, over the banister; y up from the landing. Its middle lies between two bars.
+// M-166: where chase 8 is in the stairwell, and its cameras. Two shots, each one filmed scene (tools/moves/stairs): up the lower flight, and up the
+// upper one onto the landing. In a scene's own metres both look along +z up the flight, z 0 is the edge of the landing above it, x to their left.
 import { HZ } from '../constants.ts';
-import type { ChaseView } from '../chases.ts';
-import { RED, WELL, type RoomId } from '../level/apartment.ts';
-import type { Act4Chase } from './chases.ts';
+import { DANGER, type ChaseView } from '../chases.ts';
+import { LANDING, STEP, WELL, type RoomId } from '../level/apartment.ts';
+import { BLACK, type Act4Chase } from './chases.ts';
 
-/** The gap between the fourth and the fifth bar, on the side of the flight up. */
-export const RAIL = { x: WELL.x + 1.2, z: WELL.middle - .035, yaw: Math.PI / 2 } as const;
-/** Where the server has them meanwhile: on the landing, whose floor the clips count from. */
-export const PLACES = { you: { x: 9.7, z: 11, yaw: Math.PI / 2 }, him: { x: 9.7, z: 12.6, yaw: Math.PI / 2 } } as const;
-export const act4 = (it: Pick<ChaseView, 'id'>): it is ChaseView & { id: Act4Chase } => it.id === 'rail';
-/** From the scene's metres to the house's. */
-export const onStage = (x: number, z: number) => ({ x: RAIL.x - z, z: RAIL.z + x });
+const HALF = (WELL.middle - LANDING.z) / 2;
+/** The lower flight goes up to the half-landing, the upper one comes back to the landing: both along the middle of their half. */
+export const SHOTS = {
+  lower: { x: WELL.x + WELL.run, z: WELL.middle - HALF - .035, yaw: -Math.PI / 2, y: WELL.rise },
+  upper: { x: WELL.x, z: WELL.middle + HALF + .035, yaw: Math.PI / 2, y: 0 },
+} as const;
+export type ShotName = keyof typeof SHOTS;
+/** Where the server has them meanwhile: on the landing. */
+export const PLACES = { you: { x: 9.2, z: 12.4, yaw: Math.PI / 2 }, him: { x: 9.2, z: 11.2, yaw: Math.PI / 2 } } as const;
+export const act4 = (it: Pick<ChaseView, 'id'>): it is ChaseView & { id: Act4Chase } => it.id === 'stairs';
+export const shotNow = (part: string): ShotName => part === 'run' ? 'lower' : 'upper';
+/** The end of it: black. */
+export const stairsBlack = (it: ChaseView | undefined, tick: number) => !!it && act4(it) && tick - it.at >= (BLACK[it.part] ?? Infinity);
+/** The stairwell's lamp in this chase: its timer waits. */
+export const stairsLamp = (it: Pick<ChaseView, 'id'> | undefined) => it && act4(it) ? 1 : undefined;
 
 type Spot = readonly [x: number, y: number, z: number];
 interface Eye { key: string; at: Spot; to: Spot; fov: number; end?: { after?: number; over: number; at?: Spot; to?: Spot; fov?: number } }
-/** Seconds into `run` the picture goes from the upper flight to the last one (the clip jumps there too). */
-export const CUT = 1.7;
-/** From the half-landing up; then from the floor of the landing at home up the last flight: so low that nothing of him is seen before he comes up beside it. */
-const ABOVE: Eye = { key: 'above', at: [.35, 2.35, -2.62], to: [.8, 3.1, -.4], fov: 60, end: { over: 1.7, to: [.75, 3.15, -1] } };
-const LANDING: Eye = { key: 'foot', at: [-.25, .27, 3.7], to: [-.3, 1.92, -.6], fov: 47, end: { after: .72, over: .65, at: [.48, .42, 3.43], to: [-.4, 1.23, .36], fov: 50 } };
-/** From the half-landing below, up his flight: how they land and run on down, their legs in sight, and he behind them. */
-const BELOW: Record<string, Eye> = {
-  vault: { key: 'below', at: [1.25, -.6, -2.62], to: [.6, -.12, -.4], fov: 64, end: { after: .15, over: .7, to: [.66, -.58, -.8], fov: 75 } },
-  up: { key: 'below', at: [1.25, -.6, -2.62], to: [.5, .02, -.2], fov: 58, end: { after: .2, over: 1.2, to: [.5, -.42, -.7], fov: 68 } },
-};
-/** Seconds into the part the picture goes there. */
-const DOWN: Record<string, number> = { vault: 1.13, up: 2.3 };
+const LAND: Spot = [.5, .62, 2.3];
+/** Out over the other flight, low, beside them: every shoe and every step's edge is in the picture. */
+const BESIDE: Spot = [-1.95, -1.02, -1.75];
+/** On the landing before their face: he comes up behind it, along the wall, and the hand comes in from above. */
+const FACE: Spot = [-.1, 1.1, 1.85];
+/** The first UP missed (by the clock its ring goes by: the server says so later): a cut to here, from above, he comes up the steps behind them with his head over theirs. */
+const HIGH: Spot = [.6, 1.3, 1.9];
 const EYES: Record<string, Eye> = {
-  // The same shot goes on and creeps in: the arm, the stumble, his face and theirs.
-  trip: { key: 'foot', at: [.48, .42, 3.43], to: [-.4, 1.23, .36], fov: 50, end: { over: .5, at: [.62, .5, 2.95], to: [.24, .93, .5], fov: 61 } },
-  // From the other side of the railing's end: the foot, his head, and the way over him.
-  kick: { key: 'over', at: [.72, 1.2, 3.7], to: [.1, 1.12, .5], fov: 51 },
-  vault: { key: 'over', at: [.72, 1.2, 3.7], to: [.1, 1.12, .5], fov: 51, end: { over: .8, at: [.62, 1.75, 4], to: [.36, .92, .1], fov: 62 } },
-  fall: { key: 'low', at: [-1.15, .85, 3.95], to: [-.15, .85, .9], fov: 46, end: { over: .7, at: [-1.12, .9, 3.95], to: [-.12, .5, 1], fov: 44 } },
-  // From his side, on the hit itself: the sole and his face, the post beside them. It goes down with him; meanwhile they get to their feet.
-  stomp: { key: 'him', at: [1.15, .95, 2.75], to: [.47, .68, .6], fov: 24, end: { after: .3, over: .5, to: [1.05, -.05, .4], fov: 37 } },
-  // They get up where they fell, and go round the railing's end.
-  up: { key: 'low', at: [-1.12, .9, 3.95], to: [-.3, .45, 1.6], fov: 50, end: { after: .5, over: 1.2, at: [-1.05, 1.25, 4], to: [.15, .6, 1.4], fov: 56 } },
-  taken: { key: 'low', at: [-1.12, .9, 3.95], to: [-.12, .5, 1], fov: 44, end: { over: 2.4, at: [-1.12, 1.1, 3.98], to: [.12, .42, 1.7], fov: 50 } },
+  // From the side: they run past, up the flight, the camera turns after them.
+  run: { key: 'lower', at: BESIDE, to: [0, -.75, -2.6], fov: 62, end: { after: .1, over: 1.35, at: [-1.95, -1.1, -1.45], to: [0, .1, -.95], fov: 60 } },
+  // Low on the landing, over its edge: they run up at it, trip, and are past it or down before it.
+  flight: { key: 'upper', at: LAND, to: [-.02, .25, 0], fov: 52 },
+  trip: { key: 'upper', at: LAND, to: [-.02, .25, 0], fov: 52, end: { over: .6, to: [0, .2, .2], fov: 48 } },
+  missed: { key: 'upper:high', at: HIGH, to: [-.05, .45, .2], fov: 44 },
+  // Past the camera, and it stays on whoever comes after them.
+  over: { key: 'upper', at: LAND, to: [0, .2, .2], fov: 48, end: { after: .15, over: .75, to: [0, 1.2, 0], fov: 52 } },
+  // Closer to their face while they are down; he comes nearer behind it all the time.
+  down: { key: 'upper:high', at: HIGH, to: [-.05, .45, .2], fov: 44, end: { over: .85, at: FACE, to: [.05, .66, .1], fov: 44 } },
+  // Up in time: low on the landing again, they come past it, and his fist closes on nothing behind them.
+  flee: { key: 'upper:up', at: LAND, to: [-.06, .62, .2], fov: 54, end: { after: .15, over: .55, to: [.06, 1.05, .3], fov: 58 } },
+  taken: { key: 'upper:high', at: FACE, to: [.05, .66, .1], fov: 44 },
 };
-/** Caught: the picture goes black once he has the ankle and hauls them back by it (seconds into `taken`), and stays so to the end. */
-const DARK = 3.2;
-export const RAIL_DARK = 'rail:dark';
-export function railEye(it: ChaseView, tick = it.at) {
-  let sec = (tick - it.at) / HZ, eye = EYES[it.part] ?? LANDING;
-  if (it.part === 'run') { eye = sec < CUT ? ABOVE : LANDING; if (sec >= CUT) sec -= CUT; }
-  else if (sec >= DOWN[it.part]) { eye = BELOW[it.part]; sec -= DOWN[it.part]; }
-  const { key, at, to, fov, end } = eye, u = end ? Math.max(0, Math.min(1, (sec - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
-  const [x, y, z] = at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = to.map((v, i) => mix(v, end?.to?.[i])), from = onStage(x, z), aim = onStage(tx, tz);
-  // (The camera of the red door is the stairwell's as long as they climb.)
-  return { feed: RED.door as RoomId, key: it.part === 'taken' && sec >= DARK ? RAIL_DARK : 'rail:' + key, x: from.x, y, z: from.z, tx: aim.x, ty, tz: aim.z, fov: mix(fov, end?.fov) };
+/** How high the steps are there: the tread under them. */
+export function treadAt(shot: ShotName, x: number) { const { y } = SHOTS[shot], past = shot === 'upper' ? x - WELL.x : SHOTS.lower.x - x; return y - (past <= 0 ? 0 : Math.min(WELL.rise, STEP.rise * Math.ceil(past / STEP.run))); }
+/** From a scene's own metres to the building's. */
+export function inWell(shot: ShotName, x: number, z: number) { const { yaw, ...at } = SHOTS[shot], a = yaw - Math.PI, c = Math.cos(a), s = Math.sin(a); return { x: at.x + x * c + z * s, z: at.z - x * s + z * c }; }
+export function stairsEye(it: ChaseView, tick = it.at) {
+  const { key, at, to, fov, end } = EYES[it.part === 'trip' && it.marks?.some((mark) => mark.hit === false || mark.hit === undefined && tick > mark.at + DANGER.stairs.window + (it.eased ?? 0)) ? 'missed' : it.part] ?? EYES.flight, u = end ? Math.max(0, Math.min(1, ((tick - it.at) / HZ - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
+  const shot = shotNow(it.part), { y } = SHOTS[shot], [ex, ey, ez] = at.map((v, i) => mix(v, end?.at?.[i])), [ax, ay, az] = to.map((v, i) => mix(v, end?.to?.[i])), eye = inWell(shot, ex, ez), aim = inWell(shot, ax, az);
+  return { feed: 'hall' as RoomId, key: 'stairs:' + key, x: eye.x, y: ey + y, z: eye.z, tx: aim.x, ty: ay + y, tz: aim.z, fov: mix(fov, end?.fov) };
 }

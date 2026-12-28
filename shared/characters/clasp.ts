@@ -10,6 +10,8 @@ type V3 = readonly [number, number, number];
 export interface Arm { bones: Bones; meshes: readonly THREE.Object3D[]; side: Side; limb?: readonly [string, string] }
 const FOREARM = ['LowerArm', 'Hand'] as const;
 export interface Clasping {
+  /** M-168: which of his hands, else the right one. */
+  hand?: Side;
   /** 0 to 1: how far the hand has gone to the arm; the fingers close over the last part. */
   closed: number;
   /** The way the palm faces, else as the clip has it. */
@@ -29,6 +31,12 @@ export interface Clasping {
   slant?: number;
   /** Metres the palm is off the skin again, straight outward: letting go, once the fingers are open (`closed` .6). */
   away?: number;
+  /** M-165: the side his elbow is on, else as the clip has it. An arm that hangs nearly straight has none of its own, and it would flip. */
+  elbow?: V3;
+  /** M-165: how much further than round a forearm the thumb may come over: an ankle is thinner, and it stood off it. */
+  thumb?: number;
+  /** M-165: the name of the shot. The fingers are laid anew at its cut and then stay, however the leg turns a little: laid anew in the middle of a close picture, a thumb jumped. */
+  firm?: string;
 }
 const FINGERS = ['Index', 'Middle', 'Ring', 'Little', 'Thumb'], JOINTS = ['Proximal', 'Intermediate', 'Distal'];
 /** Metres from a finger's bone to its skin, a little pressed in; how far the knuckles go past the middle of the arm, and
@@ -72,7 +80,7 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
    *  lies otherwise: in the first picture one of the two may still stand elsewhere. */
   interface Hold { arm: Bones; side: Side; skin: Float32Array; turned: number; kept?: THREE.Quaternion[];
     /** The thumb spread, clear of the arm: it goes by that, its loose rest lies on the other side of a thick arm. */
-    wide: (THREE.Quaternion | undefined)[]; lay: { angle: number; lean: number; short: number } }
+    wide: (THREE.Quaternion | undefined)[]; lay: { angle: number; lean: number; short: number }; firm?: string }
   const holds: Partial<Record<Side, Hold>> = {};
 
   function frame({ bones: B, side, limb = FOREARM }: Arm) {
@@ -117,7 +125,7 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
     /** Every bone it turns, for whoever puts them back. */
     turned: (side: Side) => hands[side].flat().map(({ bone }) => bone),
     /** Gives how many metres the arm was too short. */
-    hold(side: Side, arm: Arm, { closed, palm, round: further = 0, over, turn, along, past = PAST, slant = SLANT, away = 0 }: Clasping) {
+    hold(side: Side, arm: Arm, { closed, palm, round: further = 0, over, turn, along, past = PAST, slant = SLANT, away = 0, elbow: bow, thumb: comes = 1, firm }: Clasping) {
       if (closed <= 0) { delete holds[side]; return 0; }
       const hand = bones[side + 'Hand'], middle = bones[side + 'MiddleProximal'], index = bones[side + 'IndexProximal'], little = bones[side + 'LittleProximal'];
       hand.updateWorldMatrix(true, true); arm.bones[arm.side + (arm.limb ?? FOREARM)[0]].updateWorldMatrix(true, true);
@@ -145,11 +153,11 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
       const goal = on.addScaledVector(faces, DEEP - thick - away).addScaledVector(way, past), share = THREE.MathUtils.smoothstep(closed, 0, .65);
       // Solved as if it were there already; the arm comes to that from the clip's own pose, joint by joint.
       const limb = ['Shoulder', 'UpperArm', 'LowerArm', 'Hand'].flatMap((part) => bones[side + part] ?? []), before = limb.map((bone) => bone.quaternion.clone());
-      arms({ upright: 0, hands: { [side]: { share: 1, grasp: { at: goal.toArray() as V3, fingers: way.toArray() as V3, palm: faces.toArray() as V3 } } }, holds: {} }, 1);
+      arms({ upright: 0, hands: { [side]: { share: 1, grasp: { at: goal.toArray() as V3, fingers: way.toArray() as V3, palm: faces.toArray() as V3, ...(bow && { elbow: bow }) } } }, holds: {} }, 1);
       hand.updateWorldMatrix(true, true);
       const short = Math.max(0, middle.getWorldPosition(to).distanceTo(goal) - .03);
       const list = hands[side].flat(), was = list.map(({ bone }) => bone.quaternion.clone());
-      const other = rolled > .12 || Math.abs(lean - it.lay.lean) > .08 || Math.abs(short - it.lay.short) > .01;
+      const other = firm && it.firm ? it.firm !== firm : (rolled > .12 || Math.abs(lean - it.lay.lean) > .08 || Math.abs(short - it.lay.short) > .01);
       if (!it.kept || other) {
         // Open, then the whole finger towards the fist until some of it is on the skin, then what is left of it, down to the tip.
         const found: THREE.Quaternion[] = [], wide: Hold['wide'] = [];
@@ -173,7 +181,7 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
             bend(); if (!free()) { at.splice(0, at.length, ...was); bend(); break; }
           }
           // The fist of the clip leaves the thumb beside it: here it comes over to the arm.
-          if (thumb) finger.forEach((joint, i) => { for (let turn = 0; turn < OVER[i]; turn += 3) {
+          if (thumb) finger.forEach((joint, i) => { for (let turn = 0; turn < OVER[i] * comes; turn += 3) {
             const { bone } = joint, was = bone.quaternion.clone(), axis = inwards(joint);
             bone.quaternion.premultiply(q.setFromAxisAngle(axis, Math.PI / 60)); bone.updateWorldMatrix(false, true);
             if (!free()) { bone.quaternion.copy(was); bone.updateWorldMatrix(false, true); break; }
@@ -184,6 +192,7 @@ export function createClasp<B extends THREE.Object3D>(bones: Record<string, B>, 
         it.wide = wide;
         it.lay = { angle, lean, short };
       }
+      it.firm = closed >= 1 || it.firm === firm ? firm : undefined;
       const bent = it.kept, spread = it.wide, fist = THREE.MathUtils.smoothstep(closed, .6, 1), near = THREE.MathUtils.smoothstep(closed, 0, .3);
       list.forEach(({ bone }, i) => { bone.quaternion.copy(was[i]); if (spread[i]) bone.quaternion.slerp(spread[i], near); bone.quaternion.slerp(bent[i], fist); });
       if (share < 1) limb.forEach((bone, i) => {

@@ -161,7 +161,9 @@ export const nailing = (player: Player, state: Pick<Snapshot, 'phase' | 'tick' |
 export function doing(player: Player, state: Pick<Snapshot, 'vote' | 'phase' | 'sebi' | 'tick' | 'act' | 'stairs' | 'moment'> & Partial<Pick<Snapshot, 'red'>>): Doing {
   // M-119: Bunica's aerial in their hand.
   const tv = state.stairs?.puzzle, aerial = tv?.kind === 'adverts' && !!tv.aerial.by && tv.aerial.by === player.character;
-  const carry = !!player.carrying, act = acting(player, state), reach = !act && (!!player.valve || !!player.exiting || aerial), { sebi } = state;
+  // M-169: at the fridge both their hands are on its door: what they carry comes back afterwards.
+  const shoves = state.moment?.kind === 'chase' && state.moment.id === 'fridge' && state.moment.who === player.character;
+  const carry = !!player.carrying && !shoves, act = acting(player, state), reach = !act && (!!player.valve || !!player.exiting || aerial), { sebi } = state;
   const lecture = player.held === 'lecture', ear = player.held === 'ear';
   const voting = !!state.vote && !state.vote.result && state.vote.left > 0;
   // M-117: whoever is in the red room stands before the film camera, near: nothing but a breath.
