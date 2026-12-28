@@ -1758,4 +1758,4 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 
 ## M-177: the first picture after a cut (2026-12-28)
 - A player whom no camera drew in the last frame keeps still for one more (shared/players/actor.ts, for speed). On the wall most small pictures are not drawn every frame, so the first picture of a scene could show the pose of before. It was no late clip. Now whoever draws says so before the update: `world.cut()`, called by host/monitor.ts whenever its shot changes, and by client/play.ts for film shots and a ghost's cameras. It costs one update of each player in that frame. Sebi is posed every frame and never had this.
-- In the washing machine's film, right after Alex's close-up, the filmed man's head comes round 36 degrees in .07 s. For Alex on the TV his neck and head take about .25 s for it (`swings` in shared/vermin/scene.ts); the body keeps its time, the other three keep the clip as it is.
+- Softer turning of Alex's head after his close-up at the washing machine: taken out again, on branch card/m-177-head until it has been seen on film.

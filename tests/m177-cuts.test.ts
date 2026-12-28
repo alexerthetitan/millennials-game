@@ -5,7 +5,6 @@ import * as THREE from 'three';
 import { createPlayerActor, type PlayerSight } from '../shared/players/actor.ts';
 import type { PlayerRig } from '../shared/players/rig.ts';
 import type { Player, Snapshot } from '../shared/protocol.ts';
-import { swings } from '../shared/vermin/scene.ts';
 
 test('nobody saw them: they keep still, but not in the first frame from another camera', async () => {
   let posed = 0;
@@ -22,12 +21,4 @@ test('nobody saw them: they keep still, but not in the first frame from another 
   actor.cut();
   assert.equal(frame(), 1, 'the cut');
   assert.equal(frame(), 0, 'and only that one');
-});
-
-test("after Alex's close-up his head takes a quarter of a second to come round, and never goes back", () => {
-  let last = -1;
-  for (let t = 0; t < 3; t += 1 / 120) { const at = swings(t); assert.ok(at > last && at <= t + 1e-9, `${t}`); last = at; }
-  assert.ok(swings(1.03 + .25) < 1.13);
-  assert.equal(swings(1), 1);
-  assert.equal(swings(2.5), 2.5);
 });
