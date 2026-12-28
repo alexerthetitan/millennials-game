@@ -1,6 +1,7 @@
 // Which sound (shared/sound.ts) plays when: worked out from two snapshots in a row, so the phone and
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
 import { chaseSounds } from './act3/sounds.ts';
+import { fridgeSounds } from './act5/fridge/sounds.ts';
 import { hunting } from './moment.ts';
 import { HEARD } from './roachman/chases.ts';
 import { CUTS, runAt, SQUAT, VERMIN } from './vermin.ts';
@@ -305,6 +306,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
       for (const [, name, volume] of ankleSounds(before, now)) add(name, volume, from(ANKLE));
       if (it.part === 'kick' && !it.waits && every(HZ * .8, now.tick - it.at)) add('heartbeat', personal ? .8 : .45);
     }
+    // M-169: the fridge.
+    if (it.id === 'fridge') for (const [name, volume] of fridgeSounds(it, prior?.id === it.id && prior.part === it.part ? before.tick - prior.at : -1, now.tick - it.at)) add(name, volume);
     // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
     if (it.id === 'redDoor') {
       const begins = prior?.part !== it.part;

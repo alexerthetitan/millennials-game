@@ -12,6 +12,7 @@ import { gone, struggleEye } from './level/struggle.ts';
 import { act2, act2Eye } from './act2/stage.ts';
 import { act5, ankleEye } from './act5/stage.ts';
 import { roachChase, roachEye } from './roachman/stage.ts';
+import { atFridge, fridgeEye } from './act5/fridge/stage.ts';
 import { atDoor, type DoorView } from './door.ts';
 import type { Snapshot } from './protocol.ts';
 import { brushShot, filmShot } from './vermin.ts';
@@ -154,6 +155,7 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
   if (it?.kind === 'chase' && act2(it)) return act2Eye(it, tick, state.players?.find((p) => p.character === it.who), state.calm);
   if (it?.kind === 'chase' && act5(it)) return ankleEye(it, tick);
   if (it?.kind === 'chase' && roachChase(it)) return roachEye(it, tick);
+  if (it?.kind === 'chase' && atFridge(it)) return fridgeEye(it, tick);
   if (it?.kind === 'chase') return struggle(it, tick, jolt([...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said), it.stand ? onCase(it.stand, state.closed ?? []) : 0);
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return blows();

@@ -1815,6 +1815,26 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The sounds (shared/act5/sounds.ts) go by the picture's time, slow motion and all; two new ones, both low and synthesised. The picture jolts at the heel and as they hit the floor.
 
 
+## M-169 (2026-12-27): chase 11, the kitchen and the fridge (a sketch)
+- They push the open fridge door from both sides; the fridge goes over to the table's side with the door on it. The kitchen's door is shut, the light in the fridge lights the scene.
+- The choice is FRIDGE or DOOR (the plan had a table: it stands behind him). In the sketch both lead to the same press; DOOR costs a step.
+- One miss is not death (`DANGER.fridge`: two steps); after two he lets go and it falls on their left arm. Saying nothing at the choice costs nothing.
+- One film with two ends, the same until the first ring is known; bodies, door and fridge run on one clock (shared/act5/fridge/fall.ts), so the palms stay on the door.
+- It comes to lie on the edge of the bench at 74 degrees. The two stools on that side are not drawn during the scene.
+- Nothing is drawn in the fridge while the chase plays (items there are random: one stood right before the first camera). The items themselves are untouched.
+- Sounds: only recordings the game has, none before he hits the door.
+- Round 2: a miss no longer drops the fridge on anybody. It rocks and stands again, their arms give, he takes them by the shirt with both hands, black while he holds. So the fridge stays down for the rest of the game only after a saved run.
+- The box and the bottles on the fridge are hidden while the chase plays (they stayed glued to it as it tipped). The inside is one painted picture with shelves and food.
+- Round 3: on a miss Sebi pulls the open door aside to the table's side with his far hand. It does not swing shut: whoever is chased stands in that way.
+
+### M-169, the finished version (2026-12-28)
+- **Begins** in the ending from 21 °C on, for whoever stands in the kitchen with the thermostat, a minute after the last scare at the least, once per ending; not behind a chained kitchen door. The thermostat is not drawn in the scene (both palms are on the door); they still have it afterwards, in the hall by the front door.
+- **DOOR** is seen now: they reach back for the handle and look at it, he pushes, and both hands have to be on the fridge again before the first ring. It costs a step, so one miss kills.
+- **Lies there until a new game** (`FRIDGE_DOWN`), also in a checkpoint from before it, its door fallen shut. It cannot be opened; what was in it lies on the floor before it, a notebook page moves to the next piece of the kitchen. The stool under it is gone and is no seat. The way through the kitchen stays free.
+- A phone that drops in the middle: back in time they have the thermostat, otherwise it lies in the hall where the picture left them.
+- The tall ones (Rada, Marica) push higher up on the door, so their wrists stay in what a hand can do. The lens sits under the wall cupboards: for them it looks up, it does not go up.
+- Each of the four has a file with their own body, and Sebi one with each of them, because he takes the shirt where that body has it (45 kB each).
+
 ## M-174 (2026-12-27) · Alex at the washer, isolated face trial
 
 - Proposed cut at 9.00 s, just after the existing half-second leap. Hold until 11.40 s (72 frames at 30 Hz). This would take nearly all of the current hall shot. Preserve the existing game edit pending review.
@@ -1905,4 +1925,5 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The catch, in the room and in the hall, is cut in 15 ticks late, when they already fold over his shoulder: the first moments from behind him could be read as something else.
 - A HOLD lost for good shows the door torn wide open for 12 ticks before the hall: the film of pulling it shut, run backwards, so the handle takes them along.
 - The film for the checker leaves BED out; that branch waits for M-128's struggle on the shoulder, and the card merges only with it.
+
 
