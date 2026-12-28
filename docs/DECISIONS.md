@@ -2289,6 +2289,7 @@ Xer refused round 1's necks beside Sebi's. Round 1's claim that the meshes and s
 - The film for the checker leaves BED out; that branch waits for M-128's struggle on the shoulder, and the card merges only with it.
 - BED in the bookcase's chase: once out from under it he takes them onto his shoulder (M-128's struggle, its bodies and its camera), KICK twice, not three times: the room is short. Free, they run and the next is the case; missed, he goes off with them. The place (`HELD_AT`, shared/act3/stage.ts) was searched for with every way it can go and all four players: nobody comes near a wall or a cupboard. The old hold by the arm (players/struggling.ts, level/struggle.ts) is gone from the code.
 - With BED chosen he is one step nearer already, so there one missed KICK is forgiven, two are not.
+- (Xer, 28 Dec) Torn loose after BED they are at the room's door at once, not at the case: `free` and `stands` are `out` and `door` with him on his feet, then RUN or DOOR as always. The case stays up for the rest of the game then; nothing later needs it down (the key, the red door and the balcony go by the chase being over).
 
 
 

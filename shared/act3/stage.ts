@@ -43,6 +43,8 @@ export const BOOKCASE: Scene = { room: 'gaming', you: { x: 5.86, z: 6.1, yaw: Ma
   falls: { you: { legs: [[.1, 2.3, 9.72]], look: { x: 3.9, z: 10.5 } }, him: { legs: [[.3, 3.9, 10.45]] } },
   out: { you: { legs: [[0, 4.64, 10], [.3, 5.24, 9.85], [.6, 5.61, 9.76], [.85, 5.8, 9.71]] }, him: {} },
   door: { you: { legs: [[.15, 5.84, 9.7]], look: DOOR }, him: {} },
+  free: { you: { legs: [[0, 4.64, 10], [.3, 5.24, 9.85], [.6, 5.61, 9.76], [.85, 5.8, 9.71]] }, him: { legs: [[0, 3.1, 10.25]], look: DOOR } },
+  stands: { you: { legs: [[.15, 5.84, 9.7]], look: DOOR }, him: { legs: [[1, 3.1, 10.25], [2.6, 4.4, 10.1]], look: DOOR } },
   slam: { you: { legs: [[0, 5.84, 9.7]], look: DOOR }, him: { legs: [[1.1, 4.55, 9.95]], look: DOOR } },
   shut: { you: { look: DOOR }, him: { legs: [[.3, 4.55, 9.95]], look: DOOR } },
   again: { you: { look: DOOR }, him: { look: DOOR } },
@@ -78,7 +80,7 @@ export const BOOKCASE_EYES: Record<string, (who: Character) => Eye> = {
   pull1: () => heaves(0, .3), slip1: () => heaves(.3), pull2: () => heaves(.3, .6), slip2: () => heaves(.6), pull3: () => heaves(.6, 1), slip3: () => heaves(1),
   // It lands: the floor shakes.
   falls: () => ({ feed: 'gaming', at: [1.95, .5, 11.1], to: [3.5, .62, 9.95], fov: 64, end: { over: 2, at: [1.95, .4, 11.05], to: [3.4, .42, 10.1], fov: 54 }, jolt: { at: .24, by: .06 } }),
-  out: () => out(0), door: () => out(.85),
+  out: () => out(0), door: () => out(.85), free: () => out(0), stands: () => out(.85),
   slam: () => door(), shut: (who) => ({ ...door(SLAM / HZ), then: { after: 1.5 - SLAM / HZ, eye: gap(who) } }), again: gap, closed: () => door(2.85), burst: () => door(2.85),
   dive: () => ({ feed: 'gaming', at: [4.55, 1.05, 10.45], to: [2.9, .6, 10.6], fov: 60 }),
   // It is pulled along as his hand shuts.

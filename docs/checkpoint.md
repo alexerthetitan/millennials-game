@@ -76,6 +76,7 @@ Branch card/m-128 (logs/.wt/m-128), local main a0c81311 joined (28 Dec). Not pus
 - Later, after Xer's yes: Rada, Marica, Klax (carry files from M-145 first), Opus review, `mercy` off as a commit of its own. M-145's repaired carry clip comes as a commit: then `struggle.mjs`, the floor tables, films again.
 
 # Run (2026-12-26): M-145 the bookcase's chase (number 6) · BUILT, with the checker, not in main
+- 28 Dec, branch card/m-145-bed (91313b48, from main 6c13d3b2): out of BED straight to the room's door, the case stays up (Xer's playtest). Check green, filmed once with Rada; waits for Xer's yes, then the merge.
 Branch card/m-145 (logs/.wt/m-145), local main 6259aee joined (27 Dec). Not pushed. Choices: docs/DECISIONS.md, M-145.
 
 # Run (2026-12-27): M-159 the new ending · DONE, in local main (28 Dec); Xer's yes to film 46
