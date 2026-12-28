@@ -202,7 +202,9 @@ function trips(t: number): P {
   if (t <= -.09) return base;
   // One unbroken stumble. He lands on the right, and the next step
   // cannot finish. The left foot and Sebi's arm yield together.
-  const u = .155 + Math.min(.61, Math.max(0, t + .09) * .79);
+  // At the bottom of the lurch the film slows down and stays: the performer finds his feet again from there, he does not.
+  const e = t < .34 ? t : .34 + .1 * (1 - Math.exp((.34 - t) / .1));
+  const u = .155 + Math.max(0, e + .09) * .79;
   const p = take(A, 'Pitch', u), d = p.h.clone().sub(take(A, 'Pitch', .226).h);
   const start = descent(0, false).h;
   const w = sm((t + .09) / .31);
@@ -413,8 +415,10 @@ function dragged(c: number): P {
     hand.y = .134;
     reach(A, arm(side), hand, contact, V(side === 'Left' ? .85 : -.85, .4, -.35), .81);
     const foot = pos(A, side + 'Foot');
-    foot.y = tread(GAP - foot.z + .085) + .141;
-    reach(A, leg(side), foot, contact, V(side === 'Left' ? .4 : -.4, -.45, .55), .46);
+    // The legs lie up the steps behind him, nearly straight, and are drawn down after the body.
+    foot.z = y0.z - .77; foot.x = y0.x + (side === 'Left' ? .14 : -.14);
+    foot.y = tread(GAP - foot.z + .1) + .11;
+    reach(A, leg(side), foot, contact, V(side === 'Left' ? .3 : -.3, -1, .2), .8);
   }
   const knock = sm((c - 1.32) / .41) * (1 - sm((c - 1.75) / .41));
   if (knock) reach(A, arm('Right'), STANDS.at.clone().add(V(.026, .057, 0)), knock, V(-.7, .35, -.4));
@@ -445,7 +449,8 @@ function brace(t: number, fall?: number): P {
   const p = take(S, 'Brace', u);
   const yaw = -1.132;
   const d = p.h.clone().sub(take(S, 'Brace', .71).h).applyAxisAngle(Y, yaw);
-  const h = V(.351, .428, .285).add(d.multiply(V(.718, .34, .2)));
+  // With the ankle in his hand he leans away from it: the arm is long, the elbow is not before his face.
+  const h = V(.351 + .13 * sm((fall ?? 0) / .4), .428, .285).add(d.multiply(V(.718, .34, .2)));
   const w = sm((t + .56) / .38);
   put(S, joins(climbs(Math.min(t, -.18)), at(spun(spun(p, Y, yaw), Z, -.8 * Math.atan2(RISE, RUN)), h), w));
   for (const s of sides) {

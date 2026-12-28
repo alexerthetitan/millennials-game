@@ -32,7 +32,7 @@ const KNOCKS = [1.73, 2.13] as const, OFF = { x: -1.1, z: 1.5, turn: 2.2 } as co
  *  come up after them (`taken`). */
 const KEEPS = [.05, .2] as const, LETS = { stomp: .06, taken: .16 } as const;
 /** … his left hand, from above: the palm down on the ankle, the fingers over to the far side, all the time he has it. */
-const PALM = [Math.sin(-2.5), Math.cos(-2.5), 0] as const, keeps = () => ({ slant: .95, palm: PALM, over: [0, 0, -1] } as const);
+const PALM = [Math.sin(-2.8), Math.cos(-2.8), 0] as const, keeps = () => ({ slant: .95, palm: PALM, over: [.5, 0, -1] } as const);
 /** How far down the shin he has it. */
 const HOLDS = TAKEN - .02;
 /** How his hand lies: the palm from above, the fingers over to the far side. In the house's directions. */
