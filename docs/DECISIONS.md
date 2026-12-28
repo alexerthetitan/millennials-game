@@ -1714,3 +1714,6 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - M-159: he burns (`host/win/fire.ts`): glowing cracks in char on the skin, torn smouldering holes in the cloth, soot, haze and embers, all over his own meshes and without a new light. A see-through thing with an alpha of .1 or more writes its normals into the WebGPU effects and gets a dark outline on the walls, so the haze stays below that and the soot darkens by blending.
 - M-159: 25.3 to 26 s shows the friends as he sees them; behind that picture he goes from bloody to clean.
 - M-159: the acted face (M-163) plays from 26 s. The track's own smile hardly shows on his face and its brows look angry there, so the brows are raised a little and the smile at the end is the face's own shape; head, eyes and lids are the track's.
+- M-159: soot and holes lie on his clothes by the place on the body at rest (three layers over each piece: front, side, above), not by the texture: the shirt's own texture has 240 pieces that overlap, and the picture broke at each of them.
+- M-159: in the last party pictures he plays one filmed take in which a man stands, turns and starts to dance (15_04 from 131.2 s), instead of the game's DanceCalus, whose arms hang nearly still.
+- M-159: the hiss of the burning is computed (`tools/ending/hiss.mjs`), low on purpose: nothing high-pitched.
