@@ -73,6 +73,8 @@ const BEFORE_EFFECTS: readonly (readonly [Name, number, number, Character?])[] =
 ];
 /** His soles as he runs out (before.ts: the clip's contacts at its rate). */
 const RUNS: readonly number[] = [4.325, 4.617, 4.926, 5.218, 5.528];
+/** And in the morning, slowly, with the bill. */
+const COMES: readonly number[] = [40.3, 41.43];
 /** The party's song: the scene's second, the file's, how long, and its level over that time. Its pauses are the creaks'. */
 const PARTY_SONG: readonly { at: number; from: number; seconds: number; level: typeof SONG }[] = [
   { at: 7, from: 0, seconds: 14, level: [[7, 0], [7.05, .6], [20.985, .6], [BEATS.cut, 0]] },
@@ -164,6 +166,7 @@ function play(second: number, cast: readonly Character[], after?: Afterwards): (
       for (const [name, at, volume, who] of BEFORE_EFFECTS) if (at - BEFORE >= from && (!who || cast.includes(who))) record(name, at - BEFORE, level(volume));
       for (const { at, from: offset, seconds, level: curve } of PARTY_SONG) record('party', at - BEFORE, rides(curve, BEFORE), offset, seconds);
       for (const at of RUNS) step('sebiWood', at - BEFORE, STEP.run);
+      for (const at of COMES) step('sebiWood', at - BEFORE, STEP.door);
     }
     const songs = [...fresh ? [] : [['song', SONG]], ['credits', after ? LEAVING_SONG : CREDITS_SONG]] as [Name, typeof SONG][];
     if (after) {

@@ -122,7 +122,7 @@ function his(t: number): Record<string, number> {
   if (t < BEATS.face) return { blink_L: .75, blink_R: .75 };
   if (t < BEATS.cake) return acting(t).shapes;
   // Glad and at ease: the cheeks up, the lids a little down, the mouth nearly closed.
-  if (t < BEATS.morning) { const k = ease(BEATS.cake + .5, BEATS.cake + 2, t), lids = lerp(.35, .12, k); return { smile: lerp(.8, 1.3, k), smile_big: .2 * k, viseme_X: .3, brows_up: lerp(.6, 1, k), brows_scared: lerp(.3, .1, k), eyes_wide: -.4 * k, blink_L: lids, blink_R: lids }; }
+  if (t < BEATS.morning) { const k = ease(BEATS.cake + .5, BEATS.cake + 2, t), lids = lerp(.35, .06, k); return { smile: lerp(.8, 1.3, k), smile_big: .2 * k, viseme_X: .3, brows_up: lerp(.6, 1, k), brows_scared: lerp(.3, .1, k), eyes_wide: -.22 * k, blink_L: lids, blink_R: lids }; }
   return { frown: 1, brows_up: 1, viseme_D: .3, blink_L: .4, blink_R: .4 };
 }
 
@@ -445,28 +445,29 @@ function together(s: Before, t: number) {
 /** 5 · The heap on the sofa, from its west end on: the first sits slumped with the head back, each of the others leans on the one before,
  *  more and more, and the last lies across. A still pose, set by hand (the only one); they breathe. Degrees: down, to the left, onto the right side
  *  when negative. `hand`: where they lie, in metres of their own space (left, up, ahead). */
-interface Sleeper { x: number; z: number; yaw: number; at: number; hips: P3; spine: P3; chest: P3; neck: P3; head: P3; left?: P3; right?: P3; knees?: readonly [number, number]; mouth?: number }
+interface Sleeper { x: number; z: number; yaw: number; at: number; hips: P3; spine: P3; chest: P3; neck: P3; head: P3; left?: P3; right?: P3; knees?: readonly [number, number]; /** Lifted a little, so that no foot goes into the floor. */ up?: number; /** Where the left hand points. */ hand?: P3; mouth?: number }
 export const HEAP: Sleeper[] = [
   { x: 9.3, z: .74, yaw: 6, at: .4, hips: [-6, 0, 0], spine: [-6, 0, 2], chest: [-2, 0, 3], neck: [-8, -6, 4], head: [-12, -8, 6], left: [.24, .66, .3], right: [-.3, .62, .26], knees: [10, -6], mouth: .5 },
   { x: 9.8, z: .74, yaw: 4, at: 1.4, hips: [0, 0, 3], spine: [2, 0, 7], chest: [3, 0, 6], neck: [5, 0, 9], head: [6, 0, 11], left: [.06, .62, .34], right: [-.14, .62, .34] },
-  { x: 10.33, z: .76, yaw: 2, at: 2.2, hips: [0, 0, 5], spine: [4, 0, 10], chest: [4, 0, 9], neck: [4, 0, 10], head: [4, 0, 12], left: [.24, .86, .3], right: [-.22, .66, .32] },
-  { x: 10.95, z: .8, yaw: 0, at: 3, hips: [0, 0, 30], spine: [10, 0, 24], chest: [8, 0, 20], neck: [4, 0, 6], head: [0, -20, 4], left: [.1, .5, .45], right: [-.48, .68, .52], knees: [0, 14] },
+  { x: 10.33, z: .76, yaw: 2, at: 2.2, hips: [0, 0, 5], spine: [4, 0, 10], chest: [4, 0, 9], neck: [4, 0, 10], head: [4, 0, 12], left: [.24, .86, .3], right: [-.22, .66, .32], up: .01 },
+  { x: 10.95, z: .8, yaw: 0, at: 3, hips: [0, 0, 32], spine: [10, 0, 21], chest: [8, 0, 20], neck: [4, 0, 6], head: [0, -20, 4], left: [.1, .5, .45], right: [-.48, .69, .54], knees: [0, 14], up: .03, hand: [.75, -.3, .5] },
 ];
 /** Who lies where: the hat at the end, where nobody's head comes against its brim. */
 const SLEEPERS: readonly Character[] = ['rada', 'alex', 'marica', 'klax'];
 /** Also while he reads the bill: from `woken` on they lift their heads, one after the other, and look at him. */
 export function asleep(s: Before, t: number, woken: number) {
-  const all = SLEEPERS.filter((who) => s.people.has(who)), heap = (globalThis as { __heap?: Sleeper[] }).__heap ?? HEAP;
+  const all = SLEEPERS.filter((who) => s.people.has(who));
   all.forEach((who, i) => {
-    const body = s.people.get(who)!, it = heap[i], up = ease(woken + i * .22, woken + .8 + i * .22, t), breath = Math.sin((t + i * .9) * 1.6), left = 1 - .3 * up;
+    const body = s.people.get(who)!, it = HEAP[i], up = ease(woken + i * .22, woken + .8 + i * .22, t), breath = Math.sin((t + i * .9) * 1.6), left = 1 - .3 * up;
     body.place('living', it.x, it.z, it.yaw);
+    body.root.position.y += it.up ?? 0;
     body.pose('SitIdle', it.at);
     for (const [bone, [x, y, z]] of [['Hips', it.hips], ['Spine', it.spine], ['Chest', it.chest]] as const) body.turn(bone, x * left + (bone === 'Hips' ? 0 : breath * .8), y * left, z * left);
     for (const [bone, [x, y, z]] of [['Neck', it.neck], ['Head', it.head]] as const) body.turn(bone, x * (1 - up) - breath * .5, y * (1 - up), z * (1 - up));
     if (it.knees) for (const [k, side] of (['Left', 'Right'] as const).entries()) { body.turn(side + 'UpperLeg', 0, it.knees[k]); }
     for (const [side, to] of [['Left', it.left], ['Right', it.right]] as const) if (to) {
       const sign = side === 'Left' ? 1 : -1;
-      body.arm(side, body.at(...to), body.at(sign * .6, .5, -.1), 1, body.way(-sign * .3, -.15, .9), body.way(0, -1, 0));
+      body.arm(side, body.at(...to), body.at(sign * .6, .5, -.1), 1, side === 'Left' && it.hand ? body.way(...it.hand) : body.way(-sign * .3, -.15, .9), body.way(0, -1, 0));
     }
     if (up > 0) body.look(V(10.09, 1.3, 2.55), up * .8);
     finish(s, body, up > .5 ? 'surprised' : 'asleep', t, { viseme_D: (it.mouth ?? .08) * (1 - up) });
