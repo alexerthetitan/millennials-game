@@ -16,6 +16,8 @@ export const PICKS = 36;
 export const SWAT = 18, REACH = 16;
 /** The same as they run past him: they are gone already. */
 export const GRASP = 8;
+/** Ticks the picture stays on them after that blow: the head gives, and is seen to. */
+export const GIVES = 8;
 /** Ticks it is in the air to their head, and from there to the floor. */
 export const FLIES = 8, LANDS = 7;
 /** The step in his throw, metres; and the tick of `low` at which he stands again after it (eight later in `door`). */
@@ -42,7 +44,9 @@ export function faceIn(it: At, tick: number): { mood: Mood; strength?: number } 
   const t = tick - it.at;
   switch (it.part) {
     case 'aims': return t < 16 ? undefined : { mood: 'surprised' };
-    case 'pick': case 'round': return { mood: 'worried', strength: 1.2 };
+    // (The eyes shut as it hits them.)
+    case 'round': if (it.marks?.[1]?.hit === false && tick >= it.marks[1].at + GRASP - 2) return { mood: 'winces' }; // falls through
+    case 'pick': return { mood: 'worried', strength: 1.2 };
     case 'cut': case 'low': case 'door': return (it.marks ?? []).some((mark) => mark.hit) ? { mood: 'worried' } : { mood: 'scared' };
     case 'over': case 'thud': return t < 16 ? { mood: 'worried' } : { mood: 'amused' };
     case 'caught': return { mood: 'scared' };

@@ -136,9 +136,14 @@ function slipper() {
   return group;
 }
 
-/** The slipper in his right fist, in the hand's own frame: held by the heel, the insole at his palm, the toes out past his thumb. Measured on his
- *  Grip: the fingers close round the sole's edge and lie on it. */
-const HELD = { at: new THREE.Vector3(-.115, .055, -.0475), turn: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -Math.cos(.5), Math.sin(.5)), new THREE.Vector3(0, Math.sin(.5), Math.cos(.5)), new THREE.Vector3(-1, 0, 0))) };
+/** The slipper in his right fist, in the hand's own frame: held by the heel, the insole at his palm, the toes out between thumb and first finger, half
+ *  along his arm, as people hold one. Measured on his grip pose: the fingers go no deeper than 3.5 mm into the felt. */
+const HELD = (() => {
+  const tilt = .35, palm = new THREE.Vector3(0, .05, -.0475), sole = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt));
+  const across = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -Math.cos(tilt), Math.sin(tilt)), sole, new THREE.Vector3(-1, 0, 0)));
+  const turn = new THREE.Quaternion().setFromAxisAngle(sole, -Math.PI / 4).multiply(across);
+  return { at: new THREE.Vector3(0, 0, .1).applyQuaternion(turn).add(palm), turn };
+})();
 /** The bill in the frame of the same bone: upward along his fingers and a little to the back of the hand, its face to the thumb. As he holds it up to
  *  read; with the arm down it hangs from the fingers (turned with his body alone it had them come through its middle). */
 const PAPER = (() => { const up = new THREE.Vector3(-.14, .87, .47).normalize(), across = up.clone().cross(new THREE.Vector3(-.98, -.2, .06)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, up, across.clone().cross(up))); })();
