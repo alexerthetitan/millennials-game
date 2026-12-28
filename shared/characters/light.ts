@@ -80,7 +80,7 @@ export function doorLight(door: string, room: string, dark: boolean, normal: { x
  *  above it. It falls on them as the room's light does, times their own colours: black stays black, and a nose has two sides.
  *  `white`: what a white surface facing it sends back; `wrap`: how far it reaches round a body; `turn`, `up`: from where, beside
  *  the camera on the side they look to, and above it (radians, and against 1 along the floor); none in a room as bright as `to`. */
-export const FILM_FILL = { white: .09, wrap: .35, turn: .6, up: .45, tint: [1.04, 1, .94], from: .03, to: .16 };
+export const FILM_FILL = { white: .13, wrap: .35, turn: .6, up: .1, tint: [1.04, 1, .94], from: .03, to: .16 };
 const LUMA = new THREE.Vector3(.2126, .7152, .0722);
 /** How much of a film's fill somebody needs who has this light: 1 in the dark, 0 in a lit room. */
 export const lost = (rest: Light, lamp: Light) => 1 - THREE.MathUtils.smoothstep(LUMA.dot(rest[0]) + LUMA.dot(lamp[0]), FILM_FILL.from, FILM_FILL.to);
