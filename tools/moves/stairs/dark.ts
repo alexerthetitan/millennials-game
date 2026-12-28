@@ -49,16 +49,16 @@ const listens = (g: number) => -.5 * sm((g - 5.5) / .5) + .5 * sm((g - 6.1) / .5
 /** The right hand feels ahead: to and fro, then along the wall over their head and back. */
 function feels(g: number, w: number, on?: any, more = 0) { if (w <= 0) return; const yaw = passes.turn(g), from = pos(S, 'RightUpperArm'), sway = Math.sin(g * 3.1), near = sm((g - 3.55) / .6) * (1 - sm((g - 5.45) / .85));
   const ahead = V(.08 + .16 * sway, -.12 + .04 * Math.sin(g * 2.3) + .2 * sm((g - 5.2) / .5), .46).applyAxisAngle(Y, yaw), to = from.clone().add(ahead); if (near > 0) to.lerp(V(-.08 + .4 * sm((g - 4.5) / .5) * (1 - sm((g - 5.15) / .55)), 1.4, mixn(.62, .84, sm((g - 4) / .5))), near);
-  if (on) to.lerp(on, more).add(V(-.2, .1, -.2).multiplyScalar(Math.sin(Math.PI * more))); // Round their head, not through it.
+  if (on) to.lerp(on, more).add(V(-.24, .04, -.26).multiplyScalar(Math.sin(Math.PI * more))); // Round their head, not through it.
   reach(S, arm('Right'), to, w, V(-.5, -1, -.2).applyAxisAngle(Y, yaw), w); const h = S.bones.RightHand, own = h.quaternion.clone(), fore = pos(S, 'RightHand').sub(pos(S, 'RightLowerArm')).normalize(); h.quaternion.copy(own).slerp(h.parent!.getWorldQuaternion(Q()).invert().multiply(FEEL(fore.clone().add(V(0, .25, 0)), V(0, 1, 0).addScaledVector(fore, -.4))), w); h.updateWorldMatrix(false, true); }
 
-/** Heard: the same hand goes on to the shirt at their shoulder and pulls. */
-export const SHOULDER = V(.07, .02, .05);
+/** Heard: the same hand goes on to the shirt at their shoulder and pulls: from the front, in sight, the wrist so far from the joint. */
+export const SHOULDER = V(-.14, .01, -.03);
 const finds = gait(S, { walk: { clip: 'Possessed', from: 1.35, over: .9 }, steps: stays([...steps(), beside(S, 4.12, 'Left', -.24, .04, .25, { ahead: .1, w: .3, wide: .05 }), beside(S, D.stands, 'Right', X0, Z0, FACES, { ahead: .04, hip: .92, off: 4.66 }), beside(S, 4.96, 'Right', .15, .3, .5, { ahead: .06, hip: .84, off: 99 }), beside(S, 5.5, 'Left', .13, .27, .5, { ahead: -.24, hip: .82, off: 99 })], .3),
   body: (g, p) => { const still = sm((g - 4.5) / .4), q = still > 0 ? { q: mix(p, spun(take(S, 'PossessedIdle', g - 4.4, true), Y, finds.turn(g)), still).q, h: p.h } : p; return nod(S, bow(S, upright(g, q, finds.turn(g)), .62 * sm((g - 4.65) / .35) - .22 * sm((g - D.grip - .05) / .25)), .5 * sm((g - 4.45) / .3), .1); },
-  hands: (g) => { const w = sm((g - 1.45) / .5); if (w <= 0) return; held.pose(g); feels(g, w, A.bones.RightUpperArm.localToWorld(SHOULDER.clone()), sm((g - D.found + .12) / (D.grip - D.found + .12))); } });
+  hands: (g) => { const w = sm((g - 1.45) / .5); if (w <= 0) return; held.pose(g); feels(g, w, pos(A, 'RightUpperArm').add(SHOULDER), sm((g - D.found + .12) / (D.grip - D.found + .12))); } });
 /** Held at the shoulder: pulled off the wall, half a step. */
-const held = { pose: (g: number) => { const r = hiding.pose(g), k = sm((g - D.grip) / .3); if (k > 0) { for (const b of ['Spine', 'Chest', 'UpperChest']) { const o = A.bones[b], u = o.parent!.getWorldQuaternion(Q()); o.quaternion.premultiply(u.clone().invert().multiply(Q().setFromAxisAngle(V(-.55, 0, .84), .14 * k)).multiply(u)); o.updateWorldMatrix(false, true); } } A.root.updateMatrixWorld(true); return r; } };
+const held = { pose: (g: number) => { const r = hiding.pose(g), k = sm((g - D.grip) / .3); if (k > 0) { for (const b of ['Spine', 'Chest', 'UpperChest']) { const o = A.bones[b], u = o.parent!.getWorldQuaternion(Q()); o.quaternion.premultiply(u.clone().invert().multiply(Q().setFromAxisAngle(V(-.55, 0, .84), .07 * k)).multiply(u)); o.updateWorldMatrix(false, true); } } A.root.updateMatrixWorld(true); return r; } };
 
 export const alexDark = (g: number, end: 'past' | 'found') => (end === 'found' ? held : hiding).pose(g);
 export const sebiDark = (g: number, end: 'past' | 'found') => (end === 'found' ? finds : passes).pose(g);
