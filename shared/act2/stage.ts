@@ -108,7 +108,7 @@ export function onCoffeeTable(p: Point & { y: number }) {
 export function tableAt(it: Pick<ChaseView, 'id' | 'part' | 'at'>, tick: number): Point {
   if (it.id !== 'race') return { x: 0, z: 0 };
   // Missed, he pushes it at them with his legs as he throws himself over it.
-  if (it.part === 'grabbed') { const k = Math.max(0, Math.min(1, (tick - it.at) / HZ / .28)); return { x: 0, z: OUT_OF_SOFA - .18 * k * k * (3 - 2 * k) }; }
+  if (it.part === 'grabbed') { const k = Math.max(0, Math.min(1, (tick - it.at) / HZ / .28)); return { x: 0, z: OUT_OF_SOFA - .2 * k * k * (3 - 2 * k) }; }
   const s = it.part === 'kicked' ? (tick - it.at) / HZ - HIT : it.part === 'out' ? 9 : -1, i = PUSHED.findIndex(([at]) => at > s);
   if (i < 0) return { x: 0, z: OUT_OF_SOFA + PUSHED.at(-1)![1] };
   if (i === 0) return { x: 0, z: OUT_OF_SOFA };
