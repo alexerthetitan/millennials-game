@@ -1828,3 +1828,11 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 ## M-177: the first picture after a cut (2026-12-28)
 - A player whom no camera drew in the last frame keeps still for one more (shared/players/actor.ts, for speed). On the wall most small pictures are not drawn every frame, so the first picture of a scene could show the pose of before. It was no late clip. Now whoever draws says so before the update: `world.cut()`, called by host/monitor.ts whenever its shot changes, and by client/play.ts for film shots and a ghost's cameras. It costs one update of each player in that frame. Sebi is posed every frame and never had this.
 - Softer turning of Alex's head after his close-up at the washing machine: taken out again, on branch card/m-177-head until it has been seen on film.
+
+## M-145: the rest of the bookcase chase (2026-12-28)
+- The catch by the hand is gone: a player's hand or wrist is not held after 16 °C. He takes them onto his shoulder with M-128's shared carry, 3.6 s, on one place in the gaming room and one in the hall. The hall's place (x 6.2, z 8.6) was searched: no head, hand or foot of him or of any of the four comes within 5 cm of a wall, a door or furniture.
+- The pull begins with both hands on the case, at the cut. Reaching for it within a quarter of a second turned the arm by 61 degrees in one frame.
+- The camera of the three pulls stands further left and comes nearer with every pull, so that he does not hide the case in the third.
+- The HOLD at the door runs in slow motion while the ring waits, as every other choice does.
+- They and he run down the hall at 3.9 m/s (they 4.7, he 4.3 before): the speed of a real person who runs indoors.
+- The carry, Rada and Marica: the far thigh lies 13 and 8 degrees further forward (`far`, tools/moves/shoulder/shoulder.ts.txt). Their knee went into their belly in every loop: 1.5 and 5 cm from it, now 11 cm as Alex's and Klax's. Only that leg moved, and his hand along with it by at most 3 cm.

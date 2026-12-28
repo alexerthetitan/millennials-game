@@ -2,8 +2,9 @@
    *  joint: from `on` their belly lies on his right shoulder; they fold over it with their feet still on the floor, his arm shuts round the outside
    *  of both thighs, he waits there a moment, and only then rises with them from the knees. Seconds from the cut. */
   // Their own numbers where Alex's do not fit: Rada's short shirt stands open over a deep fold and his face came through it; the thinner thighs of both let his sleeve sink in.
-  const OWN: Any = { rada: { pelvis: -97, waist: -74, thigh: 6 }, marica: { thigh: 6 } };
-  const LIFT = { loop: 88 / 30, low: .6, come: .42, on: .74, folds: 1.1, bends: [.53, 1.1], pelvis: -150, waist: -96, outY: 0, rise: 1.08, up: 1.95, go: 2, pace: .8, from: .62, shy: .3, belly: .95, thick: .14, top: .09, out: .18, yaw: 9, inward: .16, handX: -.07, handZ: .21, holds: .54, shin: 24, shut: .08, thigh: 14, along: .62, heavy: .035, off: .2, lean: 5, outLow: .125, lowX: -.26, lowY: -.02, lowZ: .1, wide: .45, over: .5, aside: .45, reach: .3, open: [.08, .5], swing: 32, away: [.56, .82], step: [1.2, 1.58], ...OWN[g.__who], ...g.__lift };
+  // `far`: degrees their other thigh, the one over his chest, lies further forward: its knee went into his belly in every loop of the walk.
+  const OWN: Any = { rada: { pelvis: -97, waist: -74, thigh: 6, far: 13 }, marica: { thigh: 6, far: 8 } };
+  const LIFT = { loop: 88 / 30, low: .6, come: .42, on: .74, folds: 1.1, bends: [.53, 1.1], pelvis: -150, waist: -96, outY: 0, rise: 1.08, up: 1.95, go: 2, pace: .8, from: .62, shy: .3, belly: .95, thick: .14, top: .09, out: .18, yaw: 9, inward: .16, handX: -.07, handZ: .21, holds: .54, shin: 24, far: 0, shut: .08, thigh: 14, along: .62, heavy: .035, off: .2, lean: 5, outLow: .125, lowX: -.26, lowY: -.02, lowZ: .1, wide: .45, over: .5, aside: .45, reach: .3, open: [.08, .5], swing: 32, away: [.56, .82], step: [1.2, 1.58], ...OWN[g.__who], ...g.__lift };
   const X1 = V(1, 0, 0), Z1 = V(0, 0, 1), W = (A: Any, b: string) => A.bones[b].getWorldPosition(V());
   const anchor = () => W(S, 'RightUpperArm').lerp(W(S, 'Neck'), .12);
   /** Turns a bone in the plane they both move in, until the next one lies so many degrees from straight down, forward of him positive. */
@@ -28,7 +29,7 @@
     const feet = ['Left', 'Right'].map((s) => { const a = W(K, s + 'Foot'), b = W(K, s + 'Toes'); return [a.x, a.z, Math.atan2(b.x - a.x, b.z - a.z) * 57.3]; });
     // The back of their pelvis turns up, the spine rounds over the shoulder, the chest comes to his back.
     const hipTo = lerp(-150, L.pelvis, hangs); swing2(K, 'Hips', 'Spine', hipTo, wraps); swing2(K, 'Spine', 'Chest', lerp(-118, L.waist, hangs), wraps); swing2(K, 'Chest', 'UpperChest', lerp(-88, -45, hangs), wraps); swing2(K, 'UpperChest', 'Neck', lerp(-60, -20, hangs), wraps); swing2(K, 'Neck', 'Head', lerp(-50, -12, hangs), wraps * .9);
-    ['Left', 'Right'].forEach((s, i) => { const t = L.thigh + (legs[i][0] - 8) * .42; swing2(K, s + 'UpperLeg', s + 'LowerLeg', t, hangs); swing2(K, s + 'LowerLeg', s + 'Foot', t + L.shin + legs[i][1] * .65, hangs); });
+    ['Left', 'Right'].forEach((s, i) => { const t = L.thigh + i * L.far + (legs[i][0] - 8) * .42; swing2(K, s + 'UpperLeg', s + 'LowerLeg', t, hangs); swing2(K, s + 'LowerLeg', s + 'Foot', t + L.shin + legs[i][1] * .65, hangs); });
     return { feet, arm, hangs, beat, wraps }; };
   /** The legs together over his chest: each knee under its own hip, no wider than `shut` from the middle. */
   const close = (w: number) => { if (w <= 0) return; for (let i = 0; i < 2; i++) for (const [s, k] of [['Left', -1], ['Right', 1]] as [string, number][]) { const h = W(K, s + 'UpperLeg'), n = W(K, s + 'LowerLeg'), mid = W(K, 'Hips').x + LIFT.inward;
