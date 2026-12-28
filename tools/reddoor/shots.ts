@@ -8,17 +8,19 @@ import type { Body } from '../../host/opening/body.ts';
 import pull from './moves/pull.json' with { type: 'json' };
 
 // `hall`, `close`, `fall`, `run` and `floor` are cuts. From `grab` to `rip`, .625 s, is the tug.
-export const times = { hall: 3, shut: 4.875, hit: 8, split: 8.583333, close: 8.875, grab: 9.25, rip: 9.875, fall: 10.125, run: 11 + 1 / 3, floor: 12 + 5 / 6, end: 13.625 };
-/** Sebi's push-off, and when Alex's hands have lost the case: he stumbles from there. */
-const PUSH = 10.55 - 7 / 24, REEL = times.rip - .01;
-/** In the run Alex lies as in the second sketch, whose clock was 7/24 s ahead of this one. The last picture begins a little before he moves. */
-const lying = (t: number) => t < times.run ? t - REEL : t + (t < times.floor ? 7 : -2) / 24 - 10.49;
+export const times = { hall: 3, shut: 4.875, hit: 8, split: 8.583333, close: 8.875, grab: 9.125, rip: 9.75, fall: 10, run: 11.625, floor: 13.125, end: 13 + 11 / 12 };
+/** Sebi comes out with the case, and his shoulder is at Alex. */
+const OUT = 10, KNOCK = 10.56;
+/** Alex's hips: where he stands when he is hit, and where they come down. */
+const HIT = [6.2, 6.18], DOWN = [6.1, 7.5];
+/** The run is posed as in the second sketch, on the same clock: there he set off here. */
+const PUSH = 10.55;
 const { smoothstep, radToDeg, lerp, clamp } = THREE.MathUtils;
 const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 type Point = [number, number, number];
 const up = v(0, 1, 0);
 
-/** The filmed pair of moves/pull.mjs: `Drag` for Sebi, `Dragged` for Alex. Seconds of the film. */
+/** The filmed pairs of moves/pull.mjs: `Drag` and `Bump` for Sebi, `Dragged` and `Bumped` for Alex. Seconds of the film. */
 function filmed(name: keyof typeof pull) {
   const { times: at, tracks } = pull[name];
   return new THREE.AnimationClip(name, -1, Object.entries(tracks).map(([key, values]) =>
@@ -40,20 +42,19 @@ function carrier(b: Body, t: number) {
   const walk = clamp(t - times.hall, 0, 1.35);
   const rest = smoothstep(walk, .86, 1.35);
   const remaining = Math.max(0, 1.105 - walk + .49 * integral((walk - .86) / .49));
-  const reel = Math.max(0, lying(t));
-  // Seen from the hall the stumble goes over into the fall sooner, so that he does not stand and wait.
-  const early = t < times.run ? .12 : 0;
-  const fall = smoothstep(reel, .35 - early, .63 - early * .9);
-  const down = Math.max(0, reel - .48 + early * 1.8);
+  const free = t - times.rip, knocked = Math.max(0, t - KNOCK);
+  // The fall runs on through the run, where only a leg of his is seen, to the picture he sits up from.
+  const down = t < times.run ? Math.max(0, knocked - .2) : t < times.floor ? lerp(times.run - KNOCK - .2, 1.78, (t - times.run) / (times.floor - times.run)) : t - times.floor + 1.78;
+  const fall = smoothstep(knocked, .16, .46);
   const bearing = 90 - 16 * smoothstep(walk, .5, 1.25) + 190 * turn;
-  const yaw = lerp(bearing - 16 * smoothstep(reel, 0, .35), 180, fall);
-  // Register the lateral displacement baked into Reel at the start of
-  // SlipFallGetUp. Translate the fall by the travel of its toes.
+  // Hit on the right shoulder he goes round that way, and down along the hall.
+  const yaw = lerp(bearing, 180, smoothstep(knocked, 0, .55));
+  // Translate the fall by the travel of its toes.
   b.place('hall', 6.06 - remaining * 1.22, 6.18 + .085 * smoothstep(walk, .5, 1.25)
     + .47 * fall + .82 * smoothstep(down, 0, .52), yaw);
   const hands = fingers(true), idle = t - 4.12;
   // Stay within the part of Scared that faces the threat.
-  const reaction = 1.07 + (t - 8.45) * .28, held = during('Dragged', 1.3 + (t - 9.2) * .76);
+  const reaction = 1.07 + (t - 8.45) * .28, held = during('Dragged', 1.3 + (t - times.grab + .05) * .76);
   if (t < 8) {
     b.pose('Walk', .12 + walk * .71, { ...hands, and: { clip: 'Idle01', t: idle, share: .23 + .77 * rest } });
     // Keep head, spine and feet in the upright performance throughout.
@@ -63,24 +64,43 @@ function carrier(b: Body, t: number) {
     const spin = smoothstep(t, 8, 8.15) * (1 - smoothstep(t, 8.46, 8.75));
     b.pose('Idle01', idle, { ...hands, and: { clip: 'TurnLeft', t: (t - 8) * 1.1, share: spin } });
     layers(b).put('Scared', reaction, smoothstep(t, 8.45, 8.75), /^(?!.*(?:Index|Middle|Thumb|Ring|Little))/);
-  } else if (reel === 0) {
+  } else if (free <= 0) {
     // The filmed one holds back, then is pulled half a step. He held on with one hand, side on: with both on the case the whole
     // body faces it more.
-    const share = smoothstep(t, 8.95, 9.3);
+    const share = smoothstep(t, times.close, times.grab + .05);
     b.pose('Scared', reaction, { ...hands, and: { clip: 'Dragged', t: held, share } });
     b.turn('Hips', 0, SQUARE.alex * share);
-  } else if (reel < .35 - early) {
-    const open = ['HandGrip', .75 * (1 - smoothstep(reel, 0, .2))] as const;
-    b.pose('Dragged', held, { left: open, right: open, and: { clip: 'Reel', t: reel, share: smoothstep(reel, 0, .23) } });
-    if (early) b.turn('Hips', 0, lerp(SQUARE.alex, BACKWARDS, smoothstep(reel, 0, .23)));
   } else {
-    b.pose('Reel', Math.min(.72, reel), { and: { clip: 'SlipFallGetUp', t: down, share: fall } });
-    if (early) b.turn('Hips', 0, BACKWARDS * (1 - fall));
+    // The case is gone from his hands: he steps back, hands still up before him.
+    const open = ['HandGrip', .75 * (1 - smoothstep(free, 0, .2))] as const, loose = smoothstep(free, 0, .4);
+    if (fall < 1) {
+      b.pose('Dragged', held, { left: open, right: open, and: { clip: 'Stumble', t: Math.min(free, 1.05), share: loose } });
+      const jolt = smoothstep(knocked, 0, .13);
+      // Thrown, he steps back once more, and the feet do not catch him.
+      if (knocked) layers(b).put('Stumble', knocked, smoothstep(knocked, 0, .12), /Hips|Leg|Foot|Toes/);
+      if (jolt) layers(b).put('Bumped', knocked, jolt, /Spine|Chest|Neck|Head|Shoulder|Arm|Hand/);
+      layers(b).put('SlipFallGetUp', down, fall, /./);
+      b.root.updateMatrixWorld(true);
+      b.turn('Hips', 0, SQUARE.alex * (1 - loose));
+    } else b.pose('SlipFallGetUp', down);
+    if (t < times.run) {
+      // The knock throws his hips down the hall: fastest at once, and slower and slower.
+      b.root.updateMatrixWorld(true);
+      const hips = b.spot('Hips'), way = thrown(knocked), sure = smoothstep(free, 0, .55);
+      b.root.position.x += (lerp(HIT[0], DOWN[0], way) - hips.x) * sure;
+      b.root.position.z += (lerp(HIT[1], DOWN[1], way) - hips.z) * sure;
+    }
   }
   b.root.updateMatrixWorld(true);
-  if (t >= times.close && t < times.run) b.feel('worried', t, { over: { brows_scared: 1.35, eyes_wide: 1.15, scared_mouth: .35 } });
+  if (t >= times.close && t < KNOCK) b.feel('worried', t, { over: { brows_scared: 1.35, eyes_wide: 1.15, scared_mouth: .35 } });
   // (A second on: the face is in pain at once, as it had long been in the second sketch.)
-  else b.feel(reel > 0 ? 'pain' : t >= 8 ? 'scared' : t > 5.69 ? 'amused' : 'worried', t < times.run ? t : t + 1);
+  else b.feel(t >= KNOCK ? 'pain' : t >= 8 ? 'scared' : t > 5.69 ? 'amused' : 'worried', t < times.run ? t : t + 1 - 7 / 24);
+}
+
+/** Share of the way he is thrown, seconds after the knock. */
+function thrown(second: number) {
+  const u = clamp((second - .03) / .87, 0, 1), start = smoothstep(second, 0, .12);
+  return start * (1 - (1 - u) ** 2);
 }
 
 // Integral of smoothstep over the acceleration interval.
@@ -97,16 +117,26 @@ const escape = new THREE.CatmullRomCurve3([
 
 /** Metres: how far short of the doorway's edge he plants himself, and the case before his shoulders in the tug. */
 const SHORT = .3, REACH = .44;
+/** The case against his chest: how far up from the hips to the shoulders, and metres before that line. */
+const HUG = { up: .5, out: .19 };
 /** Degrees the filmed two are turned to face the case. */
 const SQUARE = { sebi: -24, alex: -42 };
-/** Reel was laid sideways: turned so that he stumbles away from the door, his face to it. */
-const BACKWARDS = 80;
+/** Metres a second at so many seconds from OUT: he runs into Alex, loses speed, and is off. */
+const PACE = [[0, 0], [.62, 3.3], [.74, 2], [1.4, 4], [9, 4]];
+function covered(push: number) {
+  let metres = 0;
+  for (let i = 1; i < PACE.length; i++) {
+    const [from, a] = PACE[i - 1], [to, b] = PACE[i], span = clamp(push - from, 0, to - from);
+    metres += span * (a + (b - a) * span / (to - from) / 2);
+  }
+  return metres;
+}
 
 function striker(b: Body, t: number) {
   const u = Math.max(0, t - times.split);
   const step = smoothstep(u, .07, .59);
-  const push = Math.max(0, t - PUSH), ramp = .9;
-  const distance = 4 * (push < ramp ? ramp * integral(push / ramp) : push - ramp / 2);
+  const push = Math.max(0, t - (t < times.run ? OUT : PUSH)), ramp = .9;
+  const distance = t < times.run ? covered(push) : 4 * (push < ramp ? ramp * integral(push / ramp) : push - ramp / 2);
   const k = Math.min(1, distance / escape.getLength());
   const p = escape.getPointAt(k), d = escape.getTangentAt(k);
   const yaw = lerp(84, radToDeg(Math.atan2(d.x, d.z)), smoothstep(push, 0, .45));
@@ -116,7 +146,7 @@ function striker(b: Body, t: number) {
   const hands = fingers(false);
   const drag = during('Drag', .7 + Math.max(0, t - times.grab) * .62), square = smoothstep(u, .17, .6);
   // The filmed one turns away with the pull; with both hands on the case he keeps his chest to it.
-  const facing = SQUARE.sebi - 40 * smoothstep(t, 9.5, 10.2);
+  const facing = SQUARE.sebi - 40 * smoothstep(t, times.grab + .25, times.grab + .95);
   if (push === 0) {
     // At impact the palms stop on the leaf. The same thrust continues
     // through the split. One half cycle of Walk under the upper body.
@@ -133,6 +163,9 @@ function striker(b: Body, t: number) {
     const upper = t < times.run ? { clip: 'Drag', t: drag } : { clip: 'DoorGrab', t: 1.54 };
     b.pose(upper.clip, upper.t, { ...hands, and: { clip: 'Run', t: .105 + distance * .175, share: smoothstep(push, 0, .64) } });
     if (t < times.run) b.turn('Hips', 0, facing * (1 - smoothstep(push, 0, .64)));
+    // The right shoulder first, as the filmed one goes into the other.
+    const knock = t < times.run ? smoothstep(push, .3, .6) * (1 - smoothstep(push, .66, 1)) : 0;
+    if (knock) layers(b).put('Bump', Math.max(0, push - .5), knock, /Spine|Chest|Shoulder/);
   }
   b.root.updateMatrixWorld(true);
   b.face({ horror_stare: 1, brows_possessed: 1, snarl: .8, eyes_wide: .6 });
@@ -141,25 +174,38 @@ function striker(b: Body, t: number) {
 function transfer(s: Stage, a: Body, t: number) {
   const { stat, sebi } = s;
   const height = (b: Body) => (b.spot('LeftUpperArm').y + b.spot('RightUpperArm').y) * .5;
-  const tug = smoothstep(t, times.grab, 9.6);
+  const tug = smoothstep(t, times.grab, times.grab + .35);
   const away = smoothstep(t, times.rip, times.rip + .3);
-  const tucked = t < times.run ? 0 : 1;
   const high = height(a) - .24 + .11 * smoothstep(t, 8, 8.55);
   stat.position.copy(a.at(0, high, .38));
   stat.quaternion.copy(a.root.quaternion);
   if (sebi.root.visible) {
     // His shoulders lead the case: his weight goes back and it follows.
-    const chest = sebi.spot('LeftUpperArm').add(sebi.spot('RightUpperArm')).multiplyScalar(.5);
-    const front = chest.clone().addScaledVector(sebi.way(0, 0, 1), lerp(REACH, .36, away));
-    front.y = lerp(stat.position.y, chest.y - .23, Math.max(away, tug * .5));
-    stat.position.lerp(front, Math.max(tug, away));
-    if (tucked) stat.position.lerp(sebi.at(0, height(sebi) - .23, .325), tucked);
-    stat.quaternion.slerp(sebi.root.quaternion.clone().multiply(new THREE.Quaternion().setFromAxisAngle(up, Math.PI)), away);
-    hold(sebi, stat, false, (t < times.close ? .105 : .055) * (1 - smoothstep(t, 9, times.grab)), smoothstep(t, 8.765, 9.015),
-      (t < times.close ? .19 : .11) * (1 - smoothstep(t, 8.93, 9.19)), t >= times.close && t < times.run ? -24 : 0);
+    const left = sebi.spot('LeftUpperArm'), right = sebi.spot('RightUpperArm'), hips = sebi.spot('Hips');
+    const chest = left.clone().add(right).multiplyScalar(.5);
+    const front = chest.clone().addScaledVector(sebi.way(0, 0, 1), REACH);
+    front.y = lerp(stat.position.y, chest.y - .23, tug * .5);
+    stat.position.lerp(front, tug);
+    // Won, he turns it on its end between his two hands, and has it against his chest all the way.
+    const side = right.sub(left).normalize(), back = side.clone().cross(chest.clone().sub(hips)).normalize(), ahead = back.clone().negate();
+    const flat = new THREE.Matrix4().makeBasis(side.clone().cross(back), side, back);
+    stat.position.lerp(hips.lerp(chest, HUG.up).addScaledVector(ahead, HUG.out), away);
+    stat.quaternion.slerp(new THREE.Quaternion().setFromRotationMatrix(flat), away);
+    const near = t < times.close;
+    hold(sebi, stat, false, near ? .105 * (1 - smoothstep(t, 9, 9.25)) : .03 * (1 - smoothstep(t, 8.875, 8.98)), smoothstep(t, near ? 8.765 : 8.72, near ? 9.015 : 8.9),
+      near ? .19 * (1 - smoothstep(t, 8.93, 9.19)) : .04 * (1 - smoothstep(t, 8.875, 9)), near ? 0 : -24 * (1 - away), away);
   }
   const free = t - times.rip;
-  hold(a, stat, true, .105 * smoothstep(free, -.05, .06), 1 - smoothstep(free, .06, .2), .13 * smoothstep(free, .04, .19));
+  // The case goes: his hands spring back to where he had it before the tug, stay up before his chest, and part when he is hit.
+  const had = new THREE.Object3D();
+  // Round to where his chest looks: the wrists stay straight.
+  const drawn = smoothstep(free, .1, .5), ahead = a.way(0, 0, 1);
+  ahead.lerp(a.spot('LeftUpperArm').sub(a.spot('RightUpperArm')).cross(up).setY(0).normalize(), .9 * drawn).normalize();
+  const breast = a.spot('Hips').addScaledVector(ahead, .4 - .05 * drawn);
+  breast.y = high + .05 * drawn;
+  had.position.copy(stat.position).lerp(breast, smoothstep(free, -.01, .12));
+  had.quaternion.copy(stat.quaternion).slerp(new THREE.Quaternion().setFromUnitVectors(v(0, 0, 1), ahead), smoothstep(free, -.01, .06));
+  hold(a, had, true, .06 * smoothstep(free, -.06, .02) + .05 * smoothstep(free, .1, .5), 1 - smoothstep(t, KNOCK, KNOCK + .2));
   stat.updateMatrixWorld(true);
 }
 
@@ -187,14 +233,16 @@ export async function prepare(s: Stage) {
   const alex = s.bodies.get('alex')!;
   layers(s.sebi).clips.set('Shove', layers(alex).clips.get('Shove')!);
   layers(s.sebi).clips.set('Drag', filmed('Drag'));
+  layers(s.sebi).clips.set('Bump', filmed('Bump'));
   layers(alex).clips.set('Dragged', filmed('Dragged'));
+  layers(alex).clips.set('Bumped', filmed('Bumped'));
   const mirror = s.root.getObjectByName('snatch-mirror')!;
   const bystander = s.scene.getObjectByName('adita');
   return (t: number) => {
     const bed = t < times.hall;
     s.loan.room(bed ? 'andrei' : 'hall');
     s.loan.door('kitchen', 1);
-    s.loan.door('front', smoothstep(t, 11.98 - 7 / 24, 12.35 - 7 / 24));
+    s.loan.door('front', smoothstep(t, 11.98, 12.35));
     const kick = t < times.hit ? 0 : .025 * Math.exp(-8 * (t - times.hit));
     s.loan.door('andrei', 1 - smoothstep(t, 4.26, times.shut) + kick);
     for (const body of s.bodies.values()) body.root.visible = false;
@@ -214,8 +262,8 @@ export async function prepare(s: Stage) {
       } else if (t < times.fall) {
         frame(s, [6.44, 1.4, 5.14], [5.56, 1.3, 6.22], 47, [6.05, 2.24, 5.44], 3.1, '#ffe9cf', 1.22);
       } else if (t < times.run) {
-        // Chest height, on the same side of the two as before: the whole fall.
-        frame(s, [6.5, 1.22, 4.3], [5.92, .86, 6.7], 56, [6.1, 2.35, 4.7], 4.4, '#ffe9cf', 1.1);
+        // Chest height, on the same side of the two as before: the knock and the whole fall.
+        frame(s, [6.32, 1.22, 4.3], [5.6, .98, 6.7], 50, [6.1, 2.35, 4.7], 4.4, '#ffe9cf', 1.1);
       } else if (t < times.floor) {
         frame(s, [7.8, 1.32, 4.86], [8, .83, 7.6], 64, [7.6, 2.3, 4.95], 5, '#ffe9cf', .9);
       } else {

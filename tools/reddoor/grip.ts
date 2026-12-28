@@ -20,7 +20,8 @@ const THUMB = .0085;
 // normal before releasing the contact back to the underlying performance.
 // `slew`: degrees each hand comes in from its own side, turned on the flat
 // face it lies on, the elbows down beside the body: the wrists stay straight.
-export function hold(body: Body, box: THREE.Object3D, alex: boolean, gap = 0, share = 1, clearance = 0, slew = 0) {
+// `hug`: how far the forearms lie back along the body, for the case held against the chest.
+export function hold(body: Body, box: THREE.Object3D, alex: boolean, gap = 0, share = 1, clearance = 0, slew = 0, hug = 0) {
   if (share <= 0) return;
   const { half, wrist: [x, y, z], tilt } = alex ? fits.sides : fits.ends;
   for (const side of ['Left', 'Right'] as const) {
@@ -29,7 +30,7 @@ export function hold(body: Body, box: THREE.Object3D, alex: boolean, gap = 0, sh
     const inward = alex ? new THREE.Vector3(-sign, 0, 0) : new THREE.Vector3(0, sign, 0);
     const thumb = across.clone().cross(inward).multiplyScalar(-sign);
     const axes = new THREE.Matrix4().makeBasis(across, inward, thumb);
-    const position = new THREE.Vector3(x - clearance, y - half - gap - (slew && side === 'Left' ? THUMB : 0), z).applyMatrix4(axes)
+    const position = new THREE.Vector3(x - clearance, y - half - gap - (side === 'Left' ? THUMB * Math.abs(slew) / 24 : 0), z).applyMatrix4(axes)
       .applyQuaternion(box.quaternion).add(box.position);
     const direction = (u: number, v: number) => new THREE.Vector3(u, v, 0)
       .applyEuler(tilt).applyMatrix4(axes).applyQuaternion(box.quaternion);
@@ -37,6 +38,8 @@ export function hold(body: Body, box: THREE.Object3D, alex: boolean, gap = 0, sh
     const shoulder = body.spot(side + 'UpperArm');
     const pole = slew ? shoulder.add(side === 'Left' ? body.way(.2, -.6, -.15) : body.way(-.5, -.2, -.1))
       : !alex && side === 'Right' ? body.at(-.75, .95, -.25) : body.at(sign * .62, .75, .02);
+    // Against his chest: the elbows down and back, a forearm along each side.
+    if (hug) pole.lerp(body.spot(side + 'UpperArm').add(body.way(sign * .05, -.3, -.6)), hug);
     const along = direction(1, 0), normal = direction(0, 1);
     if (share < 1) {
       // Interpolate the contact in space so a rotating forearm cannot

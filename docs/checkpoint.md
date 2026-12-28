@@ -1,5 +1,5 @@
-# M-160 · Red door sketch, third pass for Claude
-Branch card/m-160, on top of f302329d. Four repairs only: Sebi's arms at the case, a .6 s tug (CMU 18_03 with 19_03), the fall in one shot at chest height, the floor from the side. Pictures 0 to 212 and the run (272 to 307) as before. 327 pictures, nothing cut out. Choices: docs/DECISIONS.md; what to look at: MAIN/logs/m160/FOR-CHECKER.md. Sketch only, not in main.
+# M-160 · Red door sketch, fourth pass for Xer
+Branch card/m-160, on top of f302329d. Fourth pass: Sebi's hands go straight to the case, Alex's stay up and draw back, the case is held against the chest, and Sebi knocks Alex over with the shoulder on his way out (CMU 22_12 with 23_12, then Stumble and SlipFallGetUp). Pictures 0 to 211 as before. 334 pictures. Choices: docs/DECISIONS.md; what to look at: MAIN/logs/m160/FOR-CHECKER.md. Sketch only, not in main.
 
 # M-065 water, ice and candle · DONE, in local main (28 Dec)
 Branch card/m-065 from b3bc3f67, built by GPT Astra. Choices: docs/DECISIONS.md, M-065.

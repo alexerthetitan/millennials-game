@@ -1,3 +1,12 @@
+## M-160 · Fourth sketch, the shoulder knock
+
+- No free capture has one person knock another over with the shoulder. The knock is put together from filmed parts: CMU 22_12 and 23_12 (one stumbles into the other, both filmed together) for the two upper bodies at the contact, Stumble for Alex's steps back and SlipFallGetUp for the fall. The clips stay in tools/reddoor/moves/pull.json.
+- Alex's hips follow one path after the knock, fastest at once and slower and slower, 1.3 m in .9 s, so that three clips read as one push.
+- Sebi loses speed at the contact (3.3 to 2 m/s) and runs on.
+- The case is held between two hands against the chest from the moment it is won to the end of the run. This also replaces the hold in the kept run; his legs and his way there are unchanged.
+- The hall camera stands .18 m further to the right and looks further right, so that the teddy is out of the picture. The teddy itself is not moved: the flat belongs to the game.
+- The film is .3 s longer, so that the knock and the fall have time.
+
 ## M-160 · Third sketch, four repairs
 
 - The tug is the filmed pair CMU 18_03 (drags) and 19_03 (is dragged), kept in tools/reddoor/moves/pull.json, not in the game's moves. The two do not play on one clock: Alex's part starts .6 s further on, because in the film the pull and the half step it causes lie more than a second apart and the card asks for .6 s in all.
