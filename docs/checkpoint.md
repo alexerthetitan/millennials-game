@@ -1,3 +1,7 @@
+# Run (2026-12-28): M-168b the banister, new motion · with the motion checker, not merged
+Branch card/m-168. Begun by GPT Astra, finished by Claude. Choices: docs/DECISIONS.md, M-168.
+- DONE: new filmed motion for both bodies (tools/moves/rail), his left hand on the ankle, two film rounds. Beats and weak points: logs/m168/FOR-CHECKER-2.md. Open: the checker's word, then Xer's.
+
 # Run (2026-12-27): M-175 the server's ticks keep real time · DONE, in local main (27 Dec)
 Branch card/m-139-turn31 on top of card/m-172. Choices: docs/DECISIONS.md, M-175.
 - DONE: server/ticker.ts, tests/m175-ticks.test.ts; the check gives the tests 240 s (scripts/check.ts). A real round, TV and two phone pages: 243.6 s of game in 243.6 s, M-171's song at 0.999 to 1.000 of its speed (before: 2.5 % slow, at its 3 % limit half of the time).
