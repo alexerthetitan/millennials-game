@@ -918,5 +918,6 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - DONE: the checker's round 2 (FAIL, two points: the landing hidden behind his knee; the getting up skipped) worked on: the landing seen from below, a new part `up` (bbe91618), a planted foot no longer slides in the run (27c40d06). `npm run check` green. Films and the joined one for Xer in logs/m168/out/new7. Handed over for round 3: `logs/m168/FOR-CHECKER.md`.
 - DONE: the checker's round 3 (FAIL, two points: the fall, the thermostat jumping into the hand) worked on (1cb09170). `npm run check` green. Films in logs/m168/out/new8.
 - DONE: round 4 PASS as a sketch; the film of it (38, logs/m168/out/new8) is with Xer. After it three small things, measured and seen in grey pictures only, not filmed: the thermostat is thrown from the hand and no longer hangs in the air, the hand knocks it away in `taken`, lying they look back at Sebi.
-- NEXT: Xer's answer; no new film before it. Other players, phone and sound only after Xer's yes; at the end use `spare` instead of `leaveBe`.
+- Xer does not like the animation of film 38 (2026-12-28): GPT Astra makes it anew. Handover in the vault: Codex/Notes/M-168 - Handover, the banister.
+- NEXT: GPT Astra. Other players, phone and sound only after Xer's yes; at the end use `spare` instead of `leaveBe`.
 - Not in main, not pushed.
