@@ -19,6 +19,7 @@ import { BALCONY, RED, CLOTHES_FROM, DOOR_ROOMS, doors, PLAN, rooms, straddlers,
 import { hideSpots } from './motion.ts';
 import { PC_SEAT, seats } from './seats.ts';
 import { COFFEE_TABLE, onCoffeeTable } from '../act2/stage.ts';
+import { hingeCase } from '../act3/case.ts';
 import { hinges } from './swing.ts';
 import { containers } from './items.ts';
 import { fitKitchen } from './kitchen.ts';
@@ -106,7 +107,8 @@ export interface ApartmentModel {
   leaves: Map<string, THREE.Object3D>;
   /** Repaint a door's leaf (the red door), or give it its own colour back with no colour. Only colour values
    *  change: no new material, nothing to compile. */
-  paintDoor(door: string, colour?: THREE.ColorRepresentation): void;
+  /** `glow`: how much of its own light it has (1: to be seen on the TV in the dark hall). */
+  paintDoor(door: string, colour?: THREE.ColorRepresentation, glow?: number): void;
   /** Outline target shapes from the real meshes, in world space, keyed like shapeKey() in highlight.ts. */
   shapes: Map<string, THREE.BufferGeometry>;
   /** Top-level nodes by the room they belong to (door leaves are not in it: they stay drawn). TV feeds draw only
@@ -120,6 +122,8 @@ export interface ApartmentModel {
   thermostat: THREE.Mesh[];
   /** M-073: the chairs that come out from under a table for who sits on them, by seat id. */
   chairs: Map<string, THREE.Object3D>;
+  /** M-145: the gaming room's bookcase with all that stands on it, on its hinge. */
+  bookcase?: THREE.Object3D;
   /** M-115a: the bowls on the kitchen's table and the plates in its rack, which jump as Sebi hits the floor. */
   jumpers: THREE.Object3D[];
   /** M-115b: Sebi's dresser and what stands on it. */
@@ -962,7 +966,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   const byDoor = new Map<string, { material: THREE.MeshBasicMaterial | THREE.MeshStandardMaterial; base: THREE.Color }[]>();
   const doorLevel = new Map<string, number>();
   const ownPaint = new Map<THREE.Material, { base: THREE.Color; glow?: THREE.Color }>();
-  function paintDoor(door: string, colour?: THREE.ColorRepresentation) {
+  function paintDoor(door: string, colour?: THREE.ColorRepresentation, glow = 1) {
     for (const { material, base } of byDoor.get(door) ?? []) {
       const glows = isStandard(material);
       if (!ownPaint.has(material)) ownPaint.set(material, { base: base.clone(), glow: glows ? material.emissive.clone() : undefined });
@@ -971,7 +975,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
       else base.set(colour);
       material.color.copy(base).multiplyScalar(doorLevel.get(door) ?? 1);
       // A faint glow of its own on the TV, so the red reads in the dark hall.
-      if (glows && own.glow) material.emissive.copy(colour === undefined ? own.glow : own.glow.clone().set('#8a0a12'));
+      if (glows && own.glow) material.emissive.copy(colour === undefined ? own.glow : own.glow.clone().set('#8a0a12').multiplyScalar(glow));
     }
   }
   const doorLights = new Map<string, DoorLight>();
@@ -1162,6 +1166,9 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     chair.traverse((it) => { it.userData.loose = true; });
     chairs.set(seat.id, chair);
   }
+  // M-145: the bookcase that falls on him.
+  const bookcase = editable ? undefined : hingeCase(root);
+  if (bookcase) nodesByRoom.get('gaming')?.push(bookcase);
   // M-115a: what jumps as Sebi hits the kitchen's floor, each in the flat's own axes and inside its piece (it is hidden with the room).
   const jumpers: THREE.Object3D[] = [];
   for (const [name, material] of [['kitchen__decor__table_bowls', /./], ['kitchen__decor__counter_things', /^kit_(plate|steel)/]] as const) {
@@ -1573,6 +1580,6 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     if (sheets) sheets.visible = on;
     return !!sheets && (!dark || !!night);
   }
-  return { fx, root, leaves, shapes, byRoom: nodesByRoom, thermostat, chairs, jumpers, dresser, mirrors, lightmaps: [...textures.values()], setDark, showView, views: [picture, night].filter((t) => !!t), useProbes, paintDoor,
+  return { fx, root, leaves, shapes, byRoom: nodesByRoom, thermostat, chairs, jumpers, bookcase, dresser, mirrors, lightmaps: [...textures.values()], setDark, showView, views: [picture, night].filter((t) => !!t), useProbes, paintDoor,
     dispose, movables: editable ? movables : [], openParts, skins, surfaces, coat, relight };
 }

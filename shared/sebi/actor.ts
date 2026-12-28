@@ -70,6 +70,9 @@ export interface SebiActor {
   update(state: Snapshot, dark: boolean, now: number, near?: number, slap?: SlapPose, filmed?: boolean, dropped?: number, dim?: number): void;
   /** M-140: as a mirror shows him, for one drawing (rig.ts). */
   mirrored(): (() => void) | undefined;
+  /** M-128: his hand round their forearm, after both are posed (rig.ts). */
+  clasp: SebiRig['clasp'];
+  shoulder: SebiRig['shoulder'];
   /** The page's voice started a line now: the mouth follows the sound exactly (otherwise it follows the snapshot). */
   heard(id: string, horror: boolean, seconds: number): void;
   /** Where his hands meet, world space (a carried thermostat sits there). */
@@ -184,6 +187,8 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         cower: s === 'Flee' || zapped, smash: armed, filmed, strip: filmed && !!state.sebi?.grab?.film, listen: s === 'Watch' && speed < .2, slap,
         possessed: horror, search: dark && LOOKING.has(s),
         target: player && target, jumped, limp: wholeBody(slap),
+        // (In a staged chase he stands at height 0, world.ts.)
+        closed: state.moment?.kind === 'chase' && act2(state.moment) ? [] : state.closed,
       }, now);
       // M-115a: his hammer.
       if (armed && !hammer) hammer = heldHammer(rig.root);
@@ -211,6 +216,8 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       if (slap?.whole) shadowUnder(shadow, hips ??= rig.root.getObjectByName('Hips'));
       else shadow.position.x = shadow.position.z = 0;
     },
+    clasp(arm, how) { rig?.clasp(arm, how); },
+    shoulder(into) { return rig?.shoulder(into); },
     heard(id, horror, seconds) {
       if (!rig) return;
       const at = roundNow();
