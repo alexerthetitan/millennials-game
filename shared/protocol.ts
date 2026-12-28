@@ -409,6 +409,8 @@ export interface RedState extends RedVisit {
   burns?: true;
   /** M-180: it is locked; its key, where it lies or who has it. */
   locked?: true;
+  /** Somebody has tried it since: every screen says that it wants a key. */
+  tried?: true;
   key?: { x: number; z: number; y: number; by?: undefined } | { by: Character; x?: undefined };
   /** M-117: who was caught in there last, and when: black, and back at the red door. */
   caught?: { who: Character; tick: number };

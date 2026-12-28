@@ -42,9 +42,9 @@ function start() {
     use(just?: () => void) { use(); const at = { ...inside.sebi.pose }; run(ITEMS.saxLead - 1); far(at); if (!just) return run(1); just(); (room as unknown as { saxTick(now: number): void }).saxTick(inside.items.tune!.tick); } };
 }
 
-test('one lies in every flat, and the button gives nothing away', () => {
+test('it lies in no flat (only the Santas give it), and the button gives nothing away', () => {
   assert.ok(ITEM_KINDS.includes('saxofon'));
-  for (const n of [1, 2, 3, 4]) assert.equal(itemsFor(n).saxofon, 1);
+  for (const n of [1, 2, 3, 4]) assert.equal(itemsFor(n).saxofon, undefined);
   const at = landmarks.patrol.living;
   assert.equal(pickedUse('saxofon', undefined, at, 0, {}), 'play');
   assert.equal(pickedUse('saxofon', { kind: 'pick' }, at, 0, {}), undefined, 'what lies there goes first');

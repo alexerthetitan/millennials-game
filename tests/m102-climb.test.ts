@@ -175,20 +175,20 @@ test('nobody left on the stairs: the others go on; the one who dropped comes bac
   assert.ok(Math.abs(heightOn(t.session('rada').pose, t.view(), 'rada')) < .01);
 });
 
-test('the stairs are shut before the way is free, and the other flight once the building\'s door has been opened', () => {
+test('the stairs are shut before the way is free; the flight down to the building\'s door never', () => {
   const t = setup(['alex', 'rada']);
   t.session('rada').pose = { ...landmarks.patrol.hall, yaw: 0 };
   assert.equal(t.view().gate, false);
   let seq = 1e7;
   const push = (z: number) => { t.session('alex').pose = { x: 9.8, z, yaw: 0 }; for (let i = 0; i < 2 * HZ; i++) { t.room.input('p0', { x: 1, z: 0, yaw: 0, seq: ++seq }); t.room.tick(); } return t.session('alex').pose.x; };
   assert.ok(push(11.37) < WELL.x);
-  // M-127: down to the building's door, until the carol singers have been in.
+  // M-127: down to the building's door, before and after the carol singers.
   assert.ok(push(12.5) > WELL.x);
   (t.inside as { santas?: unknown }).santas = { tick: 0, by: 'alex', end: 0 };
-  assert.ok(push(12.5) < WELL.x);
+  assert.ok(push(12.5) > WELL.x);
   t.landing();
   assert.equal(t.view().gate, true);
-  assert.ok(push(12.5) < WELL.x, 'down, on the way up');
+  assert.ok(push(12.5) > WELL.x, 'down, with the way up free');
   assert.equal(t.view().walk, undefined);
   const top = setup(['alex'], TOP);
   assert.equal(top.view().gate, true);

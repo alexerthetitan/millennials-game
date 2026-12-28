@@ -11,7 +11,7 @@ import { HOME, TOP } from '../shared/level/stairs.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { ADITA_SOUNDS, type AditaSound } from '../shared/adita/lines.ts';
-import { crawl, CRAWL_CYCLE, FOOT, liftPose, LIFT_SPOT, mouthAt, POOLS, sliding, STEP, talkPoint } from '../shared/adita/story.ts';
+import { crawl, BELOW, CRAWL_CYCLE, liftPose, LIFT_SPOT, mouthAt, POOLS, sliding, STEP, talkPoint } from '../shared/adita/story.ts';
 import { adita as text } from '../shared/strings.ro.ts';
 import type { AditaView } from '../shared/protocol.ts';
 import type { ThermalRound } from '../server/thermal.ts';
@@ -128,6 +128,16 @@ test('what he says: the right lines in each place, never the same twice in a row
   assert.deepEqual(live('above', 300).map((l) => l.id), ['A11']);
   assert.deepEqual(live('far', 300), []);
 });
+test('further up he comes a flight behind them, and only while nobody looks down there', () => {
+  const t = climb(1), east = -Math.PI / 2, run = (n: number, yaw: number) => { for (let i = 0; i < n; i++) { t.place('alex', stairPoints.arrive[0], yaw); t.place('rada', stairPoints.arrive[1], Math.PI / 2); t.room.tick(); } };
+  t.inside.climb!.adita.move('steps', 0);
+  run(HZ, east);
+  assert.equal(t.view()!.adita, undefined, 'he does not pop up before their eyes');
+  run(2, Math.PI / 2);
+  assert.equal(t.view()!.adita?.place, 'steps');
+  run(HZ, east);
+  assert.ok(t.view()!.adita, 'and there he stays');
+});
 test('USE: his next line, then 6 s of rest', () => {
   const lines = live('lift', 300, 1);
   lines.forEach(({ id, tick }, i) => {
@@ -155,7 +165,7 @@ test('his timetable: the crawl has no jumps, the mouth stays small', () => {
     assert.ok(pose.weight >= .5 && pose.weight <= 1 && pose.time >= 0);
   }
   for (const id of Object.keys(ADITA_SOUNDS) as AditaSound[]) for (let t = 0; t < 6; t += .05) { const m = mouthAt(id, t); assert.ok(m >= 0 && m <= .45 + 1e-9); }
-  assert.ok(STEP.run > 0 && FOOT.x > 10);
+  assert.ok(STEP.run > 0 && BELOW.y < 0);
   for (const pool of Object.values(POOLS)) for (const id of pool) assert.ok(text.lines[id], `subtitle of ${id}`);
   for (const id of ['A01', 'A11', 'A16', 'A17']) assert.ok(text.lines[id]);
 });

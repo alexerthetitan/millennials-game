@@ -1,3 +1,5 @@
+/* No double-tap and no pinch zoom anywhere on the page (zoom.ts has the rest); scrolling stays. */
+html, body { touch-action: pan-x pan-y }
 .phone { margin: auto; min-height: 100dvh; padding: max(1.4rem, env(safe-area-inset-top)) 1.25rem max(1.4rem, env(safe-area-inset-bottom)); max-width: 29rem; text-align: center; font-size: clamp(17px, 4.7vw, 21px);
   display: flex; flex-direction: column; justify-content: center }
 .phone .brand { width: min(100%, 38dvh); margin: 0 auto 1em }
@@ -266,8 +268,11 @@ body.in-game {
 .play:has(#keypad:not([hidden])) :is(#use, #bag, #tip, #corner, #poll) { visibility: hidden }
 @media (prefers-reduced-motion: reduce) { #corner #quest.window, #use.fits::after { animation: none } }
 #ice[hidden] { display: none }
-/* Holding the red room's door: the button fills up over three seconds. */
-#use[data-leaving]:not([data-leaving=""]) { background-image: conic-gradient(#d0202a calc(var(--leave) * 1turn), transparent 0) }
+/* Every hold fills the button, and a ring outside it that the thumb does not cover: the same on every skin (`!important`: the skins set `background`). */
+#use[data-leaving]:not([data-leaving=""]) { background-image: conic-gradient(#d0202a calc(var(--leave) * 1turn), #3a0d12 0) !important; color: #fff !important }
+#use[data-leaving]:not([data-leaving=""])::after { content: ''; position: absolute; inset: -3.4cqh; border: 0; border-radius: 50%; box-shadow: none; animation: none; pointer-events: none;
+  background: conic-gradient(#ff5a3c calc(var(--leave) * 1turn), rgb(10 14 24 / .72) 0);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 2.2cqh), #000 calc(100% - 2.1cqh)); mask: radial-gradient(closest-side, transparent calc(100% - 2.2cqh), #000 calc(100% - 2.1cqh)) }
 /* The ghost banner (the full horror skin is in the horror UI block). */
 #ghost { width: max-content; max-width: 70cqw; text-wrap: balance; position: absolute; left: 50%; top: 19cqh; transform: translateX(-50%); z-index: 5; display: grid; gap: .4cqh;
   padding: 1.4cqh 3.4cqh; border-radius: 3cqh; background: #dfe9f5d9; color: #111e2c; text-align: center;
@@ -307,7 +312,6 @@ body.in-game {
 /* Joystick and USE keep their shape and place; a lit USE is blood red. */
 .play.horror #use:enabled { color: var(--cream); background-color: #b3131f; border-color: #d64848; box-shadow: 0 0 0 .7cqh rgb(58 14 20 / .8), 0 5px 18px rgb(0 0 0 / .5) }
 .play.horror #use:active:enabled { box-shadow: 0 0 0 .7cqh rgb(58 14 20 / .8) }
-.play.horror #use[data-leaving]:not([data-leaving=""]) { background-image: conic-gradient(#ff6a4a calc(var(--leave) * 1turn), #6a0b11 0) }
 .play.horror.heating #use:enabled { background-color: #d8331f; box-shadow: 0 0 0 .7cqh rgb(58 14 20 / .8), 0 0 3cqh 1cqh #c81b25aa }
 .play.horror #bag .slot { background: rgb(255 205 195 / .1) }
 .play.horror #bag .slot.picked { background: var(--cream) }

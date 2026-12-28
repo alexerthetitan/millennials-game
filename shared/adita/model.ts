@@ -12,7 +12,7 @@ import { outfit } from '../players/parts.ts';
 import { contactShadow, disposeShadow } from '../sebi/body.ts';
 import { createDriver } from '../sebi/driver.ts';
 import { turnBone } from '../sebi/talk.ts';
-import { crawl, FOOT, LIFT, LIFT_SCENE, LIFT_SPOT, liftPose, lookUp, SCARE, STEP, UP, type AditaPlace } from './story.ts';
+import { BELOW, crawl, LIFT, LIFT_SCENE, LIFT_SPOT, liftPose, lookUp, SCARE, STEP, UP, type AditaPlace } from './story.ts';
 
 export type AditaProfile = 'tv' | 'phone';
 /** M-069: his face's own blinks (the players' are 1 to 4). */
@@ -210,17 +210,12 @@ export async function loadAdita(profile: AditaProfile, renderer: object, transco
         const [now, was] = clip === 'MxArgue1' ? [argue, talk] : [talk, argue];
         pose([[now, time, weight], [was, other % was.getClip().duration, 1 - weight]]);
       } else {
-        root.rotation.y = Math.PI / 2;
-        if (place === 'steps') {
-          const { time, next, up, bump } = crawl(t);
-          root.position.set(FOOT.x + up * STEP.run, up * STEP.rise + bump + RAISE, FOOT.z);
-          pose([[crawling, time, 1 - next], [again, 0, next]]);
-          breath = 1;
-        } else {
-          root.position.set(FOOT.x, RAISE, FOOT.z);
-          pose([[crawling, 0, 1]]);
-          breath = 2.2;
-        }
+        // Up the flight below theirs.
+        const { time, next, up, bump } = crawl(t);
+        root.rotation.y = -Math.PI / 2;
+        root.position.set(BELOW.x - up * STEP.run, BELOW.y + up * STEP.rise + bump + RAISE, BELOW.z);
+        pose([[crawling, time, 1 - next], [again, 0, next]]);
+        breath = 1;
       }
       if (breath) {
         const k = breath * Math.sin(t * Math.PI * 2 / 4.6);

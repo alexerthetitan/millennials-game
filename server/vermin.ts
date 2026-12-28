@@ -1,5 +1,7 @@
 // M-129: when the three animals before 16 °C come (shared/vermin.ts). Each one once in a story, started by whoever is there first, at least
-// a minute after the last scare. What stands in its way only puts it off: the drawer or the machine is simply opened, and the next time will do.
+// a minute after the last scare. What stands in its way only puts it off: the drawer is simply opened, and the next time will do. The washing
+// machine's film waits for no minute (Xer, 2026-12-28: he got the item and no rat): only for the players to be free, and then it comes
+// while somebody still stands at the open machine.
 import { ACTS, type Character } from '../shared/constants.ts';
 import type { Point } from '../shared/level/apartment.ts';
 import { move } from '../shared/level/motion.ts';
@@ -33,6 +35,10 @@ export interface VerminWorld {
   moments: Moments;
   /** Nothing else has the players: he is calm, no lecture, vote, visit or prison. */
   calm: boolean;
+  /** The players are free, whatever he is about: nobody chased or held, no film, vote, visit or prison. */
+  free: boolean;
+  /** Who stands at the open washing machine with free hands. */
+  washer?: Character;
   /** The living on their phones, not hidden or held. */
   players: readonly (Point & { who: Character; yaw: number; hall: boolean })[];
 }
@@ -57,6 +63,16 @@ export class Vermin {
   }
   private begin(kind: Kind, { now, moments }: VerminWorld) { this.had.add(kind); moments.note(now, 'vermin'); }
 
+  private films({ temperature, act, free }: VerminWorld) {
+    return this.plays.includes('film') && !this.had.has('film') && act < 3 && temperature < ACTS.horror && free && !this.brush && !this.film && !this.run;
+  }
+  private rat(who: Character, world: VerminWorld) {
+    this.begin('film', world);
+    this.film = { who, since: world.now };
+    this.silence = world.now + VERMIN.filmTicks + VERMIN.silentTicks;
+    return 'film' as const;
+  }
+
   /** Somebody has opened a piece of furniture. What it started, if anything. */
   opened(id: string, who: Character, world: VerminWorld): Kind | undefined {
     if (id === VERMIN.drawer && this.may('roaches', world)) {
@@ -64,14 +80,11 @@ export class Vermin {
       this.brush = new Moment('brush', world.now, who, 0, BRUSH);
       return 'roaches';
     }
-    if (id === VERMIN.washer && this.may('film', world)) {
-      this.begin('film', world);
-      this.film = { who, since: world.now };
-      this.silence = world.now + VERMIN.filmTicks + VERMIN.silentTicks;
-      return 'film';
-    }
-    return undefined;
+    return id === VERMIN.washer && this.films(world) ? this.rat(who, world) : undefined;
   }
+
+  /** It was opened when they were not free: the film for whoever is still at it. */
+  late(world: VerminWorld) { return world.washer && this.films(world) ? (this.rat(world.washer, world), world.washer) : undefined; }
 
   /** A tap of whoever has them on. False: it was not for this. */
   tap(who: Character, now: number) {

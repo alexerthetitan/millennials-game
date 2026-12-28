@@ -55,8 +55,8 @@ export const PUZZLE_ROOM = { lamp: 'hall', adverts: 'living', lock: 'hall' } as 
 export interface WalkView { way: 'up' | 'down'; since: number; turned?: true; under: Character[]; fetched?: Partial<Record<Character, number>>;
   /** Adiță, and the lift of floor 23, as those still `under` have them. */
   adita?: AditaView; lift?: LiftView }
-/** Adiță at the foot of the flight up: while they walk past him he is solid. */
-export const DRUNKARD = { id: 'adita:foot', box: { x: 9.95, z: 10.5, w: 1.75, d: .46 } } as const;
+/** Adiță on the flight up from the building's door, as far as he gets: whoever goes down passes him by the railing. */
+export const DRUNKARD = { id: 'adita:below', box: { x: 10.5, z: 12.65, w: 2.75, d: .46 } } as const;
 /** M-127: the grating between the building's door and the cellar's steps: solid for whoever is down there. */
 export const CELLAR = { id: 'cellar:shut', box: { x: WELL.x + WELL.run, z: WELL.middle - .03, w: WELL.half, d: .06 } } as const;
 /** `unseen`: he lies there, but this screen has no picture of him (adita/show.ts). */
@@ -66,12 +66,11 @@ const firstLane = (way: WalkView['way']) => way === 'up' ? 'north' as const : 's
 /** The doors as `who` meets them: the round's `closed`, and the lane of the stairs that is free for them. */
 export function lanes(closed: string[], stairs: Climbing | undefined, who: Character | null): string[] {
   // M-127: down to the building's door, and no further.
-  if (downstairs(stairs)) closed = [...closed, LANE.south, CELLAR.id];
+  if (downstairs(stairs)) closed = [...closed, LANE.south, CELLAR.id, ...(stairs!.adita ?? stairs!.unseen?.now)?.place === 'floor' ? [DRUNKARD.id] : []];
   if (!stairs || !stairs.gate && !stairs.walk) return closed;
   const { walk } = stairs, way = walk?.way ?? (stairs.floor === TOP ? 'down' : 'up'), near = !walk || !who || walk.under.includes(who);
-  const first = firstLane(way), adita = near && walk?.turned ? walk.adita ?? stairs.unseen?.before : stairs.adita ?? stairs.unseen?.now;
-  const lies = way === 'up' && near && (adita?.place === 'floor' || adita?.place === 'steps');
-  return [...closed.filter((id) => !walk || id !== FRONT_OPEN), LANE[near ? first : first === 'north' ? 'south' : 'north'], ...lies ? [DRUNKARD.id] : []];
+  const first = firstLane(way);
+  return [...closed.filter((id) => !walk || id !== FRONT_OPEN), LANE[near ? first : first === 'north' ? 'south' : 'north']];
 }
 /** On the half-landing the near side is the lane they came up. Undefined: not on it. */
 export function nearSide(way: WalkView['way'], at: Point) {

@@ -483,7 +483,7 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   if (stairs?.floor === TOP && stairs.shut && distanceTo(pos, frontDoor) <= .8) {
     consider('front', 'front', clamp(pos.x, frontDoor.x, frontDoor.x + frontDoor.w), frontDoor.z + frontDoor.d / 2, .05);
   }
-  if (downstairs(stairs) && isBelow(pos) && Math.hypot(STREET.x - pos.x, STREET.z - pos.z) <= SANTAS.reach) consider('entrance', 'street', STREET.x, STREET.z);
+  if (downstairs(stairs) && !stairs!.santas && isBelow(pos) && Math.hypot(STREET.x - pos.x, STREET.z - pos.z) <= SANTAS.reach) consider('entrance', 'street', STREET.x, STREET.z);
   // M-052: something is in the lift of the last landing.
   if (stairs?.lift && stairs.lift.from === undefined && onStairs(pos) && Math.hypot(LIFT_SCENE.x - pos.x, LIFT_SCENE.z - pos.z) <= LIFT.reach) {
     consider('lift', 'lift', LIFT_SCENE.x, LIFT_SCENE.z);

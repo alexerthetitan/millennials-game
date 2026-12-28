@@ -304,7 +304,8 @@ export const radiators: readonly RoomId[] = heaters.map((h) => h.room);
  *  it to another room after every switch-off. `normal`: the way the wall faces, into the room. */
 export const mounts: Record<RoomId, { box: Rect; normal: Point }> = {
   sebi: { box: box(385, 283, 389, 298), normal: { x: -1, z: 0 } },
-  living: { box: box(605, 380, 619, 382), normal: { x: 0, z: -1 } },
+  // Between the two wall shelves, over the TV unit: further west the long shelf with the books covers it (Xer's playtest, 28 Dec).
+  living: { box: { x: 9.484, z: 4.652, w: .212, d: .03 }, normal: { x: 0, z: -1 } },
   kitchen: { box: box(655, 389, 669, 391), normal: { x: 0, z: 1 } },
   bath: { box: box(403, 312, 417, 314), normal: { x: 0, z: -1 } },
   andrei: { box: box(414, 533, 416, 547), normal: { x: -1, z: 0 } },
