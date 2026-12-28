@@ -916,5 +916,6 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - DONE: filmed three ways (logs/m168/out/new3), looked at; cameras moved so the bars cut no head; both kicks now reach his face (82faa00c). Handed to the checker: `logs/m168/FOR-CHECKER.md`.
 - DONE: the checker's round 1 on it (FAIL, seven points) worked on: new vault, he falls further off, closer shot on the ground kick, run 3.5 a second, no drag at the end (a969c8b9, ce0084a8). Filmed (logs/m168/out/new5), looked at, `npm run check` green. Handed over for round 2: `logs/m168/FOR-CHECKER.md`.
 - DONE: the checker's round 2 (FAIL, two points: the landing hidden behind his knee; the getting up skipped) worked on: the landing seen from below, a new part `up` (bbe91618), a planted foot no longer slides in the run (27c40d06). `npm run check` green. Films and the joined one for Xer in logs/m168/out/new7. Handed over for round 3: `logs/m168/FOR-CHECKER.md`.
-- NEXT: the checker's verdict on round 3, then Xer. Other players, phone and sound only after Xer's yes; at the end use `spare` instead of `leaveBe`.
+- DONE: the checker's round 3 (FAIL, two points: the fall, the thermostat jumping into the hand) worked on (1cb09170). `npm run check` green. Films in logs/m168/out/new8.
+- NEXT: the checker's verdict on round 4, then Xer. Other players, phone and sound only after Xer's yes; at the end use `spare` instead of `leaveBe`.
 - Not in main, not pushed.
