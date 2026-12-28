@@ -49,7 +49,7 @@ export class Act1 {
 interface Found { who: Character; at: Point; room: RoomId }
 const FIND: Record<Act1Chase, (w: Act1World) => Found[]> = {
   // Whoever is where a radiator is open.
-  bill: (w) => w.act > 1 || w.now < ACT1.bill ? [] : w.players.map((p) => ({ ...p, room: roomAt(p.at) })).filter((p) => w.open.includes(p.room) && REACHED.has(p.room)),
+  bill: (w) => w.act > 1 || w.now < ACT1.bill ? [] : w.players.map((p) => ({ ...p, room: roomAt(p.at) })).filter((p) => w.open.includes(p.room) && BILL_ROOMS.has(p.room)),
   slipper: (w) => w.temperature < ACT1.slipper ? [] : w.players.filter((p) => roomAt(p.at) === 'kitchen').map((p) => ({ ...p, room: 'kitchen' as const })),
   bath: (w) => w.temperature < ACT1.bath ? [] : w.players.flatMap((p) => BATHS.filter((room) => roomAt(p.at) === room).map((room) => ({ ...p, room }))),
 };
@@ -89,7 +89,7 @@ const LEFT = 14;
 /** How near he comes with the bill. */
 const NEAR = 1.25, /** Not nearer to their back than about this with the bill: an arm's length for the paper. */ STOPS = 1;
 /** The kitchen's radiator is behind the table: nobody gets a blanket over it. Baia 2 has no floor for two and a camera, Baia's is a ladder to the ceiling nobody sits on (and it has a chase of its own), in the hall no camera sees the radiator and him. */
-const REACHED = new Set<RoomId>(heaters.filter((h) => !('reach' in h) && h.room !== 'bath2' && h.room !== 'bath' && h.room !== 'hall').map((h) => h.room));
+export const BILL_ROOMS = new Set<RoomId>(heaters.filter((h) => !('reach' in h) && h.room !== 'bath2' && h.room !== 'bath' && h.room !== 'hall').map((h) => h.room));
 /** The lamps are on where it is played, whatever he turned off on his rounds: behind the cut to its picture. */
 const lit = (part: string, ...ids: RoomId[]) => ids.map((id) => ({ part, at: 0, what: 'light' as const, id, on: true }));
 const RUN = PACE.run, /** As fast as he goes off with the bill: a walk, never a run. */ BRISK = 1.75;

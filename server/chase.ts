@@ -91,6 +91,8 @@ export class Chase {
   /** They hold, or it is too late: the picture is back at full speed. */
   private answer(now: number) { const last = this.asks.at(-1); if (last && last.to === undefined) last.to = now; }
 
+  /** Their phone is gone. */
+  letGo() { this.held = false; }
   /** Something the chased player did, by the tick their picture showed. */
   act(what: ChaseAct, now: number) {
     if (!what || this.end) return;
@@ -129,8 +131,8 @@ export class Chase {
     // (Back again: a second more before an open hand counts; they have to find the button first.)
     if (there) { if (this.gone) this.slack = -CHASE.back; this.gone = 0; }
     if (this.waits) {
-      this.gone++;
-      this.held = false;
+      // (M-188: once: what they press again while their phone still draws the flat counts.)
+      if (!this.gone++) this.held = false;
       this.at++;
       this.began++;
       this.since++;

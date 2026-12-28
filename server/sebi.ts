@@ -1139,6 +1139,7 @@ export class Sebi {
     const fit = this.ends ? this.afoot && !this.grip && !this.held && !this.nabbed && !(this.state === 'EjectPlayer' && this.holding) : this.seizable;
     if (!fit) { this.post = undefined; return false; }
     const { haunt, post } = this;
+    if (this.state === 'Stairs' && !this.offstage) return false;
     if (this.offstage) {
       if (!from) return false;
       if (haunt) Object.assign(haunt, { at: this.lastTick, sign: undefined, heed: undefined });
@@ -1147,7 +1148,8 @@ export class Sebi {
     }
     this.post = { at, until: this.lastTick + HZ / 2 };
     if (from) this.pose = { x: from.x, z: from.z, yaw: at.yaw };
-    if (from || !post || Math.hypot(post.at.x - at.x, post.at.z - at.z) > .05) {
+    // (M-188: and again if he has got nowhere.)
+    if (from || !post || Math.hypot(post.at.x - at.x, post.at.z - at.z) > .05 || !this.path.length && !(this.lastTick % HZ) && Math.hypot(this.pose.x - at.x, this.pose.z - at.z) >= POST.near) {
       this.check = this.lure = undefined;
       this.investigation = 0;
       this.resumeThermostat = this.shaken = false;
@@ -1158,8 +1160,8 @@ export class Sebi {
   }
   /** M-182: he is on his way to where a scene begins, or stands there. */
   get waits() { return !!this.post; }
-  /** M-182: out of the flat: he is nowhere anybody could see him. */
-  get offstage() { return !!this.sweep && (this.state === 'Stairs' || !!this.haunt?.sign); }
+  /** M-182: out of the flat: he is nowhere anybody could see him (M-188: nor on the flight, coming or going). */
+  get offstage() { return !!this.sweep && (this.state === 'Stairs' && (!!this.haunt || !this.warned && !this.sweep.going) || !!this.haunt?.sign); }
   /** Every tick of it. False: he is his own man again. */
   private posted(world: World) {
     const { post } = this;
@@ -1167,7 +1169,7 @@ export class Sebi {
     if (this.lastTick > post.until) {
       this.post = undefined;
       // (Behind a door that does not open nobody has seen him: he was never there.)
-      if (this.sweep && !this.ends) { if (this.cut(this.pose)) this.goDown(); else this.leaveFloor(); } else this.carryOn(world);
+      if (this.sweep && !this.ends) { if (this.cut(this.pose)) { this.goDown(); this.sweep.going = 0; } else this.leaveFloor(); } else this.carryOn(world);
       return false;
     }
     this.walk(world.closed, world.round.act === 3);
@@ -1190,7 +1192,7 @@ export class Sebi {
   /** When he last came in after 16 °C (-Infinity: not yet). */
   get cameIn() { return this.haunt?.at ?? -Infinity; }
   /** Over: out of the flat by the front door, on his feet. */
-  goes() { if (this.sweep && !this.sweep.over && !this.gone && !this.guard && !this.nabbed) { this.shaken = false; this.leaveFloor(); } }
+  goes() { if (this.state !== 'Stairs' && this.sweep && !this.sweep.over && !this.gone && !this.guard && !this.nabbed) { this.shaken = false; this.leaveFloor(); } }
   /** M-185: a scene of somebody else's begins in the hall while he is after them there: behind its cut he is down the stairs. */
   withdraws() { if (!this.sweep || this.guard || this.nabbed) return; this.seize(this.lastTick); this.target = null; this.sweep.over = true; this.goDown(); }
   /** M-165, the ending: he is on his feet and after whoever has the thermostat, with nobody in his hands. */

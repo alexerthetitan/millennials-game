@@ -97,14 +97,15 @@ test('USE plays it for all: the one at the door is in it, nothing moves or chang
   g.seat('alex').hidden = 'sebiCurtain';
   // Below 16 °C it never cools.
   t.round.temperature = 19;
+  const stood = (['alex', 'rada'] as const).map((c) => ({ ...g.seat(c).pose }));
   g.open('marica');
   const first = g.room.snapshot();
   assert.equal(first.stairs!.santas!.by, 'marica');
   assert.ok(carolOn(first.stairs!.santas, first.tick));
-  for (const c of ['alex', 'rada', 'marica'] as const) {
-    const { pose, hidden } = g.seat(c);
-    assert.ok(onStairs(pose) && !isBelow(pose) && !hidden, c + ' stands on the landing');
-  }
+  // M-188: everybody stays where they were, the one at the door too.
+  assert.deepEqual((['alex', 'rada'] as const).map((c) => ({ ...g.seat(c).pose })), stood);
+  assert.equal(g.seat('alex').hidden, 'sebiCurtain');
+  assert.ok(isBelow(g.seat('marica').pose));
   // What goes on by itself: Sebi, who has a way to go, a door that swings, a thing in the air, the heat.
   const still = () => { const { players, sebi, closed, items } = g.room.snapshot(); return { places: players.map((p) => [p.x, p.z]), sebi: [sebi!.x, sebi!.z, sebi!.state], closed, degrees: t.round.temperature, things: items?.things }; };
   const before = still(), since = t.round.elapsed;
@@ -119,7 +120,8 @@ test('USE plays it for all: the one at the door is in it, nothing moves or chang
   const after = g.room.snapshot();
   assert.ok(!carolOn(after.stairs!.santas, after.tick));
   g.run(1);
-  assert.ok(g.view().gate, 'the way up is free');
+  g.put('marica', 8.6, 11.9);
+  g.run(1);
   // The flat cools while they are away: by as much as the film is long, had it not stood still.
   g.run(SANTAS.filmTicks);
   assert.ok(t.round.temperature < before.degrees);
@@ -152,6 +154,8 @@ test('a few steps up and back again: the flight down is still free, all the way 
   g.room.use('p0', { kind: 'entrance', id: 'street', yaw: EAST });
   g.run(SANTAS.filmTicks + 2);
   assert.ok(g.seat('alex').items!.includes('saxofon'));
+  g.walk('alex', 9.6, 12.3, 90);
+  assert.ok(!isBelow(g.seat('alex').pose), 'back up on their own feet');
   climb(g.room, [{ socket: 'p0', character: 'alex' }]);
   assert.equal(g.view().floor, 1);
 });

@@ -523,7 +523,8 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
     // In the horror act Andrei's door is the red door: it does not open, it takes you through.
     const red = scene.act === 3 && door.id === RED.door;
     // Shut until he has set the thermostat in the ice and come back out.
-    if (red && (!!stairs?.floor || roomAt(pos) !== 'hall' || place === 'wall' || place === 'sebi' || scene.red?.end)) continue;
+    // (M-188: locked it can be tried from the blackout on.)
+    if (red && (!!stairs?.floor || roomAt(pos) !== 'hall' || (place === 'wall' || place === 'sebi') && !scene.red?.locked || scene.red?.end)) continue;
     if (door.id === LAMP_DOOR && stairs?.puzzle?.kind === 'lamp') {
       const { puzzle } = stairs, at = handlePlace();
       // M-051: once open, floor 1's bathroom stays open: nothing to do there.

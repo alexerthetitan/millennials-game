@@ -62,6 +62,7 @@ import { itemIcons } from '../shared/items/models.ts';
 import { ACTS, HABIT, HZ, ITEMS, LOCKUP, NOTEBOOK, RATS, REDROOM, RUN, WALK } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
+import { fell } from '../shared/quest.ts';
 import { heightOn, HOME, lanes, PUZZLE_ROOM } from '../shared/level/stairs.ts';
 import { standStill } from '../shared/adita/story.ts';
 import { darkRooms } from '../shared/level/plush.ts';
@@ -1320,7 +1321,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // (M-128: none of it in a film.)
     const state = selected && !latest.moment ? outlineState(selected.kind, selected.id, latest) : undefined;
     // No shape for what has no fixed place (a drop, Sebi himself, the thermostat lying on the floor).
-    const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'adita' || selected?.kind === 'stand' || selected?.kind === 'pc' || selected?.kind === 'take' && latest.red?.thermostat === 'floor';
+    const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'adita' || selected?.kind === 'stand' || selected?.kind === 'pc' || selected?.kind === 'take' && (selected.id === RED_KEY ? fell(latest.red?.key) : latest.red?.thermostat === 'floor');
     // M-051: on floor 23 it hangs on Sebi's wall.
     const key = selected?.kind === 'take' && latest.red?.thermostat === 'hidden' ? 'hang:sebi' : selected && !latest.moment && !hidden && !loose ? world.outlineOf(shapeKey(selected.kind, selected.id, latest.closed), latest.items?.open.includes(selected.id)) : undefined;
     outline.show(key, state ?? 'neutral', now, renderer);

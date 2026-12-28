@@ -4,10 +4,11 @@ import { HZ, REDROOM, ROUND, type Character } from './constants.ts';
 import { redObjective } from './highlight.ts';
 import { HOME, TOP } from './level/stairs.ts';
 import type { Snapshot } from './protocol.ts';
+import { KEY_LIES } from './rhythm.ts';
 import { quest, redDoor, ro, stairwell } from './strings.ro.ts';
 
 /** Before 16 °C, in this order. A step that has come stays until the next one: the server keeps it, so every screen agrees. */
-export const EARLY = ['cold', 'secret', 'watched', 'strange', 'stopped', /** M-130: the heat waits for somebody to go in there (server/room.ts, `coldIn`). */ 'kitchen', 'bath', 'hall'] as const;
+export const EARLY = ['cold', 'secret', 'watched', 'strange', 'stopped', /** M-130: the heat waits for somebody to go in there (server/room.ts, `coldIn`). */ 'living', 'kitchen', 'bath', 'hall'] as const;
 export type Early = (typeof EARLY)[number];
 interface Flat { act: number; /** Open radiators. */ open: number; thermostat: { room: string; on: boolean; tape?: number; carried?: boolean }; /** M-180: he has switched it off and nobody has been there yet. */ stopped?: boolean }
 
@@ -27,6 +28,8 @@ export class EarlySteps {
 type State = Pick<Snapshot, 'red' | 'players' | 'heating' | 'temperature' | 'holdTicks'> & Partial<Pick<Snapshot, 'heat' | 'stairs' | 'quest' | 'finale'>>;
 export interface Step { text: string; /** In small under it: what the stairs ask for just now. */ also?: string }
 
+/** The red door's key is no longer where it was hidden: it fell from somebody's hand. */
+export const fell = (key: { x?: number; y?: number } | undefined) => key?.y !== undefined && key.y !== KEY_LIES.y;
 /** Where they are on the path. `climbing`: away from the flat; `me`: the phone's own player. */
 export function questStep(state: State, climbing: boolean, me?: Character): Step {
   const where = state.red?.thermostat, stairs = state.stairs;
@@ -53,7 +56,7 @@ export function questStep(state: State, climbing: boolean, me?: Character): Step
   const inside = state.red!.inside;
   // M-180: only once its key lies there to be found.
   // Before that, whoever has tried the door knows that it wants one.
-  if (!inside) return { text: state.red!.key ? state.red!.key.by ? quest.redDoor : quest.key : state.red!.locked && state.red!.tried ? quest.needsKey : quest.redDoor };
+  if (!inside) return { text: state.red!.key ? state.red!.key.by ? quest.redDoor : fell(state.red!.key) ? quest.keyFell : quest.key : state.red!.locked && state.red!.tried ? quest.needsKey : quest.redDoor };
   if (inside !== me) return { text: quest.inside(ro.characters[inside]) };
   return { text: where === 'carried' ? quest.home : where === 'floor' ? redDoor.floor : state.red!.hits >= REDROOM.blows ? quest.take : quest.ice };
 }

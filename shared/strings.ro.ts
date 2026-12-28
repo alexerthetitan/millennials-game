@@ -358,12 +358,14 @@ export const quest = {
     /** M-180, from 14 °C. */
     stopped: 'A oprit Sebi căldura?',
     /** M-130: it gets no warmer until somebody goes in there. */
-    kitchen: 'În bucătărie e încă frig.', bath: 'În baie e încă frig.', hall: 'Pe hol e încă frig.',
+    living: 'În sufragerie e încă frig.', kitchen: 'În bucătărie e încă frig.', bath: 'În baie e încă frig.', hall: 'Pe hol e încă frig.',
   },
   where: 'Unde duce Sebi termostatul?',
   redDoor: 'Ce se află după ușa roșie???',
   /** M-180: a minute after the bookcase; and at 21 °C in the ending. */
   key: 'Ușa roșie e încuiată. Unde ține Sebi cheia?', needsKey: 'Ușa roșie e încuiată. Trebuie o cheie.',
+  /** M-188: it lies on the floor somewhere. */
+  keyFell: 'Cheia ușii roșii a căzut pe jos!',
   cold: 'Termostatul frige! Duceți-l la ceva rece!',
   out: 'Aici nu se mai încălzește. Ieșiți cu el pe hol!',
   ice: 'Scoate termostatul din gheață!', take: 'Ia termostatul!',

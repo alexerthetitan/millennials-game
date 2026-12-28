@@ -110,7 +110,9 @@ test('saved: they keep the thermostat, are out in the hall, and the fridge lies 
   items.things.push({ id: 900, kind: 'fuse', in: FRIDGE, x: 0, z: 0, y: 1 } as never); items.things.push({ id: 901, kind: 'fuse', x: 9.9, z: 5.2, y: 0 } as never);
   items.pages.push({ id: 900, key: 'x', in: FRIDGE, x: 0, z: 0, y: 1 });
   t.inside.clothes.push({ id: 900, x: 9.8, z: 5.2, since: 0 });
-  t.tick(); assert.deepEqual(t.through(0, true), ['meets', 'what', 'push', 'over', 'out']);
+  // (M-188: it has been held open; Rada runs out of the kitchen first.)
+  for (let n = 0; n < 6 * HZ && !t.chase(); n++) { t.tick(); const { cue } = t.room as unknown as { cue?: { done?: true } }; if (cue) cue.done = true; }
+  assert.deepEqual(t.through(0, true), ['meets', 'what', 'push', 'over', 'out']);
   const alex = t.session('alex');
   assert.equal(alex.carrying, 'thermostat'); assert.equal(t.inside.red.thermostat, 'carried'); assert.equal(roomAt(alex.pose), 'hall'); assert.ok(!alex.ghost);
   assert.ok(t.inside.closed.includes(FRIDGE_DOWN)); assert.ok(!t.inside.closed.includes('kitchen')); assert.ok(!t.inside.sebi.afoot);

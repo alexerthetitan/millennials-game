@@ -10,7 +10,7 @@ import { Finale } from './finale.ts';
 import { ANVIL, FINALE, GRIP, STUMBLE, flying } from '../shared/finale.ts';
 import { Hammer } from './hammer.ts';
 import { APART, Moments } from './moments.ts';
-import { Act1, linesAt, wet } from './act1.ts';
+import { Act1, BILL_ROOMS, linesAt, wet } from './act1.ts';
 import { Staging, type Stage } from './staging.ts';
 import { onFilm } from '../shared/slowmo.ts';
 import { aroundStand, groundOf, groundOfFilm, groundOfStage, Clearing, LEAVES, type Ground } from './leaving.ts';
@@ -66,6 +66,7 @@ import { lineSeconds } from '../shared/voice-lines.ts';
 import { createFilmClock, FILM_AGAIN_MS } from '../shared/film.ts';
 import { OPENING_ALONE_MS, OPENING_SPARE_MS, OPENING_WAIT_MS, openingPlan } from '../shared/opening.ts';
 import { EarlySteps } from '../shared/quest.ts';
+import { feeds, onCamera } from '../shared/level/cameras.ts';
 import { actTicks, type ActKind } from '../shared/players/acts.ts';
 import { barred, busy, CLIP_TICKS, HIT_TICKS, maySlap, slapSide } from '../shared/level/slap.ts';
 import { MODES, modeById, type Mode } from '../shared/modes.ts';
@@ -194,6 +195,8 @@ const SWING_TICKS = Math.ceil(SWING_MS / 1000 * HZ);
 
 /** M-130: the story's first three, in order. */
 const FIRST = ['bill', 'slipper', 'bath'] as const;
+/** M-188: these are played behind the shut door of their room. */
+const SHUTS: readonly StoryChase[] = ['bath', 'fridge'];
 
 export class Room {
   readonly code: string;
@@ -475,6 +478,8 @@ export class Room {
     match[1].input = undefined;
     if (match[1].character) {
       match[1].socket = null;
+      // (M-188: once, now: what they press when they are back counts.)
+      if (this.moment?.kind === 'chase' && this.moment.who === match[1].character) this.moment.letGo();
       this.adverts?.letGo(match[1].character);
       if (this.playing) this.rise(match[1]);
       // A carrier whose phone drops lets the thermostat fall where they stood: anyone can pick it up.
@@ -1337,9 +1342,12 @@ export class Room {
   private inTheWay(id: string, moved: readonly Session[] = []) {
     const box = doors.find((door) => door.id === id)!.box;
     // A ghost is no body: it does not hold a door open.
-    return [...this.sessions.values()].some((s) => s.character && !s.ghost && (!moved.includes(s) && distanceTo(s.pose, box) < RADIUS
-      || !s.hidden && !s.seat && inSweep(id, s.pose, RADIUS) && !stepAside(id, s.pose, [...this.closed, id])))
+    return [...this.sessions.values()].some((s) => s.character && !s.ghost && this.holdsOpen(id, s, moved.includes(s)))
       || !!this.sebi && (distanceTo(this.sebi.snapshot(), box) < RADIUS || this.sebi.reaching.some((at) => distanceTo(at, box) < RADIUS));
+  }
+
+  private holdsOpen(id: string, s: Session, moved = false) {
+    return !moved && distanceTo(s.pose, doors.find((door) => door.id === id)!.box) < RADIUS || !s.hidden && !s.seat && inSweep(id, s.pose, RADIUS) && !stepAside(id, s.pose, [...this.closed, id]);
   }
 
   /** Shut a door at once and hard, whoever does it (both screens swing it fast; it is heard like a slammed piece of
@@ -1940,9 +1948,10 @@ export class Room {
   }
   // ── M-184: a scene is played by two. Whoever else is in its room runs out of it as he comes (server/leaving.ts), or in its first moment; who cannot stays, and is not drawn.
   private clearing?: Clearing;
-  private others(room: RoomId, who?: Character) {
+  /** `shuts`: its door falls shut for it: whoever stands in that has to go too, from the hall's side as well. */
+  private others(room: RoomId, who?: Character, shuts = false) {
     return [...this.sessions.values()].filter((s) => s.character && s.character !== who && !s.ghost && this.participants.has(s.character) && !this.lockup?.state(s.character) && !this.adverts?.has(s.character) && !this.vermin.holds(s.character)
-      && this.sebi?.frozen() !== s.character && !inRed(s.pose) && !onStairs(s.pose) && (roomAt(s.pose) === room || this.clearing?.has(s.character)));
+      && this.sebi?.frozen() !== s.character && !inRed(s.pose) && !onStairs(s.pose) && (roomAt(s.pose) === room || shuts && this.holdsOpen(room, s) || this.clearing?.has(s.character)));
   }
   private send(clearing: Clearing, them: readonly Session[], ground: Ground, he?: Parameters<Clearing['send']>[3], opens?: string) {
     if (clearing.send(them.map((s) => ({ who: s.character!, pose: s.pose })), ground, this.closed, he, opens)) this.closed = this.closed.filter((id) => id !== opens);
@@ -1952,11 +1961,18 @@ export class Room {
   private clears() {
     if (this.moment) return;
     const { cue, sebi } = this, now = this.round.elapsed;
-    if (!cue || !sebi || now - cue.seen > 2) { this.clearing = undefined; return; }
+    if (!cue || !sebi || now - cue.seen > 2) {
+      this.clearing = undefined;
+      // M-188: its step does not count any more (it has got colder, say): nobody is led to it, and after a while it is none.
+      if (cue) { cue.met = cue.leads = undefined; if (now - cue.seen > RHYTHM.cue.keepTicks) this.cue = undefined; }
+      return;
+    }
+    // M-188: one with something to hold is for whoever holds it: until then, and once they let go, nobody has to leave.
+    if (cue.holds?.length && !this.atHold(cue)) { cue.clears = false; this.clearing = undefined; return; }
     const he = sebi.snapshot(), path = cue.there ? [] : route(he, cue.him), left = path.reduce((sum, q, i) => sum + Math.hypot(q.x - (path[i - 1] ?? he).x, q.z - (path[i - 1] ?? he).z), 0);
-    cue.clears ||= !!cue.leads || !sebi.offstage && !cue.there && left < LEAVES.near || !!this.living().find((s) => s.character === cue.who)?.valve;
+    cue.clears ||= !!cue.leads || !sebi.offstage && !cue.there && left < LEAVES.near || this.atHold(cue);
     if (!cue.clears) return;
-    const { ground } = cue, clearing = this.clearing ??= new Clearing(), them = this.others(ground.room, cue.who).filter((s) => !s.hidden && !clearing.has(s.character!));
+    const { ground } = cue, clearing = this.clearing ??= new Clearing(), them = this.others(ground.room, cue.who, SHUTS.includes(cue.id)).filter((s) => !s.hidden && !clearing.has(s.character!));
     // (Its own door they open, unless it is chained; the kitchen's shuts the fridge.)
     if (them.length) this.send(clearing, them, ground, { from: { x: he.x, z: he.z }, path, speed: he.speed }, cue.id === 'fridge' || this.items.chain?.door === ground.room ? undefined : ground.room);
     this.walks(clearing.tick(now));
@@ -2066,8 +2082,8 @@ export class Room {
   }
   /** Where the next of them would begin, while the heat waits for it and nobody is in there. */
   private get coldIn() {
-    const id = ([...FIRST, 'race'] as const).find((one) => this.rhythm.waits(one)), room = id === 'slipper' ? 'kitchen' : id === 'bath' ? 'bath' : id === 'race' ? 'hall' : undefined;
-    return room && this.round.act < 3 && this.round.temperature >= RHYTHM.heat[id!]!.most - .01 && this.rhythm.quiet(this.round.elapsed) && !this.living().some((s) => id === 'race' ? setsOff(id, s.pose) : roomAt(s.pose) === room) ? room : undefined;
+    const id = ([...FIRST, 'race'] as const).find((one) => this.rhythm.waits(one)), room = id === 'bill' ? 'living' : id === 'slipper' ? 'kitchen' : id === 'bath' ? 'bath' : id === 'race' ? 'hall' : undefined;
+    return room && this.round.act < 3 && this.round.temperature >= RHYTHM.heat[id!]!.most - .01 && this.rhythm.quiet(this.round.elapsed) && !this.living().some((s) => id === 'bill' ? this.open.includes(roomAt(s.pose)) && BILL_ROOMS.has(roomAt(s.pose)) : id === 'race' ? setsOff(id, s.pose) : roomAt(s.pose) === room) ? room : undefined;
   }
   /** M-130, M-180: the story's first three (somebody at an open radiator; in the kitchen; in the bathroom), while he is about his own business. */
   private comedy() {
@@ -2100,12 +2116,12 @@ export class Room {
     if (!player || !this.mayChase(player)) return;
     // He comes in: the door is open. In the bathroom's own he stays outside: it is shut, unless somebody stands in it (behind the cut: it swings at nobody).
     if (id !== 'bath') this.closed = this.closed.filter((id) => id !== room);
-    else if (!this.closed.includes(room)) { if (this.inTheWay(room, [player])) return; this.closed = [...this.closed, room]; this.shutBefore?.push(room); }
+    else if (!this.closed.includes(room)) { if (this.inTheWay(room, [player])) this.shut(room); else this.closed = [...this.closed, room]; this.shutBefore?.push(room); }
     if (this.staged(id, player, stage)) this.cue = undefined;
   }
   // ── M-182: a scene begins where people are. Its step brings him: he sets off as somebody is about to do it, a hold keeps them there meanwhile, and
   // the picture cuts only once both are in place. Not done, or walked off: nothing is lost, it stays open.
-  private cue?: { id: StoryChase; who: Character; him: Point; /** What it is played on; whoever else is in there goes (`clears`). */ ground: Ground; clears?: boolean; since: number; seen: number; holds?: readonly string[]; done?: true; there?: boolean; met?: number; stage?: Stage; /** They walk to the scene's mark, since when. */ leads?: { to: Point; since: number } };
+  private cue?: { id: StoryChase; who: Character; him: Point; /** What it is played on; whoever else is in there goes (`clears`). */ ground: Ground; clears?: boolean; since: number; seen: number; holds?: readonly string[]; done?: true; there?: boolean; met?: number; stage?: Stage; /** They walk to the scene's mark, since when. */ leads?: { to: Point; /** Since they last got nearer. */ since: number; least: number }; /** They could not get there once. */ stuck?: true };
   /** The story sets its scenes off itself, and he roams the flat only seldom. */
   private get told() { return this.ejects && this.story.length > 0; }
   private get roams() { return this.told ? { roams: RHYTHM.roams } : {}; }
@@ -2116,8 +2132,16 @@ export class Room {
   private cued(id: StoryChase, able: readonly Session[], him: Point & { yaw: number }, you: Point, holds?: readonly string[], stage?: Stage, room = roomAt(you)): Session | undefined {
     const now = this.round.elapsed, { cue: C } = RHYTHM;
     let cue = this.cue?.id === id ? this.cue : undefined, doer = cue && able.find((s) => s.character === cue!.who);
+    const film = (who: Character) => stage ? groundOfStage(id, stage, this.closed) : id === 'fridge' || id === 'ankle' ? groundOfFilm(id, who) : groundOf(id as StagedChase, who);
+    // M-188: whoever holds it first has it, not whoever was in there first.
+    const holder = cue && !cue.done && holds?.length && !this.atHold(cue) ? able.find((s) => s.valve && holds.includes(s.valve.on)) : undefined;
+    if (cue && holder && holder !== doer) {
+      doer = holder;
+      Object.assign(cue, { who: holder.character!, ground: film(holder.character!), clears: false, met: undefined, leads: undefined, stuck: undefined });
+      this.clearing = undefined;
+    }
     if (!doer && cue && now - cue.seen <= C.keepTicks) { cue.there = this.comes(him); return undefined; }
-    if (!doer) { doer = able[0]; cue = this.cue = doer && { id, who: doer.character!, him, ground: stage ? groundOfStage(id, stage, this.closed) : id === 'fridge' || id === 'ankle' ? groundOfFilm(id, doer.character!) : groundOf(id as StagedChase, doer.character!), since: now, seen: now, ...(stage ? { stage } : {}) }; }
+    if (!doer) { doer = able[0]; cue = this.cue = doer && { id, who: doer.character!, him, ground: film(doer.character!), since: now, seen: now, ...(stage ? { stage } : {}) }; }
     if (!doer || !cue) return undefined;
     cue.seen = now;
     cue.holds = cue.done ? undefined : holds;
@@ -2125,18 +2149,41 @@ export class Room {
     if (!cue.there || cue.holds?.length || doer.valve || doer.exiting || roomAt(doer.pose) !== room) { cue.met = cue.leads = undefined; return undefined; }
     cue.met ??= now;
     const waited = now - cue.met, far = Math.hypot(doer.pose.x - you.x, doer.pose.z - you.z);
+    if (waited < 0) return undefined;
     // M-185: with the thermostat ready they are on their way through the hall to his room: they stop for nothing, so there it begins at once.
     if (!cue.leads && id !== 'ankle' && far > C.near * (waited > C.nearTicks ? 2 : 1) && waited <= 2 * C.nearTicks) return undefined;
     // The last steps to where the scene has them they walk by themselves: no jump at the cut.
-    cue.leads ??= { to: { x: you.x, z: you.z }, since: now };
-    return far < .15 && !this.clearing?.size || now - cue.leads.since > C.leadTicks ? doer : undefined;
+    // (M-188: out of their seat first.)
+    if (!cue.leads) { const sat = !!doer.seat; this.rise(doer); cue.leads = { to: { x: you.x, z: you.z }, since: now, least: far }; if (sat) return undefined; }
+    const { leads } = cue;
+    if (far < leads.least - .02) { leads.least = far; leads.since = now; }
+    const late = now - leads.since > C.leadTicks;
+    // (Whoever else is in there has had the word to go, and has gone.)
+    const waits = this.clearing?.size || !cue.clears && this.others(cue.ground.room, cue.who, SHUTS.includes(id)).some((s) => !s.hidden);
+    if (far < .15) return !waits || late ? doer : undefined;
+    if (!late) return undefined;
+    // Something is in their way: they have their legs back for a moment, and only if it does not work again either is it a cut.
+    // (M-185's last scene: they would walk on into his room with it. A cut at once.)
+    if (cue.stuck || id === 'ankle') return doer;
+    cue.stuck = true; cue.leads = undefined; cue.met = now + C.leadTicks;
+    return undefined;
   }
+  /** Whoever it is for is holding what it asks for. */
+  private atHold(cue: { who: Character; holds?: readonly string[] }) { const on = this.living().find((s) => s.character === cue.who)?.valve?.on; return !!on && !!cue.holds?.includes(on); }
   /** He goes to `him`. After 16 °C, where no camera shows him, he may be there or in the next room at once if nobody sees it; else on his feet, all of the way. */
   private comes(him: Point & { yaw: number }) {
     const sebi = this.sebi!, he = sebi.snapshot();
     if (this.round.act < 3) return sebi.comesTo(him);
-    const unseen = (at: Point) => !this.living().some((s) => s.socket && !inRed(s.pose) && (Math.hypot(s.pose.x - at.x, s.pose.z - at.z) < 1 || sees(s.pose, at, this.closed, [], 14, Math.PI / 3)));
+    // M-188: nor where a ghost's camera has him in its picture.
+    const filmed = [...this.sessions.values()].some((s) => s.ghost && s.socket) ? (at: Point) => feeds.some((f) => onCamera(f.id, at, 1.3, 1)) : () => false;
+    const away = (at: Point) => !this.living().some((s) => s.socket && !inRed(s.pose) && (Math.hypot(s.pose.x - at.x, s.pose.z - at.z) < 1 || sees(s.pose, at, this.closed, [], 14, Math.PI / 3))), unseen = (at: Point) => away(at) && !filmed(at);
     if (!sebi.offstage && (!this.finale || he.lurks || !offCameras(he) || Math.hypot(he.x - him.x, he.z - him.z) < 1.5 || !unseen(he) || !unseen(him))) return sebi.comesTo(him);
+    if (away(him) && filmed(him)) {
+      // Out of their pictures and in on his feet; behind a door that does not open only in there. Nowhere: then there all the same.
+      const room = roomAt(him), shut = this.locked.includes(room) || room === LAMP_DOOR && !!this.lantern && !this.lantern.open, far = (p: Point) => Math.hypot(p.x - him.x, p.z - him.z);
+      const spots = rooms.filter((r) => r.id !== RED.door && (!shut || r.id === room)).flatMap((r) => r.areas.flatMap((a) => Array.from({ length: Math.ceil(a.w / .4) * Math.ceil(a.d / .4) }, (_, i) => ({ x: a.x + .2 + i % Math.ceil(a.w / .4) * .4, z: a.z + .2 + Math.floor(i / Math.ceil(a.w / .4)) * .4 })).filter((p) => roomAt(p) === r.id)));
+      return sebi.comesTo(him, spots.sort((a, b) => far(a) - far(b)).find((p) => !onStairs(p) && !blocked(p, this.closed) && unseen(p) && route(p, him).length) ?? him);
+    }
     const from = unseen(him) ? him : Object.values(landmarks.patrol).filter((at) => roomAt(at) !== RED.door && unseen(at) && route(at, him).length)
       .sort((a, b) => Math.hypot(a.x - him.x, a.z - him.z) - Math.hypot(b.x - him.x, b.z - him.z))[0];
     return from ? sebi.comesTo(him, from) : false;
@@ -2144,10 +2191,10 @@ export class Room {
   private led(s: Session) { return !!this.cue?.leads && this.cue.who === s.character && !this.moment; }
   /** What is a hold now although it is a tap elsewhere. */
   private get heldNow() { return this.cue?.holds ?? []; }
-  /** A tick more of such a hold, of `need`: slower until he is there. */
-  private fills(ticks: number, need: number) {
-    const { cue } = this, { slows, pace, waitTicks } = RHYTHM.cue, full = ticks / need;
-    if (!cue || cue.there || full < slows || cue.id !== 'bookcase' && this.round.elapsed - cue.since > waitTicks) return ticks + 1;
+  /** A tick more of such a hold, of `need`: slower, and never quite full, until he is there. */
+  private fills(ticks: number, need: number, on: string) {
+    const { cue } = this, { slows, pace } = RHYTHM.cue, full = ticks / need;
+    if ((on === 'fit' && this.caseFirst ? cue?.id === 'bookcase' && cue.there : !cue || cue.there) || full < slows) return ticks + 1;
     return Math.min(ticks + pace, need * .95);
   }
   // ── M-169: chase 11, the kitchen and the fridge (shared/act5/fridge) ───────────────────────────────────────
@@ -2259,6 +2306,8 @@ export class Room {
     const holder = here.find((s) => s.character === red.key!.by && !s.hidden && (roomAt(s.pose) === 'hall' || roomAt(s.pose) === 'sebi')), { you, him } = SCENES.balcony;
     if (this.cued('balcony', holder ? [holder] : [], him, you) && this.stages('balcony', holder!)) this.cue = undefined;
   }
+  /** Nobody gets into floor 1's bathroom but by that scene. */
+  private get caseFirst() { return this.told && !!this.sebi && this.rhythm.waits('bookcase'); }
   /** M-182, floor 1: whoever stands at the bathroom's door with its handle. Nobody has been in there: he can be behind it. */
   private get fits() {
     const { lantern } = this;
@@ -2777,7 +2826,7 @@ export class Room {
     const about = kind === 'red' && this.told && this.red.thermostat === 'ice' && !!this.sebi && !this.sebi.offstage;
     // M-180: locked. It wants its key, and the balcony comes before that turns in it.
     if (kind === 'red' && this.sealed) {
-      if (this.red.thermostat === 'ice') this.red.tried = true;
+      this.red.tried = true;
       if (this.red.key?.by !== player.character || this.rhythm.waits('balcony')) return;
       if (about) { this.sebi!.goes(); return; }
       this.red.key = undefined;
@@ -2932,23 +2981,14 @@ export class Room {
   private get snatched() { return snatching(this.climb?.taken, this.round.elapsed) || carolOn(this.santas, this.round.elapsed); }
 
   // ── M-127: the building's door ─────────────────────────────────────────────────────────────────────────────────
-  /** USE on it: the film on every screen, for everybody. When it ends they all stand on the landing, before the flight up. */
+  /** USE on it: the film on every screen, for everybody. When it ends they are all where they were (M-188). */
   private carol(player: Session) {
     const now = this.round.elapsed;
     if (this.santas || !downstairs(this.stairsView())) return;
     this.santas = { tick: now, by: player.character!, end: now + SANTAS.filmTicks };
-    let n = 0;
-    for (const s of this.sessions.values()) {
-      if (!s.character || s.ghost) continue;
-      this.rise(s);
-      if (s.hidden) this.comeOut(s);
-      s.input = s.valve = s.exiting = s.act = undefined;
-      this.settle(s, n++);
-      s.pose.yaw = -Math.PI / 2;
-    }
+    for (const s of this.sessions.values()) if (s.character && !s.ghost) s.input = s.valve = s.exiting = s.act = undefined;
     // No door still on its way takes them back to where they stood.
     for (const swing of this.swinging) swing.to.clear();
-    this.offSteps(stairPoints.arrive[0]);
     this.noises = [];
     this.ballot.drop();
     this.chatter.hush();
@@ -3473,7 +3513,7 @@ export class Room {
     const said = this.sebi?.snapshot().say;
     c.adita.tick(now, living.some((s) => onStairs(s.pose)),
       !!this.sebi?.lecture || !!said && now < said.tick + (lineSeconds(said.id, !!said.horror) ?? 3) * HZ,
-      !!c.walk || living.some((s) => { const at = talkPoint('steps')!, x = at.x - s.pose.x, z = at.z - s.pose.z; return onStairs(s.pose) && (s.pose.x > WELL.x || Math.hypot(x, z) < 1.2 || Math.cos(s.pose.yaw + Math.atan2(x, -z)) > 0); }));
+      !!c.walk || living.some((s) => { const at = talkPoint('steps')!, x = at.x - s.pose.x, z = at.z - s.pose.z; return onStairs(s.pose) && (s.pose.x > WELL.x || Math.hypot(x, z) < .5 || Math.cos(s.pose.yaw + Math.atan2(x, -z)) > 0); }));
     if (c.puzzle) {
       const held = this.sebi?.frozen();
       for (const slip of c.puzzle.tick(now, living.map((s) => ({ character: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw,
@@ -3708,8 +3748,8 @@ export class Room {
       const on = held && this.heldNow.includes(held) && !(target.kind === 'thermostat' && this.stat.tape > 0) ? held : player.carrying && target?.kind !== 'door' ? undefined : target?.kind === 'radiator' || target?.kind === 'door' || target?.kind === 'rummage' ? target.kind + ':' + target.id
         : target?.kind === 'string' || target?.kind === 'aerial' ? target.kind : target?.kind === 'search' && this.adverts?.unlocked ? 'search' : target?.kind === 'fit' ? 'fit' : target?.kind === 'thermostat' && this.stat.tape > 0 ? 'tape' : undefined;
       if (!on) { player.valve = undefined; continue; }
-      const was = player.valve?.on === on ? player.valve.ticks : 0, need = this.heldNow.includes(on) ? on === 'fit' ? LAMP.fitTicks : RHYTHM.cue.holdTicks : 0;
-      const ticks = need ? this.fills(was, need) : was + 1;
+      const was = player.valve?.on === on ? player.valve.ticks : 0, need = on === 'fit' ? LAMP.fitTicks : this.heldNow.includes(on) ? RHYTHM.cue.holdTicks : 0;
+      const ticks = need ? this.fills(was, need, on) : was + 1;
       player.valve = { on, ticks };
       if (on === 'aerial' || on === 'string') {
         // M-119: she decides what comes of it (server/granny.ts).
@@ -3717,7 +3757,10 @@ export class Room {
         player.valve = done === undefined ? undefined : { on, ticks: Math.round(done * KEY.pullTicks) };
       } else if (on === 'fit') {
         // M-109: the handle onto its door; the lamp's tick opens it.
-        if (ticks < LAMP.fitTicks || !this.lantern?.fit(player.character!)) continue;
+        if (ticks < LAMP.fitTicks) continue;
+        // M-188: it opens onto the bookcase, or not yet.
+        if (this.caseFirst && !(this.cue?.id === 'bookcase' && this.cue.there && this.sebi!.seizable && !this.stopped && this.mayChase(player, 'bookcase'))) { player.valve.ticks = was; continue; }
+        if (!this.lantern?.fit(player.character!)) continue;
         player.valve = undefined;
         this.did(player, 'open', true);
         if (this.cue?.id === 'bookcase' && this.cue.there) {
@@ -3854,7 +3897,8 @@ export class Room {
         c.home.items.put(kind, spot, this.round.elapsed, false);
         return;
       }
-      const at = freeNear({ x: player.pose.x + Math.sin(i * 1.3) * .35, z: player.pose.z + Math.cos(i * 1.3) * .35 }, this.closed);
+      // M-188: behind the red door nobody picks anything up: before it.
+      const at = inRed(player.pose) ? this.hallSpots()[i] ?? redPoints.hall : freeNear({ x: player.pose.x + Math.sin(i * 1.3) * .35, z: player.pose.z + Math.cos(i * 1.3) * .35 }, this.closed);
       this.items.put(kind, at, this.round.elapsed, false);
     });
     player.items = [];
@@ -3890,7 +3934,7 @@ export class Room {
     if (request.kind === 'discard') {
       used();
       // M-127: from the steps down it lands at their top.
-      this.items.put(kind, freeNear(this.climb?.floor === 0 && isBelow(pose) ? stairPoints.top : { x: pose.x, z: pose.z }, this.closed), now, false);
+      this.items.put(kind, inRed(pose) ? this.hallSpots()[0] ?? redPoints.hall : freeNear(this.climb?.floor === 0 && isBelow(pose) ? stairPoints.top : { x: pose.x, z: pose.z }, this.closed), now, false);
       this.noises.push({ kind: 'drop', range: ITEMS.dropRange, x: pose.x, z: pose.z });
       return;
     }
