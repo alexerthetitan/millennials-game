@@ -1960,6 +1960,7 @@ export class Room {
     player.pose = { ...player.pose, ...FLIGHT.you };
     player.act = undefined;
     this.sebi.stand({ ...FLIGHT.him }, player.pose);
+    this.climb.adita.hush();
     return true;
   }
   /** Past the half-landing it is the next floor's landing they run to. */

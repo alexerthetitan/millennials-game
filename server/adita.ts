@@ -42,6 +42,9 @@ export class Drunk {
     this.wait = lineTicks(id) + this.span(DRUNK.gap);
   }
 
+  /** M-166: cut off in the middle of it. */
+  hush() { this.line = undefined; }
+
   /** The next thing he would say here, never the last one again. */
   private pick(own: boolean, now: number): AditaSound | undefined {
     if (!this.greeted && this.place === 'floor') return 'A01';

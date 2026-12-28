@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Chase } from '../server/chase.ts';
 import { stairSounds } from '../shared/act4/stairsounds.ts';
+import type { Drunk } from '../server/adita.ts';
 import { Room } from '../server/room.ts';
 import { DANGER, type ChaseView } from '../shared/chases.ts';
 import { ACTS, HZ, SNATCH } from '../shared/constants.ts';
@@ -55,7 +56,7 @@ test('missed once, then up: off both palms, and they run; he never has them', ()
 // ── What begins it in a game (server/room.ts) ──
 type Session = { character: string | null; pose: { x: number; z: number; yaw: number }; ghost?: boolean; carrying?: string };
 interface Inside { sessions: Map<string, Session>; round: { temperature: number; elapsed: number }; moment?: { kind: string; view(): ChaseView; act(what: object, now: number): void }
-  climb?: { floor: number; done?: number; walk?: { turned: boolean; under: Set<unknown> } }; red: { thermostat: string; found: string[] }; phase: string
+  climb?: { floor: number; adita: Drunk; done?: number; walk?: { turned: boolean; under: Set<unknown> } }; red: { thermostat: string; found: string[] }; phase: string
   leave(s: Session, creak: boolean): void; arrive(floor: number): void; moments: { note(now: number, by: string): void }; again(n: number): { ok: boolean } }
 /** Everybody on the landing of `floor`, the way up free. */
 function climbing(floor: number, characters = ['alex', 'rada']) {
@@ -96,11 +97,13 @@ function climbing(floor: number, characters = ['alex', 'rada']) {
 
 test('it begins on the way from floor 1 to 2, for the first of them, and they come out on the landing of floor 2', () => {
   const t = climbing(1);
+  t.inside.climb!.adita.say('A01', t.inside.round.elapsed);
   t.up('rada', .3);
   assert.ok(t.inside.climb!.walk, 'they are on their way');
   assert.equal(t.inside.moment, undefined, 'not on the first step');
   t.up('rada', 1);
   assert.equal((t.inside.moment as Inside['moment'])?.view().who, 'rada');
+  assert.equal(t.inside.climb!.adita.view(t.inside.round.elapsed)?.line, undefined, 'the drunk does not talk over it');
   const { parts, floors } = t.through('trip');
   assert.deepEqual(parts, ['run', 'flight', 'trip', 'over']);
   assert.equal(floors[0], 1, 'the lower flight goes up from floor 1');
