@@ -2351,6 +2351,8 @@ Xer, after the first playtest: scenes that move people, Sebi all over the flat, 
 - **The red room's bed:** Sebi himself, with Rada's film (the closest build). The sheet slides all the time: his hand is out after about 20 s, he sits up at about 42, sits and looks at 65; each blow, knock or searched place makes it sooner. He never gets up in there; he comes as they leave with the thermostat. The red door stays shut while he is still on his way out of the flat (4.3 s after the balcony in the test).
 - **Watchers** have no buttons and one line, "Te uiți la …".
 - **Left as it is:** the 6 m move of others at the red door's scene (`aside()` in `stages()`): repaired on card/all-in-scene. Cuts within a room still move people by 1 to 2.8 m.
+- **A scene ends where its last picture leaves them.** Where that is past the floor (stairs) the film is 11 ticks shorter; at the banister, half a second of black covers the way to the landing. Sebi, kicked off or under the fridge, lies there and gets up (`rises`).
+- **While the thermostat is in Sebi's room in the ending it does not get to 23 °C** (`keptIn`, as long as the ankle is still to come): the last scene is meant for the way through the hall.
 
 ## A ghost's picture (Xer, 28 Dec: "uite cum e cand sunt fantoma")
 

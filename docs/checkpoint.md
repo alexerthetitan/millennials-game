@@ -2,8 +2,9 @@
 Branch join/playtest-2 (logs/.wt/linear): main 2a7fbe4f (M-181), card/linear-story (M-182), card/playtest-28 (M-183), card/ghost-view, card/all-in-scene (M-184). Check green.
 - New here: the chased one walks the last steps to a scene's mark (`cue.leads`, `led`, 3 s at most) instead of a cut. Two bot rounds, both to 23 °C: no jump at the start of bill, slipper, bath, race, thermostat, balcony, bookcase, fridge.
 - Seen on a TV page and two phone pages: slipper, race, thermostat, balcony, the red door after it; slipper and bath with all four in the room.
-- Jumps left (1 to 2.5 m): start and end of the struggle, stairs, roach man and banister; the ends of some scenes; up to 4.5 m where the ankle begins from Sebi's room and after the roach man; the people in the hall at `burst`.
-- Four in a small room (two stood in the kitchen's doorway, one before the bathroom's camera on phones): repaired on card/all-in-scene, on top of 5f810f4d; to be joined.
+- Scene ends, measured on the TV page (hips, last picture against the next): roach man, fridge, ankle, thermostat, stairs and the snatch within .3 m; balcony within .5 m (behind the boxes there is no floor); after the fridge and the ankle Sebi lies where he lay and gets up. The banister ends in half a second of black (they run on past home), then the landing.
+- Jumps left: starts of the struggle, stairs, roach man and banister (1 to 2.5 m, left on purpose); the struggle's end about 1 m where furniture stands in the way of the last picture's place; the start of the ankle from Sebi's room is rarer (no 23 °C while the thermostat is in his room) but a throw into it can still do it.
+- Joined: c9ad37a6 (kitchen doorway, bathroom camera).
 - Not seen: the ending on screen, a real phone.
 
 # Run (2026-12-28): M-181 the whole game onto the phone first · DONE, in local main (28 Dec); Xer's yes to the bar

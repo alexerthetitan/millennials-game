@@ -342,7 +342,8 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         }
         // M-138: the arms fold and unfold in their own time, unless they walk off or get a fright.
         const folds = still && !doing.scared && (want === 'IdleArms' || !!weights.get('IdleArms'));
-        fade = sits ? SIT_FADE : want === SAX_CLIP ? SAX_IN : playing === SAX_CLIP ? SAX_OUT : folds ? FOLD : leaving(playing);
+        // (On their back after the snatch: the film had them there already.)
+        fade = act?.rate === 0 ? .001 : sits ? SIT_FADE : want === SAX_CLIP ? SAX_IN : playing === SAX_CLIP ? SAX_OUT : folds ? FOLD : leaving(playing);
         playing = want;
       }
       // A new act with a clip that still plays, or fades out from last time: from its own first frame again.

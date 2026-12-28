@@ -101,11 +101,16 @@ export function clear(on: Stand, closed: string[]) {
 export const fits = (on: Stand, closed: string[]) => [...Object.values(shouldering(on)), ...on.short ? [] : Object.values(parted(on))].every((p) => !blocked(p, closed)) && Object.values(shouldering(on)).every((p) => within(p, on.room))
   && clearPath(on, HELD, closed, on.room) && clearPath(on, FEET, closed, undefined, 0) && clearPath(on, TAKEN, closed) && clearPath(on, LOOSE, closed) && clearPath(on, FEET_OFF, closed, undefined, 0)
   && along(on, FEET).every((p) => !onCase(p, closed)) && clear(on, closed);
-/** Where they are once the picture is over: as far along their way as there is floor, and he where he got up. */
+/** Where the last picture has them, in metres to his left and ahead. */
+const LAST = { sebi: [.25, 1.12], victim: [-.5, 3.1] } as const;
+/** Where they are once the picture is over: where it left them, or as far along their way as there is floor; and he where he got up. */
 export function freed(on: Stand, closed: string[]) {
   const { sebi, victim } = parted(on), start = put(on, .2, .9), ways = [1, .8, .6, .4, .2, 0].map((k) => ({ x: start.x + (victim.x - start.x) * k, z: start.z + (victim.z - start.z) * k }));
-  const at = ways.find((p) => within(p) && !blocked(p, closed)) ?? freeNear(start, closed);
-  return { sebi: { ...freeNear(sebi, closed), yaw: on.yaw }, victim: { ...at, yaw: on.yaw } };
+  const free = (p: Point) => within(p) && !blocked(p, closed), last = put(on, ...LAST.victim), his = put(on, ...LAST.sebi);
+  // (Nothing between that and the start of their way: not through a wall into the next room.)
+  const there = Array.from({ length: 13 }, (_, i) => i / 12).every((k) => free({ x: start.x + (last.x - start.x) * k, z: start.z + (last.z - start.z) * k }));
+  const at = there ? last : ways.find(free) ?? freeNear(start, closed);
+  return { sebi: { ...there && free(his) ? his : freeNear(sebi, closed), yaw: on.yaw }, victim: { ...at, yaw: on.yaw } };
 }
 /** The nearest of the places that were looked for beforehand (tools/level/shoulder.ts): in their room, else in another one, behind a shut door only if nothing else is left. */
 export function shoulderAt(at: Point, closed: string[]): Stand {

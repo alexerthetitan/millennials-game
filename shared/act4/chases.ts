@@ -11,7 +11,8 @@ export const STAIRS_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts:
   flight: { do: 'watch', ticks: 23, next: 'trip' },
   // The toe against the landing. Over as soon as it is pressed: what their hands do is the next part.
   trip: { do: 'press', ticks: 1, word: 'up', marks: [[22], [24], [20]], next: 'over', missed: 'down', slow: true },
-  over: { do: 'watch', ticks: 36, next: 'away' },
+  // (No longer than there is floor before them: they stand where the last picture has them.)
+  over: { do: 'watch', ticks: 25, next: 'away' },
   // Missed is death, after a return too (there one miss more is forgiven): the film has no third press.
   down: { do: 'press', ticks: 1, word: 'up', marks: [[24], [22], [27]], next: 'flee', slow: true, kills: true },
   flee: { do: 'watch', ticks: 24, next: 'away' },
