@@ -30,3 +30,13 @@ The calibration pass measures neutral and all 24 available shapes at unit streng
 The shot, its start and duration, the fixed head, camera, lighting, gains, shape subset, smoothing windows and caps were chosen for the trial. The actor supplies the timing and relative changes throughout. Playback begins at offset 15.6 of 77 tracked frames and lasts 31 output frames (1.03 s): he is frightened in the first picture and the take ends before the eyes settle. After the blink two things are set by hand, because the actor's heavy lids read as sleepy on Alex: the lids open within four frames, and the widening stays at 0.55 or more. The solver still uses the original first four frames for the lip and brow reference. Inner and outer brow gains are 3.8 and 2.4, lip gap gain 2.45 and aperture gain 3.8. Only the blink channels exceed 1. No speech cues or hand-keyed poses are mixed in.
 
 The blink is bilateral. Keep the measured brows raised. They also lift Alex's lids, so scale the resampled blink to 1.70 at B07 to cover the eyes. Widening and gaze morphs fade out at closure. The invisible gaze target stays put. Two-frame jumps separate the three measured fixations. Horizontal and vertical offsets are scaled by 2.4 and 1.5 with a starting bias of 0.026 eye widths down. The tracker sees little vertical travel on Alex at the extremes, so use a conservative minimum travel of 0.13 eye widths per unit look weight. The angles are a guide to direction, not a calibrated sightline in the room.
+
+## M-163: more takes, more faces
+
+All input and output is in `MAIN/logs/m163`; browser steps go through `logs/slot.py`.
+
+1. `take.py` measures a take in dark or moving film (gamma, a crop that follows the face).
+2. `calibrate.mjs` draws every shape of a face alone, measured into `response-<who>.json`.
+3. `act.py [spec]` solves a take on a face. `SPECS` has the seconds, gains, caps and what is set by hand (`least`, `heavy`). `solve.py <who>` puts M-174's take on another player.
+4. `sheet-take.mjs who:act-name[:every]` draws the result as a sheet to look at.
+5. `pack-all.sh <MAIN/logs/m163>`, from the worktree's root, writes everything into the game.

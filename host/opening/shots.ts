@@ -5,6 +5,7 @@ import type { Character } from '../../shared/constants.ts';
 import type { RoomId } from '../../shared/level/apartment.ts';
 import { MESSAGE, type Cut, type OpeningShot } from '../../shared/opening.ts';
 import { V } from '../win/puppet.ts';
+import { afraid } from './afraid.ts';
 import type { Body, Hand, Point } from './body.ts';
 import type { OpeningProps } from './props.ts';
 
@@ -87,9 +88,10 @@ function sofa(stage: Stage, t: number, k: number, listen: number) {
     klax?.look(alex?.spot('Head') ?? from, listen);
     alex?.look(klax?.spot('Head') ?? from, listen);
   }
-  const mood = listen > 0 ? 'surprised' : 'scared';
-  klax?.feel(mood, t, { over: flutter(t, 31) });
-  alex?.feel(mood, t, { over: flutter(t, 29, 1) });
+  // Near their faces (sofaHears) they are acted; from further away in the shot before it the mood does.
+  const near = t >= ACTION.sofaHears, mood = near ? 'neutral' : 'scared', u = t - ACTION.sofaHears;
+  klax?.feel(mood, t, { over: { ...near ? afraid('klax', u) : {}, ...flutter(t, 31) } });
+  alex?.feel(mood, t, { over: { ...near ? afraid('alex', u) : {}, ...flutter(t, 29, 1) } });
   if (klax) breathe(stage, klax, t, k, .2);
   if (alex) breathe(stage, alex, t, k, .75);
   phone.show(listen > 0 ? 'message' : 'off');
@@ -122,7 +124,7 @@ function kitchen(stage: Stage, t: number, k: number, listen: boolean) {
   rada.carry('Right', 'mug', props.mug, grip, up, freezing ? rada.way(.95, 0, -.3) : rada.way(.8, 0, -.6), rada.at(-.7, .35, .15), own);
   if (freezing) rada.carry('Left', 'cup', undefined, grip, up, rada.way(-.95, 0, -.3), rada.at(.7, .35, .15));
   else rada.arm('Left', rada.at(.2, .795, .44), rada.at(.7, .35, .15), 1, rada.way(-.5, -.05, .85), rada.way(0, -1, 0));
-  if (freezing) rada.feel(listen ? 'suspicious' : 'scared', t, { over: listen ? {} : flutter(t, 30) });
+  if (freezing) rada.feel(listen ? 'suspicious' : 'neutral', t, { over: listen ? {} : { ...afraid('rada', t - ACTION.coffeeCold), ...flutter(t, 30) } });
   else rada.feel('amused', t, { over: lids(.8 * sip) });
   props.steam(held.add(V(0, .05, 0)), t, 1 - .4 * k);
   breathe(stage, rada, t, k, .4);
@@ -137,7 +139,7 @@ function gaming(stage: Stage, t: number, k: number) {
   marica.shiver(t, k, 6.3);
   if (freezing) marica.hug();
   marica.look(V(5, 1.05, 11.55), freezing ? .5 : .8);
-  if (freezing) marica.feel('scared', t, { over: flutter(t, 28) });
+  if (freezing) marica.feel('neutral', t, { over: { ...afraid('marica', t - ACTION.screenCold), ...flutter(t, 28) } });
   // Shouting at the game.
   else marica.feel('angry', t, { over: { viseme_D: .75 * Math.max(0, Math.sin(t * 11) * Math.sin(t * 3.1 + 1)), viseme_C: .5 * Math.max(0, Math.sin(t * 8 + 1)) } });
   breathe(stage, marica, t, k, .1);

@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import type { Character } from '../../shared/constants.ts';
 import { after } from './after.ts';
+import { crying } from './crying.ts';
 import { doorClip, toDoor } from './leave.ts';
 import { DOOR, LINE, OPENING, partyPlaces, SEBI, splitPlaces, walkOrder } from './places.ts';
 import { WIDTH } from './bill.ts';
@@ -180,8 +181,9 @@ function reading(s: Stage, t: number) {
     // Through his eyes the forearms come from below: their ends stay out of the picture.
     elbow: t >= SHOTS.bill && t < SHOTS.shock ? [.5, .9] : undefined });
   sebi.turn('Neck', 9 * (1 - shock));
-  sebi.turn('Head', 15 * (1 - shock) - 4 * shock);
-  s.face({ ...s.mouth('D1', t - LINES_AT.D1), brows_up: .4 + .6 * shock, eyes_wide: shock, frown: shock * .7 });
+  const acted = crying(t, { ...s.mouth('D1', t - LINES_AT.D1), brows_up: .4 + .6 * shock, eyes_wide: shock, frown: shock * .7 });
+  sebi.turn('Head', 15 * (1 - shock) - 4 * shock + acted.nod, acted.turn, acted.tilt);
+  s.face(acted.face);
   if (t < SHOTS.bill) look(s, V(SEBI.x + .37, 1.52, SEBI.z + 1.6 - (t - SHOTS.reading) * .14), V(SEBI.x - .01, 1.42, SEBI.z + .05), 30);
   else if (t < SHOTS.shock) {
     const out = V(0, 0, 1).applyQuaternion(bill.quaternion);
@@ -228,9 +230,10 @@ function knees(s: Stage, t: number) {
     c.look(V(SEBI.x, 1.2, SEBI.z), stop);
   });
   kneel(s, .1, down, down, t);
-  sebi.turn('Head', -16 * down);
+  const acted = crying(t, { viseme_D: .9 * down, frown: 1, brows_up: 1, eyes_wide: 1 - down, blink_L: down * .75, blink_R: down * .75 });
+  sebi.turn('Head', -16 * down + acted.nod, acted.turn, acted.tilt);
   holdBill(s, lerp(.36, .37, down), lerp(1.27, 1.3, down), { tilt: lerp(.77, -.12, down), shown: down > .3, stir: Math.sin(t * 17) * .4 * down });
-  s.face({ viseme_D: .9 * down, frown: 1, brows_up: 1, eyes_wide: 1 - down, blink_L: down * .75, blink_R: down * .75 });
+  s.face(acted.face);
   const from = props.bill.position;
   props.euros.forEach((euro, i) => {
     const since = t - 14.4 - i * .035;
@@ -266,8 +269,9 @@ function share(s: Stage, t: number) {
   holdBill(s, .37, 1.22, { tilt: -.12, shown: true, right: 0, stir: Math.sin(t * 5) * .3 });
   sebi.reach('Right', [-.05 + Math.sin(t * 14) * .02, 1.5, .36], [-.7, 1, .3], wipe);
   sebi.reach('Right', [-.42 + Math.sin(u * 4) * .1, 1.42, .4], [-.8, .9, 0], point);
-  sebi.turn('Head', -4 + Math.sin(t * 5) * 2, -14 * point);
-  s.face({ ...s.mouth('L24', u), frown: wipe, brows_up: .9, blink_L: .8 * wipe, blink_R: .8 * wipe, smile: ease(3.2, 4, u) * .8 });
+  const acted = crying(t, { ...s.mouth('L24', u), frown: wipe, brows_up: .9, blink_L: .8 * wipe, blink_R: .8 * wipe, smile: ease(3.2, 4, u) * .8 }, true);
+  sebi.turn('Head', -4 + Math.sin(t * 5) * 2 + acted.nod, -14 * point + acted.turn, acted.tilt);
+  s.face(acted.face);
   if (u < 1.2) cry(s, t);
   look(s, V(11.55 - u * .05, 1.05, 4.15 - u * .05), V(9.62, 1.08, 2.42), 40);
 }
