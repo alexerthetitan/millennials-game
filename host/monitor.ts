@@ -31,6 +31,7 @@ import { fridgeBlack } from '../shared/act5/fridge/stage.ts';
 import { chaseOf, aim, blackOut, flowing, shotOf, type Shot } from '../shared/moment.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { createChaseBar } from '../shared/chasebar.ts';
+import { createPulse } from '../shared/pulse.ts';
 import { createOmens } from './omens.ts';
 import { createShades } from './shades.ts';
 import { createFloorSign } from './floorsign.ts';
@@ -214,7 +215,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   host.dataset.attempt = String(attempt);
   const snow = createStatic(host);
   const banner = createBanner(host);
-  const inset = createInset(host), bar = createMomentBar(host), chase = createChaseBar(host, chaseWords);
+  const inset = createInset(host), bar = createMomentBar(host), chase = createChaseBar(host, chaseWords), pulse = createPulse({ tv: true });
   const sign = createFloorSign(host);
   const announcer = createAnnouncer(host);
   banner.update(first);
@@ -494,6 +495,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (shot) inset.clear(); else inset.frame(state, canvas, regions);
       bar.frame(state.moment, !!shotOf(state, state.tick, true));
       chase.frame(chaseOf(state.moment), state.tick);
+      pulse.frame(now, chaseOf(state.moment), state.tick);
       canvas.dataset.insetMs = inset.cost().toFixed(2);
       paint(state, !!shot);
       canvas.dataset.frame = String(++frames);
@@ -637,6 +639,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     inset.clear();
     // M-128: no frame comes any more that would take it away.
     chase.frame(undefined, 0);
+    pulse.rest();
   }
 
   /** The film camera of the ending lets go of the screen. */

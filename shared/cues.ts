@@ -2,7 +2,7 @@
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
 import { chaseSounds } from './act3/sounds.ts';
 import { fridgeSounds } from './act5/fridge/sounds.ts';
-import { hunting } from './moment.ts';
+import { chaseOf, hunting } from './moment.ts';
 import { HEARD } from './roachman/chases.ts';
 import { CUTS, runAt, SQUAT, VERMIN } from './vermin.ts';
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
@@ -25,6 +25,7 @@ import type { Snapshot } from './protocol.ts';
 import { filmOn } from './snatch/story.ts';
 import { carolOn } from './santas/story.ts';
 import { CARTON, containerById, fusePoint, inHands } from './level/items.ts';
+import { deciding } from './pulse.ts';
 import type { SoundName, Spot } from './sound.ts';
 
 /** M-129: the washing machine's film, by its own seconds: the door and the laundry, nothing that announces the rat; then all of it at once, and low. */
@@ -70,7 +71,9 @@ export function draftLevel(state: Snapshot, me?: Character) {
  *  teeth and heartbeats (things you only hear in person) are left out. */
 export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   const list: Cue[] = [];
-  const add = (name: SoundName, volume = 1, spot?: Spot) => { if (volume > .02) list.push({ name, volume: Math.min(1, volume), ...(spot ? { spot } : {}) }); };
+  // (M-179: where shared/pulse.ts beats, for a choice or a slow ring, a chase's own heart keeps still.)
+  const beats = deciding(chaseOf(now.moment), now.tick) !== undefined;
+  const add = (name: SoundName, volume = 1, spot?: Spot) => { if (volume > .02 && !(beats && name === 'heartbeat')) list.push({ name, volume: Math.min(1, volume), ...(spot ? { spot } : {}) }); };
   if (now.phase !== 'playing' || before.phase !== 'playing') return list;
   // After a gap (a reconnect, a sleeping tab) the changes are old news: no burst of late sounds.
   if (now.tick - before.tick > 3) return list;

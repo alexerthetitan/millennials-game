@@ -1032,3 +1032,9 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 **Xer said "ok" to the sketch (2026-12-27, 22:05).** The scene stays as it is; now the repaired film, then the other players, the phone, the swollen eye.
 
 Handover for the finished version: vault, Handoff/Task 167 - Handover.md
+
+## M-179 (background, chase music, choice and heartbeat)
+- DONE: built, joined with main 362e98c8 (slow motion), reviewer's findings repaired, `npm run check` passes. docs/cards/M-179-music.md says what each waiting chase needs.
+- DONE: film with sound, `MAIN/logs/m179/M-179-sunet-1.mp4` (filmed on card/m-179-film, a trial join with card/m-128, never for main). Report in the vault.
+- Xer said ok to the film (28 Dec). Joined with main c87c157a: the balcony, the bookcase, the ankle, the man of cockroaches and the fridge have music, heart and click too (parts in hiding: `STILL`).
+- NEXT: goes into main by the merge thread. Not pushed.

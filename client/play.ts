@@ -84,10 +84,12 @@ import { cues, draftLevel } from '../shared/cues.ts';
 import { createSaxSound } from '../shared/saxsound.ts';
 import { audio, createChase, createDraft, foley, MIX, muffle, play as sound, preload, step, upClose } from '../shared/sound.ts';
 import { air } from '../shared/level/air.ts';
+import { createBackdrop } from './backdrop.ts';
 import { createHaunt } from './haunt.ts';
 import { createHouseSound } from './house.ts';
 import { createTread } from './tread.ts';
-import { chaseEdge, chaseLevel } from '../shared/chase.ts';
+import { chaseEdge, chaseScore } from '../shared/chase.ts';
+import { createPulse } from '../shared/pulse.ts';
 import { createStatic } from '../shared/static.ts';
 import { DAYLIGHT, NIGHT } from '../shared/world.ts';
 import { Color } from 'three';
@@ -219,7 +221,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   // M-116: sounds have a place here, walls, an echo.
   upClose((at) => air(at, ear, latest.closed));
-  const eerie = createHaunt(), house = createHouseSound();
+  const eerie = createHaunt(), house = createHouseSound(), backdrop = createBackdrop(), pulse = createPulse();
   /** M-116: where this page's ear is drawn. */
   let ear = { x: 0, z: 0 };
   preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'ankleKick', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'skitter', 'faceRoach', 'ratRun', 'bugRustle', 'ratPatter');
@@ -814,8 +816,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('keyup', (e) => { breathKey(e); keys.delete(e.code); send(); }, options);
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
-  document.addEventListener('visibilitychange', reset, options);
-  function offline() { online = false; reset(); chase.set(0); breeze.set(0); sax.quiet(); eerie.rest(); edge(0); blood.clear(); fingers.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
+  document.addEventListener('visibilitychange', () => { reset(); if (document.hidden) { eerie.rest(); backdrop.rest(); pulse.rest(); } }, options);
+  function offline() { online = false; reset(); chase.set(0); breeze.set(0); sax.quiet(); eerie.rest(); backdrop.rest(); pulse.rest(); edge(0); blood.clear(); fingers.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   let watered = false;
   const tap = () => { act(); pin = undefined; };
@@ -1007,7 +1009,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const listens = () => latest.moment?.kind === 'door' && !latest.moment.end && listening(latest.moment.door!, latest.tick);
   watchStill(listens, () => { if (online) socket.emit('tap', drawnTick, true); }, controller.signal, desktop);
   /** M-128: the choices and presses of a chase: this page's when its player is the one chased. */
-  const choices = createChaseBar(root, chaseWords, { keys: desktop, send(what) { if (online) { socket.emit('chase', what); if (what.hold !== false) navigator.vibrate?.(12); } return online; } });
+  const choices = createChaseBar(root, chaseWords, { keys: desktop, send(what) { if (online) { socket.emit('chase', what); if (what.hold !== false) { navigator.vibrate?.(12); pulse.press(chaseOf(latest.moment), what.pick !== undefined); } } return online; } });
   /** M-129: the cockroaches are on this player. */
   function brushing() { const it = latest.vermin?.brush; return it?.who === me ? it : undefined; }
   /** M-129: they are at the washing machine. */
@@ -1085,7 +1087,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     hisTv.update(state, player);
     pollOpen = ballot.update(state);
     if (state.sebi?.cycle?.phase === 'signs' && !ghost) hint(state.calm ? 'dim' : 'flicker');
-    chase.set(chaseLevel(state, me), state.act === 3 && player.held ? 1.6 : undefined);
+    const [danger, away = state.act === 3 && player.held ? 1.6 : undefined, film] = chaseScore(state, me);
+    chase.set(danger, away, film);
     const { strength, beat } = chaseEdge(state, me);
     edge(strength, beat, !!state.calm);
     breeze.set(draftLevel(state, me));
@@ -1404,7 +1407,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let turnedAt = 0;
   const loop = (now: number) => {
     guardBlur(now);
-    if (upright() || document.hidden) { eerie.rest(); muffle(1); return; }
+    if (upright() || document.hidden) { eerie.rest(); backdrop.rest(); pulse.rest(); muffle(1); return; }
     stats?.frame(now);
     // M-062: nor do a laptop's first seconds, when every page of the room starts at once.
     if (flatShown && (!full || now - shownAt > LIGHTER.grace)) lighter.frame(now);
@@ -1438,6 +1441,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const brush = brushing();
     moment.frame(latest.moment ?? (brush && state.tick >= brush.since + VERMIN.climbTicks ? brush : undefined), !!shot);
     choices.frame(chaseOf(latest.moment), state.tick, latest.moment?.who === me);
+    pulse.frame(now, online ? chaseOf(latest.moment) : undefined, state.tick, latest.moment?.who === me);
     // M-169: they have run off down the hall: that is where they look afterwards.
     if (fled && !latest.moment) yaw = Math.PI;
     fled = latest.moment?.who === me && chaseOf(latest.moment)?.id === 'fridge' && chaseOf(latest.moment)?.part === 'out';
@@ -1459,6 +1463,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     tread(state, me, player, !held && !hidden && !seat && !see.down, heard, now);
     eerie.frame(night, latest, { x: player.x, z: player.z, yaw }, heard, held || checked || !!chaseEdge(latest, me).strength || dark.on);
     house.frame(latest, heard);
+    backdrop.frame(latest, heard, bunica.scored);
     // M-056: a ghost watches the TV's cameras: gone for the same moment.
     picture.style.opacity = ghost && darkRooms(state).includes(feeds[feed].id) ? '0' : '';
     // M-081: they wake up facing the door.
@@ -1591,7 +1596,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     blood.dispose();
     gloom.stop();
     snatch.dispose();
-    beating.cancel(); chase.dispose(); breeze.dispose(); sax.quiet(); eerie.dispose(); house.dispose();
+    beating.cancel(); chase.dispose(); breeze.dispose(); sax.quiet(); eerie.dispose(); house.dispose(); backdrop.dispose(); pulse.rest();
     itself.dispose();
     fingers.clear();
     carol.dispose();
