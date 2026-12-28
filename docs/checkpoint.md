@@ -1,8 +1,18 @@
-# Run (2026-12-27): M-167 chase 9, the tall man made of cockroaches · FINAL VERSION WAITS FOR THE CHECK, not in main
+# Run (2026-12-27): M-167 chase 9, the tall man made of cockroaches · PASSED THE CHECK (28 Dec), WAITS FOR XER'S YES, not in main
 Branch card/m-167 (logs/.wt/m-167) from 2e4a3045 with M-128's three commits. How it is built: docs/cards/M-167-roachman.md. Choices: docs/DECISIONS.md, M-167. Xer said ok to the sketch (27 Dec); that is not a yes to merge.
 - DONE: all four players (clips, ways, falls), the start in a game on floor 3 (server/room.ts, `roachBegins`), phone and sound. 92 bot games past the padlock: he came in 85; after the last guard 57 of 62.
 - DONE: Opus review and its repairs; a trial film of all four on floor 3 (two faults found there and repaired: Sebi spoke right after it, Rada's and Marica's heads were cut off); speed, with him and without: TV page 14.2 and 11.7 ms a picture, phone page 10.5 and 9.3, on this Mac under load; no real phone.
-- DONE: joined local main f5399ba7. Checker's round 1 (Marica's jacket, the low camera, Rada's hat) repaired and filmed again (`logs/m167/film-m167-2.mp4`, logs/m167/FOR-CHECKER.md). Round 2 (Marica's hand really wipes his forearm; the run speeds up; caught standing, then down) repaired; film `logs/m167/film-m167-3.mp4`. WAITS for the checker's round 3, the coordinator, then Xer; the merge needs Xer's yes. The black eye belongs to M-159.
+- DONE: joined local main f5399ba7. Checker's round 1 (Marica's jacket, the low camera, Rada's hat) repaired and filmed again (`logs/m167/film-m167-2.mp4`, logs/m167/FOR-CHECKER.md). Round 2 (Marica's hand really wipes his forearm; the run speeds up; caught standing, then down) repaired; film `logs/m167/film-m167-3.mp4`. Checker's round 3: PASS. Joined local main a0c81311. WAITS for Xer's answer to the film; the merge needs Xer's yes. The black eye belongs to M-159.
+# M-065 water, ice and candle · DONE, in local main (28 Dec)
+Branch card/m-065 from b3bc3f67, built by GPT Astra. Choices: docs/DECISIONS.md, M-065.
+- 1. Baked candle and soft halo in Bunica’s existing load and warm-up. Original visuals with `?fx=none`.
+- 2. WebGL streams at the four spouts, room probes and texture preload. WebGPU uses the original streams until step 5.
+- 3. Fill and drain by round tick, black surface while the floor 23 tub is outstanding. See DECISIONS and tests/m065-water.test.ts.
+- 4. Rounded WebGL ice, dial sight-line mask, frost on the dresser and low mist. All disappear together on the last blow.
+- 5. WebGPU kit injects five TSL materials. The apartment loader owns the maps and supplies its existing lit probes. Compared in step 6.
+- 6. WebGL phone and TV median 16.7 ms before and after in all five views. WebGPU after 16.7 ms on both. WebGPU before timed out at Ready, no retry per Xer. No physical iPhone. Evidence in MAIN/logs/m065/comparison/.
+- Known, for the later sweep: on WebGPU the TV's tub can have less water than the phone's when a page stalls just as the tap opens (shared/fx/level.ts); the black water on floor 23 is hard to see on the TV. Open: a real phone.
+
 # Run (2026-12-27): M-175 the server's ticks keep real time · DONE, in local main (27 Dec)
 Branch card/m-139-turn31 on top of card/m-172. Choices: docs/DECISIONS.md, M-175.
 - DONE: server/ticker.ts, tests/m175-ticks.test.ts; the check gives the tests 240 s (scripts/check.ts). A real round, TV and two phone pages: 243.6 s of game in 243.6 s, M-171's song at 0.999 to 1.000 of its speed (before: 2.5 % slow, at its 3 % limit half of the time).
