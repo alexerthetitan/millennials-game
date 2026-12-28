@@ -1,3 +1,4 @@
+import { outlet } from './fx/water.ts';
 import { roundNow } from './pause.ts';
 import { hook } from './hooks.ts';
 import * as THREE from 'three';
@@ -28,6 +29,7 @@ import { createWardrobes, type Wardrobes } from './wardrobes.ts';
 import { createCurtains, type Curtains } from './curtains.ts';
 import { createWindows, type Windows } from './windows.ts';
 import { createDust } from './dust.ts';
+import { setLighting } from './level/lighting.ts';
 import { createShafts } from './shafts.ts';
 import { createPile, HEAP_DIM } from './clothes/pile.ts';
 import { loadClothes } from './clothes/models.ts';
@@ -210,7 +212,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const heaps = Array.from({ length: LURE.piles }, createPile), piles = heaps.map(({ group }) => group);
   const pileRooms: (RoomId | undefined)[] = [];
   let dimCloth: THREE.MeshStandardMaterial | undefined;
-  const streams = new Map(taps.map((piece) => [piece.id, { mesh: waterStream(piece.id), room: pieceRoom(piece.box), on: false }]));
+  const streams = new Map(taps.map((piece) => [piece.id, outlet(piece.id, pieceRoom(piece.box), waterStream(piece.id), security)]));
   scene.add(...piles, ...[...streams.values()].map((stream) => stream.mesh));
   const locations = new Map<Character, RoomId>();
   const characters = new Map(CHARACTERS.map((key) => [key, actor(key)]));
@@ -416,6 +418,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const dust = security ? undefined : createDust();
   if (dust) scene.add(dust.mesh);
   if (import.meta.env?.DEV) hooks.push(hook('__air', (on: boolean) => { AIR.value = on ? 1 : 0; }));
+  if (import.meta.env?.DEV) hooks.push(hook('__light', setLighting));
   // M-074: the doors of the hiding places, and what is close around the own phone's eye in one.
   let wardrobes: Wardrobes | undefined, curtains: Curtains | undefined, airing: Windows | undefined, den: { id?: string; calm?: boolean; shut?: boolean } | undefined;
   const headAt = new THREE.Vector3();
@@ -600,7 +603,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     tvs.attach(loaded.root);
     pc.attach(loaded.root);
     // The water falls from the model's own tap or shower head, where it has one.
-    for (const [id, { mesh }] of streams) {
+    for (const [id, stream] of streams) {
+      if (stream.attach(loaded.fx)) continue;
+      const { mesh } = stream;
       const node = STREAMS[id].node && loaded.root.getObjectByName(STREAMS[id].node!);
       if (!node) continue;
       const at = new THREE.Box3().setFromObject(node).getCenter(new THREE.Vector3());
@@ -660,7 +665,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     starring = state.moment?.who;
     if (model?.chairs?.size) pullChairs(state);
     seatBack?.show(spectator || !eyePose ? 1 : seatBack.height(eyePose));
-    for (const [id, stream] of streams) stream.mesh.visible = stream.on = state.water.includes(id);
+    for (const [id, stream] of streams) stream.mesh.visible = stream.on = stream.update(state, state.water.includes(id));
     heat.update(state, roundNow());
     house.update(state, roundNow(), sebiModel, eyePose && !security && !spectator ? { x: eyePose.x, y: 1.6, z: eyePose.z } : { x: lens.x, y: CAMERA.height, z: lens.z });
     props.update(state, roundNow(), raceBodies.tick(state, roundNow()), washing);
@@ -876,7 +881,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (shade) { showShade('seen'); shade.pose('stand'); shade.stand(npc.group.position.x, BELOW, npc.group.position.z, 0); }
     // Lure props too: the first dropped pile or running tap must not compile a shader mid-round.
     for (const heap of heaps) heap.showAll();
-    for (const stream of streams.values()) stream.mesh.visible = true;
+    for (const stream of streams.values()) stream.warm();
+    if (model.fx) for (const map of [model.fx.water, model.fx.frost]) renderer.initTexture(map);
     // M-027: the TV screens and every furniture prop (open insides, leaves, lids, boards, puddle, tags, icons).
     tvs.prepare();
     pc.prepare();
@@ -940,6 +946,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // Again: update() ran while the shaders compiled and hid this phone's own player, whose maps the mirror needs.
       for (const { group } of characters.values()) group.visible = true;
       for (const heap of heaps) heap.showAll();
+      for (const stream of streams.values()) stream.warm(culled);
       // The red room too (30 m east, out of every camera's view until the flip): its props are drawn for real
       // here, or the WebGPU TV builds their pipelines at the flip (M-024/M-025 testers: 3 of them).
       for (const object of [...casters, ...red ? [red.holder] : [], ...stairs ? [stairs.group] : []]) {

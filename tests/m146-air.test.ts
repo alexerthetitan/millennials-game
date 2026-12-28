@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import { balconyDoorway } from '../shared/level/apartment.ts';
 import { TORCH_AIM } from '../shared/level/look.ts';
 import { createDust } from '../shared/dust.ts';
-import { createShafts, inShaft, panes } from '../shared/shafts.ts';
+import { panes } from '../shared/level/cast.ts';
+import { createShafts, inShaft } from '../shared/shafts.ts';
 
 const of = (room: string) => panes.find((p) => p.room === room)!;
 

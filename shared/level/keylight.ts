@@ -10,7 +10,9 @@
 // render call, so each feed gets its own); a phone keeps it in the room its eye is in.
 import * as THREE from 'three';
 import { rooms, WALL_HEIGHT, type RoomId } from './apartment.ts';
-import { BOUNCE, fill, TONE, WET } from './look.ts';
+import { KELVIN, kelvin } from './kelvin.ts';
+import { LIGHT } from './lighting.ts';
+import { BOUNCE, fill, TONE, TORCH_ANGLE, WET } from './look.ts';
 
 export interface Key {
   /** Model node of the room's main ceiling lamp; none: the middle of the room's largest area. */
@@ -22,17 +24,16 @@ export interface Key {
   angle: number;
 }
 
-const warm = '#ffc48a';
 /** Per room. The lamps of the bake are warm; the bathrooms' are whiter (tiles, a strip light). */
 export const KEYS: Record<RoomId, Key> = {
-  living: { lamp: 'living__decor__ceiling_lamp', colour: warm, intensity: 7, angle: 62 },
-  kitchen: { lamp: 'kitchen__decor__pendant_lamp_0', colour: '#ffd2a0', intensity: 6, angle: 60 },
-  bath: { lamp: 'bath__decor__ceiling_lamp', colour: '#ffe4c8', intensity: 5, angle: 66 },
-  bath2: { colour: '#fff0dc', intensity: 4, angle: 66 },
-  sebi: { lamp: 'sebi__decor__ceiling_lamp', colour: warm, intensity: 7, angle: 62 },
-  andrei: { lamp: 'andrei__decor__ceiling_spots', colour: warm, intensity: 8, angle: 62 },
-  gaming: { lamp: 'gaming__decor__ceilingLamp', colour: warm, intensity: 8, angle: 62 },
-  hall: { colour: '#ffcc90', intensity: 7, angle: 70 },
+  living: { lamp: 'living__decor__ceiling_lamp', colour: kelvin(KELVIN.living), intensity: 7, angle: 62 },
+  kitchen: { lamp: 'kitchen__decor__pendant_lamp_0', colour: kelvin(KELVIN.kitchen), intensity: 6, angle: 60 },
+  bath: { lamp: 'bath__decor__ceiling_lamp', colour: kelvin(KELVIN.bath), intensity: 5, angle: 66 },
+  bath2: { colour: kelvin(KELVIN.bath2), intensity: 4, angle: 66 },
+  sebi: { lamp: 'sebi__decor__ceiling_lamp', colour: kelvin(KELVIN.sebi), intensity: 7, angle: 62 },
+  andrei: { lamp: 'andrei__decor__ceiling_spots', colour: kelvin(KELVIN.andrei), intensity: 8, angle: 62 },
+  gaming: { lamp: 'gaming__decor__ceilingLamp', colour: kelvin(KELVIN.gaming), intensity: 8, angle: 62 },
+  hall: { colour: kelvin(KELVIN.hall), intensity: 7, angle: 70 },
 };
 /** Phones (step 4): the warm pool a lamp leaves on the floor, as an additive glow (the phones' flat is unlit, so the
  *  key light cannot draw it there). `strength`: added light at the middle; `spread`: radius per metre of height. */
@@ -63,7 +64,7 @@ export const SHADOW = { size: 1024, radius: 4, bias: -.0004, normalBias: .025, n
 
 /** M-033, the TV in act 3: the torch of a player in the room, from their hand: candela, half-angle, how far it reaches. Its
  *  shadows only on the feed in focus. */
-export const TORCHES = { colour: '#fff3e0', intensity: 1.3, angle: 32, penumbra: .85, decay: 1.1, reach: 6.5, hand: 1.28, ahead: .3, side: .17, down: .3, bounce: .075 } as const;
+export const TORCHES = { colour: '#fff3e0', intensity: 1.3, angle: 32, penumbra: .85, decay: 1.1, reach: 6.5, hand: 1.28, /** M-148: how much of the wide spill its shadows cover: all but the weakest rim. */ focus: .72, ahead: .3, side: .17, down: .3, bounce: .075 } as const;
 
 /** M-078, the TV in act 3: the weak light of the night cameras themselves, so that an empty room still shows its doors and its
  *  furniture: BOUNCE of this level from `back` metres behind the camera and `up` over it (far off: near and far get almost the
@@ -164,7 +165,7 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
   /** Light the room `id`, or nothing (`on` false: a dark room or the horror act). Only numbers change. */
   function aim(id: RoomId | undefined, on = true) {
     BOUNCE.level.value = 0;
-    if (held) { held = false; Object.assign(light, { distance: SHADOW.reach, decay: 2, penumbra: .6 }); light.shadow.intensity = 1; }
+    if (held) { held = false; light.shadow.focus = 1; Object.assign(light, { distance: SHADOW.reach, decay: 2, penumbra: .6 }); light.shadow.intensity = 1; }
     const key = id && on ? placed.get(id) : undefined;
     light.intensity = key ? key.intensity * scale * fill().key : 0;
     // Off: no shadow map renders and no catcher draws. Neither is part of a program or pipeline key.
@@ -202,7 +203,9 @@ export function createKeyLight(scene: THREE.Scene, phone: boolean) {
     const dx = -Math.sin(at.yaw), dz = -Math.cos(at.yaw);
     held = true;
     light.color.set(TORCHES.colour);
-    Object.assign(light, { distance: reach, decay, penumbra, angle: THREE.MathUtils.degToRad(angle), intensity: intensity * gain * scale * WET.value });
+    const form = LIGHT.torch.value > 0;
+    light.shadow.focus = form ? TORCHES.focus : 1;
+    Object.assign(light, { distance: reach, decay, penumbra, angle: form ? TORCH_ANGLE : THREE.MathUtils.degToRad(angle), intensity: intensity * gain * scale * WET.value });
     // One light for both: the camera's own stays, unless there is none.
     if (BOUNCE.level.value) BOUNCE.level.value *= NIGHT_LIGHT.torch;
     else {
