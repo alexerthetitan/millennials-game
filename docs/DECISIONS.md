@@ -1721,6 +1721,40 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
   At first he said it only when setting off to another room: 1 bot round in 30. "From the middle of act 1 on" gave 7 in 30, because the second half of act 1 is nearly all hunt and tea. As it is now: 30 in 30 (1, 2 and 4 players, 10 each), at minute 1.0 to 1.4 in 28 of them, 2.4 and 2.8 in the other two.
 - **The scratches** (shared/sebi/scratches.ts; Xer's ok on 27 Dec): left forearm, half under the cuff, always there while he is himself, hidden while possessed. No model file changed: a piece of the forearm's own skin drawn once more, 0.6 mm out. On the TV he is too small for them to be seen; they are for the phones.
 - **He does not pull his sleeve over them.** Tried and taken out: no filmed pull fits (165 CMU takes on disk scanned; 80_41, a man rubbing his arms, has 0.4 s of it), and one stroke of the players' `Brush` lifted both arms stiffly to the chest, far too big for a sign one should half notice. Not on disk and not tried: CMU 79_23, 79_24, 80_11, 80_15 (putting on a jacket or a sweater).
+## M-128, slow motion (2026-12-27)
+- Only the picture is slow. The ring, the press's window, the server and the scene's length stay in real time, so it is as hard as before.
+- It is worked out from the snapshot on every page alike; the server only adds how far the picture had fallen behind when a part began (`lost`).
+- Sound is not stretched: the high end goes off everything while the picture is slow (18 kHz to 420 Hz) and comes back at the press. Nothing announces it.
+- Only parts that ask for it (`slow`). The struggle has it; the approved scenes (hammer, race, red door) are as they were.
+- A `hold` part is slow while they are asked to hold and do not, and runs in real time once the finger is down. After a miss it is at full speed for a moment, so that the miss is seen, then slow again. A `watch` part may name a stretch (`slow: [from, till]`, from M-131).
+
+## M-128, one rule of light for filmed scenes (2026-12-27)
+- The room lights the whole person, face and body alike. Only where a person would be lost in the dark do they get a soft light of their own (`LIFT.fill`), from the hat to the shoes, on the TV and on phones; in a lit room none. It replaces the light on faces alone (M-115a) and the exception for act 2's chases in the dark.
+- `LIFT.fill` is .03: at .05 black clothes in the dark went grey and flat, at .03 they read as black and the face can still be read. Judged on stills of the hammer scene.
+- In act 3 the measured light of a spot is not what bodies are lit by, so there the room's switch decides (dark: all of it, lit: none).
+- A ghost's phone shows a filmed scene with the TV's light, without the glow it has for walking about in the dark.
+- Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
+
+## M-164: chase 7, the balcony, a sketch (2026-12-27)
+- "You lean out over the drop" is read as: out of the window, hanging by both hands under the sill, while he looks out over them.
+- The north sash slides aside: 1.94 m of sash cannot swing on a balcony .78 m deep. Nobody holds anybody in this one.
+- It runs on act 2's stage (`SCENES`, server/act2.ts `place`), data in shared/balcony. `Act2.ready` never gives it: only a script starts it. BOXES is a stub.
+- `choose` may have `slow: true` (server/chase.ts): slow motion from its first moment to the answer, the way a hold has it.
+- The house outside (wall, windows below, street) is there only while the chase is on; the windows' photo of the street is put on a dome then, as it is looked up by direction.
+- One mistake is the fall: DANGER.balcony, `kills`, one step.
+- The players' clip file may be 830 kB now (tests/m067, was 820): Alex's two clips add 29 kB, though kept at 15 and 20 pictures a second. The other three will grow the same way if the chase is built out.
+- Round 2 (the checker's list): the street is Xer's night photo on a dome 18 m round the window, the same behind the pane and the opening; the plain road and lamp pools are gone.
+- Round 2: a part `over` (20 ticks since round 3: longer, and the arms no longer reach the rail) between climbing out and hanging: CMU 01_11, 34.7 to 35.85 s, the man coming down his frame. So the clip file is 837 kB and the test's limit 850 kB (was 830).
+- Round 2: while GRAB waits the swing is worked out (a pendulum about the hand, on the filmed one-hand hang), and the free hand is led down the wall and back by the arm solver: the film has only .4 s of one hand.
+- Final: BOXES: up over the stack (BalconyClimb), then on one knee behind it (WasherSearch), HOLD; Sebi leans in and looks over. The stack stands against the end wall, so for the chase it is turned half round and moved (`STACK`, shared/balcony/stage.ts; model.ts keeps it out of the merged meshes).
+- Final: DANGER.balcony has 2 steps; a press may say `kills` (GRAB). So a missed GRAB is death at once, also after a return from a checkpoint (where M-123 forgives one miss more); a hold let go is forgiven once.
+- Final: a phone gone in the middle of a hold gets 1.2 s more when it is back (`CHASE.back`, all chases).
+- BOXES round 2: a part `down` (they are seen coming down behind the stack), he comes to the door about 2 s later and looks at the window first; the stack hides the head from his eyes (measured: logs/m164/hides.py). Found: a start, back onto the seat (GetUpBack, run backwards). Where he faces hangs on the part's own time, no longer on the page's clock.
+- BOXES round 3: the way down is the filmed GetUpBack run backwards (2.34 to 2.01 s), then the crouch; he keeps 10 cm more from the sill. A soft spot of shadow under the hand on the wall (`contactShadow`). Sebi's colours at .45 in this scene (`dim`, sebi/rig.ts): the lamp there is close to his face.
+- After BOXES passed: `dim` (.45) counts on the TV at night too, and only there. From out in the air (`eye.x < 0`) only Sebi's room is drawn (the TV: showRoom; the phones: view(), `fromOutside`). On the TV the rings (HOLD at the window and behind the boxes, GRAB) are beside the player, not on them: Klax's shirt has print there, and GRAB could not be read on Rada's hat. The right elbow behind the boxes goes under the chest: beside the wall the upper arm had to turn 180 degrees about its own length, so Rada's jumped from one end of its reach to the other (`logs/m164/roll.ts` calculates it). The fall after a missed GRAB has no gasp: only clothes, then nothing. The climb's camera ends higher and wider, so that a hat stays in the picture. Whoever is taller than Alex ducks lower behind the boxes (100 degrees per unit of TALL over 1).
+- Final: after a return from a checkpoint Sebi's visits count from the start again (`Act2.again`). A chase on the balcony that was survived does not come again after a return, like the other scares (M-123).
+- Final: it begins on Sebi's second visit after 16 °C (`ACT3`, shared/balcony/chase.ts), for somebody in his room, the red door shut. The lines in server/act2.ts, sebi.ts (`prowls`) and room.ts follow card/m-145's, so that a join is easy.
+- Final: `TALL` (shared/balcony/bodies.ts) fits the numbers measured on Alex to the other three.
 
 ## M-174 (2026-12-27) · Alex at the washer, isolated face trial
 

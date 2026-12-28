@@ -1,3 +1,21 @@
+# Run (2026-12-27): M-164 chase 7, the balcony · DONE, joined for local main (28 Dec); Xer's yes to film 44
+Branch card/m-164 (logs/.wt/m-164) from 2e4a3045, with card/m-128's slow motion and light rule picked in. Choices: docs/DECISIONS.md, M-164.
+- DONE: data, stage, bodies, window and house wall (shared/balcony), clips for Alex (tools/moves/balcony.mjs). Nothing in the game starts it.
+- DONE: filmed (logs/m164/run.sh, sketch.sh), measured, logs/m164/FOR-CHECKER.md.
+- DONE: round 1 was a FAIL (../m-135/logs/check/m-164-1.md); its five points repaired, filmed again (run f), FOR-CHECKER.md is for round 2.
+- DONE: round 2 was a FAIL (m-164-2.md there), four points repaired, filmed again (run h), FOR-CHECKER.md is for round 3.
+- DONE: main b3bc3f67 joined (lights). The light in the scene has not been looked at since.
+- FOR THE FINAL (film seconds): 6.0-6.1 / 22.4-22.5 right hand under the chin, holding nothing; 5.43-5.47 / 21.83-21.87 hands crowded at the pane.
+- DONE (5184c573): the light looked at, good; BOXES built (climb over the stack, crouch, he looks over it); clips for the other three; sounds; the start in a real game (his second visit after 16 °C); tests/m164-balcony.test.ts.
+- DONE: main f5399ba7 joined, check green; Opus review of the rules, repaired; the other three filmed (runs j-*), good; speed measured: TV 60, his phone 60 in BOXES and about 53 in WINDOW (out/speed.log).
+- DONE: Sebi's forehead, the phone's speed outside (16.7 ms, measured), the climb's camera, the taller ones' duck; Opus review of the diff, its five points repaired; Alex, Rada, Marica and Klax's window filmed at 4dd809f8.
+- DONE: found in those films and repaired: Rada's right elbow jumped behind the boxes (roll at its limit), GRAB lay on her hat on the TV. Main 97aaf94f joined.
+- DONE: BOXES round 3 PASS; Xer said yes to it (28 Dec): that scene stays. Not a yes to merge.
+- DONE: BOXES round 2 was a FAIL too (m-164-boxes-2.md there); repaired, run v filmed, FOR-CHECKER.md is for round 3.
+- DONE: BOXES sketch round 1 was a FAIL (../m-135/logs/check/m-164-boxes-1.md); its points repaired, run r filmed, FOR-CHECKER.md is for round 2.
+- DONE: all four filmed, the last repairs seen; one film (logs/m164/out/final), logs/m164/FOR-CHECKER.md.
+- NEXT: the checker's verdict; then Xer sees the film; the merge waits for the coordinator's turn. No push.
+
 # Run (2026-12-28) · M-177 · the first picture after a cut · DONE, in local main (28 Dec)
 Branch card/m-177 from ac622f49. Choices: docs/DECISIONS.md, M-177.
 - DONE: `world.cut()`, on the TV and the phones; the red door filmed on main and on the branch, picture by picture (logs/m177 in the worktree). The hammer's cuts as before.

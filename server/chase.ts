@@ -49,6 +49,8 @@ export class Chase {
     const it = this.it;
     // (A ring nobody came to any more is none.)
     this.before = this.marks.filter((mark) => mark.hit !== undefined);
+    // M-164: a choice in slow motion: the picture goes on slowly from its first moment to the answer.
+    if (it.do === 'choose' && it.slow) this.asks.push({ from: now });
     this.marks = it.do === 'press' ? it.marks[this.nth % it.marks.length].map((t) => ({ at: now + t, ...it.slow ? { slow: true as const } : {} })) : [];
   }
 
@@ -75,16 +77,19 @@ export class Chase {
   private decide(mark: { hit?: boolean; said?: number }, hit: boolean, now: number) {
     mark.hit = hit;
     mark.said = now;
-    if (!hit) this.closer += this.danger.miss;
+    const it = this.it;
+    if (!hit) this.closer += it.do === 'press' && it.kills ? this.danger.steps : this.danger.miss;
   }
   private pick(way: 0 | 1, now: number, costs: number) {
     this.picked = { way, tick: now };
+    this.answer(now);
     this.closer += costs;
   }
 
   /** Every tick; `there`: their phone is. True once: the scene is over. */
   tick(now: number, there: boolean) {
-    if (there) this.gone = 0; else if (this.gone < CHASE.waits) {
+    // (Back again: a second more before an open hand counts; they have to find the button first.)
+    if (there) { if (this.gone) this.slack = -CHASE.back; this.gone = 0; } else if (this.gone < CHASE.waits) {
       this.gone++;
       this.held = false;
       this.at++;

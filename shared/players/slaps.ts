@@ -64,9 +64,11 @@ export const earClip = (who: Character) => `Ear_${who[0].toUpperCase()}${who.sli
 /** M-131: the race (shared/act2/racing.ts, tools/moves/race.mjs); the red door (shared/act2/bodies.ts, tools/moves/door.mjs). */
 export const RACE = { push: 'RacePush', dive: 'RaceDive', grope: 'RaceGrope' } as const;
 export const DOOR = { look: 'DoorLook', dive: 'DoorDive', hush: 'DoorHush', bend: 'DoorBend', grab: 'DoorGrab' } as const;
+/** M-164: out of the balcony's window (shared/balcony/bodies.ts, tools/moves/balcony.mjs). */
+export const BALCONY_CLIPS = { climb: 'BalconyClimb', over: 'BalconyOver', hang: 'BalconyHang' } as const;
 /** M-115a: his hammer, how he goes over the chair and gets up again; theirs: the push, the hand on the thermostat, the steps back. */
 export const SMASH_CLIP = 'Smash', STAGGER_CLIP = 'Stagger', FALL_CLIP = 'Topple', RISE_CLIP = 'GetUpBack', SHOVE_CLIP = 'Shove', REACH_CLIP = 'Reach', STUMBLE_CLIP = 'Stumble';
-export const MORE = /^(Pull|Door|Race|Scratch$|SlipFall(GetUp|Back)$|GetUpBack$|Dance|Ear|Smash$|Shove$|Reach$|Stumble$|Stagger$|Topple$|Scared$|Washer(Open|Search|Back)$|Brush(End)?$)/;
+export const MORE = /^(Pull|Balcony|Door|Race|Scratch$|SlipFall(GetUp|Back)$|GetUpBack$|Dance|Ear|Smash$|Shove$|Reach$|Stumble$|Stagger$|Topple$|Scared$|Washer(Open|Search|Back)$|Brush(End)?$)/;
 const catches = async (who: Catcher): Promise<SlapClips> => {
   const [slap, moves] = await Promise.all([fetchClips(CATCH_FILES[who]), moveClips(who)]);
   // His attacks hold them both for a second: without them nothing would show.

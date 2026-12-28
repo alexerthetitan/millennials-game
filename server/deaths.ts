@@ -28,6 +28,7 @@ export class Deaths<Flat> {
   /** A big moment begins: from here it can still be won. */
   big(mark: Mark<Flat>) { this.moment = { ...mark, big: true }; }
   over() { this.moment = undefined; }
+  get count() { return this.list.length; }
 
   /** `who` died together. */
   fell(who: Character[]) {

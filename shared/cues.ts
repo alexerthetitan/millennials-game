@@ -51,6 +51,8 @@ doorAt.set(FRONT_OPEN, { x: frontDoor.x + frontDoor.w / 2, z: frontDoor.z });
 
 /** M-094: how loud the wind blows in through an open window: louder nearer it, even and low on the TV. */
 export function draftLevel(state: Snapshot, me?: Character) {
+  // M-164: whoever sees the scene out there hears it blow, wherever they are.
+  if (state.phase === 'playing' && state.moment?.kind === 'chase' && state.moment.id === 'balcony' && /^(climb|over|hang|slip|leaves|drops)$/.test(state.moment.part)) return me ? .8 : .5;
   if (state.phase !== 'playing' || !state.windows.length) return 0;
   if (!me) return .3;
   const ear = state.players.find((p) => p.character === me);
@@ -265,6 +267,19 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (it.part === 'falls' && now.sebi) {
       const had = prior?.part === 'falls' ? before.tick - prior.at : -1, has = now.tick - it.at;
       for (const [at, what] of [[4, 'clothesDrop'], [17, 'slipThud']] as const) if (had < at && has >= at) add(what, .9, from(now.sebi));
+    }
+    // M-164: the pane goes aside, their clothes on the sill, a hand off the rail; their heart out there. The fall is not heard to end.
+    if (it.id === 'balcony') {
+      const had = prior?.part === it.part ? before.tick - prior.at : -1, has = now.tick - it.at, at = (tick: number) => had < tick && has >= tick;
+      if (it.part === 'climb') { if (at(3)) add('windowOpen', .9); if (at(20)) add('clothesDrop', .8); }
+      // Over the boxes and down behind them; he breathes over them, and is louder for every sound they make.
+      if (it.part === 'boxes') { if (at(7)) add('dropThud', .45); if (at(16)) add('clothesDrop', .8); }
+      if (it.part === 'down') { if (at(1)) add('clothesDrop', .8); if (at(8)) add('dropThud', .5); }
+      if (it.part === 'low') { if (at(42)) add('sebiBreath', .8); if (every(HZ)) add('heartbeat', .8); }
+      if (it.part !== 'slip' && it.closer > (prior?.closer ?? 0) && !it.end) add('gasp', .7);
+      if (it.part === 'found' && at(4)) add('sebiGrowl', 1);
+      if (it.part === 'slip' && at(7) || it.part === 'drops' && at(2)) add('clothesDrop', .9);
+      if (/^(hang|slip)$/.test(it.part) && every(HZ)) add('heartbeat', .8);
     }
     // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
     if (it.id === 'redDoor') {

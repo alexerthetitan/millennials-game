@@ -30,8 +30,13 @@ import { doorLight } from '../characters/light.ts';
 import { centreOf, currentLayout, defaultBox, LOCKED, pending, type Layout } from './layout.ts';
 import { CURTAINS, DOORED } from './hiding.ts';
 import { isAired } from '../windows.ts';
+import { slides } from '../balcony/outside.ts';
+import { CARTON } from './items.ts';
 
 const ROOM_IDS: ReadonlySet<string> = new Set(rooms.map((r) => r.id));
+
+/** On the balcony's boxes. */
+const BALCONY_BAG = 'sebi__decor__balcony_bag';
 
 export type Profile = 'tv' | 'phone';
 
@@ -1084,8 +1089,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     const glass = profile === 'tv' && !eyes && room && named.name === `${room}__decor__mirror` ? mirrorBox(room) : undefined;
     // M-149: what is later marked loose below, by the same names: its surface may not hang on its place in the flat.
     let moves = false;
-    for (let it: THREE.Object3D | null = node; it && it !== root && !moves; it = it.parent) moves = /__open_/.test(it.name) || isAired(it.name)
-      || Object.values(CURTAINS).some((name) => name.test(it!.name)) || it.userData?.furniture === COFFEE_TABLE || seats.some((seat) => seat.pull && seat.piece === it!.userData?.furniture);
+    for (let it: THREE.Object3D | null = node; it && it !== root && !moves; it = it.parent) moves = /__open_/.test(it.name) || isAired(it.name) || slides(it.name)
+      || Object.values(CURTAINS).some((name) => name.test(it!.name)) || it.userData?.furniture === COFFEE_TABLE || it.userData?.furniture === CARTON || it.name === BALCONY_BAG || seats.some((seat) => seat.pull && seat.piece === it!.userData?.furniture);
     const id = `${sourceMaterial.uuid}:${room ?? '-'}:${door ?? '-'}:${lightRoom ?? '-'}:${jamb ?? '-'}${glass ? ':glass' : ''}${moves ? ':moves' : ''}`;
     if (!clones.has(id)) clones.set(id, build(sourceMaterial, room, door, lightRoom, between, glass, moves));
     sources_.set(sourceMaterial.uuid, sourceMaterial);
@@ -1137,7 +1142,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   // M-073: and the chairs that move with who sits on them.
   const chairs = new Map<string, THREE.Object3D>();
   // (M-131: and the coffee table, which is shoved into his way.)
-  for (const seat of [...seats, { id: COFFEE_TABLE, piece: COFFEE_TABLE, pull: 1 }]) {
+  // (M-164: and the balcony's boxes, with the bag on them.)
+  for (const seat of [...seats, { id: COFFEE_TABLE, piece: COFFEE_TABLE, pull: 1 }, { id: CARTON, piece: CARTON, pull: 1 }]) {
     const node = seat.pull && root.children.flatMap((child) => [child, ...child.children]).find((it) => it.userData?.furniture === seat.piece);
     if (!node) continue;
     // Around the whole piece, in the flat's own axes, whatever its layout did to it.
@@ -1152,6 +1158,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     chair.userData.home = chair.matrix.clone();
     // The TV's remote lies on it.
     if (seat.id === COFFEE_TABLE) for (const it of root.getObjectsByProperty('isObject3D', true)) if (/^living__decor__/.test(it.name) && onCoffeeTable(it.getWorldPosition(new THREE.Vector3()))) { chair.attach(it); it.updateMatrix(); }
+    if (seat.id === CARTON) { const bag = root.getObjectByName(BALCONY_BAG); if (bag) { chair.attach(bag); bag.updateMatrix(); } }
     chair.traverse((it) => { it.userData.loose = true; });
     chairs.set(seat.id, chair);
   }
@@ -1197,7 +1204,7 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     // M-074: the doors of the wardrobes one can hide in (shared/wardrobes.ts swings them).
     if (DOORED.some((id) => node.name.includes(`__${id}__open_door_`))) node.traverse((mesh) => { if (mesh instanceof THREE.Mesh) mesh.userData.loose = true; });
     // M-094: the windows that open (shared/windows.ts).
-    if (isAired(node.name)) node.traverse((mesh) => { if (mesh instanceof THREE.Mesh) mesh.userData.loose = true; });
+    if (isAired(node.name) || slides(node.name)) node.traverse((mesh) => { if (mesh instanceof THREE.Mesh) mesh.userData.loose = true; });
     // M-080: the curtains that move (shared/curtains.ts).
     if (Object.values(CURTAINS).some((name) => name.test(node.name))) node.traverse((mesh) => { if (mesh instanceof THREE.Mesh) mesh.userData.loose = true; });
     const m = /^[a-z0-9]+__([A-Za-z0-9]+)__open_/.exec(node.name);

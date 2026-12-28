@@ -13,6 +13,8 @@ import { onFilm } from '../shared/slowmo.ts';
 import { Chase } from './chase.ts';
 import { Act2 } from './act2.ts';
 import { ACT2, LIGHT_OFF, TURNED } from '../shared/act2/chases.ts';
+import { ACT3 } from '../shared/balcony/chase.ts';
+import { BALCONY } from '../shared/level/apartment.ts';
 import { act2, SCENES } from '../shared/act2/stage.ts';
 import { Door } from './door.ts';
 import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
@@ -177,6 +179,8 @@ export class Room {
   private vermin = new Vermin();
   /** M-131. */
   private act2 = new Act2();
+  /** M-164: which of the deaths was on the balcony. */
+  private balconyDeath?: number;
   private participants = new Set<Character>();
   /** M-034: the round started with one player. It belongs to the round, not to a phone: a refresh changes nothing. */
   private solo = false;
@@ -600,6 +604,7 @@ export class Room {
     this.moment = undefined;
     this.chased.clear();
     this.act2 = new Act2();
+    this.balconyDeath = undefined;
     this.red = { thermostat: 'wall', opened: false };
     this.bed = undefined;
     this.stings = [];
@@ -675,8 +680,11 @@ export class Room {
   /** The TV chose whose death has not happened: on from the last checkpoint before it. */
   again(n: unknown): Result {
     if (this.phase !== 'lost' || !this.choices().some((choice) => choice.n === n)) return { ok: false, error: 'invalid' };
+    // M-164: whoever comes back from before the death on the balcony meets it again.
+    if (this.balconyDeath !== undefined && (n as number) <= this.balconyDeath) { this.act2.undone('balcony'); this.balconyDeath = undefined; }
     const { mark, dead } = this.deaths.back(n as number), { place, flat } = mark, now = this.round.elapsed;
     this.returns++;
+    this.act2.again();
     this.round.resume(mark.temperature);
     const { stat, burned, ...home } = flat, kept = copyOf(home);
     // (Before the climb's own list: the flat they come home to is this one.)
@@ -1821,13 +1829,16 @@ export class Room {
   // ── M-131: act 2's two (server/act2.ts) ────────────────────────────────────
   private act2Begins() {
     const { round, sebi } = this;
-    if (round.act !== 2 || !sebi || this.climb || !this.moments.free(round.elapsed) || this.ballot.open) return;
+    const late = round.act === 3;
+    if (late && sebi) this.act2.visited(sebi.cameIn);
+    if (round.act < 2 || !sebi || this.climb || this.finale || !this.moments.free(round.elapsed, late ? ACT3.apartTicks : undefined) || this.ballot.open || late && (this.bed || this.visit.view || this.red.thermostat !== 'ice')) return;
     const chain = this.items.chain?.door, shut = [...this.locked ?? [], ...chain ? [chain] : []];
-    const next = this.act2.wanted({ now: round.elapsed, act: round.act, temperature: round.temperature, idle: sebi.takeable, sebi: sebi.snapshot(), dark: this.dark, barred: shut, full: (spot) => !!this.placeShut(spot),
+    const next = this.act2.wanted({ now: round.elapsed, act: round.act, temperature: round.temperature, idle: late ? sebi.prowls : sebi.takeable, sealed: !this.red.opened, sebi: sebi.snapshot(), dark: this.dark, barred: shut, full: (spot) => !!this.placeShut(spot),
       // (Whose phone is gone stands there all the same.)
       living: [...this.sessions.values()].filter((s) => s.character && !s.ghost && this.participants.has(s.character)).map((s) => ({ character: s.character!, pose: s.pose, connected: !!s.socket, hidden: s.hidden, busy: !!(s.hidden || s.seat || s.carrying || s.valve) || sebi.frozen() === s.character })) });
     const player = next && this.living().find((s) => s.character === next.who);
-    if (!next || !player || !this.chase(next.id, player)) return;
+    // (After 16 °C whoever dies in it comes back to before it.)
+    if (!next || !player || !this.chase(next.id, player, undefined, late ? 'dark' : undefined)) return;
     this.act2.begun(next.id, next.who);
     const { you, him } = SCENES[next.id];
     player.pose = { ...you };
@@ -1844,7 +1855,8 @@ export class Room {
     player.pose = you;
     sebi.stand(him, you);
     // They go through the doors as they come to them.
-    if (view.part === 'door' || view.part === 'run' && now - view.at >= 28 || view.id === 'redDoor' && !view.end) this.closed = this.closed.filter((id) => id !== (view.id === 'race' ? 'living' : 'sebi'));
+    if (view.part === 'door' || view.part === 'run' && now - view.at >= 28 || view.id !== 'race' && !view.end) this.closed = this.closed.filter((id) => id !== (view.id === 'race' ? 'living' : 'sebi'));
+    if (view.id === 'balcony') this.closed = this.closed.filter((id) => id !== BALCONY);
     if (hides && !player.hidden && !view.end) { player.hidden = hides; this.resting(); }
     if (view.part === 'dark' && now - view.at === LIGHT_OFF && !this.dark.includes('living')) { this.dark = [...this.dark, 'living']; this.bait.delete('living'); this.did(player, 'use'); }
     // As their hands turn it (shared/act2/racing.ts).
@@ -1861,13 +1873,15 @@ export class Room {
     const sebi = this.sebi, who = it.who, won = !player || !!it.end?.won, last = it.view().part, hiding = !!player?.hidden;
     if (!sebi) return;
     if (last === 'foundBehind') this.falls(CURTAIN_TORN);
+    // (Out of the picture the boxes stand where they always do.)
+    if (it.id === 'balcony' && player) player.pose = { x: .5, z: 2.9, yaw: 0 };
     if (won) {
       this.act2Turns(last, who);
       sebi.leaveBe(who, this.round.elapsed + ACT2.spareTicks);
       return;
     }
     if (player!.hidden) this.comeOut(player!);
-    if (it.dead) { this.lose(player!); sebi.leaveBe(who, this.round.elapsed); } else sebi.nab(who, hiding);
+    if (it.dead) { this.lose(player!); if (it.id === 'balcony') this.balconyDeath = this.deaths.count - 1; sebi.leaveBe(who, this.round.elapsed); } else sebi.nab(who, hiding);
   }
   /** For the rest of the game. */
   private falls(id: string) {
