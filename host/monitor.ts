@@ -18,13 +18,16 @@ import { usePersonKit } from '../shared/characters/person.ts';
 import { useGrannyKit } from '../shared/granny/light.ts';
 import { ACTS, HZ } from '../shared/constants.ts';
 import { roundNow } from '../shared/pause.ts';
-import { CUTS, filmShot, flowTick } from '../shared/vermin.ts';
+import { CLOSE, CUTS, filmShot, flowTick } from '../shared/vermin.ts';
 import { createStatic } from '../shared/static.ts';
 import { SPEED, speed } from '../shared/speed.ts';
 import { nextFocus, type Focus } from './focus.ts';
 import { createBanner } from './votes.ts';
 import type { Recorder } from './recorder.ts';
 import { createInset } from './inset.ts';
+import { drawSlow, onFilm } from '../shared/slowmo.ts';
+import { muffle } from '../shared/sound.ts';
+import { fridgeBlack } from '../shared/act5/fridge/stage.ts';
 import { chaseOf, aim, blackOut, flowing, shotOf, type Shot } from '../shared/moment.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { createChaseBar } from '../shared/chasebar.ts';
@@ -54,7 +57,7 @@ const ADITA_AFTER = 6000;
 const LIVING = feeds.findIndex((feed) => feed.id === 'living');
 
 /** M-129: seconds of the washing machine's film, a first and a last picture of each of its views. */
-const FILM_VIEWS = [0, CUTS.drum - .1, CUTS.drum, CUTS.search, CUTS.leap - .1, CUTS.hall, CUTS.hall + 2] as const;
+const FILM_VIEWS = [0, CUTS.drum - .1, CUTS.drum, CUTS.search, CUTS.leap - .1, CUTS.hall, CUTS.hall + .01, CUTS.hall + 2] as const;
 
 type Region = { x: number; y: number; w: number; h: number };
 
@@ -118,7 +121,7 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
           const hall = feeds.findIndex((feed) => feed.id === 'hall'), camera = cameras[hall], place = camera.position.clone(), turn = camera.quaternion.clone(), { fov } = camera;
           for (const t of FILM_VIEWS) {
             await new Promise<void>((done) => requestAnimationFrame(() => done()));
-            aim(camera, filmShot(t, true));
+            aim(camera, filmShot(t, true, t === CUTS.hall ? CLOSE.who : undefined));
             wall.draw(hall, true);
           }
           camera.position.copy(place);
@@ -411,7 +414,10 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       // One feed has the whole screen, from a film camera. M-052: the lift, M-115a: a moment, M-119: the end of her evening.
       flow = flowing(flow, (now - flowed) / 1000 * HZ, state.tick);
       flowed = now;
-      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(state, state.vermin?.film ? flowTick(state.tick, roundNow()) : world.reel ?? flow, true) ?? story(state);
+      // M-128: slow motion: the picture has its own time, the rings and everything else the real one.
+      const reel = onFilm(state, flow);
+      muffle(reel.rate);
+      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(reel.state, state.vermin?.film ? flowTick(state.tick, roundNow()) : world.reel ?? reel.tick, true) ?? story(state);
       const next: Shot | undefined = lift ? { ...lift, feed: RED.door, key: 'lift' + lift.fov } : film;
       const cut = next?.key !== shot?.key, one = next ? feeds.findIndex((f) => f.id === next.feed) : -1, wide = one !== solo;
       shot = next;
@@ -419,7 +425,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (wide) resize();
       if (cut) host.classList.toggle('film', !!film);
       host.classList.toggle('possessed', !!next?.key.startsWith('red'));
-      host.classList.toggle('blackout', state.phase === 'playing' && blackOut(state.red, state.tick));
+      host.classList.toggle('blackout', state.phase === 'playing' && (blackOut(state.red, state.tick) || fridgeBlack(chaseOf(state.moment), state.tick)));
       if (cut || state.act !== aimedAct || !!state.stairs !== aimedStairs) {
         // The flip moves Andrei's camera behind the red door.
         aimedAct = state.act;
@@ -436,7 +442,9 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       }
       if (shot) aim(cameras[solo], shot);
       chosen.renderer.info.reset();
-      world.update(state);
+      if (cut) world.cut();
+      world.look(shot);
+      drawSlow(reel.lag, () => world.update(reel.state));
       omens.before(state);
       shades.before(state);
       // One of them at a time: the win scene's people, then Adiță.
@@ -621,6 +629,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
 
   /** M-123: the round is lost: nothing is drawn or heard here until begin(), also when the wall is still loading. */
   function idle() {
+    muffle(1);
     idling = true;
     world.hush();
     omens.clear();
@@ -721,6 +730,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   }
 
   function dispose() {
+    muffle(1);
     if (disposed) return;
     disposed = true;
     clearTimeout(drunkTimer);

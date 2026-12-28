@@ -18,6 +18,11 @@ let apart = false;
 /** M-114: the last one, for everything that is heard: the player's own sound switch. */
 let exit: GainNode | undefined;
 let muted = false;
+/** M-128: slow motion takes the high end off everything; between the master and the last switch, only while it does. */
+let dull: BiquadFilterNode | undefined;
+let speed = 1;
+/** What the house goes into: a player's own page has a limiter there (upClose). */
+let tail: AudioNode | undefined;
 /** The master's level. */
 export const MASTER = .9;
 
@@ -87,6 +92,22 @@ export function duck(level: number, seconds: number) {
     glide(house!.gain, level, seconds, ctx.currentTime);
   } catch { /* No audio on this page. */ }
 }
+/** M-128, every frame: how fast the picture runs (1: as always). The slower, the more it sounds as if from under water. */
+export function muffle(rate: number) {
+  if (rate === speed || !context) return;
+  if (speed === 1) {
+    dull ??= new BiquadFilterNode(context, { type: 'lowpass', Q: .5 });
+    dull.frequency.value = CLEAR;
+    house!.disconnect();
+    house!.connect(dull).connect(tail ?? exit!);
+  }
+  speed = rate;
+  // Down to MUFFLED at a quarter of the speed, by octaves.
+  dull!.frequency.setTargetAtTime(CLEAR * (MUFFLED / CLEAR) ** Math.min(1, (1 - rate) / .75), context.currentTime, .02);
+  if (rate === 1) { house!.disconnect(); dull!.disconnect(); house!.connect(tail ?? exit!); }
+}
+const CLEAR = 18000, MUFFLED = 420;
+
 /** M-045: the same silence, written on the audio clock ahead of time (hush(false) calls it off). */
 export function silence(from: number, to: number) {
   const { context: ctx } = audio(), gain = house!.gain, start = Math.max(from, ctx.currentTime);
@@ -291,7 +312,12 @@ export const SOUNDS = {
   /** The push and his fall: two hands on a shirt, a wooden chair going over, a heavy man on the tiles. All of it low. */
   shoveHit: { mix: 'events', synth(ctx, out, at) { thump(ctx, out, at, 130, 52, .16, .65); grit(ctx, out, at, .06, 600, .4); } },
   chairFall: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .14, 420, .3); for (const [t, k] of [[.12, 1], [.21, .55], [.3, .3]]) { thump(ctx, out, at + t, 190, 88, .09, .45 * k); grit(ctx, out, at + t, .04, 750, .35 * k); } } },
+  /** M-165: the heel on his forearm, recorded (tools/sound/ankle.py): it lands .07 s into the file, as the picture does. */
+  ankleKick: { mix: 'events', file: sfx('ankleKick'), synth(ctx, out, at) { thump(ctx, out, at + .067, 110, 50, .12, .5); grit(ctx, out, at + .067, .08, 420, .3); } },
   bodyFall: { mix: 'events', synth(ctx, out, at) { thump(ctx, out, at, 96, 34, .34, .7); grit(ctx, out, at, .1, 330, .4); thump(ctx, out, at + .13, 120, 50, .16, .3); } },
+  /** M-165: the thermostat along the floorboards; and somebody hauled over them on their belly. Both low. */
+  floorSlide: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .75, 520, .5); grit(ctx, out, at + .03, .5, 210, .4); for (const [t, k] of [[.05, 1], [.24, .7], [.49, .45]]) thump(ctx, out, at + t, 150, 80, .06, .3 * k); } },
+  floorDrag: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .7, 260, .6); grit(ctx, out, at + .12, .5, 620, .16); thump(ctx, out, at + .04, 88, 46, .2, .35); } },
   /** One slip of his teeth on each other (M-106's strokes). */
   teethSlip: { mix: 'events', files: Array.from({ length: 6 }, (_, i) => new URL(`./granny/audio/teeth-${i + 1}.m4a`, import.meta.url).href), synth(ctx, out, at) { grit(ctx, out, at, .09, 900, .4); } },
   catchIt: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .05, 1400, .6); thump(ctx, out, at, 210, 110, .08, .5); } },
@@ -535,8 +561,9 @@ export function upClose(air: (at: Spot) => Air) {
     const { context: ctx, out } = audio();
     // The curve's input ends at 1: halved before it, so that it holds up to +6 dB.
     const before = new GainNode(ctx, { gain: .5 }), curve = Float32Array.from({ length: 4097 }, (_, i) => ceiling((i / 2048 - 1) * 2));
-    house!.disconnect();
-    house!.connect(before).connect(new WaveShaperNode(ctx, { curve })).connect(exit!);
+    tail = before;
+    before.connect(new WaveShaperNode(ctx, { curve })).connect(exit!);
+    if (speed < 1) { dull!.disconnect(); dull!.connect(before); } else { house!.disconnect(); house!.connect(before); }
     // The browser fetches its ears with the first one.
     new PannerNode(ctx, { panningModel: 'HRTF' });
     for (const kind of ['hall', 'room', 'bathroom'] as const) {

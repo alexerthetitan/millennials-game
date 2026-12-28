@@ -4,7 +4,7 @@ import { ANOMALIES, atHome, CELLAR, DRUNKARD, TOP, VISITORS } from './stairs.ts'
 import { downstairs, isBelow, STREET } from '../santas/story.ts';
 import { LIFT, LIFT_SCENE, talkPoint } from '../adita/story.ts';
 import { ANVIL, FINALE } from '../finale.ts';
-import { BALCONY, CURTAIN_TORN, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, frontDoor, laneGates, landingWalls, wellWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, livingScreen, taps, toRed, walls, windows,
+import { BALCONY, CASE_DOWN, CURTAIN_TORN, CLOTHES_FROM, DOOR_ROOMS, doors, FRONT_OPEN, NO_BALCONY, NO_DOORS, fromRed, FRIDGE_DOWN, FRIDGE_LIES, frontDoor, laneGates, landingWalls, wellWalls, onStairs, stairPoints, furniture, heaters, inRed, landmarks, mounts, RED, roomAt, rooms, SEBI_SCREEN, stepHeight, livingScreen, taps, toRed, walls, windows,
   type Point, type Rect, type RoomId } from './apartment.ts';
 import { inSweep, openLeaves } from './swing.ts';
 import { handlePlace, LAMP_DOOR, lampSpot } from './lamp.ts';
@@ -20,22 +20,56 @@ const thermostat = furniture.find((piece) => piece.kind === 'thermostat')!.box;
 export const solids: Rect[] = [];
 const fillSolids = () => solids.splice(0, solids.length, ...walls.filter((wall) => wall !== frontDoor), ...landingWalls.slice(0, 3), ...wellWalls, ...furniture.filter((piece) => piece.solid && !piece.hidden).map((piece) => piece.box));
 fillSolids();
+const upright = furniture.find((piece) => piece.id === 'gamingBookcase')!;
+/** M-145: the gaming room's bookcase stands where its scene was filmed (not so in a flat arranged otherwise: then there is no scene). */
+export const caseStands = () => !upright.hidden && Math.abs(upright.box.x - 3) <= .05 && Math.abs(upright.box.z + upright.box.d - 9.13) <= .05;
+/** The bookcase on its face: what it covers then. It lies as low as a bench and shuts off the window's side of the
+ *  room (wardrobe, bed, radiator), so nobody is stopped by it: they step up on it and down again. */
+export const caseLies = (): Rect => { const { x, z, w, d } = upright.box; return { x, z: z + d, w, d: 1.9 }; };
+/** All of its height to just past its edge, then down in one step: the foot behind the body is over the shelves till then. Who stands beside it (besideCase) stands on the floor. */
+const EDGE = [.06, .28];
+/** Metres the floor is higher for somebody at `at`: up in half a step, on its back, down in half a step. */
+export function onCase(at: Point, closed: readonly string[]) {
+  if (!closed.includes(CASE_DOWN) || upright.hidden) return 0;
+  const box = caseLies(), out = distanceTo(at, box);
+  if (out > EDGE[1]) return 0;
+  const deep = out || -Math.min(at.x - box.x, box.x + box.w - at.x, at.z - box.z, box.z + box.d - at.z), u = clamp((EDGE[1] - deep) / (EDGE[1] - EDGE[0]), 0, 1);
+  return u * u * (3 - 2 * u) * (.39 + .07 * clamp(at.z - box.z, 0, box.d));
+}
+/** The floor under a foot: the steps, and what lies on them. */
+export const footing = (at: Point, closed: readonly string[]) => stepHeight(at) + onCase(at, closed);
+/** What stood where it falls lies beside it then: the nearest free floor clear of it. */
+export function besideCase(at: Point, closed: string[]): Point {
+  const { x, z, w, d } = caseLies(), off = RADIUS + .06;
+  if (distanceTo(at, caseLies()) >= off) return { x: at.x, z: at.z };
+  const ways = [{ x: x - off, z: at.z }, { x: x + w + off, z: at.z }, { x: at.x, z: z - off }, { x: at.x, z: z + d + off }].filter((p) => !blocked(p, closed))
+    .sort((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z));
+  return ways[0] ?? freeNear(at, closed);
+}
+/** Without it where it stood. */
+const cleared: Rect[] = [];
+const fillCleared = () => cleared.splice(0, cleared.length, ...solids.filter((box) => box !== upright.box));
+fillCleared();
+export const solidsIn = (closed: readonly string[]) => closed.includes(CASE_DOWN) ? cleared : solids;
 const clamp = (n: number, a: number, b: number) => Math.min(Math.max(a, n), b);
 export function distanceTo({ x, z }: Point, r: Rect) {
   return Math.hypot(x - clamp(x, r.x, r.x + r.w), z - clamp(z, r.z, r.z + r.d));
 }
 
+/** In the way only while it is in the round's `closed` list. */
+const LYING: readonly { id: string; box: Rect }[] = [...VISITORS, DRUNKARD, CELLAR, { id: FRIDGE_DOWN, box: FRIDGE_LIES }];
 /** The red room: its door shut, its balcony's open and only a picture. */
 const RED_DOORS = ['sebi', NO_BALCONY];
 
-export function blocked(at: Point, closed: string[]): boolean {
+/** `room`: metres kept from everything. `over`: only what is higher than this (a head goes over a table, not through a wardrobe). */
+export function blocked(at: Point, closed: string[], room = RADIUS, over = 0): boolean {
   // The red room: Sebi's room again, with its door shut for good (the way out is USE on that door).
-  if (inRed(at)) return roomAt(fromRed(at)) !== 'sebi' || blocked(fromRed(at), RED_DOORS);
-  return solids.some((box) => distanceTo(at, box) < RADIUS - 1e-8)
-    || !closed.includes(FRONT_OPEN) && distanceTo(at, frontDoor) < RADIUS - 1e-8
-    || laneGates.some(({ id, box }) => !closed.includes(id) && distanceTo(at, box) < RADIUS - 1e-8)
-    || [...VISITORS, DRUNKARD, CELLAR].some(({ id, box }) => closed.includes(id) && distanceTo(at, box) < RADIUS - 1e-8)
-    || !closed.includes(NO_DOORS) && doors.some((door) => solidLeaf(door.id, closed) && distanceTo(at, leafBox(door, closed)) < RADIUS - 1e-8);
+  if (inRed(at)) return roomAt(fromRed(at)) !== 'sebi' || blocked(fromRed(at), RED_DOORS, room, over);
+  return solidsIn(closed).some((box) => distanceTo(at, box) < room - 1e-8 && !(over && furniture.some((piece) => piece.box === box && piece.height <= over)))
+    || !closed.includes(FRONT_OPEN) && distanceTo(at, frontDoor) < room - 1e-8
+    || laneGates.some(({ id, box }) => !closed.includes(id) && distanceTo(at, box) < room - 1e-8)
+    || LYING.some(({ id, box }) => closed.includes(id) && distanceTo(at, box) < room - 1e-8)
+    || !closed.includes(NO_DOORS) && doors.some((door) => solidLeaf(door.id, closed) && distanceTo(at, leafBox(door, closed)) < room - 1e-8);
 }
 const solidLeaf = (id: string, closed: readonly string[]) => id !== BALCONY || !closed.includes(NO_BALCONY);
 const balcony = doors.find((door) => door.id === BALCONY)!.box;
@@ -48,7 +82,7 @@ const leafBox = (door: typeof doors[number], closed: readonly string[]): Rect =>
  *  out of its reach, in a straight walk. Undefined when there is none (the door cannot shut on them). */
 export function stepAside(id: string, at: Point, closed: string[], others: readonly Point[] = []): Point | undefined {
   const free = (p: Point) => !inSweep(id, p, RADIUS) && roomAt(p) === roomAt(at) && !pastBalcony(at, p, closed) && !blocked(p, closed)
-    && !solids.some((box) => crosses(at, p, box)) && others.every((o) => Math.hypot(o.x - p.x, o.z - p.z) >= 2 * RADIUS);
+    && !solidsIn(closed).some((box) => crosses(at, p, box)) && others.every((o) => Math.hypot(o.x - p.x, o.z - p.z) >= 2 * RADIUS);
   for (let r = .05; r <= 1.2; r += .05) {
     for (let i = 0; i < 24; i++) {
       const a = i / 24 * 2 * Math.PI, p = { x: at.x + r * Math.cos(a), z: at.z + r * Math.sin(a) };
@@ -85,9 +119,9 @@ function slide(point: Point, r: Rect) {
 }
 
 /** M-067: metres of free floor from `at` in a straight line the way `yaw` looks, `most` of them at most. */
-export function freeAlong(at: Point, yaw: number, most: number, closed: string[]) {
+export function freeAlong(at: Point, yaw: number, most: number, closed: string[], room = RADIUS, over = 0) {
   for (let d = .05; d < most + .049; d += .05) {
-    if (blocked({ x: at.x - Math.sin(yaw) * Math.min(d, most), z: at.z - Math.cos(yaw) * Math.min(d, most) }, closed)) return Math.max(0, d - .05);
+    if (blocked({ x: at.x - Math.sin(yaw) * Math.min(d, most), z: at.z - Math.cos(yaw) * Math.min(d, most) }, closed, room, over)) return Math.max(0, d - .05);
   }
   return most;
 }
@@ -104,10 +138,10 @@ function walk(pos: Point, dx: number, dz: number, closed: string[]): Point {
   for (let i = 0; i < steps; i++) {
     const next = { x: current.x + dx / steps, z: current.z + dz / steps };
     for (let pass = 0; pass < 3; pass++) {
-      for (const box of solids) slide(next, box);
+      for (const box of solidsIn(closed)) slide(next, box);
       if (!closed.includes(FRONT_OPEN)) slide(next, frontDoor);
       for (const { id, box } of laneGates) if (!closed.includes(id)) slide(next, box);
-      for (const { id, box } of [...VISITORS, DRUNKARD, CELLAR]) if (closed.includes(id)) slide(next, box);
+      for (const { id, box } of LYING) if (closed.includes(id)) slide(next, box);
       if (!closed.includes(NO_DOORS)) for (const door of doors) if (solidLeaf(door.id, closed)) slide(next, leafBox(door, closed));
     }
     if (!blocked(next, closed)) current = next;
@@ -143,7 +177,7 @@ const fillSpotRooms = () => {
 };
 fillSpotRooms();
 onLayout(() => {
-  fillSolids();
+  fillSolids(); fillCleared();
   hideSpots.splice(0, hideSpots.length, ...hideable());
   fillSpotRooms();
 });

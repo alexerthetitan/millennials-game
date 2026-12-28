@@ -1,6 +1,7 @@
 // What is behind the red door (gameplay v2 §7, M-117): a copy of Sebi's room RED.dx metres east of the flat, with a smiley in
 // blood on each scroll, knee-high red fog and the thermostat in a block of ice on the dresser. The copy reuses the
 // real room's meshes and materials (no new textures to download).
+import { onCase } from './level/motion.ts';
 import { createWreck } from './wreck.ts';
 import { ANVIL, FINALE, flying } from './finale.ts';
 import * as THREE from 'three';
@@ -306,17 +307,19 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
 
   // The red door itself: Andrei's door leaf, repainted from the flip on. Its own materials change colour (the
   // leaves have one material set per door): no new material, so nothing compiles at the flip.
-  let painted = false;
+  let painted = false, filmed = false;
 
   let shown = -1;
   /** `eye`: the phone's own player (their thermostat-in-hand is not drawn, the HUD says it). `time` in ms. */
-  function update(state: { act?: number; dark?: Snapshot['dark']; red?: RedState; sebi?: { x: number; z: number; yaw: number }; heat?: Snapshot['heat']; stairs?: Snapshot['stairs'];
-    finale?: Snapshot['finale']; tick?: number; phase?: string; calm?: boolean; players: { character: string; x: number; z: number; yaw: number; carrying?: string; ghost?: boolean }[] },
+  function update(state: { act?: number; dark?: Snapshot['dark']; closed?: readonly string[]; red?: RedState; sebi?: { x: number; z: number; yaw: number }; heat?: Snapshot['heat']; stairs?: Snapshot['stairs'];
+    finale?: Snapshot['finale']; moment?: Snapshot['moment']; tick?: number; phase?: string; calm?: boolean; players: { character: string; x: number; z: number; yaw: number; carrying?: string; ghost?: boolean }[] },
   eye: string | undefined, time: number) {
     const red = state.red;
-    if (!!red !== painted) {
+    // While a scene is filmed it has the scene's light: with its own on top the leaf was one flat red, without grain or shadow.
+    if (!!red !== painted || !!state.moment !== filmed) {
       painted = !!red;
-      model.paintDoor(RED.door, painted ? '#b3121c' : undefined);
+      filmed = !!state.moment;
+      model.paintDoor(RED.door, painted ? '#b3121c' : undefined, filmed ? .06 : 1);
     }
     // M-026: on a wall (before the flip, or hung again) it may hang in another room than Sebi's, or be in his hands.
     const stat = state.heat?.thermostat;
@@ -341,7 +344,8 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
     const place = red?.thermostat;
     const carrier = place === 'carried' ? state.players.find((p) => p.carrying === 'thermostat') : undefined;
     const hand = place === 'sebi' || moving ? state.sebi : carrier;
-    thermostat.visible = place === 'ice' || place === 'floor' || place === 'table' || place === 'air' && !!state.finale?.air || elsewhere || !!hand && (place === 'sebi' || moving || carrier?.character !== eye);
+// M-169: nobody has a hand for it while both of them push.
+        thermostat.visible = !(state.moment?.kind === 'chase' && state.moment.id === 'fridge') && (place === 'ice' || place === 'floor' || place === 'table' || place === 'air' && !!state.finale?.air || elsewhere || !!hand && (place === 'sebi' || moving || carrier?.character !== eye));
     // M-115a: each blow leaves a crack and makes the light fail for a moment; the one that ends the round puts it out.
     const hits = state.finale?.blows ?? 0, broken = place === 'table' && !!red?.broken;
     if (hits !== struck.hits) { if (hits > struck.hits) struck.at = time; struck.hits = hits; }
@@ -368,7 +372,7 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
       thermostat.position.set(at.x, at.y, at.z);
       thermostat.rotation.set(time / 90, time / 160, 0);
     } else if (place === 'floor' && red?.at) {
-      thermostat.position.set(red.at.x, .05 + .02 * Math.sin(time / 300), red.at.z);
+      thermostat.position.set(red.at.x, .05 + onCase(red.at, state.closed ?? []) + .02 * Math.sin(time / 300), red.at.z);
       thermostat.rotation.set(-Math.PI / 2, 0, time / 900);
     } else if (hand) {
       thermostat.position.set(hand.x - Math.sin(hand.yaw) * .32, 1.05, hand.z - Math.cos(hand.yaw) * .32);

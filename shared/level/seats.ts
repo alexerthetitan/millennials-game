@@ -1,9 +1,9 @@
 // M-073: where a player can sit: the chairs, the stools and two places on the sofa. Never a bed (that is for hiding). Pure
 // geometry, the same for the server and the screens. A seat follows its piece of furniture (Xer's layout): moved, turned, gone.
-import { CHAIR_DOWN, furniture, inRed, landmarks, onStairs, roomAt, type Point, type RoomId } from './apartment.ts';
+import { CHAIR_DOWN, FRIDGE_DOWN, FRIDGE_LIES, furniture, inRed, landmarks, onStairs, roomAt, type Point, type RoomId } from './apartment.ts';
 import { onCamera } from './cameras.ts';
 import { centreOf, currentLayout, defaultBox, onLayout, pending } from './layout.ts';
-import { blocked, RADIUS, rank, throughWall } from './motion.ts';
+import { blocked, distanceTo, RADIUS, rank, throughWall } from './motion.ts';
 import { HOME } from './stairs.ts';
 
 /** `x`, `z`: from the middle of its piece, as measured (before a layout); `yaw`: the way out of the seat, as a player's. */
@@ -86,8 +86,10 @@ export function maySit(floor: number | undefined, carrying?: string) {
 }
 /** M-115a: the chair Sebi may go over. */
 export const TOPPLES = 'kitchenStoolSouth';
+/** M-169: the ones the fridge comes down on; they are gone under it. */
+export const crushed = (closed: readonly string[]) => closed.includes(FRIDGE_DOWN) ? seats.filter((seat) => distanceTo(seat, FRIDGE_LIES) < .1).map((seat) => seat.id) : [];
 /** The seats nobody can take now: somebody sits there, or the chair lies on the floor. */
-export const takenSeats = (players: readonly { seat?: string }[], closed: readonly string[]) => [...players.map((p) => p.seat), ...closed.includes(CHAIR_DOWN) ? [TOPPLES] : []];
+export const takenSeats = (players: readonly { seat?: string }[], closed: readonly string[]) => [...players.map((p) => p.seat), ...closed.includes(CHAIR_DOWN) ? [TOPPLES] : [], ...crushed(closed)];
 /** Near enough, on this side of the walls. `slack`: the server's pose is a moment behind the phone's. */
 export function canSit(pos: Point, seat: Seat, slack = .2) {
   return !inRed(pos) && !onStairs(pos) && roomAt(pos) === seat.room && Math.hypot(seat.x - pos.x, seat.z - pos.z) <= SEAT.reach + slack
