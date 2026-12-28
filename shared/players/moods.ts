@@ -1,5 +1,6 @@
 // M-069: which face for what happens. MOOD_TABLE is the whole of it: change a mood, how strong or how long it is, or move a row up or
 // down (the first row that is going on wins). How each mood looks: MOODS in shared/characters/face.ts.
+import { bursting, second, times } from '../reddoor/scene.ts';
 import type { Mood } from '../characters/face.ts';
 import { HZ, type Character } from '../constants.ts';
 import { FINALE } from '../finale.ts';
@@ -119,7 +120,7 @@ export function createFeelings() {
     switch (why) {
       case 'lost': return on(state.phase === 'lost');
       case 'ghost': return on(player.ghost);
-      case 'race': case 'taken': { const it = state.moment; return on(it?.kind === 'chase' && it.who === player.character && (it.id === 'bookcase' ? why === (it.end && !it.end.won ? 'taken' : 'race') : it.id === 'race' && (why === 'race' ? it.part === 'seen' || it.part === 'run' : it.part === 'taken' || it.part === 'grabbed'))); }
+      case 'race': case 'taken': { if (bursting(state.moment)) return state.moment.cast?.includes(player.character) ? on(why === 'race' && second(state.moment, state.tick) > times.hit + .15) : undefined; const it = state.moment; return on(it?.kind === 'chase' && it.who === player.character && (it.id === 'bookcase' ? why === (it.end && !it.end.won ? 'taken' : 'race') : it.id === 'race' && (why === 'race' ? it.part === 'seen' || it.part === 'run' : it.part === 'taken' || it.part === 'grabbed'))); }
       case 'fallen': case 'dragged': { const it = state.moment; return on(it?.kind === 'chase' && it.id === 'stairs' && it.who === player.character && it.part === (why === 'fallen' ? 'down' : 'taken')); }
       case 'attack': if (player.held === 'granny') { const g = state.stairs?.puzzle?.kind === 'adverts' ? state.stairs.puzzle.granny : undefined; return g?.grip?.who === player.character ? from(g.since) : undefined; }
         return player.held === 'slap' && sebi?.slap?.strike && sebi.slap.victim === player.character ? from(sebi.slap.tick) : undefined;

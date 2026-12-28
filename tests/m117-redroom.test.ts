@@ -35,7 +35,8 @@ function setup(cast: Character[] = ['alex', 'rada']) {
     }
     return until();
   };
-  const enter = (character: Character) => inside.redUse(who(character), 'red');
+  /** `wakes`: M-117's friend, who gets up; else the still one of M-160. */
+  const enter = (character: Character, wakes = false) => { inside.redUse(who(character), 'red'); if (wakes) Object.assign(inside.bed!, { wakes }); };
   /** Stands where USE picks that first. */
   const aim = (character: Character, kind: UseKind, id: string, at: Point) => {
     for (let r = .3; r <= 1.4; r += .1) for (let a = 0; a < 32; a++) {
@@ -83,7 +84,7 @@ test('every place can be searched, by holding USE; an empty one stays searched; 
   assert.equal(t.red().hammer, true);
 });
 
-test('bare hands do nothing but wake it; four blows of the hammer break the ice, no faster than the arm', () => {
+test('bare hands do nothing; four blows of the hammer break the ice, no faster than the arm', () => {
   const t = setup();
   t.enter('alex');
   t.hit('alex');
@@ -95,13 +96,13 @@ test('bare hands do nothing but wake it; four blows of the hammer break the ice,
   assert.equal(t.red().hits, 1);
   for (let i = 1; i < REDROOM.blows; i++) t.hit('alex');
   assert.equal(t.red().hits, REDROOM.blows);
-  assert.equal(t.red().bed!.up, true, 'and it gets up');
+  assert.equal(t.red().bed!.up, undefined);
   t.aim('alex', 'take', 'thermostat', redPoints.ice);
 });
 
 /** Seconds until the film is there, with a blow every `every` seconds. */
 function wake(to: number, blows = 0) {
-  const bed = new Bed('alex', undefined, seeded(3));
+  const bed = new Bed('alex', undefined, seeded(3), true);
   bed.hammer = true;
   for (let tick = 1; tick < 300 * HZ; tick++) {
     if (blows && tick % (4 * HZ) === 0) { bed.strike(); blows--; }
@@ -114,7 +115,7 @@ test('it wakes in steps, sooner with every blow, and never jumps', () => {
   assert.deepEqual([...calm].sort((a, b) => a - b), calm);
   assert.ok(calm[0] > BED.stages[0].from && calm[3] < BED.patience, calm.join(' '));
   assert.ok(wake(FILM.seated, 3) < wake(FILM.seated) - 10);
-  const bed = new Bed('alex', undefined, seeded(3));
+  const bed = new Bed('alex', undefined, seeded(3), true);
   let was = 0;
   for (;;) { const over = bed.tick(), t = bed.view().bed!.t; assert.ok(t >= was && t - was < .5, `${was} to ${t}`); was = t; if (over) break; }
   assert.equal(was, FILM.up);
@@ -122,7 +123,7 @@ test('it wakes in steps, sooner with every blow, and never jumps', () => {
 
 test('four seconds from the last blow: out in time with it, or caught: black, the red door again, nobody dead', () => {
   const t = setup();
-  t.enter('alex');
+  t.enter('alex', true);
   t.search('alex', t.inside.bed!.place);
   for (let i = 0; i < REDROOM.blows; i++) t.hit('alex');
   t.inside.redUse(t.who('alex'), 'take');
@@ -133,7 +134,7 @@ test('four seconds from the last blow: out in time with it, or caught: black, th
   assert.deepEqual([t.red().thermostat, t.red().caught, roomAt(t.who('alex').pose)], ['carried', undefined, 'hall']);
 
   const u = setup();
-  u.enter('alex');
+  u.enter('alex', true);
   const first = u.inside.bed!.place;
   u.search('alex', first);
   for (let i = 0; i < REDROOM.blows; i++) u.hit('alex');
@@ -143,16 +144,26 @@ test('four seconds from the last blow: out in time with it, or caught: black, th
   assert.equal(roomAt(u.who('alex').pose), 'hall');
   assert.equal(!!u.who('alex').ghost, false);
   // Again, from the start.
-  u.enter('alex');
+  u.enter('alex', true);
   assert.notEqual(u.inside.bed!.place, first);
   assert.deepEqual([u.red().searched, u.red().hammer, u.red().bed!.t], [[], undefined, 0]);
 });
 
 test('who does nothing in there is caught too, in the end', () => {
   const t = setup();
-  t.enter('alex');
+  t.enter('alex', true);
   assert.equal(t.run(BED.patience, () => !!t.red().caught), false);
   assert.ok(t.run(BED.riseTicks / HZ + 1, () => !!t.red().caught));
+});
+
+test('M-160: whoever lies there lies still, however long it takes and whatever is broken', () => {
+  const t = setup();
+  t.enter('alex');
+  t.search('alex', t.inside.bed!.place);
+  for (let i = 0; i < REDROOM.blows; i++) t.hit('alex');
+  t.inside.redUse(t.who('alex'), 'take');
+  assert.equal(t.run(BED.patience + 10, () => !!t.red().caught || t.red().bed!.t > 0), false);
+  assert.equal(t.who('alex').carrying, 'thermostat');
 });
 
 test('the place shows itself after a while, and for a moment when a ghost shows it', () => {

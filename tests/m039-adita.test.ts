@@ -15,6 +15,7 @@ import { crawl, CRAWL_CYCLE, FOOT, liftPose, LIFT_SPOT, mouthAt, POOLS, sliding,
 import { adita as text } from '../shared/strings.ro.ts';
 import type { AditaView } from '../shared/protocol.ts';
 import type { ThermalRound } from '../server/thermal.ts';
+import { through } from './burst.ts';
 
 type Session = { character: string | null; pose: Point & { yaw: number }; ghost?: boolean; hidden?: string; carrying?: string; items?: string[] };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; phase: string; closed: string[];
@@ -39,6 +40,7 @@ function climb(floor: number, { ready = true, characters = ['alex', 'rada'] } = 
     session('alex').carrying = 'thermostat';
     session('alex').pose = { ...redPoints.entry, yaw: 0 };
     inside.leave(session('alex'), false);
+    through(room);
   };
   const place = (c: string, at: Point, yaw = 0) => { session(c).pose = { x: at.x, z: at.z, yaw }; };
   const landing = () => characters.forEach((c, i) => place(c, stairPoints.arrive[i]));

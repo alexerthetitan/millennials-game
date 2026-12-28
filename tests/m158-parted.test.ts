@@ -8,6 +8,7 @@ import { ACTS, HZ, SCARES, SWEEP } from '../shared/constants.ts';
 import { landmarks, type Point } from '../shared/level/apartment.ts';
 import { spotRoom, standSpot } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
+import { through } from './burst.ts';
 
 type Session = { character: string; pose: Point & { yaw: number }; hidden?: string; carrying?: string };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; scares: Scares; arrive(floor: number): void; red: { thermostat: string; found: string[] }; leave(s: Session, creak: boolean): void;
@@ -26,6 +27,9 @@ function visit(floor: number, hiding: Record<string, string>, checks: number, qu
   session('alex').pose = { ...redPoints.entry, yaw: 0 };
   session('alex').carrying = 'thermostat';
   inside.leave(session('alex'), false);
+  through(room);
+  // The red door is a big moment (M-160): nothing for a while after it. This climb jumps past that while.
+  Object.assign((room as unknown as { moments: object }).moments, { last: -Infinity });
   for (let f = 1; f <= floor; f++) inside.arrive(f);
   for (const [c, spot] of Object.entries(hiding)) {
     session(c).pose = { ...standSpot(spot, landmarks.patrol[spotRoom.get(spot)!]), yaw: 0 };

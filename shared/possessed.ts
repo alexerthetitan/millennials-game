@@ -8,6 +8,9 @@ import type { NookId } from './level/red.ts';
  *  `seated` and `lean` nothing moves but its head. (`leant` is a little of the way: bent further, a head that looks at somebody lies on its side.) */
 export const FILM = { out: 4.6, sat: 10.2, seated: 14.9, lean: 15, leant: 15.9, up: 19.7, end: 20.5 } as const;
 
+/** M-160 (Xer, 27 Dec): whoever lies there lies still and never gets up, so that nobody thinks of Sebi anywhere else. `true`: M-117's friend again. */
+export const WAKES = false;
+
 /** All of them are starting values. */
 export const BED = {
   /** Seconds somebody has been in there when the film goes on, and how far it goes then. */

@@ -1,3 +1,39 @@
+## M-160 · The red door in the game (28 Dec)
+- Xer: better sounds, the other players, a truer door, no more videos, straight into the game. The scene is a chase without a button, played live; the old film of the snatch is no longer shown (its files stay).
+- It starts in one place only: the thermostat leaves the red room. While somebody is in there Sebi is gone and silent; this also means nobody is hunted in there or meanwhile.
+- The door is the flat's own leaf, cut in two. It stays broken and blocked for the rest of the round; there is no way back into the red room, as before.
+- Nothing hints at the blow: before it only steps, the door and cloth are heard. The scene waits for no phone.
+- Whoever lies under the sheet stays still (one switch, `WAKES`).
+
+## M-160 · Fourth sketch, the shoulder knock
+
+- No free capture has one person knock another over with the shoulder. The knock is put together from filmed parts: CMU 22_12 and 23_12 (one stumbles into the other, both filmed together) for the two upper bodies at the contact, Stumble for Alex's steps back and SlipFallGetUp for the fall. The clips stay in tools/reddoor/moves/pull.json.
+- Alex's hips follow one path after the knock, fastest at once and slower and slower, 1.3 m in .9 s, so that three clips read as one push.
+- Sebi loses speed at the contact (3.3 to 2 m/s) and runs on.
+- The case is held between two hands against the chest from the moment it is won to the end of the run. This also replaces the hold in the kept run; his legs and his way there are unchanged.
+- The hall camera stands .18 m further to the right and looks further right, so that the teddy is out of the picture. The teddy itself is not moved: the flat belongs to the game.
+- The film is .3 s longer, so that the knock and the fall have time.
+
+## M-160 · Third sketch, four repairs
+
+- The tug is the filmed pair CMU 18_03 (drags) and 19_03 (is dragged), kept in tools/reddoor/moves/pull.json, not in the game's moves. The two do not play on one clock: Alex's part starts .6 s further on, because in the film the pull and the half step it causes lie more than a second apart and the card asks for .6 s in all.
+- The filmed two hold with one hand and stand side on. Here both hands are on the case, so their hips are turned to face it. Hands still go to the case by the arm solver, as before.
+- Sebi stops an arm's length short, inside the doorway. Each hand comes in 24 degrees from its own side and the elbows stay beside the body: that is what straightens the wrists. The turned lower hand lies 8.5 mm lower than the fitted grip, because its thumb would otherwise go through the case's edge.
+- The fall is one shot from the hall, north of the two, so nobody changes sides. Sebi is hidden by the broken door half until he runs out past the camera.
+- The run (pictures 272 to 307) is posed as in the second sketch, its hooked wrists included: Xer's list says to keep it.
+
+## M-160 · Second sketch for review
+
+- Keep the impact at 8 s. The latch moves at that sound. Hold the leaf until Alex has turned, then show the follow-through of CMU 79_30 and one step out. Keep both cameras on the same side of the line.
+- Keep the TV case at its real size. Alex holds the sides and Sebi takes the top and bottom. Fit the contacts to the skinned hands in HandGrip and let them separate along the edge normals. Use the filmed reach to move the case.
+- Use the shoulder tracks of MxShrug over the upright idle. Replace the simulated fall with a continuous fall and recovery from SlipFallGetUp. Let Sebi build up to 4 m/s in 0.9 s and end on Alex sitting up. No changes to the game or the existing films.
+
+## M-160 · Red door sketch, first pass
+
+- Use the covered shape from frame zero of the game's blanket bake. Freeze that sample and leave out live breathing, tracking and any identifiable face.
+- Keep the camera and light fixed in the hall until after the impact. The lead-in is silent. The local CMU set has no listed kick or shoulder charge. Use the existing filmed two-hand reach (DoorGrab) against the inside of the leaf and show the damage from outside.
+- Alex clears the doorway and Sebi comes around his left side. Reorient the existing grab together with the thermostat, then return Sebi to the original front-door run. Only the sketch borrows the TV stage. The game and the published snatches stay unchanged.
+
 
 - Step 6, phones (PBR-lite + probes): MeshBasic has no lighting and reads plain cube maps only, so each phone renders its own 64 px mipmapped sRGB cube probes at load (8 rooms × on/off, ≈ 2 MB of GPU memory, no PMREM) from the rooms as the phone draws them. Only glossy materials take them, through a MeshBasic patch: reflection per fragment (MeshBasic reflects per vertex, wrong across a floor's few big triangles), box-projected onto the room, blurred by mip bias from roughness; bare mirrors and light metal mix the reflection in (mirrors now show the room instead of a flat grey), dark metal gets a sheen, lacquer, tiles and glass add it with a clamped Schlick Fresnel (only at grazing angles, no haze). Metal with a colour map (the fridge door's photos) reflects like lacquer, so the picture stays. The phone GLB has no normals (pack.mjs drops them), so the reflection uses the face normal from screen-space derivatives; every glossy surface that matters is flat. Each room's capture shows only that room and the rooms behind its doors, and only rooms with something glossy get probes. The phone compiles its shaders before the loading bar goes. Glossy phone parts without a lightmap (chrome, bottles, mirrors) take the dark door level when their room's switch is off, as door leaves do; before, they stayed bright in the dark and showed as ghosts in the dark room's tiles.
 - Step 7: the hall nook lamp (sconce 2) goes 70 → 30 W with its bulb a little further from the wall: its hotspot set the hall's lightmap scale and clipped the nook to white (A7, the only high artifact left after the second hunt); the hall is re-baked alone (`bake.py -- --rooms hall`). The zero-artifact target is not met: 24 left (0 high, 10 medium, 14 low), listed in the report; corner hairlines survived two bake attempts, so they are left for a next card (corner trim or one island per corner) rather than a third try here.

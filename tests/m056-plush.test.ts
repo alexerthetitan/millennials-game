@@ -21,6 +21,7 @@ import { createGaze } from '../shared/plush/gaze.ts';
 import { timeline } from '../shared/interpolation.ts';
 import { stanceOf } from '../shared/plush/model.ts';
 import { createSteps } from '../shared/plush/steps.ts';
+import { through } from './burst.ts';
 
 useLayout(JSON.parse(readFileSync(new URL('../public/levels/apartment-layout.json', import.meta.url), 'utf8')));
 
@@ -45,6 +46,7 @@ function setup(characters = ['alex', 'rada'], open = true, seed = 7) {
   session(characters[0]).pose = { ...redPoints.entry, yaw: 0 };
   (session(characters[0]) as { carrying?: string }).carrying = 'thermostat';
   inside.leave(session(characters[0]), false);
+  through(room);
   inside.arrive(1);
   const plush = inside.climb!.plush!;
   (plush as unknown as { random: () => number }).random = seeded(seed);

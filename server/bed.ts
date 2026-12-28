@@ -2,7 +2,7 @@
 // goes in, and what happens to whoever is caught (caughtInRed).
 import { CHARACTERS, HZ, REDROOM, type Character } from '../shared/constants.ts';
 import { hideHammer, type NookId } from '../shared/level/red.ts';
-import { BED, FILM, stageAt, type RedVisit } from '../shared/possessed.ts';
+import { BED, FILM, stageAt, WAKES, type RedVisit } from '../shared/possessed.ts';
 
 export class Bed {
   hits = 0;
@@ -19,7 +19,9 @@ export class Bed {
   private swing?: number;
   private shown = 0;
   private rise?: { t: number; tick: number };
-  constructor(visitor: Character, last?: NookId, random: () => number = Math.random) {
+  private readonly wakes: boolean;
+  constructor(visitor: Character, last?: NookId, random: () => number = Math.random, wakes: boolean = WAKES) {
+    this.wakes = wakes;
     const others = CHARACTERS.filter((c) => c !== visitor);
     this.who = others[Math.floor(random() * others.length)];
     this.place = hideHammer(last, random);
@@ -54,6 +56,7 @@ export class Bed {
     this.ticks++;
     // The blow lands a moment after the press, with the arm.
     if (this.hammer && this.swing !== undefined && this.ticks === this.swing + REDROOM.landTicks) { this.hits++; this.roused += BED.blow * HZ; }
+    if (!this.wakes) return false;
     const awake = (this.ticks + this.roused) / HZ;
     if (!this.rise && (this.broken || awake >= BED.patience)) this.rise = { t: this.t >= FILM.seated ? Math.max(this.t, FILM.lean) : this.t, tick: this.ticks };
     if (this.rise) {

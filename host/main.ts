@@ -28,8 +28,9 @@ import { audio, onlyMusic, isOnlyMusic, MIX, createAmbience, createChase, create
 import { chaseScore } from '../shared/chase.ts';
 import { chaseOf } from '../shared/moment.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
-import { createSnatchFilm } from '../shared/snatch/film.ts';
-import { snatching } from '../shared/snatch/story.ts';
+import { filmTime, snatching } from '../shared/snatch/story.ts';
+import { bursting } from '../shared/reddoor/scene.ts';
+import { roundNow } from '../shared/pause.ts';
 import { createHauntedFilm } from '../shared/arcade/film.ts';
 import { createSantasFilm } from '../shared/santas/film.ts';
 import { holdToSkip, seen as watched } from './skip.ts';
@@ -104,9 +105,10 @@ connect((socket) => {
   let resumeAt = 0;
   const music = createAmbience();
   const chase = createChase(), breeze = createDraft(), sax = createSaxSound();
-  // M-095: the film of the snatch over the wall, and the eyes that open after it.
+  // M-095: the eyes that open after the snatch.
   const wallBox = () => app.querySelector<HTMLElement>('.monitor') ?? app;
-  const snatch = createSnatchFilm(wallBox, { volume: MIX.film }), lids = createLids();
+  const lids = createLids();
+  let woke: number | undefined, bursts = false;
   // M-125: Marică's PC, on by itself.
   const haunted = createHauntedFilm(wallBox, { volume: MIX.haunted });
   // M-127: the film of the Santas, the same way.
@@ -276,14 +278,18 @@ connect((socket) => {
       cancelMovie = undefined;
     }
     const late = lag(state.tick);
-    snatch.update(state, late / 1000);
     haunted.update(state, late / 1000);
     carol.update(state, late / 1000);
-    const film = snatch.on || haunted.on || carol.on;
+    const film = haunted.on || carol.on;
     if (carol.on) letGo ??= holdToSkip('santas', () => socket.emit('santas', 'skip'));
     else if (letGo) { letGo(); letGo = undefined; if (carol.whole) watched.add('santas'); }
     if (film && !filming) { voice.hush(); chatter.quiet(); receive?.quiet(); music.stop(); }
-    if (!film && filming && snatching(state.stairs?.taken, state.tick)) lids.open(wallBox(), snatch.end, !!state.calm || !!state.noScares);
+    // M-160: nobody talks over the red door; and the dark at its end.
+    const burst = bursting(state.moment), taken = state.stairs?.taken;
+    if (burst && !bursts) { voice.hush(); chatter.quiet(); music.stop(); }
+    bursts = burst;
+    if (!taken) woke = undefined;
+    else if (woke !== taken.tick) { woke = taken.tick; if (snatching(taken, state.tick)) lids.open(wallBox(), roundNow() - filmTime(taken, state.tick) * 1000 - late, !!state.calm || !!state.noScares); }
     if (phase !== 'playing') lids.stop();
     filming = film;
     if (late < 500 && heard && state.tick > heard.tick) for (const cue of cues(heard, state)) cue.wait ? roundTimeout(() => sound(cue.name, cue.volume * .6), cue.wait * 1000) : sound(cue.name, cue.volume * .6);
@@ -319,7 +325,7 @@ connect((socket) => {
       if (receive && state.again !== tries) receive.begin(state, adita);
       tries = state.again;
       // M-171: her flat has its own song.
-      if (!filming) { if (bunica.scored) music.stop(); else music.start(state.act); }
+      if (!filming && !bursts) { if (bunica.scored) music.stop(); else music.start(state.act); }
       if (!receive) {
         if (Date.now() < resumeAt || editing) return;
         const lost = () => {

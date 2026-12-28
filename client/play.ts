@@ -69,8 +69,8 @@ import { FRONT_OPEN, NO_DOORS, onStairs } from '../shared/level/apartment.ts';
 import { createGrannySound } from '../shared/granny/sound.ts';
 import { createTvSound } from '../shared/tv-sound.ts';
 import { createVoice } from '../shared/voice.ts';
-import { createSnatchFilm } from '../shared/snatch/film.ts';
 import { snatching } from '../shared/snatch/story.ts';
+import { bursting } from '../shared/reddoor/scene.ts';
 import { createFingers, createHauntedFilm } from '../shared/arcade/film.ts';
 import { createSantasFilm } from '../shared/santas/film.ts';
 import { carolOn } from '../shared/santas/story.ts';
@@ -256,8 +256,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let darkened = false;
   /** M-117: the tick of the last blow my hammer was seen to do. */
   let smashed: number | undefined;
-  /** M-095: the film of the snatch. */
-  const snatch = createSnatchFilm(() => root, { volume: MIX.filmPhone });
   /** M-125: Marică's PC, on by itself; and the fingers. */
   const itself = createHauntedFilm(() => root, { volume: MIX.hauntedPhone }), fingers = createFingers(root, { volume: MIX.fingers });
   /** M-127: the film of the Santas. */
@@ -1038,15 +1036,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // Not for snapshots handled long after they were sent (the page was frozen): old news.
     const late = lag(state.tick), grab = grabbed(latest, state, me), seen = grab.caught && late < 500;
     // M-095
-    const filmed = snatch.on || itself.on || carol.on, looked = itself.on;
-    snatch.update(state, late / 1000);
+    const filmed = itself.on || carol.on, looked = itself.on;
     itself.update(state, late / 1000);
     carol.update(state, late / 1000);
     if (state.act === 3 || state.pc?.by === me) fingers.preload();
     if (looked && !itself.on && latest.haunted?.victim === me && state.phase === 'playing') fingers.behind(yaw, roundNow());
     // They end before the flight up.
     if (carol.on && !filmed) { yaw = -Math.PI / 2; pitch = 0; }
-    if ((snatch.on || itself.on || carol.on) && !filmed) { reset(); voice.hush(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); pc.clear(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
+    if ((itself.on || carol.on) && !filmed || bursting(state.moment) && !bursting(latest.moment)) { reset(); voice.hush(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); pc.clear(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
     // M-115a: every screen goes to the film camera: whatever was held or open is let go.
     if (state.moment && !latest.moment || state.vermin?.film?.who === me && !washing() || state.vermin?.brush?.who === me && !brushing()) { reset(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); pc.clear(); tip.hidden = true; }
     // M-081. (His face may come before the blood.)
@@ -1463,7 +1460,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' && !latest.finale?.alone ? REDROOM.carrySlow : 1));
     fabric(state, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);
     ear = player;
-    const heard = !ghost && !snatch.on && !itself.on && !carol.on && online, spying = latest.sebi?.check, checked = !!hidden && spying?.phase === 'hold' && spying.spot === hidden;
+    const heard = !ghost && !itself.on && !carol.on && online, spying = latest.sebi?.check, checked = !!hidden && spying?.phase === 'hold' && spying.spot === hidden;
     tread(state, me, player, !held && !hidden && !seat && !see.down, heard, now);
     eerie.frame(night, latest, { x: player.x, z: player.z, yaw }, heard, held || checked || !!chaseEdge(latest, me).strength || dark.on);
     house.frame(latest, heard);
@@ -1599,7 +1596,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     wool.dispose();
     blood.dispose();
     gloom.stop();
-    snatch.dispose();
     beating.cancel(); chase.dispose(); breeze.dispose(); sax.quiet(); eerie.dispose(); house.dispose(); backdrop.dispose(); pulse.rest();
     itself.dispose();
     fingers.clear();

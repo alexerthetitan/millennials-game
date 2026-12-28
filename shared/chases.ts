@@ -9,8 +9,9 @@ import { STAIRS_CHASE, type Act4Chase, type Act4Word } from './act4/chases.ts';
 import { ANKLE_CHASE, type Act5Chase, type Act5Word } from './act5/chases.ts';
 import { ROACH_CHASE, type RoachChase, type RoachWord } from './roachman/chases.ts';
 import { FRIDGE_CHASE, type FridgeWord } from './act5/fridge/chase.ts';
+import { BURST_CHASE, type BurstChase } from './reddoor/scene.ts';
 
-export type ChaseId = 'struggle' | 'hammer' | Act2Chase | Act3Chase | Act4Chase | Act5Chase | RoachChase | 'fridge';
+export type ChaseId = 'struggle' | 'hammer' | Act2Chase | Act3Chase | Act4Chase | Act5Chase | RoachChase | 'fridge' | BurstChase;
 /** The words on the screen: strings.ro.ts, `chase`. */
 export type ChaseWord = 'pull' | 'kick' | 'shove' | 'take' | 'push' | Act2Word | Act3Word | Act4Word | Act5Word | RoachWord | FridgeWord;
 
@@ -48,6 +49,8 @@ export const DANGER: Record<ChaseId, Danger> = {
   roachman: { kills: true, steps: 2, miss: 1, silent: 1, window: 5 },
   // M-169, after 16 °C: the first miss only lets it come back upright; the second one is death. (Saying nothing at the choice costs nothing.)
   fridge: { kills: true, steps: 2, miss: 1, silent: 0, window: 5 },
+  // M-160, the turn of act 3: nothing to press, nobody dies.
+  burst: { kills: false, steps: 1, miss: 0, silent: 0, window: 5 },
 };
 
 /** M-128, the struggle: torn loose, he does not take them up again for so long, nor any of the others (four bots: about five in a round). */
@@ -102,6 +105,7 @@ export const CHASES: Record<ChaseId, ChaseScript> = {
   ankle: ANKLE_CHASE,
   roachman: ROACH_CHASE,
   fridge: FRIDGE_CHASE,
+  burst: BURST_CHASE,
 };
 
 export const CHASE = {
@@ -129,6 +133,8 @@ export interface ChaseView {
   /** The one who is chased: only they choose and press. */
   who: Character;
   since: number;
+  /** M-160: everybody who has a part in it, in the order of their places; `who` first. */
+  cast?: readonly Character[];
   part: string;
   /** The tick this part began. */
   at: number;

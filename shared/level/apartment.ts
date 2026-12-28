@@ -63,7 +63,9 @@ export const TABLE_SHOVED = 'living:table', SHOVED = { x: 0, z: .8 } as const;
 export const CASE_DOWN = 'gaming:case';
 /** M-169: the fridge, over on its side against the corner bench since chase 11: the floor it lies on, and nothing is in it any more. */
 export const FRIDGE_DOWN = 'kitchen:fridge', FRIDGE_LIES = { x: 9.2, z: 4.85, w: 1.75, d: .68 } as const;
-export const FALLEN: readonly string[] = [CURTAIN_TORN, CASE_DOWN, FRIDGE_DOWN, TABLE_SHOVED];
+/** M-160: the red door is in two since he came through it: its halves hang in the frame, and nobody gets past them. */
+export const RED_BROKEN = 'andrei:broken';
+export const FALLEN: readonly string[] = [CURTAIN_TORN, CASE_DOWN, FRIDGE_DOWN, TABLE_SHOVED, RED_BROKEN];
 /** M-048, in the `closed` list a ghost moves with: no door of the flat stops it, shut or open. */
 export const NO_DOORS = 'doors:none';
 /** M-075: in a list of shut doors: the balcony door's leaf is only a picture (the red room, a copy where it never moves). */

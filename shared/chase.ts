@@ -5,6 +5,7 @@ import { HZ, type Character } from './constants.ts';
 import { inRed, roomAt } from './level/apartment.ts';
 import { chaseOf } from './moment.ts';
 import type { Snapshot } from './protocol.ts';
+import { bursting, second, times } from './reddoor/scene.ts';
 import { AFTER_FILM } from './sound.ts';
 
 export const CHASE = { near: 2, far: 12, floor: .25, tv: .4,
@@ -57,6 +58,8 @@ export function chaseScore(state: Snapshot, me?: Character): [level: number, awa
   if (!it) return [chaseLevel(state, me)];
   const film = Math.max(0, (state.tick - it.since) / HZ);
   if (it.end) return [0, it.end.won ? FILMED.out : FILMED.caught, film];
+  // M-160: nothing tells that the red door is about to break: the music begins with the blow that splits it.
+  if (bursting(it)) { const since = second(it, state.tick) - times.split; return since < 0 ? [0, FILMED.caught, 0] : [me ? FILMED.player : FILMED.tv, undefined, since]; }
   if (STILL[it.id]?.includes(it.part)) return [0, FILMED.still, film];
   return [me ? FILMED.player : FILMED.tv, undefined, film];
 }

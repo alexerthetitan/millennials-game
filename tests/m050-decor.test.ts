@@ -18,6 +18,7 @@ import { cling, lit, loose, tiled } from '../shared/decor/surface.ts';
 import { HERDS } from '../shared/decor/walks-data.ts';
 import { newStep, readWalks, walk } from '../shared/decor/walks.ts';
 import { DIGIT, DIGIT_SPOTS } from '../shared/level/digits.ts';
+import { through } from './burst.ts';
 
 /** A 4 x 3 m floor made of two triangles, its lightmap from 0 to 1 across it. */
 function slab() {
@@ -142,6 +143,7 @@ test('M-050: a round has the sofa in its list on floor 23 only', () => {
   alex.carrying = 'thermostat';
   alex.pose = { ...redPoints.entry, yaw: 0 };
   inside.leave(alex, false);
+  through(room);
   const seen: boolean[] = [];
   for (const floor of [1, 2, 3, TOP, TOP, HOME]) { 
     inside.arrive(floor);

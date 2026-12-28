@@ -19,7 +19,7 @@ type Pose = Point & { yaw: number };
 type Session = { character: string; pose: Pose; items?: ItemKind[]; ghost?: boolean };
 type Him = { state: string; pose: Pose; path: Point[]; seen: string[]; stunned: number };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; closed: string[]; open: string[]; items: Items; sebi: Him; heaters: number;
-  stat: { on: boolean }; snatch(s: Session): void; redUse(s: Session, kind: string, id: string): void; red: { thermostat: string } };
+  stat: { on: boolean }; snatch(who: string): void; redUse(s: Session, kind: string, id: string): void; red: { thermostat: string } };
 
 function start(act: 1 | 3 = 1) {
   const room = new Room('ONEJ', undefined, { ejects: true, freeTalk: true }); room.story = [];
@@ -150,7 +150,7 @@ test('the chain does not outlast the flip on Andrei\'s door, the climb, or the w
   assert.equal(flip.inside.items.chain, undefined);
   const up = start(3);
   chain(up, 'bath');
-  up.inside.snatch(up.session('alex'));
+  up.inside.snatch('alex');
   assert.equal(up.inside.items.chain, undefined);
   const red = start(3);
   chain(red, 'bath');

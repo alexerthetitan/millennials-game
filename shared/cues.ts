@@ -24,7 +24,8 @@ import { atHome, floorOf, TOP } from './level/stairs.ts';
 import { BLOWS } from './players/acts.ts';
 import { nailing } from './players/moves.ts';
 import type { Snapshot } from './protocol.ts';
-import { filmOn } from './snatch/story.ts';
+import { snatching } from './snatch/story.ts';
+import { burstSounds } from './reddoor/sounds.ts';
 import { carolOn } from './santas/story.ts';
 import { CARTON, containerById, fusePoint, inHands } from './level/items.ts';
 import { deciding } from './pulse.ts';
@@ -81,7 +82,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // After a gap (a reconnect, a sleeping tab) the changes are old news: no burst of late sounds.
   if (now.tick - before.tick > 3) return list;
   // M-095: the film has its own sound.
-  if (filmOn(now.stairs?.taken, now.tick) || carolOn(now.stairs?.santas, now.tick) || now.haunted) return list;
+  if (snatching(now.stairs?.taken, now.tick) || carolOn(now.stairs?.santas, now.tick) || now.haunted) return list;
   const mine = me && now.players.find((p) => p.character === me);
   // M-098: the same tick can come twice (somebody joins or drops out between two ticks): what is heard every so often is heard once.
   const every = (ticks: number, tick = now.tick) => now.tick !== before.tick && tick % ticks === 0;
@@ -322,6 +323,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     }
     // M-169: the fridge.
     if (it.id === 'fridge') for (const [name, volume] of fridgeSounds(it, prior?.id === it.id && prior.part === it.part ? before.tick - prior.at : -1, now.tick - it.at)) add(name, volume);
+    // M-160: the red door.
+    if (it.id === 'burst') for (const [name, volume] of burstSounds(it, prior?.id === it.id ? before.tick - prior.since : -1, now.tick - it.since)) add(name, volume);
     // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
     if (it.id === 'redDoor') {
       const begins = prior?.part !== it.part;

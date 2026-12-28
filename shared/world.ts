@@ -5,8 +5,8 @@ import * as THREE from 'three';
 import { CHARACTERS, COLORS, HZ, LOCKUP, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { AFTERGLOW, TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
-import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, SHOVED, TABLE_SHOVED, DOOR_ROOMS, FRIDGE_DOWN, furniture, inRed, onStairs, RED, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
-import { createRedRoom } from './redroom.ts';
+import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, SHOVED, TABLE_SHOVED, DOOR_ROOMS, FRIDGE_DOWN, furniture, inRed, onStairs, RED, RED_BROKEN, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
+import { createRedRoom, prop } from './redroom.ts';
 import { createStairwell } from './stairwell.ts';
 import { heightOn, SEARCHED, TOP } from './level/stairs.ts';
 import { Reflector } from 'three/examples/jsm/objects/Reflector.js';
@@ -67,6 +67,9 @@ import { createFridgeBodies } from './act5/fridge/bodies.ts';
 import { DOWN, OPEN } from './act5/fridge/fall.ts';
 import { createFridge } from './act5/fridge/prop.ts';
 import { atFridge } from './act5/fridge/stage.ts';
+import { createBurstBodies } from './reddoor/bodies.ts';
+import { createBrokenDoor, leafAngle } from './reddoor/door.ts';
+import { bursting } from './reddoor/scene.ts';
 import { act2, clothAt, COFFEE_TABLE, goesIn, hisEyes, seenHiding, SWEPT, sweptOff, tableAt } from './act2/stage.ts';
 import { shotOf, type Shot } from './moment.ts';
 import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
@@ -215,7 +218,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // M-145: the bookcase's, and what it does to the room.
   const nape = new THREE.Vector3(), drift = new THREE.Vector3();
   const bookClips = createBookClips(), bookcase = createBookcase((who, name) => (name.startsWith('Book') ? bookClips : catchClips).clip(who, name));
-  let lining: number | undefined;
+  let lining: number | undefined, redLeant = false;
   let wreck: ReturnType<typeof createWreck> | undefined, leafAt: number | undefined;
   const ankleClips = createAnkleClips(), ankleBodies = createAnkleBodies(ankleClips.clip);
   /** M-165: whose trouser leg is taken together in his fist, and what does it. */
@@ -226,6 +229,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   scene.add(roachMan.group);
   // M-169: chase 11, and the fridge that goes over in it.
   const fridgeBodies = createFridgeBodies();
+  // M-160: the red door's scene, and the door in two.
+  const burstBodies = createBurstBodies();
+  let redLeaf: ReturnType<typeof createBrokenDoor> | undefined;
   let fridge: ReturnType<typeof createFridge> | undefined;
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
   const hammering = createHammering(), saxing = createSaxing(), handlamps = createHandlamps(CHARACTERS);
@@ -601,6 +607,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     props.attach(loaded);
     // After the red copy and the stairwell (they take Sebi's and the front door's leaf as modelled).
     swings = createDoors(loaded.leaves, loaded.root);
+    const redOne = loaded.leaves.get(RED.door);
+    redLeaf = redOne && createBrokenDoor(redOne, prop({ color: '#7d6750', vertexColors: true, side: THREE.DoubleSide }, !security));
     wreck = loaded.bookcase && createWreck(scene, loaded.bookcase, !security);
     wardrobes = createWardrobes(loaded.root);
     curtains = createCurtains(loaded.root);
@@ -717,7 +725,11 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       }
     }
     holdDoor(state);
+    const breaks = burstBodies.time(state, roundNow()), leaf = breaks === undefined ? undefined : leafAngle(breaks);
+    if (breaks !== undefined || redLeant) { swings.lean(RED.door, leaf ?? 0); redLeant = !!leaf; }
     swings.update(state, roundNow(), washing);
+    // After the hinges: its halves hang on this one as if it were shut.
+    redLeaf?.update(breaks, state.closed.includes(RED_BROKEN));
     wardrobes?.update(state, roundNow(), den, security ? undefined : me);
     if (inside) wardrobes?.inside(inside);
     const chase = state.moment?.kind === 'chase' ? state.moment : undefined;
@@ -796,13 +808,17 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const tipped = fridgeBodies.update(state, roundNow(), drawnAt), leans = tipped ?? (state.closed.includes(FRIDGE_DOWN) ? DOWN : undefined);
     props.lean(leans && { open: leans.leaf / OPEN, tilt: leans.tilt });
     fridge?.(leans?.tilt);
+    if (state.phase === 'playing' && state.act === 3 && !state.stairs) for (const { character } of state.players) burstBodies.want(character);
+    const bursts = burstBodies.update(state, roundNow(), drawnAt);
+    // (For the server he is away until it is over: here he is in the hall, or every camera leaves him out.)
+    if (bursting(state.moment)) { npc.group.visible = !!bursts?.out; npcRoom = bursts?.out ? 'hall' : undefined; }
     if (state.phase === 'playing' && state.act === 3) { roachMan.want(); for (const { character } of state.players) roachClips.want(character); }
     const roaches = roachBodies(state, roundNow(), drawnAt);
     roachMan.update(roaches);
     if (roaches) npc.group.visible = false;
     if (state.phase === 'playing' && state.act === 3) for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) ankleClips.want(who);
     const ankle = ankleBodies(state, roundNow(), drawnAt);
-    const wrestle = wrestling(state, roundNow(), drawnAt), struggle = stairsBodies(state, roundNow(), drawnAt) ?? tipped ?? ankle ?? struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt) ?? bookcase(state, roundNow(), drawnAt) ?? balconyBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
+    const wrestle = wrestling(state, roundNow(), drawnAt), struggle = bursts ?? stairsBodies(state, roundNow(), drawnAt) ?? tipped ?? ankle ?? struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt) ?? bookcase(state, roundNow(), drawnAt) ?? balconyBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
     // M-140: past an open leaf he keeps to one side.
     const off = sebi && !sebi.ceiling && !onStairs(sebi) ? aside(sebi, state.closed, roundNow()) : undefined, share = off ? freeOf(had) : 0;
     const grips = me && !security && !spectator ? earHold.update(state, roundNow(), me, eyePose, attack, led, off && { x: off.x * share, z: off.z * share }, () => lobe) : undefined;
@@ -838,6 +854,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // M-029 step 4 (§8): on the ceiling, upside down, a slight sway (no cling animation: a static pose).
       const up = !!sebi.ceiling;
       npc.group.position.set(sebi.x, up ? WALL_HEIGHT - .02 : stairHeight(sebi) + (state.moment?.kind === 'chase' && act2(state.moment) ? 0 : onCase((smack?.victim && drawnAt(smack.victim)) ?? sebi, state.closed)), sebi.z);
+      if (bursts) npc.group.position.y = 0;
       npc.group.rotation.set(up ? Math.PI : 0, up ? sebi.yaw + Math.PI : sebi.yaw, up ? .05 * Math.sin(roundNow() / 700) : 0, 'YXZ');
       const free = off ? freeOf(grips ? [grips] : had) : 0;
       if (off) { npc.group.position.x += off.x * free; npc.group.position.z += off.z * free; }
@@ -946,6 +963,11 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         if (hand > 0) inHand(red.thermostat, theirs.bones, hand);
       }
     } else if (gathered) { gathered.set(0); gathered = undefined; grasped = false; }
+    // M-160: between his hands and theirs, and gone with him.
+    if (red && bursting(state.moment)) {
+      red.thermostat.visible = !!bursts?.stat;
+      if (bursts?.stat) { red.thermostat.position.fromArray(bursts.stat.at); red.thermostat.quaternion.fromArray(bursts.stat.turn); }
+    }
     const smith = hammerOf(state.red);
     hammering.carry(smith, smith && smith !== me ? models.get(smith)?.rig : undefined);
     // M-106: her hand on somebody's throat, once both bodies stand.
@@ -964,10 +986,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const door = holding?.place(player.character), wood = door && atDoor(door.x, 0);
       if (door) holding!.gaze(player.character);
       // M-165: the scene says where the thermostat is; arms that carry would keep the filmed pose off them.
-      actor.update(ankle?.victim === player.character ? { ...player, carrying: undefined } : player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
+      actor.update(ankle?.victim === player.character || bursts?.victim === player.character ? { ...player, carrying: undefined } : player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? door ? LIFT.film : shot ? LIFT.scene : LIFT.ghost : 0,
         ...(shot ? { fill: LIFT.fill, lens: shot } : {}), grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
-        slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : roaches?.caught && roaches.victim === player.character ? roaches.caught : itch?.who === player.character ? itch.pose : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
+        slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : roaches?.caught && roaches.victim === player.character ? roaches.caught : itch?.who === player.character ? itch.pose : bursts?.others.has(player.character) ? bursts.others.get(player.character) : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
       hammering.follow(player.character, actor.rig, at, nailing(player, state), now, undefined, state.closed);
       saxing.follow(player.character, actor.rig, !!player.items?.includes('saxofon'), now);
       // M-115a: from the table it goes where the hand goes that has closed on it, and only then between both.
@@ -1018,6 +1040,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (red) { red.holder.traverse((node) => { node.visible = true; }); red.thermostat.visible = red.wreck.visible = true; }
     stairs?.prepare();
     critters?.prepare();
+    if (redLeaf) redLeaf.group.visible = true;
     if (washer) washer.group.visible = true;
     for (const texture of [...stairs?.textures ?? [], ...red?.textures ?? []]) renderer.initTexture(texture);
     // M-072: they hang in nobody's hand yet.

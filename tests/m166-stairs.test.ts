@@ -10,6 +10,7 @@ import { ACTS, HZ, SNATCH } from '../shared/constants.ts';
 import { onStairs, stairPoints, WELL } from '../shared/level/apartment.ts';
 import { redPoints } from '../shared/level/red.ts';
 import type { Snapshot } from '../shared/protocol.ts';
+import { through as redDoor } from './burst.ts';
 
 /** Plays it with each UP pressed or not. */
 function play(first: boolean, second: boolean) {
@@ -71,6 +72,7 @@ function climbing(floor: number, characters = ['alex', 'rada']) {
   session('alex').carrying = 'thermostat';
   session('alex').pose = { ...redPoints.entry, yaw: 0 };
   inside.leave(session('alex'), false);
+  redDoor(room);
   run(SNATCH.stillTicks + 1);
   for (let f = 1; f <= floor; f++) inside.arrive(f);
   run(61 * HZ);

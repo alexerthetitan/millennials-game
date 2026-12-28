@@ -10,6 +10,7 @@ import type { Point } from '../shared/level/apartment.ts';
 import { allTargets, containerById, frontPoint } from '../shared/level/items.ts';
 import { DIGIT_ROOMS, PADLOCK } from '../shared/level/stairs.ts';
 import { redPoints } from '../shared/level/red.ts';
+import { through } from './burst.ts';
 
 type Session = { socket: string | null; character: string | null; pose: Point & { yaw: number }; ghost?: boolean; carrying?: string; items?: string[] };
 type Inside = { sessions: Map<string, Session>; round: ThermalRound; climb?: { floor: number; puzzle?: Lamp | Adverts | Lock; hurried: number }; arrive(floor: number): void;
@@ -28,6 +29,7 @@ function setup(floor: number, characters = ['alex', 'rada', 'marica']) {
   session(characters[0]).carrying = 'thermostat';
   session(characters[0]).pose = { ...redPoints.entry, yaw: 0 };
   inside.leave(session(characters[0]), false);
+  through(room);
   for (let f = 1; f <= floor; f++) inside.arrive(f);
   inside.sebi.coming = 1e6;
   return { room, inside, tokens, session, view: () => room.snapshot().stairs! };

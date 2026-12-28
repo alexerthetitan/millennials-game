@@ -14,6 +14,7 @@ import { FRONT_OPEN, landmarks, onStairs } from '../shared/level/apartment.ts';
 import { containerById, frontPoint } from '../shared/level/items.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { PADLOCK } from '../shared/level/stairs.ts';
+import { through } from './burst.ts';
 
 /** Plays it. `pick`: 0 LIGHT, 1 RUN, none: silent. `miss`: which of the three rings are missed. */
 function play(pick: 0 | 1 | undefined, miss: readonly number[]) {
@@ -60,6 +61,7 @@ function opened() {
   inside.red = { ...inside.red, thermostat: 'carried', found: ['a', 'b', 'c'] };
   who('alex').carrying = 'thermostat'; who('alex').pose = { ...redPoints.entry, yaw: 0 };
   inside.leave(who('alex'), false);
+  through(room);
   for (let f = 1; f <= 3; f++) inside.arrive(f);
   inside.sebi.coming = 1e6;
   const run = (ticks: number, z = 0) => { for (let i = 0; i < ticks; i++) { names.forEach((_, k) => room.input('p' + k, { x: 0, z: k ? 0 : z, yaw: who(names[k]).pose.yaw })); room.tick(); } };

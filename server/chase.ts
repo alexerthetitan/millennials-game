@@ -24,6 +24,7 @@ export class Chase {
   /** The tick the part before this one began. */
   private began = 0;
   readonly stand?: Stand;
+  readonly cast?: readonly Character[];
   private readonly nth: number;
   private readonly script: ChaseScript;
   private readonly danger: Danger;
@@ -31,8 +32,8 @@ export class Chase {
   private readonly times: number;
   /** `nth`: how many of this one there were before in the game: another list of presses. `returns`: how often they came back from a death
    *  (M-123): then one miss more is forgiven, and a press may be a little further off each time. `times`: how often this one happened to them before: harder. */
-  constructor(id: ChaseId, who: Character, now: number, { stand, nth = 0, returns = 0, times = 0, script = CHASES[id], danger = DANGER[id] }: { stand?: Stand; nth?: number; returns?: number; times?: number; script?: ChaseScript; danger?: Danger } = {}) {
-    this.id = id; this.who = who; this.since = now; this.stand = stand; this.nth = nth; this.script = script; this.eased = Math.min(returns, CHASE.eased); this.times = times;
+  constructor(id: ChaseId, who: Character, now: number, { stand, cast, nth = 0, returns = 0, times = 0, script = CHASES[id], danger = DANGER[id] }: { stand?: Stand; cast?: readonly Character[]; nth?: number; returns?: number; times?: number; script?: ChaseScript; danger?: Danger } = {}) {
+    this.id = id; this.who = who; this.since = now; this.stand = stand; this.cast = cast; this.nth = nth; this.script = script; this.eased = Math.min(returns, CHASE.eased); this.times = times;
     this.danger = dangerOf(id, { eased: this.eased, times }, danger);
     this.at = now;
     this.part = script.first;
@@ -155,7 +156,7 @@ export class Chase {
   get dead() { return !!this.end && !this.end.won && this.danger.kills; }
 
   view(): ChaseView {
-    return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}),
+    return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}), ...(this.cast ? { cast: this.cast } : {}),
       ...(this.picked ? { picked: this.picked.way } : {}), ...(this.chose === undefined ? {} : { chose: this.chose }), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
       ...(this.before.length ? { before: this.before.map((mark) => ({ ...mark })), began: this.began } : {}),
       ...(this.asks.length ? { asks: this.asks.map((ask) => ({ ...ask })) } : {}),

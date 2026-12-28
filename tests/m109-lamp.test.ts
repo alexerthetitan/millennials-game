@@ -16,6 +16,7 @@ import { pickedUse } from '../shared/level/picked.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { createSteps } from '../shared/plush/steps.ts';
 import type { PuzzleView, Snapshot } from '../shared/protocol.ts';
+import { through } from './burst.ts';
 
 useLayout(JSON.parse(readFileSync(new URL('../public/levels/apartment-layout.json', import.meta.url), 'utf8')));
 type Session = { character: string; pose: Point & { yaw: number }; ghost?: boolean; hidden?: string };
@@ -35,6 +36,7 @@ function setup(characters = ['alex', 'rada']) {
   session(characters[0]).pose = { ...redPoints.entry, yaw: 0 };
   (session(characters[0]) as { carrying?: string }).carrying = 'thermostat';
   inside.leave(session(characters[0]), false);
+  through(room);
   inside.arrive(1);
   inside.sebi.coming = 1e7;
   let seq = 0;

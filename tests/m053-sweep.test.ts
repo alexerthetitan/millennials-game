@@ -14,6 +14,7 @@ import { GRANNY, HOME, PADLOCK, TOP } from '../shared/level/stairs.ts';
 import { landmarks, onStairs, roomAt, stairHeight, stairPoints, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { hideSpots, spotRoom, standSpot } from '../shared/level/motion.ts';
 import type { Snapshot } from '../shared/protocol.ts';
+import { through } from './burst.ts';
 
 type Session = { socket: string | null; character: string; pose: Point & { yaw: number }; ghost?: boolean; hidden?: string; input?: unknown; lastInput?: number };
 type Him = Omit<Sebi, 'pose'> & { state: string; coming: number; path: Point[]; sweep?: { rooms: RoomId[]; left: number; checks: number; over: boolean }; pose: Point & { yaw: number }; lectured: Map<string, number> };
@@ -32,6 +33,7 @@ function setup(floor: number, characters = ['alex', 'rada']) {
   session(characters[0]).pose = { ...redPoints.entry, yaw: 0 };
   (session(characters[0]) as { carrying?: string }).carrying = 'thermostat';
   inside.leave(session(characters[0]), false);
+  through(room);
   for (let f = 1; f <= floor; f++) inside.arrive(f);
   const at = () => room.snapshot();
   const place = (c: string, p: Point) => { session(c).pose = { ...p, yaw: 0 }; };

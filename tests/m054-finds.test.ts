@@ -16,6 +16,7 @@ import { redPoints } from '../shared/level/red.ts';
 import { FLOORS, HOME, TOP } from '../shared/level/stairs.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import { calm, facing } from './places.ts';
+import { through } from './burst.ts';
 
 type Pose = Point & { yaw: number };
 type Session = { character: string; pose: Pose; items?: ItemKind[]; ghost?: boolean };
@@ -38,6 +39,7 @@ function start(floor?: number) {
     session('alex').pose = { ...redPoints.entry, yaw: 0 };
     (session('alex') as { carrying?: string }).carrying = 'thermostat';
     inside.leave(session('alex'), false);
+    through(room);
     for (let f = 1; f <= floor; f++) inside.arrive(f);
     // Past his warning: he is on the floor and searching it.
     for (const c of ['alex', 'rada']) session(c).pose = { ...landmarks.patrol.bath2, yaw: 0 };

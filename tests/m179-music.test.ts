@@ -15,6 +15,8 @@ const state = (moment: unknown, tick = 110) => ({ phase: 'playing', act: 3, tick
 
 test('every filmed chase there is has its music on every page from its first tick, in step, and none once it is over', () => {
   for (const id of Object.keys(CHASES) as ChaseId[]) {
+    // (M-160: the red door's begins at the blow, tests/m095-snatch.test.ts.)
+    if (id === 'burst') continue;
     const it = view({ id, part: Object.keys(CHASES[id].parts).find((part) => !STILL[id]?.includes(part))! });
     assert.deepEqual(chaseScore(state(it)), [FILMED.tv, undefined, 10 / HZ], id);
     assert.deepEqual(chaseScore(state(it), 'alex'), [FILMED.player, undefined, 10 / HZ], id);

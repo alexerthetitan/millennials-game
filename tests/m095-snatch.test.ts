@@ -1,16 +1,20 @@
-// M-095: the film of the snatch: who is in it, what stands still, and how everybody wakes up.
+// M-095, M-160: the red door breaks and the thermostat is gone: who is in it, what stands still, what stays, and how everybody wakes up.
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
 import test from 'node:test';
 import { createDark, DARK, toFront } from '../client/dark.ts';
 import { Room } from '../server/room.ts';
 import { ACTS, CHARACTERS, HZ, SNATCH, type Character } from '../shared/constants.ts';
 import { cues } from '../shared/cues.ts';
-import { FRONT_OPEN, onStairs } from '../shared/level/apartment.ts';
+import { FRONT_OPEN, onStairs, RED_BROKEN } from '../shared/level/apartment.ts';
+import { blocked } from '../shared/level/motion.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { doing } from '../shared/players/moves.ts';
 import type { Snapshot } from '../shared/protocol.ts';
-import { castOf, filmOn, snatching, steady } from '../shared/snatch/story.ts';
+import { bursting, LIE, second, ticks, times } from '../shared/reddoor/scene.ts';
+import { burstSounds } from '../shared/reddoor/sounds.ts';
+import { chaseScore } from '../shared/chase.ts';
+import { castOf, snatching, steady } from '../shared/snatch/story.ts';
+import { through } from './burst.ts';
 
 interface Seat { character: Character; pose: { x: number; z: number; yaw: number }; carrying?: string; hidden?: string; ghost?: boolean }
 interface Inside { round: { temperature: number; elapsed: number; extra: number }; sessions: Map<string, Seat>; closed: string[]; red: Record<string, unknown>;
@@ -23,23 +27,47 @@ function start(who: readonly Character[] = CHARACTERS) {
   t.round.temperature = ACTS.horror;
   room.tick();
   const seat = (c: Character) => [...t.sessions.values()].find((s) => s.character === c)!;
-  const snatch = (c: Character) => {
+  const leave = (c: Character) => {
     t.red = { ...t.red, thermostat: 'carried', found: ['a', 'b', 'c'] };
     Object.assign(seat(c), { carrying: 'thermostat', pose: { ...redPoints.entry, yaw: 0 } });
     t.leave(seat(c), false);
   };
-  return { room, t, seat, snatch, run(n: number) { for (let i = 0; i < n; i++) room.tick(); } };
+  const snatch = (c: Character) => { leave(c); through(room); };
+  return { room, t, seat, leave, snatch, run(n: number) { for (let i = 0; i < n; i++) room.tick(); } };
 }
 
-test('there is a film and a sound for whoever carries it and whoever else is there', () => {
-  const files = new Set<string>();
-  for (const carrier of CHARACTERS) for (let mask = 0; mask < 16; mask++) {
-    const cast = castOf(carrier, CHARACTERS.filter((_, i) => mask & 1 << i));
-    assert.equal(cast[0], carrier);
-    files.add(`film/${cast.join('-')}.mp4`).add(`sound/${carrier}-${cast.length}.m4a`);
-  }
-  assert.equal(files.size, 32 + 16);
-  for (const file of files) assert.ok(existsSync(new URL('../shared/snatch/' + file, import.meta.url)), file);
+test('the scene: the four in their places, nothing heard before the blow but steps, the door and cloth, and then the door is broken for good', () => {
+  const g = start();
+  g.leave('marica');
+  const first = g.room.snapshot(), it = first.moment;
+  assert.ok(bursting(it));
+  assert.deepEqual([it.cast, it.who, first.stairs, g.seat('marica').carrying], [['marica', 'rada', 'klax', 'alex'], 'marica', undefined, 'thermostat']);
+  assert.deepEqual(castOf('alex', ['klax']), ['alex', 'klax']);
+  const early = new Set(burstSounds(it, -1, ticks(times.hit) - 1).map(([name]) => name));
+  assert.deepEqual([...early].sort(), ['clothesDrop', 'doorClose', 'footstep']);
+  assert.ok(burstSounds(it, ticks(times.hit) - 1, ticks(times.hit)).some(([name]) => name === 'omenSlam'));
+  assert.deepEqual([chaseScore(first)[0], chaseScore({ ...first, tick: it.since + ticks(times.split) - 1 }, 'marica')[0]], [0, 0], 'no music gives it away');
+  assert.ok(chaseScore({ ...first, tick: it.since + ticks(times.split) + 1 })[0] > 0);
+  // Nobody's phone is there: it goes on all the same, and nothing tells while it is quiet.
+  g.run(ticks(times.hit) - 1);
+  assert.ok(!g.room.snapshot().closed.includes(RED_BROKEN) && !g.room.snapshot().closed.includes(FRONT_OPEN));
+  let n = 0;
+  for (; bursting(g.room.snapshot().moment) && n < 400; n++) g.room.tick();
+  assert.ok(Math.abs(n + ticks(times.hit) - 1 - ticks(times.end)) <= 2, String(n));
+  const after = g.room.snapshot();
+  assert.ok(after.stairs!.taken && after.closed.includes(RED_BROKEN) && after.closed.includes('andrei') && after.closed.filter((id) => id === FRONT_OPEN).length === 1);
+  after.stairs!.taken!.cast.forEach((who, i) => { const { x, z } = after.players.find((p) => p.character === who)!; assert.deepEqual([x, z], [LIE[i].x, LIE[i].z], who); assert.ok(!blocked({ x, z }, after.closed), who); });
+  assert.equal(second({ since: 10 }, 10), times.hall);
+});
+
+test('the carrier drops in the middle of it: he has it all the same', () => {
+  const g = start();
+  g.leave('alex');
+  g.run(60);
+  g.room.disconnect('p' + CHARACTERS.indexOf('alex'));
+  through(g.room);
+  assert.equal(g.room.snapshot().red!.thermostat, 'hidden');
+  assert.ok(g.room.snapshot().stairs!.taken);
 });
 
 test('while it is on nothing moves and the clock gets its time back; then the door is open and nobody has it', () => {
@@ -51,7 +79,7 @@ test('while it is on nothing moves and the clock gets its time back; then the do
   g.room.input('p0', { seq: 7, x: 1, z: 0, yaw: 1 });
   g.run(SNATCH.stillTicks - 1);
   const during = g.room.snapshot();
-  assert.ok(snatching(during.stairs!.taken, during.tick) && !filmOn(during.stairs!.taken, during.tick));
+  assert.ok(snatching(during.stairs!.taken, during.tick));
   assert.deepEqual(during.players.map((p) => [p.x, p.z]), before.players.map((p) => [p.x, p.z]));
   assert.equal(during.temperature, before.temperature);
   assert.equal(during.players[0].ack, 7);
@@ -89,21 +117,22 @@ test('a ghost is not in it; whoever was hiding is', () => {
   assert.equal(g.seat('rada').hidden, undefined);
 });
 
-test('no cue sounds over the film', () => {
-  const g = start(), before = g.room.snapshot();
-  g.snatch('alex');
+test('no cue sounds in the dark after it', () => {
+  const g = start();
+  g.leave('alex');
+  let before = g.room.snapshot();
+  while (bursting(g.room.snapshot().moment)) { before = g.room.snapshot(); g.room.tick(); }
   assert.deepEqual(cues(before, g.room.snapshot(), 'alex'), []);
 });
 
-test('the phone: black behind the film, then the eyes of M-081, once; a ghost sees on', () => {
+test('the phone: black as it ends, then the eyes of M-081, once; a ghost sees on', () => {
   const dark = createDark(), taken = { tick: 100, cast: ['alex', 'rada'] as Character[] };
   const state = (tick: number) => ({ tick, phase: 'playing', players: [{ character: 'alex' }, { character: 'klax', ghost: true }], stairs: { taken } }) as unknown as Snapshot;
   const at = (tick: number) => (tick - 100) / HZ * 1000, see = (tick: number, who: Character = 'alex') => dark.update(state(tick), who, at(tick), { held: false, calm: false });
   see(101, 'klax');
   assert.equal(dark.on, false);
-  see(101);
-  assert.ok(dark.black(at(101)) && dark.fell && dark.waking);
-  assert.equal(dark.since(at(101)), undefined, 'no heartbeat under the film');
+  see(100);
+  assert.ok(dark.black(at(100)) && dark.fell && dark.waking);
   const end = SNATCH.filmTicks / HZ * 1000;
   see(100 + SNATCH.filmTicks);
   assert.ok(dark.black(end) && dark.look(end).down === 1);

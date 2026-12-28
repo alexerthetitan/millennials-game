@@ -1,3 +1,6 @@
+# M-160 · The red door breaks, in the game
+DONE, in local main (28 Dec). Branch card/m-160: scene, door, sounds, quiet, still body, tests (docs/cards/M-160-red-door.md). Seen in the game on the TV with each of the four carrying it. Not heard by anybody yet; not seen on a phone's page.
+
 # Run (2026-12-27): M-128 the struggle on Sebi's shoulder · DONE, in local main (28 Dec); Xer's yes to film 37
 
 - 28 Dec: M-145's b0a5455d is in (9ac11c3d), light fixed (bd6e1f3a), all four films made, package round 3 in logs/m128/check-shoulder/FOR-CHECKER.md. Verdict: not free PASS, free way FAIL for the knee only.
