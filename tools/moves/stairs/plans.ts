@@ -50,19 +50,27 @@ const sebiSteps = (): Step[] => [round(-1.78, 'Left', -2.75, -1.5, 2.9), round(-
 const tall = (g: number) => -.3 * sm((g - .2) / .25) * (1 - sm((g - 1) / .3));
 const stops = gait(S, { steps: [...sebiSteps(), s(1.19, 'Right', 2), s(1.46, 'Left', 1), s(1.76, 'Right', 0, { z: .2, hip: .9, back: .1 }), flat(2.06, 'Left', .27, { w: .5, hip: .91, back: .06 }), flat(3.2, 'Right', .2, { hip: .92, back: .02, off: 9 })], body: (g, p) => { p = bow(S, p, tall(g)); const w = sm((g - 1.6) / .5); return w > 0 ? { q: mix(p, take(S, 'Idle01', g - 1.6, true), w).q, h: p.h } : p; } });
 /** Up beside them along the wall, never still; the right hand goes up, comes down on the shirt between the shoulder blades, and jerks. */
-const FIST = handOf(S, 'Right');
+const FIST = handOf(S, 'Right'), FLAT = handOf(S, 'Left');
+/** Where his left palm is on the wall (its paint is at x .745): the wrist. */
+const WALL = V(.705, .87, .4);
+/** The arm as filmed when it sets out for the wall: from there it only bends, whatever the climb does with it. */
+const SET = ['LeftShoulder', 'LeftUpperArm', 'LeftLowerArm', 'LeftHand'], LEANS = 1.16;
 /** That spot of the shirt, on the bone under it: the fist goes with it. */
 export const SPOT = V(SIDE + .08, .635, .39), spot = (() => { falls.pose(PULL); return A.bones.UpperChest.worldToLocal(SPOT.clone()); })();
 const by = (t: number, foot: Side, at: { z: number; y: number }, x: number, mid: number, hip: number, back: number): Step => ({ t, foot, ...at, w: 0, x, mid, hip, back, off: 9 });
-const AHEAD = V(-.6, .15, .6).normalize(), RAISED = V(-.6, .3, .7).normalize(), turned = (a: THREE.Vector3, b: THREE.Vector3, u: number) => a.clone().applyQuaternion(Q().slerp(Q().setFromUnitVectors(a, b), u));
+/** The hand first comes up before his own chest, clear of them, and only then goes up at the side. */
+const CHEST = V(-.1, -.3, .9).normalize(), RAISED = V(-.6, .3, .7).normalize(), turned = (a: THREE.Vector3, b: THREE.Vector3, u: number) => a.clone().applyQuaternion(Q().slerp(Q().setFromUnitVectors(a, b), u));
+let arms: THREE.Quaternion[] = [];
 const takes = gait(S, { steps: [...sebiSteps().slice(0, -1), { ...s(.98, 'Left', 4), x: .26, mid: .2, off: 1.18 }, { ...s(1.32, 'Right', 2), w: .3, x: .28, mid: .33, hip: .88, off: 9 }, by(1.68, 'Left', { z: .13, y: 0 }, .48, .42, .66, .42), by(2.15, 'Right', on(2), .32, .45, .92, .0), by(2.8, 'Left', { z: .13, y: 0 }, .48, .46, .6, .6)],
   body: (g, p) => nod(S, bow(S, p, tall(g) + .32 * sm((g - 1.3) / .48) - .6 * sm((g - PULL) / .3)), -.35 * sm((g - 1.1) / .4), -.45 * sm((g - 1.1) / .4)),
-  hands: (g) => { const w = sm((g - .98) / .4); if (w <= 0) return; falls.pose(g); const h = S.bones.RightHand, own = h.quaternion.clone(), pulled = sm((g - PULL) / .25);
+  hands: (g) => { const w = sm((g - .98) / .4); if (w <= 0 || !arms.length) return; falls.pose(g); const h = S.bones.RightHand, own = h.quaternion.clone(), pulled = sm((g - PULL) / .25);
     // Round his shoulder, never through it: forwards, up at the side, and down; the elbow stays open and the hand in sight.
-    const from = pos(S, 'RightUpperArm'), was = pos(S, 'RightHand').sub(from), long = was.length(), way = turned(turned(was.normalize(), AHEAD, sm((g - .98) / .24)), RAISED, sm((g - 1.16) / .36));
-    const to = from.clone().addScaledVector(way, mixn(long, .46, sm((g - .98) / .2))).lerp(A.bones.UpperChest.localToWorld(spot.clone()).add(V(0, .05, -.02).multiplyScalar(pulled)), sm((g - 1.62) / .19));
+    const from = pos(S, 'RightUpperArm'), was = pos(S, 'RightHand').sub(from), long = was.length(), way = turned(turned(was.normalize(), CHEST, sm((g - .98) / .26)), RAISED, sm((g - 1.27) / .3));
+    const to = from.clone().addScaledVector(way, mixn(mixn(long, .36, sm((g - .98) / .24)), .46, sm((g - 1.27) / .3))).lerp(A.bones.UpperChest.localToWorld(spot.clone()).add(V(0, .05, -.02).multiplyScalar(pulled)), sm((g - 1.62) / .19));
     reach(S, arm('Right'), to, 1, V(-.5, -.7, -.5), w); const fore = pos(S, 'RightHand').sub(pos(S, 'RightLowerArm')).normalize();
     h.quaternion.copy(own).slerp(h.parent!.getWorldQuaternion(Q()).invert().multiply(FIST(fore, V(0, 1, .3))), w); h.updateWorldMatrix(false, true);
-    // The other arm hangs, off the wall.
-    reach(S, arm('Left'), pos(S, 'LeftUpperArm').add(V(-.07, -.46, .16)), w, V(.3, -.1, -1), w); } });
+    // The other hand goes to the wall beside him and he leans on it: it stays there while he comes up past it.
+    const lean = sm((g - LEANS) / .28), l = S.bones.LeftHand; SET.forEach((b, i) => S.bones[b].quaternion.slerp(arms[i], sm((g - LEANS) / .1))); S.bones.LeftShoulder.updateWorldMatrix(false, true); const free = l.quaternion.clone();
+    reach(S, arm('Left'), WALL, lean, V(-.45, -1, -.1), lean); l.quaternion.copy(free).slerp(l.parent!.getWorldQuaternion(Q()).invert().multiply(FLAT(V(-.12, .75, .65), V(-1, 0, -.1))), lean); l.updateWorldMatrix(false, true); } });
+takes.pose(LEANS); arms = SET.map((b) => S.bones[b].quaternion.clone());
 export const sebiLast = (g: number, end: End) => (end === 'over' ? stops : takes).pose(g);

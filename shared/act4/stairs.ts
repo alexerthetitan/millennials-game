@@ -24,6 +24,8 @@ const PARTS: Record<string, { clip: Name; from: number; on?: true }> = {
 const OVER = .25;
 /** His right hand is on the shirt from here on the clip's clock (PULL in tools/moves/stairs/plans.ts), and closes. */
 const GRAB = 1.8;
+/** From here his left palm is on its way to the wall (WALL in tools/moves/stairs/plans.ts): the fingers open. */
+const LEANS = 1.3;
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
 /** Two clips of the same bones as one: `share` of the second, each at its own second. */
 function between(a: SlapClip, ta: number, b: SlapClip, tb: number, share: number): SlapClip {
@@ -58,7 +60,7 @@ export function createStairsBodies(clip: (who: Catcher, name: string) => SlapCli
     const t = within(piece.clip, on_.from + sec), share = was ? smooth(sec / OVER) : 1, place = SHOTS[shot], you = at(it.who) ?? state.players.find((p) => p.character === it.who);
     const pose = (who: Catcher, body: Intent): SlapPose | undefined => {
       const mine = clip(who, piece.clip), before = was && share < 1 ? clip(who, was.clip) : undefined;
-      return mine && { clip: before ? between(before, within(was!.clip, was!.from + (tick - was!.at) / HZ), mine, t, share) : mine, t, weight: 1, x: place.x - body.x, z: place.z - body.z, turn: wrap(place.yaw - body.yaw), whole: true, floor: (x) => treadAt(shot, x), ...who === 'sebi' && piece.clip === 'StairsDown' && on_.from + sec > GRAB ? { holds: { Right: 'Fist' } } : {} };
+      return mine && { clip: before ? between(before, within(was!.clip, was!.from + (tick - was!.at) / HZ), mine, t, share) : mine, t, weight: 1, x: place.x - body.x, z: place.z - body.z, turn: wrap(place.yaw - body.yaw), whole: true, floor: (x) => treadAt(shot, x), ...who === 'sebi' && piece.clip === 'StairsDown' && on_.from + sec > LEANS ? { holds: { Left: 'Open', ...on_.from + sec > GRAB ? { Right: 'Fist' as const } : {} } } : {} };
     };
     const his = pose('sebi', sebi), theirs = you && pose(it.who, you);
     return his && theirs ? { victim: it.who, sebi: his, caught: theirs } : undefined;
