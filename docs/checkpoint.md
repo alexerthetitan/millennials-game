@@ -1,4 +1,4 @@
-# Run (2026-12-26): M-145 the bookcase's chase (number 6) · DONE, joined for local main without BED's struggle (28 Dec); Xer's yes to film 45
+# Run (2026-12-26): M-145 the bookcase's chase (number 6) · DONE, in local main without BED's struggle (28 Dec); Xer's yes to film 45
 Branch card/m-145 (logs/.wt/m-145), local main 97aaf94f joined (28 Dec). Not pushed. Choices: docs/DECISIONS.md, M-145.
 - Step 1 DONE (75b2bc5): rules, script, places, cameras on the server; tests/m145-bookcase.test.ts.
 - Step 2 DONE: the picture (what is where: docs/cards/M-145-bookcase.md), reviewed (7 findings, repaired), all four players' movement extracted and packed.
