@@ -115,7 +115,7 @@ const DANCES: readonly { from: number; steps: readonly Step[] }[] = [
   { from: BEATS.creak, steps: [step('Twist', 1.9, 1.17), step('Steps', .3, .85), step('ChickenB', 1.3), step('Circle', 1.5, 1.17)] },
   { from: BEATS.again, steps: [step('ChickenA', 6.1), step('Twist', 2.2, 1.17), step('ChickenB', 5.8), step('Circle', 3.4, 1.17)] },
   { from: BEATS.cake, steps: [step('ChickenA', 4.4), step('Twist', 1.4, 1.17), step('ChickenB', 1.4), step('Circle', 1.8, 1.17)] },
-  { from: BEATS.side, steps: [step('ChickenA', 1.4), step('Fists', 1.3), step('Twist', 2.6, 1.17), step('ChickenB', 1.3)] },
+  { from: BEATS.side, steps: [step('ChickenA', 1.4), step('Fists', 1), step('Twist', 2.6, 1.17), step('ChickenB', 1.3)] },
 ];
 const danceAt = (i: number, t: number) => {
   const { from, steps } = DANCES.findLast((it) => it.from <= t) ?? DANCES[0], { clip, at, rate } = steps[i % steps.length];
@@ -125,10 +125,10 @@ const danceAt = (i: number, t: number) => {
  *  (to x 9.2, z 5.56), the counter from z 6.67 on, the wall at z 4.74. */
 const FLOOR: readonly Spot[] = [[10.35, 5.2, 78], [10.35, 6.25, 102], [9.52, 5.42, 86], [9.18, 6.15, 95]];
 /** And with him in the middle. */
-const ROUND: readonly Spot[] = [[10.1, 5.02, 72], [9.85, 6.3, 108], [9.05, 6.05, 96], [9.42, 5.25, 82]];
+const ROUND: readonly Spot[] = [[10.12, 5.1, 72], [9.72, 6.25, 118], [9.08, 6.0, 96], [9.43, 5.27, 82]];
 /** Nobody stands between him and either camera. */
-const ROUND_SIDE: readonly Spot[] = [[10.25, 5.0, 70], [9.85, 6.3, 104], [9.0, 5.85, 92], [9.5, 5.05, 80]];
-const HIM: Spot = [10.15, 5.7, 90];
+const ROUND_SIDE: readonly Spot[] = [[10.25, 5.1, 70], [9.95, 6.28, 104], [9.35, 5.98, 92], [9.5, 5.14, 80]];
+const HIM: Spot = [10.15, 5.64, 90];
 
 /** The room by the party's lamp: how much of the ceiling lamp's own light is left in its colour, the light on the people, the dots. */
 const colour = new THREE.Color(), second = new THREE.Color(), WARM = new THREE.Color('#ffb45a');
@@ -192,15 +192,15 @@ function fleeing(s: Before, t: number) {
   const z = 6.1 + u * SPRINT.speed;
   sebi.place('hall', 7.78, Math.min(z, 12), 1);
   sebi.root.visible = z < 11.6;
-  sebi.pose('Sprint', u * SPRINT.rate, { and: { clip: 'Burn', t: 2.4 + u, share: 1, only: UPPER } });
+  sebi.pose('Sprint', u * SPRINT.rate, { and: { clip: 'Burn', t: 2.8 + u, share: 1, only: UPPER } });
   sebi.face(his(t));
   settle(sebi);
   shine([sebi], [{ at: [7.4, 1.8, 5.6], colour: new THREE.Color('#ff9a4a'), candela: 9 }], .3);
-  drift(s, u / 1.6, [7.95, 1.5, 5.15], [7.93, 1.45, 5.6], [7.93, 1.05, 9.2], [7.93, 1.05, 9.2], 42);
+  drift(s, u / 1.6, [7.95, 1.5, 5.15], [7.93, 1.45, 5.6], [8.22, 1.05, 9.2], [8.12, 1.05, 9.2], 41);
   s.fire.at(t, sebi, s.camera, { since: LIGHT, cut: BEATS.flee, way: V(0, 0, SPRINT.speed), thick: .85 });
 }
 
-const ROOM: readonly Spot[] = [[2.75, 3.05, 62], [3.55, 2.95, 45], [2.75, 3.95, 88], [2.05, 3.3, 72]];
+const ROOM: readonly Spot[] = [[2.65, 3.05, 62], [3.66, 2.93, 45], [2.75, 3.95, 88], [2.05, 3.3, 72]];
 /** 2 · A second of quiet, they look at each other, and it is over. */
 function quiet(s: Before, t: number) {
   s.room('sebi');
@@ -319,13 +319,18 @@ function grips(body: Body, other: Body, share: number) {
   fingers.addScaledVector(along, -fingers.dot(along)).normalize();
   palm.addScaledVector(along, -palm.dot(along)).addScaledVector(fingers, -palm.dot(fingers)).normalize();
   const at = elbow.lerp(wrist, .6).addScaledVector(fingers, -.085).addScaledVector(palm, -.05);
+  const wrist0 = body.bone('RightHand'), film = wrist0.quaternion.clone();
   body.arm('Right', at, body.spot('RightLowerArm'), share, fingers, palm);
+  // A wrist does not turn as far as that: some of the film's own stays.
+  wrist0.quaternion.slerp(film, .4 * share);
+  wrist0.updateMatrixWorld(true);
 }
 /** 4 · The first of them comes to him, takes his arm and pulls him in: the two of the film, as they stood to each other in it. */
 const PAIR = { x: 9.0, z: 6.2, yaw: 130, apart: 1.42 };
 function pulling(s: Before, t: number) {
   const { sebi } = s, u = t - BEATS.pulled, way = PAIR.yaw * RAD;
   s.room('kitchen');
+  s.leaf('kitchen', 1);
   SOAKED_NOW.value = 0;
   s.possess(false);
   sebi.place('kitchen', PAIR.x, PAIR.z, PAIR.yaw);
@@ -353,6 +358,7 @@ function pulling(s: Before, t: number) {
 function together(s: Before, t: number) {
   const { sebi } = s, near = t < BEATS.side, [x, z, yaw] = HIM;
   s.room('kitchen');
+  s.leaf('kitchen', 1);
   s.possess(false);
   sebi.place('kitchen', x, z, yaw);
   // One take over both pictures: he stands, sees them dance, turns and joins in, small and late. The song's beat.
