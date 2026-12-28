@@ -48,10 +48,8 @@
 - Keep the camera and light fixed in the hall until after the impact. The lead-in is silent. The local CMU set has no listed kick or shoulder charge. Use the existing filmed two-hand reach (DoorGrab) against the inside of the leaf and show the damage from outside.
 - Alex clears the doorway and Sebi comes around his left side. Reorient the existing grab together with the thermostat, then return Sebi to the original front-door run. Only the sketch borrows the TV stage. The game and the published snatches stay unchanged.
 
-
 - Step 6, phones (PBR-lite + probes): MeshBasic has no lighting and reads plain cube maps only, so each phone renders its own 64 px mipmapped sRGB cube probes at load (8 rooms × on/off, ≈ 2 MB of GPU memory, no PMREM) from the rooms as the phone draws them. Only glossy materials take them, through a MeshBasic patch: reflection per fragment (MeshBasic reflects per vertex, wrong across a floor's few big triangles), box-projected onto the room, blurred by mip bias from roughness; bare mirrors and light metal mix the reflection in (mirrors now show the room instead of a flat grey), dark metal gets a sheen, lacquer, tiles and glass add it with a clamped Schlick Fresnel (only at grazing angles, no haze). Metal with a colour map (the fridge door's photos) reflects like lacquer, so the picture stays. The phone GLB has no normals (pack.mjs drops them), so the reflection uses the face normal from screen-space derivatives; every glossy surface that matters is flat. Each room's capture shows only that room and the rooms behind its doors, and only rooms with something glossy get probes. The phone compiles its shaders before the loading bar goes. Glossy phone parts without a lightmap (chrome, bottles, mirrors) take the dark door level when their room's switch is off, as door leaves do; before, they stayed bright in the dark and showed as ghosts in the dark room's tiles.
 - Step 7: the hall nook lamp (sconce 2) goes 70 → 30 W with its bulb a little further from the wall: its hotspot set the hall's lightmap scale and clipped the nook to white (A7, the only high artifact left after the second hunt); the hall is re-baked alone (`bake.py -- --rooms hall`). The zero-artifact target is not met: 24 left (0 high, 10 medium, 14 low), listed in the report; corner hairlines survived two bake attempts, so they are left for a next card (corner trim or one island per corner) rather than a third try here.
-
 
 ## M-110 (2026-12-25): ten items, each with one job
 - Builds are gone: no recipes, no parts, no places that count to three. The clip `hammer`, shared/players/hammering.ts and `hammerBlow` stay for M-115 and M-117. 
@@ -141,7 +139,6 @@
 - The TV's stair camera changes to the next floor's with the flat.
 - After the review: what a dropped phone lets fall on the steps lies on the landing once they are up; a phone that dropped inside the flat waits on the landing, not in the next flat; the neighbour is as solid on a screen without his picture; while Sebi blocks the steps the goal says so ("Sebi e pe scară · așteptați să treacă", words not from Xer).
 - Not changed, only seen: floor 23's slam and home's shutting door still put whoever is on the wrong side of it into the hall.
-
 
 ## M-035 (2026-12-22): menus, tutorial, glass HUD
 - The phone shows the Millennials logo until it is in a room, then Dă Căldura!'s.
@@ -1900,8 +1897,6 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - 2026-12-27 (M-130): "Ahead of the body" for a hand follows the hips' side axis when somebody is bent double: their front then points at the floor (arms.ts `heads`). Before that the blanket was taken with the arms through the thighs.
 - 2026-12-27 (M-130): One-frame losses in the archive's arms (Knock, Croon) are spread over the frames round them in act1.mjs. Found by M-135's moves check.
 
-
-
 ## M-131 (2026-12-27): the race again, as a feint (sketch)
 - He does not hop back from the table, he dives over it (the filmed dive of the old race): on the floor he is out of it long enough for the radiator and the run.
 - The table only jolts (4.5 cm and back), nothing on it falls.
@@ -2099,7 +2094,6 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Loose, they are down the hall and he is on the floor for the ending's four seconds.
 - The sounds (shared/act5/sounds.ts) go by the picture's time, slow motion and all; two new ones, both low and synthesised. The picture jolts at the heel and as they hit the floor.
 
-
 ## M-169 (2026-12-27): chase 11, the kitchen and the fridge (a sketch)
 - They push the open fridge door from both sides; the fridge goes over to the table's side with the door on it. The kitchen's door is shut, the light in the fridge lights the scene.
 - The choice is FRIDGE or DOOR (the plan had a table: it stands behind him). In the sketch both lead to the same press; DOOR costs a step.
@@ -2179,7 +2173,6 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Second pass (Xer, 2026-12-28: "in reality it looks different, now it is partial"): the casts are whole. The arm's goes from under the elbow over wrist and palm to the knuckles, the thumb out at the side; the leg's from under the knee over heel and foot at a right angle, the toes out, no shoe. Shapes come from the TV models themselves (`tools/bandages/fit.mjs` writes `shared/players/casts.json`). Trouser legs and Marica's sleeve end in a roll above the plaster; what is under it is not drawn (the end of the index list, put back by `show(undefined)`).
 - What is in plaster does not bend: the ending calls `bandages.settle(floor)` after every pose, before `Body.done()`. The wrist and the thumb keep still. A stiff foot is flat only under an upright shin, so near the floor the shin comes upright and the thigh follows from the hip. In Arms and Fists that knee moves too fast (up to 20 cm a picture at 30 a second): not for whoever has the leg in plaster. The hand in plaster holds nothing.
 - The bandage follows the hairline. Rada's brim hid it from the party camera, so his wrap goes around the crown of the hat. A blue pen smile on the plaster keeps the tone light. The shut eye uses a separate purple layer and the caller passes `over` to `Body.feel` every frame. All geometry and canvas artwork are original. No model or texture file changes.
-
 
 ## M-128, slow motion (2026-12-27)
 - Only the picture is slow. The ring, the press's window, the server and the scene's length stay in real time, so it is as hard as before.
@@ -2305,8 +2298,6 @@ Xer refused round 1's necks beside Sebi's. Round 1's claim that the meshes and s
 - With BED chosen he is one step nearer already, so there one missed KICK is forgiven, two are not.
 - (Xer, 28 Dec) Torn loose after BED they are at the room's door at once, not at the case: `free` and `stands` are `out` and `door` with him on his feet, then RUN or DOOR as always. The case stays up for the rest of the game then; nothing later needs it down (the key, the red door and the balcony go by the chase being over).
 
-
-
 ## M-170: no coloured blocks on the phone's dark walls (2026-12-28)
 - The cause is the same in all eight rooms, Sebi's too: ETC1S keeps 5 bits a channel for a block's colour, and on a nearly black map one step of that is a green, pink, yellow or blue block. Measured against the bake, 34 to 77 % of the blocks were off by 3 or more of 256 in hue; now at most .6 %.
 - So all eight `-off-lite` maps are UASTC, not only the hall and Sebi's room. Settings as for the players' phone faces (RDO 1.5), with a larger dictionary and stronger zstd: 3.72 MB together, 4.00 without those two. Plain UASTC (5.69 MB) is .1 to .3 better and would break the 20 MB limit.
@@ -2359,3 +2350,9 @@ Xer, after the first playtest: scenes that move people, Sebi all over the flat, 
 - **The red room's bed:** Sebi himself, with Rada's film (the closest build). The sheet slides all the time: his hand is out after about 20 s, he sits up at about 42, sits and looks at 65; each blow, knock or searched place makes it sooner. He never gets up in there; he comes as they leave with the thermostat. The red door stays shut while he is still on his way out of the flat (4.3 s after the balcony in the test).
 - **Watchers** have no buttons and one line, "Te uiți la …".
 - **Left as it is:** the 6 m move of others at the red door's scene (`aside()` in `stages()`): repaired on card/all-in-scene. Cuts within a room still move people by 1 to 2.8 m.
+
+## A ghost's picture (Xer, 28 Dec: "uite cum e cand sunt fantoma")
+
+- **People on a ghost's page have .02 of self-light, not .35** (`LIFT.ghost`), and more of the light there instead (`GHOST_LEAK`), times their own colours. A laptop has the TV's files, whose maps for it are small and have black lifted: at .35 Marica was grey, flat and cut out, and his jacket's red and white pattern smeared.
+- **The room has the cameras' own night light there too** (M-078's `watch`, `GHOST_LIGHT` times the TV's): room and people stay readable together. This changes M-078's "a ghost sees as before". The phone's light renderer shows little of it.
+- **With both hands full the torch looks out of the breast pocket** and goes along with the chest: its lens hung in the air 20 cm ahead of them, on every page. Also while the saxophone is still on its way back (`saxing.holds`): there the torch jumped into the hand that held it.

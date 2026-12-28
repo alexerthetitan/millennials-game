@@ -17,6 +17,9 @@ Branch card/playtest-28 (logs/.wt/playtest-28) from main 6c13d3b2. Choices: docs
 - Thermostat of the living room on the bare wall beside the door; "Trebuie o cheie" at the red door and as the goal; page zoom off (client/zoom.ts); one ring for every held USE; the washing machine's film at the first opening (server/vermin.ts `late`); Adiță crawls up from the building's door and is a flight behind them on floors 1 to 3.
 - Pictures: logs/pt/look.ts (not in git). Open: a real iPhone.
 
+# Run (2026-12-28): a ghost's picture · DONE on card/ghost-view, NOT merged
+Branch card/ghost-view (logs/.wt/ghost-view) from local main 6c13d3b2. People there keep their colours, the room has the cameras' night light, the torch sits in the breast pocket when both hands are full. Choices: docs/DECISIONS.md, "A ghost's picture". Pictures: logs/ghost/run.sh. Open: a real phone; speed was not measured.
+
 # Run (2026-12-28): M-176 the shower of Baia 2 is seen from the door · DONE, in local main (28 Dec); Xer's ok
 Branch card/m-176 (logs/.wt/m-176), from local main 6ea0c576.
 - Shower: shared/fx/shower.ts (film in the tray, drops, wet wall, steam by the flat's temperature), wider stream in water.ts, the same in nodes.ts for WebGPU. No new files to load, no sound, Sebi unchanged.
@@ -184,7 +187,6 @@ Branch card/m-174 from a0c81311. Checker: PASS in round 3; Xer's yes on 28 Dec. 
 - DONE: second pass closes both eyes at frame 26. The brows dip with the blink. Studio only, no phone or in-game cut. See docs/DECISIONS.md and tools/faces/README.md.
 - DONE: third pass after the motion checker: 31 frames instead of 72, frightened in the first picture, lids open faster after the blink and stay wide. Filmed once in the real hall with his body (MAIN/logs/m174/alex-rat-hall.mp4), through a patch outside git.
 - DONE: in the game, 9.00 to 10.03 s of the film, TV only, Alex only. Filmed on TV high, TV low (WebGL), Alex's phone and with Rada (MAIN/logs/m174/game-*). Not checked: a real TV or phone, by ear.
-
 
 # Run (2026-12-27): M-167 chase 9, the tall man made of cockroaches · DONE, in local main (28 Dec); Xer's yes to film 31
 Branch card/m-167 (logs/.wt/m-167) from 2e4a3045 with M-128's three commits. How it is built: docs/cards/M-167-roachman.md. Choices: docs/DECISIONS.md, M-167. Xer said ok to the sketch (27 Dec); that is not a yes to merge.
@@ -521,7 +523,6 @@ Branch card/m-108 (logs/.wt/m-108), main b2d08f8 joined. Not pushed. Card: vault
 Branch card/m-121 (logs/.wt/m-121), main 096d5e9 joined. Not pushed. Choices: docs/DECISIONS.md, M-121. Vault: Handoff/Task 121.
 - `tvs()` in shared/level/motion.ts, `livingScreen()` in shared/level/apartment.ts, USE kind `tv` in server/room.ts, shared/tvs.ts. Tests: tests/m092-tv.test.ts. Browser: `logs/m121/run.sh NAME SCRIPT` (after.ts, slow.ts). Nothing to resume.
 
-
 # Run (2026-12-25): M-103 bugs from the playtest, then the test sweep · PART 1 DONE, joined into main
 Branch card/m-103 (logs/.wt/m-103), main dca6bf8 (M-113) joined. Not pushed. Card: vault Handoff/Task 103. Choices: docs/DECISIONS.md, M-103.
 - Seen on real pages: the chain, the hall's mirror, Adiță (`tools/adita/sofa.mjs`, after every `tools/moves/pack.mjs adita`), the 13 items that stay, floor 3's digit places (`tools/decor/digits.ts check`, then `tools/decor/walks.ts`).
@@ -837,7 +838,6 @@ Nothing to resume. Waiting for Xer's review; do not start another card.
 STATUS: DONE. Nothing to resume. M-030 committed (last d09c96a), M-031 committed (3 commits, see git log),
 reports in the vault: Codex/Reports/M-030 - report.md and Codex/Reports/M-031.md; Codex/PROGRESS.md updated.
 Waiting for Xer's review; do not start another card.
-
 
 ## M-157: no thigh skin through Sebi's shorts (2026-12-27): DONE, in local main (27 Dec) with Xer's yes
 Branch card/m-157 from main c948f5a4. shared/sebi/thighs.ts, one call in shared/sebi/rig.ts, tests/m157-thighs.test.ts. Details: docs/DECISIONS.md, M-157.
