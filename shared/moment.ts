@@ -157,7 +157,7 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
   if (it?.kind === 'chase' && act2(it)) return act2Eye(it, tick, state.players?.find((p) => p.character === it.who));
   if (it?.kind === 'chase') {
     // (The slipper from his hand: when it hits them, not when they were too late.)
-    const hits = it.id === 'slipper' && it.part === 'cut' && it.marks?.[0]?.hit === false ? it.at + heard(it)! : undefined;
+    const hits = it.id === 'slipper' && (it.part === 'cut' && it.marks?.[0]?.hit === false || it.part === 'round' && it.marks?.[1]?.hit === false) ? it.at + heard(it)! : undefined;
     return struggle(it, tick, jolt(hits ?? [...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said));
   }
   const f = state.finale;

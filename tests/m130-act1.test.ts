@@ -12,7 +12,7 @@ import type { ThermalRound } from '../server/thermal.ts';
 import { LEAVES } from '../shared/act1/bath.ts';
 import { ACT1, ACT1_CHASES, ACT1_DANGER, type Act1Chase } from '../shared/chases-act1.ts';
 import { fellow } from '../shared/act1/left.ts';
-import { UP } from '../shared/act1/slipper.ts';
+import { heard, UP } from '../shared/act1/slipper.ts';
 import type { ChaseView } from '../shared/chases.ts';
 import { HZ, type Character } from '../shared/constants.ts';
 import { doors, furniture, landmarks, radiators, roomAt, walls, type Point, type RoomId } from '../shared/level/apartment.ts';
@@ -421,6 +421,25 @@ test('a ducked slipper lands before the part is over, however early the press', 
       if (was.part === 'low' && it.view().part !== 'low') { landed = 1; const next = onFilm({ tick: now, phase: 'playing', moment: was }, now); assert.ok(next.tick >= was.marks![0].at + (ACT1_CHASES.slipper.parts.low as { lands: number }).lands - 1, `${early} early: over at ${next.tick - was.at}`); }
     }
     assert.ok(landed, 'low was played');
+  }
+});
+
+test('too early, too late or not at all as they run past him: the slipper is on their head before the picture cuts', () => {
+  for (const first of [0, 99]) for (const early of [7, 10, 13, 16, -7, -99]) {
+    const it = new Chase('slipper', 'alex', 0); let struck = false;
+    for (let now = 1; now < 600 && !struck; now++) {
+      const v = it.view();
+      if (v.part === 'pick') it.act({ part: v.part, at: now, pick: 1 }, now);
+      const i = v.marks?.findIndex((m) => m.hit === undefined) ?? -1;
+      if (v.part === 'round' && i >= 0 && now === v.marks![i].at - (i ? early : first && -first)) it.act({ part: v.part, at: now }, now);
+      const was = onFilm({ tick: now, phase: 'playing', moment: it.view() }, now).state.moment as ChaseView;
+      if (it.tick(now, true)) break;
+      if (was.part !== 'round' || it.view().part === 'round') continue;
+      const next = onFilm({ tick: now, phase: 'playing', moment: was }, now); struck = true;
+      assert.equal(was.marks![1].hit, false);
+      assert.ok(next.tick - was.at >= heard(was)!, `${first} ${early}: over at ${next.tick - was.at}, heard at ${heard(was)}`);
+    }
+    assert.ok(struck, `${first} ${early}: round was played`);
   }
 });
 

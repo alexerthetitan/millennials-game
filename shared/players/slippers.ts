@@ -27,6 +27,10 @@ const PACED = .76;
 const DEEPER = -18, FURTHER = -.16;
 /** Metres his hands stay from his trunk where the film's man is thinner than he is: before it and to the side. */
 const OFF = { on: .09, side: .05 };
+/** Metres his fist goes out to the side and up as he winds up: at his ear the slipper would be in his neck. */
+const COCKS = { side: .21, up: .1 };
+/** Metres his fist reaches out and down to a head that runs past too late: from its way over it to it. */
+const FINDS = { side: -.05, up: -.15, on: .38 };
 
 export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | undefined) {
   /** What the part before this one ended in, so that nothing jumps; `ducked`: since which tick they are down, `threw`: the tick he let go. */
@@ -40,9 +44,11 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
     // Shaken at them while he comes: from the moment he is up.
     const shakes = (s: number, weight: number, work = looks(you, .7)): Act => ({ clip: fume, t: Math.max(0, Math.min(1.96, s)), weight, top: true, work });
     // Off his trunk, once the throw is `s` seconds from his hand: the left one from the start, the right one as it comes down.
-    const thrown = (s: number, share: number): SlapPose['work'] => {
+    const thrown = (s: number, share: number, finds = 0): SlapPose['work'] => {
       const falls = smooth((s - .3) / .3), clear = (side: number, k: number) => ({ share: smooth(k * 3), shift: [side * OFF.side * 1.4 * k, 0, OFF.on * .6 * k] as [number, number, number], own: true as const });
-      return { ...looks(you, share)!, hands: { Left: clear(1, smooth((s + LETS - WINDS) / .25)), Right: clear(-1, falls) } };
+      const cocks = smooth((s + LETS - WINDS + .12) / .28) * (1 - smooth((s - .05) / .3)), down = clear(-1, falls);
+      const right = { ...down, share: smooth((falls + cocks) * 3), shift: [down.shift[0] - COCKS.side * cocks + FINDS.side * finds, COCKS.up * cocks + FINDS.up * finds, down.shift[2] + FINDS.on * finds] as [number, number, number] };
+      return { ...looks(you, share)!, hands: { Left: clear(1, smooth((s + LETS - WINDS) / .25)), Right: right } };
     };
     if (it.part === 'aims' || it.part === 'pick') {
       const s = (it.part === 'pick' ? t + PICKS / HZ : t) - BENDS / HZ, up = (UP - BENDS) / HZ, grabs = (GRABS - BENDS) / HZ;
@@ -50,7 +56,7 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
       const rises = smooth((s - grabs - .45) / .3);
       const dips = smooth((s - grabs + .75) / .65) * (1 - smooth((s - grabs - .1) / .5));
       // (Until he bends the arms are the clip's too: those of his line reach through the open door's leaf.)
-      return [{ clip: clip('sebi', 'Lift'), t: LIFT.from, weight: s < .2 ? 1 : 0, top: true }, { clip: clip('sebi', 'Lift'), t: mix(LIFT.from, LIFT.to, Math.max(0, Math.min(1, s / up))), weight: smooth((s + .1) / .3) * (1 - smooth((s - up + .15) / .35)), work: { holds: { Right: 'Grip' }, upright: DEEPER * dips, hands: { Left: { share: smooth(rises * 3), shift: [OFF.side * rises, 0, OFF.on * rises], own: true }, Right: { share: smooth((dips + rises) * 3), shift: [0, FURTHER * dips, OFF.on * rises], own: true } } } }, shakes(s - up, smooth((s - up) / .35) * (1 - smooth((s - up - 1.7) / .3)))];
+      return [{ clip: clip('sebi', 'Lift'), t: LIFT.from, weight: s < .2 ? 1 : 0, top: true }, { clip: clip('sebi', 'Lift'), t: mix(LIFT.from, LIFT.to, Math.max(0, Math.min(1, s / up))), weight: smooth((s + .1) / .3) * (1 - smooth((s - up + .15) / .35)), work: { holds: { Right: 'Grip' }, upright: DEEPER * dips, hands: { Left: { share: smooth(rises * 3), shift: [OFF.side * rises, 0, OFF.on * rises], own: true }, Right: { share: smooth((dips + rises) * 3), shift: [-OFF.side * rises, FURTHER * dips, OFF.on * rises], own: true } } } }, shakes(s - up, smooth((s - up) / .35) * (1 - smooth((s - up - 1.7) / .3)))];
     }
     // The flat of it, from the side, at where they stood.
     if (it.part === 'cut' && mark) {
@@ -59,7 +65,7 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
       return [{ clip: clip('sebi', catchClip(it.who)), t: s < BACK - hit ? BACK * Math.max(0, 1 + (s - BACK + hit) / DRAWS) : Math.min(end, hit + s), weight: smooth((s - BACK + hit + DRAWS) / .35) * (1 - smooth((s - .35) / .4)), top: true, work: looks(you, .5) }];
     }
     // From above, after them, as they run past: the door's leaf is beside him.
-    if (it.part === 'round' && mark) { const s = t - (mark.at - it.at + GRASP) / HZ; /* (The film leans far back for it: behind the door's leaf only his belly was left.) */ const leans = swell(s + LETS - WINDS + .1, .3, LETS - WINDS + .1, .35); return [{ clip: clip('sebi', 'Toss'), t: Math.max(0, Math.min(TOSSED, LETS + s)), weight: smooth((s + LETS - WINDS) / .25) * (1 - smooth((s - .5) / .3)), top: true, work: { ...thrown(s, .7)!, upright: -26 * leans } }]; }
+    if (it.part === 'round' && mark) { const s = t - (mark.at - it.at + GRASP) / HZ; /* (The film leans far back for it: behind the door's leaf only his belly was left.) */ const leans = swell(s + LETS - WINDS + .1, .3, LETS - WINDS + .1, .35); return [{ clip: clip('sebi', 'Toss'), t: Math.max(0, Math.min(TOSSED, LETS + s)), weight: smooth((s + LETS - WINDS) / .25) * (1 - smooth((s - .5) / .3)), top: true, work: { ...thrown(s, .7, mark.hit === false ? swell(s + .12, .12, .16, .25) : 0)!, upright: -26 * leans } }]; }
     if (throws(it.part) && mark) {
       // (Shaken before him as he runs after them, too: the arm of the run swings behind him into the door's frame.)
       const s = t - (mark.at - it.at + REACH - FLIES) / HZ;
@@ -88,7 +94,8 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
       const mine = mark?.hit && mark.said !== undefined ? t - (mark.said - it.at) / HZ : -1;
       return [...(mine >= 0 ? [{ clip: clip(who, 'Reel'), t: Math.min(1.05, mine), weight: swell(mine, .15, .75, .4), top: true as const, work: { upright: -8, look: { at: [sebi.x, 1.6, sebi.z] as [number, number, number], share: 1 }, hands: {}, holds: {} } }] : []), ...(wrong.length ? [blow(t - ((mark!.at - it.at) + SWAT) / HZ)].map((act) => ({ ...act, weight: act.weight * smooth((wrong[0] - .03) / .08) })) : [])];
     }
-    if (it.part === 'round') return wrong.map((s) => flinch(s, .8, .45));
+    // Too late the first time: a start. The second time: it has them on the head as they run past.
+    if (it.part === 'round') return [...(it.marks?.[0]?.hit === false ? [flinch(t - ((it.marks[0].said ?? it.marks[0].at) - it.at) / HZ, .8, .45)] : []), ...(mark?.hit === false ? [blow(t - (mark.at - it.at + GRASP) / HZ)] : [])];
     const hits = reaches(it);
     if (it.part === 'door' && mark && hits !== undefined) {
       if (mark.hit && mark.said !== undefined) {

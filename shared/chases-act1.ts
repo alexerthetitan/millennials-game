@@ -1,7 +1,7 @@
 // M-130: the chases of act 1, the comedy: he is angry like a flatmate, and nobody dies. Data only: scripts and danger; where they stand
 // and walk is in server/act1.ts, when each one begins too.
 import { ARIA, LEAVES, STORM } from './act1/bath.ts';
-import { LANDS, PICKS, REACH } from './act1/slipper.ts';
+import { GRASP, LANDS, PICKS, REACH } from './act1/slipper.ts';
 import type { ChaseScript, Danger } from './chases.ts';
 import { HZ } from './constants.ts';
 
@@ -42,7 +42,7 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     cut: { do: 'press', ticks: 62, word: 'turn', marks: [[24], [28]], next: 'low', slow: true, film: true },
     low: { do: 'press', ticks: 45, word: 'duck', marks: [[20]], next: 'over', lands: LANDED_ON, slow: true, film: true },
     over: { do: 'watch', ticks: 46, next: 'away' },
-    round: { do: 'press', ticks: 58, word: 'run', marks: [[22, 46], [26, 48]], next: 'door', slow: true, film: true },
+    round: { do: 'press', ticks: 58, word: 'run', marks: [[22, 46], [26, 48]], next: 'door', /* (The slipper on their head, before the picture cuts.) */ lands: GRASP + 3, slow: true, film: true },
     door: { do: 'press', ticks: 56, word: 'duck', marks: [[28]], next: 'thud', lands: LANDED_ON, slow: true, film: true },
     thud: { do: 'watch', ticks: 36, next: 'away' },
     // (Over an arm's length before he reaches them: nearer, his face would be in theirs.)

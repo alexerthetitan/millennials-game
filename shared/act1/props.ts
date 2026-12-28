@@ -127,13 +127,20 @@ function slipper() {
   const upper = new THREE.SphereGeometry(1, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2);
   upper.scale(.054, .062, .1);
   upper.translate(0, 0, .044);
-  const group = new THREE.Group(), felt = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 1 }), rim = new THREE.TorusGeometry(.043, .013, 8, 20);
-  // A woolly rim round the opening, leaning back over it.
+  const group = new THREE.Group(), felt = (color: string) => new THREE.MeshStandardMaterial({ color, roughness: 1 }), rim = new THREE.TorusGeometry(.043, .013, 8, 20, Math.PI + .48);
+  // A woolly rim round the opening, leaning back over it. (Its ends are in the sole, not through it.)
+  rim.rotateZ(-.24);
   rim.rotateX(-.5);
   rim.translate(0, .022, -.022);
   group.add(new THREE.Mesh(sole, felt('#c9b48c')), new THREE.Mesh(upper, felt('#8c2f39')), new THREE.Mesh(rim, felt('#e9e0cc')));
   return group;
 }
+
+/** The slipper in his right fist, in the hand's own frame: held by the heel, the insole at his palm, the toes out past his thumb. Measured on his
+ *  Grip: the fingers close round the sole's edge and lie on it. */
+const HELD = { at: new THREE.Vector3(-.115, .055, -.0475), turn: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -Math.cos(.5), Math.sin(.5)), new THREE.Vector3(0, Math.sin(.5), Math.cos(.5)), new THREE.Vector3(-1, 0, 0))) };
+/** Ticks in which it goes from how he held it to how it flies. */
+const LEAVES = 2;
 
 export function createAct1Props() {
   const group = new THREE.Group(), cloth = wool(), bill = paper(), bundle = folded(cloth), pile = bundle.mesh, sheet = hung(cloth), spread = sheet.mesh, shoe = slipper(), other = slipper(), air = createBathAir();
@@ -142,7 +149,7 @@ export function createAct1Props() {
   for (const it of [bill, pile, spread, shoe, other]) { it.visible = false; group.add(it); }
   shoe.name = 'slipperThrown';
   let where: RoomId | undefined;
-  const step = new THREE.Vector3(), skull = new THREE.Vector3(), palm = new THREE.Vector3(), turn = new THREE.Quaternion(), thrown = new THREE.Vector3();
+  const step = new THREE.Vector3(), skull = new THREE.Vector3(), palm = new THREE.Vector3(), fist = new THREE.Vector3(), turn = new THREE.Quaternion(), thrown = new THREE.Vector3(), wound = new THREE.Quaternion(), flies = new THREE.Quaternion();
   /** The mark of the last throw, and where it flies to. */
   let threw: string | undefined;
   const to = { x: 0, z: 0 };
@@ -179,7 +186,16 @@ export function createAct1Props() {
     rests = [];
     if (!it || !you || !room || it.id !== 'bill' && it.id !== 'slipper') { threw = undefined; remains(state, dims); return; }
     for (const { material, own } of colours) material.color.copy(own);
-    if (hand) { hand.getWorldPosition(palm); hand.getWorldQuaternion(turn); }
+    if (hand) {
+      hand.getWorldPosition(palm);
+      // (`hand` is a finger's bone: the slipper is in the whole fist.)
+      let whole = hand;
+      while (whole.name !== 'RightHand' && whole.parent) whole = whole.parent;
+      if (whole.name !== 'RightHand') whole = hand;
+      whole.getWorldQuaternion(turn);
+      whole.getWorldPosition(fist).add(step.copy(HELD.at).applyQuaternion(turn));
+      turn.multiply(HELD.turn);
+    }
     if (it.id === 'bill') {
       bill.visible = !!hand;
       // Between his fingers, its face up to him.
@@ -225,7 +241,8 @@ export function createAct1Props() {
       const mark = it.marks![0], one = it.part + (mark.at - it.at);
       if (threw !== one) {
         threw = one;
-        thrown.copy(palm);
+        thrown.copy(fist);
+        wound.copy(turn);
         // Where their head will be: out in the hall they run on.
         const on = it.part === 'door' ? 2.2 * FLIES / HZ : 0;
         to.x = you.x - Math.sin(you.yaw) * on; to.z = you.z - Math.cos(you.yaw) * on;
@@ -236,13 +253,13 @@ export function createAct1Props() {
       shoe.visible = true;
       shoe.position.set(px + (end.x - px) * after, y, pz + (end.z - pz) * after);
       shoe.rotation.set(after < 1 ? Math.min(age, FLIES + LANDS) * .9 : 0, after < 1 ? Math.atan2(x, z) : end.yaw, 0, 'YXZ');
+      if (age < LEAVES) shoe.quaternion.copy(flies.copy(wound).slerp(shoe.quaternion, age / LEAVES));
     } else if (it.part === 'over' || it.part === 'thud' || it.part === 'caught' && threw !== undefined) { if (state.left?.shoe) flat(shoe, state.left.shoe); else shoe.visible = true; }
     else if (it.part === 'aims' && t < GRABS) flat(shoe, waits());
     else if (hand) {
       threw = undefined;
       shoe.visible = true;
-      shoe.position.copy(palm);
-      shoe.position.y += .03;
+      shoe.position.copy(fist);
       shoe.quaternion.copy(turn);
       // Off the floor, and into it.
       const up = beat - it.at + (it.part === 'pick' ? PICKS : 0) - GRABS;

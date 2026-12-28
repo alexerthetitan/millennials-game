@@ -32,6 +32,7 @@ export const reaches = (it: At) => throws(it.part) && it.marks?.[0] ? it.marks[0
 /** Ticks into the part at which something is heard: it hits them (from his hand, too), or the floor. */
 export function heard(it: At): number | undefined {
   if (it.part === 'cut' && it.marks?.[0]?.hit === false) return it.marks[0].at - it.at + SWAT;
+  if (it.part === 'round') return it.marks?.[1]?.hit === false ? it.marks[1].at - it.at + GRASP : undefined;
   const at = reaches(it);
   return at === undefined ? undefined : it.marks![0].hit ? at + LANDS : at;
 }
