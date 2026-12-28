@@ -1,9 +1,9 @@
-# Run (2026-12-28): M-181 the whole game onto the phone first · BUILT, not in main; waits for Xer's look at the bar
+# Run (2026-12-28): M-181 the whole game onto the phone first · DONE, in local main (28 Dec); Xer's yes to the bar
 Branch card/m-181 (logs/.wt/m-181) from main 6c13d3b2. Choices: docs/DECISIONS.md, M-181.
 - Cause of the slow loading: `npm run dev` gives a phone 1,259 modules (18.9 MB) before its first screen. `npm run play` (scripts/play.ts) serves the built pages on the same addresses.
 - client/download.ts: 685 files, 121 MB (126 on an iPhone), into IndexedDB; `fetch` hands them out. List: scripts/download-list.ts at build. server/gateway.ts now also serves .bin (the red bed's film was a 404 in `npm run online`).
 - Measured in headless Chrome as a phone, over plain http: second visit 0.1 MB; in a started round only the texture decoder comes from the network. Scripts: logs/m181 (not in git).
-- OPEN: a real phone, an iPhone above all (time, storage kept until the next evening); `npm run play` on its real ports (Xer's game held them); the flat's TV clips (webm) still stream.
+- OPEN: a real phone, an iPhone above all (time, storage kept until the next evening). `npm run play` starts, serves and stops on its real ports. The flat's TV clips (webm) still stream.
 
 # Run (2026-12-28): M-176 the shower of Baia 2 is seen from the door · DONE, in local main (28 Dec); Xer's ok
 Branch card/m-176 (logs/.wt/m-176), from local main 6ea0c576.
