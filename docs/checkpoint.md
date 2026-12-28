@@ -81,7 +81,8 @@ Branch card/m-145 (logs/.wt/m-145), local main 6259aee joined (27 Dec). Not push
 # Run (2026-12-27): M-159 the new ending · DONE, in local main (28 Dec); Xer's yes to film 46
 Branch card/m-159 (logs/.wt/m-159), main c87c157a joined. Not pushed. Choices: docs/DECISIONS.md, M-159. Report: vault Codex/Reports.
 - The ending: Sebi burns, the kitchen party, the morning (host/win/before.ts, 42 s), then the old film from the bill on; the injured wear bandages by how they died last (shared/players/injury.ts, tests/m173-bandages.test.ts: a new killing chase needs its injury, and `this.lose(player, it.id)`).
-- `NEW_ENDING` is on. The films for the phones and the TV's fallback (112.8 s): `node tools/sound/win-film.mjs FRAMES`; the frames: `logs/m159/whole.sh NAME`, about half an hour. **To do again after M-178 (the necks)**: the TV's live scene takes them by itself, these films do not.
+- `NEW_ENDING` is on. The films made again on main f4285908 (28 Dec: necks, faces, snow, frost). The win's: `logs/m159/whole.sh NAME`, then `node tools/sound/win-film.mjs FRAMES`. The opening's: `OUT=DIR logs/m159/open.sh`, then `node tools/sound/open-film.mjs FRAMES`. About 15 minutes in all on a free Mac. The losing films stay as they were (looked at: necks fine).
+- READY waits for the opening scene while the TV loads it: 25 s at most with fewer than four players, 8 s with four (they have the video); the server gives 30 s.
 - Played live once from the win to the result, 40 to 60 pictures a second. Not tried: a real phone, two players in motion.
 
 # Run (2026-12-28): M-180 the rhythm of the chases · DONE, in local main (28 Dec)

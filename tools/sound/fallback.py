@@ -1,5 +1,6 @@
 # M-116: the new steps in the fallback videos of the morning and of the opening: both hold the old scene sound exactly, so the difference
 # between the old one and the new one (tools/sound/film.py) goes on top. It starts from commit 7f445ea's files each time.
+# (M-159: the opening's pictures are newer now, tools/sound/open-film.mjs: this would bring the old ones back.)
 # Run: tools/sound/fallback.py   (Blender's Python; needs git and ffmpeg)
 import subprocess, pathlib, tempfile
 from lib import *
