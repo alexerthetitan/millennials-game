@@ -31,6 +31,7 @@ import { stairsBlack } from '../shared/act4/stage.ts';
 import { railBlack } from '../shared/rail/stage.ts';
 import { fridgeBlack } from '../shared/act5/fridge/stage.ts';
 import { chaseOf, aim, blackOut, flowing, shotOf, type Shot } from '../shared/moment.ts';
+import { act2 } from '../shared/act2/stage.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { createChaseBar } from '../shared/chasebar.ts';
 import { createPulse } from '../shared/pulse.ts';
@@ -418,9 +419,10 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       flow = flowing(flow, (now - flowed) / 1000 * HZ, state.tick);
       flowed = now;
       // M-128: slow motion: the picture has its own time, the rings and everything else the real one.
-      const reel = onFilm(state, flow);
+      // (M-130: act 1's scenes move between two ticks by the clock itself.)
+      const played = state.moment?.kind === 'chase' && !act2(state.moment), reel = onFilm(state, played ? chaseOf(state.moment)?.waits ? state.tick : Math.max(state.tick, clock.at) : flow);
       muffle(reel.rate);
-      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(reel.state, state.vermin?.film ? flowTick(state.tick, roundNow()) : world.reel ?? reel.tick, true) ?? story(state);
+      const lift = liftShot(state.stairs, state.tick), film = lift ? undefined : shotOf(reel.state, state.vermin?.film ? flowTick(state.tick, roundNow()) : played ? reel.tick : world.reel ?? reel.tick, true) ?? story(state);
       const next: Shot | undefined = lift ? { ...lift, feed: RED.door, key: 'lift' + lift.fov } : film;
       const cut = next?.key !== shot?.key, one = next ? feeds.findIndex((f) => f.id === next.feed) : -1, wide = one !== solo;
       shot = next;
@@ -447,7 +449,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       chosen.renderer.info.reset();
       if (cut) world.cut();
       world.look(shot);
-      drawSlow(reel.lag, () => world.update(reel.state));
+      drawSlow(reel.lag, () => world.update(reel.state, undefined, undefined, played ? reel.tick : undefined));
       omens.before(state);
       shades.before(state);
       // One of them at a time: the win scene's people, then Adiță.

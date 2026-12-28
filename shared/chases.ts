@@ -3,6 +3,7 @@
 // what lies over the picture in shared/chasebar.ts, the cameras in shared/moment.ts. How to add one: docs/cards/M-128-chases.md.
 import { HZ, type Character } from './constants.ts';
 import type { RoomId } from './level/apartment.ts';
+import { ACT1_CHASES, ACT1_DANGER, type Act1Chase, type Act1Word } from './chases-act1.ts';
 import { ACT2_CHASES, type Act2Chase, type Act2Word } from './act2/chases.ts';
 import { ACT3_CHASES, type Act3Chase, type Act3Word } from './act3/chases.ts';
 import { STAIRS_CHASE, type Act4Chase, type Act4Word } from './act4/chases.ts';
@@ -12,9 +13,9 @@ import { ROACH_CHASE, type RoachChase, type RoachWord } from './roachman/chases.
 import { FRIDGE_CHASE, type FridgeWord } from './act5/fridge/chase.ts';
 import { BURST_CHASE, type BurstChase } from './reddoor/scene.ts';
 
-export type ChaseId = 'struggle' | 'hammer' | Act2Chase | Act3Chase | Act4Chase | Act5Chase | RoachChase | RailChase | 'fridge' | BurstChase;
+export type ChaseId = 'struggle' | 'hammer' | Act1Chase | Act2Chase | Act3Chase | Act4Chase | Act5Chase | RoachChase | RailChase | 'fridge' | BurstChase;
 /** The words on the screen: strings.ro.ts, `chase`. */
-export type ChaseWord = 'pull' | 'kick' | 'shove' | 'take' | 'push' | Act2Word | Act3Word | Act4Word | Act5Word | RoachWord | RailWord | FridgeWord;
+export type ChaseWord = 'pull' | 'kick' | 'shove' | 'take' | 'push' | 'hold' | Act1Word | Act2Word | Act3Word | Act4Word | Act5Word | RoachWord | RailWord | FridgeWord;
 
 /** How dangerous each one is, all in one place: Xer judges it after a playtest (2026-12-25). Every number may change without touching
  *  anything else. */
@@ -31,6 +32,7 @@ export interface Danger {
 export const DANGER: Record<ChaseId, Danger> = {
   // After 16 °C, once Baia 2 is used up: the second miss is death.
   struggle: { kills: true, steps: 2, miss: 1, silent: 1, window: 5 },
+  ...ACT1_DANGER,
   // M-115a: under his hammer, every mistake is one blow: a degree, and at 16 °C the round.
   hammer: { kills: false, steps: 1, miss: 1, silent: 1, window: 5 },
   // M-131, act 2, before 16 °C: caught is the ear and a scolding (`kills: true` would make it death, but there is no
@@ -72,15 +74,14 @@ export interface Way { word: ChaseWord; to: string; costs?: number }
 /** `next`, `to`: another part's name, or 'away': they got away and the scene is over. */
 export type Part =
   /** Nothing to do. `slow`: slow motion from this tick to that, without a ring (shared/slowmo.ts). */
-  | { do: 'watch'; ticks: number; next: string; slow?: readonly [number, number] }
+  | { do: 'watch'; ticks: number; /** Another length for whoever chose this part before (`Stand.chose`). */ after?: Readonly<Record<string, number>>; next: string; slow?: readonly [number, number] }
   /** Two words, left and right. No answer in time: `silent` (0 left, 1 right). */
   | { do: 'choose'; ticks: number; ways: readonly [Way, Way]; silent: 0 | 1; /** M-164: slow motion until they have chosen. */ slow?: true }
   /** Presses at `marks` ticks into the part; several lists: the next time round another one, never by chance. */
-  | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** Another way on when one was missed. */ missed?: string;
-    /** M-164: a miss is the end at once, whatever else is forgiven. */ kills?: true;
-    /** Slow motion while a ring closes (shared/slowmo.ts). */ slow?: true; /** A miss here brings him so many steps nearer, not DANGER's. */ costs?: number }
-  /** Hold from `from` to the end and do not let go. `slow`: slow motion as long as they are asked to and do not. */
-  | { do: 'hold'; ticks: number; word: ChaseWord; from: number; next: string; /** Not held in time: this part instead of going on with it. */ missed?: string; slow?: true;
+  | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** M-130: so many ticks after a missed mark until it has hit them: caught waits for that. */ lands?: number; /** The same after a press on time, where that is sooner over. */ clears?: number; /** Another way on when one was missed. */ missed?: string; /** M-164: a miss is the end at once, whatever else is forgiven. */ kills?: true;
+    /** Slow motion while a ring closes (shared/slowmo.ts). */ slow?: true; /** M-130: `ticks`, `marks` and `lands` are the film's: it takes as much longer as the picture is slow. */ film?: true; /** A miss here brings him so many steps nearer, not DANGER's. */ costs?: number }
+  /** Hold from `from` to the end and do not let go. `slow`: slow motion as long as they are asked to and do not. `film`: as above. */
+  | { do: 'hold'; ticks: number; word: ChaseWord; from: number; /** From this tick on, letting go is no miss any more. */ till?: number; next: string; /** Not held in time: this part instead of going on with it. */ missed?: string; slow?: true; film?: true;
     /** It lasts longer by as much as its picture fell behind while they did not hold: its film is always seen to the end. */ whole?: true };
 export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; /** Another one, by the part they were caught in. */ caughtIn?: Readonly<Record<string, string>>; parts: Readonly<Record<string, Part>> }
 
@@ -92,6 +93,7 @@ export const CHASES: Record<ChaseId, ChaseScript> = {
     loose: { do: 'watch', ticks: 30, next: 'away' },
     taken: { do: 'watch', ticks: 28, next: 'away' },
   } },
+  ...ACT1_CHASES,
   // M-115a: he stands over the thermostat with the hammer up. A hand on it gets the hammer; a push at the right moment has him over the chair,
   // and the thermostat is theirs. The room plays it inside the moment `hammer` (server/hammer.ts).
   hammer: { first: 'choose', caught: 'hand', parts: {
@@ -130,7 +132,11 @@ export const CHASE = {
 } as const;
 
 /** Where it is played: on the floor of `room`, `side` 1 or -1 the one the camera stands on (`far` metres), for a chase that has no place of its own. */
-export interface Stand { x: number; z: number; yaw: number; room: RoomId; side: 1 | -1; far: number; /** Less floor than it would take: the way off is cut short. */ short?: true; /** No room for the camera to go with them: it only turns after them. */ /** Radians the camera stands behind their side: where the room is narrow. */ behind?: number; still?: true }
+export interface Stand { x: number; z: number; yaw: number; room: RoomId; side: 1 | -1; far: number; /** Less floor than it would take: the way off is cut short. */ short?: true; /** No room for the camera to go with them: it only turns after them. */ /** Radians the camera stands behind their side: where the room is narrow. */ behind?: number; still?: true;
+  /** M-130: its own camera, `side` and `far` do not count. */ eye?: Eye; /** The part they chose. */ chose?: string }
+export interface Frame { x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number }
+/** One shot, from tick `since` on. Another `key` is a cut. `to`: it creeps there in `ticks`. `room`: it stands in another one than the scene. */
+export interface Eye { key: string; since: number; from: Frame; to?: Frame; ticks?: number; room?: RoomId }
 export interface ChaseView {
   kind: 'chase';
   id: ChaseId;

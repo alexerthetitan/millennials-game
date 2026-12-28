@@ -43,6 +43,8 @@ function setup(id: Exclude<Act2Chase, 'balcony'>, names: Character[] = ['alex', 
   let seq = 0;
   const tick = (n = 1) => { while (n--) { names.forEach((c, i) => { if (session(c).socket) room.input('p' + i, { x: 0, z: 0, yaw: session(c).pose.yaw, seq: ++seq }); }); room.tick(); } };
   names.forEach((c) => { session(c).pose = { ...freeNear(landmarks.patrol.gaming, []), yaw: 0 }; });
+  // The first knock (M-118) is not what these are about; in act 2 it waits for the slipper (M-130) and would come in between.
+  Object.assign(room, { firstKnock: 0 });
   inside.round.temperature = 10;
   tick(2);
   inside.dark = [];

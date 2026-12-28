@@ -33,7 +33,7 @@ test('the spots: two or more in every room and four in the hall, on free floor, 
     // What slides past is hidden at both ends, and is not there long enough to be before anything.
     if (spot.to) continue;
     assert.equal(roomAt(spot), spot.room, spot.id);
-    assert.ok(!blocked(spot, []) || spot.door, spot.id + ' is free');
+    assert.ok(!blocked(spot, []), spot.id + ' is free');
     assert.ok(Math.min(...heaters.map((h) => distanceTo(spot, h.box))) > .55, spot.id + ' radiator');
     // M-080's curtains hang beside two of them: it is gone before anybody gets there (SHADES.near).
     assert.ok(Math.min(...hideSpots.filter((h) => h.kind !== 'curtain').map((h) => distanceTo(spot, h.box))) > .6, spot.id + ' hiding place');
@@ -42,7 +42,7 @@ test('the spots: two or more in every room and four in the hall, on free floor, 
   }
   // Every one of them can be seen from somewhere, four metres away.
   for (const spot of SHADE_SPOTS) if (!spot.mirror && !spot.tv) assert.ok(floor.some((eye) => {
-    const closed = spot.door ? [spot.door] : [], aim = shadeAim(spot, eye, closed);
+    const closed: string[] = [], aim = shadeAim(spot, eye, closed);
     return aim && Math.hypot(aim.x - eye.x, aim.z - eye.z) > SHADES.near + .4 && clearLine(eye, aim, closed) && (!spot.to || !clearLine(eye, spot, closed) && !clearLine(eye, spot.to, closed));
   }), spot.id + ' can be seen');
 });

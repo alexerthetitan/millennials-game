@@ -19,7 +19,7 @@ import { HZ, ITEMS } from '../constants.ts';
 import { createDriver } from '../sebi/driver.ts';
 import { turnBone } from '../sebi/talk.ts';
 import { PLAYER_MODELS, prefetchPlayer, type PlayerProfile } from './models.ts';
-import { isMouth, outfit } from './parts.ts';
+import { isFace, isMouth, outfit } from './parts.ts';
 import type { Feeling } from './moods.ts';
 import { working } from './catching.ts';
 import type { SlapPose } from './slapping.ts';
@@ -53,6 +53,8 @@ export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleArms', 'Fix
 const FADE = .25;
 /** M-126: both hands have a long way up to it, and down. */
 const SAX_IN = ITEMS.saxLead / HZ, SAX_OUT = .45;
+/** M-130: what a face's colours are multiplied with when it is as red as it gets (linear). */
+const FLUSH = new THREE.Color().setRGB(1.18, .3, .27), blood = new THREE.Color();
 const leaving = (clip: string | undefined) => SITTING.has(clip ?? '') ? SIT_FADE : clip === 'FixKneeling' || Object.values(ACTS).some((act) => act.clip === clip) ? .15 : clip === 'Happy' || clip === 'Scared' ? .2 : FADE;
 /** M-073: held at their end. SitDown and SitUp have the arms of their clips, SitIdle its own: a longer way between them. */
 const SITTING = new Set(['SitDown', 'SitIdle', 'SitUp']), SIT_FADE = .3;
@@ -235,7 +237,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   idle?.play();
   if (idle) idle.time = Math.random() * lengths.Idle01;
   let gait: Gait = 'Idle', playing: string | undefined;
-  let mouth: Viseme | null = null, feeling: Feeling | undefined;
+  let mouth: Viseme | null = null, feeling: Feeling | undefined, flushed = 0;
   let carry = 0, reach = 0, squeeze = 0, pacing = 0, stepping = false, steps = { scale: 1, share: 1 };
   const rest = new Map(POSED.filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
   // M-058: the slap over it. `under`: the bones it has turned, as the clips left them; `legs`, `arms`: its share of those.
@@ -427,9 +429,10 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         turnBone(model, bones.RightLowerArm, -14 * reach, 0, 0);
       }
       model.position.set(0, 0, 0);
-      // Legs toward the walk, chest and head toward the look. M-138: and none of them in one frame. (M-131, M-145: a whole-body clip has its
-      // own hips: turned with the legs of a walk it stood a metre off, wherever it is not laid at its own feet.)
-      const walks = isStep(gait), hips = walks ? look.hips * (slap?.whole ? 1 - slap.weight : 1) : 0, yaw = facingNow();
+      // Legs toward the walk, chest and head toward the look. M-138: and none of them in one frame. (M-131, M-130: a whole-body clip has its own hips, also under another one.)
+      let own = 0;
+      for (let it = slap; it; it = it.over) if (it.whole) own = Math.max(own, it.weight);
+      const walks = isStep(gait), hips = walks ? look.hips * (1 - own) : 0, yaw = facingNow();
       model.rotation.y = Math.PI + hips;
       if (slap) {
         model.rotation.y += slap.turn;
@@ -445,7 +448,13 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       // The clothes and the forearms, to the pose as it is now.
       settle();
       if (look.feeling !== feeling) { feeling = look.feeling; face.setMood(feeling?.mood ?? 'neutral', feeling?.strength, 0, feeling?.pace); }
-      face.setViseme(mouth);
+      // M-130: quick into the face with the scene, and slowly out of it.
+      const flush = feeling?.flush ?? 0;
+      // (Not drawn for a while: it has gone meanwhile.)
+      if (!fresh && !flush) flushed = 0;
+      flushed += (flush - flushed) * (1 - Math.exp(-dt * (flush > flushed ? 6 : .35)));
+      if (flushed < .004) flushed = 0;
+      face.setViseme(mouth ?? slap?.mouth ?? null);
       face.update(dt);
       if (slap?.face) face.wear(slap.face);
       // M-066: last, what the hands hold. A gesture a step has ended holds nothing; a slap has its own open palm, and what it
@@ -471,6 +480,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     paint(level: number, glow: number, grey?: THREE.Color) {
       for (const m of materials) {
         m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
+        if (flushed && isFace(m)) m.color.multiply(blood.setRGB(1, 1, 1).lerp(FLUSH, flushed));
         if (grey) m.color.multiply(grey);
         // Not greyed: a dropped player in a dark room still has to be found on the cameras.
         m.emissive.copy(m.userData.glow as THREE.Color).multiplyScalar(glow);

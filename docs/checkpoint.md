@@ -1,3 +1,23 @@
+# Run (2026-12-28): M-130 + M-130b · bill, slipper (new motion, Xer's yes) and bathroom as the first three steps of the story (M-180) · main 6ea0c576 joined, check green, 12 bot rounds: all three in every round · after 30 s of waiting the goal says where it is still cold · DONE, in local main (28 Dec)
+Branch card/m-130b (logs/.wt/m-130b) from card/m-130 fec82996. Choices: docs/DECISIONS.md, M-130b. Clips: tools/moves/slipper.mjs into shared/act1/moves. Quick look without a browser: logs/m130/prev.ts.
+
+# Run (2026-12-28, 16:00): M-130 · FINALS DONE: bill (SIT with the red face and the cry) and bathroom, all four players, phone, sound; local main 1f97ea0c joined; the slipper rests until its new film · NEXT: merge into local main by the coordinator
+# Before (2026-12-28, 13:00): M-130 · Xer's answers built: no sweater line, red face and "auuu" after he is gone (SIT), the slipper rests; local main 97aaf94f joined · NEXT: look at the films of SIT, then the finals (Rada, Marica, Klax; phone; sound; start in the game; reviewer), FOR-CHECKER
+# Before (2026-12-28, 10:15): M-130 · bill, slipper and bathroom PASSED the checker (Alex, TV), all three with Xer · NEXT, in a fresh session: read the vault's Codex/Notes/M-130 - Handover, act 1 chases 2026-12-28.md; join local main, then the finals
+# Before (2026-12-28, 05:00): M-130 · Step 12: the slipper is held by the heel in his fist (it hung on a finger bone and went through the sole), his arm winds up clear of his head, a missed second RUN gets them hit · NEXT: slipper filmed again from frozen28, bill (frozen22) and bathroom (frozen25) in the queue; look at them, fresh viewer, FOR-CHECKER notes; then join main a0c81311
+# Before (2026-12-28, 02:00): M-130 · Step 11: speeds measured (2.6 m/s at most), every chase starts with its rooms lit, hand over the mouth behind the door, second review done and repaired · NEXT: films in the queue (bill from frozen22, slipper RIGHT from frozen24, bathroom from frozen25), then FOR-CHECKER for slipper and bill, then the bathroom; join a0c81311 before the final merge
+# Before (2026-12-26): M-130 the chases of act 1 · steps 1 (script, rules, starts) and 2 (cameras, words, props) built, slipper frequency mended; step 3: the bathroom in filmed movement, clip 1 failed the animation check (mouth, singing, a hand through the door, no ending), all repaired, clip 2 PASSED; after Xer's answer the bathroom is new (wooden door in the whole game, STINGE LUMINA, opera): built and reviewed, round 2 of the checker passed all but the steam, steam and the door's dark side repaired; slipper and bill repaired after a fresh viewer (grab, blanket, bill in the hand, elbows, thrown slipper), reviewed; main 87286ed joined (M-142's look, faster start); main 61bb1ea joined too (09a16ad6); what falls stays (shared/act1/left.ts); the bathroom is being filmed from 2ca1f09e (all ways, others, phone); NEXT the twelve ways of slipper and bill from here; not in main
+Branch card/m-130 (logs/.wt/m-130), stands on card/m-128 62db1c5. Not pushed. Choices: docs/DECISIONS.md, M-130. How to add a chase with a place of its own: docs/cards/M-128-chases.md, "With a place of its own".
+- Tests: tests/m130-act1.test.ts. Bots: `scripts/sim-run.ts`, line "act 1 chases". Real pages: logs/m130/look.sh, which waits in the numbered queue (logs/slot.py).
+- Step 3, the bathroom's filmed movements and misses: built, reviewed. Real pages: `WHO=alex MEASURE=1 logs/m130/film.sh miss` (song, miss, caught, flush, flushmiss; a third argument 1: the sound). Packing: `CMU=$PWD/logs/m130/mocap GLTF=$PWD/../../../tools/gltf node tools/moves/act1.mjs`.
+- The grab by the ear is M-140's (whole game). What was tried here is ef45034 on card/m-130-ear, not in this branch.
+- The slipper in filmed movement: built and reviewed (`logs/m130/film.sh cut`, cutmiss, cutcaught, round, roundmiss, roundcaught), not yet seen by a fresh viewer.
+- The bathroom again (Xer, 26 Dec): its door is solid wood in the whole game (`woodDoor`, shared/level/model.ts); hot water, STINGE LUMINA instead of TRAGE APA, opera.
+- The bathroom again is DONE (d5804f7, 75c793c). The bill in filmed movement (`logs/m130/film.sh blanket`, blanketmiss, sit, sitmiss, sitcaught; ROOM=living): built, reviewed (shared/players/billing.ts, shared/act1/bill.ts).
+- Main 6259aeea (red door) joined (c1ffff86), M-128's clearance.ts on top (04fbd10d). What falls stays (left.ts). Steam on the wooden door.
+- 27 Dec: the checker's verdicts on bathroom (one shot), slipper and bill: repaired (docs/DECISIONS.md, "repairs after the checker's three verdicts"), measured on the host page. All ways filmed again from a frozen copy.
+- NEXT: look at the films, hand them in scene by scene (bathroom first) with a note each; a short film with Rada, Marica, Klax and the phone; Klax's mouth when M-129 and M-139 are in main. Then delete logs/m130/out.
+
 # Run (2026-12-28): M-168b the banister · DONE, in local main (28 Dec); Xer's yes
 
 - Fourth pass (28 Dec): only the way down. Xer refused the third pass's descent; it is now one uncut take (114_09, 13.5 to 16.1), one foot to a step, 2.75 steps/s, also after the jump and after the second chance. Xer: "ok".
@@ -964,6 +984,10 @@ settings switch with uniforms only (no shader compile at the flip).
   Tester bug fixed after: each feed's first focus built its SSR + GTAO pipelines (10 since load); now the first 2
   loop frames draw every heavy graph, and a re-run (logs/m025/step6/fix/) built 0 pipelines since load (focus walk,
   flip, act 3), 0 warnings (the empty red-room cracks draw at load is gone), flip frame TV 25 ms, phone 10 ms.
+
+## M-130 (card/m-130), 2026-12-26
+- DONE: script, starts, rules (58ffac9); cameras, words, rhythm, props of the three chases; takes chosen (docs/DECISIONS.md).
+- WAITS for Xer's word on number 6 (M-128): the filmed movements on the bodies, every miss (`caught`), the M-135 check.
 
 ## Next
 - Report written (vault `Codex/Reports/M-025 - report.md`); after shots in `logs/look-M-025/after-*`, pairs in

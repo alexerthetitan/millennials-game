@@ -1,6 +1,9 @@
 // M-069: which face for what happens. MOOD_TABLE is the whole of it: change a mood, how strong or how long it is, or move a row up or
 // down (the first row that is going on wins). How each mood looks: MOODS in shared/characters/face.ts.
 import { bursting, second, times } from '../reddoor/scene.ts';
+import { faceIn } from '../act1/bath.ts';
+import { faceIn as faceBy } from '../act1/bill.ts';
+import { faceIn as faceAt } from '../act1/slipper.ts';
 import type { Mood } from '../characters/face.ts';
 import { HZ, type Character } from '../constants.ts';
 import { FINALE } from '../finale.ts';
@@ -12,7 +15,7 @@ import { doing } from './moves.ts';
 
 /** `strength` 1 unless it says so. `seconds`: how long, then the next one of its row; without it as long as it goes on. `pace`: how fast the face
  * gets there (per second), instead of its own quick rates. */
-export interface Feeling { mood: Mood; strength?: number; seconds?: number; pace?: number }
+export interface Feeling { mood: Mood; strength?: number; seconds?: number; pace?: number; /** M-130, 0 to 1: how red the face has got. */ flush?: number }
 const TABLE = {
   /** The round is lost. */
   lost: [{ mood: 'sad' }],
@@ -139,6 +142,9 @@ export function createFeelings() {
   }
   function of(player: Player, state: Snapshot): Feeling {
     if (state.phase !== 'playing' && state.phase !== 'lost') return CALM;
+    // M-130: the chases of act 1 have faces of their own.
+    const it = state.moment?.kind === 'chase' && state.moment.who === player.character && state.phase === 'playing' ? state.moment : undefined, own = it?.id === 'bath' ? faceIn(it, state.tick) : it?.id === 'slipper' ? faceAt(it, state.tick) : it?.id === 'bill' ? faceBy(it, state.tick) : undefined;
+    if (own) return own;
     if (state.moment?.kind === 'hammer' && state.moment.who === player.character) {
       const { end } = state.moment;
       // The hammer has come down; or he looks up at them from the floor.

@@ -1436,6 +1436,139 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **In its place** when the light hits him and twice in the snatch: `sebiGrowl`, the cry of U1 slow and low (1 % of it over 1500 Hz, the screech had 34 %). Xer can still say no to it.
 - M-115a (26 Dec): each blow leaves a crack and a flicker on the thermostat, the one that ends the round puts it out, and that is seen for 1.4 s before the losing scene (`brokenTicks`; nobody can take it any more) (the coordinator's call, easy to change: `HITS` in shared/redroom.ts). Whoever pulled ends .6 m (won) or .3 m (lost) further from the table, where the filmed steps leave them.
 
+## M-130 (2026-12-25): act 1's three chases, script, rules and starts (no filmed movement yet)
+- The gas bill at the first radiator, the slipper in the kitchen, hot water behind the shut bathroom door. Data: shared/chases-act1.ts; when and where: server/act1.ts; who walks where, for any act: server/staging.ts.
+- **Nobody dies in them.** Caught is an ordinary catch before 16 °C (the ear and the talk, or the sweater). The switch is `kills` in shared/chases-act1.ts. There is no checkpoint before 16 °C yet: if they are to kill, act 1 needs one first (`place`).
+- **Nobody can run round the kitchen table** in Xer's layout: DREAPTA is a feint and the run for the door while he is in the bay by the fridge; STÂNGA is the plain run, he cuts it off and they turn back.
+- **Two extra words** besides the six choices: the button of a press needs one. Since 2026-12-26 presses are English like every action button (COVER, HOLD, BACK, RUN, DUCK, SING), the choices Romanian.
+- **The first knock from Andrei's room (M-118) waits** until the bathroom's chase was, or for act 2: at 7 °C act 1 has barely a minute left, and the two keep a minute between them.
+- **An ordinary catch gives 20 s of pause, not the whole minute** (`breathe`): he catches somebody about once a minute, and that kept the scenes out of most rounds. The landlady's visit still starts the minute.
+- **The next one goes to somebody else**; the same player only after a minute, or alone.
+- **He opens the door of the room he comes into.** Baia 2 has no floor for two: he stays in its doorway. A room that is chained, or he chained in: no scene.
+- **Who only stands in that room is left out of the picture** (`aside`, shared/moment.ts).
+- **The camera** was a stopgap until 2026-12-26, see below.
+- **When** (lead, 2026-12-25; all in `ACT1`, shared/chases-act1.ts): the bill from 45 s on, for whoever is in a room with an open radiator, act 1 only. The slipper from 4 °C and the bathroom from 7 °C, in act 2 as well, each once a round. Also for somebody in the hall within 2 m of the kitchen's door, or of a bathroom's where water runs, if nobody is in there: they are inside at the cut.
+- **The bathroom needs neither water nor a shut door any more**: the door is shut behind the cut. Where no water runs he says nothing about water.
+- **Aim: each in at least half of the rounds.** Bots, 10 rounds each with 1, 2 and 4 players: bill 10, 10, 10; slipper 7, 5, 9; bathroom 8, 6, 9. One bot goes for a bath on purpose; without that the bathroom comes in 1, 1 and 9, as bots alone or in twos hardly ever go near one.
+
+## M-130 (2026-12-26): how act 1's chases are filmed (movements and every miss still open)
+- By the six rules that came out of number 6 (M-128): what a word names is in the picture, Sebi is always on his way, a cut changes the angle clearly or there is none.
+- **The server finds the cameras** (`find`, server/takes.ts) in the flat as it is furnished: everything the shot is about seen, nobody's head cut by the bars, nothing and nobody in front. What each shot is about: `STAGES`, server/act1.ts. The shot goes out in `Stand.eye`.
+- **He is never there too early**: `over` in a `Cue` spreads his way over the ticks there are.
+- **The bill no longer comes in the kitchen, the hall and Baia 2**: the kitchen's radiator is behind the table, in the other two no camera sees them, the radiator and him.
+- **Props made in code** (shared/act1/props.ts): the bill, the blanket (folded, then over the radiator), the slipper (in his hand, then over their head).
+- **The first knock (M-118) lets the slipper go first until 12 °C** (`ACT1.knock`): it came at 10 °C and its quiet minute took most of act 2. Bots, 20 rounds each with 1, 2 and 4 players: slipper 15, 7, 16 before, 16, 15, 20 now; the knock itself 58 of 60 before, 53 now.
+- **CÂNTĂ cannot be shown before it is chosen**; the shot has their face instead. In Baia 2 there is one camera place, and the toilet of TRAGE APA is not in it.
+- **Filmed takes chosen** (CMU mocap, free to use; seconds in the take), not yet on the bodies. Bill: Sebi 18_10, 80_48; blanket 124_12 (2.3-3), patting 79_30 (1.4-5.3), waving smoke 79_88 (1.5-6), sitting 13_01 (3.9-7.7), sniffing 111_17 (1-2.5). Slipper: taking it off 111_17 (1.3-2.5), throwing 111_33 (1.6-2.4), ducking 77_09 (1.7-3.3), running and ducking 127_37 (1.5-2.4), feint 78_20. Bathroom: knocking 82_16 (2.3-8.9), listening 15_06 (5-7), singing 120_04 (3-9).
+
+## M-130 (2026-12-26): the bathroom's chase, new after Xer's answer
+- TRAGE APA is out. CÂNTĂ stays; the other choice is STINGE LUMINA with HOLD: nobody is there. The scene opens on the hot water running into the tub, with steam, so that Sebi's shouting has its reason.
+- The scene turns the tap and the lamp itself, at its own tick (`Stage.turns`); whoever sang leaves with the tap turned off, whoever is caught finds the light on.
+- All four of them sing with the same tenor (one approved recording, CC0). The voice follows the presses: a wrong note cuts it off, the next right one brings it back. Sources in CREDITS.md.
+- Sebi is filmed from the hall. The light under the door goes dark for him; in the dark his feet stand as shadows in the hall's light. While they sing he conducts in the hall.
+- The tub's water falls from its spout, in the whole game (it fell beside it before).
+
+## M-130 (2026-12-26): the bill in filmed movement
+- They start by warming their hands on the radiator, so it is clear what he must not notice. PĂTURA: the folded blanket is taken from the floor, the first COVER throws it over, the second pats it straight; never quite straight from the throw, worse after a miss. STAI PE EL: down on the hot sill, squirming faster and faster; letting go makes them jump up. He reads the bill all the way in, shakes it at them after every miss, has a sniff and leaves; then they shrug, or jump up burnt.
+- `cover` lasts 106 ticks instead of 64: bending for the blanket needs two seconds. When what happens: shared/act1/bill.ts.
+- Baia has no bill any more: its radiator is a ladder nobody sits on, and it has a chase of its own.
+- The players' motion files may be 610 kB (580 before): two more takes, 79_30 and 13_01.
+
+- The choices are English now, like the presses (Xer, 2026-12-26: Romanian ones take too much room): COVER IT, SIT ON IT, LEFT, RIGHT, SING, LIGHTS OFF, all in `chaseWords` (shared/strings.ro.ts). These exact words Xer has not seen yet. Spoken lines and subtitles stay Romanian.
+- Seen in the bathroom's films and mended: steam (a square with a soft picture on it) wiped out the wall's reflections behind the whole square on the TV. What is as good as air says so (`material.userData.air`, shared/gpu/wall.ts) and leaves them alone; nothing else changes. The towel rails and the hall's panel go dark with their room's lamp (shared/heaters.ts). In the dark the camera looks down at the light under the door and his feet in it, no longer at a back without a head; their face comes only after the shadows have left.
+- After a fresh viewer (told nothing; understood all six ways): in the dark a film lights the face a fifth as much as in the light (it looked like a mask; whole game, acts 1 and 2), steam keeps away from their head (it cut through the hair), and Sebi at the door is filmed wider.
+
+## M-130b (2026-12-28): the slipper on filmed whole bodies
+- **Whole bodies with their ways.** The old scene laid filmed arms on bodies the server walked, so feet and hips stood still under a blow. Now the takes carry the hips too and are laid on fixed places in the kitchen (`spots()`, shared/act1/slipper.ts); the server's marks begin and end where the clips do.
+- **Takes** (CMU mocap, free to use): his blow 124_01, his throw 124_02 (a pitcher's two throws: step, hips, shoulders, arm, and he catches himself); theirs: hands up and down under it 76_03, back 76_11, the feint 78_21, the run past 78_20. 22_20 with 23_20, named in the card, was looked at first and left: two people who start seated, 3.1 s, blows with both hands. Also left as too weak: throws 111_33 (the old one), 113_24, 143_20, 143_22, 141_11; blows 02_05, 02_07, 143_23.
+- **The first RUN is the start of the feint**, the second the run past him: the word stays. He falls for it into the bay beside the table.
+- **Side cameras.** Over the table for LEFT, from behind them for RIGHT: from the door his back hid everything. RIGHT's picture no longer lifts as they pass. At the end the picture cuts to him in the door without his slipper, as they run out past the camera.
+- **The throw** takes 3 ticks to their head (it was 8), one turn on the way and one to the floor.
+- **Back in the game** (Xer's yes, 28 Dec), and bill, slipper and bathroom are steps of the story now (M-180): bill, then the kitchen (4 to 6 °C), then the bathroom (7 to 9 °C), a minute of quiet after each. `RHYTHM.plays` is the only switch; RESTING and Act1's own list of what has been are gone.
+- **Never the same one twice running:** the nearest of the others who is free stands there at the cut, instead of a minute's wait.
+- **It does not get warmer until each has been**; after 30 s of waiting the goal says where it is still cold (kitchen, bathroom), and nothing of a scare.
+- **M-161:** a blanket chosen in the bill's chase lies on the bed in the red room from 16 °C on, so no longer at the radiator (`Room.lying`).
+
+## M-130 (2026-12-28): the slipper in his hand
+
+- It hangs on the hand bone (`HELD`, shared/act1/props.ts), by the heel, toe out on the thumb's side like a hammer; measured on the grip pose. Along the fingers it would reach further, but in no hold we have do the fingers close round it without going into the sole.
+- He winds up for the throw with his fist out and up (`COCKS`): at his ear the slipper was in his neck.
+- A second RUN missed (too early, late, none) has it on their head as they run past: `heard`, `FINDS`, and `lands` keeps the part until then.
+
+## M-130 (2026-12-28): the checker's rounds of the night
+- **The blow** (RIGHT and LEFT): the slipper lies along his arm, sole down; the fist stops short of the head (`SHORT`, `PAST` in shared/players/slippers.ts) and goes up well before his own face (`SPARES`). Eyes shut at the hit (`winces`, both ways), the picture stays `GIVES` ticks longer.
+- **A shot may begin to move without a cut**: `moves: true` on a take of the same key (server/staging.ts); the camera looks up with the slipper (`lifted`, server/takes.ts). Without the flag a take of the same key is ignored, as before.
+- **The windows' light in the air** is at 5 % by day while a chase is filmed (`SHAFTS.filmed`): it lay between the camera and whoever stands at the window, who looked like a ghost, and a ghost is a dead player here. Other scenes keep it (the lead's list).
+- **SIT ON IT**: half a seat on the radiator's front edge, both hands on the sill (`SILL`, `leans` in billing.ts); the side camera is lower and wider, for COVER IT's end too.
+- **LIGHTS OFF, letting go**: the hand comes off the mouth, a breath (`gasp`, half volume) instead of a thud, his head turns after it (`lets` in shared/act1/bath.ts, `bared` in bathing.ts). Chosen over a sign on the screen: it is seen on the body.
+- **Found behind the door**: he turns to the leaf first and only then takes its edge (`GRABS`, `PULLS`, `FINDS`), half a second longer. Reaching first put the arm behind his back.
+- **Through the bathroom's door** his hand goes before his belly: hanging, it went into the post.
+- **He knocks with one fist** (`RIGHTS`); two looked like boxing. After a wrong note he still bangs with both.
+- **His left arm hangs at his side** from the door until he has turned to go (`HUNG`, bathing.ts): the take has it across his belly, and leaning he was up to 5 cm in it.
+- **A `moves` take begins once a part**, **a phone gone for good counts as holding** (`alone`, server/chase.ts), and **RUN pressed on time is as short as before** (`clears`): found by the review of the night's code. The thinner light in the air holds for every chase by day, act 2's too.
+- **A leaf held at 0 is held shut** (`lean`, shared/doors.ts; undefined lets go of it): the ordinary door went on closing behind the scene's leaf and stood open again, with Sebi in the gap, for three pictures after he had shut it. tests/m130-door.test.ts.
+- **The towel rail's valve knob** sits on its post (shared/heaters.ts, `onPost`).
+
+## M-130 (2026-12-27): repairs after the checker's three verdicts
+- **The body that turned round in one picture was the scene, not the recording**: whoever had been walking when the film began, or walked to their mark in it, kept the walk's sideways hip turn (up to 90 degrees) on top of the filmed pose until the walk ended. shared/players/rig.ts takes it out by the weight of any whole-body clip, in every scene; shared/players/actor.ts forgets the walk at the cut to a scene with its own camera.
+- **A missed BACK hits**: he steps up to .66 m, the slipper reaches the head, they are thrown back in the same pictures, and the sound comes then (`SWAT`, 18 ticks after the mark: only by then is a press that never came surely a miss). When it is hit he swings through air.
+- **Cues can depend on a press** (server/staging.ts): `if` hit or missed, `ring` counts from the ring, `late` after a miss, `least` never nearer.
+- **SIT ON IT**: the same take (13_01) has a real getting up and sitting down from 7.3 s; each runs to its end before the next. A miss in between does not start it again.
+- **After a miss he looks at the radiator, then at them, half a second longer** (`STARES`), so that a miss does not end like none. Never nearer than a metre to their back.
+- **He goes round the kitchen's open door** and shakes the slipper before him, else the arm of his run goes through the frame.
+- **Hands against doors and walls**: tests/m130-reach.test.ts, with M-128's clearance.ts; and measured on the real host page, every picture (logs/m130/many.sh, read.ts; not in git).
+- Later the same day: with the slippers up again he first steps out of the doorway and waits a step from the open leaf (his left hand went through it); the hall's camera stands lower, so that the one who ducks stays in the picture.
+- Bathroom, caught: no raised arm as he comes in (a fresh viewer read it as "hi"); the film ends 3 ticks earlier. After a film in the dark the lamp comes on 1.2 s later, not in the same picture (`FINDS`, server/room.ts).
+
+## M-130 (2026-12-27): what the chases knock about stays there
+- **The blanket and the slippers lie where the scene left them for the rest of the game** (Xer: what has come down stays so). shared/act1/left.ts works it out on the server, tick by tick; the Room keeps it outside of what a checkpoint puts back; `left` in the snapshot, so also for a phone that comes later. A new game is tidy.
+- Not in `closed` as M-145's bookcase: that list says yes or no, these need a place. They lie flat, nobody has to go round them.
+- **The slipper ends where the server says**: past them until a wall or furniture, or back off the head. The page flies it there from its own picture of his hand. Never into a cupboard.
+- Broken off in the middle: the blanket as it lay, the slipper beside him.
+- **Main 61bb1ea joined**: my clips are laid with M-131's tools/moves/filmed.mjs (`spot` added: a run on the spot). M-128's clasp.ts is not needed here: nobody grabs anybody in these three.
+
+## M-130 (2026-12-27): the place behind the bathroom's door
+- They face along the open leaf, not into it: between wall and leaf there is half a metre, and a hand at the mouth pushed the elbow through the wood. They look past its edge; the other arm hangs close; they stand still (their idle sways 16 cm).
+- The leaf opens .2 rad less in this scene, and each stands their own few centimetres from the wall (`aside`, shared/players/bathing.ts).
+- Sebi's hand lies flat on his own side of the leaf and comes to it from a little away.
+- Every chase of act 1 begins with the lamps on in the rooms it is filmed in: he turns lights off on his rounds, and the slipper once flew through a dark hall.
+- They run at 2.6 m/s at most (measured in the traces; a real person runs 3.5 to 4).
+- The hand of whoever hides lies over the mouth (it stood before one eye): knuckles on the lips, fingertips on the other cheek, measured on all four.
+- Letting go counts until Sebi has turned to go (`till: LEAVES`); later the door would jump open from nearly shut.
+
+## M-130 (2026-12-26): the bathroom's chase is filmed, the first of the three
+- **One bathroom.** The scene is only in Baie. Baia 2 has a wooden door (no Sebi to see through it), no button to press and one place for a camera.
+- **Takes** (CMU mocap, free, and Sebi's own clips): Sebi bangs on the glass 82_16, sings along 120_04, flings the door open and points `MxAngryPoint`; the player bends over the water 02_10, sings with gestures 26_04 (at 1.4 times its speed: in a hurry), presses the button 111_17, shrugs `MxShrug`, flinches `Scared`. Packed by tools/moves/act1.mjs. `spread` turns whole arms outwards: on narrower shoulders than the actor's the wrists crossed before the face.
+- **The left hand presses the button**: the take leads with that shoulder, the right hand stays 18 cm short, and the left is on the camera's side.
+- **A miss** is acted: a wrong note stops the song with a flinch and he bangs again; lost, the door flies open, they turn round and shrug.
+- **Where it is**: the bodies in shared/players/bathing.ts, the seconds of his fists and the door in shared/act1/bath.ts, marks and cameras in server/act1.ts (`bath`).
+- **Fixed to this flat**: `BUTTON` and `STANDS` in bathing.ts are the toilet's place today, and `bath()` needs a tub and a toilet in Baie. Whoever moves them in the editor changes these too.
+- **A body with a whole-body clip is updated even when it was not drawn before** (shared/players/actor.ts): the first picture after a cut showed the pose from before.
+- **Movement between two ticks**: `tick` is whole, so a clip placed by it moved 20 times a second. The page's clock (`clock.at`, shared/interpolation.ts, M-128) has the part between; pages hand it to `world.update(…, beat)`. There is no `Snapshot.at` any more.
+- **Sebi stands .68 m from the leaf while he bangs**: his fingertips reach .66 m in the take. Nearer, they go through the door.
+- **An arm's roll is shared out** (`roll` in tools/moves/tug.mjs): the film has all of it in the wrist; a quarter goes to the shoulder, a quarter to the elbow.
+- **The black in the mouth** was the picture: teeth, gums and tongue are islands on black, and from afar the black came into the teeth. `tools/players/mouth.mjs` fills the unused space with the islands' own edge (nothing on the face changes); done for Alex, Rada, Marica, TV and phone, and by pack.mjs. **Klax is still to do**: his files are being changed by M-129 and M-139; run it on him after they are in main.
+- **Lost**: they start back clear of the open leaf, shrug, and Sebi storms in at them (`STORM`); the film cuts there and the game's own catch and walk by the ear follow at once.
+- **Fists, eyes, faces**: Sebi bangs with closed hands and looks at whom he came for; the player looks over the shoulder at the door after each line, and the face goes with the part (`faceIn`, shared/act1/bath.ts). A hammer is in Sebi's hand only when a hand has work, not for a look or fingers alone.
+- **The song is as loud as the voices** (-20 to -24 dB against -16 to -22, no clipping).
+- **His gestures ease in** (`SOONEST`, shared/sebi/talk.ts): a line whose data came late, or one that cuts another off, began in the middle of a gesture and the arm jumped. Holds for every line in the game; the first line's data now loads with his model.
+- **Corners of the flat** (shared/level/corners.ts): in the model many walls end 2 to 10 mm before the next one, in every room; the slits are closed when the flat is loaded, not in the model's file (large, and other cards change it).
+- **A door in a staged chase** flies open without waiting for whoever stands at its edge (`SLIM`, shared/doors.ts); outside a chase it waits as before.
+- **The grab by the ear** is not this card's: M-140 does it once for the whole game. The bathroom ends on Sebi storming in, his arm already up.
+- **The slipper** (Xer decides nothing here yet): Sebi picks it up from the pair on the floor by the kitchen's door, because his model keeps its shoes on; the escape goes out into the hall, where they duck as it passes over them.
+- **What is in the air lands first** (`lands` in shared/chases.ts): a miss that ends the chase waits until the slipper has hit them and lies on the floor.
+- **A press at its last moment** still gets them away: his arm and the slipper arrive 13 and 16 ticks after the mark (shared/act1/slipper.ts).
+- **The bathroom's door is solid wood in the whole game** (Xer, 26 Dec: no glass in it). `glass: false` in shared/level/apartment.ts; the flat's file still has the leaf with a pane, `woodDoor` (shared/level/model.ts) hangs Baia 2's leaf in its place when it loads. So sound is dull through it like the others, nobody sees through it, and the shape that stood behind the pane (`bath-glass`, M-033) is gone.
+- **The bathroom after the checker's first round**: the face in the dark follows M-131's rule (M-115a's hair and fill, shared/gpu/person.ts and rig.ts), and no extra face light in any dark chase picture (shared/world.ts; M-131's line names only its race, this one takes in all chases). A dark room can keep a share of its own light on the people in it (`leak`): the hall's under the door, more once it is flung open; no extra lamp, those glared on tiles and toilet.
+- **Steam near the lens fades** and thickens by at most three ticks a picture (shared/act1/steam.ts): a puff that passed through the lens turned the whole picture grey at once.
+- **Caught in the dark**: the bathroom's light stays off in the film, the hall's falls in through the door; the lamp is on again when the game takes over (`finds`, server/staging.ts).
+- **The steam fills the bathroom** (Xer asked for hot water and steam): thick over the tap, thinner clouds in the whole room, thin before the face and never where it would cut through the head; it drifts by the pictures' own time, three ticks at most a picture. Almost none in the dark. Over the door it is thinner still: whitened, its wood looked like frosted glass, which Xer does not want. On a phone it is brighter and thicker, or the tone curve makes it the tiles' grey. Costs the TV about .5 ms of a 16 ms picture.
+- Steam over the bathroom's door: each puff may lay only a breath of white (`ON_WOOD`, shared/act1/steam.ts) on the wood, or its lower half looks like frosted glass, which Xer does not want. Puffs beside it keep their full thickness: thinned by their whole width, the room looked dry.
+- **A door's face belongs to the room it looks into** (shared/gpu/kit.ts, shared/level/model.ts): a third of the hall's light was on the inside of every shut door, so the bathroom's was bright in the dark. Whole game, acts 1 and 2.
+- **The film ends as he reaches them** (`caught`, 11 to 14 ticks): no grab in it, the game's own catch follows.
+- **No hammer in Sebi's hand in a chase**, whatever his hands do (shared/sebi/actor.ts).
+- **The thrown slipper flies on at its speed** past them and ends inside the walls; the blanket is one soft bundle until it is thrown.
+
 ## M-131 (2026-12-25): act 2's two chases, the race for the radiator and the red door
 - Built first as script, places, rules and tests, with the movements the bodies always have. Cameras were plain ones at first; no filmed clips until Xer has approved how number 6 is filmed.
 - **The race: the coffee table instead of a chair** (`MASA`, plan: `SCAUNUL`). There is no chair in the living room or the hall; the coffee table stands on the way to the radiator. The model keeps it apart from the room so that it can move; after the scene it is back.
@@ -1746,6 +1879,14 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - M-115d: it goes there only when he is away from it and that phone looks elsewhere (`chairSettles`; each screen for itself); until then it stays as it fell. A page that comes in later has it there at once, if he is away.
 - Nobody's way changes: it lies where the table already stops everybody. Nobody can sit on it.
 - The TV's kitchen camera does not see it there, the table is in front. In the aisle it would be seen, but that is the only way to the radiator.
+- 2026-12-27 (M-130): The blanket's fall is not shown: from the throw until it lies, the picture is on Sebi with the bill (a cut before the second ring begins). The second COVER comes .4 s later for it. After it both palms lie on the blanket's front, below the window sill; whoever stood close to the radiator takes a step back first.
+- 2026-12-27 (M-130): As Sebi turns to go after the slipper (LEFT), the picture is on the player's face: from behind his skin shows through his shorts, and the model is locked. The cut to him with the bill comes 3 ticks earlier. His hands keep off his own trunk by a shift in the body's frame (`own`), since the filmed men are thinner than he is; what the hands do goes over from one part into the next (`handed`, layers.ts).
+- 2026-12-27 (M-130): LIGHTS OFF in the bathroom: the player hides behind the door, Sebi comes in and stands on its other side (Xer's idea). Their arms are not the filmed ones there: made for a narrower man they went through the body; the palm stays on the lips in the head's own frame.
+- 2026-12-27 (M-130): Presses and holds of act 1 are slow by the film's own ticks (`film: true`): marks, cues and ends count shown film, so nothing waits. SING is not slow: the song is heard and their mouth is in the picture.
+- 2026-12-27 (M-130): "Ahead of the body" for a hand follows the hips' side axis when somebody is bent double: their front then points at the floor (arms.ts `heads`). Before that the blanket was taken with the arms through the thighs.
+- 2026-12-27 (M-130): One-frame losses in the archive's arms (Knock, Croon) are spread over the frames round them in act1.mjs. Found by M-135's moves check.
+
+
 
 ## M-131 (2026-12-27): the race again, as a feint (sketch)
 - He does not hop back from the table, he dives over it (the filmed dive of the old race): on the floor he is out of it long enough for the radiator and the run.
@@ -1832,6 +1973,20 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **`scripts/sim-run.ts` plays with the game's own `mercy`** (server/room.ts). `MERCY=0` is M-128's struggle. Until now the bots played with the struggle on, which the game has switched off.
 - **TV and mirror: left as they are.** Without their waits, and with somebody in Baia 2 not shutting them out, they still came 0 times in 10 rounds each with 1, 2 and 4 bots. In the flat there is hardly ever a minute without a moment between 16 °C and the climb: each catch starts it anew, then Marică's PC has its turn. Coming home from floor 23 is quiet, but that moment is Sebi's on the ceiling. A place for them needs a decision.
 - **For M-128:** with the struggle on, no catch after the first Baia 2 brings the scare of the catch (`taken()`), and each starts the minute anew: with four bots it came 0 times in 10 rounds, against 10.
+
+## M-128, slow motion (2026-12-27)
+- Only the picture is slow. The ring, the press's window, the server and the scene's length stay in real time, so it is as hard as before.
+- It is worked out from the snapshot on every page alike; the server only adds how far the picture had fallen behind when a part began (`lost`).
+- Sound is not stretched: the high end goes off everything while the picture is slow (18 kHz to 420 Hz) and comes back at the press. Nothing announces it.
+- Only parts that ask for it (`slow`). The struggle has it; the approved scenes (hammer, race, red door) are as they were.
+- A `hold` part is slow while they are asked to hold and do not, and runs in real time once the finger is down. After a miss it is at full speed for a moment, so that the miss is seen, then slow again. A `watch` part may name a stretch (`slow: [from, till]`, from M-131).
+
+## M-128, one rule of light for filmed scenes (2026-12-27)
+- The room lights the whole person, face and body alike. Only where a person would be lost in the dark do they get a soft light of their own (`LIFT.fill`), from the hat to the shoes, on the TV and on phones; in a lit room none. It replaces the light on faces alone (M-115a) and the exception for act 2's chases in the dark.
+- `LIFT.fill` is .03: at .05 black clothes in the dark went grey and flat, at .03 they read as black and the face can still be read. Judged on stills of the hammer scene.
+- In act 3 the measured light of a spot is not what bodies are lit by, so there the room's switch decides (dark: all of it, lit: none).
+- A ghost's phone shows a filmed scene with the TV's light, without the glow it has for walking about in the dark.
+- Sebi's own pale skin on the TV stays: it is his look, not the scene's light.
 
 ## M-159 (2026-12-27): the new ending
 - **The song is a commercial recording** (`host/win/audio/party-song.m4a`: 42 to 56 s and 68.7 to 80.7 s of the file Xer bought). Fine for private play; replace it before publishing, like the two of M-037.
@@ -2052,6 +2207,18 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 ## M-177: the first picture after a cut (2026-12-28)
 - A player whom no camera drew in the last frame keeps still for one more (shared/players/actor.ts, for speed). On the wall most small pictures are not drawn every frame, so the first picture of a scene could show the pose of before. It was no late clip. Now whoever draws says so before the update: `world.cut()`, called by host/monitor.ts whenever its shot changes, and by client/play.ts for film shots and a ghost's cameras. It costs one update of each player in that frame. Sebi is posed every frame and never had this.
 - Softer turning of Alex's head after his close-up at the washing machine: taken out again, on branch card/m-177-head until it has been seen on film.
+
+## M-130 (2026-12-28): Xer's answers to films 27, 20 and 28
+- **The sweater line (R5) is out of the bill**; his own older lines stand in its place (P1, P2 as he leaves). It still plays where he puts a sweater on somebody.
+- **SIT: the pain is held in, and comes out once he is gone.** The face reddens slowly while they sit (`reddens`, shared/act1/bill.ts; the tint is on the face's material only,
+  shared/players/rig.ts), a close-up shows it as he walks off, and only when he is out of the room do they leap up, hands on the burnt behind, and cry "auuu". SIT is
+  3 s longer than the blanket for it (`after`, shared/chases.ts). In Sebi's own big room he walks a little quicker (1.75 m/s at most), or he would still be there.
+- **The cry costs nothing**: it is drawn out of recordings we have (tools/sound/burnt.py; Rada's from the end of "Bombaaa!"), all four falling and below 300 Hz.
+- **The slipper rests** (`RESTING`, shared/chases-act1.ts) until its new film is there: it never begins, and act 2's first knock does not wait for it. Take it out of
+  the list and it is back. Its code stays: shared/act1/slipper.ts, shared/players/slippers.ts, `slipper` in server/act1.ts and shared/chases-act1.ts.
+- The bathroom stays as it is (Xer: "we keep it").
+- The chase music (M-179) is quiet over the song, in the dark, and from when he turns to go from the radiator (`STILL`, shared/chase.ts). The slipper's press on BACK is the word `back` now: `turn` is the race's TURN.
+- The players' move files may be 1 MB (tests/m067-moves.test.ts): act 1's, the balcony's and the race's moves together are up to 993 KB.
 
 ## M-179: background, chase music, choice, heartbeat (2026-12-28)
 - Acts 1 and 2 get a background on players' pages only where there was silence; it never changes, so it gives nothing away. No new recordings: made from sounds the game already has (tools/sound/calm.py).

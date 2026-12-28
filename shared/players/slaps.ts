@@ -106,7 +106,7 @@ export const SMASH_CLIP = 'Smash', STAGGER_CLIP = 'Stagger', FALL_CLIP = 'Topple
 export const PULLER_CLIP = 'Tug', REEL_CLIP = 'Reel';
 /** M-128: on his shoulder: they kick; down, back and round, and off; he nearly goes over with them, and folds as a knee lands (tools/moves/struggle.mjs). */
 export const KICK_CLIP = 'HangKick', DROP_CLIP = 'DropOff', TURN_CLIP = 'LandTurn', OFF_CLIP = 'RunOff', SWAY_CLIP = 'LoadSway', GUT_CLIP = 'GutBend';
-export const MORE = /^(Pull|Balcony|Door|Race|Scratch$|SlipFall(GetUp|Back)$|GetUpBack$|Dance|Ear|Smash$|Shove$|Reach$|Stumble$|Stagger$|Topple$|Tug$|Reel$|Scared$|HangKick$|DropOff$|LandTurn$|RunOff$|LoadSway$|GutBend$|Washer(Open|Search|Back)$|Brush(End)?$)/;
+export const MORE = /^(Knock$|Croon$|Fume$|Sing$|Bathe$|Flush$|MxShrug$|Lift$|Toss$|Duck$|DuckRun$|Spread$|Perch$|Pull|Balcony|Door|Race|Scratch$|SlipFall(GetUp|Back)$|GetUpBack$|Dance|Ear|Smash$|Shove$|Reach$|Stumble$|Stagger$|Topple$|Tug$|Reel$|Scared$|HangKick$|DropOff$|LandTurn$|RunOff$|LoadSway$|GutBend$|Washer(Open|Search|Back)$|Brush(End)?$)/;
 /** M-145: onto his shoulder and off (shared/players/carrying.ts; tools/moves/shoulder), his for each of them and theirs. */
 export const SHOULDER_UP = 'ShoulderUp', SHOULDER_WALK = 'ShoulderWalk', shoulderClip = (name: string, who: Character) => `${name}_${who}`;
 export const CARRY_FILES: Record<Catcher, string> = {
@@ -116,11 +116,20 @@ export const CARRY_FILES: Record<Catcher, string> = {
   marica: new URL('./carry/marica.glb', import.meta.url).href,
   klax: new URL('./carry/klax.glb', import.meta.url).href,
 };
+/** M-130b: the slipper's chase, whole bodies (tools/moves/slipper.mjs). */
+export const ACT1_FILES: Record<Catcher, string> = {
+  sebi: new URL('../act1/moves/sebi.glb', import.meta.url).href,
+  alex: new URL('../act1/moves/alex.glb', import.meta.url).href,
+  rada: new URL('../act1/moves/rada.glb', import.meta.url).href,
+  marica: new URL('../act1/moves/marica.glb', import.meta.url).href,
+  klax: new URL('../act1/moves/klax.glb', import.meta.url).href,
+};
 const catches = async (who: Catcher): Promise<SlapClips> => {
-  const [slap, moves, carry] = await Promise.all([fetchClips(CATCH_FILES[who]), moveClips(who), fetchClips(CARRY_FILES[who]).catch(() => [])]);
+  // (Without act 1's the slipper's chase is only walked; everything else goes on.)
+  const [slap, moves, carry, act1] = await Promise.all([fetchClips(CATCH_FILES[who]), moveClips(who), fetchClips(CARRY_FILES[who]).catch(() => []), fetchClips(ACT1_FILES[who]).catch(() => [])]);
   // His attacks hold them both for a second: without them nothing would show.
   if (who === 'sebi' && !moves.some((clip) => clip.name === SCRATCH_CLIP)) throw new Error('no attack clips');
-  return new Map([...slap, ...carry, ...readClips(moves.filter((clip) => MORE.test(clip.name)).map((clip) => who === 'sebi' ? elbowsOut(clip) : clip))]);
+  return new Map([...slap, ...carry, ...readClips(moves.filter((clip) => MORE.test(clip.name)).map((clip) => who === 'sebi' ? elbowsOut(clip) : clip)), ...act1]);
 };
 
 /** M-145: the bookcase's chase (shared/act3/bookcase.ts), in files of its own: asked for shortly before it can come. */

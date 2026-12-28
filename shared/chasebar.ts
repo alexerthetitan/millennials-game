@@ -4,7 +4,7 @@ import './chase.css';
 import { createPress, createWays } from './press.ts';
 import { CHASE, dangerOf, partOf, type ChaseAct, type ChaseView, type ChaseWord } from './chases.ts';
 import { HZ } from './constants.ts';
-import { behind } from './slowmo.ts';
+import { behind, onFilm } from './slowmo.ts';
 
 /** How long it is seen how a press went. */
 const SHOWN = .35 * HZ;
@@ -61,8 +61,9 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
       box.dataset.chase = it.id;
       // M-164: on the balcony the middle is their back, or a hat as light as the words.
       box.classList.toggle('aside', it.id === 'balcony' && /^(hang|slip|low|found)$/.test(it.part));
-      // (A `whole` hold lasts longer by what its picture is behind: its ring with it.)
-      const part = partOf(it), t = tick - it.at - (part.do === 'hold' && part.whole ? behind(it, tick) : 0), { steps, miss, window: slack } = dangerOf(it.id, it);
+      const part = partOf(it), reel = part.do === 'hold' && part.film ? onFilm({ tick, phase: 'playing', moment: it }, tick) : undefined,
+        // (A hold on the film's ticks is full when the film is; a `whole` one lasts longer by what its picture is behind.)
+        t = reel ? reel.tick - (reel.state.moment as ChaseView).at : tick - it.at - (part.do === 'hold' && part.whole ? behind(it, tick) : 0), { steps, miss, window: slack } = dangerOf(it.id, it);
       ways.frame(part.do === 'choose' && t >= 0 ? { words: [words[part.ways[0].word], words[part.ways[1].word]], left: Math.max(0, 1 - t / part.ticks), picked: it.picked } : undefined);
       // Over, and he has them: no ring any more, the cracked glass is seen for a moment and fades. (In a staged chase the catch is a picture
       // of its own, and the glass would lie on their hands.)

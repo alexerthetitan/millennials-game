@@ -5,6 +5,7 @@
 // Each room has two lightmaps (lights on / off); setDark() swaps them when a switch is flipped.
 // Gameplay never reads this file: colliders, doors, hide spots and USE targets stay in apartment.ts.
 import * as THREE from 'three';
+import { closeCorners } from './corners.ts';
 import { loadFx, type Fx } from '../fx/textures.ts';
 import type { WebGPURenderer } from 'three/webgpu';
 import {
@@ -68,17 +69,18 @@ export interface TvKit {
 }
 
 /** M-040, acts 1-2: a door stands between two rooms, so each of its sides has its own light (the measured one,
- *  shared/characters/light.ts). `plane`: above 0 on the side of the second room. */
+ *  shared/characters/light.ts). `plane`: above 0 on the side of the second room.
+ *  A face belongs to the room it looks into (M-130: a third of the hall's light was on the inside of a shut door). */
 export interface DoorLight { first: { value: THREE.Vector3 }; second: { value: THREE.Vector3 }; plane: THREE.Vector4;
   /** Phones, act 3: how much of its own colour a leaf shows without the torch. */
   night: { value: number } }
 const DOOR_PARS = 'uniform vec3 doorFirst;\nuniform vec3 doorSecond;\nvarying float vDoorSide;\n';
 const DOOR_NOW = 'mix( doorFirst, doorSecond, smoothstep( -0.05, 0.05, vDoorSide ) )';
-function doorSides(shader: THREE.WebGLProgramParametersWithUniforms, door: DoorLight) {
+function doorSides(shader: THREE.WebGLProgramParametersWithUniforms, door: DoorLight, normals = true) {
   Object.assign(shader.uniforms, { doorFirst: door.first, doorSecond: door.second, doorPlane: { value: door.plane } });
   shader.vertexShader = shader.vertexShader
     .replace('#include <common>', '#include <common>\nuniform vec4 doorPlane;\nvarying float vDoorSide;')
-    .replace('#include <project_vertex>', '#include <project_vertex>\nvDoorSide = dot( doorPlane, modelMatrix * vec4( transformed, 1.0 ) );');
+    .replace('#include <project_vertex>', '#include <project_vertex>\nvDoorSide = dot( doorPlane, modelMatrix * vec4( transformed, 1.0 ) )' + (normals ? ' + 0.06 * dot( doorPlane.xyz, normalize( mat3( modelMatrix ) * normal ) )' : '') + ';');
 }
 
 /** MeshStandardMaterial or a TV kit's node material with the same properties. */
@@ -417,10 +419,11 @@ export function torchPatch(shader: THREE.WebGLProgramParametersWithUniforms, roo
 	outgoingLight += lantern( vGrain * 0.5, normalize( cross( dFdx( vGrain ), dFdy( vGrain ) ) ) ) * ( diffuseColor.rgb * 0.75 + 0.25 * dot( diffuseColor.rgb, vec3( 0.3, 0.5, 0.2 ) ) );
 	#include <envmap_fragment>`);
   if (!door) return;
-  doorSides(shader, door);
+  // A phone's matte parts have no normals: which way a face looks is taken from the picture.
+  doorSides(shader, door, false);
   shader.uniforms.doorNight = door.night;
-  shader.fragmentShader = shader.fragmentShader.replace('uniform float torch;', DOOR_PARS + 'uniform float doorNight;\nuniform float torch;')
-    .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n\treflectedLight.indirectDiffuse = mix( reflectedLight.indirectDiffuse * doorNight, ${DOOR_NOW}, newLook );`);
+  shader.fragmentShader = shader.fragmentShader.replace('uniform float torch;', DOOR_PARS + 'uniform vec4 doorPlane;\nuniform float doorNight;\nuniform float torch;')
+    .replace('#include <aomap_fragment>', `#include <aomap_fragment>\n\treflectedLight.indirectDiffuse = mix( reflectedLight.indirectDiffuse * doorNight, ${DOOR_NOW.replace('vDoorSide', 'vDoorSide + 0.06 * dot( doorPlane.xyz, normalize( cross( dFdx( vGrain ), dFdy( vGrain ) ) ) )')}, newLook );`);
 }
 
 /** After torchPatch: the material's own light times `level` (read in every frame) and `share`, under the torch and the afterglow.
@@ -914,6 +917,22 @@ export function hangBalcony(root: THREE.Object3D) {
   leaf.updateWorldMatrix(true, true);
 }
 
+/** M-130: the bathroom's door is solid wood (Xer): it takes the leaf of Baia 2's, of the same width; the flat's file still has one with a pane. */
+export function woodDoor(root: THREE.Object3D) {
+  const leaf = root.getObjectByName('door__bath'), other = root.getObjectByName('door__bath2');
+  if (!leaf || !other || doors.find((d) => d.id === 'bath')!.glass) return;
+  const box = new THREE.Box3().setFromObject(leaf), wood = other.clone(), at = new THREE.Box3().setFromObject(other);
+  leaf.clear();
+  wood.name = 'door__bath__leaf';
+  root.add(wood);
+  // On its own hinge: middle on middle.
+  wood.position.add(box.getCenter(new THREE.Vector3()).sub(at.getCenter(new THREE.Vector3())).setY(0));
+  wood.updateMatrix();
+  wood.updateMatrixWorld(true);
+  leaf.attach(wood);
+  leaf.updateWorldMatrix(true, true);
+}
+
 /** `editable` (the F2 editor, dev only): pieces stay apart (no per-room merge) and hidden ones stay loaded, so the
  *  editor can move and show them. */
 export async function loadApartment(profile: Profile, sources: Sources, renderer: ThreeRenderer,
@@ -951,9 +970,11 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   const root = gltf.scene;
   root.updateMatrixWorld(true);
   widenModel(root);
+  closeCorners(root);
   const movables = arrangeModel(root, currentLayout(), editable);
   fitKitchen(root);
   hangBalcony(root);
+  woodDoor(root);
   const leaves = new Map<string, THREE.Object3D>();
   const pieces = new Map<string, THREE.BufferGeometry[]>();
   // One material per (source material, room): the lightmap is a material property and rooms swap separately.

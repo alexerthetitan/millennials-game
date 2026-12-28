@@ -1077,6 +1077,26 @@ export class Sebi {
   }
   /** The game stands still for a tick: so does his time away from Baia 2. */
   still() { if (this.lockup.shut) this.lockup.until++; }
+  /** M-130: behind a door that is chained; and whom he leaves in peace for now. */
+  get trapped() { return !!this.pen || this.state === 'Locked'; }
+  spares(who: Character) { return (this.spared.get(who) ?? 0) > this.lastTick; }
+  /** M-130: a scene of act 1 has him: where he stands this tick, and what he may say now, one of `lines`. */
+  play(now: number, at: Intent, lines?: readonly string[]) {
+    this.lastTick = now;
+    Object.assign(this.pose, at);
+    const open = lines?.filter((line) => this.freeTalk || now >= (this.spoke.get(line) ?? -Infinity) + TALK.repeatTicks);
+    if (open?.length) this.say(open[Math.floor(this.random() * open.length)], now, 0, 'urgent');
+  }
+  /** It is over: they got away and he has had enough of them, the radiators and the taps for a while; or he has them, as any catch. */
+  played(player: Player, away: boolean) {
+    if (!away) { this.startChase(player, true); this.called = true; return; }
+    const rest = this.lastTick + this.level.restTicks;
+    for (const kind of ['radiator', 'water'] as const) this.lureAt[kind] = Math.max(this.lureAt[kind] ?? 0, rest);
+    this.resumeThermostat = this.state === 'GoToThermostat';
+    this.check = this.lure = undefined;
+    this.target = player.character;
+    this.shake(this.level.peaceTicks);
+  }
   struggled(loose: boolean) { if (this.grip) this.grip.loose = loose; }
   /** Where the scene has them both. */
   stand(his: Point & { yaw: number }, theirs: Point & { yaw: number }) {

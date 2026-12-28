@@ -13,7 +13,7 @@ export type Viseme = 'A' | 'B' | 'C' | 'D' | 'E' | 'F' | 'G' | 'H' | 'X';
 
 /** `lids`: how far they stay shut between blinks. `blink`: how often, against the usual (0 never). `eyes`: 0 keeps them still. */
 interface Look { s: Partial<Record<Shape, number>>; lids?: number; blink?: number; eyes?: number }
-export type Mood = 'neutral' | 'happy' | 'amused' | 'scared' | 'panic' | 'worried' | 'angry' | 'surprised' | 'sad' | 'pain' | 'suspicious' | 'asleep';
+export type Mood = 'neutral' | 'happy' | 'amused' | 'scared' | 'panic' | 'worried' | 'angry' | 'surprised' | 'sad' | 'pain' | 'winces' | 'bears' | 'suspicious' | 'asleep';
 export const MOODS: Record<Mood, Look> = {
   neutral: { s: {} },
   happy: { s: { smile_big: .95, brows_up: .25 }, lids: .12 },
@@ -26,6 +26,9 @@ export const MOODS: Record<Mood, Look> = {
   surprised: { s: { brows_up: 1.15, eyes_wide: .9, viseme_C: .7 }, blink: .5 },
   sad: { s: { brows_scared: .9, frown_mouth: 1.5 }, lids: .2, blink: .8 },
   pain: { s: { brows_angry: 1.1, scared_mouth: .8, brows_scared: .3 }, lids: .8, blink: 0 },
+  winces: { s: { brows_angry: .9, brows_scared: .5, frown_mouth: .6 }, lids: 1.15, blink: 0 },
+  /** M-130: a pain nobody may hear: eyes squeezed shut, the teeth together. */
+  bears: { s: { brows_angry: 1.4, brows_scared: .8, frown_mouth: 1.1, snarl: .9, viseme_B: .35 }, lids: 1.15, blink: 0 },
   suspicious: { s: { brows_angry: .8, frown_mouth: .35 }, lids: .3, blink: .6 },
   asleep: { s: {}, lids: 1, blink: 0, eyes: 0 },
 };

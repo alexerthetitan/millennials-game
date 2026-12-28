@@ -24,3 +24,6 @@ That is all. The pages do the rest (`onFilm` and `drawSlow` in `host/monitor.ts`
 - No spoken line with his mouth in the picture during a ring: the voice runs in real time, the mouth would not.
 - `SLOW` in `shared/slowmo.ts` has the numbers, for all scenes at once.
 - Tests: `tests/m128-slowmo.test.ts`.
+
+## A part on the film's ticks (M-130)
+`film: true` beside `slow: true`: `ticks`, `marks`, `from` and `lands` are then the film's. A scene timed at full speed keeps its timing: every ring comes as much later as the picture has fallen behind by then (`retime` in `server/chase.ts`), and the part ends once all of its film has been shown. It lasts longer in real time (about half a second for each ring). Act 1's stages walk, turn doors and speak by the picture's time as well (`direct` in `server/room.ts`, `server/staging.ts`), and its sounds are heard when their picture is seen (`shared/cues.ts`). A `hold` part asks, and is slow, only from `CHASE.lead` ticks before `from`.

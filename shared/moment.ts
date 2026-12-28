@@ -6,10 +6,11 @@ import type { PerspectiveCamera } from 'three';
 import type { ChaseView } from './chases.ts';
 import { HZ, REDROOM, type Character } from './constants.ts';
 import { ANVIL, FINALE, SMITH } from './finale.ts';
-import { RED, type RoomId } from './level/apartment.ts';
+import { RED, roomAt, type RoomId } from './level/apartment.ts';
 import { FILM, type BedView } from './possessed.ts';
 import { onCase } from './level/motion.ts';
 import { backing, gone, shoulderEye } from './level/shoulder.ts';
+import { heard } from './act1/slipper.ts';
 import { act2, act2Eye } from './act2/stage.ts';
 import { act4, stairsEye } from './act4/stage.ts';
 import { asStruggle } from './act3/stage.ts';
@@ -102,6 +103,12 @@ const CUTS = { fall: .24, lands: .88, hate: 1.95 } as const;
  *  he carries them. `up`: metres the floor under them is higher (the fallen case). */
 function struggle(it: ChaseView, tick: number, shake: number, up: number): Shot | undefined {
   if (!it.stand) return undefined;
+  // M-130: a chase in its own place brings its shots.
+  const { eye } = it.stand;
+  if (eye) {
+    const { from, to = from } = eye, share = Math.max(0, Math.min(1, (tick - eye.since) / (eye.ticks ?? 1))), k = share * share * (3 - 2 * share), at = (name: keyof Frame) => from[name] + (to[name] - from[name]) * k;
+    return { feed: eye.room ?? it.stand.room, key: it.id + it.since + eye.key, x: at('x'), y: at('y') + shake, z: at('z'), tx: at('tx'), ty: at('ty') + shake * .5, tz: at('tz'), fov: at('fov') };
+  }
   const near = smooth((tick - it.since) / (4 * HZ)), off = backing(it, tick), { x, z, tx, tz } = shoulderEye({ ...it.stand, far: it.stand.far * (1 - .05 * near) }, gone(it, tick), off);
   // (Back on the floor: their feet are in it too.)
   const down = it.part === 'loose' ? smooth((tick - it.at) / HZ / .5) : 0;
@@ -166,7 +173,11 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
   if (it?.kind === 'chase' && roachChase(it)) return roachEye(it, tick);
   if (it?.kind === 'chase' && atFridge(it)) return fridgeEye(it, tick);
   if (bursting(it)) return burstEye(it, tick);
-  if (it?.kind === 'chase') return struggle(it, tick, jolt([...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said), it.stand ? onCase(it.stand, state.closed ?? []) : 0);
+  if (it?.kind === 'chase') {
+    // (The slipper from his hand: when it hits them, not when they were too late.)
+    const hits = it.id === 'slipper' && (it.part === 'cut' && it.marks?.[0]?.hit === false || it.part === 'round' && it.marks?.[1]?.hit === false) ? it.at + heard(it)! : undefined;
+    return struggle(it, tick, jolt(hits ?? [...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said), it.stand ? onCase(it.stand, state.closed ?? []) : 0);
+  }
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return blows();
   if (wall && state.red?.bed && (state.red.bed.t >= SITS || state.red.bed.up)) return possessed(state.red.bed);
@@ -176,6 +187,12 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
   const brush = state.vermin?.brush, on = wall && brush && !hunting(state.sebi) ? state.players?.find((p) => p.character === brush.who) : undefined;
   if (on) return brushShot(on);
   return undefined;
+}
+
+/** M-130: who else stands where a chase with a place of its own is filmed is left out of its picture. */
+export function leftOut({ moment, players }: Pick<Snapshot, 'moment' | 'players'>): Character[] {
+  const stand = moment?.kind === 'chase' ? moment.stand : undefined;
+  return stand?.eye ? players.filter((p) => p.character !== (moment as ChaseView).who && [stand.room, stand.eye!.room].includes(roomAt(p))).map((p) => p.character) : [];
 }
 
 /** Puts a page's camera there. Framed for 16:9: a narrower screen sees the same width. */

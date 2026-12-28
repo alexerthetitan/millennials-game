@@ -13,6 +13,8 @@ export const SHAFTS = {
   steps: 8,
   /** What the kitchen's blind lets through when it is down. */
   blind: .35,
+  /** What is left of it by day while a chase is filmed: the bodies in it keep their colours. */
+  filmed: .05,
   /** In the dust. */
   dust: { day: .5, night: .12 },
   /** Its light for each metre looked through: `level` before the picture's tone (laptop, TV), `shown` as a phone puts it on: none by

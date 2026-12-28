@@ -8,6 +8,7 @@ const INSIDE = /_(Eye|Eyes_Scare|Eyelids|Mouth)\b/;
 const HAIR = /^(Klax|Alex|Marica|Rada|Adita)_Hair(Curls|Base)?\b/, MOUTH = /_Mouth\b/;
 const nameOf = (mesh: THREE.Mesh) => (mesh.material as THREE.Material).name;
 export const isInside = (mesh: THREE.Mesh) => !!mesh.userData.twin || INSIDE.test(nameOf(mesh));
+export const isFace = (material: THREE.Material) => /_Face\b/.test(material.name);
 export const isMouth = (material: THREE.Material) => MOUTH.test(material.name);
 
 /** The phones' shadows: three has one material for everybody's, and would look its shader up again wherever the number of

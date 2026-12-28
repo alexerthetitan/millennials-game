@@ -4,6 +4,7 @@ import { chaseSounds } from './act3/sounds.ts';
 import { fridgeSounds } from './act5/fridge/sounds.ts';
 import { chaseOf, hunting } from './moment.ts';
 import { kneeLands } from './shouldersounds.ts';
+import { onFilm } from './slowmo.ts';
 import { HEARD } from './roachman/chases.ts';
 import { CUTS, runAt, SQUAT, VERMIN } from './vermin.ts';
 import { HZ, VISIT, LOCKUP, REDROOM, SEARCH, SHUT, type Character } from './constants.ts';
@@ -12,6 +13,9 @@ import { KICKED } from './act2/chases.ts';
 import { FRONT_OPEN, frontDoor, heaters, inRed, mountPoint, onStairs, RED, roomAt, doors, taps, WELL, windows, type RoomId } from './level/apartment.ts';
 import { WAYS } from './haunt.ts';
 import { digitSpot } from './level/digits.ts';
+import { fists, LIGHT, OPENS, sung } from './act1/bath.ts';
+import { jumps } from './act1/bill.ts';
+import { heard, throws } from './act1/slipper.ts';
 import { ankleSounds } from './act5/sounds.ts';
 import { ANKLE } from './act5/stage.ts';
 import { DOOR, DOOR_ID } from './door.ts';
@@ -38,7 +42,7 @@ import { railSounds } from './rail/sounds.ts';
 const SCARE = CUTS.leap + .1;
 const WASHER_SOUNDS: readonly (readonly [number, SoundName, number])[] = [[.1, 'clothesDrop', .4], [1.72, 'cupboardOpen', .8], [3.7, 'laundry', 1],
   [SCARE, 'ratSting', 1], [SCARE, 'ratLeap', .6], [9.2, 'footstep', .8], [9.28, 'dropThud', .35], [9.31, 'ratPatter', .8], [9.43, 'footstep', .8], [9.85, 'footstep', .6], [9.95, 'ratPatter', .5], [10.55, 'ratPatter', .7]];
-export interface Cue { name: SoundName; volume: number; /** M-055: where from. */ spot?: Spot; /** Seconds until it is heard. */ wait?: number }
+export interface Cue { name: SoundName; volume: number; /** M-055: where from. */ spot?: Spot; /** Seconds until it is heard. */ wait?: number; /** M-130: from this second of the recording on; Infinity: it only stops. */ from?: number }
 
 /** M-141: Sebi has somebody for good: the blood closes in on them for so long, then his face is there. */
 export const CLOSING = .8;
@@ -268,6 +272,12 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (end && it.how === 'take' && at(FINALE.strikeTicks)) add('shoveHit', .8, from(ANVIL));
   }
 
+  // M-130: what they sing: from its start; after a wrong note from the next right one on; its last line in any case. It waits when the scene does, and ends with it.
+  const sings = (state: typeof now) => { const c = state.moment; return c?.kind === 'chase' && c.id === 'bath' && !c.waits ? sung(c, state.tick - c.at) : undefined; };
+  const second = sings(now), sang = sings(before), after = before.moment?.kind === 'chase' ? before.moment.part : undefined;
+  if (second !== undefined && sang === undefined && (it?.kind !== 'chase' || it.part !== 'goes' || after === 'song')) list.push({ name: 'aria', volume: .7, from: second, ...(it?.kind === 'chase' && it.stand ? { spot: from(it.stand) } : {}) });
+  if (second === undefined && sang !== undefined) list.push({ name: 'aria', volume: .7, from: Infinity });
+
   // M-115b: his shoulder against the door; then nothing but his breath and their hearts, until he has heard somebody.
   if (it?.kind === 'door') {
     const prior = was2?.kind === 'door' && was2.since === it.since ? was2.door : undefined, { blows, quiet, heard } = it.door!, wood = from(doorAt.get(DOOR_ID)!), last = blows.at(-1), hush = quiet.at(-1);
@@ -283,9 +293,26 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   // M-128: how a press went; and torn loose.
   if (it?.kind === 'chase') {
     const prior = before.moment?.kind === 'chase' ? before.moment : undefined, spot = it.stand && from(it.stand);
-    if (it.id !== 'bookcase') for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined && !((it.id === 'ankle' || it.id === 'struggle') && mark.hit)) add(mark.hit ? it.id === 'roachman' ? 'brushOff' : 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
+      if (it.id !== 'bookcase') for (const mark of it.marks ?? []) if (mark.hit !== undefined && prior?.at === it.at && prior.marks?.find((m) => m.at === mark.at)?.hit === undefined && !((it.id === 'ankle' || it.id === 'struggle') && mark.hit))
+        if (it.part === 'song') { if (!mark.hit) add('songOff', .9, spot); } else if (mark.hit || it.id !== 'slipper' || !throws(it.part) && it.part !== 'cut') add(mark.hit ? it.id === 'roachman' ? 'brushOff' : 'clothesDrop' : it.id === 'redDoor' ? 'gasp' : 'dropThud', .9, spot);
     if (it.id === 'struggle' && kneeLands(before, now)) add('ankleKick', 1, spot);
     if (it.part === 'loose' && prior?.part !== it.part) add('catchIt', 1, spot);
+    if (it.id === 'bath' && !prior && now.water.length <= before.water.length) add('waterRun', .4, spot);
+    // M-130: what happens in the picture is heard when it is seen: by the picture's time.
+    const film = onFilm(now, now.tick), it2 = film.state.moment as typeof it, seen = film.tick - it2.at, reel = onFilm(before, before.tick), seenBefore = prior && prior.part === it.part ? reel.tick - (reel.state.moment as typeof it).at : -1;
+    if (it.id === 'bath' && !it.waits) {
+      if (it.part === 'dark' && seen >= LIGHT && seenBefore < LIGHT) add('lightSwitch', .9, spot);
+      // Let go in the dark: a breath, and he has heard it.
+      if ((it.part === 'dark' || it.part === 'found') && prior?.part === 'dark' && it.closer > prior.closer) add('gasp', .5, spot);
+    }
+    // Sat on the hot radiator until he was gone.
+    if (it.id === 'bill' && !it.waits && it.part === 'sniffs' && it.stand?.chose === 'sit' && seen >= jumps(it) && seenBefore >= 0 && seenBefore < jumps(it)) add(`burnt-${it.who}`, 1, spot);
+    // M-130: the slipper lands; every step closer is a bang on the bathroom door.
+    const falls = it.id === 'slipper' && !it.waits ? heard(it2) : undefined;
+    if (falls !== undefined && seen >= falls && seenBefore < falls) add('dropThud', 1, spot);
+    // (While it waits for their phone its clock stands still: the same knock would come again and again.)
+    if (it.id === 'bath' && !it.waits && fists(it, now.tick - it.at).some((n) => it.at + n > before.tick)) add('fistKnock', .8, spot);
+    if (it.id === 'bath' && !it.waits && it.part === 'caught' && now.tick - it.at >= OPENS && before.tick - it.at < OPENS) add('doorBang', 1, spot);
     if (it.id === 'stairs') for (const [, name, volume] of stairSounds(before, now)) add(name, volume);
     if (it.id === 'rail') for (const [, name, volume] of railSounds(before, now)) add(name, volume * (name === 'sebiGrowl' && now.noScares ? .5 : 1));
     // (The miss that ends it is in the part before: it is over in the same tick.)

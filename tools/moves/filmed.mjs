@@ -1,5 +1,5 @@
 // Filmed people (CMU .bvh files; free to use: github.com/una-dinosauria/cmu-mocap) laid on our models' bones and written into their moves
-// files, a clip for each: tug.mjs, shove.mjs, fall.mjs (M-115a), door.mjs, race.mjs (M-131). `CMU`: the folder with the .bvh files.
+// files, a clip for each: tug.mjs, shove.mjs, fall.mjs (M-115a), door.mjs, race.mjs (M-131), act1.mjs (M-130). `CMU`: the folder with the .bvh files.
 // Needs `npm install` in tools/gltf, or GLTF=<such a folder>.
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -119,12 +119,15 @@ function unwind({ bones, rest }, side, all) {
  *  `soft`: arms and hands evened out over so many pictures before and after.
  *  `pitch`: all of it, floor and all, leant back about where it stands (radians).
  *  `spread`: both whole arms turned outwards (radians), for shoulders narrower than the person's; or `left`, `right`. `fps`: pictures of the film kept a second. `line`: the way to the other, in the film. `mirror`: left for right, and the other way round the line. */
-export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, fps = FPS, spread = 0, left = spread, right = spread, roll = false, floor, lands = false, lies = false, joints = false, course = false, soft = 0, tip = .07, pitch = 0, low }) {
+export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mirror = false, fps = FPS, spread = 0, left = spread, right = spread, roll = false, spot = false, floor, lands = false, lies = false, joints = false, course = false, soft = 0, tip = .07, pitch = 0, low }) {
   const it = await skeleton(model), y = new THREE.Vector3(0, 1, 0), turn = new THREE.Quaternion().setFromAxisAngle(y, -line + Math.PI).premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), pitch)), scale = it.tall / (actor.tall - (floor ?? 0));
   const from = Object.fromEntries(Object.entries(BONES).map(([a, b]) => [mirror ? b.replace(/^(Left|Right)/, (s) => s === 'Left' ? 'Right' : 'Left') : b, a]));
   const order = []; it.root.traverse((bone) => { if (it.bones[bone.name] === bone && from[bone.name]) order.push(bone); });
   actor.to(MIDDLE);
   const middle = actor.at('Hips').setY(0), count = Math.round((TO - FROM) * fps) + 1, times = new Float32Array(count), way = new Float32Array(count * 3), turns = new Map(order.map((bone) => [bone.name, new Float32Array(count * 4)]));
+  // `spot`: a run on the spot: the film's even way forward is taken out (the server moves the body), only the sway stays.
+  const gone = new THREE.Vector3();
+  if (spot) { actor.to(TO); gone.copy(actor.at('Hips')); actor.to(FROM); gone.sub(actor.at('Hips')).setY(0); }
   const q = new THREE.Quaternion(), out = new THREE.Quaternion(), up = new THREE.Quaternion(), hands = [], lows = [],
     // The heel behind the ankle and the tip of the shoe, on the floor as the model stands.
     soles = ['Left', 'Right'].flatMap((side) => [['Foot', -.06], ['Toes', tip]].map(([part, on]) => { const bone = it.bones[side + part]; return [bone, bone.worldToLocal(at(bone).add(new THREE.Vector3(0, 0, on)).setY(0))]; }));
@@ -144,7 +147,7 @@ export async function lay(actor, model, file, name, { FROM, TO, MIDDLE, line, mi
     times[i] = i / fps;
     if (course) { const t = FROM + times[i], d = along2(t + .1).sub(along2(t - .1)); middle.copy(along2(t)); turn.setFromAxisAngle(y, -(Math.atan2(-d.z, d.x) - Math.PI / 2) + Math.PI); }
     actor.to(FROM + times[i]);
-    const p = actor.at('Hips').sub(middle).applyQuaternion(turn).multiplyScalar(scale);
+    const p = actor.at('Hips').addScaledVector(gone, -(FROM + times[i] - MIDDLE) / (TO - FROM)).sub(middle).applyQuaternion(turn).multiplyScalar(scale);
     if (mirror) p.x *= -1;
     if (roll) for (const side of ['Left', 'Right']) measure(side, !i);
     it.bones.Hips.position.copy(it.bones.Hips.parent.worldToLocal(p));

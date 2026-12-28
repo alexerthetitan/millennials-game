@@ -30,7 +30,7 @@ import { createCurtains, type Curtains } from './curtains.ts';
 import { createWindows, type Windows } from './windows.ts';
 import { createDust } from './dust.ts';
 import { setLighting } from './level/lighting.ts';
-import { createShafts } from './shafts.ts';
+import { createShafts, SHAFTS } from './shafts.ts';
 import { createPile, HEAP_DIM } from './clothes/pile.ts';
 import { loadClothes } from './clothes/models.ts';
 import { createTvs } from './tvs.ts';
@@ -46,6 +46,10 @@ import { dropShades } from './players/parts.ts';
 import { createHammering } from './players/hammering.ts';
 import { createSaxing } from './players/saxing.ts';
 import { CHAIR_FELL, CHAIR_LIES, chairSettles, createWrestling } from './players/wrestling.ts';
+import { createBathing } from './players/bathing.ts';
+import { createSlippers } from './players/slippers.ts';
+import { createBilling } from './players/billing.ts';
+import { fists, leafAt } from './act1/bath.ts';
 import { createRugLight } from './act2/rug.ts';
 import { createShouldered } from './players/shouldered.ts';
 import { createDoorBodies } from './act2/bodies.ts';
@@ -93,6 +97,8 @@ import { filmBody, filmLit, flowTick, inWay, SQUAT, VERMIN } from './vermin.ts';
 import { createCritters, type Critters } from './vermin/scene.ts';
 import { createWasher } from './vermin/washer.ts';
 import { unseen } from './granny/attack.ts';
+import { leftOut } from './moment.ts';
+import { createAct1Props } from './act1/props.ts';
 import { telling } from './granny/story.ts';
 import { loadGranny, type Granny } from './granny/model.ts';
 import { liftLine, mouthAt } from './adita/story.ts';
@@ -121,20 +127,20 @@ function actor(character: Character | 'sebi') {
 }
 
 /** Where the water leaves each fixture and how far it falls (metres); the model's own tap replaces `from` on attach. */
-const STREAMS: Record<string, { node?: string; from: number; to: number; radius: number }> = {
+const STREAMS: Record<string, { node?: string; from: number; to: number; radius: number; /** The end of its spout in the model (the model's own nodes are merged by the time it could be asked). */ at?: { x: number; z: number } }> = {
   bathSink: { node: 'bath__bathSink_tap', from: 1.02, to: .84, radius: .012 },
-  bathtub: { node: 'bath__bathtub_shower_head', from: 1.9, to: .12, radius: .07 },
+  bathtub: { from: .67, to: .17, radius: .015, at: { x: 5.112, z: 1.45 } },
   bath2Sink: { node: 'bath2__bath2Sink_tap', from: 1.02, to: .84, radius: .012 },
   bath2Shower: { from: 2.0, to: .05, radius: .09 },
 };
 /** Water running from a tap or a shower head: a simple shape. */
 function waterStream(id: string) {
   const { box } = furniture.find((piece) => piece.id === id)!;
-  const { from, to, radius } = STREAMS[id];
+  const { from, to, radius, at = { x: box.x + box.w / 2, z: box.z + box.d / 2 } } = STREAMS[id];
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius * .6, radius, 1, 10, 1, true),
-    new THREE.MeshBasicMaterial({ color: '#9fd8ff', transparent: true, opacity: .62, depthWrite: false, side: THREE.DoubleSide }));
+    new THREE.MeshBasicMaterial({ color: '#c4ecff', transparent: true, opacity: .75, depthWrite: false, side: THREE.DoubleSide }));
   mesh.scale.y = from - to;
-  mesh.position.set(box.x + box.w / 2, (from + to) / 2, box.z + box.d / 2);
+  mesh.position.set(at.x, (from + to) / 2, at.z);
   mesh.visible = false;
   return mesh;
 }
@@ -216,12 +222,12 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const feelings = createFeelings();
   // M-061: and Sebi's, once useCatches() was called.
   let noCatch: (() => void) | undefined;
-  const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), aside = createAside(), earWalk = createEarWalk(catchClips.clip), earHold = createEarHold(catchClips.clip), wrestling = createWrestling(catchClips.clip), struggling = createShouldered(catchClips.clip), doorBodies = createDoorBodies(catchClips.clip), raceBodies = createRaceBodies(catchClips.clip), balconyBodies = createBalconyBodies(catchClips.clip);
+  const catchClips = createCatchClips(() => noCatch?.()), catching = createCatching(catchClips.clip), aside = createAside(), earWalk = createEarWalk(catchClips.clip), earHold = createEarHold(catchClips.clip), wrestling = createWrestling(catchClips.clip), struggling = createShouldered(catchClips.clip), bathing = createBathing(catchClips.clip), slippers = createSlippers(catchClips.clip), billing = createBilling(catchClips.clip), doorBodies = createDoorBodies(catchClips.clip), raceBodies = createRaceBodies(catchClips.clip), balconyBodies = createBalconyBodies(catchClips.clip);
   // M-145: the bookcase's, and what it does to the room.
   const nape = new THREE.Vector3(), drift = new THREE.Vector3();
   const bookClips = createBookClips(), bookcase = createBookcase((who, name) => (name.startsWith('Book') ? bookClips : catchClips).clip(who, name));
   let lining: number | undefined, redLeant = false;
-  let wreck: ReturnType<typeof createWreck> | undefined, leafAt: number | undefined;
+  let wreck: ReturnType<typeof createWreck> | undefined, bookLeaf: number | undefined;
   const ankleClips = createAnkleClips(), ankleBodies = createAnkleBodies(ankleClips.clip);
   /** M-165: whose trouser leg is taken together in his fist, and what does it. */
   let grasped = false, gathered: { who: Character; rig: object; set: (much: number) => void } | undefined;
@@ -318,7 +324,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // It is shut in the first picture already: they lean on it, it does not swing through them.
     if (moment && moment.since !== shutFor) swings.set(DOOR_ID, 0);
     shutFor = moment?.since;
-    swings.lean(DOOR_ID, holding?.gap ?? 0);
+    swings.lean(DOOR_ID, holding?.gap || undefined);
+    // M-130: the bathroom's leaf is the scene's while somebody hides behind it.
+    swings.lean('bath', state.moment?.kind === 'chase' && state.moment.id === 'bath' ? leafAt(state.moment, state.tick) : undefined);
     if (model && (emptied || moment)) { emptied = !!moment; for (const node of model.dresser) node.visible = !emptied; }
   }
   /** From the side and above their heads: every hand has its shadow on the wood, every shoe on the floor. */
@@ -454,6 +462,17 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // M-110: what the items do.
   const reactions = createReactions(), handsAt = new THREE.Vector3(), brow = new THREE.Vector3();
   scene.add(reactions.group);
+  // M-130: the bill, the blanket, the slipper.
+  const comedy = createAct1Props();
+  let palm: THREE.Object3D | undefined, soles: THREE.Object3D[] | undefined;
+  scene.add(comedy.group);
+  const palms = new Map<Character, THREE.Object3D[]>();
+  /** Both hands of a player's body, once it has them. */
+  function handsOf(who: Character) {
+    let hands = palms.get(who);
+    if (!hands?.length) palms.set(who, hands = ['LeftHand', 'RightHand'].flatMap((name) => characters.get(who)!.group.getObjectByName(name) ?? []));
+    return hands.length === 2 ? hands : undefined;
+  }
   // M-146
   const shafts = createShafts(security);
   scene.add(shafts.group);
@@ -711,7 +730,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     return Math.max(.2, Math.min(1, (1 + rest) / (close + rest)));
   }
   /** `eye`: M-106, where this phone's player sees from in her grip. */
-  function update(given: Snapshot, me?: Character, eye?: { x: number; y: number; z: number }) {
+  function update(given: Snapshot, me?: Character, eye?: { x: number; y: number; z: number }, beat = given.tick) {
+    // M-130: a chase that waits for a phone stands still between two ticks as well.
+    if (given.moment?.kind === 'chase' && given.moment.waits) beat = given.tick;
     // M-129: the TV, while it shows the washing machine's film. Nobody else is in a film: their own page goes on.
     const washing = security && !!shotOf(given, given.tick, true)?.key.startsWith('washer:');
     const state = last = washing ? filmLit(given) : given;
@@ -727,6 +748,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         surface.material.color.set(state.dark.includes(id) ? '#526588' : '#ffffff');
       }
     }
+    // M-130: his fists on the bathroom door.
+    if (state.moment?.kind === 'chase' && state.moment.id === 'bath' && state.moment.stand) { const since = beat - state.moment.at; if (state.moment.part === 'handle' && since < 3) swings.set(state.moment.stand.room, 0); if (!state.moment.waits && fists(state.moment, since).some((n) => since - n < 1)) swings.knock(state.moment.stand.room, roundNow()); }
     holdDoor(state);
     const breaks = burstBodies.time(state, roundNow()), leaf = breaks === undefined ? undefined : leafAngle(breaks);
     if (breaks !== undefined || redLeant) { swings.lean(RED.door, leaf ?? 0); redLeant = !!leaf; }
@@ -821,7 +844,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (roaches) npc.group.visible = false;
     if (state.phase === 'playing' && state.act === 3) for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) ankleClips.want(who);
     const ankle = ankleBodies(state, roundNow(), drawnAt);
-    const wrestle = wrestling(state, roundNow(), drawnAt), rail = railBodies(state, roundNow(), drawnAt), struggle = bursts ?? rail ?? stairsBodies(state, roundNow(), drawnAt) ?? tipped ?? ankle ?? struggling(state, roundNow(), drawnAt) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt) ?? bookcase(state, roundNow(), drawnAt) ?? balconyBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
+    const wrestle = wrestling(state, roundNow(), drawnAt), rail = railBodies(state, roundNow(), drawnAt), struggle = bursts ?? rail ?? stairsBodies(state, roundNow(), drawnAt) ?? tipped ?? ankle ?? struggling(state, roundNow(), drawnAt) ?? bathing(state, drawnAt, beat) ?? slippers(state, drawnAt, beat) ?? billing(state, drawnAt, beat) ?? doorBodies(state, roundNow(), drawnAt) ?? raceBodies(state, roundNow(), drawnAt) ?? bookcase(state, roundNow(), drawnAt) ?? balconyBodies(state, roundNow(), drawnAt), had = [struggle, attack, led, wrestle];
     // M-140: past an open leaf he keeps to one side.
     const off = sebi && !sebi.ceiling && !onStairs(sebi) ? aside(sebi, state.closed, roundNow()) : undefined, share = off ? freeOf(had) : 0;
     const grips = me && !security && !spectator ? earHold.update(state, roundNow(), me, eyePose, attack, led, off && { x: off.x * share, z: off.z * share }, () => lobe) : undefined;
@@ -832,7 +855,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // What fell stays so; while the scene goes on it has its own.
     wreck?.(!fallen.tilt && state.closed.includes(CASE_DOWN) ? LIES : fallen);
     // (Their hands are on the leaf: it stands where they have it.)
-    if (leafAt !== fallen.door) { if (fallen.door === undefined) { swings.lean('gaming', 0); swings.set('gaming', state.closed.includes('gaming') ? 0 : 1); } else swings.lean('gaming', Math.max(.001, fallen.door)); leafAt = fallen.door; }
+    if (bookLeaf !== fallen.door) { if (fallen.door === undefined) { swings.lean('gaming', undefined); swings.set('gaming', state.closed.includes('gaming') ? 0 : 1); } else swings.lean('gaming', Math.max(.001, fallen.door)); bookLeaf = fallen.door; }
     // After the bodies: he has the cloth in his hand.
     curtains?.update(state, roundNow(), den?.id, chase && clothAt(chase, doorBodies.tearing()), state.closed.includes(CURTAIN_TORN));
     const struck = shotOf(state, state.tick, security)?.key.startsWith('hammer');
@@ -867,7 +890,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // M-031: the final model, once loaded (the capsule meanwhile, and for good if it fails).
       // The key light (acts 1–2, a lit room) is a physical spot at the ceiling lamp: his head passes 0.3–0.7 m from
       // it. Inverse square from 1.4 m in, so up close he keeps the brightness he has at 1.4 m (never under .2).
-      const dark = state.dark.includes(npcRoom!);
+      // (M-130: in the bathroom's open door the hall's light is on him.)
+      const dark = state.dark.includes(npcRoom!) && !(leak(state, npcRoom) && !state.closed.includes('bath'));
       const near = npcRoom ? nearLamp(sebi, up ? WALL_HEIGHT - .45 : 1.6, npcRoom, dark) : 1;
       sebiModel?.update(state, dark, roundNow(), near, smack?.sebi, filmed, wrestle?.dropped, security && outsideOf(state.moment) ? .45 : undefined);
       // The thermostat he carries sits in the model's hands (the red room's code puts it in front of the capsule).
@@ -891,7 +915,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     feelings.update(given);
     // M-129: whoever stands before the lens while another brushes is left out of the picture.
     const onThem = filming?.key === 'brush' ? filming : undefined;
-    const away = [...unseen(state, me, security), ...onThem ? state.players.filter((p) => p.character !== state.vermin!.brush!.who && inWay(p, onThem)).map((p) => p.character) : []], tale = security && (filmed || !!telling(state));
+    const away = [...unseen(state, me, security), ...leftOut(state), ...onThem ? state.players.filter((p) => p.character !== state.vermin!.brush!.who && inWay(p, onThem)).map((p) => p.character) : []], tale = security && (filmed || !!telling(state));
     for (const [id, { group, material }] of characters) {
       const player = state.players.find((p) => p.character === id);
       if (player) enlist?.(id);
@@ -931,6 +955,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       embody(player, spot);
       bodies.set(id, spot);
     }
+    // M-130: once both bodies stand, for what they hold.
+    const chased = state.moment?.kind === 'chase' && state.phase === 'playing' ? state.moment.who : undefined;
+    comedy.update(state, drawn ? palm ??= npc.group.getObjectByName('RightMiddleIntermediate') ?? npc.group.getObjectByName('RightHand') : undefined, drawn ? soles ??= ['LeftFoot', 'RightFoot'].flatMap((name) => npc.group.getObjectByName(name) ?? []) : [], beat, chased && characters.get(chased)!.group.visible ? handsOf(chased) : undefined, chased && state.moment?.kind === 'chase' && state.moment.id === 'bath' ? characters.get(chased)!.group.getObjectByName('Head') : undefined, HEAP_DIM[security ? 'tv' : 'phone'][state.act === 3 ? 'horror' : 'off']);
     // M-128: his hand round their arm, once both bodies stand.
     if (!ankle && !rail && smack?.clasp && smack.victim && sebi && npc.group.visible && characters.get(smack.victim)!.group.visible) {
       const theirs = models.get(smack.victim)?.rig;
@@ -991,7 +1018,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       const door = holding?.place(player.character), wood = door && atDoor(door.x, 0);
       if (door) holding!.gaze(player.character);
       // M-165: the scene says where the thermostat is; arms that carry would keep the filmed pose off them.
-      actor.update((ankle ?? rail)?.victim === player.character || bursts?.victim === player.character ? { ...player, carrying: undefined } : player, state, { at, dark, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
+      actor.update((ankle ?? rail)?.victim === player.character || bursts?.victim === player.character ? { ...player, carrying: undefined } : player, state, { at, dark, leak: dark ? leak(state, room) : 0, near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? door ? LIFT.film : shot ? LIFT.scene : LIFT.ghost : 0,
         ...(shot ? { fill: LIFT.fill, lens: shot } : {}), grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
         slap: door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : roaches?.caught && roaches.victim === player.character ? roaches.caught : itch?.who === player.character ? itch.pose : bursts?.others.has(player.character) ? bursts.others.get(player.character) : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character) }, now);
@@ -1052,6 +1079,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     saxing.fill();
     for (const part of [...hammering.parts, ...saxing.parts, ...handlamps.parts]) { part.visible = true; scene.add(part); }
     reactions.prepare();
+    comedy.prepare();
     // The night: by day a phone has none, and they are to be drawn once before the flip.
     shafts.show(true, 1);
     if (sill) sill.group.visible = true;
@@ -1140,6 +1168,12 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     beyond?.rest();
     prepared = true;
   }
+  /** M-130: the dark bathroom in its chase: how much of its light somebody in there still has: the hall's, under the door, and more once that
+   *  is flung open. */
+  function leak(state: Snapshot, room: RoomId | undefined) {
+    if (room !== 'bath' || horror || state.moment?.kind !== 'chase' || state.moment.id !== 'bath' || state.dark.includes('hall')) return 0;
+    return state.closed.includes(room) ? .24 : .45;
+  }
   /** `eye`: nobody who stands right in front of it is in its picture (M-052). `fine`: the wall's best picture (M-056): its torch casts. */
   /** M-115a: whose moment it is. */
   let starring: Character | undefined;
@@ -1196,7 +1230,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     for (const stream of streams.values()) stream.mesh.visible = stream.on && seen.has(stream.room);
     props.show(seen);
     reactions.show(seen);
-    shafts.show(horror, security ? 1 : .6, out || behind || horror && !watched(id) ? NOTHING : seen, airing?.rolled);
+    comedy.show(seen);
+    // (M-130: a chase by day is filmed close at a window: in the full light in the air whoever stands there was as pale as a ghost.)
+    shafts.show(horror, !security ? .6 : last?.moment?.kind === 'chase' && !horror ? SHAFTS.filmed : 1, out || behind || horror && !watched(id) ? NOTHING : seen, airing?.rolled);
     swings.show(seen);
     stairs?.show(seen, out || id === 'hall');
     critters?.show(seen);
@@ -1568,6 +1604,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     saxing.dispose();
     handlamps.dispose();
     reactions.dispose();
+    comedy.dispose();
     shafts.dispose();
     dust?.dispose();
     for (const actor of models.values()) actor.dispose();

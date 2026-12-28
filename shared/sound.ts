@@ -168,6 +168,27 @@ function sweep(ctx: AudioContext, out: AudioNode, at: number, from: number, to: 
   tone.stop(at + seconds + .02);
 }
 
+/** M-130: a sung `la`: a buzz through the two bands of an open mouth, a little unsteady. `dull`: heard through a door, nothing above it. */
+function la(ctx: AudioContext, out: AudioNode, at: number, from: number, to: number, seconds: number, peak: number, dull = 1900) {
+  const voice = ctx.createOscillator(), shake = ctx.createOscillator(), depth = ctx.createGain(), door = ctx.createBiquadFilter();
+  voice.type = 'sawtooth';
+  voice.frequency.setValueAtTime(from * .94, at);
+  voice.frequency.exponentialRampToValueAtTime(from, at + .06);
+  if (to !== from) voice.frequency.exponentialRampToValueAtTime(to, at + seconds);
+  shake.frequency.value = 5.2;
+  depth.gain.value = from * .012;
+  shake.connect(depth).connect(voice.frequency);
+  door.type = 'lowpass';
+  door.frequency.value = dull;
+  door.connect(envelope(ctx, out, at, seconds, peak, .05));
+  for (const [band, q, k] of [[640, 5, 1], [1080, 7, .55]]) {
+    const mouth = ctx.createBiquadFilter(), much = ctx.createGain();
+    mouth.type = 'bandpass'; mouth.frequency.value = band; mouth.Q.value = q; much.gain.value = k * 2.2;
+    voice.connect(mouth).connect(much).connect(door);
+  }
+  for (const one of [voice, shake]) { one.start(at); one.stop(at + seconds + .05); }
+}
+
 /** M-032b: how loud each kind of sound plays, on top of the cue's own volume (distance). Sebi's voice (about -10 dBFS in
  *  its loudest 100 ms, against the files' -20) stays above all of it. */
 export const MIX = {
@@ -197,11 +218,16 @@ type Synth = (ctx: AudioContext, out: AudioNode, at: number) => void;
 /** `files`: variations, one picked at random per play (never one of the last two). */
 interface Sound { synth: Synth; mix: 'doors' | 'furniture' | 'steps' | 'house' | 'events';
   file?: string; files?: readonly string[];
+  /** M-130: of one `voice` only the last is heard. */
+  voice?: string;
   /** M-116: what a player's page (upClose) plays in its place; `db`: how loud a volume is there (loudest 100 ms, dBFS). */
   /** M-126: a tune, never a little faster or slower. */
   steady?: true;
   close?: { file: string; takes?: (at?: Spot) => Takes; db?: (volume: number) => number } }
 type Takes = readonly (readonly [number, number])[];
+
+/** Without its file it is not heard. */
+const silent: Synth = () => {};
 
 /** Sounds by name: a recorded file where there is one, the synth otherwise. Keep the names. */
 export const SOUNDS = {
@@ -256,6 +282,18 @@ export const SOUNDS = {
       grit(ctx, out, at + t + .05, .05, 1500, .1 * k);
     }
   } },
+  /** M-130: one fist on the bathroom door: dull wood, the glass in it answers low. */
+  fistKnock: { mix: 'events', synth(ctx, out, at) {
+    thump(ctx, out, at, 165, 78, .1, .7);
+    grit(ctx, out, at, .04, 520, .3);
+    grit(ctx, out, at + .02, .06, 900, .06);
+  } },
+  /** M-130: the song in the bathroom: la, la, laa, in a man's or a woman's low voice; with him along behind the door; and gone wrong. */
+  /** What they sing in the shower (CREDITS.md), from the second the scene is at (shared/cues.ts). One voice: its next start, or a wrong note, ends it. */
+  aria: { mix: 'events', voice: 'aria', file: sfx('showerAria'), synth: silent },
+  /** A light switch: a click with a low body. */
+  lightSwitch: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .02, 1700, .9); ring(ctx, out, at + .004, 190, .05, .6); } },
+  songOff: { mix: 'events', voice: 'aria', synth(ctx, out, at) { la(ctx, out, at, 139, 104, .5, 1.5); } },
   /** M-055, locked in Baia 2: a shoulder against the door, once a second; the bolt; his breath through the wood; what he does in the
    *  light (a low growl, tools/scares/sounds.sh; Xer never wants the old screech back, M-136); a torch that dies: a click, and a hum running down. */
   doorShove: { mix: 'events', synth(ctx, out, at) {
@@ -339,6 +377,11 @@ export const SOUNDS = {
   } },
   /** M-033: caught from 16 °C on: a heavy, wet thud (tools/scares/sounds.sh). */
   bloodHit: { mix: 'events', file: sfx('bloodHit'), close: { file: horror('bloodHit') }, synth(ctx, out, at) { thump(ctx, out, at, 110, 34, .4, .95); grit(ctx, out, at + .02, .3, 520, .4); } },
+  /** M-130: held in until he was out of the room: each in their own voice, out of a line they have recorded (tools/sound/burnt.py). */
+  'burnt-alex': { mix: 'events', file: sfx('burnt-alex'), synth: silent },
+  'burnt-rada': { mix: 'events', file: sfx('burnt-rada'), synth: silent },
+  'burnt-marica': { mix: 'events', file: sfx('burnt-marica'), synth: silent },
+  'burnt-klax': { mix: 'events', file: sfx('burnt-klax'), synth: silent },
   sebiAu: { mix: 'events', file: sfx('sebiAu'), synth(ctx, out, at) { sweep(ctx, out, at + .06, 260, 170, .4, .3, 'triangle'); } },
   sebiAuHorror: { mix: 'events', file: sfx('sebiAuHorror'), synth(ctx, out, at) { sweep(ctx, out, at + .06, 130, 70, .5, .35, 'sawtooth'); } },
   /** The cockroach spray, and Sebi coughing in it. */
@@ -634,11 +677,16 @@ function emit({ name, file, takes, synth, gain: loud, spot, vary, steady, rate =
 
 /** Play a named sound now, at `volume` 0..1 (times its kind's MIX gain). Never throws: a page without audio just stays
  *  silent. Returns a stop (a quick fade), for the sounds that end with what the player does. */
-export function play(name: SoundName, volume = 1, spot?: Spot): () => void {
+export function play(name: SoundName, volume = 1, spot?: Spot, /** M-130: from this second of its file on; Infinity: its voice only stops. */ from?: number): () => void {
   const sound: Sound = SOUNDS[name], near = through && sound.close, gain = volume * MIX[sound.mix];
   if (near) return emit({ name, file: near.file, takes: near.takes?.(spot), synth: sound.synth, gain: near.db ? level(near.db(volume)) : gain, spot, vary: !!near.takes });
-  return emit({ name, file: pick(name, sound), synth: sound.synth, gain, spot, steady: sound.steady });
+  if (sound.voice) voices.get(sound.voice)?.();
+  if (from === Infinity) return () => {};
+  const stop = emit({ name, file: pick(name, sound), ...(from === undefined ? {} : { takes: [[from, 60]] as Takes }), synth: sound.synth, gain, spot, steady: sound.steady });
+  if (sound.voice) voices.set(sound.voice, stop);
+  return stop;
 }
+const voices = new Map<string, () => void>();
 /** M-116, a player's page only: one step of a shoe, one take of a thing in the flat, `db` loud (level()). */
 export const step = (kind: keyof typeof STEPS, db: number, spot?: Spot) => through ? emit({ name: kind, file: horror('steps'), takes: STEPS[kind], gain: level(db), spot, vary: true }) : () => {};
 export const foley = (kind: keyof typeof FOLEY, db: number, spot?: Spot, rate = 1) => through ? emit({ name: kind, file: horror('foley'), takes: FOLEY[kind], gain: level(db), spot, vary: true, rate }) : () => {};

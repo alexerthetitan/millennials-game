@@ -14,7 +14,7 @@ export const KEY_LIES = { x: 3.36, z: 1.22, y: .56 } as const;
 export const RHYTHM = {
   /** Those the game plays. A card that is merged later adds its name here and its start in the Room; without its name its step is skipped
    *  whole: nothing waits for it, no goal speaks of it, no quiet follows. */
-  plays: ['race', 'redDoor', 'bookcase', 'balcony', 'stairs', 'roachman', 'rail', 'fridge', 'ankle'] as readonly StoryChase[],
+  plays: ['bill', 'slipper', 'bath', 'race', 'redDoor', 'bookcase', 'balcony', 'stairs', 'roachman', 'rail', 'fridge', 'ankle'] as readonly StoryChase[],
   /** After each: nobody is hunted and nothing else happens for so long, and the next goal comes at its end. */
   quietTicks: 60 * HZ,
   /** After a try at the locked door he may still be busy with something else: so long it counts. */
@@ -23,6 +23,8 @@ export const RHYTHM = {
   visitTicks: 60 * HZ,
   /** He switches the thermostat off unseen, or after so long under their eyes. */
   campTicks: 40 * HZ,
+  /** The heat has waited so long at a `most` for somebody to go into the kitchen or the bathroom: the goal says where it is still cold. */
+  coldTicks: 30 * HZ,
   /** Before 16 °C: from so many degrees on the step can be taken, and until the chase was there it gets no warmer than `most`. */
   heat: { bill: { from: 0, most: 3 }, slipper: { from: 4, most: 6 }, bath: { from: 7, most: 9 }, race: { from: 11, most: 12 }, redDoor: { from: 14, most: 15 } } as Partial<Record<StoryChase, { from: number; most: number }>>,
   /** The ending, after the fridge: he drags himself off and leaves them alone for so long, and it heats slower (a degree in `lateTicks`), so that a

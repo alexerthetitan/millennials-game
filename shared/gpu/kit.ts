@@ -130,7 +130,9 @@ const firstSide = sharedBy<DoorLight>(() => new THREE.Vector3(), (door) => door.
 const leafNow = shared(0, () => leafLight()), doorNight = sharedBy<DoorLight>(() => 1, (door) => door.night.value < 1 ? eyesNight('doors') : 1);
 function doorIrradiance(door: DoorLight): AnyNode {
   const first = firstSide(door), second = secondSide(door);
-  const side: AnyNode = (positionWorld as AnyNode).dot(vec3(door.plane.x, door.plane.y, door.plane.z)).add(door.plane.w);
+  const side: AnyNode = (positionWorld as AnyNode).dot(vec3(door.plane.x, door.plane.y, door.plane.z)).add(door.plane.w)
+    // M-130: a face belongs to the room it looks into: a third of the hall's light was on the inside of a shut door.
+    .add((normalWorld as AnyNode).dot(vec3(door.plane.x, door.plane.y, door.plane.z)).mul(.06));
   return mix(first as AnyNode, second as AnyNode, smoothstep(-.05, .05, side)).mul(Math.PI);
 }
 /** M-110: the others' torches (look.ts BEAM_GLSL), on a surface that looks to them. */

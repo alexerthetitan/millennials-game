@@ -201,8 +201,10 @@ export function setupTalkActions(mixer: THREE.AnimationMixer, clips: THREE.Anima
   return { actions, clipLen };
 }
 
+/** So much of a gesture's weight comes or goes in a second at most. */
+const SOONEST = 5;
 /** The talk actions' time and weight for this moment; before mixer.update(). */
-export function driveTalk(talk: TalkActions, state: Pick<TalkState, 'chunks'>) {
+export function driveTalk(talk: TalkActions, state: Pick<TalkState, 'chunks'>, dt = Infinity) {
   const weights: Record<string, Record<Part, number>> = {};
   const times: Record<string, number> = {};
   for (const c of state.chunks) {
@@ -213,7 +215,9 @@ export function driveTalk(talk: TalkActions, state: Pick<TalkState, 'chunks'>) {
   for (const name in talk.actions) {
     const len = talk.clipLen[name], loop = CLIP_INFO[name].loop;
     for (const [p, action] of Object.entries(talk.actions[name]) as [Part, THREE.AnimationAction][]) {
-      action.setEffectiveWeight(weights[name]?.[p] ?? 0);
+      // M-130: a line whose data came late, or one that cuts another off, begins in the middle of a gesture: his arm goes there, it does not jump.
+      const most = SOONEST * dt;
+      action.setEffectiveWeight(action.weight + Math.max(-most, Math.min(most, (weights[name]?.[p] ?? 0) - action.weight)));
       if (times[name] !== undefined) action.time = loop ? ((times[name] % len) + len) % len : Math.min(Math.max(times[name], 0), len - 1e-3);
     }
   }

@@ -227,7 +227,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const eerie = createHaunt(), house = createHouseSound(), backdrop = createBackdrop(), pulse = createPulse();
   /** M-116: where this page's ear is drawn. */
   let ear = { x: 0, z: 0 };
-  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'ankleKick', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'skitter', 'faceRoach', 'ratRun', 'bugRustle', 'ratPatter');
+  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'ankleKick', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'skitter', 'faceRoach', 'ratRun', 'bugRustle', 'ratPatter', 'aria', 'burnt-alex', 'burnt-rada', 'burnt-marica', 'burnt-klax');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
@@ -1056,8 +1056,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (blow && late < 500 && blow.tick > latest.tick) navigator.vibrate?.(Math.round(90 * blow.hard));
     if (late < 500) gloom.update(state, me, { x: mine.x, z: mine.z, yaw }); else gloom.stop();
     if (late < 500) for (const cue of cues(latest, state, me)) {
-      if (cue.wait) roundTimeout(() => { if (!disposed && online) sound(cue.name, cue.volume, cue.spot); }, cue.wait * 1000);
-      else if (!gloom.cue(cue, roundNow())) sound(cue.name, cue.volume, cue.spot);
+      if (cue.wait) roundTimeout(() => { if (!disposed && online) sound(cue.name, cue.volume, cue.spot, cue.from); }, cue.wait * 1000);
+      else if (!gloom.cue(cue, roundNow())) sound(cue.name, cue.volume, cue.spot, cue.from);
     }
     if (late < 500) for (const slap of landing(latest, state)) if (slap.by === me || slap.to === me) {
       const got = slap.to === me;
@@ -1424,7 +1424,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (gripping()) yaw -= Math.max(-1, Math.min(1, strafe + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'))) * .5 * span;
     flow = flowing(flow, span * HZ, state.tick);
     // M-128: slow motion: the picture has its own time, the rings and everything else the real one.
-    const reel = onFilm(state, flow);
+    // (M-130: act 1's scenes move between two ticks by the clock itself.)
+    const played = state.moment?.kind === 'chase', reel = onFilm(state, played ? chaseOf(state.moment)?.waits ? state.tick : Math.max(state.tick, clock.at) : flow);
     muffle(reel.rate);
     const wish = intent(), night = roundNow();
     if (wish.x || wish.z || pressing) dark.move(night);
@@ -1435,7 +1436,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
     // (Of the picture's own state, not the latest: the cut and the bodies come together.)
-    const shot = shotOf(reel.state, world.reel ?? reel.tick, false);
+    const shot = shotOf(reel.state, played ? reel.tick : world.reel ?? reel.tick, false);
     world.clearStools(!!shot?.key.startsWith('hammer'));
     // (A ghost's own cameras are cuts too.)
     const lensNow = shot?.key ?? (ghost ? feeds[feed].id : '');
@@ -1538,7 +1539,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (shot) { world.hide(undefined, 0, { spot: undefined, calm: true, shut: false }); aimFilm(camera, shot); }
     world.view(camera.position, ghost ? undefined : shot ? Math.atan2(shot.x - shot.tx, shot.z - shot.tz) : den.view.yaw, shot ? 0 : den.view.pitch);
     world.look(shot);
-    drawSlow(reel.lag, () => world.update(reel.state, shot ? undefined : me, throat.eye));
+    drawSlow(reel.lag, () => world.update(reel.state, shot ? undefined : me, throat.eye, played ? reel.tick : undefined));
     if (latest.finale && carrying === 'thermostat' && !shot && !ghost && !held) world.inHand(camera, aiming);
     const facing = !shot && throat.look(camera, throat.eye && world.grannyHead(hisHead));
     if (facing) ({ yaw, pitch } = facing);

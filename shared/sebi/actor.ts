@@ -168,7 +168,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
         early = undefined;
       }
       if (say?.off !== undefined && off !== say.n) { off = say.n; rig.hush(); }
-      const s = sebi.state, armed = s === 'Smash' || !!slap?.work && !slap.work.bare;
+      const s = sebi.state, /* (M-130: only fingers or a look, or a chase: no hammer in his hand.) */ work = slap?.work?.hands, armed = s === 'Smash' || state.moment?.kind !== 'chase' && !!(work?.Right || work?.Left) && !slap!.work!.bare;
       const stat = state.heat?.thermostat;
       const carry = s === 'Carry' || state.red?.thermostat === 'sebi'
         || !!stat?.carried && !state.players.some((p) => p.carrying === 'thermostat');

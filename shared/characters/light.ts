@@ -88,16 +88,17 @@ export const lost = (rest: Light, lamp: Light) => 1 - THREE.MathUtils.smoothstep
 /** The light a person stands in, eased over the floor and through doorways. Its arrays are the uniforms of every
  *  material of theirs. */
 export function createStanding() {
-  const rest = nine(), lamp = nine(), toRest = nine(), toLamp = nine(), room = nine();
+  const rest = nine(), lamp = nine(), toRest = nine(), toLamp = nine(), room = nine(), litRest = nine(), litLamp = nine();
   let known = false;
   return {
     rest, lamp,
     /** M-137: how much of the trousers' tuck under the shirt holds now (waist.ts), of those who have it. */
     tucked: undefined as (() => number) | undefined,
-    /** `dt` seconds since the last call; 0 or the first call: at once. `lens`: the film camera that has the picture; `facing`: their yaw. */
-    at(id: string, x: number, z: number, dark: boolean, dt: number, lens?: { x: number; z: number }, facing = 0) {
+    /** `dt` seconds since the last call; 0 or the first call: at once. `lens`: the film camera that has the picture; `facing`: their yaw. `leak`: so much of the lit room's light comes into the dark one (M-130). */
+    at(id: string, x: number, z: number, dark: boolean, dt: number, lens?: { x: number; z: number }, facing = 0, leak = 0) {
       // No measured light there: what they had stays.
       if (lightAt(id, x, z, dark, toRest, toLamp)) {
+        if (dark && leak && lightAt(id, x, z, false, litRest, litLamp)) for (let i = 0; i < 9; i++) toRest[i].addScaledVector(litRest[i], leak).addScaledVector(litLamp[i], leak);
         const k = known && dt > 0 ? 1 - Math.exp(-dt * 7) : 1;
         known = true;
         for (let i = 0; i < 9; i++) { room[i].lerp(toRest[i], k); lamp[i].lerp(toLamp[i], k); }

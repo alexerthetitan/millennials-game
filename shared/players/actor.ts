@@ -31,6 +31,8 @@ export interface PlayerSight {
   glow: number;
   /** M-128, a film picture: in the dark at least so much of it, for all of them alike. */
   fill?: number;
+  /** In a dark room: how much of its light they have all the same (M-130). */
+  leak?: number;
   /** M-128: where the film's camera stands: in acts 1-2 the fill comes from beside it (characters/light.ts FILM_FILL). */
   lens?: { x: number; z: number };
   grey?: THREE.Color;
@@ -53,7 +55,7 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
   }, () => gone, waits);
 
   let last: { x: number; z: number; yaw: number; at: number } | undefined;
-  let vx = 0, vz = 0, turn = 0, back = false, since = 0, fresh = true, jumped = true, posed = 0, held = 0, whole = false;
+  let vx = 0, vz = 0, turn = 0, back = false, since = 0, fresh = true, jumped = true, posed = 0, held = 0, whole = false, staged = false;
   return {
     loaded,
     get rig() { return rig; },
@@ -80,6 +82,11 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
         if (jump) jumped = put = true;
       } else if (!last) { vx = vz = turn = 0; jumped = true; }
       if (at.still) vx = vz = turn = 0;
+      // M-130: put on their mark behind the cut to a scene: the walk they were in, and the step to the mark, are over with the first picture.
+      const played = state.moment?.kind === 'chase' && !!state.moment.stand?.eye && state.moment.who === player.character;
+      const placed = played && !staged;
+      if (placed) { vx = vz = turn = 0; jumped = true; }
+      staged = played;
       last = { x: at.x, z: at.z, yaw: at.yaw, at: now };
       since += dt;
       // Nobody drew them last frame: the clips stand still (the time is made up for when they are seen again).
@@ -90,7 +97,7 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       const taken = whole;
       whole = !!sight.slap?.whole;
       if (!rig.drawn && !fresh && since > .3) jumped = true;
-      if (!rig.drawn && !fresh && !whole && !taken && !put) {
+      if (!rig.drawn && !fresh && !placed && !put && !whole && !taken) {
         if (since <= .3 && !rig.hammering) rig.root.rotation.y = held = Math.atan2(Math.sin(posed - at.yaw), Math.cos(posed - at.yaw));
         return;
       }
@@ -113,11 +120,11 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       const { slap } = sight, c = Math.cos(at.yaw), s = Math.sin(at.yaw);
       if (shadow && (slap?.whole || rig.hammering)) shadowUnder(shadow, body ??= rig.root.getObjectByName('Hips'), slap?.floor);
       else if (shadow) { shadow.position.x = slap ? slap.x * c - slap.z * s : 0; shadow.position.z = slap ? slap.x * s + slap.z * c : 0; }
-      rig.light.at(roomAt(at), at.x, at.z, sight.dark, step, TONE.value ? sight.lens : undefined, at.yaw);
+      rig.light.at(roomAt(at), at.x, at.z, sight.dark, step, TONE.value ? sight.lens : undefined, at.yaw, sight.leak);
       // (Not in a film picture: the wall's map for it has black lifted, and black cloth went grey.)
       if (TONE.value) rig.paint(1, sight.glow && sight.dark && !sight.lens ? DARK_LIFT : 0, sight.grey);
       // (Here bodies are not lit by the measured light of the spot: the room's switch decides.)
-      else rig.paint((sight.dark ? DARK : 1) * sight.near, sight.dark && sight.fill ? Math.max(sight.glow, sight.fill) : sight.glow, sight.grey);
+      else rig.paint((sight.dark ? DARK + (1 - DARK) * (sight.leak ?? 0) : 1) * sight.near, sight.dark && sight.fill ? Math.max(sight.glow, sight.fill) : sight.glow, sight.grey);
     },
     dispose() {
       gone = true;

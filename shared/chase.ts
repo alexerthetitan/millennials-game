@@ -53,6 +53,9 @@ export const STILL: Partial<Record<ChaseId, readonly string[]>> = {
   balcony: ['low', 'lowLeaves', 'hang'],
   // Nothing is heard before he is at the door.
   fridge: ['meets'],
+  // M-130: the song, and hiding in the dark until he has gone; on the radiator, from when he turns to go: the cry comes out of the quiet.
+  bath: ['song', 'dark', 'goes'],
+  bill: ['sniffs'],
 };
 /** What createChase().set() takes, from every snapshot. `me`: the page's player; none for the TV. */
 export function chaseScore(state: Snapshot, me?: Character): [level: number, away?: number, film?: number] {

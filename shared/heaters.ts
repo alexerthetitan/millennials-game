@@ -7,7 +7,7 @@ import { heaters, mountPoint, mounts, type RoomId } from './level/apartment.ts';
 import { WET } from './level/look.ts';
 import type { Snapshot } from './protocol.ts';
 
-const WHITE = '#e2e1dc', HOT = '#ff5a1f', NIGHT_METAL = .4;
+const WHITE = '#e2e1dc', HOT = '#ff5a1f', NIGHT_METAL = .4, DARK_METAL = .015;
 const knobOpen = new THREE.Color(HOT), knobShut = new THREE.Color('#c9ccd1');
 
 /** Along-the-wall axis and length of a footprint, and its front face centre (the side facing into the room). */
@@ -24,7 +24,8 @@ export function createHeaters() {
   group.name = 'heaters';
   const made: THREE.Mesh[] = [];
   const add = <T extends THREE.Mesh>(mesh: T) => { made.push(mesh); group.add(mesh); return mesh; };
-  const metal = new THREE.MeshStandardMaterial({ color: WHITE, roughness: .45, metalness: .1 });
+  /** One for each room with one: they go dark with it. */
+  const metals = new Map<RoomId, THREE.MeshStandardMaterial>();
   const parts = new Map<string, { knob: THREE.MeshStandardMaterial; glow: THREE.MeshBasicMaterial; room: RoomId }>();
   // Alpha ramp for the glow: 0 at the top and the bottom edge, strongest a third of the way up (16 rows, green channel).
   const rows = 16, data = new Uint8Array(rows * 4);
@@ -42,6 +43,8 @@ export function createHeaters() {
     // Panel or towel rail where the shell has none.
     let top = .67;
     if (!h.shell) {
+      const metal = new THREE.MeshStandardMaterial({ color: WHITE, roughness: .45, metalness: .1 });
+      metals.set(h.room, metal);
       const towel = h.room !== 'hall';
       const low = towel ? .45 : .14;
       top = towel ? 1.25 : .7;
@@ -77,11 +80,13 @@ export function createHeaters() {
       shapes.set(`radiator:${h.room}`, outline);
     }
     // The valve knob at one end of the top, and a warm strip along the top edge.
-    const end = length / 2 - .03;
+    // A towel rail is thin and stands back from its front: its knob sits on the end post, not in the air before it.
+    const onPost = !h.shell && h.room !== 'hall';
+    const end = length / 2 - (onPost ? .02 : .03), depth = onPost ? -.04 : .02;
     const side = alongX ? { x: end, z: 0 } : { x: 0, z: end };
     const knobMaterial = new THREE.MeshStandardMaterial({ color: knobShut.clone(), roughness: .5, emissive: new THREE.Color('#000000') });
     const knob = add(new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .05, 14), knobMaterial));
-    knob.position.set(front.x + side.x + h.normal.x * .02, top + .03, front.z + side.z + h.normal.z * .02);
+    knob.position.set(front.x + side.x + h.normal.x * depth, top + (onPost ? .02 : .03), front.z + side.z + h.normal.z * depth);
     // A warm haze over the radiator's face that fades out upward (alpha ramp), not a flat pane.
     const glowMaterial = new THREE.MeshBasicMaterial({ color: '#ff7a30', transparent: true, opacity: 0, depthWrite: false,
       blending: THREE.AdditiveBlending, fog: false, alphaMap: ramp });
@@ -111,9 +116,10 @@ export function createHeaters() {
   group.add(tape);
 
   let key = '';
-  function update(state: Pick<Snapshot, 'heat' | 'act' | 'items'>, time: number) {
+  function update(state: Pick<Snapshot, 'heat' | 'act' | 'items'> & Partial<Pick<Snapshot, 'dark'>>, time: number) {
     // The studio light that shades the enamel doesn't know about the power cut.
-    metal.color.set(WHITE).multiplyScalar(WET.value ? NIGHT_METAL : 1);
+    // Nor about a lamp that is out in one room (M-130).
+    for (const [room, metal] of metals) metal.color.set(WHITE).multiplyScalar(WET.value ? NIGHT_METAL : state.dark?.includes(room) ? DARK_METAL : 1);
     const heat = state.heat;
     const stat = heat?.thermostat;
     // M-110: the one with the wrench on it glows hotter, and pulses.
@@ -143,7 +149,7 @@ export function createHeaters() {
 
   function dispose() {
     for (const mesh of made) mesh.geometry.dispose();
-    metal.dispose();
+    for (const metal of metals.values()) metal.dispose();
     tapeMaterial.dispose();
     for (const { knob, glow } of parts.values()) { knob.dispose(); glow.dispose(); }
     ramp.dispose();

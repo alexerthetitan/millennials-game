@@ -81,7 +81,9 @@ interface Feed {
 function sceneOutputs() {
   // What one hardly sees (a torch's beam in the air) leaves the surface behind it as it was for the effects: with its own normals
   // over the wall's, the wall got a dark patch in the shape of the beam.
-  const there: AnyNode = (step as AnyNode)(.1, (output as AnyNode).a), seen = new THREE.BlendMode(THREE.NormalBlending);
+  // Steam (M-130, `userData.air`) never counts, however thick: it is drawn as a square, and the reflections showed the square.
+  const solid: AnyNode = uniform(1).onObjectUpdate(({ material }: AnyNode) => material?.userData?.air ? 0 : 1);
+  const there: AnyNode = (step as AnyNode)(.1, (output as AnyNode).a).mul(solid), seen = new THREE.BlendMode(THREE.NormalBlending);
   const of = (it: AnyNode): AnyNode => vec4(it, there);
   const outputs = mrt({ output, normal: of(packNormalToRGB(normalView)), metalrough: of(vec3(metalness, roughness, 0)), velocity: of((vec3 as AnyNode)(velocity, 0)) } as AnyNode);
   for (const name of ['normal', 'metalrough', 'velocity']) (outputs as AnyNode).setBlendMode(name, seen);

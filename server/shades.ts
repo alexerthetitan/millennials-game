@@ -92,7 +92,7 @@ export class Shades {
       // It is there when they turn to it, never before their eyes; what slides past has to be seen.
       if (spot.to ? off > SHADES.sight || clearLine(phone, spot, stage.closed) || clearLine(phone, spot.to, stage.closed) : off < SHADES.aside || off > SHADES.edge) return false;
       // Nor behind a wardrobe.
-      return sees({ x: phone.x, z: phone.z, yaw: Math.atan2(phone.x - aim.x, phone.z - aim.z) }, aim, stage.closed.filter((id) => id !== spot.door), [], SHADES.far, .1);
+      return sees({ x: phone.x, z: phone.z, yaw: Math.atan2(phone.x - aim.x, phone.z - aim.z) }, aim, stage.closed, [], SHADES.far, .1);
     }).map((spot) => ({ spot, who: phone.who as Character | undefined })));
   }
 

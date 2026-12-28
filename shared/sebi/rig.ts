@@ -143,6 +143,8 @@ export const lipsync = (variant: 'normal' | 'horror') =>
 /** The model's bytes, fetched once (the loading screen starts this, so the round only parses them). */
 const bytes = new Map<SebiProfile, Promise<ArrayBuffer>>();
 export function prefetchSebi(profile: SebiProfile) {
+  // His mouth and gestures too: his first line does not wait for them.
+  void lipsync('normal');
   let got = bytes.get(profile);
   if (!got) {
     got = fetchGlb(glb(profile));
@@ -476,7 +478,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       const t = (now - planStart) / 1000;
       if (plan) {
         if (t > plan.dur + 1.2) { plan = undefined; driveTalk(talk, { chunks: [] }); }
-        else { state = evalPlan(plan, t); driveTalk(talk, look.handsBusy ? { chunks: [] } : state); }
+        else { state = evalPlan(plan, t); driveTalk(talk, look.handsBusy ? { chunks: [] } : state, dt); }
       }
       // The mixer writes a bone only when its mixed value changed (three's PropertyMixer): restore the bones the
       // procedural turns moved last frame, or a held pose would take the turn again every frame (the chest drifted).
