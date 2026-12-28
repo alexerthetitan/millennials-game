@@ -1,3 +1,11 @@
+## M-160 · Third sketch, four repairs
+
+- The tug is the filmed pair CMU 18_03 (drags) and 19_03 (is dragged), kept in tools/reddoor/moves/pull.json, not in the game's moves. The two do not play on one clock: Alex's part starts .6 s further on, because in the film the pull and the half step it causes lie more than a second apart and the card asks for .6 s in all.
+- The filmed two hold with one hand and stand side on. Here both hands are on the case, so their hips are turned to face it. Hands still go to the case by the arm solver, as before.
+- Sebi stops an arm's length short, inside the doorway. Each hand comes in 24 degrees from its own side and the elbows stay beside the body: that is what straightens the wrists. The turned lower hand lies 8.5 mm lower than the fitted grip, because its thumb would otherwise go through the case's edge.
+- The fall is one shot from the hall, north of the two, so nobody changes sides. Sebi is hidden by the broken door half until he runs out past the camera.
+- The run (pictures 272 to 307) is posed as in the second sketch, its hooked wrists included: Xer's list says to keep it.
+
 ## M-160 · Second sketch for review
 
 - Keep the impact at 8 s. The latch moves at that sound. Hold the leaf until Alex has turned, then show the follow-through of CMU 79_30 and one step out. Keep both cameras on the same side of the line.

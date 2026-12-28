@@ -1,5 +1,5 @@
-# M-160 · Red door sketch, second pass for Claude
-Branch card/m-160, 9c552c62 joined with a0c81311. One TV capture. The 329-frame edit cuts from source 271 to 279 to clear a wall. Direct grab, captured fall and recovery. See MAIN/logs/m160/FOR-CHECKER.md for wrist and contact warnings. Sketch only.
+# M-160 · Red door sketch, third pass for Claude
+Branch card/m-160, on top of f302329d. Four repairs only: Sebi's arms at the case, a .6 s tug (CMU 18_03 with 19_03), the fall in one shot at chest height, the floor from the side. Pictures 0 to 212 and the run (272 to 307) as before. 327 pictures, nothing cut out. Choices: docs/DECISIONS.md; what to look at: MAIN/logs/m160/FOR-CHECKER.md. Sketch only, not in main.
 
 # M-065 water, ice and candle · DONE, in local main (28 Dec)
 Branch card/m-065 from b3bc3f67, built by GPT Astra. Choices: docs/DECISIONS.md, M-065.
