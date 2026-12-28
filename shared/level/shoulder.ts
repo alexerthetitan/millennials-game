@@ -69,10 +69,15 @@ export function gone(it: ChaseView, tick: number) {
 }
 /** The camera's angle from straight ahead of him: from his side the hand that holds them is behind their thigh, and his arm ends in a stump. */
 export const ASIDE = 40 / 180 * Math.PI;
-/** Where the camera stands, before him on the side they hang on, and what it looks at: it goes most of the way with them (`still`: none of it). */
-export function shoulderEye(on: Stand, went = 0) {
-  const off = forward(on.yaw - on.side * (ASIDE + (on.behind ?? 0))), to = put(on, .2, MIDDLE + went), from = put(on, .2, MIDDLE + (on.still ? .45 : went * .8));
-  return { x: from.x + off.x * on.far, z: from.z + off.z * on.far, tx: to.x, tz: to.z };
+/** Metres the camera goes back while they jump off, or their head leaves the picture. */
+const BACKS = .5;
+/** How far it has gone back. */
+export const backing = (it: ChaseView, tick: number) => { const { t, loose } = told(it, (tick - it.since) * TICK_MS / 1000); return loose === undefined ? 0 : smooth((t - loose + .1) / .4); };
+/** Where the camera stands, before him on the side they hang on, and what it looks at: it goes most of the way with them (`still`: none of it).
+ *  `off`, 0 to 1: they are getting off, towards it, and it goes back for them. */
+export function shoulderEye(on: Stand, went = 0, off = 0) {
+  const far = on.far + BACKS * off, way = forward(on.yaw - on.side * (ASIDE + (on.behind ?? 0))), to = put(on, .2, MIDDLE + went), from = put(on, .2, MIDDLE + (on.still ? .45 : went * .8));
+  return { x: from.x + way.x * far, z: from.z + way.z * far, tx: to.x, tz: to.z };
 }
 
 /** Just inside the front door: on the landing there is no room for it. */
@@ -81,11 +86,11 @@ const INSIDE = { x: 8, z: 9 };
 export const FAR = 2.1, NEAR = 1.5, EYE_OVER = 1.1;
 const EDGE = .12;
 /** Metres the camera's middle gets to: until he has lost them or not, and by the end. */
-const WENT = [0, .8, 1.6] as const;
+const WENT = [[0, 0], [.8, 0], [.8, 1], [1.6, 1]] as const;
 /** The picture is free of walls: every place it is taken from, and everything between that and the two of them. */
 export function clear(on: Stand, closed: string[]) {
-  return WENT.every((went) => {
-    const { x, z, tx, tz } = shoulderEye(on, went);
+  return WENT.every(([went, off]) => {
+    const { x, z, tx, tz } = shoulderEye(on, went, off);
     if (blocked({ x, z }, closed, HEAD, EYE_OVER) || ![[EDGE, 0], [-EDGE, 0], [0, EDGE], [0, -EDGE]].every(([dx, dz]) => within({ x: x + dx, z: z + dz }, on.room))) return false;
     return [-.55, 0, .55].every((beside) => { const to = put(on, .2, MIDDLE + went + beside); return Array.from({ length: 16 }, (_, i) => i / 16).every((k) => !blocked({ x: x + (to.x - x) * k, z: z + (to.z - z) * k }, closed, .04, EYE_OVER)); }) && within({ x: tx, z: tz }, on.room);
   });

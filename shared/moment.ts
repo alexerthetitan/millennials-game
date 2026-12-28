@@ -8,7 +8,7 @@ import { ANVIL, FINALE, SMITH } from './finale.ts';
 import { RED, type RoomId } from './level/apartment.ts';
 import { FILM, type BedView } from './possessed.ts';
 import { onCase } from './level/motion.ts';
-import { gone, shoulderEye } from './level/shoulder.ts';
+import { backing, gone, shoulderEye } from './level/shoulder.ts';
 import { act2, act2Eye } from './act2/stage.ts';
 import { atDoor, type DoorView } from './door.ts';
 import type { Snapshot } from './protocol.ts';
@@ -95,10 +95,10 @@ const CUTS = { fall: .24, lands: .88, hate: 1.95 } as const;
  *  he carries them. `up`: metres the floor under them is higher (the fallen case). */
 function struggle(it: ChaseView, tick: number, shake: number, up: number): Shot | undefined {
   if (!it.stand) return undefined;
-  const near = smooth((tick - it.since) / (4 * HZ)), { x, z, tx, tz } = shoulderEye({ ...it.stand, far: it.stand.far * (1 - .05 * near) }, gone(it, tick));
+  const near = smooth((tick - it.since) / (4 * HZ)), off = backing(it, tick), { x, z, tx, tz } = shoulderEye({ ...it.stand, far: it.stand.far * (1 - .05 * near) }, gone(it, tick), off);
   // (Back on the floor: their feet are in it too.)
   const down = it.part === 'loose' ? smooth((tick - it.at) / HZ / .5) : 0;
-  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.45 + up + shake, z, tx, ty: 1.2 - .2 * down + up + shake * .5, tz, fov: 60 + 6 * down + 8 * Math.max(0, 2.1 - it.stand.far) / .6 };
+  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.45 + .1 * off + up + shake, z, tx, ty: 1.2 - .2 * down + .1 * off + up + shake * .5, tz, fov: 60 + 6 * down + 8 * Math.max(0, 2.1 - it.stand.far) / .6 };
 }
 
 /** M-117, in the red room (the real one's coordinates). While it sits there: from the foot of the bed, low, creeping in as it bends forward. Getting up: from
