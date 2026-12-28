@@ -16,6 +16,7 @@ import type { SlapPose } from '../shared/players/slapping.ts';
 const load = async (file: string) => { const b = readFileSync(new URL('../' + file, import.meta.url)); return readClips((await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.length), '')).animations); };
 const clips = new Map<string, SlapClips>([['sebi', new Map([...await load('shared/sebi/moves.glb'), ...await load('shared/sebi/catch.glb')])]]);
 for (const who of CHARACTERS) clips.set(who, await load(`shared/players/moves/${who}.glb`));
+const lasts = (part: string, way: string) => { const it = parts[part] as { ticks: number; after?: Record<string, number> }; return it.after?.[way] ?? it.ticks; };
 const parts = ACT1_CHASES.bill.parts, you = { x: 2.5, z: 6.8, yaw: 0, moving: false }, he = { x: 3.6, z: 6.4, yaw: 1, moving: false };
 
 test('every clip is there, for him and for all four', () => {
@@ -40,7 +41,7 @@ test('nobody jumps from one picture to the next, whatever goes wrong and wheneve
     const billing = createBilling((body, name) => clips.get(body)?.get(name)), label = `${who} ${way} ${wrong} ${end}`;
     let begun = 0, last: { sebi: SlapPose; caught?: SlapPose } | undefined, stood = you;
     for (const part of ['comes', 'pick', way, end]) {
-      const ticks = end === 'caught' && part === way && wrong.length > 2 ? wrong[2] : parts[part].ticks, chose = part === way || part === end;
+      const ticks = end === 'caught' && part === way && wrong.length > 2 ? wrong[2] : lasts(part, way), chose = part === way || part === end;
       for (let t = 0; t < ticks; t += 2 / 3) {
         const closer = !chose ? 0 : part === end ? wrong.length : wrong.filter((at) => at <= t).length, on = way === 'sit' && chose ? part === end ? 1 : Math.min(1, t / 12) : 0;
         const at = { ...you, x: you.x + (seat.x - you.x) * on, z: you.z + (seat.z - you.z) * on };

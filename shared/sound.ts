@@ -194,6 +194,8 @@ function la(ctx: AudioContext, out: AudioNode, at: number, from: number, to: num
 export const MIX = {
   doors: .45, furniture: .35, steps: .6, house: .6, events: 1,
   music: { 1: .22, 2: .22, 3: .28 }, chase: .35, chasePhone: .9, montage: .4,
+  /** M-171: the song of Proprietara's flat: on the TV a little louder than act 3's music (2 dB); a player's page plays it too, as it has no other music there. */
+  hers: .36, hersPhone: .45,
   /** M-092: Sebi's own TV, on the page of a player in his room (M-098: the TV page is silent, so this is all there is of it). */
   hisTv: .28,
   /** M-037, the win cutscene as a whole: the TV's voice level (host/main.ts), so his lines are as loud as in the round. */
@@ -348,7 +350,12 @@ export const SOUNDS = {
   /** The push and his fall: two hands on a shirt, a wooden chair going over, a heavy man on the tiles. All of it low. */
   shoveHit: { mix: 'events', synth(ctx, out, at) { thump(ctx, out, at, 130, 52, .16, .65); grit(ctx, out, at, .06, 600, .4); } },
   chairFall: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .14, 420, .3); for (const [t, k] of [[.12, 1], [.21, .55], [.3, .3]]) { thump(ctx, out, at + t, 190, 88, .09, .45 * k); grit(ctx, out, at + t, .04, 750, .35 * k); } } },
+  /** M-165: the heel on his forearm, recorded (tools/sound/ankle.py): it lands .07 s into the file, as the picture does. */
+  ankleKick: { mix: 'events', file: sfx('ankleKick'), synth(ctx, out, at) { thump(ctx, out, at + .067, 110, 50, .12, .5); grit(ctx, out, at + .067, .08, 420, .3); } },
   bodyFall: { mix: 'events', synth(ctx, out, at) { thump(ctx, out, at, 96, 34, .34, .7); grit(ctx, out, at, .1, 330, .4); thump(ctx, out, at + .13, 120, 50, .16, .3); } },
+  /** M-165: the thermostat along the floorboards; and somebody hauled over them on their belly. Both low. */
+  floorSlide: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .75, 520, .5); grit(ctx, out, at + .03, .5, 210, .4); for (const [t, k] of [[.05, 1], [.24, .7], [.49, .45]]) thump(ctx, out, at + t, 150, 80, .06, .3 * k); } },
+  floorDrag: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .7, 260, .6); grit(ctx, out, at + .12, .5, 620, .16); thump(ctx, out, at + .04, 88, 46, .2, .35); } },
   /** One slip of his teeth on each other (M-106's strokes). */
   teethSlip: { mix: 'events', files: Array.from({ length: 6 }, (_, i) => new URL(`./granny/audio/teeth-${i + 1}.m4a`, import.meta.url).href), synth(ctx, out, at) { grit(ctx, out, at, .09, 900, .4); } },
   catchIt: { mix: 'events', synth(ctx, out, at) { grit(ctx, out, at, .05, 1400, .6); thump(ctx, out, at, 210, 110, .08, .5); } },
@@ -366,6 +373,11 @@ export const SOUNDS = {
   } },
   /** M-033: caught from 16 °C on: a heavy, wet thud (tools/scares/sounds.sh). */
   bloodHit: { mix: 'events', file: sfx('bloodHit'), close: { file: horror('bloodHit') }, synth(ctx, out, at) { thump(ctx, out, at, 110, 34, .4, .95); grit(ctx, out, at + .02, .3, 520, .4); } },
+  /** M-130: held in until he was out of the room: each in their own voice, out of a line they have recorded (tools/sound/burnt.py). */
+  'burnt-alex': { mix: 'events', file: sfx('burnt-alex'), synth: silent },
+  'burnt-rada': { mix: 'events', file: sfx('burnt-rada'), synth: silent },
+  'burnt-marica': { mix: 'events', file: sfx('burnt-marica'), synth: silent },
+  'burnt-klax': { mix: 'events', file: sfx('burnt-klax'), synth: silent },
   sebiAu: { mix: 'events', file: sfx('sebiAu'), synth(ctx, out, at) { sweep(ctx, out, at + .06, 260, 170, .4, .3, 'triangle'); } },
   sebiAuHorror: { mix: 'events', file: sfx('sebiAuHorror'), synth(ctx, out, at) { sweep(ctx, out, at + .06, 130, 70, .5, .35, 'sawtooth'); } },
   /** The cockroach spray, and Sebi coughing in it. */

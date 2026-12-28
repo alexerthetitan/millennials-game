@@ -43,8 +43,8 @@ export function timeline(first: Snapshot, now = performance.now()) {
       epoch += error;
       cursor = state.tick;
     } else {
-      // M-117: the server's timer takes 51 to 52 ms for a tick of 50. Without `drift` this clock ran ahead of it, was out of snapshots within
-      // seconds, and everything on it went on at 20 steps a second.
+      // M-117: the server's timer took 51 to 52 ms for a tick of 50 (until M-175; a net now). Without `drift` this clock ran ahead of it, was
+      // out of snapshots within seconds, and everything on it went on at 20 steps a second.
       const nudge = Math.max(-2, Math.min(2, error * .05));
       drift = Math.max(-5, Math.min(5, drift + nudge * .015));
       epoch += nudge + drift;
@@ -61,13 +61,19 @@ export function timeline(first: Snapshot, now = performance.now()) {
     const [a, b] = queue;
     if (!b || cursor <= a.tick) return a;
     const t = (cursor - a.tick) / (b.tick - a.tick);
-    // M-115a: a film begins or ends with the later one: nobody is in their new place before the cut.
-    const cut = a.moment?.since !== b.moment?.since, between = <T extends Intent>(from: T | undefined, to: T) => cut && from ? { ...to, x: from.x, z: from.z, yaw: from.yaw } : interpolate(from, to, t);
+    // M-115a: a film begins or ends with the later one: nobody is in their new place before the cut. M-165: nor dead, nor without what they hold.
+    // M-145: so does a part of a chase that has them somewhere else at once.
+    const cut = a.moment?.since !== b.moment?.since, parts = a.moment?.kind === 'chase' && b.moment?.kind === 'chase' && a.moment.part !== b.moment.part;
+    const between = <T extends Intent>(from: T | undefined, to: T) => cut && from ? from : from && parts && Math.hypot(to.x - from.x, to.z - from.z) > .3 ? { ...to, x: from.x, z: from.z, yaw: from.yaw } : interpolate(from, to, t);
     return { ...a,
       ...(a.red?.bed ? { red: bed(a.red, b.red, t) } : {}),
       sebi: b.sebi && between(a.sebi, b.sebi),
       ...(a.stairs?.plush && b.stairs?.plush ? { stairs: { ...a.stairs, plush: { ...a.stairs.plush, animals: b.stairs.plush.animals.map((to, i) => animal(a.stairs!.plush!.animals[i], to, t)) } } } : {}),
-      players: b.players.map((p) => between(a.players.find((prior) => prior.character === p.character), p)),
+      // Whoever dies of a film is in its picture to the last.
+      players: b.players.map((p) => {
+        const from = a.players.find((prior) => prior.character === p.character), at = between(from, p);
+        return cut && from && at.ghost !== from.ghost ? { ...at, ghost: from.ghost } : at;
+      }),
     };
   }
   return { push, sample,

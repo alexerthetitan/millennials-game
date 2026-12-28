@@ -30,6 +30,8 @@ export function lostIn(marks: Marks, from: number, to: number) {
 export const stretch = (part: Part | undefined, at: number): Marks => part?.do === 'watch' && part.slow ? [{ at: at + part.slow[0] + CHASE.lead, said: at + part.slow[1], slow: true }] : [];
 /** The same for the times they were asked to hold and did not. */
 export const asked = (asks: ChaseView['asks']): Marks => (asks ?? []).map(({ from, to }) => ({ at: from + CHASE.lead, ...to === undefined ? {} : { said: to }, slow: true }));
+/** Ticks a held part's picture is behind at `tick`, for what goes by the picture (its sounds, and the ring of a `whole` one). */
+export const behind = (it: ChaseView, tick: number) => it.asks ? lostIn(asked(it.asks), it.at, tick) : 0;
 
 /** The moment on the picture's time, for bodies, cameras and everything else that is drawn. Rings and rules take the real one. */
 function warped(it: ChaseView, tick: number): { it: ChaseView; tick: number; lag: number; rate: number } | undefined {

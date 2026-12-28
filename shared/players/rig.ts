@@ -19,7 +19,7 @@ import { HZ, ITEMS } from '../constants.ts';
 import { createDriver } from '../sebi/driver.ts';
 import { turnBone } from '../sebi/talk.ts';
 import { PLAYER_MODELS, prefetchPlayer, type PlayerProfile } from './models.ts';
-import { isMouth, outfit } from './parts.ts';
+import { isFace, isMouth, outfit } from './parts.ts';
 import type { Feeling } from './moods.ts';
 import { working } from './catching.ts';
 import type { SlapPose } from './slapping.ts';
@@ -53,8 +53,8 @@ export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleArms', 'Fix
 const FADE = .25;
 /** M-126: both hands have a long way up to it, and down. */
 const SAX_IN = ITEMS.saxLead / HZ, SAX_OUT = .45;
-/** M-128: a film picture's fill is for whoever would be lost in the dark: none in a room as bright as `to` (characters/light.ts). */
-const FILL = { from: .03, to: .16 } as const, LUMA = new THREE.Vector3(.2126, .7152, .0722);
+/** M-130: what a face's colours are multiplied with when it is as red as it gets (linear). */
+const FLUSH = new THREE.Color().setRGB(1.18, .3, .27), blood = new THREE.Color();
 const leaving = (clip: string | undefined) => SITTING.has(clip ?? '') ? SIT_FADE : clip === 'FixKneeling' || Object.values(ACTS).some((act) => act.clip === clip) ? .15 : clip === 'Happy' || clip === 'Scared' ? .2 : FADE;
 /** M-073: held at their end. SitDown and SitUp have the arms of their clips, SitIdle its own: a longer way between them. */
 const SITTING = new Set(['SitDown', 'SitIdle', 'SitUp']), SIT_FADE = .3;
@@ -237,7 +237,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   idle?.play();
   if (idle) idle.time = Math.random() * lengths.Idle01;
   let gait: Gait = 'Idle', playing: string | undefined;
-  let mouth: Viseme | null = null, feeling: Feeling | undefined;
+  let mouth: Viseme | null = null, feeling: Feeling | undefined, flushed = 0;
   let carry = 0, reach = 0, squeeze = 0, pacing = 0, stepping = false, steps = { scale: 1, share: 1 };
   const rest = new Map(POSED.filter((name) => bones[name]).map((name) => [bones[name], bones[name].quaternion.clone()] as const));
   // M-058: the slap over it. `under`: the bones it has turned, as the clips left them; `legs`, `arms`: its share of those.
@@ -448,8 +448,15 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       // The clothes and the forearms, to the pose as it is now.
       settle();
       if (look.feeling !== feeling) { feeling = look.feeling; face.setMood(feeling?.mood ?? 'neutral', feeling?.strength, 0, feeling?.pace); }
+      // M-130: quick into the face with the scene, and slowly out of it.
+      const flush = feeling?.flush ?? 0;
+      // (Not drawn for a while: it has gone meanwhile.)
+      if (!fresh && !flush) flushed = 0;
+      flushed += (flush - flushed) * (1 - Math.exp(-dt * (flush > flushed ? 6 : .35)));
+      if (flushed < .004) flushed = 0;
       face.setViseme(mouth ?? slap?.mouth ?? null);
       face.update(dt);
+      if (slap?.face) face.wear(slap.face);
       // M-066: last, what the hands hold. A gesture a step has ended holds nothing; a slap has its own open palm, and what it
       // makes them drop is gone from the fingers too.
       fingers.lay(dt, busy ? busy.work!.holds : slap && (slap.whole || !doing.carry) || doing.act && !act ? {} : doing.holds);
@@ -468,12 +475,12 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       return point.lerp(b, one);
     },
     /** Their colours times `level` (a dark room, a lamp close by), `glow` of them as self-light (the camera wall),
-     *  `grey`: a dropped phone. `fill`, a film picture: at least so much self-light in the dark. All of them alike, from the hat
+     *  `grey`: a dropped phone. All of them alike, from the hat
      *  to the shoes (M-128): a face is lit by the room, as the body under it is. */
-    paint(level: number, glow: number, grey?: THREE.Color, fill = 0) {
-      if (fill) { const { rest, lamp } = light, on = LUMA.dot(rest[0]) + LUMA.dot(lamp[0]); glow = Math.max(glow, fill * (1 - THREE.MathUtils.smoothstep(on, FILL.from, FILL.to))); }
+    paint(level: number, glow: number, grey?: THREE.Color) {
       for (const m of materials) {
         m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
+        if (flushed && isFace(m)) m.color.multiply(blood.setRGB(1, 1, 1).lerp(FLUSH, flushed));
         if (grey) m.color.multiply(grey);
         // Not greyed: a dropped player in a dark room still has to be found on the cameras.
         m.emissive.copy(m.userData.glow as THREE.Color).multiplyScalar(glow);

@@ -112,7 +112,7 @@ connect((socket) => {
   const carol = createSantasFilm(wallBox, { volume: MIX.film, size: 'tv' });
   let letGo: (() => void) | undefined;
   let filming = false;
-  preload('powerCut', 'staticBurst', 'sebiGrowl', 'omenHit', 'omenSlam', 'sebiBreath', 'heartbeat', 'saxTune1', 'saxTune2', 'saxSquawk', 'aria', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter');
+  preload('powerCut', 'staticBurst', 'sebiGrowl', 'omenHit', 'omenSlam', 'sebiBreath', 'ankleKick', 'heartbeat', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'aria', 'burnt-alex', 'burnt-rada', 'burnt-marica', 'burnt-klax');
   let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
   const bunica = createGrannySound({ positional: false });
@@ -316,7 +316,8 @@ connect((socket) => {
       recorder.observe(state);
       if (receive && state.again !== tries) receive.begin(state, adita);
       tries = state.again;
-      if (!filming) music.start(state.act);
+      // M-171: her flat has its own song.
+      if (!filming) { if (bunica.scored) music.stop(); else music.start(state.act); }
       if (!receive) {
         if (Date.now() < resumeAt || editing) return;
         const lost = () => {

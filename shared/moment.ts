@@ -7,9 +7,13 @@ import { HZ, REDROOM, type Character } from './constants.ts';
 import { ANVIL, FINALE, SMITH } from './finale.ts';
 import { RED, roomAt, type RoomId } from './level/apartment.ts';
 import { FILM, type BedView } from './possessed.ts';
+import { onCase } from './level/motion.ts';
 import { gone, struggleEye } from './level/struggle.ts';
 import { heard } from './act1/slipper.ts';
 import { act2, act2Eye } from './act2/stage.ts';
+import { act5, ankleEye } from './act5/stage.ts';
+import { roachChase, roachEye } from './roachman/stage.ts';
+import { atFridge, fridgeEye } from './act5/fridge/stage.ts';
 import { atDoor, type DoorView } from './door.ts';
 import type { Snapshot } from './protocol.ts';
 import { brushShot, filmShot } from './vermin.ts';
@@ -59,9 +63,9 @@ export interface MomentView {
 export const chaseOf = (it?: MomentView | ChaseView) => it?.kind === 'chase' ? it : it?.chase;
 
 /** A film camera: its room's feed shows it. `key`: another one is a cut. `light`: of the TV's film lamp, for this picture. */
-export interface Shot { feed: RoomId; key: string; x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number; light?: number }
+export interface Shot { feed: RoomId; key: string; x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number; light?: number; /** M-145: how light Marica's jacket is drawn, where one looks up into it. */ lining?: number }
 /** Where a film camera stands and looks. */
-export type Frame = Omit<Shot, 'feed' | 'key' | 'light'>;
+export type Frame = Omit<Shot, 'feed' | 'key' | 'light' | 'lining'>;
 
 /** His blows: low over the table, from the bench: the thermostat, his face and the hammer over it. */
 const blows = (): Shot => ({ feed: 'kitchen', key: 'hammer', x: ANVIL.x + .5, y: 1.12, z: ANVIL.z - .85, tx: ANVIL.x - .14, ty: 1.13, tz: ANVIL.z + .55, fov: 62 });
@@ -86,13 +90,14 @@ const hate = (near: number): Shot => ({ feed: 'kitchen', key: 'hammer:hate', x: 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 /** A clock that runs on between two of the server's ticks, `by` ticks further than before: the pictures come oftener than
  *  the ticks, and what moves by the whole tick stands still in two of three. It never leaves the tick it is in. */
-export const flowing = (was: number, by: number, tick: number) => Math.max(tick, Math.min(tick + 1, was + Math.max(0, by)));
+export const flowing = (was: number, by: number, tick: number) => Math.max(tick, Math.min(tick + .999, was + Math.max(0, by)));
 
 /** Seconds after the push: the cut to his fall, he hits the floor, the cut to his face. */
 const CUTS = { fall: .24, lands: .88, hate: 1.95 } as const;
 
-/** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and goes with them at every step. */
-function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined {
+/** M-128: beside the two of them, at the height of the arm he has; it creeps in while they pull, and goes with them at every step.
+ *  `up`: metres the floor under them is higher (the fallen case). */
+function struggle(it: ChaseView, tick: number, shake: number, up: number): Shot | undefined {
   if (!it.stand) return undefined;
   // M-130: a chase in its own place brings its shots.
   const { eye } = it.stand;
@@ -102,7 +107,7 @@ function struggle(it: ChaseView, tick: number, shake: number): Shot | undefined 
   }
   const near = Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), went = gone(it, tick), { x, z, tx, tz } = struggleEye({ ...it.stand, far: it.stand.far * (1 - .05 * near) }, went);
   // (Dragged his way they come nearer to it as well.)
-  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.42 + shake, z, tx, ty: 1.27 + shake * .5, tz, fov: 64 + 8 * Math.max(0, went) };
+  return { feed: it.stand.room, key: 'struggle' + it.who, x, y: 1.42 + up + shake, z, tx, ty: 1.27 + up + shake * .5, tz, fov: 64 + 8 * Math.max(0, went) };
 }
 
 /** M-117, in the red room (the real one's coordinates). While it sits there: from the foot of the bed, low, creeping in as it bends forward. Getting up: from
@@ -135,7 +140,7 @@ const HUNTS: ReadonlySet<string | undefined> = new Set(['Hunt', 'EjectPlayer', '
 /** Sebi is after somebody, or about to be: the TV is needed for its cameras and its warning. */
 export const hunting = (sebi: Snapshot['sebi']) => HUNTS.has(sebi?.state) || sebi?.cycle?.phase === 'signs' || sebi?.cycle?.phase === 'hunt';
 /** The film camera of this tick (or between two of them), if any. `wall`: the TV: it goes there with his first blow already, while the phones still run to him. */
-export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'red' | 'sebi' | 'phase' | 'calm'> & Partial<Pick<Snapshot, 'players'>>, tick: number, wall: boolean): Shot | undefined {
+export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'red' | 'sebi' | 'phase' | 'calm'> & Partial<Pick<Snapshot, 'players' | 'closed'>>, tick: number, wall: boolean): Shot | undefined {
   if (state.phase !== 'playing') return undefined;
   const it = state.moment;
   if (state.red?.broken) return pieces();
@@ -154,18 +159,21 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
     return { feed: grab.room, key: 'grab' + grab.since, x: at('x'), y: at('y'), z: at('z'), tx: at('tx'), ty: at('ty'), tz: at('tz'), fov: at('fov') };
   }
   if (it?.kind === 'door' && it.door) return door(it.door, tick, !!state.calm);
-  if (it?.kind === 'chase' && act2(it)) return act2Eye(it, tick, state.players?.find((p) => p.character === it.who));
+  if (it?.kind === 'chase' && act2(it)) return act2Eye(it, tick, state.players?.find((p) => p.character === it.who), state.calm);
+  if (it?.kind === 'chase' && act5(it)) return ankleEye(it, tick);
+  if (it?.kind === 'chase' && roachChase(it)) return roachEye(it, tick);
+  if (it?.kind === 'chase' && atFridge(it)) return fridgeEye(it, tick);
   if (it?.kind === 'chase') {
     // (The slipper from his hand: when it hits them, not when they were too late.)
     const hits = it.id === 'slipper' && (it.part === 'cut' && it.marks?.[0]?.hit === false || it.part === 'round' && it.marks?.[1]?.hit === false) ? it.at + heard(it)! : undefined;
-    return struggle(it, tick, jolt(hits ?? [...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said));
+    return struggle(it, tick, jolt(hits ?? [...it.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said), it.stand ? onCase(it.stand, state.closed ?? []) : 0);
   }
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return blows();
   if (wall && state.red?.bed && (state.red.bed.t >= SITS || state.red.bed.up)) return possessed(state.red.bed);
   if (wall && blackOut(state.red, tick)) return { ...possessed({ who: 'klax', t: FILM.up, up: true }), key: 'red:black' };
   // M-129: the washing machine and the cockroaches, on the TV only: the game goes on for everybody else, so once Sebi is after somebody the cameras are back.
-  if (wall && state.vermin?.film && !hunting(state.sebi)) return filmShot((tick - state.vermin.film.since) / HZ, state.calm);
+  if (wall && state.vermin?.film && !hunting(state.sebi)) return filmShot((tick - state.vermin.film.since) / HZ, state.calm, state.vermin.film.who);
   const brush = state.vermin?.brush, on = wall && brush && !hunting(state.sebi) ? state.players?.find((p) => p.character === brush.who) : undefined;
   if (on) return brushShot(on);
   return undefined;

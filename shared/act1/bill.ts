@@ -21,8 +21,10 @@ export const CARRIED = { floor: .55, out: .31, high: .98 };
  *  them, for so many ticks longer. */
 const LEAVES = 32, JUMPS = 37;
 export const STARES = 10;
+/** Ticks after he turns away at which whoever sat on it jumps up: he is out of the room by then (tests/m130-act1.test.ts). And how long all of that takes. */
+export const CRIES = 56, SITS_ON = LEAVES + STARES + CRIES + 34;
 export const leaves = ({ closer }: Pick<ChaseView, 'closer'>) => LEAVES + (closer ? STARES : 0);
-export const jumps = ({ closer }: Pick<ChaseView, 'closer'>) => JUMPS + (closer ? STARES : 0);
+export const jumps = (it: Pick<ChaseView, 'closer' | 'stand'>) => it.stand?.chose === 'sit' ? leaves(it) + CRIES : JUMPS + (it.closer ? STARES : 0);
 /** Metres before the radiator's front: their feet, and where the film of sitting down has its middle (so far that their back stays before the sill's edge, .13); and how far off they throw it over at most. */
 export const SEAT = { feet: .38, hips: .17, throws: .62 };
 /** So much further from it for whoever is broader behind than Alex. */
@@ -41,15 +43,24 @@ export function crooked(it: At, tick: number) {
   return Math.min(1, lop);
 }
 
+/** Ticks they cry out. */
+export const HOWLS = 24;
+/** How red the face is of whoever sits on it, 0 to 1: slowly, and all of it just before they jump up. */
+export function reddens(it: At & Pick<ChaseView, 'stand' | 'closer'>, tick: number) {
+  const t = tick - it.at;
+  return it.part === 'sit' ? .35 * soft((t - 12) / 90) : it.part === 'sniffs' ? .35 + .65 * soft(t / (jumps(it) - 8)) : 0;
+}
+
 /** Their face, where this chase has one of its own. */
-export function faceIn(it: At & Pick<ChaseView, 'stand' | 'closer'>, tick: number): { mood: Mood; strength?: number } | undefined {
+export function faceIn(it: At & Pick<ChaseView, 'stand' | 'closer'>, tick: number): { mood: Mood; strength?: number; flush?: number } | undefined {
   const t = tick - it.at, sits = it.stand?.chose === 'sit';
   switch (it.part) {
     case 'comes': return t < 16 ? undefined : { mood: 'surprised' };
     case 'pick': case 'cover': return { mood: 'worried' };
     // Hotter and hotter.
-    case 'sit': return { mood: 'worried', strength: .8 + .6 * Math.min(1, t / 80) };
-    case 'sniffs': return t < jumps(it) ? { mood: 'worried', strength: sits ? 1.4 : .8 } : { mood: sits ? 'pain' : 'amused' };
-    case 'caught': return { mood: 'scared' };
+    case 'sit': return { ...t < 28 ? { mood: 'worried', strength: .9 } : { mood: 'winces', strength: .3 + .35 * soft((t - 28) / 60) }, flush: reddens(it, tick) };
+    // Sat it out: the teeth together as long as he might hear it.
+    case 'sniffs': return sits ? { ...t < jumps(it) ? t < leaves(it) ? { mood: 'winces', strength: .65 } : { mood: 'bears', strength: .75 + .4 * soft((t - leaves(it)) / CRIES) + .1 * Math.sin(t * 1.1) } : t < jumps(it) + HOWLS ? { mood: 'pain', strength: 1.35 } : { mood: 'worried', strength: 1.2 }, flush: reddens(it, tick) } : t < jumps(it) ? { mood: 'worried', strength: .8 } : { mood: 'amused' };
+    case 'caught': return { mood: 'scared', ...sits ? { flush: .5 } : {} };
   }
 }

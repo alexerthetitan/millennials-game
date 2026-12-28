@@ -14,7 +14,7 @@ export type Actor = 'sebi' | 'you';
  *  and waits. Who has no cue in a part goes on with the last one. */
 export interface Cue { who: Actor; at: number; /** Not at a tick but when this press of the part (0, 1…) is decided, `at` ticks after it. */ on?: number; /** Or so many ticks after the ring of this press, however it goes. */ ring?: number; /** Only when that press came right, or only when it did not. */ if?: 'hit' | 'miss'; /** So many ticks later once something has gone wrong. */ late?: number; to?: string; pace?: number; over?: number; short?: number; /** Never nearer than this, however close he has come (else `LEAST`). */ least?: number; look?: string; /** A step back: their face stays where they look. */ back?: true; /** Radians a second they turn with, else 7. */ turn?: number }
 /** One shot, from `at` ticks into its part on; the next one is a cut, unless it has the same `key`. */
-export interface Take { at: number; /** No cut: the shot of the same key, which stands still, begins to move now. */ moves?: true; /** Counted from this mark of the part (0, 1…) instead. */ ring?: number; key: string; /** It looks at him, wherever he has got to, and goes on with him at the pace he has (the height is the frame's). */ on?: 'sebi'; from: Frame; to?: Frame; ticks?: number; room?: RoomId }
+export interface Take { at: number; /** So many ticks later once something has gone wrong. */ late?: number; /** No cut: the shot of the same key, which stands still, begins to move now. */ moves?: true; /** Counted from this mark of the part (0, 1…) instead. */ ring?: number; key: string; /** It looks at him, wherever he has got to, and goes on with him at the pace he has (the height is the frame's). */ on?: 'sebi'; from: Frame; to?: Frame; ticks?: number; room?: RoomId }
 export interface Stage {
   room: RoomId;
   marks: Readonly<Record<string, Point>>;
@@ -99,7 +99,7 @@ export class Staging {
       const due = from === undefined ? Infinity : from - it.at + cue.at + (it.closer && cue.late || 0);
       if (t >= due && !this.begun.has(cue)) { this.begun.add(cue); this.walks[cue.who] = { cue, path: [], closer: -1, t: 0 }; }
     }
-    const starts = (one: Take) => one.ring === undefined ? one.at : (it.marks?.[one.ring]?.at ?? Infinity) - it.at + one.at;
+    const starts = (one: Take) => one.ring === undefined ? one.at + (it.closer && one.late || 0) : (it.marks?.[one.ring]?.at ?? Infinity) - it.at + one.at;
     const take = (this.stage.takes[`${it.part}:${this.chose}`] ?? this.stage.takes[it.part])?.findLast((one) => starts(one) <= t);
     if (take && take.key !== this.eye?.key && take.on) {
       const { from: f, ticks = 1 } = take, him = this.poses[take.on], pace = { x: (him.x - this.was.x) / (this.passed || 1), z: (him.z - this.was.z) / (this.passed || 1) }, at = (t: number): Frame => {

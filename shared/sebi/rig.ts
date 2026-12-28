@@ -15,7 +15,7 @@ import { sampleLike } from '../characters/looks.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
 import { onFloor, undersides } from '../characters/grounded.ts';
 import { likeIdle } from '../characters/stances.ts';
-import { closed } from '../characters/seam.ts';
+import { closed as seamless } from '../characters/seam.ts';
 import { dress, type SoakedPart } from '../characters/person.ts';
 import { createSetOff } from '../characters/setoff.ts';
 import type { Standing } from '../characters/light.ts';
@@ -32,7 +32,7 @@ import { groundSpeeds } from './body.ts';
 import { createDriver, type SebiDriver } from './driver.ts';
 import { createSides } from './sides.ts';
 import { createSebiLayer, SEBI_LAYER } from './layer.ts';
-import { stepHeight } from '../level/apartment.ts';
+import { footing } from '../level/motion.ts';
 import { createDouble, type Double } from './double.ts';
 import { applyProcedural, driveTalk, evalPlan, planLine, setupTalkActions, turnBone, type Plan, type TalkPhase, type TalkState } from './talk.ts';
 
@@ -47,6 +47,8 @@ export interface SebiLook {
   dark: boolean;
   /** 0–1: how much of his own colour to keep near the room's key light (1 away from it; see world.ts). */
   near: number;
+  /** M-164: a film picture that stands too near a lamp: what is left of his colours. */
+  dim?: number;
   /** Both hands out in front (the thermostat); he has somebody by the ear, or is after them (M-072: that pose is a clip, over all of this: `slap`). */
   carry: boolean;
   ear: boolean;
@@ -59,7 +61,7 @@ export interface SebiLook {
   /** M-140: the film of the ear in his hand (cuff.ts). */
   strip?: boolean;
   listen?: boolean;
-  /** M-131: he goes on talking, but not with his hands: they belong to a chase. */
+  /** M-131: he goes on talking, but not with his hands: they belong to a chase. M-145: nor does he hang his head or feel his way in it: he sees them. */
   handsBusy?: boolean;
   /** Upside down on the ceiling (M-029): his face turns up to the lens. */
   ceiling: boolean;
@@ -74,6 +76,8 @@ export interface SebiLook {
   jumped?: boolean;
   /** A whole-body clip has him (`slap.whole`): no look, no feet. */
   limp?: boolean;
+  /** M-145: what is shut or lies on the floor: the fallen bookcase is floor to his feet. */
+  closed?: readonly string[];
 }
 type Cue = [number, string];
 type LineSync = { phase: string; pool?: string; d: number; c: Cue[]; f: number; e: number[] };
@@ -164,6 +168,8 @@ export interface SebiRig {
   /** `ear`: M-081, an ear in his right hand: from the left one, not in the air between them. */
   holdPoint(out: THREE.Vector3, ear?: boolean): THREE.Vector3 | undefined;
   headPoint(out: THREE.Vector3): THREE.Vector3 | undefined;
+  /** M-128: his right hand round somebody's arm (M-165: ankle), once both bodies are drawn. */
+  clasp(arm: Arm, how: Clasping): void;
   update(dt: number, look: SebiLook, now: number): void;
   /** M-140: as a mirror shows him (Handwork `mirrored`), until what it returns is called; undefined: as he is. */
   mirrored(): (() => void) | undefined;
@@ -173,6 +179,8 @@ export interface SebiRig {
   possess(on: boolean): void;
   /** M-128: once they too stand as they are drawn this frame: his right hand closes round their forearm. */
   clasp(arm: Arm, how: Clasping): void;
+  /** M-145: where his right shoulder carries somebody, in the world, as he is drawn. */
+  shoulder(into: THREE.Vector3): THREE.Vector3 | undefined;
   /** M-123: his own colours with no camera lift for a scene of standIn()s; what it returns puts the round's back. */
   lend(): () => void;
   /** M-037: hands the model to the win scene, which poses it itself from then on: clips stopped, face at rest, his own
@@ -256,7 +264,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     const found = moving.find((c) => c.name === name);
     if (!found) continue;
     // M-138: he looks at his watch on the feet he stands on, and his own walk and turns come down to the floor.
-    const clip = name === 'IdleWatch' ? likeIdle(bones, moving.find((c) => c.name === 'Idle01'), found, 'whole') : closed(onFloor(bones, soles, found));
+    const clip = name === 'IdleWatch' ? likeIdle(bones, moving.find((c) => c.name === 'Idle01'), found, 'whole') : seamless(onFloor(bones, soles, found));
     // Only rotations below the hips (the hips' height bob stays; no root travel: he moves by the server's pose).
     const action = mixer.clipAction(clip);
     action.setEffectiveWeight(0).play();
@@ -302,7 +310,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   actions.get('Idle01')?.setEffectiveWeight(1);
   // M-068: head, eyes and feet over the clips. Measured standing in the idle pose.
   mixer.update(0);
-  const layer = createSebiLayer(model, bones, (x, z) => stepHeight({ x, z }));
+  let closed: readonly string[] = [];
+  const layer = createSebiLayer(model, bones, (x, z) => footing({ x, z }, closed));
   let fade = .25;
   const old = LOCOMOTION.filter((name) => !fresh.some((clip) => clip.name === name));
   const blend = new Map<Gait, number>(LOCOMOTION.map((g) => [g, g === 'Idle01' ? 1 : 0]));
@@ -310,7 +319,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
    *  ±.15 m/s hysteresis so interpolation jitter does not flip the gait back and forth. */
   const RUN_FROM = 2.15, SPRINT_FROM = 3.0, HYST = .15;
   function choose(look: SebiLook): Gait {
-    const v = look.speed, was = gait, lost = look.possessed && !look.ceiling;
+    const v = look.speed, was = gait, lost = look.possessed && !look.ceiling && !look.handsBusy;
     if (v < .15) return Math.abs(setoff.turn) > 1.2 ? (setoff.turn > 0 ? 'TurnLeft' : 'TurnRight') : lost && actions.has('PossessedIdle') ? 'PossessedIdle' : 'Idle01';
     // M-067: the slow walks, as far as their own speed goes; above it his own as ever.
     const slow = look.carry ? 'WalkCarry' : lost ? 'Possessed' : look.search ? 'Search' : undefined;
@@ -336,7 +345,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   /** M-061: the bones the slap turned last frame, as they were. */
   const under = new Map<THREE.Object3D, { q: THREE.Quaternion; p: THREE.Vector3 }>();
   /** M-128: the fingers of the hand that holds somebody, as they were before it closed. */
-  const clasped = new Map<THREE.Object3D, THREE.Quaternion>();
+  const clasped = new Map<THREE.Object3D, THREE.Quaternion>(), nape = new THREE.Vector3();
   const goal = new THREE.Quaternion();
   function overlay({ clip, t, weight, reach = 1, rise = 0 }: SlapPose) {
     for (const { bone: name, what, at } of clip) {
@@ -521,6 +530,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       const walks = !STANDS.includes(gait);
       setoff.update(dt, { yaw, hips: 0, walks, steps: walks || gait === 'TurnLeft' || gait === 'TurnRight', ease: EASE,
         free: !look.slap && !look.ear, jumped: look.jumped || !upright });
+      closed = look.closed ?? [];
       layer.update(dt, { steps: setoff.busy, turned: setoff.turned, lag: setoff.lag, speed: look.speed, target: look.target, attention: state || look.carry ? .6 : 1,
         look: upright && free, feet: upright, jumped: look.jumped });
       // The clothes and the forearms, to the pose as it is now.
@@ -581,7 +591,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       // A dark room: the model dims like the capsule did (the baked flat has no light for him there).
       // Near the key light (decay 2, tuned for the capsule's middle) his face took 4–50× the light: scaled back
       // (steps of .05: a repaint is only colours, but not every frame).
-      const fresh = TONE.value > 0, want = fresh ? 1 : Math.round((look.dark ? .45 : 1) * look.near * 20) / 20;
+      const fresh = TONE.value > 0, want = (look.dim ?? 1) * (fresh ? 1 : Math.round((look.dark ? .45 : 1) * look.near * 20) / 20);
       const up = look.filmed ? 0 : look.smash ? lift * SMASH_LIFT : !fresh ? lift : look.dark ? lift * DARK_LIFT : 0;
       cuff(!!look.strip);
       const hate = Math.round(rage * 20) / 20;
@@ -631,6 +641,12 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
       for (const name of WORKED) { const bone = bones[name]; if (bone && !rest.has(bone) && !under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() }); }
       clasp.hold('Right', arm, how);
       settle();
+    },
+    shoulder(into) {
+      const { RightUpperArm: arm, Neck: neck } = bones;
+      if (!arm || !neck) return undefined;
+      arm.updateWorldMatrix(true, false); neck.updateWorldMatrix(true, false);
+      return into.setFromMatrixPosition(arm.matrixWorld).lerp(nape.setFromMatrixPosition(neck.matrixWorld), .12);
     },
     possess(on) {
       if (on === possessed) return;

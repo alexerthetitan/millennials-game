@@ -76,23 +76,44 @@ export function doorLight(door: string, room: string, dark: boolean, normal: { x
   return falling(all, normal.x, 0, normal.z, out);
 }
 
+/** M-128, a film picture in acts 1-2: who would be lost in the dark gets a soft light from beside the film's camera, at the
+ *  height of a face. It falls on them as the room's light does, times their own colours: black stays black, and a nose has two sides.
+ *  `white`: what a white surface facing it sends back; `wrap`: how far it reaches round a body; `turn`, `up`: from where, beside
+ *  the camera on the side they look to, and how far from above (radians, and against 1 along the floor); none in a room as bright as `to`. */
+export const FILM_FILL = { white: .13, wrap: .35, turn: .6, up: -.05, tint: [1.04, 1, .94], from: .03, to: .16 };
+const LUMA = new THREE.Vector3(.2126, .7152, .0722);
+/** How much of a film's fill somebody needs who has this light: 1 in the dark, 0 in a lit room. */
+export const lost = (rest: Light, lamp: Light) => 1 - THREE.MathUtils.smoothstep(LUMA.dot(rest[0]) + LUMA.dot(lamp[0]), FILM_FILL.from, FILM_FILL.to);
+
 /** The light a person stands in, eased over the floor and through doorways. Its arrays are the uniforms of every
  *  material of theirs. */
 export function createStanding() {
-  const rest = nine(), lamp = nine(), toRest = nine(), toLamp = nine(), litRest = nine(), litLamp = nine();
+  const rest = nine(), lamp = nine(), toRest = nine(), toLamp = nine(), room = nine(), litRest = nine(), litLamp = nine();
   let known = false;
   return {
     rest, lamp,
     /** M-137: how much of the trousers' tuck under the shirt holds now (waist.ts), of those who have it. */
     tucked: undefined as (() => number) | undefined,
-    /** `dt` seconds since the last call; 0 or the first call: at once. `leak`: so much of the lit room's light comes into the dark one (M-130). */
-    at(room: string, x: number, z: number, dark: boolean, dt: number, leak = 0) {
+    /** `dt` seconds since the last call; 0 or the first call: at once. `lens`: the film camera that has the picture; `facing`: their yaw. `leak`: so much of the lit room's light comes into the dark one (M-130). */
+    at(id: string, x: number, z: number, dark: boolean, dt: number, lens?: { x: number; z: number }, facing = 0, leak = 0) {
       // No measured light there: what they had stays.
-      if (!lightAt(room, x, z, dark, toRest, toLamp)) return;
-      if (dark && leak && lightAt(room, x, z, false, litRest, litLamp)) for (let i = 0; i < 9; i++) toRest[i].addScaledVector(litRest[i], leak).addScaledVector(litLamp[i], leak);
-      const k = known && dt > 0 ? 1 - Math.exp(-dt * 7) : 1;
-      known = true;
-      for (let i = 0; i < 9; i++) { rest[i].lerp(toRest[i], k); lamp[i].lerp(toLamp[i], k); }
+      if (lightAt(id, x, z, dark, toRest, toLamp)) {
+        if (dark && leak && lightAt(id, x, z, false, litRest, litLamp)) for (let i = 0; i < 9; i++) toRest[i].addScaledVector(litRest[i], leak).addScaledVector(litLamp[i], leak);
+        const k = known && dt > 0 ? 1 - Math.exp(-dt * 7) : 1;
+        known = true;
+        for (let i = 0; i < 9; i++) { room[i].lerp(toRest[i], k); lamp[i].lerp(toLamp[i], k); }
+      }
+      rest.forEach((v, i) => v.copy(room[i]));
+      const { white, wrap, turn, up, tint } = FILM_FILL, share = lens ? white * lost(room, lamp) / (1 + wrap) : 0;
+      if (!lens || !share) return;
+      const eye = Math.atan2(lens.x - x, lens.z - z), yaw = eye + turn * THREE.MathUtils.clamp(-3 * Math.sin(facing - eye), -1, 1), long = Math.hypot(1, up);
+      tint.forEach((c, i) => {
+        const on = share * c;
+        rest[0].setComponent(i, rest[0].getComponent(i) + on * wrap);
+        rest[1].setComponent(i, rest[1].getComponent(i) + on * Math.sin(yaw) / long);
+        rest[2].setComponent(i, rest[2].getComponent(i) + on * up / long);
+        rest[3].setComponent(i, rest[3].getComponent(i) + on * Math.cos(yaw) / long);
+      });
     },
   };
 }

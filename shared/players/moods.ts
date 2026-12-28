@@ -14,7 +14,7 @@ import { doing } from './moves.ts';
 
 /** `strength` 1 unless it says so. `seconds`: how long, then the next one of its row; without it as long as it goes on. `pace`: how fast the face
  * gets there (per second), instead of its own quick rates. */
-export interface Feeling { mood: Mood; strength?: number; seconds?: number; pace?: number }
+export interface Feeling { mood: Mood; strength?: number; seconds?: number; pace?: number; /** M-130, 0 to 1: how red the face has got. */ flush?: number }
 const TABLE = {
   /** The round is lost. */
   lost: [{ mood: 'sad' }],
@@ -119,7 +119,7 @@ export function createFeelings() {
     switch (why) {
       case 'lost': return on(state.phase === 'lost');
       case 'ghost': return on(player.ghost);
-      case 'race': case 'taken': { const it = state.moment; return on(it?.kind === 'chase' && it.id === 'race' && it.who === player.character && (why === 'race' ? it.part === 'seen' || it.part === 'run' : it.part === why)); }
+      case 'race': case 'taken': { const it = state.moment; return on(it?.kind === 'chase' && it.who === player.character && (it.id === 'bookcase' ? why === (it.end && !it.end.won ? 'taken' : 'race') : it.id === 'race' && (why === 'race' ? it.part === 'seen' || it.part === 'run' : it.part === why))); }
       case 'attack': if (player.held === 'granny') { const g = state.stairs?.puzzle?.kind === 'adverts' ? state.stairs.puzzle.granny : undefined; return g?.grip?.who === player.character ? from(g.since) : undefined; }
         return player.held === 'slap' && sebi?.slap?.strike && sebi.slap.victim === player.character ? from(sebi.slap.tick) : undefined;
       case 'ear': return on(player.held === 'ear');

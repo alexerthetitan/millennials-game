@@ -18,6 +18,8 @@ export interface SlapPose { clip: SlapClip; t: number; weight: number; x: number
   reach?: number;
   /** M-115a: metres the hips are kept higher: halfway from one stance to another the legs would be too long. */
   rise?: number;
+  /** M-164: outside, over nothing: no shadow on a floor. */
+  aloft?: true;
   /** M-115a: and the hands on something in the world. */
   work?: Handwork;
   /** M-130: what the mouth does meanwhile. */
@@ -28,6 +30,8 @@ export interface SlapPose { clip: SlapClip; t: number; weight: number; x: number
   shock?: number;
   /** And how far the jaw has slipped to the other side, 0 to 1. */
   jaw?: number;
+  /** M-174: an acted face for this moment: the weights of its shapes. */
+  face?: Readonly<Record<string, number>>;
   /** M-061: another one on top (its place and turn are in this one's already). */
   over?: SlapPose }
 const { start, hit, end } = SLAP_CLIP;

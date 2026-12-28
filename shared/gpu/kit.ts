@@ -8,7 +8,7 @@ import * as THREE from 'three/webgpu';
 import {
   cameraWorldMatrix, materialLightMap, materialReference, normalView, normalWorld, pmremTexture, positionViewDirection, positionWorld,
   atan, cameraPosition, dot, float, mix, roughness, smoothstep, step, texture, uniform, vec2, vec3,
-  Fn, If, positionView, vec4,
+  Fn, If, positionView, vec4, uv, positionGeometry, normalWorldGeometry,
 } from 'three/tsl';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { type DoorLight, KEY_SHADE, type ThreeRenderer, type TvKit } from '../level/model.ts';
@@ -19,7 +19,8 @@ import { LIGHT } from '../level/lighting.ts';
 import { CAST, CAST_MAP, CAST_MIST, CAST_SOFT, CAST_TAPS, type RoomCast } from '../level/cast.ts';
 import { SCREEN, type RoomScreen } from '../level/screens.ts';
 import { live, shared, sharedBy } from './still.ts';
-import { EYES, torchLight, spread } from './torch.ts';
+import { nodeMaterials } from '../fx/nodes.ts';
+import { EYES, torchLight, spread, beam } from './torch.ts';
 import { smoothView, type Surface, surface } from './surface.ts';
 
 type Builder = { context: Record<string, unknown> };
@@ -316,6 +317,8 @@ export function perFeedLight(light: THREE.SpotLight) {
 }
 
 export const gpuKit: TvKit = {
+  fx: nodeMaterials({ cameraPosition, positionWorld, positionGeometry, normalWorldGeometry, texture, pmremTexture,
+    vec2, vec3, vec4, float, smoothstep, mix, uv, step }, THREE.MeshBasicNodeMaterial, live, beam),
   baked(source, box, light, door, moves) {
     const material = copyStandard(new BakedMaterial(), source);
     material.box = box;
