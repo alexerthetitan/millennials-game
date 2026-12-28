@@ -518,7 +518,8 @@ function brace(t: number, fall?: number): P {
     const foot = held(fall);
     target.lerp(foot.add(V(.088, .078, -.012)), sm(fall / .16));
   }
-  reach(S, arm('Left'), target, sm((t + .5) / .18), V(.1, .9, -.105).lerp(V(.25, -.75, -.35), sm(((fall ?? 0) - .1) / .35)), .91);
+  // The elbow hangs low all the way: raised, it was before his mouth.
+  reach(S, arm('Left'), target, sm((t + .5) / .18), V(.25, -.75, -.35), .91);
   folds(S); ankles(S); return read(S);
 }
 /** On the step he comes down on: seat, back to the wall, half turned down the flight; his feet one step lower. */
@@ -571,7 +572,7 @@ export function sebi(part: Part, t: number): P {
     // the same slot instead of kicking through the blocking arm.
     const block = brace(FROM.kick);
     put(S, block);
-    reach(S, arm('Left'), V(.192, .823, .6), sm((k - .039) / .208), V(.1, .9, -.06), .97);
+    reach(S, arm('Left'), V(.192, .823, .6), sm((k - .039) / .208), V(.3, -.75, -.3), .97);
     folds(S); ankles(S);
     return struck(read(S), k - HIT.kick, true);
   }
@@ -654,7 +655,7 @@ function fitJoint(F: Fig, s: Side, elbow: boolean, part: Part) {
         if (edge < 0) cost += 860 * excess(Math.min(-edge, railY(sample.z) + .125 - sample.y));
       }
     }
-    if (F === S && elbow && end.x < .1) cost += 250 * (excess(Math.abs(mid.z - .607) - .064) + excess(.717 - mid.y));
+    if (F === S && elbow && end.x < .1) cost += 250 * sm((.13 - mid.x) / .09) * (excess(Math.abs(mid.z - .607) - .064) + excess(.69 - mid.y)); // (Between the bars only once it is there.)
     if (cost < score) { score = cost; best = angle; roll = turn; }
     if (score <= .018 * angle ** 2) break;
   }
