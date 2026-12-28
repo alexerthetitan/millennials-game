@@ -1,3 +1,8 @@
+# Run (2026-12-29): M-194 Proprietara's grab on the TV · DONE, in local main (29 Dec)
+Branch card/m-194 (logs/.wt/m-194), on main 5ad59ae1 (M-189). Choices: docs/DECISIONS.md, M-194.
+- shared/granny/story.ts (`telling`, `untold`), shared/world.ts, test in tests/m119-key.test.ts. `npm run check` green.
+- Seen on a TV page and a phone page (headless Chrome, WebGL): woken alone and with a second player in the room, and the end of her evening. Not seen: WebGPU, a real phone.
+
 # Run (2026-12-28, 29): M-188 the second audit, lobby to floor 1 · DONE, in local main (29 Dec)
 Branch card/m-188 (logs/.wt/m-188), on main e12b7616 (M-185). Choices: docs/DECISIONS.md, M-188.
 - 15 of 16 findings repaired, tests/m188-audit.test.ts (16 tests, all failed before); 7 is not a bug.

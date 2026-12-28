@@ -7,7 +7,7 @@ import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, AERIAL, EVENING, GRANNY_TIMES as T, HZ, KEY } from '../shared/constants.ts';
 import { keyAt, laughing, possessed, torchLevel } from '../shared/granny/act.ts';
 import { asSeen, unseen } from '../shared/granny/attack.ts';
-import { createStory } from '../shared/granny/story.ts';
+import { createStory, untold } from '../shared/granny/story.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
 import { AERIAL_ID, allTargets, atAerial, containerById, frontPoint } from '../shared/level/items.ts';
 import { blocked, hideSpots } from '../shared/level/motion.ts';
@@ -344,6 +344,31 @@ test('the TV tells it as a scene: from the dead set to the shut door, from insid
   assert.deepEqual(cuts, ['dark', 'throat', 'door']);
   assert.ok(shut > HZ);
   assert.equal(createStory()(setup().room.snapshot()), undefined);
+});
+
+test('M-194: woken in the middle of her evening the TV has the scene too, of the one she has, from the grab to the shut door; before it and for the next one\'s chase the cameras', () => {
+  for (const all of [['alex'], ['alex', 'rada']]) {
+    const t = setup(all), story = createStory(), cuts: string[] = [];
+    t.put('alex', IN_ROOM);
+    if (all[1]) t.put('rada', { x: 10.9, z: 1.3 });
+    t.until(() => t.tv().tv === 'show' && !t.tv().granny.grip, HZ);
+    assert.ok((t.inside.climb!.puzzle as unknown as { attack(who: string): boolean }).attack('alex'));
+    let held = 0;
+    t.until(() => t.tv().granny.act === 'back', 60 * HZ, () => {
+      const state = t.room.snapshot(), g = t.tv().granny, shot = story(state);
+      assert.equal(g.each, undefined);
+      if (g.act === 'stand' || g.act === 'chase') { assert.equal(shot, undefined, g.act); assert.deepEqual(untold(state), []); return; }
+      if (g.act !== 'hold' && g.act !== 'throw') return;
+      assert.ok(shot, g.act);
+      held++;
+      assert.equal(roomAt(shot), 'living', JSON.stringify(shot));
+      assert.deepEqual(untold(state), all.filter((c) => c !== (g.grip?.who ?? g.out!.at(-1)!.who)));
+      if (cuts.at(-1) !== shot.key) cuts.push(shot.key);
+    });
+    assert.ok(held > 2 * HZ && cuts[0] === 'throat' && cuts.includes('door'), cuts.join());
+    t.until(() => t.tv().granny.act === 'sit', 20 * HZ);
+    assert.equal(story(t.room.snapshot()), undefined);
+  }
 });
 
 test('everybody hidden, or somebody in the doorway: she goes on watching until she can have one', () => {

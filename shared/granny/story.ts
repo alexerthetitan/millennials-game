@@ -1,6 +1,6 @@
 // M-119: the end of her evening on the TV: a scene of its own, not a security camera's picture (Xer, 2026-12-25: "e moment cheie de poveste").
 // The dead set, the room in the dark; then she has one of them by the throat; then the door. Only where the picture is taken from: host/monitor.ts.
-import { EVENING, HZ } from '../constants.ts';
+import { EVENING, HZ, type Character } from '../constants.ts';
 import type { Point } from '../level/apartment.ts';
 import { GRANNY } from '../level/stairs.ts';
 import type { Shot } from '../moment.ts';
@@ -14,13 +14,23 @@ const WIDE = { x: 7.2, y: 1.72, z: 4.3, tx: 10.1, ty: .85, tz: 2.5 }, DOORWAY = 
 /** Seconds of the hold after which the picture goes to the door. */
 const FIRST = 1.9;
 
-/** Whether the scene is on. */
+/** Whether the scene is on. M-194: hers in the middle of the evening too (whoever wakes her), from the hold on: before, only the end had a picture and
+ *  the wall kept its nine cameras. `one`: it is that one. (When Sebi comes she lets go: nothing of it is left.) */
 export function telling(state: Snapshot) {
   const p = state.phase === 'playing' ? state.stairs?.puzzle : undefined;
-  if (p?.kind !== 'adverts' || p.tv !== 'off') return undefined;
-  const g = p.granny, thrown = g.out?.find((o) => o.aside === false);
-  if (thrown ? state.tick - thrown.since < STORY_TICKS : g.act === 'sit' || g.act === 'lurk' || g.act === 'hold' && !!g.each) return { p, g, thrown };
-  return undefined;
+  if (p?.kind !== 'adverts') return undefined;
+  const g = p.granny, last = g.out?.find((o) => o.aside === false), on = (it?: { since: number }) => !!it && state.tick - it.since < STORY_TICKS;
+  if (p.tv === 'off' && (last ? on(last) : g.act === 'sit' || g.act === 'lurk' || g.act === 'hold' && !!g.each)) return { p, g, thrown: last, one: false };
+  if (g.each) return undefined;
+  if (g.act === 'hold' && g.grip) return { p, g, thrown: undefined, one: true };
+  // (After the next one already: the cameras are back until she has them.)
+  const thrown = g.act === 'throw' || g.act === 'slam' || g.act === 'back' ? g.out?.findLast((o) => !o.dark && o.aside === undefined) : undefined;
+  return on(thrown) ? { p, g, thrown, one: true } : undefined;
+}
+/** M-194: who is not in that picture: everybody but the one she has (as in every chase, M-184). */
+export function untold(state: Snapshot): Character[] {
+  const on = telling(state), who = on?.one ? on.thrown?.who ?? on.g.grip?.who : undefined;
+  return who ? state.players.filter((p) => p.character !== who).map((p) => p.character) : [];
 }
 
 export function createStory() {

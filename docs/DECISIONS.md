@@ -2409,3 +2409,11 @@ Xer: "pe tv din sufragerie daca il pornesc nu am sunet". It never had any: M-027
 - **The same five sounds, loudness and rule as Sebi's TV** (shared/tv-sound.ts, one set per TV): heard in the living room, dull in the hall within 3 m of its door, nowhere else, from the players' own pages. The TV page stays silent for both (M-098).
 - **Every screen now shows the same moment of its film** (`items.tv.film`), as at Sebi's: until now each page ran its own, so no sound could have fitted. It goes on with the fifth clip, then the first, then the second, one further each time: the third (13 s) dies away and the fourth is 18 dB quieter for its first 10 s, so either would sound as if there were no sound (until now it began with the third).
 - **From 16 °C on nothing changes:** the horror montage, heard on the TV page only.
+
+## M-194: Proprietara's grab is on the TV too (2026-12-29)
+Xer, 01:12, in a live game: "mi-a declansat treaba cu proprietara dar pe ecranul principal nu a aparut cutscene doar pe telefon". Xer's rule: a scene shows on the TV for everybody.
+- **Cause:** only the end of her evening (M-119) had a film picture (`telling` asked for the dead set, `tv: 'off'`). Woken in the middle of it she had them by the throat on the phone, and the wall kept its nine cameras. Nothing failed: it was never given one.
+- **Now** every hold of hers has the same pictures as the end: the two of them, then the door, until 2.3 s after the throw. No new camera, light or movement.
+- **The chase before it stays on the cameras**, and they are back when she goes for the next one.
+- **Only the one she has is in the picture**, as in every chase (M-184).
+- **The other scenes from 16 °C to the ending** have their TV picture (read in the code, not played). Not films, on purpose: Baia 2 (its camera, large), and Sebi's hand on an ear after the first time in a round (M-140, so that the others keep their cameras).

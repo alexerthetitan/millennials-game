@@ -102,7 +102,7 @@ import { createWasher } from './vermin/washer.ts';
 import { unseen } from './granny/attack.ts';
 import { leftOut } from './moment.ts';
 import { createAct1Props } from './act1/props.ts';
-import { telling } from './granny/story.ts';
+import { telling, untold } from './granny/story.ts';
 import { loadGranny, type Granny } from './granny/model.ts';
 import { liftLine, mouthAt } from './adita/story.ts';
 
@@ -926,7 +926,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     feelings.update(given);
     // M-129: whoever stands before the lens while another brushes is left out of the picture.
     const onThem = filming?.key === 'brush' ? filming : undefined;
-    const away = [...unseen(state, me, security), ...leftOut(state), ...onThem ? state.players.filter((p) => p.character !== state.vermin!.brush!.who && inWay(p, onThem)).map((p) => p.character) : []], tale = security && (filmed || !!telling(state));
+    const away = [...unseen(state, me, security), ...security ? untold(state) : [], ...leftOut(state), ...onThem ? state.players.filter((p) => p.character !== state.vermin!.brush!.who && inWay(p, onThem)).map((p) => p.character) : []], tale = security && (filmed || !!telling(state));
     for (const [id, { group, material }] of characters) {
       const player = state.players.find((p) => p.character === id);
       if (player) enlist?.(id);
