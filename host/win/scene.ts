@@ -117,7 +117,15 @@ function beginning({ scene, camera, set }: Screen, { players, before: more, prop
   more.fire.wear(sebi);
   root.add(sebi.root);
   const mine = new Set<THREE.Object3D>([sebi.root, more.party.root, more.fire.root, ...[...bodies.values()].map((body) => body.root)]);
-  const stage: Before = { cast: who, people: bodies, sebi, party: more.party, fire: more.fire, camera, room: set.room, leaf: set.leaf, dim: set.dim, hour: set.hour, key: set.key, possess: set.sebi.possess, bill: props.bill, bend: props.bend, hurt, fallen, lamps() {} };
+  const things = new Map<THREE.Object3D, boolean>();
+  /** The other film's things share a group with the bill: they are put aside, and back. */
+  function paper(on: boolean) {
+    if (on === things.size > 0) return;
+    if (on) for (const it of props.root.children) { if (it !== props.bill) { things.set(it, it.visible); it.visible = false; } }
+    else { for (const [it, seen] of things) it.visible = seen; things.clear(); }
+    props.root.visible = on;
+  }
+  const stage: Before = { cast: who, people: bodies, sebi, party: more.party, fire: more.fire, camera, room: set.room, leaf: set.leaf, dim: set.dim, hour: set.hour, key: set.key, possess: set.sebi.possess, bill: props.bill, bend: props.bend, paper, hurt, fallen, lamps() {} };
   // Two lamps hang low over the floor they dance on: tied up under the ceiling for the party, and lit in its colour. The chairs are out.
   const lamps: THREE.Mesh[] = [], chairs: THREE.Object3D[] = [], others = new Map<THREE.Object3D, boolean>();
   scene.traverse((o) => {
@@ -140,6 +148,7 @@ function beginning({ scene, camera, set }: Screen, { players, before: more, prop
         ours = now;
         if (now) for (const it of root.children) { if (!mine.has(it)) { others.set(it, it.visible); it.visible = false; } }
         else {
+          paper(false);
           for (const [it, seen] of others) it.visible = seen;
           others.clear();
           stage.lamps(undefined);

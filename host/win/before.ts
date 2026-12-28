@@ -44,6 +44,8 @@ export interface Before {
   possess(on: boolean): void;
   /** What the film after this shows of its own: out of the picture. */
   bill: THREE.Object3D;
+  /** The bill, and nothing else of those things, is in the picture. */
+  paper(on: boolean): void;
   /** The sheet's own bend (props.ts). */
   bend(at: { left?: number; right?: number }, share: number, stir: number): void;
   /** M-173: who died wears it. */
@@ -62,6 +64,9 @@ function look(s: Before, from: P3, at: P3, fov: number) {
 /** Between two cameras: it moves a little in every picture. */
 const drift = (s: Before, k: number, from: P3, from2: P3, at: P3, at2: P3, fov: number, fov2 = fov) =>
   look(s, [0, 1, 2].map((i) => lerp(from[i], from2[i], k)) as unknown as P3, [0, 1, 2].map((i) => lerp(at[i], at2[i], k)) as unknown as P3, lerp(fov, fov2, k));
+type Way = readonly [from: P3, from2: P3, at: P3, at2: P3, fov: number];
+/** The kitchen's cameras: with the fridge on the floor they stand further south, or whoever sits on it hides the others. */
+const kitchen = (s: Before, k: number, up: Way, down: Way) => drift(s, k, ...(s.fallen ? down : up));
 /** The one real light, where this picture wants it. */
 function aim({ key }: Before, colour: THREE.ColorRepresentation, candela: number, from: P3, to: P3, angle: number) {
   key.color.set(colour);
@@ -152,10 +157,10 @@ const ROUND_SIDE: readonly Spot[] = [[10.25, 5.1, 70], [9.95, 6.28, 104], [9.35,
 const HIM: Spot = [10.15, 5.64, 90];
 /** The same with the fridge on the floor: two of them sit on it, whoever has a leg in plaster first, and the others have the way between
  *  it and the counter (z 5.55 to 6.67). */
-const NARROW = { floor: [[10.35, 6.12, 80], [9.45, 5.98, 96]], round: [[9.62, 6.3, 100], [8.98, 5.92, 92]], side: [[9.55, 5.86, 92], [8.95, 6.28, 96]], him: [10.22, 6.02, 88],
-  back: [[10.5, 6.25], [9.75, 6.3]] } as const;
+const NARROW = { floor: [[10.35, 6.12, 80], [9.45, 5.98, 96]], round: [[9.72, 6.38, 100], [9.0, 6.08, 92]], side: [[9.68, 6.36, 98], [9.0, 6.0, 92]], him: [10.25, 5.9, 90],
+  back: [[10.5, 5.84], [10.55, 6.4]] } as const;
 /** On its side: x, how far they are turned from the south, and what their upper body does. */
-const PERCH = [{ x: 9.42, yaw: 24, clip: 'ChickenB', at: 1.3 }, { x: 10.08, yaw: 34, clip: 'Laugh', at: 0 }] as const;
+const PERCH = [{ x: 9.42, yaw: 24, clip: 'ChickenB', at: 1.3 }, { x: 10.08, yaw: 34, clip: 'ChickenB', at: 4.2 }] as const;
 /** Who sits on the fridge (0, 1), or is the how-manieth on the floor. */
 function part(s: Before, who: number): { sits?: number; stands: number } {
   if (!s.fallen) return { stands: who };
@@ -366,7 +371,7 @@ function comesIn(s: Before, t: number) {
   SOAKED_NOW.value = t < BEATS.face ? 1 : 0;
   // The friends, as he would see them: behind this picture he becomes himself again.
   if (t >= BEATS.seen && t < BEATS.face) { sebi.root.visible = false; drift(s, (t - BEATS.seen) / .7, [9.0, 1.55, 6.12], [9.06, 1.55, 6.1], [10.3, 1.4, 5.62], [10.3, 1.4, 5.62], 56); }
-  else if (t < BEATS.face) drift(s, (t - BEATS.enters) / 2.4, [11.85, 1.6, 5.75], [11.6, 1.55, 5.75], [9, 1.05, 6.1], [9, 1.1, 6.1], 50);
+  else if (t < BEATS.face) kitchen(s, (t - BEATS.enters) / 2.4, [[11.85, 1.6, 5.75], [11.6, 1.55, 5.75], [9, 1.05, 6.1], [9, 1.1, 6.1], 50], [[11.9, 1.7, 6.1], [11.7, 1.68, 6.1], [9, 1.05, 6.05], [9, 1.1, 6.05], 50]);
   else drift(s, (t - BEATS.face) / 2.6, [10.3, 1.4, 6.1], [10.2, 1.42, 6.1], [9, 1.42, 6.2], [9, 1.47, 6.2], 36);
 }
 /** His right hand closed round the other's left forearm from the outside: the palm on it, turned as little as it can be from the film's. */
@@ -399,7 +404,7 @@ function pulling(s: Before, t: number) {
   const others: readonly Spot[] = [[0, 0, 0], [10.82, 6.27, 0], [10.27, 6.38, 0], [9.5, 5.08, 0]];
   each(s, (body, i) => {
     const { sits, stands } = part(s, i);
-    if (sits !== undefined) { perched(body, i, sits, t, .8, { clip: 'Laugh', t: u + sits * .7 }); body.look(sebi.spot('Head'), .6); finish(s, body, 'happy', t, {}, true); return; }
+    if (sits !== undefined) { perched(body, i, sits, t, .8, { clip: 'ChickenB', t: 1.3 + u + sits * 1.4 }); body.look(sebi.spot('Head'), .6); finish(s, body, 'happy', t, {}, true); return; }
     if (!stands) {
       body.place('kitchen', PAIR.x + Math.sin(way) * PAIR.apart, PAIR.z + Math.cos(way) * PAIR.apart, turned + 180);
       body.pose('Pull', .15 + u * .93, { right: ['HandGrip', ease(.45, .8, u)] });
@@ -413,7 +418,7 @@ function pulling(s: Before, t: number) {
     finish(s, body, 'happy', t);
   });
   party(s, t, false);
-  drift(s, u / 2.3, [12.3, 1.5, 5.5], [12.0, 1.48, 5.25], [9.6, 1.2, 5.72], [9.6, 1.2, 5.72], 46);
+  kitchen(s, u / 2.3, [[12.3, 1.5, 5.5], [12.0, 1.48, 5.25], [9.6, 1.2, 5.72], [9.6, 1.2, 5.72], 46], [[11.35, 1.75, 5.0], [11.25, 1.72, 5.0], [9.6, 1.1, 6.15], [9.7, 1.1, 6.15], 54]);
 }
 function together(s: Before, t: number) {
   const { sebi } = s, near = t < BEATS.side, [x, z, yaw] = s.fallen ? NARROW.him : HIM;
@@ -433,7 +438,7 @@ function together(s: Before, t: number) {
   cake.visible = true;
   cake.position.set(10.98, .76, 5.74);
   cake.rotation.y = 90 * RAD;
-  if (near) drift(s, (t - BEATS.cake) / 4.4, [12.5, 1.55, 5.7], [12.25, 1.5, 5.72], [9.8, 1.08, 5.7], [9.8, 1.08, 5.7], 50);
+  if (near) kitchen(s, (t - BEATS.cake) / 4.4, [[12.5, 1.55, 5.7], [12.25, 1.5, 5.72], [9.8, 1.08, 5.7], [9.8, 1.08, 5.7], 50], [[12.5, 1.65, 6.35], [12.3, 1.6, 6.33], [9.8, 1.12, 5.72], [9.8, 1.12, 5.72], 50]);
   else drift(s, (t - BEATS.side) / 3.5, [11.9, 1.35, 6.4], [11.75, 1.35, 6.25], [9.8, 1.1, 5.65], [9.8, 1.1, 5.65], 54);
 }
 
@@ -468,7 +473,7 @@ export function asleep(s: Before, t: number, woken: number) {
   });
 }
 /** The bill hangs from his right hand: the sheet's edge where he holds it while he reads (shots.ts). */
-function hangs({ sebi, bill, bend }: Before) {
+function hangs({ sebi, bill, bend, paper }: Before) {
   const hold = (grip as unknown as Record<'Right', { hand: number[]; fingers: Record<string, number[]> }>).Right, [x, y, z, ...turn] = hold.hand;
   for (const [name, q] of Object.entries(hold.fingers)) sebi.bone(name).quaternion.fromArray(q);
   sebi.root.updateMatrixWorld(true);
@@ -478,6 +483,7 @@ function hangs({ sebi, bill, bend }: Before) {
   sebi.bone('RightHand').matrixWorld.clone().multiply(edge.invert()).decompose(bill.position, bill.quaternion, V(0, 0, 0));
   bill.scale.setScalar(1);
   bill.visible = true;
+  paper(true);
   bend({ left: -.012 }, 1, 0);
 }
 /** Where he stops before the film goes on: from the door (x 7.92, z 4.45) to where he reads. */
@@ -486,6 +492,8 @@ function morning(s: Before, t: number) {
   const { sebi } = s, u = t - BEATS.comes, yaw = HOME.yaw * RAD;
   s.room('living');
   s.hour(false);
+  s.possess(false);
+  SOAKED_NOW.value = 0;
   s.leaf('living', 1);
   asleep(s, t, Infinity);
   if (u < 0) { drift(s, (t - BEATS.morning) / (BEATS.comes - BEATS.morning), [10.75, 1.3, 3.05], [10.6, 1.28, 2.95], [9.95, .78, .9], [9.95, .78, .9], 44); return; }
@@ -497,11 +505,12 @@ function morning(s: Before, t: number) {
   settle(sebi, s);
   hangs(s);
   sebi.done();
-  drift(s, u / 2, [11.35, 1.4, 1.95], [11.3, 1.38, 1.98], [9.1, .98, 2.9], [9.15, .98, 2.8], 58);
+  drift(s, u / 2, [11.75, 1.5, 2.5], [11.7, 1.48, 2.5], [9.0, .9, 2.0], [9.05, .9, 2.0], 62);
 }
 
 export function before(s: Before, t: number) {
   s.bill.visible = false;
+  if (t < BEATS.comes) s.paper(false);
   s.party.root.visible = s.party.cake.visible = false;
   if (t >= BEATS.quiet) s.fire.out();
   LANTERN.colour.value.setRGB(0, 0, 0);
@@ -518,14 +527,14 @@ export function before(s: Before, t: number) {
     // At the creak one of them stops.
     dancing(s, t, floor(s), t < BEATS.creak ? {} : { first: BEATS.creak + .25, to: FRONT, mood: 'worried' });
     party(s, t, false);
-    if (t < BEATS.near) drift(s, (t - BEATS.party) / 3, [12.55, 1.65, 5.5], [12.2, 1.6, 5.55], [9.5, 1.05, 5.75], [9.5, 1.05, 5.75], 50);
-    else if (t < BEATS.creak) drift(s, (t - BEATS.near) / 2.6, [11.7, 1.15, 6.5], [11.5, 1.15, 6.35], [9.6, 1.2, 5.6], [9.6, 1.2, 5.6], 54);
-    else drift(s, (t - BEATS.creak) / 1.6, [11.5, 1.5, 5.0], [11.35, 1.5, 5.0], [9.9, 1.35, 5.2], [9.9, 1.4, 5.2], 42);
+    if (t < BEATS.near) kitchen(s, (t - BEATS.party) / 3, [[12.55, 1.65, 5.5], [12.2, 1.6, 5.55], [9.5, 1.05, 5.75], [9.5, 1.05, 5.75], 50], [[12.5, 1.7, 6.35], [12.2, 1.65, 6.35], [9.6, 1.1, 5.7], [9.6, 1.1, 5.7], 50]);
+    else if (t < BEATS.creak) kitchen(s, (t - BEATS.near) / 2.6, [[11.7, 1.15, 6.5], [11.5, 1.15, 6.35], [9.6, 1.2, 5.6], [9.6, 1.2, 5.6], 54], [[11.85, 1.3, 6.4], [11.7, 1.3, 6.38], [9.6, 1.25, 5.6], [9.6, 1.25, 5.6], 56]);
+    else kitchen(s, (t - BEATS.creak) / 1.6, [[11.5, 1.5, 5.0], [11.35, 1.5, 5.0], [9.9, 1.35, 5.2], [9.9, 1.4, 5.2], 42], [[11.95, 1.5, 6.3], [11.8, 1.5, 6.3], [9.8, 1.3, 5.75], [9.8, 1.35, 5.75], 44]);
   } else if (t < BEATS.turn) {
     s.room('kitchen'); s.leaf('kitchen', 1);
     dancing(s, t, floor(s));
     party(s, t, false);
-    drift(s, (t - BEATS.again) / 2, [12.3, 1.7, 6.3], [12.1, 1.65, 6.2], [9.5, 1.05, 5.75], [9.5, 1.05, 5.75], 50);
+    kitchen(s, (t - BEATS.again) / 2, [[12.3, 1.7, 6.3], [12.1, 1.65, 6.2], [9.5, 1.05, 5.75], [9.5, 1.05, 5.75], 50], [[12.3, 1.7, 6.4], [12.1, 1.65, 6.4], [9.6, 1.1, 5.7], [9.6, 1.1, 5.7], 50]);
   } else if (t < BEATS.turn + .85) {
     // The door again: this time it is seen to move.
     atDoor(s, t, .25 + .5 * ease(BEATS.turn, BEATS.turn + .85, t), false);
@@ -534,7 +543,7 @@ export function before(s: Before, t: number) {
     s.room('kitchen'); s.leaf('kitchen', 1);
     dancing(s, t, floor(s), { stop: BEATS.turn + .75, to: FRONT, mood: 'worried' });
     party(s, t, false);
-    drift(s, (t - BEATS.turn - .85) / .95, [11.7, 1.5, 5.6], [11.6, 1.5, 5.6], [9.5, 1.2, 5.8], [9.5, 1.2, 5.8], 48);
+    kitchen(s, (t - BEATS.turn - .85) / .95, [[11.7, 1.5, 5.6], [11.6, 1.5, 5.6], [9.5, 1.2, 5.8], [9.5, 1.2, 5.8], 48], [[12.0, 1.5, 6.4], [11.9, 1.5, 6.4], [9.6, 1.2, 5.7], [9.6, 1.2, 5.7], 50]);
   } else if (t < BEATS.enters) {
     SOAKED_NOW.value = 1; s.possess(true);
     atDoor(s, t, .94 + .06 * ease(BEATS.cut, BEATS.cut + .8, t), true);
