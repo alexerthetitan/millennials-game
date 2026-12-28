@@ -46,14 +46,14 @@ function riding(acts: Act[], body: Intent): Act[] {
 }
 
 export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | undefined) {
-  /** What the part before this one ended in, so that nothing jumps; `ducked`: since which tick they go down, `lands`: the tick it is over them, `threw`: the tick he let go. */
-  let key = '', before: { his: Act[]; theirs: Act[] } | undefined, was: { t: number; it: ChaseView } | undefined, ducked: number | undefined, lands: number | undefined, threw: number | undefined, since = 0;
-  /** The tick, without those they waited in this part for a phone that was gone: `ducked` and `threw` may lie before it. */
+  /** What the part before this one ended in, so that nothing jumps; `ducked`: since which tick they go down, `lands`: the tick it is over them. */
+  let key = '', before: { his: Act[]; theirs: Act[] } | undefined, was: { t: number; it: ChaseView } | undefined, ducked: number | undefined, lands: number | undefined, since = 0;
+  /** The tick, without those they waited in this part for a phone that was gone: `ducked` and `lands` may lie before it. */
   const clock = (it: ChaseView, t: number) => t * HZ + (it.part === 'over' || it.part === 'thud' ? since : it.at);
   const looks = (at: Intent, share: number): SlapPose['work'] => ({ upright: 0, look: { at: [at.x, 1.55, at.z], share }, hands: {}, holds: { Right: 'Grip' } });
 
   function his(t: number, it: ChaseView, you: Intent): Act[] {
-    const mark = it.marks?.[it.part === 'round' ? 1 : 0], fume = clip('sebi', 'Fume'), at = clock(it, t);
+    const mark = it.marks?.[it.part === 'round' ? 1 : 0], fume = clip('sebi', 'Fume');
     // Shaken at them while he comes: from the moment he is up.
     // (Up at them and shaken there: the clip lets the arm hang again after one shake.)
     const shakes = (s: number, weight: number, work = looks(you, .7)): Act => ({ clip: fume, t: s < .38 ? Math.max(0, s) : .38 + .15 * Math.sin((s - .38) * 7), weight, top: true, work });
@@ -78,8 +78,8 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
       const s = t - (mark.at - it.at + REACH - FLIES) / HZ;
       return it.part === 'low' ? [hurl(places.hurl, s)] : [shakes(t + .4, 1 - smooth((s + .53) / .3)), hurl(places.hall, s, .9)];
     }
-    // It missed: his empty hand after it.
-    if (it.part === 'over' || it.part === 'thud') { const s = threw === undefined ? t : (at - threw) / HZ - 1.1; return [shakes(s, smooth((t - .05) / .3) * (1 - smooth((t - 1.1) / .4)))]; }
+    // It missed: his empty fist after them, as high as his face. (The clip shakes it before his belly.)
+    if (it.part === 'over' || it.part === 'thud') return [{ ...shakes(0, smooth((t - .05) / .3) * (1 - smooth((t - 1.1) / .4)), { ...looks(you, .7)!, hands: { Right: { share: 1, shift: [0, .3, 0], own: true } }, holds: { Right: 'Fist' } }), t: .34 + .1 * Math.sin(t * 15) }];
     // At them, shaking his fist; the film ends before he has them, and the game's own catch follows.
     if (it.part === 'caught') return [shakes(t + .15, smooth(t / .25))];
     return [];
@@ -142,12 +142,12 @@ export function createSlippers(clip: (who: Catcher, name: string) => SlapClip | 
   /** `at`: where somebody is drawn, undefined when they are not. `beat`: the tick with the part between two (the timeline's `at`). */
   return function update(state: Snapshot, at: (who: Character) => Intent | undefined, beat = state.tick): Catching | undefined {
     const it = state.phase === 'playing' && state.moment?.kind === 'chase' && state.moment.id === 'slipper' ? state.moment : undefined, { sebi } = state, you = it && at(it.who);
-    if (!it?.stand || !sebi || !you || !HIS.every((name) => clip('sebi', name)) || !THEIRS.every((name) => clip(it.who, name))) { key = ''; was = before = undefined; ducked = lands = threw = undefined; return undefined; }
+    if (!it?.stand || !sebi || !you || !HIS.every((name) => clip('sebi', name)) || !THEIRS.every((name) => clip(it.who, name))) { key = ''; was = before = undefined; ducked = lands = undefined; return undefined; }
     const t = Math.max(0, (beat - it.at) / HZ), hits = reaches(it);
     // (Up from the floor is one film with taking aim at it: nothing to blend. Behind a cut to another picture neither.)
     if (it.part !== key) { before = was && !(key === 'aims' && it.part === 'pick') && !throws(it.part) && { his: his(was.t, was.it, you), theirs: theirs(it.who, was.t, was.it, sebi, you) } || undefined; key = it.part; since = it.at; }
-    if (hits !== undefined) { threw = it.at + hits - FLIES; lands = it.at + hits; ducked = it.part === 'low' && it.marks![0].hit ? it.marks![0].said : undefined; }
-    else if (it.part !== 'over' && it.part !== 'thud') threw = lands = ducked = undefined;
+    if (hits !== undefined) { lands = it.at + hits; ducked = it.part === 'low' && it.marks![0].hit ? it.marks![0].said : undefined; }
+    else if (it.part !== 'over' && it.part !== 'thud') lands = ducked = undefined;
     was = { t, it };
     const left = before ? 1 - smooth(t / .3) : 0, under = (acts: Act[] | undefined, over: Act[]) => {
       if (!(left > 0) || !acts) return over;

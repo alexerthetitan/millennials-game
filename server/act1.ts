@@ -185,14 +185,15 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     const { door, end, duck, meets, comes, bay, sill, turn, flees, hurls } = marks, middle = meets, corner = comes, back = hurls, all = { room, closed };
     // From behind them, down the way out: their face, the way left and the way right, and he at the end of it with the slipper.
     const both = find({ ...all, who: [end, door], y: 1.5, of: end, near: 1, far: 1.8, wish: { x: end.x + 1.2, z: end.z + .1 }, way: [end], apart: [end, door], see: [dot(end, HEAD, 2), dot(door, HEAD, 2), dot(corner, 1), dot(pair().lies, .05, 2)] });
+    // (So low that the lamp over the table is clear of their heads.)
     // Over the table: the two of them from the side, his step, his arm between them, and how far they jump.
-    const stop = find({ ...all, who: [comes, middle], y: 1.6, of: between(comes, middle, .6), near: 1.1, far: 1.6, wish: { x: x + .02, z: z - .42 }, face: { x: x + .02, z: z - .42 }, way: [middle, comes, duck], apart: [comes, middle], see: [dot(comes, HEAD, 2), dot(comes, CHEST, 2), dot(middle, HEAD, 2), dot(middle, CHEST, 2), dot(duck, HEAD, 2)] });
+    const stop = find({ ...all, who: [comes, middle], y: 1.2, of: between(comes, middle, .6), near: 1.1, far: 1.6, wish: { x: x + .02, z: z - .42 }, face: { x: x + .02, z: z - .42 }, way: [middle, comes, duck], apart: [comes, middle], see: [dot(comes, HEAD, 2), dot(comes, CHEST, 2), dot(middle, HEAD, 2), dot(middle, CHEST, 2), dot(duck, HEAD, 2)] });
     // Over the table, from half behind them: their face, his throw, and the slipper all the way.
     const low = find({ ...all, who: [duck, back], y: 1.25, of: duck, near: 1, far: 1.6, wish: { x: duck.x + .7, z: duck.z - 1.25 }, way: [duck, back], apart: [duck, back], see: [dot(duck, .6, 2), dot(duck, 1.72, 2), dot(back, HEAD, 3), dot(back, CHEST, 2)] });
     // As he turns to go: their face.
-    const alone = find({ ...all, who: [duck], y: 1.5, of: duck, near: 1.1, far: 1.7, face: back, way: [duck, marks.threw, back, door], not: low, see: [dot(duck, HEAD, 3), dot(duck, CHEST, 2)] });
+    const alone = find({ ...all, who: [duck], y: 1.3, of: duck, near: 1.1, far: 1.7, face: back, way: [duck, marks.threw, back, door], not: low, see: [dot(duck, HEAD, 3), dot(duck, CHEST, 2)] });
     // Over the table, from behind them: they lean over to one side, his face as he falls for it, and off they go past him.
-    const run = find({ ...all, who: [marks.feint, bay], y: 1.6, of: marks.feint, near: 1.1, far: 1.7, wish: { x: x + w - .02, z: z - .28 }, way: [marks.feint, middle], apart: [marks.feint, bay], see: [dot(marks.feint, HEAD, 2), dot(bay, HEAD, 3), dot(bay, .9), dot(marks.nearer, CHEST, 2), dot(marks.slips, HEAD, 2)] });
+    const run = find({ ...all, who: [marks.feint, bay], y: 1.2, of: marks.feint, near: 1.1, far: 1.7, wish: { x: x + w - .02, z: z - .28 }, way: [marks.feint, middle], apart: [marks.feint, bay], see: [dot(marks.feint, HEAD, 2), dot(bay, HEAD, 3), dot(bay, .9), dot(marks.nearer, CHEST, 2), dot(marks.slips, HEAD, 2)] });
     // In the hall, from its far end: they run at the camera, and as they go down he is behind them in the kitchen's door.
     const passes = between(turn, flees, .7);
     // (He may be hidden behind them until they duck.)
@@ -212,7 +213,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       // They start round the table's far end, he falls for it and runs into the bay; behind his back they are off along the worktop.
       round: [you(0, 'feint', 'sebi', RUN), { ...he(0, 'front'), over: 14 }, { ...he(3, 'bay', 'feint', RUN), on: 0 }, { ...you(0, 'slips', 'door', RUN), on: 1 }, { ...he(GRASP - 4, 'nearer', 'you'), ring: 1, over: 12 }],
       // Out into the hall, he after them as far as the door. (Round the open leaf's edge, not through it.)
-      door: [{ ...you(0, 'flees', 'out'), over: 32 }, he(5, 'past', 'you', RUN), he(9, 'sill', 'you', RUN), { ...he(24, 'thrown', 'you'), over: 14 }],
+      door: [{ ...you(0, 'flees', 'out'), over: 32 }, { ...you(20, 'gone', 'out', RUN), ring: 0 }, he(5, 'past', 'you', RUN), he(9, 'sill', 'you', RUN), { ...he(24, 'thrown', 'you'), over: 14 }],
       // And on, without looking back.
       thud: [you(0, 'gone', 'out', RUN), he(26, 'shoe', 'shoe')],
       // (So near already: his fist first, then he.)
@@ -224,8 +225,8 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       over: [shot('low', low), shot('alone', alone, { at: LEFT, to: nearer(alone, .12), ticks: long('slipper', 'over') - LEFT })],
       round: [shot('run', run)],
       door: [shot('flight', flight, { room: 'hall' })],
-      // (They run out of the picture, past the camera.)
-      thud: [shot('flight', flight, { room: 'hall' }), shot('fist', fist, { room: 'hall', at: 4 })],
+      // (They have run out of the picture, past the camera.)
+      thud: [shot('fist', fist, { room: 'hall' })],
     } };
   },
   // One picture from over the tub for all of it: their face before the camera, and he behind them in the frosted glass, coming, banging,
