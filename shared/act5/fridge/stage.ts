@@ -16,10 +16,6 @@ interface Eye { key: string; room?: RoomId; at: Spot; to: Spot; fov: number; end
 const SHELF: Eye = { key: 'shelf', at: [8.56, 1.5, 5.64], to: [9.02, 1.38, 6.2], fov: 62 };
 /** Rada leans right into it, hat and all: from further back, wider. */
 const BRIM: Eye = { key: 'brim', at: [8.62, 1.5, 5.5], to: [8.98, 1.76, 6.2], fov: 78 };
-/** DOOR: from beside him, past the fridge's door: them, their hand and the kitchen door's handle. */
-const GLANCE: Eye = { key: 'glance', at: [9.78, 1.42, 6.54], to: [8.92, 1.3, 6.16], fov: 62 };
-/** Up to this share of the way to the first ring it stays there: then both hands are on their way back. */
-const GLANCES = .72;
 /** From the counter: the door edge on, one of them on each side of it. */
 const SIDE: Eye = { key: 'side', at: [9.34, 1.32, 7.04], to: [9.3, 1.16, 5.9], fov: 62 };
 /** Both heads in it, whatever the door does. */
@@ -44,11 +40,10 @@ const TALLER: Record<Character, readonly [number, number]> = { alex: [0, 0], kla
 const CUT = FILM.shove + .17;
 /** The picture is black: he has them. */
 export const fridgeBlack = (it: ChaseView | undefined, tick: number) => it?.id === 'fridge' && it.part === 'under' && tick - it.at >= (FILM.black - FILM.second) * HZ;
-function glancing(it: ChaseView, sec: number) { const ring = it.marks?.[0]; return it.part === 'push' && it.chose === 1 && !!ring && sec < (ring.at - it.at) / HZ * GLANCES; }
 export function fridgeEye(it: ChaseView, tick = it.at) {
-  const sec = (tick - it.at) / HZ, { key, room = 'kitchen', at, to, fov, end } = it.part === 'meets' && sec < CUT ? it.who === 'rada' ? BRIM : SHELF : glancing(it, sec) ? GLANCE : EYES[it.part] ?? SIDE;
+  const sec = (tick - it.at) / HZ, { key, room = 'kitchen', at, to, fov, end } = it.part === 'meets' && sec < CUT ? it.who === 'rada' ? BRIM : SHELF : EYES[it.part] ?? SIDE;
   const u = end ? Math.max(0, Math.min(1, (sec - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
-  const [up, high] = !it.who ? [0, 0] : key === 'shelf' ? TALLER[it.who] : key === 'side' ? HEADS[it.who] : key === 'glance' ? [0, HEADS[it.who][1] / 2] : [0, 0], [x, y, z] = at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = to.map((v, i) => mix(v, end?.to?.[i]));
+  const [up, high] = !it.who ? [0, 0] : key === 'shelf' ? TALLER[it.who] : key === 'side' ? HEADS[it.who] : [0, 0], [x, y, z] = at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = to.map((v, i) => mix(v, end?.to?.[i]));
   return { feed: room, key: 'fridge:' + key, x, y: y + up, z, tx, ty: ty + high, tz, fov: mix(fov, end?.fov) };
 }
 

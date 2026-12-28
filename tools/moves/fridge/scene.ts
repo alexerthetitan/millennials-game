@@ -97,14 +97,12 @@ export function alex(g: number, end: End): Body {
     hand(A, 'Right', V((WHO === 'klax' ? 8.86 : 8.76) + .1 * pull, 1, 6.53 + .12 * (1 - w)), V(-.25, -1, .1), V(-1, .2, -.2), w, 'Open'); } };
 }
 /** They chose DOOR: one hand off the fridge and back for the handle, their eyes with it; he pushes, and it has to be both hands again before the first ring. */
-/** DOOR: their wrist over the kitchen door's handle, the fingers down onto it. */
-const HANDLE = V(8.76, 1.16, 6.42);
 export const DOOR_ENDS = 3.6;
 export function alexDoor(g: number, end: End): Body {
   const it = alex(g, end), w = sm((g - 2) / .55) * (1 - sm((g - 3) / .48)); if (w <= 0) return it;
   // The chest goes round with the head: a neck alone does not look behind itself.
   put(A, it.p); for (const b of ['Spine', 'Chest']) { const bone = A.bones[b], up = bone.parent.getWorldQuaternion(Q()); bone.quaternion.premultiply(up.clone().invert().multiply(Q().setFromAxisAngle(Y, -.27 * w)).multiply(up)); bone.updateWorldMatrix(false, true); }
-  return { ...it, p: read(A), eyes: { at: HIS.clone().lerp(V(8.95, 1.3, 7.3), w), w: .85 }, clear: SIDES, after() { hand(A, 'Right', HANDLE, V(-.3, -.5, .8), V(-.5, -1, 0), w, 'Open'); trail(A, 'Right', V(1, 0, 0).lerp(V(0, -1, 0), w), Math.min(1, 5 * w * (1 - w))); } };
+  return { ...it, p: read(A), eyes: { at: HIS.clone().lerp(V(8.95, 1.3, 7.3), w), w: .85 }, clear: SIDES, after() { hand(A, 'Right', V(8.7, 1.12, 6.58), V(-1, -.1, .35), V(0, -1, 0), w, 'Open'); trail(A, 'Right', V(1, 0, 0).lerp(V(0, -1, 0), w), Math.min(1, 5 * w * (1 - w))); } };
 }
 /** Where the other one's eyes are: over the door, and when he has them. */
 const HIS = V(9.75, 1.52, 6), HIM = V(9.55, 1.62, 6.34);
