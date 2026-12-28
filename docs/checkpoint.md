@@ -1,5 +1,5 @@
-# M-160 · The red door breaks · Camera marks reviewed
-Branch card/m-160 from b3bc3f67. Module 10d25b90. All 12 TV marks reviewed. Moved the camera clear of the divider and hid the bystander on the landing. The single approved capture is queued as M-160, live.ts frames. Check MAIN/logs/m160 and the queue before resuming. No game integration.
+# M-160 · The red door breaks · Step A DONE, pending Claude review
+Branch card/m-160 from b3bc3f67. TV sketch module 10d25b90 and camera/cast correction 815268d9. The one 14.375 s sketch, contact.jpg and FOR-CHECKER.md are under MAIN/logs/m160. Audio silent until the single impact at 8 s. The checker flagged grips, sliding and the fall. No animation approval, second version or game integration. Stop here.
 
 # Run (2026-12-27): M-148 light and shadows · DONE, in local main (27 Dec)
 Branch card/m-148 (logs/.wt/m-148) from c5c7397b. Choices: docs/DECISIONS.md, M-148. Off with `?light=none`, or one by one: `?light=-haze,-torch,-window,-screen`.
