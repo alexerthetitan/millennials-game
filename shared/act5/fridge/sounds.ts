@@ -3,12 +3,13 @@ import { HZ } from '../../constants.ts';
 import type { ChaseView } from '../../chases.ts';
 import type { SoundName } from '../../sound.ts';
 import { FILM, GOES, LANDS } from './fall.ts';
+import { FALLS_LONGER } from './stage.ts';
 
 const ticks = (sec: number) => Math.round(sec * HZ);
 /** [part, ticks into it, sound, volume]. Nothing before he is at the door: it is quiet until then. */
 const HEARD: [string, number, SoundName, number][] = [
   ['meets', ticks(FILM.shove), 'doorShove', 1], ['meets', ticks(FILM.shove), 'omenSlam', .6], ['meets', ticks(FILM.hold) + 3, 'sebiGrowl', .6],
-  ['over', ticks(GOES - FILM.second), 'omenCreak', .9], ['over', ticks(LANDS - FILM.second) - 5, 'bodyFall', .7], ['over', ticks(LANDS - FILM.second), 'hammerSmash', 1], ['over', ticks(LANDS - FILM.second), 'omenHit', .6],
+  ['over', ticks(GOES - FILM.second), 'omenCreak', .9], ['over', ticks(LANDS + FALLS_LONGER - FILM.second) - 5, 'bodyFall', .7], ['over', ticks(LANDS + FALLS_LONGER - FILM.second), 'hammerSmash', 1], ['over', ticks(LANDS + FALLS_LONGER - FILM.second), 'omenHit', .6],
   // It stands again; the door pulled aside; his fists in their shirt.
   ['under', 2, 'omenCreak', .9], ['under', ticks(FILM.stands - FILM.second), 'dropThud', 1], ['under', ticks(FILM.leaves - FILM.second) + 5, 'doorShove', .7], ['under', ticks(FILM.grabs - FILM.second), 'clothesDrop', 1], ['under', ticks(FILM.grabs - FILM.second) + 2, 'gasp', .8], ['under', ticks(FILM.grabs - FILM.second) + 9, 'sebiGrowl', .8],
   ['out', 1, 'footstep', .9], ['out', 7, 'footstep', .9], ['out', 12, 'footstep', 1],

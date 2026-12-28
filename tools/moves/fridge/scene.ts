@@ -214,7 +214,7 @@ export function fridgeDots(g: number, end: End) { const t = tiltAt(g, end), a = 
   box([.64, 1.745].flatMap((y) => [L(0, LEAF.inner, y), L(.718, LEAF.inner, y), L(.718, -LEAF.outer, y), L(0, -LEAF.outer, y)]), [190, 30, 30]); return o; }
 if (import.meta.main) {
   const end = (process.env.END ?? 'saved') as End, from = +(process.env.A ?? 0), to = +(process.env.B ?? 6), every = +(process.env.STEP ?? .2), W = 330, H = 230, cols = +(process.env.COLS ?? 6), view = process.env.VIEW ?? 'side', pics: Uint8Array[] = [];
-  const bodies = [run(A, alex, 0, to, end), run(S, sebi, 0, to, end)];
+  const bodies = [run(A, process.env.WAY === 'door' ? alexDoor : alex, 0, to, end), run(S, sebi, 0, to, end)];
   for (let g = from; g <= to + 1e-6; g += every) { const i = Math.round(g * 30); [A, S].forEach((F, k) => { put(F, bodies[k][i].p); F.settle(); F.skin(); });
     // VIEW=x,y,z,tx,ty,tz,fov: any camera of the game's.
     const own = view.split(',').map(Number); if (own.length === 7) { pics.push(draw({ who: 'both', parts: [...A.parts, ...S.parts] } as any, W, H, V(own[0], own[1], own[2]), V(own[3], own[4], own[5]), own[6], { marks: fridgeDots(g, end) })); continue; }
