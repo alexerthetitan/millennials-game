@@ -39,11 +39,11 @@ export function questStep(state: State, climbing: boolean, me?: Character): Step
     // M-052: whatever is in the lift comes first.
     if (stairs!.lift && !stairs!.lift.open) return { text: now };
     // Home again, it seems: only once the door has slammed behind them.
-    if (stairs!.floor === TOP) return { text: stairs!.hello !== undefined && stairs!.odd?.length ? quest.copy : stairwell.goal };
+    if (stairs!.floor === TOP) return { text: stairs!.hello === undefined ? stairwell.goal : stairs!.odd?.length ? quest.copy : now };
     return { text: stairwell.goal, also: now !== stairwell.goal ? now : stairs!.floor ? quest.neighbours : '' };
   }
   // M-115a: a goal for a moment, and then nothing: the rest they see.
-  if (state.finale) return { text: state.finale.ask ? state.finale.ask.what === 'smash' ? quest.smash : quest.wall : state.red?.burns ? quest.cold : '' };
+  if (state.finale) return { text: state.finale.stays ? quest.out : state.finale.ask ? state.finale.ask.what === 'smash' ? quest.smash : quest.wall : state.red?.burns ? quest.cold : '' };
   // M-123: nothing says that he will come for it.
   if (!where || where === 'wall') return { text: quest.early[state.quest ?? (where ? 'strange' : 'cold')] };
   if (where === 'sebi') return { text: quest.where };

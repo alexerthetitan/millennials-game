@@ -1191,6 +1191,8 @@ export class Sebi {
   get cameIn() { return this.haunt?.at ?? -Infinity; }
   /** Over: out of the flat by the front door, on his feet. */
   goes() { if (this.sweep && !this.sweep.over && !this.gone && !this.guard && !this.nabbed) { this.shaken = false; this.leaveFloor(); } }
+  /** M-185: a scene of somebody else's begins in the hall while he is after them there: behind its cut he is down the stairs. */
+  withdraws() { if (!this.sweep || this.guard || this.nabbed) return; this.seize(this.lastTick); this.target = null; this.sweep.over = true; this.goDown(); }
   /** M-165, the ending: he is on his feet and after whoever has the thermostat, with nobody in his hands. */
   get afoot() { return this.loose && this.stunned <= 0 && this.floored < this.lastTick && this.lastTick >= this.grace; }
   /** Over something in his way, on his back (`tick`: the round's clock, his own stands still meanwhile). */

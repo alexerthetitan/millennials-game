@@ -11,9 +11,9 @@ export const FELL = { x: 7.9, z: 9 } as const;
 /** Out on the landing: as far as the last picture has them. */
 export const ENDS = { x: 7.87, z: 13.02 } as const;
 /** When it begins, in ticks after the padlock is open: `after` it for whoever heads for the front door (M-105b's cockroaches over the face are
- *  gone by then), but whoever is already at the door (`door`, metres) from `least` on, or they would be out. `apart`: then so long after the
+ *  gone by then), but whoever goes out past `door` (metres) at once, whichever way they look, or they would be out (M-185). `apart`: then so long after the
  *  last scare is enough, not the whole minute. `sebi`: his warning on the stairs comes no sooner than that after it. */
-export const STARTS = { after: 6 * HZ, least: 1 * HZ, door: 9.2, apart: 20 * HZ, sebi: 15 * HZ } as const;
+export const STARTS = { after: 6 * HZ, door: 9.2, apart: 20 * HZ, sebi: 15 * HZ } as const;
 /** On the way out: in the front half of the hall and looking to the door. */
 export const leaves = ({ x, z, yaw }: { x: number; z: number; yaw: number }) => {
   const dx = 8.1 - x, dz = 10.2 - z;

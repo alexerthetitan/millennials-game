@@ -219,6 +219,7 @@ test('floors 2 and 3 open by themselves; the cabinet takes its key (M-119) and a
       Object.defineProperty(puzzle, 'tv', { value: tv, writable: true, configurable: true });
       t.session('alex').pose = { x: at.x + n.x * .5, z: at.z + n.z * .5, yaw: Math.atan2(n.x, n.z) };
       t.room.input('p0', { x: 0, z: 0, yaw: Math.atan2(n.x, n.z), hold: true });
+      t.inside.round.elapsed++;
       (t.inside as unknown as { valves(): void }).valves();
     }
   };
@@ -296,6 +297,8 @@ test('floor 23: seven finds in any order, the thermostat holds until the last, t
   t.room.use('p2', { kind: 'take', id: 'thermostat', yaw: Math.PI / 2 });
   assert.equal(t.session('marica').carrying, 'thermostat');
   assert.equal(t.view().gate, true);
+  // (The banister on the way down: tests/m185-audit.test.ts.)
+  (t.inside as unknown as { rhythm: { skip(id: string): void } }).rhythm.skip('rail');
   press(t);
   assert.equal(t.view().floor, HOME);
   assert.equal(t.session('marica').carrying, 'thermostat');

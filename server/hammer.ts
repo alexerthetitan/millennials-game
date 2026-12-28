@@ -1,12 +1,9 @@
 // M-115a: the moment under his hammer: whoever comes for the thermostat chooses, a hand on it or a push at him (shared/chases.ts, `hammer`).
 // The chase's own rules run it; the Room says what a blow and a won push mean.
 import type { Character } from '../shared/constants.ts';
-import { CHASE, DANGER, type ChaseAct } from '../shared/chases.ts';
+import { CHASE, DANGER, settled, type ChaseAct } from '../shared/chases.ts';
 import type { MomentView } from '../shared/moment.ts';
 import { Chase } from './chase.ts';
-
-/** Ticks before a choice counts. */
-const SETTLES = 8;
 
 export class Hammer {
   readonly kind = 'hammer';
@@ -30,7 +27,7 @@ export class Hammer {
   tap() {}
   act(what: ChaseAct, now: number) {
     // The second tap of a double TAKE chooses nothing.
-    if (now - this.since < SETTLES || this.chase.view().picked !== undefined && this.chase.view().part === 'choose') return;
+    if (!settled({ id: 'hammer', at: this.since }, now) || this.chase.view().picked !== undefined && this.chase.view().part === 'choose') return;
     this.chase.act(what, now);
     this.chose = this.chase.view().picked ?? this.chose;
   }

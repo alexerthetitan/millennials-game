@@ -42,6 +42,8 @@ export class ThermalRound {
 
   /** M-115a: a blow of his hammer costs a degree; the last one breaks the thermostat; it hangs at 23 °C. */
   chill() { this.temperature = Math.max(ROUND.start, this.temperature - ROUND.degreesPerStep); this.warm = 0; }
+  /** M-185: just under this degree again: a moment of warmth and it is back. */
+  slip() { this.temperature = Math.max(ROUND.start, this.temperature - ROUND.degreesPerStep); this.warm = this.degreeTicks * .9; }
   smash() { if (this.phase === 'playing') { this.phase = 'lost'; this.broken = true; } }
   win() { if (this.phase === 'playing') this.phase = 'won'; }
   broken = false;

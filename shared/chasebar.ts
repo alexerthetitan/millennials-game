@@ -2,7 +2,7 @@
 // chased player's page takes the choice and the presses; every other page and the TV show the same, to watch.
 import './chase.css';
 import { createPress, createWays } from './press.ts';
-import { CHASE, dangerOf, partOf, type ChaseAct, type ChaseView, type ChaseWord } from './chases.ts';
+import { CHASE, dangerOf, settled, partOf, type ChaseAct, type ChaseView, type ChaseWord } from './chases.ts';
 import { HZ } from './constants.ts';
 import { behind, onFilm } from './slowmo.ts';
 
@@ -29,7 +29,7 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
   /** The last button shown: when it was the end of them, it stays a moment, cracked. */
   let last: { kind: 'hold' | 'ring'; word: string; missed?: number } | undefined;
   const send = (what: Partial<ChaseAct>) => !!it && yours && !it.end && mine!.send({ part: it.part, at: tick, ...what });
-  function pick(way: 0 | 1) { if (it && partOf(it).do === 'choose' && it.picked === undefined) send({ pick: way }); }
+  function pick(way: 0 | 1) { if (it && settled(it, tick) && partOf(it).do === 'choose' && it.picked === undefined) send({ pick: way }); }
   function hit() {
     if (!it || down) return;
     const { do: kind } = partOf(it);
@@ -73,7 +73,7 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
       const part = partOf(it), reel = part.do === 'hold' && part.film ? onFilm({ tick, phase: 'playing', moment: it }, tick) : undefined,
         // (A hold on the film's ticks is full when the film is; a `whole` one lasts longer by what its picture is behind.)
         t = reel ? reel.tick - (reel.state.moment as ChaseView).at : tick - it.at - (part.do === 'hold' && part.whole ? behind(it, tick) : 0), { steps, miss, window: slack } = dangerOf(it.id, it);
-      ways.frame(part.do === 'choose' && t >= 0 ? { words: [words[part.ways[0].word], words[part.ways[1].word]], left: Math.max(0, 1 - t / part.ticks), picked: it.picked } : undefined);
+      ways.frame(part.do === 'choose' && t >= 0 && settled(it, tick) ? { words: [words[part.ways[0].word], words[part.ways[1].word]], left: Math.max(0, 1 - t / part.ticks), picked: it.picked } : undefined);
       // Over, and he has them: no ring any more, the cracked glass is seen for a moment and fades. (In a staged chase the catch is a picture
       // of its own, and the glass would lie on their hands.)
       if (it.end && !it.end.won && (it.id === 'struggle' || it.id === 'hammer')) { const gone = (tick - it.end.tick) / FADES; press.frame(last && gone < 1 ? { ...last, miss: true, broken: true, fades: Math.max(0, gone) } : undefined); return; }

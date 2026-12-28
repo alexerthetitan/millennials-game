@@ -38,7 +38,7 @@ test('the path on the stairs: find it, what the stairs ask for in small, the fla
   assert.equal(stairs({ stairs: { floor: TOP, odd: ['a'] } }).text, stairwell.goal, 'nobody is in there yet');
   assert.equal(stairs({ stairs: { floor: TOP, odd: ['a'], lift: {} } }).text, stairwell.inLift);
   assert.equal(stairs({ stairs: { floor: TOP, odd: ['a'], hello: 9 } }).text, quest.copy);
-  assert.equal(stairs({ stairs: { floor: TOP, hello: 9 } }).text, stairwell.goal);
+  assert.equal(stairs({ stairs: { floor: TOP, hello: 9 } }).text, stairwell.onWall);
   for (const floor of [2, TOP]) {
     assert.deepEqual(stairs({ stairs: { floor, here: 0, odd: ['a'], walk: { way: 'up' } } }), { text: stairwell.goal, also: stairwell.climb });
     assert.equal(stairs({ stairs: { floor, here: 1, odd: ['a'], walk: { way: 'up' } } }).also, stairwell.wait(1, 2));

@@ -75,6 +75,8 @@ export interface FinaleView {
   alone?: true;
   /** He was pushed over at this tick; he gets up once the picture is gone. */
   fell?: number;
+  /** It gets no warmer in the room it is in: out into the hall with it. */
+  stays?: true;
   air?: Flight;
 }
 

@@ -114,6 +114,10 @@ export const CHASES: Record<ChaseId, ChaseScript> = {
   burst: BURST_CHASE,
 };
 
+/** So many ticks before a choice under his hammer counts, or is shown: the second tap of a double TAKE chooses nothing. */
+const HAMMER_SETTLES = 8;
+export const settled = (it: { id: ChaseId; at: number }, tick: number) => it.id !== 'hammer' || tick - it.at >= HAMMER_SETTLES;
+
 export const CHASE = {
   /** The ring appears so long before its press. */
   lead: 16,

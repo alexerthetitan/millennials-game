@@ -3,8 +3,8 @@
 // whoever moves in her living room then is chased out, and she slams the door. Nobody gets a countdown: every screen has the same signs. The Room owns the players, the lamp and the door; this only says what happens to them (Parlour).
 import { PAIR_ROOM } from '../shared/granny/attack.ts';
 import { AERIAL, EVENING, GRANNY_FILMS, GRANNY_TIMES as T, HZ, KEY, type Character } from '../shared/constants.ts';
-import { roomAt, type Point } from '../shared/level/apartment.ts';
-import { blocked } from '../shared/level/motion.ts';
+import { doors, roomAt, type Point } from '../shared/level/apartment.ts';
+import { blocked, distanceTo } from '../shared/level/motion.ts';
 import { GRANNY } from '../shared/level/stairs.ts';
 import type { GrannyView, PuzzleView } from '../shared/protocol.ts';
 import { route } from './navigation.ts';
@@ -34,7 +34,7 @@ export interface Parlour {
   trap(): boolean;
   open(): void;
 }
-const DOOR = 'living';
+const DOOR = 'living', LEAF = doors.find((d) => d.id === DOOR)!.box;
 const apart = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const turn = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 const mix = (a: number, b: number, k: number) => a + (b - a) * k;
@@ -247,7 +247,9 @@ export class Adverts implements Puzzle {
     if (this.over) {
       this.signal += (1 - this.signal) * .1;
       // Her evening ends while somebody is there to see it.
-      if (this.ended || quiet || ++this.waited < EVENING.waitTicks) return;
+      if (this.ended || quiet) return;
+      // M-185: or as the first of them is about to walk out on it.
+      if (++this.waited < EVENING.waitTicks && !inside.some((p) => p.moved > .01 && distanceTo(p, LEAF) < EVENING.leaves)) return;
       // Somebody she can catch, and the door shut behind them; until then she goes on watching.
       if (!this.nearest(inside) || !flat.trap()) return;
       this.ended = this.sealed = true;

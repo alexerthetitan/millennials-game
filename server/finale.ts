@@ -19,6 +19,8 @@ export class Finale {
   ask?: FinaleView['ask'];
   /** M-180: from 21 °C until something cold was on it. */
   burns = false;
+  /** M-185: in his room it gets no warmer, as long as the last scene is still to come. */
+  stays = false;
   /** How often he was pushed over. */
   pushed = 0;
   get rest() { return FINALE.graceTicks + Math.min(FINALE.tiredMost, Math.max(0, this.pushed - 1) * FINALE.tiredTicks); }
@@ -41,6 +43,6 @@ export class Finale {
 
   view(now: number): FinaleView {
     return { phase: this.phase, since: this.since, blows: this.blows, ...(this.alone ? { alone: true as const } : {}), ...(this.next !== undefined ? { next: this.next } : {}), ...(this.fell !== undefined ? { fell: this.fell } : {}),
-      ...(this.ask && now - this.ask.tick < FINALE.askTicks ? { ask: this.ask } : {}), ...(this.air ? { air: this.air } : {}) };
+      ...(this.ask && now - this.ask.tick < FINALE.askTicks ? { ask: this.ask } : {}), ...(this.stays ? { stays: true as const } : {}), ...(this.air ? { air: this.air } : {}) };
   }
 }

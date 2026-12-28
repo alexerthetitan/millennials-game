@@ -365,6 +365,7 @@ export const quest = {
   /** M-180: a minute after the bookcase; and at 21 °C in the ending. */
   key: 'Ușa roșie e încuiată. Unde ține Sebi cheia?', needsKey: 'Ușa roșie e încuiată. Trebuie o cheie.',
   cold: 'Termostatul frige! Găsiți ceva rece!',
+  out: 'Aici nu se mai încălzește. Ieșiți cu el pe hol!',
   ice: 'Scoate termostatul din gheață!', take: 'Ia termostatul!',
   inside: (name: string) => name + ' a intrat pe ușa roșie…',
   /** Small, under "Găsiți termostatul" (stairwell.goal), on the neighbours' floors. */

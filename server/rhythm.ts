@@ -32,6 +32,8 @@ export class Rhythm {
     this.ended = now;
     if (died) had.died = true;
   }
+  /** M-185: lost, but somebody is left, and the story cannot go on without what it was for: its step is open again. */
+  again(id: StoryChase) { this.had.delete(id); }
   /** The minute after the last one is over. */
   quiet(now: number) { return now - this.ended >= RHYTHM.quietTicks; }
 
