@@ -112,7 +112,7 @@ connect((socket) => {
   const carol = createSantasFilm(wallBox, { volume: MIX.film, size: 'tv' });
   let letGo: (() => void) | undefined;
   let filming = false;
-  preload('powerCut', 'staticBurst', 'sebiGrowl', 'omenHit', 'omenSlam', 'sebiBreath', 'heartbeat', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter');
+  preload('powerCut', 'staticBurst', 'sebiGrowl', 'omenHit', 'omenSlam', 'sebiBreath', 'ankleKick', 'heartbeat', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter');
   let heard: Snapshot | undefined;
   // The TV says every line (it also shows it as a subtitle), a little under the phones.
   const bunica = createGrannySound({ positional: false });

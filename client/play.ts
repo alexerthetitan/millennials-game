@@ -221,7 +221,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const eerie = createHaunt(), house = createHouseSound();
   /** M-116: where this page's ear is drawn. */
   let ear = { x: 0, z: 0 };
-  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'skitter', 'faceRoach', 'ratRun', 'bugRustle', 'ratPatter');
+  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'ankleKick', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'skitter', 'faceRoach', 'ratRun', 'bugRustle', 'ratPatter');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
@@ -1539,7 +1539,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     tone(renderer);
     // M-105: over their own face, on floor 3.
     const taken = blind() || snatched() || pollOpen || pad.open || sheetOpen || leaf.open || pc.open || held || !!hidden || announcer.open;
-    crawl.frame(camera, night / 1000, { brush: brush && { on: !brush.end && state.tick - brush.since > HZ, left: 1 - brush.bar }, puzzle: latest.stairs?.floor === 3 && latest.phase === 'playing' && !latest.noScares && !ghost ? latest.stairs.puzzle : undefined, eye: { x: player.x, z: player.z, yaw },
+    crawl.frame(camera, night / 1000, { brush: brush && { on: !brush.end && state.tick - brush.since > HZ, left: 1 - brush.bar }, puzzle: latest.stairs?.floor === 3 && latest.phase === 'playing' && !latest.noScares && !ghost ? latest.stairs.puzzle : undefined, tall: latest.moment?.kind === 'chase' && latest.moment.id === 'roachman', eye: { x: player.x, z: player.z, yaw },
       free: !taken && !black && !den.nook && !latest.paused && latest.sebi?.target !== me && !(latest.stairs?.mistake?.kind === 'lock' && latest.tick - latest.stairs.mistake.tick < RATS.darkTicks) });
     if (black) { renderer.clear(); drawn = 0; } else if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else renderer.render(world.scene, camera);
     guest?.removeFromParent();

@@ -7,6 +7,7 @@ import type { ChaseView } from '../chases.ts';
 import { doors, furniture, RED, type Point, type RoomId } from '../level/apartment.ts';
 import { fromNook, nookOf } from '../level/hiding.ts';
 import type { Act2Chase } from './chases.ts';
+import { BALCONY_EYES, BALCONY_SCENE } from '../balcony/stage.ts';
 import type { Act3Chase } from '../act3/chases.ts';
 import { BOOKCASE, BOOKCASE_EYES } from '../act3/stage.ts';
 
@@ -54,6 +55,7 @@ const OUT = [4.35, 4.3] as const, HALL = [5.45, 4.35] as const;
 
 export const SCENES: Record<StagedChase, Scene> = {
   bookcase: BOOKCASE,
+  balcony: BALCONY_SCENE,
   race: { room: 'living', you: { x: 5.55, z: 8.6, yaw: Math.PI }, him: { x: 5.95, z: 10.15, yaw: 0 }, parts: {
     // As fast as they really run: slower, their legs walk.
     seen: { you: { legs: [[.35, 5.55, 8.6], [1, 5.58, 7.55]] }, him: { legs: [[1, 5.93, 9.5]] } },
@@ -122,7 +124,7 @@ export function sweptOff(it: ChaseView, tick: number) {
 }
 
 /** He runs past them, or stands before them, and does not see them: his head follows nobody. */
-export const unseeing = (it: ChaseView) => it.id === 'race' && (it.part === 'dark' || it.part === 'past') || it.id === 'redDoor' && !it.part.startsWith('found');
+export const unseeing = (it: ChaseView) => it.id === 'balcony' || it.id === 'race' && (it.part === 'dark' || it.part === 'past') || it.id === 'redDoor' && !it.part.startsWith('found');
 
 /** The picture is what he sees: he himself is not in it. */
 export const hisEyes = (it: ChaseView) => it.id === 'redDoor' && it.part === 'where';
@@ -170,6 +172,7 @@ const HAS = {
 } satisfies Record<string, Eye>;
 const EYES: Record<StagedChase, Record<string, (who: Character) => Eye>> = {
   bookcase: BOOKCASE_EYES,
+  balcony: BALCONY_EYES,
   race: {
     // It turns after them as they come round the corner.
     seen: () => CORRIDOR, run: () => ({ ...CORRIDOR, end: { after: .85, over: 1, to: [7.9, 1.15, 5.2], fov: 58 } }), door: () => ({ feed: 'living', at: [11.7, 1.25, 2.4], to: [9, .5, 2.87], fov: 56, end: { over: 3, at: [11.55, 1.25, 2.42] } }),

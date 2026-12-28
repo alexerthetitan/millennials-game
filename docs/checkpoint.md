@@ -1,4 +1,4 @@
-# Run (2026-12-26): M-145 the bookcase's chase (number 6) · BUILT, with the checker, not in main
+# Run (2026-12-26): M-145 the bookcase's chase (number 6) · DONE, in local main without BED's struggle (28 Dec); Xer's yes to film 45
 Branch card/m-145 (logs/.wt/m-145), local main 97aaf94f joined (28 Dec). Not pushed. Choices: docs/DECISIONS.md, M-145.
 - Step 1 DONE (75b2bc5): rules, script, places, cameras on the server; tests/m145-bookcase.test.ts.
 - Step 2 DONE: the picture (what is where: docs/cards/M-145-bookcase.md), reviewed (7 findings, repaired), all four players' movement extracted and packed.
@@ -27,6 +27,24 @@ Branch card/m-145 (logs/.wt/m-145), local main 97aaf94f joined (28 Dec). Not pus
 - 28 Dec: the shoulder carry, round 3 handed to the checker (Alex only): clip b0a5455d, film and walls.txt in logs/check-carry3/. The hall path runs down the middle (nobody within 4 cm of a wall). Next, only after it passes: Klax, Rada, Marica; then the carry goes into the bookcase scene in place of the hand hold, pull tuning, HOLD at the door, BED with M-128's struggle, whole film 18.
 - 28 Dec: round 3 PASS (b0a5455d). DONE after it, seen on stills only, not with the checker: Alex repaired (8b1d4916), Klax, Rada and Marica baked (5b5542bd). NEXT, for a fresh session: the handover in the vault, `Codex/Notes/M-145 - Handover, the bookcase and the shoulder carry 2026-12-28.md` (join main first, then the carry into the bookcase).
 
+# Run (2026-12-27): M-164 chase 7, the balcony · DONE, in local main (28 Dec); Xer's yes to film 44
+Branch card/m-164 (logs/.wt/m-164) from 2e4a3045, with card/m-128's slow motion and light rule picked in. Choices: docs/DECISIONS.md, M-164.
+- DONE: data, stage, bodies, window and house wall (shared/balcony), clips for Alex (tools/moves/balcony.mjs). Nothing in the game starts it.
+- DONE: filmed (logs/m164/run.sh, sketch.sh), measured, logs/m164/FOR-CHECKER.md.
+- DONE: round 1 was a FAIL (../m-135/logs/check/m-164-1.md); its five points repaired, filmed again (run f), FOR-CHECKER.md is for round 2.
+- DONE: round 2 was a FAIL (m-164-2.md there), four points repaired, filmed again (run h), FOR-CHECKER.md is for round 3.
+- DONE: main b3bc3f67 joined (lights). The light in the scene has not been looked at since.
+- FOR THE FINAL (film seconds): 6.0-6.1 / 22.4-22.5 right hand under the chin, holding nothing; 5.43-5.47 / 21.83-21.87 hands crowded at the pane.
+- DONE (5184c573): the light looked at, good; BOXES built (climb over the stack, crouch, he looks over it); clips for the other three; sounds; the start in a real game (his second visit after 16 °C); tests/m164-balcony.test.ts.
+- DONE: main f5399ba7 joined, check green; Opus review of the rules, repaired; the other three filmed (runs j-*), good; speed measured: TV 60, his phone 60 in BOXES and about 53 in WINDOW (out/speed.log).
+- DONE: Sebi's forehead, the phone's speed outside (16.7 ms, measured), the climb's camera, the taller ones' duck; Opus review of the diff, its five points repaired; Alex, Rada, Marica and Klax's window filmed at 4dd809f8.
+- DONE: found in those films and repaired: Rada's right elbow jumped behind the boxes (roll at its limit), GRAB lay on her hat on the TV. Main 97aaf94f joined.
+- DONE: BOXES round 3 PASS; Xer said yes to it (28 Dec): that scene stays. Not a yes to merge.
+- DONE: BOXES round 2 was a FAIL too (m-164-boxes-2.md there); repaired, run v filmed, FOR-CHECKER.md is for round 3.
+- DONE: BOXES sketch round 1 was a FAIL (../m-135/logs/check/m-164-boxes-1.md); its points repaired, run r filmed, FOR-CHECKER.md is for round 2.
+- DONE: all four filmed, the last repairs seen; one film (logs/m164/out/final), logs/m164/FOR-CHECKER.md.
+- NEXT: the checker's verdict; then Xer sees the film; the merge waits for the coordinator's turn. No push.
+
 # Run (2026-12-28) · M-177 · the first picture after a cut · DONE, in local main (28 Dec)
 Branch card/m-177 from ac622f49. Choices: docs/DECISIONS.md, M-177.
 - DONE: `world.cut()`, on the TV and the phones; the red door filmed on main and on the branch, picture by picture (logs/m177 in the worktree). The hammer's cuts as before.
@@ -39,6 +57,13 @@ Branch card/m-174 from a0c81311. Checker: PASS in round 3; Xer's yes on 28 Dec. 
 - DONE: second pass closes both eyes at frame 26. The brows dip with the blink. Studio only, no phone or in-game cut. See docs/DECISIONS.md and tools/faces/README.md.
 - DONE: third pass after the motion checker: 31 frames instead of 72, frightened in the first picture, lids open faster after the blink and stay wide. Filmed once in the real hall with his body (MAIN/logs/m174/alex-rat-hall.mp4), through a patch outside git.
 - DONE: in the game, 9.00 to 10.03 s of the film, TV only, Alex only. Filmed on TV high, TV low (WebGL), Alex's phone and with Rada (MAIN/logs/m174/game-*). Not checked: a real TV or phone, by ear.
+
+
+# Run (2026-12-27): M-167 chase 9, the tall man made of cockroaches · DONE, in local main (28 Dec); Xer's yes to film 31
+Branch card/m-167 (logs/.wt/m-167) from 2e4a3045 with M-128's three commits. How it is built: docs/cards/M-167-roachman.md. Choices: docs/DECISIONS.md, M-167. Xer said ok to the sketch (27 Dec); that is not a yes to merge.
+- DONE: all four players (clips, ways, falls), the start in a game on floor 3 (server/room.ts, `roachBegins`), phone and sound. 92 bot games past the padlock: he came in 85; after the last guard 57 of 62.
+- DONE: Opus review and its repairs; a trial film of all four on floor 3 (two faults found there and repaired: Sebi spoke right after it, Rada's and Marica's heads were cut off); speed, with him and without: TV page 14.2 and 11.7 ms a picture, phone page 10.5 and 9.3, on this Mac under load; no real phone.
+- DONE: joined local main f5399ba7. Checker's round 1 (Marica's jacket, the low camera, Rada's hat) repaired and filmed again (`logs/m167/film-m167-2.mp4`, logs/m167/FOR-CHECKER.md). Round 2 (Marica's hand really wipes his forearm; the run speeds up; caught standing, then down) repaired; film `logs/m167/film-m167-3.mp4`. Checker's round 3: PASS. Joined local main a0c81311. WAITS for Xer's answer to the film; the merge needs Xer's yes. The black eye belongs to M-159.
 
 # M-065 water, ice and candle · DONE, in local main (28 Dec)
 Branch card/m-065 from b3bc3f67, built by GPT Astra. Choices: docs/DECISIONS.md, M-065.
@@ -961,3 +986,35 @@ STATUS: IN PROGRESS (unattended run, 2026-12-19: M-024 + M-023 by the lead, then
 - Frame time, emulated phone, a choice up: 3.70 ms with blur, 3.55 without, 3.55 with nothing. No real phone yet.
 - Bots, 6 rounds each with 1, 2, 4 players: none lost. (Nothing on the server changed.)
 - Not in main, not pushed.
+
+## M-165 (chase 12, held by the ankle): DONE, in local main (28 Dec); Xer's yes to film 35, his KICK sound is B
+- DONE: the scene of both bodies baked (`tools/moves/ankle`), the grip, chase data, cameras, bodies, server part; `npm run check` passes.
+- DONE: filmed saved and missed (logs/m165/ankle-*.mp4), looked at close, movement check clean but for the cut into the scene.
+- Round 1 of the checker: FAIL (logs/.wt/m-135/logs/check/m-165-1.md). Round 2 DONE, filmed (logs/m165/ankle-*-2.mp4) and at the checker:
+  - The scene stands outside the bathroom (ANKLE x 5.7, z 6.78), they run out of its door; nobody is in a wall. Cameras moved with it.
+  - The KICK's leg goes by its ring; the hit is seen (HITS in stage.ts), the miss lands short. On KEEP his hand draws the thermostat in.
+  - Checks without a browser: `zsh logs/m165/both.sh`; on a film: logs/m165/node/film-skin.ts.
+- Round 2 of the checker: FAIL, four short things. Round 3 DONE, filmed (logs/m165/ankle-*-3.mp4), at the checker. A cut now takes the players from the older snapshot too (shared/interpolation.ts), for every film.
+- Round 3: PASS as a sketch.
+- NEXT: wait for Xer's word on the sketch, then the final, by the vault's `Handoff/Task 165 - Handover for the final.md`. Not in main, not pushed.
+- Round 4 (27 Dec, after Xer's word that the arm looks broken): elbow down, arm nearly straight, the held leg at a slant; filmed (logs/m165/ankle-arm-4.mp4, out/f10), npm run check passes, at the checker. NEXT: join main b3bc3f67 or newer, then the other three players, thermostat at KEEP, sounds, what begins it in a game.
+- Round 5 (27 Dec, checker's m165-4): the cut on the kick after picture 253, the arm's roll at the release cured; main f5399ba7 joined; filmed (logs/m165/ankle-arm-5.mp4, r5-cut, out/f11), npm run check passes, at the checker. Next: thermostat at KEEP; no film of the four before Xer's yes to the arm.
+- The arm passed the checker (m-165-5); Xer has the clip (34 Glezna, bratul reparat.mp4), answer awaited. Since then: KEEP's grip, Rada, Marica, Klax baked, begun in the ending (`ankleBegins`), sounds, jolt, tests/m165-ankle.test.ts. NEXT: bodies in each other for the other three (logs/m165/skins.sh), the checker's three small ones (thumb nearer, trouser pinch, shoe over the wrist), a look at KEEP in the page, speed, Opus review; the film of the four only after Xer's yes.
+- 28 Dec 00:26, Xer: "ok, better": the arm stays. Opus review repaired (4880c36b), speed fine, all four filmed with sound after the grip fix (f835280f); at the checker (logs/m165/FOR-CHECKER.md, round 6). NEXT: checker and coordinator pass, then the film to Xer. Not in main, not pushed.
+- 28 Dec, final round 1 of the checker: two repairs (the grip through the hit, Rada and the brim) and Klax's shoe, done in c2712da9; main ac622f49 joined; cuts of the red door and the hammer and the start in the real ending filmed (logs/m165/out/i-cuts), at the checker, round 2: the drag's end failed (left arm folds, his free hand before his shorts). Done in ad84ce79: the drag is 31 ticks, his free arm out to the side; round 3 PASSED; Xer: film 35 ok, only the sound of the kick must be natural. Two recorded ones (tools/sound/ankle.py A|B), Xer chose B, it is in. NEXT: the merge turn (after the light, M-164 and M-145): join the newest main, check, merge. Before: the pass, then the film to Xer. Found on the way, also in main: the red door chase shows Alex upright for one picture after its cut in.
+
+**M-167 round 1 of the check: FAIL (2026-12-27), the main question is a yes. Round 2 not begun in code: only read, nothing changed since e9c241e4.** Verdict: `logs/.wt/m-135/logs/check/m-167-1.md`. To do, all in one round:
+1. The fall: face in the radiator. `shared/roachman/bodies.ts` TWIST, DRAGS, DOWN; search again with `logs/m167/node/twist.ts`, giving the head its real size (the old search used joints with a 5 cm margin).
+2. LIGHT: the torch model exists, `shared/players/handlamp.ts` (follow()); `shine()` in `shared/world.ts` leaves it out for whoever is in a scene (`state.moment?.who`). It must point where the raised arm points; `beam` in `stage.ts` lights the shot.
+3. The burst: `falls()` in `shared/roachman/man.ts` clamps x to HALL.left/right in the air, hence the upright line. Let them reach the real walls, or fall and run off. LANDS clamps z the same way.
+4. Caught: cover hair and neck too, the head last (`onto` in man.ts `update`; the head's joint sits inside the hair).
+5. Sound in the film: `logs/m167/film30.ts` steps the page, so sound can't be recorded live as it is. A way to record what reaches the speakers: `logs/.wt/m-140/logs/m140/clock.js`; a stepped film with sound: `logs/.wt/m-128/logs/m128/tusscheck.ts`.
+6. Before handing in: whole-body skin check on Alex both ways (`tools/check/body.ts` in m-135; used in a film in `logs/.wt/m-131/logs/m131/film30.ts`), contacts.ts, moves.mjs, then FOR-CHECKER.md and its path to the coordinator.
+
+**M-167 round 2 handed to the check (2026-12-27).** All five points of round 1 are done: the fall, the torch, the burst, the covered head, sound. Film `logs/m167/sketch-m167-2.mp4` and the measurements in `logs/m167/FOR-CHECKER.md` (worktree m-167). Open: the skin check still finds faults in the filmed fall and in RUN's arms (listed there); no real phone measured. Chosen: he holds the torch unlit until LIGHT; the rustle is heard only once the man has been seen.
+
+**M-167, while Xer looks at the sketch (film "31 Omul din gandaci, schita.mp4"; the check passed round 2, 2026-12-27).** Repaired in code, NOT filmed yet (one film after Xer's answer): he is darker in the hall and only those in the torch's beam are lit; the hand with the torch goes up without the jump and is a closed fist; when he bursts a third of them run off along the wall, and at the door they do not gather again (that shot is half a second longer). Left alone: the right leg folded for five pictures in the fall (it is the filmed fall). To look at first in the next film: the colour, it was set by calculation.
+
+**Xer said "ok" to the sketch (2026-12-27, 22:05).** The scene stays as it is; now the repaired film, then the other players, the phone, the swollen eye.
+
+Handover for the finished version: vault, Handoff/Task 167 - Handover.md

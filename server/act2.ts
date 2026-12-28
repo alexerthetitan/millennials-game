@@ -5,6 +5,7 @@ import type { ChaseView } from '../shared/chases.ts';
 import { ACT2, type Act2Chase } from '../shared/act2/chases.ts';
 import { APART, FOUND, NEARER, GRABS, INSIDE, REACH, SCENES, type StagedChase, type Way } from '../shared/act2/stage.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
+import { ACT3 } from '../shared/balcony/chase.ts';
 import { caseStands } from '../shared/level/motion.ts';
 import { route } from './navigation.ts';
 
@@ -17,6 +18,8 @@ export interface Flat {
   /** Rooms without light, doors that cannot be opened by a push, hiding places nobody can go into now. */
   dark: readonly string[]; barred: readonly string[]; full: (spot: string) => boolean;
   living: readonly Someone[];
+  /** After 16 °C: the red door is still shut. */
+  sealed?: boolean;
 }
 
 /** Ways may cross somebody who stands there: not within this. */
@@ -36,7 +39,7 @@ export class Act2 {
   wanted(flat: Flat): { id: StagedChase; who: Character } | undefined {
     if (!flat.idle) return undefined;
     for (const id of [...this.plays, 'bookcase'] as const) {
-      if (this.done.has(id) || (id === 'bookcase' ? flat.act !== 3 : flat.act !== 2 || flat.temperature < ACT2.from[id]) || !this.ready(id, flat)) continue;
+      if (this.done.has(id) || flat.act !== (id === 'bookcase' || id === 'balcony' ? 3 : 2) || id !== 'bookcase' && flat.temperature < ACT2.from[id] || !this.ready(id, flat)) continue;
       const able = flat.living.filter((p) => p.connected && !p.busy && this.there(id, p.pose) && !flat.living.some((o) => o !== p && this.inTheWay(id, o)));
       if (!able.length) continue;
       const since = this.since.get(id) ?? flat.now, others = flat.living.some((p) => p.connected && p.character !== this.last);
@@ -51,8 +54,16 @@ export class Act2 {
 
   /** Somebody died in it: who comes back to before it meets it again. */
   undone(id: StagedChase) { this.done.delete(id); }
+  /** On from a checkpoint: his visits count from the start again. */
+  again() { this.visits = 0; }
+
+  private came = -Infinity;
+  private visits = 0;
+  /** M-164: every tick after 16 °C: when he last came in. */
+  visited(at: number) { if (at > this.came) { this.came = at; this.visits++; } }
 
   private ready(id: StagedChase, flat: Flat) {
+    if (id === 'balcony') return !!flat.sealed && this.visits >= ACT3.visits && !flat.barred.includes('sebi');
     if (id === 'bookcase') return caseStands() && !flat.barred.includes('gaming') && !flat.full('gamingBed');
     // The light is one of the two ways, and he must come from somewhere else.
     if (id === 'race') return !flat.dark.includes('living') && !flat.barred.includes('living') && roomAt(flat.sebi) !== 'living';
@@ -60,6 +71,8 @@ export class Act2 {
   }
   private there(id: StagedChase, at: Pose) {
     if (id === 'bookcase' && roomAt(at) === 'gaming') return true;
+    // (The balcony is his room's.)
+    if (id === 'balcony') return roomAt(at) === 'sebi';
     // The inner hall, on the way anywhere; his room, without the balcony, or the hall outside his door (they are inside at the cut:
     // few go in there by themselves).
     if (roomAt(at) === 'hall') return at.x < 6.9 && (id !== 'redDoor' || at.z < 5.6);
@@ -67,7 +80,7 @@ export class Act2 {
   }
   private inTheWay(id: StagedChase, o: Someone) {
     if (o.hidden) return false;
-    if (id === 'redDoor' && roomAt(o.pose) === 'sebi' || id === 'bookcase' && roomAt(o.pose) === 'gaming') return true;
+    if (id === 'redDoor' && roomAt(o.pose) === 'sebi' || id === 'balcony' && roomAt(o.pose) === 'sebi' && o.pose.x < 1 || id === 'bookcase' && roomAt(o.pose) === 'gaming') return true;
     const { you, him, parts } = SCENES[id];
     return [you, him].some((from, i) => {
       let at: Point = from;
@@ -97,7 +110,8 @@ export class Act2 {
       this.way = paced(part.you, you);
       this.closer = it.closer;
       this.heard = undefined;
-      this.to = it.end && !it.end.won && !part.him ? FOUND[it.part] ? { ...reaching(him, FOUND[it.part], FOUND[it.part].far), look: FOUND[it.part].look } : it.part === 'taken' ? reaching(him, you, GRABS, you.z < 4.6 && him.z > INSIDE.z + .05 ? INSIDE : undefined) : reaching(him, you) : past(part.him, him);
+      // (M-164: on the balcony he only looks after them.)
+      this.to = it.end && !it.end.won && !part.him && id !== 'balcony' ? FOUND[it.part] ? { ...reaching(him, FOUND[it.part], FOUND[it.part].far), look: FOUND[it.part].look } : it.part === 'taken' ? reaching(him, you, GRABS, you.z < 4.6 && him.z > INSIDE.z + .05 ? INSIDE : undefined) : reaching(him, you) : past(part.him, him);
     }
     const t = (now - it.at) / HZ, mine = step(this.from.you, you, it.part === 'taken' ? { look: him } : this.way, t);
     if (it.closer > this.closer) { this.closer = it.closer; this.heard = now; }

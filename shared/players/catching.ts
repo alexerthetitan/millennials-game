@@ -1,13 +1,13 @@
 // M-061: how Sebi's slap looks, worked out by every screen for itself from the snapshot: both clips on one clock from the catch,
 // whoever he caught drawn with their back to him, he himself drawn a little nearer or further. Nobody really moves or turns.
 import { CATCH_SLAP, HZ, ITEMS, SLIP_FAR, STRIKE, TICK_MS, type Character } from '../constants.ts';
+import type { Clasping } from '../characters/clasp.ts';
 import { move } from '../level/motion.ts';
 import { openLeaves } from '../level/swing.ts';
 import type { Intent, Snapshot, Strike } from '../protocol.ts';
 import { CATCH_CLIP } from './catch/table.ts';
 import { CAUGHT_CLIP, catchClip, DANCE_CLIPS, PULLED_CLIP, pullClip, SCRATCH_CLIP, SLIP_CLIP, type Catcher, type SlapClip } from './slaps.ts';
 import type { SlapPose } from './slapping.ts';
-import type { Clasping } from '../characters/clasp.ts';
 
 const { hit, end, distance } = CATCH_CLIP;
 /** Seconds: in, gone when it is broken off, and turned and in place by (the wind-up). */
@@ -42,7 +42,7 @@ export function lineUpCatch(victim: Character, sebi: Intent, at: Intent, closed:
 }
 
 /** `free`: how much of the place he walks at is still in it (0 to 1; else what `sebi.weight` leaves). */
-export interface Catching { victim?: Character; sebi: SlapPose; caught?: SlapPose; free?: number; /** M-128: his right hand round their left forearm. */ clasp?: Clasping;
+export interface Catching { victim?: Character; sebi: SlapPose; caught?: SlapPose; free?: number; /** M-128, M-165: his right hand closes round their forearm, or their ankle. */ clasp?: Clasping;
   /** M-145: they hang on his right shoulder, which is baked `at` (metres in the world, up from his floor): wherever another clip on him takes it, they go with it. */ rides?: { at: readonly [number, number, number]; weight: number } }
 /** M-140: metres beside his place, gently off and gently there (`rate`: how quickly, 1/s). */
 export function createEase(rate: number) {

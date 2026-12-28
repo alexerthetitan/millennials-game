@@ -36,6 +36,7 @@ export class Chase {
     this.enter(script.first, now);
   }
 
+  private chose?: 0 | 1;
   private get it(): Part { return this.script.parts[this.part]; }
   private enter(part: string, now: number) {
     this.lost = Math.round((this.lost + this.behind(now)) * 1000) / 1000;
@@ -44,11 +45,14 @@ export class Chase {
     this.asks = this.asks.filter(({ to }) => to! > now - SLOW.out);
     this.part = part;
     this.at = now;
+    if (this.picked) this.chose = this.picked.way;
     this.picked = undefined;
     this.slack = 0;
     const it = this.it;
     // (A ring nobody came to any more is none.)
     this.before = this.marks.filter((mark) => mark.hit !== undefined);
+    // M-164: a choice in slow motion: the picture goes on slowly from its first moment to the answer.
+    if (it.do === 'choose' && it.slow) this.asks.push({ from: now });
     this.marks = it.do === 'press' ? it.marks[this.nth % it.marks.length].map((t) => ({ at: now + t, ...it.slow ? { slow: true as const } : {} })) : [];
   }
 
@@ -78,16 +82,19 @@ export class Chase {
   private decide(mark: { hit?: boolean; said?: number }, hit: boolean, now: number) {
     mark.hit = hit;
     mark.said = now;
-    if (!hit) this.closer += this.danger.miss;
+    const it = this.it;
+    if (!hit) this.closer += it.do === 'press' && it.kills ? this.danger.steps : this.danger.miss;
   }
   private pick(way: 0 | 1, now: number, costs: number) {
     this.picked = { way, tick: now };
+    this.answer(now);
     this.closer += costs;
   }
 
   /** Every tick; `there`: their phone is. True once: the scene is over. */
   tick(now: number, there: boolean) {
-    if (there) this.gone = 0; else if (this.gone < CHASE.waits) {
+    // (Back again: a second more before an open hand counts; they have to find the button first.)
+    if (there) { if (this.gone) this.slack = -CHASE.back; this.gone = 0; } else if (this.gone < CHASE.waits) {
       this.gone++;
       this.held = false;
       this.at++;
@@ -141,7 +148,7 @@ export class Chase {
 
   view(): ChaseView {
     return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}),
-      ...(this.picked ? { picked: this.picked.way } : {}), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
+      ...(this.picked ? { picked: this.picked.way } : {}), ...(this.chose === undefined ? {} : { chose: this.chose }), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
       ...(this.before.length ? { before: this.before.map((mark) => ({ ...mark })) } : {}),
       ...(this.asks.length ? { asks: this.asks.map((ask) => ({ ...ask })) } : {}),
       ...(this.lost ? { lost: this.lost } : {}), ...(this.eased ? { eased: this.eased } : {}), ...(this.held ? { held: true as const } : {}), ...(this.gone ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
