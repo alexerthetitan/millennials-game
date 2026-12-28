@@ -35,8 +35,8 @@ export const DANGER: Record<ChaseId, Danger> = {
   bookcase: { kills: true, steps: 3, miss: 1, silent: 1, window: 5 },
 };
 
-/** M-128, the struggle: torn loose, he takes nobody of them for so long. */
-export const STRUGGLE = { spareTicks: 20 * HZ } as const;
+/** M-128, the struggle: torn loose, he does not take them up again for so long, nor any of the others (four bots: about five in a round). */
+export const STRUGGLE = { spareTicks: 150 * HZ, othersTicks: 120 * HZ } as const;
 
 export interface Way { word: ChaseWord; to: string; costs?: number }
 /** `next`, `to`: another part's name, or 'away': they got away and the scene is over. */

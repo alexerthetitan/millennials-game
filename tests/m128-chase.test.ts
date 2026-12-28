@@ -280,6 +280,10 @@ test('the struggle: the game stands still, every screen has the picture; torn lo
   assert.equal(t.me.ghost, undefined);
   assert.equal(t.inside.sebi.frozen(), undefined);
   assert.ok(t.inside.sebi.snapshot().slip);
+  // The others he lets be nearly as long, whoever is hidden too.
+  const torn = (t.inside.sebi as unknown as { torn: Map<Character, number> }).torn;
+  assert.equal(torn.size, 4);
+  assert.equal(torn.get(who)! - torn.get('rada')!, STRUGGLE.spareTicks - STRUGGLE.othersTicks);
   t.tick(STRUGGLE.spareTicks / 4);
   assert.equal(t.me.ghost, undefined);
 });

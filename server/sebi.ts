@@ -244,6 +244,9 @@ export class Sebi {
   private resumeThermostat = false;
   /** Until which tick each player he let go is safe from the hunt. */
   private spared = new Map<Character, number>();
+  /** M-128: somebody tore loose from his shoulder: until when he takes nobody up again (in the ending he goes after them all the same, for
+   *  the thermostat). */
+  private torn = new Map<Character, number>();
   private ejections = 0;
   private lectures = 0;
   /** M-061: the slap a catch starts with: where they stand and look, `wrap`: it ends in the sweater, not at the ear; `line`: what
@@ -1057,7 +1060,9 @@ export class Sebi {
     if (!loose) { this.holding = false; this.lose([who]); this.resume(world); return; }
     // Torn out of his hand he goes down, as on the oil, and lets them be for a while.
     this.lockup.release([who], this.lastTick);
-    this.shake(STRUGGLE.spareTicks);
+    this.shake(0);
+    // All of them, whoever is hidden just now too.
+    for (const c of CHARACTERS) { const until = this.lastTick + (c === who ? STRUGGLE.spareTicks : STRUGGLE.othersTicks); this.torn.set(c, until); this.spare([c], until); }
     this.holding = false;
     this.seen = [];
     this.stunned = ITEMS.slipTicks;
@@ -2012,7 +2017,11 @@ export class Sebi {
       this.trail = [];
       this.head('EjectPlayer', player, it.alone ? FINALE.soloChase : FINALE.chase, it.holder);
       if (now < this.grace) { this.face(player); return; }
-      if (Math.hypot(player.x - this.pose.x, player.z - this.pose.z) <= EJECT.grab && !this.cut(player)) { this.led = 0; this.catch(player, world); return; }
+      if (Math.hypot(player.x - this.pose.x, player.z - this.pose.z) <= EJECT.grab && !this.cut(player)) {
+        // M-128: so soon after a struggle he takes nobody up: he only wants what they carry.
+        if ((this.torn.get(player.character) ?? 0) > now) { this.target = null; it.seize(); return; }
+        this.led = 0; this.catch(player, world); return;
+      }
       this.walk(world.closed, true);
     } else if (it.at) {
       this.target = null;

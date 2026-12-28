@@ -1741,6 +1741,9 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **The broken ring fades in half a second (28 Dec)** after the last miss; it stayed until the picture went and read as a picture that hangs. The same for every chase that ends in the same picture.
 - The near leg stays where his arm holds it (`HOLDS`): it does not swing with their hips as his back folds. After the first kick it came out through his sleeve; the second kick, where it hung further forward by itself, looked right.
 - **His face in the way not free (28 Dec): open.** From the camera's side Alex's body is in front of it, so turning his head would show nothing. It needs a cut to his other side or to his front, room for that camera in all six places, and a filmed turn of the head: a round of its own.
+- **How often (28 Dec).** With the struggle on, four bots had it 16 times a round. Now he does not take up whoever tore loose for 150 s, nor the others for 120 s (`STRUGGLE`, shared/chases.ts): 5 a round with four bots (3 to 6), 4.6 with three, 4.1 with two, 1.1 alone (10 rounds each); never the same player within 163 s, all rounds won.
+- **In the ending he still goes after whoever carries the thermostat**, but within that time he only takes it out of their hands: two of three struggles came from there, one every 50 s. Nothing changes while `mercy` is on.
+- **The scare after a catch does not come with the struggle on:** the struggle is the scare.
 
 ## M-149 (2026-12-27): surfaces that look real up close
 - **Everything is made in the page** (shared/level/surfaces.ts): three small tileable pictures and one map of the flat from above for the wear. No downloads, no new licences.
