@@ -18,7 +18,7 @@ import { usePersonKit } from '../shared/characters/person.ts';
 import { useGrannyKit } from '../shared/granny/light.ts';
 import { ACTS, HZ } from '../shared/constants.ts';
 import { roundNow } from '../shared/pause.ts';
-import { CUTS, filmShot, flowTick } from '../shared/vermin.ts';
+import { CLOSE, CUTS, filmShot, flowTick } from '../shared/vermin.ts';
 import { createStatic } from '../shared/static.ts';
 import { SPEED, speed } from '../shared/speed.ts';
 import { nextFocus, type Focus } from './focus.ts';
@@ -45,6 +45,7 @@ import type { AditaShow } from '../shared/adita/show.ts';
 import { liftShot } from '../shared/adita/story.ts';
 import { createStory } from '../shared/granny/story.ts';
 import { RED } from '../shared/level/apartment.ts';
+import { freeCast } from '../shared/level/cast.ts';
 
 /** M-039: ms from the wall being ready to loading Adiță (after the win scene's people have begun). */
 const ADITA_AFTER = 6000;
@@ -53,7 +54,7 @@ const ADITA_AFTER = 6000;
 const LIVING = feeds.findIndex((feed) => feed.id === 'living');
 
 /** M-129: seconds of the washing machine's film, a first and a last picture of each of its views. */
-const FILM_VIEWS = [0, CUTS.drum - .1, CUTS.drum, CUTS.search, CUTS.leap - .1, CUTS.hall, CUTS.hall + 2] as const;
+const FILM_VIEWS = [0, CUTS.drum - .1, CUTS.drum, CUTS.search, CUTS.leap - .1, CUTS.hall, CUTS.hall + .01, CUTS.hall + 2] as const;
 
 type Region = { x: number; y: number; w: number; h: number };
 
@@ -117,7 +118,7 @@ async function webgpuBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof
           const hall = feeds.findIndex((feed) => feed.id === 'hall'), camera = cameras[hall], place = camera.position.clone(), turn = camera.quaternion.clone(), { fov } = camera;
           for (const t of FILM_VIEWS) {
             await new Promise<void>((done) => requestAnimationFrame(() => done()));
-            aim(camera, filmShot(t, true));
+            aim(camera, filmShot(t, true, t === CUTS.hall ? CLOSE.who : undefined));
             wall.draw(hall, true);
           }
           camera.position.copy(place);
@@ -180,7 +181,7 @@ function webglBackend(canvas: HTMLCanvasElement, world: ReturnType<typeof create
     // frames); straight to the screen only for the blockout.
     keeps: (q, model) => model && (q.post || q.stride > 1),
     calls: () => renderer.info.render.calls,
-    dispose() { post.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
+    dispose() { post.dispose(); freeCast(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 }
 

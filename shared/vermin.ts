@@ -112,6 +112,12 @@ export function seesRun(who: Point & { yaw: number }): boolean {
 /** The washing machine's film: seconds at which one picture cuts to the next: the player opens it, a look into the drum, a hand among the laundry
  *  (an ordinary moment: nothing announces the rat, no sound, no light, no camera), the leap, the hall. */
 export const CUTS = { drum: 3.6, search: 5, leap: 8.5, hall: 9 } as const;
+/** M-174: the hall begins with the face of whoever it jumped at, for these seconds, if there is an acted one for them: Alex so far (players/alex-rat.json).
+ *  With anybody else the hall is there at once. Low, where he looks: from the height of his eyes the brows would hide them; and high enough that the wall
+ *  lamp stays clear of his hair. */
+export const CLOSE = { who: 'alex', seconds: 31 / 30, lens: [5.43, 1.138, 5.12, 5.42, 1.49, 4.394, 30] } as const satisfies { who: Character; seconds: number; lens: Lens };
+/** Whether that face is the picture now. */
+export const closeAt = (t: number, who?: Character) => who === CLOSE.who && t >= CUTS.hall && t < CUTS.hall + CLOSE.seconds;
 /** Seconds after the leap: it is in the lens, or in their face, and fills it until CUTS.hall. */
 export const LANDS = .24;
 /** Whether whoever opened it is in the picture: inside the drum they would squat where the camera is. */
@@ -120,8 +126,8 @@ const smooth = (x: number) => { const u = Math.max(0, Math.min(1, x)); return u 
 /** Low before the open porthole, where the rat comes out of. */
 const LEAP: Lens = [5.76, .5, 4.115, 6.4, .43, 4.1, 48];
 type Lens = readonly [x: number, y: number, z: number, tx: number, ty: number, tz: number, fov: number];
-/** Its camera at `t` seconds. It stands still or glides: one jolt as the rat lands on it, none for `calm` (Xer: it trembled all the time). */
-export function filmShot(t: number, calm = false): Shot {
+/** Its camera at `t` seconds. It stands still or glides: one jolt as the rat lands on it, none for `calm` (Xer: it trembled all the time). `who` opened the machine. */
+export function filmShot(t: number, calm = false, who?: Character): Shot {
   const shot = (key: string, from: Lens, to: Lens, k: number, jolt = 0): Shot => {
     const [x, y, z, tx, ty, tz, fov] = from.map((v, i) => v + (to[i] - v) * k), push = calm ? 0 : jolt;
     return { feed: 'hall', key: 'washer:' + key, x: x - push, y: y + push * .4, z, tx, ty: ty + push * 1.6, tz, fov };
@@ -131,6 +137,7 @@ export function filmShot(t: number, calm = false): Shot {
   if (t < CUTS.search) return still('drum', [5.62, .62, 4.12, 6.4, .42, 4.1, 46]);
   if (t < CUTS.leap) return still('search', [5.98, .9, 3.24, 5.98, .62, 4.2, 58]);
   if (t < CUTS.hall) { const u = (t - CUTS.leap - LANDS) / .22; return still('leap', LEAP, u > 0 && u < 1 ? .035 * Math.sin(Math.PI * u) * (1 - u) : 0); }
+  if (closeAt(t, who)) return still('face', CLOSE.lens);
   const s = t - CUTS.hall;
   return shot('hall', [6.3, .36, 6.5, 5.68, .86, 4.4, 54], [6.28, .3, 6.55, 5.72, .68, 4.5, 52], smooth((s - .3) / 3.2));
 }

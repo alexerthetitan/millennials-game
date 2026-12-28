@@ -11,6 +11,7 @@ import { createArms, WORKED } from '../characters/arms.ts';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
 import { likeIdle, type How } from '../characters/stances.ts';
+import { closed } from '../characters/seam.ts';
 import { dress } from '../characters/person.ts';
 import { createSetOff, type Lifts } from '../characters/setoff.ts';
 import { groundSpeeds } from '../sebi/body.ts';
@@ -196,7 +197,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
     const found = clips.find((c) => c.name === name);
     if (!found) continue;
     // M-138: the other stances stand on the feet of the first.
-    const clip = name === 'SitDown' || name === 'SitUp' ? landed(found) : STANCES[name] ? likeIdle(bones, clips.find((c) => c.name === 'Idle01'), found, STANCES[name]) : found;
+    const clip = name === 'SitDown' || name === 'SitUp' ? landed(found) : STANCES[name] ? likeIdle(bones, clips.find((c) => c.name === 'Idle01'), found, STANCES[name]) : closed(found);
     lengths[name] = clip.duration;
     // Only what is seen is played (below): the others cost nothing.
     const action = mixer.clipAction(clip).setEffectiveWeight(0);
@@ -449,6 +450,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
       if (look.feeling !== feeling) { feeling = look.feeling; face.setMood(feeling?.mood ?? 'neutral', feeling?.strength, 0, feeling?.pace); }
       face.setViseme(mouth);
       face.update(dt);
+      if (slap?.face) face.wear(slap.face);
       // M-066: last, what the hands hold. A gesture a step has ended holds nothing; a slap has its own open palm, and what it
       // makes them drop is gone from the fingers too.
       fingers.lay(dt, busy ? busy.work!.holds : slap && (slap.whole || !doing.carry) || doing.act && !act ? {} : doing.holds);
