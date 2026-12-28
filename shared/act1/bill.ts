@@ -1,6 +1,7 @@
 // M-130: the bill's chase, tick by tick: when they have the blanket up from the floor, when it leaves their hands and how it lies, and where they
 // sit. For the bodies (shared/players/billing.ts), the cloth itself (props.ts), and who walks where (server/act1.ts).
 import type { Mood } from '../characters/face.ts';
+import type { Character } from '../constants.ts';
 import type { ChaseView } from '../chases.ts';
 import type { Lie } from './blanket.ts';
 
@@ -22,8 +23,10 @@ const LEAVES = 32, JUMPS = 37;
 export const STARES = 10;
 export const leaves = ({ closer }: Pick<ChaseView, 'closer'>) => LEAVES + (closer ? STARES : 0);
 export const jumps = ({ closer }: Pick<ChaseView, 'closer'>) => JUMPS + (closer ? STARES : 0);
-/** Metres before the radiator's front: their feet, and their hips once they sit; and how far off they throw it over at most. */
-export const SEAT = { feet: .38, hips: .02, throws: .62 };
+/** Metres before the radiator's front: their feet, and where the film of sitting down has its middle (so far that their back stays before the sill's edge, .13); and how far off they throw it over at most. */
+export const SEAT = { feet: .38, hips: .17, throws: .62 };
+/** So much further from it for whoever is broader behind than Alex. */
+export const BROADER: Partial<Record<Character, number>> = { rada: .045, marica: .06, klax: .06 };
 export const seatAt = (hot: Lie, off: number) => ({ x: hot.x + Math.sin(hot.yaw) * off, z: hot.z + Math.cos(hot.yaw) * off });
 
 /** Ticks since it left their hands, negative before that. */

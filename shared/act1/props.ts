@@ -139,6 +139,9 @@ function slipper() {
 /** The slipper in his right fist, in the hand's own frame: held by the heel, the insole at his palm, the toes out past his thumb. Measured on his
  *  Grip: the fingers close round the sole's edge and lie on it. */
 const HELD = { at: new THREE.Vector3(-.115, .055, -.0475), turn: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -Math.cos(.5), Math.sin(.5)), new THREE.Vector3(0, Math.sin(.5), Math.cos(.5)), new THREE.Vector3(-1, 0, 0))) };
+/** The bill in the frame of the same bone: upward along his fingers and a little to the back of the hand, its face to the thumb. As he holds it up to
+ *  read; with the arm down it hangs from the fingers (turned with his body alone it had them come through its middle). */
+const PAPER = (() => { const up = new THREE.Vector3(-.14, .87, .47).normalize(), across = up.clone().cross(new THREE.Vector3(-.98, -.2, .06)).normalize(); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(across, up, across.clone().cross(up))); })();
 /** Ticks in which it goes from how he held it to how it flies. */
 const LEAVES = 2;
 
@@ -194,13 +197,13 @@ export function createAct1Props() {
       if (whole.name !== 'RightHand') whole = hand;
       whole.getWorldQuaternion(turn);
       whole.getWorldPosition(fist).add(step.copy(HELD.at).applyQuaternion(turn));
-      turn.multiply(HELD.turn);
+      turn.multiply(it.id === 'bill' ? PAPER : HELD.turn);
     }
     if (it.id === 'bill') {
       bill.visible = !!hand;
       // Between his fingers, its face up to him.
       bill.position.copy(palm);
-      bill.rotation.set(-.5, (state.sebi?.yaw ?? 0), .12, 'YXZ');
+      if (hand) bill.quaternion.copy(turn);
       // Where they stood for it, wherever they have gone since (server/act1.ts keeps it there).
       const hot = radiatorAt(room, it.stand!), lies = foldedAt(room, it.stand!, state.closed), covers = it.stand!.chose === 'cover', since = beat - it.at, flew = released(it, beat);
       if (it.part === 'comes' || it.part === 'pick' || it.part === 'cover' && flew < 0) { lop = undefined; aimed = false; }

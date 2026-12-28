@@ -1,7 +1,7 @@
 // M-130: the bill's chase on both bodies: he comes in reading it, shakes it at them when something goes wrong, has a sniff and goes; they throw the
 // blanket over the hot radiator and pat it straight, or sit on it until it burns. Filmed people (tools/moves/act1.mjs), worked out by every
 // screen for itself from the snapshot; who walks where is the server's (server/act1.ts), and when what happens is in shared/act1/bill.ts.
-import { CARRIED, jumps, leaves, LETS_GO, lifted, PATS, SEAT, seatAt, STOOPS, TAKES, TURNS, UPRIGHT } from '../act1/bill.ts';
+import { BROADER, CARRIED, jumps, leaves, LETS_GO, lifted, PATS, SEAT, seatAt, STOOPS, TAKES, TURNS, UPRIGHT } from '../act1/bill.ts';
 import { FOLDED, radiatorAt } from '../act1/blanket.ts';
 import type { ChaseView } from '../chases.ts';
 import { ACT1_CHASES } from '../chases-act1.ts';
@@ -14,8 +14,8 @@ import { PLAYER_MODELS } from './models.ts';
 import type { SlapPose } from './slapping.ts';
 
 export const BILL_HIS = ['Lift', 'Fume'], BILL_THEIRS = ['Flush', 'Spread', 'Perch', 'Reel', 'Scared', 'MxShrug'];
-/** Seconds of `Flush`: upright, hand at the floor, upright. Of `Spread`: hands before the chest, out over it, back; again; back. Of `Perch`: standing, seated, still seated; from there up again, and standing. */
-const STOOP = { from: 0, low: 1.15, up: 2.3 }, SPREAD = { warm: .3, held: .56, out: .96, back: 1.42, pat: 2.24, end: 2.4 }, PERCH = { from: .7, down: 1.3, to: 2.35, rises: 4.2, stands: 5.5 };
+/** Seconds of `Flush`: upright, hand at the floor, upright. Of `Spread`: hands before the chest, out over it, back; again; back. Of `Perch`: standing, against the sill's edge, more of their weight on it; from there up again, and standing. (Not down on the seat it was filmed on: the sill stands out over the radiator, and went through whoever sat that far back.) */
+const STOOP = { from: 0, low: 1.15, up: 2.3 }, SPREAD = { warm: .3, held: .56, out: .96, back: 1.42, pat: 2.24, end: 2.4 }, PERCH = { from: .2, down: .7, to: 1.25, rises: 4.95, stands: 5.6 };
 /** Of `Lift`: his hand up before him with the paper; bent forward a little, for a sniff. */
 const READS = 2.8, SNIFF = .5;
 /** Metres the hands are lower than in the film: the radiator is lower than what that person was at. */
@@ -25,7 +25,7 @@ const LAP = { Left: { share: 1, own: true as const, shift: [.1, .03, .1] as [num
 /** Palms on the blanket: metres before the radiator's front, over the floor and to each side, before and after it is patted; degrees they bend for it. */
 const RESTS = { out: .095, y: [.63, .54], side: [.15, .24] } as const, LEANS = -48;
 /** Up from the hot radiator: how fast, how long until they sit down again, and until they sit (seconds): before that nothing has them up anew. */
-const UPS = 2.3, STANDS = .85, SEATED = 1.6, RISEN = (PERCH.stands - PERCH.rises) / UPS;
+const UPS = 1.6, STANDS = .85, SEATED = 1.6, RISEN = (PERCH.stands - PERCH.rises) / UPS;
 /** How fast they sit down; degrees he bends over the paper: the film's hips do, his walk. */
 const SITS = .9, STOOPED = -14, /** Metres his hands are further from him than in the film. */ OFF = .17;
 
@@ -82,7 +82,7 @@ export function createBilling(clip: (who: Catcher, name: string) => SlapClip | u
       return [{ clip: clip(who, 'Flush'), t: Math.min(STOOP.up, down), weight: bent, work: carries(Math.max(.02, bent), lets) },
         { clip: spread, t: arms, weight: stands * (1 - smooth((s - pats - 12) / 8)), top: true, work: leant > 0 ? rests(leant, smooth((s - pats) / 9), .05 * swell((s - pats + 7) / HZ, .2, .3, .15) + .14 * smooth((s - pats - 8) / 6) + .004 * (1 + Math.sin(t * 5))) : carries(Math.max(.02, stands), lets) }];
     }
-    const chose = it.stand!.chose, seated = (on: number): Act['on'] => ({ ...seatAt(hot, mix(SEAT.feet, SEAT.hips, on)), yaw: hot.yaw + Math.PI });
+    const chose = it.stand!.chose, seated = (on: number): Act['on'] => ({ ...seatAt(hot, mix(SEAT.feet, SEAT.hips + (BROADER[who] ?? 0), on)), yaw: hot.yaw + Math.PI });
     const perch = (seconds: number, weight: number): Act => {
       // Down, and then from one side to the other, the longer the quicker.
       const sits = seconds - (PERCH.down - PERCH.from) / SITS, k = .5 - .5 * Math.cos(sits * (2 + .5 * sits));
