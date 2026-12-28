@@ -1642,6 +1642,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - 27 Dec, after Xer saw film 18: a run is a filmed run by its own clock over its own ground, never a clip wound by metres over a short way (that looked like slow motion). The hall begins .7 s later in the film, the part is 48 ticks.
 - PULL: both hands on the front post, from a filmed pull; the camera stands beside them. The pulls run on through the rings in slow motion; the parts are 32, 28 and 37 ticks long so that each ring is where its own pull is.
 - RUN in the hall: 48 ticks, slow at both rings, 3.7 m/s in the film's own time. `pace` on a way (shared/act2/stage.ts, new, only used here): the legs by m/s from wherever they are, because a missed ring leaves them further back when the part ends.
+- The carry on the shoulder (28 Dec): all four fold over by the same angle but Rada (pelvis -97, not -150): over the deep fold the short shirt stood open and Sebi's face came through it. Rada's and Marica's thighs hang closer, or his sleeve sinks into them (`OWN`, tools/moves/shoulder/shoulder.ts.txt).
 
 ## M-140 (2026-12-26): the ear catch
 - **He or the player steps into place** (server/grab.ts, up to 1 m): the pair's clips need them at .72 m to his right, so the server looks for a spot where that is free. Where none is, the old catch stays.
