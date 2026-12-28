@@ -26,6 +26,8 @@ export const TONE = { value: 0 };
 export const WET = { value: 0 };
 /** The same for the possessed Sebi, who is as bloody on the climb's clean floors as at home. */
 export const SOAKED_NOW = { value: 0 };
+/** M-159: how much of that on his skin and eyes: 0 in the ending, where only his clothes still have the blood. */
+export const SOAKED_SKIN = { value: 1 };
 /** M-040 B4, phones in acts 1-2: 1 with the fine grain of walls and cloth, and with the reflections on tiles and lacquer;
  *  0 on a phone that cannot keep up (client/lighter.ts). Uniforms: nothing compiles when they change. */
 export const DETAIL = { value: 1 }, GLOSS = { value: 1 };

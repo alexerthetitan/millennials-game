@@ -25,6 +25,7 @@ import { Door } from './door.ts';
 import { within } from '../shared/level/clearance.ts';
 import { struggleAt, struggling } from '../shared/level/struggle.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
+import { INJURY, type Death } from '../shared/players/injury.ts';
 import { atDoor, DOOR_ID, doorRows, doorYaw } from '../shared/door.ts';
 import { catcher } from '../shared/level/throw.ts';
 import { Visit } from './visit.ts';
@@ -283,6 +284,10 @@ export class Room {
   private full = new Set<string>();
   private rests: Record<string, number> = {};
   private ghosts: Character[] = [];
+  /** M-159: how each of them died last in this game. A checkpoint does not take it back: they come to the party bandaged. */
+  private lastDeath: Partial<Record<Character, Death>> = {};
+  /** Who has just lost their struggle: Sebi says they are gone a moment later. */
+  private torn?: Character;
   /** M-058: the slaps that are playing. */
   private slaps: SlapView[] = [];
   /** M-123: how often they went on from a death (stars). */
@@ -636,6 +641,7 @@ export class Room {
     this.tvBy = undefined;
     this.catches.clear();
     this.ghosts = [];
+    this.lastDeath = {};
     this.returns = 0;
     this.deaths = new Deaths();
     this.caseDeath = undefined;
@@ -1743,7 +1749,9 @@ export class Room {
   }
 
   /** Caught for good. */
-  private lose(player: Session) {
+  private lose(player: Session, how?: ChaseId) {
+    this.lastDeath[player.character!] = how && how in INJURY ? how as Death : this.torn === player.character ? 'struggle' : 'bath2';
+    this.torn = undefined;
     this.letFall(player);
     this.rise(player);
     player.ghost = true;
@@ -1848,13 +1856,13 @@ export class Room {
     this.moments.note(now, 'chase');
     if (this.back && player) { player.pose = { ...this.back.theirs }; this.sebi?.stand(this.back.his, this.back.theirs); }
     this.back = undefined;
-    if (it.id === 'struggle') this.sebi?.struggled(!player || !it.dead);
+    if (it.id === 'struggle') { this.torn = player && it.dead ? it.who : undefined; this.sebi?.struggled(!player || !it.dead); }
     else if (act2(it)) this.act2Ends(it, player);
     else if (act4(it)) this.flightEnds(it, player);
     else if (act5(it)) this.ankleEnds(it, player);
     else if (roachChase(it)) this.roachEnds(it, player);
     else if (atFridge(it)) this.fridgeEnds(it, player);
-    else if (player && it.dead) this.lose(player);
+    else if (player && it.dead) this.lose(player, it.id);
     // (A struggle has no entry of its own: whoever is in the red room keeps theirs.)
     if (it.id !== 'struggle') this.deaths.over();
   }
@@ -1884,7 +1892,7 @@ export class Room {
   private fridgeEnds(it: Chase, player: Session | undefined) {
     const now = this.round.elapsed;
     this.items.shutAway(FRIDGE);
-    if (player && it.dead) this.lose(player);
+    if (player && it.dead) this.lose(player, it.id);
     else {
       this.closed = this.closed.filter((id) => id !== FRIDGE_DOOR);
       if (player) player.pose = { ...player.pose, ...freeNear(FRIDGE_PLACES.runs, this.closed), yaw: Math.PI };
@@ -2002,7 +2010,7 @@ export class Room {
         f.air = { from, to: { x: to.pose.x, z: to.pose.z }, who: to.character!, tick: now, ticks: Math.max(FINALE.leastTicks, Math.ceil(Math.hypot(to.pose.x - from.x, to.pose.z - from.z) / FINALE.flight * HZ)) };
       } else { this.red.thermostat = 'floor'; this.red.at = freeNear(from, this.closed); }
     }
-    if (player && it.dead) this.lose(player);
+    if (player && it.dead) this.lose(player, it.id);
     else if (player) player.pose = { ...freeNear(inHall(CLUTCH.x, CLUTCH.runs), this.closed), yaw: Math.PI };
     // Their phone never came back: it lies where they would be.
     if (this.red.thermostat === 'carried' && !it.dead && !player?.socket) { this.lay(freeNear(inHall(CLUTCH.x, CLUTCH.runs), this.closed)); if (player) player.carrying = undefined; }
@@ -2046,7 +2054,7 @@ export class Room {
       w.under.delete(player);
       w.first ??= this.round.elapsed;
     }
-    if (player && it.dead) this.lose(player);
+    if (player && it.dead) this.lose(player, it.id);
     else this.outrun = true;
     // (Not `leaveBe`: that sends him off, and he would speak in the same moment.)
     this.sebi?.spare([it.who], this.round.elapsed + ACT2.spareTicks);
@@ -2081,7 +2089,7 @@ export class Room {
   }
   private roachEnds(it: Chase, player: Session | undefined) {
     this.front(this.frontWas);
-    if (player && it.dead) { Object.assign(player.pose, freeNear(ROACH_FELL, this.closed)); this.lose(player); }
+    if (player && it.dead) { Object.assign(player.pose, freeNear(ROACH_FELL, this.closed)); this.lose(player, it.id); }
     // Out on the landing, where nobody stands yet.
     else if (player && this.climb) {
       const others = this.living().filter((s) => s !== player), at = stairPoints.arrive.find((p) => others.every((s) => Math.hypot(s.pose.x - p.x, s.pose.z - p.z) >= 2 * RADIUS)) ?? stairPoints.arrive[0];
@@ -2109,7 +2117,7 @@ export class Room {
       return;
     }
     if (player!.hidden) this.comeOut(player!);
-    if (it.dead) { this.lose(player!); if (it.id === 'bookcase') this.caseDeath = this.deaths.count - 1; if (it.id === 'balcony') this.balconyDeath = this.deaths.count - 1; sebi.leaveBe(who, this.round.elapsed); } else sebi.nab(who, hiding);
+    if (it.dead) { this.lose(player!, it.id); if (it.id === 'bookcase') this.caseDeath = this.deaths.count - 1; if (it.id === 'balcony') this.balconyDeath = this.deaths.count - 1; sebi.leaveBe(who, this.round.elapsed); } else sebi.nab(who, hiding);
   }
   /** The coffee table is where the kick has sent it, for good: who stood there stands beside it now. */
   private shoves(by: Session | undefined) {
@@ -3705,6 +3713,7 @@ export class Room {
       red: this.round.act === 3 ? { thermostat: this.red.thermostat, ...(this.red.broken ? { broken: true as const } : {}), at: this.red.at, opened: this.red.opened, ...this.visitView(), ...(this.red.caught ? { caught: this.red.caught } : {}),
         ...(this.red.end ? { end: this.red.end } : {}), ...(this.redInside() ? { inside: this.redInside() } : {}) } : undefined,
       sebi: this.sebi?.snapshot(),
+      lastDeath: this.phase === 'won' && Object.keys(this.lastDeath).length ? { ...this.lastDeath } : undefined,
       participants: this.phase === 'won' || this.climb && this.phase === 'playing' ? [...this.participants] : undefined,
       ...(this.phase === 'lost' && this.round.broken ? { broken: true as const } : {}),
       allOut: this.phase === 'lost' && this.round.allOut ? true : undefined,

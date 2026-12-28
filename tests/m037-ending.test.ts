@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import { celebrate } from '../host/celebration.ts';
-import { afterFailure, createPace, CREDITS_AT, LIGHTS_AT, pickEnding, skipTo, WIN_SECONDS, WAKE_AT } from '../host/win/timeline.ts';
+import { afterFailure, createPace, CREDITS_AT, FILMED, LIGHTS_AT, pickEnding, skipTo, WIN_SECONDS, WAKE_AT } from '../host/win/timeline.ts';
 import { prefetchVideo, videoReady } from '../host/win/video.ts';
 import { HOLD_MS } from '../host/skip.ts';
 import { page as screen } from './screen.ts';
@@ -60,8 +60,8 @@ test('M-037: the scene first, then the video, then the drawn film', () => {
   assert.equal(afterFailure('scene', 5, true), 'video');
   assert.equal(afterFailure('scene', 5, false), 'drawn');
   assert.equal(afterFailure('video', 5, false), 'drawn');
-  assert.equal(afterFailure('video', CREDITS_AT + 1, false), undefined, 'the credits are not worth the drawn film');
-  assert.equal(afterFailure('scene', CREDITS_AT + 1, true), 'video');
+  assert.equal(afterFailure('video', FILMED + CREDITS_AT + 1, false), undefined, 'the credits are not worth the drawn film');
+  assert.equal(afterFailure('scene', FILMED + CREDITS_AT + 1, true), 'video');
 });
 
 test('M-037: a skip lands on the credits, the next one on the recap', () => {
@@ -81,10 +81,10 @@ test('M-037: a key held in the video jumps to the credits, the next ones to Adi�
   p.panel.fire('click');
   assert.equal(video.currentTime, 4);
   p.hold(t);
-  assert.equal(video.currentTime, CREDITS_AT);
+  assert.equal(video.currentTime, FILMED + CREDITS_AT);
   assert.equal(ended, 0);
   p.hold(t);
-  assert.equal(video.currentTime, WAKE_AT, 'M-114: Adiță is in the video too');
+  assert.equal(video.currentTime, FILMED + WAKE_AT, 'M-114: Adiță is in the video too');
   assert.equal(ended, 0);
   p.hold(t);
   assert.equal(ended, 1);
@@ -110,7 +110,7 @@ test('M-037: with the switch against flashing lights the video starts after the 
   const p = page();
   celebrate(p.root, { ...state, calm: true }, socket, () => {}, { ending: 'video' })();
   celebrate(p.root, state, socket, () => {}, { ending: 'video' })();
-  assert.deepEqual(p.videos.map((v) => v.currentTime), [LIGHTS_AT, 0]);
+  assert.deepEqual(p.videos.map((v) => v.currentTime), [FILMED ? 0 : LIGHTS_AT, 0]);
 });
 
 test('M-037: refused sound plays muted; a video that cannot play leaves the drawn film', async (t) => {

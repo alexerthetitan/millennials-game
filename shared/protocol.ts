@@ -18,6 +18,7 @@ import type { Early } from './quest.ts';
 import type { SlapSide } from './players/slap/table.ts';
 import type { ActKind } from './players/acts.ts';
 import type { Way } from './haunt.ts';
+import type { Death } from './players/injury.ts';
 import type { RedVisit } from './possessed.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
@@ -202,6 +203,8 @@ export interface Snapshot {
   /** M-074: the tick at which each resting hiding place is free again. Who is in one: `players[].hidden`. */
   rests?: Record<string, number>;
   participants?: Character[];
+  /** M-159, once it is won: how each of them died last in this game, also those who were won back; they come to the party bandaged. */
+  lastDeath?: Partial<Record<Character, Death>>;
   sebi?: SebiSnapshot;
   closed: string[];
   /** The door shut last was slammed: the screens swing it fast (its id stays until the next door moves). */

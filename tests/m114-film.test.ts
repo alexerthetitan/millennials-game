@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createFilmClock, FILM_LATE_MS, FILM_SECONDS, FILM_WAIT_MS } from '../shared/film.ts';
-import { sceneSeconds } from '../host/win/timeline.ts';
+import { FILMED, sceneSeconds } from '../host/win/timeline.ts';
 import { Room } from '../server/room.ts';
 
 test('the TV says where its film is, and everybody goes by that', () => {
@@ -84,7 +84,7 @@ test('what a page makes up is not taken', () => {
 });
 
 test('the win film is the whole scene, Adiță included', () => {
-  assert.ok(Math.abs(FILM_SECONDS.won - sceneSeconds(true)) < .01);
+  assert.ok(Math.abs(FILM_SECONDS.won - sceneSeconds(true) - FILMED) < .01);
 });
 
 test('the room has a film only on the result screen', () => {
