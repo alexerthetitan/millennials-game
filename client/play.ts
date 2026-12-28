@@ -39,6 +39,7 @@ import { createShades } from './shades.ts';
 import { asSeen, barred as inTheirWay } from '../shared/granny/attack.ts';
 import { createThroat } from './throat.ts';
 import { roundNow, roundTimeout } from '../shared/pause.ts';
+import { drawSlow, onFilm } from '../shared/slowmo.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
 import { pageScreen } from './page.ts';
@@ -80,7 +81,7 @@ import type { ThreeRenderer } from '../shared/level/model.ts';
 import { hook } from '../shared/hooks.ts';
 import { cues, draftLevel } from '../shared/cues.ts';
 import { createSaxSound } from '../shared/saxsound.ts';
-import { audio, createChase, createDraft, foley, MIX, play as sound, preload, step, upClose } from '../shared/sound.ts';
+import { audio, createChase, createDraft, foley, MIX, muffle, play as sound, preload, step, upClose } from '../shared/sound.ts';
 import { air } from '../shared/level/air.ts';
 import { createBackdrop } from './backdrop.ts';
 import { createHaunt } from './haunt.ts';
@@ -1405,7 +1406,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let turnedAt = 0;
   const loop = (now: number) => {
     guardBlur(now);
-    if (upright() || document.hidden) { eerie.rest(); backdrop.rest(); pulse.rest(); return; }
+    if (upright() || document.hidden) { eerie.rest(); backdrop.rest(); pulse.rest(); muffle(1); return; }
     stats?.frame(now);
     // M-062: nor do a laptop's first seconds, when every page of the room starts at once.
     if (flatShown && (!full || now - shownAt > LIGHTER.grace)) lighter.frame(now);
@@ -1418,6 +1419,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (gripping()) rooted = true;
     else if (!pressing || !strafe && !forward && !['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'].some((key) => keys.has(key))) rooted = false;
     if (gripping()) yaw -= Math.max(-1, Math.min(1, strafe + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'))) * .5 * span;
+    flow = flowing(flow, span * HZ, state.tick);
+    // M-128: slow motion: the picture has its own time, the rings and everything else the real one.
+    const reel = onFilm(state, flow);
+    muffle(reel.rate);
     const wish = intent(), night = roundNow();
     if (wish.x || wish.z || pressing) dark.move(night);
     // M-106: by the throat, thrown, or in the dark on the way out: where the server has them, as smooth as the others are.
@@ -1426,9 +1431,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
-    flow = flowing(flow, span * HZ, state.tick);
     // (Of the picture's own state, not the latest: the cut and the bodies come together.)
-    const shot = shotOf(state, world.reel ?? flow, false);
+    const shot = shotOf(reel.state, world.reel ?? reel.tick, false);
     world.clearStools(!!shot?.key.startsWith('hammer'));
     // (A ghost's own cameras are cuts too.)
     const lensNow = shot?.key ?? (ghost ? feeds[feed].id : '');
@@ -1527,7 +1531,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     valve();
     if (shot) { world.hide(undefined, 0, { spot: undefined, calm: true, shut: false }); aimFilm(camera, shot); }
     world.view(camera.position, ghost ? undefined : shot ? Math.atan2(shot.x - shot.tx, shot.z - shot.tz) : den.view.yaw, shot ? 0 : den.view.pitch);
-    world.update(state, shot ? undefined : me, throat.eye);
+    drawSlow(reel.lag, () => world.update(reel.state, shot ? undefined : me, throat.eye));
     if (latest.finale && carrying === 'thermostat' && !shot && !ghost && !held) world.inHand(camera, aiming);
     const facing = !shot && throat.look(camera, throat.eye && world.grannyHead(hisHead));
     if (facing) ({ yaw, pitch } = facing);
@@ -1568,6 +1572,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     socket.off('shade', shade);
     shades.clear();
     omens.dispose();
+    muffle(1);
     clearTimeout(waiting);
     clearTimeout(steady);
     clearTimeout(keyTimer);

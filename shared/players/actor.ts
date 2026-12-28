@@ -15,7 +15,7 @@ import { doing, isJump, stride } from './moves.ts';
 
 /** Self-light. The camera wall: a little out of dim rooms in acts 1–2 (like Sebi's), enough to find them in the horror
  *  act; `ghost`: the phone of a ghost, watching through the cameras. */
-export const LIFT = { day: .05, horror: .12, film: .06, scene: .02, ghost: .35, face: .07 } as const;
+export const LIFT = { day: .05, horror: .12, film: .06, scene: .02, ghost: .35, fill: .03 } as const;
 /** M-040, acts 1-2: they are lit like the room; on the wall a dark room leaves them this much. */
 export const DARK_LIFT = .012;
 /** What a switched-off room leaves of their colours (Sebi's number). */
@@ -29,8 +29,10 @@ export interface PlayerSight {
   near: number;
   /** Self-light: the wall in acts 1–2, or a camera's picture in the horror act (the TV, a ghost's phone). */
   glow: number;
-  /** M-115a, a film picture on the TV: so much more of it on the face. */
+  /** M-128, a film picture: in the dark at least so much of it, for all of them alike. */
   fill?: number;
+  /** M-128: where the film's camera stands: in acts 1-2 the fill comes from beside it (characters/light.ts FILM_FILL). */
+  lens?: { x: number; z: number };
   grey?: THREE.Color;
   slap?: SlapPose;
   feeling?: Feeling;
@@ -106,9 +108,11 @@ export function createPlayerActor(character: Character, group: THREE.Group, caps
       const { slap } = sight, c = Math.cos(at.yaw), s = Math.sin(at.yaw);
       if (shadow && (slap?.whole || rig.hammering)) shadowUnder(shadow, body ??= rig.root.getObjectByName('Hips'));
       else if (shadow) { shadow.position.x = slap ? slap.x * c - slap.z * s : 0; shadow.position.z = slap ? slap.x * s + slap.z * c : 0; }
-      rig.light.at(roomAt(at), at.x, at.z, sight.dark, step);
-      if (TONE.value) rig.paint(1, sight.glow && sight.dark ? DARK_LIFT : 0, sight.grey, ...sight.fill ? [sight.fill] : []);
-      else rig.paint((sight.dark ? DARK : 1) * sight.near, sight.glow, sight.grey, ...sight.fill ? [sight.fill] : []);
+      rig.light.at(roomAt(at), at.x, at.z, sight.dark, step, TONE.value ? sight.lens : undefined, at.yaw);
+      // (Not in a film picture: the wall's map for it has black lifted, and black cloth went grey.)
+      if (TONE.value) rig.paint(1, sight.glow && sight.dark && !sight.lens ? DARK_LIFT : 0, sight.grey);
+      // (Here bodies are not lit by the measured light of the spot: the room's switch decides.)
+      else rig.paint((sight.dark ? DARK : 1) * sight.near, sight.dark && sight.fill ? Math.max(sight.glow, sight.fill) : sight.glow, sight.grey);
     },
     dispose() {
       gone = true;
