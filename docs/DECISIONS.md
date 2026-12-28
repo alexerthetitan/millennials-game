@@ -5,6 +5,12 @@
 - Nothing hints at the blow: before it only steps, the door and cloth are heard. The scene waits for no phone.
 - Whoever lies under the sheet stays still (one switch, `WAKES`).
 
+## M-181 (2026-12-28): the whole game onto the phone first
+- Xer: "nu poti sa dai download first la game in telefonul lor? ... si apare o bara de download". The bar is on the join screen and the lobby. Nobody waits for it to join: what the loading screen needs jumps the queue.
+- IndexedDB, not a service worker: the phones open plain http on the home network, where a browser allows neither a service worker nor the Cache API.
+- Phones and tablets only. A laptop draws from other, heavier files. Not over `npm run online`: the host's upload would carry it for everybody.
+- During a round what is left comes one file at a time.
+
 ## M-160 · Fourth sketch, the shoulder knock
 
 - No free capture has one person knock another over with the shoulder. The knock is put together from filmed parts: CMU 22_12 and 23_12 (one stumbles into the other, both filmed together) for the two upper bodies at the contact, Stumble for Alex's steps back and SlipFallGetUp for the fall. The clips stay in tools/reddoor/moves/pull.json.

@@ -16,10 +16,10 @@ const TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.wasm': 'application/wasm',
   '.glb': 'model/gltf-binary', '.ktx2': 'image/ktx2', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg',
-  '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.mp4': 'video/mp4', '.webm': 'video/webm', '.woff2': 'font/woff2',
+  '.m4a': 'audio/mp4', '.ogg': 'audio/ogg', '.mp4': 'video/mp4', '.webm': 'video/webm', '.woff2': 'font/woff2', '.bin': 'application/octet-stream',
 };
 /** What brotli makes smaller; pictures, sound and video already are. */
-const PACKED = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.wasm', '.glb']);
+const PACKED = new Set(['.html', '.js', '.css', '.json', '.webmanifest', '.wasm', '.glb', '.bin']);
 
 interface Served { file: string; size: number; type: string; packed?: string; packedSize?: number }
 

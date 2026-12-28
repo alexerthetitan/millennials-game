@@ -57,6 +57,8 @@ export const ro = {
   disconnected: 'Se reface legătura…',
   failed: 'Nu am găsit serverul. Verifică rețeaua și reîncarcă pagina.',
   wifi: 'Conectează-te la aceeași rețea Wi-Fi ca laptopul.',
+  download: { title: 'Descărcarea jocului', now: (done: number, total: number) => `Se descarcă jocul: ${done} din ${total} MB`,
+    stuck: 'Descărcarea s-a oprit. Încerc din nou…', over: 'Jocul e descărcat' },
   device: { label: 'Joc de pe', phone: '📱 Telefon', desktop: '💻 Laptop', auto: 'automat' },
   errors: {
     wrongCode: 'Cod greșit. Uită-te pe televizor și mai încearcă.',

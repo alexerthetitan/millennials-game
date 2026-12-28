@@ -29,13 +29,19 @@ dialog svg { height: 1.5em; vertical-align: middle; margin-right: .4em; color: v
 .mine .avatar { width: 7.5em }
 .mine h1 { color: var(--navy); padding: .1em .8em .15em; border-radius: 2em }
 #error { color: #ffb0a0; min-height: 1.2em }
+/* M-181: the whole game comes onto the phone. */
+#download { margin-top: 1.1em; font-size: .84em; font-weight: 800 }
+#download[hidden], .phone:has(.loading-phone, .opening-phone) #download { display: none }
+#download span { display: block; margin-bottom: .45em; font-variant-numeric: tabular-nums }
+#download i { display: block; height: .5em; border-radius: 1em; background: linear-gradient(var(--sun) 0 0) 0 / var(--done, 0%) 100% no-repeat rgb(255 255 255 / .2) }
+#download.over i { display: none }
 @media (orientation: landscape) and (max-height: 550px) {
   .phone { max-width: none; font-size: clamp(15px, 4.7dvh, 21px); display: grid; grid-template-columns: 34% 1fr; column-gap: 3%; align-content: center;
     padding: max(.7rem, env(safe-area-inset-top)) max(1.2rem, env(safe-area-inset-right)) max(.7rem, env(safe-area-inset-bottom)) max(1.2rem, env(safe-area-inset-left)) }
   .phone .brand, .phone:has(.choices) .brand { align-self: end; height: auto; max-height: 52dvh; margin-bottom: .3em }
   #install { grid-column: 1; font-size: .72em; justify-self: center }
-  .phone #error { margin: .3em 0; grid-column: 1 }
-  #panel { grid-area: 1 / 2 / span 3; align-self: center; min-width: 0 }
+  .phone #error, #download { margin: .3em 0; grid-column: 1 }
+  #panel { grid-area: 1 / 2 / span 4; align-self: center; min-width: 0 }
   #panel .choices { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .6em; margin: .6em 0 .8em }
   #panel .choices .avatar { width: min(100%, 24dvh) }
 }

@@ -22,6 +22,7 @@ import { connect } from '../shared/connection.ts';
 import { standStill } from '../shared/sound.ts';
 import { expectMessage, openingScreen } from './message.ts';
 import { createFilms } from './film.ts';
+import { downloadGame } from './download.ts';
 import { startSound } from './soundbutton.ts';
 import { loading, pause as paused, ro } from '../shared/strings.ro.ts';
 import { dropPreloaded, preloadApartment } from '../shared/level/model.ts';
@@ -33,7 +34,7 @@ import { useLayout } from '../shared/level/layout.ts';
 /** The longest a laptop's shaders may hold the loading screen; then they go on behind the round's own bar. */
 const STAGE_MS = 60000;
 
-app.innerHTML = `<section class="phone"><img class="brand" alt=""><div id="panel"></div><p role="alert" id="error"></p></section>`;
+app.innerHTML = `<section class="phone"><img class="brand" alt=""><div id="panel"></div><div id="download" hidden><span></span><i role="progressbar" aria-label="${ro.download.title}"></i></div><p role="alert" id="error"></p></section>`;
 setupInstall(app.querySelector('.phone')!);
 const panel = document.querySelector('#panel')!;
 const brand = app.querySelector<HTMLImageElement>('.brand')!;
@@ -59,6 +60,19 @@ const saved = {
 };
 const awake = keepAwake();
 startSound();
+// M-181: a phone gets the whole game first; a laptop draws from other files, which come with the loading screen.
+const box = document.querySelector<HTMLElement>('#download')!, bar = box.querySelector('i')!;
+const mb = (bytes: number) => Math.round(bytes / 1e6);
+const game = graphics() === 'full' ? undefined : downloadGame(({ done, total, stuck, over }) => {
+  // It was all there already: nothing to say.
+  if (over && box.hidden) return;
+  box.hidden = false;
+  box.classList.toggle('over', over);
+  const percent = over ? 100 : Math.min(99, Math.floor(done / total * 100));
+  box.style.setProperty('--done', `${percent}%`);
+  bar.setAttribute('aria-valuenow', String(percent));
+  box.querySelector('span')!.textContent = over ? ro.download.over : stuck ? ro.download.stuck : ro.download.now(mb(done), mb(total));
+});
 /** M-114: the TV's scenes, on this page. */
 const films = createFilms();
 connect((socket) => {
@@ -331,6 +345,7 @@ connect((socket) => {
   socket.on('state', (state) => {
     // The editor may be open outside a round too: then it only says so, and the phones go on.
     const round = state.phase === 'playing';
+    void game?.then((it) => { if (it) it.calm = round; });
     standStill(!!state.paused && round);
     pause.classList.toggle('through', !round);
     pause.hidden = !state.paused || !code;
