@@ -45,8 +45,10 @@ const falls = gait(A, { steps: [...alexSteps().map((k) => k.t === 0 ? { ...k, x:
 export const alexLast = (g: number, end: End) => (end === 'over' ? over : falls).pose(g);
 
 const round = (t: number, foot: Side, z: number, x: number, yaw: number): Step => ({ t, foot, z, y: -1.7, w: 0, x, mid: x - .1 * Math.sin(yaw), yaw, back: .1 * Math.cos(yaw) });
-const sebiSteps = (): Step[] => [round(-1.78, 'Left', -2.75, -1.5, 2.9), round(-1.5, 'Right', -2.95, -1.62, 2.7), round(-1.22, 'Left', -3.3, -1.38, 2.2), round(-.95, 'Right', -3.45, -.98, 1.55), round(-.68, 'Left', -3.4, -.55, 1.1), round(-.41, 'Right', -3.22, -.2, .55), s(-.14, 'Left', 10, { x: -.02, yaw: .15, z: -2.98 }), s(.14, 'Right', 9, { w: .8 }), s(.41, 'Left', 7), s(.67, 'Right', 5), s(.93, 'Left', 4)];
-const stops = gait(S, { steps: [...sebiSteps(), s(1.19, 'Right', 2), s(1.46, 'Left', 1), s(1.76, 'Right', 0, { z: .2, hip: .9, back: .1 }), flat(2.06, 'Left', .27, { w: .5, hip: .91, back: .06 }), flat(3.2, 'Right', .2, { hip: .92, back: .02, off: 9 })], body: (g, p) => { const w = sm((g - 1.6) / .5); return w > 0 ? { q: mix(p, take(S, 'Idle01', g - 1.6, true), w).q, h: p.h } : p; } });
+const sebiSteps = (): Step[] => [round(-1.78, 'Left', -2.75, -1.5, 2.9), round(-1.5, 'Right', -2.95, -1.62, 2.7), round(-1.22, 'Left', -3.3, -1.38, 2.2), round(-.95, 'Right', -3.45, -.98, 1.55), round(-.68, 'Left', -3.4, -.55, 1.1), round(-.41, 'Right', -3.22, -.2, .55), s(-.14, 'Left', 10, { x: -.02, yaw: .15, z: -2.98 }), s(.14, 'Right', 9, { w: .8, mid: .12 }), s(.41, 'Left', 7, { x: .4, mid: .32 }), s(.67, 'Right', 5, { x: .3, mid: .36 }), s(.93, 'Left', 4, { x: .38, mid: .34 })];
+/** Upright while they lie before him: in the low camera his head is over their back, never beside their hips. */
+const tall = (g: number) => -.3 * sm((g - .2) / .25) * (1 - sm((g - 1) / .3));
+const stops = gait(S, { steps: [...sebiSteps(), s(1.19, 'Right', 2), s(1.46, 'Left', 1), s(1.76, 'Right', 0, { z: .2, hip: .9, back: .1 }), flat(2.06, 'Left', .27, { w: .5, hip: .91, back: .06 }), flat(3.2, 'Right', .2, { hip: .92, back: .02, off: 9 })], body: (g, p) => { p = bow(S, p, tall(g)); const w = sm((g - 1.6) / .5); return w > 0 ? { q: mix(p, take(S, 'Idle01', g - 1.6, true), w).q, h: p.h } : p; } });
 /** Up beside them along the wall, never still; the right hand goes up, comes down on the shirt between the shoulder blades, and jerks. */
 const FIST = handOf(S, 'Right');
 /** That spot of the shirt, on the bone under it: the fist goes with it. */
@@ -54,7 +56,7 @@ export const SPOT = V(SIDE + .08, .635, .39), spot = (() => { falls.pose(PULL); 
 const by = (t: number, foot: Side, at: { z: number; y: number }, x: number, mid: number, hip: number, back: number): Step => ({ t, foot, ...at, w: 0, x, mid, hip, back, off: 9 });
 const AHEAD = V(-.6, .15, .6).normalize(), RAISED = V(-.6, .3, .7).normalize(), turned = (a: THREE.Vector3, b: THREE.Vector3, u: number) => a.clone().applyQuaternion(Q().slerp(Q().setFromUnitVectors(a, b), u));
 const takes = gait(S, { steps: [...sebiSteps().slice(0, -1), { ...s(.98, 'Left', 4), x: .26, mid: .2, off: 1.18 }, { ...s(1.32, 'Right', 2), w: .3, x: .28, mid: .33, hip: .88, off: 9 }, by(1.68, 'Left', { z: .13, y: 0 }, .48, .42, .66, .42), by(2.15, 'Right', on(2), .32, .45, .92, .0), by(2.8, 'Left', { z: .13, y: 0 }, .48, .46, .6, .6)],
-  body: (g, p) => nod(S, bow(S, p, .32 * sm((g - 1.3) / .48) - .6 * sm((g - PULL) / .3)), -.35 * sm((g - 1.1) / .4), -.45 * sm((g - 1.1) / .4)),
+  body: (g, p) => nod(S, bow(S, p, tall(g) + .32 * sm((g - 1.3) / .48) - .6 * sm((g - PULL) / .3)), -.35 * sm((g - 1.1) / .4), -.45 * sm((g - 1.1) / .4)),
   hands: (g) => { const w = sm((g - .98) / .4); if (w <= 0) return; falls.pose(g); const h = S.bones.RightHand, own = h.quaternion.clone(), pulled = sm((g - PULL) / .25);
     // Round his shoulder, never through it: forwards, up at the side, and down; the elbow stays open and the hand in sight.
     const from = pos(S, 'RightUpperArm'), was = pos(S, 'RightHand').sub(from), long = was.length(), way = turned(turned(was.normalize(), AHEAD, sm((g - .98) / .24)), RAISED, sm((g - 1.16) / .36));

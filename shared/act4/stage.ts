@@ -1,7 +1,7 @@
 // M-166: where chase 8 is in the stairwell, and its cameras. Two shots, each one filmed scene (tools/moves/stairs): up the lower flight, and up the
 // upper one onto the landing. In a scene's own metres both look along +z up the flight, z 0 is the edge of the landing above it, x to their left.
 import { HZ } from '../constants.ts';
-import type { ChaseView } from '../chases.ts';
+import { DANGER, type ChaseView } from '../chases.ts';
 import { LANDING, STEP, WELL, type RoomId } from '../level/apartment.ts';
 import { BLACK, type Act4Chase } from './chases.ts';
 
@@ -28,6 +28,8 @@ const LAND: Spot = [.5, .62, 2.3];
 const BESIDE: Spot = [-1.95, -1.02, -1.75];
 /** On the landing before their face: he comes up behind it, along the wall, and the hand comes in from above. */
 const FACE: Spot = [-.1, 1.1, 1.85];
+/** The first UP missed (by the clock its ring goes by: the server says so later): a cut to here, from above, he comes up the steps behind them with his head over theirs. */
+const HIGH: Spot = [.6, 1.3, 1.9];
 const EYES: Record<string, Eye> = {
   // From the side: they run past, up the flight, the camera turns after them.
   run: { key: 'lower', at: BESIDE, to: [0, -.75, -2.6], fov: 62, end: { over: .4, to: [0, -.6, -2.2] } },
@@ -36,19 +38,20 @@ const EYES: Record<string, Eye> = {
   // Low on the landing, over its edge: they run up at it, trip, and are past it or down before it.
   flight: { key: 'upper', at: LAND, to: [-.02, .25, 0], fov: 52 },
   trip: { key: 'upper', at: LAND, to: [-.02, .25, 0], fov: 52, end: { over: .6, to: [0, .2, .2], fov: 48 } },
+  missed: { key: 'upper:high', at: HIGH, to: [-.05, .45, .2], fov: 44 },
   // Past the camera, and it stays on whoever comes after them.
   over: { key: 'upper', at: LAND, to: [0, .2, .2], fov: 48, end: { after: .15, over: .75, to: [0, 1.2, 0], fov: 52 } },
   // Closer to their face while they are down; he comes nearer behind it all the time.
-  down: { key: 'upper', at: LAND, to: [0, .2, .2], fov: 48, end: { over: .85, at: FACE, to: [.05, .66, .1], fov: 44 } },
-  flee: { key: 'upper', at: FACE, to: [.05, .66, .1], fov: 44 },
-  taken: { key: 'upper', at: FACE, to: [.05, .66, .1], fov: 44 },
+  down: { key: 'upper:high', at: HIGH, to: [-.05, .45, .2], fov: 44, end: { over: .85, at: FACE, to: [.05, .66, .1], fov: 44 } },
+  flee: { key: 'upper:high', at: FACE, to: [.05, .66, .1], fov: 44 },
+  taken: { key: 'upper:high', at: FACE, to: [.05, .66, .1], fov: 44 },
 };
 /** How high the steps are there: the tread under them. */
 export function treadAt(shot: ShotName, x: number) { const { y } = SHOTS[shot], past = shot === 'upper' ? x - WELL.x : SHOTS.lower.x - x; return y - (past <= 0 ? 0 : Math.min(WELL.rise, STEP.rise * Math.ceil(past / STEP.run))); }
 /** From a scene's own metres to the building's. */
 export function inWell(shot: ShotName, x: number, z: number) { const { yaw, ...at } = SHOTS[shot], a = yaw - Math.PI, c = Math.cos(a), s = Math.sin(a); return { x: at.x + x * c + z * s, z: at.z - x * s + z * c }; }
 export function stairsEye(it: ChaseView, tick = it.at) {
-  const { key, at, to, fov, end } = EYES[it.part] ?? EYES.flight, u = end ? Math.max(0, Math.min(1, ((tick - it.at) / HZ - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
+  const { key, at, to, fov, end } = EYES[it.part === 'trip' && it.marks?.some((mark) => mark.hit === false || mark.hit === undefined && tick > mark.at + DANGER.stairs.window + (it.eased ?? 0)) ? 'missed' : it.part] ?? EYES.flight, u = end ? Math.max(0, Math.min(1, ((tick - it.at) / HZ - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const shot = shotNow(it.part), { y } = SHOTS[shot], [ex, ey, ez] = at.map((v, i) => mix(v, end?.at?.[i])), [ax, ay, az] = to.map((v, i) => mix(v, end?.to?.[i])), eye = inWell(shot, ex, ez), aim = inWell(shot, ax, az);
   return { feed: 'hall' as RoomId, key: 'stairs:' + key, x: eye.x, y: ey + y, z: eye.z, tx: aim.x, ty: ay + y, tz: aim.z, fov: mix(fov, end?.fov) };
 }

@@ -349,6 +349,8 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
   // with the model, and swapped on the same materials: the eyes carry the glow map from the start at zero strength, so
   // the flip changes textures and a colour, never a shader (no compile mid-round).
   const materials = [...new Set(meshes.map((m) => m.material as THREE.MeshStandardMaterial))];
+  // M-166: his bare legs hang on the clothes' picture: in a film they take the light his arms do, or they are black beside them.
+  const legs = new Set(meshes.filter((m) => /^Sebi_Legs/.test(m.name)).map((m) => m.material));
   const looks = new Map<THREE.MeshStandardMaterial, { normal: THREE.Texture | null; possessed: THREE.Texture }>();
   const extraMaps: THREE.Texture[] = blood.image ? [blood] : [];
   let glowMap: THREE.Texture | undefined;
@@ -376,6 +378,7 @@ export async function loadSebi(profile: SebiProfile, renderer: THREE.WebGLRender
     for (const [m, look] of looks) {
       m.map = possessed ? look.possessed : look.normal;
       m.color.copy(m.userData.base as THREE.Color).multiplyScalar(level);
+      if (filmed && legs.has(m)) m.color.multiplyScalar(skin);
       // Both eyes: they have a material each (above).
       if (m.name === EYES && glowMap) {
         // The eyes' emissive slot always holds the glow map (WebGPU kept the old texture bound when a slot was swapped at
