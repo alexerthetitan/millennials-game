@@ -1,4 +1,4 @@
-# Run (2026-12-28): the joined branch for the second playtest · READY, NOT in main; next: Xer's yes, then the coordinator merges
+# Run (2026-12-28): the joined branch for the second playtest · DONE, in local main (28 Dec), Xer's yes; next: their second test
 Branch join/playtest-2 (logs/.wt/linear): main 2a7fbe4f (M-181), card/linear-story (M-182), card/playtest-28 (M-183), card/ghost-view, card/all-in-scene (M-184). Check green.
 - New here: the chased one walks the last steps to a scene's mark (`cue.leads`, `led`, 3 s at most) instead of a cut. Two bot rounds, both to 23 °C: no jump at the start of bill, slipper, bath, race, thermostat, balcony, bookcase, fridge.
 - Seen on a TV page and two phone pages: slipper, race, thermostat, balcony, the red door after it; slipper and bath with all four in the room.
