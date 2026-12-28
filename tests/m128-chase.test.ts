@@ -252,3 +252,17 @@ test('M-117: a press right when the picture shows the ring closed counts, whatev
     assert.deepEqual([c.end?.won, c.closer], [true, 0], name);
   }
 });
+
+test('M-159: how somebody died last is told with the win, also after a checkpoint; a new game forgets it', () => {
+  const t = caught();
+  t.run(false);
+  t.tick(3);
+  assert.equal(t.me.ghost, true);
+  const room = t.room as unknown as { lastDeath: Record<string, string>; phase: string };
+  assert.deepEqual(room.lastDeath, { alex: 'struggle' });
+  assert.equal(t.room.snapshot().lastDeath, undefined, 'only the film needs it');
+  room.phase = 'won';
+  assert.deepEqual(t.room.snapshot().lastDeath, { alex: 'struggle' });
+  t.room.start();
+  assert.deepEqual(room.lastDeath, {});
+});

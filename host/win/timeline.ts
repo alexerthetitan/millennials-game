@@ -10,9 +10,9 @@ export function freshEnding() {
 }
 /** M-159, the new beginning's own clock, from its first picture: he burns in the light from the room, he runs, the four hear the quiet,
  *  they dance, nearer, the door creaks, once more and they turn, the music is cut and he stands there, he comes in, he lifts his head,
- *  they pull him in, they dance with him, the morning; at `film` the old one goes on where he reads the bill (SHOTS.reading). */
+ *  they pull him in, they dance with him, the morning, he comes in; at `film` the old one goes on where he reads the bill (SHOTS.reading). */
 export const BEATS = { burn: 0, flee: 4.2, quiet: 5.8, party: 10, near: 13, creak: 15.6, again: 17.2, turn: 19.2, cut: 21, enters: 23.6, seen: 25.3, face: 26, pulled: 28.6,
-  cake: 30.1, side: 34.5, morning: 38, film: 42 } as const;
+  cake: 30.1, side: 34.5, morning: 38, comes: 40, film: 42 } as const;
 
 /** Shot 1 is the last of the horror; here the lights come on and the song starts. */
 export const LIGHTS_AT = 1.9;

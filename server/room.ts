@@ -16,6 +16,7 @@ import { act2, SCENES } from '../shared/act2/stage.ts';
 import { Door } from './door.ts';
 import { struggleAt, struggling, within } from '../shared/level/struggle.ts';
 import type { ChaseAct, ChaseId, Stand } from '../shared/chases.ts';
+import { INJURY, type Death } from '../shared/players/injury.ts';
 import { atDoor, DOOR_ID, doorRows, doorYaw } from '../shared/door.ts';
 import { catcher } from '../shared/level/throw.ts';
 import { Visit } from './visit.ts';
@@ -266,6 +267,10 @@ export class Room {
   private full = new Set<string>();
   private rests: Record<string, number> = {};
   private ghosts: Character[] = [];
+  /** M-159: how each of them died last in this game. A checkpoint does not take it back: they come to the party bandaged. */
+  private lastDeath: Partial<Record<Character, Death>> = {};
+  /** Who has just lost their struggle: Sebi says they are gone a moment later. */
+  private torn?: Character;
   /** M-058: the slaps that are playing. */
   private slaps: SlapView[] = [];
   /** M-123: how often they went on from a death (stars). */
@@ -613,6 +618,7 @@ export class Room {
     this.tvBy = undefined;
     this.catches.clear();
     this.ghosts = [];
+    this.lastDeath = {};
     this.returns = 0;
     this.deaths = new Deaths();
     this.chairDown = false;
@@ -1708,7 +1714,9 @@ export class Room {
   }
 
   /** Caught for good. */
-  private lose(player: Session) {
+  private lose(player: Session, how?: ChaseId) {
+    this.lastDeath[player.character!] = how && how in INJURY ? how as Death : this.torn === player.character ? 'struggle' : 'bath2';
+    this.torn = undefined;
     this.letFall(player);
     this.rise(player);
     player.ghost = true;
@@ -1811,9 +1819,9 @@ export class Room {
     this.moments.note(now, 'chase');
     if (this.back && player) { player.pose = { ...this.back.theirs }; this.sebi?.stand(this.back.his, this.back.theirs); }
     this.back = undefined;
-    if (it.id === 'struggle') this.sebi?.struggled(!player || !it.dead);
+    if (it.id === 'struggle') { this.torn = player && it.dead ? it.who : undefined; this.sebi?.struggled(!player || !it.dead); }
     else if (act2(it)) this.act2Ends(it, player);
-    else if (player && it.dead) this.lose(player);
+    else if (player && it.dead) this.lose(player, it.id);
     // (A struggle has no entry of its own: whoever is in the red room keeps theirs.)
     if (it.id !== 'struggle') this.deaths.over();
   }
@@ -1864,7 +1872,7 @@ export class Room {
       return;
     }
     if (player!.hidden) this.comeOut(player!);
-    if (it.dead) { this.lose(player!); sebi.leaveBe(who, this.round.elapsed); } else sebi.nab(who, hiding);
+    if (it.dead) { this.lose(player!, it.id); sebi.leaveBe(who, this.round.elapsed); } else sebi.nab(who, hiding);
   }
   /** For the rest of the game. */
   private falls(id: string) {
@@ -3439,6 +3447,7 @@ export class Room {
       red: this.round.act === 3 ? { thermostat: this.red.thermostat, ...(this.red.broken ? { broken: true as const } : {}), at: this.red.at, opened: this.red.opened, ...this.visitView(), ...(this.red.caught ? { caught: this.red.caught } : {}),
         ...(this.red.end ? { end: this.red.end } : {}), ...(this.redInside() ? { inside: this.redInside() } : {}) } : undefined,
       sebi: this.sebi?.snapshot(),
+      lastDeath: this.phase === 'won' && Object.keys(this.lastDeath).length ? { ...this.lastDeath } : undefined,
       participants: this.phase === 'won' || this.climb && this.phase === 'playing' ? [...this.participants] : undefined,
       ...(this.phase === 'lost' && this.round.broken ? { broken: true as const } : {}),
       allOut: this.phase === 'lost' && this.round.allOut ? true : undefined,

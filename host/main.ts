@@ -382,7 +382,7 @@ connect((socket) => {
         // His line for the win, unless the scene or the video has said it already.
         onDrawn: (t) => { if (t < LINES_AT.L24) voice.say('L24', result); },
         scene: filmed ? (panel, options, onEnd, onFail) => wall!.film(panel, state.participants ?? [],
-          { ...options, spared: !!state.noScares, onScare: () => socket.emit('scared') }, onEnd, onFail) : undefined });
+          { ...options, lastDeath: state.lastDeath, fallen: state.closed.includes('kitchen:fridge'), spared: !!state.noScares, onScare: () => socket.emit('scared') }, onEnd, onFail) : undefined });
       // M-083: the loss, then its recap.
       else if (newEnd && loss) cancelMovie = lament(app, loss, { who, calm: !!state.calm, spared, tell: (step) => socket.emit('film', step),
         scene: filmed ? (panel, options, onEnd, onFail) => wall!.lament(panel, who, options, onEnd, onFail) : undefined }, recap);

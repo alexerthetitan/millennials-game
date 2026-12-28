@@ -8,11 +8,12 @@ import { BEFORE, NEW_ENDING } from '../../shared/film.ts';
 import { Body } from '../opening/body.ts';
 import { asleep, before, rest, type Before } from './before.ts';
 import { isBody, isFace } from '../../shared/sebi/rig.ts';
+import { createBandages, INJURY, type Death, type Injury } from '../../shared/players/bandages.ts';
 import { Puppet } from './puppet.ts';
 import { dropScore, playScore } from './score.ts';
 import { pose, type Stage } from './shots.ts';
 import { runFilm, type Reel } from './film.ts';
-import { BEATS, CREDITS_AT, SCARE_AT, sceneSeconds, SHOTS, skipTo, spare, WAKE_AT } from './timeline.ts';
+import { BEATS, CREDITS_AT, SCARE_AT, sceneSeconds, KNEES_AT, SHOTS, skipTo, spare, WAKE_AT } from './timeline.ts';
 import { createTitles } from './titles.ts';
 import type { Playing } from './video.ts';
 
@@ -26,16 +27,18 @@ export interface Screen extends Reel {
 }
 
 /** `spared`: no scares in this room. `onScare`: once, as his face jumps at them after the credits (M-045). */
-export interface SceneOptions { from: number; calm: boolean; spared?: boolean; onScare?: () => void; onAt?: (t: number) => void }
+export interface SceneOptions { from: number; calm: boolean; spared?: boolean; onScare?: () => void; onAt?: (t: number) => void;
+  /** M-159: how each of them died last in this game, and whether the fridge lies on the floor (M-169). */
+  lastDeath?: Partial<Record<Character, Death>>; fallen?: boolean }
 
 export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType<Cast['take']>, who: readonly Character[],
-  { from, calm, spared = false, onScare, onAt }: SceneOptions, onEnd: () => void, onFail: (t: number) => void): Playing {
+  { from, calm, spared = false, onScare, onAt, lastDeath, fallen }: SceneOptions, onEnd: () => void, onFail: (t: number) => void): Playing {
   const { scene, camera, set } = screen;
   const sebi = new Puppet(set.sebi.model, set.sebi.clips, set.sebi.mixer);
   for (const [character, puppet] of people.players) puppet.root.visible = who.includes(character);
   people.stage.add(sebi.root);
   scene.add(people.stage);
-  const first = beginning(screen, people, who);
+  const first = beginning(screen, people, who, lastDeath, fallen);
   const faces = sebi.meshes.filter((mesh) => mesh.morphTargetDictionary && isFace(mesh));
   const stage: Stage = {
     cast: who, camera, calm, spared, wake: people.wake, sebi, adita: people.adita, props: people.props,
@@ -74,7 +77,9 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
       pose(stage, t);
       // Their clothes to that pose.
       set.sebi.settle();
+      if (!stage.seated || t >= SHOTS.share) first?.mend();
       for (const puppet of [...stage.seated && t < SHOTS.share ? [] : stage.players.values(), stage.adita, stage.wake?.puppet]) if (puppet?.root.visible) puppet.settle?.(t);
+      first?.shut();
       titles.at(t);
       if (wakes && !spared && !scared && t >= CREDITS_AT + SCARE_AT.from) { scared = true; onScare?.(); }
     },
@@ -90,7 +95,7 @@ export function playScene(panel: HTMLElement, screen: Screen, people: ReturnType
 }
 
 /** M-159: the people of the new beginning, on the same models: a second Sebi in his rest pose, whom the old shots never move. */
-function beginning({ scene, camera, set }: Screen, { players, before: more, props, stage: root }: ReturnType<Cast['take']>, who: readonly Character[]) {
+function beginning({ scene, camera, set }: Screen, { players, before: more, props, stage: root }: ReturnType<Cast['take']>, who: readonly Character[], lastDeath: SceneOptions['lastDeath'], fallen = false) {
   const twin = more && set.twin();
   if (!more || !twin) return undefined;
   const sebi = new Body(new Puppet(twin.model, twin.clips), [...twin.clips, ...more.sebi], twin.settle), bodies = new Map<Character, Body>();
@@ -100,10 +105,19 @@ function beginning({ scene, camera, set }: Screen, { players, before: more, prop
     mesh.castShadow = !/Eye|Mouth|Short/.test((mesh.material as THREE.Material).name);
   }
   for (const [character, puppet] of players) if (who.includes(character)) bodies.set(character, new Body(puppet, more.clips.get(character)!, () => puppet.clothes?.()));
+  // Who died wears it to the end of the film: made while they stand at rest.
+  const hurt: Map<Body, { injury: Injury; kit: ReturnType<typeof createBandages> }> = new Map();
+  for (const [character, body] of bodies) {
+    const death = lastDeath?.[character];
+    if (!death) continue;
+    const kit = createBandages(body.root, character), injury = INJURY[death];
+    kit.show(injury);
+    hurt.set(body, { injury, kit });
+  }
   more.fire.wear(sebi);
   root.add(sebi.root);
   const mine = new Set<THREE.Object3D>([sebi.root, more.party.root, more.fire.root, ...[...bodies.values()].map((body) => body.root)]);
-  const stage: Before = { cast: who, people: bodies, sebi, party: more.party, fire: more.fire, camera, room: set.room, leaf: set.leaf, dim: set.dim, hour: set.hour, key: set.key, possess: set.sebi.possess, bill: props.bill, lamps() {} };
+  const stage: Before = { cast: who, people: bodies, sebi, party: more.party, fire: more.fire, camera, room: set.room, leaf: set.leaf, dim: set.dim, hour: set.hour, key: set.key, possess: set.sebi.possess, bill: props.bill, bend: props.bend, hurt, fallen, lamps() {} };
   // Two lamps hang low over the floor they dance on: tied up under the ceiling for the party, and lit in its colour. The chairs are out.
   const lamps: THREE.Mesh[] = [], chairs: THREE.Object3D[] = [], others = new Map<THREE.Object3D, boolean>();
   scene.traverse((o) => {
@@ -146,7 +160,20 @@ function beginning({ scene, camera, set }: Screen, { players, before: more, prop
       return now;
     },
     /** `t` in the old film's time. */
-    seated(t: number) { sat = true; asleep(stage, t, 13); },
-    free() { twin.dispose(); sebi.root.removeFromParent(); },
+    seated(t: number) { sat = true; asleep(stage, t, KNEES_AT); },
+    /** The old film's own poses, before their clothes settle: what is in plaster does not bend, a black eye stays shut. */
+    mend() {
+      for (const [body, { kit }] of hurt) {
+        if (!body.root.visible) continue;
+        kit.settle(0);
+      }
+    },
+    /** And after their faces. */
+    shut() {
+      for (const [body, { kit }] of hurt) {
+        for (const mesh of body.puppet.meshes) for (const [name, level] of Object.entries(kit.over)) { const i = mesh.morphTargetDictionary?.[name]; if (i !== undefined) mesh.morphTargetInfluences![i] = Math.max(mesh.morphTargetInfluences![i], level); }
+      }
+    },
+    free() { for (const { kit } of hurt.values()) kit.dispose(); twin.dispose(); sebi.root.removeFromParent(); },
   };
 }

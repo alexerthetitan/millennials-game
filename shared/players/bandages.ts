@@ -3,13 +3,8 @@ import * as THREE from 'three';
 import type { Character } from '../constants.ts';
 import CASTS from './casts.json' with { type: 'json' };
 
-export type Injury = 'head' | 'leg' | 'arm' | 'eye';
-export const INJURY = {
-  bookcase: 'head', balcony: 'leg', stairs: 'arm', roachman: 'eye', // 6–9
-  rail: 'leg', fridge: 'arm', ankle: 'leg', // 10–12
-  bath2: 'head', hammer: 'arm', struggle: 'eye',
-} as const satisfies Record<string, Injury>;
-export type Death = keyof typeof INJURY;
+import { INJURY, type Death, type Injury } from './injury.ts';
+export { INJURY, type Death, type Injury };
 
 // Measurements of the TV meshes in bone space, in mm. +Y runs down a limb.
 // The limbs in plaster are in casts.json (tools/bandages/fit.mjs).
