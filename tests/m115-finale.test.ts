@@ -106,6 +106,19 @@ test('taken from his table: he waits a moment, then he is after that one only; i
   assert.notEqual(t.at().players.find((p) => p.character === 'alex')!.held, 'ear');
 });
 
+test('M-128: soon after a struggle he only takes the thermostat out of their hands; after that time he has them again', () => {
+  for (const soon of [true, false]) {
+    const t = setup();
+    t.table();
+    t.take('rada');
+    (t.inside.sebi as unknown as { torn: Map<string, number> }).torn.set('rada', soon ? Infinity : 0);
+    t.until(() => t.inside.red.thermostat === 'sebi', 30);
+    assert.equal(t.session('rada').carrying, undefined);
+    t.tick(2);
+    assert.equal(t.at().sebi!.state === 'EjectPlayer', !soon, t.at().sebi!.state);
+  }
+});
+
 test('a hand lets go at 12 s, and never with nobody to throw it to', () => {
   const far = (t: ReturnType<typeof setup>) => { t.inside.sebi.pose = { ...t.inside.sebi.pose, ...landmarks.patrol.living }; };
   const t = setup();

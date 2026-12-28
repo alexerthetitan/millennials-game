@@ -87,7 +87,9 @@ export const BALCONY_CLIPS = { climb: 'BalconyClimb', over: 'BalconyOver', hang:
 export const SMASH_CLIP = 'Smash', STAGGER_CLIP = 'Stagger', FALL_CLIP = 'Topple', RISE_CLIP = 'GetUpBack', SHOVE_CLIP = 'Shove', REACH_CLIP = 'Reach', STUMBLE_CLIP = 'Stumble';
 /** M-128: they sit back into it and tear their arm loose; and quick steps backwards. */
 export const PULLER_CLIP = 'Tug', REEL_CLIP = 'Reel';
-export const MORE = /^(Pull|Balcony|Door|Race|Scratch$|SlipFall(GetUp|Back)$|GetUpBack$|Dance|Ear|Smash$|Shove$|Reach$|Stumble$|Stagger$|Topple$|Tug$|Reel$|Scared$|Washer(Open|Search|Back)$|Brush(End)?$)/;
+/** M-128: on his shoulder: they kick; down, back and round, and off; he nearly goes over with them, and folds as a knee lands (tools/moves/struggle.mjs). */
+export const KICK_CLIP = 'HangKick', DROP_CLIP = 'DropOff', TURN_CLIP = 'LandTurn', OFF_CLIP = 'RunOff', SWAY_CLIP = 'LoadSway', GUT_CLIP = 'GutBend';
+export const MORE = /^(Pull|Balcony|Door|Race|Scratch$|SlipFall(GetUp|Back)$|GetUpBack$|Dance|Ear|Smash$|Shove$|Reach$|Stumble$|Stagger$|Topple$|Tug$|Reel$|Scared$|HangKick$|DropOff$|LandTurn$|RunOff$|LoadSway$|GutBend$|Washer(Open|Search|Back)$|Brush(End)?$)/;
 /** M-145: onto his shoulder and off (shared/players/carrying.ts; tools/moves/shoulder), his for each of them and theirs. */
 export const SHOULDER_UP = 'ShoulderUp', SHOULDER_WALK = 'ShoulderWalk', shoulderClip = (name: string, who: Character) => `${name}_${who}`;
 export const CARRY_FILES: Record<Catcher, string> = {

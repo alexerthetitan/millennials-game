@@ -10,7 +10,7 @@ import { ACTS as ACTS_OF_HEAT, HZ, ITEMS } from '../shared/constants.ts';
 import { landmarks, stairPoints, toRed, type Point } from '../shared/level/apartment.ts';
 import { ITEM_KINDS, itemsFor, type ItemKind } from '../shared/level/items.ts';
 import { pickedUse } from '../shared/level/picked.ts';
-import { struggleAt } from '../shared/level/struggle.ts';
+import { shoulderAt } from '../shared/level/shoulder.ts';
 import { TOP } from '../shared/level/stairs.ts';
 import { ACTS } from '../shared/players/acts.ts';
 import { createCatching } from '../shared/players/catching.ts';
@@ -322,7 +322,7 @@ test('from 16 °C on he neither dances nor stops: it is a loud noise that brings
 test('any moment ends it at once: a chase, the hammer, the door, the PC on by itself', () => {
   type Starts = { chase(id: 'struggle', who: Session, stand: unknown): boolean; grapple(who: Session): void; holdDoor(lost: number): void; haunting(): void; finale?: unknown; haunted: { tick(): void; view?: unknown } };
   const begin: Record<string, (r: Starts, who: Session) => void> = {
-    chase: (r, who) => { assert.ok(r.chase('struggle', who, struggleAt(who.pose, []))); },
+    chase: (r, who) => { assert.ok(r.chase('struggle', who, shoulderAt(who.pose, []))); },
     hammer: (r, who) => { r.finale = { kept: 0 }; r.grapple(who); },
     door: (r) => r.holdDoor(0),
     pc: (r) => { r.haunted.tick = () => { r.haunted.view = {}; }; r.haunting(); },
