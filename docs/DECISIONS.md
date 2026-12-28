@@ -1,3 +1,11 @@
+## M-185: what the audit found from floor 1 to the ending (2026-12-28)
+- **Floor 3:** whoever walks out past the door line has the man of roaches at once, whichever way they look and however soon; Sebi, if he hunts there, goes down the stairs behind the cut.
+- **Stairs and banister:** whoever the scene is for is no longer brought past it when they stand about: they walk into it by themselves (8 s at most). The banister waits for no minute since the last scare; dead in it, all are back on floor 23 with the thermostat, wherever the others were.
+- **Floor 1:** dead on the stairs, its puzzle stays solved; dead of the bookcase, they stand before its door with the handle.
+- **Floor 2:** the cabinet takes one second however many hold it; Bunica's evening ends as the first one gets near the door. **Floor 23:** its door counts anew when nobody is inside; the goal then names the thermostat.
+- **Ending:** the fridge is for whoever carries the thermostat; lost with somebody left, it can be had again. It burns only from 21 °C on. While the ankle is still to come it gets no warmer than just under 23 °C in Sebi's room, and the goal says to go out into the hall (`quest.out`). Thrown, it reaches nobody through a wall or a shut door.
+- **Hammer:** its two choices are shown from the tick they count.
+
 ## M-183: Xer's first playtest, the small repairs (2026-12-28)
 
 - **Adiță stands higher (Xer, 28 Dec, evening):** he is on the last steps of the flight from the first look, his hands on the landing, as if he had just arrived; nobody has to look down for him. Loop: he climbs the last steps, rests, slides back two. His hands come down to the landing's floor by an arm of two bones (`lower()` in shared/adita/model.ts).
