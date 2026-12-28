@@ -103,14 +103,18 @@ export function createBilling(clip: (who: Catcher, name: string) => SlapClip | u
     if (chose === 'sit' && (it.part === 'sit' || it.part === 'sniffs' || it.part === 'caught')) {
       // Too hot, or he has turned away: up as somebody gets up from there, and down again as they sit down, each to its end.
       const now = tick - it.since, up = (now - rose) / HZ, sits = it.part === 'sit' ? t : it.part === 'sniffs' ? t + ACT1_CHASES.bill.parts.sit.ticks / HZ : 9, stays = it.part === 'caught' || it.part === 'sniffs' && s >= jumps(it);
-      const burnt = (held: number, weight: number): SlapPose['work'] => {
-        const lets = held * (1 - smooth((up - BURNT.till) / .35)), flat = (way: 1 | -1) => ({ share: 1 / Math.max(.05, weight), own: true as const, held: lets, grasp: { at: [way * BURNT.side, PLAYER_MODELS[who].height * BURNT.high + .02 * Math.sin(up * 15 + way), -BURNT.back - (BROADER[who] ?? 0)] as [number, number, number], fingers: [-way * .25, -1, .1] as [number, number, number], palm: [0, 0, 1] as [number, number, number], elbow: [way, .1, -.7] as [number, number, number] } });
-        return { ...at, upright: 0, look: undefined, hands: { Left: flat(1), Right: flat(-1) } };
+      // Straight from the sill to what hurts, and off it at the end.
+      const burnt = (weight: number): SlapPose['work'] => {
+        const to = smooth(up / .4), from = SILL.out - SILL.behind - SEAT.hips - (BROADER[who] ?? 0), top = windows.find((one) => one.room === it.stand!.room)?.sill ?? .85;
+        const flat = (way: 1 | -1) => ({ share: up < .2 ? 1 : 1 / Math.max(.05, weight), own: true as const, held: 1 - smooth((up - BURNT.till) / .35), grasp: {
+          at: [way * mix(SILL.side, BURNT.side, to), mix(top, PLAYER_MODELS[who].height * BURNT.high + .02 * Math.sin(up * 15 + way), to), mix(from, -BURNT.back - (BROADER[who] ?? 0), to)] as [number, number, number],
+          fingers: [way * mix(.5, -.25, to), mix(-.12, -1, to), mix(.8, .1, to)] as [number, number, number], palm: [0, mix(-1, 0, to), mix(0, 1, to)] as [number, number, number], elbow: [way, .1, -.7] as [number, number, number] } });
+        return { ...at, upright: SITS_UP * (1 - to), look: undefined, hands: { Left: flat(1), Right: flat(-1) } };
       };
-      const cries = it.part === 'sniffs' && stays, rises = (weight: number): Act => ({ clip: clip(who, 'Perch'), t: Math.min(PERCH.stands, PERCH.rises + Math.max(0, up) * UPS), weight, on: seated(1), work: cries && up > .25 ? burnt(smooth((up - .25) / .3), weight) : leans(cries ? 1 - smooth(up / .25) : stays ? 1 - smooth(up / .3) : 1 - smooth(up / .3) + smooth((up - STANDS - .35) / .3)) });
+      const cries = it.part === 'sniffs' && stays, rises = (weight: number): Act => ({ clip: clip(who, 'Perch'), t: Math.min(PERCH.stands, PERCH.rises + Math.max(0, up) * UPS), weight, on: seated(1), work: cries ? burnt(weight) : leans(stays ? 1 - smooth(up / .3) : 1 - smooth(up / .3) + smooth((up - STANDS - .35) / .3)) });
       const out = it.part === 'sniffs' && stays ? 1 - smooth((up - .6) / .35) : 1, gets = smooth(up / .12), starts = it.part === 'caught' ? smooth(t / .25) : it.part === 'sniffs' && stays ? swell(up, .2, BURNT.till, .35) : 0;
       const acts = up < STANDS || stays ? [...(gets < 1 ? [perch(sits, 1)] : []), rises(gets * out)] : up < sits ? [rises(1), perch(up - STANDS, smooth((up - STANDS) / .3))] : [perch(sits, smooth(sits / .35))];
-      return [...acts, { clip: clip(who, 'Scared'), t: .25 + Math.max(0, Math.min(1.4, it.part === 'caught' ? t : up)), weight: starts, top: true, work: cries ? burnt(smooth((up - .25) / .3), starts) : at, ...(cries ? { mouth: up < .55 ? 'D' : up < .95 ? 'E' : up < 1.2 ? 'F' : 'B' } : {}) }];
+      return [...acts, { clip: clip(who, 'Scared'), t: .25 + Math.max(0, Math.min(1.4, it.part === 'caught' ? t : up)), weight: starts, top: true, work: cries ? burnt(starts) : at, ...(cries ? { mouth: up < .55 ? 'D' : up < .95 ? 'E' : up < 1.2 ? 'F' : 'B' } : {}) }];
     }
     if (it.part === 'sniffs') { const after = t - jumps(it) / HZ; return [{ clip: clip(who, 'MxShrug'), t: Math.max(0, after), weight: swell(after, .25, .8, .3), top: true, work: at }]; }
     if (it.part === 'caught') return [{ clip: clip(who, 'Scared'), t: .25 + Math.min(1.4, t), weight: smooth(t / .25), top: true, work: at }];
