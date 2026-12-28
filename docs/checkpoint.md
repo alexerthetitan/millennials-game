@@ -51,7 +51,7 @@ Branch card/m-177 from ac622f49. Choices: docs/DECISIONS.md, M-177.
 - DONE: a phone page filmed too (Rada's, Alex chased): right from the first picture.
 - OPEN: Alex's head after his close-up, softer: on card/m-177-head (10851504), calculated, never filmed (twice the script's fault).
 
-# Run (2026-12-28): M-169 chase 11, the kitchen and the fridge · DONE, joined for local main (28 Dec); Xer's yes to film 41
+# Run (2026-12-28): M-169 chase 11, the kitchen and the fridge · DONE, in local main (28 Dec); Xer's yes to film 41
 Branch card/m-169 (logs/.wt/m-169), main ac622f49 joined. Xer said yes to the sketch (28 Dec); the finished film goes to the checker, then to Xer, before any merge. Choices: docs/DECISIONS.md, M-169. Vault: Handoff/Task 169.
 - DONE: all four of them, saved, missed and the DOOR way (tools/moves/fridge/bake.ts, WHO=…), cameras by height, Sebi's far hand round the door's edge.
 - DONE: the ending begins it (`fridgeBegins`: 21 °C, the thermostat in the kitchen, once), and after a saved run the fridge lies there until a new game (`FRIDGE_DOWN` in FALLEN). Tests: tests/m169-fridge.test.ts, with the real furniture.
