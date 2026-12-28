@@ -308,10 +308,10 @@ export const PLUSH = {
 } as const;
 /** M-119, the aerial on her TV. It and the clear place are at -1 to 1; the picture is whole within `clear` of it and gone at `gone`. Whoever holds
  *  it turns it by turning: `swing` radians from the middle to one end. Let go, the clear place stays `stillTicks` (`manyTicks` with more than one in her room), then
- *  leaves at `drift` a second, at most `far` away; held, it wanders at `wander`. Below `dead` for `deadTicks` the picture dies. After it her show
+ *  leaves at `drift` a second (M-195: for the last `looseTicks` before it the aerial trembles), at most `far` away; held, it wanders at `wander`. Below `dead` for `deadTicks` the picture dies. After it her show
  *  comes back `off` beside the clear place and stays `backTicks` longer. `reach`: metres from the set. */
 export const AERIAL = {
-  clear: .12, gone: .6, swing: 35 * Math.PI / 180, stillTicks: 12 * HZ, manyTicks: 2.5 * HZ, drift: .12, far: .75, wander: .045, wanderTicks: [3 * HZ, 6 * HZ],
+  clear: .12, gone: .6, swing: 35 * Math.PI / 180, stillTicks: 12 * HZ, manyTicks: 2.5 * HZ, looseTicks: 2.5 * HZ, drift: .12, far: .75, wander: .045, wanderTicks: [3 * HZ, 6 * HZ],
   dead: .15, deadTicks: 4 * HZ, off: .35, backTicks: 3 * HZ, reach: .6,
 } as const;
 /** M-119, the key on its string in her lap. She laughs for `laughTicks`, `gap` ticks (min, max) after the last time, only with a picture of at least

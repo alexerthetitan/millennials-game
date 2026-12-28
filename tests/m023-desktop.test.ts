@@ -207,7 +207,7 @@ test('keys: WASD and arrows give the joystick\'s world deltas; W walks just unde
 });
 
 /** Runs the desktop keydown handler from play.ts on a list of key presses; returns what it clicked or pressed. */
-function keydown(events: { code: string; at: number; repeat?: boolean }[], { ghost = false, sheetAt = 0, knockReady = true, pingReady = true, sheetOpen = true, picked = undefined as number | undefined, pollOpen = false, pad = false, page = false, climb = false, pc = false, hot = false, film = false } = {}) {
+function keydown(events: { code: string; at: number; repeat?: boolean }[], { ghost = false, sheetAt = 0, knockReady = true, pingReady = true, sheetOpen = true, picked = undefined as number | undefined, pollOpen = false, pad = false, page = false, climb = false, pc = false, hot = false, film = false, drawing = false } = {}) {
   const src = grab("    window.addEventListener('keydown', (e) => {\n      if (e.repeat) return;", '    }, { signal: controller.signal });\n');
   const clicks: string[] = [];
   const button = (name: string) => ({ click: () => clicks.push(name) });
@@ -219,13 +219,14 @@ function keydown(events: { code: string; at: number; repeat?: boolean }[], { gho
   const haunt = { querySelector: (sel: string) => button(sel) };
   let now = 0;
   new Function('window', 'performance', 'root', 'haunt', 'knock', 'ping', 'assist', 'ghost', 'sheetAt', 'controller', 'send', 'setPressing',
-    'sheetOpen', 'picked', 'choose', 'discard', 'pollOpen', 'pad', 'leaf', 'pc', 'blind', 'mayThrow', 'wind', 'latest', 'moment', 'choices',
+    'sheetOpen', 'picked', 'choose', 'discard', 'pollOpen', 'pad', 'drawing', 'leaf', 'pc', 'blind', 'mayThrow', 'wind', 'latest', 'moment', 'choices',
     src.replace('press();', 'setPressing();'))(
     { addEventListener: (_t: string, fn: (e: unknown) => void) => { handler = fn; } }, { now: () => now }, root, haunt,
     { disabled: !knockReady, click: () => clicks.push('knock') }, { disabled: !pingReady, click: () => clicks.push('ping') }, { hidden: !climb, click: () => clicks.push('help') },
     ghost, sheetAt, { signal: undefined }, () => {}, () => { pressing = true; clicks.push('E down'); },
     sheetOpen, picked, (i: number) => clicks.push('slot ' + (i + 1)), (i: number) => clicks.push('drop ' + (i + 1)), pollOpen,
     { key: (code: string) => pad && code.startsWith('Digit') && !!clicks.push('pad ' + code.slice(5)) },
+    { open: drawing, close: () => clicks.push('drawing away') },
     { open: page, close: () => clicks.push('page away') }, { open: pc, hint: () => clicks.push('hint'), close: () => clicks.push('pc off') }, () => false, () => hot, () => clicks.push('wind'), { moment: film || undefined }, { hit: () => clicks.push('pull') },
     { hit() {}, pick: (way: number) => clicks.push('way ' + way) });
   for (const e of events) { now = e.at; handler({ code: e.code, repeat: !!e.repeat }); }
@@ -261,6 +262,10 @@ test('E presses USE (held until keyup); 1/2 and A/B answer a lecture, letters on
   assert.deepEqual(keydown([{ code: 'Digit1', at: 0 }], { sheetOpen: false, pad: true, pollOpen: true }).clicks, ['pad 1']);
   // The keyup half: E released → tap (doors, hiding) and the hold ends.
   assert.match(play, /window\.addEventListener\('keyup', \(e\) => \{\s*if \(e\.code === 'KeyG'\) letFly\(true\);\s*if \(e\.code !== 'KeyE' \|\| !pressing\) return;\s*release\(\);\s*tap\(\);\s*send\(\);/);
+});
+
+test('M-195: E puts a drawn hint back, and does nothing else', () => {
+  assert.deepEqual(keydown([{ code: 'KeyE', at: 10 }], { drawing: true }), { clicks: ['drawing away'], pressing: false });
 });
 
 test('ghost keys: ←/→ cycle the cameras, E knocks, Q pings (only when ready), E is not USE', () => {

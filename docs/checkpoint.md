@@ -3,6 +3,12 @@ Branch card/m-194 (logs/.wt/m-194), on main 5ad59ae1 (M-189). Choices: docs/DECI
 - shared/granny/story.ts (`telling`, `untold`), shared/world.ts, test in tests/m119-key.test.ts. `npm run check` green.
 - Seen on a TV page and a phone page (headless Chrome, WebGL): woken alone and with a second player in the room, and the end of her evening. Not seen: WebGPU, a real phone.
 
+# Run (2026-12-29): M-195 drawn hints for the puzzles · on card/m-195, waits for its turn to join
+Branch card/m-195 (logs/.wt/m-195). Choices: docs/DECISIONS.md, M-195.
+- Ten drawings in place on floors 1, 2, 3 and 23; answers added to Proprietara's puzzle. tests/m195-papers.test.ts.
+- Seen on a phone page and the TV page (headless Chrome, one player): every paper in its place with LOOK as the first target; two opened big and put back; HOLD green, the aerial's tremble, the string's hop (small), her turned head. Sounds were seen to play, not heard.
+- Not seen: a real phone, the papers with two or more players, the papers close up on the TV.
+
 # Run (2026-12-28, 29): M-188 the second audit, lobby to floor 1 · DONE, in local main (29 Dec)
 Branch card/m-188 (logs/.wt/m-188), on main e12b7616 (M-185). Choices: docs/DECISIONS.md, M-188.
 - 15 of 16 findings repaired, tests/m188-audit.test.ts (16 tests, all failed before); 7 is not a bug.

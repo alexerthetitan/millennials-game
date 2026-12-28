@@ -46,11 +46,14 @@ import { railBlack } from '../shared/rail/stage.ts';
 import { drawSlow, onFilm } from '../shared/slowmo.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
+import { paperScreen } from './paper.ts';
+import { WHOLE } from '../shared/granny/act.ts';
+import type { PaperId } from '../shared/level/papers.ts';
 import { pageScreen } from './page.ts';
 import { pcScreen } from './pc.ts';
 import { pollCard } from './poll.ts';
 import type { Omen, PageView, Player, Shade, Snapshot } from '../shared/protocol.ts';
-import { caught, chaseWords, controls, goals, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
+import { caught, chaseWords, controls, goals, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, papers as drawings, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment, studio } from '../shared/level/loading.ts';
 import { tone, useTone } from '../shared/level/tone.ts';
@@ -191,6 +194,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   };
   socket.on('lecture', preach);
   const pad = keypad(root, socket);
+  /** M-195: a drawn hint they look at. */
+  const drawing = paperScreen(root, desktop);
   const announcer = createAnnouncer(root);
   // M-044: a page of Sebi's notebook, on its finder's phone only. The player stands still while reading.
   const leaf = pageScreen(root, socket, desktop);
@@ -631,6 +636,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   };
   /** M-044: the last page found that this phone knows of. */
   let paged = first.pages?.last?.tick;
+  let felt: { whole: boolean; pull: number; glance?: number } | undefined;
   let latest = first;
   let yaw = self.yaw, fled = false;
   let pitch = -.13;
@@ -845,6 +851,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     // Again closes it: a laptop's mouse is locked and cannot reach the ×.
     if (selected?.kind === 'lock') { if (pad.open) pad.close(); else pad.show(); return; }
+    if (selected?.kind === 'paper') { release(); sound('paper', .6); drawing.show(selected.id as PaperId); return; }
     // M-054: chained from inside: a hold, not a tap.
     if (prying) { if (performance.now() - pressAt < 600) toast(pryText()); return; }
     // M-051: a locked door only says so.
@@ -939,6 +946,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       // M-044: E puts the page away; only a vote works over it.
       if (pc.open) { if (e.code === 'KeyE') pc.hint(); else if (e.code === 'KeyQ') pc.close(); else vote?.click(); return; }
       if (leaf.open) { if (e.code === 'KeyE') leaf.close(); else vote?.click(); return; }
+      if (drawing.open && e.code === 'KeyE') { drawing.close(); return; }
       // M-042: the padlock's keypad takes the digits while it is up, before a vote card.
       if (!sheetOpen && !ghost && pad.key(e.code)) return;
       if (vote) { vote.click(); return; }
@@ -1048,9 +1056,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (looked && !itself.on && latest.haunted?.victim === me && state.phase === 'playing') fingers.behind(yaw, roundNow());
     // They end before the flight up.
     if (carol.on && !filmed) { yaw = -Math.PI / 2; pitch = 0; }
-    if ((itself.on || carol.on) && !filmed || bursting(state.moment) && !bursting(latest.moment)) { reset(); voice.hush(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); pc.clear(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
+    if ((itself.on || carol.on) && !filmed || bursting(state.moment) && !bursting(latest.moment)) { reset(); voice.hush(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); drawing.close(); pc.clear(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
     // M-115a: every screen goes to the film camera: whatever was held or open is let go.
-    if (state.moment && !latest.moment || state.vermin?.film?.who === me && !washing() || state.vermin?.brush?.who === me && !brushing()) { reset(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); pc.clear(); tip.hidden = true; }
+    if (state.moment && !latest.moment || state.vermin?.film?.who === me && !washing() || state.vermin?.brush?.who === me && !brushing()) { reset(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); drawing.close(); pc.clear(); tip.hidden = true; }
     // M-081. (His face may come before the blood.)
     if (!last) dark.update(state, me, roundNow(), { held: grab.held, at: seen ? roundNow() + (omens.bloody ? HIT.grab * 1000 : 0) : undefined, calm: !!state.calm || !!state.noScares, late: late / 1000 });
     const mine = state.players.find((p) => p.character === me)!;
@@ -1170,10 +1178,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     tell('other', up && goal.also || (gone ? '' : lectureLine(state, me)));
     // M-053: it closes once as Sebi's warning begins: they have to see where they run.
     const coming = state.sebi?.sweep === 'warn';
-    if (coming && !warned) pad.close();
+    if (coming && !warned) { pad.close(); drawing.close(); }
     warned = coming;
     pad.update(state, player, held || ghost || !!hidden || state.sebi?.target === me);
-    announcer.update(state, pollOpen || pad.open || sheetOpen || leaf.open || pc.open);
+    drawing.update(state, player, held || ghost || !!hidden || !!state.moment || pollOpen || state.sebi?.target === me);
+    announcer.update(state, pollOpen || pad.open || drawing.open || sheetOpen || leaf.open || pc.open);
     const brought = state.stairs?.walk?.fetched?.[me];
     if (brought !== undefined && brought !== fetchedAt && state.tick - brought < HZ && !dark.on) fetched();
     fetchedAt = brought;
@@ -1202,6 +1211,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     // The ring on USE: everything that has to be held (Room.valves, Room.leaving); at the aerial, how clear the picture is.
     const ring = player.exiting ?? player.valve;
+    // M-195: at Proprietara's their hand feels what came of it: the picture whole, a step of the string, or her having felt it too.
+    const tv = state.stairs?.puzzle?.kind === 'adverts' ? state.stairs.puzzle : undefined, whole = !!tv && tv.aerial.by === me && tv.signal >= WHOLE;
+    if (whole && felt && !felt.whole) navigator.vibrate?.([30, 40, 60]);
+    if (tv && felt && pressing && selected?.kind === 'string') { if (tv.key.pull > felt.pull) navigator.vibrate?.([60, 40, 60]); else if (tv.glance && tv.glance.since !== felt.glance) navigator.vibrate?.(260); }
+    felt = tv && { whole, pull: tv.key.pull, glance: tv.glance?.since };
+    use.classList.toggle('whole', whole);
     const leaving = String(ring ?? '');
     if (use.dataset.leaving !== leaving) {
       use.dataset.leaving = leaving;
@@ -1368,6 +1383,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : selected.kind === 'adita' ? controls.talkAdita
       : selected.kind === 'lock' ? stairwell.keypad.open
       : selected.kind === 'page' ? notebook.take
+      : selected.kind === 'paper' ? drawings.look
       : selected.kind === 'clothes' ? controls.takeClothes : selected.kind === 'drop' ? controls.dropClothes
       : selected.kind === 'tap' ? state === 'on' ? controls.tapOff : controls.tapOn
       : selected.kind === 'tv' ? selected.id === 'living' ? state === 'on' ? controls.livingTvOff : controls.livingTvOn : state === 'on' ? controls.sebiTvOff : controls.sebiTvOn
@@ -1554,10 +1570,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (guest) world.scene.add(guest);
     omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden, den.nook?.kind);
     if (!ghost) shades.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest.closed, !held && !hidden && latest.phase === 'playing' && latest.sebi?.cycle?.phase !== 'hunt');
-    if (ghost || held || blind()) fingers.clear(); else fingers.frame(roundNow(), yaw, !hidden && !pc.open && !snatched() && !leaf.open && !latest.paused && latest.sebi?.target !== me);
+    if (ghost || held || blind()) fingers.clear(); else fingers.frame(roundNow(), yaw, !hidden && !pc.open && !snatched() && !leaf.open && !drawing.open && !latest.paused && latest.sebi?.target !== me);
     tone(renderer);
     // M-105: over their own face, on floor 3.
-    const taken = blind() || snatched() || pollOpen || pad.open || sheetOpen || leaf.open || pc.open || held || !!hidden || announcer.open;
+    const taken = blind() || snatched() || pollOpen || pad.open || drawing.open || sheetOpen || leaf.open || pc.open || held || !!hidden || announcer.open;
     crawl.frame(camera, night / 1000, { brush: brush && { on: !brush.end && state.tick - brush.since > HZ, left: 1 - brush.bar }, puzzle: latest.stairs?.floor === 3 && latest.phase === 'playing' && !latest.noScares && !ghost ? latest.stairs.puzzle : undefined, tall: latest.moment?.kind === 'chase' && latest.moment.id === 'roachman', eye: { x: player.x, z: player.z, yaw },
       free: !taken && !black && !den.nook && !latest.paused && latest.sebi?.target !== me && !(latest.stairs?.mistake?.kind === 'lock' && latest.tick - latest.stairs.mistake.tick < RATS.darkTicks) });
     if (black) { renderer.clear(); drawn = 0; } else if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else renderer.render(world.scene, camera);
@@ -1599,6 +1615,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     moment.dispose();
     choices.dispose();
     pad.dispose();
+    drawing.dispose();
     announcer.dispose();
     leaf.dispose();
     pc.dispose();

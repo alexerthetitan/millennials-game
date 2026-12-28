@@ -398,6 +398,12 @@ export const SOUNDS = {
     for (const [after, f, peak] of [[0, 1040, .1], [.045, 1290, .08], [.12, 1160, .07], [.2, 1390, .04]] as const) { ring(ctx, out, at + after, f, .06, peak); grit(ctx, out, at + after, .02, 2400, peak); }
     grit(ctx, out, at, .16, 1500, .05);
   } },
+  /** M-195: a drawn hint picked up. */
+  paper: { mix: 'events', synth: (ctx, out, at) => { grit(ctx, out, at, .16, 900, .3); grit(ctx, out, at + .11, .1, 1300, .16); } },
+  /** M-195: her picture is whole: the set takes hold of it. Then: the aerial is about to give; and her chair, as she has felt the string. */
+  pictureHolds: { mix: 'events', synth: (ctx, out, at) => { thump(ctx, out, at, 170, 82, .16, .55); grit(ctx, out, at, .03, 700, .3); ring(ctx, out, at + .07, 196, .5, .2); ring(ctx, out, at + .07, 294, .4, .1); } },
+  aerialSlips: { mix: 'events', synth: (ctx, out, at) => { for (const [t, f] of [[0, 150], [.19, 132], [.33, 118]] as const) { sweep(ctx, out, at + t, f, f * .8, .13, .16, 'sawtooth'); grit(ctx, out, at + t, .07, 520, .22); } } },
+  chairCreak: { mix: 'events', synth: (ctx, out, at) => { sweep(ctx, out, at, 96, 148, .3, .2, 'sawtooth'); grit(ctx, out, at + .02, .26, 380, .3); thump(ctx, out, at + .3, 90, 44, .2, .5); } },
   /** M-119: her TV goes off by itself: the switch, and the whine falling away. */
   tvOff: { mix: 'events', synth: (ctx, out, at) => {
     grit(ctx, out, at, .03, 2600, .5);

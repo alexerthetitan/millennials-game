@@ -10,7 +10,7 @@ import type { Player, Snapshot } from '../protocol.ts';
 import { GRANNY_FILMS, GRANNY_TIMES as T, HZ } from '../constants.ts';
 import { FILM, hersOf, momentsOf, ss, type Moment } from './attack.ts';
 import { createGrapple, type Them } from './grapple.ts';
-import { candle, glancing, keyAt, laughing, running, SWAP, BLACK, heldFor, filmAt, lampLevel, pose, possessed, tickClock, torchLevel, type Adverts, type Clip } from './act.ts';
+import { candle, glancing, hopping, keyAt, laughing, running, SWAP, BLACK, heldFor, filmAt, lampLevel, pose, possessed, tickClock, torchLevel, trembling, type Adverts, type Clip } from './act.ts';
 import { glassFish, shine } from './fish.ts';
 import { aerial, armchair, key, radio, runner, SET_SCREEN, stand, television, wool } from './furniture.ts';
 import { GRANNY_LAMP, grannyLight, litBy } from './light.ts';
@@ -85,6 +85,10 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     // In the lock it points into the cabinet.
     if (at >= 1) tangent.set(0, 0, 1);
     brass.position.copy(along);
+    // M-195: it jumps with her laughs, and the string with it.
+    const hop = hopping(p, s);
+    brass.position.y += hop;
+    yarn.position.y = hop;
     brass.quaternion.setFromUnitVectors(AHEAD, tangent);
   }
   const snowy = (() => {
@@ -297,13 +301,14 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
       flame = burning = dark && !(p.tv === 'warn' && t < SWAP + .08) && !(p.tv === 'off' && (g.act === 'lurk' || g.act === 'sit' || (heldFor(p, t) ?? 1) < BLACK)) ? candle(s) : 0;
     film.color.setScalar(level.screen * Math.min(1, on * 1.1));
     // M-119: snow over it, more and more; it jumps some twenty times a second (slowly for who asked for a calm picture).
-    const poor = p.tv === 'show' ? 1 - p.signal : 0, jump = Math.floor(s * (state.calm ? 5 : 22));
+    const shaky = trembling(p, s), poor = p.tv === 'show' ? Math.max(1 - p.signal, state.calm ? 0 : shaky * .2) : 0, jump = Math.floor(s * (state.calm ? 5 : 22));
     flurry.visible = poor > .02;
     snow.opacity = Math.min(.97, poor ** .75);
     snow.color.setScalar(level.screen * Math.min(1, on * 1.1) * .8);
     snowy.offset.set(jump * .377 % 1, jump * .613 % 1);
     const turned = p.aerial.angle * 1.1, back = 1 - Math.exp(-dt * 16);
     rods.rotation.y += (turned - rods.rotation.y) * back;
+    rods.rotation.z = shaky * .09 * Math.sin(s * 41);
     string(p, s);
     // In the dark she is somewhere else: nobody sees her on the way.
     const place = g.act === 'lurk' ? 'dark' : g.act === 'hold' && g.each ? 'throat:' + g.grip?.who : undefined;

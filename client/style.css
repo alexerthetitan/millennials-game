@@ -276,6 +276,8 @@ body.in-game {
 #ice[hidden] { display: none }
 /* Every hold fills the button, and a ring outside it that the thumb does not cover: the same on every skin (`!important`: the skins set `background`). */
 #use[data-leaving]:not([data-leaving=""]) { background-image: conic-gradient(#d0202a calc(var(--leave) * 1turn), #3a0d12 0) !important; color: #fff !important }
+/* M-195: the aerial is right: they can let go. */
+#use.whole[data-leaving]:not([data-leaving=""]) { background-image: conic-gradient(#1f9d57 calc(var(--leave) * 1turn), #0d3a22 0) !important }
 #use[data-leaving]:not([data-leaving=""])::after { content: ''; position: absolute; inset: -3.4cqh; border: 0; border-radius: 50%; box-shadow: none; animation: none; pointer-events: none;
   background: conic-gradient(#ff5a3c calc(var(--leave) * 1turn), rgb(10 14 24 / .72) 0);
   -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 2.2cqh), #000 calc(100% - 2.1cqh)); mask: radial-gradient(closest-side, transparent calc(100% - 2.2cqh), #000 calc(100% - 2.1cqh)) }

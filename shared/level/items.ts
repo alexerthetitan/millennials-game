@@ -6,6 +6,7 @@ import type { ItemsView, SebiSnapshot, UseKind } from '../protocol.ts';
 import { BALCONY, doors, FRIDGE_DOWN, furniture, inRed, landmarks, onStairs, RED, roomAt, type Point, type Rect, type RoomId } from './apartment.ts';
 import { centreOf, currentLayout, defaultBox, onLayout, pending, placedBox } from './layout.ts';
 import { blocked, distanceTo, pastBalcony, pieceRoom, bestFirst, doorsInReach, heaterInReach, rank, targetsInView, throughWall, tilted, type Band, type Scene, type Target } from './motion.ts';
+import { legible, PAPER, papersOn } from './papers.ts';
 import { atHome, floorOf, GRANNY, PADLOCK, SEARCHED, TOP } from './stairs.ts';
 
 /** M-110: ten items (M-126: and the saxophone) with one job each: one item, one effect, seen at once where a player
@@ -309,6 +310,8 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
     if (atAerial(pos)) consider('aerial', AERIAL_ID, set, -.1);
     if (show.key.out === undefined && Math.hypot(string.arm.x - pos.x, string.arm.z - pos.z) <= KEY.reach) consider('string', string.id, string.arm, -.15);
   }
+  // M-195: the drawn hints; a run for one's life has no time for them.
+  if (!scene.chased) for (const paper of papersOn(scene.stairs?.floor)) if (legible(pos, paper)) consider('paper', paper.id, paper, 0, [paper.y - PAPER.h / 2, paper.y + PAPER.h / 2]);
   // M-100: the fridge's leaf sends whoever opens it a step back: what is inside is in reach wherever the fridge itself is.
   const inReach = (at: Point, within?: string) => Math.hypot(at.x - pos.x, at.z - pos.z) <= ITEMS.pickReach
     || within === FRIDGE && distanceTo(pos, containerById(FRIDGE)!.box) <= ITEMS.reach;

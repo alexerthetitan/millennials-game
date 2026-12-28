@@ -50,3 +50,12 @@
 /* The result screen's "?" lies over it and lets everything else through. */
 .phone.after { position: fixed; inset: 0; z-index: 5; min-height: 0; max-width: none; margin: 0; padding: 0; pointer-events: none }
 .phone.after > * { pointer-events: auto }
+
+/* ───── M-195: a drawn hint, held up to the eyes ───── */
+#paper { position: absolute; inset: 0; z-index: 20; display: grid; grid-template-rows: minmax(0, 1fr) auto; place-items: center; gap: 1.4cqh; cursor: pointer;
+  padding: max(3cqh, env(safe-area-inset-top)) max(3cqh, env(safe-area-inset-right)) max(2.4cqh, env(safe-area-inset-bottom)) max(3cqh, env(safe-area-inset-left));
+  background: radial-gradient(ellipse 70% 85% at 50% 45%, #14100cd0, #050304f2) }
+#paper[hidden] { display: none }
+#paper img { height: 100%; max-width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #e9dfc9; rotate: -1deg; filter: drop-shadow(0 1cqh 2.4cqh #000c); animation: leaf-in .2s ease-out; user-select: none; -webkit-user-drag: none; -webkit-touch-callout: none }
+#paper > span { font: 800 3.6cqh/1.2 var(--font); color: var(--cream); opacity: .85 }
+@media (prefers-reduced-motion: reduce) { #paper img { animation: none } }

@@ -89,6 +89,8 @@ export class Adverts implements Puzzle {
   private weak = 0;
   /** Until this tick the clear place stays where it is. */
   private still = 0;
+  /** M-195: it is about to leave: every screen has the aerial tremble. */
+  private loose = false;
   /** Which way it goes, and until when (held). */
   private way = 0;
   private wanderAt = 0;
@@ -187,7 +189,7 @@ export class Adverts implements Puzzle {
     const { x, z, yaw, grip, out } = this.granny, fine = (n: number) => Math.round(n * 1000) / 1000;
     return { kind: 'adverts', tv: this.tv, since: this.since, film: { ...this.film }, breaks: this.breaks, takes: [...this.takes],
       granny: { ...this.granny, x: fine(x), z: fine(z), yaw: fine(yaw), ...(grip ? { grip: { ...grip } } : {}), ...(grip && this.last ? { each: this.grasps.map(({ who, her }) => ({ who, x: fine(her.x), z: fine(her.z), yaw: fine(her.yaw) })) } : {}), ...(out ? { out: out.map((o) => ({ ...o })) } : {}) }, ...(this.bolted ? { bolted: true } : {}),
-      signal: Math.round(this.signal * 50) / 50, aerial: { angle: Math.round(this.angle * 100) / 100, ...(this.holder ? { by: this.holder.who } : {}) },
+      signal: Math.round(this.signal * 50) / 50, aerial: { angle: Math.round(this.angle * 100) / 100, ...(this.holder ? { by: this.holder.who } : {}), ...(this.loose && this.tv === 'show' && !this.over ? { loose: true as const } : {}) },
       ...(this.laugh ? { laugh: { ...this.laugh } } : {}), key: { pull: this.pulled, ...(this.key === undefined ? {} : { out: this.key }) }, ...(this.glance ? { glance: { ...this.glance } } : {}) };
   }
 
@@ -292,6 +294,7 @@ export class Adverts implements Puzzle {
     const clear = 1 - smooth(AERIAL.clear, AERIAL.gone, Math.abs(this.angle - this.best));
     this.signal += (clear - this.signal) * .25;
     this.weak = this.signal < AERIAL.dead ? this.weak + 1 : 0;
+    this.loose = !this.holder && now >= this.still - AERIAL.looseTicks && this.signal >= KEY.picture;
   }
 
   private tugging(now: number, inside: readonly Step[]) {

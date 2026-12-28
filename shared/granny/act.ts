@@ -82,6 +82,12 @@ export function glancing(p: Adverts, s: number) {
   const t = s - p.glance.since / HZ, long = KEY.glanceTicks / HZ;
   return Math.min(1.5, p.glance.look) * ramp(0, .3, t) * (1 - ramp(long - .7, long, t));
 }
+/** M-195: how clear the picture is once it counts as whole. */
+export const WHOLE = .94;
+/** M-195: how much the aerial trembles just before it turns away by itself, 0 to 1: in little fits. */
+export const trembling = (p: Adverts, s: number) => p.tv === 'show' && p.aerial.loose ? Math.max(0, Math.sin(s * 5.2)) ** 2 : 0;
+/** M-195: the key hops on her belly as she laughs, metres: now it can be had. */
+export const hopping = (p: Adverts, s: number) => p.key.out === undefined ? laughing(p, s) * .035 * Math.abs(Math.sin(s * 15.5)) : 0;
 /** The key's way: 0 in her lap, 1 in the lock. */
 export function keyAt(p: Adverts, s: number) {
   const { pull, out } = p.key, before = (KEY.need - 1) * .09;

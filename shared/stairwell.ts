@@ -14,6 +14,7 @@ import { NIGHT_TV, solid } from './lowpoly.ts';
 import { createCrawlers } from './crawlers.ts';
 import { createPuzzles } from './puzzles.ts';
 import { createHideouts } from './hideouts.ts';
+import { createPapers } from './papers.ts';
 import { createWrong } from './wrong.ts';
 import { createReal } from './real/models.ts';
 import { createPieces } from './story/pieces.ts';
@@ -365,6 +366,11 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   for (const a of ANOMALIES) shapes.set('anomaly:' + a.id, wrong.shape(a));
   shapes.set('down:stairs', new THREE.BoxGeometry(run * 2, .12, flight).translate(east + run, .02, stairPoints.top.z));
   shapes.set('front:front', new THREE.BoxGeometry(frontDoor.w, 2.05, .05).translate(frontDoor.x + frontDoor.w / 2, 1.02, frontDoor.z + frontDoor.d / 2));
+  // M-195: the drawn hints.
+  const papers = createPapers(phone);
+  group.add(papers.group);
+  textures.push(...papers.textures);
+  for (const [key, shape] of papers.shapes()) shapes.set(key, shape);
   // M-042: the floors' puzzles.
   const puzzles = createPuzzles(phone, decor.texture, real, model.leaves.get('bath'));
   for (const [key, shape] of puzzles.shapes) shapes.set(key, shape);
@@ -446,6 +452,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     tube.color.set('#d8ffe6').multiplyScalar(CABIN.value * (phone ? 1 : .8));
     wrong.update(state, time);
     hideouts.update(state, time);
+    papers.update(state);
     // The timer starts again when he is out.
     const scripted = t === undefined ? undefined : liftLight(t, !!state.calm);
     const level = !s ? state.visit?.phase === 'slam' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1 : scripted ?? stairsLamp(chaseOf(state.moment)) ?? railLamp(chaseOf(state.moment)) ?? timerLight(state.tick, Math.max(s.since, walk?.since ?? 0, from === undefined ? 0 : from + LIFT.light * HZ));
@@ -472,6 +479,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     decor.show(seen);
     wrong.show(seen);
     hideouts.show(seen);
+    papers.show(seen);
     puzzles.show(seen);
     plushes.show(seen);
     pieces.show(seen);
@@ -494,11 +502,12 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     decor.dispose();
     wrong.dispose();
     hideouts.dispose();
+    papers.dispose();
     pieces.dispose();
     for (const mesh of made) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
     for (const { night } of worn) night.dispose();
     for (const texture of textures) texture.dispose();
     for (const shape of shapes.values()) shape.dispose();
   }
-  return { group, crawlers, real, /** M-033: the red room's blood and what lies in it. */ redDecor: decor.red, landing, shapes, pictures: Promise.all(loading), parlour: puzzles.parlour, pieces, get plush() { return plushes.shown; }, /** Before and after a mirror's picture. */ reflect: (on: boolean) => { plushes.group.visible = on; }, get torch() { return puzzles.torch; }, textures, get lamp() { return lamp; }, /** M-095: how far the front door stands open, 0 to 1, until the next update(). */ swing(share: number) { pivot.rotation.y = -share * 1.62; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
+  return { group, crawlers, real, /** M-033: the red room's blood and what lies in it. */ redDecor: decor.red, landing, shapes, pictures: Promise.all([...loading, papers.loading]), parlour: puzzles.parlour, pieces, get plush() { return plushes.shown; }, /** Before and after a mirror's picture. */ reflect: (on: boolean) => { plushes.group.visible = on; }, get torch() { return puzzles.torch; }, textures, get lamp() { return lamp; }, /** M-095: how far the front door stands open, 0 to 1, until the next update(). */ swing(share: number) { pivot.rotation.y = -share * 1.62; }, /** M-052: the lamp in the lift. */ get cabin() { return CABIN.value; }, get clock() { return time; }, update, show, prepare, rest, bare, dispose, get climbing() { return floorNow !== undefined; }, get home() { return floorNow === undefined || floorNow === HOME; } };
 }

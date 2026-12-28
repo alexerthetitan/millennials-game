@@ -394,7 +394,7 @@ export function tilted(ranked: { distance: number; off: number; score: number },
 
 export interface Target { kind: UseKind; id: string; distance: number; score: number; off?: number; aside?: number; /** Only to be read. */ idle?: boolean }
 /** M-091: small things, which lose to a door beside them by its size alone. */
-const SMALL: ReadonlySet<UseKind> = new Set(['light', 'lamp', 'handle', 'pick', 'page', 'thermostat', 'take', 'hang']);
+const SMALL: ReadonlySet<UseKind> = new Set(['light', 'lamp', 'handle', 'pick', 'page', 'paper', 'thermostat', 'take', 'hang']);
 /** `within`: this near to the middle a small thing goes before a door, unless the door is the one looked at: `times` nearer to the
  *  middle. (Measured over all rooms, logs/m091/measure.ts.) `sure`: with the dot on the small thing itself, always. */
 const SMALL_FIRST = { within: 25 * Math.PI / 180, times: 3, sure: 8 * Math.PI / 180 };
