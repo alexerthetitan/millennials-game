@@ -6,9 +6,11 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { CHARACTERS, type Character } from '../constants.ts';
-import { createFace, type Viseme } from '../characters/face.ts';
+import { BROWS, createFace, type Viseme } from '../characters/face.ts';
 import { createArms, WORKED } from '../characters/arms.ts';
 import { betweenHands, createFingers } from '../characters/fingers.ts';
+import { createNeck } from '../characters/neck.ts';
+import { holdThroat } from '../characters/throat.ts';
 import { moveClips, relaxHands, withMoves } from '../characters/moves.ts';
 import { likeIdle, type How } from '../characters/stances.ts';
 import { closed } from '../characters/seam.ts';
@@ -138,7 +140,8 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const root = new THREE.Group();
   root.name = 'player-model-' + character;
   // In the rest pose still.
-  const settle = createDriver(model), face = createFace(model, CHARACTERS.indexOf(character) + 1);
+  const throat = holdThroat(model, character), neck = createNeck(model), nape = () => { neck(); throat(); };
+  const settle = createDriver(model), face = createFace(model, CHARACTERS.indexOf(character) + 1, BROWS[character]);
   outfit(model);
   // glTF faces +z; the game's actors face -z.
   model.rotation.y = Math.PI;
@@ -267,7 +270,7 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const rig = {
     root, meshes, ground, light, face, stands,
     /** M-106: whoever poses them from outside puts the bones back before the next update, and has the clothes follow. */
-    bones, settle, born,
+    bones, settle, nape, born,
     height: PLAYER_MODELS[character].top,
     /** Somebody drew them since the last update. */
     get drawn() { return drawn; },
@@ -445,6 +448,8 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         for (const name of WORKED) { const bone = bones[name]; if (bone && !rest.has(bone) && !under.has(bone)) under.set(bone, { q: bone.quaternion.clone(), p: bone.position.clone() }); }
         work(busy.work!, busy.weight);
       }
+      // M-178: whoever turned them, the neck last.
+      nape();
       // The clothes and the forearms, to the pose as it is now.
       settle();
       if (look.feeling !== feeling) { feeling = look.feeling; face.setMood(feeling?.mood ?? 'neutral', feeling?.strength, 0, feeling?.pace); }

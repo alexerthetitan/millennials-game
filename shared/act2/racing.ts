@@ -170,7 +170,8 @@ export function createRaceBodies(clip: (who: Catcher, name: string) => SlapClip 
       if (name === 'turn') { bentTo = bend; turnedTo = turns; reached = on; }
       const bent = on > 0 ? pose(it.who, RACE.push, bowed, on, { ...VALVE, yaw: -Math.PI / 2 }, you) : undefined;
       if (bent) {
-        bent.work = { upright: 12, look: { at: KNOB, share: .7 * on }, holds: { Right: 'Grip' }, hands: { Left: { share: 1, held: on, grasp: { at: [11.68, .87, 2.68], fingers: [.85, 0, .5], palm: [0, -1, 0], elbow: [-.5, -.3, -.8] } },
+        // M-178: the filmed man goes down till his back is level, and his neck sticks out: the further down, the more their back is taken up.
+        bent.work = { upright: 12 + 20 * smooth((bowed - .4) / .5), look: { at: KNOB, share: .7 * on }, holds: { Right: 'Grip' }, hands: { Left: { share: 1, held: on, grasp: { at: [11.68, .87, 2.68], fingers: [.85, 0, .5], palm: [0, -1, 0], elbow: [-.5, -.3, -.8] } },
           Right: { share: 1, held: on, grasp: { at: [KNOB[0] - .09 * slip, KNOB[1] + .05 * slip, KNOB[2]], fingers: [.9, -.2, .4 - turns * .8], palm: [0, -.6, -.8], elbow: [-.6, -.6, .6] } } } };
         theirs = theirs ? { ...theirs, over: bent } : bent;
       }

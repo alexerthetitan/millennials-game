@@ -75,7 +75,7 @@ function twist(B: Bones, across: Vec, k: number) {
 
 export interface Side3 { f: Vec; r: Vec }
 export interface Her { root: THREE.Object3D; bones: Bones; /** How the head sits in the bind pose. */ head: THREE.Quaternion }
-export interface Them { bones: Bones; settle(): void }
+export interface Them { bones: Bones; settle(): void; /** M-178: after everything that turns the back or the head. */ nape?(): unknown }
 /** What her face does at this moment. */
 export interface Face { jaw: { x: number; y: number }; look: Vec; yaw: number; pitch: number; shut: number }
 
@@ -83,7 +83,7 @@ export function createGrapple() {
   let saved: { bone: THREE.Object3D; q: THREE.Quaternion; p: Vec }[] = [], push = 0, arm = 0, last = 0;
   const keep = (bones: Bones) => Object.values(bones).map((bone) => ({ bone, q: bone.quaternion.clone(), p: bone.position.clone() }));
 
-  function they({ bones: B, settle }: Them, m: Moment, s: number, { f, r }: Side3) {
+  function they({ bones: B, settle, nape }: Them, m: Moment, s: number, { f, r }: Side3) {
     const { t } = m, fly = flownAt(t), part = holdPart(t), pf = f.clone().negate(), pr = r.clone().negate(), mine = keep(B);
     const to = (v: Vec, wide = .5) => new V().addScaledVector(pf, v.x).addScaledVector(pr, v.y * wide).addScaledVector(UP, v.z);
     saved.push(...mine);
@@ -118,6 +118,8 @@ export function createGrapple() {
       const up = 1 - downAt(t);
       if (up > 0) { for (const { bone, q, p } of mine) { bone.quaternion.slerp(q, up); bone.position.lerp(p, up); } B.Hips.updateMatrixWorld(true); }
     }
+    // Before her hand looks for the throat.
+    nape?.();
     return () => settle();
   }
 

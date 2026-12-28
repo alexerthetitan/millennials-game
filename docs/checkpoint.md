@@ -1,3 +1,10 @@
+# Run (2026-12-28): M-178 necks and frightened mouths · round 2, the double chins · DONE, in local main (28 Dec)
+Branch card/m-178 from 97aaf94f. Choices: docs/DECISIONS.md, M-178 and its round 2.
+- DONE, round 1: shared/characters/neck.ts for all four in play, in films and in Proprietara's grip; mouths close after a fright; tests/m178-necks.test.ts goes through every clip file. Xer refused the necks: double chins.
+- DONE, round 2: shared/characters/throat.ts, once per model at load: the skin under the jaw stays with the head, the corner to the throat is drawn in. The model files are as they were. With the back level a shape made at load draws the throat's middle in too.
+- DONE, round 4: shorter and slimmer necks made, shown and taken out again (Xer: "inainte" for all four); main joined; the back taken up in the bend at the radiator (racing.ts: 12 to 32 degrees).
+- OPEN: the merge (coordinator). After it, in motion: the balcony (Rada and one without a hat: does the arm go into the cheek?) and FridgeSaved; Klax's stronger brows; a real round and a real phone.
+
 # Run (2026-12-28): M-130 + M-130b · bill, slipper (new motion, Xer's yes) and bathroom as the first three steps of the story (M-180) · main 6ea0c576 joined, check green, 12 bot rounds: all three in every round · after 30 s of waiting the goal says where it is still cold · DONE, in local main (28 Dec)
 Branch card/m-130b (logs/.wt/m-130b) from card/m-130 fec82996. Choices: docs/DECISIONS.md, M-130b. Clips: tools/moves/slipper.mjs into shared/act1/moves. Quick look without a browser: logs/m130/prev.ts.
 

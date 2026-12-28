@@ -2220,6 +2220,26 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The chase music (M-179) is quiet over the song, in the dark, and from when he turns to go from the radiator (`STILL`, shared/chase.ts). The slipper's press on BACK is the word `back` now: `turn` is the race's TURN.
 - The players' move files may be 1 MB (tests/m067-moves.test.ts): act 1's, the balcony's and the race's moves together are up to 993 KB.
 
+## M-178: necks and frightened mouths (2026-12-28)
+- **Cause:** the retargeted clips, not the models. Where a face looks ahead over a bent back, they lean the neck bone up to 74° away from where the head's turn would put it and fold the head back on it. Bones keep their length, meshes and weights are untouched.
+- **One place:** `createNeck()` (shared/characters/neck.ts), called once a frame after every layer and before the clothes by the rig in play and the filmed scenes' cast. The neck takes 45 % of the head's turn from the chest and strays at most 8° from that; the head is folded at most 44° on it. The face looks exactly where it looked; the head comes back a few cm (fridge 5, balcony 13). Later chases have it without doing anything.
+- 44° and not less: at 36° the ear left Sebi's fingers by 2 to 3 cm in the ear walk, now 1 at most.
+- The red bed needs nothing: its own look (shared/bedlook.ts) already gives the neck the same 45 %. When Proprietara has somebody by the throat the back is bent after the rig, so the neck is repaired once more there.
+- **Mouth:** a fright opens it, it closes within about a second and a half and then opens a little only for breath (`gasp()`, shared/characters/face.ts). Brows and lids stay frightened. For scared, panic, surprised and pain. Klax's inner brows go up 20 % more while scared: with the mouth shut he looked watchful. The losing scene's faces are drawn by hand and stay: they shiver, then freeze.
+- **Every filmed chase** now shows its player scared, and so does running from Proprietara (`hunted` in shared/players/moods.ts); only those with a row of their own had it. `race` was surprised, now scared.
+- `card/m-177-head` is not part of this: it is about how fast Alex's head turns, not about the neck's shape.
+
+### M-178, round 2: the double chins (2026-12-28)
+Xer refused round 1's necks beside Sebi's. Round 1's claim that the meshes and skin weights are fine was wrong.
+- **Two causes, measured on the middle slice.** The weights: the skin on the underside of the jaw belonged partly to the neck and chest, and came 12 to 73 mm away from the jaw with the head raised 30° over a neck leaning 20°. The rest shape: the angle from chin to throat was 122 to 129°, Sebi's about 90°, the surgeons' ideal 105 to 120° (Ellenbogen and Karlin).
+- **Repair at load, in shared code, not in the files** (`shared/characters/throat.ts`): the four locked files stay as they were, TV and phone get the same, and taking it out is one line in each of two places. The head holds the skin back to the corner under the jaw; that corner is drawn in 13.6 mm, up and back.
+- After: 102 to 116° at rest, and at most 1.3 mm away from the jaw in the same pose. No point outside a box of 10 x 9 x 10 cm round the corner changes place.
+- Not made: an Adam's apple and neck muscles. The models have too few points there for either.
+- **The back level (race push, ear walk), after the checker's second look:** the throat's middle hung up to 14 mm outside the straight line from corner to collar. One more shape on the face's mesh, made at load (`throat_in`), draws it in: at most 6 mm there now. It follows how far the head is bent back from the chest: none up to 40 degrees, all at 66. The fridge scene reaches 37, so the poses already accepted do not change. In the race push's first 0.3 s, on the way down, up to about 8 mm are left.
+- Seen, not from this card: in the ear walk Alex's shirt sits low on his chest, before and after.
+- **All four necks stay as they were (Xer, 2026-12-28, of before and after pictures: "klax si marica inainte, nu acum", then "inainte" for Alex and Rada):** shorter necks for all four, and slimmer ones for Klax and Marica, were made and taken out again. "Before" is the model's own neck with this card's repairs: the bend, the skin under the jaw, the belly under the throat.
+- **The bend at the radiator (Xer: yes to raising the back):** the clip goes down till the back is nearly level. The back is taken up by 12 degrees as before, and by up to 32 at the deepest; both hands stay on their places.
+
 ## M-179: background, chase music, choice, heartbeat (2026-12-28)
 - Acts 1 and 2 get a background on players' pages only where there was silence; it never changes, so it gives nothing away. No new recordings: made from sounds the game already has (tools/sound/calm.py).
 - The heart beats while two words wait and while a ring or a hold is slow, on every page, loudest on the player's own.
