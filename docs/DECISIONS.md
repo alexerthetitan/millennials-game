@@ -1780,3 +1780,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The tub fills 25 cm in 10 seconds and drains in about 16. Integrate the round tick even out of sight. A newly connected page knows only which taps are on, so it starts observing then. No server, timing or protocol changes.
 - Floor 23 already has a black tub. Its surface follows the existing outstanding find and leaves the original mesh to burn on USE. The other floors keep their own decorations.
 - Use the four existing spouts, including the wall mixer over the second shower tray. M-051's cold spots stay as drawn. Only the dresser gets new frost and vapour. The ice follows red.hits (three visible cracks, the fourth hit breaks it).
+
+## M-177: the first picture after a cut (2026-12-28)
+- A player whom no camera drew in the last frame keeps still for one more (shared/players/actor.ts, for speed). On the wall most small pictures are not drawn every frame, so the first picture of a scene could show the pose of before. It was no late clip. Now whoever draws says so before the update: `world.cut()`, called by host/monitor.ts whenever its shot changes, and by client/play.ts for film shots and a ghost's cameras. It costs one update of each player in that frame. Sebi is posed every frame and never had this.
+- Softer turning of Alex's head after his close-up at the washing machine: taken out again, on branch card/m-177-head until it has been seen on film.
