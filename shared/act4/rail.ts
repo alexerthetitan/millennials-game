@@ -22,10 +22,12 @@ const CLIPS: Record<string, { clip: string; long: number }> = {
 const OVER = .2;
 /** Seconds into `taken`: his fingers close round the ankle. */
 const SHUTS = [2.07, 2.25] as const;
-/** The thermostat: it stays in their right hand, and flies out of it as they fall (seconds into `fall`). Where it stands then (the scene's metres), and which way the hand that takes it comes (radians). */
-const DROPS = [.15, .68] as const, LIES = { x: -.82, z: 2.12, along: -.45 };
+/** The thermostat: it stays in their right hand, and flies out of it as that hand goes down before them (seconds into `fall`), `THROWN` of the way at the speed it has from the hand, the rest as things fall. Where it stands then (the scene's metres), and which way the hand that takes it comes (radians). */
+const DROPS = [.3, .56] as const, THROWN = .67, LIES = { x: -.82, z: 2.12, along: -.45 };
 /** … and back into it as they get up (seconds into `up`). */
 const PICKS = [.66, .7] as const;
+/** Caught, their hand knocks it away as it claws at the floor (seconds into `taken`): over on its side, to the foot of the stairs, out of reach. */
+const KNOCKS = [1.73, 2.13] as const, OFF = { x: -1.1, z: 1.5, turn: 2.2 } as const;
 /** As they fall he has the ankle already, through the bars: closed so many seconds into `fall`; and open again as it is torn out (`stomp`), or as he lets go to
  *  come up after them (`taken`). */
 const KEEPS = [.05, .2] as const, LETS = { stomp: .06, taken: .16 } as const;
@@ -48,6 +50,8 @@ export const STANDS = (() => {
   const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), LIES.along - Math.atan2(d.x, d.z)).multiply(over), hand = turn.clone().multiply(inBox), at = new THREE.Vector3(LIES.x, .06, LIES.z);
   return { at, turn, hand, palm: new THREE.Vector3(...HOLDS_STAT.at).applyQuaternion(hand).negate().add(at) };
 })();
+/** Half as high as it stands, and half as thick. */
+const THICK = { up: .06, flat: .025 } as const;
 /** Two clips of the same bones as one: `share` of the second, each at its own second. */
 function between(a: SlapClip, ta: number, b: SlapClip, tb: number, share: number): SlapClip {
   return b.map((track, i) => {
@@ -62,7 +66,7 @@ function between(a: SlapClip, ta: number, b: SlapClip, tb: number, share: number
 }
 
 /** What the world does for it besides the two bodies. `gathers`, 0 to 1: the trouser leg in his fist; `stat`, 1 to 0: the thermostat in their hand. */
-export interface RailScene extends Catching { gathers: number; stat: number; /** … through the air. */ flies: boolean }
+export interface RailScene extends Catching { gathers: number; stat: number; /** … through the air. */ flies: boolean; /** 0 to 1: knocked away over the floor. */ knocked: number }
 
 export function createRailBodies(clip: (who: Catcher, name: string) => SlapClip | undefined) {
   /** The piece that was on, and where it had got to when the next one began. */
@@ -89,7 +93,7 @@ export function createRailBodies(clip: (who: Catcher, name: string) => SlapClip 
     const lets = it.part === 'stomp' || it.part === 'taken' ? 1 - smooth(sec / LETS[it.part]) : 0, first = it.part === 'fall' || lets > 0;
     const holds = it.part === 'fall' ? smooth((sec - KEEPS[0]) / (KEEPS[1] - KEEPS[0])) : first ? lets : it.part === 'taken' ? smooth((sec - SHUTS[0]) / (SHUTS[1] - SHUTS[0])) : 0;
     const stat = it.part === 'taken' || it.part === 'stomp' ? 0 : it.part === 'up' ? smooth((sec - PICKS[0]) / (PICKS[1] - PICKS[0])) : it.part === 'fall' ? 1 - Math.max(0, Math.min(1, (sec - DROPS[0]) / (DROPS[1] - DROPS[0]))) : 1;
-    return { victim: it.who, sebi: his, caught: theirs, gathers: holds, stat, flies: it.part === 'fall', ...(holds > 0 ? { clasp: { closed: holds, along: HOLDS, ...(first ? keeps(it.part === 'fall' ? sec : 1) : GRIP) } as Clasping } : {}) };
+    return { victim: it.who, sebi: his, caught: theirs, gathers: holds, stat, flies: it.part === 'fall', knocked: it.part === 'taken' ? Math.max(0, Math.min(1, (sec - KNOCKS[0]) / (KNOCKS[1] - KNOCKS[0]))) : 0, ...(holds > 0 ? { clasp: { closed: holds, along: HOLDS, ...(first ? keeps(it.part === 'fall' ? sec : 1) : GRIP) } as Clasping } : {}) };
   };
 }
 
@@ -117,7 +121,12 @@ export function createRailDress() {
     inHand.setFromRotationMatrix(frame.makeBasis(across, along, out)).multiply(HOLDS_STAT.turn);
     // Let go, it falls on from where the hand was, as a thing falls.
     if (scene.flies && scene.stat < 1 && left.known) { palmAt.copy(left.at); inHand.copy(left.turn); } else { left.at.copy(palmAt); left.turn.copy(inHand); left.known = true; }
-    stat.position.set(there.x, STANDS.at.y, there.z).lerp(palmAt, scene.stat); if (scene.flies) stat.position.y = THREE.MathUtils.lerp(STANDS.at.y, palmAt.y, 1 - (1 - scene.stat) ** 2);
+    stat.position.set(there.x, STANDS.at.y, there.z).lerp(palmAt, scene.stat); if (scene.flies) stat.position.y = THREE.MathUtils.lerp(STANDS.at.y, palmAt.y, 1 - THROWN * (1 - scene.stat) - (1 - THROWN) * (1 - scene.stat) ** 2);
     stat.quaternion.setFromAxisAngle(va.set(0, 1, 0), RAIL.yaw + Math.PI).multiply(STANDS.turn).slerp(inHand, scene.stat);
+    if (!scene.knocked) return;
+    // It slides until the floor has stopped it, and falls over on the way.
+    const goes = 1 - (1 - scene.knocked) ** 2, tips = smooth(scene.knocked / .5) * Math.PI / 2, to = onStage(LIES.x + (OFF.x - LIES.x) * goes, LIES.z + (OFF.z - LIES.z) * goes);
+    stat.position.set(to.x, THICK.up * Math.cos(tips) + THICK.flat * Math.sin(tips), to.z);
+    stat.quaternion.multiply(inHand.setFromAxisAngle(va.set(1, 0, 0), tips)).premultiply(inHand.setFromAxisAngle(va.set(0, 1, 0), OFF.turn * goes));
   };
 }

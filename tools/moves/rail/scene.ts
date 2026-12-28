@@ -233,7 +233,7 @@ function falls(f: number, stomp = 0, s = 0): P {
   // (Not through the bars: what flies wide of the body comes back beside it.)
   for (const [b, l] of [['LeftFoot', leg('Left')], ['LeftHand', arm('Left')]] as const) for (let i = 0; i < 3; i++) { const o = Math.max(over(b === 'LeftFoot' ? /^Left(LowerLeg|Foot|Toes)/ : /^Left(LowerArm|Hand|Thumb|Index|Middle|Ring|Little)/), 0); if (o > .003) reach(A, [...l], pos(A, b).add(V(-1.3 * o, 0, 0)), 1); }
   // They look back at him, over the left shoulder.
-  { const w = sm((f - 1.1) / .4); twist(A, 'Chest', Y, .25 * w); twist(A, 'Neck', Y, .16 * w); twist(A, 'Head', Y, .2 * w); }
+  { const w = sm((f - 1.05) / .5); twist(A, 'Chest', X, -.12 * w); twist(A, 'Chest', Y, .42 * w); if (w > 0) looks(pos(A, 'Head').add(V(.95, .3, -.25)), .85 * w); }
   // The other foot tries for the next step, and its knee gives there.
   { const w = 1 - sm((f - .72) / .24); if (w > 0) { const g = flow(f, [0, -.48, .69, .43], [.22, -.5, .66, .46], [.36, -.55, .67, .64], [.5, -.58, .6, .74], [.64, -.6, .63, .79], [.8, -.61, .72, .81]); reach(A, leg('Right'), g, w, V(-.1, 0, 1), .5 * w); } }
   // The left one stays in his hand; to kick they tear it out, and through the bars.

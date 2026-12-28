@@ -1765,3 +1765,4 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The leap: laid on a filmed way over a playground bar with a hand on it (CMU 01_07); the index holds no real vault over a railing.
 - Cameras: low on the landing up the flight; for the kick and the leap from the other side of the railing's end, high enough to see over it. How they land and run on is seen from the half-landing below, up his flight, their legs in sight and he behind them.
 - All motion is filmed (CMU and the game's own clips), joined; hands and feet are brought to what they touch. Sounds are low ones already in the game, none but their steps before the arm.
+- The thermostat lands in one place whether the second KICK comes or not: the fall is played before the game knows. Missed, their own hand knocks it to the foot of the stairs as it claws at the floor, so that nobody asks why they leave it.
