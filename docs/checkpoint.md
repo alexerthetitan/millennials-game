@@ -1,4 +1,4 @@
-# Run (2026-12-28): M-130b · the slipper, new motion · DONE as a sketch, APPROVED by Xer (28 Dec) · NEXT: join with card/m-130 (not pushed, not joined). Fewer checks at his wish: no checker
+# Run (2026-12-28): M-130b · the slipper, new motion · APPROVED by Xer; on top of card/m-130 224d7ac9 and back in the game (RESTING is empty) · NEXT: into local main after card/m-130 (not pushed). Chase music needs nothing here (M-179 plays it by itself)
 Branch card/m-130b (logs/.wt/m-130b) from card/m-130 fec82996. Choices: docs/DECISIONS.md, M-130b. Clips: tools/moves/slipper.mjs into shared/act1/moves. Quick look without a browser: logs/m130/prev.ts.
 
 # Run (2026-12-28, 13:00): M-130 · Xer's answers built: no sweater line, red face and "auuu" after he is gone (SIT), the slipper rests; local main 97aaf94f joined · NEXT: look at the films of SIT, then the finals (Rada, Marica, Klax; phone; sound; start in the game; reviewer), FOR-CHECKER

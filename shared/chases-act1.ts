@@ -18,9 +18,8 @@ export const ACT1_DANGER: Record<Act1Chase, Danger> = { bill: { ...COMIC }, slip
 /** When: the bill not in the first seconds of a round, the other two from this temperature on, until 16 °C; and how long one waits for somebody else when the same player had the last one. */
 export const ACT1 = { bill: 45 * HZ, slipper: 4, bath: 7, /** The first knock (M-118) lets the slipper go first until then, °C. */ knock: 12, /** Metres from the door of the kitchen or a bathroom, in the hall. */ near: 2, turnTicks: 60 * HZ, /** After an ordinary catch. */ breath: 20 * HZ } as const;
 
-/** These do not begin in the game for now. The slipper: Xer finds it odd (2026-12-28) and a new one is being made; all of it is still here (shared/act1/slipper.ts,
- *  shared/players/slippers.ts, `slipper` in server/act1.ts and below). Out of this list, and it is back. */
-export const RESTING: readonly Act1Chase[] = ['slipper'];
+/** These do not begin in the game for now (none: the slipper is back with its new film, M-130b). */
+export const RESTING: readonly Act1Chase[] = [];
 
 /** Until it lies on the floor. */
 const LANDED_ON = REACH + LANDS + 1;

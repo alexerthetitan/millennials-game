@@ -354,13 +354,13 @@ test('the first knock lets the slipper go first in act 2, but not for ever', () 
   assert.equal(knocked(ACT1.knock, ['bill']), true);
 });
 
-test('the slipper rests until its new film is there: it never begins in a game, and the first knock does not wait for it', () => {
+test('the slipper begins in a game: one player in the kitchen, from its temperature on', () => {
   const g = game(['alex', 'rada']);
   g.inside.round.temperature = ACT1.slipper;
   g.put('alex', landmarks.patrol.kitchen);
   g.tick(5 * HZ);
-  assert.equal(g.view(), undefined);
-  assert.ok(RESTING.includes('slipper') && g.inside.act1.done.has('slipper'));
+  assert.equal(g.view()?.id, 'slipper');
+  assert.deepEqual([...RESTING], []);
 });
 
 test('sat on it: he is out of the room before they cry out, at a walk, in every room', () => {

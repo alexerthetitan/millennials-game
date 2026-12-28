@@ -1448,6 +1448,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - **The first RUN is the start of the feint**, the second the run past him: the word stays. He falls for it into the bay beside the table.
 - **Side cameras.** Over the table for LEFT, from behind them for RIGHT: from the door his back hid everything. RIGHT's picture no longer lifts as they pass. At the end the picture cuts to him in the door without his slipper, as they run out past the camera.
 - **The throw** takes 3 ticks to their head (it was 8), one turn on the way and one to the floor.
+- **Back in the game** (Xer's yes, 28 Dec): RESTING in shared/chases-act1.ts is empty.
 
 ## M-130 (2026-12-28): the slipper in his hand
 
