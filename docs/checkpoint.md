@@ -1,6 +1,6 @@
-# Run (2026-12-28): M-168b the banister, new motion · with the motion checker, not merged
+# Run (2026-12-28): M-168b the banister, new motion · third pass, with Xer, not merged
 Branch card/m-168. Begun by GPT Astra, finished by Claude. Choices: docs/DECISIONS.md, M-168.
-- DONE: new filmed motion for both bodies (tools/moves/rail), his left hand on the ankle, two film rounds. Beats and weak points: logs/m168/FOR-CHECKER-2.md. Open: the checker's word, then Xer's.
+- DONE: new filmed motion for both bodies (tools/moves/rail), his left hand on the ankle, three film rounds (the last: 4d788439, logs/m168/out/astra3). No checker on the third, Xer asked for fewer checks. Open: Xer's word.
 
 # Run (2026-12-27): M-175 the server's ticks keep real time · DONE, in local main (27 Dec)
 Branch card/m-139-turn31 on top of card/m-172. Choices: docs/DECISIONS.md, M-175.
