@@ -97,7 +97,7 @@ export class Chase {
       for (const ask of this.asks) { ask.from++; if (ask.to !== undefined) ask.to++; }
       return false;
     }
-    const it = this.it, t = now - this.at, last = !!this.end, ticks = it.ticks + (it.do === 'hold' && it.whole ? Math.ceil(this.behind(now)) : 0);
+    const it = this.it, t = now - this.at, last = !!this.end, late = it.do === 'hold' && it.whole ? this.behind(now) : 0, ticks = it.ticks + Math.ceil(late);
     if (it.do === 'choose') {
       if (!this.picked) {
         if (!there) this.pick((it.ways[0].costs ?? 0) <= (it.ways[1].costs ?? 0) ? 0 : 1, now, 0);
@@ -114,8 +114,9 @@ export class Chase {
         const last = this.asks.at(-1);
         // (Let go or missed: at full speed first, for as long as it took to get there.)
         if (it.slow && !this.held && (!last || last.to !== undefined && now >= last.to + 2 * SLOW.out)) this.asks.push({ from: now });
-        if (t >= it.from) this.slack = this.held ? 0 : this.slack + 1;
-        if (this.slack >= CHASE.slack) { this.slack = 0; this.closer += this.danger.miss; this.answer(now); }
+        // (A `whole` one goes by the picture, as its ring does.)
+        if (t - late >= it.from) this.slack = this.held ? 0 : this.slack + 1;
+        if (this.slack >= CHASE.slack) { this.slack = 0; this.closer += this.danger.miss; this.answer(now); if (it.missed && this.closer < this.danger.steps) return this.go(it.missed, now); }
       }
     }
     if (this.closer >= this.danger.steps && !last) {

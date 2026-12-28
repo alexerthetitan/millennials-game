@@ -13,7 +13,7 @@ import type { SlapPose } from '../players/slapping.ts';
 import { createCarrying } from '../players/carrying.ts';
 import { createStruggling } from '../players/struggling.ts';
 import type { Handwork } from '../characters/arms.ts';
-import { SLAM } from './chases.ts';
+import { AJAR, HELD, SLAM, TEAR } from './chases.ts';
 import { DOORWAY, tiltIn } from './film.ts';
 import { GRIP, TAKEN } from './stage.ts';
 
@@ -31,9 +31,7 @@ const SLIP = .8, BLEND = .16;
 /** Seconds the film of a heave may run on past its ring until the server has said how it went; and all there is of the last one. */
 const WAITS = .2, LAST = 3.4;
 /** The film of the choice goes on slowly (in the bake already); of the door held, from where the choice is over. */
-const WHERE = 1.15, DOOR = .85, HELD = 2.85, UP = 3.4;
-/** Where its film goes back to when they let go, and in how many seconds. */
-const AJAR = 1.62, TEAR = .2;
+const WHERE = 1.15, DOOR = .85, UP = 3.4;
 /** Where the 0 of each baked piece is. */
 const AT = { Hall: [5.9, 6], Out: [5, 10], Shut: [5, 10] } as Record<string, readonly [number, number]>, ROOM = [4, 10] as const;
 
@@ -67,8 +65,8 @@ export function createBookcase(clip: Clip) {
   let key = '', from = 0, since = 0, last = 0, wreck = STILL, before = 0;
   /** The heave: when its press was known here and how it went; his own film; how many steps were gone when the door was held. */
   let said: { at: number; hit: boolean; film?: number } | undefined, his = 0, start = 0;
-  /** The door held: where its film is, how many steps were gone, where it is torn back from. */
-  let shut = 0, steps0 = 0, torn: { at: number; from: number } | undefined;
+  /** Where the door's film was when he tore it open. */
+  let torn = AJAR;
   /** What was drawn in the part before, to go on from there. */
   let drawn: { you?: [string, number]; him?: [string, number] } = {}, left = drawn;
 
@@ -80,7 +78,7 @@ export function createBookcase(clip: Clip) {
       key = name; from = it.at; since = ago(it.at); left = drawn; before = wreck.tilt;
       // A press known late leaves the heave short of its end: the next goes on from there.
       start = left.you?.[0] === 'Pull' ? left.you[1] : 0;
-      if (it.part === 'shut') { shut = SLAM / HZ + Math.max(0, (now - since) / 1000); steps0 = it.closer; torn = undefined; } else if (it.part === 'closed') { if (!left.you) shut = HELD; torn = undefined; }
+      if (it.part === 'again') torn = left.you?.[0] === 'Shut' ? left.you[1] : AJAR;
       if (!it.part.startsWith('slip')) said = undefined;
       // (Act 2's arm forgets what it held before.)
       if (!ARMS[it.part]) arm(state, now, at);
@@ -89,7 +87,6 @@ export function createBookcase(clip: Clip) {
       const by = (it.at - from) * TICK_MS;
       from = it.at; since += by; last += by;
       if (said) said.at += by;
-      if (torn) torn.at += by;
     }
     const t = (now - since) / 1000, dt = Math.max(0, Math.min(.2, (now - last) / 1000)), you = at(it.who) ?? state.players.find((p) => p.character === it.who);
     last = now;
@@ -101,8 +98,8 @@ export function createBookcase(clip: Clip) {
         // In front of the bed two presses do what takes three elsewhere (one is given), and they stay where they tear loose: behind them is
         // the window, and the next is the case.
         const given = { at: it.at - 2 * HZ, hit: true };
-        const torn = it.part === 'loose' && (it.before ?? []).every((mark) => mark.hit) ? it.before! : [{ at: it.at, hit: true }];
-        return arm({ ...state, moment: { ...it, id: 'struggle', part: ARMS[it.part], stand: { ...GRIP, short: true }, marks: it.marks && [given, ...it.marks], ...it.part === 'loose' ? { before: [given, ...torn] } : it.before ? { before: [given, ...it.before] } : {} } }, now, at);
+        const free = it.part === 'loose' && (it.before ?? []).every((mark) => mark.hit) ? it.before! : [{ at: it.at, hit: true }];
+        return arm({ ...state, moment: { ...it, id: 'struggle', part: ARMS[it.part], stand: { ...GRIP, short: true }, marks: it.marks && [given, ...it.marks], ...it.part === 'loose' ? { before: [given, ...free] } : it.before ? { before: [given, ...it.before] } : {} } }, now, at);
       }
       const got = low({ ...state, moment: { ...it, id: 'redDoor', part: same }, sebi: there(sebi), players: state.players.map(there) }, now, (who) => { const p = at(who); return p && there(p); });
       return got && { ...got, sebi: turned(got.sebi), ...(got.caught ? { caught: turned(got.caught) } : {}) };
@@ -156,12 +153,9 @@ export function createBookcase(clip: Clip) {
       case 'falls': wreck = { tilt: tiltIn('Falls', t), mess: t + .5, lands: .72 }; return plain('Falls', t);
       case 'out': case 'door': { const s = t + (it.part === 'door' ? DOOR : 0); wreck = { tilt: tiltIn('Out', s), mess: 3 + s }; return plain('Out', s); }
       case 'slam': wreck = { tilt: tiltIn('Shut', t), mess: 6 + t, door: DOORWAY(t) }; return plain('Shut', t);
-      case 'shut': case 'closed': {
-        // Let go: he tears it open, again or for the first time, and they have to pull it shut once more.
-        if (it.part === 'shut' && it.closer > steps0) { steps0 = it.closer; torn = { at: now, from: shut }; }
-        const back = torn ? (now - torn.at) / 1000 / TEAR : 1;
-        if (torn && back < 1) shut = mix(torn.from, AJAR, smooth(back));
-        else { if (torn) { shut = AJAR; torn = undefined; } const left = (it.part === 'shut' ? UP - SLAM / HZ : UP - HELD) - t; shut = Math.min(UP, shut + dt * Math.max(1, Math.min(2, (UP - shut) / Math.max(.05, left)))); }
+      case 'shut': case 'again': case 'closed': {
+        // Not held (`again`): he tears it open, and they have to pull it shut once more.
+        const shut = Math.min(UP, it.part === 'shut' ? SLAM / HZ + t : it.part === 'closed' ? HELD + t : t < TEAR ? mix(torn, AJAR, smooth(t / TEAR)) : AJAR + t - TEAR);
         wreck = { tilt: tiltIn('Shut', shut), mess: 6 + shut, door: DOORWAY(shut) };
         return plain('Shut', shut);
       }

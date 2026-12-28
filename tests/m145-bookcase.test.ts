@@ -9,7 +9,7 @@ import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACT3 } from '../shared/act3/chases.ts';
 import { chaseSounds } from '../shared/act3/sounds.ts';
-import { onFilm } from '../shared/slowmo.ts';
+import { behind, onFilm } from '../shared/slowmo.ts';
 import { createBookcase } from '../shared/act3/bookcase.ts';
 import { cues } from '../shared/cues.ts';
 import { timeline } from '../shared/interpolation.ts';
@@ -215,36 +215,55 @@ test('the case comes down only after the third heave, and lies there ever after'
 test('let go of the handle, the door comes open again and is shut all the same at the end', () => {
   const { room, enter, run } = setup(['klax', 'rada']), bodies = createBookcase((who, name) => ({ name, who }) as unknown as SlapClip);
   enter('klax');
-  let was = 0, back = 0, end = 0;
-  run({ way: 0, then: 1, hold: (t) => t < 18 || t > 30 }, (it) => {
+  let was = 0, back = 0, end = 0, n = 0;
+  run({ way: 0, then: 1, hold: () => n < 34 || n > 46 }, (it) => {
     const s = room.snapshot(), seen = onFilm(s, s.tick), got = bodies(seen.state, seen.tick * 50, () => undefined);
-    if (it.part !== 'shut' && it.part !== 'closed') return;
+    if (!/^(shut|again|closed)$/.test(it.part)) return;
+    n++;
     back = Math.max(back, was - got!.sebi.t); was = end = got!.sebi.t;
   });
   assert.ok(back > .02, 'goes back');
   assert.ok(end > 3.2, 'and is shut: ' + end);
 });
 
-test('held late, or let go: slow until they hold, and still the whole film, with every sound where it is seen, the door shut at the end', () => {
+test('held late, let go or not at all: the film goes on without a jump, every sound comes where it is seen, the door is shut at the end', () => {
   const clip = (who: string, name: string) => ({ who, name }) as unknown as SlapClip;
-  for (const [say, hold, slips] of [['at once', () => true, 0], ['late', (t: number) => t >= 12, 0], ['one step late', (t: number) => t >= 24, 1], ['let go', (t: number) => t < 6 || t > 16, 0]] as const) {
+  const ways: [string, (all: number) => boolean, number][] = [['at once', () => true, 0], ['late', (t) => t >= 28, 0], ['very late', (t) => t >= 70, 1], ['let go early', (t) => t < 22 || t > 32, 0],
+    ...[44, 49, 54].map((from): [string, (t: number) => boolean, number] => ['let go at ' + from, (t) => t < from || t > from + 12, 1]), ['never', () => false, 3]];
+  for (const [say, hold, misses] of ways) {
     const { room, enter, run } = setup(['klax', 'rada']), bodies = createBookcase(clip);
     enter('klax');
-    let was = room.snapshot(), film = 0, most = 0, closer = 0;
-    const heard: [string, number][] = [];
-    run({ way: 0, then: 1, hold }, (it) => {
+    let was = room.snapshot(), film = 0, on = 0, off = 0, closer = 0, began = 0, n = 0, prior: ChaseView | undefined, open = 1;
+    const heard: [string, number, string][] = [];
+    const { parts } = run({ way: 0, then: 1, hold: () => hold(n) }, (it) => {
       const s = room.snapshot(), seen = onFilm(s, s.tick), got = bodies(seen.state, seen.tick * 1000 / HZ, () => undefined);
-      if (/^(slam|shut|closed)$/.test(it.part)) {
-        const now = got!.sebi.t;
-        most = Math.max(most, now - film); film = now; closer = it.closer;
-        for (const c of cues(was, s, 'klax')) if (/^door/.test(c.name)) heard.push([c.name, now]);
-      }
+      if (/^(slam|shut|again|closed)$/.test(it.part)) {
+        began ||= s.tick; n = s.tick - began;
+        const now = got!.sebi.t, part = CHASES.bookcase.parts[it.part];
+        if (film) { on = Math.max(on, now - film); off = Math.max(off, film - now); }
+        film = now;
+        // The ring has closed on the button when a step is lost.
+        if (it.closer > closer && prior) assert.ok(open < .05, `${say}: the ring stood at ${open}`);
+        open = part.do === 'hold' ? Math.max(0, 1 - (s.tick - it.at - behind(it, s.tick)) / part.from) : 1;
+        closer = it.closer; prior = it;
+        for (const c of cues(was, s, 'klax')) if (/^door|^dropThud/.test(c.name)) heard.push([c.name, now, it.part === 'again' && s.tick - it.at < 5 ? 'torn' : it.part]);
+      } else if (it.end) closer = it.closer;
       was = s;
     });
-    assert.equal(closer, slips, say);
-    assert.ok(film > 3.2, `${say}: shut at the end, ${film}`);
-    assert.ok(film >= 2.8 && heard.length >= 4, `${say}: ${JSON.stringify(heard)}`);
-    if (!slips) for (const [i, at] of [.7, 1.1, 1.45, 2.3].entries()) assert.ok(Math.abs(heard[i][1] - at) < .13, `${say}: ${JSON.stringify(heard)}`);
+    assert.equal(closer, misses, `${say}: ${parts}`);
+    assert.ok(on < .13, `${say}: jumps on by ${on}`);
+    const tears = parts.filter((part) => part === 'again').length;
+    if (misses < 3) {
+      assert.ok(film > 3.2, `${say}: shut at the end, ${film}`);
+      assert.equal(tears, misses, say);
+      assert.ok(misses || off < .001, `${say}: goes back by ${off}`);
+      // Shut: heard once, with the leaf shut.
+      assert.deepEqual(heard.filter(([name, , part]) => name === 'dropThud' && part === 'closed').map(([, at]) => at > 2.75), [true], say);
+    }
+    // His pulls at the door: each where his film has it.
+    for (const [name, at, part] of heard) if (name === 'doorShove' && part !== 'torn') assert.ok([1.1, 1.45, 2.3].some((pull) => Math.abs(at - pull) < .13), `${say}: a pull at ${at}`);
+    const shoves = heard.filter(([name]) => name === 'doorShove').length;
+    assert.ok(shoves <= 3 + 2 * misses, `${say}: ${JSON.stringify(heard)}`);
   }
 });
 

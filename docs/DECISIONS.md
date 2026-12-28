@@ -1820,4 +1820,6 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Where a hand slips or lets go of the case, the whole pose is blended into the next. Freeing only the arm turned it by up to 110 degrees in one frame.
 - A slip sets them back half a step. Further back they sat down on their heels with both arms stretched out.
 - The look through the gap stands 26 cm higher for Rada and 10 cm for Marica: her hat hid his face.
+- A HOLD at the door that is missed goes on in a part of its own, `again`: he tears the door open and they pull it shut once more. Before, the film was torn back inside the same part, so it could end with the door ajar and its sounds came twice.
+- The ring of that HOLD closes at the moment from which it must be held, on the picture's time. Before, the first step was lost with the ring still 79 % open.
 - The film for the checker leaves BED out; that branch waits for M-128's struggle on the shoulder, and the card merges only with it.

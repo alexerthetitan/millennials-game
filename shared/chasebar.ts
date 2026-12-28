@@ -75,8 +75,8 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
         ...last, broken: !!fatal,
         hit: holds ? !!it.held : mark?.hit === true,
         miss: mark?.hit === false || !!mark && mark.hit === undefined && tick > mark.at + slack && pressed !== mark.at,
-        // It closes on the button: there, now.
-        open: mark ? Math.max(0, (mark.at - tick) / CHASE.lead) : holds ? Math.max(0, 1 - t / part.ticks) : 0,
+        // It closes on the button: there, now. (A `whole` hold: from there on it has to be held.)
+        open: mark ? Math.max(0, (mark.at - tick) / CHASE.lead) : part.do === 'hold' ? Math.max(0, 1 - t / (part.whole ? part.from : part.ticks)) : 0,
         done: part.do === 'hold' ? Math.min(1, Math.max(0, (t - part.from) / (part.ticks - part.from))) : 0,
       });
     },

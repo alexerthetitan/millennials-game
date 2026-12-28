@@ -11,6 +11,7 @@ Hall, into the gaming room. SHELF or BED. SHELF: three PULLs, the case comes dow
 - When it begins: `Sebi.prowls`, `Room.act2Begins`, `server/act2.ts`. After a death: `caseDeath` in server/room.ts.
 - The case on the floor afterwards: `caseFalls`, `caseDown` in server/room.ts, `CASE_DOWN` in the `closed` list, `onCase`, `besideCase`, `caseLies` in shared/level/motion.ts, `LIES` in bookcase.ts.
 - His catch (`lifted` in the room, `borne` in the hall): the shared carry (shared/players/carrying.ts) at `TAKEN` in stage.ts; nothing to bake here. (The older catch by the hand is out of the game; its film stays in catch.ts.txt.)
+- `again`: the HOLD was missed, he tears the door open and it is asked once more.
 - The door: `slam` (the leaf falls shut, `SLAM` ticks) and `shut` (the HOLD, slow until they hold) are one film. A `whole` hold lasts longer by what its picture fell behind (server/chase.ts, `behind` in shared/slowmo.ts); its sounds and its ring go by the picture's time too.
 
 ## A small change

@@ -36,6 +36,7 @@ export const BOOKCASE: Scene = { room: 'gaming', you: { x: 5.86, z: 6.1, yaw: Ma
   door: { you: { legs: [[.15, 5.84, 9.7]], look: DOOR }, him: {} },
   slam: { you: { legs: [[0, 5.84, 9.7]], look: DOOR }, him: { legs: [[1.1, 4.55, 9.95]], look: DOOR } },
   shut: { you: { look: DOOR }, him: { legs: [[.3, 4.55, 9.95]], look: DOOR } },
+  again: { you: { look: DOOR }, him: { look: DOOR } },
   closed: { you: { look: DOOR }, him: { look: DOOR } },
   dive: { you: { legs: [[0, BED.dive.x, BED.dive.z], [.7, BED.dive.x, 10.55]] }, him: { legs: [[.7, 5.05, 9.7]] } },
   under: { hides: { spot: 'gamingBed', at: .05 }, him: { legs: [[1.4, BED.stand.x, BED.stand.z]], look: BED.front } },
@@ -69,7 +70,7 @@ export const BOOKCASE_EYES: Record<string, (who: Character) => Eye> = {
   // It lands: the floor shakes.
   falls: () => ({ feed: 'gaming', at: [1.95, .5, 11.1], to: [3.5, .62, 9.95], fov: 64, end: { over: 2, at: [1.95, .4, 11.05], to: [3.4, .42, 10.1], fov: 54 }, jolt: { at: .24, by: .06 } }),
   out: () => out(0), door: () => out(.85),
-  slam: () => door(), shut: (who) => ({ ...door(SLAM / HZ), then: { after: 1.5 - SLAM / HZ, eye: gap(who) } }), closed: () => door(2.85),
+  slam: () => door(), shut: (who) => ({ ...door(SLAM / HZ), then: { after: 1.5 - SLAM / HZ, eye: gap(who) } }), again: (who) => ({ ...gap(who), gone: .1 }), closed: () => door(2.85),
   dive: () => ({ feed: 'gaming', at: [4.55, 1.05, 10.45], to: [2.9, .6, 10.6], fov: 60 }),
   // It is pulled along as his hand shuts.
   under: () => ({ ...LOW, end: { after: 1.5, over: .6, to: [2.917, .4, 10.22], fov: 68 }, pulled: { after: 3, over: .4, by: [-.03, .06, -.2] } }),

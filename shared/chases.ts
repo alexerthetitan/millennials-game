@@ -49,7 +49,7 @@ export type Part =
   | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** Another way on when one was missed. */ missed?: string;
     /** Slow motion while a ring closes (shared/slowmo.ts). */ slow?: true }
   /** Hold from `from` to the end and do not let go. `slow`: slow motion as long as they are asked to and do not. */
-  | { do: 'hold'; ticks: number; word: ChaseWord; from: number; next: string; slow?: true;
+  | { do: 'hold'; ticks: number; word: ChaseWord; from: number; next: string; /** Not held in time: this part instead of going on with it. */ missed?: string; slow?: true;
     /** It lasts longer by as much as its picture fell behind while they did not hold: its film is always seen to the end. */ whole?: true };
 export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; /** Another one, by the part they were caught in. */ caughtIn?: Readonly<Record<string, string>>; parts: Readonly<Record<string, Part>> }
 
