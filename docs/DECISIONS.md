@@ -1442,6 +1442,13 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - Seen in the bathroom's films and mended: steam (a square with a soft picture on it) wiped out the wall's reflections behind the whole square on the TV. What is as good as air says so (`material.userData.air`, shared/gpu/wall.ts) and leaves them alone; nothing else changes. The towel rails and the hall's panel go dark with their room's lamp (shared/heaters.ts). In the dark the camera looks down at the light under the door and his feet in it, no longer at a back without a head; their face comes only after the shadows have left.
 - After a fresh viewer (told nothing; understood all six ways): in the dark a film lights the face a fifth as much as in the light (it looked like a mask; whole game, acts 1 and 2), steam keeps away from their head (it cut through the hair), and Sebi at the door is filmed wider.
 
+## M-130b (2026-12-28): the slipper on filmed whole bodies
+- **Whole bodies with their ways.** The old scene laid filmed arms on bodies the server walked, so feet and hips stood still under a blow. Now the takes carry the hips too and are laid on fixed places in the kitchen (`spots()`, shared/act1/slipper.ts); the server's marks begin and end where the clips do.
+- **Takes** (CMU mocap, free to use): his blow 124_01, his throw 124_02 (a pitcher's two throws: step, hips, shoulders, arm, and he catches himself); theirs: hands up and down under it 76_03, back 76_11, the feint 78_21, the run past 78_20. 22_20 with 23_20, named in the card, was looked at first and left: two people who start seated, 3.1 s, blows with both hands. Also left as too weak: throws 111_33 (the old one), 113_24, 143_20, 143_22, 141_11; blows 02_05, 02_07, 143_23.
+- **The first RUN is the start of the feint**, the second the run past him: the word stays. He falls for it into the bay beside the table.
+- **Side cameras.** Over the table for LEFT, from behind them for RIGHT: from the door his back hid everything. RIGHT's picture no longer lifts as they pass. At the end the picture cuts to him in the door without his slipper, as they run out past the camera.
+- **The throw** takes 3 ticks to their head (it was 8), one turn on the way and one to the floor.
+
 ## M-130 (2026-12-28): the slipper in his hand
 
 - It hangs on the hand bone (`HELD`, shared/act1/props.ts), by the heel, toe out on the thumb's side like a hammer; measured on the grip pose. Along the fingers it would reach further, but in no hold we have do the fingers close round it without going into the sole.
