@@ -21,6 +21,8 @@ export class Chase {
   readonly id: ChaseId;
   readonly who: Character;
   private since: number;
+  /** The tick the part before this one began. */
+  private began = 0;
   readonly stand?: Stand;
   private readonly nth: number;
   private readonly script: ChaseScript;
@@ -45,6 +47,7 @@ export class Chase {
     // (The last one may still be on its way back to full speed.)
     this.asks = this.asks.filter(({ to }) => to! > now - SLOW.out);
     this.part = part;
+    this.began = this.at;
     this.at = now;
     if (this.picked) this.chose = this.picked.way;
     this.picked = undefined;
@@ -100,6 +103,7 @@ export class Chase {
       this.gone++;
       this.held = false;
       this.at++;
+      this.began++;
       this.since++;
       if (this.picked) this.picked.tick++;
       for (const mark of [...this.before, ...this.marks]) { mark.at++; if (mark.said !== undefined) mark.said++; }
@@ -153,7 +157,7 @@ export class Chase {
   view(): ChaseView {
     return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}),
       ...(this.picked ? { picked: this.picked.way } : {}), ...(this.chose === undefined ? {} : { chose: this.chose }), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
-      ...(this.before.length ? { before: this.before.map((mark) => ({ ...mark })) } : {}),
+      ...(this.before.length ? { before: this.before.map((mark) => ({ ...mark })), began: this.began } : {}),
       ...(this.asks.length ? { asks: this.asks.map((ask) => ({ ...ask })) } : {}),
       ...(this.lost ? { lost: this.lost } : {}), ...(this.eased ? { eased: this.eased } : {}), ...(this.times ? { times: this.times } : {}), ...(this.held ? { held: true as const } : {}), ...(this.gone ? { waits: true as const } : {}), ...(this.end ? { end: this.end } : {}) };
   }

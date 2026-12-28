@@ -11,6 +11,7 @@ import { onCase } from './level/motion.ts';
 import { backing, gone, shoulderEye } from './level/shoulder.ts';
 import { act2, act2Eye } from './act2/stage.ts';
 import { act4, stairsEye } from './act4/stage.ts';
+import { asStruggle } from './act3/stage.ts';
 import { act5, ankleEye } from './act5/stage.ts';
 import { roachChase, roachEye } from './roachman/stage.ts';
 import { atFridge, fridgeEye } from './act5/fridge/stage.ts';
@@ -154,6 +155,8 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
     return { feed: grab.room, key: 'grab' + grab.since, x: at('x'), y: at('y'), z: at('z'), tx: at('tx'), ty: at('ty'), tz: at('tz'), fov: at('fov') };
   }
   if (it?.kind === 'door' && it.door) return door(it.door, tick, !!state.calm);
+  const hung = it?.kind === 'chase' ? asStruggle(it) : undefined;
+  if (hung) return struggle(hung, tick, jolt([...hung.marks ?? []].reverse().find((mark) => mark.hit !== undefined)?.said), 0);
   if (it?.kind === 'chase' && act2(it)) return act2Eye(it, tick, state.players?.find((p) => p.character === it.who), state.calm);
   if (it?.kind === 'chase' && act4(it)) return stairsEye(it, tick);
   if (it?.kind === 'chase' && act5(it)) return ankleEye(it, tick);

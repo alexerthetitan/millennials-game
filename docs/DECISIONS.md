@@ -2042,6 +2042,8 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 - The catch, in the room and in the hall, is cut in 15 ticks late, when they already fold over his shoulder: the first moments from behind him could be read as something else.
 - A HOLD lost for good shows the door torn wide open for 12 ticks before the hall: the film of pulling it shut, run backwards, so the handle takes them along.
 - The film for the checker leaves BED out; that branch waits for M-128's struggle on the shoulder, and the card merges only with it.
+- BED in the bookcase's chase: once out from under it he takes them onto his shoulder (M-128's struggle, its bodies and its camera), KICK twice, not three times: the room is short. Free, they run and the next is the case; missed, he goes off with them. The place (`HELD_AT`, shared/act3/stage.ts) was searched for with every way it can go and all four players: nobody comes near a wall or a cupboard. The old hold by the arm (players/struggling.ts, level/struggle.ts) is gone from the code.
+- With BED chosen he is one step nearer already, so there one missed KICK is forgiven, two are not.
 
 
 

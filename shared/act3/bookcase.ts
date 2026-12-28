@@ -1,6 +1,6 @@
 // M-145: the filmed movements of the bookcase's chase, baked from the clip that passed the animation check (tools/moves/bookcase): both bodies
 // of a part stand in one place of the world, whatever the walk under them does. The heaves run on through their rings, in slow motion (slowmo.ts):
-// nobody ever waits in a pose. The bed and the arm he holds are act 2's (bodies.ts, struggling.ts), put into this room;
+// nobody ever waits in a pose. The bed is act 2's (bodies.ts), put into this room, the struggle on his shoulder M-128's (players/shouldered.ts);
 // his catch is the one onto the shoulder (players/carrying.ts).
 // Worked out by every screen for itself from the snapshot. Where the two stand, and the cameras: stage.ts; the case itself: case.ts.
 import { HZ, TICK_MS, type Character } from '../constants.ts';
@@ -11,11 +11,11 @@ import type { Catching } from '../players/catching.ts';
 import type { Catcher, SlapClip } from '../players/slaps.ts';
 import type { SlapPose } from '../players/slapping.ts';
 import { createCarrying } from '../players/carrying.ts';
-import { createStruggling } from '../players/struggling.ts';
+import { createShouldered } from '../players/shouldered.ts';
 import type { Handwork } from '../characters/arms.ts';
 import { AJAR, HELD, LATE, SLAM, TEAR } from './chases.ts';
 import { DOORWAY, tiltIn } from './film.ts';
-import { GRIP, TAKEN } from './stage.ts';
+import { asStruggle, TAKEN } from './stage.ts';
 
 const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a)), mix = (a: number, b: number, w: number) => a + (b - a) * w;
@@ -58,10 +58,10 @@ function works(work: Handwork): Handwork {
 }
 const turned = (pose: SlapPose): SlapPose => ({ ...pose, x: -pose.x, z: -pose.z, ...(pose.work ? { work: works(pose.work) } : {}) });
 /** The parts that act 2 has already. */
-const LOWS: Record<string, string> = { dive: 'dive', under: 'foundUnder' }, ARMS: Record<string, string> = { gripped: 'held', loose: 'loose' };
+const LOWS: Record<string, string> = { dive: 'dive', under: 'foundUnder' };
 
 export function createBookcase(clip: Clip) {
-  const low = createDoorBodies(clip), arm = createStruggling(clip), carry = createCarrying(clip);
+  const low = createDoorBodies(clip), arm = createShouldered(clip), carry = createCarrying(clip);
   let key = '', from = 0, since = 0, last = 0, wreck = STILL, before = 0;
   /** The heave: when its press was known here and how it went; his own film; how many steps were gone when the door was held. */
   let said: { at: number; hit: boolean; film?: number } | undefined, his = 0, start = 0;
@@ -80,8 +80,6 @@ export function createBookcase(clip: Clip) {
       start = left.you?.[0] === 'Pull' ? left.you[1] : 0;
       if (it.part === 'again' || it.part === 'burst') torn = left.you?.[0] === 'Shut' ? left.you[1] : AJAR;
       if (!it.part.startsWith('slip')) said = undefined;
-      // (Act 2's arm forgets what it held before.)
-      if (!ARMS[it.part]) arm(state, now, at);
     } else if (from !== it.at) {
       // The scene waits for somebody (server/chase.ts): so do they.
       const by = (it.at - from) * TICK_MS;
@@ -90,18 +88,12 @@ export function createBookcase(clip: Clip) {
     }
     const t = (now - since) / 1000, dt = Math.max(0, Math.min(.2, (now - last) / 1000)), you = at(it.who) ?? state.players.find((p) => p.character === it.who);
     last = now;
-    // ── act 2's
-    if (LOWS[it.part] || ARMS[it.part]) {
+    // ── M-128's and act 2's
+    const hung = asStruggle(it);
+    if (hung) { drawn = {}; wreck = STILL; return arm({ ...state, moment: hung }, now, at); }
+    if (LOWS[it.part]) {
       drawn = {}; wreck = STILL;
-      const same = LOWS[it.part];
-      if (!same) {
-        // In front of the bed two presses do what takes three elsewhere (one is given), and they stay where they tear loose: behind them is
-        // the window, and the next is the case.
-        const given = { at: it.at - 2 * HZ, hit: true };
-        const free = it.part === 'loose' && (it.before ?? []).every((mark) => mark.hit) ? it.before! : [{ at: it.at, hit: true }];
-        return arm({ ...state, moment: { ...it, id: 'struggle', part: ARMS[it.part], stand: { ...GRIP, short: true }, marks: it.marks && [given, ...it.marks], ...it.part === 'loose' ? { before: [given, ...free] } : it.before ? { before: [given, ...it.before] } : {} } }, now, at);
-      }
-      const got = low({ ...state, moment: { ...it, id: 'redDoor', part: same }, sebi: there(sebi), players: state.players.map(there) }, now, (who) => { const p = at(who); return p && there(p); });
+      const got = low({ ...state, moment: { ...it, id: 'redDoor', part: LOWS[it.part] }, sebi: there(sebi), players: state.players.map(there) }, now, (who) => { const p = at(who); return p && there(p); });
       return got && { ...got, sebi: turned(got.sebi), ...(got.caught ? { caught: turned(got.caught) } : {}) };
     }
     const pose = (who: Catcher, piece: string, when: number, body: { x: number; z: number; yaw: number }): SlapPose | undefined => {

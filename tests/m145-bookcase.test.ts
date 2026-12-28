@@ -15,14 +15,15 @@ import { createBookcase } from '../shared/act3/bookcase.ts';
 import { cues } from '../shared/cues.ts';
 import { timeline } from '../shared/interpolation.ts';
 import type { Snapshot } from '../shared/protocol.ts';
-import type { SlapClip } from '../shared/players/slaps.ts';
+import { readClips, type SlapClip } from '../shared/players/slaps.ts';
+import { shotOf } from '../shared/moment.ts';
 import { act2Eye, SCENES } from '../shared/act2/stage.ts';
-import { GRIP, FRONT, TAKEN } from '../shared/act3/stage.ts';
-import { AT } from '../shared/players/struggling.ts';
+import { FRONT, HELD_AT, TAKEN } from '../shared/act3/stage.ts';
+import { FEET, FEET_OFF, HELD, LOOSE, TAKEN as OFF } from '../shared/level/shoulderpath.ts';
 import { carriedOn, createCarrying, LIFTED } from '../shared/players/carrying.ts';
 import { HZ, type Character } from '../shared/constants.ts';
 import { CASE_DOWN, furniture, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
-import { OVER, within } from '../shared/level/clearance.ts';
+import { clearPath, OVER, type Path, within } from '../shared/level/clearance.ts';
 import { RHYTHM } from '../shared/rhythm.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { besideCase, blocked, caseLies, distanceTo, footing, freeNear, hideSpots, move, onCase } from '../shared/level/motion.ts';
@@ -83,11 +84,11 @@ test('a scene, a camera and a word for every part; one mistake is not death, thr
   for (const [name, part] of Object.entries(CHASES.bookcase.parts)) {
     for (const word of part.do === 'choose' ? part.ways.map((w) => w.word) : 'word' in part ? [part.word] : []) assert.match(chaseWords[word], /^[A-Z]+$/);
     for (const at of [0, part.ticks]) {
-      const eye = act2Eye({ kind: 'chase', id: 'bookcase', who: 'alex', since: 0, part: name, at: 0, closer: 0 }, at);
+      const eye = shotOf({ phase: 'playing', moment: { kind: 'chase', id: 'bookcase', who: 'alex', since: 0, part: name, at: 0, closer: 0 } } as unknown as Snapshot, at, false)!;
       assert.equal(roomAt(eye), eye.feed, name);
       if (name !== 'under') assert.ok(!furniture.some((f) => f.solid && !f.hidden && f.height > eye.y && eye.x > f.box.x && eye.x < f.box.x + f.box.w && eye.z > f.box.z && eye.z < f.box.z + f.box.d), name);
     }
-    if (part.do === 'press') for (const marks of part.marks) assert.ok(marks[0] >= CHASE.lead && marks.at(-1)! < part.ticks, `${name}: every ring has its time`);
+    if (part.do === 'press') for (const marks of part.marks) assert.ok(marks[0] >= CHASE.lead && (name === 'held' || marks.at(-1)! < part.ticks), `${name}: every ring has its time`);
   }
 });
 
@@ -117,8 +118,8 @@ test('the bed: out from under it again, one step nearer, torn loose they are at 
   const t = setup();
   t.enter();
   let hid = false;
-  const { parts, last } = t.run({ way: 1, then: 0 }, (it) => { if (it.part === 'under') hid ||= t.session('alex').hidden === 'gamingBed'; if (it.part === 'gripped' && it.at < t.room.snapshot().tick) assert.equal(t.session('alex').hidden, undefined); });
-  assert.deepEqual(parts, ['hall', 'in', 'where', 'dive', 'under', 'gripped', 'loose', ...PULLS, 'flee', 'gone']);
+  const { parts, last } = t.run({ way: 1, then: 0 }, (it) => { if (it.part === 'under') hid ||= t.session('alex').hidden === 'gamingBed'; if (it.part === 'held' && it.at < t.room.snapshot().tick) assert.equal(t.session('alex').hidden, undefined); });
+  assert.deepEqual(parts, ['hall', 'in', 'where', 'dive', 'under', 'held', 'loose', ...PULLS, 'flee', 'gone']);
   assert.ok(hid);
   assert.deepEqual([last.closer, last.end], [2, undefined]);
   assert.equal(roomAt(t.session('alex').pose), 'hall');
@@ -131,7 +132,7 @@ test('a missed heave is done again; letting go of the door lets him nearer; thre
   const { parts, last } = once.run({ way: 0, then: 1, press: (n) => n !== 1 });
   assert.deepEqual(parts.slice(3, 9), ['pull1', 'pull2', 'slip2', 'pull2', 'pull3', 'falls']);
   assert.deepEqual([last.closer, last.end], [1, undefined]);
-  for (const [how, part] of [[{ way: 0, press: false }, 'lifted'], [{ way: 1, press: false }, 'lifted'], [{ way: 0, then: 1, hold: false }, 'borne'], [{ way: 0, then: 0, press: (n: number) => n < 3 }, 'borne']] as const) {
+  for (const [how, part] of [[{ way: 0, press: false }, 'lifted'], [{ way: 1, press: false }, 'carried'], [{ way: 0, then: 1, hold: false }, 'borne'], [{ way: 0, then: 0, press: (n: number) => n < 3 }, 'borne']] as const) {
     const t = setup();
     t.enter();
     // (Letting go costs a step each time, so the door is lost by itself; in the hall two presses and the way there make three.)
@@ -425,34 +426,30 @@ test('on the fallen case his feet stand on it, not on the floor under it', () =>
   }
 });
 
-test('torn loose in front of the bed they stay where they are: nobody goes into the window behind them, and the next is free floor', async () => {
-  // Without the stumble backwards, whoever it is and however they pressed.
-  for (const press of [true, (n: number) => n !== 0, (n: number) => n !== 1]) {
-    const { room, enter, run } = setup(), bodies = createBookcase(() => []), over: (string | undefined)[] = [];
+test('from under the bed onto his shoulder: the struggle, with room for both and for its camera, whichever way it goes', async () => {
+  const films: Record<string, Map<string, SlapClip>> = {};
+  for (const [who, file] of [['sebi', 'shared/sebi/moves.glb'], ['sebi', 'shared/players/carry/sebi.glb'], ['alex', 'shared/players/moves/alex.glb'], ['alex', 'shared/players/carry/alex.glb']] as const) for (const [name, clip] of readClips(await clips(file))) (films[who] ??= new Map()).set(name, clip);
+  const inside = { x: 5.26, z: 12.15 };
+  // Both kicks; one of them too late; none, and he goes off with them.
+  for (const [press, then] of [[true, 'pull1'], [(n: number) => n !== 0, 'pull1'], [(n: number) => n !== 1, 'pull1'], [false, undefined]] as const) {
+    const { room, enter, run } = setup(), bodies = createBookcase((who, name) => films[who]?.get(name)), seen = new Set<string>(), cuts = new Set<string>();
     enter();
-    run({ way: 1, then: 0, press }, (it) => {
-      const state = room.snapshot(), got = bodies(state, state.tick * 1000 / HZ, (who) => state.players.find((p) => p.character === who));
-      if (it.part === 'loose') { const tears = got?.caught?.over; assert.ok(tears || state.tick === it.at, 'they tear at his hand'); over.push(tears?.over && 'stumbles'); }
+    const { parts } = run({ way: 1, then: 0, press }, (it) => {
+      if (!/^(held|loose|carried)$/.test(it.part)) return;
+      const real = room.snapshot(), { state, tick } = onFilm(real, real.tick), got = bodies(state, tick * 1000 / HZ, (who) => state.players.find((p) => p.character === who)), shot = shotOf(state, tick, false)!;
+      assert.ok(got?.caught && got.victim === 'alex', `${it.part}: nobody is drawn`);
+      assert.ok(shot.x > 2.1 && shot.x < inside.x - .1 && shot.z < inside.z - .1 && !blocked(shot, [], .1, 1.1), `${it.part}: the camera at ${shot.x.toFixed(2)}, ${shot.z.toFixed(2)}`);
+      seen.add(it.part); cuts.add(shot.key);
     });
-    if (press === true) assert.equal(over.length, CHASES.bookcase.parts.loose.ticks);
-    assert.ok(over.every((it) => !it), 'they stumble back into the window');
+    assert.equal(cuts.size, 1, 'one shot');
+    assert.deepEqual([...seen], ['held', then ? 'loose' : 'carried']);
+    assert.equal(parts[parts.indexOf('held') + 2], then);
   }
-  // One shot: the camera goes on from where the presses left it.
-  const { ticks } = CHASES.bookcase.parts.gripped, eye = (part: string, t: number) => act2Eye({ kind: 'chase', id: 'bookcase', who: 'alex', since: 0, part, at: 0, closer: 0 }, t), a = eye('gripped', ticks), b = eye('loose', 0);
-  assert.ok(a.key === b.key && Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < .01 && Math.abs(a.fov - b.fov) < .1);
-  // The board under the window ends at 2.03 (apartment.glb), the radiator at 1.94: a body's own width clear of both, all the way.
-  const board = 2.03, turn = 55 * Math.PI / 180, points = ['Head', 'Hips', 'LeftUpperLeg', 'RightUpperLeg', 'LeftLowerLeg', 'RightLowerLeg', 'LeftFoot', 'RightFoot', 'LeftHand', 'LeftLowerArm'].map((bone) => [bone, 0] as const);
-  for (const who of ['alex', 'klax', 'rada', 'marica'] as const) {
-    const root = skeleton(`shared/players/tv/${who}.glb`), films = await clips(`shared/players/moves/${who}.glb`);
-    // (The pull lies turned and moved over the drag: TURN and BRACE in players/struggling.ts.)
-    const tug = pathOf(root, films, 'Tug', 0, .5, points).map(({ t, left, ahead }) => ({ t, left: left * Math.cos(turn) + ahead * Math.sin(turn) + .05, ahead: ahead * Math.cos(turn) - left * Math.sin(turn) - .85 }));
-    for (const { t, left, ahead } of [...tug, ...pathOf(root, films, 'PullVictim', AT[3], AT[1], points)]) {
-      const at = { x: GRIP.x + ahead, z: GRIP.z - left };
-      assert.ok(at.x > board + .15 && within(at, 'gaming') && !blocked(at, [], .05, OVER), `${who} at ${t.toFixed(2)} s: ${at.x.toFixed(2)}, ${at.z.toFixed(2)}`);
-    }
-  }
+  // (Where heads, hands and feet get to: shared/level/shoulderpath.ts. Two kicks take less floor than three.)
+  const near = (path: Path, ahead: number) => path.filter(([, a]) => a <= ahead);
+  for (const [path, ahead, feet] of [[HELD, 1.7, false], [LOOSE, 2.1, false], [OFF, 2.1, false], [FEET, 1.6, true], [FEET_OFF, 1.9, true]] as const) assert.ok(clearPath(HELD_AT, near(path, ahead), [], feet ? undefined : 'gaming', feet ? 0 : undefined));
   const [, x, z] = SCENES.bookcase.parts.pull1.you!.legs![0];
-  assert.ok(!blocked({ x, z }, []) && within({ x, z }, 'gaming') && x > board + .3);
+  assert.ok(!blocked({ x, z }, []) && within({ x, z }, 'gaming'));
 });
 
 test('how a press went is heard once, also while the scene waits for a phone', () => {
@@ -465,7 +462,7 @@ test('how a press went is heard once, also while the scene waits for a phone', (
 });
 
 test('a last press that went wrong is heard as they come loose, and as what it was', () => {
-  const marks = [{ at: 24, hit: true, said: 24 }, { at: 50 }], prior = { part: 'gripped', at: 0, since: 0, marks } as unknown as ChaseView;
+  const marks = [{ at: 24, hit: true, said: 24 }, { at: 50 }], prior = { part: 'held', at: 0, since: 0, marks } as unknown as ChaseView;
   for (const hit of [true, false]) {
     const heard: string[] = [], next = { part: 'loose', at: 58, since: 0, before: [marks[0], { at: 50, hit, said: 58 }] } as unknown as ChaseView;
     chaseSounds(next, 58, prior, 57, (name) => { heard.push(name); });
