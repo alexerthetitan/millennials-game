@@ -1,3 +1,11 @@
+# Run (2026-12-28): the joined branch for the second playtest · READY, NOT in main; next: Xer's yes, then the coordinator merges
+Branch join/playtest-2 (logs/.wt/linear): main 2a7fbe4f (M-181), card/linear-story (M-182), card/playtest-28 (M-183), card/ghost-view, card/all-in-scene (M-184). Check green.
+- New here: the chased one walks the last steps to a scene's mark (`cue.leads`, `led`, 3 s at most) instead of a cut. Two bot rounds, both to 23 °C: no jump at the start of bill, slipper, bath, race, thermostat, balcony, bookcase, fridge.
+- Seen on a TV page and two phone pages: slipper, race, thermostat, balcony, the red door after it; slipper and bath with all four in the room.
+- Jumps left (1 to 2.5 m): start and end of the struggle, stairs, roach man and banister; the ends of some scenes; up to 4.5 m where the ankle begins from Sebi's room and after the roach man; the people in the hall at `burst`.
+- Four in a small room: in the kitchen two stand in the doorway and he comes in through them; in the bathroom one stands large before the camera on the phones.
+- Not seen: the ending on screen, a real phone.
+
 # Run (2026-12-28): M-181 the whole game onto the phone first · DONE, in local main (28 Dec); Xer's yes to the bar
 Branch card/m-181 (logs/.wt/m-181) from main 6c13d3b2. Choices: docs/DECISIONS.md, M-181.
 - Cause of the slow loading: `npm run dev` gives a phone 1,259 modules (18.9 MB) before its first screen. `npm run play` (scripts/play.ts) serves the built pages on the same addresses.

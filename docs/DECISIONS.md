@@ -2341,6 +2341,7 @@ Xer refused round 1's necks beside Sebi's. Round 1's claim that the meshes and s
 ## M-182: one line through the story (2026-12-28)
 Xer, after the first playtest: scenes that move people, Sebi all over the flat, no reason for some of them. What was asked is in the vault's Decision Log; these are our choices.
 - **He is there before the scene.** The step that sets a scene off is a hold with a visible fill (tap, thermostat, fridge, the handle). As it begins he walks to his place; the fill slows down until he stands there, and the picture cuts then. Whoever lets go loses nothing: the step stays open. Out of the flat, or behind a shut door, he may be put there, but only where neither a player nor a camera sees him go or come.
+- **The last steps** to a scene's mark the player walks by themselves, at a walk, 3 s at most, the stick at rest: no cut from the place of the hold to the mark. Left out: scenes that begin on a stair or from his grip (their marks hang on the baked movement), and the hall at `burst` (it begins the moment somebody comes out of the red room, there is no hold to walk in).
 - **Whose scene:** whoever does the step (before: a random one nearby if that player had been chased more often).
 - **Race and slipper have no hold.** For these he stands in the hall, or in the kitchen once the goal says it is cold there, and it begins as somebody comes in.
 - **Free hunts:** at most one before 16 °C, one visit a floor on the climb. None while they look for the key.
