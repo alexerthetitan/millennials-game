@@ -13,6 +13,7 @@ import { contactShadow, disposeShadow } from '../sebi/body.ts';
 import { CLIPS, type Clip } from './act.ts';
 import type { Face } from './grapple.ts';
 import { createHead } from './head.ts';
+import { dressFlame, flameMap } from '../fx/flame.ts';
 import { grannyLight, litBy } from './light.ts';
 
 export type GrannyProfile = 'tv' | 'phone';
@@ -58,10 +59,11 @@ export type Granny = Awaited<ReturnType<typeof loadGranny>>;
 export async function loadGranny(profile: GrannyProfile, renderer: object, transcoder: string) {
   const ktx2 = new KTX2Loader().setTranscoderPath(transcoder).detectSupport(renderer as THREE.WebGLRenderer);
   const file = async (url: string) => { const r = await fetch(url, { priority: 'low' }); if (!r.ok) throw new Error(`${url}: ${r.status}`); return r.arrayBuffer(); };
-  const [gltf, darkBody, darkHands] = await Promise.all([
+  const [gltf, darkBody, darkHands, baked] = await Promise.all([
     file(FILES[profile].model).then((bytes) => new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder).parseAsync(bytes, '')),
     ktx2.loadAsync(FILES[profile].body),
     ktx2.loadAsync(FILES[profile].hands),
+    flameMap(profile),
   ]).finally(() => ktx2.dispose());
   const model = gltf.scene, root = new THREE.Group(), seat = new THREE.Group(), light = grannyLight();
   root.name = 'granny';
@@ -108,11 +110,13 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
   const head = createHead(other as THREE.SkinnedMesh, materials.get(lidSkin)!);
   meshes.push(...head.lids);
   const wax = [...materials.values()].filter((m) => m.name === 'Wax');
-  const fire = flames(), flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: fire, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
+  const fire = baked ?? flames(), flame = new THREE.Sprite(new THREE.SpriteMaterial({ map: fire, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
   flame.scale.setScalar(.12);
   flame.center.set(.5, .3);
   // In her own space, not the hand's: a flame stands upright.
   root.add(flame);
+  const flipbook = baked && dressFlame(flame);
+  if (flipbook) root.add(flipbook.halo);
   const shadow = contactShadow();
   root.add(shadow);
 
@@ -130,6 +134,7 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
   function burn() {
     root.updateWorldMatrix(true, true);
     flame.position.copy(root.worldToLocal(flameAt.getWorldPosition(at)));
+    if (flipbook) return flipbook.wick(glowing);
     flame.material.color.setScalar(.75 + .25 * glowing);
   }
 
@@ -140,8 +145,8 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
     /** M-106: the other face's jaw, eyes and lids; without a word: as they were made. */
     grind(it?: Face) { head.set(it); },
     /** Everything that is drawn, one by one, for the first uploads (world.ts warm()). */
-    get parts(): THREE.Object3D[] { return [...meshes, flame, shadow]; },
-    get textures() { return [...new Set([fire, ...second.flatMap(({ good, dark }) => [good, dark]), ...[...materials.values()].flatMap((m) => [m.map, m.normalMap].flatMap((map) => map ? [map] : []))])]; },
+    get parts(): THREE.Object3D[] { return [...meshes, flame, ...flipbook ? [flipbook.halo] : [], shadow]; },
+    get textures() { return [...new Set([fire, ...flipbook ? [flipbook.glow] : [], ...second.flatMap(({ good, dark }) => [good, dark]), ...[...materials.values()].flatMap((m) => [m.map, m.normalMap].flatMap((map) => map ? [map] : []))])]; },
     /** `clips`: which, at which second, how much. `back`: metres the chair keeps her behind her feet. */
     pose(clips: readonly { clip: Clip; time: number; weight: number }[], back: number) {
       for (const name of CLIPS) actions[name].setEffectiveWeight(0);
@@ -165,12 +170,14 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
       // At once: she changes in the dark.
       fingers.lay(1, possessed ? { Right: 'Candle' } : {});
       flame.visible = possessed && glow > 0;
+      if (flipbook) flipbook.halo.visible = flame.visible;
       // M-069: the other head has no shapes of its own.
       if (!possessed) { face.at(t); return; }
       face.rest();
       for (const m of wax) m.emissive.set('#ff8a3a').multiplyScalar(.55 * glow);
       glowing = glow;
       burn();
+      if (flipbook) return flipbook.frame(t);
       const n = Math.floor(t * 13) * 7 % FLAMES ** 2;
       fire.offset.set(n % FLAMES / FLAMES, Math.floor(n / FLAMES) / FLAMES);
     },
@@ -188,6 +195,7 @@ export async function loadGranny(profile: GrannyProfile, renderer: object, trans
       for (const mesh of meshes) { (mesh as THREE.SkinnedMesh).skeleton?.dispose(); mesh.geometry.dispose(); }
       for (const m of materials.values()) { m.map?.dispose(); m.normalMap?.dispose(); m.dispose(); }
       for (const { good, dark } of second) { good.dispose(); dark.dispose(); }
+      flipbook?.dispose();
       fire.dispose(); flame.material.dispose();
     },
   };
