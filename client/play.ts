@@ -1460,7 +1460,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       // The server has them at the thermostat already, the picture cuts there a moment later: until then the eye stays.
       : latest.moment?.kind === 'hammer' && latest.moment.who === me && latest.phase === 'playing' && !ghost ? stood : undefined);
     const puzzle = state.stairs?.puzzle, grip = !ghost && puzzle?.kind === 'adverts' && puzzle.granny.grip, prey = grip && state.players.find((p) => p.character === grip.who);
-    const walk = prey && stood && inTheirWay(stood, wish, [puzzle.granny, prey]) ? { ...wish, x: 0, z: 0 } : wish;
+    const walk = state.players.some((p) => p.character === me && p.led) || prey && stood && inTheirWay(stood, wish, [puzzle.granny, prey]) ? { ...wish, x: 0, z: 0 } : wish;
     const player = stood = pinned ? local.pin(pinned, now) : local.frame(walk, ghost ? outdoors(latest) : lanes(latest.closed, latest.stairs, me), now,
       (ghost ? .7 : slowed ? HABIT.sweaterSlow : 1) * (carrying === 'thermostat' && !latest.finale?.alone ? REDROOM.carrySlow : 1));
     fabric(state, ghost || hidden ? undefined : { ...player, yaw, pitch }, now);

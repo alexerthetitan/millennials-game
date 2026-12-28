@@ -78,7 +78,7 @@ function kitchen(characters = ['alex', 'rada']) {
   inside.beginEnding();
   for (let n = 0; n < 40 * HZ && !(inside.finale!.phase === 'chase' && inside.sebi.afoot); n++) tick();
   assert.equal(inside.finale!.phase, 'chase');
-  const ready = (at: Point = landmarks.patrol.kitchen) => { inside.finale!.air = undefined; session('alex').carrying = 'thermostat'; inside.red.thermostat = 'carried'; inside.round.temperature = TIPS_FROM; inside.items.open.add(FRIDGE); inside.moments.last = -1e9; /* M-182: he is where it begins. */ inside.sebi.place(PLACES.him); place('alex', at); };
+  const ready = (at: Point = PLACES.you) => { inside.finale!.air = undefined; session('alex').carrying = 'thermostat'; inside.red.thermostat = 'carried'; inside.round.temperature = TIPS_FROM; inside.items.open.add(FRIDGE); inside.moments.last = -1e9; /* M-182: both are where it begins. */ inside.sebi.place(PLACES.him); place('alex', at); };
   const chase = () => chaseOf(room.snapshot().moment);
   /** Plays it to its end: the choice, and whether the rings are pressed. */
   const through = (pick: 0 | 1, presses: boolean) => {

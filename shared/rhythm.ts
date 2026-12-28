@@ -21,7 +21,7 @@ export const RHYTHM = {
   roams: 1,
   /** M-182, what sets a scene off while he is on his way to it: a hold of `holdTicks`, slower from `slows` (0 to 1) on until he is there, `waitTicks` at
    *  most. Whoever began it and walks off has it for `keepTicks` more. He waits for them `near` metres from their place, after `nearTicks` twice as far, after as long again anywhere in the room. */
-  cue: { holdTicks: 2 * HZ, slows: .6, pace: .2, waitTicks: 12 * HZ, keepTicks: 4 * HZ, near: 2.5, nearTicks: 8 * HZ },
+  cue: { holdTicks: 2 * HZ, slows: .6, pace: .2, waitTicks: 12 * HZ, keepTicks: 4 * HZ, near: 2.5, nearTicks: 8 * HZ, leadTicks: 3 * HZ },
   /** He switches the thermostat off unseen, or after so long under their eyes. */
   campTicks: 40 * HZ,
   /** The heat has waited so long at a `most` for somebody to go into the kitchen or the bathroom: the goal says where it is still cold. */

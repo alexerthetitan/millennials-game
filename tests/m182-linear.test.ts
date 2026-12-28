@@ -11,11 +11,11 @@ import { readLayout } from '../server/layout.ts';
 import { Room } from '../server/room.ts';
 
 useLayout(readLayout('public/levels/apartment-layout.json'));
-function flat(skip: string[]) {
+function flat(skip: string[], temperature = 16) {
   const room = new Room('LINE') as any;
   ['alex', 'rada'].forEach((c, i) => { room.join('p' + i, 'LINE'); room.pick('p' + i, c); });
   room.start();
-  room.round.temperature = 16;
+  room.round.temperature = temperature;
   for (const id of skip) room.rhythm.skip(id);
   const who = (c: string) => [...room.sessions.values()].find((s: any) => s.character === c) as any, holds = new Set<string>();
   let seq = 0;
@@ -69,4 +69,19 @@ test('caught where there is no room to fight he pulls them along: neither jumps,
   assert.equal(t.chase()?.id, 'struggle');
   assert.equal(room.moment.view().stand.room, roomAt(was), 'they are in there already');
   assert.equal(room.back, undefined);
+});
+
+test('the hall: whoever stands off the mark walks the last steps to it, nobody jumps at the cut', () => {
+  const t = flat(['bill', 'slipper', 'bath'], 11.5), { room } = t;
+  room.rhythm.ended = -Infinity;
+  t.who('alex').pose = { x: 6.3, z: 6.9, yaw: 0 };
+  t.who('rada').pose = { x: 9.5, z: 3, yaw: 0 };
+  let was = { ...t.who('alex').pose }, most = 0, walked = 0;
+  for (let n = 0; n < 60 * HZ && !t.chase(); n++) {
+    room.round.temperature = 11.5; t.tick();
+    const now = t.who('alex').pose, step = Math.hypot(now.x - was.x, now.z - was.z);
+    most = Math.max(most, step); walked += step; was = { ...now };
+  }
+  assert.equal(t.chase()?.id, 'race');
+  assert.ok(most < .2 && walked > 1, `${most} ${walked}`);
 });

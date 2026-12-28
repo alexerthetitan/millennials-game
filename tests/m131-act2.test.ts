@@ -49,8 +49,8 @@ function setup(id: Exclude<Act2Chase, 'balcony'>, names: Character[] = ['alex', 
   tick(2);
   inside.dark = [];
   const free = () => { Object.assign(inside.sebi, { state: 'Routine', cycle: 'calm' }); Object.assign(inside.sebi.pose, landmarks.patrol.kitchen); };
-  /** M-182: he has walked to where it begins, and the thermostat was held. */
-  const there = () => { const step = room as unknown as { cue?: { id: 'race' | 'redDoor'; done?: true } }; if (step.cue) { step.cue.done = true; Object.assign(inside.sebi.pose, SCENES[step.cue.id].him); (inside.sebi as unknown as { path: unknown[] }).path = []; } };
+  /** M-182: both have walked to where it begins, and the thermostat was held. */
+  const there = () => { const step = room as unknown as { cue?: { id: 'race' | 'redDoor'; done?: true; leads?: { to: unknown; since: number } } }; if (step.cue) { step.cue.done = true; if (step.cue.leads) step.cue.leads.since = -1e9; Object.assign(inside.sebi.pose, SCENES[step.cue.id].him); (inside.sebi as unknown as { path: unknown[] }).path = []; } };
   const view = () => { const it = room.snapshot().moment; return it?.kind === 'chase' ? it : undefined; };
   /** Somebody walks in, and he is free for it. */
   const enter = (who = names[0], ticks = 40) => { for (let n = 0; n < ticks && !view(); n++) { free(); there(); rhythm.off = true; session(who).pose = { ...START[id], yaw: 0 }; tick(); } return view(); };

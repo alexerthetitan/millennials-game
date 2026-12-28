@@ -1614,6 +1614,12 @@ export class Room {
         player.pose = { ...move(player.pose, dx * k, dz * k, this.closed), yaw };
         continue;
       }
+      // M-182: the few steps to where a scene begins.
+      if (this.led(player)) {
+        const to = this.cue!.leads!.to, far = (p: Point) => Math.hypot(p.x - player.pose.x, p.z - player.pose.z), next = far(to) < .5 ? to : route(player.pose, to).find((p) => far(p) > .25) ?? to, k = Math.min(1, WALK_SPEED / HZ / (far(next) || 1));
+        player.pose = { ...move(player.pose, (next.x - player.pose.x) * k, (next.z - player.pose.z) * k, this.closed), yaw };
+        continue;
+      }
       if (rooted || this.inBlack(player)) { player.pose = { ...player.pose, yaw }; continue; }
       const step = WALK_SPEED / HZ * ((player.sweaterUntil ?? 0) > this.round.elapsed ? HABIT.sweaterSlow : 1)
         * (player.carrying === 'thermostat' && !this.finale?.alone ? REDROOM.carrySlow : 1);
@@ -2058,7 +2064,7 @@ export class Room {
   }
   // ── M-182: a scene begins where people are. Its step brings him: he sets off as somebody is about to do it, a hold keeps them there meanwhile, and
   // the picture cuts only once both are in place. Not done, or walked off: nothing is lost, it stays open.
-  private cue?: { id: StoryChase; who: Character; since: number; seen: number; holds?: readonly string[]; done?: true; there?: boolean; met?: number; stage?: Stage };
+  private cue?: { id: StoryChase; who: Character; since: number; seen: number; holds?: readonly string[]; done?: true; there?: boolean; met?: number; stage?: Stage; /** They walk to the scene's mark, since when. */ leads?: { to: Point; since: number } };
   /** The story sets its scenes off itself, and he roams the flat only seldom. */
   private get told() { return this.ejects && this.story.length > 0; }
   private get roams() { return this.told ? { roams: RHYTHM.roams } : {}; }
@@ -2075,10 +2081,13 @@ export class Room {
     cue.seen = now;
     cue.holds = cue.done ? undefined : holds;
     cue.there = this.comes(him);
-    if (!cue.there || cue.holds?.length || doer.valve || doer.exiting || roomAt(doer.pose) !== room) { cue.met = undefined; return undefined; }
+    if (!cue.there || cue.holds?.length || doer.valve || doer.exiting || roomAt(doer.pose) !== room) { cue.met = cue.leads = undefined; return undefined; }
     cue.met ??= now;
     const waited = now - cue.met, far = Math.hypot(doer.pose.x - you.x, doer.pose.z - you.z);
-    return far <= C.near * (waited > C.nearTicks ? 2 : 1) || waited > 2 * C.nearTicks ? doer : undefined;
+    if (!cue.leads && far > C.near * (waited > C.nearTicks ? 2 : 1) && waited <= 2 * C.nearTicks) return undefined;
+    // The last steps to where the scene has them they walk by themselves: no jump at the cut.
+    cue.leads ??= { to: { x: you.x, z: you.z }, since: now };
+    return far < .15 || now - cue.leads.since > C.leadTicks ? doer : undefined;
   }
   /** He goes to `him`. After 16 °C, where no camera shows him, he may be there or in the next room at once if nobody sees it; else on his feet, all of the way. */
   private comes(him: Point & { yaw: number }) {
@@ -2090,6 +2099,7 @@ export class Room {
       .sort((a, b) => Math.hypot(a.x - him.x, a.z - him.z) - Math.hypot(b.x - him.x, b.z - him.z))[0];
     return from ? sebi.comesTo(him, from) : false;
   }
+  private led(s: Session) { return !!this.cue?.leads && this.cue.who === s.character && !this.moment; }
   /** What is a hold now although it is a tap elsewhere. */
   private get heldNow() { return this.cue?.holds ?? []; }
   /** A tick more of such a hold, of `need`: slower until he is there. */
@@ -4013,7 +4023,7 @@ export class Room {
       const frozen = this.phase === 'playing' && this.sebi?.frozen() === character;
       const locked = this.phase === 'playing' ? this.lockup?.state(character) : undefined;
       const held = this.phase === 'playing' && this.adverts?.has(character) ? { held: 'granny' as const } : !frozen || this.moment?.kind === 'chase' ? {} : this.sebi?.gripping ? { held: this.sebi.pulled ? 'ear' as const : 'slap' as const } : { held: this.sebi?.lecture ? 'lecture' as const : this.sebi?.slapping ? 'slap' as const : 'ear' as const };
-      return [{ character, ack, connected: socket !== null, ...pose, ...(this.phase === 'playing' && this.sebi?.weary(character) ? { talkRest: true as const } : {}), ...(reconnect === undefined ? {} : { reconnect }), ...held,
+      return [{ character, ack, connected: socket !== null, ...pose, ...(this.phase === 'playing' && this.sebi?.weary(character) ? { talkRest: true as const } : {}), ...(reconnect === undefined ? {} : { reconnect }), ...held, ...(this.phase === 'playing' && this.cue?.leads && this.cue.who === character && !this.moment ? { led: true as const } : {}),
         ...(device ? { device } : {}), ...(this.phase === 'loading' ? { ready: !!ready, ...(loaded ? { loaded } : {}) } : {}),
         ...(hidden && this.phase === 'playing' ? { hidden } : {}), ...(seat && this.phase === 'playing' ? { seat: seat.id } : {}), ...(carrying && this.phase === 'playing' ? { carrying } : {}),
         ...(locked ? { locked } : {}), ...(locked && this.lockup!.charged(character) ? { flare: true as const } : {}),

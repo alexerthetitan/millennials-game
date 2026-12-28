@@ -39,6 +39,8 @@ export interface Player extends Intent {
   /** Sebi is walking this player out by the ear, or lecturing them. `slap` (M-061): he has just caught them. `granny` (M-106):
    *  Bunica has them by the throat, or they lie where she threw them. */
   held?: 'slap' | 'ear' | 'lecture' | 'granny';
+  /** M-182: the server walks them the last steps to where a scene begins: the stick rests. */
+  led?: true;
   /** The bed or wardrobe this player is hiding in. */
   hidden?: string;
   /** Sebi left a sweater on them: slowed for a few seconds. M-054: from 16 °C on there is no sweater, only `cold` legs. */
