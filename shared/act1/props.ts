@@ -211,7 +211,7 @@ export function createAct1Props() {
         const { under } = lifted(since), ahead = step.set(right.z - held.z, 0, held.x - right.x).normalize();
         faces = Math.atan2(-ahead.x, -ahead.z);
         held.add(right).multiplyScalar(.5).addScaledVector(ahead, .035 + .025 * under);
-        held.y = Math.max(0, held.y + mix(-FOLDED.h * .45 - .06, .07, under));
+        held.y = Math.max(0, held.y + mix(-FOLDED.h * .45 - .06, .052, under));
       }
       else { held.set(you.x - Math.sin(you.yaw) * .3, .9, you.z - Math.cos(you.yaw) * .3); faces = you.yaw; }
       if (covers && (lop !== undefined || it.part !== 'cover')) {
