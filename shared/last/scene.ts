@@ -103,7 +103,7 @@ export const seenIn = (it: ChaseView): readonly Character[] => rolesOf(it).map((
 /** Where everybody stands as a throw's picture ends (the poses of tools/finale/shots.ts): there play goes on. By place in the cast, and he. */
 type Stands = { cast: readonly (readonly [x: number, z: number])[]; sebi: readonly [x: number, z: number] };
 /** Where they are in the hall: at its south end and its north end, in the middle after a second catch, and out of his way beside the kitchen's passage. */
-const SOUTH = [5.72, 6.9] as const, NORTH = [5.75, 4.45] as const, MIDDLE = [5.75, 5.45] as const, MIDDLE2 = [5.75, 5.85] as const, ASIDE = [6.35, 4.95] as const, ASIDE2 = [6.4, 7] as const, KITCHEN = [9.25, 6.2] as const;
+const SOUTH = [5.86, 6.92] as const, NORTH = [5.75, 4.45] as const, MIDDLE = [5.75, 5.45] as const, MIDDLE2 = [5.75, 5.85] as const, ASIDE = [6.35, 4.95] as const, ASIDE2 = [6.45, 6.8] as const, KITCHEN = [9.25, 6.2] as const;
 export const PLACES = { SOUTH, NORTH, MIDDLE, MIDDLE2, ASIDE, ASIDE2, KITCHEN, /** He, before whoever has it at that end; before the one in the middle, come from that end. */ him: { south: [6.22, 6.28], north: [6.2, 5.1], middle: [6.17, 6.1], middle2: [6.15, 5.2] } } as const;
 const { him } = PLACES;
 export const AFTER: Record<string, Stands> = {

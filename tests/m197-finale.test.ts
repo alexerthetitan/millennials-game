@@ -191,5 +191,10 @@ test('the first throw to the other end: the same from there; and what is seen of
   return Promise.all([...ALL.map((who) => [who, on] as const), ['sebi', him] as const].map(async ([who, list]) => {
     const clips = new Map((await load(new URL(`../shared/last/moves/${who}.glb`, import.meta.url).href)).animations.map((clip) => [clip.name, clip]));
     for (const [from, second, to] of list) { const [x, z] = hips(clips.get(from)!, second), [x1, z1] = hips(clips.get(to)!, 0), far = Math.hypot(x - x1, z - z1); assert.ok(far < .35, `${who} ${from} > ${to}: ${far.toFixed(2)} m`); }
+    // Nobody shoots across the hall, nobody is in its walls (its west one stands at x 5.33, the clips count from 7.97).
+    for (const [name, clip] of clips) if (/^(Run|Left|Right|Mid|Over|End|Last|Back[LRE]|Dodge)/.test(name)) for (let t = .1; t < clip.duration; t += 1 / 30) {
+      const [x, z] = hips(clip, t), [x0, z0] = hips(clip, t - .1), speed = Math.hypot(x - x0, z - z0) / .1;
+      assert.ok(speed < 6.5, `${who} ${name} ${t.toFixed(2)}: ${speed.toFixed(1)} m/s`); assert.ok(x > -2.5, `${who} ${name} ${t.toFixed(2)}: in the wall, x ${x.toFixed(2)}`);
+    }
   })).then(() => undefined);
 });

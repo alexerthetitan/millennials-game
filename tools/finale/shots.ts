@@ -50,13 +50,12 @@ function throws(s: Set, t: number) {
  *  down before the chest (Leap, filmed: caught at its second .5; LeapL: the same to their left). `after`: seconds since the clip began, for the eyes. */
 function catches(s: Set, room: RoomId, from: readonly [number, number], to: readonly [number, number], yaw: number, t: number, left = false) {
   const { f } = s, side = (left ? 1 : -1) * .2, r = yaw * RAD, end = V(to[0] + side * Math.cos(r), 0, to[1] - side * sin(r)), k = clamp(.5 + t + THROW.from - THROW.there, 0, .78);
-  // The filmed run-up is a metre long: as long here as the room has, from where they stood.
-  const lies = (b: Body) => { const h = b.spot('Hips'); return [h.x - to[0], h.z - to[1]] as const; };
-  const leaps = () => {
-    const clip = left ? 'LeapL' : 'Leap'; show(f, room, to[0], to[1], yaw); f.pose(clip, 0); const [x, z] = lies(f), less = 1 - min(1, Math.hypot(from[0] - to[0], from[1] - to[1]) / Math.hypot(x, z));
-    f.pose(clip, k); const [hx, hz] = lies(f), on = less * (1 - ss(.3, .5, k)); show(f, room, to[0] - hx * on, to[1] - hz * on, yaw); f.pose(clip, k);
-  }, stands = () => { show(f, room, end.x, end.z, yaw); f.pose('Idle01', t); };
-  if (t < .6) over(f, ss(.06, .34, t), () => { show(f, room, from[0], from[1], yaw); f.pose('Idle01', t); f.look(s.a.spot('Head')); }, leaps); else over(f, ss(.88, 1.25, t), leaps, stands);
+  // The filmed run-up goes a metre its own way: here they come from where they stood, along the line to where the clip lands, and never through a wall.
+  const lies = (b: Body) => { const h = b.spot('Hips'); return [h.x - to[0], h.z - to[1]] as const; }, clip = left ? 'LeapL' : 'Leap', there = ss2(0, THROW.there, t);
+  show(f, room, to[0], to[1], yaw); f.pose(clip, .78); const [ex, ez] = lies(f), [px, pz] = [mix(from[0], to[0] + ex, there), mix(from[1], to[1] + ez, there)], long = Math.hypot(to[0] + ex - from[0], to[1] + ez - from[1]);
+  const leaps = () => { show(f, room, to[0], to[1], yaw); f.pose(clip, k); const [hx, hz] = lies(f); show(f, room, px - hx, pz - hz, yaw); f.pose(clip, k); }, stands = () => { show(f, room, end.x, end.z, yaw); f.pose('Idle01', t); };
+  const comes = () => { show(f, room, px, pz, yaw); f.pose('Idle01', t, { and: { clip: 'Run', t: long * there / 4.6, share: ss(.1, .5, long * there) } }); f.look(s.a.spot('Head')); };
+  if (t < .8) over(f, ss(THROW.there - .4, THROW.there - .12, t), comes, leaps); else over(f, ss(.88, 1.25, t), leaps, stands);
   const own = between(f), q = ss(.8, 1.15, t); put(s.at.f, own, f.way(0, 1, .2), f.way(0, 0, 1)); if (!q) return;
   const at = s.at.f.position.clone(), turn = s.at.f.quaternion.clone(), had = new Map<THREE.Object3D, THREE.Quaternion>(); f.root.traverse((o) => { if ((o as THREE.Bone).isBone) had.set(o, o.quaternion.clone()); });
   carries(s.at.f, f, t); for (const [o, was] of had) o.quaternion.copy(was.slerp(o.quaternion, q)); f.root.updateMatrixWorld(true); s.at.f.position.copy(at.lerp(s.at.f.position, q)); s.at.f.quaternion.copy(turn.slerp(s.at.f.quaternion, q));
@@ -74,7 +73,7 @@ function goes(b: Body, way: readonly At[], k: number, t: number, yaw: number, en
   b.pose('Idle01', t, { and: { clip, t: curve.getLength() * k / speed, share: moves } }); return p;
 }
 /** The two ends of the hall: who has caught it there first (x), who waits at the other one (y), and where the one it came from has gone (t). */
-const WAITS = { south: [5.6, 7.35], north: [5.7, 4.1], kitchen: [9.75, 5.9] } as const, FIRST: At = [6.16, 5.66], BEHIND: At = [6.88, 5.7];
+const WAITS = { south: [5.86, 7.4], north: [5.7, 4.1], kitchen: [9.75, 5.9] } as const, FIRST: At = [6.16, 5.66], BEHIND: At = [6.88, 5.7];
 const L = { x: PLACES.SOUTH, xs: WAITS.south, y: PLACES.NORTH, ys: WAITS.north, mid: PLACES.MIDDLE, t: PLACES.ASIDE, him: PLACES.him.south, comes: PLACES.him.middle, by: [6.6, 5.95], out: [6.75, 5.55], after: [6.45, 5.95] } as const;
 const R = { x: PLACES.NORTH, xs: WAITS.north, y: PLACES.SOUTH, ys: WAITS.south, mid: PLACES.MIDDLE2, t: PLACES.ASIDE2, him: PLACES.him.north, comes: PLACES.him.middle2, by: [6.55, 5.45], out: [6.55, 5.95], after: [6.45, 5.5] } as const;
 type End = typeof L | typeof R;
@@ -123,7 +122,8 @@ function back(s: Set, from: At, was: At, to: At, him: At, stays: At, t: number) 
   waits(other, 'hall', ...stays, yawTo(stays, from), t, a); show(g, 'hall', ...to, yawTo(to, from)); g.pose('Idle01', t); g.lean('Leap', .3, ss(.2, .8, t) * (1 - ss(1, 1.4, t)), ARMS);
   // The same catch as theirs, over his head, and nearer to the line between the two.
   const yaw = yawTo(at, from), [lx, lz] = [to[0] - from[0], to[1] - from[1]], u = clamp(((at[0] - from[0]) * lx + (at[1] - from[1]) * lz) / (lx * lx + lz * lz), .25, .75), line: At = [mix(at[0], from[0] + lx * u, .5), mix(at[1], from[1] + lz * u, .5)];
-  const up = () => { b.place('hall', ...line, yaw); b.pose('Leap', 0); const h = b.spot('Hips'), [x, z] = [h.x - line[0], h.z - line[1]], q = clamp(t - .43, 0, .78), on = .8 * (1 - ss(.3, .5, q)); b.place('hall', line[0] - x * on, line[1] - z * on, yaw); b.pose('Leap', q); };
+  // From where he stood onto the line, not along the filmed run-up.
+  const up = () => { const q = clamp(t - .43, 0, .78), on = ss2(.4, .95, t); b.place('hall', ...line, yaw); b.pose('Leap', q); const h = b.spot('Hips'); b.place('hall', mix(at[0], line[0], on) - h.x + line[0], mix(at[1], line[1], on) - h.z + line[1], yaw); b.pose('Leap', q); };
   over(b, ss(.35, .7, t), () => { b.place('hall', ...at, yaw); b.pose('Idle01', t); grabs(b, .9 * (1 - ss(.1, .35, t))); }, up);
   put(s.at.s, b.spot('LeftHand').add(b.spot('RightHand')).multiplyScalar(.5).add(b.way(0, .06, .03)), V(0, 1, 0), b.way(0, 0, 1));
 }

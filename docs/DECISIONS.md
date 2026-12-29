@@ -2588,3 +2588,8 @@ Xer, 10:21: "de cate ori te prinde sebi te duce in sufragerie, aia cu kick trb s
 - **The mirror keeps its sharpness:** the same picture (at most 1 of 255 apart), only the part outside the glass is not drawn.
 - **The measuring view sends nothing by itself.**
 - **The TV's button for another try fills while the phones get ready (Xer's ok):** 10 s at most, counted from when the result is on the screen; it opens at once when all connected phones are ready. The fill shows the time, not real progress. Only the TV waits: the server takes the choice at any time.
+
+## M-197 without jumps (2026-12-29)
+- **The throws are one scene in one picture:** friends wait at the two ends of the hall and one in the kitchen's door; whoever has thrown steps aside before Sebi comes by. The picture cuts only at the end, to the kitchen for the last throw and the catch.
+- **With three players the first thrower runs on to the kitchen** and is the last one to catch it, in sight.
+- **The fall and the taking are one movement:** the picture glides nearer, it does not cut.
