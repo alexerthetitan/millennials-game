@@ -1,0 +1,5 @@
+// M-197: the filmed motion (CMU) for the sketch. Run in logs/m197 (the takes in cmu/, the result in moves/): CMU=$PWD/cmu GLTF=<tools/gltf> node bake.mjs
+import { copyFileSync, existsSync } from 'node:fs'; import { ahead, film, lay } from '../../tools/moves/filmed.mjs';
+const YOU = { CatchThrow: ['34_01', 4.3, 6.6], Pass: ['33_01', 2.05, 3.1], CrawlOut: ['111_03', 2.5, 5.2, { lies: true, joints: true }], CrawlIn: ['111_03', 1.2, 3.2, { lies: true, joints: true }], GiveHand: ['22_01', 2.6, 5.2], TakeHand: ['23_01', 2.4, 5], HighA: ['81_10', 0, 14] };
+for (const who of ['alex', 'rada', 'marica', 'klax']) { const file = `logs/m197/moves/${who}.glb`; copyFileSync(`../../shared/players/moves/${who}.glb`, `moves/${who}.glb`);
+  for (const [name, [of, FROM, TO, more]] of Object.entries(YOU)) { const a = film(of); if (name === 'HighA') { a.to(0); a.tall -= Math.min(a.at('LeftToeBase').y, a.at('RightToeBase').y) - .03; } await lay(a, `shared/players/phone/${who}.glb`, file, name, { FROM, TO, MIDDLE: FROM, line: ahead(a, FROM) - Math.PI / 2, ...more }); } }

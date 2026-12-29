@@ -1290,3 +1290,8 @@ Handover for the finished version: vault, Handoff/Task 167 - Handover.md
 - DONE: `server/memories.ts`, hooks in room.ts and sebi.ts, the blanket in the red room, the slow song, tests/m161-memories.test.ts.
 - When M-130 is joined: nothing to hook up (`bill`, `bath` are read by themselves), but in act 3 leave `left.blanket` out of the snapshot if `memories.covered`: it lies in the red room then. tests/m024-cues counts one sound more.
 - Not in main, not pushed.
+
+## M-197 (the new finale, thermostat in hand): sketch filmed (29 Dec), waits for Xer's answer; nothing in the game yet
+- DONE: `tools/finale/film.ts` (11 shots, 52 s; `prepare()`, `pose(stage, t)`), `tools/finale/bake.mjs` (CMU 34_01, 33_01, 111_03, 22_01, 23_01). Film: `logs/m197/M-197-finale-sketch.mp4`; live stage: `logs/m197/live.ts` + `sheet.sh`, through `logs/slot.py`.
+- NEXT, after Xer's yes: presses by others than the chased one in `server/chase.ts`, the run with CATCH / DODGE, hiding with it in hand, the kitchen door and the table, the fridge pushed by two, each of them alone too.
+- Not in main, not pushed.
