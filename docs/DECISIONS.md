@@ -2540,3 +2540,9 @@ Xer, 10:21: "de cate ori te prinde sebi te duce in sufragerie, aia cu kick trb s
 - **Baia 2 (once in a game) does not count.** The story's own chases keep their rules.
 - **Back at a checkpoint they have one escape at least** (the bots alone were caught in a circle: each return, the next catch was the end).
 - **Andrei's room was black on the TV** in a film shot after the flip (its feed is the red room's): a film camera in his own room sees that one now.
+## M-203: the mirror and the freezes on phones (2026-12-29)
+- **Longer loading instead of freezes (Xer's idea):** the flat is built and warmed on the loading screen. READY waits for the flat and for Adiță and Bunica; a round that begins without this phone waits only for the flat.
+- **After a loss the next flat is built behind the losing screen,** from 1.5 s on, only while the round is still lost. A retry pressed sooner waits for the rest. It is thrown away on the way to the lobby, after a win and at another mode.
+- **What stands behind walls is left out on phones only,** not in film shots and not for ghosts. One's own room is always whole; a shut door hides what is behind it, except the red one. In 750 compared pictures 3 differed, by 35 to 111 pixels at edges: accepted.
+- **The mirror keeps its sharpness:** the same picture (at most 1 of 255 apart), only the part outside the glass is not drawn.
+- **The measuring view sends nothing by itself.**
