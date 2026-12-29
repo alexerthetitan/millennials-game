@@ -160,8 +160,8 @@ test('hands that hang: every finger closes a little towards the palm, and is as 
 
 test('the film of the bed runs on between two ticks, so the camera that creeps by it moves in every picture', () => {
   const tick = (n: number, bed: BedView) => ({ ...at(bed), tick: n, players: [] }) as unknown as Snapshot;
-  const clock = timeline(tick(100, { who: 'alex', t: 12 }), 1000);
-  clock.push(tick(101, { who: 'alex', t: 12.05 }), 1050);
+  const clock = timeline(tick(100, { who: 'alex', t: 10.5 }), 1000);
+  clock.push(tick(101, { who: 'alex', t: 10.55 }), 1050);
   const xs = [1100, 1110, 1120, 1130, 1140].map((ms) => { const s = clock.sample(ms); return shotOf(s, s.tick, true)!.z; });
   for (let i = 1; i < xs.length; i++) assert.ok(xs[i] < xs[i - 1], `still in picture ${i}`);
 });

@@ -399,8 +399,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
       // M-109: behind floor 1's door an old clock ticks.
       if (far < SEARCH.clickRange) add(theme === 'unicorn' ? 'clockTick' : 'statClick', .5 * (1 - far / SEARCH.clickRange) + .15, theme === 'unicorn' ? from(sign) : undefined);
     }
-    if (theme && stairs.done !== undefined) {
-      const t = tick - stairs.done;
+    if (theme && stairs.said !== undefined) {
+      const t = tick - stairs.said;
       if (t >= SEARCH.noteTicks && t < SEARCH.noteTicks + 2.5 * HZ && every(9, t)) add('stepsAbove', .9);
     }
     // Floor 23: its door slams; each find breaks.

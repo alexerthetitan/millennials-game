@@ -19,7 +19,7 @@ test('the goal is a step on the path, the same on every screen, and never empty 
   assert.equal(currentGoal(at({ red: { ...ice, hits: 4 } })).text, quest.redDoor);
   const inside = { ...ice, inside: 'alex' };
   for (const [red, text] of [[inside, quest.ice], [{ ...inside, hits: 4 }, quest.take],
-    [{ ...inside, thermostat: 'floor' }, redDoor.floor], [{ ...inside, thermostat: 'carried' }, quest.home]] as const) {
+    [{ ...inside, thermostat: 'floor' }, redDoor.floor], [{ ...inside, thermostat: 'carried' }, quest.leave]] as const) {
     assert.equal(currentGoal(at({ red }), 'alex').text, text);
     assert.equal(currentGoal(at({ red }), 'rada').text, quest.inside('Alex'));
     assert.equal(currentGoal(at({ red })).text, quest.inside('Alex'), 'the TV keeps the question too');

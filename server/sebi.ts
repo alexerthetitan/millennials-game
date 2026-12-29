@@ -2231,7 +2231,10 @@ export class Sebi {
   /** M-039: ticks until he reaches the landing (Infinity: he is not on his way up). */
   get due() { return this.state === 'Stairs' ? this.coming : Infinity; }
   /** M-053: he is out of the flat and nothing announces him: only now can he be hurried or put off. */
-  private get outside() { return this.state === 'Stairs' && !this.warned && !this.sweep?.going && this.coming > this.warnTicks; }
+  private get outside() { return this.state === 'Stairs' && !this.spent && !this.warned && !this.sweep?.going && this.coming > this.warnTicks; }
+
+  /** M-196: he has been on this floor as often as he comes. */
+  private get spent() { return this.state === 'Stairs' && !this.haunt && !!this.sweep && !this.sweep.going && !this.warned && this.sweep.n >= this.roams; }
 
   /** M-042: a mistake in a floor's puzzle: his warning comes `ticks` sooner, and is never shorter. False when that changes
    *  nothing. */
@@ -2785,7 +2788,7 @@ export class Sebi {
       if (mounted && !(this.viewing && !this.path.length) && this.cycle === 'calm' && this.state !== 'Signs' && !this.guard && this.nextAlert !== null && round.temperature >= this.nextAlert && !this.cut(this.dial(world))) {
         // Alerts missed while he was busy count as one: a single trip to the thermostat.
         while (this.nextAlert !== null && round.temperature >= this.nextAlert) this.alerts++;
-        if (round.act < 3) this.say(this.alerts <= 1 ? 'L01' : round.temperature >= 13 ? 'L02' : 'L03', now, 8);
+        if (round.act < 3) this.say(this.alerts <= 1 ? 'L01' : round.temperature >= FOURTEEN.from && round.temperature <= FOURTEEN.to ? 'L02' : 'L03', now, 8);
         else this.say('L18', now, 40);
         this.check = undefined;
         this.travel('GoToThermostat', this.dial(world));
@@ -2985,7 +2988,7 @@ export class Sebi {
     const sweep = this.sweep, stairs = this.state === 'Stairs';
     const haunt = this.haunt, here = haunt ? !stairs : sweep ? this.about : this.coming <= STAIRS.stepsTicks;
     const way = haunt && this.about ? haunt.sign?.way ?? haunt.way : undefined, door = this.leaf;
-    return { ...this.pose, ...(stairs && !here ? { away: true } : {}), ...(this.post && !this.post.open && this.act === 3 ? { lurks: true as const } : {}),
+    return { ...this.pose, ...(stairs && !here ? { away: true } : {}), ...(this.spent ? { spent: true as const } : {}), ...(this.post && !this.post.open && this.act === 3 ? { lurks: true as const } : {}),
       ...(way ? { way } : {}), ...(door ? { door } : {}), ...(haunt?.far && this.lastTick - haunt.far.tick < 3 * HZ ? { far: haunt.far } : {}),
       // (M-182: nobody is told that he waits for a scene.)
       ...(sweep && !this.post && (here || way) ? { sweep: stairs && !sweep.going ? 'warn' as const : stairs || this.state === 'Leave' ? 'leave' as const : 'here' as const } : {}),

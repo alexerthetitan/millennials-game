@@ -1,9 +1,19 @@
-# Run (2026-12-29): M-199 caught where he catches them, the third catch kills · Xer's ok (29 Dec, 08:57); DONE, in local main (29 Dec)
-Branch card/m-199 (logs/.wt/m-199), on main cd1d8ac2. Choices: docs/DECISIONS.md, M-199. Tests: tests/m199-caught-here.test.ts, tests/m128-chase.test.ts.
+# Run (2026-12-29): M-199 caught where he catches them, the third catch kills · Xer's ok (29 Dec, 10:57); DONE, in local main (29 Dec)
+Branch card/m-199 (logs/.wt/m-199), on main 2a632443, joined with M-196. Choices: docs/DECISIONS.md, M-199. Tests: tests/m199-caught-here.test.ts, tests/m128-chase.test.ts.
 - Seen on a TV page and a phone page (headless Chrome, logs/m199, not in git): the hall, Andrei's, Marica's and Sebi's room, pulled out of the bathroom and of the kitchen; first, second and third catch.
 - Bots, 10 rounds alone and with 4, against the game before: all won. Alone 23.3 min (before 23.3), struggles that killed 4 of 18 (before 2 of 15), returns per round 1.0 (before 0.8). With 4: 23.3 min (before 23.5), killed 8 of 34 (before 3 of 31), returns 0.2 (before 0). The run with 4 was made before the repair for checkpoints.
 - One review: three finds, repaired (the red room, he stood still at the end of the pull, a false splash after a reload in a chase). After them: check green, bots 3 of 3 alone and 3 of 3 with 4; the red room and Baia 2 seen.
 - Not seen: a real phone, the kitchen with its door shut, the other three players on his shoulder on little floor (measured in the tests), the sound.
+
+# Run (2026-12-29): M-196 where a first-time player is lost, the menu in drawings, the goal to tap · Xer's ok (29 Dec, 10:33); DONE, in local main (29 Dec)
+Branch card/m-196 (logs/.wt/m-196), on main 2a632443. Choices: docs/DECISIONS.md, M-196. Tests: tests/m196-first-time.test.ts.
+- 17 findings of GPT Astra's audit repaired; `npm run check` green. Reviewed; its two finds are repaired (the red key's `stiff`, no change of goal during a throw).
+- Bots, 3 players, 4 rounds: all won, 20.6 to 27.5 min (before those two last repairs).
+- Seen on a TV page and a phone page (logs/m196, not in git): the lobby, who is missing on the stairs (up to three names), the key's holder, floor 23, the last step, the capped heat, the menu, the red room, the result.
+- Second step on branch card/m-196b (on 0c50d716): "!" with the goal and a hint; seen on a phone page (living room, red door locked, floor 1) and a laptop page; the other hints only read and tested. Xer's ok 10:33.
+- The menu redrawn (Xer, 29 Dec): seen on a phone page in both acts, in the lobby upright, in the laptop's menu; LEAVE puts the player out. Not seen: the notebook's button.
+- tests/m039-adita.test.ts ("what he says") failed once in a full check, then passed 25 of 25 and in the next check: it rolls dice; not touched by this card.
+- Not seen: a real phone, `stiff`, the note after a scene, the lecture's countdown (tests only, `stiff`'s toast not at all).
 
 # Run (2026-12-29): M-191 his errands set the early scenes off · Xer's ok (29 Dec); DONE, in local main with M-192 (29 Dec)
 Branch card/m-191 (logs/.wt/m-188). Choices: docs/DECISIONS.md, M-191. Tests: tests/m191-errands.test.ts.
