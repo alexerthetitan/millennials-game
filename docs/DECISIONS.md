@@ -1,3 +1,16 @@
+## M-197: the finale with the thermostat in hand (2026-12-29)
+
+Xer's own scene, answered on the sketch: it starts in the kitchen, from under his hammer; one alone in the kitchen; the other comes for the fridge.
+
+- **Sebi reaching whoever has it is a scene for all (`pass`),** no longer the old catch: the carrier chooses whom to throw to, that one presses CATCH, he turns after them. Back to whoever it just came from: he has it and hangs it back. Whoever chooses nothing in time throws it to the right one. Only in his own room the old catch stays, so that nobody is cut away from the wall.
+- **At 21 °C the throws go on** (three or four of them: up to three throws, the last into the kitchen; two: one throw and back past him; alone: DODGE) and end at the fridge. **Below 21 °C, or once the fridge is over, it is one throw,** then he goes off for 13 s (`LAST_REST`).
+- **Nobody dies in the throws;** a miss lets it fall to the floor. At the door (two TAPs) and under the table (STAY QUIET) one dies.
+- **PLACE cannot fail;** the old FRIDGE / DOOR choice at the first meeting is gone.
+- **At the fridge two push in turn;** alone, or with nobody left, the one presses both. Alone one comes out from under the table without a hand.
+- **Hidden with it in hand:** it does not warm and does not burn. Seen going in, he comes and gets them.
+- "Only the chased one gets buttons" does not hold for this finale: the phone whose turn it is has them, the TV says whose.
+- All motion is filmed (`tools/finale/shots.ts`, baked to `shared/last/moves`); only arms, heads and the opened legs are turned by hand to meet the thermostat, the neck and the friend's hand.
+
 ## M-196: where a first-time player is lost (2026-12-29)
 
 GPT Astra's audit "First-time player" (44 steps, on d2b778e3). Of its 21 confirmed findings 17 were real; nos. 1, 2 and 18 were answered by M-191; no. 13 (the slow hold) is meant so (M-182, M-188). Its 5 suspected ones wait for the phone test.

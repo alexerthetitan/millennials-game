@@ -1,3 +1,10 @@
+# Run (2026-12-29): M-197 the finale with the thermostat in hand · BUILT, NOT in main, waits for the merge turn and Xer's phone test
+Branch card/m-197 (logs/.wt/m-197), on card/m-196. Choices: docs/DECISIONS.md, M-197. Tests: tests/m197-finale.test.ts.
+- Scripts: `shared/last/chases.ts` (`pass`), `shared/act5/fridge/chase.ts` (`fridge`). Cameras and which clip a part plays: `shared/last/scene.ts` (`TAKES`). Server: `passPlays`, `toFridge`, `passEnds`, `fridgePlays` in room.ts. Ticks are 20 a second, clips are in seconds.
+- Moves: `tools/finale/shots.ts`, baked by `tools/finale/bake.ts` (CLIPS and GLTF in the environment) from `tools/finale/bake.mjs`'s clips. `film.ts` is the first sketch, not in the game.
+- Seen on the TV page, ticks by hand: 4 players by the door and by the table, 2 by the table, alone by the door, thrown back, STAY QUIET, no TAP.
+- Not seen: a real phone.
+
 # Run (2026-12-29): M-196 where a first-time player is lost · repairs built, NOT in main, waits for Xer's look at the new texts
 Branch card/m-196 (logs/.wt/m-196), on main 2a632443. Choices: docs/DECISIONS.md, M-196. Tests: tests/m196-first-time.test.ts.
 - 17 findings of GPT Astra's audit repaired; `npm run check` green. Reviewed; its two finds are repaired (the red key's `stiff`, no change of goal during a throw).
@@ -1291,7 +1298,3 @@ Handover for the finished version: vault, Handoff/Task 167 - Handover.md
 - When M-130 is joined: nothing to hook up (`bill`, `bath` are read by themselves), but in act 3 leave `left.blanket` out of the snapshot if `memories.covered`: it lies in the red room then. tests/m024-cues counts one sound more.
 - Not in main, not pushed.
 
-## M-197 (the new finale, thermostat in hand): sketch filmed (29 Dec), waits for Xer's answer; nothing in the game yet
-- DONE: `tools/finale/film.ts` (11 shots, 52 s; `prepare()`, `pose(stage, t)`), `tools/finale/bake.mjs` (CMU 34_01, 33_01, 111_03, 22_01, 23_01). Film: `logs/m197/M-197-finale-sketch.mp4`; live stage: `logs/m197/live.ts` + `sheet.sh`, through `logs/slot.py`.
-- NEXT, after Xer's yes: presses by others than the chased one in `server/chase.ts`, the run with CATCH / DODGE, hiding with it in hand, the kitchen door and the table, the fridge pushed by two, each of them alone too.
-- Not in main, not pushed.
