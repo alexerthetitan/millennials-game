@@ -24,6 +24,8 @@ export const STAIRS_FILES: Record<Catcher, string> = {
   marica: new URL('../act4/moves/marica.glb', import.meta.url).href,
   klax: new URL('../act4/moves/klax.glb', import.meta.url).href,
 };
+/** M-192: over the Santas (tools/santas/feast.ts). */
+const FEAST_FILE = new URL('../santas/sebi.glb', import.meta.url).href;
 /** M-168: chase 10's (tools/moves/rail). */
 export const RAIL_FILES: Record<Catcher, string> = {
   sebi: new URL('../rail/moves/sebi.glb', import.meta.url).href,
@@ -149,6 +151,7 @@ export const createCatchClips = (failed: () => void, load = catches) => createCl
 
 export const createRailClips = (load = (who: Catcher) => fetchClips(RAIL_FILES[who])) => createClips<Catcher>(load, 'no clips for the banister');
 export const createStairsClips = (load = (who: Catcher) => fetchClips(STAIRS_FILES[who])) => createClips<Catcher>(load, 'no clips for the stairs');
+export const createFeastClips = (load = () => fetchClips(FEAST_FILE)) => createClips<'sebi'>(load, 'no clip for the Santas, he only runs off');
 export const createAnkleClips = (load = (who: Catcher) => ANKLE_FILES[who] ? fetchClips(ANKLE_FILES[who]) : Promise.resolve<SlapClips>(new Map())) => createClips<Catcher>(load, 'no clips for the ankle');
 export const createRoachClips = (load = (who: Character) => fetchClips(ROACH_FILES[who])) => createClips<Character>(load, 'no clips for the man of cockroaches');
 

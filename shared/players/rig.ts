@@ -55,6 +55,8 @@ export const MOVES = ['WalkCarry', 'Sprint', 'Scared', 'Happy', 'IdleArms', 'Fix
 const FADE = .25;
 /** M-126: both hands have a long way up to it, and down. */
 const SAX_IN = ITEMS.saxLead / HZ, SAX_OUT = .45;
+/** Seconds before the clip's end (and after its first note) at which it turns round, and how fast (1/s²): it has turned before it gets there. */
+const SWAY = { turn: .5, ease: 3 } as const;
 /** M-130: what a face's colours are multiplied with when it is as red as it gets (linear). */
 const FLUSH = new THREE.Color().setRGB(1.18, .3, .27), blood = new THREE.Color();
 const leaving = (clip: string | undefined) => SITTING.has(clip ?? '') ? SIT_FADE : clip === 'FixKneeling' || Object.values(ACTS).some((act) => act.clip === clip) ? .15 : clip === 'Happy' || clip === 'Scared' ? .2 : FADE;
@@ -209,6 +211,8 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
   const walk = clips.find(({ name }) => name === 'WalkCarry'), laden = walk && [...readClips([walk]).get('WalkCarry')!].filter(({ bone, what }) => what === 'quaternion' && /(Shoulder|UpperArm|LowerArm|Hand)$/.test(bone) && bones[bone]);
   const idle = actions.get('Idle01');
   if (idle) actions.set('Quiet', mixer.clipAction(quiet(idle.getClip(), bones)).setEffectiveWeight(0).setEffectiveTimeScale(QUIET.pace));
+  /** Which way the saxophone's clip goes. */
+  let sway = 1;
   const ground = strideTables.get(character) ?? { Walk: [[1, 2.3]], Run: [[1, 4.7]], WalkCarry: [[1, .65]], Sprint: [[1, 6]] };
   if (idle && !strideTables.has(character)) {
     const gaits = [...actions].filter(([name]) => isStep(name)) as [StepGait, THREE.AnimationAction][], measured = [idle, ...gaits.map(([, action]) => action)];
@@ -353,6 +357,12 @@ export function createRig(character: Character, model: THREE.Object3D, own: THRE
         action.timeScale = act.rate;
       }
       doingNow = act?.key ?? '';
+      // M-192: the tune is longer than the clip: once they have it at the lips they sway to and fro in it, slowing down before each turn.
+      if (act?.clip === SAX_CLIP) {
+        const action = actions.get(SAX_CLIP)!, end = lengths[SAX_CLIP];
+        if (action.time > end - SWAY.turn) sway = -1; else if (action.time < SAX_IN + SWAY.turn) sway = 1;
+        action.timeScale += Math.max(-dt * SWAY.ease, Math.min(dt * SWAY.ease, sway - action.timeScale));
+      }
       let sum = 0;
       for (const name of actions.keys()) {
         const to = name === playing ? 1 : 0, at = weights.get(name)!;

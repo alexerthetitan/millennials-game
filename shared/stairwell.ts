@@ -23,6 +23,7 @@ import { createPlushes } from './plush/model.ts';
 import { plushCloth } from './decor/pictures.ts';
 import { plushSofa } from './decor/shapes.ts';
 import { createStreet } from './santas/door.ts';
+import { createLeft } from './santas/left.ts';
 import { canvas } from './redroom.ts';
 import type { Intent, Snapshot } from './protocol.ts';
 import { LIFT, liftDoors, liftLight, liftShake } from './adita/story.ts';
@@ -284,7 +285,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   put(sofa, plane(2.5, 1.1), hallMaterial({ map: under, transparent: true, opacity: .6, depthWrite: false, side: THREE.FrontSide }), 0, .012, -.06, 0, -Math.PI / 2);
 
   // M-127: the building's door, half a floor down.
-  const street = createStreet({ put, paint: hallMaterial, picture });
+  const street = createStreet({ put, paint: hallMaterial, picture, wall: { look: wall, wide: WALL_WIDE } });
   shaft.add(street.group);
 
   // The shape of the lift's doors, for the USE outline.
@@ -353,6 +354,11 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   const real = createReal(small);
   const decor = createDecor(model, phone, ({ files, plain, data }) => photo(files, plain, data), (t) => { textures.push(t); return t; }, real);
   group.add(decor.group);
+  // M-192: on floor 0 from the end of the film on.
+  const left = createLeft({ put, paint: hallMaterial, photo, blood: decor.texture('blood'), gore: decor.texture('gore') });
+  group.add(left.group);
+  loading.push(left.loaded, street.waiting.loaded);
+  let slain = false, lies = false;
 
   // ── Floor 23's wrong things, the grandmother's TV ────────────────────────────────────────────────────────────
   const shapes = new Map<string, THREE.BufferGeometry>();
@@ -431,6 +437,13 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     other.visible = !!eye && onStairs(eye) && far !== undefined && far <= HOME;
     if (other.visible && far !== undefined) { other.position.y = away; otherSign.map = signs[far]; }
     street.group.visible = s?.floor === 0 || s?.floor === HOME;
+    // M-192: until the film they stand behind its glass; then they lie up here until a new game, also when the round is home again.
+    if (s) slain = !!s.santas && state.tick >= s.santas.end && !state.noScares; else if (state.phase !== 'playing') slain = false;
+    street.waiting.group.visible = s?.floor === 0 && !s.santas;
+    if (street.waiting.group.visible) street.waiting.update(time);
+    const home = (n: number | undefined) => n === 0 || n === HOME;
+    lies = slain && (!s || home(s.floor) || other.visible && home(far));
+    left.group.position.y = s && !home(s.floor) ? away : 0;
     /** Where the last landing is drawn, if it is. */
     const top = s?.floor === TOP ? 0 : other.visible && far === TOP ? away : undefined;
     sofa.visible = top !== undefined;
@@ -455,7 +468,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     papers.update(state);
     // The timer starts again when he is out.
     const scripted = t === undefined ? undefined : liftLight(t, !!state.calm);
-    const level = !s ? state.visit?.phase === 'slam' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1 : scripted ?? stairsLamp(chaseOf(state.moment)) ?? railLamp(chaseOf(state.moment)) ?? timerLight(state.tick, Math.max(s.since, walk?.since ?? 0, from === undefined ? 0 : from + LIFT.light * HZ));
+    const level = !s ? state.visit?.phase === 'slam' ? flickerLevel(now, state.calm && STEADY_DIM.floor) : 1 : scripted ?? stairsLamp(chaseOf(state.moment)) ?? railLamp(chaseOf(state.moment)) ?? timerLight(state.tick, Math.max(s.since, walk?.since ?? 0, /* M-192: on again as their film ends. */ s.santas && state.tick >= s.santas.end ? s.santas.end : 0, from === undefined ? 0 : from + LIFT.light * HZ));
     lamp = level;
     // M-113: for a player the lamp is weaker than it was painted.
     LAMP.value = phone ? level * eyesNight('stairs') : level;
@@ -475,6 +488,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   /** What is drawn: `seen` = the rooms in this camera's picture (undefined: the phone, everything). */
   function show(seen: ReadonlySet<RoomId> | undefined, onLanding: boolean) {
     landing.visible = (floorNow !== undefined || called) && onLanding;
+    left.group.visible = lies && landing.visible;
     decor.wear(themeNow);
     decor.show(seen);
     wrong.show(seen);
@@ -503,6 +517,8 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
     wrong.dispose();
     hideouts.dispose();
     papers.dispose();
+    left.dispose();
+    street.waiting.dispose();
     pieces.dispose();
     for (const mesh of made) { mesh.geometry.dispose(); (mesh.material as THREE.Material).dispose(); }
     for (const { night } of worn) night.dispose();

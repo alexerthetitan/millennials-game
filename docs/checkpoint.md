@@ -1,3 +1,14 @@
+# Run (2026-12-29): M-192 the Santas heard, seen, and what stays after them · BUILT, not in main; next: Xer's look at the picture and the clip
+Branch card/m-192 (logs/.wt/m-192), on main d2b778e3. Choices: docs/DECISIONS.md, M-192. tests/m192-santas-after.test.ts.
+- Round 2 (Xer, 29 Dec, morning): the grating beside the building's door is gone (a wall over the cellar's steps); the saxophone plays 15.6 s at one USE, twice in a game, then lies broken. `npm run check` green on d2b778e3 with all of it.
+- Seen on a TV page and a laptop page (headless Chrome): the floor by the door from five places; both uses of the saxophone with the real key, Sebi dancing beside it, the two halves on the floor. Not heard, not seen: a real phone, the saxophone on the stairs.
+- Adiță takes the blood for jam: A18 to A20 (Xer's yes to the price, 29 Dec), on floor 0 once Sebi has run off. Seen on a laptop page, a phone page and the TV; the recordings were measured, not heard.
+- NEXT: Xer listens; then the coordinator's turn to join.
+- Models and his clip: tools/santas (bake.ts, atlas.mjs, feast.ts). feast.ts must run again whenever FEAST in shared/santas/after.ts changes.
+- Seen in headless Chrome: a laptop page (at the door, on the steps, on the landing), a phone page and the TV after it. Loudness measured at three distances from the real files.
+- The carol starts on the laptop page and on the phone page, and never after the film. Check green on main 93d2dfdb.
+- Not seen: a real phone, four players on screen.
+
 # Run (2026-12-29): M-193 Sebi stays behind the door on floor 1, KICK on the stairs · Xer's ok (29 Dec, 08:29); DONE, in local main with M-195 (29 Dec)
 Branch card/m-193 (logs/.wt/m-193), on main 04612e2e. Choices: docs/DECISIONS.md, M-193.
 - tests/m193-behind-the-door.test.ts (4) and m166-stairs.test.ts for the KICK. `npm run check` green. Bots, 3 players, 4 rounds from the beginning: all won, the stairs in each.
@@ -18,6 +29,11 @@ Branch card/m-195 (logs/.wt/m-195). Choices: docs/DECISIONS.md, M-195.
 - Ten drawings in place on floors 1, 2, 3 and 23; answers added to Proprietara's puzzle. tests/m195-papers.test.ts.
 - Seen on a phone page and the TV page (headless Chrome, one player): every paper in its place with LOOK as the first target; two opened big and put back; HOLD green, the aerial's tremble, the string's hop (small), her turned head. Sounds were seen to play, not heard.
 - Not seen: a real phone, the papers with two or more players, the papers close up on the TV.
+
+# Run (2026-12-29): M-194 Proprietara's grab on the TV · DONE, in local main (29 Dec)
+Branch card/m-194 (logs/.wt/m-194), on main 5ad59ae1 (M-189). Choices: docs/DECISIONS.md, M-194.
+- shared/granny/story.ts (`telling`, `untold`), shared/world.ts, test in tests/m119-key.test.ts. `npm run check` green.
+- Seen on a TV page and a phone page (headless Chrome, WebGL): woken alone and with a second player in the room, and the end of her evening. Not seen: WebGPU, a real phone.
 
 # Run (2026-12-28, 29): M-188 the second audit, lobby to floor 1 · DONE, in local main (29 Dec)
 Branch card/m-188 (logs/.wt/m-188), on main e12b7616 (M-185). Choices: docs/DECISIONS.md, M-188.

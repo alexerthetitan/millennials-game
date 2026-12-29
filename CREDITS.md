@@ -20,6 +20,10 @@ Sources that must be named, or that limit what may be done with the game. They a
 - The killing and the eating: mocap.cs.cmu.edu, as above.
 - The carol is a commercial recording and some of the sounds are library previews: for private play only. **Replace them before the game is published.**
 
+## The Santas at the building's door and after their film (M-192, shared/santas)
+- audio/carol_far.m4a and carol_near.m4a: phrases of the same carol, for private play only. **Replace them before the game is published.**
+- sebi.glb (he kneels, looks up and rises): made from CMU take 23_03, as above. The bodies and the silhouettes are the film's own models.
+
 ## The scare's hit, hammer, ghosts' signal, glitter, rats and roaches (M-141)
 - shared/audio/horror/hit.m4a, sfx/hammerSmash, hammerBlow, ghostPing, ratRun, ratPatter, and the hit in the lost game's film: library previews, for private play only. **License or replace them before the game is published.**
 - sfx/glitter, faceRoach, skitter, bugRustle: made with Magnific.

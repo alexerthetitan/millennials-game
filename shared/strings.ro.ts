@@ -442,6 +442,9 @@ export const adita = {
     A11: 'Nu mai urcați... că mă amețiți.',
     A16: 'Pardon. Credeam că e ușa mea.',
     A17: 'Mamă... încă cinci minute...',
+    A18: 'Ce moș Crăciunii, mă?... Că e doar gem aici.',
+    A19: 'Cine-a spart borcanu\', mă? E plină scara de dulceață...',
+    A20: 'Lasă-i, mă, că dorm. Ăștia au băut mai mult ca mine.',
   } as Record<string, string>,
 };
 /** M-085: the players' lines as subtitles, by the id in shared/audio/players/manifest.json. */

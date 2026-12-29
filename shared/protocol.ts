@@ -107,8 +107,10 @@ export interface ItemsView {
   /** M-110: the radiator the wrench is on, since `tick`; what has just got Sebi (drawn on him while it lasts). */
   hot?: { room: string; tick: number };
   dazed?: { by: 'fuse' | 'glitter' | 'oil'; tick: number; until: number };
-  /** M-126: `by` plays the saxophone from `tick` to `until`, after they have brought it up: which tune (0: it only squawks). */
-  tune?: { by: Character; tick: number; until: number; take: 0 | 1 | 2 };
+  /** M-126: `by` plays the saxophone from `tick` to `until`, after they have brought it up: which of the two tunes. */
+  tune?: { by: Character; tick: number; until: number; take: 1 | 2 };
+  /** M-192: it broke after the second and lies there, since `tick`, for good. */
+  broken?: { x: number; z: number; yaw: number; tick: number };
   /** The fuse is in: every light is on until this tick. */
   fuse?: number;
   /** M-044: pages of Sebi's notebook still lying in the furniture. Which page it is, nobody knows before taking it. */
@@ -292,7 +294,8 @@ export interface StairsView {
   all: number;
   /** M-095, floor 0: Sebi tore the thermostat out of the first one's hands at `tick`; they all fell. */
   taken?: { tick: number; cast: Character[] };
-  /** M-127, floor 0, once per game: `by` opened the building's door at `tick`: the film of the Santas, until `end` (sooner: skipped). */
+  /** M-127, on floor 0, once per game: `by` opened the building's door at `tick`: the film of the Santas, until `end` (sooner: skipped). M-192: then
+   *  they lie on that landing until a new game. */
   santas?: { tick: number; by: Character; end: number };
   /** This floor's flat was entered at this tick (floor 23: its door slammed behind them). */
   hello?: number;
@@ -608,6 +611,8 @@ export interface SebiSnapshot extends Intent {
   state: SebiState;
   /** M-029 step 4: he is on the ceiling of `room`, staring at its camera; `zoom` while the TV fills the screen with it. */
   ceiling?: { room: RoomId; zoom: boolean };
+  /** M-192: over the Santas as their film ends, `since` that tick; he runs up the stairs since `runs`, towards point `leg` of his way (santas/after.ts). */
+  feast?: { since: number; leg: number; runs?: number };
   /** M-032: a floor below, out of sight. */
   away?: boolean;
   /** M-053, floors 1 to 3: he is on the stairs on his way here (the warning), in the flat, or on his way off. */

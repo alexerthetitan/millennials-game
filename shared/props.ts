@@ -9,7 +9,7 @@ import { DOOR_ROOMS, doors, furniture, roomAt, type RoomId } from './level/apart
 import { toRoom } from './act5/fridge/fall.ts';
 import { paintInside } from './act5/fridge/inside.ts';
 import { onCoffeeTable, sweptOff, tableAt } from './act2/stage.ts';
-import { itemModel, loadItems } from './items/models.ts';
+import { brokenSax, itemModel, loadItems } from './items/models.ts';
 import { outsideOf, STACK } from './balcony/stage.ts';
 import { containers, frontPoint, fusePoint, ICONS, TOOLBOX, type Container, type ItemKind, FRIDGE } from './level/items.ts';
 import { CARTON_SIZE, createCarton, type Carton } from './carton.ts';
@@ -338,6 +338,7 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
   // M-030 step 10: each item as its low-poly model once items.glb is in, the emoji sprite until then (or for good).
   /** By kind and id: another floor's items count from 1 again (M-032). */
   const sprites = new Map<string, THREE.Object3D>();
+  let wreck: THREE.Object3D | undefined;
   // One wrench under the floor, for good: the items' shader compiles with the flat (prepare()), not when the first
   // drawer opens. Frustum-culled, never drawn.
   void loadItems(profile).then((found) => {
@@ -589,6 +590,18 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
       group.remove(sprite);
       roomOf.delete(sprite);
       sprites.delete(id);
+    }
+    // M-192: the saxophone, once it has broken: it falls from their hands and stays.
+    const broken = view?.broken;
+    if (broken && !wreck) { wreck = brokenSax(); if (wreck) { for (const part of wreck.children) part.traverse((o) => { if ((o as THREE.Mesh).isMesh) geo((o as THREE.Mesh).geometry); }); group.add(wreck); } }
+    if (wreck) {
+      want(wreck, !!broken);
+      if (broken) {
+        roomOf.set(wreck, roomAt(broken));
+        const t = Math.max(0, (state.tick - broken.tick) / HZ);
+        wreck.position.set(broken.x, .01 + Math.max(0, 1.05 - 4.9 * t * t), broken.z);
+        wreck.rotation.y = broken.yaw;
+      }
     }
     // M-044: the pages, leaning in the open piece with their face to whoever opened it.
     const lying = new Set<number>();

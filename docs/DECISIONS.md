@@ -1692,7 +1692,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 
 ## M-126 (2026-12-25): the saxophone as an item
 - Xer: a player finds it and plays it, Sebi stops and dances for a few seconds; it works twice, then no more. Everything else here is Claude's pick.
-- **One in every flat**, in a random place like the rest, on top of M-110's numbers (21, 16, 11 and 7 things). It stays in the bag when it is used up, and then only squawks.
+- **One in every flat**, in a random place like the rest, on top of M-110's numbers (21, 16, 11 and 7 things). It stays in the bag when it is used up, and then only squawks. (Changed twice since: only from the Santas, M-183; it breaks after the second use, M-192.)
 - **Nothing says what it does:** the button is the plain USE, no glow, no text, no tip on Marică's PC.
 - **He dances within 6 m** (`ITEMS.saxReach`), through walls too, on the spot he stands on. Farther off he only hears it, comes to look, and it does not count. Two tunes, two dances (the slower Călușari one Xer approved, and the one with the kick), 5.2 s each.
 - **It saves nobody:** only while he is calm. Not in a hunt or its signs, on his way to somebody, in a check of a hiding place, a scene, on the stairs, behind the red door.
@@ -2450,3 +2450,20 @@ Xer, 01:12, in a live game: "mi-a declansat treaba cu proprietara dar pe ecranul
 - **The chase before it stays on the cameras**, and they are back when she goes for the next one.
 - **Only the one she has is in the picture**, as in every chase (M-184).
 - **The other scenes from 16 °C to the ending** have their TV picture (read in the code, not played). Not films, on purpose: Baia 2 (its camera, large), and Sebi's hand on an ear after the first time in a round (M-140, so that the others keep their cameras).
+
+## M-192: the Santas are heard, seen and stay (2026-12-29)
+Xer, 00:58: nobody could know that somebody stands at the building's door; and after the film "trb sa ramana pe jos sangele si trupul mosilor sfartecati, sebi sa se uite catre mine jos unde sunt pe scari si apoi sa fuga pe scari catre etajele superioare".
+- **The carol comes from the door, on the player's own page only**, not from the TV: from the stairs of floor 0, one phrase of 6 s, then 6 to 9 s of quiet. Muffled on the landing, clear at the glass. Not in a scene, not while Adita speaks, never once the film has begun. Measured: -34, -28 and -24 LUFS on the landing, half-way and at the door.
+- **Three dark shapes behind the glass** before a street lamp: the film's own models, playing. The street has its own light, so they are seen when the stairs' lamp is out. After the film nobody is there.
+- **The bodies lie on the flat's landing, not at the door.** That is where the film kills them, and the half-landing at the door is too small for three. A trail of blood runs down the steps to the door. All of it stays until a new game.
+- **So Sebi looks DOWN at whoever opened the door,** gets up and runs up the other flight. He does not pass them.
+- **As the film ends the players' own view turns to him,** once; else whoever is at the door would look at the glass and miss him. The stairs' lamp goes on again.
+- **He is a picture, not a hunt:** his own game does not know of it, he catches and pushes nobody. He goes round people; who shuts his way completely is passed closely after 4 s, so that he always leaves.
+- **The way up opens when he is gone,** 6 to 11 s after the film.
+- **With no scares:** no bodies, no blood, no Sebi; the way up is free at once.
+- **No grating beside the door (Xer, 29 Dec):** the floor left of it is free to walk on, as low as the door. The cellar's steps were behind it, so a wall like the others stands across their top (`CELLAR`, drawn in santas/door.ts): nobody falls or walks through, and there is no hole to look into.
+- **The saxophone (Xer, 29 Dec), changes M-126:** one USE plays the whole tune, 15.6 s (M-126's two recordings by turns, tools/sax/long.sh). It works twice in a game, whoever plays it and whether Sebi dances or not, also from 16 °C on. The second time it ends in the old squawk, breaks in two and falls to the floor before them; nobody can take it, and it stays there until a new game. Back at a checkpoint it is as whole as it was then.
+- A step still breaks the tune off (as in M-126), and that use is spent; only the first one broken off within half a second is given back.
+- Sebi dances for the whole tune: his two dances by turns, a breath between them; not to the squawk. The player's clip (6.2 s) sways to and fro. Broken on the steps, it lies at their top.
+- **Adiță and the jam (Xer, 29 Dec):** he is silent while Sebi is over the bodies (a line he was in stops when the film begins). 1.5 s after Sebi is gone he says A18, then A19 and A20, 7 to 11 s apart or at USE; after that any of the three, for as long as they stay on that floor. With the scares off no bodies lie there, so he says his old lines. Only the TV shows them as subtitles, like his others.
+- His voice: the same one as before (Magnific, "Adita v3 selfie", ElevenLabs v4). A18 was made with similarity .75, the others with 1.0.

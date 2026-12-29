@@ -78,6 +78,7 @@ import { snatching } from '../shared/snatch/story.ts';
 import { bursting } from '../shared/reddoor/scene.ts';
 import { createFingers, createHauntedFilm } from '../shared/arcade/film.ts';
 import { createSantasFilm } from '../shared/santas/film.ts';
+import { aditaSays, createCarol } from '../shared/santas/carol.ts';
 import { carolOn } from '../shared/santas/story.ts';
 import { fetchGently } from './reels.ts';
 import { createChatter } from '../shared/chatter.ts';
@@ -278,6 +279,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-125: Marică's PC, on by itself; and the fingers. */
   const itself = createHauntedFilm(() => root, { volume: MIX.hauntedPhone }), fingers = createFingers(root, { volume: MIX.fingers });
   /** M-127: the film of the Santas. */
+  const carolers = createCarol();
+  /** The film of the Santas is on, or was a moment ago. */
+  let sung = false;
   const carol = createSantasFilm(() => root, { volume: MIX.filmPhone, size: 'phone', load: (url) => fetchGently(url, () => !disposed) });
   const snatched = () => itself.on || snatching(latest.stairs?.taken, latest.tick) || carolOn(latest.stairs?.santas, latest.tick);
   const low = new Vector3();
@@ -1078,6 +1082,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (looked && !itself.on && latest.haunted?.victim === me && state.phase === 'playing') fingers.behind(yaw, roundNow());
     // They end before the flight up.
     if (carol.on && !filmed) { yaw = -Math.PI / 2; pitch = 0; }
+    // M-192: as it ends they have Sebi before their eyes, from the door too: he is over the Santas and looks at them.
+    if (sung && !carol.on && state.sebi?.feast) {
+      const { x, z } = state.players.find((p) => p.character === me)!, feet = heightOn({ x, z }, state.stairs, me);
+      yaw = Math.atan2(x - state.sebi.x, z - state.sebi.z); pitch = Math.atan2(.75 - feet - 1.6, Math.hypot(state.sebi.x - x, state.sebi.z - z));
+    }
+    sung = carol.on || sung && state.phase === 'playing' && !!state.stairs?.santas && !state.sebi?.feast && state.tick < state.stairs.santas.end + HZ;
     if ((itself.on || carol.on) && !filmed || bursting(state.moment) && !bursting(latest.moment)) { reset(); voice.hush(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); drawing.close(); pc.clear(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
     // M-115a: every screen goes to the film camera: whatever was held or open is let go.
     if (state.moment && !latest.moment || state.vermin?.film?.who === me && !washing() || state.vermin?.brush?.who === me && !brushing()) { reset(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); drawing.close(); pc.clear(); tip.hidden = true; }
@@ -1119,6 +1129,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // After the voice: it puts the listener where the player stands.
     chatter.update(state, { ear: player, quiet: omens.muted });
     adita?.update(state, { late, ghost: !!player.ghost });
+    // M-192: not over somebody's words.
+    carolers.update(state, { ...player, ghost: !!player.ghost || carol.on || itself.on }, !!state.chats || !!state.sebi?.say || aditaSays(state));
     bunica.update(state, player, me);
     tvSound.update(state, player);
     pollOpen = ballot.update(state);
@@ -1649,6 +1661,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     itself.dispose();
     fingers.clear();
     carol.dispose();
+    carolers.dispose();
     bunica.dispose();
     tvSound.dispose();
     chatter.dispose();

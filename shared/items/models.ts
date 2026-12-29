@@ -12,6 +12,45 @@ const saxUrl = new URL('./saxophone.glb', import.meta.url).href;
 let horn: THREE.Object3D | undefined;
 /** As it is played: the bell's bow at y = 0, the mouthpiece up. Its shapes and materials are shared. */
 export const saxophone = () => horn?.clone(true);
+/** M-192: broken in two below the neck, both halves on their side, as big as it lies in the flat (itemModel). */
+export function brokenSax(): THREE.Object3D | undefined {
+  if (!horn) return undefined;
+  const both = new THREE.Group(), CUT = .4, SIZE = .64;
+  horn.updateMatrixWorld(true);
+  for (const upper of [false, true]) {
+    const half = new THREE.Group();
+    horn.traverse((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      const { index, attributes } = mesh.geometry, at = new THREE.Vector3(), kept: number[] = [], high = (i: number) => at.fromBufferAttribute(attributes.position, i).applyMatrix4(mesh.matrixWorld).y;
+      for (let i = 0; i < index!.count; i += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => index!.getX(i + k));
+        const ys = [high(a), high(b), high(c)], low = Math.min(...ys), top = Math.max(...ys);
+        // (The long rods across the break are gone: they would stand out of it as needles.)
+        if ((ys[0] + ys[1] + ys[2]) / 3 > CUT === upper && !(low < CUT && top > CUT && top - low > .04)) kept.push(a, b, c);
+      }
+      const shape = new THREE.BufferGeometry();
+      for (const name in attributes) shape.setAttribute(name, attributes[name]);
+      shape.setIndex(kept);
+      const part = new THREE.Mesh(shape, mesh.material);
+      part.applyMatrix4(mesh.matrixWorld);
+      half.add(part);
+    });
+    // (Its box by the corners it keeps: the attributes are the whole one's.)
+    const box = new THREE.Box3(), v = new THREE.Vector3(), turned = new THREE.Matrix4().makeRotationX(-Math.PI / 2);
+    for (const part of half.children as THREE.Mesh[]) { part.updateMatrix(); const { index, attributes } = part.geometry; for (let i = 0; i < index!.count; i++) box.expandByPoint(v.fromBufferAttribute(attributes.position, index!.getX(i)).applyMatrix4(part.matrix).applyMatrix4(turned)); }
+    const middle = box.getCenter(new THREE.Vector3()), lies = new THREE.Group(), side = new THREE.Group();
+    side.rotation.x = -Math.PI / 2;
+    side.position.set(-middle.x, -box.min.y, -middle.z);
+    side.add(half);
+    lies.add(side);
+    lies.position.set(upper ? .2 : -.06, 0, upper ? -.24 : .1);
+    lies.rotation.y = upper ? 1.15 : -.3;
+    both.add(lies);
+  }
+  both.scale.setScalar(SIZE);
+  return both;
+}
 let models: Map<string, THREE.Object3D> | undefined;
 let loading: Promise<Map<string, THREE.Object3D> | undefined> | undefined;
 /** M-059: `haine` is the folded stack of shared/clothes; settled once that is in, or known to have failed. */

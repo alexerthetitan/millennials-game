@@ -445,7 +445,9 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   if (sebi?.bang && sebi.bang !== was?.bang) add('doorBang', Math.max(SHUT.least, near(ear, sebi, SHUT.range)));
   // His steps on the stairs, in every flat and on the TV: the warning that he is almost here.
   // M-053: on the floors they come up louder and louder, and fade when he goes.
-  if (sebi?.state === 'Stairs' && !sebi.away) { if (every(HZ / 2)) sebi.steps === undefined ? add('footstep', .8, stairwell(.8)) : add('stairStep', sebi.steps, stairwell(sebi.steps)); }
+  // M-192: running up them, two steps at a time.
+  if (sebi?.feast) { if (sebi.feast.runs !== undefined && every(6)) add('footstep', .9, from(sebi)); }
+  else if (sebi?.state === 'Stairs' && !sebi.away) { if (every(HZ / 2)) sebi.steps === undefined ? add('footstep', .8, stairwell(.8)) : add('stairStep', sebi.steps, stairwell(sebi.steps)); }
   else if (personal && ear && sebi && was && !sebi.away && !was.away && inRed(sebi) === inRed(ear)) {
     // (His steps in the flat: M-116, client/tread.ts.) From the flip on his teeth too, now and then: every second may be it.
     if (now.act === 3 && every(HZ) && chance(now.tick) < .24) add('teethGrind', near(ear, sebi, 7), from(sebi));
