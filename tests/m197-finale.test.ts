@@ -62,7 +62,7 @@ function game(count: number, heat: number = TIPS_FROM) {
 const onwards = (part: string): 0 | 1 => part === 'ends' || part === 'duos' ? 1 : 0;
 const KITCHEN = ['place', 'bangs', 'backs', 'what', 'arm', 'bursts', 'push', 'over', 'out'];
 const RUNS: Record<number, string[]> = {
-  1: ['slip'], 2: ['duo', 'duos', 'right1', 'pair', 'pairs', 'slip'], 3: ['run', 'runs', 'left', 'end', 'ends', 'last'], 4: ['run', 'runs', 'left', 'mid', 'mids', 'over', 'end', 'ends', 'last'],
+  1: ['slip'], 2: ['duo', 'duos', 'right1', 'pair', 'pairs', 'slip'], 3: ['run', 'runs', 'left', 'end', 'ends', 'last'], 4: ['run', 'runs', 'left', 'mid', 'mids', 'across', 'end', 'ends', 'last'],
 };
 for (const count of [1, 2, 3, 4]) test(`${count}: from hand to hand to the kitchen, one alone in there, and over goes the fridge`, () => {
   const t = game(count); t.reach();

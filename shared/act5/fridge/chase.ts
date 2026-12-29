@@ -8,23 +8,23 @@ export type FridgeWord = 'fridge' | 'door';
 
 export const FRIDGE_CHASE: ChaseScript = { first: 'place', caught: 'under', caughtIn: { arm: 'choked', table: 'found' }, parts: {
   // Nothing can go wrong with this one.
-  place: { do: 'press', word: 'place', free: true, ticks: 40, marks: [[24]], next: 'bangs', film: true },
-  bangs: { do: 'watch', ticks: 80, next: 'backs' },
+  place: { do: 'press', word: 'place', free: true, ticks: 27, marks: [[18]], next: 'bangs', film: true },
+  bangs: { do: 'watch', ticks: 54, next: 'backs' },
   // Their back against it: it gives.
-  backs: { do: 'watch', ticks: 26, next: 'what' },
-  what: { do: 'choose', ticks: 66, slow: true, ways: [{ word: 'holdDoor', to: 'arm' }, { word: 'hide', to: 'dives' }], silent: 0 },
+  backs: { do: 'watch', ticks: 18, next: 'what' },
+  what: { do: 'choose', ticks: 56, slow: true, ways: [{ word: 'holdDoor', to: 'arm' }, { word: 'hide', to: 'dives' }], silent: 0 },
   // Twice, or he has them by the neck for good.
-  arm: { do: 'press', word: 'tap', ticks: 112, marks: [[56, 86], [58, 90], [54, 88]], next: 'bursts', slow: true, film: true, kills: true },
-  bursts: { do: 'watch', ticks: 58, next: 'push' },
-  dives: { do: 'watch', ticks: 72, next: 'table' },
-  table: { do: 'choose', ticks: 70, slow: true, ways: [{ word: 'quiet', to: 'found', costs: 9 }, { word: 'getOut', to: 'pull' }], silent: 0 },
-  pull: { do: 'watch', ticks: 74, next: 'push' },
+  arm: { do: 'press', word: 'tap', ticks: 76, marks: [[38, 58], [39, 60], [37, 59]], next: 'bursts', slow: true, film: true, kills: true },
+  bursts: { do: 'watch', ticks: 42, next: 'push' },
+  dives: { do: 'watch', ticks: 48, next: 'table' },
+  table: { do: 'choose', ticks: 56, slow: true, ways: [{ word: 'quiet', to: 'found', costs: 9 }, { word: 'getOut', to: 'pull' }], silent: 0 },
+  pull: { do: 'watch', ticks: 52, next: 'push' },
   // It rocks; it goes. One each. Over as soon as the second one is known.
-  push: { do: 'press', by: [0, 1], ticks: 1, word: 'push', marks: [[50, 82], [52, 86], [48, 78]], next: 'over', slow: true },
+  push: { do: 'press', by: [0, 1], ticks: 1, word: 'push', marks: [[44, 66], [46, 69], [42, 65]], next: 'over', slow: true },
   over: { do: 'watch', ticks: 38, next: 'out' },
   out: { do: 'watch', ticks: 13, next: 'away' },
   // It stands again, their arms give; he comes round the door and has them by the shirt. Black while he holds them.
   under: { do: 'watch', ticks: 70, next: 'away' },
-  choked: { do: 'watch', ticks: 60, next: 'away' },
-  found: { do: 'watch', ticks: 54, next: 'away' },
+  choked: { do: 'watch', ticks: 42, next: 'away' },
+  found: { do: 'watch', ticks: 38, next: 'away' },
 } };

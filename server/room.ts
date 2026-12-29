@@ -2435,7 +2435,9 @@ export class Room {
   private passes(player: Session, part: string, others: readonly Session[]) {
     if (!this.chase('pass', player, undefined, undefined, 0, [player, ...others].map((s) => s.character!), { run: part })) { this.passing = undefined; return false; }
     this.cue = undefined;
-    for (const s of [player, ...others]) { this.rise(s); this.readied(s); }
+    // (All of them in the hall, clear of each other: that is where it is played.)
+    [player, ...others].forEach((s, n) => { this.rise(s); this.readied(s); const [x, z] = AFTER.left.cast[n]; s.pose = { ...s.pose, ...freeNear({ x, z }, this.closed) }; });
+    this.sebi!.stand({ ...freeNear({ x: AFTER.left.sebi[0], z: AFTER.left.sebi[1] }, this.closed), yaw: Math.PI / 2 }, player.pose);
     return true;
   }
   private passOver(it: Chase) {
@@ -2489,6 +2491,9 @@ export class Room {
     return true;
   }
   private fridgePlays(it: Chase) {
+    // M-197: the friend comes in behind him.
+    const friend = it.id === 'fridge' && /^(bursts|dives|table|pull|push)$/.test(it.view().part) ? [...this.sessions.values()].find((s) => s.character === it.cast?.[1] && !s.ghost) : undefined;
+    if (friend && roomAt(friend.pose) !== 'kitchen') friend.pose = { ...friend.pose, ...freeNear({ x: 9, z: 6.25 }, this.closed) };
     if (it.id === 'fridge' && ['bursts', 'dives', 'found', 'pull', 'out'].includes(it.view().part)) this.closed = this.closed.filter((id) => id !== FRIDGE_DOOR);
   }
   private fridgeEnds(it: Chase, player: Session | undefined) {

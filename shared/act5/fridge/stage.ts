@@ -35,7 +35,9 @@ export function fridgeEye(it: ChaseView, tick = it.at): { feed: RoomId; key: str
   const sec = (tick - it.at) / HZ, { key, room = 'kitchen', at, to, fov, end } = EYES[it.part] ?? SIDE;
   const u = end ? Math.max(0, Math.min(1, (sec - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const [up, high] = !it.who ? [0, 0] : key === 'side' ? HEADS[it.who] : [0, 0], [x, y, z] = at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = to.map((v, i) => mix(v, end?.to?.[i]));
-  return { feed: room, key: 'fridge:' + key, x, y: y + up, z, tx, ty: ty + high, tz, fov: mix(fov, end?.fov) };
+  // (M-197: two of them at the door: a wider picture, a little further to their side.)
+  const two = key === 'side' && it.cast?.[1] ? 1 : 0;
+  return { feed: room, key: 'fridge:' + key, x: x + .06 * two, y: y + up, z, tx: tx - .12 * two, ty: ty + high, tz, fov: mix(fov, end?.fov) + 8 * two };
 }
 
 /** M-169: the clips have him down faster than anything falls: the fall takes this much longer, the fridge and both of them alike. */

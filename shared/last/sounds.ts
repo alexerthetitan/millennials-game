@@ -18,8 +18,8 @@ const HEARD: readonly [string, number, SoundName, number][] = [
 export function lastSounds(it: ChaseView, had: number, has: number): [SoundName, number][] {
   const from = (TAKES[it.part]?.from ?? 0) * HZ, list = HEARD.filter(([part, sec]) => { const at = Math.round(sec * HZ - from); return part === it.part && had < at && has >= at; }).map(([, , name, volume]): [SoundName, number] => [name, volume]);
   // It is in their hands, or on the floor.
-  const throws = ['left', 'right', 'right1', 'over', 'last'].includes(it.part), mark = it.marks?.[0];
+  const throws = ['left', 'right', 'right1', 'across', 'last'].includes(it.part), mark = it.marks?.[0];
   if (throws && mark?.hit && had < mark.at - it.at && has >= mark.at - it.at) list.push(['clothesDrop', .5]);
-  if (throws && mark?.hit === false && had < mark.at - it.at + 12 && has >= mark.at - it.at + 12) list.push(['dropThud', 1]);
+  if (throws && mark?.hit === false && had < mark.at - it.at + 8 && has >= mark.at - it.at + 8) list.push(['dropThud', 1]);
   return list;
 }

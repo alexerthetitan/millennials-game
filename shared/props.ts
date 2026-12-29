@@ -469,6 +469,8 @@ export function createProps(profile: 'tv' | 'phone' = 'phone') {
     if (to && !fridgeDim.map) { fridgeDim.map = paintInside(); fridgeDim.needsUpdate = true; }
     o.hole.material = to ? fridgeDim : fridgeLight;
     for (const shelf of o.hole.children) shelf.visible = !to;
+    // (M-197: shut in it, whatever the server has.)
+    if (to) o.hole.visible = to.open > .02;
     if (to) for (const part of o.parts) if (part.axis) part.pivot.quaternion.setFromAxisAngle(part.axis, part.angle! * to.open);
   }
   /** `filming`: this page shows the washing machine's film (M-129). */

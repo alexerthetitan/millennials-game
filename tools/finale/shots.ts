@@ -38,8 +38,8 @@ function he(b: Body, room: RoomId, x: number, z: number, yaw: number, t: number,
 function throwing(s: Set, t: number) { const u = t + THROW.from; s.a.pose('Pass', min(u, 1.04)); s.f.pose('CatchThrow', clamp(u - .72, 0, .95)); put(s.at.a, inHand(s.a)); put(s.at.f, between(s.f), s.f.way(0, 1, .2), s.f.way(0, 0, 1)); }
 const waits = (b: Body, room: RoomId, x: number, z: number, yaw: number, t: number, to: Body, waves = false) => { show(b, room, x, z, yaw); b.pose('Idle01', t); b.look(to.spot('Head')); if (waves) wave(b, t); };
 const wide = (b: Body) => { b.turn('LeftUpperLeg', 0, 0, 13); b.turn('RightUpperLeg', 0, 0, -13); };
-/** He keeps bent down, looking under it: his own film is a bow. */
-const bent = (t: number) => clamp(t, 0, 3.4);
+/** He keeps bent down, looking under it: his own film is a bow, and after this he straightens up. */
+const bent = (t: number) => clamp(t, 0, 2.05);
 function dodging(s: Set, t: number, got: boolean) {
   const stops = got ? ss(1.4, 1.9, t) : 0, z = 5.1 + 1.6 * (got ? min(t, 1.4) + .35 * stops : t), d = got ? 0 : ss(1.2, 1.45, t) * (1 - ss(1.95, 2.3, t)), { a, sebi } = s;
   show(a, 'hall', 7.98 - .1 * d, z, 0); a.pose('Sprint', got ? min(t, 1.75) * .8 : t * .8, { and: { clip: 'DuckRun', t: clamp((t - 1.1) * 1.1, 0, 1.4), share: d } }); if (stops) { a.turn('Spine', -10 * stops); a.turn('Head', -14 * stops); }
@@ -50,10 +50,10 @@ function dodging(s: Set, t: number, got: boolean) {
 function holdsNeck(s: Set, t: number, free: number, dead: number) {
   const { a, sebi } = s, u = dead ? 1.5 : t, grab = dead ? 1 : ss(.7, 1.1, u), jerk = dead ? 0 : [1.9, 2.95].reduce((sum, at) => sum + Math.exp(-(((t - at) / .13) ** 2)), 0);
   s.backs(a, dead ? 1.5 : u, [{ t: .7, hard: 1.2 }]);
-  a.root.position.x += .75 * free + .05 * jerk - .02 * dead; a.turn('Head', -14 * grab * (1 - free) - 12 * dead, 0, 6 * sin(t * 13) * grab * (1 - free) * (1 - dead) + 16 * dead); a.root.updateMatrixWorld(true);
+  a.root.position.x += .3 * free + .05 * jerk - .02 * dead; a.turn('Head', -14 * grab * (1 - free) - 12 * dead, 0, 6 * sin(t * 13) * grab * (1 - free) * (1 - dead) + 16 * dead); a.root.updateMatrixWorld(true);
   const neck = a.spot('Neck'), hz = s.neck.z + .2;
   sebi.place('hall', 8.2, hz - .2, 90); sebi.pose('Idle01', t);
-  const goal = V(neck.x - .75 * free + .1, neck.y - .01, neck.z + mix(.06, .16, free)).add(V(.08 * free, .02 * sin(t * 17) * (1 - dead), .03 * sin(t * 11) * (1 - grab)));
+  const goal = V(neck.x - .3 * free + .1, neck.y - .01, neck.z + mix(.06, .16, free)).add(V(.08 * free, .02 * sin(t * 17) * (1 - dead), .03 * sin(t * 11) * (1 - grab)));
   if (u > .62) sebi.arm('Right', V(mix(8.45, goal.x, grab), goal.y, mix(hz, goal.z, grab)), V(8.3, neck.y - .5, hz + .3), 1, V(.35, 0, -1), V(-1, 0, -.35));
   const w = sebi.spot('RightHand'), on = (grab > .5 && free < .5 ? ss(.9, 1.1, u) * (1 - 2 * free) : 0) * (1 - ss(.35, .95, dead ? t : 0));
   a.arm('Right', w.clone().add(V(.05, -.03, .06)), a.at(-.6, .9, .3), on, V(0, .3, 1), V(-1, 0, 0)); a.arm('Left', w.clone().add(V(.06, -.06, -.02)), a.at(.6, .9, .3), on, V(0, .3, 1), V(-1, 0, 0));
@@ -116,18 +116,23 @@ export const SHOTS: Record<ClipName, (s: Set, t: number) => void> = {
   Under(s, t) {
     const { a, f, sebi: b } = s, walk = ss(.1, 1.35, t); show(a, 'kitchen', 11.8, 6, 270); a.pose('Duck', 1);
     b.place('kitchen', mix(8.3, 10.2, walk), 6, 90); if (t < 1.35) b.pose('Walk', t * 1.1); else { b.pose('DoorBend', bent((t - 1.35) * 1.15)); wide(b); }
-    const out = ss(2.2, 2.9, t); show(f, 'kitchen', mix(8.9, 9.66, ss(1.4, 2.1, t)), 5.98, 90); f.pose('Duck', 1); f.turn('Neck', -26 * out); f.turn('Head', -22 * out); f.arm('Right', mixV(f.spot('RightHand'), V(10.36, .4, 5.96), out), f.at(-.5, .5, .1), out, V(1, .05, 0), V(0, .5, 1));
+    // (One hand on the table's edge, the other feels for them: between his legs it is free.)
+    const out = ss(2.2, 2.9, t), feels = ss(1.7, 2.3, t); feel(b, feels, t); show(f, 'hall', mix(6.9, 9.66, ss(1.25, 2.1, t)), 5.98, 90); f.pose('Duck', 1); f.turn('Neck', -26 * out); f.turn('Head', -22 * out); f.arm('Right', mixV(f.spot('RightHand'), V(10.36, .4, 5.96), out), f.at(-.5, .5, .1), out, V(1, .05, 0), V(0, .5, 1));
   },
-  Found(s, t) {
-    const { a, sebi: b } = s; show(a, 'kitchen', 11.8, 6, 270); a.pose('Duck', 1); b.place('kitchen', 10.2 + .12 * ss(0, .8, t), 6, 90); b.pose('DoorBend', bent(3.05 + t * .2)); wide(b);
-    const k = ss(.15, .75, t); for (const [side, o] of [['Right', -1], ['Left', 1]] as const) b.arm(side, V(mix(10.6, 11.02, k), .42, 5.98 - o * .13), b.at(o * .8, .7, .3), k * (o < 0 ? 1 : ss(.35, 1, t)), V(1, .1, 0), V(0, -1, 0)); b.look(V(11.2, .5, 6), .8 * k);
+  Found(s, t) { // (from where his hands were)
+    const { a, sebi: b } = s; show(a, 'kitchen', 11.8, 6, 270); a.pose('Duck', 1); b.place('kitchen', 10.2 + .12 * ss(0, .8, t), 6, 90); b.pose('DoorBend', bent(2.05)); wide(b);
+    const k = ss(.15, .75, t); for (const [side, o] of [['Right', -1], ['Left', 1]] as const) b.arm(side, (o < 0 ? RIGHT_AT(t) : LEFT_AT).clone().lerp(V(11.02, .42, 5.98 - o * .13), o < 0 ? k : ss(.35, 1, t)), b.at(o * .8, .7, .3), 1, V(1, .1, 0), V(0, -1, 0)); b.look(V(11.2, .5, 6), .8 * k);
   },
   Pull(s, t) {
-    const { a, f, sebi: b } = s; b.place('kitchen', 10.3, 5.92, 90); b.pose('DoorBend', bent(2.6 + t * .3)); wide(b);
+    const { a, f, sebi: b } = s; b.place('kitchen', 10.3, 5.92, 90); b.pose('DoorBend', min(3.4, 2.6 + t * .3)); wide(b);
     show(a, 'kitchen', 11.08 - .15 * ss(0, 2.4, t), 5.92, 270); a.pose('CrawlOut', .1 + min(2.5, t * 1.1)); show(f, 'kitchen', 9.66 - .16 * ss(.8, 2.6, t), 5.5, 62); f.pose('Duck', 1 + .8 * ss(1, 2.6, t));
     const hand = a.spot('Neck').add(V(-.32, .08, -.14)).lerp(f.at(-.15, .75, .4), .3); a.arm('Right', hand, a.at(-.5, .4, .2), 1, V(-1, .2, 0), V(0, -1, 0)); f.arm('Right', hand.clone().add(V(-.07, .03, 0)), f.at(-.5, .7, .1), 1, V(1, -.2, 0), V(0, -1, 0)); f.look(a.spot('Head'));
   },
 };
+
+/** Under the table's edge: his left hand holds it, his right feels about in there. */
+const LEFT_AT = V(10.72, .7, 5.62), RIGHT_AT = (t: number) => V(10.74 + .05 * Math.sin(t * 2.1), .36, 6.42 + .06 * Math.sin(t * 3.3));
+function feel(b: Body, by: number, t: number) { b.arm('Left', LEFT_AT, b.at(.8, .7, .3), by, V(1, 0, 0), V(0, -1, 0)); b.arm('Right', RIGHT_AT(t), b.at(-.8, .7, .3), by, V(1, .1, 0), V(0, -1, 0)); }
 
 /** Backs to the door, by the door's own filmed poses, one body at a time and from the first moment on. */
 export function createBacks(who: Character, b: Body) {

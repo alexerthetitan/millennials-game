@@ -511,16 +511,18 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const stoolsOf = (root: THREE.Object3D) => { const found: THREE.Object3D[] = []; root.traverse((it) => { if (String(it.userData.furniture).startsWith('kitchenStoolWest')) found.push(it); }); return found; };
   /** A phone cuts to the film with the newest snapshot, a moment before the pictures get there: it says so itself. */
   let cleared = false;
-  const clearStools = (on: boolean, under: readonly string[] = []) => {
+  const clearStools = (on: boolean, under: readonly string[] = [], door = on) => {
     if (!model) return;
     for (const chair of stools ??= stoolsOf(model.root)) chair.visible = !on && !under.some((id) => String(chair.userData.furniture).startsWith(id));
     // The kitchen's door stands open with its dark side to the camera: a black strip down the picture's edge.
-    swings.clear('kitchen', on);
+    swings.clear('kitchen', door);
   };
   function pullChairs(state: Snapshot) {
     // M-115a: the one behind whoever pulls would stand before their legs in the film camera's picture.
     const shot = shotOf(state, state.tick, security);
-    clearStools(!!shot?.key.startsWith('hammer') || shot?.key.startsWith('fridge') || cleared, crushed(state.closed));
+    // (M-197: nor between him and whoever is under the table; there the door stays.)
+    const film = !!shot?.key.startsWith('hammer') || shot?.key.startsWith('fridge') || cleared;
+    clearStools(film || /^last:(table|pull|bursts)$/.test(shot?.key ?? ''), crushed(state.closed), film);
     const now = performance.now(), step = Math.min(.1, (now - pulledAt) / 1000) / .35;
     pulledAt = now;
     for (const [id, chair] of model!.chairs) {
@@ -762,6 +764,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         surface.material.color.set(state.dark.includes(id) ? '#526588' : '#ffffff');
       }
     }
+    // M-197: the kitchen's door has fallen shut behind them as that picture begins: it would swing past the lens.
+    if (state.moment?.kind === 'chase' && state.moment.id === 'fridge' && state.moment.part === 'place' && state.tick - state.moment.at < 3) swings.set('kitchen', 0);
     // M-130: his fists on the bathroom door.
     if (state.moment?.kind === 'chase' && state.moment.id === 'bath' && state.moment.stand) { const since = beat - state.moment.at; if (state.moment.part === 'handle' && since < 3) swings.set(state.moment.stand.room, 0); if (!state.moment.waits && fists(state.moment, since).some((n) => since - n < 1)) swings.knock(state.moment.stand.room, roundNow()); }
     holdDoor(state);
@@ -950,7 +954,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // vanishes from the cameras. Only hiding takes a character out of the picture.
       // A ghost is out of the picture: Sebi and the cameras no longer see them.
       // M-131: act 2's chases are filmed with the two of them only: whoever stands around would be in the camera's way. (M-184: every one of them, `leftOut`.)
-      group.visible = !!player && id !== me && (!player.hidden || !!duo && seenHiding(duo)) && !player.ghost && !away.includes(id) && (player.connected || state.phase === 'playing') && !(duo && !player.flees && (duo.who !== id || goesIn(duo)))
+      group.visible = !!player && id !== me && (!player.hidden || !!duo && seenHiding(duo)) && !player.ghost && !away.includes(id) && (player.connected || state.phase === 'playing') && !(duo && !player.flees && !duo.cast?.includes(id) && (duo.who !== id || goesIn(duo)))
         // M-184: right before the lens they are out of the picture on a phone as on the TV (`stage`, below).
         && !(shot && player?.flees && Math.hypot(player.x - shot.x, player.z - shot.z) < .75);
       // M-169: whoever dies in it stays until the picture is over, not a moment less.
@@ -971,7 +975,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         lobe = head ? [ear.x, ear.y, ear.z] : undefined;
       }
       if (!player || !group.visible) { if (group !== self) { models.get(id)?.rest(); saxing.drop(models.get(id)?.rig); } seating.drop(id); turning.drop(id); continue; }
-      locations.set(id, roomAt(player));
+      // (M-197: where the picture has them.)
+      locations.set(id, handed && (handed.victim === id || handed.others.has(id)) ? handed.room : roomAt(player));
       const spot = { ...seating.at(player, player, now) };
       const held = holding?.place(id);
       if (held) Object.assign(spot, atDoor(held.x, held.seated ? .55 : .2), { yaw: doorYaw(), still: true });
@@ -1032,6 +1037,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-197: in whose hands it is, or on its way.
     if (red && handed) {
       red.thermostat.visible = !!handed.stat;
+      if (handed.stat) propRoom = handed.stat.at[0] > 8.42 ? 'kitchen' : 'hall';
       if (handed.stat) { red.thermostat.position.fromArray(handed.stat.at); red.thermostat.quaternion.fromArray(handed.stat.turn); }
     }
     const smith = hammerOf(state.red);
@@ -1253,11 +1259,12 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     npc.group.visible = (near(npcRoom) || !!pair && !!npcRoom && seen.has(npcRoom)) && doubled !== id && !(last?.moment?.kind === 'chase' && hisEyes(last.moment));
     if (double && doubled) double.root.visible = doubled === id;
     if (shade && shaded) shade.root.visible = shaded === id;
-    // Whoever is right before a film camera is out of its picture, but not the one it films.
+    // Whoever is right before a film camera is out of its picture, but not the one it films. (M-197: under the table the picture is what they see.)
+    const underTable = shot?.key === 'last:table';
     for (const [character, { group }] of characters) {
       // (M-129: in the washing machine's film they are drawn at the machine, not where they stood when they opened it.)
       const at = character === atWasher ? SQUAT : group.position;
-      group.visible = (near(locations.get(character)) || character === pair && locations.has(character)) && !(eye && character !== starring && Math.hypot(at.x - eye.x, at.z - eye.z) < .75 && !(shot?.key === 'brush' && character === last?.vermin?.brush?.who));
+      group.visible = (near(locations.get(character)) || character === pair && locations.has(character)) && !(underTable && character === starring) && !(eye && character !== starring && !lastOne(last?.moment) && Math.hypot(at.x - eye.x, at.z - eye.z) < .75 && !(shot?.key === 'brush' && character === last?.vermin?.brush?.who));
     }
     // M-117: the camera at the foot of the bed creeps past whoever is in there: their shadow lay on the wall until they stood too near to be drawn.
     if (security && horror) for (const { group } of characters.values()) lamp.caster(group, shot?.key !== 'red:sits');

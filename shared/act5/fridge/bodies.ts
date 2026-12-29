@@ -26,7 +26,7 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 const OVER = .22, HURRY = 2;
 const CLIP = { saved: 'FridgeSaved', missed: 'FridgeMissed' } as const;
 /** M-197: whoever pushes with them stands so far behind them, and a little later. */
-const BESIDE = { x: -.08, z: .42, late: .05 } as const;
+const BESIDE = { x: -.36, z: .2, late: .05 } as const, /** Down the hall after them. */ AFTER_THEM = { x: -.25, z: -.5, late: 0 } as const;
 
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
 /** Two clips of the same bones as one: `share` of the second. */
@@ -70,7 +70,7 @@ export function createFridgeBodies() {
     const his = pose('sebi', sebi), theirs = you && pose(it.who, you);
     if (!his || !theirs) return undefined;
     const now_ = (f: typeof tiltAt) => was ? mix(f(g, was), f(g, end), share) : f(g, end);
-    const friend = it.cast?.[1], beside = friend && drawn(friend), too = friend && beside && pose(friend, beside, BESIDE);
+    const friend = it.cast?.[1], beside = friend && drawn(friend), too = friend && beside && pose(friend, beside, it.part === 'out' ? AFTER_THEM : BESIDE);
     return { others: new Map(too ? [[friend, too]] : []), victim: it.who, sebi: his, caught: theirs, tilt: now_(tiltAt), leaf: now_(leafAt) };
   } };
 }

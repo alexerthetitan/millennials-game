@@ -43,7 +43,7 @@ import { ANVIL, FINALE } from '../shared/finale.ts';
 import { clearLine } from '../shared/level/plush.ts';
 import { climbTo as overStairs } from './climb.ts';
 import { nooks, redPoints, type NookId } from '../shared/level/red.ts';
-import { partOf, type ChaseView } from '../shared/chases.ts';
+import { partOf, turnOf, type ChaseView } from '../shared/chases.ts';
 import { ACT1_CHASES } from '../shared/chases-act1.ts';
 import { chaseOf } from '../shared/moment.ts';
 import { listening } from '../shared/door.ts';
@@ -251,8 +251,10 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
   /** M-128: the chased one presses in time or too late, chooses by chance, and holds. */
   const pressing = new Map<string, number>(), learnt = new Set<string>();
   function chased(it: ChaseView, socket: string, who: string, tick: number) {
-    if (it.who !== who || it.end) return;
-    const part = partOf(it), plan = (key: string, make: () => number) => { if (!pressing.has(key)) pressing.set(key, make()); return pressing.get(key)!; };
+    const part = partOf(it);
+    // (M-197: in the finale each has their own turn.)
+    if ((it.id === 'hammer' ? it.who : turnOf(it, part)) !== who || it.end) return;
+    const plan = (key: string, make: () => number) => { if (!pressing.has(key)) pressing.set(key, make()); return pressing.get(key)!; };
     if (part.do === 'choose' && it.picked === undefined && tick >= plan('c' + it.at, () => random() < SKILL.answers ? it.at + HZ + Math.floor(random() * HZ) : Infinity)) room.chaseAct(socket, { part: it.part, at: tick, pick: learnt.has(it.id) || random() < .5 ? 0 : 1 });
     // At the hammer the first way is the right one: whoever has seen a hand under it does not put one there again.
     if (it.id === 'hammer' && it.picked === 1) learnt.add(it.id);
