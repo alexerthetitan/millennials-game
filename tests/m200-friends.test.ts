@@ -7,7 +7,7 @@ import type { Friends } from '../server/friends.ts';
 import { Room } from '../server/room.ts';
 import { CHASES } from '../shared/chases.ts';
 import { ACTS, CHARACTERS, HZ, type Character } from '../shared/constants.ts';
-import { bedSpot, buttonOf, friendIn, inSight, placesFor, SOFA_SEAT } from '../shared/friends.ts';
+import { bedSpot, buttonOf, friendIn, inSight, lastFriend, placesFor, SOFA_SEAT } from '../shared/friends.ts';
 import { FRIEND, friendSeen } from '../shared/friendplace.ts';
 import { useLayout, type Layout } from '../shared/level/layout.ts';
 import { blocked } from '../shared/level/motion.ts';
@@ -161,9 +161,37 @@ test('whoever helps is in the picture where the scene has them, after 16 °C too
   assert.deepEqual(state.friends, [{ character: 'klax', ...FRIEND.stairs }]);
   assert.equal(it?.x, FRIEND.stairs!.x);
   assert.equal(buttonOf(chaseOf(state.moment), state), undefined, 'nobody can press it');
-  r.moment = chase('caught');
+  r.moment = chase('taken');
   assert.ok(buttonOf(chaseOf(room.snapshot().moment), room.snapshot()));
   assert.equal(friendIn(room.snapshot(), 'klax'), undefined);
   r.moment = undefined;
+  assert.equal(room.snapshot().friends, undefined);
+});
+
+test('the finale alone: a friend nobody plays comes for the fridge, and the second push is made for them', () => {
+  const { room, of } = start('rada'), r = room as unknown as { toFridge(who: Session): boolean; round: { act: number; elapsed: number }; chaseAct(socket: string, what: object): void; phase: string };
+  r.round.act = 3;
+  assert.ok(r.toFridge(of('rada')));
+  const who = lastFriend(['rada'])!, seen = new Set<string>(), parts: string[] = [];
+  for (let i = 0; i < 60 * HZ; i++) {
+    room.input('rada', { x: 0, z: 0, yaw: 0, seq: i + 1 });
+    const state = room.snapshot(), it = chaseOf(state.moment);
+    if (!it) break;
+    if (parts.at(-1) !== it.part) parts.push(it.part);
+    if (friendIn(state, who)) seen.add(it.part);
+    // One ring in it, their own, and nobody's name.
+    const shown = buttonOf(it, state)!;
+    assert.equal(shown.cast, undefined);
+    if (it.part === 'push') assert.deepEqual(shown.marks, it.marks!.slice(0, 1));
+    assert.equal(!!state.friends?.length, !!friendIn(state, who));
+    const part = CHASES.fridge.parts[it.part], now = state.tick;
+    if (part.do === 'choose' && it.picked === undefined && now >= it.at + 24) r.chaseAct('rada', { part: it.part, at: now, pick: 1 });
+    // Only their own: never the second push.
+    if (part.do === 'press') for (const [n, mark] of (it.marks ?? []).entries()) if (mark.hit === undefined && mark.at === now && !(it.part === 'push' && n)) r.chaseAct('rada', { part: it.part, at: now });
+    room.tick();
+  }
+  assert.deepEqual(parts, ['place', 'bangs', 'backs', 'what', 'dives', 'table', 'pull', 'push', 'over', 'takes', 'out']);
+  assert.deepEqual([...seen], ['dives', 'table', 'pull', 'push', 'over', 'takes', 'out']);
+  assert.equal(r.phase, 'playing');
   assert.equal(room.snapshot().friends, undefined);
 });

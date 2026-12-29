@@ -146,9 +146,11 @@ export class Chase {
   /** Every tick; `there`: their phone is. `open`: it is only silent, its page is still there: a finger that lay on HOLD may lie there yet (M-190).
    *  True once: the scene is over. */
   tick(now: number, there: boolean, open = false) {
-    if (this.helping && this.unplayed(this.turn)) {
+    // (One mark after the other: the next may be a player's again.)
+    for (let mark; this.unplayed(this.turn); this.decide(mark, true, now)) {
       there = true;
-      for (const mark of this.marks) if (mark.hit === undefined && now >= mark.at) this.decide(mark, true, now);
+      mark = this.marks.find((m) => m.hit === undefined);
+      if (!mark || now < mark.at) break;
     }
     this.waits = !there && this.gone < CHASE.waits;
     this.alone = !there && !this.waits;

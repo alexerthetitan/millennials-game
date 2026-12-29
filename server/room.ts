@@ -24,7 +24,7 @@ import { KEY_LIES, RED_KEY, RHYTHM, type StoryChase } from '../shared/rhythm.ts'
 import { ACT2 } from '../shared/act2/chases.ts';
 import { BALCONY, taps } from '../shared/level/apartment.ts';
 import { act2, onCoffeeTable, SCENES, SWEPT, type StagedChase } from '../shared/act2/stage.ts';
-import { FRIEND } from '../shared/friendplace.ts';
+import { COMES_TO, comesIn, FRIEND } from '../shared/friendplace.ts';
 import { act4, PLACES as FLIGHT } from '../shared/act4/stage.ts';
 import { PLACES as BANISTER, railChase } from '../shared/rail/stage.ts';
 import { ACT3 } from '../shared/act3/chases.ts';
@@ -1040,7 +1040,7 @@ export class Room {
   }
   /** In the flat; and in a chase the one who helps in it, where the scene has them. */
   private get company(): Friend[] {
-    const it = this.moment?.kind === 'chase' && this.phase === 'playing' ? this.moment.view() : undefined, who = it?.friend, at = it && FRIEND[it.id];
+    const it = this.moment?.kind === 'chase' && this.phase === 'playing' ? this.moment.view() : undefined, who = it?.friend ?? (it && comesIn(it)), at = it && (it.friend ? FRIEND[it.id] : COMES_TO);
     const flat = this.befriended ? this.friends.view() : [];
     return who && at && this.friends.is(who) ? [...flat.filter((f) => f.character !== who), { character: who, ...at }] : flat;
   }
@@ -2587,7 +2587,9 @@ export class Room {
   }
   /** They stand at the open fridge, the kitchen's door is shut, he is in the hall. `friend`: comes in behind him for the last of it. False: something else has the screens. */
   toFridge(player: Session, friend: Session | undefined = this.able(player)[0]) {
-    if (!this.sebi || !this.chase('fridge', player, undefined, 'home', 0, [player, ...friend ? [friend] : []].map((s) => s.character!))) return false;
+    // (M-200: nobody can: one of those nobody plays, and the game pushes for them.)
+    const other = friend?.character ?? this.friends.finale;
+    if (!this.sebi || !this.chase('fridge', player, undefined, 'home', 0, [player.character!, ...other ? [other] : []])) return false;
     this.readied(player);
     if (friend) { this.rise(friend); this.readied(friend); friend.pose = { ...friend.pose, ...freeNear({ x: 6.5, z: 5.3 }, this.closed) }; }
     player.pose = { ...player.pose, ...FRIDGE_PLACES.you };
