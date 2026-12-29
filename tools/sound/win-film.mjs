@@ -27,7 +27,7 @@ function beginning() {
   const text = readFileSync(ROOT + 'host/win/score.ts', 'utf8');
   const BEATS = eval('(' + /BEATS = (\{[\s\S]*?\}) as const/.exec(readFileSync(ROOT + 'host/win/timeline.ts', 'utf8'))[1] + ')');
   const table = (name) => { void BEATS; const a = text.indexOf('const ' + name), b = text.indexOf('= [', a) + 2; return eval(text.slice(b, text.indexOf('\n];', b) + 2)); };
-  const own = { creak: 'redDoorCreak', creak2: 'omenCreak', burnt1: 'burnt-1', burnt2: 'burnt-2', burnt3: 'burnt-3' };
+  const own = { creak: 'redDoorCreak', burnt1: 'burnt-1', burnt2: 'burnt-2', burnt3: 'burnt-3' };
   const find = (name) => { const file = execFileSync('sh', ['-c', `find ${ROOT}shared/audio ${ROOT}host/win/audio -name '${own[name] ?? name}.m4a' | head -1`]).toString().trim(); if (!file) throw new Error('no sound ' + name); return file; };
   const args = [], chain = []; let k = 0;
   const add = (input, filter, at) => { args.push(...input); chain.push(`[${k}:a]${filter},aresample=${R},aformat=channel_layouts=stereo,adelay=${Math.round(at * 1000)}:all=1[a${k++}]`); };
@@ -41,7 +41,7 @@ function beginning() {
   for (const [file, at, level] of [['shared/audio/sebi/m4a/D1.m4a', 8.6, 1], ['shared/audio/sebi/m4a/L24.m4a', 16.2, 1]]) add(['-i', ROOT + file], `volume=${level}`, at + BEFORE);
   for (const [name, at, level] of [['dropThud', 14.72, .9], ['clothesDrop', 26.1, .6]]) add(['-i', find(name)], `volume=${level}`, at + BEFORE);
   [55, 54, 53, 52].forEach((n, i) => { const hz = 440 * 2 ** ((n - 69) / 12); add(['-f', 'lavfi', '-t', i === 3 ? 1.2 : .5, '-i', `aevalsrc=.3*exp(-${i === 3 ? 5.3 : 12.8}*t)*(sin(2*PI*${hz}*t)+.5*sin(4*PI*${hz}*t)+.25*sin(6*PI*${hz}*t)):s=${R}`], 'volume=1', 15 + i * .28 + BEFORE); });
-  for (const at of [40.3, 41.43]) add(['-ss', 34.7034, '-t', .529, '-i', ROOT + 'shared/audio/horror/steps.m4a'], 'volume=-16dB', at);
+  for (const at of [BEATS.comes + .3, BEATS.comes + 1.43]) add(['-ss', 34.7034, '-t', .529, '-i', ROOT + 'shared/audio/horror/steps.m4a'], 'volume=-16dB', at);
   const out = join(temp, 'beginning.wav');
   run(...args, '-filter_complex', `${chain.join(';')};${chain.map((_, i) => `[a${i}]`).join('')}amix=inputs=${k}:normalize=0,apad[o]`, '-map', '[o]', '-t', JOIN + 1, '-ar', R, '-c:a', 'pcm_f32le', out);
   return samples(out);
@@ -59,7 +59,7 @@ for (let i = 0; i < y.length; i++) {
   y[i] = top > .8 ? Math.sign(v) * (.8 + .12 * Math.tanh((top - .8) / .12)) : v;
 }
 let peak = 0; for (const v of y) peak = Math.max(peak, Math.abs(v));
-console.log(`gain ${(20 * Math.log10(gain)).toFixed(1)} dB, peak ${(20 * Math.log10(peak)).toFixed(1)} dB; dB: ${[[0, 6], [10, 21], [21, 27.4], [28.6, 38], [42, 44], [49.8, 54], [60, 70]].map(([a, b]) => `${a}-${b} ${(20 * Math.log10(loud(y, a, b))).toFixed(1)}`).join(' · ')}`);
+console.log(`gain ${(20 * Math.log10(gain)).toFixed(1)} dB, peak ${(20 * Math.log10(peak)).toFixed(1)} dB; dB: ${[[0, 6], [10, 21], [21, 28], [29.2, 43], [47.5, 49.4], [55.3, 59.4], [65.5, 75.5]].map(([a, b]) => `${a}-${b} ${(20 * Math.log10(loud(y, a, b))).toFixed(1)}`).join(' · ')}`);
 const raw = join(temp, 'all.f32'), sound = join(temp, 'all.m4a');
 writeFileSync(raw, Buffer.from(y.buffer));
 const aac = (rate, out) => run('-f', 'f32le', '-ar', R, '-ac', 2, '-i', raw, '-c:a', 'aac_at', '-b:a', rate + 'k', '-movflags', '+faststart', out);

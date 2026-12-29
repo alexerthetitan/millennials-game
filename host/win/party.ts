@@ -58,6 +58,8 @@ export function createParty() {
   const profile = [[0, 0], [.036, 0], [.036, .19], [.014, .25], [.013, .31], [0, .31]].map(([x, y]) => new THREE.Vector2(x, y));
   const bottle = new THREE.LatheGeometry(profile, 18), cup = new THREE.CylinderGeometry(.038, .028, .11, 16);
   const glass = [paint('#1d5a2c', .15), paint('#5a2d12', .15), paint('#b9cdd2', .15)], paper = [paint('#c81f2a'), paint('#eeeae2')];
+  /** M-204: Adiță's own, not on the table: it goes where his hand is. Its foot is at 0. */
+  const flask = new THREE.Mesh(bottle, glass[0]);
   // The table of a party that has gone on for a while, and the worktop.
   for (let i = 0; i < 12; i++) {
     const x = 11.02 + rnd(i, 40) * .8, z = 5.46 + rnd(i, 41) * .6;
@@ -109,7 +111,7 @@ export function createParty() {
     return found;
   }
   return {
-    root, cake,
+    root, cake, flask,
     /** Second `t` of the scene: the dots, over whoever is there; `lit`: how much the candles burn, 0 to 1. */
     at(t: number, people: Iterable<Body>, level: number, lit: number) {
       const spines = [...people].filter((it) => it.root.visible).map((it) => [it.spot('Hips'), it.spot('Head')] as const);

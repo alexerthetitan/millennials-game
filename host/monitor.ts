@@ -42,6 +42,8 @@ import { createShades } from './shades.ts';
 import { createFloorSign } from './floorsign.ts';
 import { createAnnouncer } from '../shared/announce.ts';
 import { createCast, type Cast } from './win/cast.ts';
+import { LINE } from './win/places.ts';
+import { freshEnding } from './win/timeline.ts';
 import { playScene, type SceneOptions, type Screen } from './win/scene.ts';
 import { playLoss, type LossOptions } from './losing/scene.ts';
 import type { Playing } from './win/video.ts';
@@ -359,7 +361,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
         const transcoder = apartmentSources('tv')?.transcoder;
         if (disposed || !transcoder || !world.model || attempt >= 2 || quality.name === 'low') return;
         cast ??= createCast(chosen.renderer, transcoder);
-        cast.want(latest.players.map((p) => p.character));
+        cast.want(latest.players.map((p) => p.character), all([]));
         cast.rest(rehearsed);
       }).then(() => {
         const transcoder = apartmentSources('tv')?.transcoder;
@@ -457,7 +459,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       // One of them at a time: the win scene's people, then Adiță.
       const guest = cast?.warm() ?? world.warm();
       if (cast) {
-        canvas.dataset.cast = cast.ready(state.players.map((p) => p.character)) ? 'ready' : 'loading';
+        canvas.dataset.cast = cast.ready(all(state.players.map((p) => p.character))) ? 'ready' : 'loading';
         canvas.dataset.after = cast.after;
       }
       if (guest) world.scene.add(guest);
@@ -541,7 +543,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     stats?.snapshot();
     latest = state;
     if (adita) state = adita.filter(state);
-    cast?.want(state.players.map((p) => p.character));
+    cast?.want(state.players.map((p) => p.character), all([]));
     clock.push(state);
     banner.update(state);
     sign.update(state);
@@ -556,7 +558,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   /** M-031: the TV's voice started a line: Sebi's mouth follows the sound. */
   heard(id: string, horror: boolean, seconds: number) { world.sebi?.heard(id, horror, seconds); },
   /** M-037: the win scene can play now, with everybody in `who`. */
-  filmReady(who: readonly Character[], win: boolean) { return !gone && !disposed && !!backend && !!world.model && !!world.sebi?.ready && !!cast?.ready(who, win); },
+  filmReady(who: readonly Character[], win: boolean) { return !gone && !disposed && !!backend && !!world.model && !!world.sebi?.ready && !!cast?.ready(win ? all(who) : who, win); },
   film, /** M-083: a lost round, with the same people as film(). */ lament, dispose,
   /** M-123, a lost round: nothing is drawn until begin(); `usable`: it can go on here. */ idle, get usable() { return !gone && !disposed && !!backend; }, element: host, /** M-076: true once the opening scene can play, false when it will not. */ curtain, playOpening, begin };
 
@@ -662,10 +664,12 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     const stage = createTaken({ scene: world.scene, camera: cameras[LIVING], loan, light: world.keyLight, people: cast.mourn() });
     return { stage, canvas, draw: () => screenful(chosen) };
   }
+  /** M-204: in the new ending all four are there, however few played (the rendered films have always shown four). */
+  function all(who: readonly Character[]) { return freshEnding() ? LINE : who; }
   /** M-037: the round is won: this wall's renderer, flat and Sebi become the win scene, full screen in `panel`. The
    *  wall itself is over and frees everything when the scene ends, fails or is stopped. */
   function film(panel: HTMLElement, who: readonly Character[], options: SceneOptions, onEnd: () => void, onFail: (t: number) => void) {
-    return over((screen, people) => playScene(panel, screen, people.take(), who, options, onEnd, onFail));
+    return over((screen, people) => playScene(panel, screen, people.take(), all(who), options, onEnd, onFail));
   }
   /** M-083: the round is lost: the same, for the losing scene. M-123: this wall stays; begin() goes on with the round on it. */
   function lament(panel: HTMLElement, who: readonly Character[], options: LossOptions, onEnd: () => void, onFail: (t: number) => void) {
