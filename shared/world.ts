@@ -427,7 +427,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   function shine(state: Snapshot, bodies: ReadonlyMap<Character, { x: number; z: number; yaw: number }>, me?: Character, scene?: { victim: Character; torch?: { by?: Character; level: number; x: number; z: number; to: THREE.Vector3 } }) {
     BEAM.count.value = 0;
     const puzzle = state.stairs?.puzzle;
-    for (const it of state.players) {
+    const helping = scene?.torch?.by && friendIn(state, scene.torch.by);
+    for (const it of helping ? [...state.players, helping] : state.players) {
       const body = bodies.get(it.character), rig = models.get(it.character)?.rig, n = BEAM.count.value;
       // (In a chase no cone at all, it would lie over the two; the light stays. M-115a: both hands on the thermostat, M-115b: or behind them, on the door; its cone would lie over Sebi in the picture.)
       const on = horror && body && shines(it) && state.moment?.who !== it.character && state.moment?.kind !== 'door';
@@ -870,7 +871,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     else if ((security || spectator) && state.moment?.kind === 'door') flicker('sebi', HOLD.room);
     else flicker(signs, signs ? flickerLevel(roundNow(), state.calm && STEADY_DIM.room) : 1);
     const drawnAt = (who: Character) => who === me && eyePose || state.players.find((p) => p.character === who);
-    if (noCatch && state.phase === 'playing') for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) catchClips.want(who);
+    // (M-200: and for whoever nobody plays: they may come to help.)
+    if (noCatch && state.phase === 'playing') for (const who of ['sebi' as const, ...CHARACTERS]) catchClips.want(who);
     if (noCatch && state.phase === 'playing' && (state.act === 3 || state.temperature >= 15)) for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) bookClips.want(who);
     // M-072: by the ear, and whatever led to it over that until it has faded.
     filmed = security && !!shotOf(state, state.tick, true);
@@ -885,7 +887,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const bursts = burstBodies.update(state, roundNow(), drawnAt);
     // (For the server he is away until it is over: here he is in the hall, or every camera leaves him out.)
     if (bursting(state.moment)) { npc.group.visible = !!bursts?.out; npcRoom = bursts?.out ? 'hall' : undefined; }
-    if (state.phase === 'playing' && state.act === 3) { roachMan.want(); for (const { character } of state.players) roachClips.want(character); }
+    if (state.phase === 'playing' && state.act === 3) { roachMan.want(); for (const who of CHARACTERS) roachClips.want(who); }
     const roaches = roachBodies(state, roundNow(), drawnAt);
     roachMan.update(roaches);
     if (roaches) npc.group.visible = false;
@@ -1286,7 +1288,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     }
     // M-131: a chase's camera looks through doors: who stands in the next room is in its picture too.
     // M-140: and in a doorway, by the ear, one of the two is in the next room.
-    const pair = shot?.key.startsWith('grab') ? last?.sebi?.grab?.who : undefined;
+    const pair = shot?.key.startsWith('grab') ? last?.sebi?.grab?.who ?? last?.sebi?.flung?.who : undefined;
     const near = (room?: RoomId) => room === id || !!eye && last?.moment?.kind === 'chase' && !!room && seen.has(room);
     npc.group.visible = (near(npcRoom) || !!pair && !!npcRoom && seen.has(npcRoom)) && doubled !== id && !(last?.moment?.kind === 'chase' && hisEyes(last.moment));
     if (double && doubled) double.root.visible = doubled === id;

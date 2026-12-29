@@ -1,6 +1,8 @@
 // M-200: the friends nobody plays are in the flat before 16 °C, each in one place: at Marică's PC, on the sofa, in the bed beside it. They are no
 // players: `Snapshot.players` never has them, so nothing counts them, aims at them or hunts them. From the flip on they hide.
+import type { ChaseView } from './chases.ts';
 import type { Character } from './constants.ts';
+import { friendSeen, turnOf } from './friendplace.ts';
 import { furniture, roomAt } from './level/apartment.ts';
 import { throughWall } from './level/motion.ts';
 import { PC_SEAT } from './level/seats.ts';
@@ -38,9 +40,10 @@ export function inSight(eye: { x: number; z: number }, at: { x: number; z: numbe
   return [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([x, z]) => !throughWall(eye, { x: at.x + x * THRIFT.span, z: at.z + z * THRIFT.span, w: 0, d: 0 }));
 }
 
-/** One of them as the world draws a player. In a chase they are left out of the picture, as every player is who is not in it. */
+/** One of them as the world draws a player. In a chase they are left out of the picture, as every player is who is not in it; the one who
+ *  helps in it (friendplace.ts) is there while they do. */
 export function friendIn(state: Snapshot, who: Character): Player & Pick<Friend, 'lies'> | undefined {
-  const it = state.phase === 'playing' && state.moment?.kind !== 'chase' ? state.friends?.find((friend) => friend.character === who) : undefined;
+  const it = state.phase === 'playing' && (state.moment?.kind !== 'chase' || friendSeen(state.moment) === who) ? state.friends?.find((friend) => friend.character === who) : undefined;
   return it && { ...it, connected: true };
 }
 
@@ -62,3 +65,5 @@ const FILES: Record<Character, string> = {
   klax: new URL('./friends/moves/klax.glb', import.meta.url).href,
 };
 export const lyingFile = (who: Character) => FILES[who];
+/** The chase whose button somebody has: none while the game presses for one of them (M-200). */
+export const buttonOf = (it: ChaseView | undefined, state: Pick<Snapshot, 'friends'>) => it && state.friends?.some((f) => f.character === turnOf(it)) ? undefined : it;

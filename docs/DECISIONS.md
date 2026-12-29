@@ -4,6 +4,7 @@
 - **The chair at the PC stays the players':** whoever wants it, the friend gets up, steps aside, watches, and sits down again once the room has been empty for 10 s. The sofa friend keeps one of the two seats, and nothing is hidden on the sofa then.
 - Two want the chair: whoever asked first. Whoever walks off or does something else meanwhile is not put into it.
 - Every page loads all four bodies while the round loads, whoever is played (as a game of four does).
+- **Their moments (step 2):** in the bathroom, on the stairs and with the man of roaches, when no player can help, one of them does (M-198's scenes as they are). The game presses for them, always in time, and no ring is shown, since nobody could press it. They come every second time, each in turn; the time between, nobody comes. The finale waits for M-197.
 - **At 16 °C all of them are gone at once,** under the flicker of the flip. Back at a checkpoint before 16 °C they are there again.
 - **In a chase they are left out of the picture,** as every player is who is not in it (M-184).
 - **On a phone they are cheap (`THRIFT`):** sitting or lying they cast no shadow map, are moved 20 to 33 times a second and are not drawn behind walls. Phone page on the Mac: 1.8 ms a frame without them, 2.7 before this, 2.1 with it.
@@ -2505,6 +2506,17 @@ Xer, 00:58: nobody could know that somebody stands at the building's door; and a
 - Sebi dances for the whole tune: his two dances by turns, a breath between them; not to the squawk. The player's clip (6.2 s) sways to and fro. Broken on the steps, it lies at their top.
 - **Adiță and the jam (Xer, 29 Dec):** he is silent while Sebi is over the bodies (a line he was in stops when the film begins). 1.5 s after Sebi is gone he says A18, then A19 and A20, 7 to 11 s apart or at USE; after that any of the three, for as long as they stay on that floor. With the scares off no bodies lie there, so he says his old lines. Only the TV shows them as subtitles, like his others.
 - His voice: the same one as before (Magnific, "Adita v3 selfie", ElevenLabs v4). A18 was made with similarity .75, the others with 1.0.
+
+## M-201: he tears a player out of their hiding place, once in a game (2026-12-29)
+- **What Xer asked:** the approved trial 4 of M-116 ("Scare after silence") happens once, while a player is hidden; he throws them straight out, and they must run and hide somewhere else.
+- **Why it was rare:** it was a face at the crack only (`hiding`, M-033), a minute after any other moment, and only at the first place he walked away from.
+- **When:** act 3, he is off the floor and the door has shut behind him; 4 s of quiet (the bed drains on that phone only), then the hit: he looks at them through the crack for .75 s, as in the approved trial (a hand there was tried and refused, Xer, 29 Dec), and only then he pulls them out. EXIT pressed at least 1 s into the quiet is the moment too. At home and on floors 1 to 3; 15 s after any other moment at least. Floor 3 is the last chance, while its puzzle is on: M-112 keeps every other scare away from there, because of Adiță. Not at the first hiding of the story, not while a friend stands where the two of them go, not while somebody is with him in the red room, not in a room that is barricaded, not beside Bunica's TV.
+- **What:** the filmed arm pull of M-067, its second half 1.35 times quicker, 1.15 s; a film of it on the TV. No catch, nothing falls, no player's line after it.
+- **Several players:** he never came with three bots, a friend nearly always looked there. Whoever would see him appear now has the TV's film of it on their phone, 2 s (`FlungView.eyes`), as a ghost has; so nobody sees him come from nowhere. If somebody is in the way he waits, 30 s at most, as long as the player stays in there. Still not while somebody is in the red room before Sebi himself in the bed: there would be two of him. No friend's line either while he stands there.
+- **Then:** the place rests as every place does; he stands 6 s (`FLING.stands`), then chases whom he still sees, or goes to where he saw them last and looks round. 2.5 s was too short: the thermostat's carrier was caught before the next place.
+- **Left out from the trial:** the breath before the hit. Nothing may give a scare away.
+- **The card "Te-ai ascuns în dulap"** goes after 3 s (Xer, 29 Dec), at every hiding.
+- **Bots** wait 1 to 3.5 s after the door before they come out (sim-run): they used to come out in the same moment, as nobody does.
 
 ## M-198: a friend's button in three chases (2026-12-29)
 Xer's ok to the three filmed sketches (29 Dec, 10:56 Romanian time). Sebi still hunts one player.

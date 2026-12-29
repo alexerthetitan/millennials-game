@@ -392,7 +392,9 @@ export const SCARES = {
   /** Caught, on the walk: this long after the grab. */
   walk: [1.5 * HZ, 5 * HZ],
   /** Hiding: he is `gone` metres away, then the silence; no longer than `leave` for him to go. */
-  gone: 2.5, silence: [2 * HZ, 6 * HZ], leave: 14 * HZ,
+  gone: 2.5, silence: [2 * HZ, 6 * HZ], leave: 30 * HZ,
+  /** M-201: so much of the silence at least before they are torn out as they come out; and so long since anything else that was a scare. */
+  hush: 1 * HZ, apart: 15 * HZ,
   /** How long the TV shows him (host/omens.ts): he stands still in that room for at least this long. */
   shots: { tile: 1.2 * HZ, full: 1.2 * HZ, cut: 2.75 * HZ },
 } as const;

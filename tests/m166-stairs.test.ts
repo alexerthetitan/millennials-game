@@ -66,6 +66,8 @@ function climbing(floor: number, characters = ['alex', 'rada']) {
   room.story = ['stairs'];
   characters.forEach((c, i) => { room.join('p' + i, 'FLED'); room.pick('p' + i, c); });
   assert.equal(room.start().ok, true);
+  // M-200: nobody comes to help.
+  (room as unknown as { friends: { help(): undefined } }).friends.help = () => undefined;
   const inside = room as unknown as Inside, session = (c: string) => [...inside.sessions.values()].find((s) => s.character === c)!, run = (ticks: number) => { for (let i = 0; i < ticks; i++) room.tick(); };
   inside.round.temperature = ACTS.horror;
   run(1);
