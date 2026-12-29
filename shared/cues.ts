@@ -34,6 +34,7 @@ import { carolOn } from './santas/story.ts';
 import { CARTON, containerById, fusePoint, inHands } from './level/items.ts';
 import { deciding } from './pulse.ts';
 import type { SoundName, Spot } from './sound.ts';
+import { KNOCKS, LANDS } from './friendplace.ts';
 import { stairSounds } from './act4/stairsounds.ts';
 import { railSounds } from './rail/sounds.ts';
 
@@ -303,7 +304,7 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     if (it.id === 'bath' && !it.waits) {
       if (it.part === 'dark' && seen >= LIGHT && seenBefore < LIGHT) add('lightSwitch', .9, spot);
       // Let go in the dark: a breath, and he has heard it.
-      if ((it.part === 'dark' || it.part === 'found') && prior?.part === 'dark' && it.closer > prior.closer) add('gasp', .5, spot);
+      if ((it.part === 'dark' || it.part === 'found' || it.part === 'called') && prior?.part === 'dark' && it.closer > prior.closer) add('gasp', .5, spot);
     }
     // Sat on the hot radiator until he was gone.
     if (it.id === 'bill' && !it.waits && it.part === 'sniffs' && it.stand?.chose === 'sit' && seen >= jumps(it) && seenBefore >= 0 && seenBefore < jumps(it)) add(`burnt-${it.who}`, 1, spot);
@@ -313,6 +314,9 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     // (While it waits for their phone its clock stands still: the same knock would come again and again.)
     if (it.id === 'bath' && !it.waits && fists(it, now.tick - it.at).some((n) => it.at + n > before.tick)) add('fistKnock', .8, spot);
     if (it.id === 'bath' && !it.waits && it.part === 'caught' && now.tick - it.at >= OPENS && before.tick - it.at < OPENS) add('doorBang', 1, spot);
+    // M-198: a friend's fist on the front door; their slipper on his head.
+    if (it.part === 'lured' || it.part === 'fooled') for (const at of KNOCKS) if (seen >= at && seenBefore < at) add('fistKnock', .7);
+    if (it.part === 'thrown' && seen >= LANDS * HZ && seenBefore < LANDS * HZ) add('bonk', 1);
     if (it.id === 'stairs') for (const [, name, volume] of stairSounds(before, now)) add(name, volume);
     if (it.id === 'rail') for (const [, name, volume] of railSounds(before, now)) add(name, volume * (name === 'sebiGrowl' && now.noScares ? .5 : 1));
     // (The miss that ends it is in the part before: it is over in the same tick.)

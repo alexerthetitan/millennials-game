@@ -1,3 +1,8 @@
+# Run (2026-12-29): M-198 a friend gets a button in three chases · Xer's ok to the sketches (29 Dec); built, not merged, not pushed
+Branch card/m-198 (logs/.wt/m-198), on main cd1d8ac2. Choices: docs/DECISIONS.md, M-198. Tests: tests/m198-friend.test.ts, tests/leaving.test.ts.
+- Seen on the TV page: all four as chased one or friend, saved and missed, both ways in the bathroom; KNOCK on a phone page (headless Chrome). Films: logs/m198/film.sh (not in git).
+- Not seen: a real phone.
+
 # Run (2026-12-29): M-191 his errands set the early scenes off · Xer's ok (29 Dec); DONE, in local main with M-192 (29 Dec)
 Branch card/m-191 (logs/.wt/m-188). Choices: docs/DECISIONS.md, M-191. Tests: tests/m191-errands.test.ts.
 - Measured on the server, 1 and 4 players: from the room's door to the scene 3.5 to 4.5 s; after the last thing undone .1 s (kitchen), after the hold begins 2.5 s.

@@ -22,6 +22,7 @@
 // door of 23. LIFT=0: no screen has him, the door is open at once.
 // Run: node scripts/sim-run.ts [rounds] [players 1-4, default 3]     Prints one line per round and the spread.
 // M-030: with one bot it does every job (windows too); a fourth bot is a second helper.
+import { turnOf } from '../shared/friendplace.ts';
 import { pathToFileURL } from 'node:url';
 import { offCameras, WAYS } from '../shared/haunt.ts';
 import { Room } from '../server/room.ts';
@@ -251,7 +252,8 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
   /** M-128: the chased one presses in time or too late, chooses by chance, and holds. */
   const pressing = new Map<string, number>(), learnt = new Set<string>();
   function chased(it: ChaseView, socket: string, who: string, tick: number) {
-    if (it.who !== who || it.end) return;
+    // (M-198: or the friend's, while the button is theirs.)
+    if (turnOf(it) !== who || it.end) return;
     const part = partOf(it), plan = (key: string, make: () => number) => { if (!pressing.has(key)) pressing.set(key, make()); return pressing.get(key)!; };
     if (part.do === 'choose' && it.picked === undefined && tick >= plan('c' + it.at, () => random() < SKILL.answers ? it.at + HZ + Math.floor(random() * HZ) : Infinity)) room.chaseAct(socket, { part: it.part, at: tick, pick: learnt.has(it.id) || random() < .5 ? 0 : 1 });
     // At the hammer the first way is the right one: whoever has seen a hand under it does not put one there again.

@@ -22,6 +22,7 @@ import { KEY_LIES, RED_KEY, RHYTHM, type StoryChase } from '../shared/rhythm.ts'
 import { ACT2 } from '../shared/act2/chases.ts';
 import { BALCONY, taps } from '../shared/level/apartment.ts';
 import { act2, onCoffeeTable, SCENES, SWEPT, type StagedChase } from '../shared/act2/stage.ts';
+import { FRIEND } from '../shared/friendplace.ts';
 import { act4, PLACES as FLIGHT } from '../shared/act4/stage.ts';
 import { PLACES as BANISTER, railChase } from '../shared/rail/stage.ts';
 import { ACT3 } from '../shared/act3/chases.ts';
@@ -194,7 +195,7 @@ const FLED_TICKS = 15 * HZ;
 /** M-130: ticks after a film in the dark until he has found the switch. */
 const FINDS = 1.2 * HZ;
 /** M-166: metres up the flight from floor 1 when he comes from below. */
-const FLIGHT_FROM = .9;
+const FLIGHT_FROM = .9, /** M-198: so far from its foot somebody has set out. */ ON_STEPS = .35;
 /** M-193: where he stays after the bookcase: behind the gaming room's door, where its film leaves him. `out`: before that door, in the hall. `door`: inside the
  *  front door, on his way after them. */
 const KEPT = { room: 'gaming' as RoomId, at: { x: 4.55, z: 9.95, yaw: Math.atan2(-(5.25 - 4.55), -(9.7 - 9.95)) }, out: { x: 5.95, z: 9.2 }, door: { x: 7.8, z: 9.75, yaw: Math.PI } } as const;
@@ -906,7 +907,7 @@ export class Room {
   /** M-128: a choice, a press, a finger down or up: from the player it is about only. M-115a: at the hammer too. */
   chaseAct(socket: string, what: ChaseAct) {
     const who = this.find(socket)?.[1].character;
-    if (this.phase === 'playing' && (this.moment?.kind === 'chase' || this.moment?.kind === 'hammer') && who === this.moment.who) this.moment.act(what, this.round.elapsed);
+    if (this.phase === 'playing' && (this.moment?.kind === 'chase' || this.moment?.kind === 'hammer') && who === (this.moment.kind === 'chase' ? this.moment.turn : this.moment.who)) this.moment.act(what, this.round.elapsed);
   }
 
   use(socket: string, request: UseRequest) {
@@ -1978,7 +1979,7 @@ export class Room {
     this.back = undefined;
     this.drawing = 0;
     this.hushSax();
-    this.moment = new Chase(id, player.character, this.round.elapsed, { stand, cast, nth, returns: this.returns, times });
+    this.moment = new Chase(id, player.character, this.round.elapsed, { stand, cast, nth, returns: this.returns, times, helper: () => this.helper(player) });
     this.rhythm.began(id, player.character, this.deaths.count);
     // M-123: whoever dies in it comes back together. A struggle is one catch of one player: the last checkpoint.
     if (place !== undefined) this.deaths.big(this.mark(place));
@@ -2033,21 +2034,49 @@ export class Room {
     const now = this.round.elapsed;
     if (this.clearing) this.walks(this.clearing.tick(onFilm({ tick: now, phase: 'playing', moment: it.view() }, now).tick));
   }
+  /** M-198: who can do something for the one he is after: whoever is nearest and has a phone in the hand (shared/friend.ts). */
+  private helper(player: Session) {
+    const now = this.round.elapsed, far = (s: Session) => Math.hypot(s.pose.x - player.pose.x, s.pose.z - player.pose.z);
+    return [...this.sessions.values()].filter((s) => s !== player && s.character && !s.ghost && !s.away && s.socket && s.input && now - (s.lastInput ?? 0) <= CHASE.silent && this.participants.has(s.character) && !this.lockup?.state(s.character) && !this.vermin.holds(s.character) && !this.adverts?.has(s.character))
+      .sort((a, b) => far(a) - far(b))[0]?.character ?? undefined;
+  }
+  /** They stand where the scene has them: put there as the picture cuts to them. */
+  private helps(it: Chase) {
+    const { friend } = it.view(), at = FRIEND[it.id], s = friend && [...this.sessions.values()].find((one) => one.character === friend);
+    if (!s || !at) return;
+    if (s.hidden) this.comeOut(s);
+    this.rise(s); s.act = s.valve = undefined; s.pose = { ...s.pose, ...at };
+    this.climb?.walk?.under.delete(s);
+  }
+  /** The scene is over: if somebody stands where the friend was put, the friend stands beside them, as near as there is room. */
+  private helped(it: Chase) {
+    const { friend } = it.view(), at = FRIEND[it.id], s = friend && [...this.sessions.values()].find((one) => one.character === friend);
+    if (!s || !at) return;
+    const others = this.living().filter((o) => o !== s && o.character !== it.who), free = (p: Point) => others.every((o) => Math.hypot(o.pose.x - p.x, o.pose.z - p.z) >= 2 * RADIUS);
+    if (free(at)) return;
+    if (this.climb) { s.pose = { ...s.pose, ...this.stops(s, at) }; return; }
+    for (const far of [.7, 1.1, 1.5]) for (let k = 0; k < 8; k++) {
+      const p = { x: at.x + far * Math.sin(k * Math.PI / 4), z: at.z + far * Math.cos(k * Math.PI / 4) }, there = freeNear(p, this.closed);
+      if (Math.hypot(there.x - p.x, there.z - p.z) < .05 && roomAt(there) === roomAt(at) && free(there)) { s.pose = { ...s.pose, x: there.x, z: there.z }; return; }
+    }
+  }
   /** Every tick of it. */
   private drawing = 0;
   private back?: { his: Session['pose']; theirs: Session['pose'] };
   private chasing(it: Chase) {
-    const now = this.round.elapsed, player = [...this.sessions.values()].find((s) => s.character === it.who);
+    const now = this.round.elapsed, player = [...this.sessions.values()].find((s) => s.character === it.who), acts = it.turn === it.who ? player : [...this.sessions.values()].find((s) => s.character === it.turn);
     // A page that was loaded anew is there once it sends again, and has had a second to draw the flat.
     // M-190: a phone that has said nothing for a moment (the line stands still, a call) or lies hidden or upright is not there either.
-    const gone = !player?.socket || !player.input, silent = !gone && now - (player.lastInput ?? 0) > CHASE.silent;
-    if (player && (gone || player.away)) this.drawing = HZ; else if (silent) this.drawing = Math.max(this.drawing, CHASE.silent); else if (this.drawing) this.drawing--;
+    const gone = !acts?.socket || !acts.input, silent = !gone && now - (acts.lastInput ?? 0) > CHASE.silent;
+    if (acts && (gone || acts.away)) this.drawing = HZ; else if (silent) this.drawing = Math.max(this.drawing, CHASE.silent); else if (this.drawing) this.drawing--;
     // (M-160: nobody has anything to do in the red door's scene: it waits for no phone.)
     const over = !player || it.tick(now, it.id === 'burst' || !this.drawing, !gone);
     if (player) this.direct(it, player);
     this.standBy(it);
+    this.helps(it);
     if (!over) { this.act2Plays(it, player!); this.flightPlays(it, player!); this.roachPlays(it); this.fridgePlays(it); this.burstPlays(it); return; }
     this.moment = this.clearing = undefined;
+    this.helped(it);
     this.drawing = 0;
     this.moments.note(now, 'chase');
     this.memories.after(it.view());
@@ -2651,7 +2680,10 @@ export class Room {
     const c = this.climb!, w = c.walk!;
     if (w.way !== 'up' || c.floor !== 1 || w.turned || w.fled || !this.rhythm.waits('stairs')) return false;
     const first = living.reduce((a, b) => b.pose.x > a.pose.x ? b : a, living[0]);
-    if (!first || first.pose.x <= WELL.x + FLIGHT_FROM || !this.flight(first)) return false;
+    if (!first || first.pose.x <= WELL.x + FLIGHT_FROM) return false;
+    // M-198: he comes from below: of those who are on the steps already he has the last one, and whoever is above can help. (Never somebody who still stands on the landing.)
+    const there = living.filter((s) => s.socket && s.input && !s.away && w.under.has(s) && s.pose.x > WELL.x + ON_STEPS), last = there.length ? there.reduce((a, b) => b.pose.x < a.pose.x ? b : a) : first;
+    if (!this.flight(last)) return false;
     w.fled = true;
     this.deaths.big({ ...this.mark(1), searched: true });
     return true;
@@ -2682,7 +2714,7 @@ export class Room {
       w.under.delete(player);
       w.first ??= this.round.elapsed;
       // M-193: he lies where he fell; whoever stood there stands beside him.
-      if (!it.dead && it.view().part === 'falls') {
+      if (!it.dead && ['falls', 'tumbles'].includes(it.view().part)) {
         this.climb!.fell = this.round.elapsed;
         for (const { pose } of this.living()) if (pose.x > FELLED.x - FELLED.wide.x && pose.z > FELLED.z - FELLED.wide.z) pose.z = FELLED.z - FELLED.wide.z - RADIUS;
       }
@@ -2754,7 +2786,7 @@ export class Room {
   private roachPlays(it: Chase) {
     const view = it.view(), t = this.round.elapsed - view.at;
     if (!roachChase(view)) return;
-    this.front(view.part === 'brush' && t >= ROACH_DOOR.gives || view.part === 'out' && t < ROACH_DOOR.shuts);
+    this.front(view.part === 'shone' && t >= 14 || view.part === 'brush' && t >= ROACH_DOOR.gives || view.part === 'out' && t < ROACH_DOOR.shuts);
   }
   private roachEnds(it: Chase, player: Session | undefined) {
     this.front(this.frontWas);

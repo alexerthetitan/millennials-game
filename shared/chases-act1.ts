@@ -1,7 +1,7 @@
 // M-130: the chases of act 1, the comedy: he is angry like a flatmate, and nobody dies. Data only: scripts and danger; where they stand
 // and walk is in server/act1.ts, when each one begins too.
 import { SITS_ON } from './act1/bill.ts';
-import { ARIA, HUSH, LEAVES, STORM } from './act1/bath.ts';
+import { ARIA, HEEDS, HUSH, LEAVES, SHUTS, STORM } from './act1/bath.ts';
 import { GIVES, GRASP, LANDS, PICKS, REACH } from './act1/slipper.ts';
 import type { ChaseScript, Danger } from './chases.ts';
 import { HZ } from './constants.ts';
@@ -51,7 +51,7 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     caught: { do: 'watch', ticks: 8, next: 'away' },
   } },
   // Hot water runs; he comes to the door and wants to know who uses it up.
-  bath: { first: 'handle', caught: 'caught', caughtIn: { dark: 'found' }, parts: {
+  bath: { first: 'handle', caught: 'caught', caughtIn: { dark: 'found' }, rescue: { song: 'knocks', dark: 'called' }, parts: {
     handle: { do: 'watch', ticks: 64, next: 'pick' },
     pick: { do: 'choose', ticks: 60, ways: [{ word: 'sing', to: 'song' }, { word: 'lights', to: 'dark' }], silent: 1 },
     // (Not slow: their song is heard, and their mouth is in the picture.) Pretend to be in the shower: on the notes of the recording (ARIA in shared/act1/bath.ts); he joins in.
@@ -61,6 +61,12 @@ export const ACT1_CHASES: Record<Act1Chase, ChaseScript> = {
     dark: { do: 'hold', ticks: 184, word: 'hold', from: HUSH, till: LEAVES, next: 'goes', slow: true, film: true },
     found: { do: 'watch', ticks: 44, next: 'away' },
     goes: { do: 'watch', ticks: 56, next: 'away' },
+    // M-198: a friend knocks on the front door, from inside: he goes to see who it is.
+    knocks: { do: 'press', ticks: 1, word: 'knock', marks: [[24], [28], [22]], next: 'lured', slow: true },
+    lured: { do: 'watch', ticks: 74, next: 'away' },
+    // The same while he stands in there in the dark: out he goes again, and it ends as if they had held.
+    called: { do: 'press', ticks: 1, word: 'knock', marks: [[24], [28], [22]], next: 'fooled', slow: true },
+    fooled: { do: 'watch', ticks: HEEDS + SHUTS - LEAVES + 14, next: 'goes' },
     // The door flies open (OPENS in shared/act1/bath.ts).
     caught: { do: 'watch', ticks: STORM + 5, next: 'away' },
   } },

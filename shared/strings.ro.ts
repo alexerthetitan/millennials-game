@@ -91,7 +91,7 @@ export const roomNames = {
   sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', gaming: 'Camera lui Marică',
 };
 /** The words of the chases (M-128, M-130, M-131, M-145, M-164, M-165, M-166, M-167, M-169) and the two ways at the hammer (M-115a). English, short, like the action buttons (Xer, 26 Dec); none of the choices says which way is better. */
-export const chaseWords = { pull: 'PULL', shove: 'PUSH HIM', take: 'TAKE IT', hold: 'HOLD', run: 'RUN', push: 'PUSH', hush: 'QUIET', turn: 'TURN', table: 'TABLE', light: 'LIGHT', bed: 'BED', curtain: 'CURTAIN', shelf: 'SHELF', door: 'DOOR', boxes: 'BOXES', window: 'WINDOW', grab: 'GRAB', throw: 'THROW', keep: 'KEEP', kick: 'KICK', up: 'UP', tap: 'TAP', fridge: 'FRIDGE',
+export const chaseWords = { pull: 'PULL', shove: 'PUSH HIM', take: 'TAKE IT', hold: 'HOLD', run: 'RUN', push: 'PUSH', hush: 'QUIET', turn: 'TURN', table: 'TABLE', light: 'LIGHT', bed: 'BED', curtain: 'CURTAIN', shelf: 'SHELF', door: 'DOOR', boxes: 'BOXES', window: 'WINDOW', grab: 'GRAB', throw: 'THROW', keep: 'KEEP', kick: 'KICK', up: 'UP', tap: 'TAP', knock: 'KNOCK', fridge: 'FRIDGE',
   // M-130, act 1: the presses, then the choices.
   cover: 'COVER', back: 'BACK', duck: 'DUCK', voice: 'SING', blanket: 'COVER IT', sit: 'SIT ON IT', left: 'LEFT', right: 'RIGHT', sing: 'SING', lights: 'LIGHTS OFF' };
 /** The short texts ON the action buttons are English (AGENTS.md); lines, hints and aria labels are Romanian. */

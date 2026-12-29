@@ -9,7 +9,7 @@ const FISTS = [2.5, 2.98, 3.42, 3.85, 4.3], /** With one arm, the other hanging.
 /** The clip starts over from here, after its last knock. */
 export const LOOP = { from: 1.6, to: 4.55 } as const;
 /** Seconds of `Knock` a part begins at. */
-export const KNOCK: Readonly<Record<string, number>> = { handle: .6, pick: 3.8, dark: 1.9, caught: 3.3 };
+export const KNOCK: Readonly<Record<string, number>> = { handle: .6, pick: 3.8, dark: 1.9, caught: 3.3, /** M-198 */ knocks: 3.3 };
 /** After a miss he bangs again: from here in the clip, so many seconds of it. */
 export const AGAIN = { from: 2.2, for: 1.35 } as const;
 /** Ticks into `caught` until the door flies open; and he is done. */
@@ -24,10 +24,16 @@ export const HIDES = 45, ENTERS = 62, /** From here on they have to hold. */ HUS
 /** Ticks into `found`: he has turned to the leaf and his hand is at its edge, it comes away from the wall, he comes at them. */
 export const GRABS = 22, PULLS = 24, FINDS = 40;
 const PULLED = .72;
+/** M-198: ticks into `fooled` at which he turns to go, after the knock from the front door. `called` and `fooled` are `dark`, held where he
+ *  stands in there and then gone on with: its tick, so many ticks into them. */
+export const HEEDS = 33;
+const STOOD = INSIDE + 30;
+export const inDark = (part: string, t: number): number | undefined => part === 'dark' ? t : part === 'called' ? STOOD : part === 'fooled' ? t < HEEDS ? STOOD + (LEAVES - STOOD) * Math.max(0, t) / HEEDS : LEAVES + t - HEEDS : undefined;
 /** How far the bathroom's leaf stands open (radians) while the scene has it; undefined: as doors do. */
 export function leafAt(it: Pick<ChaseView, 'part' | 'at'> & { stand?: { chose?: string; room: string } }, tick: number): number | undefined {
   const t = tick - it.at, wide = hinges.get('bath')!.max, ease = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u * u * (3 - 2 * u); };
-  if (it.part === 'dark') return (wide - .2) * ease((t - ENTERS) / 18) * (1 - ease((t - SHUTS) / 10));
+  const n = inDark(it.part, t);
+  if (n !== undefined) return (wide - .2) * ease((n - ENTERS) / 18) * (1 - ease((n - SHUTS) / 10));
   if (it.part === 'found') return wide - .2 - PULLED * ease((t - PULLS) / 12);
   return undefined;
 }
@@ -83,6 +89,7 @@ export function faceIn(it: Pick<ChaseView, 'part' | 'marks' | 'at' | 'held' | 'w
     case 'pick': return { mood: 'worried', strength: 1.2 };
     case 'song': return wrong ? { mood: 'scared' } : { mood: 'worried', strength: 1.5 };
     case 'dark': return lets(it, tick) ? { mood: 'surprised' } : { mood: 'worried', strength: 1.5 };
+    case 'called': case 'fooled': return { mood: 'worried', strength: 1.5 };
     case 'goes': return t < 1 ? { mood: 'worried' } : { mood: 'amused' };
     case 'found': return { mood: 'scared' };
     case 'caught': return t < OPENS / HZ ? { mood: 'worried', strength: 1.2 } : t < 1.1 || t > STORM / HZ - .1 ? { mood: 'scared' } : { mood: 'surprised', strength: .8 };
