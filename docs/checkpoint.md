@@ -1,10 +1,12 @@
-# Run (2026-12-29): M-204, second step: the hug, the walk to the music, the knock · built, clip with Xer; not in main
-Branch card/m-204 (logs/.wt/m-204). Xer said yes to the first step (Adiță at the party). Choices: docs/DECISIONS.md, M-204.
-- Film 0 to 42 s looked at and measured (M-135's checker: only the cuts left, and one 25 degree jump of an arm in the dark hall repaired); once with bandages and the fridge down.
-- NOT done: the finished films (win.mp4, win.m4a, win-cutscene.mp4 still have the old ending and length), the phone page, the hole M-197 leaves in the kitchen's door, the four models' memory with fewer players, a review.
-- NEXT: Xer's yes; join main and M-197 (hole with and without); the films once; look at TV and phone page; check; merge on the coordinator's turn.
+# Run (2026-12-29): M-204 the new ending: hug, walk to the music, the knock, Adiță at the party · DONE, Xer's yes; joined with main 7aeec327, not pushed
+Branch card/m-204 (logs/.wt/m-204). Choices: docs/DECISIONS.md, M-204. Moves: `sh tools/moves/party/make.sh`; sound: `tools/sound/party.sh`.
+- The finished films are new (128.5 s): `node tools/sound/win-film.mjs FRAMES`. The frames must be taken when Adiță's waking is loaded too (`#feeds` data-after=ready): without it the credits have another camera and he never wakes.
+- The hole of M-197 hangs on the door's leaf and moves with it: seen with and without. Friends nobody plays load after the players, and a lost round does not wait for them.
+- Seen in real time on a TV page and a phone page side by side, one player, headless Chrome on the Mac: within .1 s of each other to the end, no page errors. With bandages, the fridge down: stills.
+- Reviewed; its finds repaired, the repairs not reviewed again. Known: arms press into clothes at places in the hug, and on the shoulder.
+- NOT seen: a real phone, a weak TV with the three extra models (about 125 MB of graphics memory, reckoned).
 
-# Run (2026-12-29): M-204 Sebi brings Adiță to the party · built, waits for Xer's look at the film; not in main
+# Run (2026-12-29): M-204 Sebi brings Adiță to the party · first step, Xer's yes; superseded by the entry above
 Branch card/m-204 (logs/.wt/m-204), on main 25c3e887. Choices: docs/DECISIONS.md, M-204. Moves: `sh tools/moves/party/make.sh` (needs CMU and GLTF set).
 - `npm run check` green. Seen on the TV page: 4 players, 2 with 2, the fridge up and down, with bandages. Measured with M-135's checker, 21 to 43 s.
 - Known: arms and trunk of the two press up to 10 cm into each other on the shoulder, as in the game's own carry it is made from.
