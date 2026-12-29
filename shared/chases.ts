@@ -11,11 +11,12 @@ import { RAIL_CHASE, type RailChase, type RailWord } from './rail/chases.ts';
 import { ANKLE_CHASE, type Act5Chase, type Act5Word } from './act5/chases.ts';
 import { ROACH_CHASE, type RoachChase, type RoachWord } from './roachman/chases.ts';
 import { FRIDGE_CHASE, type FridgeWord } from './act5/fridge/chase.ts';
+import type { FriendWord } from './friendplace.ts';
 import { BURST_CHASE, type BurstChase } from './reddoor/scene.ts';
 
 export type ChaseId = 'struggle' | 'hammer' | Act1Chase | Act2Chase | Act3Chase | Act4Chase | Act5Chase | RoachChase | RailChase | 'fridge' | BurstChase;
 /** The words on the screen: strings.ro.ts, `chase`. */
-export type ChaseWord = 'pull' | 'kick' | 'shove' | 'take' | 'push' | 'hold' | Act1Word | Act2Word | Act3Word | Act4Word | Act5Word | RoachWord | RailWord | FridgeWord;
+export type ChaseWord = 'pull' | 'kick' | 'shove' | 'take' | 'push' | 'hold' | Act1Word | Act2Word | Act3Word | Act4Word | Act5Word | RoachWord | RailWord | FridgeWord | FriendWord;
 
 /** How dangerous each one is, all in one place: Xer judges it after a playtest (2026-12-25). Every number may change without touching
  *  anything else. */
@@ -85,7 +86,7 @@ export type Part =
   /** Hold from `from` to the end and do not let go. `slow`: slow motion as long as they are asked to and do not. `film`: as above. */
   | { do: 'hold'; ticks: number; word: ChaseWord; from: number; /** From this tick on, letting go is no miss any more. */ till?: number; next: string; /** Not held in time: this part instead of going on with it. */ missed?: string; slow?: true; film?: true;
     /** It lasts longer by as much as its picture fell behind while they did not hold: its film is always seen to the end. */ whole?: true };
-export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; /** Another one, by the part they were caught in. */ caughtIn?: Readonly<Record<string, string>>; parts: Readonly<Record<string, Part>> }
+export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; /** Another one, by the part they were caught in. */ caughtIn?: Readonly<Record<string, string>>; /** M-198: by the part they would be caught in: a friend's press first, once in the scene. In time: its `next`, and he is a step behind again; not in time: caught after all. */ rescue?: Readonly<Record<string, string>>; parts: Readonly<Record<string, Part>> }
 
 export const CHASES: Record<ChaseId, ChaseScript> = {
   // He takes them onto his shoulder and walks off (players/shouldered.ts). A few seconds only: it may come several times in a game.
@@ -157,6 +158,8 @@ export interface ChaseView {
   since: number;
   /** M-160: everybody who has a part in it, in the order of their places; `who` first. */
   cast?: readonly Character[];
+  /** M-198: who came to help, from their button on (shared/friend.ts). */
+  friend?: Character;
   part: string;
   /** The tick this part began. */
   at: number;

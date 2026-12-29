@@ -23,6 +23,7 @@ import { FINALE } from '../shared/finale.ts';
 import { fridgeBlack } from '../shared/act5/fridge/stage.ts';
 import { aim as aimFilm, blackOut, chaseOf, flowing, shotOf } from '../shared/moment.ts';
 import { hammerOf } from '../shared/players/moves.ts';
+import { turnOf } from '../shared/friendplace.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { BENT, bentAt, CUTS, DRUM_LOOK, flinchAt, flowTick, leanAt, LANDS, VERMIN } from '../shared/vermin.ts';
 import { listening } from '../shared/door.ts';
@@ -1524,8 +1525,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (lensNow !== lensWas) { lensWas = lensNow; world.cut(); }
     const brush = brushing();
     moment.frame(latest.moment ?? (brush && state.tick >= brush.since + VERMIN.climbTicks ? brush : undefined), !!shot);
-    choices.frame(chaseOf(latest.moment), state.tick, latest.moment?.who === me, latest.moment?.who ? controls.watching(ro.characters[latest.moment.who]) : '');
-    pulse.frame(now, online ? chaseOf(latest.moment) : undefined, state.tick, latest.moment?.who === me);
+    // (M-198: a friend's button is on the friend's phone.)
+    const plays = chaseOf(latest.moment), turn = plays ? turnOf(plays) : latest.moment?.who;
+    choices.frame(plays, state.tick, turn === me, turn ? controls.watching(ro.characters[turn]) : '');
+    pulse.frame(now, online ? plays : undefined, state.tick, turn === me);
     // M-169: they have run off down the hall: that is where they look afterwards.
     if (fled && !latest.moment) yaw = Math.PI;
     fled = latest.moment?.who === me && chaseOf(latest.moment)?.id === 'fridge' && chaseOf(latest.moment)?.part === 'out';

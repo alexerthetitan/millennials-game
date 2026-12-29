@@ -1,3 +1,10 @@
+# Run (2026-12-29): M-198 a friend gets a button in three chases · Xer's ok to the sketches (29 Dec); DONE, in local main (29 Dec), not pushed
+Branch card/m-198 (logs/.wt/m-198), on main 2a632443, joined with M-196 and M-199 (main 70af2979). Choices: docs/DECISIONS.md, M-198. Tests: tests/m198-friend.test.ts, tests/leaving.test.ts.
+- Seen on the TV page: all four as chased one or friend, saved and missed, both ways in the bathroom; KNOCK on a phone page (headless Chrome). Films: logs/m198/film.sh (not in git).
+- `npm run check` green on 227bfcc1; Opus review, four small finds repaired. Bots: 4 rounds with 4 players, 3 alone, all won, 21.7 to 25.4 min.
+- After the join: check green; bots 4 with 4 players, 2 alone, 3 with 4 clumsy ones (CHASE=.45), all won; there a friend was asked 5 times in all, 2 saved, 3 too late. A scripted chase does not count towards M-199's third catch (only `struggle` does).
+- Not seen: a real phone; THROW and LIGHT on a phone page.
+
 # Run (2026-12-29): M-199 caught where he catches them, the third catch kills · Xer's ok (29 Dec, 10:57); DONE, in local main (29 Dec)
 Branch card/m-199 (logs/.wt/m-199), on main 2a632443, joined with M-196. Choices: docs/DECISIONS.md, M-199. Tests: tests/m199-caught-here.test.ts, tests/m128-chase.test.ts.
 - Seen on a TV page and a phone page (headless Chrome, logs/m199, not in git): the hall, Andrei's, Marica's and Sebi's room, pulled out of the bathroom and of the kitchen; first, second and third catch.

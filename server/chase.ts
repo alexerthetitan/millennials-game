@@ -1,6 +1,7 @@
 // M-128: a chase on the server (shared/chases.ts): which part it is in, what the chased player did, and how close he is. The Room says
 // what it means that they got away or were caught.
 import type { Character } from '../shared/constants.ts';
+import { turnOf } from '../shared/friendplace.ts';
 import { asked, lostIn, SLOW, stretch } from '../shared/slowmo.ts';
 import { CHASE, CHASES, DANGER, dangerOf, STRUGGLE, type ChaseAct, type ChaseId, type ChaseScript, type ChaseView, type Danger, type Part, type Stand } from '../shared/chases.ts';
 
@@ -32,6 +33,9 @@ export class Chase {
   private began = 0;
   stand?: Stand;
   readonly cast?: readonly Character[];
+  /** M-198: who could help just now; asked once, when he would have them. */
+  private readonly helper?: () => Character | undefined;
+  private friend?: { who: Character; from: string };
   private readonly nth: number;
   private readonly script: ChaseScript;
   private readonly danger: Danger;
@@ -39,8 +43,8 @@ export class Chase {
   private readonly times: number;
   /** `nth`: how many of this one there were before in the game: another list of presses. `returns`: how often they came back from a death
    *  (M-123): then one miss more is forgiven, and a press may be a little further off each time. `times`: how often this one happened to them before: harder. */
-  constructor(id: ChaseId, who: Character, now: number, { stand, cast, nth = 0, returns = 0, times = 0, script = CHASES[id], danger = DANGER[id] }: { stand?: Stand; cast?: readonly Character[]; nth?: number; returns?: number; times?: number; script?: ChaseScript; danger?: Danger } = {}) {
-    this.id = id; this.who = who; this.since = now; this.stand = stand; this.cast = cast; this.nth = nth; this.script = script; this.eased = Math.min(returns, CHASE.eased); this.times = times;
+  constructor(id: ChaseId, who: Character, now: number, { stand, cast, nth = 0, returns = 0, times = 0, helper, script = CHASES[id], danger = DANGER[id] }: { stand?: Stand; cast?: readonly Character[]; nth?: number; returns?: number; times?: number; helper?: () => Character | undefined; script?: ChaseScript; danger?: Danger } = {}) {
+    this.id = id; this.who = who; this.since = now; this.stand = stand; this.cast = cast; this.nth = nth; this.script = script; this.eased = Math.min(returns, CHASE.eased); this.times = times; this.helper = helper;
     this.danger = dangerOf(id, { eased: this.eased, times }, danger);
     this.at = now;
     // M-199: torn loose often enough.
@@ -50,6 +54,9 @@ export class Chase {
   }
 
   private chose?: 0 | 1;
+  /** M-198: whose button it is. */
+  get turn(): Character { return turnOf({ who: this.who, friend: this.friend?.who, part: this.part }); }
+  private get helping() { return this.turn !== this.who; }
   private get it(): Part { return this.script.parts[this.part]; }
   /** Ticks the picture has fallen behind since this part began. */
   private late(now: number) { return lostIn([...this.before, ...asked(this.asks), ...this.marks], this.at, now); }
@@ -119,7 +126,7 @@ export class Chase {
     const it = this.it, costs = it.do === 'press' ? it.kills ? this.danger.steps : it.costs : undefined;
     // (Where a miss `costs` more, the picture stays slow until the ring would have closed: only then it happens, below.)
     mark.said = !hit && it.do === 'press' && it.costs ? Math.max(now, mark.at) : now;
-    if (!hit) this.closer += costs ?? this.danger.miss;
+    if (!hit && !this.helping) this.closer += costs ?? this.danger.miss;
     this.retime(now);
   }
   private pick(way: 0 | 1, now: number, costs: number) {
@@ -173,9 +180,9 @@ export class Chase {
     if (this.closer >= this.danger.steps && this.marks.some((mark) => mark.hit === false && air(mark))) return false;
     // (Pressed far too early where it `costs` more: it still happens when the ring would have closed, or he would be on them too soon.)
     if (it.do === 'press' && it.costs && this.marks.some((mark) => mark.hit === false && now < mark.at)) return false;
-    if (this.closer >= this.danger.steps && !last) {
+    if (this.closer >= this.danger.steps && !last && !this.helping) {
       // A choice still parts ways first: they see what they chose.
-      if (!this.picked || now >= this.picked.tick + CHASE.cut) { this.enter(this.script.caughtIn?.[this.part] ?? this.script.caught, now); this.end = { tick: now, won: false }; }
+      if (!this.picked || now >= this.picked.tick + CHASE.cut) this.has(this.part, now);
       return false;
     }
     if (it.do === 'choose') {
@@ -184,8 +191,19 @@ export class Chase {
     }
     // (Pressed early, the picture is at full speed sooner, and the throw comes later in the film.)
     if (t < (it.do === 'watch' && it.after?.[this.stand?.chose ?? ''] || ticks) || this.marks.some((mark) => mark.hit === undefined || late && air(mark))) return false;
+    if (this.helping) {
+      if (this.marks.some((mark) => !mark.hit)) { this.has(this.friend!.from, now); return false; }
+      this.closer = this.danger.steps - 1;
+    }
     // (Once he has them too: a catch may have more than one shot, and ends in `away`.)
     return this.go(it.do === 'press' && it.missed && this.marks.some((mark) => !mark.hit) ? it.missed : it.next, now);
+  }
+  /** He has them, unless a friend can still do something about it. */
+  private has(part: string, now: number) {
+    const saves = this.friend ? undefined : this.script.rescue?.[part], who = saves && this.helper?.();
+    if (saves && who) { this.friend = { who, from: part }; this.held = false; this.gone = 0; this.enter(saves, now); return; }
+    this.enter(this.script.caughtIn?.[part] ?? this.script.caught, now);
+    this.end = { tick: now, won: false };
   }
   private go(to: string, now: number) {
     if (to === 'away') { this.end ??= { tick: now, won: true }; return true; }
@@ -197,7 +215,7 @@ export class Chase {
   get dead() { return !!this.end && !this.end.won && this.danger.kills; }
 
   view(): ChaseView {
-    return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}), ...(this.cast ? { cast: this.cast } : {}), 
+    return { kind: 'chase', id: this.id, who: this.who, since: this.since, part: this.part, at: this.at, closer: this.closer, ...(this.stand ? { stand: this.stand } : {}), ...(this.cast ? { cast: this.cast } : {}), ...(this.friend ? { friend: this.friend.who } : {}),
       ...(this.picked ? { picked: this.picked.way } : {}), ...(this.chose === undefined ? {} : { chose: this.chose }), ...(this.marks.length ? { marks: this.marks.map((mark) => ({ ...mark })) } : {}),
       ...(this.before.length ? { before: this.before.map((mark) => ({ ...mark })), began: this.began } : {}),
       ...(this.asks.length ? { asks: this.asks.map((ask) => ({ ...ask })) } : {}),
