@@ -143,3 +143,21 @@ export function uncaught(room: Room) {
   const { sebi, round } = room as unknown as { sebi?: { spare(who: readonly string[], until: number): void }; round: { act: number } };
   if (round.act === 3) sebi?.spare(CHARACTERS, Infinity);
 }
+
+/** M-191: the errand that sets the scene `id` off is behind him. The kitchen is as it was before him; the thermostat hangs there or is in `by`'s hands. */
+export function meddled(game: unknown, id: 'slipper' | 'bath' | 'race', by?: string) {
+  const room = game as { errand?: object; windows: string[]; open: string[]; stat: object; sessions: Map<string, { character: string | null; carrying?: string }> };
+  if (id === 'slipper') {
+    room.windows = room.windows.filter((r) => r !== 'kitchen');
+    if (!room.open.includes('kitchen')) room.open = [...room.open, 'kitchen'];
+  } else {
+    room.stat = { room: id === 'bath' ? 'bath' : 'hall', on: false, tape: 0, carried: false, ...(by ? { by } : { loose: true }) };
+    for (const s of room.sessions.values()) if (by && s.character === by) s.carrying = 'thermostat';
+  }
+  room.errand = { id, stop: 9, ticks: 0, set: true };
+}
+/** The steps before 14 °C are no part of this test: he has no errands. */
+export function noErrands(game: unknown) {
+  const { rhythm } = game as { rhythm: { skip(id: string): void } };
+  for (const id of ['bill', 'slipper', 'bath', 'race']) rhythm.skip(id);
+}

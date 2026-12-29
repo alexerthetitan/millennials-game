@@ -32,7 +32,7 @@ import { KINDS } from '../server/scares.ts';
 import { PLAYER_LINES } from '../shared/player-lines.ts';
 import { doorSide, route, sees } from '../server/navigation.ts';
 import { HAUNT, ACTS, CHARACTERS, EJECT, HZ, ITEMS, LAMP, LOCKUP, PACE, REDROOM, ROUND, WALK_SPEED, KEY } from '../shared/constants.ts';
-import { doors, heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { heaters, inRed, landmarks, mountPoint, mounts, onStairs, RED, roomAt, rooms, stairPoints, taps, windows, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { approach, blocked, canHide, distanceTo, doorsInReach, heaterInReach, hideSpots, mountStand, spotRoom, standSpot, targetsInView, throughWall, windowInReach } from '../shared/level/motion.ts';
 import { containers, frontPoint, itemTargets, type Container, type ItemKind } from '../shared/level/items.ts';
 import { LIFT_SCENE } from '../shared/adita/story.ts';
@@ -44,7 +44,7 @@ import { clearLine } from '../shared/level/plush.ts';
 import { climbTo as overStairs } from './climb.ts';
 import { nooks, redPoints, type NookId } from '../shared/level/red.ts';
 import { partOf, type ChaseView } from '../shared/chases.ts';
-import { ACT1, ACT1_CHASES } from '../shared/chases-act1.ts';
+import { ACT1_CHASES } from '../shared/chases-act1.ts';
 import { chaseOf } from '../shared/moment.ts';
 import { listening } from '../shared/door.ts';
 
@@ -238,7 +238,7 @@ const freshStats = () => ({ /** M-123: deaths, and the ticks from each checkpoin
   /** M-145: the chases: which, the way through it, whether they got away. */
   chases: [] as { id: string; who: string; since: number; till: number; parts: string[]; won?: boolean }[],
   /** M-130: act 1's chases: which, the minute, how it ended. */
-  act1: [] as string[], bathed: 0 });
+  act1: [] as string[] });
 type Stats = ReturnType<typeof freshStats>;
 
 /** M-030: the bots, attachable to any Room with a round running: `sockets[i]` plays CHARACTERS[i]. Each server tick:
@@ -269,7 +269,7 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
   let statRoom = 'sebi', movedAt = -Infinity, statSeen = true, openBefore = 0, wasOn = true;
   // Where the TV last showed him (the cameras lose him in act 3 hunts).
   let lastSeen: Point = { x: 0, z: 0 };
-  let cold: { room: 'kitchen' | 'hall'; till: number } | undefined;
+  let cold = 0;
   let lectureSeen = '', asked = { key: '', at: 0 };
 
   function walk(bot: Bot, pose: Point, to: Point, run = false) {
@@ -1035,30 +1035,35 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
         send();
         return;
       }
-      // M-130: the last of them takes a bath, once, behind a shut door, for a minute at most.
-      if (state.act <= 2 && state.temperature >= ACT1.bath) stats.bathed ||= tick;
-      if (tick - stats.bathed < 240 * HZ && i === bots.length - 1 && state.act <= 2 && state.temperature >= ACT1.bath && !stats.act1.some((c) => c.startsWith('bath')) && roomAt(him) !== 'bath' && tick > bot.wait) {
-        const tub = taps.find((t) => t.id === 'bathtub')!, at = approach(tub.box, 'bath'), shut = state.closed.includes('bath');
+      // M-191: what he set off. The first of them undoes the kitchen; the nearest free one goes for the thermostat, wherever he left it.
+      if (state.quest === 'draught' || state.quest === 'kitchen') cold = tick + 10 * HZ;
+      if (i === 0 && tick < cold) {
+        const window = state.windows.includes('kitchen'), shut = !heat.open.includes('kitchen');
+        const at = window ? windowStands.get('kitchen')! : shut ? heaterStands.get('kitchen')! : landmarks.patrol.kitchen;
         intent = walk(bot, pose, at);
-        if (roomAt(pose) === 'bath' && far(pose, at) < .5) {
-          const door = doors.find((d) => d.id === 'bath')!;
-          if (state.holds?.includes('tap:bathtub')) { intent.yaw = face(pose, middle(tub.box)); hold = true; }
-          else if (!state.water.includes('bathtub')) room.use(bot.socket, { kind: 'tap', yaw: face(pose, middle(tub.box)), id: 'bathtub' });
-          else if (!shut) { intent = walk(bot, pose, doorSide('bath').inside); room.use(bot.socket, { kind: 'door', yaw: face(pose, middle(door.box)), id: 'bath' }); }
-        } else if (roomAt(pose) === 'bath' && state.water.includes('bathtub') && !shut) {
-          const door = doors.find((d) => d.id === 'bath')!;
-          intent = walk(bot, pose, doorSide('bath').inside);
-          room.use(bot.socket, { kind: 'door', yaw: face(pose, middle(door.box)), id: 'bath' });
-        }
+        if (window && intent.there) room.use(bot.socket, { kind: 'window', yaw: face(pose, nearest(windows.find((w) => w.room === 'kitchen')!.box, pose)) });
+        else if (shut && far(pose, at) < .35) { intent.yaw = face(pose, nearest(heaters.find((h) => h.room === 'kitchen')!.box, pose)); hold = roomAt(him) !== 'kitchen'; }
         send();
         return;
       }
-      // M-182: where the goal says it is still cold, somebody goes.
-      if (state.quest === 'kitchen' || state.quest === 'hall') cold = { room: state.quest, till: tick + 10 * HZ };
-      if (i === 0 && cold && tick < cold.till) { intent = walk(bot, pose, landmarks.patrol[cold.room]); send(); return; }
+      if ((stat.loose || stat.at) && !stat.by && !red && statKnown) {
+        const stand = stat.at ?? mountStand(stat.room as RoomId);
+        const able = bots.map((_, k) => k).filter((k) => { const p = state.players.find((q) => q.character === CHARACTERS[k]); return p && !p.ghost && !p.held && !p.locked; });
+        if (able.sort((a, b) => far(sessions[a].pose, stand) - far(sessions[b].pose, stand))[0] === i) {
+          intent = walk(bot, pose, stand);
+          const at = stat.at ?? middle(mounts[stat.room as RoomId].box);
+          if (far(pose, stand) < .35) {
+            intent.yaw = face(pose, at);
+            if (state.holds?.includes('take:thermostat')) hold = true;
+            else room.use(bot.socket, { kind: 'take', yaw: intent.yaw, id: 'thermostat' });
+          }
+          send();
+          return;
+        }
+      }
       // The thermostat: switched off (tap it on) or taped (hold 6 s), once the team knows where it hangs.
       const fixer = bot.role === 'heater' || bot.role === 'helper' && state.act >= 2;
-      if (fixer && thermostatHere && !stat.on && !stat.carried && statKnown && sebi.state !== 'Relocate'
+      if (fixer && thermostatHere && !stat.on && !stat.carried && !stat.loose && !stat.at && !stat.by && statKnown && sebi.state !== 'Relocate'
         && (state.holds?.includes('thermostat:' + stat.room) || !(roomAt(him) === stat.room && sebiNear < 5))) {
         const stand = mountStand(stat.room);
         const mount = mounts[stat.room as RoomId];

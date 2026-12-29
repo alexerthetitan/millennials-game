@@ -1,6 +1,7 @@
 // M-182: scenes begin where people are: he is there before the cut, and nobody is carried off for it.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { meddled } from './places.ts';
 import { HZ } from '../shared/constants.ts';
 import { roomAt } from '../shared/level/apartment.ts';
 import { handlePlace } from '../shared/level/lamp.ts';
@@ -72,13 +73,14 @@ test('caught where there is no room to fight he pulls them along: neither jumps,
 });
 
 test('the hall: whoever stands off the mark walks the last steps to it, nobody jumps at the cut', () => {
-  const t = flat(['bill', 'slipper', 'bath'], 11.5), { room } = t;
+  const t = flat(['bill', 'slipper', 'bath'], 12), { room } = t;
+  meddled(room, 'race', 'alex');
   room.rhythm.ended = -Infinity;
   t.who('alex').pose = { x: 6.3, z: 6.9, yaw: 0 };
   t.who('rada').pose = { x: 9.5, z: 3, yaw: 0 };
   let was = { ...t.who('alex').pose }, most = 0, walked = 0;
   for (let n = 0; n < 60 * HZ && !t.chase(); n++) {
-    room.round.temperature = 11.5; t.tick();
+    room.round.temperature = 12; t.tick();
     const now = t.who('alex').pose, step = Math.hypot(now.x - was.x, now.z - was.z);
     most = Math.max(most, step); walked += step; was = { ...now };
   }

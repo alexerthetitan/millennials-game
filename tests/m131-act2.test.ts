@@ -1,6 +1,7 @@
 // M-131: act 2's two chases: the race for the living room's radiator, and Sebi who only looks towards the red door.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { meddled } from './places.ts';
 import type { ChaseView } from '../shared/chases.ts';
 import { CHASE, CHASES, DANGER } from '../shared/chases.ts';
 import { readLayout } from '../server/layout.ts';
@@ -29,6 +30,8 @@ type Inside = { sessions: Map<string, Session>; round: ThermalRound; dark: strin
   sebi: { spared: Map<string, number>; stunned: number; shaken: boolean; state: string; target?: string | null; pose: Point & { yaw: number }; cycle: string; takeable: boolean; snapshot(): { slip?: object } } };
 const START: Record<Exclude<Act2Chase, 'balcony'>, Point> = { race: { x: 6, z: 7 }, redDoor: { x: 3, z: 3.4 } };
 
+/** M-191: he has left the thermostat in the hall, and `who` has it. */
+const taken = (t: { inside: Inside; rhythm: Rhythm }, who: string) => { if (t.rhythm.waits('race') && t.inside.round.temperature >= RHYTHM.heat.race!.from) meddled(t.inside, 'race', who); };
 function setup(id: Exclude<Act2Chase, 'balcony'>, names: Character[] = ['alex', 'rada'], animals = false) {
   const room = new Room('ACTU');
   names.forEach((c, i) => { room.join('p' + i, 'ACTU'); room.pick('p' + i, c); });
@@ -53,7 +56,7 @@ function setup(id: Exclude<Act2Chase, 'balcony'>, names: Character[] = ['alex', 
   const there = () => { const step = room as unknown as { cue?: { id: 'race' | 'redDoor'; done?: true; stuck?: true; leads?: { to: unknown; since: number } } }; if (step.cue) { step.cue.done = step.cue.stuck = true; if (step.cue.leads) step.cue.leads.since = -1e9; Object.assign(inside.sebi.pose, SCENES[step.cue.id].him); (inside.sebi as unknown as { path: unknown[] }).path = []; } };
   const view = () => { const it = room.snapshot().moment; return it?.kind === 'chase' ? it : undefined; };
   /** Somebody walks in, and he is free for it. */
-  const enter = (who = names[0], ticks = 40) => { for (let n = 0; n < ticks && !view(); n++) { free(); there(); rhythm.off = true; session(who).pose = { ...START[id], yaw: 0 }; tick(); } return view(); };
+  const enter = (who = names[0], ticks = 40) => { taken({ inside, rhythm }, who); for (let n = 0; n < ticks && !view(); n++) { free(); there(); rhythm.off = true; session(who).pose = { ...START[id], yaw: 0 }; tick(); } return view(); };
   const begin = (who = names[0]) => { inside.round.temperature = RHYTHM.heat[id]!.from; assert.equal(enter(who)?.id, id); };
   /** Plays it to the end: `way` chosen (none: no answer), presses in time or not at all, holding or not. */
   const run = ({ way, press = true, hold = true, by = 'p0', early = 0 }: { way?: 0 | 1; press?: boolean | ((n: number) => boolean); hold?: boolean; by?: string; early?: number }, each: (it: ChaseView) => void = () => {}) => {
@@ -123,11 +126,11 @@ test('the red door goes before the rat that runs through the hall (M-129), and t
   assert.equal(t.room.snapshot().vermin, undefined);
 });
 
-test('the game starts the race by itself: from 11 °C on, for whoever is in the hall', () => {
+test('the game starts the race by itself: from 12 °C on, for whoever has the thermostat in the hall', () => {
   const t = setup('race', ['alex', 'rada'], true), hall = { x: 5.8, z: 5, yaw: Math.PI };
-  const after = (temperature: number) => { t.inside.round.temperature = temperature; for (let n = 0; n < 40; n++) { t.free(); t.tick(); } t.free(); for (let n = 0; n < 45 * HZ && !t.view(); n++) { /* (Held there: M-188, he has his legs back once before it is a cut.) */ t.session('alex').pose = { ...hall }; t.tick(); } return t.view()?.id; };
+  const after = (temperature: number) => { t.inside.round.temperature = temperature; for (let n = 0; n < 40; n++) { t.free(); t.tick(); } taken(t, 'alex'); t.free(); for (let n = 0; n < 45 * HZ && !t.view(); n++) { /* (Held there: M-188, he has his legs back once before it is a cut.) */ t.session('alex').pose = { ...hall }; t.tick(); } return t.view()?.id; };
   assert.equal(after(10), undefined);
-  assert.equal(after(11.5), 'race');
+  assert.equal(after(12), 'race');
 });
 
 test('the kicked table and the fallen bookcase together: free where they stood, blocked where the table is now', () => {

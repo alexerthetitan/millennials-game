@@ -23,6 +23,7 @@ import { leftOut, shotOf } from '../shared/moment.ts';
 import { onFilm } from '../shared/slowmo.ts';
 import { chaseWords } from '../shared/strings.ro.ts';
 import { doorSide, radiatorStand } from '../server/navigation.ts';
+import { meddled } from './places.ts';
 
 const world = (over: Partial<Act1World> = {}): Act1World => ({ now: ACT1.bill, act: 1, temperature: 4, living: 2, open: [], closed: [], barred: [], players: [], ...over });
 /** The kitchen's radiator is behind the table, Baia 2 has no floor for two, Baia's is a ladder, the hall no place for a camera. */
@@ -196,7 +197,7 @@ test('lost: a catch as any before 16 °C, no death; in the bathroom he comes in 
   b.inside.round.temperature = 7;
   b.inside.closed.push('bath');
   b.inside.water.set('bathtub', b.room.snapshot().tick);
-  b.put('alex', landmarks.patrol.bath);
+  b.put('alex', landmarks.patrol.bath); meddled(b.room, 'bath', 'alex');
   b.meet();
   assert.equal(b.view()?.id, 'bath');
   b.run(false);
@@ -247,14 +248,14 @@ test('a shut room opens for him; nobody slides off after the scene; not while he
   b.inside.water.set('bathtub', b.room.snapshot().tick);
   // The door is open and rada stands in it: not now.
   const leaf = doors.find((d) => d.id === 'bath')!.box;
-  b.put('alex', landmarks.patrol.bath);
+  b.put('alex', landmarks.patrol.bath); meddled(b.room, 'bath', 'alex');
   b.put('rada', { x: leaf.x + leaf.w / 2, z: leaf.z + leaf.d / 2 });
   b.tick();
   assert.equal(b.view(), undefined, 'somebody in the doorway');
   assert.equal(b.inside.closed.includes('bath'), false);
   const open = game(['alex'], ['bath']);
   open.inside.round.temperature = 7;
-  open.put('alex', landmarks.patrol.bath);
+  open.put('alex', landmarks.patrol.bath); meddled(open.room, 'bath', 'alex');
   open.inside.water.set('bathtub', open.room.snapshot().tick);
   open.meet();
   assert.equal(open.view()?.id, 'bath');
@@ -264,7 +265,7 @@ test('a shut room opens for him; nobody slides off after the scene; not while he
   // Lost at the toilet: the door he flung open in the scene pushes nobody afterwards either, and it stays open.
   const l = game(['alex'], ['bath']), lost = [...l.inside.sessions.values()][0];
   l.inside.round.temperature = 7;
-  l.put('alex', landmarks.patrol.bath);
+  l.put('alex', landmarks.patrol.bath); meddled(l.room, 'bath', 'alex');
   l.inside.water.set('bathtub', l.room.snapshot().tick);
   l.meet();
   for (let it = l.view(); it; it = l.view()) { if (it.part === 'pick') l.room.chaseAct('p0', { part: 'pick', at: l.room.snapshot().tick, pick: 1 }); l.tick(); }
@@ -277,7 +278,7 @@ test('a shut room opens for him; nobody slides off after the scene; not while he
   two.put('alex', landmarks.patrol.bath2);
   two.tick();
   assert.equal(two.view(), undefined, 'Baia 2 has no glass to see him through');
-  two.put('alex', landmarks.patrol.bath);
+  two.put('alex', landmarks.patrol.bath); meddled(two.room, 'bath', 'alex');
   two.inside.water.set('bathtub', two.room.snapshot().tick);
   two.meet();
   assert.equal(two.view()?.id, 'bath');
@@ -357,8 +358,8 @@ test('M-180: bill, slipper, bathroom, in this order; it gets no warmer before ea
   g.tick(HZ);
   assert.equal(g.view(), undefined, 'the quiet');
   rhythm.over('bill', -99999, false);
-  g.put('alex', landmarks.patrol.kitchen);
-  g.tick(5 * HZ);
+  g.put('alex', landmarks.patrol.living);
+  g.inside.round.temperature = 6; g.tick(20 * HZ); meddled(g.room, 'slipper');
   for (let n = 0; !g.view() && n < 90 * HZ; n++) { g.put('alex', landmarks.patrol.kitchen); g.tick(); }
   assert.deepEqual([g.view()?.id, g.view()?.who, rhythm.most()], ['slipper', 'alex', 9]);
 });
@@ -367,6 +368,7 @@ test('the heat waits for somebody to go in there: after half a minute the goal s
   for (const [id, room, most] of [['slipper', 'kitchen', 6], ['bath', 'bath', 9]] as const) {
     const g = game(['alex', 'rada'], [id]), goal = () => g.room.snapshot().quest;
     const wait = (n: number) => { while (n--) { g.inside.round.temperature = most; for (const who of ['alex', 'rada']) g.put(who, landmarks.patrol.living); g.tick(); } };
+    wait(1); meddled(g.room, id); if (id === 'slipper') g.inside.open.length = 0;
     wait(29 * HZ);
     assert.notEqual(goal(), room);
     wait(2 * HZ);
@@ -379,8 +381,11 @@ test('the heat waits for somebody to go in there: after half a minute the goal s
 
 test('the slipper begins in a game: one player in the kitchen, from its temperature on', () => {
   const g = game(['alex', 'rada'], ['slipper']);
-  g.inside.round.temperature = ACT1.slipper;
+  g.inside.round.temperature = 6;
   g.put('alex', landmarks.patrol.kitchen);
+  g.tick(5 * HZ);
+  assert.equal(g.view(), undefined, 'M-191: he has not been there yet');
+  meddled(g.room, 'slipper');
   g.tick(5 * HZ);
   assert.equal(g.view()?.id, 'slipper');
 });
@@ -431,7 +436,7 @@ test('the blanket and the slippers stay where they came to lie: at the next chec
   const lying = (id: 'bill' | 'slipper', good: boolean, way: 0 | 1 = 0) => {
     const g = game(['alex', 'rada'], [id]);
     if (id === 'bill') { g.put('alex', radiatorStand('living')); g.inside.open.push('living'); }
-    else { g.inside.round.temperature = ACT1.slipper; g.put('alex', landmarks.patrol.kitchen); }
+    else { g.inside.round.temperature = 6; g.put('alex', landmarks.patrol.kitchen); meddled(g.room, 'slipper'); }
     assert.equal(g.room.snapshot().left, undefined, 'a new game is tidy');
     g.meet();
     assert.equal(g.view()?.id, id);

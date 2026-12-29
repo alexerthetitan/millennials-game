@@ -1,3 +1,9 @@
+# Run (2026-12-29): M-191 his errands set the early scenes off · BUILT, not in main; next: Xer's look at the clip
+Branch card/m-191 (logs/.wt/m-188). Choices: docs/DECISIONS.md, M-191. Tests: tests/m191-errands.test.ts.
+- Measured on the server, 1 and 4 players: from the room's door to the scene 3.5 to 4.5 s; after the last thing undone .1 s (kitchen), after the hold begins 2.5 s.
+- Bots after the last repair: 8 rounds with 4, 3 alone, all won, 22.2 to 28.0 min.
+- Seen on a TV page and a phone page (logs/m191, not in git): all three steps, the thermostat on the floor and hung back. Not seen: a real phone, several players on screen.
+
 # Run (2026-12-29): M-192 the Santas heard, seen, and what stays after them · BUILT, not in main; next: Xer's look at the picture and the clip
 Branch card/m-192 (logs/.wt/m-192), on main d2b778e3. Choices: docs/DECISIONS.md, M-192. tests/m192-santas-after.test.ts.
 - Round 2 (Xer, 29 Dec, morning): the grating beside the building's door is gone (a wall over the cellar's steps); the saxophone plays 15.6 s at one USE, twice in a game, then lies broken. `npm run check` green on d2b778e3 with all of it.

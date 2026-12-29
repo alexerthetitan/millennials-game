@@ -332,11 +332,13 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
     // M-026: on a wall (before the flip, or hung again) it may hang in another room than Sebi's, or be in his hands.
     const stat = state.heat?.thermostat;
     const onWall = !red || red.thermostat === 'wall' || red.thermostat === 'hung';
-    const elsewhere = onWall && !!stat && !stat.carried && stat.room !== 'sebi' && stat.room in mounts;
+    // M-191: or in a player's, or on the floor, before 16 °C.
+    const off = onWall && !!(stat?.by || stat?.at);
+    const elsewhere = onWall && !off && !!stat && !stat.carried && stat.room !== 'sebi' && stat.room in mounts;
     const moving = onWall && !!stat?.carried;
     // M-051: on floor 23 it hangs on Sebi's wall again, until the last find.
     const last = red?.thermostat === 'hidden' && state.stairs?.floor === TOP;
-    for (const mesh of model.thermostat) mesh.visible = last || onWall && !elsewhere && !moving;
+    for (const mesh of model.thermostat) mesh.visible = last || onWall && !off && !elsewhere && !moving;
     const found = red?.hits ?? 0;
     const frozenNow = !!red && found < REDROOM.blows && red.thermostat === 'ice';
     winter?.update(frozenNow, found, state.dark?.includes('sebi') ?? true);
@@ -350,10 +352,11 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
       cracks.visible = block.visible && found > 0;
     }
     const place = red?.thermostat;
-    const carrier = place === 'carried' ? state.players.find((p) => p.carrying === 'thermostat') : undefined;
+    const carrier = place === 'carried' || off && stat!.by ? state.players.find((p) => p.carrying === 'thermostat') : undefined;
     const hand = place === 'sebi' || moving ? state.sebi : carrier;
 // M-169: nobody has a hand for it while both of them push.
-        thermostat.visible = !(state.moment?.kind === 'chase' && state.moment.id === 'fridge') && (place === 'ice' || place === 'floor' || place === 'table' || place === 'air' && !!state.finale?.air || elsewhere || !!hand && (place === 'sebi' || moving || carrier?.character !== eye));
+        // (M-191: nor in the scenes that begin with it in their hands.)
+        thermostat.visible = !(state.moment?.kind === 'chase' && (state.moment.id === 'fridge' || off && !stat!.at)) && (off && !!stat!.at || place === 'ice' || place === 'floor' || place === 'table' || place === 'air' && !!state.finale?.air || elsewhere || !!hand && (place === 'sebi' || moving || carrier?.character !== eye));
     // M-115a: each blow leaves a crack and makes the light fail for a moment; the one that ends the round puts it out.
     const hits = state.finale?.blows ?? 0, broken = place === 'table' && !!red?.broken;
     if (hits !== struck.hits) { if (hits > struck.hits) struck.at = time; struck.hits = hits; }
@@ -363,7 +366,10 @@ export function createRedRoom(model: ApartmentModel, phone: boolean, small = pho
     if (broken) thermostat.visible = false;
     front.map = faces[set][n];
     if (glows) (front as THREE.MeshStandardMaterial).emissiveMap = glows[set][n];
-    if (elsewhere) {
+    if (off && stat!.at) {
+      thermostat.position.set(stat!.at.x, .05 + .02 * Math.sin(time / 300), stat!.at.z);
+      thermostat.rotation.set(-Math.PI / 2, 0, time / 900);
+    } else if (elsewhere) {
       const at = mountPoint(stat.room as RoomId), n = mounts[stat.room as RoomId].normal;
       thermostat.position.set(at.x + n.x * .025, 1.45, at.z + n.z * .025);
       thermostat.rotation.set(0, Math.atan2(n.x, n.z), 0);

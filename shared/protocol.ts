@@ -140,6 +140,11 @@ export interface ThermostatView {
   tape?: number;
   /** Sebi is carrying it to its next room. */
   carried?: boolean;
+  /** M-191: he has hung it there without tape: it does not work there, it is taken off the wall (USE `take`). */
+  loose?: true;
+  /** M-191, before 16 °C: whose hands it is in, or where on the floor it lies. After that the red room says it (RedState). */
+  by?: Character;
+  at?: { x: number; z: number };
   /** Tick until which the TV shows the room it went to. */
   shown?: number;
 }

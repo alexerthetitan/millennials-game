@@ -2,6 +2,7 @@
 // and nobody is moved where somebody sees it.
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { meddled } from './places.ts';
 import { readLayout } from '../server/layout.ts';
 import { Moments } from '../server/moments.ts';
 import { Rhythm } from '../server/rhythm.ts';
@@ -43,28 +44,30 @@ function game(n: number, story: string[], temperature: number) {
 }
 const far = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 
-test('1: it cools while they are led to a scene: they have their legs back, and it comes once it is warm again', () => {
-  const t = game(1, ['race'], 11.5), { room } = t;
+test('1: what sets it off is gone while they are led to a scene: they have their legs back, and it comes once it is there again', () => {
+  const t = game(1, ['race'], 12), { room } = t;
+  meddled(room, 'race', 'alex');
   t.place('alex', 6.3, 6.9);
-  for (let n = 0; n < 30 * HZ && !room.cue?.leads; n++) { room.round.temperature = 11.5; t.tick(); }
+  for (let n = 0; n < 30 * HZ && !room.cue?.leads; n++) t.tick();
   assert.ok(room.cue?.leads);
-  room.round.temperature = 10;
+  // (Hung back meanwhile: he has to fetch it once more.)
+  room.stat = { room: 'sebi', on: true, tape: 0, carried: false }; t.who('alex').carrying = undefined; room.round.temperature = 10;
   t.tick(3);
   const { x, z } = t.who('alex').pose;
   t.sticks.set('alex', { x: 0, z: 1 }); t.tick(HZ);
   assert.ok(far(t.who('alex').pose, { x, z }) > .5, 'they walk');
   assert.ok(!room.snapshot().players[0].led);
-  t.sticks.clear(); t.place('alex', 6.3, 6.9);
-  for (let n = 0; n < 60 * HZ && !t.chase(); n++) { room.round.temperature = 11.5; t.tick(); }
+  t.sticks.clear(); t.place('alex', 6.3, 6.9); meddled(room, 'race', 'alex');
+  for (let n = 0; n < 60 * HZ && !t.chase(); n++) t.tick();
   assert.equal(t.chase()?.id, 'race');
 });
 
-/** Dry bathroom, 7 °C, its scene next. */
-const bath = (n: number) => { const t = game(n, ['bath'], 7); t.room.water.clear(); return t; };
+/** The thermostat hangs in the dry bathroom (M-191), its scene next. */
+const bath = (n: number) => { const t = game(n, ['bath'], 7); t.room.water.clear(); meddled(t.room, 'bath'); return t; };
 const TAP = (t: ReturnType<typeof game>) => t.room.cue?.holds?.[0] as string;
 test('2: whoever quits in the bathroom\'s doorway keeps nobody waiting', () => {
   const t = bath(2);
-  t.place('alex', 5.4, 2.4); t.place('rada', 5.86, 5.5);
+  t.place('alex', 5.277, 3.312, 2.656); t.place('rada', 5.86, 5.5);
   const warm = () => { t.room.round.temperature = 7; };
   t.tick(11 * HZ, warm);
   t.room.closed = t.room.closed.filter((id: string) => id !== 'bath');
@@ -73,20 +76,20 @@ test('2: whoever quits in the bathroom\'s doorway keeps nobody waiting', () => {
   assert.equal(t.chase()?.id, 'bath');
   assert.ok(t.room.closed.includes('bath'));
 });
-test('4: the scene is for whoever holds the tap, not for whoever stands about in there', () => {
+test('4: the scene is for whoever holds the thermostat, not for whoever stands about in there', () => {
   const t = bath(2), warm = () => { t.room.round.temperature = 7; };
-  t.place('alex', 5.25, 3.15); t.place('rada', 9.5, 3); t.tick(3 * HZ, warm);
-  t.place('rada', 5.81, 2.31);
+  t.place('alex', 5.81, 2.31); t.place('rada', 9.5, 3); t.tick(3 * HZ, warm);
+  t.place('rada', 5.277, 3.312, 2.656);
   let left = 0;
   for (let n = 0; n < 40 * HZ && !t.chase(); n++) { const on = TAP(t); if (on) t.holds.set('rada', on); else t.holds.clear(); t.tick(1, warm); if (!t.chase() && roomAt(t.who('rada').pose) !== 'bath') left++; }
   assert.deepEqual([t.chase()?.id, t.chase()?.who, left], ['bath', 'rada', 0]);
 });
 test('4: they let go, and another one takes it over', () => {
   const t = bath(2), warm = () => { t.room.round.temperature = 7; };
-  t.place('alex', 5.4, 2.4); t.place('rada', 9.5, 3);
+  t.place('alex', 5.277, 3.312, 2.656); t.place('rada', 9.5, 3);
   for (let n = 0; n < 10 && !TAP(t); n++) t.tick(1, warm);
   t.holds.set('alex', TAP(t)); t.tick(10, warm); t.holds.clear(); t.tick(5, warm);
-  t.place('rada', 5.81, 2.31);
+  t.place('rada', 5.277, 3.312, 2.656);
   for (let n = 0; n < 40 * HZ && !t.chase(); n++) { const on = TAP(t); if (on) t.holds.set('rada', on); else t.holds.clear(); t.tick(1, warm); }
   assert.deepEqual([t.chase()?.id, t.chase()?.who], ['bath', 'rada']);
 });
@@ -172,12 +175,13 @@ test('9: the thermostat waits for him, however long he is kept', () => {
 });
 
 test('10: whoever sits gets up and walks to where the scene begins', () => {
-  const t = game(1, ['slipper'], 4), { room } = t;
+  const t = game(1, ['slipper'], 6), { room } = t;
+  meddled(room, 'slipper');
   const stool = seats.find((s) => s.room === 'kitchen')!;
   t.who('alex').seat = { ...stool, from: { x: 9.5, z: 5 }, let: true };
   t.who('alex').pose = { x: stool.x, z: stool.z, yaw: 0 };
   let was = { ...t.who('alex').pose }, most = 0, sat = true;
-  for (let n = 0; n < 60 * HZ && !t.chase(); n++) { room.round.temperature = 4; t.tick(); const now = t.who('alex').pose, up = sat && !t.who('alex').seat; if (up) { sat = false; assert.ok(!t.chase(), 'up before it begins'); assert.ok(far(was, now) < 1, 'only out of the seat'); } else most = Math.max(most, far(was, now)); was = { ...now }; }
+  for (let n = 0; n < 60 * HZ && !t.chase(); n++) { room.round.temperature = 6; t.tick(); const now = t.who('alex').pose, up = sat && !t.who('alex').seat; if (up) { sat = false; assert.ok(!t.chase(), 'up before it begins'); assert.ok(far(was, now) < 1, 'only out of the seat'); } else most = Math.max(most, far(was, now)); was = { ...now }; }
   assert.equal(t.chase()?.id, 'slipper');
   assert.ok(most < .2, String(most));
 });

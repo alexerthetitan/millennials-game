@@ -73,7 +73,7 @@ export interface SebiActor {
   readonly loaded: Promise<void>;
   /** `near`: 0–1, his colour kept near the room's key light (1 away from it). */
   /** `slap`: M-061, over all of it (the world has moved and turned his group already). */
-  update(state: Snapshot, dark: boolean, now: number, near?: number, slap?: SlapPose, filmed?: boolean, dropped?: number, dim?: number): void;
+  update(state: Snapshot, dark: boolean, now: number, near?: number, slap?: SlapPose, filmed?: boolean, dropped?: number, dim?: number, seen?: number): void;
   /** M-140: as a mirror shows him, for one drawing (rig.ts). */
   mirrored(): (() => void) | undefined;
   /** M-128: his hand round their forearm, after both are posed (rig.ts). */
@@ -129,7 +129,7 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
     get carrying() { return !!rig && carrying; },
     get has() { return rig && !carrying ? has : undefined; },
     loaded: loading,
-    update(state, dark, now, near = 1, slap, filmed, dropped, dim) {
+    update(state, dark, now, near = 1, slap, filmed, dropped, dim, seen = 1) {
       const sebi = state.sebi;
       if (!rig || !sebi) { last = undefined; return; }
       // Speed and turning from his pose between frames (the snapshot's are 20 Hz, interpolated by the world), eased.
@@ -180,6 +180,8 @@ export function createSebiActor(group: THREE.Group, capsule: THREE.Object3D[], p
       has = slap ? undefined : inHands(sebi, speed);
       const dazed = state.items?.dazed, zapped = dazed?.by !== 'oil' && !!dazed && state.tick < dazed.until;
       // M-182: the one in the red room's bed wears the same materials: they take the light of where he lies.
+      // (M-191: how much of him a player's own page draws, as with the others: M-187.)
+      rig.light.seen.value = seen;
       if (state.red?.bed?.who === 'sebi') rig.light.at('sebi', 3.5, 1.5, true, 9);
       else rig.light.at(roomAt(sebi), sebi.x, sebi.z, dark, speed > 9 ? 0 : dt);
       const player = up || sebi.away || state.moment?.kind === 'chase' && state.moment.id === 'burst' ? undefined : followed(state, follows);

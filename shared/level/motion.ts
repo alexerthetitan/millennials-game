@@ -253,7 +253,7 @@ export interface Scene {
   carrying?: string;
   /** M-026: open radiators (rooms) and the thermostat (on its wall in `room`, unless carried). Without it every
    *  radiator is closed and the thermostat hangs, on, in Sebi's room. */
-  heat?: { open: readonly string[]; thermostat?: { room: string; on: boolean; tape?: number; carried?: boolean } };
+  heat?: { open: readonly string[]; thermostat?: { room: string; on: boolean; tape?: number; carried?: boolean; loose?: true; by?: string; at?: Point } };
   /** M-027: furniture, items and builds (shared/level/items.ts adds their targets), and the item picked on the
    *  bottom bar (build spots are targets only with one picked). */
   items?: ItemsView;
@@ -502,11 +502,14 @@ export function targetsInView(pos: Point, yaw: number, scene: Scene = {}) {
   const near = nearby(pos);
   // The thermostat on its wall (M-026: wherever Sebi last taped it): a target while it is off or taped; the empty
   // mount in Sebi's room for whoever carries it back from the red room.
-  const stat = scene.heat?.thermostat ?? { room: 'sebi', on: true };
-  const mounted = (place === 'wall' || place === 'hung') && !stat.carried;
+  const stat: NonNullable<NonNullable<Scene['heat']>['thermostat']> = scene.heat?.thermostat ?? { room: 'sebi', on: true };
+  const mounted = (place === 'wall' || place === 'hung') && !stat.carried && !stat.by && !stat.at;
+  // M-191: on the floor before 16 °C.
+  if (place === 'wall' && stat.at && !scene.carrying && roomAt(stat.at) === roomAt(pos) && Math.hypot(stat.at.x - pos.x, stat.at.z - pos.z) <= REDROOM.reach) consider('take', 'thermostat', stat.at.x, stat.at.z);
   const statBox = mounts[stat.room as RoomId]?.box;
   // M-030 step 3: on and untaped it is still a target (a read-only label, ranked behind anything usable next to it, Sebi's "talk" (.6) too).
   if (mounted && statBox && mountInReach(pos, stat.room)) {
+    if (stat.loose) { if (!scene.carrying) consider('take', 'thermostat', statBox.x + statBox.w / 2, statBox.z + statBox.d / 2, 0, undefined, ON_WALL); } else
     consider('thermostat', stat.room, statBox.x + statBox.w / 2, statBox.z + statBox.d / 2, !stat.on || stat.tape ? 0 : .7, undefined, ON_WALL, stat.on && !stat.tape);
   }
   const mount = near.thermostat && scene.carrying === 'thermostat' && (!stairs || stairs.floor > TOP) && scene.red?.end !== 'low' ? 'hang' : undefined;

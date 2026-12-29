@@ -11,7 +11,7 @@ import { landmarks, roomAt } from '../shared/level/apartment.ts';
 import { canHide, hideSpots, spotRoom, standSpot, targetsInView } from '../shared/level/motion.ts';
 import { sees } from '../server/navigation.ts';
 import type { Player } from '../shared/protocol.ts';
-import { answerLecture, behind, calm as rhythmCalm, inFront } from './places.ts';
+import { answerLecture, behind, calm as rhythmCalm, inFront, noErrands } from './places.ts';
 
 /** Open kitchen floor north of the lecture spot (step 4 releases there). */
 const SWEATER_DIR = { x: 0, z: -1 };
@@ -66,6 +66,7 @@ function roomRound(ejects = true) {
   const room = new Room('ABCD', undefined, { ejects, freeTalk: true });
   ['alex', 'rada'].forEach((character, i) => { room.join('p' + i, 'ABCD'); room.pick('p' + i, character); });
   assert.equal(room.start().ok, true);
+  noErrands(room);
   const inside = room as unknown as {
     sessions: Map<string, { character: string | null; pose: Pose; hidden?: string }>;
     windows: string[]; round: ThermalRound; sebi: Sebi;

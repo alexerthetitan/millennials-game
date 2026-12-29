@@ -365,6 +365,9 @@ export const quest = {
     stopped: 'A oprit Sebi căldura?',
     /** M-130: it gets no warmer until somebody goes in there. */
     living: 'În sufragerie e încă frig.', kitchen: 'În bucătărie e încă frig.', bath: 'În baie e încă frig.', hall: 'Pe hol e încă frig.',
+    /** M-191: what he has done just now, as a question: where, they see and hear. */
+    draught: 'De unde trage curentul ăsta?', gone: 'Unde a dispărut termostatul?', again: 'Iar a dispărut termostatul!',
+    back: 'Puneți termostatul la loc', floor: 'Termostatul e pe jos!',
   },
   where: 'Unde duce Sebi termostatul?',
   redDoor: 'Ce se află după ușa roșie???',
