@@ -4,6 +4,20 @@ Branch card/m-200 (logs/.wt/m-200), on main cd1d8ac2. Choices: docs/DECISIONS.md
 - Phone page on the Mac, looking at two of them: 2.1 ms a frame, 1.8 without (2.7 before `THRIFT`). Not seen: a real phone, them after a checkpoint, Klax or Rada in the bed.
 - NEXT: joined with main, the coordinator gives the turn. Step 2: `helper()` in server/room.ts (M-198) for the bathroom, stairs, roach man; the finale once M-197 is in main. Then the reviewer and one bot round, alone and with 4.
 
+# Run (2026-12-29): M-198 a friend gets a button in three chases · Xer's ok to the sketches (29 Dec); DONE, in local main (29 Dec), not pushed
+Branch card/m-198 (logs/.wt/m-198), on main 2a632443, joined with M-196 and M-199 (main 70af2979). Choices: docs/DECISIONS.md, M-198. Tests: tests/m198-friend.test.ts, tests/leaving.test.ts.
+- Seen on the TV page: all four as chased one or friend, saved and missed, both ways in the bathroom; KNOCK on a phone page (headless Chrome). Films: logs/m198/film.sh (not in git).
+- `npm run check` green on 227bfcc1; Opus review, four small finds repaired. Bots: 4 rounds with 4 players, 3 alone, all won, 21.7 to 25.4 min.
+- After the join: check green; bots 4 with 4 players, 2 alone, 3 with 4 clumsy ones (CHASE=.45), all won; there a friend was asked 5 times in all, 2 saved, 3 too late. A scripted chase does not count towards M-199's third catch (only `struggle` does).
+- Not seen: a real phone; THROW and LIGHT on a phone page.
+
+# Run (2026-12-29): M-199 caught where he catches them, the third catch kills · Xer's ok (29 Dec, 10:57); DONE, in local main (29 Dec)
+Branch card/m-199 (logs/.wt/m-199), on main 2a632443, joined with M-196. Choices: docs/DECISIONS.md, M-199. Tests: tests/m199-caught-here.test.ts, tests/m128-chase.test.ts.
+- Seen on a TV page and a phone page (headless Chrome, logs/m199, not in git): the hall, Andrei's, Marica's and Sebi's room, pulled out of the bathroom and of the kitchen; first, second and third catch.
+- Bots, 10 rounds alone and with 4, against the game before: all won. Alone 23.3 min (before 23.3), struggles that killed 4 of 18 (before 2 of 15), returns per round 1.0 (before 0.8). With 4: 23.3 min (before 23.5), killed 8 of 34 (before 3 of 31), returns 0.2 (before 0). The run with 4 was made before the repair for checkpoints.
+- One review: three finds, repaired (the red room, he stood still at the end of the pull, a false splash after a reload in a chase). After them: check green, bots 3 of 3 alone and 3 of 3 with 4; the red room and Baia 2 seen.
+- Not seen: a real phone, the kitchen with its door shut, the other three players on his shoulder on little floor (measured in the tests), the sound.
+
 # Run (2026-12-29): M-196 where a first-time player is lost, the menu in drawings, the goal to tap · Xer's ok (29 Dec, 10:33); DONE, in local main (29 Dec)
 Branch card/m-196 (logs/.wt/m-196), on main 2a632443. Choices: docs/DECISIONS.md, M-196. Tests: tests/m196-first-time.test.ts.
 - 17 findings of GPT Astra's audit repaired; `npm run check` green. Reviewed; its two finds are repaired (the red key's `stiff`, no change of goal during a throw).

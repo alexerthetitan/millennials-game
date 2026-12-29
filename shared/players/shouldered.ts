@@ -4,7 +4,7 @@
 // from the snapshot alone: every page, a late one too, draws the same picture.
 import { TICK_MS, type Character } from '../constants.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
-import { LANDS, pacing, REELS, told, type Told } from '../level/shoulder.ts';
+import { BEGINS, LANDS, pacing, REELS, told, type Told } from '../level/shoulder.ts';
 import type { Catching } from './catching.ts';
 import { LOOP } from './carry/table.ts';
 import { carriedOn, createCarrying, LIFTED, type CarryStand } from './carrying.ts';
@@ -25,6 +25,8 @@ const HOLDS = .4;
 const GIVES = 1.5;
 /** He folds over it: how fast, how much of it, and from which second to which he comes up again. */
 const GUT = { rate: 1.7, weight: .7, in: .1, up: [.42, .95] } as const;
+/** Standing with them: so much of the filmed sway, over and over (seconds of it). */
+const SWAYS = { long: 1.3, weight: .6 } as const;
 /** The way down is a filmed jump backwards off a ledge: over so many seconds they come off his shoulder into it, `ahead` metres clear of him. */
 const DROPS = { from: .05, to: .92, rate: 1.05, in: .24, ahead: .3 } as const;
 /** Round, low, on one foot (seconds of the clip, how fast), then off. */
@@ -65,8 +67,8 @@ function unfolded(kick: SlapClip, walk: SlapClip): SlapClip {
 const REEL = [STAGGER_CLIP, SWAY_CLIP];
 type Reel = { clip: SlapClip; s: number; weight: number };
 /** Where he is with them: the second of the carry, the floor under it (his steps in a stagger are the clip's), and the staggers he is in. */
-export function wrestled(on: CarryStand, story: Told, sebi: (name: string) => SlapClip | undefined) {
-  const { c, reels } = pacing(story), sin = Math.sin(on.yaw - Math.PI), cos = Math.cos(on.yaw - Math.PI), now: Reel[] = [];
+export function wrestled(on: CarryStand & { tight?: true }, story: Told, sebi: (name: string) => SlapClip | undefined) {
+  const { c, reels } = pacing(story, on.tight), sin = Math.sin(on.yaw - Math.PI), cos = Math.cos(on.yaw - Math.PI), now: Reel[] = [];
   let { x, z } = on;
   for (const { kind, since, weight } of reels) {
     const clip = sebi(REEL[kind]), s = Math.min(REELS[kind].long, since * REELS[kind].rate);
@@ -118,7 +120,7 @@ export function createShouldered(clip: (who: Catcher, name: string) => SlapClip 
     const last = rings.findLast((ring) => ring.hit)?.at;
     return struggled({ who, stand: it.stand, story: { ...story, rings, loose: story.loose === undefined ? undefined : last ?? story.loose }, sebi, you, calm: !!state.calm });
   };
-  function struggled({ who, stand, story, sebi, you, calm }: { who: Character; stand: CarryStand; story: Told; sebi: Intent; you: Intent; calm: boolean }): Catching | undefined {
+  function struggled({ who, stand, story, sebi, you, calm }: { who: Character; stand: CarryStand & { tight?: true }; story: Told; sebi: Intent; you: Intent; calm: boolean }): Catching | undefined {
     const { t, rings, loose } = story, { c, on, reels } = wrestled(stand, story, (name) => clip('sebi', name));
     const up = c < LIFTED, name = up ? SHOULDER_UP : SHOULDER_WALK, when = up ? c : (c - LIFTED) % LOOP, his = clip('sebi', shoulderClip(name, who)), theirs = clip(who, name), kick = clip(who, KICK_CLIP), drop = clip(who, DROP_CLIP), turn = clip(who, TURN_CLIP), run = clip(who, OFF_CLIP);
     if (!his || !theirs || !kick || !drop || !turn || !run) return undefined;
@@ -135,6 +137,9 @@ export function createShouldered(clip: (who: Catcher, name: string) => SlapClip 
       const s = hit && at !== undefined ? t - at : -1, weight = s < 0 ? 0 : smooth(s / GUT.in) * (1 - smooth((s - GUT.up[0]) / (GUT.up[1] - GUT.up[0]))) * GUT.weight;
       if (weight > 0) { folds.push({ clip: gut, s: Math.min(1.25, s * GUT.rate), weight }); }
     }
+    // M-199: he stands with them: the load sways him, from the hips up.
+    const sway = stand.tight && e < 0 ? clip('sebi', SWAY_CLIP)?.filter((track) => TRUNK.test(track.bone)) : undefined, swings = t + BEGINS - LIFTED;
+    if (sway && swings > 0) { const s = swings % SWAYS.long; folds.unshift({ clip: sway, s, weight: Math.sin(Math.PI * s / SWAYS.long) ** 2 * SWAYS.weight }); }
     for (const { clip: move, s, weight } of folds) { const last = (it?: SlapPose): SlapPose | undefined => it?.over ? last(it.over) : it, top = last(over), next = { ...flat, clip: move, t: s, weight }; if (top) top.over = next; else over = next; }
     // The way his trunk is turned with all that on it, against the carry's own: it takes them along.
     const layers: Reel[] = [...reels, ...folds];

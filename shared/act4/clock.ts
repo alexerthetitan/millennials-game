@@ -11,6 +11,8 @@ export const PARTS: Record<string, { clip: ClipName; from: number; on?: true }> 
   // They trip and fall in either case; a press in time takes them out of it.
   flight: { clip: 'StairsDown', from: -1.25 }, trip: { clip: 'StairsDown', from: -.1, on: true }, 
   kick: { clip: 'StairsKick', from: .5, on: true }, falls: { clip: 'StairsKick', from: 1.45, on: true },
+  // M-198: the friend's: he is still coming up behind them; then the end of the other film, down the steps.
+  throw: { clip: 'StairsDown', from: .82 }, thrown: { clip: 'StairsDown', from: 1.43, on: true }, tumbles: { clip: 'StairsKick', from: 1.45 },
   down: { clip: 'StairsDown', from: .68, on: true }, flee: { clip: 'StairsFlee', from: 1.5, on: true }, taken: { clip: 'StairsDown', from: 1.55, on: true },
 };
 /** One for each who asks: it remembers where the part before had got to. */

@@ -55,6 +55,8 @@ export interface Player extends Intent {
   blind?: true;
   /** Caught for good: a ghost for the rest of the run. Sebi cannot see or catch them any more. */
   ghost?: boolean;
+  /** M-199: how often they have torn loose from his shoulder: their own screen shows it, nobody is told. */
+  hurt?: number;
   /** Ghosts: seconds until the radiator knock and the red-room ping are ready again (0: ready). */
   knockIn?: number;
   pingIn?: number;

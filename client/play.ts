@@ -24,6 +24,7 @@ import { FINALE } from '../shared/finale.ts';
 import { fridgeBlack } from '../shared/act5/fridge/stage.ts';
 import { aim as aimFilm, blackOut, chaseOf, flowing, shotOf } from '../shared/moment.ts';
 import { hammerOf } from '../shared/players/moves.ts';
+import { turnOf } from '../shared/friendplace.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { BENT, bentAt, CUTS, DRUM_LOOK, flinchAt, flowTick, leanAt, LANDS, VERMIN } from '../shared/vermin.ts';
 import { listening } from '../shared/door.ts';
@@ -272,6 +273,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const wool = createSweater();
   /** M-033: he has got this player in the horror act. */
   const blood = createBlood();
+  /** M-199: how often they have torn loose from his shoulder, as far as this page knows. */
+  let wounded: number | undefined;
   /** M-081: and then they see nothing until they wake up in Baia 2. */
   const dark = createDark(), gloom = createDarkSound(dark), throat = createThroat(), blind = () => throat.on || dark.blind(roundNow());
   let darkened = false;
@@ -858,7 +861,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let laid = desktop;
   root.addEventListener('pointerup', () => { if (laid) return; laid = true; if (!document.fullscreenElement) void landscape(); }, { ...options, capture: true });
   document.addEventListener('visibilitychange', () => { reset(); laid = desktop; if (document.hidden) { eerie.rest(); backdrop.rest(); pulse.rest(); } }, options);
-  function offline() { online = told = false; reset(); chase.set(0); breeze.set(0); sax.quiet(); eerie.rest(); backdrop.rest(); pulse.rest(); edge(0); blood.clear(); fingers.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
+  function offline() { online = told = false; wounded = undefined; reset(); chase.set(0); breeze.set(0); sax.quiet(); eerie.rest(); backdrop.rest(); pulse.rest(); edge(0); blood.clear(); fingers.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   let watered = false;
   const tap = () => { act(); pin = undefined; };
@@ -1135,6 +1138,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       if (omens.bloody) setTimeout(() => { if (!disposed && online) splash(); }, HIT.grab * 1000);
       else { blood.hit(roundNow(), !!state.calm); splash(); }
     }
+    // M-199: torn loose from his shoulder, and what stays of it.
+    // A chase says nothing of it (its own pictures are on): what was known stays. New blood only for one more than we knew.
+    const hurt = mine.ghost ? 0 : state.moment?.kind === 'chase' ? wounded ?? 0 : mine.hurt ?? 0;
+    if (wounded !== undefined && hurt > wounded && late < 500) { blood.hit(roundNow(), !!state.calm); sound('bloodHit'); navigator.vibrate?.(180); }
+    // (A page loaded in the middle of a chase does not know yet.)
+    if (state.moment?.kind !== 'chase') wounded = hurt;
+    blood.wounds = hurt;
     if (!grab.held && !last) blood.release(roundNow() + (grab.caught ? BLOOD.hit * 1000 : 0));
     latest = state;
     clock.push(state);
@@ -1516,8 +1526,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (lensNow !== lensWas) { lensWas = lensNow; world.cut(); }
     const brush = brushing();
     moment.frame(latest.moment ?? (brush && state.tick >= brush.since + VERMIN.climbTicks ? brush : undefined), !!shot);
-    choices.frame(chaseOf(latest.moment), state.tick, latest.moment?.who === me, latest.moment?.who ? controls.watching(ro.characters[latest.moment.who]) : '');
-    pulse.frame(now, online ? chaseOf(latest.moment) : undefined, state.tick, latest.moment?.who === me);
+    // (M-198: a friend's button is on the friend's phone.)
+    const plays = chaseOf(latest.moment), turn = plays ? turnOf(plays) : latest.moment?.who;
+    choices.frame(plays, state.tick, turn === me, turn ? controls.watching(ro.characters[turn]) : '');
+    pulse.frame(now, online ? plays : undefined, state.tick, turn === me);
     // M-169: they have run off down the hall: that is where they look afterwards.
     if (fled && !latest.moment) yaw = Math.PI;
     fled = latest.moment?.who === me && chaseOf(latest.moment)?.id === 'fridge' && chaseOf(latest.moment)?.part === 'out';
