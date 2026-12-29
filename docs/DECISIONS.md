@@ -1,3 +1,25 @@
+## M-197: the finale with the thermostat in hand (2026-12-29)
+- Redone after Xer refused the first film (29 Dec), and again after their notes on the second. Whole bodies move by footage: the neck hold and the struggle, Sebi's arm that goes round the neck and his hand that feels its way through the door from two public-domain films (`tools/finale/capture.py`, `motion.py`, `hands.py`, `wear.ts`); everything else from CMU. Fitted by hand, not filmed: where they stand, where they look, and the last centimetres of a hand to what it touches (box, handle, neck). The arm round the neck was read off the film's frames by eye, because the tracker loses it there.
+- The catch (Xer: the weakest move): whoever it goes to runs, leaps and takes it over the head with both hands, then brings it down to the chest (CMU 34_02); before, it was in their hands while these still hung low. They end up to half a metre from where they stood (`AFTER`).
+- Nobody shuts or opens the fridge through themselves: they step out of the leaf's way and have a hand at its edge. `bake.ts` measures it for all four in every frame (fingers apart, which close on the edge).
+- Once the fridge is over they take the thermostat out of it in the picture (part `takes`): it has slid along its shelf as the fridge tipped (`inFridge`). From PLACE on it is drawn in there, whoever the server says has it.
+- The friend never helps: in the kitchen's doorway, beckoning, until the fridge needs pushing. While whoever is under the table chooses, the friend is crouched there, so that the face and the hand are seen between Sebi's legs.
+- After the neck hold they stand flat against the fridge's side (the filmed back against the door, moved there), Sebi goes past in slow motion, they come out behind his back and open the fridge. Both ways end in second 1.4 of the fridge's own film, so the push goes on without a cut.
+- Every run's steps are as long as the ground they cover, which makes the short ones slow motion.
+- The hole is one id per person in FALLEN (`holeOf`): their necks are not at one height. It hangs on the leaf and stays until a new game.
+- The kitchen's open leaf stands in the way of the fridge's door; as in the push, it is not drawn in that one picture.
+
+Xer's own scene, answered on the sketch: it starts in the kitchen, from under his hammer; one alone in the kitchen; the other comes for the fridge.
+
+- **Sebi reaching whoever has it is a scene for all (`pass`),** no longer the old catch: the carrier chooses whom to throw to, that one presses CATCH, he turns after them. Back to whoever it just came from: he has it and hangs it back. Whoever chooses nothing in time throws it to the right one. Only in his own room the old catch stays, so that nobody is cut away from the wall.
+- **At 21 °C the throws go on** (three or four of them: up to three throws, the last into the kitchen; two: one throw and back past him; alone: DODGE) and end at the fridge. **Below 21 °C, or once the fridge is over, it is one throw,** then he goes off for 13 s (`LAST_REST`).
+- **Nobody dies in the throws;** a miss lets it fall to the floor. At the door (two TAPs) and under the table (STAY QUIET) one dies.
+- **PLACE cannot fail;** the old FRIDGE / DOOR choice at the first meeting is gone.
+- **At the fridge two push in turn;** alone, or with nobody left, the one presses both. Alone one comes out from under the table without a hand.
+- **Hidden with it in hand:** it does not warm and does not burn. Seen going in, he comes and gets them.
+- "Only the chased one gets buttons" does not hold for this finale: the phone whose turn it is has them, the TV says whose.
+- All motion is filmed (`tools/finale/shots.ts`, baked to `shared/last/moves`); only arms, heads and the opened legs are turned by hand to meet the thermostat, the neck and the friend's hand.
+
 ## M-200: the friends nobody plays (2026-12-29), step 1, the flat
 - **They are no players:** a list of their own in the snapshot (`friends`). Solo, the pace, the items, Sebi, votes and scenes do not know them.
 - **Places:** Marică at his PC, Klax on the sofa, Alex on the bed beside the PC. Rada has the place of whoever is played. Andrei's bed was the first idea; its folded blanket lies where a body would.
@@ -2510,8 +2532,9 @@ Xer, 00:58: nobody could know that somebody stands at the building's door; and a
 ## M-201: he tears a player out of their hiding place, once in a game (2026-12-29)
 - **What Xer asked:** the approved trial 4 of M-116 ("Scare after silence") happens once, while a player is hidden; he throws them straight out, and they must run and hide somewhere else.
 - **Why it was rare:** it was a face at the crack only (`hiding`, M-033), a minute after any other moment, and only at the first place he walked away from.
-- **When:** act 3, he is off the floor and the door has shut behind him; 4 s of quiet (the bed drains on that phone only), then the hit: he looks at them through the crack for .75 s, as in the approved trial (a hand there was tried and refused, Xer, 29 Dec), and only then he pulls them out. EXIT pressed at least 1 s into the quiet is the moment too. At home and on floors 1 to 3; 15 s after any other moment at least. Floor 3 is the last chance, while its puzzle is on: M-112 keeps every other scare away from there, because of Adiță. Not at the first hiding of the story, not with a friend near or looking there, not while somebody is with him in the red room, not in a room that is barricaded, not beside Bunica's TV.
+- **When:** act 3, he is off the floor and the door has shut behind him; 4 s of quiet (the bed drains on that phone only), then the hit: he looks at them through the crack for .75 s, as in the approved trial (a hand there was tried and refused, Xer, 29 Dec), and only then he pulls them out. EXIT pressed at least 1 s into the quiet is the moment too. At home and on floors 1 to 3; 15 s after any other moment at least. Floor 3 is the last chance, while its puzzle is on: M-112 keeps every other scare away from there, because of Adiță. Not at the first hiding of the story, not while a friend stands where the two of them go, not while somebody is with him in the red room, not in a room that is barricaded, not beside Bunica's TV.
 - **What:** the filmed arm pull of M-067, its second half 1.35 times quicker, 1.15 s; a film of it on the TV. No catch, nothing falls, no player's line after it.
+- **Several players:** he never came with three bots, a friend nearly always looked there. Whoever would see him appear now has the TV's film of it on their phone, 2 s (`FlungView.eyes`), as a ghost has; so nobody sees him come from nowhere. If somebody is in the way he waits, 30 s at most, as long as the player stays in there. Still not while somebody is in the red room before Sebi himself in the bed: there would be two of him. No friend's line either while he stands there.
 - **Then:** the place rests as every place does; he stands 6 s (`FLING.stands`), then chases whom he still sees, or goes to where he saw them last and looks round. 2.5 s was too short: the thermostat's carrier was caught before the next place.
 - **Left out from the trial:** the breath before the hit. Nothing may give a scare away.
 - **The card "Te-ai ascuns în dulap"** goes after 3 s (Xer, 29 Dec), at every hiding.
@@ -2539,3 +2562,10 @@ Xer, 10:21: "de cate ori te prinde sebi te duce in sufragerie, aia cu kick trb s
 - **Baia 2 (once in a game) does not count.** The story's own chases keep their rules.
 - **Back at a checkpoint they have one escape at least** (the bots alone were caught in a circle: each return, the next catch was the end).
 - **Andrei's room was black on the TV** in a film shot after the flip (its feed is the red room's): a film camera in his own room sees that one now.
+## M-203: the mirror and the freezes on phones (2026-12-29)
+- **Longer loading instead of freezes (Xer's idea):** the flat is built and warmed on the loading screen. READY waits for the flat and for Adiță and Bunica; a round that begins without this phone waits only for the flat.
+- **After a loss the next flat is built behind the losing screen,** from 1.5 s on, only while the round is still lost. A retry pressed sooner waits for the rest. It is thrown away on the way to the lobby, after a win and at another mode.
+- **What stands behind walls is left out on phones only,** not in film shots and not for ghosts. One's own room is always whole; a shut door hides what is behind it, except the red one. In 750 compared pictures 3 differed, by 35 to 111 pixels at edges: accepted.
+- **The mirror keeps its sharpness:** the same picture (at most 1 of 255 apart), only the part outside the glass is not drawn.
+- **The measuring view sends nothing by itself.**
+- **The TV's button for another try fills while the phones get ready (Xer's ok):** 10 s at most, counted from when the result is on the screen; it opens at once when all connected phones are ready. The fill shows the time, not real progress. Only the TV waits: the server takes the choice at any time.

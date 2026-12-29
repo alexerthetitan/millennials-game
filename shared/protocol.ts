@@ -25,8 +25,8 @@ import type { Left } from './act1/left.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
 export type Strike = { kind: 'scratch' } | ({ kind: 'pull'; /** M-201: out of a hiding place: more of the clips. */ out?: true } & Intent);
-/** M-201: he tears `who` out of their hiding place, from `tick` until `until`, along `yaw`. */
-export interface FlungView { who: Character; tick: number; until: number; yaw: number; film: NonNullable<GrabView['film']> }
+/** M-201: he tears `who` out of their hiding place, from `tick` until `until`, along `yaw`. `eyes`: the friends who would see him appear: their phones have the TV's film of it. */
+export interface FlungView { who: Character; tick: number; until: number; yaw: number; eyes?: Character[]; film: NonNullable<GrabView['film']> }
 export interface Player extends Intent {
   ack?: number;
   character: Character;
@@ -545,7 +545,7 @@ export interface Commands {
   mode: (id: string, reply: (result: Result) => void) => void;
   /** M-030 step 11: this phone loaded the round and pressed READY. `load`: on which loading screen (Snapshot.load, M-190). */
   ready: (load?: number) => void;
-  /** The loading screen: this phone has loaded the flat. */
+  /** The loading screen: this phone has loaded the flat. M-203, on the losing screen (without `load`): it is ready for another try. */
   loaded: (load?: number) => void;
   /** M-039: this screen has Adiță and his scare ready (or not any more). */
   adita: (ready: boolean) => void;

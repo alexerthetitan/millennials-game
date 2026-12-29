@@ -122,9 +122,17 @@ export function createDoors(leaves: ReadonlyMap<string, THREE.Object3D>, parent:
     lean(id: string, by: number | undefined) { leant.set(id, by); },
     /** Stand still at once: 0 shut, 1 open. */
     set(id: string, t: number) { for (const d of list) if (d.id === id) { d.t = t; d.open = t > .5; pose(d, t); } },
+    /** M-203: does it fill its frame in this picture (nothing is seen past it)? */
+    shut: (id: string) => list.some((d) => d.id === id && !d.open && d.t === 0 && d.pivot.rotation.y === 0 && d.pivot.visible && d.leaf.visible),
     /** A TV feed draws only the doors of the rooms in its picture. */
     show(seen: ReadonlySet<RoomId>) { for (const d of list) d.pivot.visible = DOOR_ROOMS.get(d.id)!.some((room) => seen.has(room)); },
     /** M-115a: a wide open leaf that stands in the film camera's picture, out of it (and back). */
+    /** M-197: something on the leaf, placed as the door is shut: it swings with it, and is gone where the leaf is. */
+    hang(id: string, it: THREE.Object3D) {
+      const d = list.find((door) => door.id === id);
+      if (!d) return;
+      pose(d, 0); d.pivot.updateWorldMatrix(true, true); d.leaf.attach(it); pose(d, wide(d));
+    },
     clear(id: string, on: boolean) { for (const d of list) if (d.id === id) { if (on !== !!d.filmed) { d.filmed = on; pose(d, wide(d)); } d.leaf.visible = !(on && d.t === 1); } },
     ids: list.map((d) => d.id),
   };

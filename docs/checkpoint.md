@@ -1,8 +1,34 @@
+# Run (2026-12-29): M-197 the finale with the thermostat in hand · REDONE after Xer refused the film, NOT in main, waits for Xer's yes to the new film, then the merge turn
+Branch card/m-197 (logs/.wt/m-197), joined with main 6365d18c. Choices: docs/DECISIONS.md, M-197. Tests: tests/m197-finale.test.ts.
+- Scripts: `shared/last/chases.ts` (`pass`), `shared/act5/fridge/chase.ts` (`fridge`). Cameras and which clip a part plays: `shared/last/scene.ts` (`TAKES`). Server: `passPlays`, `toFridge`, `passEnds`, `fridgePlays` in room.ts. Ticks are 20 a second, clips are in seconds.
+- Moves: `tools/finale/shots.ts`, baked by `tools/finale/bake.ts` (CLIPS and GLTF in the environment) from `tools/finale/bake.mjs`'s clips. `film.ts` is the first sketch, not in the game.
+- Second redoing (29 Dec, after Xer: the catch, the fridge's door through whoever shuts it, the thermostat out of the fallen fridge): seen frame by frame on the TV page, 4 players by the door and 2 by the table, both to the end. Also seen: STAY QUIET, no TAP, thrown back (Sebi catches it), alone with DODGE. Not seen: a missed CATCH, a real phone. Bots not run since. No film of it accepted yet.
+- Third round (29 Dec, Xer's notes on the second film, "otherwise ok"): the friend keeps clear of whoever pushes (`beside`, fall.ts), comes into the doorway only once Sebi has bent down, waves them on while they take the thermostat; hands and knees on the floor in the crawl. Measured by `APART=1 node tools/finale/bake.ts`: who is in whom, who in the floor.
+- After joining M-203, phone page in headless Chrome on the Mac: both ways through the kitchen, no frame over 80 ms and no new shader during the scene; its clips are fetched from the flip on. Two small shaders are still made just before it, when the thermostat is taken in hand (once 130, once 220 ms). The hole in the door was hidden in the wood from the hall: repaired (`LEAF` in shared/last/bodies.ts). No bots after this join.
+- Reviewed; its four finds are repaired (3ce972de). `npm run check` green.
+- Bots, one series of 4 rounds each, before those repairs: alone 4 of 4 won (20 to 27 min), four players 3 of 4 (23 to 28 min). They hardly get past the first throw: the longer chain is covered by the tests and the TV pictures only.
+- The round that never ended (4 players, all dead in the finale, played again from before 16 °C): on floor 1 `keeps` shut Sebi into the gaming room because the bookcase had been, while the bathroom was shut again and its handle lay in that room. Repaired (`keeps` waits for the bathroom's door; tests/m193-behind-the-door.test.ts); the very same round now ends, won at 44.2 min.
+- Joined with main dd493ca8 (M-196, M-199, M-198): `turnOf` in shared/chases.ts knows both the finale's turns and a friend's button; only `struggle` counts towards the three catches. `npm run check` green.
+- Not seen: a real phone; hiding with it in hand on a screen (tests only).
+
+# Run (2026-12-29): M-203 the hall's mirror and the freezes on phones · DONE, in local main (29 Dec), not pushed
+Branch card/m-203 (logs/.wt/m-203), joined with main c9b40ed2. Choices: docs/DECISIONS.md, M-203. Tests: tests/m203-*.test.ts. All numbers: phone and laptop pages in headless Chrome on the Mac, never a real phone.
+- A phone builds the flat on the loading screen (`client/stage.ts`), and 1.5 s into the losing screen for the next try. Slowed 4 times: freezes in the first 30 s of a round 9.4 to 12.8 s before, none after. Loading 1.6 to 2.1 s before, 11.8 to 13.9 s after (not slowed: 1.0 and 7.5 s, one run each).
+- After a death: picture back in 10 to 11 s before; 1.3 to 1.6 s after, if the losing screen was up for 25 s. Retry pressed after 4 s: still 5.4 to 11.5 s.
+- The mirror draws only what the glass shows (`shared/level/mirrorpart.ts`, `mirror()` in shared/gpu/eyes.ts), and a phone leaves out what stands behind walls (`shared/level/behindwalls.ts`, `world.cull`). Facing it, script time a frame: phone 10.9 to 6.1 ms, laptop 16.5 to 11.3 ms (act 1). The TV has no reflection.
+- `?lag=1` on a phone's address: measuring view, kept on the phone, SEND shares the file (`client/lag.ts`).
+- `npm run check` green after the join; bots 2 alone and 2 with 4 players, all won. Opus review: four finds, repaired; the repairs were not reviewed again.
+- **Memory (second step, on card/m-203, not in main yet):** the 17 MB a retry reported first came from the measuring (Playwright keeps the page elements it hands back); without that, script memory is the same after 4 retries (78 to 82 MB). What did stay: the old round's flat, held by `upClose` in shared/sound.ts, beside the new one on the losing screen. Let go in play.ts `heardFrom`: heap snapshot on the losing screen 782 to 516 MB. Script: logs/m203e/leak.ts (not in git).
+- **Another try waits for the phones (Xer's ok, 29 Dec, 14:29; on card/m-203, not in main yet):** on the TV the buttons fill for 10 s at most and open as soon as every connected phone has said `loaded` on the losing screen. Phone page slowed 4 times, losing film skipped: open after about 7 s, then the picture in 1.3 s instead of 11 to 15 s of black. A phone that says nothing: open after 10 s. Seen on TV and phone pages at first, second and third loss; not with a laptop player. Not reviewed.
+- **The deaths to choose from stand in one row** (four of them ran off a 1080p TV): 1 to 4 choices, with up to four names in one, fit at 1920x1080, 1280x720, 1280x640 and 1024x768 (logs/m203e/fit.ts, not in git).
+- NEXT: numbers from Xer's phone. Then perhaps `client/lighter.ts` stepping down sooner (now only under 29 pictures a second): visible, needs Xer's yes.
+
 # Run (2026-12-29): M-201 he looks at a hidden player, then tears them out, once in a game · Xer's ok to the clip (29 Dec); DONE, in local main (29 Dec), not pushed
-Branch card/m-201 (logs/.wt/m-201), joined with main d5d9de36. Choices: docs/DECISIONS.md, M-201. Tests: tests/m201-flung.test.ts.
+Branch card/m-201 (logs/.wt/m-201), joined with main 25c3e887. Choices: docs/DECISIONS.md, M-201. Tests: tests/m201-flung.test.ts.
 - The approved look through the crack first (.75 s), then the pull. The card "Te-ai ascuns în dulap" goes after 3 s, at every hiding.
 - `npm run check` green after the join. Reviewed once before the look was put back; not reviewed again since.
-- Bots alone, 4 rounds: all won, it came in 2 (before the join 5 of 6). Bots with 3, 4 rounds: all won, it came in NONE: a friend looks at the place, or somebody is in the red room. Both bot rounds ran before main d5d9de36 (M-200) was joined.
+- Bots alone, 4 rounds: all won, it came in 2 (before the join 5 of 6).
+- **Several players (second step):** with 3 bots it never came. Now whoever would see him appear has the TV's film of it on their phone, and he waits while a friend is in the way. 3 bots: it came in 3 of 4 rounds, all won. Seen on a friend's phone page: the cut and the way back are clean. Not reviewed. After the join with 25c3e887: check green, bots only 1 round with 3 (won).
 - Seen on a TV page and a phone page: the living room's wardrobe only (logs/m201, not in git). The sound measured, not heard. Not seen: the other hiding places, several players on screen, a real phone.
 - The living room's and the hall's cameras go black for a second as he leaves the floor. The same with the scare switched off, so it is not from this card.
 
@@ -1326,3 +1352,4 @@ Handover for the finished version: vault, Handoff/Task 167 - Handover.md
 - DONE: `server/memories.ts`, hooks in room.ts and sebi.ts, the blanket in the red room, the slow song, tests/m161-memories.test.ts.
 - When M-130 is joined: nothing to hook up (`bill`, `bath` are read by themselves), but in act 3 leave `left.blanket` out of the snapshot if `memories.covered`: it lies in the red room then. tests/m024-cues counts one sound more.
 - Not in main, not pushed.
+

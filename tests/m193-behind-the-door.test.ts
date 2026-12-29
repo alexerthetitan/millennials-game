@@ -117,3 +117,16 @@ test('back from a death on the stairs: he is behind that door again, and nobody 
   assert.equal(room.climb.floor, 1);
   assert.deepEqual([roomAt(room.snapshot().sebi), room.closed.includes('gaming')], ['gaming', true]);
 });
+
+test('M-197: played again after a death, the bookcase has been but the bathroom is shut: he does not shut himself in with its handle', () => {
+  const t = floor1(4), { room } = t;
+  // (Gone back to before 16 °C from the finale: the chase is not played again, the lamp's door is.)
+  room.rhythm.began('bookcase', 'alex', 0); room.rhythm.over('bookcase', room.round.elapsed, false);
+  room.lantern.open = false; room.lantern.handle = { room: 'gaming', x: 2.84, z: 10.77 };
+  room.closed = room.closed.filter((id: string) => id !== 'gaming');
+  t.tick(30 * HZ, () => assert.ok(!room.closed.includes('gaming'), 'the way to the handle is open'));
+  // Once the bathroom is open he is kept there as before.
+  room.lantern.open = true;
+  t.tick(30 * HZ);
+  assert.ok(room.closed.includes('gaming'));
+});

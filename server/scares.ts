@@ -297,7 +297,8 @@ export class Scares {
       build.end = Infinity;
       if (now >= build.until!) this.drop(now);
     } else if (build.end === Infinity) { build.end = now + this.span(SCARES.silence); this.tell(build, 'hush'); }
-    else if (now >= build.end) this.decide(build, stage);
+    // (M-201: somebody stands in the way, or he is with a friend in the red room: he waits for it, as long as they stay in there.)
+    else if (now >= build.end && (now >= build.end + SCARES.leave || this.force || !stage.clear || stage.clear(build.who!, build.spot!))) this.decide(build, stage);
   }
 
   /** M-201: he could not tear them out after all (a friend walked in, the phone dropped): it is still to come. */

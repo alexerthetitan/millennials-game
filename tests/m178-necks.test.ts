@@ -29,7 +29,7 @@ function gauge(model: THREE.Object3D) {
   return () => {
     const [chest, neck, head] = bones.map((bone, i) => q(bone).multiply(rest[i])), up = (it: THREE.Quaternion) => new THREE.Vector3(0, 1, 0).applyQuaternion(chest.clone().invert().multiply(it));
     const share = new THREE.Quaternion().slerp(chest.clone().invert().multiply(head), NAPE.part);
-    return { lean: up(neck).angleTo(new THREE.Vector3(0, 1, 0).applyQuaternion(share)) * DEG, fold: up(neck).angleTo(up(head)) * DEG, face: head };
+    return { lean: up(neck).angleTo(new THREE.Vector3(0, 1, 0).applyQuaternion(share)) * DEG, fold: up(neck).angleTo(up(head)) * DEG, /* (Of length one: otherwise rounding alone counts as an angle.) */ face: head.clone().normalize() };
   };
 }
 const LEAN = 14, FOLD = 45;

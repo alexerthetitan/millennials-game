@@ -52,7 +52,7 @@ export const STILL: Partial<Record<ChaseId, readonly string[]>> = {
   // Behind the boxes, under the sill.
   balcony: ['low', 'lowLeaves', 'hang'],
   // Nothing is heard before he is at the door.
-  fridge: ['meets'],
+  fridge: ['place'],
   // M-130: the song, and hiding in the dark until he has gone; on the radiator, from when he turns to go: the cry comes out of the quiet.
   // (M-198: and a friend's knock, while he stands in there.)
   bath: ['song', 'dark', 'goes', 'called', 'fooled'],

@@ -51,11 +51,14 @@ export function wayOut(spot: string, closed: string[]): Intent | undefined {
   return best;
 }
 
-export function fling(who: Character, spot: string, closed: string[], now: number): Fling | undefined {
+/** Somebody stands where the two of them go. */
+export const inWay = (at: Point, on: Intent) => [0, .3, .6, END].some((t) => Object.values(places(on, t)).some((p) => Math.hypot(p.x - at.x, p.z - at.z) < .7));
+
+export function fling(who: Character, spot: string, closed: string[], now: number, eyes: Character[] = []): Fling | undefined {
   const on = wayOut(spot, closed), room = spotRoom.get(spot);
   if (!on || !room) return undefined;
   const { his, theirs } = places(on, .3), mid = { x: (his.x + theirs.x) / 2, z: (his.z + theirs.z) / 2 };
   const from = find({ room, closed, y: 1.4, who: [his, theirs], of: mid, near: 1.5, far: 2.6, apart: [his, theirs], way: [his, places(on, END).his, places(on, END).theirs],
     see: [{ ...his, y: 1.6 }, { ...theirs, y: 1.5, w: 2 }, { ...mid, y: .7 }] });
-  return { who, strike: { kind: 'pull', ...on, out: true }, view: { who, tick: now, until: now + FLING.out, yaw: on.yaw, film: { room, since: now, until: now + FLING.film, from, to: from } } };
+  return { who, strike: { kind: 'pull', ...on, out: true }, view: { who, tick: now, until: now + FLING.out, yaw: on.yaw, ...(eyes.length ? { eyes } : {}), film: { room, since: now, until: now + FLING.film, from, to: from } } };
 }

@@ -11,12 +11,13 @@ import { RAIL_CHASE, type RailChase, type RailWord } from './rail/chases.ts';
 import { ANKLE_CHASE, type Act5Chase, type Act5Word } from './act5/chases.ts';
 import { ROACH_CHASE, type RoachChase, type RoachWord } from './roachman/chases.ts';
 import { FRIDGE_CHASE, type FridgeWord } from './act5/fridge/chase.ts';
-import type { FriendWord } from './friendplace.ts';
+import { PASS_CHASE, type LastChase, type LastWord } from './last/chases.ts';
+import { FRIENDS_TURN, type FriendWord } from './friendplace.ts';
 import { BURST_CHASE, type BurstChase } from './reddoor/scene.ts';
 
-export type ChaseId = 'struggle' | 'hammer' | Act1Chase | Act2Chase | Act3Chase | Act4Chase | Act5Chase | RoachChase | RailChase | 'fridge' | BurstChase;
+export type ChaseId = 'struggle' | 'hammer' | Act1Chase | Act2Chase | Act3Chase | Act4Chase | Act5Chase | RoachChase | RailChase | 'fridge' | LastChase | BurstChase;
 /** The words on the screen: strings.ro.ts, `chase`. */
-export type ChaseWord = 'pull' | 'kick' | 'shove' | 'take' | 'push' | 'hold' | Act1Word | Act2Word | Act3Word | Act4Word | Act5Word | RoachWord | RailWord | FridgeWord | FriendWord;
+export type ChaseWord = 'pull' | 'kick' | 'shove' | 'take' | 'push' | 'hold' | Act1Word | Act2Word | Act3Word | Act4Word | Act5Word | RoachWord | RailWord | FridgeWord | FriendWord | LastWord;
 
 /** How dangerous each one is, all in one place: Xer judges it after a playtest (2026-12-25). Every number may change without touching
  *  anything else. */
@@ -54,7 +55,10 @@ export const DANGER: Record<ChaseId, Danger> = {
   // M-167, after 16 °C: the first miss only lets him come nearer, the second is death.
   roachman: { kills: true, steps: 2, miss: 1, silent: 1, window: 5 },
   // M-169, after 16 °C: the first miss only lets it come back upright; the second one is death. (Saying nothing at the choice costs nothing.)
+  // M-197: his arm through the door and QUIET under the table are death at once.
   fridge: { kills: true, steps: 2, miss: 1, silent: 0, window: 5 },
+  // M-197: a miss is the thermostat on the floor or in his hands, and nobody dies.
+  pass: { kills: false, steps: 99, miss: 1, silent: 0, window: 6 },
   // M-160, the turn of act 3: nothing to press, nobody dies.
   burst: { kills: false, steps: 1, miss: 0, silent: 0, window: 5 },
 };
@@ -73,15 +77,15 @@ export function dangerOf(id: ChaseId, { eased = 0, times = 0 }: { eased?: number
   return { ...danger, steps: danger.steps + (eased ? 1 : 0) - strict, window: danger.window + eased - tighter };
 }
 
-export interface Way { word: ChaseWord; to: string; costs?: number }
+export interface Way { word: ChaseWord; to: string; costs?: number; /** M-197: the name of that one of the cast instead of the word. */ name?: number }
 /** `next`, `to`: another part's name, or 'away': they got away and the scene is over. */
 export type Part =
   /** Nothing to do. `slow`: slow motion from this tick to that, without a ring (shared/slowmo.ts). */
   | { do: 'watch'; ticks: number; /** Another length for whoever chose this part before (`Stand.chose`). */ after?: Readonly<Record<string, number>>; next: string; slow?: readonly [number, number] }
   /** Two words, left and right. No answer in time: `silent` (0 left, 1 right). */
-  | { do: 'choose'; ticks: number; ways: readonly [Way, Way]; silent: 0 | 1; /** M-164: slow motion until they have chosen. */ slow?: true }
+  | { do: 'choose'; /** M-197: whose it is, by their place in `cast` (none there: the first one's). */ by?: number; ticks: number; ways: readonly [Way, Way]; silent: 0 | 1; /** M-164: slow motion until they have chosen. */ slow?: true }
   /** Presses at `marks` ticks into the part; several lists: the next time round another one, never by chance. */
-  | { do: 'press'; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** M-130: so many ticks after a missed mark until it has hit them: caught waits for that. */ lands?: number; /** The same after a press on time, where that is sooner over. */ clears?: number; /** Another way on when one was missed. */ missed?: string; /** M-164: a miss is the end at once, whatever else is forgiven. */ kills?: true;
+  | { do: 'press'; /** M-197: whose, one for all of its presses or one each. */ by?: number | readonly number[]; /** Too late or too early is no miss. */ free?: true; ticks: number; word: ChaseWord; marks: readonly (readonly number[])[]; next: string; /** M-130: so many ticks after a missed mark until it has hit them: caught waits for that. */ lands?: number; /** The same after a press on time, where that is sooner over. */ clears?: number; /** Another way on when one was missed. */ missed?: string; /** M-164: a miss is the end at once, whatever else is forgiven. */ kills?: true;
     /** Slow motion while a ring closes (shared/slowmo.ts). */ slow?: true; /** M-130: `ticks`, `marks` and `lands` are the film's: it takes as much longer as the picture is slow. */ film?: true; /** A miss here brings him so many steps nearer, not DANGER's. */ costs?: number }
   /** Hold from `from` to the end and do not let go. `slow`: slow motion as long as they are asked to and do not. `film`: as above. */
   | { do: 'hold'; ticks: number; word: ChaseWord; from: number; /** From this tick on, letting go is no miss any more. */ till?: number; next: string; /** Not held in time: this part instead of going on with it. */ missed?: string; slow?: true; film?: true;
@@ -116,6 +120,7 @@ export const CHASES: Record<ChaseId, ChaseScript> = {
   ankle: ANKLE_CHASE,
   roachman: ROACH_CHASE,
   fridge: FRIDGE_CHASE,
+  pass: PASS_CHASE,
   burst: BURST_CHASE,
 };
 
@@ -153,7 +158,7 @@ export interface Eye { key: string; since: number; from: Frame; to?: Frame; tick
 export interface ChaseView {
   kind: 'chase';
   id: ChaseId;
-  /** The one who is chased: only they choose and press. */
+  /** The one who is chased. They choose and press, unless a part is somebody else's (`turnOf`). */
   who: Character;
   since: number;
   /** M-160: everybody who has a part in it, in the order of their places; `who` first. */
@@ -192,4 +197,12 @@ export interface ChaseView {
 /** From the chased player's page. `at`: the tick their picture showed. */
 export interface ChaseAct { part: string; at: number; pick?: 0 | 1; hold?: boolean }
 
+/** M-197: whose turn it is: the one whose button is next. Somebody who is not in it: whoever is chased does it. */
+export function turnOf(it: Pick<ChaseView, 'id' | 'who' | 'part' | 'friend' | 'cast' | 'marks'>, part: Part = partOf(it)): Character {
+  // (M-198: a friend's own button.)
+  if (it.friend && FRIENDS_TURN.has(it.part)) return it.friend;
+  if (part.do !== 'choose' && part.do !== 'press' || part.by === undefined) return it.who;
+  const { by } = part, open = it.marks?.findIndex((mark) => mark.hit === undefined) ?? -1;
+  return it.cast?.[typeof by === 'number' ? by : by[open < 0 ? by.length - 1 : open]] ?? it.who;
+}
 export const partOf = (it: Pick<ChaseView, 'id' | 'part'>) => CHASES[it.id].parts[it.part];
