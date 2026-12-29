@@ -163,7 +163,7 @@ export function doing(player: Player, state: Pick<Snapshot, 'vote' | 'phase' | '
   const tv = state.stairs?.puzzle, aerial = tv?.kind === 'adverts' && !!tv.aerial.by && tv.aerial.by === player.character;
   // M-169: at the fridge both their hands are on its door: what they carry comes back afterwards.
   // M-160: at the red door the scene has the thermostat.
-  const shoves = state.moment?.kind === 'chase' && (state.moment.id === 'fridge' || state.moment.id === 'burst') && state.moment.who === player.character;
+  const shoves = state.moment?.kind === 'chase' && (state.moment.id === 'fridge' || state.moment.id === 'burst' || state.moment.id === 'pass') && (state.moment.who === player.character || !!state.moment.cast?.includes(player.character));
   const carry = !!player.carrying && !shoves, act = acting(player, state), reach = !act && (!!player.valve || !!player.exiting || aerial), { sebi } = state;
   const lecture = player.held === 'lecture', ear = player.held === 'ear';
   const voting = !!state.vote && !state.vote.result && state.vote.left > 0;

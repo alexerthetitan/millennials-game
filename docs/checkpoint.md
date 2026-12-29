@@ -10,6 +10,19 @@ Branch card/m-204 (logs/.wt/m-204), on main 25c3e887. Choices: docs/DECISIONS.md
 - Known: arms and trunk of the two press up to 10 cm into each other on the shoulder, as in the game's own carry it is made from.
 - NEXT: Xer's yes; then the ready-made films anew (`tools/sound/win-film.mjs`: win.mp4, win.m4a, win-cutscene.mp4 still have the party without Adiță and the old length); join with main and M-197; the coordinator gives the turn.
 
+# Run (2026-12-29): M-197 the finale with the thermostat in hand · REDONE after Xer refused the film, NOT in main, waits for Xer's yes to the new film, then the merge turn
+Branch card/m-197 (logs/.wt/m-197), joined with main 6365d18c. Choices: docs/DECISIONS.md, M-197. Tests: tests/m197-finale.test.ts.
+- Scripts: `shared/last/chases.ts` (`pass`), `shared/act5/fridge/chase.ts` (`fridge`). Cameras and which clip a part plays: `shared/last/scene.ts` (`TAKES`). Server: `passPlays`, `toFridge`, `passEnds`, `fridgePlays` in room.ts. Ticks are 20 a second, clips are in seconds.
+- Moves: `tools/finale/shots.ts`, baked by `tools/finale/bake.ts` (CLIPS and GLTF in the environment) from `tools/finale/bake.mjs`'s clips. `film.ts` is the first sketch, not in the game.
+- Second redoing (29 Dec, after Xer: the catch, the fridge's door through whoever shuts it, the thermostat out of the fallen fridge): seen frame by frame on the TV page, 4 players by the door and 2 by the table, both to the end. Also seen: STAY QUIET, no TAP, thrown back (Sebi catches it), alone with DODGE. Not seen: a missed CATCH, a real phone. Bots not run since. No film of it accepted yet.
+- Third round (29 Dec, Xer's notes on the second film, "otherwise ok"): the friend keeps clear of whoever pushes (`beside`, fall.ts), comes into the doorway only once Sebi has bent down, waves them on while they take the thermostat; hands and knees on the floor in the crawl. Measured by `APART=1 node tools/finale/bake.ts`: who is in whom, who in the floor.
+- After joining M-203, phone page in headless Chrome on the Mac: both ways through the kitchen, no frame over 80 ms and no new shader during the scene; its clips are fetched from the flip on. Two small shaders are still made just before it, when the thermostat is taken in hand (once 130, once 220 ms). The hole in the door was hidden in the wood from the hall: repaired (`LEAF` in shared/last/bodies.ts). No bots after this join.
+- Reviewed; its four finds are repaired (3ce972de). `npm run check` green.
+- Bots, one series of 4 rounds each, before those repairs: alone 4 of 4 won (20 to 27 min), four players 3 of 4 (23 to 28 min). They hardly get past the first throw: the longer chain is covered by the tests and the TV pictures only.
+- The round that never ended (4 players, all dead in the finale, played again from before 16 °C): on floor 1 `keeps` shut Sebi into the gaming room because the bookcase had been, while the bathroom was shut again and its handle lay in that room. Repaired (`keeps` waits for the bathroom's door; tests/m193-behind-the-door.test.ts); the very same round now ends, won at 44.2 min.
+- Joined with main dd493ca8 (M-196, M-199, M-198): `turnOf` in shared/chases.ts knows both the finale's turns and a friend's button; only `struggle` counts towards the three catches. `npm run check` green.
+- Not seen: a real phone; hiding with it in hand on a screen (tests only).
+
 # Run (2026-12-29): M-203 the hall's mirror and the freezes on phones · DONE, in local main (29 Dec), not pushed
 Branch card/m-203 (logs/.wt/m-203), joined with main c9b40ed2. Choices: docs/DECISIONS.md, M-203. Tests: tests/m203-*.test.ts. All numbers: phone and laptop pages in headless Chrome on the Mac, never a real phone.
 - A phone builds the flat on the loading screen (`client/stage.ts`), and 1.5 s into the losing screen for the next try. Slowed 4 times: freezes in the first 30 s of a round 9.4 to 12.8 s before, none after. Loading 1.6 to 2.1 s before, 11.8 to 13.9 s after (not slowed: 1.0 and 7.5 s, one run each).
@@ -1350,3 +1363,4 @@ Handover for the finished version: vault, Handoff/Task 167 - Handover.md
 - DONE: `server/memories.ts`, hooks in room.ts and sebi.ts, the blanket in the red room, the slow song, tests/m161-memories.test.ts.
 - When M-130 is joined: nothing to hook up (`bill`, `bath` are read by themselves), but in act 3 leave `left.blanket` out of the snapshot if `memories.covered`: it lies in the red room then. tests/m024-cues counts one sound more.
 - Not in main, not pushed.
+

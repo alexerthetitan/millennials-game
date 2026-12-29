@@ -22,10 +22,11 @@ import { createWindowNews, currentGoal, goalHint, lectureLine, radiatorCount, th
 import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
 import { fridgeBlack } from '../shared/act5/fridge/stage.ts';
+import { lastBlack } from '../shared/last/scene.ts';
 import { buttonOf } from '../shared/friends.ts';
 import { aim as aimFilm, blackOut, chaseOf, flowing, shotOf } from '../shared/moment.ts';
 import { hammerOf } from '../shared/players/moves.ts';
-import { turnOf } from '../shared/friendplace.ts';
+import { turnOf } from '../shared/chases.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { BENT, bentAt, CUTS, DRUM_LOOK, flinchAt, flowTick, leanAt, LANDS, VERMIN } from '../shared/vermin.ts';
 import { listening } from '../shared/door.ts';
@@ -1078,7 +1079,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const listens = () => latest.moment?.kind === 'door' && !latest.moment.end && listening(latest.moment.door!, latest.tick);
   watchStill(listens, () => { if (online) socket.emit('tap', drawnTick, true); }, controller.signal, desktop);
   /** M-128: the choices and presses of a chase: this page's when its player is the one chased. */
-  const choices = createChaseBar(root, chaseWords, { keys: desktop, send(what) { if (online) { socket.emit('chase', what); if (what.hold !== false) { navigator.vibrate?.(12); pulse.press(chaseOf(latest.moment), what.pick !== undefined); } } return online; } });
+  const choices = createChaseBar(root, chaseWords, ro.characters, { keys: desktop, send(what) { if (online) { socket.emit('chase', what); if (what.hold !== false) { navigator.vibrate?.(12); pulse.press(chaseOf(latest.moment), what.pick !== undefined); } } return online; } });
   /** M-129: the cockroaches are on this player. */
   function brushing() { const it = latest.vermin?.brush; return it?.who === me ? it : undefined; }
   /** M-129: they are at the washing machine. */
@@ -1531,7 +1532,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (wish.x || wish.z || pressing) dark.move(night);
     // M-106: by the throat, thrown, or in the dark on the way out: where the server has them, as smooth as the others are.
     const gripped = ghost ? undefined : throat.frame(state, me, night);
-    const see = throat.over(dark.look(night)), black = dark.black(night) || see.veil >= 1 || stairsBlack(chaseOf(state.moment), state.tick) || railBlack(chaseOf(state.moment), state.tick) || fridgeBlack(chaseOf(state.moment), state.tick) || state.red?.caught?.who === me && blackOut(state.red, state.tick);
+    const see = throat.over(dark.look(night)), black = dark.black(night) || see.veil >= 1 || stairsBlack(chaseOf(state.moment), state.tick) || railBlack(chaseOf(state.moment), state.tick) || fridgeBlack(chaseOf(state.moment), state.tick) || lastBlack(chaseOf(state.moment), state.tick) || state.red?.caught?.who === me && blackOut(state.red, state.tick);
     if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);

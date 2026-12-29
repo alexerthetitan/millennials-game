@@ -11,3 +11,6 @@
 /* M-182: who only watches: one quiet line, where nobody's thumb would look for a button. */
 .chase .seen { position: absolute; left: 0; right: 0; top: max(5cqh, env(safe-area-inset-top)); margin: 0; text-align: center; font-size: 4.6cqh; font-weight: 600; letter-spacing: .04em; color: #fff6df; opacity: .8; text-shadow: 0 0 .9cqh rgb(0 0 0 / .8), 0 .2cqh .5cqh rgb(0 0 0 / .7) }
 .chase .seen[hidden] { display: none }
+/* M-197: on the TV, whose turn it is, where several of them have something to press. */
+.chase .whose { position: absolute; right: 5cqw; top: 15cqh; margin: 0; font-size: 5.4cqh; font-weight: 650; letter-spacing: .06em; color: #fff6df; text-shadow: 0 0 1cqh rgb(0 0 0 / .9), 0 .2cqh .5cqh rgb(0 0 0 / .8) }
+.chase .whose[hidden] { display: none }

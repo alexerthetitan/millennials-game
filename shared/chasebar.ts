@@ -2,8 +2,8 @@
 // chased player's page takes the choice and the presses; every other page and the TV show the same, to watch.
 import './chase.css';
 import { createPress, createWays } from './press.ts';
-import { CHASE, dangerOf, settled, partOf, type ChaseAct, type ChaseView, type ChaseWord } from './chases.ts';
-import { HZ } from './constants.ts';
+import { CHASE, dangerOf, settled, partOf, turnOf, type ChaseAct, type ChaseView, type ChaseWord, type Way } from './chases.ts';
+import { HZ, type Character } from './constants.ts';
 import { behind, onFilm } from './slowmo.ts';
 
 /** How long it is seen how a press went. */
@@ -12,7 +12,8 @@ const SHOWN = .35 * HZ;
 const FADES = .5 * HZ;
 
 /** `send`: a player's page (false: it could not be sent). `keys`: a laptop. */
-export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, string>, mine?: { keys: boolean; send(what: ChaseAct): boolean }) {
+/** `names`: the players', where a choice is one of them, and over whose button it is (M-197). */
+export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, string>, names: Record<Character, string>, mine?: { keys: boolean; send(what: ChaseAct): boolean }) {
   const box = document.createElement('div');
   box.className = 'chase';
   box.hidden = true;
@@ -22,6 +23,10 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
   seen.className = 'seen';
   seen.hidden = true;
   if (mine) box.append(seen);
+  const whose = document.createElement('p');
+  whose.className = 'whose';
+  whose.hidden = true;
+  box.append(whose);
   host.append(box);
   let it: ChaseView | undefined, tick = 0, yours = false, down = false, holding = false;
   /** M-190: the finger that is on it: another one, on the stick or the picture, does not let go for it. */
@@ -31,6 +36,7 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
   /** The last button shown: when it was the end of them, it stays a moment, cracked. */
   let last: { kind: 'hold' | 'ring'; word: string; missed?: number } | undefined;
   const send = (what: Partial<ChaseAct>) => !!it && yours && !it.end && mine!.send({ part: it.part, at: tick, ...what });
+  const label = (way: Way) => { const who = way.name === undefined ? undefined : it?.cast?.[way.name]; return who ? names[who].toUpperCase() : words[way.word]; };
   function pick(way: 0 | 1) { if (it && tick >= it.at && settled(it, tick) && partOf(it).do === 'choose' && it.picked === undefined) send({ pick: way }); }
   function hit() {
     if (!it || down) return;
@@ -67,6 +73,10 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
       box.classList.toggle('mine', yours);
       box.classList.toggle('watch', !yours);
       box.dataset.chase = it.id;
+      // Everybody who only watches sees whose it is, where more than one of them has something to do.
+      const turn = !mine && (it.cast?.length ?? 1) > 1 && /^(choose|press)$/.test(partOf(it).do) ? names[turnOf(it, partOf(it))].toUpperCase() : '';
+      if (whose.hidden === !!turn) whose.hidden = !turn;
+      if (whose.textContent !== turn) whose.textContent = turn;
       if (mine) {
         if (seen.hidden === !yours) seen.hidden = yours;
         if (!yours) { if (seen.textContent !== watching) seen.textContent = watching; ways.frame(undefined); press.frame(undefined); last = undefined; return; }
@@ -76,7 +86,7 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
       const part = partOf(it), reel = part.do === 'hold' && part.film ? onFilm({ tick, phase: 'playing', moment: it }, tick) : undefined,
         // (A hold on the film's ticks is full when the film is; a `whole` one lasts longer by what its picture is behind.)
         t = reel ? reel.tick - (reel.state.moment as ChaseView).at : tick - it.at - (part.do === 'hold' && part.whole ? behind(it, tick) : 0), { steps, miss, window: slack } = dangerOf(it.id, it);
-      ways.frame(part.do === 'choose' && t >= 0 && settled(it, tick) ? { words: [words[part.ways[0].word], words[part.ways[1].word]], left: Math.max(0, 1 - t / part.ticks), picked: it.picked } : undefined);
+      ways.frame(part.do === 'choose' && t >= 0 && settled(it, tick) ? { words: [label(part.ways[0]), label(part.ways[1])], left: Math.max(0, 1 - t / part.ticks), picked: it.picked } : undefined);
       // Over, and he has them: no ring any more, the cracked glass is seen for a moment and fades. (In a staged chase the catch is a picture
       // of its own, and the glass would lie on their hands.)
       if (it.end && !it.end.won && (it.id === 'struggle' || it.id === 'hammer')) { const gone = (tick - it.end.tick) / FADES; press.frame(last && gone < 1 ? { ...last, miss: true, broken: true, fades: Math.max(0, gone) } : undefined); return; }

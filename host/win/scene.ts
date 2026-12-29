@@ -164,6 +164,8 @@ function beginning({ scene, camera, set }: Screen, { players, before: more, prop
           // Day behind the windows, also when somebody skipped; the old film's lights() does the rest.
           set.hour(false);
           for (const body of bodies.values()) { body.root.visible = true; body.relax(); }
+          // Also when somebody skipped the morning: he is asleep from here on.
+          guest.relax(); guest.face({}); stage.lids('closed');
         }
       }
       // As soon as he is gone: nobody of them is missing when they hold each other.

@@ -126,7 +126,7 @@ export function groundOfFilm(id: FilmedChase, who: Character): Ground {
     feeds.add(eye.feed);
     looks.push([{ x: eye.x, z: eye.z }, { x: eye.tx, z: eye.tz }]);
   }
-  const { you, him, runs } = FRIDGE_AT, door = { x: 8.1, z: 6.1 };
+  const { you, inside: him, runs } = FRIDGE_AT, door = { x: 8.1, z: 6.1 };
   const walks: Line[] = id === 'ankle' ? [[{ x: 6.16, z: 5 }, inHall(0, 0)], [inHall(0, 0), inHall(0, 3)]] : id === 'roachman' ? [[{ x: 7.95, z: 5.2 }, { x: 7.9, z: 10.2 }]] : [[him, you], [you, door], [door, runs]];
   return { room: id === 'fridge' ? 'kitchen' : 'hall', rooms: [...feeds], walks, looks };
 }

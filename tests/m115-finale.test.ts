@@ -113,6 +113,8 @@ test('M-128: soon after a struggle he only takes the thermostat out of their han
     const t = setup();
     t.table();
     t.take('rada');
+    // (M-197: in his own room only; anywhere else it is a scene: m197-finale.test.ts.)
+    t.place('rada', landmarks.patrol.sebi);
     (t.inside.sebi as unknown as { torn: Map<string, number> }).torn.set('rada', soon ? Infinity : 0);
     t.until(() => t.inside.red.thermostat === 'sebi', 30);
     assert.equal(t.session('rada').carrying, undefined);
@@ -185,7 +187,9 @@ test('he catches the carrier: Baia 2 once, the thermostat goes back under the ha
   t.table();
   t.take('rada');
   t.place('alex', landmarks.patrol.living);
-  t.until(() => t.at().players.find((p) => p.character === 'rada')!.held !== undefined, 10);
+  // (M-197: in his own room; anywhere else it is a scene: m197-finale.test.ts.)
+  t.place('rada', landmarks.patrol.sebi);
+  t.until(() => t.at().players.find((p) => p.character === 'rada')!.held !== undefined, 30);
   assert.equal(t.inside.red.thermostat, 'sebi');
   t.until(() => t.inside.sebi.lockup.state('rada') === 'in', 20);
   assert.ok(t.at().closed.includes(LOCKUP.room));
@@ -247,7 +251,7 @@ test('no corner is safe from him, and nothing but a hand heats', () => {
   t.table();
   t.take('alex');
   t.session('alex').pose = { x: 5.6, z: 11.3, yaw: 0 };
-  t.until(() => t.at().players.find((p) => p.character === 'alex')!.held !== undefined, 25);
+  t.until(() => t.at().moment?.kind === 'chase', 25);
   const he = setup();
   he.table();
   he.place('alex', landmarks.patrol.gaming);

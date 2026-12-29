@@ -65,7 +65,7 @@ for (const [id, { room: where, skip, heat, at }] of Object.entries(STORY)) test(
 /** Every chase there is, all four of them in its rooms, played to its end, won and lost. */
 const EVERY: Record<Exclude<ChaseId, 'burst' | 'hammer'>, { floor?: number; room: string }> = {
   bill: { room: 'living' }, slipper: { room: 'kitchen' }, bath: { room: 'bath' }, race: { room: 'living' }, redDoor: { room: 'sebi' }, balcony: { room: 'sebi' }, struggle: { room: 'living' },
-  bookcase: { room: 'gaming', floor: 1 }, roachman: { room: 'hall', floor: 3 }, stairs: { room: 'stairs', floor: 1 }, rail: { room: 'stairs', floor: 23 }, fridge: { room: 'kitchen' }, ankle: { room: 'hall' },
+  bookcase: { room: 'gaming', floor: 1 }, roachman: { room: 'hall', floor: 3 }, stairs: { room: 'stairs', floor: 1 }, rail: { room: 'stairs', floor: 23 }, fridge: { room: 'kitchen' }, pass: { room: 'hall' }, ankle: { room: 'hall' },
 };
 for (const [id, { floor, room: where }] of Object.entries(EVERY) as [Exclude<ChaseId, 'burst' | 'hammer'>, { floor?: number; room: string }][]) for (const wins of [true, false]) test(`${id}, ${wins ? 'won' : 'lost'}: nobody who only stands there is put anywhere else`, () => {
   const staged = ['race', 'redDoor', 'balcony', 'bookcase'].includes(id), room = new Room('EVRY', Date.now, { ejects: staged });
@@ -75,6 +75,8 @@ for (const [id, { floor, room: where }] of Object.entries(EVERY) as [Exclude<Cha
   const inside = room as any, session = (c: string): Session => [...inside.sessions.values()].find((s: Session) => s.character === c)!, gather = inside.gather;
   let grounds: Ground | undefined;
   inside.gather = (g: Ground, ...more: unknown[]) => { grounds = g; gather.call(inside, g, ...more); };
+  // (M-197: whoever has a part in it is where the picture has them.)
+  const REST = id === 'fridge' ? ALL.slice(2) : id === 'pass' ? ALL.slice(3) : ALL.slice(1);
   let seq = 0;
   const tick = () => { ALL.forEach((c, i) => room.input('p' + i, { x: 0, z: 0, yaw: session(c).pose.yaw, seq: ++seq })); room.tick(); };
   tick(); tick();
@@ -92,20 +94,20 @@ for (const [id, { floor, room: where }] of Object.entries(EVERY) as [Exclude<Cha
   ALL.forEach((c, i) => { session(c).pose = { ...freeNear({ x: middle.x + [0, .5, -.5, 0][i], z: middle.z + [0, 0, 0, .5][i] }, inside.closed), yaw: 0 }; });
   const alex = session('alex');
   const act1 = () => { const it = inside.act1.next({ now: 1e6, act: id === 'bill' ? 1 : 2, temperature: 14, living: 4, open: [where], closed: inside.closed, barred: [], players: [{ who: 'alex', at: alex.pose }] }, [id]); return inside.staged(id, alex, it.stage); };
-  const was = new Map(ALL.slice(1).map((c) => [c, { x: session(c).pose.x, z: session(c).pose.z }]));
+  const was = new Map(REST.map((c) => [c, { x: session(c).pose.x, z: session(c).pose.z }]));
   const begins: Record<string, () => unknown> = {
-    bill: act1, slipper: act1, bath: act1, struggle: () => inside.struggle('alex'), roachman: () => room.roachman(alex as never), stairs: () => room.flight(alex as never), rail: () => room.rail(alex as never), fridge: () => room.toFridge(alex as never), ankle: () => room.ankle(alex as never),
+    bill: act1, slipper: act1, bath: act1, struggle: () => inside.struggle('alex'), roachman: () => room.roachman(alex as never), stairs: () => room.flight(alex as never), rail: () => room.rail(alex as never), fridge: () => room.toFridge(alex as never, session('rada') as never), pass: () => inside.passes(alex, 'run', [session('rada'), session('marica')]), ankle: () => room.ankle(alex as never),
   };
   assert.equal(begins[id] ? begins[id]() : inside.stages(id, alex, floor), true, 'it begins');
   const view = () => { const it = room.snapshot().moment; return it?.kind === 'chase' ? it : undefined; };
   /** Whoever is seen running runs out of the picture, not through it. */
   const clear = () => {
     const it = room.snapshot(), away = leftOut(it);
-    for (const c of ALL.slice(1)) assert.equal(away.includes(c), !it.players.find((p) => p.character === c)!.flees && !(it.moment?.kind === 'chase' && friendSeen(it.moment) === c), `${c} is drawn only while they run or help`);
+    for (const c of REST) assert.equal(away.includes(c), !it.players.find((p) => p.character === c)!.flees && !(it.moment?.kind === 'chase' && friendSeen(it.moment) === c), `${c} is drawn only while they run or help`);
     for (const p of it.players) if (p.flees && grounds && n > HZ / 2) assert.ok(inView(p, grounds.parts?.[grounds.parts && Object.keys(grounds.parts)[0]] ?? grounds) < .3, `${p.character} is before the camera`);
   };
   let most = 0, n = 0, helped: string | undefined;
-  const look = () => { for (const c of ALL.slice(1)) { const { pose } = session(c), before = was.get(c)!; /* (M-198: whoever helps is put on their mark, seen there, and stays.) */ if (view()?.friend === c) helped = c; if (helped === c) { assert.ok(view()?.friend !== c || far(pose, FRIEND[id]!) < .01, 'on their mark'); continue; } most = Math.max(most, far(pose, before)); /* (Whoever stands undrawn where the bookcase falls is beside it then.) */ assert.ok(far(pose, before) < (view()?.id === 'bookcase' && view()!.part === 'out' ? .75 : .3), `${c} jumps ${far(pose, before).toFixed(2)} m in ${view()?.part ?? 'the end'} (${n})`); was.set(c, { x: pose.x, z: pose.z }); } };
+  const look = () => { for (const c of REST) { const { pose } = session(c), before = was.get(c)!; /* (M-198: whoever helps is put on their mark, seen there, and stays.) */ if (view()?.friend === c) helped = c; if (helped === c) { assert.ok(view()?.friend !== c || far(pose, FRIEND[id]!) < .01, 'on their mark'); continue; } most = Math.max(most, far(pose, before)); /* (Whoever stands undrawn where the bookcase falls is beside it then.) */ assert.ok(far(pose, before) < (view()?.id === 'bookcase' && view()!.part === 'out' ? .75 : .3), `${c} jumps ${far(pose, before).toFixed(2)} m in ${view()?.part ?? 'the end'} (${n})`); was.set(c, { x: pose.x, z: pose.z }); } };
   look();
   for (; view() && n < 60 * HZ; n++) {
     const it = view()!, now = room.snapshot().tick;
@@ -115,8 +117,8 @@ for (const [id, { floor, room: where }] of Object.entries(EVERY) as [Exclude<Cha
   }
   assert.ok(n < 60 * HZ, 'it ends');
   assert.equal(!!helped, !wins && ['bath', 'stairs', 'roachman'].includes(id), 'a friend is asked, once they are lost');
-  for (const c of ALL.slice(1)) assert.equal(blocked(session(c).pose, inside.closed), false, `${c} is not in the furniture`);
-  if (where !== 'stairs') for (const c of ALL.slice(1)) assert.ok(!onStairs(session(c).pose) && !inRed(session(c).pose) && rooms.some((r) => r.id === roomAt(session(c).pose)));
+  for (const c of REST) assert.equal(blocked(session(c).pose, inside.closed), false, `${c} is not in the furniture`);
+  if (where !== 'stairs') for (const c of REST) assert.ok(!onStairs(session(c).pose) && !inRed(session(c).pose) && rooms.some((r) => r.id === roomAt(session(c).pose)));
   // Nor right after it.
   for (let i = 0; i < 2 * HZ; i++) { tick(); look(); }
 });

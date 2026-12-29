@@ -1,3 +1,25 @@
+## M-197: the finale with the thermostat in hand (2026-12-29)
+- Redone after Xer refused the first film (29 Dec), and again after their notes on the second. Whole bodies move by footage: the neck hold and the struggle, Sebi's arm that goes round the neck and his hand that feels its way through the door from two public-domain films (`tools/finale/capture.py`, `motion.py`, `hands.py`, `wear.ts`); everything else from CMU. Fitted by hand, not filmed: where they stand, where they look, and the last centimetres of a hand to what it touches (box, handle, neck). The arm round the neck was read off the film's frames by eye, because the tracker loses it there.
+- The catch (Xer: the weakest move): whoever it goes to runs, leaps and takes it over the head with both hands, then brings it down to the chest (CMU 34_02); before, it was in their hands while these still hung low. They end up to half a metre from where they stood (`AFTER`).
+- Nobody shuts or opens the fridge through themselves: they step out of the leaf's way and have a hand at its edge. `bake.ts` measures it for all four in every frame (fingers apart, which close on the edge).
+- Once the fridge is over they take the thermostat out of it in the picture (part `takes`): it has slid along its shelf as the fridge tipped (`inFridge`). From PLACE on it is drawn in there, whoever the server says has it.
+- The friend never helps: in the kitchen's doorway, beckoning, until the fridge needs pushing. While whoever is under the table chooses, the friend is crouched there, so that the face and the hand are seen between Sebi's legs.
+- After the neck hold they stand flat against the fridge's side (the filmed back against the door, moved there), Sebi goes past in slow motion, they come out behind his back and open the fridge. Both ways end in second 1.4 of the fridge's own film, so the push goes on without a cut.
+- Every run's steps are as long as the ground they cover, which makes the short ones slow motion.
+- The hole is one id per person in FALLEN (`holeOf`): their necks are not at one height. It hangs on the leaf and stays until a new game.
+- The kitchen's open leaf stands in the way of the fridge's door; as in the push, it is not drawn in that one picture.
+
+Xer's own scene, answered on the sketch: it starts in the kitchen, from under his hammer; one alone in the kitchen; the other comes for the fridge.
+
+- **Sebi reaching whoever has it is a scene for all (`pass`),** no longer the old catch: the carrier chooses whom to throw to, that one presses CATCH, he turns after them. Back to whoever it just came from: he has it and hangs it back. Whoever chooses nothing in time throws it to the right one. Only in his own room the old catch stays, so that nobody is cut away from the wall.
+- **At 21 °C the throws go on** (three or four of them: up to three throws, the last into the kitchen; two: one throw and back past him; alone: DODGE) and end at the fridge. **Below 21 °C, or once the fridge is over, it is one throw,** then he goes off for 13 s (`LAST_REST`).
+- **Nobody dies in the throws;** a miss lets it fall to the floor. At the door (two TAPs) and under the table (STAY QUIET) one dies.
+- **PLACE cannot fail;** the old FRIDGE / DOOR choice at the first meeting is gone.
+- **At the fridge two push in turn;** alone, or with nobody left, the one presses both. Alone one comes out from under the table without a hand.
+- **Hidden with it in hand:** it does not warm and does not burn. Seen going in, he comes and gets them.
+- "Only the chased one gets buttons" does not hold for this finale: the phone whose turn it is has them, the TV says whose.
+- All motion is filmed (`tools/finale/shots.ts`, baked to `shared/last/moves`); only arms, heads and the opened legs are turned by hand to meet the thermostat, the neck and the friend's hand.
+
 ## M-200: the friends nobody plays (2026-12-29), step 1, the flat
 - **They are no players:** a list of their own in the snapshot (`friends`). Solo, the pace, the items, Sebi, votes and scenes do not know them.
 - **Places:** Marică at his PC, Klax on the sofa, Alex on the bed beside the PC. Rada has the place of whoever is played. Andrei's bed was the first idea; its folded blanket lies where a body would.

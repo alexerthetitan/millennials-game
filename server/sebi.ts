@@ -190,7 +190,7 @@ export interface World {
   /** `occupied`: someone living, or the dropped thermostat, is in the red room. */
   red: { thermostat: ThermostatPlace; occupied?: boolean; rip(): void; place(): void };
   /** M-115a, the ending, from 20 °C on: where the thermostat lies or lands, who has it, and what he does with it. */
-  finale?: { since: number; at?: Point; holder?: Character; alone: boolean; seize(): void; lay(): void; blow(): void; open(): void };
+  finale?: { since: number; at?: Point; holder?: Character; alone: boolean; /** M-197: the holder is in a hiding place. */ hidden?: boolean; /** He has caught up with them: the finale's scene. False: none now. */ reach?(who: Character): boolean; seize(): void; lay(): void; blow(): void; open(): void };
   /** M-026: the radiators and the thermostat. Left out by older tests: the thermostat then hangs in his room. */
   heat?: HeatControls;
 }
@@ -2128,6 +2128,9 @@ export class Sebi {
   private grace = 0;
   /** Pushed over: on the floor up to this tick. */
   private floored = -1;
+  /** M-197: when he last saw whoever has it; the rooms he looks for them in. */
+  private eyed = -Infinity;
+  private sought?: { n: number; rest: number };
   /** M-180: until `grace` is over he drags himself out of their sight. */
   private away = false;
   private refuge: Point = landmarks.patrol.living;
@@ -2240,13 +2243,28 @@ export class Sebi {
     } else if (it.holder) {
       const player = world.players.find((p) => p.character === it.holder);
       if (!player) return;
+      // M-197: gone into a hiding place with it. He saw that: he has them out of there. Else he looks for them in one room after the other.
+      if (!it.hidden) { this.eyed = Math.hypot(player.x - this.pose.x, player.z - this.pose.z) < 5 && !this.cut(player) ? now : this.eyed; this.sought = undefined; }
+      else if (now - this.eyed <= HZ / 3) this.eyed = now;
+      else {
+        if (now < this.grace) return;
+        this.target = null; this.holding = false; this.eyed = -Infinity;
+        const at = (['kitchen', 'living', 'gaming', 'andrei', 'hall'] as const).map((id) => landmarks.patrol[id]), was = this.sought ??= { n: Math.floor(now / HZ) % at.length, rest: 0 };
+        this.head('Hunt', at[was.n % at.length], FINALE.carry, 'seeks' + was.n);
+        this.walk(world.closed, true);
+        if (!this.path.length && ++was.rest > 2 * HZ) { was.n++; was.rest = 0; }
+        this.unbar(world);
+        return;
+      }
       if (this.going !== it.holder && now > this.floored) this.sayFrom(this.pools.chase, now);
       this.target = it.holder;
       this.holding = false;
       this.trail = [];
       this.head('EjectPlayer', player, it.alone ? FINALE.soloChase : FINALE.chase, it.holder);
       if (now < this.grace) { this.face(player); return; }
-      if (Math.hypot(player.x - this.pose.x, player.z - this.pose.z) <= EJECT.grab && !this.cut(player)) {
+      if (Math.hypot(player.x - this.pose.x, player.z - this.pose.z) <= (it.hidden ? 1.6 : EJECT.grab) && !this.cut(player)) {
+        // M-197: whoever is there plays it with them.
+        if (it.reach?.(player.character)) { this.target = null; return; }
         // M-128: so soon after a struggle he takes nobody up: he only wants what they carry.
         if ((this.torn.get(player.character) ?? 0) > now) { this.target = null; it.seize(); return; }
         this.led = 0; this.catch(player, world); return;

@@ -45,6 +45,9 @@ export type Cast = ReturnType<typeof createCast>;
 export function createCast(renderer: object, transcoder: string) {
   const players = new Map<Character, Puppet>();
   const wanted = new Set<Character>();
+  /** M-204: friends nobody plays, for the win only: after the others, and a lost round never waits for them. `missed`: not to be had. */
+  const guests = new Set<Character>(), missed = new Set<Character>();
+  const missing = () => [...wanted, ...guests].find((who) => !players.has(who) && !missed.has(who));
   /** M-076: their clips for the opening scene: the round's (moves.ts). The win scene was made on the models' own. */
   const clips = new Map<Character, THREE.AnimationClip[]>();
   /** M-076: only what the opening scene needs, until rest(). */
@@ -64,7 +67,7 @@ export function createCast(renderer: object, transcoder: string) {
   }
   let gone = false, failed = false, busy = false;
   /** Not drawn yet: a mesh of a model at a time, the small things by the handful. */
-  const cold: THREE.Object3D[][] = [];
+  const cold: { things: THREE.Object3D[]; who?: Character }[] = [];
   /** M-045: Adiță for the scene after the credits comes last, and nothing waits for him. `late`: his meshes not drawn yet,
    *  the ones with two looks twice. */
   let wake: Wake | undefined, wakeFailed = false, showingLate = false;
@@ -72,7 +75,7 @@ export function createCast(renderer: object, transcoder: string) {
   // Drawn ahead here: under the floor, out of every camera's sight.
   const cellar = new THREE.Group();
   cellar.position.y = -40;
-  let frame = 0, shown: THREE.Object3D[] | undefined;
+  let frame = 0, shown: THREE.Object3D[] | undefined, whose: Character | undefined;
 
   /** Without `who`: Adiță, who comes to the party on Sebi's shoulder (M-204) and is passed out on the floor in the morning: on his back, floor at 0, head toward -z. */
   async function load(loader: GLTFLoader, bytes: Promise<ArrayBuffer>, who?: Character) {
@@ -105,7 +108,7 @@ export function createCast(renderer: object, transcoder: string) {
       // The skinned bounds lag the pose.
       mesh.frustumCulled = false;
       mesh.castShadow = !isInside(mesh);
-      cold.push([mesh]);
+      cold.push({ things: [mesh], who });
     }
     if (gone) { puppet.dispose(); throw new Error('the round is over'); }
     cellar.add(puppet.root);
@@ -116,7 +119,7 @@ export function createCast(renderer: object, transcoder: string) {
   function lay(things: THREE.Object3D) {
     const small: THREE.Object3D[] = [];
     things.traverse((o) => { if (o instanceof THREE.Mesh || o instanceof THREE.Sprite) { o.frustumCulled = false; small.push(o); } });
-    for (let i = 0; i < small.length; i += HANDFUL) cold.push(small.slice(i, i + HANDFUL));
+    for (let i = 0; i < small.length; i += HANDFUL) cold.push({ things: small.slice(i, i + HANDFUL) });
     cellar.add(things);
   }
   async function words() {
@@ -176,11 +179,16 @@ export function createCast(renderer: object, transcoder: string) {
       await loadLossScore();
       adita ??= await load(loader, prefetchAdita('tv'));
       for (;;) {
-        const next = [...wanted].find((who) => !players.has(who));
+        const next = missing();
         if (!next || gone) break;
         // A breath between two models: each one's parsing is a long task on the page that draws the cameras.
         await wait(400);
-        await player(loader, next);
+        try { await player(loader, next); } catch (error) {
+          if (wanted.has(next) || gone) throw error;
+          missed.add(next);
+          console.warn('win scene: a friend is missing, the video will play', error);
+          continue;
+        }
         await film(loader, next);
       }
       if (!wake && !wakeFailed && !gone) await loadLast(loader, ktx2);
@@ -194,10 +202,11 @@ export function createCast(renderer: object, transcoder: string) {
   }
 
   return {
-    /** Who plays; whoever is missing is fetched. */
-    want(who: readonly Character[]) {
+    /** Who plays; whoever is missing is fetched, and after them `others`, who are only in the win. */
+    want(who: readonly Character[], others: readonly Character[] = []) {
       for (const character of who) wanted.add(character);
-      if (!gone && !failed && !busy && !held && (!props || !adita || [...wanted].some((c) => !players.has(c)))) void run();
+      for (const character of others) guests.add(character);
+      if (!gone && !failed && !busy && !held && (!props || !adita || missing())) void run();
     },
     /** M-076: the players at once, behind the loading screen, for the opening scene; the win scene's own things wait for rest(). `late`: the round has begun, whoever is missing waits too. */
     async hurry(who: readonly Character[], late: () => boolean) {
@@ -226,7 +235,7 @@ export function createCast(renderer: object, transcoder: string) {
     },
     /** Everybody in `who` is here and drawn once. `win`: with the new beginning's motion too. */
     ready(who: readonly Character[], win = true) {
-      return !gone && !!adita && !!props && !!sync && !!low && !cold.length && (!shown || showingLate) && who.length > 0 && who.every((c) => players.has(c) && (!win || !fresh || [c, 'sebi', 'adita', 'bring'].every((it) => filmed.has(it as Filmed))));
+      return !gone && !!adita && !!props && !!sync && !!low && !cold.some((it) => !it.who || who.includes(it.who)) && (!shown || showingLate || !!whose && !who.includes(whose)) && who.length > 0 && who.every((c) => players.has(c) && (!win || !fresh || [c, 'sebi', 'adita', 'bring'].every((it) => filmed.has(it as Filmed))));
     },
     /** M-045: 'ready' when the scene after the credits can follow. */
     get after() { return wakeFailed ? 'none' : wakeReady() ? 'ready' : 'loading'; },
@@ -239,7 +248,7 @@ export function createCast(renderer: object, transcoder: string) {
           const { mesh, scare } = late.shift()!;
           wake!.look(scare);
           shown = [mesh];
-        } else shown = cold.shift()!;
+        } else ({ things: shown, who: whose } = cold.shift()!);
         cellar.traverse((o) => { if ((o as THREE.Mesh).isMesh || (o as THREE.Sprite).isSprite) o.visible = false; });
         for (const one of shown) for (let o: THREE.Object3D | null = one; o; o = o.parent) o.visible = true;
         frame = 0;

@@ -178,7 +178,7 @@ function dom() {
 
 test('7: another finger that comes up does not let go of HOLD', async () => {
   const { node, made, page } = dom(), { createChaseBar } = await import('../shared/chasebar.ts'), sent: any[] = [];
-  const at = made.length, bar = createChaseBar(node(), new Proxy({}, { get: () => 'X' }) as never, { keys: false, send: (what) => { sent.push(what); return true; } }), box = made[at + 1];
+  const at = made.length, bar = createChaseBar(node(), new Proxy({}, { get: () => 'X' }) as never, {} as never, { keys: false, send: (what) => { sent.push(what); return true; } }), box = made[at + 1];
   const holds = Object.entries((await import('../shared/chases.ts')).CHASES).flatMap(([id, it]) => Object.entries((it as ChaseScript).parts).filter(([, p]) => p.do === 'hold').map(([part]) => [id, part]))[0]!;
   bar.frame({ id: holds[0], part: holds[1], at: 0, closer: 0 } as never, 5, true);
   const down = (pointerId: number) => box.on.pointerdown({ pointerId, clientX: 10, preventDefault() {}, stopPropagation() {} }), up = (pointerId: number) => page.pointerup!.forEach((f) => f({ pointerId }));

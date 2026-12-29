@@ -441,7 +441,7 @@ function outside(s: Before, t: number) {
 function opens(s: Before, t: number, u: number, wide: number) {
   each(s, (body, i) => {
     const { sits, stands } = part(s, i);
-    if (sits !== undefined) { perched(body, i, sits, t, .3); body.look(s.sebi.spot('Head'), .8); finish(s, body, 'worried', t, {}, true); return; }
+    if (sits !== undefined) { perched(body, i, sits, t, .3, { clip: 'Idle01', t: t + i }); body.look(s.sebi.spot('Head'), .8); finish(s, body, 'worried', t, {}, true); return; }
     if (stands) {
       // The others look past, from where they stopped.
       const [x, z] = (s.fallen ? NARROW.aside : [[0, 0], [10.5, 6.2], [10.02, 5.3], [9.75, 6.0]])[stands];

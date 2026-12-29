@@ -8,7 +8,7 @@ import { metrics } from '../shared/metrics.ts';
 import type { Connection } from '../shared/connection.ts';
 import { timeline } from '../shared/interpolation.ts';
 import type { Omen, Shade, Snapshot } from '../shared/protocol.ts';
-import { chaseWords, controls, monitor } from '../shared/strings.ro.ts';
+import { chaseWords, controls, monitor, ro } from '../shared/strings.ro.ts';
 import { createWorld, SKY_GAIN } from '../shared/world.ts';
 import { feeds } from './cameras.ts';
 import { CAMERA, feedView } from '../shared/level/cameras.ts';
@@ -30,6 +30,7 @@ import { muffle } from '../shared/sound.ts';
 import { stairsBlack } from '../shared/act4/stage.ts';
 import { railBlack } from '../shared/rail/stage.ts';
 import { fridgeBlack } from '../shared/act5/fridge/stage.ts';
+import { lastBlack } from '../shared/last/scene.ts';
 import { buttonOf } from '../shared/friends.ts';
 import { chaseOf, aim, blackOut, flowing, shotOf, type Shot } from '../shared/moment.ts';
 import { act2 } from '../shared/act2/stage.ts';
@@ -221,7 +222,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   host.dataset.attempt = String(attempt);
   const snow = createStatic(host);
   const banner = createBanner(host);
-  const inset = createInset(host), bar = createMomentBar(host), chase = createChaseBar(host, chaseWords), pulse = createPulse({ tv: true });
+  const inset = createInset(host), bar = createMomentBar(host), chase = createChaseBar(host, chaseWords, ro.characters), pulse = createPulse({ tv: true });
   const sign = createFloorSign(host);
   const announcer = createAnnouncer(host);
   banner.update(first);
@@ -360,7 +361,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
         const transcoder = apartmentSources('tv')?.transcoder;
         if (disposed || !transcoder || !world.model || attempt >= 2 || quality.name === 'low') return;
         cast ??= createCast(chosen.renderer, transcoder);
-        cast.want(all(latest.players.map((p) => p.character)));
+        cast.want(latest.players.map((p) => p.character), all([]));
         cast.rest(rehearsed);
       }).then(() => {
         const transcoder = apartmentSources('tv')?.transcoder;
@@ -433,7 +434,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (wide) resize();
       if (cut) host.classList.toggle('film', !!film);
       host.classList.toggle('possessed', !!next?.key.startsWith('red'));
-      host.classList.toggle('blackout', state.phase === 'playing' && (blackOut(state.red, state.tick) || stairsBlack(chaseOf(state.moment), state.tick) || railBlack(chaseOf(state.moment), state.tick) || fridgeBlack(chaseOf(state.moment), state.tick)));
+      host.classList.toggle('blackout', state.phase === 'playing' && (blackOut(state.red, state.tick) || stairsBlack(chaseOf(state.moment), state.tick) || railBlack(chaseOf(state.moment), state.tick) || fridgeBlack(chaseOf(state.moment), state.tick) || lastBlack(chaseOf(state.moment), state.tick)));
       if (cut || state.act !== aimedAct || !!state.stairs !== aimedStairs) {
         // The flip moves Andrei's camera behind the red door.
         aimedAct = state.act;
@@ -458,7 +459,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       // One of them at a time: the win scene's people, then Adiță.
       const guest = cast?.warm() ?? world.warm();
       if (cast) {
-        canvas.dataset.cast = cast.ready(state.players.map((p) => p.character)) ? 'ready' : 'loading';
+        canvas.dataset.cast = cast.ready(all(state.players.map((p) => p.character))) ? 'ready' : 'loading';
         canvas.dataset.after = cast.after;
       }
       if (guest) world.scene.add(guest);
@@ -542,7 +543,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
     stats?.snapshot();
     latest = state;
     if (adita) state = adita.filter(state);
-    cast?.want(all(state.players.map((p) => p.character)));
+    cast?.want(state.players.map((p) => p.character), all([]));
     clock.push(state);
     banner.update(state);
     sign.update(state);
