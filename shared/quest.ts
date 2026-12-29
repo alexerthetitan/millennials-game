@@ -43,11 +43,20 @@ export function questStep(state: State, climbing: boolean, me?: Character): Step
     // M-052: whatever is in the lift comes first.
     if (stairs!.lift && !stairs!.lift.open) return { text: now };
     // Home again, it seems: only once the door has slammed behind them.
-    if (stairs!.floor === TOP) return { text: stairs!.hello === undefined ? stairwell.goal : stairs!.odd?.length ? quest.copy : now };
+    if (stairs!.floor === TOP) return { text: stairs!.hello === undefined ? stairwell.goal : stairs!.odd?.length ? quest.copy : now, ...(stairs!.hello !== undefined && stairs!.odd?.length ? { also: stairwell.hello.top } : {}) };
     return { text: stairwell.goal, also: now !== stairwell.goal ? now : stairs!.floor ? quest.neighbours : '' };
   }
-  // M-115a: a goal for a moment, and then nothing: the rest they see.
-  if (state.finale) return { text: state.finale.stays ? quest.out : state.finale.ask ? state.finale.ask.what === 'smash' ? quest.smash : quest.wall : state.red?.burns ? quest.cold : '' };
+  // M-196: what is to be done with it, from where it is just now, for as long as that lasts (a phone says each for a moment, goal.ts's screens).
+  if (state.finale) {
+    if (state.finale.phase === 'rush') return { text: '' };
+    if (state.finale.stays) return { text: quest.out };
+    // Before the first blow nothing says that he is there.
+    if (where === 'table') return { text: state.finale.blows ? quest.smash : '' };
+    if (where === 'floor') return { text: redDoor.floor };
+    // (In the air it is on its way to the next hand.)
+    if (where !== 'carried' && !state.finale.air) return { text: '' };
+    return { text: state.red?.burns ? quest.cold : state.temperature >= ROUND.target ? quest.wall : quest.keep };
+  }
   // M-123: nothing says that he will come for it.
   if (!where || where === 'wall') return { text: quest.early[state.quest ?? (where ? 'strange' : 'cold')] };
   if (where === 'sebi') return { text: quest.where };
@@ -57,7 +66,7 @@ export function questStep(state: State, climbing: boolean, me?: Character): Step
   const inside = state.red!.inside;
   // M-180: only once its key lies there to be found.
   // Before that, whoever has tried the door knows that it wants one.
-  if (!inside) return { text: state.red!.key ? state.red!.key.by ? quest.redDoor : fell(state.red!.key) ? quest.keyFell : quest.key : state.red!.locked && state.red!.tried ? quest.needsKey : quest.redDoor };
+  if (!inside) return { text: state.red!.key ? state.red!.key.by ? state.red!.key.by === me ? quest.redDoor : quest.keyWith(ro.characters[state.red!.key.by]) : fell(state.red!.key) ? quest.keyFell : quest.key : state.red!.locked && state.red!.tried ? quest.needsKey : quest.redDoor };
   if (inside !== me) return { text: quest.inside(ro.characters[inside]) };
-  return { text: where === 'carried' ? quest.home : where === 'floor' ? redDoor.floor : state.red!.hits >= REDROOM.blows ? quest.take : quest.ice };
+  return { text: where === 'carried' ? quest.leave : where === 'floor' ? redDoor.floor : state.red!.hits >= REDROOM.blows ? quest.take : quest.ice };
 }

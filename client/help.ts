@@ -21,6 +21,8 @@ export interface Sheet {
   close(): void;
   /** The list of pages changed. */
   refresh(): void;
+  /** M-196: what they are after now: the corner says it for a moment only. */
+  goal(text: string): void;
   readonly isOpen: boolean;
 }
 
@@ -47,7 +49,7 @@ export function helpSheet(parent: HTMLElement, { desktop, inRound, onQuit, onClo
     <section data-tab="pages" class="help-pages"></section>
     <section data-tab="leave"><p>${inRound ? help.leaveRound : help.leaveLobby}</p>
       <div class="help-leave"><button class="help-quit">${help.confirm}</button><button class="help-stay">${help.stay}</button></div></section>
-    <small>${help.running}</small></div>`;
+    <p class="help-now" hidden></p><small>${help.running}</small></div>`;
   el.querySelector('.help-close')!.before(soundSwitch());
   if (extra) el.querySelector('section[data-tab="controls"]')!.append(extra);
   parent.append(el);
@@ -72,6 +74,7 @@ export function helpSheet(parent: HTMLElement, { desktop, inRound, onQuit, onClo
     el,
     open(next = tab) { el.querySelector('.sign')!.textContent = help.sign(calm); refresh(); show(next === 'pages' && !found.length ? 'how' : next); el.hidden = false; },
     refresh,
+    goal(text) { const line = el.querySelector<HTMLElement>('.help-now')!; if (line.textContent !== text) { line.textContent = text; line.hidden = !text; } },
     close() { if (el.hidden) return; el.hidden = true; onClose?.(); },
     get isOpen() { return !el.hidden; },
   };

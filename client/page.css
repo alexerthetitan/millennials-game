@@ -39,6 +39,9 @@
 @keyframes leaf-in { from { opacity: 0; transform: translateY(6%) rotate(-4deg) scale(.96) } }
 @media (prefers-reduced-motion: reduce) { #page .leaf { animation: none } }
 
+/* M-196: the goal, at the foot of the menu sheet. */
+.help-now { margin: 2.2cqh 0 0; padding-top: 1.6cqh; border-top: 2px solid #16243526; font-weight: 850 }
+.help-now[hidden] { display: none }
 /* Read again: the found pages in the "?" menu, on their sheets, one under the other. */
 .help-pages:not([hidden]) { display: grid; gap: 1.1em; justify-items: center; padding: .4em .8em .8em; overflow: hidden }
 .help-pages .leaf { width: min(100%, 15em); font-size: 1.35em }

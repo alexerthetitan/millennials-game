@@ -14,6 +14,8 @@ import { seats, takenSeats, TOPPLES } from '../shared/level/seats.ts';
 import { allTargets } from '../shared/level/items.ts';
 import { chaseOf, shotOf, type MomentView } from '../shared/moment.ts';
 import { catcher } from '../shared/level/throw.ts';
+import { questStep } from '../shared/quest.ts';
+import { quest } from '../shared/strings.ro.ts';
 import { doorSide } from '../server/navigation.ts';
 
 type Session = { character: string; socket: string | null; pose: Point & { yaw: number }; hidden?: string; carrying?: string; ghost?: boolean };
@@ -65,11 +67,11 @@ test('16 to 20 °C takes 20 s with the light on and him gone; then it is dark an
   assert.equal(t.at().temperature, FINALE.rushTo);
   assert.equal(t.at().dark.length, 8);
   assert.equal(t.at().sebi!.away, undefined);
-  assert.equal(t.at().finale!.ask, undefined, 'nothing says that he is there');
+  assert.equal(questStep(t.at(), false).text, '', 'nothing says that he is there');
   t.until(() => t.at().finale!.blows === 1, 60);
-  assert.equal(t.at().finale!.ask!.what, 'smash');
-  t.tick(FINALE.askTicks + 1);
-  assert.equal(t.at().finale!.ask, undefined);
+  assert.equal(questStep(t.at(), false).text, quest.smash);
+  t.tick(4 * HZ);
+  assert.equal(questStep(t.at(), false).text, quest.smash, 'it stays for as long as it is so (M-196)');
 });
 
 test('nobody comes: four blows from 20 °C, a degree each, the fifth breaks it and the round is lost', () => {
@@ -231,7 +233,7 @@ test('under 23 °C it does not go back on the wall; at 23 it does, and the door 
   assert.equal(t.inside.red.thermostat, 'carried');
   t.inside.round.temperature = ROUND.target;
   t.tick();
-  assert.equal(t.at().finale!.ask!.what, 'home');
+  assert.equal(questStep(t.at(), false).text, quest.wall);
   t.room.use('p0', { kind: 'hang', yaw: s.pose.yaw, id: 'sebi' });
   assert.equal(t.inside.red.thermostat, 'hung');
   t.tick();

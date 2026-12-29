@@ -1,3 +1,18 @@
+## M-196: where a first-time player is lost (2026-12-29)
+
+GPT Astra's audit "First-time player" (44 steps, on d2b778e3). Of its 21 confirmed findings 17 were real; nos. 1, 2 and 18 were answered by M-191; no. 13 (the slow hold) is meant so (M-182, M-188). Its 5 suspected ones wait for the phone test.
+
+- **The last step's goals follow what is so (nos. 4, 5),** not a 3 s message of the server: on the table after his first blow, on the floor, in a hand, too hot, 23 °C. Phones still show a new goal for 3 s, the TV keeps it. Before the first blow nothing says that he is there (as before).
+- **The menu sheet has the current goal at its foot (no. 11):** whoever missed the 3 s finds it there; nothing more on the picture.
+- **Names instead of numbers:** who is missing on the stairs, who has the red door's key, who has floor 1's handle.
+- **The red room (nos. 6, 7):** once the ice has broken a tap on EXIT works only with the thermostat in hand; without it, a hold (else the ice was whole again after a slip of the thumb). The TV shows the bed as he sits up, then the room again.
+- **Sebi's note on a finished floor begins again after a scene that cut it short** (`said` beside `done`).
+- **Floor 23:** a find before the door has slammed counts, and slams it. "Găsește anomaliile!" stays in small under the goal until all are found. Where they are nobody says (M-103, M-104).
+- **A ghost's knock is offered only while Sebi still comes to this floor.**
+- **The TV says "Căldura stă pe loc"** while the story holds the heat; no pace while a window is open.
+- L02 ("paisprezece grade") only between 13.5 and 14.5 °C, else L03.
+- **Not done, Xer's to decide:** help for a player alone who finds nothing on floor 23 for long. It would be a hint about the anomalies.
+
 ## M-191: Sebi's errands set the early scenes off (2026-12-29)
 Xer, live, stuck at 6 °C: the heat waited for a scene that nothing pointed to, and once they were in the kitchen it still had to pass every "not now" (the quiet minute, a scare brewing, Sebi busy).
 - **6 °C, slipper:** he opens the kitchen's window and shuts its radiator; both undone, the scene is there. **8 °C, bath:** he takes the thermostat off his wall, hangs it in the bathroom, shuts the radiator, taps and light there; whoever takes it down (a hold) has the scene and then carries it home. **12 °C, race:** the same in the hall, with the living room's radiator off; in the scene they turn it on.

@@ -449,7 +449,7 @@ connect((socket) => {
     document.querySelector('#count')!.textContent = count + ' / ' + (state.mode?.max ?? 4);
     const seats = CHARACTERS.map((key) => {
       const player = state.players.find((p) => p.character === key);
-      const status = !player ? ro.empty : player.connected ? ro.ready
+      const status = !player ? ro.empty : player.connected ? ro.joined
         : player.reconnect !== undefined ? ro.reconnecting(player.reconnect) : ro.offline;
       const look = player?.connected ? 'ready' : player ? 'reserved' : '';
       return `<div class="seat ${look}">${avatar(key)}

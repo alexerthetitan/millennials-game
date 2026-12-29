@@ -16,7 +16,6 @@ export class Finale {
   fell?: number;
   /** The only one left: they carry it at a full walk. */
   alone = false;
-  ask?: FinaleView['ask'];
   /** M-180: from 21 °C until something cold was on it. */
   burns = false;
   /** M-185: in his room it gets no warmer, as long as the last scene is still to come. */
@@ -41,8 +40,8 @@ export class Finale {
   /** 0 to 1: how near this hand is to letting go. */
   hot(who: Character) { return (this.hands.get(who) ?? 0) / FINALE.burnTicks; }
 
-  view(now: number): FinaleView {
+  view(): FinaleView {
     return { phase: this.phase, since: this.since, blows: this.blows, ...(this.alone ? { alone: true as const } : {}), ...(this.next !== undefined ? { next: this.next } : {}), ...(this.fell !== undefined ? { fell: this.fell } : {}),
-      ...(this.ask && now - this.ask.tick < FINALE.askTicks ? { ask: this.ask } : {}), ...(this.stays ? { stays: true as const } : {}), ...(this.air ? { air: this.air } : {}) };
+      ...(this.stays ? { stays: true as const } : {}), ...(this.air ? { air: this.air } : {}) };
   }
 }

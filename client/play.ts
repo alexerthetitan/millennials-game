@@ -16,7 +16,7 @@ import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
 import { landing, maySlap, smacked } from '../shared/level/slap.ts';
 import { RED_KEY } from '../shared/rhythm.ts';
-import { approachable, helpOf, helpReady, lockedDoor, outlineState, shapeKey, useLabel } from '../shared/highlight.ts';
+import { absent, approachable, helpOf, helpReady, lockedDoor, outlineState, shapeKey, useLabel } from '../shared/highlight.ts';
 import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
@@ -53,7 +53,7 @@ import { pageScreen } from './page.ts';
 import { pcScreen } from './pc.ts';
 import { pollCard } from './poll.ts';
 import type { Omen, PageView, Player, Shade, Snapshot } from '../shared/protocol.ts';
-import { caught, chaseWords, controls, goals, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, papers as drawings, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
+import { caught, chaseWords, controls, goals, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, papers as drawings, quest, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment, studio } from '../shared/level/loading.ts';
 import { tone, useTone } from '../shared/level/tone.ts';
@@ -441,7 +441,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     knock.disabled = !radiator || !!player.knockIn;
     ping.textContent = pingText;
     ping.disabled = !pingable || !!player.pingIn;
-    ping.hidden = !!state.stairs;
+    ping.hidden = !!state.stairs || !!state.finale;
     assist.hidden = !help;
     assist.textContent = !help ? '' : player.helped ? caught.helped : caught.helps[help] ?? '';
     assist.disabled = !ready;
@@ -880,16 +880,23 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-054: chained from inside: a hold, not a tap.
     if (prying) { if (performance.now() - pressAt < 600) toast(pryText()); return; }
     // M-051: a locked door only says so.
-    if (selected?.kind === 'door' && lockedDoor(latest, selected.id)) { sound('lockRattle', .5); toast(selected.id === 'bath' ? stairwell.noHandle : stairwell.locked); return; }
+    if (selected?.kind === 'door' && lockedDoor(latest, selected.id)) { sound('lockRattle', .5); const lamp = latest.stairs?.puzzle, has = lamp?.kind === 'lamp' ? lamp.handle.by : undefined; toast(selected.id === 'bath' ? has && has !== me ? stairwell.handleWith(ro.characters[has]) : stairwell.noHandle : stairwell.locked); return; }
     // M-051: what is still missing for the stairs, and what does not come off its wall yet, only this phone says.
     const climb = latest.stairs;
     if (climb && (selected?.kind === 'up' || selected?.kind === 'down') && !climb.gate) {
       toast(selected.kind === 'up' && climb.floor && climb.done === undefined ? stairwell.notYet(climb.floor)
-        : selected.kind === 'down' && climb.here === climb.all ? stairwell.withoutIt : climb.here === climb.all && latest.sebi && !latest.sebi.away && onStairs(latest.sebi) ? stairwell.blocked : stairwell.waitAll(climb.here, climb.all), 2500);
+        : selected.kind === 'down' && climb.here === climb.all ? stairwell.withoutIt : climb.here === climb.all && latest.sebi && !latest.sebi.away && onStairs(latest.sebi) ? stairwell.blocked : stairwell.waitAll(climb.here, climb.all, absent(climb)), 2500);
       return;
     }
     // M-180: it is locked; the server knows what the try sets off.
-    if (selected?.kind === 'red' && latest.red?.locked && latest.red.key?.by !== me) { sound('lockRattle', .5); toast(stairwell.needsKey, 3500); }
+    // (M-196: that it wants a key only once there is one to look for; who has it; and in their own hand it turns, but not yet.)
+    if (selected?.kind === 'red' && latest.red?.locked) {
+      const by = latest.red.key?.by;
+      if (by !== me) { sound('lockRattle', .5); toast(by ? quest.keyWith(ro.characters[by]) : latest.red.thermostat === 'ice' ? stairwell.needsKey : stairwell.locked, 3500); }
+      else if (latest.red.stiff) { sound('lockRattle', .35); toast(redDoor.stiff, 2500); }
+    }
+    // M-196: out without it the ice would be whole again: that is a hold as well (Room.leaving).
+    if (selected?.kind === 'exit' && !carrying && latest.red?.thermostat === 'ice' && latest.red.hits >= REDROOM.blows) { if (performance.now() - pressAt < 600) toast(quest.take, 2500); return; }
     if (selected?.kind === 'front') { sound('lockRattle', .5); toast(stairwell.locked); return; }
     if (selected?.kind === 'take' && latest.red?.thermostat === 'hidden' && climb?.odd?.length) { toast(stairwell.holds, 2500); return; }
     if (selected?.kind === 'fit') { if (performance.now() - pressAt < 600) toast(stairwell.fitHandle); return; }
@@ -1198,6 +1205,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     hotEdge.style.setProperty('--hot', heat ? String(.35 + .65 * heat) : '0');
     // M-051: while a floor's mini game runs its line stays, for ghosts too.
     const gone = !!player.ghost, goal: ReturnType<typeof currentGoal> = gone && !playing(state.stairs) ? { text: '' } : currentGoal(state, me);
+    sheet.goal([goal.text, goal.also].filter(Boolean).join(' · '));
     counted('count', gone ? '' : radiatorCount(state, me));
     counted('panes', gone || !state.windows.length ? '' : windowCount(state, me));
     corner.panes.classList.toggle('open', !!state.windows.length);

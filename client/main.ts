@@ -260,7 +260,7 @@ connect((socket) => {
       b.disabled = waiting || percent < 100;
       b.classList.toggle('waiting', waiting);
       b.style.setProperty('--done', `${percent}%`);
-      b.querySelector('span')!.textContent = waiting ? loading.waitOthers : percent < 100 ? loading.readying(percent) : loading.ready;
+      b.querySelector('span')!.textContent = waiting ? state.players.filter((p) => p.connected).length > 1 ? loading.waitOthers : loading.starting : percent < 100 ? loading.readying(percent) : loading.ready;
     }
   }
 

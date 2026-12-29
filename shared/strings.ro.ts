@@ -25,7 +25,8 @@ export const ro = {
   takenLabel: 'Ocupat',
   chosen: 'Ales',
   team: 'Gașca ta',
-  ready: 'Pregătit',
+  /** M-196: on their phone, in the room; READY comes later. */
+  joined: 'Conectat',
   empty: 'Liber',
   win: 'Ați câștigat!',
   bill: 'FACTURĂ',
@@ -41,6 +42,8 @@ export const ro = {
   before: (who: string[]) => 'Înainte să ' + (who.length > 1 ? 'moară ' + who.slice(0, -1).join(', ') + ' și ' + who.at(-1) : 'moară ' + who[0]),
   chooseDeath: 'De unde continuați?',
   chooseOnTv: 'Alegeți pe TV de unde continuați.',
+  /** M-196: on the phones, whenever the next press is the TV's. */
+  goOnTv: 'Continuați de pe TV.',
   startedRound: 'Runda a început!',
   waiting: 'Așteptăm ca gazda să înceapă',
   levels: 'Alege nivelul',
@@ -141,7 +144,7 @@ export const controls = {
   unchain: 'Ține apăsat ca să scoți lanțul', chainOff: 'Scoate lanțul', hit: 'HIT', hitAria: 'Dă-i cu făcălețul', slap: 'SLAP', slapAria: (name: string) => 'Dă-i o palmă lui ' + name, spray: 'SPRAY', sprayAria: 'Dă cu sprayul',
   // M-030 step 6: a player's first round only, each once when it first matters.
   firstHints: { radiator: 'Ține butonul apăsat până se deschide robinetul', flicker: 'Luminile pâlpâie: ascunde-te!', dim: 'Lumina scade: ascunde-te!',
-    item: 'Atinge USE ca să-l iei în geantă', itemKey: 'E îl pune în geantă' },
+    item: 'Atinge TAKE ca să-l iei în geantă', itemKey: 'E îl pune în geantă' },
   earHeld: 'Sebi te ține de ureche', lectureHeld: 'Predică',
   // M-030 step 3: the thermostat on and untaped answers with a read-only label.
   // M-030 step 5: the drop button by the bag, and a full bag in front of an item.
@@ -151,7 +154,7 @@ export const controls = {
 
 export const caught = {
   ghost: 'Ești fantomă',
-  ghostDetail: 'Fantomele nu vorbesc! Ajută-i doar cu sunete.',
+  ghostDetail: 'Fantomele nu vorbesc! Dar îi poți ajuta.',
   ghostSebi: (room: string) => 'Sebi: ' + room,
   knock: 'Bate în calorifer',
   noRadiator: 'Aici nu e calorifer',
@@ -182,6 +185,8 @@ export const redDoor = {
   floor: 'Termostatul e pe jos!',
   hung: 'Termostatul e la loc · deschideți caloriferele până la 23 °C',
   leaving: 'Ușa scârțâie… ține apăsat',
+  /** M-196: the key is in their hand and the lock does not give yet (the balcony is still to come, or Sebi is still in the flat). */
+  stiff: 'Cheia se învârte greu. Mai încearcă!',
 };
 /** M-032: the stairwell loop in act 3. */
 export const stairwell = {
@@ -198,12 +203,13 @@ export const stairwell = {
   taken: 'Sebi a luat termostatul!',
   climb: 'Urcați pe scară',
   back: 'Nu e aici · înapoi pe scară',
-  wait: (here: number, all: number) => 'Toți pe scară · ' + here + '/' + all,
+  /** M-196: `missing`: who is not there yet. */
+  wait: (here: number, all: number, missing: string[] = []) => 'Toți pe scară · ' + here + '/' + all + (missing.length ? ' · ' + (missing.length > 1 ? 'lipsesc ' : 'lipsește ') + missing.join(', ') : ''),
   up: 'Toți sunt aici · urcați pe scară', blocked: 'Sebi e pe scară · așteptați să treacă',
   down: 'Toți sunt aici · coborâți pe scară', descend: 'Coborâți pe scară',
   onWall: 'Luați termostatul din Camera lui Sebi', carryDown: 'Cu termostatul, jos pe scară',
   /** M-051: USE on the flight up before its time, on that phone only. */
-  notYet: (n: number) => 'Sus e încuiat · terminați întâi etajul\u00a0' + n, waitAll: (here: number, all: number) => 'Așteptați-i pe toți · ' + here + '/' + all,
+  notYet: (n: number) => 'Sus e încuiat · terminați întâi etajul\u00a0' + n, waitAll: (here: number, all: number, missing: string[] = []) => missing.length ? (missing.length > 1 ? 'Lipsesc ' : 'Lipsește ') + missing.join(', ') : 'Așteptați-i pe toți · ' + here + '/' + all,
   withoutIt: 'Luați întâi termostatul',
   /** Sebi's notes in the three hiding places, and what the screens say after them. */
   notes: { unicorn: 'Rece.', bunica: 'Tot rece.', gore: 'Căldicel. Nu vă bucurați.' }, noteBy: 'Sebi', /** M-118: the head of the papers in the Proprietara's cabinet. */ contract: 'CONTRACT DE ÎNCHIRIERE', notHere: 'Nu e aici', goOn: 'căutați mai sus',
@@ -221,7 +227,7 @@ export const stairwell = {
   goUp: 'Urcă pe scară', goDown: 'Coboară pe scară', notHome: 'Asta nu e la locul ei', search: 'Deschide dulapul', aerial: 'Ține antena', string: 'Trage de sfoară', frontDoor: 'Ușa de la intrare',
   locked: 'Încuiat', needsKey: 'E încuiat. Trebuie o cheie.',
   /** M-109, floor 1. */
-  noHandle: 'Ușa n-are clanță', lamp: 'Schimbă culoarea lămpii', takeHandle: 'Ia clanța', fitHandle: 'Ține apăsat ca să pui clanța',
+  noHandle: 'Ușa n-are clanță', handleWith: (name: string) => 'Clanța e la ' + name, lamp: 'Schimbă culoarea lămpii', takeHandle: 'Ia clanța', fitHandle: 'Ține apăsat ca să pui clanța',
   mistakes: { adverts: 'Proprietara: Cine-i acolo?', lock: 'Cod greșit!' },
   /** The padlock's keypad. The dots under its places are the dots by the digits on the walls: nothing says so. */
   keypad: { title: 'Codul lacătului', wrong: 'Greșit', back: 'Șterge', close: 'Închide', digit: (n: number) => 'Cifra ' + n, open: 'Formează codul lacătului' },
@@ -249,7 +255,7 @@ export const help = {
   tabs: { how: 'Cum se joacă', controls: 'Comenzi', pages: 'Caietul lui Sebi', leave: 'Ieși din cameră' },
   how: [
     ['Scopul', 'Încălziți apartamentul la 23 °C. Nu vă grăbește niciun ceas. Stelele arată cât de bine v-ați descurcat.'],
-    ['Caloriferele', 'Ține apăsat USE 2,5 s pe un calorifer ca să-i deschizi robinetul. Cu cât sunt mai multe deschise, cu atât se încălzește mai repede. Termostatul trebuie să fie pornit.'],
+    ['Caloriferele', 'Ține apăsat TURN 2,5 s pe un calorifer ca să-i deschizi robinetul. Cu cât sunt mai multe deschise, cu atât se încălzește mai repede. Termostatul trebuie să fie pornit.'],
     ['Sebi', 'Le închide la loc. {sign}, ascunde-te: vine după voi. Sub pat ține degetul nemișcat pe cercul de respirație cât se uită.'],
     ['Obiecte', 'Ia obiecte din mobilă în geantă. Alege unul, apoi apasă USE. Fiecare face un singur lucru.'],
   ] as [string, string][],
@@ -258,7 +264,7 @@ export const help = {
   phone: [
     ['Joystick (stânga jos)', 'mergi; trecut de cerc alergi, iar Sebi te aude'],
     ['Restul ecranului', 'trage cu degetul ca să te uiți în jur'],
-    ['USE', 'atinge: ușă, lumină, obiect · ține apăsat: calorifer, bandă, ușa roșie din interior'],
+    ['Butonul din dreapta', 'scrie pe el ce face: TURN, TAKE, HIDE, USE · atinge-l sau ține-l apăsat'],
     ['Meniul (stânga sus)', 'ajutorul de aici și sunetul pornit sau oprit'],
     ['Geanta (jos)', 'atinge un loc ca să alegi obiectul; „DROP” sau o apăsare lungă îl lasă jos'],
   ] as [string, string][],
@@ -319,6 +325,8 @@ export const monitor = {
   hold: (s: number) => 'Mai rezistați ' + s + ' s',
   /** M-026: the heating's state on the TV, most pressing first. */
   radiators: (n: number, of: number) => 'Calorifere ' + n + '/' + of,
+  /** M-196: the story holds the heat where it is; the goal says where to go. */
+  capped: 'Căldura stă pe loc',
   /** M-030 step 6: how fast it heats now ("~1 min/grad", "~40 s/grad"). */
   pace: (seconds: number) => seconds < 60 ? '~' + Math.max(5, Math.round(seconds / 5) * 5) + ' s/grad'
     : '~' + String(Math.round(seconds / 30) / 2).replace('.', ',') + ' min/grad',
@@ -375,6 +383,8 @@ export const quest = {
   key: 'Ușa roșie e încuiată. Unde ține Sebi cheia?', needsKey: 'Ușa roșie e încuiată. Trebuie o cheie.',
   /** M-188: it lies on the floor somewhere. */
   keyFell: 'Cheia ușii roșii a căzut pe jos!',
+  /** M-196: whose turn it is. */
+  keyWith: (name: string) => name + ' are cheia ușii roșii',
   cold: 'Termostatul frige! Duceți-l la ceva rece!',
   out: 'Aici nu se mai încălzește. Ieșiți cu el pe hol!',
   ice: 'Scoate termostatul din gheață!', take: 'Ia termostatul!',
@@ -382,11 +392,13 @@ export const quest = {
   /** Small, under "Găsiți termostatul" (stairwell.goal), on the neighbours' floors. */
   neighbours: 'Cine mai stă pe scara asta?',
   copy: 'Parcă ați ajuns acasă…',
+  /** M-196: in the red room with it in their hands. */
+  leave: 'Scoate termostatul de aici!',
   home: 'Duceți termostatul acasă', back: 'Puneți termostatul la loc',
   most: 'Dați căldura la maximum!',
   hold: (s: number) => 'Mai rezistați ' + s + ' s',
-  /** M-115a: each for a moment. */
-  smash: 'Luați termostatul, altfel îl sparge!', wall: 'Puneți termostatul la loc pe perete!',
+  /** M-115a, M-196: for as long as it is so. `smash` is not the button's word: TAKE IT there gets the hammer. `keep`: it warms in a hand only. */
+  smash: 'Sebi sparge termostatul! Opriți-l!', keep: 'Nu lăsați termostatul din mână!', wall: 'Puneți termostatul la loc pe perete!',
 };
 
 /** M-090: short lines beside the goal (shared/goal.ts). */
@@ -886,16 +898,16 @@ export const loading = {
    *  flat. The longer version is in the burger menu (help). */
   pages: [
     { title: 'Scopul: 23 °C', lines: ['Încălziți apartamentul lui Sebi la 23 °C.', 'Stelele arată cât de bine v-ați descurcat.'] },
-    { title: 'Caloriferele', lines: ['Ține apăsat USE 2,5 s ca să deschizi robinetul.', 'Mai multe deschise, căldură mai repede.', 'Termostatul trebuie să fie pornit.'] },
+    { title: 'Caloriferele', lines: ['Ține apăsat TURN 2,5 s ca să deschizi robinetul.', 'Mai multe deschise, căldură mai repede.', 'Termostatul trebuie să fie pornit.'] },
     { title: 'Sebi', lines: ['Pâlpâie luminile? Ascunde-te sub pat sau în dulap.', 'Sub pat, ține degetul nemișcat pe cerc.', 'Te-a prins? Ghicește ce ar zice el la predică.'],
       calm: ['Scade lumina într-o cameră? Ascunde-te sub pat sau în dulap.', 'Sub pat, ține degetul nemișcat pe cerc.', 'Te-a prins? Ghicește ce ar zice el la predică.'] },
     { title: 'Obiecte', lines: ['Caută prin mobilă. În geantă încap 5 obiecte.', 'Alege unul din geantă, apoi apasă USE.', 'Fiecare obiect face un singur lucru.'] },
     { title: 'Comenzi', numbered: true, lines: ['Mergi. Împins până la capăt, alergi.', 'Trage cu degetul ca să te uiți în jur.', 'USE: atinge sau ține apăsat.', 'Geanta: atinge un obiect ca să-\u2060l alegi.'],
       laptop: ['WASD: mergi. Cu Shift, alergi.', 'Mouse: te uiți în jur.', 'E: USE, apăsat scurt sau ținut.', '1–5: alegi din geantă. G: lași jos.', 'Space: îți ții respirația sub pat.'] },
-    { title: 'Miezul nopții', lines: ['De la 16 °C, termostatul e după ușa roșie.', 'Găsiți trei diferențe ca să-\u2060l scoateți.', 'Cine moare rămâne fantomă, dar vă poate ajuta.'] },
+    { title: 'Miezul nopții', lines: ['La 16 °C se schimbă totul.', 'Cine moare rămâne fantomă, dar vă poate ajuta.'] },
   ] as { title: string; lines: string[]; numbered?: boolean; laptop?: string[]; calm?: string[] }[],
   ready: 'READY',
   readying: (percent: number) => `Se încarcă… ${percent}%`,
-  waitOthers: 'Ești gata. Așteptăm restul echipei.',
+  waitOthers: 'Ești gata. Așteptăm restul echipei.', starting: 'Ești gata. Începe imediat.',
 };
 
