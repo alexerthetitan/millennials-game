@@ -9,6 +9,16 @@ Branch card/m-197 (logs/.wt/m-197), joined with main c9b40ed2. Choices: docs/DEC
 - Joined with main dd493ca8 (M-196, M-199, M-198): `turnOf` in shared/chases.ts knows both the finale's turns and a friend's button; only `struggle` counts towards the three catches. `npm run check` green.
 - Not seen: a real phone; hiding with it in hand on a screen (tests only).
 
+# Run (2026-12-29): M-203 the hall's mirror and the freezes on phones · DONE, in local main (29 Dec), not pushed
+Branch card/m-203 (logs/.wt/m-203), joined with main c9b40ed2. Choices: docs/DECISIONS.md, M-203. Tests: tests/m203-*.test.ts. All numbers: phone and laptop pages in headless Chrome on the Mac, never a real phone.
+- A phone builds the flat on the loading screen (`client/stage.ts`), and 1.5 s into the losing screen for the next try. Slowed 4 times: freezes in the first 30 s of a round 9.4 to 12.8 s before, none after. Loading 1.6 to 2.1 s before, 11.8 to 13.9 s after (not slowed: 1.0 and 7.5 s, one run each).
+- After a death: picture back in 10 to 11 s before; 1.3 to 1.6 s after, if the losing screen was up for 25 s. Retry pressed after 4 s: still 5.4 to 11.5 s.
+- The mirror draws only what the glass shows (`shared/level/mirrorpart.ts`, `mirror()` in shared/gpu/eyes.ts), and a phone leaves out what stands behind walls (`shared/level/behindwalls.ts`, `world.cull`). Facing it, script time a frame: phone 10.9 to 6.1 ms, laptop 16.5 to 11.3 ms (act 1). The TV has no reflection.
+- `?lag=1` on a phone's address: measuring view, kept on the phone, SEND shares the file (`client/lag.ts`).
+- `npm run check` green after the join; bots 2 alone and 2 with 4 players, all won. Opus review: four finds, repaired; the repairs were not reviewed again.
+- Script memory grows about 17 MB with every retry, before and after this card alike: not looked into.
+- NEXT: numbers from Xer's phone. Then perhaps `client/lighter.ts` stepping down sooner (now only under 29 pictures a second): visible, needs Xer's yes.
+
 # Run (2026-12-29): M-201 he looks at a hidden player, then tears them out, once in a game · Xer's ok to the clip (29 Dec); DONE, in local main (29 Dec), not pushed
 Branch card/m-201 (logs/.wt/m-201), joined with main 25c3e887. Choices: docs/DECISIONS.md, M-201. Tests: tests/m201-flung.test.ts.
 - The approved look through the crack first (.75 s), then the pull. The card "Te-ai ascuns în dulap" goes after 3 s, at every hiding.

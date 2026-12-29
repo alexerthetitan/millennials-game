@@ -580,3 +580,7 @@ body.filming #app { visibility: hidden }
 /* M-125: Marică's PC comes on by itself, over everything on this page; and the fingers over the player's own picture. */
 .haunted-film { position: fixed; inset: 0; z-index: 40; width: 100%; height: 100%; background: #04050a; touch-action: none }
 .play > .fingers { position: absolute; inset: 0; z-index: 7; width: 100%; height: 100%; pointer-events: none }
+
+/* M-203: the measuring view (?lag=1). */
+.lagview { position: fixed; z-index: 60; top: calc(4px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: .6em; align-items: center; pointer-events: none; background: #041121e6; color: #b2ffe3; border-radius: .6em; padding: .3em .6em; font: bold 11px ui-monospace, monospace; white-space: nowrap }
+.lagview button { pointer-events: auto; font: inherit; color: #041121; background: #b2ffe3; border: 0; border-radius: .4em; padding: .5em .8em }

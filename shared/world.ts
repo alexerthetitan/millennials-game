@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { CHARACTERS, COLORS, HZ, LOCKUP, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { AFTERGLOW, TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
-import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, SHOVED, TABLE_SHOVED, DOOR_ROOMS, FRIDGE_DOWN, furniture, holeOf, inRed, onStairs, RED, RED_BROKEN, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
+import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, SHOVED, TABLE_SHOVED, DOOR_ROOMS, FRIDGE_DOWN, furniture, holeOf, inRed, onStairs, RED, RED_BROKEN, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type Rect, type RoomId } from './level/apartment.ts';
 import { createRedRoom, prop } from './redroom.ts';
 import type { Lying } from './redbed.ts';
 import { createStairwell } from './stairwell.ts';
@@ -89,6 +89,8 @@ import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
 import { createFeelings } from './players/moods.ts';
 import { createSlapping } from './players/slapping.ts';
 import { atDoor, DOOR_ID, doorYaw } from './door.ts';
+import { boxInSight, inFlat, pictureOf, sightsOf } from './level/behindwalls.ts';
+import { cornersOf, mirrorPart } from './level/mirrorpart.ts';
 import type { Holding } from './players/door/holding.ts';
 import { crushed, PC_SEAT, seatById, TOPPLES } from './level/seats.ts';
 import { createSeatBack } from './seat-back.ts';
@@ -174,7 +176,7 @@ const SHINE = { level: .9, high: .95 } as const;
 const GLOW = .11;
 
 /** The phones' mirror. `reflect` gets its drawing of the scene, to show and hide things for it. */
-function webglMirror(shape: THREE.BufferGeometry, size: number, reflect: (draw: () => void) => void) {
+function webglMirror(shape: THREE.BufferGeometry, size: number, reflect: (draw: () => void) => void, cull: (eye: THREE.Camera) => void) {
   const glass = new Reflector(shape, { textureWidth: size, textureHeight: size / 2, clipBias: .003, color: MIRROR.tint, multisample: 0 });
   // The picture is the whole mirrored view sampled by projection, so it takes the screen's shape (long side `size`),
   // not the glass's.
@@ -182,16 +184,37 @@ function webglMirror(shape: THREE.BufferGeometry, size: number, reflect: (draw: 
   // Its camera is a copy of the eye's, with all its layers: the outlines' layer is not for the mirror (client/outline.ts).
   const eyeIn = glass.getReflectionCamera as (camera: THREE.Camera) => THREE.Camera;
   glass.getReflectionCamera = ((camera: THREE.Camera) => { const own = eyeIn.call(glass, camera); own.layers.set(0); return own; }) as typeof glass.getReflectionCamera;
+  const corners = cornersOf(shape);
   glass.onBeforeRender = function (...args) {
     args[0].getDrawingBufferSize(screen);
     const long = Math.max(screen.x, screen.y, 1);
     const tw = Math.max(64, Math.round(size * screen.x / long)), th = Math.max(64, Math.round(size * screen.y / long));
     if (target.width !== tw || target.height !== th) target.setSize(tw, th);
-    reflect(() => draw.apply(glass, args));
+    // M-203: only the part of the picture the glass shows is drawn, pixel for pixel the same: what lies outside it is culled.
+    const gl = args[0], render = gl.render;
+    gl.render = (what, eye) => {
+      const part = mirrorPart(corners, glass.matrixWorld, eye, tw, th);
+      if (part) {
+        target.viewport.set(part.x, part.y, part.w, part.h);
+        target.scissor.copy(target.viewport);
+        target.scissorTest = true;
+        gl.setRenderTarget(target);
+        eye.projectionMatrix.premultiply(part.crop);
+      }
+      cull(eye);
+      try { render.call(gl, what, eye); } finally {
+        target.viewport.set(0, 0, tw, th);
+        target.scissor.set(0, 0, tw, th);
+        target.scissorTest = false;
+      }
+    };
+    try { reflect(() => draw.apply(glass, args)); } finally { gl.render = render; }
   };
   return { glass, target, free: () => glass.dispose() };
 }
 
+/** M-203: how far a body reaches from where it stands, on the plan (metres). */
+const BODY = 1.3;
 /** M-191: what he does while he pays nobody any mind. */
 const WALKS_BY: ReadonlySet<string> = new Set(['Routine', 'Carry', 'Relocate', 'GoToThermostat', 'Leave']);
 /** M-115a: how high they jump (metres), and for how long (seconds). */
@@ -467,7 +490,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   /** Where this phone's own player stands and looks right now (predicted, not the snapshot). */
   let eyePose: { x: number; y: number; z: number; yaw: number; pitch?: number } | undefined;
   // Dev test hook: where the glass of this phone's mirrors is.
-  if (import.meta.env?.DEV) hooks.push(hook('__world', { scene, double: showDouble, shade: showShade, mirrors: () => mirrors.map(({ room, glass }) => {
+  if (import.meta.env?.DEV) hooks.push(hook('__world', { scene, view, cull, uncull, double: showDouble, shade: showShade, mirrors: () => mirrors.map(({ room, glass }) => {
     const box = new THREE.Box3().setFromObject(glass), way = new THREE.Vector3(0, 0, 1).applyQuaternion(glass.quaternion);
     return { room, min: box.min.toArray(), max: box.max.toArray(), way: way.toArray() };
   }) }));
@@ -708,7 +731,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
           if (self) self.visible = false;
         };
         const shape = arch ? new THREE.ShapeGeometry(outline, 16) : new THREE.PlaneGeometry(w, h), own = eyesKit()?.mirror(shape, reflect);
-        const { glass, target, free } = own ? { glass: own.glass, target: undefined, free: own.dispose } : webglMirror(shape, detailed ? MIRROR.laptop : MIRROR.phone, reflect);
+        const { glass, target, free } = own ? { glass: own.glass, target: undefined, free: own.dispose } : webglMirror(shape, detailed ? MIRROR.laptop : MIRROR.phone, reflect, (eye) => { if (culling) cull(eye, room); });
         glass.position.copy(centre);
         glass.position[alongX ? 'x' : 'z'] += inward * .012;
         glass.rotation.y = alongX ? inward * Math.PI / 2 : inward > 0 ? 0 : Math.PI;
@@ -1330,6 +1353,43 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     unseenOutside = on && model ? [...model.byRoom].flatMap(([room, nodes]) => room === 'sebi' ? [] : nodes.filter((node) => node.visible)) : undefined;
     for (const node of unseenOutside ?? []) node.visible = false;
   }
+  /** M-203: what stands behind the walls is left out of a phone's picture: out of sight between cull() and uncull(), and in between out of
+   *  the mirror's, which has an eye of its own (`into`: the room it looks into). Nothing changes in what is seen (behindwalls.ts). */
+  let culling = false;
+  const culled: THREE.Object3D[] = [], plans = new WeakMap<THREE.Object3D, Rect>(), extent = new THREE.Box3();
+  /** Where a part of the flat stands on the plan. Whatever moves (a chair, the fridge, a drawer) may be anywhere in its room. */
+  function planOf(node: THREE.Object3D, room: RoomId) {
+    let plan = plans.get(node);
+    if (plan) return plan;
+    node.updateWorldMatrix(true, true);
+    extent.setFromObject(node);
+    let moves = false;
+    const moving = new Set<THREE.Object3D>([...model!.chairs.values(), ...model!.jumpers, ...model!.dresser, ...model!.openParts.map((part) => part.node), ...[model!.bookcase, model!.fridge].flatMap((it) => it ?? [])]);
+    node.traverse((part) => { moves ||= moving.has(part); });
+    for (let up = node.parent; up; up = up.parent) moves ||= moving.has(up);
+    if (moves || extent.isEmpty()) for (const area of rooms.find((it) => it.id === room)!.areas) {
+      extent.expandByPoint(new THREE.Vector3(area.x, 0, area.z)); extent.expandByPoint(new THREE.Vector3(area.x + area.w, 0, area.z + area.d));
+    }
+    plan = { x: extent.min.x, z: extent.min.z, w: extent.max.x - extent.min.x, d: extent.max.z - extent.min.z };
+    plans.set(node, plan);
+    return plan;
+  }
+  function uncull() { culling = false; for (const node of culled.splice(0)) node.visible = true; }
+  function cull(eye: THREE.Camera, into?: RoomId) {
+    uncull();
+    eye.updateMatrixWorld();
+    const at = { x: eye.matrixWorld.elements[12], z: eye.matrixWorld.elements[14] };
+    if (!model || !into && (!inFlat(at) || inRed(at) || onStairs(at))) return;
+    culling = true;
+    const sights = sightsOf(at, into ?? roomAt(at), pictureOf(eye), (door) => door !== RED.door && swings.shut(door));
+    const leave = (node: THREE.Object3D) => { if (node.visible) { node.visible = false; culled.push(node); } };
+    for (const [room, nodes] of model.byRoom) for (const node of nodes) if (node.visible && !boxInSight(sights, at, planOf(node, room))) leave(node);
+    // In a scene a body may be far from where its player stands.
+    if (last?.moment) return;
+    for (const group of [npc.group, ...[...characters.values()].map((it) => it.group)]) {
+      if (group.visible && !onStairs(group.position) && !inRed(group.position) && !boxInSight(sights, at, { x: group.position.x - BODY, z: group.position.z - BODY, w: 2 * BODY, d: 2 * BODY })) leave(group);
+    }
+  }
   /** Phones: the red room is only drawn for an eye that is inside it. */
   function view(eye: { x: number; y?: number; z: number }, yaw?: number, pitch?: number) {
     eyePose = yaw === undefined ? undefined : { x: eye.x, y: eye.y ?? 1.53, z: eye.z, yaw, pitch };
@@ -1743,7 +1803,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     /** M-177: before the update of the first frame from another camera. */
     cut() { for (const actor of models.values()) actor.cut(); },
     clearStools(on: boolean) { if (on === cleared) return; cleared = on; if (on) clearStools(true); },
-    scene, hide, nook: (id: string) => wardrobes?.nook(id) ?? nookOf(id), update, showRoom, strike, lend, /** M-123: the TVs in the flat off, until the next update(). */ hush() { tvs.stop(); }, borrow, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, setSkyGain, get model() { return model; },
+    scene, hide, nook: (id: string) => wardrobes?.nook(id) ?? nookOf(id), update, showRoom, strike, lend, /** M-123: the TVs in the flat off, until the next update(). */ hush() { tvs.stop(); }, borrow, attach, prepare, undress() { stairs?.bare(); }, dispose, setSpectator, view, cull, uncull, setSkyGain, get model() { return model; },
     /** M-106: her head, in the flat. */
     grannyHead(to: THREE.Vector3) { return granny?.bones.Head.getWorldPosition(to); },
     useAdita, useGranny, warm, get redShapes() { return red?.shapes; }, get stairShapes() { return stairs?.shapes; }, get plush() { return stairs?.plush; }, get crawlers() { return stairs?.crawlers; }, useSebi, get sebi() { return sebiModel; }, /** M-140: he has this phone's player by the ear. */ get ear() { return earHold.now; }, usePlayers, useClothes,

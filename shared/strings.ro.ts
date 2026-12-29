@@ -296,6 +296,12 @@ export const lecture = {
   seconds: (s: number) => s + ' s',
 };
 
+/** M-203: the measuring view of a phone (client/lag.ts). */
+export const lagView = {
+  send: 'SEND',
+  line: (fps: number, longest: number, ping: number | undefined, freezes: number, room: string) => `${fps} FPS · max ${longest} ms · Ping ${ping ?? '–'} ms · Blocaje ${freezes} · ${room}`,
+};
+
 export const monitor = {
   metrics: (fps: number, ping: number | undefined, age: number, lost?: number) =>
     fps + ' FPS · Ping ' + (ping ?? '–') + ' ms · Date ' + age + ' ms' + (lost === undefined ? '' : ' · Atingeri pierdute ' + lost),

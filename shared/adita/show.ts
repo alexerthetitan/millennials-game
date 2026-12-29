@@ -40,20 +40,25 @@ export function createAditaShow({ profile, tell, phone = profile === 'phone' }: 
   const lost = () => { face = undefined; report(); };
   const back = () => { face = stage; report(); };
 
+  let priming: Promise<void> | undefined;
+  /** M-203: his face and sounds alone: a phone has them made on the loading screen. */
+  const prime = (transcoder: string) => priming ??= (async () => {
+    if (!heard) { await sound.prepare(); if (gone) return; heard = true; }
+    if (stage) return;
+    const got = await loadFace(profile, transcoder, lost, back);
+    if (gone) { got.dispose(); return; }
+    face = stage = got;
+    Object.assign(got.canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', opacity: '0' });
+    cover.replaceChildren(got.canvas);
+  })().finally(() => { priming = undefined; });
   /** Behind the round, one thing after the other. `him`: puts his body on this page's landing (world.useAdita). */
   async function load(transcoder: string, him: () => Promise<void>) {
     body = false;
     report();
     try {
       // A new wall or a new round: the body again; the face and the sounds stay.
-      if (!heard) { await sound.prepare(); if (gone) return; heard = true; }
-      if (!stage) {
-        const got = await loadFace(profile, transcoder, lost, back);
-        if (gone) { got.dispose(); return; }
-        face = stage = got;
-        Object.assign(got.canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', opacity: '0' });
-        cover.replaceChildren(got.canvas);
-      }
+      await prime(transcoder);
+      if (gone) return;
       await him();
       if (gone) return;
       body = true;
@@ -123,7 +128,7 @@ export function createAditaShow({ profile, tell, phone = profile === 'phone' }: 
 
   let line = -1, floor: number | undefined, pressed: number | undefined, heardTo = 0, spoken: string | undefined;
   return {
-    load,
+    load, prime,
     /** The snapshot as this screen plays it: without him when he is not here. Call it before anything reads the state. */
     filter(state: Snapshot): Snapshot {
       const { stairs } = state;
