@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { Friends } from '../server/friends.ts';
 import { route } from '../server/navigation.ts';
 import { Room } from '../server/room.ts';
 import type { Items } from '../server/items.ts';
@@ -26,6 +27,8 @@ function start(n = 1) {
   const room = new Room('SEAT'), inside = room as unknown as Inside;
   for (let i = 0; i < n; i++) { room.join('p' + i, 'SEAT'); room.pick('p' + i, WHO[i]); }
   room.start();
+  // Nobody in Marică's chair before them (M-200, tests/m200-friends.test.ts).
+  (room as unknown as { friends: Friends }).friends = new Friends(WHO);
   inside.closed = [];
   // Far from everybody.
   Object.assign(inside.sebi.pose, { x: 14, z: 2 });

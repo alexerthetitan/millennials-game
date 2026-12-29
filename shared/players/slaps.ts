@@ -7,6 +7,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { elbowsOut } from '../act2/elbows.ts';
 import { moveClips } from '../characters/moves.ts';
 import type { Character } from '../constants.ts';
+import { lyingFile } from '../friends.ts';
 import type { SlapSide } from './slap/table.ts';
 
 export const SLAP_FILES: Record<Character, string> = {
@@ -149,6 +150,8 @@ export const createSlapClips = (load = (who: Character) => fetchClips(SLAP_FILES
 /** M-061. `failed`: one of them is not coming: this round's catches go without the slap. */
 export const createCatchClips = (failed: () => void, load = catches) => createClips<Catcher>(load, 'no catch clip, he catches without a slap', failed);
 
+/** M-200: a friend in bed (tools/moves/friends.mjs). */
+export const createFriendClips = (load = (who: Character) => fetchClips(lyingFile(who))) => createClips<Character>(load, 'no clip for the bed, they are not in it');
 export const createRailClips = (load = (who: Catcher) => fetchClips(RAIL_FILES[who])) => createClips<Catcher>(load, 'no clips for the banister');
 export const createStairsClips = (load = (who: Catcher) => fetchClips(STAIRS_FILES[who])) => createClips<Catcher>(load, 'no clips for the stairs');
 export const createFeastClips = (load = () => fetchClips(FEAST_FILE)) => createClips<'sebi'>(load, 'no clip for the Santas, he only runs off');

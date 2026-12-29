@@ -11,6 +11,7 @@ import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, onCase, personInView, targetInView } from '../shared/level/motion.ts';
 import { placeShut } from '../shared/level/places.ts';
 import { AERIAL_ID, allTargets, atAerial, chainOn, ICONS, placeOf, type ItemKind } from '../shared/level/items.ts';
+import { keptSeats } from '../shared/friends.ts';
 import { maySit, PCS, SEAT, seatBefore, seatById, seatInView, takenSeats } from '../shared/level/seats.ts';
 import { pickedUse } from '../shared/level/picked.ts';
 import { createAnnouncer, playing } from '../shared/announce.ts';
@@ -1320,7 +1321,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function seating(player: { x: number; z: number }): typeof selected {
     const target = (kind: 'sit' | 'stand' | 'pc', id: string) => ({ kind, id, distance: 0, score: 0 });
     if (seat) return PCS[seat] && !latest.smashed?.includes(PCS[seat]!) && latest.sebi?.target !== me && (!latest.sebi || roomAt(latest.sebi) !== roomAt(player)) ? target('pc', 'on') : target('stand', seat);
-    const free = maySit(latest.stairs?.floor, carrying) ? seatInView(player, aim.yaw, takenSeats(latest.players, latest.closed)) : undefined;
+    const free = maySit(latest.stairs?.floor, carrying) ? seatInView(player, aim.yaw, takenSeats([...latest.players, ...keptSeats(latest.friends)], latest.closed)) : undefined;
     return free && target('sit', free.id);
   }
   function updateAim(player: { x: number; z: number }, now: number) {
@@ -1368,7 +1369,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (action?.kind === 'item') selected = undefined;
     // M-073: looked at straight, a chair comes before the drawer or the bed next to it.
     if (!action && !held && !ghost && !hidden && !seat && maySit(latest.stairs?.floor, carrying)) {
-      const chair = seatBefore(selected?.kind, player, faces, takenSeats(latest.players, latest.closed), chased);
+      const chair = seatBefore(selected?.kind, player, faces, takenSeats([...latest.players, ...keptSeats(latest.friends)], latest.closed), chased);
       if (chair) selected = { kind: 'sit', id: chair.id, distance: 0, score: 0 };
     }
     const others = selected && selected.kind !== 'drop' || held || ghost || hidden || seat ? [] : latest.players.filter((p) => p.character !== me && !p.hidden && !p.ghost);

@@ -1,3 +1,9 @@
+# Run (2026-12-29): M-200 the friends nobody plays are in the story · step 1 (the flat) built, waits for Xer's look; not in main
+Branch card/m-200 (logs/.wt/m-200), on main cd1d8ac2. Choices: docs/DECISIONS.md, M-200. Tests: tests/m200-friends.test.ts. shared/friends.ts, server/friends.ts, tools/moves/friends.mjs.
+- `npm run check` green. Seen on a TV page (all three places, the chair given up, gone at 16 °C) and a phone page (PC and bed).
+- Phone page on the Mac, looking at two of them: 3.8 ms a frame, 2.7 without. Not seen: a real phone, them after a checkpoint, Klax or Rada in the bed.
+- NEXT: Xer's answer to the clip. Step 2 (their moments on the floors, the finale) only once M-198 and M-197 are in main (the coordinator says so). Then the reviewer and one bot round, alone and with 4.
+
 # Run (2026-12-29): M-196 where a first-time player is lost, the menu in drawings, the goal to tap · Xer's ok (29 Dec, 10:33); DONE, in local main (29 Dec)
 Branch card/m-196 (logs/.wt/m-196), on main 2a632443. Choices: docs/DECISIONS.md, M-196. Tests: tests/m196-first-time.test.ts.
 - 17 findings of GPT Astra's audit repaired; `npm run check` green. Reviewed; its two finds are repaired (the red key's `stiff`, no change of goal during a throw).
