@@ -166,8 +166,8 @@ function beginning({ scene, camera, set }: Screen, { players, before: more, prop
           for (const body of bodies.values()) { body.root.visible = true; body.relax(); }
         }
       }
-      // From the party on: in Sebi's room, seconds after he burnt, nobody has seen a doctor yet.
-      for (const { injury, kit } of hurt.values()) kit.show(t >= BEATS.party ? injury : undefined);
+      // As soon as he is gone: nobody of them is missing when they hold each other.
+      for (const { injury, kit } of hurt.values()) kit.show(t >= BEATS.quiet ? injury : undefined);
       if (now) {
         set.sebi.model.visible = false;
         before(stage, t);

@@ -1,3 +1,9 @@
+# Run (2026-12-29): M-204, second step: the hug, the walk to the music, the knock · built, clip with Xer; not in main
+Branch card/m-204 (logs/.wt/m-204). Xer said yes to the first step (Adiță at the party). Choices: docs/DECISIONS.md, M-204.
+- Film 0 to 42 s looked at and measured (M-135's checker: only the cuts left, and one 25 degree jump of an arm in the dark hall repaired); once with bandages and the fridge down.
+- NOT done: the finished films (win.mp4, win.m4a, win-cutscene.mp4 still have the old ending and length), the phone page, the hole M-197 leaves in the kitchen's door, the four models' memory with fewer players, a review.
+- NEXT: Xer's yes; join main and M-197 (hole with and without); the films once; look at TV and phone page; check; merge on the coordinator's turn.
+
 # Run (2026-12-29): M-204 Sebi brings Adiță to the party · built, waits for Xer's look at the film; not in main
 Branch card/m-204 (logs/.wt/m-204), on main 25c3e887. Choices: docs/DECISIONS.md, M-204. Moves: `sh tools/moves/party/make.sh` (needs CMU and GLTF set).
 - `npm run check` green. Seen on the TV page: 4 players, 2 with 2, the fridge up and down, with bandages. Measured with M-135's checker, 21 to 43 s.

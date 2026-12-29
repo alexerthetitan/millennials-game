@@ -2548,6 +2548,11 @@ Xer, 10:21: "de cate ori te prinde sebi te duce in sufragerie, aia cu kick trb s
 - **The party is longer by the swig and the longer entrance;** the song's part goes on for twelve beats more.
 - **With the fridge on the floor** there is no room for him to stand: he sits on the corner bench and drinks there.
 - **On the sofa in the morning he is not:** the later film finds him on the living-room floor, as before.
+- **Second step, Xer's wish:** after the burn all hug, go slowly to the kitchen (music and lights from there), then Sebi knocks with Adiță on his back and one of them opens. The door is read as the kitchen's. The party from his coming in on is the approved one, only 10.2 s later.
+- **All four are in the ending, however few played** (Xer: "pai apar toti acolo oricum"); the dead come bandaged from the first look on. If they are not loaded, the TV shows the finished film as before.
+- **The hug's arms are read by eye** off a film (Mixkit 4709), joint by joint: mov2rig loses the woman as the arms close. The hands' places on the backs are reckoned and measured on the skin (host/win/hug.ts). Hands lie within 3 cm; upper arms still press into clothes by up to 9 cm at places.
+- **Filmed:** the steps into the hug and the slow walk (CMU 104_35, 37_01), the knock (CMU 82_16), the opener's steps (104_35 backwards). His hand on the handle is reckoned: no free film showed a door opened clearly.
+- **The song comes from the kitchen first:** dull in the room, nearer in the hall, whole in the kitchen, behind the shut door while he knocks (tools/sound/party.sh).
 - No new voice line. No paid sound.
 
 ## M-203: the mirror and the freezes on phones (2026-12-29)

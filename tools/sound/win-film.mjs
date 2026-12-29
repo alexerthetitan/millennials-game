@@ -27,7 +27,7 @@ function beginning() {
   const text = readFileSync(ROOT + 'host/win/score.ts', 'utf8');
   const BEATS = eval('(' + /BEATS = (\{[\s\S]*?\}) as const/.exec(readFileSync(ROOT + 'host/win/timeline.ts', 'utf8'))[1] + ')');
   const table = (name) => { void BEATS; const a = text.indexOf('const ' + name), b = text.indexOf('= [', a) + 2; return eval(text.slice(b, text.indexOf('\n];', b) + 2)); };
-  const own = { creak: 'redDoorCreak', creak2: 'omenCreak', burnt1: 'burnt-1', burnt2: 'burnt-2', burnt3: 'burnt-3' };
+  const own = { creak: 'redDoorCreak', burnt1: 'burnt-1', burnt2: 'burnt-2', burnt3: 'burnt-3' };
   const find = (name) => { const file = execFileSync('sh', ['-c', `find ${ROOT}shared/audio ${ROOT}host/win/audio -name '${own[name] ?? name}.m4a' | head -1`]).toString().trim(); if (!file) throw new Error('no sound ' + name); return file; };
   const args = [], chain = []; let k = 0;
   const add = (input, filter, at) => { args.push(...input); chain.push(`[${k}:a]${filter},aresample=${R},aformat=channel_layouts=stereo,adelay=${Math.round(at * 1000)}:all=1[a${k++}]`); };

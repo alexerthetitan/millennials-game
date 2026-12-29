@@ -22,9 +22,9 @@ const FILES = {
 };
 /** M-159: what only the new beginning needs. */
 const BEFORE_FILES = {
-  party: new URL('./audio/party-song.m4a', import.meta.url).href, burn: new URL('./audio/burn.m4a', import.meta.url).href,
+  party: new URL('./audio/party-song.m4a', import.meta.url).href, burn: new URL('./audio/burn.m4a', import.meta.url).href, knock: new URL('./audio/knock.m4a', import.meta.url).href,
   burnt1: new URL('./audio/burnt-1.m4a', import.meta.url).href, burnt2: new URL('./audio/burnt-2.m4a', import.meta.url).href, burnt3: new URL('./audio/burnt-3.m4a', import.meta.url).href,
-  creak: own('redDoorCreak'), creak2: own('omenCreak'), doorOpen: own('doorOpen'), doorClose: own('doorClose'),
+  creak: own('redDoorCreak'), doorOpen: own('doorOpen'), doorClose: own('doorClose'),
   M11: friend('M11'), A11: friend('A11'), K11: friend('K11'), R07: friend('R07'),
 };
 type Name = keyof typeof FILES | keyof typeof BEFORE_FILES;
@@ -69,17 +69,19 @@ const EFFECTS: readonly (readonly [Name, number, number])[] = [
 /** M-159, the new beginning, by its own clock: what, when, how loud, and whose voice it is. */
 const BEFORE_EFFECTS: readonly (readonly [Name, number, number, Character?])[] = [
   ['doorOpen', .05, .6], ['burn', .1, .5], ['burnt1', .4, .85], ['burnt2', 2.2, .9], ['burnt3', 4.15, .8], ['doorClose', 5.7, .7],
-  ['M11', 7.35, 1, 'marica'], ['A11', 8.3, 1, 'alex'], ['K11', 9.1, 1, 'klax'], ['R07', 10.35, 1, 'rada'],
-  ['creak2', BEATS.creak + .1, .9], ['creak', BEATS.turn, .8],
+  ['M11', 7.35, 1, 'marica'], ['A11', 8.6, 1, 'alex'], ['K11', 9.7, 1, 'klax'], ['R07', 11.6, 1, 'rada'],
+  // His fist on the kitchen's door: heard inside first, then as one sees it (before.ts, FIST); then the door.
+  ['knock', BEATS.knock + .1, .7], ['knock', BEATS.knock + .55, .7], ['knock', BEATS.knock + 1, .7], ['knock', BEATS.outside + .74, 1], ['knock', BEATS.outside + 1.68, 1],
+  ['creak', BEATS.opens + .5, .7],
 ];
 /** His soles as he runs out (before.ts: the clip's contacts at its rate). */
 const RUNS: readonly number[] = [4.325, 4.617, 4.926, 5.218, 5.528];
 /** And in the morning, slowly, with the bill. */
 const COMES: readonly number[] = [BEATS.comes + .3, BEATS.comes + 1.43];
 /** The party's song: the scene's second, the file's, how long, and its level over that time. It comes from the kitchen first, through the walls
- *  (that is in the file, tools/sound/party.sh), opens as we get there, and goes on under Sebi, lower. The quiet places in it are the creaks'. */
+ *  (that is in the file, tools/sound/party.sh), opens as we get there, is behind the door while he knocks, and goes on under Sebi, lower. */
 const PARTY_SONG: readonly { at: number; from: number; seconds: number; level: typeof SONG }[] = [
-  { at: 6, from: 0, seconds: 39.25, level: [[6, 0], [7.2, .2], [9.8, .4], [10.05, .6], [20.95, .6], [21.4, .17], [28, .17], [29.2, .6], [BEATS.morning - .3, .6], [BEATS.morning + 1.7, 0]] },
+  { at: 12.4, from: 0, seconds: 43, level: [[12.4, 0], [14.4, .3], [17, .42], [20.1, .55], [20.25, .6], [25.7, .6], [25.95, .36], [28.15, .36], [28.25, .42], [31.6, .42], [33.8, .17], [38.2, .17], [39.4, .6], [BEATS.morning - .3, .6], [BEATS.morning + 1.7, 0]] },
 ];
 
 /** M-116: whose shoes, on the living room's floor: one recording each time, never one of the last two. */
