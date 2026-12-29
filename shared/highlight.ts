@@ -57,6 +57,7 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
   if (target?.kind === 'thermostat') return taped ? controls.hold : working ? controls.statOn : controls.start;
   if (target?.kind === 'radiator') return controls.turn;
   if (target?.kind === 'clothes') return controls.take;
+  if (target?.kind === 'paper') return controls.lookAt;
   if (target?.kind === 'talk' || target?.kind === 'adita') return controls.talk;
   if (target?.kind === 'drop') return controls.drop;
   if (target?.kind === 'take' || target?.kind === 'page' || target?.kind === 'handle') return controls.take;

@@ -337,7 +337,7 @@ export type PuzzleView =
    *  voice and which laugh. `bolted`: she holds the living room's door shut. */
   | { kind: 'adverts'; tv: 'show' | 'warn' | 'adverts' | 'off'; since: number; film: { at: number; from: number }; breaks: number;
     granny: GrannyView; takes: [number, number, number]; bolted?: true;
-    signal: number; aerial: { angle: number; by?: Character }; laugh?: { since: number; n: number }; key: { pull: number; out?: number }; glance?: { since: number; look: number } }
+    signal: number; aerial: { angle: number; by?: Character; /** M-195: let go of, it is about to turn away. */ loose?: true }; laugh?: { since: number; n: number }; key: { pull: number; out?: number }; glance?: { since: number; look: number } }
   /** The padlock: open for good once the code was right; after a wrong one it takes no code until tick `wait`. `digits`: on
    *  the wall of `room`, under cockroaches (M-051): `gone` 0 to 1; which digit it is and its `place`, 1 to 3 in the code, only
    *  while it can be read. */
@@ -469,6 +469,8 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   | 'adita'
   /** M-042: the padlock: opens the keypad on the phone (the code itself goes through `unlock`). */
   | 'lock'
+  /** M-195: a drawn hint (`id`: which one). Only the phone that looks at it knows. */
+  | 'paper'
   /** M-058: a friend (`id`: their character), with nothing else to do. */
   | 'slap'
   /** M-073: a free seat; up from it again; a PC on and off, and its one button (`hint`), from the seat in front of it: Andrei's

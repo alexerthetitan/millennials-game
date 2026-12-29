@@ -10,7 +10,7 @@ import type { Character } from '../constants.ts';
 import type { Snapshot } from '../protocol.ts';
 import { audio, MIX, play, sounding } from '../sound.ts';
 import { createDoorTalk } from './door-sound.ts';
-import { heardAt, tickClock, type Adverts } from './act.ts';
+import { heardAt, tickClock, type Adverts, WHOLE } from './act.ts';
 import { momentsOf, musicAt } from './attack.ts';
 import { beatsOf } from './beats.ts';
 import { createShowSound } from './show-sound.ts';
@@ -79,7 +79,7 @@ export function createGrannySound({ positional }: { positional: boolean }) {
   const show = createShowSound(LEVEL.film, (name) => decoded.get(name));
 
   // ── M-119: the picture's snow, the aerial, her string ──────────────────────────────────────────────────────────
-  let hiss: AudioBuffer | undefined, snow: { source: AudioBufferSourceNode; gain: GainNode } | undefined, poorAt = 0, popAt = 0;
+  let hiss: AudioBuffer | undefined, snow: { source: AudioBufferSourceNode; gain: GainNode } | undefined, poorAt = 0, popAt = 0, faint = false;
   /** One second of noise, for the snow and the crackle. */
   function grain(ctx: BaseAudioContext) {
     if (hiss) return hiss;
@@ -218,6 +218,11 @@ export function createGrannySound({ positional }: { positional: boolean }) {
       // Every step of the key, and the key in the lock.
       const slips = p.key.out !== undefined && s - p.key.out / HZ >= KEY.runTicks / HZ;
       if (was && p.key.pull > was.key.pull) play('keySlip', .7 * level, positional ? GRANNY.string.arm : undefined);
+      // M-195: what they did is answered: the picture is whole again, the aerial is about to give, she has felt the string.
+      if (p.signal < KEY.picture) faint = true;
+      else if (faint && p.signal >= WHOLE) { faint = false; if (p.tv === 'show') play('pictureHolds', level, positional ? GRANNY.set : undefined); }
+      if (was && p.aerial.loose && !was.aerial.loose) play('aerialSlips', .8 * level, positional ? GRANNY.set : undefined);
+      if (was && p.glance && p.glance.since !== was.glance?.since) play('chairCreak', level, positional ? GRANNY : undefined);
       if (slips) { if (!done.has('lock') && s - p.key.out! / HZ < 2) play('keySlip', level, positional ? GRANNY.string.lock : undefined); done.add('lock'); }
       if (p.tv === 'show' && g.act === 'sit') {
         if (p.laugh) once('giggle' + p.laugh.since, `giggle-${(p.laugh.n - 1) % 6 + 1}`, LEVEL.giggle, s - p.laugh.since / HZ, her, true);

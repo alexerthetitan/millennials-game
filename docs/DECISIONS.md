@@ -1,3 +1,11 @@
+## M-195: drawn hints for the four puzzles of the stairs (2026-12-29)
+Xer could not work out Proprietara's aerial in the solo test and asked for hints drawn on papers around the home.
+- **Ten drawings, two or three a floor (1, 2, 3 and 23), one step on each,** hardly a word, never the whole trick. Story (Xer has not answered yet): Proprietara's grandchild drew them and left them all over the block. They get dirtier the higher up.
+- **Where:** on the furniture and walls of the hall that everybody passes; only `alone` is in her living room, on the desk. Table: shared/level/papers.ts.
+- **LOOK** opens one big on that phone only; the server knows nothing of it. A tap (E on a laptop) puts it back, and so does walking away, Sebi or a scene. It is not offered in a chase.
+- **Made here:** `node tools/papers/draw.mjs <playwright>` draws them as crayon on a canvas. No bought or generated pictures.
+- **The puzzle answers now where it was silent:** picture whole = a low knock, HOLD turns green, the phone buzzes; for the last 2.5 s before the picture leaves the aerial trembles and creaks; the string hops while she laughs (now it can be pulled); a pull at the wrong time = her chair creaks and a long buzz. iPhones have no vibration in the browser: there the sound and the picture say it.
+
 ## M-185: what the audit found from floor 1 to the ending (2026-12-28)
 - **Floor 3:** whoever walks out past the door line has the man of roaches at once, whichever way they look and however soon; Sebi, if he hunts there, goes down the stairs behind the cut.
 - **Stairs and banister:** whoever the scene is for is no longer brought past it when they stand about: they walk into it by themselves (8 s at most). The banister waits for no minute since the last scare; dead in it, all are back on floor 23 with the thermostat, wherever the others were.
