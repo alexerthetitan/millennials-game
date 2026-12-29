@@ -2196,7 +2196,9 @@ export class Sebi {
       if (!player) return;
       // M-197: gone into a hiding place with it. He saw that: he has them out of there. Else he looks for them in one room after the other.
       if (!it.hidden) { this.eyed = Math.hypot(player.x - this.pose.x, player.z - this.pose.z) < 5 && !this.cut(player) ? now : this.eyed; this.sought = undefined; }
-      else if (now - this.eyed > HZ / 3 && now >= this.grace) {
+      else if (now - this.eyed <= HZ / 3) this.eyed = now;
+      else {
+        if (now < this.grace) return;
         this.target = null; this.holding = false; this.eyed = -Infinity;
         const at = (['kitchen', 'living', 'gaming', 'andrei', 'hall'] as const).map((id) => landmarks.patrol[id]), was = this.sought ??= { n: Math.floor(now / HZ) % at.length, rest: 0 };
         this.head('Hunt', at[was.n % at.length], FINALE.carry, 'seeks' + was.n);
@@ -2204,7 +2206,7 @@ export class Sebi {
         if (!this.path.length && ++was.rest > 2 * HZ) { was.n++; was.rest = 0; }
         this.unbar(world);
         return;
-      } else this.eyed = now;
+      }
       if (this.going !== it.holder && now > this.floored) this.sayFrom(this.pools.chase, now);
       this.target = it.holder;
       this.holding = false;

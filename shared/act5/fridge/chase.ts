@@ -20,7 +20,7 @@ export const FRIDGE_CHASE: ChaseScript = { first: 'place', caught: 'under', caug
   table: { do: 'choose', ticks: 56, slow: true, ways: [{ word: 'quiet', to: 'found', costs: 9 }, { word: 'getOut', to: 'pull' }], silent: 0 },
   pull: { do: 'watch', ticks: 52, next: 'push' },
   // It rocks; it goes. One each. Over as soon as the second one is known.
-  push: { do: 'press', by: [0, 1], ticks: 1, word: 'push', marks: [[44, 66], [46, 69], [42, 65]], next: 'over', slow: true },
+  push: { do: 'press', by: [0, 1], ticks: 1, word: 'push', marks: [[44, 76], [46, 79], [42, 75]], next: 'over', slow: true },
   over: { do: 'watch', ticks: 38, next: 'out' },
   out: { do: 'watch', ticks: 13, next: 'away' },
   // It stands again, their arms give; he comes round the door and has them by the shirt. Black while he holds them.

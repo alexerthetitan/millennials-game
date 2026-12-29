@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { Room } from '../server/room.ts';
+import { Chase } from '../server/chase.ts';
+import { FRIDGE_CHASE } from '../shared/act5/fridge/chase.ts';
 import type { Sebi } from '../server/sebi.ts';
 import type { Finale } from '../server/finale.ts';
 import { ACTS, HZ } from '../shared/constants.ts';
@@ -121,7 +123,9 @@ test('hidden with it: no warmer, and he looks elsewhere; out again and it goes o
   for (const [dx, dz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { alex.pose = { ...freeNear({ x: inside.x + dx * (b.w / 2 + .4), z: inside.z + dz * (b.d / 2 + .4) }, t.inside.closed), yaw: 0 }; t.room.hide('p0', spot.id); if (alex.hidden) break; }
   assert.equal(alex.hidden, spot.id); assert.equal(alex.carrying, 'thermostat');
   const was = t.inside.round.temperature + t.inside.round.progress;
-  for (let n = 0; n < 40 * HZ; n++) { t.tick(); assert.equal(t.chase(), undefined, 'found'); }
+  const at = { ...t.room.snapshot().sebi! }; let far = 0;
+  for (let n = 0; n < 40 * HZ; n++) { t.tick(); assert.equal(t.chase(), undefined, 'found'); const is = t.room.snapshot().sebi!; far = Math.max(far, Math.hypot(is.x - at.x, is.z - at.z)); }
+  assert.ok(far > 2, 'he goes and looks');
   assert.ok(t.inside.round.temperature + t.inside.round.progress <= was + 1e-6);
   t.room.hide('p0', null); assert.ok(!alex.hidden); assert.equal(alex.carrying, 'thermostat');
 });
@@ -132,4 +136,30 @@ test('every part has a clip as long as it is shown, a camera, and people who are
     assert.ok(lastOne(it)); const eye = lastEye(it, 5); assert.equal(roomAt({ x: eye.x, z: eye.z }), eye.feed, part); assert.ok(rolesOf(it).length);
   }
   for (const [part, { cast, sebi }] of Object.entries(AFTER)) for (const [x, z] of [...cast, sebi]) assert.ok(!blocked({ x, z }, []), `${part} ${x} ${z}`);
+});
+
+test('seen going into a hiding place with it: he has them out of there', () => {
+  const t = game(1, TIPS_FROM - 1.5), alex = t.session('alex');
+  t.inside.finale!.air = undefined; alex.carrying = 'thermostat'; t.inside.red.thermostat = 'carried'; t.inside.round.temperature = TIPS_FROM - 1.5;
+  const spot = hideSpots.find((s) => roomAt({ x: s.box.x + s.box.w / 2, z: s.box.z + s.box.d / 2 }) === 'andrei')!, b = spot.box;
+  for (const [dx, dz] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) {
+    alex.pose = { ...freeNear({ x: b.x + b.w / 2 + dx * (b.w / 2 + .4), z: b.z + b.d / 2 + dz * (b.d / 2 + .4) }, t.inside.closed), yaw: 0 };
+    t.inside.sebi.place(freeNear({ x: alex.pose.x + dx * 2, z: alex.pose.z + dz * 2 }, t.inside.closed)); t.tick(); assert.equal(t.chase(), undefined); t.room.hide('p0', spot.id); if (alex.hidden) break;
+  }
+  assert.ok(alex.hidden);
+  for (let n = 0; n < 20 * HZ && !t.chase(); n++) t.tick();
+  assert.equal(t.chase()?.id, 'pass'); assert.ok(!alex.hidden);
+});
+test('nothing said under the table is STAY QUIET, and that is death', () => {
+  const it = new Chase('fridge', 'alex', 0); (it as unknown as { enter(p: string, n: number): void }).enter('table', 0);
+  let n = 0; while (!it.tick(++n, true) && n < 400);
+  assert.ok(it.dead); const { table } = FRIDGE_CHASE.parts; assert.ok(table.do === 'choose' && table.silent === 0);
+});
+test('the thrower\'s phone goes while it flies: to one who never had it is not back', () => {
+  const t = game(3); t.reach();
+  for (let n = 0; n < 200 && t.chase()?.part !== 'left' && t.chase()?.part !== 'right'; n++) { const it = t.chase()!; if (it.part === 'runs') t.room.chaseAct('p0', { part: 'runs', at: t.room.snapshot().tick, pick: 0 }); t.tick(); }
+  assert.equal(t.chase()?.part, 'left');
+  t.session('alex').socket = null;
+  for (let n = 0; n < 200 && t.chase()?.part === 'left'; n++) { const m = t.chase()!.marks![0]; if (m.at === t.room.snapshot().tick) t.room.chaseAct('p1', { part: 'left', at: m.at }); t.tick(); }
+  assert.equal(t.chase()?.who, 'rada'); assert.equal(t.chase()?.part, 'duo'); assert.deepEqual(t.chase()?.cast, ['rada', 'marica']);
 });

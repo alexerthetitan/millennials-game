@@ -155,7 +155,7 @@ export class Chase {
     if (it.do === 'choose') {
       if (!this.picked) {
         if (!there) this.pick((it.ways[0].costs ?? 0) <= (it.ways[1].costs ?? 0) ? 0 : 1, now, 0);
-        else if (t > it.ticks + CHASE.late) this.pick(it.silent, now, this.danger.silent);
+        else if (t > it.ticks + CHASE.late) this.pick(it.silent, now, Math.max(this.danger.silent, it.ways[it.silent].costs ?? 0));
       }
     } else if (it.do === 'press') {
       for (const mark of this.marks) if (mark.hit === undefined) {

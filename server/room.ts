@@ -1733,7 +1733,8 @@ export class Room {
     // M-052: he does not come up before the door of 23 is open.
     if (!this.atLift && (!this.climb?.walk || this.climb.walk.comes)) this.sebi?.tick({ round: this.round, closed: this.closed, locked, dark: this.dark, windows, burned: this.burned, noises: this.noises,
       ...this.search(), solo: this.solo, chat: this.chatter.speakers, tense: this.scares.brewing || !this.moments.free(this.round.elapsed, PARTING.apartTicks), mercy: this.mercy, lockIn: (who) => this.lockIn(who), struggle: (who) => this.struggle(who), rise: (who) => this.riseFor(who), unbar: (room) => this.items.unlock(room), lures: this.lures(), fix: (lure) => this.fix(lure),
-      players: this.players().filter((p) => !p.hidden && !p.ghost && p.held !== 'granny'), chained: this.items.chain?.door, found: (spot) => this.found(spot),
+      // (M-197: whoever hides with the thermostat he still has to look for.)
+      players: this.players().filter((p) => (!p.hidden || !!this.finale && this.finale.phase !== 'rush' && p.carrying === 'thermostat') && !p.ghost && p.held !== 'granny'), chained: this.items.chain?.door, found: (spot) => this.found(spot),
       hiding: (character) => [...this.sessions.values()].find((s) => s.character === character)?.hidden,
       hush: this.round.act === 3 && !this.climb && (!!this.redInside() || this.told) || !!this.fits,
       red: { thermostat: this.red.thermostat, occupied: this.redOccupied(),
@@ -2457,12 +2458,13 @@ export class Room {
     }
     if (goes && passing?.whole) {
       const had = [...new Set([...passing.had, to.character!])], rest = this.friends(to).filter((s) => !had.includes(s.character!));
-      if (view.part === 'slip' || view.part === 'last') { if (this.toFridge(to, from !== to ? from : this.friends(to)[0])) return; }
+      if (view.part === 'slip' || view.part === 'last') { if (this.toFridge(to, from !== to && from?.socket ? from : this.friends(to)[0])) return; }
       else {
         this.passing = { had, whole: true };
         // Whoever it came from is still there, or the first of the others.
-        const giver = from?.socket ? from : rest.shift();
-        if (this.passes(to, !giver ? 'slip' : rest.length > 1 ? 'mid' : rest.length ? 'end' : 'pair', [...giver ? [giver] : [], ...rest.slice(0, 1)])) return;
+        // (Their phone is gone: it begins anew with those who have not had it, none of whom it came from.)
+        const giver = from?.socket ? from : undefined, part = giver ? rest.length > 1 ? 'mid' : rest.length ? 'end' : 'pair' : rest.length > 1 ? 'run' : rest.length ? 'duo' : 'slip';
+        if (this.passes(to, part, giver ? [giver, ...rest.slice(0, 1)] : rest.slice(0, 2))) return;
       }
     }
     // Play goes on from where the picture had them.
@@ -3069,6 +3071,7 @@ export class Room {
       hidden: !!holder?.hidden, reach: (who) => {
         const s = [...this.sessions.values()].find((one) => one.character === who);
         // (In his own room it is as it was: there the wall is, and nobody is taken out of it by a cut.)
+        if (s?.hidden && roomAt(s.pose) === 'sebi') this.rise(s);
         return !!s?.socket && roomAt(s.pose) !== 'sebi' && this.reached(who);
       },
       seize: () => {
