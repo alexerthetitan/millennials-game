@@ -16,11 +16,12 @@ import { CHASE, type ChaseScript, type ChaseView, type Danger } from '../shared/
 import { HZ } from '../shared/constants.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { chaseOf } from '../shared/moment.ts';
+import { meddled } from './places.ts';
 
 registerHooks({ load: (url, context, next) => url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context) });
 useLayout(readLayout('public/levels/apartment-layout.json'));
 
-/** Alex and Rada at 11.5 °C, he in the race down the hall. `says`: what his phone sends every tick (undefined: nothing). */
+/** Alex and Rada at 12 °C, the thermostat out of the hall in his hands (M-191), he in the race down the hall. `says`: what his phone sends every tick (undefined: nothing). */
 function race() {
   const room = new Room('M190', Date.now, { ejects: true }) as any;
   ['alex', 'rada'].forEach((c, i) => { room.join('p' + i, 'M190'); room.pick('p' + i, c); });
@@ -29,10 +30,11 @@ function race() {
   const alex = [...room.sessions.values()].find((s: any) => s.character === 'alex') as any;
   let seq = 0;
   const t = { room, alex, says: {} as object | undefined, chase: () => chaseOf(room.moment?.view()) as ChaseView | undefined,
-    tick(k = 1) { while (k--) { room.round.temperature = 11.5; if (t.says) room.input(alex.socket, { x: 0, z: 0, yaw: alex.pose.yaw, seq: ++seq, ...t.says }); room.input('p1', { x: 0, z: 0, yaw: 0, seq }); room.tick(); } } };
+    tick(k = 1) { while (k--) { room.round.temperature = 12; if (t.says) room.input(alex.socket, { x: 0, z: 0, yaw: alex.pose.yaw, seq: ++seq, ...t.says }); room.input('p1', { x: 0, z: 0, yaw: 0, seq }); room.tick(); } } };
   room.scares.on = false; room.moments = new Moments();
   t.tick(2);
   alex.pose = { x: 6.3, z: 6.9, yaw: 0 };
+  meddled(room, 'race', 'alex');
   for (let n = 0; n < 60 * HZ && !t.chase(); n++) t.tick();
   assert.equal(t.chase()?.id, 'race');
   return t;

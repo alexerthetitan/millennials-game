@@ -1,15 +1,15 @@
-# Run (2026-12-29): M-191 his errands set the early scenes off · BUILT, not in main; next: Xer's look at the clip
+# Run (2026-12-29): M-191 his errands set the early scenes off · Xer's ok (29 Dec); DONE, in local main with M-192 (29 Dec)
 Branch card/m-191 (logs/.wt/m-188). Choices: docs/DECISIONS.md, M-191. Tests: tests/m191-errands.test.ts.
 - Measured on the server, 1 and 4 players: from the room's door to the scene 3.5 to 4.5 s; after the last thing undone .1 s (kitchen), after the hold begins 2.5 s.
 - Bots after the last repair: 8 rounds with 4, 3 alone, all won, 22.2 to 28.0 min.
 - Seen on a TV page and a phone page (logs/m191, not in git): all three steps, the thermostat on the floor and hung back. Not seen: a real phone, several players on screen.
+- Joined with M-192 on d2b778e3: check green; bots 3 rounds with 4 players, 3 alone, all won, 21.4 to 25.4 min (they do not play the saxophone). A silent phone in his errands' scenes, Sebi gone after the Santas: tests/m191-seams.test.ts.
 
-# Run (2026-12-29): M-192 the Santas heard, seen, and what stays after them · BUILT, not in main; next: Xer's look at the picture and the clip
+# Run (2026-12-29): M-192 the Santas heard, seen, and what stays after them · Xer's ok (29 Dec); DONE, in local main with M-191 (29 Dec)
 Branch card/m-192 (logs/.wt/m-192), on main d2b778e3. Choices: docs/DECISIONS.md, M-192. tests/m192-santas-after.test.ts.
 - Round 2 (Xer, 29 Dec, morning): the grating beside the building's door is gone (a wall over the cellar's steps); the saxophone plays 15.6 s at one USE, twice in a game, then lies broken. `npm run check` green on d2b778e3 with all of it.
 - Seen on a TV page and a laptop page (headless Chrome): the floor by the door from five places; both uses of the saxophone with the real key, Sebi dancing beside it, the two halves on the floor. Not heard, not seen: a real phone, the saxophone on the stairs.
 - Adiță takes the blood for jam: A18 to A20 (Xer's yes to the price, 29 Dec), on floor 0 once Sebi has run off. Seen on a laptop page, a phone page and the TV; the recordings were measured, not heard.
-- NEXT: Xer listens; then the coordinator's turn to join.
 - Models and his clip: tools/santas (bake.ts, atlas.mjs, feast.ts). feast.ts must run again whenever FEAST in shared/santas/after.ts changes.
 - Seen in headless Chrome: a laptop page (at the door, on the steps, on the landing), a phone page and the TV after it. Loudness measured at three distances from the real files.
 - The carol starts on the laptop page and on the phone page, and never after the film. Check green on main 93d2dfdb.
