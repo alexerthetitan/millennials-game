@@ -23,8 +23,10 @@ export const FRIDGE_CHASE: ChaseScript = { first: 'place', caught: 'under', caug
   pull: { do: 'watch', ticks: 92, next: 'push' },
   // It rocks; it goes. One each. Over as soon as the second one is known.
   push: { do: 'press', by: [0, 1], ticks: 1, word: 'push', marks: [[44, 76], [46, 79], [42, 75]], next: 'over', slow: true },
-  over: { do: 'watch', ticks: 38, next: 'out' },
-  out: { do: 'watch', ticks: 13, next: 'away' },
+  over: { do: 'watch', ticks: 38, next: 'takes' },
+  // The thermostat out of it again; then down the hall.
+  takes: { do: 'watch', ticks: 58, next: 'out' },
+  out: { do: 'watch', ticks: 10, next: 'away' },
   // It stands again, their arms give; he comes round the door and has them by the shirt. Black while he holds them.
   under: { do: 'watch', ticks: 70, next: 'away' },
   choked: { do: 'watch', ticks: 42, next: 'away' },

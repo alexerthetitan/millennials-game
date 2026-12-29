@@ -4,8 +4,9 @@ import * as THREE from 'three';
 import type { Character } from '../../shared/constants.ts';
 import type { RoomId } from '../../shared/level/apartment.ts';
 import type { Body } from '../../host/opening/body.ts';
-import { THROW, type ClipName, type Role } from '../../shared/last/scene.ts';
-import { filmed, stand } from './wear.ts';
+import { IN_FRIDGE, inFridge, THROW, type ClipName, type Role } from '../../shared/last/scene.ts';
+import { LIES } from '../../shared/act5/fridge/fall.ts';
+import { filmed, HAND, ROUND, stand } from './wear.ts';
 import { createHolding } from '../../shared/players/door/holding.ts';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z), RAD = Math.PI / 180;
@@ -19,12 +20,16 @@ const turnTo = (a: number, b: number, k: number) => a + ((((b - a) % 360) + 540)
 export interface Set { a: Body; f: Body; g: Body; sebi: Body; who: Character; at: Record<'a' | 'f' | 's', THREE.Object3D>; /** Neck at the door, and so the hole. */ neck: THREE.Vector3; backs(b: Body, t: number, blows: { t: number; hard: number }[]): void }
 const show = (b: Body, room: RoomId, x: number, z: number, yaw: number) => { b.place(room, x, z, yaw); return b; };
 function put(o: THREE.Object3D, at: THREE.Vector3, up = V(0, 1, 0), face = V(0, 0, 1)) { const y = up.clone().normalize(), z = face.clone().addScaledVector(y, -face.dot(y)).normalize(); o.position.copy(at); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(y.clone().cross(z), y, z)); }
-/** The box between both hands before the chest. */
-function hold(o: THREE.Object3D, b: Body, t: number, high = 1.12, far = .3) {
-  const tall = b.spot('Neck').y - b.root.position.y, y = high * tall / 1.45, c = b.at(0, y + .012 * sin(t * 11), far), left = b.way(1, 0, 0), up = b.way(0, 1, .2).normalize(), front = b.way(0, -.2, 1).normalize();
-  const p = (x: number) => c.clone().addScaledVector(left, x).addScaledVector(up, -.05).addScaledVector(front, -.07);
-  b.arm('Left', p(.11), b.at(.62, y - .4, .02), 1, b.way(-.22, .12, 1), b.way(-1, 0, -.12)); b.arm('Right', p(-.11), b.at(-.62, y - .4, .02), 1, b.way(.22, .12, 1), b.way(1, 0, -.12));
-  put(o, c, up, front);
+const ARMS = /Shoulder|Arm|Hand|Thumb|Index|Middle|Ring|Little/;
+/** The box between both hands, as somebody filmed carries one through a room (Carry: arms and all); `high`: another height, `far`: another reach than theirs.
+ *  Only the last centimetres, from their hands to this box's sides, are worked out. */
+function carries(o: THREE.Object3D, b: Body, t: number, drop = 0) {
+  const k = 1.8 - Math.abs(1.8 - (t + .2) % 3.6); b.lean('Carry', max(.01, k), 1, ARMS);
+  const chest = b.spot('UpperChest'), left = b.spot('LeftUpperArm').sub(b.spot('RightUpperArm')).setY(0).normalize(), front = left.clone().cross(V(0, 1, 0)), up = V(0, 1, 0).addScaledVector(front, .2).normalize(), face = front.clone().addScaledVector(V(0, 1, 0), -.2).normalize();
+  const c = b.spot('LeftHand').add(b.spot('RightHand')).multiplyScalar(.5), far = c.clone().sub(chest).dot(front); c.addScaledVector(front, max(.05, .3 - far)); c.addScaledVector(left, -c.clone().sub(chest).dot(left)); c.y += .06 - drop;
+  const grip = (x: number) => c.clone().addScaledVector(left, x).addScaledVector(up, -.05).addScaledVector(face, -.07), way = (x: number, y: number, z: number) => left.clone().multiplyScalar(x).add(V(0, y, 0)).addScaledVector(front, z), pole = (x: number) => chest.clone().addScaledVector(left, x).add(V(0, -.42, 0));
+  b.arm('Left', grip(.11), pole(.55), 1, way(-.22, .12, 1), way(-1, 0, -.12)); b.arm('Right', grip(-.11), pole(-.55), 1, way(.22, .12, 1), way(1, 0, -.12));
+  put(o, c, up, face);
 }
 const between = (b: Body) => b.spot('LeftHand').add(b.spot('RightHand')).multiplyScalar(.5).add(b.way(0, .04, .08));
 const inHand = (b: Body) => b.spot('RightHand').add(b.way(0, .1, .04));
@@ -32,25 +37,49 @@ const inHand = (b: Body) => b.spot('RightHand').add(b.way(0, .1, .04));
  *  he has run out of another clip. */
 function he(b: Body, room: RoomId, x: number, z: number, yaw: number, t: number, share = 0, to?: THREE.Vector3, clip = 'Run', ran = 0) {
   b.place(room, x, z, yaw); b.pose(clip, t, { and: { clip: 'Run', t: ran / 4.5, share: ss(0, .12, ran) } });
-  if (share > 0 && to) { for (const [side, k] of [['Right', 1], ['Left', .7]] as const) { const o = side === 'Left' ? 1 : -1, goal = to.clone().add(b.way(o * .08, 0, 0)); b.arm(side, goal, b.at(o * .8, 1.3, .1), share * k, b.way(0, .1, 1), b.way(-o * .3, -1, 0)); } b.look(to, share); }
+  if (share > 0 && to) { grabs(b, share); b.look(to, share); }
 }
-/** A throw: `a` lets go at THROW.lets, `f` has it at THROW.there, both clips on that clock (Pass lets go at .72 s, CatchThrow catches at .5 s). */
-function throwing(s: Set, t: number) { const u = t + THROW.from; s.a.pose('Pass', min(u, 1.04)); s.f.pose('CatchThrow', clamp(u - .72, 0, .95)); put(s.at.a, inHand(s.a)); put(s.at.f, between(s.f), s.f.way(0, 1, .2), s.f.way(0, 0, 1)); }
+/** Both arms out after somebody: a filmed reach, as far into it as `share`. */
+function grabs(b: Body, share: number) { b.lean('DoorGrab', .3 + .7 * share, min(1, share * 2.5), ARMS); }
+/** A throw: out of both hands into the right one and off, over the shoulder (Toss, filmed: gone at its second .64); `a` lets go at THROW.lets. */
+function throws(s: Set, t: number) {
+  const { a } = s, k = clamp(t + THROW.from - THROW.lets + .64, 0, 1.15); a.pose('Toss', k);
+  put(s.at.a, mixV(between(a), inHand(a), ss(.28, .42, k)));
+}
+/** Whoever it goes to stands at `from` and is off the moment it flies: runs, leaps and has it over their head in both hands at THROW.there, at `to`; then
+ *  down before the chest (Leap, filmed: caught at its second .5; LeapL: the same to their left). `after`: seconds since the clip began, for the eyes. */
+function catches(s: Set, room: RoomId, from: readonly [number, number], to: readonly [number, number], yaw: number, t: number, left = false) {
+  const { f } = s, side = (left ? 1 : -1) * .2, r = yaw * RAD, end = V(to[0] + side * Math.cos(r), 0, to[1] - side * sin(r)), k = clamp(.5 + t + THROW.from - THROW.there, 0, .78);
+  // The filmed run-up is a metre long: as long here as the room has, from where they stood.
+  const lies = (b: Body) => { const h = b.spot('Hips'); return [h.x - to[0], h.z - to[1]] as const; };
+  const leaps = () => {
+    const clip = left ? 'LeapL' : 'Leap'; show(f, room, to[0], to[1], yaw); f.pose(clip, 0); const [x, z] = lies(f), less = 1 - min(1, Math.hypot(from[0] - to[0], from[1] - to[1]) / Math.hypot(x, z));
+    f.pose(clip, k); const [hx, hz] = lies(f), on = less * (1 - ss(.3, .5, k)); show(f, room, to[0] - hx * on, to[1] - hz * on, yaw); f.pose(clip, k);
+  }, stands = () => { show(f, room, end.x, end.z, yaw); f.pose('Idle01', t); };
+  if (t < .6) over(f, ss(.06, .34, t), () => { show(f, room, from[0], from[1], yaw); f.pose('Idle01', t); f.look(s.a.spot('Head')); }, leaps); else over(f, ss(.88, 1.25, t), leaps, stands);
+  const own = between(f), q = ss(.8, 1.15, t); put(s.at.f, own, f.way(0, 1, .2), f.way(0, 0, 1)); if (!q) return;
+  const at = s.at.f.position.clone(), turn = s.at.f.quaternion.clone(), had = new Map<THREE.Object3D, THREE.Quaternion>(); f.root.traverse((o) => { if ((o as THREE.Bone).isBone) had.set(o, o.quaternion.clone()); });
+  carries(s.at.f, f, t); for (const [o, was] of had) o.quaternion.copy(was.slerp(o.quaternion, q)); f.root.updateMatrixWorld(true); s.at.f.position.copy(at.lerp(s.at.f.position, q)); s.at.f.quaternion.copy(turn.slerp(s.at.f.quaternion, q));
+}
+/** Where each of them has caught it: the two on the hall's west side, the one at the kitchen's door, the one in the kitchen. */
+const CAUGHT = { left: [5.79, 6.95], right: [5.7, 4.2], corner: [7.92, 5.5], kitchen: [9.5, 5.85] } as const;
 const waits = (b: Body, room: RoomId, x: number, z: number, yaw: number, t: number, to: Body, waves = false) => { show(b, room, x, z, yaw); b.pose('Idle01', t); if (waves) b.pose('Beckon', .4 + t % 2.4); b.look(to.spot('Head')); };
 const wide = (b: Body) => { b.turn('LeftUpperLeg', 0, 0, 13); b.turn('RightUpperLeg', 0, 0, -13); };
 /** He keeps bent down, looking under it: his own film is a bow, and after this he straightens up. */
 const bent = (t: number) => clamp(t, 0, 2.05);
 /** So far, and then hardly any lower while they choose: the friend is to be seen between his legs. */
-const stoops = (t: number) => t < 1 ? max(0, t) : bent(1 + (t - 1) * .06);
+const stoops = (t: number) => t < 1 ? max(0, t) : bent(1 + (t - 1) * .45);
 function dodging(s: Set, t: number, got: boolean) {
   const stops = got ? ss(1.4, 1.9, t) : 0, z = 5.1 + 1.6 * (got ? min(t, 1.4) + .35 * stops : t), d = got ? 0 : ss(1.2, 1.45, t) * (1 - ss(1.95, 2.3, t)), { a, sebi } = s;
   show(a, 'hall', 7.98 - .1 * d, z, 0); a.pose('Run', (z - 5.1) / 4.6, { and: { clip: 'DuckRun', t: clamp((t - 1.1) * 1.1, 0, 1.4), share: d } }); if (stops) { a.turn('Spine', -10 * stops); a.turn('Head', -14 * stops); }
-  hold(s.at.a, a, t, d < .5 ? 1.12 : .8, d < .5 ? .3 : .34);
+  carries(s.at.a, a, t, .12 * d);
   const k = ss(.6, 1.3, t), head = got ? a.spot('Neck').add(V(0, -.06, .02)) : V(7.98, 1.52, z - .02 + ss(1.3, 1.9, t) * .25);
   he(sebi, 'hall', 7.95, z - mix(1.6, got ? .62 : .78, ss(.2, 1.3, t)) - (got ? 0 : ss(1.6, 2.3, t) * .7), 0, (z - 5.1 + mix(0, got ? .98 : .82, ss(.2, 1.3, t)) - (got ? 0 : ss(1.6, 2.3, t) * .7)) / 4.5, k * (got ? 1 : 1 - ss(1.9, 2.4, t)), got ? head : head.add(V(.25 * mix(1, -1, ss(1.25, 1.7, t)), 0, 0))); if (!got) sebi.turn('Spine', 14 * d, 0, 0);
+  // (He has them: the last of the reach is to where their neck is.)
+  else { const on = ss(.75, 1, k); for (const [side, o] of [['Right', -1], ['Left', 1]] as const) sebi.arm(side, head.clone().add(sebi.way(o * .08, 0, 0)), sebi.at(o * .8, 1.3, .1), on, sebi.way(0, .1, 1), sebi.way(-o * .3, -1, 0)); }
 }
 /** The fist through the door, the hand feeling about for them, the arm round their throat, and how it ends. Seconds of `Arm`. */
-const GRAB = { through: .7, feels: .95, round: 1.35, tight: 1.62 } as const;
+const GRAB = { through: .7, round: 1.35, tight: 1.62 } as const;
 /** His shoulder is at the hole, his right side to the door: the whole arm is through it. */
 function reaches(s: Set, t: number, out: number, closed: number) {
   const { sebi } = s, y = s.neck.y + .03, z = s.neck.z + HOLE_Z; sebi.place('hall', 8.2, z, 150); sebi.pose('Idle01', t * .6, { right: ['HandGrip', out ? 0 : closed] });
@@ -74,11 +103,12 @@ function holdsNeck(s: Set, t: number, free: number, dead: number) {
     if (dead) { a.turn('Head', 18 * dead, 0, 14 * dead); a.root.position.y -= .1 * dead; a.root.updateMatrixWorld(true); }
   }
   reaches(s, dead ? 1.9 : t, free, .55 * seized);
-  const n = a.spot('Neck'), hz = s.neck.z + HOLE_Z, hy = s.neck.y + .03, out = ss(GRAB.through, GRAB.through + .1, u), about = ss(GRAB.feels, GRAB.feels + .08, u) * (1 - seized);
-  // Straight through; the open hand feels left and right; then it is at their throat: the palm across it, the fingers round the far side.
-  const straight = V(mix(8.3, 9.02, out), hy + .02 + .06 * about * sin(u * 15), hz + .06 - .16 * about * (.5 - .5 * Math.cos(u * 13))), at = V(n.x + THROAT.x, n.y + THROAT.y + .006 * sin(t * 14), n.z + THROAT.z);
+  const n = a.spot('Neck'), hz = s.neck.z + HOLE_Z, hy = s.neck.y + .03, out = ss(GRAB.through, GRAB.through + .1, u), film = HAND(max(0, u - GRAB.through)), arm = ROUND(max(0, u - GRAB.round));
+  // Through it a fist, which opens and feels about: the hand that comes through the door in the film of 1968. Then past their neck and back round it: the
+  // arm of the Navy's film. Where it ends is their throat: the palm across it, the fingers round the far side.
+  const past = ss(GRAB.round - .05, GRAB.round + .1, u), straight = V(mix(mix(8.3, 8.98, out), n.x + arm.past + .06, past), mix(hy + .02 + film.up, n.y + arm.over, past), hz + .06 - film.side), at = V(n.x + THROAT.x, n.y + THROAT.y + .006 * sin(t * 14), n.z + THROAT.z);
   const hand = mixV(mixV(straight, at, seized).add(V(.12 * sin(seized * Math.PI), 0, 0)), V(8.55, hy, hz), free);
-  if (u > GRAB.through - .05) sebi.arm('Right', hand, mixV(V(8.8, hy - .5, hz + .2), V(8.9, hy - .25, hz + .45), seized), 1, mixV(V(1, .1, -.1), V(-.05, .02, -1), seized * (1 - free)), mixV(V(0, -1, 0), V(-1, .15, .05), seized * (1 - free)));
+  if (u > GRAB.through - .05) sebi.arm('Right', hand, mixV(V(8.8, hy - .5, hz + .2), V(8.9, hy - .25, hz + .45), seized), 1, mixV(V(1, .1, -.1 - Math.tan(film.turn * RAD) * out), V(-.05, .02, -1), seized * (1 - free)), mixV(V(0, -1, 0), V(-1, .15, .05), seized * (1 - free)));
   // One hand on his wrist, one on his forearm, pulling at it.
   const wrist = sebi.spot('RightHand'), elbow = sebi.spot('RightLowerArm'), on = seized * (1 - ss(.1, .7, free)) * (dead ? 1 - ss(.45, 1.1, t) : ss(GRAB.tight - .1, GRAB.tight + .2, u)), tug = .01 * sin(t * 17);
   for (const side of ['Left', 'Right'] as const) a.lean(`HandGrip_${side[0]}`, Infinity, on * .75, new RegExp(`^${side}(Thumb|Index|Middle|Ring|Little)`));
@@ -87,7 +117,7 @@ function holdsNeck(s: Set, t: number, free: number, dead: number) {
 /** From the kitchen's door to the fridge's side, metres. */
 const SIDE = { x: .716, z: -1 } as const;
 /** Their ways on foot: round the fridge's corner; out again to its front; from between his legs to its front. */
-const IN = [[8.98, 6.2], [9.45, 6.02], [9.66, 5.6], [9.62, 5.22]], OUT = [[9.62, 5.22], [9.7, 5.85], [9.35, 6.36], [8.76, 6.36]], AWAY = [[9.8, 5.95], [9.4, 6.32], [8.76, 6.36]];
+const IN = [[8.98, 6.2], [9.45, 6.02], [9.66, 5.6], [9.62, 5.22]], OUT = [[9.62, 5.22], [9.7, 5.85], [9.35, 6.36], [8.74, 6.5]], AWAY = [[9.8, 5.95], [9.4, 6.32], [8.74, 6.5]];
 /** The crawl's own second it begins at, and how much faster they go than the man in the take. */
 const CRAWL = { from: 0, speed: 1.75 } as const;
 /** Even speed in the middle, eased at both ends. */
@@ -112,15 +142,20 @@ function runs(b: Body, way: readonly (readonly number[])[], k: number, clip: str
 function past(b: Body, k: number) {
   const d = 2.75 * k; b.place(d < .5 ? 'hall' : 'kitchen', 7.85 + d, 6.2 + .1 * k, 90);
   b.pose('Run', d / 4.5, { and: { clip: 'Idle01', t: 0, share: ss(.85, 1, k) } }); const up = ss(.12, .3, k) * (1 - ss(.7, 1, k)); b.turn('Spine', 8 * up);
-  if (up) for (const [side, o] of [['Left', 1], ['Right', -1]] as const) b.arm(side, b.at(o * .2, 1.3, .55), b.at(o * .8, .9, .2), .8 * up, b.way(-o * .1, .35, 1), b.way(0, -1, .3));
+  grabs(b, .8 * up);
 }
 /** Radians the fridge's door is open in a clip. */
-const FRONT = { x: 9.207, z: 5.56, long: .66 } as const, WIDE = 110 * Math.PI / 180;
-export const leafOf = (clip: string, t: number) => clip === 'Bursts' || clip === 'Pull' ? WIDE * ss(3.12, 3.62, t) : 0;
+const FRONT = { x: 9.207, z: 5.56, long: .79 } as const, WIDE = 110 * Math.PI / 180;
+export const leafOf = (clip: string, t: number) => clip === 'Place' ? WIDE * (1 - ss(1.6, 2.1, t)) : clip === 'Bursts' || clip === 'Pull' ? WIDE * ss(3.12, 3.62, t) : 0;
+/** Their hand at the leaf's edge wherever it is; back and arm are of somebody filmed pulling (Tugs), `k` seconds from the middle of it. */
+function swings(a: Body, open: number, on: number, k: number) {
+  if (on <= 0) return; const at = V(FRONT.x - FRONT.long * Math.cos(open), 1.12, FRONT.z + .05 + FRONT.long * sin(open));
+  a.lean('Tugs', clamp(.9 - k, .3, 1.6), on * .5, /Chest|Shoulder/); a.arm('Right', at, a.at(-.5, .7, -.1), on, a.way(0, .1, 1), a.way(1, 0, .2)); a.look(at, .3 * on);
+}
 /** Its handle, their hand on it, and it is open; he turns; from there it is the fridge's own film (act5/fridge), whose second 1.4 the push begins at. */
 function opens(s: Set, u: number, stood: () => void, him: () => void, near?: () => void) {
   const { a, f, sebi } = s, open = WIDE * ss(.12, .62, u), g = max(0, u - .2), film = (b: Body, late = 0, x = 0, z = 0) => { b.place('kitchen', 9.2 + x, 5.56 + z, 0); b.pose('FridgeSaved', g + late); };
-  const pulls = () => { stood(); const on = ss(-.08, .08, u) * (1 - ss(.4, .55, u)), at = V(FRONT.x - FRONT.long * Math.cos(open), 1.12, FRONT.z + .05 + FRONT.long * sin(open)); a.turn('Spine', -7 * ss(.1, .4, u)); a.arm('Right', at, a.at(-.7, .8, .1), on, a.way(0, .1, 1), a.way(1, 0, .2)); a.look(at, .6); };
+  const pulls = () => { stood(); swings(a, open, ss(-.08, .08, u) * (1 - ss(.4, .55, u)), .35 - u); };
   over(a, ss(.5, .85, u), pulls, () => film(a));
   over(sebi, ss(.5, .85, u), () => { him(); const k = ss(.18, .72, u); if (k) { sebi.root.rotation.y += k * 156 * Math.PI / 180; sebi.root.updateMatrixWorld(true); } }, () => film(sebi));
   // The friend has been in the hall: in through the door, and beside them.
@@ -132,51 +167,58 @@ function beckons(s: Set, t: number, down: number, done = 0) {
   const { f, a } = s, d = 1.1 * ss2(-.6, .1, t); show(f, 'hall', 7.1 + d - .45 * done, 6.16, 92);
   over(f, ss(-.05, .3, t), () => f.pose('Walk', d / 2.4), () => { over(f, done, () => over(f, down, () => { f.pose('Beckon', .4 + (max(0, t) % 2.4)); f.turn('Spine', 14); }, () => { f.pose('Duck', 1); f.lean('Beckon', .4 + (max(0, t) % 2.4), 1, /Shoulder|Arm|Hand|Thumb|Index|Middle|Ring|Little/); f.turn('Spine', -4); f.turn('Neck', -22); f.turn('Head', -20); }), () => f.pose('Walk', .45 * (1 - done) / 2.4, { and: { clip: 'Idle01', t, share: ss(.6, 1, done) } })); }); f.look(a.spot('Head'), .8);
 }
+/** Second of the fridge's film at which it has come down and the picture goes on here (stage.ts, `over`). */
+const FELL = 5.667;
 export const SHOTS: Record<ClipName, (s: Set, t: number) => void> = {
   // Out of the kitchen, where they took it from under his hammer, and he behind them.
   Run(s, t) {
     const { a, f, g, sebi } = s, x = 9.9 - 2.2 * min(t, 1.2) - .55 * (1 - Math.exp(-max(0, t - 1.2) * 3.5)), z = mix(6.2, 5.76, ss(.7, 1.3, t)), go = mix(1.6, .78, ss(0, 1.9, t));
-    show(a, 'hall', x, z, 268); a.pose('Run', (9.9 - x) / 4.6); hold(s.at.a, a, t);
+    show(a, 'hall', x, z, 268); a.pose('Run', (9.9 - x) / 4.6); carries(s.at.a, a, t);
     he(sebi, 'hall', x + go, mix(6.2, 5.8, ss(.9, 1.7, t)), 268, (11.5 - x - go) / 4.5, ss(.75, 1.9, t), a.spot('Neck').add(V(.12, -.05, 0)));
     waits(f, 'hall', 5.55, 6.5, 115, t, a, true); waits(g, 'hall', 5.3, 4.2, 45, t + 1, a, true);
   },
   Left(s, t) {
-    show(s.a, 'hall', 6.95, 5.75, 298); show(s.f, 'hall', 5.55, 6.5, 118); throwing(s, t); waits(s.g, 'hall', 5.3, 4.2, 20, t, s.f);
+    show(s.a, 'hall', 6.95, 5.75, 298); throws(s, t); catches(s, 'hall', [5.55, 6.5], CAUGHT.left, 118, t); waits(s.g, 'hall', 5.3, 4.2, 20, t, s.f);
     const go = ss(.75, 1.75, t); he(s.sebi, 'hall', 7.75 - .75 * go, 5.9 + .1 * go, 272, t, ss(.7, 1.5, t) * .8, s.f.spot('Chest'), 'Idle01', .75 * go);
   },
   Right(s, t) {
-    show(s.a, 'hall', 6.95, 5.75, 227); show(s.f, 'hall', 5.3, 4.2, 47); throwing(s, t); waits(s.g, 'hall', 5.55, 6.5, 190, t, s.f);
+    show(s.a, 'hall', 6.95, 5.75, 227); throws(s, t); catches(s, 'hall', [5.3, 4.2], CAUGHT.right, 22, t, true); waits(s.g, 'hall', 5.55, 6.5, 190, t, s.f);
     const go = ss(.75, 1.75, t); he(s.sebi, 'hall', 7.75 - .75 * go, 5.9 - .05 * go, 262, t, ss(.7, 1.5, t) * .8, s.f.spot('Chest'), 'Idle01', .75 * go);
   },
   Mid(s, t) {
-    const { a, f, g } = s; show(a, 'hall', 5.78 - .08 * ss(0, 1, t), 5.75, 88); a.pose('Idle01', t); hold(s.at.a, a, t);
+    const { a, f, g } = s; show(a, 'hall', 5.78 - .08 * ss(0, 1, t), 5.75, 88); a.pose('Idle01', t); carries(s.at.a, a, t);
     waits(g, 'hall', 7.75, 6.15, 272, t, a, true); waits(f, 'hall', 7.75, 5.02, 285, t + .5, a, true);
     he(s.sebi, 'hall', 7.1 - .7 * ss(0, 1.7, t), 5.85, 268, .7 * ss(0, 1.7, t) / 2.32, ss(.3, 1.3, t) * .85, a.spot('Chest'), 'Walk');
   },
   Over(s, t) {
-    show(s.a, 'hall', 5.72, 5.72, 109); show(s.f, 'hall', 7.75, 5.02, 289); throwing(s, t); waits(s.g, 'hall', 7.75, 6.25, 300, t, s.f);
+    show(s.a, 'hall', 5.72, 5.72, 109); throws(s, t); catches(s, 'hall', [7.75, 5.02], CAUGHT.corner, 289, t, true); waits(s.g, 'hall', 7.75, 6.25, 300, t, s.f);
     const go = ss(1, 1.75, t) * .4; he(s.sebi, 'hall', 6.45 + go, 5.95 - go * .4, turnTo(268, 60, ss(.75, 1.3, t)), t, ss(1.1, 1.7, t) * .8, s.f.spot('Chest'), 'Idle01', go);
   },
   End(s, t) {
-    const { a, f, g } = s; show(a, 'hall', 5.78 - .08 * ss(0, 1, t), 5.85, 88); a.pose('Idle01', t); hold(s.at.a, a, t);
+    const { a, f, g } = s; show(a, 'hall', 5.78 - .08 * ss(0, 1, t), 5.85, 88); a.pose('Idle01', t); carries(s.at.a, a, t);
     waits(g, 'hall', 7.75, 5.02, 285, t, a, true); waits(f, 'kitchen', 9, 6.15, 270, t + .5, a, true);
     he(s.sebi, 'hall', 7.1 - .7 * ss(0, 1.7, t), 5.65, 268, .7 * ss(0, 1.7, t) / 2.32, ss(.3, 1.3, t) * .85, a.spot('Chest'), 'Walk');
   },
   // Past him and through the kitchen's door.
   Last(s, t) {
-    show(s.a, 'hall', 5.85, 6.02, 90); show(s.f, 'kitchen', 9.5, 5.98, 270); throwing(s, t);
+    show(s.a, 'hall', 5.85, 6.02, 90); throws(s, t); catches(s, 'kitchen', [9.5, 6.2], CAUGHT.kitchen, 270, t);
     const go = ss(1.05, 1.75, t); he(s.sebi, 'hall', 6.75 + .8 * go, 5.5 + .45 * go, turnTo(262, 82, ss(.6, 1.15, t)), t, ss(1.1, 1.7, t), s.f.spot('Chest'), 'Idle01', .92 * go);
   },
   Back(s, t) {
-    const { a, g, sebi: b } = s; show(a, 'hall', 5.65, 5.7, 85); a.pose('CatchThrow', min(2.25, 1.2 + t)); put(s.at.a, inHand(a)); show(g, 'hall', 7.75, 5.95, 263); g.pose('CatchThrow', min(.5, t * .5));
-    const got = ss(.6, .95, t); b.place('hall', 6.63, 5.95, 275); b.pose('Idle01', t); b.turn('Spine', -8 * got);
-    const goal = b.at(0, mix(2.02, 1.45, ss(1.05, 1.45, t)), .34); for (const [side, o] of [['Left', 1], ['Right', -1]] as const) b.arm(side, goal.clone().add(b.way(o * .11, -.02, -.02)), b.at(o * .9, 1.6, .1), ss(.35, .9, t), b.way(-o * .1, 1, .3), b.way(-o, 0, .1)); b.look(goal, .8);
+    const { a, g, sebi: b } = s; show(a, 'hall', 5.65, 5.7, 85); { const k = min(1.15, .2 + t * .8); a.pose('Toss', k); put(s.at.a, mixV(between(a), inHand(a), ss(.28, .42, k))); } show(g, 'hall', 7.75, 5.95, 263); g.pose('Idle01', t); g.lean('Leap', .3, ss(.2, .8, t) * (1 - ss(1, 1.4, t)), ARMS);
+    // He leaps between them: the same catch, over his head.
+    const up = () => { b.place('hall', 6.63, 5.95, 275); b.pose('Leap', clamp(t - .43, 0, .78)); }; over(b, ss(.4, .7, t), () => { b.place('hall', 6.9, 5.7, 275); b.pose('Idle01', t); }, up);
     put(s.at.s, b.spot('LeftHand').add(b.spot('RightHand')).multiplyScalar(.5).add(b.way(0, .06, .03)), V(0, 1, 0), b.way(0, 0, 1));
   },
   Dodge(s, t) { dodging(s, t, false); }, Grabbed(s, t) { dodging(s, t, true); },
   Place(s, t) {
-    const { a, sebi } = s, into = ss(.3, .8, t), shut = ss(1.6, 2.1, t); show(a, 'kitchen', 9, 6, turnTo(188, 268, ss(2.3, 2.7, t))); a.pose(t > 2.6 ? 'Scared' : 'Idle01', t); a.turn('Spine', 8 * into * (1 - shut));
-    if (shut < .5 && t < 1.3) hold(s.at.a, a, t, mix(1.12, 1.16, into), mix(.3, .52, into)); if (t >= .95) put(s.at.a, V(8.86, 1.22, 5.3));
+    const { a, sebi } = s, into = ss(.3, .8, t), steps = ss2(1.3, 1.65, t); show(a, 'kitchen', mix(8.72, 8.74, steps), mix(6.2, 6.5, steps), turnTo(turnTo(184, 150, steps), 268, ss(2.3, 2.7, t))); const away = ss(1.5, 2, t); a.pose(t > 2.6 ? 'Scared' : 'Idle01', t);
+    // Lifts it and sets it down before them: filmed with a box (Box). The hands have the last centimetres to this shelf.
+    if (away < 1) over(a, 1 - away, () => a.pose('Idle01', t), () => a.pose('Box', 1.5 + min(t, 2) * 1.05));
+    const c = between(a).lerp(V(...IN_FRIDGE), into), on = 1 - ss(1, 1.25, t); for (const [side, o] of [['Left', 1], ['Right', -1]] as const) a.arm(side, c.clone().add(a.way(o * .11, -.05, -.07)), a.at(o * .55, .9, .02), on, a.way(-o * .22, .12, 1), a.way(-o, 0, -.12));
+    put(s.at.a, t < .95 ? c : V(...IN_FRIDGE), V(0, 1, 0), t < .95 ? a.way(0, 0, 1) : V(0, 0, 1));
+    // Out of the leaf's way first; then by its edge, and shut.
+    if (steps > 0 && steps < 1) a.lean('Walk', .5 * steps, 1 - Math.abs(2 * steps - 1), /Leg|Foot|Toes/); swings(a, leafOf('Place', t), ss(1.4, 1.62, t) * (1 - ss(1.95, 2.15, t)), 1.75 - t);
     he(sebi, 'hall', 7.9, 6.2, 90, t, 0, undefined, 'Idle01');
   },
   Door(s, t) { s.backs(s.a, t, [{ t: .4, hard: 1 }, { t: 1.5, hard: 1 }, { t: 2.6, hard: 1.2 }]); he(s.sebi, 'hall', 7.9, 6.2, 90, t, 0, undefined, 'Idle01'); },
@@ -195,12 +237,13 @@ export const SHOTS: Record<ClipName, (s: Set, t: number) => void> = {
   Under(s, t) {
     const { a, sebi: b } = s, d = 2.05 * ss2(.1, 1.5, t); show(a, 'kitchen', 11.8, 6, 270); a.pose('Duck', 1);
     b.place('kitchen', 8.15 + d, 6, 90); if (t < 1.5) b.pose('Walk', d / 2.32); else { b.pose('DoorBend', stoops((t - 1.5) * 1.15)); wide(b); }
-    // (One hand on the table's edge, the other feels for them: between his legs it is free, and there in the doorway is a friend.)
-    feel(b, ss(1.8, 2.4, t), t); beckons(s, t - 1.6, ss(1.4, 2.1, t));
+    // (Both of his hands feel for them on the floor, as in his film: between his legs it is free, and there in the doorway is a friend.)
+    beckons(s, t - 1.6, ss(1.4, 2.1, t));
   },
-  Found(s, t) { // (from where his hands were)
+  Found(s, t) {
     const { a, sebi: b } = s; show(a, 'kitchen', 11.8, 6, 270); a.pose('Duck', 1); b.place('kitchen', 10.2 + .12 * ss(0, .8, t), 6, 90); b.pose('DoorBend', mix(stoops(2.9), 2.05, ss(0, .7, t))); wide(b);
-    const k = ss(.15, .75, t); for (const [side, o] of [['Right', -1], ['Left', 1]] as const) b.arm(side, (o < 0 ? RIGHT_AT(t) : LEFT_AT).clone().lerp(V(11.02, .42, 5.98 - o * .13), o < 0 ? k : ss(.35, 1, t)), b.at(o * .8, .7, .3), 1, V(1, .1, 0), V(0, -1, 0)); b.look(V(11.2, .5, 6), .8 * k);
+    // (From the floor up into the picture: the filmed reach with both hands.)
+    const k = ss(.15, .75, t); b.lean('DoorGrab', .2 + .8 * k, k, ARMS); b.look(V(11.2, .5, 6), .8 * k);
   },
   // Alone, between his legs, up, and to the fridge.
   Pull(s, t) {
@@ -211,11 +254,33 @@ export const SHOTS: Record<ClipName, (s: Set, t: number) => void> = {
     over(b, stands, bends, up); over(a, off, crawls, () => runs(a, AWAY, ss2(2.2, 3, t), 'Run', 4.6, 0)); beckons(s, t + 2.4, 0, ss(2, 2.6, t)); // (up again: the camera is where his head was)
     if (t > 2.95) opens(s, t - 3, () => runs(a, AWAY, 1, 'Run', 4.6, 0), up, () => beckons(s, t + 2.4, 0, 1));
   },
+  // It lies on him, open. They go to it, bend down over his legs, and out of it comes the thermostat, in both hands; and off they go with it.
+  Takes(s, t) {
+    const { a, f, sebi } = s, g = FELL + t, film = (b: Body, late = 0, x = 0, z = 0) => { b.place('kitchen', 9.2 + x, 5.56 + z, 0); b.pose('FridgeSaved', min(7.9, g + late)); }, box = inFridge(LIES), it = V(...box.at), yaw = 128;
+    film(sebi);
+    const goes = ss(.1, .75, t), stood = V(mix(9.07, 9.66, goes), 0, mix(6.19, 6.0, goes)), u = t - .55, off = ss(2.05, 2.35, t);
+    const steps = () => { show(a, 'kitchen', stood.x, stood.z, mix(100, yaw, ss(.4, .8, t))); a.pose('Walk', .62 * goes / 2.32, { and: { clip: 'Idle01', t, share: ss(.8, 1, goes) } }); };
+    // (Box: bent right down at its second 1, the hands close at 1.05, up again by 1.9.)
+    const bends = () => { show(a, 'kitchen', stood.x, stood.z, yaw); a.pose('Box', clamp(.35 + u, .35, 1.95)); };
+    const leaves = () => { const k = ss2(2.05, 2.9, t), way = new THREE.CatmullRomCurve3([V(9.66, 0, 6), V(9.3, 0, 6.22), V(8.7, 0, 6.2), V(7.9, 0, 6.2)], false, 'centripetal'), p = way.getPointAt(k), to = way.getTangentAt(k); show(a, p.x < 8.44 ? 'hall' : 'kitchen', p.x, p.z, turnTo(yaw, Math.atan2(to.x, to.z) / RAD, ss(2, 2.3, t))); a.pose('Run', way.getLength() * k / 4.6); carries(s.at.a, a, t); };
+    if (t < .75) over(a, ss(0, .25, t), () => film(a), () => over(a, ss(.5, .75, t), steps, bends)); else over(a, off, bends, leaves);
+    const TAKEN = 1.28, near = ss(.85, TAKEN, t) * (1 - off), lifted = ss(TAKEN, 1.75, t);
+    if (t < 2.35) {
+      // The filmed hands close on it where it lies, and it goes with them.
+      const own = between(a), c = t < TAKEN ? it.clone() : it.clone().lerp(own, lifted), left = a.way(1, 0, 0);
+      for (const [side, o] of [['Left', 1], ['Right', -1]] as const) a.arm(side, c.clone().addScaledVector(left, o * .11).add(V(0, t < TAKEN ? .02 : -.03, 0)), a.at(o * .6, .8, .1), near, a.way(-o * .1, -.5 * (1 - lifted), 1), a.way(-o, 0, 0));
+      const was = new THREE.Quaternion(...box.turn), up = new THREE.Object3D(); put(up, c, a.way(0, 1, .2), a.way(0, -.2, 1));
+      const to = s.at.a, end = to.quaternion.clone(), at = to.position.clone(); to.position.copy(c.lerp(at, off)); to.quaternion.copy(was.slerp(up.quaternion, lifted).slerp(end, off));
+    }
+    a.look(it, .5 * ss(.2, .6, t) * (1 - ss(1.5, 1.9, t)));
+    // The friend is by the door, sees it, and is out first.
+    const k = ss2(1.75, 2.6, t); over(f, ss(0, .3, t), () => film(f, .05, -.36, .2), () => { const x = mix(8.74, 7.1, k); show(f, x < 8.44 ? 'hall' : 'kitchen', x, 6.36, turnTo(110, 270, ss(1.65, 1.95, t))); f.pose('Idle01', t, { and: { clip: 'Run', t: 1.64 * k / 4.6, share: ss(0, .12, k) } }); if (t < 1.9) f.look(a.spot('Head'), 1 - ss(1.6, 1.9, t)); });
+  },
+  // Down the hall with it.
+  Out(s, t) {
+    const { a, f, sebi } = s; a.place('hall', 9.2, 5.56, 0); a.pose('FridgeOut', t); carries(s.at.a, a, t); f.place('hall', 8.95, 5.06, 0); f.pose('FridgeOut', t); sebi.place('kitchen', 9.2, 5.56, 0); sebi.pose('FridgeSaved', 7.9);
+  },
 };
-
-/** Under the table's edge: his left hand holds it, his right feels about in there. */
-const LEFT_AT = V(10.72, .7, 5.62), RIGHT_AT = (t: number) => V(10.74 + .05 * Math.sin(t * 2.1), .36, 6.42 + .06 * Math.sin(t * 3.3));
-function feel(b: Body, by: number, t: number) { b.arm('Left', LEFT_AT, b.at(.8, .7, .3), by, V(1, 0, 0), V(0, -1, 0)); b.arm('Right', RIGHT_AT(t), b.at(-.8, .7, .3), by, V(1, .1, 0), V(0, -1, 0)); }
 
 /** Backs to the door, by the door's own filmed poses, one body at a time and from the first moment on. */
 export function createBacks(who: Character, b: Body) {

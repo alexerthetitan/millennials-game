@@ -75,12 +75,12 @@ import { outsideOf, STACK } from './balcony/stage.ts';
 import { createBookcase, LIES } from './act3/bookcase.ts';
 import { createWreck } from './act3/case.ts';
 import { createFridgeBodies } from './act5/fridge/bodies.ts';
-import { DOWN, OPEN } from './act5/fridge/fall.ts';
+import { DOWN, LAID, LIES as LIES_AT, OPEN } from './act5/fridge/fall.ts';
 import { createFridge } from './act5/fridge/prop.ts';
 import { atFridge } from './act5/fridge/stage.ts';
 import { createBurstBodies } from './reddoor/bodies.ts';
 import { createHole, createLastBodies } from './last/bodies.ts';
-import { fridgeOpen, lastOne } from './last/scene.ts';
+import { fridgeOpen, hasFallen, inFridge, lastOne } from './last/scene.ts';
 import { createBrokenDoor, leafAngle } from './reddoor/door.ts';
 import { bursting } from './reddoor/scene.ts';
 import { act2, clothAt, COFFEE_TABLE, goesIn, hisEyes, seenHiding, SWEPT, sweptOff, tableAt } from './act2/stage.ts';
@@ -552,8 +552,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-115a: the one behind whoever pulls would stand before their legs in the film camera's picture.
     const shot = shotOf(state, state.tick, security);
     // (M-197: nor between him and whoever is under the table; there the door stays.)
-    const film = !!shot?.key.startsWith('hammer') || shot?.key.startsWith('fridge') || cleared;
-    clearStools(film || /^last:(table|found|pull|bursts)$/.test(shot?.key ?? ''), crushed(state.closed), film);
+    const film = !!shot?.key.startsWith('hammer') || shot?.key.startsWith('fridge') || shot?.key === 'last:catches' || cleared;
+    clearStools(film || /^last:(table|found|pull|bursts|takes)$/.test(shot?.key ?? ''), crushed(state.closed), film);
     const now = performance.now(), step = Math.min(.1, (now - pulledAt) / 1000) / .35;
     pulledAt = now;
     for (const [id, chair] of model!.chairs) {
@@ -890,7 +890,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-197: the finale with the thermostat in hand.
     const handed = lastBodies.update(state, roundNow(), drawnAt);
     for (const { id, mesh } of holes) mesh.visible = state.closed.includes(id);
-    const tipped = fridgeBodies.update(state, roundNow(), drawnAt), leans = tipped ?? (lastOne(state.moment) ? { leaf: OPEN * fridgeOpen(state.moment, flowTick(state.tick, roundNow())), tilt: 0 } : undefined) ?? (state.closed.includes(FRIDGE_DOWN) ? DOWN : undefined);
+    const tipped = fridgeBodies.update(state, roundNow(), drawnAt), leans = tipped ?? (lastOne(state.moment) ? hasFallen(state.moment) ? { leaf: LAID, tilt: LIES_AT } : { leaf: OPEN * fridgeOpen(state.moment, flowTick(state.tick, roundNow())), tilt: 0 } : undefined) ?? (state.closed.includes(FRIDGE_DOWN) ? DOWN : undefined);
     props.lean(leans && { open: leans.leaf / OPEN, tilt: leans.tilt });
     fridge?.(leans?.tilt);
     if (state.phase === 'playing' && state.act === 3 && !state.stairs) for (const { character } of state.players) burstBodies.want(character);
@@ -1083,6 +1083,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       if (handed.stat) propRoom = handed.stat.at[0] > 8.42 ? 'kitchen' : 'hall';
       if (handed.stat) { red.thermostat.position.fromArray(handed.stat.at); red.thermostat.quaternion.fromArray(handed.stat.turn); }
     }
+    // It is in there while they push, and as it goes over.
+    if (red && tipped && !handed) { const { at, turn } = inFridge(tipped.tilt); red.thermostat.visible = true; propRoom = 'kitchen'; red.thermostat.position.fromArray(at); red.thermostat.quaternion.fromArray(turn); }
     const smith = hammerOf(state.red);
     hammering.carry(smith, smith && smith !== me ? models.get(smith)?.rig : undefined);
     // M-106: her hand on somebody's throat, once both bodies stand.
@@ -1107,7 +1109,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       if (door) holding!.gaze(player.character);
       // M-165: the scene says where the thermostat is; arms that carry would keep the filmed pose off them.
       const slap: PlayerSight['slap'] = door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : roaches?.caught && roaches.victim === player.character ? roaches.caught : helps?.who === player.character ? helps.pose : itch?.who === player.character ? itch.pose : bursts?.others.has(player.character) ? bursts.others.get(player.character) : (handed ?? tipped)?.others.has(player.character) ? (handed ?? tipped)!.others.get(player.character) : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : (player as Friend).lies ? lying(friendClips.clip(player.character, LIE_CLIP), now) : hands.get(player.character);
-      actor.update((ankle ?? rail)?.victim === player.character || bursts?.victim === player.character || helps?.who === player.character || handed ? { ...player, carrying: undefined } : player, state, { at, dark, leak: !dark ? 0 : horror && spectator && !door && !shot ? GHOST_LEAK : leak(state, room), near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
+      actor.update((ankle ?? rail)?.victim === player.character || bursts?.victim === player.character || helps?.who === player.character || handed || tipped ? { ...player, carrying: undefined } : player, state, { at, dark, leak: !dark ? 0 : horror && spectator && !door && !shot ? GHOST_LEAK : leak(state, room), near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? door ? LIFT.film : shot ? LIFT.scene : LIFT.ghost : 0,
         ...(shot ? { fill: LIFT.fill, lens: shot } : {}), grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
         slap, seen: !eyesAt || slap || player.character === me ? 1 : seenFrom(eyesAt, { x: at.x, y: stairsY(at, player.character), z: at.z }) }, now);
@@ -1124,7 +1126,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       }
       // The thermostat they carry sits between their hands (the red room's code puts it in front of the capsule).
       const rest = hand ? 1 - THREE.MathUtils.smoothstep(now - wrestled.at, 0, 400) : 0;
-      if (player.carrying === 'thermostat' && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) red.thermostat.position.copy(held);
+      if (player.carrying === 'thermostat' && !tipped && player.character !== me && red?.thermostat.visible && actor.rig.holdPoint(held)) red.thermostat.position.copy(held);
       if (rest) { red!.thermostat.position.lerp(wrestled.off, rest); red!.thermostat.quaternion.slerp(wrestled.turn, rest); } else if (hand) wrestled.grips = false;
     }
   }

@@ -21,8 +21,6 @@ const EYES: Record<string, Eye> = {
   push: PUSHING,
   // From the table: it comes down towards the picture.
   over: { key: 'table', at: [11.3, 1.5, 6.55], to: [9.7, 1.1, 5.85], fov: 58, end: { after: .4, over: .7, to: [9.8, .96, 5.85] } },
-  // From the front door: they run at the picture, and it is over as they reach it.
-  out: { key: 'hall', room: 'hall', at: [7.52, 1.35, 10.2], to: [7.95, 1, 6.6], fov: 48 },
   // The same picture goes on and widens: he comes round the door into it, both of his hands on them.
   under: { ...PUSHING, end: { after: .4, over: .55, at: [9.31, 1.36, 6.95], to: [9.27, 1.28, 5.9], fov: 78 } },
 };
@@ -57,5 +55,5 @@ export function secondOf(it: ChaseView, tick: number, from: number) {
     return one === undefined || two === undefined ? from + sec : sec < one ? leg(0, one, from, FILM.first) : sec < two ? leg(one, two, FILM.first, FILM.second) : FILM.second + sec - two;
   }
   if (it.part === 'over') return FILM.second + fallen(sec);
-  return Math.max(from, FILM.second) + sec + (it.part === 'out' ? 34 / HZ : 0);
+  return Math.max(from, FILM.second) + sec;
 }

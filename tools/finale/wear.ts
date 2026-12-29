@@ -50,5 +50,9 @@ export function stand(b: Body) {
   const low = Math.min(b.spot('LeftToes').y, b.spot('RightToes').y, b.spot('LeftFoot').y - .06, b.spot('RightFoot').y - .06); b.root.position.y -= low - .025; b.root.updateMatrixWorld(true);
 }
 
+/** M-197: his hand through the door, and his arm round a neck (hands.py), `t` seconds into each; at its end it stays. */
+const now = (list: number[][], t: number) => { const n = THREE.MathUtils.clamp(t * 30, 0, list.length - 1.001), i = Math.floor(n); return list[i].map((v, c) => v + (list[i + 1][c] - v) * (n - i)); };
+export const HAND = (t: number) => { const [side, up, turn, open] = now((takes as unknown as Takes).Hand.at, t); return { side, up, turn, open }; };
+export const ROUND = (t: number) => { const [past, over] = now((takes as unknown as Takes).Round.at, t); return { past, over }; };
 /** Take `name` on them at second `t`. */
 export const filmed = (b: Body, name: string, t: number, how?: How) => wear(b, (takes as unknown as Takes)[name], t, how);

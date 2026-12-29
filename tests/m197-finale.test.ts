@@ -9,10 +9,12 @@ import type { Sebi } from '../server/sebi.ts';
 import type { Finale } from '../server/finale.ts';
 import { ACTS, HZ } from '../shared/constants.ts';
 import { partOf, turnOf } from '../shared/chases.ts';
-import { AFTER, CLIPS, lastEye, lastOne, rolesOf, TAKES } from '../shared/last/scene.ts';
+import { AFTER, CLIPS, IN_FRIDGE, inFridge, lastEye, lastOne, rolesOf, TAKES } from '../shared/last/scene.ts';
 import { FALLEN, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
 import { hideSpots, blocked, freeNear } from '../shared/level/motion.ts';
 import { useLayout } from '../shared/level/layout.ts';
+import { LIES } from '../shared/act5/fridge/fall.ts';
+import box from '../shared/last/box.json' with { type: 'json' };
 import { TIPS_FROM } from '../shared/act5/fridge/stage.ts';
 import { chaseOf } from '../shared/moment.ts';
 
@@ -62,7 +64,7 @@ function game(count: number, heat: number = TIPS_FROM) {
 }
 /** Always on to whoever has not had it; the door held. */
 const onwards = (part: string): 0 | 1 => part === 'ends' || part === 'duos' ? 1 : 0;
-const KITCHEN = ['place', 'bangs', 'backs', 'what', 'arm', 'bursts', 'push', 'over', 'out'];
+const KITCHEN = ['place', 'bangs', 'backs', 'what', 'arm', 'bursts', 'push', 'over', 'takes', 'out'];
 const RUNS: Record<number, string[]> = {
   1: ['slip'], 2: ['duo', 'duos', 'right1', 'pair', 'pairs', 'slip'], 3: ['run', 'runs', 'left', 'end', 'ends', 'last'], 4: ['run', 'runs', 'left', 'mid', 'mids', 'across', 'end', 'ends', 'last'],
 };
@@ -100,7 +102,7 @@ test('his arm through the kitchen\'s door: the hole stays in it, wherever the ga
 test('under the table: the friend beckons; quiet is death', () => {
   const t = game(2); t.reach();
   const { seen } = t.through((part) => part === 'what' || part === 'table' ? 1 : onwards(part));
-  assert.deepEqual(seen.slice(-8), ['backs', 'what', 'dives', 'table', 'pull', 'push', 'over', 'out']);
+  assert.deepEqual(seen.slice(-9), ['backs', 'what', 'dives', 'table', 'pull', 'push', 'over', 'takes', 'out']);
   const dead = game(1); dead.reach();
   assert.equal(dead.through((part) => part === 'what' ? 1 : 0).seen.at(-1), 'found'); assert.ok(dead.session('alex').ghost || dead.inside.phase !== 'playing');
 });
@@ -133,6 +135,11 @@ test('hidden with it: no warmer, and he looks elsewhere; out again and it goes o
   assert.ok(far > 2, 'he goes and looks');
   assert.ok(t.inside.round.temperature + t.inside.round.progress <= was + 1e-6);
   t.room.hide('p0', null); assert.ok(!alex.hidden); assert.equal(alex.carrying, 'thermostat');
+});
+test('it goes over with the fridge, along its shelf, and lies there where they bend for it', () => {
+  assert.deepEqual([...inFridge(0).at].map((v) => +v.toFixed(6)), [...IN_FRIDGE]);
+  const { at } = inFridge(LIES); assert.ok(at[0] > 10 && at[0] < 10.6 && at[1] > .3 && at[1] < .8 && at[2] < 5.7, at.join());
+  for (const who of ALL) { const way = (box.at as Record<string, number[][]>)[`Takes_a_${who}`], lies = way[Math.round(1.1 * box.fps)], has = way[Math.round(1.9 * box.fps)]; assert.ok(Math.hypot(lies[0] - at[0], lies[1] - at[1], lies[2] - at[2]) < .02, who); assert.ok(has[1] > .85, `${who} has it up: ${has[1]}`); }
 });
 test('every part has a clip as long as it is shown, a camera, and people who are in it', () => {
   for (const [part, take] of Object.entries(TAKES)) {

@@ -7,7 +7,7 @@ import type { Catching } from '../players/catching.ts';
 import { createClips, fetchClips } from '../players/slaps.ts';
 import type { SlapPose } from '../players/slapping.ts';
 import type { Intent, Snapshot } from '../protocol.ts';
-import { HIS_OWN, lastOne, NECK, rolesOf, secondAt, SPOT, TAKES, THROW, type ClipName } from './scene.ts';
+import { HIS_OWN, fridgeOpen, inFridge, lastOne, NECK, rolesOf, secondAt, SPOT, TAKES, THROW, type ClipName } from './scene.ts';
 import box from './box.json' with { type: 'json' };
 
 type File = Character | 'sebi' | `sebi_${Character}`;
@@ -35,6 +35,7 @@ function flies(from: Where, to: Where, t: number, missed: boolean): Where {
   const on = Math.min(.45, (k - 1) * .5) , fall = Math.max(.04, to[1] - .3 * (t - THERE) - 4.9 * (t - THERE) ** 2), lies = fall <= .04;
   return [to[0] + (to[0] - from[0]) * on * .5, fall, to[2] + (to[2] - from[2]) * on * .5, ...(lies ? new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, .7)) : spin).toArray()];
 }
+const IN_IT: ReadonlySet<ClipName> = new Set(['Door', 'Arm', 'Choked', 'Bursts', 'Under', 'Found', 'Pull']);
 export interface LastScene extends Catching { victim: Character; others: ReadonlyMap<Character, SlapPose>; stat?: { at: Where; turn: Where };
   /** He stands in the hall, or in the kitchen. */ room: 'hall' | 'kitchen' }
 
@@ -56,10 +57,12 @@ export function createLastBodies() {
     for (const [role, who] of roles) if (role !== 'a') { const is = swaps ? role === 'f' ? 'g' : 'f' : role, theirs = pose(clip(who, `${name}_${is}`), drawn(who)); if (theirs) others.set(who, theirs); }
     const catcher = roles.find(([role]) => role === (swaps ? 'g' : 'f'))?.[1], from = held(`${name}_a_${a}`, t), to = catcher && held(`${name}_f_${catcher}`, t);
     let at: Where | undefined = from;
-    if (name === 'Back') { const his_ = held('Back_s', .95)!; at = t < .55 ? from : t < .93 ? mix(held(`Back_a_${a}`, .55)!, his_, (t - .55) / .38) : held('Back_s', t); }
+    if (name === 'Back') { const his_ = held('Back_s', .93)!; at = t < .55 ? from : t < .93 ? mix(held(`Back_a_${a}`, .55)!, his_, (t - .55) / .38) : held('Back_s', t); }
     else if (['Left', 'Right', 'Over', 'Last'].includes(name) && to && t >= LETS) at = t < THERE || missed ? flies(held(`${name}_a_${a}`, LETS)!, held(`${name}_f_${catcher}`, THERE)!, t, missed) : to;
-    if (name === 'Place' && t > 2.1) at = undefined;
-    return { victim: a, sebi: his, caught, others, room: ['Bursts', 'Under', 'Found', 'Pull'].includes(name) ? 'kitchen' : 'hall', ...(at ? { stat: { at: at.slice(0, 3), turn: at.slice(3) } } : {}) };
+    // (On its shelf from there on, behind the shut door or not.)
+    if (IN_IT.has(name)) at = [...inFridge(0).at, ...inFridge(0).turn];
+    if ((IN_IT.has(name) || name === 'Place' && t > 1.2) && fridgeOpen(it, tick) < .2) at = undefined;
+    return { victim: a, sebi: his, caught, others, room: ['Bursts', 'Under', 'Found', 'Pull', 'Takes', 'Out'].includes(name) ? 'kitchen' : 'hall', ...(at ? { stat: { at: at.slice(0, 3), turn: at.slice(3) } } : {}) };
   } };
 }
 const mix = (a: Where, b: Where, k: number): Where => a.map((v, i) => v + (b[i] - v) * k + (i === 1 ? 1.1 * k * (1 - k) : 0));

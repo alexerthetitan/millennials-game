@@ -8,8 +8,9 @@ import { Body } from '../../host/opening/body.ts';
 import { Puppet } from '../../host/win/puppet.ts';
 import { armsDown } from '../../shared/characters/standing.ts';
 import { CLIPS, HIS_OWN, ROLES, SPOT, type ClipName, type Role } from '../../shared/last/scene.ts';
+import { HINGE, LEAF } from '../../shared/act5/fridge/fall.ts';
 import { FPS, repo, write } from '../moves/fridge/write.mjs';
-import { createBacks, SHOTS, type Set as Scene } from './shots.ts';
+import { createBacks, leafOf, SHOTS, type Set as Scene } from './shots.ts';
 
 const WHO = ['alex', 'klax', 'marica', 'rada'] as const, FILMED = process.env.CLIPS ?? repo + 'logs/m197/moves';
 /** Without its pictures: Node cannot open them. */
@@ -26,7 +27,7 @@ async function load(file: string) {
 /** The fridge's own film (tools/moves/fridge): `Bursts` and `Pull` end in it. */
 const FRIDGE = (who: string) => `shared/act5/fridge/moves/${who}.glb`;
 async function person(who: string) {
-  const sebi = who === 'sebi', files = sebi ? ['shared/sebi/moves.glb', FRIDGE('sebi')].map((f) => repo + f) : [`${repo}shared/players/moves/${who}.glb`, `${FILMED}/${who}.glb`, repo + FRIDGE(who)], model = await load(repo + (sebi ? 'shared/sebi/tv/sebi.glb' : `shared/players/tv/${who}.glb`));
+  const sebi = who === 'sebi', files = sebi ? [repo + 'shared/sebi/moves.glb', `${FILMED}/sebi.glb`, repo + FRIDGE('sebi')] : [`${repo}shared/players/moves/${who}.glb`, `${FILMED}/${who}.glb`, repo + FRIDGE(who)], model = await load(repo + (sebi ? 'shared/sebi/tv/sebi.glb' : `shared/players/tv/${who}.glb`));
   const clips = [...new Map([...model.animations, ...(await Promise.all(files.map(load))).flatMap((it) => it.animations)].map((c) => [c.name, c])).values()].map((c) => armsDown(who as never, c));
   return new Body(new Puppet(model.scene as never, clips as never), clips, () => {});
 }
@@ -41,6 +42,16 @@ function sample(it: Track, body: Body) {
   body.root.traverse((o) => { if ((o as T.Bone).isBone) (it.q[o.name] ??= []).push((o === hips ? q : o.quaternion).toArray()); });
 }
 const round = (v: number) => Math.round(v * 1e3) / 1e3, spot = (o: T.Object3D) => [...o.position.toArray(), ...o.quaternion.toArray()].map(round);
+let where: Record<string, number> = {};
+/** How many points of their skin are inside the fridge's leaf (fall.ts, HINGE and LEAF), open so far: nobody shuts it through themselves. (Fingers close on its edge.) */
+function inLeaf(b: Body, open: number) {
+  const c = Math.cos(open), n = Math.sin(open), v = new T.Vector3(); let count = 0; where = {};
+  b.root.updateMatrixWorld(true);
+  b.root.traverse((o) => { const mesh = o as T.SkinnedMesh; if (!mesh.isSkinnedMesh) return; mesh.skeleton.update(); const all = mesh.geometry.attributes.position.count;
+    for (let i = 0; i < all; i += 5) { mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld); const x = v.x - HINGE.x, z = v.z - HINGE.z, l = -x * c + z * n, k = -x * n - z * c; if (v.y > LEAF.low && v.y < LEAF.high && l > 0 && l < LEAF.long && k > -LEAF.outer && k < LEAF.inner) { const bone = mesh.skeleton.bones[mesh.geometry.attributes.skinIndex.getX(i)].name; if (/Index|Middle|Ring|Little|Thumb/.test(bone)) continue; count++; where[bone] = (where[bone] ?? 0) + 1; } } });
+  return count;
+}
+const through = new Map<string, number>();
 const people = new Map<string, Body>(); for (const who of [...WHO, 'sebi']) people.set(who, await person(who));
 const sebi = people.get('sebi')!, his = new Map<ClipName, Track>(), at: Record<string, number[][]> = {}, neck: Record<string, number[]> = {}, names = Object.keys(CLIPS) as ClipName[];
 for (const who of WHO) {
@@ -52,7 +63,8 @@ for (const who of WHO) {
     const scene: Scene = { ...cast, who, sebi, neck: n, backs: role === 'a' ? backs : () => {}, at: { a: new T.Object3D(), f: new T.Object3D(), s: new T.Object3D() } };
     const frames = Math.round(CLIPS[name] * FPS) + 1;
     for (let i = 0; i < frames; i++) {
-      SHOTS[name](scene, Math.min(CLIPS[name] - .001, i / FPS)); sample(of, me); sample(him, sebi);
+      const sec = Math.min(CLIPS[name] - .001, i / FPS); SHOTS[name](scene, sec); sample(of, me); sample(him, sebi);
+      if (name === 'Place' || name === 'Bursts' || name === 'Pull') { const n = inLeaf(me, leafOf(name, sec)); if (n > 3) { const key = `${name}_${role} ${who}`; through.set(key, Math.max(through.get(key) ?? 0, n)); if (process.env.LEAF) console.log(key, sec.toFixed(2), n, JSON.stringify(where)); } }
       if (i % 2 === 0) { if (role !== 'g') way.push(spot(scene.at[role])); if (name === 'Back' && role === 'a' && who === 'alex') (at['Back_s'] ??= []).push(spot(scene.at.s)); }
     }
     mine.push([name + '_' + role, of]);
@@ -63,4 +75,5 @@ for (const who of WHO) {
 }
 await write('shared/last/moves/sebi.glb', [...his]);
 writeFileSync(repo + 'shared/last/box.json', JSON.stringify({ fps: FPS / 2, neck, at }));
+console.log('through the fridge\'s leaf (most points at once):', Object.fromEntries(through));
 console.log(neck);

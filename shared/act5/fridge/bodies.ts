@@ -26,7 +26,7 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 const OVER = .22, HURRY = 2;
 const CLIP = { saved: 'FridgeSaved', missed: 'FridgeMissed' } as const;
 /** M-197: whoever pushes with them stands so far behind them, and a little later. */
-const BESIDE = { x: -.36, z: .2, late: .05 } as const, /** Down the hall after them. */ AFTER_THEM = { x: -.25, z: -.5, late: 0 } as const;
+const BESIDE = { x: -.36, z: .2, late: .05 } as const;
 
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
 /** Two clips of the same bones as one: `share` of the second. */
@@ -64,13 +64,13 @@ export function createFridgeBodies() {
     if (to !== end) { other = { end, g }; end = to; }
     const share = other ? smooth((g - other.g) / OVER) : 1, you = drawn(it.who) ?? state.players.find((p) => p.character === it.who), was = share < 1 ? other!.end : undefined;
     const pose = (who: Catcher, body: Intent, by = { x: 0, z: 0, late: 0 }): SlapPose | undefined => {
-      const out = it.part === 'out' && who !== 'sebi', go = (w: End) => CLIP[w], mine = clip(who, out ? 'FridgeOut' : go(end), it.who), before = was && !out ? clip(who, go(was), it.who) : undefined;
-      return mine && { clip: before ? between(before, mine, share) : mine, t: out ? Math.max(0, tick - it.at) / HZ : g + by.late, weight: 1, eased: true, x: SPOT.x + by.x - body.x, z: SPOT.z + by.z - body.z, turn: wrap(Math.PI - body.yaw), whole: true };
+      const mine = clip(who, CLIP[end], it.who), before = was ? clip(who, CLIP[was], it.who) : undefined;
+      return mine && { clip: before ? between(before, mine, share) : mine, t: g + by.late, weight: 1, eased: true, x: SPOT.x + by.x - body.x, z: SPOT.z + by.z - body.z, turn: wrap(Math.PI - body.yaw), whole: true };
     };
     const his = pose('sebi', sebi), theirs = you && pose(it.who, you);
     if (!his || !theirs) return undefined;
     const now_ = (f: typeof tiltAt) => was ? mix(f(g, was), f(g, end), share) : f(g, end);
-    const friend = it.cast?.[1], beside = friend && drawn(friend), too = friend && beside && pose(friend, beside, it.part === 'out' ? AFTER_THEM : BESIDE);
+    const friend = it.cast?.[1], beside = friend && drawn(friend), too = friend && beside && pose(friend, beside, BESIDE);
     return { others: new Map(too ? [[friend, too]] : []), victim: it.who, sebi: his, caught: theirs, tilt: now_(tiltAt), leaf: now_(leafAt) };
   } };
 }

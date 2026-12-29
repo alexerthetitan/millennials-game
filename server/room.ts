@@ -2605,7 +2605,7 @@ export class Room {
     // M-197: the friend comes in behind him.
     const friend = it.id === 'fridge' && /^(bursts|dives|table|pull|push)$/.test(it.view().part) ? [...this.sessions.values()].find((s) => s.character === it.cast?.[1] && !s.ghost) : undefined;
     if (friend && roomAt(friend.pose) !== 'kitchen') friend.pose = { ...friend.pose, ...freeNear({ x: 9, z: 6.25 }, this.closed) };
-    if (it.id === 'fridge' && ['bursts', 'dives', 'found', 'pull', 'out'].includes(it.view().part) && (it.view().part !== 'bursts' || this.round.elapsed - it.view().at >= 18)) this.closed = this.closed.filter((id) => id !== FRIDGE_DOOR);
+    if (it.id === 'fridge' && ['bursts', 'dives', 'found', 'pull', 'takes', 'out'].includes(it.view().part) && (it.view().part !== 'bursts' || this.round.elapsed - it.view().at >= 18)) this.closed = this.closed.filter((id) => id !== FRIDGE_DOOR);
   }
   private fridgeEnds(it: Chase, player: Session | undefined) {
     const now = this.round.elapsed;

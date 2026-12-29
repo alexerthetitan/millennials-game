@@ -9,7 +9,7 @@ export const HINGE = { x: 9.207, z: 5.524 } as const, LEAF = { inner: .028, oute
 export const SPOT = { x: 9.2, z: 5.56 } as const, OUT = 1.5;
 const RAD = Math.PI / 180, clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smooth = (v: number) => { const u = clamp(v); return u * u * (3 - 2 * u); }, mix = (a: number, b: number, u: number) => a + (b - a) * u;
 /** As far as its hinges go, and where he has pushed it to and they hold it. */
-export const OPEN = 110 * RAD; const HELD = 103 * RAD, /** Pulled aside. */ ASIDE = 148 * RAD, /** Down, on his body. */ LAID = 79 * RAD;
+export const OPEN = 110 * RAD; const HELD = 103 * RAD, /** Pulled aside. */ ASIDE = 148 * RAD; /** Down, on his body. */ export const LAID = 79 * RAD;
 /** It lies on the edge of the corner bench. Over its own balance it falls by itself: `PULL` is g over how its weight sits. */
 export const LIES = 74 * RAD; const BALANCE = 22.4 * RAD, PULL = 7.7;
 /** From `from` radians on with `speed`, falling: its tilt every hundredth of a second, with one small bounce. */
