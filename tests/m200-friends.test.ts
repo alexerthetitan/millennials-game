@@ -104,3 +104,24 @@ test('on a phone they are drawn from anywhere in their room, and not through the
   assert.ok(inSight({ x: 4.6, z: 9.7 }, bedSpot()));
   assert.ok(!inSight({ x: 9.6, z: 3 }, bedSpot()));
 });
+
+test('whoever asks for the chair and walks off, or does something else, is not put into it', () => {
+  for (const change of ['walk', 'use'] as const) {
+    const { room, of, sit } = start('rada');
+    sit('rada', PC_SEAT);
+    for (let i = 0; i < 5 * HZ; i++) {
+      room.tick();
+      if (i === 5 && change === 'walk') of('rada').pose = { ...of('rada').pose, x: of('rada').pose.x - .4 };
+      if (i === 5 && change === 'use') room.use('rada', { kind: 'throw', yaw: 0 });
+    }
+    assert.equal(of('rada').seat, undefined, change);
+  }
+});
+
+test('two want the chair: whoever asked first has it', () => {
+  const { room, of, sit } = start('rada', 'klax');
+  sit('rada', PC_SEAT); sit('klax', PC_SEAT);
+  for (let i = 0; i < 5 * HZ && !of('rada').seat; i++) room.tick();
+  assert.equal(of('rada').seat?.id, PC_SEAT);
+  assert.equal(of('klax').seat, undefined);
+});

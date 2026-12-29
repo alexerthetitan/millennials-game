@@ -2,6 +2,8 @@
 - **They are no players:** a list of their own in the snapshot (`friends`). Solo, the pace, the items, Sebi, votes and scenes do not know them.
 - **Places:** Marică at his PC, Klax on the sofa, Alex on the bed beside the PC. Rada has the place of whoever is played. Andrei's bed was the first idea; its folded blanket lies where a body would.
 - **The chair at the PC stays the players':** whoever wants it, the friend gets up, steps aside, watches, and sits down again once the room has been empty for 10 s. The sofa friend keeps one of the two seats, and nothing is hidden on the sofa then.
+- Two want the chair: whoever asked first. Whoever walks off or does something else meanwhile is not put into it.
+- Every page loads all four bodies while the round loads, whoever is played (as a game of four does).
 - **At 16 °C all of them are gone at once,** under the flicker of the flip. Back at a checkpoint before 16 °C they are there again.
 - **In a chase they are left out of the picture,** as every player is who is not in it (M-184).
 - **On a phone they are cheap (`THRIFT`):** sitting or lying they cast no shadow map, are moved 20 to 33 times a second and are not drawn behind walls. Phone page on the Mac: 1.8 ms a frame without them, 2.7 before this, 2.1 with it.

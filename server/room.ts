@@ -921,6 +921,7 @@ export class Room {
     // M-115a: they catch it sitting down, and get up to throw it.
     if (player.seat && request.kind === 'throw') this.rise(player);
     if (player.seat && !this.seated(player, request)) return;
+    if (request.kind !== 'sit') this.friends.forget(player.character);
     if (request.kind === 'slap') { this.slap(player, request); return; }
     // Hidden players can only come out, whatever they aim at.
     if (player.hidden) { if (request.kind === 'hide') this.hide(socket, null); return; }
@@ -998,7 +999,7 @@ export class Room {
     if (this.phase !== 'playing' || !seat || player.valve || player.exiting || this.sebi?.frozen() === player.character
       || !maySit(this.climb?.floor, player.carrying) || !canSit(player.pose, seat) || sitting.includes(seat.id)) return;
     // M-200: a friend gets up from it first.
-    if (this.befriended && this.friends.yields(seat.id, player.character!, this.closed, this.bodies)) return;
+    if (this.befriended && this.friends.yields(seat.id, { who: player.character!, x: player.pose.x, z: player.pose.z }, this.closed, this.bodies)) return;
     player.seat = { ...seat, from: { x: player.pose.x, z: player.pose.z } };
     player.pose = { x: seat.x, z: seat.z, yaw: player.pose.yaw };
     player.act = undefined;
@@ -1026,7 +1027,7 @@ export class Room {
   private accompany() {
     if (!this.befriended) return;
     const there = [...this.sessions.values()].filter((s) => s.character && !s.ghost);
-    const next = this.friends.tick({ busy: there.some((s) => roomAt(s.pose) === 'gaming'), taken: there.some((s) => s.seat?.id === PC_SEAT), dead: this.smashed.includes('marica'), closed: this.closed, bodies: this.bodies });
+    const next = this.friends.tick({ now: this.round.elapsed, at: (who) => there.find((s) => s.character === who && !s.hidden)?.pose, busy: there.some((s) => roomAt(s.pose) === 'gaming'), taken: there.some((s) => s.seat?.id === PC_SEAT), dead: this.smashed.includes('marica'), closed: this.closed, bodies: this.bodies });
     const player = next && there.find((s) => s.character === next);
     if (player && !player.seat && !player.hidden && !this.moment) this.sit(player, { kind: 'sit', id: PC_SEAT, yaw: player.pose.yaw });
   }

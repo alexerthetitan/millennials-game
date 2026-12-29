@@ -10,15 +10,17 @@ import { route } from './navigation.ts';
 /** Beside the bed, a look over the player's shoulder. */
 const ASIDE = { x: 3.72, z: 10.88 }, SCREEN = { x: 4.94, z: 11.5 };
 /** Ticks getting up takes; metres a second; radians a second; the chair is free with them so far from it; the room is empty so long; they
- *  walk into nobody nearer than `apart`; whoever waits for the chair waits no longer than `wait`. */
-const PACE = { up: HZ, walk: 1.2, turn: 5, clear: .6, back: 10 * HZ, apart: .5, wait: 3 * HZ } as const;
+ *  walk into nobody nearer than `apart`; whoever waits for the chair waits no longer than `wait`, and within `stays` of where they asked. */
+const PACE = { up: HZ, walk: 1.2, turn: 5, clear: .6, back: 10 * HZ, apart: .5, wait: 3 * HZ, stays: .2 } as const;
 const toward = (from: Point, to: Point) => Math.atan2(-(to.x - from.x), -(to.z - from.z));
 
 export class Friends {
   private readonly all: { who: Character; place: FriendPlace }[];
   /** The one at the PC, once they have got up. */
   private up?: { pose: Intent; way: Point[]; at: number; since: number; back: boolean };
-  private asked?: Character;
+  /** Who waits for the chair, and where they stood when they said so. */
+  private asked?: { who: Character } & Point;
+  private last = 0;
   private empty = 0;
   constructor(played: readonly Character[] = []) { this.all = placesFor(played).map(([who, place]) => ({ who, place })); }
 
@@ -28,12 +30,14 @@ export class Friends {
   get standing(): Point[] { return this.up ? [this.up.pose] : []; }
 
   /** Somebody wants this seat. True: they wait until it is free (`tick` says so). */
-  yields(seat: string, to: Character, closed: string[], bodies: Point[]) {
+  yields(seat: string, to: { who: Character } & Point, closed: string[], bodies: Point[]) {
     if (seat !== PC_SEAT || !this.has('pc') || this.clear) return false;
-    this.asked = to;
+    this.asked ??= to;
     this.leave(closed, bodies);
     return true;
   }
+  /** They do something else. */
+  forget(who: Character) { if (this.asked?.who === who) this.asked = undefined; }
   private get clear() {
     const seat = seatById(PC_SEAT);
     return !seat || !!this.up && this.up.since >= PACE.up && (this.up.since > PACE.wait || Math.hypot(this.up.pose.x - seat.x, this.up.pose.z - seat.z) >= PACE.clear);
@@ -47,8 +51,12 @@ export class Friends {
   }
 
   /** `busy`: a player is in the room; `taken`: on the chair; `dead`: the PC is broken. Who may sit down now. */
-  tick({ busy, taken, dead, closed, bodies }: { busy: boolean; taken: boolean; dead: boolean; closed: string[]; bodies: Point[] }): Character | undefined {
+  tick({ busy, taken, dead, closed, bodies, now, at }: { now: number; at: (who: Character) => Point | undefined; busy: boolean; taken: boolean; dead: boolean; closed: string[]; bodies: Point[] }): Character | undefined {
     if (!this.has('pc')) return undefined;
+    // Whoever walks off, or was in a scene meanwhile, no longer wants it.
+    const { asked } = this, there = asked && at(asked.who);
+    if (asked && (!there || now - this.last > 1 || Math.hypot(there.x - asked.x, there.z - asked.z) > PACE.stays)) this.asked = undefined;
+    this.last = now;
     if (dead) this.leave(closed, bodies);
     this.empty = busy || taken || dead ? 0 : this.empty + 1;
     const { up } = this;
@@ -57,7 +65,7 @@ export class Friends {
     up.back = this.empty > PACE.back;
     if (up.since >= PACE.up) this.walk(up, bodies);
     if (!this.asked || !this.clear) return undefined;
-    const who = this.asked;
+    const { who } = this.asked;
     this.asked = undefined;
     return who;
   }

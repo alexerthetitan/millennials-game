@@ -92,7 +92,7 @@ import { crushed, PC_SEAT, seatById, TOPPLES } from './level/seats.ts';
 import { createSeatBack } from './seat-back.ts';
 import { createSeating } from './players/seating.ts';
 import { createTurning } from './players/turning.ts';
-import { friendIn, inSight, LIE_CLIP, THRIFT, lying, type Friend } from './friends.ts';
+import { friendIn, inSight, LIE_CLIP, lying, placesFor, THRIFT, type Friend } from './friends.ts';
 import { playerLoader } from './players/rig.ts';
 import { createDoors, type Doors } from './doors.ts';
 import { createSill } from './sill.ts';
@@ -1378,6 +1378,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         }));
       };
       for (const who of new Set([...cast, ...last?.players.map((p) => p.character) ?? []])) enlist(who);
+      // M-200: how one of them lies comes with their body.
+      for (const [who, place] of last ? placesFor(last.players.map((p) => p.character)) : []) if (place === 'bed') friendClips.want(who);
     }
     if (import.meta.env?.DEV) hooks.push(hook('__players', models));
     const bodies = playerLoader(profile, renderer, transcoder);

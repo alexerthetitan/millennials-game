@@ -1,7 +1,7 @@
 import { blurGuard } from './blur.ts';
 import { helpButton, helpSheet } from './help.ts';
 import { Vector3, WebGLRenderer } from 'three';
-import { EYE_HEIGHT, ROUND, TICK_MS, type Character } from '../shared/constants.ts';
+import { CHARACTERS, EYE_HEIGHT, ROUND, TICK_MS, type Character } from '../shared/constants.ts';
 import type { Connection } from '../shared/connection.ts';
 import { metrics } from '../shared/metrics.ts';
 import { createHolds } from './hold.ts';
@@ -476,7 +476,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   // M-077: off again with the round, or it keeps the finished one in memory.
   const unhook = import.meta.env?.DEV ? hook('__renderer', main) : undefined;
   const stage = eyes && (takeStage(eyes) ?? createStage(eyes, first, me)), look3d = stage?.look;
-  const world = stage?.world ?? createWorld(false, first.players.map((p) => p.character), full), camera = stage?.camera ?? createCamera();
+  const world = stage?.world ?? createWorld(false, CHARACTERS, full), camera = stage?.camera ?? createCamera();
   /** M-033 B: the scares and false alarms that are for this phone alone. */
   const crawl = createCrawl(() => world.crawlers, (name) => { sound(name, .7); navigator.vibrate?.(name === 'faceRat' ? [20, 400, 20] : [8, 90, 8, 90, 8]); });
   const omens = createOmens(root, world, camera, blood, gloom, (now) => eerie.struck(now, () => !dark.on));
