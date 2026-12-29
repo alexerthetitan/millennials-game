@@ -1,4 +1,4 @@
-# Run (2026-12-29): M-193 Sebi stays behind the door on floor 1, KICK on the stairs · Xer's ok (29 Dec, 08:29); joined with M-195 on join/m-195-193, goes into main after M-190
+# Run (2026-12-29): M-193 Sebi stays behind the door on floor 1, KICK on the stairs · Xer's ok (29 Dec, 08:29); DONE, in local main with M-195 (29 Dec)
 Branch card/m-193 (logs/.wt/m-193), on main 04612e2e. Choices: docs/DECISIONS.md, M-193.
 - tests/m193-behind-the-door.test.ts (4) and m166-stairs.test.ts for the KICK. `npm run check` green. Bots, 3 players, 4 rounds from the beginning: all won, the stairs in each.
 - Seen on a TV page and a phone page: he stands in the gaming room, comes out, the kick, the fall; he lies on the half-landing on the phone, after a reload of the page as well.
@@ -13,7 +13,7 @@ Branch card/m-190 (logs/.wt/m-190). Choices and what is left for Xer: docs/DECIS
 - `npm run check` green on 93d2dfdb. Bots, 3 players, 6 rounds, all won.
 - Not seen: a real phone, a real call, a locked iPhone.
 
-# Run (2026-12-29): M-195 drawn hints for the puzzles · on card/m-195, waits for its turn to join
+# Run (2026-12-29): M-195 drawn hints for the puzzles · DONE, in local main (29 Dec)
 Branch card/m-195 (logs/.wt/m-195). Choices: docs/DECISIONS.md, M-195.
 - Ten drawings in place on floors 1, 2, 3 and 23; answers added to Proprietara's puzzle. tests/m195-papers.test.ts.
 - Seen on a phone page and the TV page (headless Chrome, one player): every paper in its place with LOOK as the first target; two opened big and put back; HOLD green, the aerial's tremble, the string's hop (small), her turned head. Sounds were seen to play, not heard.
