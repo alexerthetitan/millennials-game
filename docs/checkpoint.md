@@ -3,7 +3,10 @@ Branch card/m-197 (logs/.wt/m-197), on card/m-196. Choices: docs/DECISIONS.md, M
 - Scripts: `shared/last/chases.ts` (`pass`), `shared/act5/fridge/chase.ts` (`fridge`). Cameras and which clip a part plays: `shared/last/scene.ts` (`TAKES`). Server: `passPlays`, `toFridge`, `passEnds`, `fridgePlays` in room.ts. Ticks are 20 a second, clips are in seconds.
 - Moves: `tools/finale/shots.ts`, baked by `tools/finale/bake.ts` (CLIPS and GLTF in the environment) from `tools/finale/bake.mjs`'s clips. `film.ts` is the first sketch, not in the game.
 - Seen on the TV page, ticks by hand: 4 players by the door and by the table, 2 by the table, alone by the door, thrown back, STAY QUIET, no TAP.
-- Not seen: a real phone.
+- Reviewed; its four finds are repaired (3ce972de). `npm run check` green.
+- Bots, one series of 4 rounds each, before those repairs: alone 4 of 4 won (20 to 27 min), four players 3 of 4 (23 to 28 min). They hardly get past the first throw: the longer chain is covered by the tests and the TV pictures only.
+- OPEN: the lost round (4 players): all died in the finale at about 31 min, began again at "home", and the climb was never finished in the 59 min left. Cause unknown (bots or game); two more runs of it were won.
+- Not seen: a real phone; hiding with it in hand on a screen (tests only).
 
 # Run (2026-12-29): M-196 where a first-time player is lost · repairs built, NOT in main, waits for Xer's look at the new texts
 Branch card/m-196 (logs/.wt/m-196), on main 2a632443. Choices: docs/DECISIONS.md, M-196. Tests: tests/m196-first-time.test.ts.
