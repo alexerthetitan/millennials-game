@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Room } from '../server/room.ts';
 import { ACTS, CHARACTERS, HZ, type Character } from '../shared/constants.ts';
-import { friendIn, placesFor, SOFA_SEAT } from '../shared/friends.ts';
+import { bedSpot, friendIn, inSight, placesFor, SOFA_SEAT } from '../shared/friends.ts';
 import { useLayout, type Layout } from '../shared/level/layout.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { PC_SEAT, seatById, standUp } from '../shared/level/seats.ts';
@@ -98,4 +98,9 @@ test('they never get up or walk into whoever waits for the chair', () => {
     room.tick();
   }
   assert.equal(of('rada').seat?.id, PC_SEAT);
+});
+
+test('on a phone they are drawn from anywhere in their room, and not through the walls', () => {
+  assert.ok(inSight({ x: 4.6, z: 9.7 }, bedSpot()));
+  assert.ok(!inSight({ x: 9.6, z: 3 }, bedSpot()));
 });

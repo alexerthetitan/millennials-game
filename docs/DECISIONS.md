@@ -4,6 +4,7 @@
 - **The chair at the PC stays the players':** whoever wants it, the friend gets up, steps aside, watches, and sits down again once the room has been empty for 10 s. The sofa friend keeps one of the two seats, and nothing is hidden on the sofa then.
 - **At 16 °C all of them are gone at once,** under the flicker of the flip. Back at a checkpoint before 16 °C they are there again.
 - **In a chase they are left out of the picture,** as every player is who is not in it (M-184).
+- **On a phone they are cheap (`THRIFT`):** sitting or lying they cast no shadow map, are moved 20 to 33 times a second and are not drawn behind walls. Phone page on the Mac: 1.8 ms a frame without them, 2.7 before this, 2.1 with it.
 - **Nobody joins later as one of them:** a round cannot be joined once it has begun (as before), only come back to. Whoever leaves for good does not become a friend either.
 
 ## M-196: where a first-time player is lost (2026-12-29)

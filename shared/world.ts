@@ -92,7 +92,7 @@ import { crushed, PC_SEAT, seatById, TOPPLES } from './level/seats.ts';
 import { createSeatBack } from './seat-back.ts';
 import { createSeating } from './players/seating.ts';
 import { createTurning } from './players/turning.ts';
-import { friendIn, LIE_CLIP, lying, type Friend } from './friends.ts';
+import { friendIn, inSight, LIE_CLIP, THRIFT, lying, type Friend } from './friends.ts';
 import { playerLoader } from './players/rig.ts';
 import { createDoors, type Doors } from './doors.ts';
 import { createSill } from './sill.ts';
@@ -240,6 +240,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   /** M-165: whose trouser leg is taken together in his fist, and what does it. */
   let grasped = false, gathered: { who: Character; rig: object; set: (much: number) => void } | undefined;
   const friendClips = createFriendClips();
+  /** M-200, phones: the friends who sit or lie, and when each was last moved. */
+  const calm = new Set<Character>(), moved = new Map<Character, number>();
   const stairsClips = createStairsClips(), stairsBodies = createStairsBodies(stairsClips.clip);
   const feastClips = createFeastClips(), feastBodies = createFeastBodies(feastClips.clip);
   const railClips = createRailClips(), railBodies = createRailBodies(railClips.clip), railDress = createRailDress();
@@ -954,6 +956,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         && !(shot && player?.flees && Math.hypot(player.x - shot.x, player.z - shot.z) < .75);
       // (Never a capsule on the sofa, nor somebody standing in the bed.)
       if (friend && (!models.get(id)?.rig || friend.lies && !friendClips.clip(id, LIE_CLIP))) group.visible = false;
+      // On a phone: nor behind a wall, and where they sit or lie they cast nothing.
+      if (friend && eyesAt && !inSight(eyesAt, friend)) group.visible = false;
+      if (friend && !security && (friend.seat || friend.lies)) calm.add(id); else calm.delete(id);
       // M-169: whoever dies in it stays until the picture is over, not a moment less.
       if (player?.ghost && tipped?.victim === id) group.visible = id !== me;
       // M-129: nobody but them is in that film.
@@ -1044,6 +1049,11 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     function embody(player: Snapshot['players'][number], at: { x: number; z: number; yaw: number; still?: boolean }) {
       const actor = models.get(player.character);
       if (!actor?.rig) return;
+      if (calm.has(player.character)) {
+        const near = !!eyesAt && Math.hypot(at.x - eyesAt.x, at.z - eyesAt.z) < THRIFT.close;
+        if (now - (moved.get(player.character) ?? -Infinity) < (near ? THRIFT.near : THRIFT.far)) return;
+        moved.set(player.character, now);
+      }
       const room = roomAt(at), dark = state.dark.includes(room);
       const door = holding?.place(player.character), wood = door && atDoor(door.x, 0);
       if (door) holding!.gaze(player.character);
@@ -1302,7 +1312,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (spectator && WET.value && eyeRoom && !inRed(eye) && darkRooms.includes(eyeRoom)) lamp.watch(feedOf.get(eyeRoom)!, CAMERA.height, GHOST_LIGHT * steadiness(eyeRoom));
     if (last?.moment?.kind === 'door' && eyeRoom === 'sebi') doorLamp();
     // Only what stands in the lit room casts (walls do not stop the key light).
-    for (const [character, { group }] of characters) lamp.caster(group, locations.get(character) === eyeRoom || group === self);
+    for (const [character, { group }] of characters) lamp.caster(group, locations.get(character) === eyeRoom && (THRIFT.shadow || !calm.has(character)) || group === self);
     lamp.caster(npc.group, npcRoom === eyeRoom);
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === eyeRoom));
     if (red) lamp.caster(red.thermostat, propRoom === eyeRoom);
