@@ -109,7 +109,7 @@ export const laneGates = [
   { id: LANE.north, box: { x: WELL.x, z: LANDING.z, w: .08, d: LANDING.d / 2 } }, { id: LANE.south, box: { x: WELL.x, z: WELL.middle, w: .08, d: LANDING.d / 2 } },
 ] as const;
 /** Height of the flights at `at` (Sebi on them): the one down is the southern half of the well, the one up the northern. */
-export const stairHeight = (at: Point) => onStairs(at) ? (at.z < LANDING.z + LANDING.d / 2 ? 1 : -1) * Math.max(0, at.x - LANDING.x - LANDING.w) * .62 : 0;
+export const stairHeight = (at: Point) => onStairs(at) ? (at.z < LANDING.z + LANDING.d / 2 ? 1 : -1) * Math.min(WELL.rise, Math.max(0, at.x - LANDING.x - LANDING.w) * .62) : 0;
 /** The flights' steps (drawn in stairwell.ts). */
 export const STEP = { run: .28, rise: .17, count: 10 } as const;
 /** M-068: the step a foot stands on, in the same flight (stairHeight is the slope his body goes along). */

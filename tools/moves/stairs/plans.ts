@@ -1,7 +1,7 @@
 // M-166: what the two of them do on the stairs. Two shots: `first` (the lower flight and its half-landing) and `last` (the upper flight and the landing).
-import { A, S, V, Q, X, type Fig, type P, type Side, type Step, type Plan, arm, clamp, gait, mix, mixn, on, pos, put, reach, read, sm, spun, take } from './scene.ts'; import * as THREE from 'three';
+import { A, S, V, Q, X, type Fig, type P, type Side, type Step, type Plan, arm, leg, clamp, gait, mix, mixn, on, pos, put, reach, read, sm, spun, take } from './scene.ts'; import * as THREE from 'three';
 export { A, S, V, Q, X, arm, clamp, gait, mix, mixn, on, pos, reach, sm, spun, take, type Side, type Step } from './scene.ts';
-export type End = 'over' | 'taken' | 'flees';
+export type End = 'over' | 'taken' | 'flees' | 'kicks';
 /** Seconds on the timeline of `last`: the toe catches, they are over it, or down; he has them. */
 export const T = { from: -1.25, trip: .06, parts: .56, falls: .7, taken: 1.42, end: 3 } as const;
 const s = (t: number, foot: Side, level: number, more: Partial<Step> = {}): Step => ({ t, foot, ...on(level), w: level < 10 ? 1 : .6, ...more }), flat = (t: number, foot: Side, z: number, more: Partial<Step> = {}, y = 0): Step => ({ t, foot, z, y, w: 0, ...more });
@@ -52,7 +52,23 @@ const flees = gait(A, { steps: [...alexSteps().map((k) => k.t === 0 ? { ...k, x:
   body: (g, p) => { const q = bow(A, lunge(g, p), .75 * sm((g - .3) / .3) * (1 - sm((g - FREE) / .4))), w = sm((g - .5) / .4) * (1 - sm((g - FREE - .06) / .36)); const rise = 2.05 + .6 * sm((g - .85) / .75), b = w > 0 ? bow(A, { q: mix(q, take(A, 'Rise', rise), w).q, h: p.h }, .6 * sm((g - .85) / .5) * (1 - sm((g - FREE) / .4))) : q, up = 1 - sm((g - FREE) / .3);
     return nod(A, bow(A, b, .5 * sm((g - FREE - .05) / .25) * (1 - sm((g - 1.85) / .4))), LOOK * pulse(g, .92, 1.2, 1.55), (.5 * sm((g - .9) / .35) + .35 * sm((g - 1.3) / .3)) * up); },
   hands: (g) => { for (const [side, from, long, off] of [['Left', .42, .2, 1.6], ['Right', .55, .24, 1.54]] as const) palm(A, side, PALMS[side], sm((g - from) / long) * (1 - sm((g - off) / .24))); } });
-export const alexLast = (g: number, end: End) => (end === 'over' ? over : end === 'flees' ? flees : falls).pose(g);
+/** Their right shoe with its sole towards him: from standing, a quarter turn over the toes. */
+const SOLED = (() => { A.reset(); A.root.updateMatrixWorld(true); return Q().setFromAxisAngle(X, 1.35).multiply(A.bones.RightFoot.getWorldQuaternion(Q())); })();
+/** M-193, KICK: down as in the fall, the palms on the landing; the right knee comes in under them, the sole goes back into his belly (KICK), and they are off
+ *  as in `flees`, so much later. */
+export const KICK = 1.24; const LATER = .38, SOLE = V(.14, .36, -.72), CHAMBER = V(-.14, .1, -.2);
+const kicks = gait(A, { steps: [...alexSteps().map((k) => k.t === 0 ? { ...k, x: -.09, mid: 0, off: .8 } : k.t === .4 ? { ...k, off: .54 } : k), { t: DOWN.t, foot: 'Left', ...on(2), w: 0, x: .09 - ROOM + SIDE, mid: SIDE, hip: DOWN.hip, back: DOWN.back, off: 1.44 + LATER },
+  { t: 1.34 + LATER, foot: 'Right', ...on(1), w: 0, x: -.12 + SIDE, mid: SIDE, hip: .64, back: -.13, off: 1.76 + LATER }, { t: 1.7 + LATER, foot: 'Left', z: .34, y: 0, w: 0, x: .06 + SIDE, mid: SIDE, hip: .64, back: .06, off: 2.02 + LATER }, flat(2 + LATER, 'Right', .92, { x: SIDE, hip: .76, back: .14 }), ...([[2.27, 'Left', 1.6], [2.53, 'Right', 2.36], [2.78, 'Left', 3.2], [3.03, 'Right', 4.05], [3.28, 'Left', 4.9]] as const).map(([t, f, z]) => flat(t + LATER, f, z, { x: SIDE }))],
+  body: (g, p) => { const h = g - LATER, q = bow(A, lunge(g, p), .75 * sm((g - .3) / .3) * (1 - sm((h - FREE) / .4))), w = sm((g - .5) / .4) * (1 - sm((h - FREE - .06) / .36)); const rise = 2.05 + .3 * sm((g - .85) / .75), b = w > 0 ? bow(A, { q: mix(q, take(A, 'Rise', rise), w).q, h: p.h }, .75 * sm((g - .85) / .3) * (1 - sm((h - FREE) / .4))) : q;
+    return nod(A, bow(A, b, .5 * sm((h - FREE - .05) / .25) * (1 - sm((h - 1.85) / .4))), LOOK * pulse(g, .8, 1.1, 1.6), .3 * sm((g - .9) / .35) * (1 - sm((h - FREE) / .4))); },
+  hands: (g) => { for (const [side, from, long, off] of [['Left', .42, .2, 1.6], ['Right', .55, .24, 1.54]] as const) palm(A, side, PALMS[side], sm((g - from) / long) * (1 - sm((g - LATER - off) / .24)));
+    const w = sm((g - .72) / .28) * (1 - sm((g - KICK - .1) / .3)); if (w <= 0) return;
+    // In under the hip, and out: slow in, quick out, and a moment at the end of it.
+    const out = sm((g - KICK + .16) / .16), to = CHAMBER.clone().lerp(SOLE, out), foot = A.bones.RightFoot;
+    reach(A, leg('Right'), to, w, V(-.35, -1, .2).lerp(V(-.3, -1, -.1), out), 1);
+    // The sole towards him, the toes down.
+    const flex = SOLED.clone(); foot.quaternion.slerp(foot.parent!.getWorldQuaternion(Q()).invert().multiply(flex), w * out); foot.updateWorldMatrix(false, true); } });
+export const alexLast = (g: number, end: End) => (end === 'over' ? over : end === 'flees' ? flees : end === 'kicks' ? kicks : falls).pose(g);
 
 const round = (t: number, foot: Side, z: number, x: number, yaw: number): Step => ({ t, foot, z, y: -1.7, w: 0, x, mid: x - .1 * Math.sin(yaw), yaw, back: .1 * Math.cos(yaw) });
 const sebiSteps = (): Step[] => [round(-1.78, 'Left', -2.75, -1.5, 2.9), round(-1.5, 'Right', -2.95, -1.62, 2.7), round(-1.22, 'Left', -3.3, -1.38, 2.2), round(-.95, 'Right', -3.45, -.98, 1.55), round(-.68, 'Left', -3.4, -.55, 1.1), round(-.41, 'Right', -3.22, -.2, .55), s(-.14, 'Left', 10, { x: -.02, yaw: .15, z: -2.98 }), s(.14, 'Right', 9, { w: .8, mid: .12 }), s(.41, 'Left', 7, { x: .4, mid: .32 }), s(.67, 'Right', 5, { x: .3, mid: .36 }), s(.93, 'Left', 4, { x: .38, mid: .34 })];
@@ -99,4 +115,6 @@ const misses = gait(S, { steps: [...climbs().map((k) => k.t === 1.32 ? { ...k, o
   body: (g, p) => nod(S, bow(S, p, tall(g) + .32 * sm((g - 1.3) / .48) + .22 * sm((g - 1.76) / .2) - .54 * sm((g - 2.05) / .45)), -.35 * sm((g - 1.1) / .4) * (1 - sm((g - 1.8) / .4)), -.45 * sm((g - 1.1) / .4) + .6 * sm((g - 1.8) / .4)),
   hands: (g) => claws(g, true) });
 misses.pose(LETS); left = SET.map((b) => S.bones[b].quaternion.clone());
-export const sebiLast = (g: number, end: End) => (end === 'over' ? stops : end === 'flees' ? misses : takes).pose(g);
+/** M-193: up to the sole in his belly: up the middle of his side, leaning over them, the hand going up. What comes after is fall.ts. */
+const kicked = gait(S, { steps: [...sebiSteps().slice(0, -1), { ...s(.92, 'Left', 4), x: .26, mid: .18, off: 1.06 }, { ...s(1.2, 'Right', 3), x: .06, mid: .12, hip: .9, off: 9 }, by(1.55, 'Left', on(2), .24, .1, .9, .2)], body: (g, p) => nod(S, bow(S, p, tall(g) + .22 * sm((g - .85) / .3)), 0, -.35 * sm((g - .9) / .3)), hands: (g) => claws(g, false) });
+export const sebiLast = (g: number, end: End) => (end === 'over' ? stops : end === 'flees' ? misses : end === 'kicks' ? kicked : takes).pose(g);

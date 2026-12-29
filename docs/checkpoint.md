@@ -1,3 +1,10 @@
+# Run (2026-12-29): M-193 Sebi stays behind the door on floor 1, KICK on the stairs · BUILT, not in main; next: Xer's look at the clip, then the coordinator's word
+Branch card/m-193 (logs/.wt/m-193), on main 04612e2e. Choices: docs/DECISIONS.md, M-193.
+- tests/m193-behind-the-door.test.ts (4) and m166-stairs.test.ts for the KICK. `npm run check` green. Bots, 3 players, 4 rounds from the beginning: all won, the stairs in each.
+- Seen on a TV page and a phone page: he stands in the gaming room, comes out, the kick, the fall; he lies on the half-landing on the phone, after a reload of the page as well.
+- For M-192: after the bookcase he is in the gaming room of floor 1 until they set off for floor 2 (`Room.keeping`, `KEPT`); after the KICK on the half-landing between 1 and 2 (`FELLED`) until all are in the flat of 2.
+- Not seen: a real phone, the bookcase and the stairs in one go on screen, others stepping over him.
+
 # Run (2026-12-29): M-190 the phones and the connection · on main 93d2dfdb, ready to join
 Branch card/m-190 (logs/.wt/m-190). Choices and what is left for Xer: docs/DECISIONS.md, M-190. Tests: tests/m190-connection.test.ts, tests/m190-santas.test.ts, two in tests/m023-desktop.test.ts (all failed on the old code).
 - NOT in main: branch card/m-190-button, one commit, the TV's button "Începeți fără <nume>" after 45 s. Waits for Xer's yes.

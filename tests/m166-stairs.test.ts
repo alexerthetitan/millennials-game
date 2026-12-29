@@ -30,12 +30,13 @@ function play(first: boolean, second: boolean) {
 }
 const count = (list: string[], what: string) => list.filter((it) => it.includes(what)).length;
 
-test('up in time: one palm, and on they go', () => {
+test('M-193, KICK in time: the sole in his belly, he comes down the steps, and on they go', () => {
   const { heard, parts } = play(true, false);
-  assert.deepEqual(parts, ['run', 'flight', 'trip', 'over']);
-  assert.equal(count(heard, 'palmDown'), 1);
+  assert.deepEqual(parts, ['run', 'flight', 'trip', 'kick', 'falls']);
+  assert.equal(count(heard, 'palmDown'), 2);
   assert.equal(count(heard, 'clothesDrop'), 0);
-  assert.ok(count(heard, 'over runStair') >= 4, heard.join());
+  assert.deepEqual([count(heard, 'kick shoveHit'), count(heard, 'falls bodyFall')], [1, 1]);
+  assert.ok(count(heard, 'falls runStair') >= 4, heard.join());
   assert.equal(new Set(heard).size, heard.length);
 });
 test('missed twice: both palms, the knees, his fist and the jerk, in that order', () => {
@@ -108,7 +109,7 @@ test('it begins on the way from floor 1 to 2, for the first of them, and they co
   assert.equal((t.inside.moment as Inside['moment'])?.view().who, 'rada');
   assert.equal(t.inside.climb!.adita.view(t.inside.round.elapsed)?.line, undefined, 'the drunk does not talk over it');
   const { parts, floors } = t.through('trip');
-  assert.deepEqual(parts, ['run', 'flight', 'trip', 'over']);
+  assert.deepEqual(parts, ['run', 'flight', 'trip', 'kick', 'falls']);
   assert.equal(floors[0], 1, 'the lower flight goes up from floor 1');
   assert.equal(t.inside.climb!.floor, 2);
   assert.ok(!t.session('rada').ghost);

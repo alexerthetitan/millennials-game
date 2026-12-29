@@ -75,7 +75,8 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
 /** M-051: USE on this door says that it is locked (M-109, floor 1's bathroom: it has no handle). */
 export function lockedDoor(state: Pick<Snapshot, 'stairs'>, id: string) {
   const puzzle = state.stairs?.puzzle;
-  return id === 'bath' && puzzle?.kind === 'lamp' && !puzzle.open;
+  // M-193: Sebi is behind that one.
+  return id === 'bath' && puzzle?.kind === 'lamp' && !puzzle.open || !!state.stairs?.kept && state.stairs.kept === id;
 }
 
 /** Act 3's one-line objective: where the thermostat is and what to do about it. `me`: the phone's own player. */

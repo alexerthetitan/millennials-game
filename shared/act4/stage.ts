@@ -37,8 +37,10 @@ const EYES: Record<string, Eye> = {
   flight: { key: 'upper', at: LAND, to: [-.02, .25, 0], fov: 52 },
   trip: { key: 'upper', at: LAND, to: [-.02, .25, 0], fov: 52, end: { over: .6, to: [0, .2, .2], fov: 48 } },
   missed: { key: 'upper:high', at: HIGH, to: [-.05, .45, .2], fov: 44 },
-  // Past the camera, and it stays on whoever comes after them.
-  over: { key: 'upper', at: LAND, to: [0, .2, .2], fov: 48, end: { after: .15, over: .75, to: [0, 1.2, 0], fov: 52 } },
+  // Over their shoulder, down the flight: his face, and the sole that goes into his belly. (From the side the next flight up is in the way.)
+  kick: { key: 'upper:kick', at: [-.55, 1.45, .12], to: [.12, .04, -.86], fov: 62 },
+  // From the half-landing: he comes down the steps at it, and it goes down with him.
+  falls: { key: 'upper:falls', at: [-1.85, -.35, -3.75], to: [.1, -.1, -1.35], fov: 58, end: { after: .15, over: .95, to: [0, -1.4, -3.05], fov: 60 } },
   // Closer to their face while they are down; he comes nearer behind it all the time.
   down: { key: 'upper:high', at: HIGH, to: [-.05, .45, .2], fov: 44, end: { over: .85, at: FACE, to: [.05, .66, .1], fov: 44 } },
   // Up in time: low on the landing again, they come past it, and his fist closes on nothing behind them.

@@ -2412,6 +2412,16 @@ Xer, 23:10, with a picture of a phone's view from inside another player: "putem 
 - **Not** in films and scenes, during a slap, for a ghost, on the TV, or a storey apart. Sebi never dissolves.
 - No gentle push apart: it would move people who are aiming at something, and the phones predict their own walk.
 
+## M-193: Sebi stays behind the door on floor 1 and comes after them on the stairs (2026-12-29)
+Xer, 01:03: after the bookcase, with the door shut, Sebi stays there; he turns up behind them on the stairs to floor 2; a KICK sends him down the steps, so there is time to get into the flat upstairs.
+- **He stays in the gaming room** from the end of the bookcase until they set off, door shut, on the TV too (that room's camera shows him). The door does not open from outside. What they need (thermostat, loose things) is put out into the hall before it shuts.
+- **Nobody is shut in with him:** while somebody living is in that room the door is not locked, he stands and hunts nobody.
+- **He really walks:** when the first of them is on the way up he opens, goes through the hall to the front door, and the scene begins from there. Whoever is still about he does not touch.
+- **On the landing's edge the word is KICK, not UP** (first press). In time: sole in the belly, down the steps, he lies on the half-landing. Missed: as before (down on the steps, UP once more; missed again, dead).
+- **He lies there until all the living are in the flat of floor 2**, however long that takes; the others step over him. His visits wait, and the first one on floor 2 comes from below. After UP (no kick) he is not down and floor 2 goes as before.
+- **After a death on the stairs** the way back is floor 1, with him behind that door again.
+- The fall is a physics body (Jolt, offline, tools/moves/stairs/fall.ts) let go at the moment of the kick, from the filmed run; the player's leg is filmed and only turned to him.
+
 ## M-190: the phones and the connection (2026-12-29)
 From the third audit (25 findings). All were found in the code; choices made while repairing them:
 - **A chase waits for a silent phone** as for one that dropped: after half a second without a word, or while the phone lies hidden or upright. It waits as long as before (`CHASE.waits`), then goes on by itself the safer way (M-128). Only silent: HOLD stays held. Dropped, or another tab: it is let go.

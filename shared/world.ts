@@ -804,7 +804,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-026: in the horror act the cameras lose him during a hunt (the TV only; the phones still see him).
     const lostOnCameras = security && horror && offCameras(sebi);
     // M-166: in the chase on the stairs he is there, wherever his own rounds have got to.
-    const gone = !!sebi?.away && !(state.moment?.kind === 'chase' && (act4(state.moment) || railChase(state.moment)));
+    const gone = !!sebi?.away && state.stairs?.fell === undefined && !(state.moment?.kind === 'chase' && (act4(state.moment) || railChase(state.moment)));
     // (M-167: nor in the chase he has no part in: a camera's own list would have him back.)
     npcRoom = sebi && !gone && !lostOnCameras && !washing && !(state.moment?.kind === 'chase' && roachChase(state.moment)) ? roomAt(sebi) : undefined;
     // M-081: right behind the locked door of Baia 2 his head came through the leaf: whoever wakes up in there faces it.
@@ -888,7 +888,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       // M-029 step 4 (§8): on the ceiling, upside down, a slight sway (no cling animation: a static pose).
       const up = !!sebi.ceiling;
       npc.group.position.set(sebi.x, up ? WALL_HEIGHT - .02 : stairHeight(sebi) + (state.moment?.kind === 'chase' && act2(state.moment) ? 0 : onCase((smack?.victim && drawnAt(smack.victim)) ?? sebi, state.closed)), sebi.z);
-      if (bursts) npc.group.position.y = 0;
+      if (bursts || state.stairs?.fell !== undefined) npc.group.position.y = 0;
       npc.group.rotation.set(up ? Math.PI : 0, up ? sebi.yaw + Math.PI : sebi.yaw, up ? .05 * Math.sin(roundNow() / 700) : 0, 'YXZ');
       const free = off ? freeOf(grips ? [grips] : had) : 0;
       if (off) { npc.group.position.x += off.x * free; npc.group.position.z += off.z * free; }

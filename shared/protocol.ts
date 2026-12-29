@@ -283,6 +283,10 @@ export interface StairsView {
   since: number;
   /** The way up is open: every living player is on the landing with what this floor asks for. */
   gate: boolean;
+  /** M-193: the room of floor 1 whose door does not open: Sebi stands behind it. */
+  kept?: string;
+  /** M-193: since when he lies on the half-landing under this one (FELLED). */
+  fell?: number;
   /** Living players on the landing, and all of them. */
   here: number;
   all: number;

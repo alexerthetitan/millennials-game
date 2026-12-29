@@ -195,10 +195,10 @@ export interface World {
 
 interface Check { spot: string; ticks: number; queue: string[]; /** M-089: he saw them get in: part of the same outing. */ follow?: boolean }
 /** M-053: his visits to a floor. `left`: ticks of searching; `over`: he only has to walk out; `going`: ticks on the flight. */
-interface Sweep { solo: boolean; n: number; left: number; rooms: RoomId[]; last: string; checks: number; over: boolean; going: number; said: boolean }
+interface Sweep { solo: boolean; n: number; left: number; rooms: RoomId[]; last: string; checks: number; over: boolean; going: number; said: boolean; /** M-193: the first time he comes from below too. */ low?: boolean }
 /** M-108: his visits at home (a Sweep each, from outside the flat until he is out again). `sign`: he is on his way, and it is heard until
  *  `until`; `red`: he comes to look into the red room; `held`: ticks he has waited in the pipes; `way`, `at`: how he came in, and when. */
-interface Haunt { when: Visits; sign?: { way: Way; red: boolean; since: number; until: number; held: number; said: boolean }; way: Way; at: number;
+interface Haunt { when: Visits; sign?: { way: Way; red: boolean; since: number; until: number; held: number; said: boolean; /** M-193: the first time he comes from below too. */ low?: boolean }; way: Way; at: number;
   /** Somebody was behind the red door a tick ago; what is heard of him from outside, and when it is next. */
   inside: boolean; far?: SebiSnapshot['far']; farAt: number;
   /** He heard something, and turns to it; how long each player's torch has been in his face. */
@@ -1132,13 +1132,13 @@ export class Sebi {
       && (this.sweep === undefined || !!this.haunt || !!this.post || this.state === 'Stairs');
   }
   // ── M-182: he is where a scene begins before it begins.
-  private post?: { at: Point & { yaw: number }; until: number };
+  private post?: { at: Point & { yaw: number }; until: number; /** M-193: everybody may see him there. */ open?: true };
   /** He goes to `at` on his feet and waits there, for as long as he is asked to every tick; nothing else draws him off. `from`: he is put
    *  there first (the Room: nobody sees it). True: there he stands. */
   comesTo(at: Point & { yaw: number }, from?: Point) {
     const fit = this.ends ? this.afoot && !this.grip && !this.held && !this.nabbed && !(this.state === 'EjectPlayer' && this.holding) : this.seizable;
     if (!fit) { this.post = undefined; return false; }
-    const { haunt, post } = this;
+    const { haunt } = this;
     if (this.state === 'Stairs' && !this.offstage) return false;
     if (this.offstage) {
       if (!from) return false;
@@ -1146,6 +1146,21 @@ export class Sebi {
       Object.assign(this.sweep!, { over: false, left: 0, rooms: [] });
       this.warned = false;
     }
+    this.sets(at, from);
+    return !this.path.length && Math.hypot(this.pose.x - at.x, this.pose.z - at.z) < POST.near;
+  }
+  /** M-193: after a scene he stays in this flat: there he goes and there he stands, asked every tick, and hunts nobody meanwhile. */
+  keepsTo(at: Point & { yaw: number }, from?: Point) {
+    this.check = this.lure = this.slip = undefined;
+    this.target = null;
+    this.warned = false;
+    if (this.sweep) Object.assign(this.sweep, { over: false, left: 0, rooms: [], going: 0 });
+    this.sets(at, from);
+    this.post!.open = true;
+    return !this.path.length && Math.hypot(this.pose.x - at.x, this.pose.z - at.z) < POST.near;
+  }
+  private sets(at: Point & { yaw: number }, from?: Point) {
+    const { post } = this;
     this.post = { at, until: this.lastTick + HZ / 2 };
     if (from) this.pose = { x: from.x, z: from.z, yaw: at.yaw };
     // (M-188: and again if he has got nowhere.)
@@ -1156,7 +1171,6 @@ export class Sebi {
       if (!this.ends) { this.cycle = 'calm'; this.state = 'Investigate'; this.arrived = false; }
       this.path = Math.hypot(this.pose.x - at.x, this.pose.z - at.z) < .1 ? [] : route(this.pose, at);
     }
-    return !this.path.length && Math.hypot(this.pose.x - at.x, this.pose.z - at.z) < POST.near;
   }
   /** M-182: he is on his way to where a scene begins, or stands there. */
   get waits() { return !!this.post; }
@@ -1790,10 +1804,10 @@ export class Sebi {
   private barred: readonly RoomId[] = [];
   /** The group is on floor 1, 2 or 3: he comes by now and then, for as long as they are there. */
   /** `rest`: no sign of him for so many ticks from now. */
-  patrol(floor: number, solo: boolean, rest = 0) {
+  patrol(floor: number, solo: boolean, rest = 0, /** M-193: he is on the stairs below, not up on 23. */ low = false) {
     this.follow(Math.max((solo ? SWEEP.firstSoloTicks : SWEEP.firstTicks)[floor - 1], rest + SWEEP.warnTicks));
-    this.sweep = { solo, n: 0, left: 0, rooms: [], last: '', checks: 0, over: false, going: 0, said: false };
-    this.pose = { ...stairPoints.above, yaw: Math.PI / 2 };
+    this.sweep = { solo, n: 0, left: 0, rooms: [], last: '', checks: 0, over: false, going: 0, said: false, low };
+    this.pose = { ...stairPoints[low ? 'below' : 'above'], yaw: Math.PI / 2 };
   }
   private get warnTicks() { return this.sweep ? SWEEP.warnTicks : STAIRS.stepsTicks; }
   /** Since the warning, and until his steps are gone again. */
@@ -2255,11 +2269,11 @@ export class Sebi {
       this.warned = true;
       this.warn(world.round.elapsed);
       // He was up on 23 with it: the first time he comes down to them.
-      this.pose = { ...sweep.n ? below : above, yaw: Math.PI / 2 };
+      this.pose = { ...sweep.n || sweep.low ? below : above, yaw: Math.PI / 2 };
       return;
     }
     this.coming--;
-    const [far, near] = sweep && !sweep.n ? [above, foot] : [below, top];
+    const [far, near] = sweep && !sweep.n && !sweep.low ? [above, foot] : [below, top];
     const t = Math.max(0, this.coming) / (sweep ? SWEEP.flightTicks : STAIRS.stepsTicks);
     if (t < 1) this.pose.x = near.x + (far.x - near.x) * t;
     if (this.coming > 0) return;
@@ -2964,7 +2978,7 @@ export class Sebi {
     const sweep = this.sweep, stairs = this.state === 'Stairs';
     const haunt = this.haunt, here = haunt ? !stairs : sweep ? this.about : this.coming <= STAIRS.stepsTicks;
     const way = haunt && this.about ? haunt.sign?.way ?? haunt.way : undefined, door = this.leaf;
-    return { ...this.pose, ...(stairs && !here ? { away: true } : {}), ...(this.post && this.act === 3 ? { lurks: true as const } : {}),
+    return { ...this.pose, ...(stairs && !here ? { away: true } : {}), ...(this.post && !this.post.open && this.act === 3 ? { lurks: true as const } : {}),
       ...(way ? { way } : {}), ...(door ? { door } : {}), ...(haunt?.far && this.lastTick - haunt.far.tick < 3 * HZ ? { far: haunt.far } : {}),
       // (M-182: nobody is told that he waits for a scene.)
       ...(sweep && !this.post && (here || way) ? { sweep: stairs && !sweep.going ? 'warn' as const : stairs || this.state === 'Leave' ? 'leave' as const : 'here' as const } : {}),
