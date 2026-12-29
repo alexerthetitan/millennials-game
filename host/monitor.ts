@@ -16,7 +16,7 @@ import { createOverlay } from './overlay.ts';
 import type { ThreeRenderer, TvKit } from '../shared/level/model.ts';
 import { usePersonKit } from '../shared/characters/person.ts';
 import { useGrannyKit } from '../shared/granny/light.ts';
-import { ACTS, HZ } from '../shared/constants.ts';
+import { CHARACTERS, ACTS, HZ } from '../shared/constants.ts';
 import { roundNow } from '../shared/pause.ts';
 import { CUTS, filmShot, flowTick } from '../shared/vermin.ts';
 import { createStatic } from '../shared/static.ts';
@@ -210,7 +210,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   const host = app.querySelector<HTMLElement>('.monitor')!;
   const stats = metrics(host, socket);
   let clock = timeline(first);
-  const world = createWorld(true, first.players.map((p) => p.character));
+  const world = createWorld(true, CHARACTERS);
   // Quality preset: ?quality=high|medium|low, else auto (starts high, steps down while the TV runs under 50 fps).
   const params = new URLSearchParams(location.search);
   let quality: Quality = attempt >= 2 ? pickQuality('?quality=low') : pickQuality(location.search);

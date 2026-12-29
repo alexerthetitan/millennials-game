@@ -1,3 +1,4 @@
+import { CHARACTERS } from '../shared/constants.ts';
 // M-062: the flat of a laptop's WebGPU round, built and compiled on the loading screen. Its shaders take from ten seconds up
 // the first time, and in the round the player would stand there blind for as long. play.ts takes the finished one; a laptop
 // that comes back into a running round builds it there, behind a loading bar.
@@ -19,7 +20,7 @@ export function createStage(eyes: Eyes, state: Snapshot, me: Character) {
   /** The loading bar, for a round that is on before the stage is ready; the loading screen has its own. */
   const cover = document.createElement('div');
   cover.style.display = 'contents';
-  const world = createWorld(false, state.players.map((p) => p.character), true);
+  const world = createWorld(false, CHARACTERS, true);
   const camera = createCamera(), look = eyes.look(world, camera, PEOPLE_LAYER);
   const people = createPeopleOutline((who) => world.bodyOf(who), look.rim);
   let gone = false, done = false;
