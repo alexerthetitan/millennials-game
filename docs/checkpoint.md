@@ -1,7 +1,8 @@
 # Run (2026-12-29): M-198 a friend gets a button in three chases · Xer's ok to the sketches (29 Dec); built, not merged, not pushed
 Branch card/m-198 (logs/.wt/m-198), on main cd1d8ac2. Choices: docs/DECISIONS.md, M-198. Tests: tests/m198-friend.test.ts, tests/leaving.test.ts.
 - Seen on the TV page: all four as chased one or friend, saved and missed, both ways in the bathroom; KNOCK on a phone page (headless Chrome). Films: logs/m198/film.sh (not in git).
-- Not seen: a real phone.
+- `npm run check` green on 227bfcc1; Opus review, four small finds repaired. Bots: 4 rounds with 4 players, 3 alone, all won, 21.7 to 25.4 min.
+- NEXT: into main on the coordinator's turn. Not seen: a real phone; THROW and LIGHT on a phone page.
 
 # Run (2026-12-29): M-191 his errands set the early scenes off · Xer's ok (29 Dec); DONE, in local main with M-192 (29 Dec)
 Branch card/m-191 (logs/.wt/m-188). Choices: docs/DECISIONS.md, M-191. Tests: tests/m191-errands.test.ts.
