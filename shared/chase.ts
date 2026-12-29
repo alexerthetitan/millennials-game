@@ -54,7 +54,8 @@ export const STILL: Partial<Record<ChaseId, readonly string[]>> = {
   // Nothing is heard before he is at the door.
   fridge: ['place'],
   // M-130: the song, and hiding in the dark until he has gone; on the radiator, from when he turns to go: the cry comes out of the quiet.
-  bath: ['song', 'dark', 'goes'],
+  // (M-198: and a friend's knock, while he stands in there.)
+  bath: ['song', 'dark', 'goes', 'called', 'fooled'],
   bill: ['sniffs'],
 };
 /** What createChase().set() takes, from every snapshot. `me`: the page's player; none for the TV. */

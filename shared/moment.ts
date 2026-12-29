@@ -12,6 +12,7 @@ import { onCase } from './level/motion.ts';
 import { backing, gone, shoulderEye } from './level/shoulder.ts';
 import { heard } from './act1/slipper.ts';
 import { act2, act2Eye } from './act2/stage.ts';
+import { friendSeen } from './friendplace.ts';
 import { act4, stairsEye } from './act4/stage.ts';
 import { asStruggle } from './act3/stage.ts';
 import { railChase, railEye } from './rail/stage.ts';
@@ -197,7 +198,7 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
 export function leftOut({ moment, players }: Pick<Snapshot, 'moment' | 'players'>): Character[] {
   // (M-197: nor do those who are in the finale's.)
   const cast = lastOne(moment) ? seenIn(moment) : moment?.kind === 'chase' && moment.id === 'fridge' ? moment.cast ?? [] : [];
-  return moment?.kind === 'chase' && moment.id !== 'burst' ? players.filter((p) => p.character !== moment.who && !cast.includes(p.character) && !p.flees).map((p) => p.character) : [];
+  return moment?.kind === 'chase' && moment.id !== 'burst' ? players.filter((p) => p.character !== moment.who && !cast.includes(p.character) && p.character !== friendSeen(moment) && !p.flees).map((p) => p.character) : [];
 }
 
 /** Puts a page's camera there. Framed for 16:9: a narrower screen sees the same width. */

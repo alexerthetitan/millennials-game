@@ -1067,17 +1067,20 @@ export class Sebi {
   }
   private usedCatch = new Set<string>();
   /** M-128: somebody he has for good, unless they tear loose: until it began, and once it is over. */
-  private grip?: { player: Player; loose?: boolean; /** M-182: ticks he has been pulling them to where there is room for it. */ pulled?: number };
+  private grip?: { player: Player; loose?: boolean; /** M-182: ticks he has been pulling them to where there is room for it. */ pulled?: number; to?: Point };
   /** They fight for it: not his, and not free. */
   get gripping() { return !!this.grip; }
   get pulled() { return this.grip?.pulled ?? 0; }
+  /** M-199: he has pulled them as far as there is a way. */
+  get pullEnds() { return !!this.grip?.pulled && !this.path.length; }
   private fight(world: World) {
     const { player, loose } = this.grip!, who = player.character;
     if (loose === undefined) {
       const to = world.struggle!(who), grip = this.grip!;
       if (typeof to !== 'object') return;
       // M-182: not in here: he pulls them along, at a walk, and they fight once they are there.
-      if (!grip.pulled) this.path = route(this.pose, to);
+      // (On the way another place may turn out nearer.)
+      if (!grip.to || Math.hypot(grip.to.x - to.x, grip.to.z - to.z) > .01) { this.path = route(this.pose, to); grip.to = { x: to.x, z: to.z }; }
       grip.pulled = (grip.pulled ?? 0) + 1;
       this.walk(world.closed, true);
       const dx = this.pose.x - player.x, dz = this.pose.z - player.z, far = Math.hypot(dx, dz), step = Math.max(0, far - .5) / (far || 1);

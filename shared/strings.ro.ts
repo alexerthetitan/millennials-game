@@ -94,7 +94,7 @@ export const roomNames = {
   sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', gaming: 'Camera lui Marică',
 };
 /** The words of the chases (M-128, M-130, M-131, M-145, M-164, M-165, M-166, M-167, M-169) and the two ways at the hammer (M-115a). English, short, like the action buttons (Xer, 26 Dec); none of the choices says which way is better. */
-export const chaseWords = { pull: 'PULL', shove: 'PUSH HIM', take: 'TAKE IT', hold: 'HOLD', run: 'RUN', push: 'PUSH', hush: 'QUIET', turn: 'TURN', table: 'TABLE', light: 'LIGHT', bed: 'BED', curtain: 'CURTAIN', shelf: 'SHELF', door: 'DOOR', boxes: 'BOXES', window: 'WINDOW', grab: 'GRAB', throw: 'THROW', keep: 'KEEP', kick: 'KICK', up: 'UP', tap: 'TAP', fridge: 'FRIDGE',
+export const chaseWords = { pull: 'PULL', shove: 'PUSH HIM', take: 'TAKE IT', hold: 'HOLD', run: 'RUN', push: 'PUSH', hush: 'QUIET', turn: 'TURN', table: 'TABLE', light: 'LIGHT', bed: 'BED', curtain: 'CURTAIN', shelf: 'SHELF', door: 'DOOR', boxes: 'BOXES', window: 'WINDOW', grab: 'GRAB', throw: 'THROW', keep: 'KEEP', kick: 'KICK', up: 'UP', tap: 'TAP', knock: 'KNOCK', fridge: 'FRIDGE',
   // M-197: the finale. (Of a friend the button has the name.)
   friend: 'THROW', catch: 'CATCH', dodge: 'DODGE', place: 'PLACE', holdDoor: 'HOLD THE DOOR', hide: 'HIDE', quiet: 'STAY QUIET', getOut: 'GET OUT',
   // M-130, act 1: the presses, then the choices.
@@ -254,32 +254,12 @@ export const pause = { title: 'Pauză', go: 'Continuă', end: 'Termină runda' }
 export const help = {
   open: 'Meniu și ajutor', close: 'Închide',
   sound: { on: 'Sunet pornit', off: 'Sunet oprit' },
-  tabs: { how: 'Cum se joacă', controls: 'Comenzi', pages: 'Caietul lui Sebi', leave: 'Ieși din cameră' },
-  how: [
-    ['Scopul', 'Încălziți apartamentul la 23 °C. Nu vă grăbește niciun ceas. Stelele arată cât de bine v-ați descurcat.'],
-    ['Caloriferele', 'Ține apăsat TURN 2,5 s pe un calorifer ca să-i deschizi robinetul. Cu cât sunt mai multe deschise, cu atât se încălzește mai repede. Termostatul trebuie să fie pornit.'],
-    ['Sebi', 'Le închide la loc. {sign}, ascunde-te: vine după voi. Sub pat ține degetul nemișcat pe cercul de respirație cât se uită.'],
-    ['Obiecte', 'Ia obiecte din mobilă în geantă. Alege unul, apoi apasă USE. Fiecare face un singur lucru.'],
-  ] as [string, string][],
-  /** What `{sign}` says above: the lights flicker, or only go dim (the calm switch). */
-  sign: (calm: boolean) => calm ? 'Când scade lumina' : 'Când pâlpâie luminile',
-  phone: [
-    ['Joystick (stânga jos)', 'mergi; trecut de cerc alergi, iar Sebi te aude'],
-    ['Restul ecranului', 'trage cu degetul ca să te uiți în jur'],
-    ['Butonul din dreapta', 'scrie pe el ce face: TURN, TAKE, HIDE, USE · atinge-l sau ține-l apăsat'],
-    ['Meniul (stânga sus)', 'ajutorul de aici și sunetul pornit sau oprit'],
-    ['Geanta (jos)', 'atinge un loc ca să alegi obiectul; „DROP” sau o apăsare lungă îl lasă jos'],
-  ] as [string, string][],
-  laptop: [
-    ['WASD · Shift', 'mergi · alergi'], ['Mouse', 'te uiți în jur'],
-    ['M', 'oprești sau pornești sunetul'], ['E', 'USE (apăsat scurt sau ținut, ca pe telefon)'], ['1–5 · G', 'alegi un obiect din geantă · îl lași jos'],
-    ['Space', 'îți ții respirația sub pat'], ['Esc', 'meniul acesta'],
-  ] as [string, string][],
-  laptopTitle: 'Pe laptop', phoneTitle: 'Pe telefon',
-  leaveLobby: 'Ieși din cameră? Personajul tău rămâne liber pentru altcineva.',
-  leaveRound: 'Ieși din cameră? Runda continuă fără tine. Cu același cod te poți întoarce pe același personaj.',
-  confirm: 'Da, ies', stay: 'Rămân',
-  running: 'Jocul merge mai departe cât e deschis meniul.',
+  pages: 'Caietul lui Sebi',
+  /** Xer, 29 Dec: drawings instead of text (loading.pages), and the way out a red button at the foot, no tab. */
+  leave: 'LEAVE THE GAME', leaveTitle: 'Ieși din joc?',
+  leaveLobby: 'Personajul tău rămâne liber pentru altcineva.',
+  leaveRound: 'Runda continuă fără tine. Te poți întoarce cu același cod.',
+  confirm: 'LEAVE', stay: 'STAY',
 };
 
 export const hiding = {
@@ -401,6 +381,24 @@ export const quest = {
   hold: (s: number) => 'Mai rezistați ' + s + ' s',
   /** M-115a, M-196: for as long as it is so. `smash` is not the button's word: TAKE IT there gets the hammer. `keep`: it warms in a hand only. */
   smash: 'Sebi sparge termostatul! Opriți-l!', keep: 'Nu lăsați termostatul din mână!', wall: 'Puneți termostatul la loc pe perete!',
+};
+
+/** M-196 (Xer, 29 Dec: "nu îi da mura în gură, spune-i un hint: caută cheia, caută clanța, caută lampa"): under the goal when a player taps for it.
+ *  What to look for, never where the trick is, and nothing about where the anomalies are. */
+export const hints = {
+  ask: 'Ce avem de făcut?',
+  early: { cold: 'Caută un calorifer.', secret: 'Caută alte calorifere închise.', watched: 'Caută ce a oprit Sebi.', strange: 'Caută calorifere închise.', stopped: 'Caută termostatul.',
+    living: 'Mergi în sufragerie.', kitchen: 'Mergi în bucătărie.', bath: 'Mergi în baie.', hall: 'Mergi pe hol.',
+    draught: 'Caută geamul deschis.', gone: 'Caută termostatul prin camere.', again: 'Caută termostatul prin camere.', back: 'Caută locul lui de pe perete.', floor: 'Caută pe jos.' },
+  where: 'Stai cu ochii pe Sebi.',
+  redDoor: 'Caută ușa roșie.', key: 'Caută cheia prin camere.', keyFell: 'Caută cheia pe jos.', stiff: 'Mai încearcă cheia puțin mai târziu.', turn: 'Încearcă cheia la ușa roșie.',
+  hammer: 'Caută ceva cu care să spargi gheața.', ice: 'Lovește gheața.', broken: 'Caută în gheața spartă.', exit: 'Caută ieșirea.',
+  floor: 'Caută termostatul pe jos.',
+  lamp: 'Caută lampa.', handle: 'Caută clanța.', noHandle: 'Caută ușa fără clanță.', bathroom: 'Caută în baie.',
+  aerial: 'Caută antena televizorului.', string: 'Caută sfoara.', cabinet: 'Caută dulapul cu cheia în el.',
+  digits: 'Caută cifrele de pe pereți.', padlock: 'Caută lacătul.', cupboard: 'Caută în dulap.',
+  top: 'Caută ce nu e la fel ca acasă.', onWall: 'Caută-l pe perete.', stairs: 'Caută scara.',
+  most: 'Caută calorifere închise.', smash: 'Caută-l pe Sebi în bucătărie.', keep: 'Fugi de Sebi.', cold: 'Caută frigiderul.', wall: 'Caută locul lui de pe perete.',
 };
 
 /** M-090: short lines beside the goal (shared/goal.ts). */

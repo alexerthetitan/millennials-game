@@ -11,6 +11,8 @@ import { FILES, poses } from '../real/models.ts';
 import { prop } from '../redroom.ts';
 import { keepTrying } from '../fetch-model.ts';
 import { chest, createMan, lies, newBody, stands, walked, type Doing } from './man.ts';
+import { beamAt } from '../friend.ts';
+import { FRIEND } from '../friendplace.ts';
 import { HIM, roachChase, roachEye, shines } from './stage.ts';
 
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smooth = (v: number) => { const u = clamp(v); return u * u * (3 - 2 * u); }, wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -18,6 +20,8 @@ const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smooth =
 const CLIPS: Record<string, { clip: string; from?: number; rate?: number; after?: number; long: number; way: 'hall' | 'here' | 'none' }> = {
   run: { clip: 'RoachMeet', long: 3.8, way: 'hall' }, stands: { clip: 'RoachMeet', from: 3.09, rate: .17, long: 3.8, way: 'hall' },
   light: { clip: 'RoachLight', from: .15, long: 2.75, way: 'hall' }, through: { clip: 'RoachThrough', from: .15, long: 2.35, way: 'hall' },
+  // (M-198: seen from behind him, they still brush.)
+  beam: { clip: 'Brush', from: 4.6, rate: .6, long: 8.6, way: 'none' }, shone: { clip: 'Brush', from: 5.2, rate: .8, long: 8.6, way: 'none' },
   brush: { clip: 'Brush', from: 3.7, long: 8.6, way: 'none' }, out: { clip: 'RoachOut', long: 1.2, way: 'here' }, taken: { clip: 'RoachDown', long: 3.65, way: 'here' },
 };
 const OVER = .2, WAY = 30;
@@ -59,17 +63,17 @@ function between(a: SlapClip, ta: number, b: SlapClip, tb: number, share: number
 }
 function wayAt(who: Character, clip: string, t: number) { const w = (joints.of[who].way as Record<string, number[]>)[clip], x = clamp(t * WAY, 0, w.length / 2 - 1.001), i = Math.floor(x), k = x - i; return { x: w[i * 2] + (w[i * 2 + 2] - w[i * 2]) * k, z: w[i * 2 + 1] + (w[i * 2 + 3] - w[i * 2 + 1]) * k }; }
 
-export interface RoachScene { victim: Character; caught?: SlapPose; doing: Doing; /** The clock he crawls by. */ t: number; /** How bright he is in this shot. */ shine: number; /** Those on the player: how many of the three strokes have taken theirs off, since when; undefined: none on them. */ skin?: { off: (number | undefined)[] }; /** The torch in their fist: how bright, where they stand, and where it points. */ torch?: { level: number; x: number; z: number; to: THREE.Vector3 } }
+export interface RoachScene { victim: Character; caught?: SlapPose; doing: Doing; /** The clock he crawls by. */ t: number; /** How bright he is in this shot. */ shine: number; /** Those on the player: how many of the three strokes have taken theirs off, since when; undefined: none on them. */ skin?: { off: (number | undefined)[] }; /** The torch in their fist: how bright, where they stand, and where it points. */ torch?: { /** M-198: not theirs: the friend's. */ by?: Character; level: number; x: number; z: number; to: THREE.Vector3 } }
 type Way = { on: string; way: [string, number, number, number, number, number, number][] };
 const LIMB: Record<string, number> = { Left: 0, Neck: 1, Trunk: 2, Right: 2, LeftLeg: 2, RightLeg: 2 };
 
 export function createRoachBodies(clip: (who: Character, name: string) => SlapClip | undefined) {
   const first = newBody(), again = newBody(), down = newBody(), aim = new THREE.Vector3();
-  let seen = { tick: -1, now: 0 }, part = '', was: { name: string; t: number } | undefined, last: { name: string; t: number } | undefined, chose = '', w = 0, before = 0, clock = 0, clockWas = 0, near = 0, nearAt = 0;
+  let seen = { tick: -1, now: 0 }, part = '', was: { name: string; t: number } | undefined, last: { name: string; t: number } | undefined, chose = '', w = 0, before = 0, clock = 0, clockWas = 0, near = 0, nearAt = 0, brushed: NonNullable<ChaseView['marks']> = [];
   let here = { x: 0, z: 0 }, off = { x: 0, z: 0 }, base = { x: 0, z: 0 };
   return function update(state: Snapshot, now: number, at: (who: Character) => Intent | undefined): RoachScene | undefined {
     const it: ChaseView | undefined = state.phase === 'playing' && state.moment?.kind === 'chase' && roachChase(state.moment) ? state.moment : undefined;
-    if (!it) { part = ''; was = last = undefined; chose = ''; near = nearAt = 0; return undefined; }
+    if (!it) { part = ''; was = last = undefined; chose = ''; near = nearAt = 0; brushed = []; return undefined; }
     if (state.tick !== seen.tick) seen = { tick: state.tick, now };
     const tick = state.tick + clamp((now - seen.now) / TICK_MS), piece = it.part === 'brush' && it.who === 'marica' ? MARICAS : CLIPS[it.part], sec = Math.max(0, (tick - it.at) / HZ);
     if (!piece) return undefined;
@@ -106,12 +110,17 @@ export function createRoachBodies(clip: (who: Character, name: string) => SlapCl
       const z = Math.min(limit, HIM.again.z + walked(h) - walked(UP) + near * .3 + (it.part === 'taken' ? .5 * smooth(sec / .6) : 0) + (it.part === 'out' ? 2.2 * Math.max(0, sec - .2) ** 2 : 0));
       stands(again, { ...HIM.again, z, t: h, reach: it.part === 'taken' || it.part === 'out' ? smooth(sec / .4) : smooth(near - .4) * .8, lean: it.part === 'taken' ? .5 * smooth(sec / .9) : it.part === 'out' ? .25 * smooth(sec / .5) : 0 });
       doing = { body: again, gathers: Infinity, broke: { ago: w - BREAKS[chose], body: first, push: chose === 'through' ? [0, .3, 1.1] : [0, 0, .5] } };
-      if (it.part === 'taken') { lies(down, it.who, { x: here.x, z: here.z, yaw: twist, t }); doing.onto = { body: down, much: clamp((sec - .05) / .8) }; }
+      // M-198: the friend's light on his back: he falls, and this time he stays down.
+      if (it.part === 'shone') { if (sec > .24) doing = { body: again, gathers: -1, broke: { ago: sec - .24, body: again, push: [0, 0, .5], over: true } }; }
+      else if (it.part === 'out' && it.friend) doing = { body: again, gathers: -1, broke: { ago: sec + 1.06, body: again, push: [0, 0, .5], over: true } };
+      else if (it.part === 'taken') { lies(down, it.who, { x: here.x, z: here.z, yaw: twist, t }); doing.onto = { body: down, much: clamp((sec - .05) / .8) }; }
       // He comes too late: against the shut door.
-      if (it.part === 'out' && sec > 1.35) doing = { body: again, gathers: -1, broke: { ago: sec - 1.35, body: again, push: [0, .2, 1.4], over: true } };
+      if (it.part === 'out' && sec > 1.35 && !it.friend) doing = { body: again, gathers: -1, broke: { ago: sec - 1.35, body: again, push: [0, .2, 1.4], over: true } };
     }
-    const lit = it.part === 'light' && sec < TORCH.light ? smooth((sec - BURNS) / .06) : 0, skin = it.part === 'brush' || it.part === 'taken' || it.part === 'out' || !!chose && w > 1.1 ? { off: [0, 1, 2].map((i) => { const mark = it.part === 'brush' ? it.marks?.[i] : undefined; return it.part === 'out' ? sec + .5 : mark?.hit && mark.said !== undefined && tick >= mark.said ? (tick - mark.said) / HZ : undefined; }) } : undefined;
-    const torch = sec < (TORCH[it.part] ?? 0) ? { level: lit, x: here.x, z: here.z, to: chest(first, aim) } : undefined; doing.beam = torch;
+    // (M-198: what they brushed off themselves stays off while the friend helps.)
+    if (it.part === 'brush') brushed = it.marks ?? [];
+    const lit = it.part === 'light' && sec < TORCH.light ? smooth((sec - BURNS) / .06) : 0, skin = it.part === 'brush' || it.part === 'taken' || it.part === 'out' || !!chose && w > 1.1 ? { off: [0, 1, 2].map((i) => { const mark = it.part === 'brush' ? it.marks?.[i] : it.part === 'beam' || it.part === 'shone' ? brushed[i] : undefined; return it.part === 'out' ? sec + .5 : mark?.hit && mark.said !== undefined && tick >= mark.said ? (tick - mark.said) / HZ : undefined; }) } : undefined;
+    const theirs = it.friend && FRIEND.roachman!, friends = theirs && (it.part === 'beam' || it.part === 'shone') ? { by: it.friend!, level: beamAt(it.part, sec), x: theirs.x, z: theirs.z, to: chest(again, aim) } : undefined, torch = friends ?? (sec < (TORCH[it.part] ?? 0) ? { level: lit, x: here.x, z: here.z, to: chest(first, aim) } : undefined); doing.beam = torch;
     return { victim: it.who, caught, doing, t: clock, shine: shines(roachEye(it, tick).key), skin, torch };
   };
 }

@@ -1,18 +1,36 @@
 # Run (2026-12-29): M-197 the finale with the thermostat in hand · BUILT, NOT in main, waits for the merge turn and Xer's phone test
-Branch card/m-197 (logs/.wt/m-197), on card/m-196. Choices: docs/DECISIONS.md, M-197. Tests: tests/m197-finale.test.ts.
+Branch card/m-197 (logs/.wt/m-197), joined with main dd493ca8. Choices: docs/DECISIONS.md, M-197. Tests: tests/m197-finale.test.ts.
 - Scripts: `shared/last/chases.ts` (`pass`), `shared/act5/fridge/chase.ts` (`fridge`). Cameras and which clip a part plays: `shared/last/scene.ts` (`TAKES`). Server: `passPlays`, `toFridge`, `passEnds`, `fridgePlays` in room.ts. Ticks are 20 a second, clips are in seconds.
 - Moves: `tools/finale/shots.ts`, baked by `tools/finale/bake.ts` (CLIPS and GLTF in the environment) from `tools/finale/bake.mjs`'s clips. `film.ts` is the first sketch, not in the game.
 - Seen on the TV page, ticks by hand: 4 players by the door and by the table, 2 by the table, alone by the door, thrown back, STAY QUIET, no TAP.
 - Reviewed; its four finds are repaired (3ce972de). `npm run check` green.
 - Bots, one series of 4 rounds each, before those repairs: alone 4 of 4 won (20 to 27 min), four players 3 of 4 (23 to 28 min). They hardly get past the first throw: the longer chain is covered by the tests and the TV pictures only.
-- OPEN: the lost round (4 players): all died in the finale at about 31 min, began again at "home", and the climb was never finished in the 59 min left. Cause unknown (bots or game); two more runs of it were won.
+- The round that never ended (4 players, all dead in the finale, played again from before 16 °C): on floor 1 `keeps` shut Sebi into the gaming room because the bookcase had been, while the bathroom was shut again and its handle lay in that room. Repaired (`keeps` waits for the bathroom's door; tests/m193-behind-the-door.test.ts); the very same round now ends, won at 44.2 min.
+- Joined with main dd493ca8 (M-196, M-199, M-198): `turnOf` in shared/chases.ts knows both the finale's turns and a friend's button; only `struggle` counts towards the three catches. `npm run check` green.
 - Not seen: a real phone; hiding with it in hand on a screen (tests only).
 
-# Run (2026-12-29): M-196 where a first-time player is lost · repairs built, NOT in main, waits for Xer's look at the new texts
+# Run (2026-12-29): M-198 a friend gets a button in three chases · Xer's ok to the sketches (29 Dec); DONE, in local main (29 Dec), not pushed
+Branch card/m-198 (logs/.wt/m-198), on main 2a632443, joined with M-196 and M-199 (main 70af2979). Choices: docs/DECISIONS.md, M-198. Tests: tests/m198-friend.test.ts, tests/leaving.test.ts.
+- Seen on the TV page: all four as chased one or friend, saved and missed, both ways in the bathroom; KNOCK on a phone page (headless Chrome). Films: logs/m198/film.sh (not in git).
+- `npm run check` green on 227bfcc1; Opus review, four small finds repaired. Bots: 4 rounds with 4 players, 3 alone, all won, 21.7 to 25.4 min.
+- After the join: check green; bots 4 with 4 players, 2 alone, 3 with 4 clumsy ones (CHASE=.45), all won; there a friend was asked 5 times in all, 2 saved, 3 too late. A scripted chase does not count towards M-199's third catch (only `struggle` does).
+- Not seen: a real phone; THROW and LIGHT on a phone page.
+
+# Run (2026-12-29): M-199 caught where he catches them, the third catch kills · Xer's ok (29 Dec, 10:57); DONE, in local main (29 Dec)
+Branch card/m-199 (logs/.wt/m-199), on main 2a632443, joined with M-196. Choices: docs/DECISIONS.md, M-199. Tests: tests/m199-caught-here.test.ts, tests/m128-chase.test.ts.
+- Seen on a TV page and a phone page (headless Chrome, logs/m199, not in git): the hall, Andrei's, Marica's and Sebi's room, pulled out of the bathroom and of the kitchen; first, second and third catch.
+- Bots, 10 rounds alone and with 4, against the game before: all won. Alone 23.3 min (before 23.3), struggles that killed 4 of 18 (before 2 of 15), returns per round 1.0 (before 0.8). With 4: 23.3 min (before 23.5), killed 8 of 34 (before 3 of 31), returns 0.2 (before 0). The run with 4 was made before the repair for checkpoints.
+- One review: three finds, repaired (the red room, he stood still at the end of the pull, a false splash after a reload in a chase). After them: check green, bots 3 of 3 alone and 3 of 3 with 4; the red room and Baia 2 seen.
+- Not seen: a real phone, the kitchen with its door shut, the other three players on his shoulder on little floor (measured in the tests), the sound.
+
+# Run (2026-12-29): M-196 where a first-time player is lost, the menu in drawings, the goal to tap · Xer's ok (29 Dec, 10:33); DONE, in local main (29 Dec)
 Branch card/m-196 (logs/.wt/m-196), on main 2a632443. Choices: docs/DECISIONS.md, M-196. Tests: tests/m196-first-time.test.ts.
 - 17 findings of GPT Astra's audit repaired; `npm run check` green. Reviewed; its two finds are repaired (the red key's `stiff`, no change of goal during a throw).
 - Bots, 3 players, 4 rounds: all won, 20.6 to 27.5 min (before those two last repairs).
 - Seen on a TV page and a phone page (logs/m196, not in git): the lobby, who is missing on the stairs (up to three names), the key's holder, floor 23, the last step, the capped heat, the menu, the red room, the result.
+- Second step on branch card/m-196b (on 0c50d716): "!" with the goal and a hint; seen on a phone page (living room, red door locked, floor 1) and a laptop page; the other hints only read and tested. Xer's ok 10:33.
+- The menu redrawn (Xer, 29 Dec): seen on a phone page in both acts, in the lobby upright, in the laptop's menu; LEAVE puts the player out. Not seen: the notebook's button.
+- tests/m039-adita.test.ts ("what he says") failed once in a full check, then passed 25 of 25 and in the next check: it rolls dice; not touched by this card.
 - Not seen: a real phone, `stiff`, the note after a scene, the lecture's countdown (tests only, `stiff`'s toast not at all).
 
 # Run (2026-12-29): M-191 his errands set the early scenes off · Xer's ok (29 Dec); DONE, in local main with M-192 (29 Dec)

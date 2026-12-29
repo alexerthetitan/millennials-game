@@ -115,7 +115,7 @@ function hung(cloth: THREE.Material) {
   return { mesh, lay };
 }
 /** A felt slipper: a sole, and the upper over the front half. Its toe towards +z. */
-function slipper() {
+export function slipper() {
   const shape = new THREE.Shape();
   shape.moveTo(-.036, -.12);
   shape.bezierCurveTo(-.045, -.155, .045, -.155, .036, -.12);
@@ -138,7 +138,7 @@ function slipper() {
 
 /** The slipper in his right fist, in the hand's own frame: held by the heel, the insole at his palm, the toes out between thumb and first finger, half
  *  along his arm, as people hold one. Measured on his grip pose: the fingers go no deeper than 3.5 mm into the felt. */
-const HELD = (() => {
+export const HELD = (() => {
   const tilt = .35, palm = new THREE.Vector3(0, .05, -.0475), sole = new THREE.Vector3(0, Math.sin(tilt), Math.cos(tilt));
   const across = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(0, -Math.cos(tilt), Math.sin(tilt)), sole, new THREE.Vector3(-1, 0, 0)));
   const turn = new THREE.Quaternion().setFromAxisAngle(sole, -Math.PI / 4).multiply(across);

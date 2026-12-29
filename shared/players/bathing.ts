@@ -1,7 +1,7 @@
 // M-130: the bathroom's chase on both bodies: he bangs on the door and then sings along behind it, they come up from the water,
 // sing or shut the water and put the light out, and on the last miss he stands in the open door. Filmed people (tools/moves/act1.mjs), worked out by every
 // screen for itself from the snapshot; who walks where is the server's (server/act1.ts).
-import { AGAIN, ARIA, ENTERS, FINDS, GRABS, HIDES, INSIDE, KNOCK, knockAt, leafAt, LEAVES, lets, LIGHT, LOOP, onLeaf, OPENS, PULLS, SHUTS, sung, SWITCH, TAP, vowel } from '../act1/bath.ts';
+import { AGAIN, ARIA, ENTERS, FINDS, GRABS, HIDES, inDark, INSIDE, KNOCK, knockAt, leafAt, LEAVES, lets, LIGHT, LOOP, onLeaf, OPENS, PULLS, SHUTS, sung, SWITCH, TAP, vowel } from '../act1/bath.ts';
 import type { ChaseView } from '../chases.ts';
 import { HZ, type Character } from '../constants.ts';
 import { doors, furniture, rooms } from '../level/apartment.ts';
@@ -51,13 +51,15 @@ const HANGS = .5;
 const FIST: SlapPose['work'] = { upright: 0, hands: {}, holds: { Left: 'Fist', Right: 'Fist' } };
 /** He knocks with one: the other arm hangs, for so much of it. */
 const HUNG = { own: true as const, grasp: { at: [.29, .84, .08] as [number, number, number], fingers: [.05, -1, .15] as [number, number, number], palm: [-1, 0, -.1] as [number, number, number], elbow: [.4, -.2, -1] as [number, number, number] } };
-const knocks = (hangs: number): SlapPose['work'] => ({ upright: 0, hands: { Left: { ...HUNG, share: hangs } }, holds: { Right: 'Fist' } });
+export const knocks = (hangs: number): SlapPose['work'] => ({ upright: 0, hands: { Left: { ...HUNG, share: hangs } }, holds: { Right: 'Fist' } });
 /** Seconds a hand takes off their mouth when they let go (of the film, which is slow by then), and back onto it. */
 const GASPS = { off: .11, on: .25 } as const;
 export function createBathing(clip: (who: Catcher, name: string) => SlapClip | undefined) {
   /** What the part before this one ended in, so that nothing jumps. */
   let key = '', before: { his: Act[]; theirs: Act[]; t: number } | undefined, was: { part: string; t: number; it: ChaseView } | undefined, came = '', /** In the dark: how close he was, the second they let go, and how far the hand is off their mouth. */ closer = 0, slip = -9, bared = 0;
   function his(part: string, t: number, it: ChaseView, sebi: Intent, you: Intent): Act[] {
+    // M-198: a friend knocks while he is in there: the same picture goes on.
+    if (part === 'called' || part === 'fooled') return his('dark', inDark(part, t * HZ)! / HZ, { ...it, part: 'dark' }, sebi, you);
     const door = doors.find((d) => d.id === it.stand!.room)!.box, middle = { x: door.x + door.w / 2, z: door.z + door.d / 2 }, side = Math.sign(sebi.z - middle.z) || 1;
     const at = (far: number) => { const on = { x: middle.x, z: middle.z + side * (LEAF + far) }; return { ...on, yaw: facing(on, middle) }; };
     const knock = clip('sebi', 'Knock'), croon = clip('sebi', 'Croon'), fume = clip('sebi', 'Fume'), look = clip('sebi', 'DoorLook');
@@ -69,10 +71,12 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
     };
     /** Not nearer to the shut door than his arms are long, wherever he walks up and down: for so much of him. */
     const off = (weight: number): Act => ({ t: 0, weight, on: { x: sebi.x, z: middle.z + side * Math.max(Math.abs(sebi.z - middle.z), LEAF + FISTS), yaw: sebi.yaw } });
-    if (part === 'handle') return bang(smooth((t - 1.2) / .35));
-    if (part === 'pick') return bang(1);
     // Both hands on the door, his nose at it: he listens.
     const listens = (s: number, weight: number, work?: SlapPose['work']): Act => ({ clip: knock, t: .3 + s * .35, weight, on: at(FISTS), ...(work ? { work } : {}) });
+    if (part === 'handle') return bang(smooth((t - 1.2) / .35));
+    if (part === 'pick' || part === 'knocks') return bang(1);
+    // M-198: a knock from the front door: his fists stay where they are, he listens; and off he goes.
+    if (part === 'lured') return [listens(t, 1 - smooth((t - 1.15) / .5))];
     if (part === 'dark') {
       // The light goes out under his fists; then up and down before the door.
       const s = t - LIGHT / HZ, hears = smooth((s - .1) / .35);
@@ -136,6 +140,7 @@ export function createBathing(clip: (who: Catcher, name: string) => SlapClip | u
   /** Behind the open door: as far from the wall as their own shoulders need. */
   const tucked = (who: Character, you: Intent) => ({ x: you.x + LIPS[who].aside, z: you.z, yaw: you.yaw });
   function theirs(who: Character, part: string, t: number, it: ChaseView, you: Intent, sebi: Intent): Act[] {
+    if (part === 'called' || part === 'fooled') return theirs(who, 'dark', inDark(part, t * HZ)! / HZ, { ...it, part: 'dark' }, you, sebi);
     const tub = furniture.find((f) => f.id === 'bathtub')!.box;
     if (part === 'handle' || part === 'pick') {
       // Bent over the water, a hand in it; the first knock brings them up.

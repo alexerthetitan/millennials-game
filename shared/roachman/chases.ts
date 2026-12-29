@@ -11,9 +11,9 @@ export const DOOR = { gives: 70, shuts: 17 } as const;
 export const HEARD: Readonly<Record<string, Readonly<Partial<Record<'footstep' | 'bugRustle' | 'brushOff' | 'dropThud', readonly number[]>>>>> = {
   run: { footstep: [3, 9, 13, 18, 25, 34, 44], bugRustle: [22, 42, 62] }, stands: { bugRustle: [4, 24, 44] },
   light: { footstep: [9, 14, 22, 26, 32, 40, 50], brushOff: [6], bugRustle: [5, 24] }, through: { footstep: [2, 9, 12, 16, 22, 30, 40], brushOff: [17], bugRustle: [16, 33] },
-  brush: { bugRustle: [6, 26, 46, 66, 86] }, out: { footstep: [5, 13, 19], dropThud: [27], bugRustle: [28] }, taken: { bugRustle: [2, 14, 28, 42, 56], dropThud: [31] },
+  brush: { bugRustle: [6, 26, 46, 66, 86] }, shone: { brushOff: [6], bugRustle: [5, 20] }, beam: { bugRustle: [4, 24] }, out: { footstep: [5, 13, 19], dropThud: [27], bugRustle: [28] }, taken: { bugRustle: [2, 14, 28, 42, 56], dropThud: [31] },
 };
-export const ROACH_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts: {
+export const ROACH_CHASE: ChaseScript = { first: 'run', caught: 'taken', rescue: { brush: 'beam' }, parts: {
   // To the front door; they come out of the cracks and pile up before it. Slow once he stands there and lifts his head.
   run: { do: 'watch', ticks: 78, next: 'stands', slow: [52, 75] },
   // No answer is one step of his: they run.
@@ -23,5 +23,8 @@ export const ROACH_CHASE: ChaseScript = { first: 'run', caught: 'taken', parts: 
   // At the door, some still on them, and he stands up again behind.
   brush: { do: 'press', ticks: 88, word: 'tap', marks: [[26, 50, 74], [26, 48, 76], [30, 54, 76]], next: 'out', slow: true },
   out: { do: 'watch', ticks: 54, next: 'away' },
+  // M-198: a friend's torch, from behind him: he falls apart once more, and stays so.
+  beam: { do: 'press', ticks: 1, word: 'light', marks: [[22], [25], [20]], next: 'shone', slow: true },
+  shone: { do: 'watch', ticks: 26, next: 'out' },
   taken: { do: 'watch', ticks: 69, next: 'away' },
 } };
