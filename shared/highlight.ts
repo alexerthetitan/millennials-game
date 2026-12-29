@@ -79,6 +79,9 @@ export function lockedDoor(state: Pick<Snapshot, 'stairs'>, id: string) {
   return id === 'bath' && puzzle?.kind === 'lamp' && !puzzle.open || !!state.stairs?.kept && state.stairs.kept === id;
 }
 
+/** M-196: the names of who the others wait for on the stairs. */
+export const absent = (stairs: Pick<NonNullable<Snapshot['stairs']>, 'missing'>) => (stairs.missing ?? []).map((c) => ro.characters[c]);
+
 /** Act 3's one-line objective: where the thermostat is and what to do about it. `me`: the phone's own player. */
 export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<Pick<Snapshot, 'heat' | 'stairs' | 'sebi'>>, me?: string) {
   const red = state.red;
@@ -86,19 +89,19 @@ export function redObjective(state: Pick<Snapshot, 'red' | 'players'> & Partial<
   // M-032: the climb, except while the thermostat lies on the floor; at home the usual lines are right again.
   const stairs = state.stairs;
   // M-102: on the way to another floor; up there they wait for the rest.
-  if (stairs?.walk) return stairs.here ? stairwell.wait(stairs.here, stairs.all) : stairs.walk.way === 'up' ? stairwell.climb : stairwell.descend;
+  if (stairs?.walk) return stairs.here ? stairwell.wait(stairs.here, stairs.all, absent(stairs)) : stairs.walk.way === 'up' ? stairwell.climb : stairwell.descend;
   // M-052: whatever is in the lift comes first, and while it comes out there is nothing to do.
   if (stairs?.lift && !stairs.lift.open) return stairs.lift.from === undefined ? stairwell.inLift : '';
   if (stairs && stairs.floor < HOME && red.thermostat !== 'floor') {
     const { floor, here, all } = stairs;
     // M-051: nobody carries it up: what they look for is the thermostat, and what is in the way they see for themselves.
     if (floor === TOP) return stairs.odd?.length !== 0 ? stairwell.goal
-      : stairs.gate ? stairwell.down : red.thermostat !== 'carried' ? stairwell.onWall : here ? stairwell.wait(here, all) : stairwell.carryDown;
+      : stairs.gate ? stairwell.down : red.thermostat !== 'carried' ? stairwell.onWall : here ? stairwell.wait(here, all, absent(stairs)) : stairwell.carryDown;
     if (stairs.gate) return stairwell.up;
     // M-102: they have everything, but he is on the steps.
     if (stairs.done !== undefined && here === all && state.sebi && !state.sebi.away && onStairs(state.sebi)) return stairwell.blocked;
     if (floor && stairs.done === undefined || stairs.taken && stairs.shut) return stairwell.goal;
-    return here ? stairwell.wait(here, all) : floor ? stairwell.back : stairwell.climb;
+    return here ? stairwell.wait(here, all, absent(stairs)) : floor ? stairwell.back : stairwell.climb;
   }
   if (red.thermostat === 'wall' || red.thermostat === 'sebi') return redDoor.taken;
   if (red.thermostat === 'ice') return red.hits >= REDROOM.blows ? redDoor.broken : redDoor.taken;
@@ -125,5 +128,6 @@ export function helpReady(state: Pick<Snapshot, 'stairs' | 'sebi'>) {
   if (puzzle?.kind === 'lock') return puzzle.digits.some((d) => d.digit === undefined);
   if (puzzle?.kind === 'lamp') return puzzle.need !== puzzle.colour && puzzle.flicker === undefined;
   // The knock only reaches him before his last flight.
-  return state.sebi?.state === 'Stairs' && !!state.sebi.away;
+  // (M-196: nor once he has been here and does not come again.)
+  return state.sebi?.state === 'Stairs' && !!state.sebi.away && !state.sebi.spent;
 }

@@ -241,6 +241,13 @@ body.in-game {
 #corner:has(#panes[hidden]) #count { grid-column: 2 / -1 }
 #corner #panes::before { aspect-ratio: 27 / 28; --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 27 28' fill='none' stroke='black' stroke-width='2.5' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5h24v21h-24zM13.5 1.5v21M25.5 1.5l-7 5v20l7-4'/%3E%3C/svg%3E") }
 #corner #panes.open { background: #bfe6ff; color: #0e2a40; border-color: #fff }
+/* M-196: the goal again, for whoever missed it. */
+#corner #ask { position: relative; grid-column: 1; grid-row: 1; width: 7.4cqh; height: 7.4cqh; min-width: 30px; min-height: 30px; padding: 0; display: grid; place-items: center; border-radius: 50%; font-size: 4.6cqh; font-weight: 950; pointer-events: auto; touch-action: manipulation }
+#corner #ask::after { content: ''; position: absolute; inset: -9px }
+#corner #ask.on { background: var(--sun); color: var(--navy); border-color: transparent }
+#corner #ask[hidden] { display: none }
+#corner:has(#count[hidden]) #ask { grid-column: 1 / -1 }
+#corner #hint { background: var(--sun); color: var(--navy); border-color: transparent; text-align: center; text-wrap: balance }
 #corner #alarm { background: #d61f45; color: #fff; border-color: #fff6 }
 #corner #quest { text-align: center; text-wrap: balance }
 #corner #quest.window { background: #bfe6ff; color: #0e2a40; border-color: #fff; animation: window-open 1.1s ease-in-out 4 }
@@ -326,7 +333,7 @@ body.in-game {
 .play.horror #bag .slot.picked { background: var(--cream) }
 .play.horror :is(#carry, #sweater, #tip) { background: var(--pane); color: var(--cream); box-shadow: var(--rim) }
 .play.horror #hiding strong { color: #ff8d7a }
-.play.horror #poll .faces button.mine, .play.horror .help-card :is(nav button.on, .help-stay) { background: #8f1420; color: var(--cream) }
+.play.horror #poll .faces button.mine, .play.horror .help-card :is(header button.on, .help-stay) { background: #8f1420; color: var(--cream) }
 /* The ice counter in the red room, under the "?". */
 #ice { position: absolute; z-index: 5; pointer-events: none; font-weight: 800; background: var(--pane); color: var(--cream); border: 1px solid var(--line); box-shadow: var(--rim);
   font-size: 4.4cqh; padding: 1.4cqh 3.2cqh; left: calc(var(--edge) + var(--left)); top: calc(var(--edge) + var(--top) + 24cqh); border-radius: 9em }
@@ -448,37 +455,55 @@ body.desktop #rotate { display: none !important }
   pointer-events: auto; touch-action: manipulation }
 .phone > .help-sheet { position: fixed }
 .help-sheet[hidden] { display: none }
-.help-card { width: min(100%, 118cqh); max-height: 100%; overflow: auto; border-radius: 2.4cqh; background: #fff8df; color: #162435;
-  padding: 2.4cqh 3.2cqh 2cqh; box-shadow: 0 1cqh 0 #162435; font-size: max(13px, 3.1cqh); line-height: 1.3; text-align: left }
-.help-card nav { display: flex; gap: 1.2cqh; align-items: center; margin-bottom: 1.8cqh; flex-wrap: wrap }
-.help-card nav button { padding: 1cqh 2.2cqh; border-radius: 99px; font-weight: 850; font-size: inherit; background: #e4dcc2; color: #162435;
-  border: 2px solid transparent }
-.help-card nav button.on { background: #162435; color: #fff8df }
-.help-card nav .help-sound { margin-left: auto; display: grid; place-items: center }
-.help-card nav .help-sound svg { width: 62%; height: 62%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
-.help-card nav .help-sound .box { fill: currentColor }
-.help-card nav :is(.help-close, .help-sound) { width: 6.4cqh; height: 6.4cqh; min-width: 32px; min-height: 32px; padding: 0; border-radius: 50% }
-.help-card ol, .help-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 1.2cqh }
-.help-card li { display: grid; grid-template-columns: minmax(10em, 30%) 1fr; gap: 2cqh; align-items: baseline }
-.help-card ol { counter-reset: step }
-.help-card ol li b::before { counter-increment: step; content: counter(step) '. '; opacity: .55 }
-.help-card h3 { margin: 2cqh 0 1cqh; font-size: 1em; opacity: .7 }
-.help-card ul.small { font-size: .88em; opacity: .85 }
+.help-card { width: min(100%, 178cqh); height: 100%; max-height: 104cqw; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 1.8cqh; padding: 2.4cqh; border-radius: 2.4cqh;
+  background: #fff8df; color: #162435; font-size: max(13px, 3.8cqh); line-height: 1.3; text-align: left }
+.help-card header { display: flex; align-items: center; justify-content: flex-end; gap: 1.8cqh; min-height: 44px }
+.help-now { flex: 1; min-width: 0; margin: 0 0 0 1cqh; font-weight: 850; line-height: 1.2 }
+.help-now[hidden], .help-book[hidden] { display: none }
+.help-card header button { flex: none; display: grid; place-items: center; min-width: 44px; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 99px; font: inherit; font-weight: 850; background: #16243526; color: inherit }
+.help-card header .help-book { padding: 0 1em }
+.help-card header .help-book.on { background: var(--sun); color: var(--navy) }
+.help-card .help-sound svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+.help-card .help-sound .box { fill: currentColor }
+.help-card section { min-height: 0; overflow: auto }
 .help-card section[hidden] { display: none }
-.help-card section p { margin: 0 0 2cqh; font-weight: 700 }
-.help-leave { display: flex; gap: 2cqh }
-.help-leave button { padding: 1.4cqh 4cqh; border-radius: 99px; font-weight: 900; font-size: inherit }
-.help-leave .help-quit { background: #c8202a; color: #fff; border: 2px solid #162435 }
-.help-leave .help-stay { background: #ffda51; color: #162435; border: 2px solid #162435 }
-.help-card > small { display: block; margin-top: 1.6cqh; opacity: .6 }
+.help-card section[data-tab="how"] { overflow: hidden }
+.help-card .howto { height: 100%; gap: 1.8cqh; grid-template-columns: minmax(0, 1fr) }
+.help-card .howto-page { grid-template-columns: 34% 1fr; border-radius: 3cqh }
+.help-card .howto-page .art { padding: 1.6cqh }
+.help-card .howto-page .copy { padding: 1.6cqh 3.6cqh }
+.help-card .howto-page h2 { margin: 0 0 1.6cqh; font-size: clamp(21px, 6.4cqh, 34px) }
+.help-card .howto-page .lines { gap: 1.6cqh; font-size: clamp(16px, 4.7cqh, 25px) }
+.help-card .howto-page .lines li { padding-left: 1.1em }
+.help-card .howto-page .numbered li { padding-left: 1.8em }
+.help-card .howto-nav { gap: 10px }
+.help-card .howto-nav > :is(.howto-prev, .howto-next) { width: 48px; height: 48px; min-height: 0; font-size: 20px }
+.help-card .howto-dots { flex: 1; min-width: 0 }
+.help-card .howto-dots .dot { flex: 0 1 28px; height: 44px }
+.help-card .howto-nav .help-exit { flex: none; height: 48px; min-height: 48px; padding: 0 1.3em; white-space: nowrap; border: 0; border-radius: 99px; background: #d61f45; color: #fff; font: inherit; font-weight: 900 }
+.help-card section[data-tab="leave"]:not([hidden]) { display: grid; place-content: center; justify-items: center; gap: 2.4cqh; text-align: center }
+.help-card section[data-tab="leave"] :is(h2, p) { margin: 0 }
+.help-card section[data-tab="leave"] h2 { font-size: clamp(24px, 8cqh, 42px) }
+.help-leave { display: flex; gap: 3cqh; margin-top: 1.5cqh }
+.help-leave button { min-width: 130px; min-height: 52px; padding: 0 1.4em; border: 0; border-radius: 99px; font: inherit; font-weight: 900 }
+.help-leave .help-quit { background: #d61f45; color: #fff }
+.help-leave .help-stay { background: #ffda51; color: #162435 }
 .help-sheet.embedded { position: static; background: none; padding: 0 }
-.help-sheet.embedded .help-card { max-height: 60cqh; font-size: .9em }
+.help-sheet.embedded .help-card { height: 53cqh; font-size: 3cqh }
+.help-sheet.embedded .help-close { display: none }
+/* The lobby on a phone held upright: the drawing over the words. */
+@media (orientation: portrait) {
+  .phone > .help-sheet .help-card { height: auto; max-height: 100% }
+  .phone > .help-sheet .howto-page { grid-template: minmax(0, 30vh) auto / 1fr }
+  .phone > .help-sheet .howto-nav { flex-wrap: wrap }
+  .phone > .help-sheet .howto-nav .help-exit { width: 100%; font-size: 20px }
+}
 /* The menu has its own "the game keeps running" note. */
 .help-sheet.embedded .help-card > small { display: none }
 #menu { overflow: auto; place-content: safe center }
 .help-card { touch-action: pan-y; overscroll-behavior: contain }
 .help-sheet.embedded .help-close { display: none }
-#menu .help-slot { display: block; width: min(92vw, 118cqh) }
+#menu .help-slot { display: block; width: min(92vw, 140cqh) }
 /* The phone's loading screen takes the whole phone (no logo, no install button): the how-to pages, then one row with
    back, dots, next and READY, whose fill is the flat's loading progress. */
 .phone:has(.loading-phone) { max-width: none; height: 100dvh; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr);

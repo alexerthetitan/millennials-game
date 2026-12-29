@@ -119,11 +119,13 @@ export class Lecture {
     const limit = this.stage === 'pick' ? LECTURE.pickTicks
       : this.stage === 'full' ? LECTURE.fullTicks : this.stage === 'grumble' ? LECTURE.grumbleTicks
       : this.stage === 'verdict' ? LECTURE.verdictTicks : 0;
+    // M-196: never more than the lecture has left.
+    const left = limit && Math.min(limit - this.ticks, LECTURE.maxTicks - this.total);
     return {
       stage: this.stage, index: Math.min(this.index, this.takes.length - 1), total: this.takes.length,
       topic: take.topic, take: take.take, answers,
       fullTake: this.stage === 'full' || this.stage === 'verdict' ? take.fullTake : undefined,
-      seconds: limit ? Math.max(0, Math.ceil((limit - this.ticks) / HZ)) : undefined,
+      seconds: left !== undefined && limit ? Math.max(0, Math.ceil(left / HZ)) : undefined,
     };
   }
 }

@@ -44,9 +44,6 @@
 .help-pages .leaf { width: min(100%, 15em); font-size: 1.35em }
 .help-pages .leaf .paper { min-height: 0; padding-bottom: .7em }
 .help-pages .leaf small { font-size: .55em }
-.help-card nav button[hidden] { display: none }
-/* Four tabs and the × on one row. */
-.help-card:has(nav [data-tab="pages"]:not([hidden])) { width: min(100%, 146cqh) }
 /* The result screen's "?" lies over it and lets everything else through. */
 .phone.after { position: fixed; inset: 0; z-index: 5; min-height: 0; max-width: none; margin: 0; padding: 0; pointer-events: none }
 .phone.after > * { pointer-events: auto }

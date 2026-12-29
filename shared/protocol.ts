@@ -200,7 +200,7 @@ export interface Snapshot {
   heating: boolean;
   /** M-026: rooms whose radiator is open, and the thermostat. */
   /** `degreeSeconds`: M-030, seconds per degree for one open radiator in this round (the pace for the player count). */
-  heat?: { open: string[]; degreeSeconds?: number; thermostat: ThermostatView };
+  heat?: { open: string[]; degreeSeconds?: number; /** M-196: it gets no warmer now, whatever is open: a step of the story comes first. */ capped?: true; thermostat: ThermostatView };
   /** 1 comedy, 2 unease (from 10 °C), 3 horror (from 16 °C, never back). */
   act: Act;
   /** Server tick of the 16 °C flip, once it has happened. */
@@ -297,6 +297,8 @@ export interface StairsView {
   /** Living players on the landing, and all of them. */
   here: number;
   all: number;
+  /** M-196: who is not there yet, once somebody is. */
+  missing?: Character[];
   /** M-095, floor 0: Sebi tore the thermostat out of the first one's hands at `tick`; they all fell. */
   taken?: { tick: number; cast: Character[] };
   /** M-127, on floor 0, once per game: `by` opened the building's door at `tick`: the film of the Santas, until `end` (sooner: skipped). M-192: then
@@ -309,6 +311,8 @@ export interface StairsView {
   /** This floor's hiding place was opened at this tick: the way up is free. Before that, on floor 2: how far they have searched
    *  the cabinet, 0 to 1. */
   done?: number;
+  /** M-196: since when his note can be read: a scene that comes right after the find goes first. */
+  said?: number;
   search?: number;
   /** Floor 23: the wrong things nobody has found (ANOMALIES); the last find, the `n`-th; the room a hint named at `tick`; the
    *  thing that glows (`until` a tick, or until it is found). */
@@ -430,6 +434,8 @@ export interface RedState extends RedVisit {
   burns?: true;
   /** M-180: it is locked; its key, where it lies or who has it. */
   locked?: true;
+  /** M-196: its key does not turn yet, whoever has it. */
+  stiff?: true;
   /** Somebody has tried it since: every screen says that it wants a key. */
   tried?: true;
   key?: { x: number; z: number; y: number; by?: undefined } | { by: Character; x?: undefined };
@@ -613,6 +619,8 @@ export interface GrabView extends Intent { who: Character; since: number; hand: 
 export interface SebiSnapshot extends Intent {
   /** M-182, after 16 °C: he is on his way to where the next scene begins, or waits there. The cameras do not show him. */
   lurks?: true;
+  /** M-196: out of the flat of a floor for good: he has been there. */
+  spent?: true;
   state: SebiState;
   /** M-029 step 4: he is on the ceiling of `room`, staring at its camera; `zoom` while the TV fills the screen with it. */
   ceiling?: { room: RoomId; zoom: boolean };

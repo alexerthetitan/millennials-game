@@ -1,3 +1,13 @@
+# Run (2026-12-29): M-196 where a first-time player is lost, the menu in drawings, the goal to tap · Xer's ok (29 Dec, 10:33); DONE, in local main (29 Dec)
+Branch card/m-196 (logs/.wt/m-196), on main 2a632443. Choices: docs/DECISIONS.md, M-196. Tests: tests/m196-first-time.test.ts.
+- 17 findings of GPT Astra's audit repaired; `npm run check` green. Reviewed; its two finds are repaired (the red key's `stiff`, no change of goal during a throw).
+- Bots, 3 players, 4 rounds: all won, 20.6 to 27.5 min (before those two last repairs).
+- Seen on a TV page and a phone page (logs/m196, not in git): the lobby, who is missing on the stairs (up to three names), the key's holder, floor 23, the last step, the capped heat, the menu, the red room, the result.
+- Second step on branch card/m-196b (on 0c50d716): "!" with the goal and a hint; seen on a phone page (living room, red door locked, floor 1) and a laptop page; the other hints only read and tested. Xer's ok 10:33.
+- The menu redrawn (Xer, 29 Dec): seen on a phone page in both acts, in the lobby upright, in the laptop's menu; LEAVE puts the player out. Not seen: the notebook's button.
+- tests/m039-adita.test.ts ("what he says") failed once in a full check, then passed 25 of 25 and in the next check: it rolls dice; not touched by this card.
+- Not seen: a real phone, `stiff`, the note after a scene, the lecture's countdown (tests only, `stiff`'s toast not at all).
+
 # Run (2026-12-29): M-191 his errands set the early scenes off · Xer's ok (29 Dec); DONE, in local main with M-192 (29 Dec)
 Branch card/m-191 (logs/.wt/m-188). Choices: docs/DECISIONS.md, M-191. Tests: tests/m191-errands.test.ts.
 - Measured on the server, 1 and 4 players: from the room's door to the scene 3.5 to 4.5 s; after the last thing undone .1 s (kitchen), after the hold begins 2.5 s.

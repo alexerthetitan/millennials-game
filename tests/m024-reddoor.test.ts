@@ -323,6 +323,9 @@ test('out of the red room: before the ice breaks a tap does nothing, hold 3 s (a
   enter(u, 'alex');
   crack(u, 'alex');
   u.use('alex', 'exit', 'red', redPoints.exit);
+  assert.ok(inRed(u.session('alex').pose), 'without the thermostat a tap does nothing (M-196)');
+  u.use('alex', 'take', 'thermostat', redPoints.ice);
+  u.use('alex', 'exit', 'red', redPoints.exit);
   assert.equal(roomAt(u.session('alex').pose), 'hall');
 });
 
@@ -333,6 +336,7 @@ test('leaving while Sebi stands at the red door puts the player beside it, not o
   toIce(t);
   enter(t, 'alex');
   crack(t, 'alex');
+  t.use('alex', 'take', 'thermostat', redPoints.ice);
   t.inner().pose = { ...t.inner().pose, ...redPoints.hall };
   t.use('alex', 'exit', 'red', redPoints.exit);
   const me = t.session('alex').pose, s = t.sebi();
