@@ -53,7 +53,7 @@ import { Advice, Ballot, type Reason } from './vote.ts';
 import { Director, watched } from './horror.ts';
 import { Drunk } from './adita.ts';
 import { Scares, type Force, type ScareStage } from './scares.ts';
-import { fling, wayOut as pullWay } from './flung.ts';
+import { inWay, fling, wayOut as pullWay } from './flung.ts';
 import { FLING } from '../shared/players/fling.ts';
 import { Shades } from './shades.ts';
 import { House } from './house.ts';
@@ -1569,8 +1569,13 @@ export class Room {
   private clear(who: Character, spot: string) {
     const sebi = this.sebi!, me = this.living().find((s) => s.character === who), on = pullWay(spot, this.closed);
     return !!me && me.hidden === spot && !!on && sebi.offstage && sebi.seizable && !this.locked.includes(roomAt(on)) && !this.redInside() && !this.moment && !this.cue && !this.finale && !(this.adverts && (this.adverts.tv !== 'show' || roomAt(on) === 'living')) && !this.vermin.holds(who)
-      // (A friend with their back to it, some way off, turns round and he is there.)
-      && !this.living().some((s) => s !== me && (s.hidden ? roomAt(s.pose) === roomAt(on) : Math.hypot(s.pose.x - on.x, s.pose.z - on.z) < 2.5 || sees(s.pose, on, this.closed, [], 14, Math.PI * .42)));
+      // (A friend who looks on has the film of it, `onlookers`; only not one who stands where the two of them go.)
+      && !this.living().some((s) => s !== me && !s.hidden && inWay(s.pose, on));
+  }
+  /** Who would see him appear there: their phones cut to the TV's film as he does. One with their back to it, some way off, turns round and he is there. */
+  private onlookers(who: Character, spot: string) {
+    const on = pullWay(spot, this.closed)!;
+    return this.living().filter((s) => s.character !== who && (s.hidden ? roomAt(s.pose) === roomAt(on) : Math.hypot(s.pose.x - on.x, s.pose.z - on.z) < 2.5 || sees(s.pose, on, this.closed, [], 14, Math.PI * .42))).map((s) => s.character!);
   }
   private tears() {
     const now = this.round.elapsed, torn = this.tearing, hits = this.scares.hits;
@@ -1581,7 +1586,7 @@ export class Room {
     this.toldHits = hits.length;
     if (!torn || now < torn.at) return;
     this.tearing = undefined;
-    const player = this.living().find((s) => s.character === torn.who), it = this.clear(torn.who, torn.spot) && fling(torn.who, torn.spot, this.closed, now);
+    const player = this.living().find((s) => s.character === torn.who), it = this.clear(torn.who, torn.spot) && fling(torn.who, torn.spot, this.closed, now, this.onlookers(torn.who, torn.spot));
     if (!player || !it) {
       this.scares.takeBack();
       this.toldHits = hits.length;
@@ -1936,11 +1941,12 @@ export class Room {
       living: [...this.sessions.values()].filter((s) => s.character && !s.ghost && this.participants.has(s.character)).map((s) => ({
         who: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw, connected: !!s.socket, hidden: !!s.hidden, busy: !!s.page?.open,
         ...(s.character === frozen ? { held: sebi.lecture ? 'lecture' as const : sebi.slapping ? 'slap' as const : 'ear' as const } : {}), ...(he.grab?.who === s.character ? { atOnce: true } : {}) })),
-      ...(he.away ? {} : { sebi: { x: he.x, z: he.z, hunting: sebi.hunting, easy: sebi.easy, chasing: sebi.chasing, heading: he.heading } }),
+      // (M-201: nor a word from a friend who saw it, for as long as he stands there.)
+      ...(he.away || he.flung ? {} : { sebi: { x: he.x, z: he.z, hunting: sebi.hunting, easy: sebi.easy, chasing: sebi.chasing, heading: he.heading } }),
       talking: sebi.talking || !!this.climb?.adita.view(now)?.line,
       quiet: this.vermin.silent(now),
       // M-141: they talk on while a scare builds: a sudden silence would announce it.
-      hush: this.atLift || sebi.staring || sebi.aloft || !!this.climb && standStill(this.climb.lift, now),
+      hush: !!he.flung || this.atLift || sebi.staring || sebi.aloft || !!this.climb && standStill(this.climb.lift, now),
     });
     if (this.chatter.cried === now) sebi.cryOut();
   }

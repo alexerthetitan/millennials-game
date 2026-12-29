@@ -2,7 +2,8 @@
 Branch card/m-201 (logs/.wt/m-201), joined with main d5d9de36. Choices: docs/DECISIONS.md, M-201. Tests: tests/m201-flung.test.ts.
 - The approved look through the crack first (.75 s), then the pull. The card "Te-ai ascuns în dulap" goes after 3 s, at every hiding.
 - `npm run check` green after the join. Reviewed once before the look was put back; not reviewed again since.
-- Bots alone, 4 rounds: all won, it came in 2 (before the join 5 of 6). Bots with 3, 4 rounds: all won, it came in NONE: a friend looks at the place, or somebody is in the red room. Both bot rounds ran before main d5d9de36 (M-200) was joined.
+- Bots alone, 4 rounds: all won, it came in 2 (before the join 5 of 6).
+- **Several players (second step):** with 3 bots it never came. Now whoever would see him appear has the TV's film of it on their phone, and he waits while a friend is in the way. 3 bots: it came in 3 of 4 rounds, all won. Seen on a friend's phone page: the cut and the way back are clean. Not reviewed.
 - Seen on a TV page and a phone page: the living room's wardrobe only (logs/m201, not in git). The sound measured, not heard. Not seen: the other hiding places, several players on screen, a real phone.
 - The living room's and the hall's cameras go black for a second as he leaves the floor. The same with the scare switched off, so it is not from this card.
 
