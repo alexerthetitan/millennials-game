@@ -18,6 +18,7 @@ import { railChase, railEye } from './rail/stage.ts';
 import { act5, ankleEye } from './act5/stage.ts';
 import { roachChase, roachEye } from './roachman/stage.ts';
 import { atFridge, fridgeEye } from './act5/fridge/stage.ts';
+import { lastEye, lastOne, seenIn } from './last/scene.ts';
 import { atDoor, type DoorView } from './door.ts';
 import type { Snapshot } from './protocol.ts';
 import { brushShot, filmShot } from './vermin.ts';
@@ -173,6 +174,7 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
   if (it?.kind === 'chase' && railChase(it)) return railEye(it, tick);
   if (it?.kind === 'chase' && act5(it)) return ankleEye(it, tick);
   if (it?.kind === 'chase' && roachChase(it)) return roachEye(it, tick);
+  if (lastOne(it)) return lastEye(it, tick);
   if (it?.kind === 'chase' && atFridge(it)) return fridgeEye(it, tick);
   if (bursting(it)) return burstEye(it, tick);
   if (it?.kind === 'chase') {
@@ -193,7 +195,9 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
 
 /** M-184: a chase is filmed with the two of them only; whoever is still running out of its room is seen doing it. (The red door's has all of them in it, M-160.) */
 export function leftOut({ moment, players }: Pick<Snapshot, 'moment' | 'players'>): Character[] {
-  return moment?.kind === 'chase' && moment.id !== 'burst' ? players.filter((p) => p.character !== moment.who && !p.flees).map((p) => p.character) : [];
+  // (M-197: nor do those who are in the finale's.)
+  const cast = lastOne(moment) ? seenIn(moment) : moment?.kind === 'chase' && moment.id === 'fridge' ? moment.cast ?? [] : [];
+  return moment?.kind === 'chase' && moment.id !== 'burst' ? players.filter((p) => p.character !== moment.who && !cast.includes(p.character) && !p.flees).map((p) => p.character) : [];
 }
 
 /** Puts a page's camera there. Framed for 16:9: a narrower screen sees the same width. */

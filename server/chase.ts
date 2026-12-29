@@ -2,7 +2,7 @@
 // what it means that they got away or were caught.
 import type { Character } from '../shared/constants.ts';
 import { asked, lostIn, SLOW, stretch } from '../shared/slowmo.ts';
-import { CHASE, CHASES, DANGER, dangerOf, type ChaseAct, type ChaseId, type ChaseScript, type ChaseView, type Danger, type Part, type Stand } from '../shared/chases.ts';
+import { CHASE, CHASES, DANGER, dangerOf, turnOf, type ChaseAct, type ChaseId, type ChaseScript, type ChaseView, type Danger, type Part, type Stand } from '../shared/chases.ts';
 
 /** What a ring takes from the picture until its press, and after one that is in time. */
 const OWN = lostIn([{ at: CHASE.lead, slow: true }], 0, CHASE.lead), BACK = lostIn([{ at: CHASE.lead, said: CHASE.lead, slow: true }], CHASE.lead, CHASE.lead + SLOW.out);
@@ -32,6 +32,8 @@ export class Chase {
   private began = 0;
   stand?: Stand;
   readonly cast?: readonly Character[];
+  /** M-197: this part instead of that one, for this time. */
+  private readonly bends: Readonly<Record<string, string>>;
   private readonly nth: number;
   private readonly script: ChaseScript;
   private readonly danger: Danger;
@@ -39,12 +41,12 @@ export class Chase {
   private readonly times: number;
   /** `nth`: how many of this one there were before in the game: another list of presses. `returns`: how often they came back from a death
    *  (M-123): then one miss more is forgiven, and a press may be a little further off each time. `times`: how often this one happened to them before: harder. */
-  constructor(id: ChaseId, who: Character, now: number, { stand, cast, nth = 0, returns = 0, times = 0, script = CHASES[id], danger = DANGER[id] }: { stand?: Stand; cast?: readonly Character[]; nth?: number; returns?: number; times?: number; script?: ChaseScript; danger?: Danger } = {}) {
-    this.id = id; this.who = who; this.since = now; this.stand = stand; this.cast = cast; this.nth = nth; this.script = script; this.eased = Math.min(returns, CHASE.eased); this.times = times;
+  constructor(id: ChaseId, who: Character, now: number, { stand, cast, bends = {}, nth = 0, returns = 0, times = 0, script = CHASES[id], danger = DANGER[id] }: { stand?: Stand; cast?: readonly Character[]; bends?: Readonly<Record<string, string>>; nth?: number; returns?: number; times?: number; script?: ChaseScript; danger?: Danger } = {}) {
+    this.bends = bends; this.id = id; this.who = who; this.since = now; this.stand = stand; this.cast = cast; this.nth = nth; this.script = script; this.eased = Math.min(returns, CHASE.eased); this.times = times;
     this.danger = dangerOf(id, { eased: this.eased, times }, danger);
     this.at = now;
-    this.part = script.first;
-    this.enter(script.first, now);
+    this.part = bends[script.first] ?? script.first;
+    this.enter(this.part, now);
   }
 
   private chose?: 0 | 1;
@@ -91,11 +93,13 @@ export class Chase {
   /** They hold, or it is too late: the picture is back at full speed. */
   private answer(now: number) { const last = this.asks.at(-1); if (last && last.to === undefined) last.to = now; }
 
+  /** M-197: whose turn it is: the next button is theirs. */
+  get turn(): Character { return turnOf({ who: this.who, cast: this.cast, marks: this.marks }, this.it); }
   /** Their phone is gone. */
   letGo() { this.held = false; }
   /** Something the chased player did, by the tick their picture showed. */
-  act(what: ChaseAct, now: number) {
-    if (!what || this.end) return;
+  act(what: ChaseAct, now: number, who: Character = this.turn) {
+    if (!what || this.end || who !== this.turn) return;
     if (typeof what.hold === 'boolean') { this.held = what.hold; if (this.held) this.answer(now); return; }
     if (what.part !== this.part || !Number.isFinite(what.at)) return;
     const at = Math.max(now - CHASE.late, Math.min(now, what.at)), it = this.it;
@@ -113,8 +117,11 @@ export class Chase {
     if (mark && at >= mark.at - CHASE.lead) this.decide(mark, Math.abs(at - mark.at) <= this.danger.window, now);
   }
   private decide(mark: { at: number; hit?: boolean; said?: number }, hit: boolean, now: number) {
+    const it = this.it;
+    // (M-197: one that cannot go wrong.)
+    if (it.do === 'press' && it.free) hit = true;
     mark.hit = hit;
-    const it = this.it, costs = it.do === 'press' ? it.kills ? this.danger.steps : it.costs : undefined;
+    const costs = it.do === 'press' ? it.kills ? this.danger.steps : it.costs : undefined;
     // (Where a miss `costs` more, the picture stays slow until the ring would have closed: only then it happens, below.)
     mark.said = !hit && it.do === 'press' && it.costs ? Math.max(now, mark.at) : now;
     if (!hit) this.closer += costs ?? this.danger.miss;
@@ -186,6 +193,7 @@ export class Chase {
     return this.go(it.do === 'press' && it.missed && this.marks.some((mark) => !mark.hit) ? it.missed : it.next, now);
   }
   private go(to: string, now: number) {
+    to = this.bends[to] ?? to;
     if (to === 'away') { this.end ??= { tick: now, won: true }; return true; }
     this.enter(to, now);
     return false;

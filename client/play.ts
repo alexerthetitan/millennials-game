@@ -21,6 +21,7 @@ import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWa
 import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
 import { fridgeBlack } from '../shared/act5/fridge/stage.ts';
+import { lastBlack } from '../shared/last/scene.ts';
 import { aim as aimFilm, blackOut, chaseOf, flowing, shotOf } from '../shared/moment.ts';
 import { hammerOf } from '../shared/players/moves.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
@@ -54,6 +55,7 @@ import { pcScreen } from './pc.ts';
 import { pollCard } from './poll.ts';
 import type { Omen, PageView, Player, Shade, Snapshot } from '../shared/protocol.ts';
 import { caught, chaseWords, controls, goals, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, papers as drawings, quest, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
+import { partOf, turnOf } from '../shared/chases.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment, studio } from '../shared/level/loading.ts';
 import { tone, useTone } from '../shared/level/tone.ts';
@@ -1056,7 +1058,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const listens = () => latest.moment?.kind === 'door' && !latest.moment.end && listening(latest.moment.door!, latest.tick);
   watchStill(listens, () => { if (online) socket.emit('tap', drawnTick, true); }, controller.signal, desktop);
   /** M-128: the choices and presses of a chase: this page's when its player is the one chased. */
-  const choices = createChaseBar(root, chaseWords, { keys: desktop, send(what) { if (online) { socket.emit('chase', what); if (what.hold !== false) { navigator.vibrate?.(12); pulse.press(chaseOf(latest.moment), what.pick !== undefined); } } return online; } });
+  const choices = createChaseBar(root, chaseWords, ro.characters, { keys: desktop, send(what) { if (online) { socket.emit('chase', what); if (what.hold !== false) { navigator.vibrate?.(12); pulse.press(chaseOf(latest.moment), what.pick !== undefined); } } return online; } });
   /** M-129: the cockroaches are on this player. */
   function brushing() { const it = latest.vermin?.brush; return it?.who === me ? it : undefined; }
   /** M-129: they are at the washing machine. */
@@ -1493,7 +1495,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (wish.x || wish.z || pressing) dark.move(night);
     // M-106: by the throat, thrown, or in the dark on the way out: where the server has them, as smooth as the others are.
     const gripped = ghost ? undefined : throat.frame(state, me, night);
-    const see = throat.over(dark.look(night)), black = dark.black(night) || see.veil >= 1 || stairsBlack(chaseOf(state.moment), state.tick) || railBlack(chaseOf(state.moment), state.tick) || fridgeBlack(chaseOf(state.moment), state.tick) || state.red?.caught?.who === me && blackOut(state.red, state.tick);
+    const see = throat.over(dark.look(night)), black = dark.black(night) || see.veil >= 1 || stairsBlack(chaseOf(state.moment), state.tick) || railBlack(chaseOf(state.moment), state.tick) || fridgeBlack(chaseOf(state.moment), state.tick) || lastBlack(chaseOf(state.moment), state.tick) || state.red?.caught?.who === me && blackOut(state.red, state.tick);
     if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
@@ -1505,8 +1507,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (lensNow !== lensWas) { lensWas = lensNow; world.cut(); }
     const brush = brushing();
     moment.frame(latest.moment ?? (brush && state.tick >= brush.since + VERMIN.climbTicks ? brush : undefined), !!shot);
-    choices.frame(chaseOf(latest.moment), state.tick, latest.moment?.who === me, latest.moment?.who ? controls.watching(ro.characters[latest.moment.who]) : '');
-    pulse.frame(now, online ? chaseOf(latest.moment) : undefined, state.tick, latest.moment?.who === me);
+    const chasing = chaseOf(latest.moment), turn = chasing && turnOf(chasing, partOf(chasing));
+    choices.frame(chasing, state.tick, !!turn && turn === me, turn ?? latest.moment?.who ? controls.watching(ro.characters[(turn ?? latest.moment!.who)!]) : '');
+    pulse.frame(now, online ? chaseOf(latest.moment) : undefined, state.tick, (turn ?? latest.moment?.who) === me);
     // M-169: they have run off down the hall: that is where they look afterwards.
     if (fled && !latest.moment) yaw = Math.PI;
     fled = latest.moment?.who === me && chaseOf(latest.moment)?.id === 'fridge' && chaseOf(latest.moment)?.part === 'out';

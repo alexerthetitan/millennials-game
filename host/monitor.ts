@@ -8,7 +8,7 @@ import { metrics } from '../shared/metrics.ts';
 import type { Connection } from '../shared/connection.ts';
 import { timeline } from '../shared/interpolation.ts';
 import type { Omen, Shade, Snapshot } from '../shared/protocol.ts';
-import { chaseWords, controls, monitor } from '../shared/strings.ro.ts';
+import { chaseWords, controls, monitor, ro } from '../shared/strings.ro.ts';
 import { createWorld, SKY_GAIN } from '../shared/world.ts';
 import { feeds } from './cameras.ts';
 import { CAMERA, feedView } from '../shared/level/cameras.ts';
@@ -30,6 +30,7 @@ import { muffle } from '../shared/sound.ts';
 import { stairsBlack } from '../shared/act4/stage.ts';
 import { railBlack } from '../shared/rail/stage.ts';
 import { fridgeBlack } from '../shared/act5/fridge/stage.ts';
+import { lastBlack } from '../shared/last/scene.ts';
 import { chaseOf, aim, blackOut, flowing, shotOf, type Shot } from '../shared/moment.ts';
 import { act2 } from '../shared/act2/stage.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
@@ -218,7 +219,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   host.dataset.attempt = String(attempt);
   const snow = createStatic(host);
   const banner = createBanner(host);
-  const inset = createInset(host), bar = createMomentBar(host), chase = createChaseBar(host, chaseWords), pulse = createPulse({ tv: true });
+  const inset = createInset(host), bar = createMomentBar(host), chase = createChaseBar(host, chaseWords, ro.characters), pulse = createPulse({ tv: true });
   const sign = createFloorSign(host);
   const announcer = createAnnouncer(host);
   banner.update(first);
@@ -430,7 +431,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       if (wide) resize();
       if (cut) host.classList.toggle('film', !!film);
       host.classList.toggle('possessed', !!next?.key.startsWith('red'));
-      host.classList.toggle('blackout', state.phase === 'playing' && (blackOut(state.red, state.tick) || stairsBlack(chaseOf(state.moment), state.tick) || railBlack(chaseOf(state.moment), state.tick) || fridgeBlack(chaseOf(state.moment), state.tick)));
+      host.classList.toggle('blackout', state.phase === 'playing' && (blackOut(state.red, state.tick) || stairsBlack(chaseOf(state.moment), state.tick) || railBlack(chaseOf(state.moment), state.tick) || fridgeBlack(chaseOf(state.moment), state.tick) || lastBlack(chaseOf(state.moment), state.tick)));
       if (cut || state.act !== aimedAct || !!state.stairs !== aimedStairs) {
         // The flip moves Andrei's camera behind the red door.
         aimedAct = state.act;

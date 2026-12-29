@@ -10,17 +10,17 @@ function play(presses: [boolean, boolean]) {
   for (let now = 1; now < 900; now++) {
     const v = it.view(); if (parts.at(-1) !== v.part) parts.push(v.part);
     if (v.part === 'what' && v.picked === undefined && now === v.at + 20) it.act({ part: v.part, at: now, pick: 0 }, now);
-    (v.marks ?? []).forEach((mark, i) => { if (presses[i] && mark.hit === undefined && mark.at === now) it.act({ part: v.part, at: now }, now); });
+    (v.marks ?? []).forEach((mark, i) => { if ((v.part !== 'push' || presses[i]) && mark.hit === undefined && mark.at === now) it.act({ part: v.part, at: now }, now); });
     if (it.tick(now, true)) break;
   }
   return { parts, dead: it.dead, closer: it.closer };
 }
 test('both presses, or one of them, and the fridge goes over on him', () => {
-  assert.deepEqual(play([true, true]), { parts: ['meets', 'what', 'push', 'over', 'out'], dead: false, closer: 0 });
+  assert.deepEqual(play([true, true]), { parts: ['place', 'bangs', 'backs', 'what', 'arm', 'bursts', 'push', 'over', 'out'], dead: false, closer: 0 });
   for (const one of [[true, false], [false, true]] as [boolean, boolean][]) { const it = play(one); assert.equal(it.dead, false); assert.equal(it.closer, 1); }
 });
 test('both missed: he has them', () => {
-  assert.deepEqual(play([false, false]), { parts: ['meets', 'what', 'push', 'under'], dead: true, closer: 2 });
+  assert.deepEqual(play([false, false]), { parts: ['place', 'bangs', 'backs', 'what', 'arm', 'bursts', 'push', 'under'], dead: true, closer: 2 });
 });
 test('nothing of the fridge tells before a ring how it will go', () => {
   for (let g = 0; g <= FILM.first; g += .02) { assert.ok(Math.abs(tiltAt(g, 'saved') - tiltAt(g, 'missed')) < 1e-5); assert.ok(Math.abs(leafAt(g, 'saved') - leafAt(g, 'missed')) < .005); }
@@ -87,7 +87,9 @@ function kitchen(characters = ['alex', 'rada']) {
       const now = room.snapshot().tick;
       if (parts.at(-1) !== it.part) parts.push(it.part);
       if (it.part === 'what' && it.picked === undefined && now >= it.at + 10) room.chaseAct('p0', { part: it.part, at: now, pick });
-      if (presses) for (const mark of it.marks ?? []) if (mark.hit === undefined && mark.at === now) room.chaseAct('p0', { part: it.part, at: now });
+      if (it.part === 'table' && it.picked === undefined && now >= it.at + 10) room.chaseAct('p0', { part: it.part, at: now, pick: 1 });
+      // (Everybody presses; only the one whose turn it is counts.)
+      if (presses || it.part !== 'push') for (const mark of it.marks ?? []) if (mark.hit === undefined && mark.at === now) characters.forEach((_, i) => room.chaseAct('p' + i, { part: it.part, at: now }));
       tick();
     }
     return parts;
@@ -112,7 +114,7 @@ test('saved: they keep the thermostat, are out in the hall, and the fridge lies 
   t.inside.clothes.push({ id: 900, x: 9.8, z: 5.2, since: 0 });
   // (M-188: it has been held open; Rada runs out of the kitchen first.)
   for (let n = 0; n < 6 * HZ && !t.chase(); n++) { t.tick(); const { cue } = t.room as unknown as { cue?: { done?: true } }; if (cue) cue.done = true; }
-  assert.deepEqual(t.through(0, true), ['meets', 'what', 'push', 'over', 'out']);
+  assert.deepEqual(t.through(0, true), ['place', 'bangs', 'backs', 'what', 'arm', 'bursts', 'push', 'over', 'out']);
   const alex = t.session('alex');
   assert.equal(alex.carrying, 'thermostat'); assert.equal(t.inside.red.thermostat, 'carried'); assert.equal(roomAt(alex.pose), 'hall'); assert.ok(!alex.ghost);
   assert.ok(t.inside.closed.includes(FRIDGE_DOWN)); assert.ok(!t.inside.closed.includes('kitchen')); assert.ok(!t.inside.sebi.afoot);
@@ -124,11 +126,11 @@ test('saved: they keep the thermostat, are out in the hall, and the fridge lies 
   assert.ok(!items.open.has(FRIDGE));
   t.ready(); t.tick(5); assert.notEqual(t.chase()?.id, 'fridge');
 });
-test('DOOR costs a step: one miss more and he has them; it can be played again from home, with the fridge on its feet', () => {
+test('under the table and out by the friend\'s hand, then both pushes missed: he has them; it can be played again from home, with the fridge on its feet', () => {
   const t = kitchen(); t.ready(); t.tick();
-  assert.deepEqual(t.through(1, false), ['meets', 'what', 'push', 'under']);
+  assert.deepEqual(t.through(1, false), ['place', 'bangs', 'backs', 'what', 'dives', 'table', 'pull', 'push', 'under']);
   assert.ok(t.session('alex').ghost || t.inside.phase !== 'playing'); assert.ok(!t.inside.closed.includes(FRIDGE_DOWN)); assert.notEqual(t.inside.red.thermostat, 'carried');
-  const won = kitchen(); won.ready(); won.tick(); assert.deepEqual(won.through(1, true), ['meets', 'what', 'push', 'over', 'out']);
+  const won = kitchen(); won.ready(); won.tick(); assert.deepEqual(won.through(1, true), ['place', 'bangs', 'backs', 'what', 'dives', 'table', 'pull', 'push', 'over', 'out']);
 });
 test('where it lies it is in nobody\'s way: the whole kitchen can still be reached, and no other door of the flat is touched', () => {
   const closed = [FRIDGE_DOWN]; seatVisitors(closed);

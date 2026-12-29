@@ -2,6 +2,7 @@
 // the TV need no extra messages. Pure: the pages call play() with what this returns.
 import { chaseSounds } from './act3/sounds.ts';
 import { fridgeSounds } from './act5/fridge/sounds.ts';
+import { lastSounds } from './last/sounds.ts';
 import { chaseOf, hunting } from './moment.ts';
 import { kneeLands } from './shouldersounds.ts';
 import { onFilm } from './slowmo.ts';
@@ -352,6 +353,8 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
     }
     // M-169: the fridge.
     if (it.id === 'fridge') for (const [name, volume] of fridgeSounds(it, prior?.id === it.id && prior.part === it.part ? before.tick - prior.at : -1, now.tick - it.at)) add(name, volume);
+    // M-197: the throws.
+    if (it.id === 'pass') for (const [name, volume] of lastSounds(it, prior?.id === it.id && prior.since === it.since && prior.part === it.part ? before.tick - prior.at : -1, now.tick - it.at)) add(name, volume);
     // M-160: the red door.
     if (it.id === 'burst') for (const [name, volume] of burstSounds(it, prior?.id === it.id ? before.tick - prior.since : -1, now.tick - it.since)) add(name, volume);
     // Into the hiding place, his face before theirs, his hands; and their heart while he is there.
