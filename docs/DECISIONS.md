@@ -1,6 +1,6 @@
 ## M-195: drawn hints for the four puzzles of the stairs (2026-12-29)
 Xer could not work out Proprietara's aerial in the solo test and asked for hints drawn on papers around the home.
-- **Ten drawings, two or three a floor (1, 2, 3 and 23), one step on each,** hardly a word, never the whole trick. Story (Xer has not answered yet): Proprietara's grandchild drew them and left them all over the block. They get dirtier the higher up.
+- **Ten drawings, two or three a floor (1, 2, 3 and 23), one step on each,** hardly a word, never the whole trick. Story (Xer's ok, 2026-12-29): Proprietara's grandchild drew them and left them all over the block. They get dirtier the higher up.
 - **Where:** on the furniture and walls of the hall that everybody passes; only `alone` is in her living room, on the desk. Table: shared/level/papers.ts.
 - **LOOK** opens one big on that phone only; the server knows nothing of it. A tap (E on a laptop) puts it back, and so does walking away, Sebi or a scene. It is not offered in a chase.
 - **Made here:** `node tools/papers/draw.mjs <playwright>` draws them as crayon on a canvas. No bought or generated pictures.
