@@ -219,8 +219,9 @@ export function itemsFor(players: number): Partial<Record<ItemKind, number>> {
 }
 /** Where they may lie: any furniture that opens, the coffee table and the sofa. At most two in one place, never two of a kind. */
 export const itemPlaces = () => [...containers.filter((c) => c.room !== RED.door).map((c) => c.id), ...Object.keys(ON_TOP)];
-export function scatter(players: number, random: () => number = Math.random): [ItemKind, string][] {
-  const laid = new Map(itemPlaces().map((place) => [place, [] as ItemKind[]]));
+/** `full`: places with no room for anything (M-200: a friend sits there). */
+export function scatter(players: number, random: () => number = Math.random, full: readonly string[] = []): [ItemKind, string][] {
+  const laid = new Map(itemPlaces().filter((place) => !full.includes(place)).map((place) => [place, [] as ItemKind[]]));
   // The most of a kind first, so that there is always a place left without one.
   const all = (Object.entries(itemsFor(players)) as [ItemKind, number][]).sort((a, b) => b[1] - a[1]).flatMap(([kind, n]) => Array.from({ length: n }, () => kind));
   return all.map((kind) => {

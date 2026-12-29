@@ -15,6 +15,7 @@ import type { AditaPlace, LiftView } from './adita/story.ts';
 import type { WalkView } from './level/stairs.ts';
 import type { AditaSound } from './adita/lines.ts';
 import type { Early } from './quest.ts';
+import type { Friend } from './friends.ts';
 import type { SlapSide } from './players/slap/table.ts';
 import type { ActKind } from './players/acts.ts';
 import type { Way } from './haunt.ts';
@@ -219,6 +220,8 @@ export interface Snapshot {
   broken?: true;
   tick: number;
   players: Player[];
+  /** M-200: the friends nobody plays, in the flat until the flip. Never among `players`. */
+  friends?: Friend[];
   /** M-074: the tick at which each resting hiding place is free again. Who is in one: `players[].hidden`. */
   rests?: Record<string, number>;
   participants?: Character[];
