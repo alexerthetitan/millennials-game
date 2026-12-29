@@ -9,10 +9,10 @@ export function freshEnding() {
   return asked ? asked === 'new' : NEW_ENDING;
 }
 /** M-159, the new beginning's own clock, from its first picture: he burns in the light from the room, he runs, the four hear the quiet,
- *  they dance, nearer, the door creaks, once more and they turn, the music is cut and he stands there, he comes in, he lifts his head,
- *  they pull him in, they dance with him, the morning, he comes in; at `film` the old one goes on where he reads the bill (SHOTS.reading). */
-export const BEATS = { burn: 0, flee: 4.2, quiet: 5.8, party: 10, near: 13, creak: 15.6, again: 17.2, turn: 19.2, cut: 21, enters: 23.6, seen: 25.3, face: 26, pulled: 28.6,
-  cake: 30.1, side: 34.5, morning: 38, comes: 40, film: 42 } as const;
+ *  fall into each other's arms (`held`: seen from above), hear music and walk out to it, down the hall, they dance, nearer, somebody knocks;
+ *  `outside`: Sebi at the kitchen's door with Adiță on his shoulder (M-204); one of them opens, he comes into the kitchen, he lifts his head, sets him down, Adiță drinks, they pull him in, they dance with him, the morning, he comes in; at `film` the old one goes on where he reads the bill (SHOTS.reading). */
+export const BEATS = { burn: 0, flee: 4.2, quiet: 5.8, hug: 7.8, held: 11.3, walk: 14.4, hall: 17.1, party: 20.2, near: 23.2, knock: 25.8, outside: 28.2, opens: 31, enters: 33.8, seen: 35.5, face: 36.8, down: 39.6,
+  swig: 41.9667, pulled: 44.2667, cake: 45.7667, side: 50.1667, morning: 53.6667, comes: 55.6667, film: 57.6667 } as const;
 
 /** M-159: so much later than in the times below comes everything in the rendered films (win.mp4, win-cutscene.mp4) and on the server's clock. */
 export const FILMED = NEW_ENDING ? BEFORE : 0;

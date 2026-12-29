@@ -2563,6 +2563,25 @@ Xer, 10:21: "de cate ori te prinde sebi te duce in sufragerie, aia cu kick trb s
 - **Baia 2 (once in a game) does not count.** The story's own chases keep their rules.
 - **Back at a checkpoint they have one escape at least** (the bots alone were caught in a circle: each return, the next catch was the end).
 - **Andrei's room was black on the TV** in a film shot after the flip (its feed is the red room's): a film camera in his own room sees that one now.
+## M-204: Sebi brings Adiță to the party (2026-12-29)
+- **What Xer asked:** Sebi comes back with Adiță over his shoulder, as he carries a caught player, right into the kitchen; Adiță has the bottle in his hand already and drinks hard with them.
+- **The carry is the game's own** (`ShoulderWalk`, `ShoulderUp` backwards), put on Adiță's body. Arms and head are weights on strings that swing with the steps (tools/moves/party/bring.ts).
+- **What he does on his feet is filmed** (CMU 91_09, a drunk; 28_11, the head far back for four seconds). Only the bottle's way to his mouth is reckoned.
+- **He comes over the landing**, by the open front door: the hall is too narrow for the two of them beside the shoe cabinets.
+- **The party is longer by the swig and the longer entrance;** the song's part goes on for twelve beats more.
+- **With the fridge on the floor** there is no room for him to stand: he sits on the corner bench and drinks there.
+- **On the sofa in the morning he is not:** the later film finds him on the living-room floor, as before.
+- **Second step, Xer's wish:** after the burn all hug, go slowly to the kitchen (music and lights from there), then Sebi knocks with Adiță on his back and one of them opens. The door is read as the kitchen's. The party from his coming in on is the approved one, only 10.2 s later.
+- **All four are in the ending, however few played** (Xer: "pai apar toti acolo oricum"); the dead come bandaged from the first look on. If they are not loaded, the TV shows the finished film as before.
+- **What the fourfold ending costs:** 36 to 44 MB of graphics memory for each friend nobody plays (geometry and pictures, reckoned from their sizes), so about 125 MB more on the TV's computer for one player; phones show the film and pay nothing.
+- **A lost round never waits for the friends nobody plays:** they load after the players; if one cannot be had, the win shows the finished film.
+- **The hole in the kitchen's door (M-197) stays in the ending** and swings with the leaf; Sebi knocks beside it and nobody remarks on it.
+- **Walking, nobody goes through anybody:** hips stay at least .43 m apart in the room and .51 m in the hall (before: .22).
+- **The hug's arms are read by eye** off a film (Mixkit 4709), joint by joint: mov2rig loses the woman as the arms close. The hands' places on the backs are reckoned and measured on the skin (host/win/hug.ts). Hands lie within 3 cm; upper arms still press into clothes by up to 9 cm at places.
+- **Filmed:** the steps into the hug and the slow walk (CMU 104_35, 37_01), the knock (CMU 82_16), the opener's steps (104_35 backwards). His hand on the handle is reckoned: no free film showed a door opened clearly.
+- **The song comes from the kitchen first:** dull in the room, nearer in the hall, whole in the kitchen, behind the shut door while he knocks (tools/sound/party.sh).
+- No new voice line. No paid sound.
+
 ## M-203: the mirror and the freezes on phones (2026-12-29)
 - **Longer loading instead of freezes (Xer's idea):** the flat is built and warmed on the loading screen. READY waits for the flat and for Adiță and Bunica; a round that begins without this phone waits only for the flat.
 - **After a loss the next flat is built behind the losing screen,** from 1.5 s on, only while the round is still lost. A retry pressed sooner waits for the rest. It is thrown away on the way to the lobby, after a win and at another mode.
@@ -2570,3 +2589,8 @@ Xer, 10:21: "de cate ori te prinde sebi te duce in sufragerie, aia cu kick trb s
 - **The mirror keeps its sharpness:** the same picture (at most 1 of 255 apart), only the part outside the glass is not drawn.
 - **The measuring view sends nothing by itself.**
 - **The TV's button for another try fills while the phones get ready (Xer's ok):** 10 s at most, counted from when the result is on the screen; it opens at once when all connected phones are ready. The fill shows the time, not real progress. Only the TV waits: the server takes the choice at any time.
+
+## M-197 without jumps (2026-12-29)
+- **The throws are one scene in one picture:** friends wait at the two ends of the hall and one in the kitchen's door; whoever has thrown steps aside before Sebi comes by. The picture cuts only at the end, to the kitchen for the last throw and the catch.
+- **With three players the first thrower runs on to the kitchen** and is the last one to catch it, in sight.
+- **The fall and the taking are one movement:** the picture glides nearer, it does not cut.

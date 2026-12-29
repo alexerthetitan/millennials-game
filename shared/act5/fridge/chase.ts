@@ -8,7 +8,7 @@ export type FridgeWord = 'fridge' | 'door';
 
 export const FRIDGE_CHASE: ChaseScript = { first: 'place', caught: 'under', caughtIn: { arm: 'choked', table: 'found' }, parts: {
   // Nothing can go wrong with this one.
-  place: { do: 'press', word: 'place', free: true, ticks: 27, marks: [[18]], next: 'bangs', film: true },
+  place: { do: 'press', word: 'place', free: true, ticks: 37, marks: [[28]], next: 'bangs', film: true },
   bangs: { do: 'watch', ticks: 54, next: 'backs' },
   // Their back against it: it gives.
   backs: { do: 'watch', ticks: 18, next: 'what' },
@@ -23,7 +23,8 @@ export const FRIDGE_CHASE: ChaseScript = { first: 'place', caught: 'under', caug
   pull: { do: 'watch', ticks: 92, next: 'push' },
   // It rocks; it goes. One each. Over as soon as the second one is known.
   push: { do: 'press', by: [0, 1], ticks: 1, word: 'push', marks: [[44, 76], [46, 79], [42, 75]], next: 'over', slow: true },
-  over: { do: 'watch', ticks: 38, next: 'takes' },
+  // (As long as they look at it: a moment later the clips turn away to run, and `takes` goes on from here.)
+  over: { do: 'watch', ticks: 26, next: 'takes' },
   // The thermostat out of it again; then down the hall.
   takes: { do: 'watch', ticks: 58, next: 'out' },
   out: { do: 'watch', ticks: 10, next: 'away' },

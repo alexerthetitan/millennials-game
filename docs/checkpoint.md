@@ -1,3 +1,26 @@
+# Run (2026-12-29): M-197 the finale without jumps (Xer, 17:36 UTC) · DONE on card/m-197, joined with main b53568cc, NOT in main: waits for Xer's yes to the film
+Branch card/m-197 (logs/.wt/m-197). Choices: docs/DECISIONS.md, M-197 without jumps. Film: logs/m197/m197-finala-4.mp4.
+- The throws: fixed places (`PLACES`, shared/last/scene.ts), one camera until the last throw; new parts mid2, mids2, across2, back1, back2, end2, ends2, last2, backe, backe2, slip2; clips now with L/R. In the hall one clip goes over into the next (`OVER`, shared/last/bodies.ts).
+- `place` is 37 ticks, `over` 26: the taking of the thermostat starts where the fall ends, same camera.
+- Test: where each stands at the end of a clip and at the start of the next is less than .35 m apart, nobody faster than 6.5 m/s, nobody in the west wall. Overlaps, him with everybody too, for one pair (alex/rada): at most 9 cm, his arm at a dodging chest.
+- Seen on the TV page: 4 players both ways, 3, 2 and alone, up to the fridge; the 4-player and a 2-player finale to the end. `npm run check` green. Bots: alone 4 of 4 won, four players 4 of 4 won.
+- NOT seen: a real phone, a missed CATCH, the throw back and the grab in their new places (tests and measures only).
+- NEXT: Xer's yes, then merge into local main (no push), commit to the coordinator (M-200 waits).
+
+# Run (2026-12-29): M-204 the new ending: hug, walk to the music, the knock, Adiță at the party · DONE, Xer's yes; joined with main 7aeec327, not pushed
+Branch card/m-204 (logs/.wt/m-204). Choices: docs/DECISIONS.md, M-204. Moves: `sh tools/moves/party/make.sh`; sound: `tools/sound/party.sh`.
+- The finished films are new (128.5 s): `node tools/sound/win-film.mjs FRAMES`. The frames must be taken when Adiță's waking is loaded too (`#feeds` data-after=ready): without it the credits have another camera and he never wakes.
+- The hole of M-197 hangs on the door's leaf and moves with it: seen with and without. Friends nobody plays load after the players, and a lost round does not wait for them.
+- Seen in real time on a TV page and a phone page side by side, one player, headless Chrome on the Mac: within .1 s of each other to the end, no page errors. With bandages, the fridge down: stills.
+- Reviewed; its finds repaired, the repairs not reviewed again. Known: arms press into clothes at places in the hug, and on the shoulder.
+- NOT seen: a real phone, a weak TV with the three extra models (about 125 MB of graphics memory, reckoned).
+
+# Run (2026-12-29): M-204 Sebi brings Adiță to the party · first step, Xer's yes; superseded by the entry above
+Branch card/m-204 (logs/.wt/m-204), on main 25c3e887. Choices: docs/DECISIONS.md, M-204. Moves: `sh tools/moves/party/make.sh` (needs CMU and GLTF set).
+- `npm run check` green. Seen on the TV page: 4 players, 2 with 2, the fridge up and down, with bandages. Measured with M-135's checker, 21 to 43 s.
+- Known: arms and trunk of the two press up to 10 cm into each other on the shoulder, as in the game's own carry it is made from.
+- NEXT: Xer's yes; then the ready-made films anew (`tools/sound/win-film.mjs`: win.mp4, win.m4a, win-cutscene.mp4 still have the party without Adiță and the old length); join with main and M-197; the coordinator gives the turn.
+
 # Run (2026-12-29): M-197 the finale with the thermostat in hand · REDONE after Xer refused the film, NOT in main, waits for Xer's yes to the new film, then the merge turn
 Branch card/m-197 (logs/.wt/m-197), joined with main 6365d18c. Choices: docs/DECISIONS.md, M-197. Tests: tests/m197-finale.test.ts.
 - Scripts: `shared/last/chases.ts` (`pass`), `shared/act5/fridge/chase.ts` (`fridge`). Cameras and which clip a part plays: `shared/last/scene.ts` (`TAKES`). Server: `passPlays`, `toFridge`, `passEnds`, `fridgePlays` in room.ts. Ticks are 20 a second, clips are in seconds.

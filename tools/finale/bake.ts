@@ -68,9 +68,9 @@ function lowest(b: Body) { let y = Infinity, bone = ''; const v = new T.Vector3(
 if (process.env.APART) {
   const only = process.env.ONLY?.split(','), three = () => ({ a: new T.Object3D(), f: new T.Object3D(), s: new T.Object3D() });
   for (const one of WHO) for (const two of WHO) if (one !== two && (!process.env.PAIR || process.env.PAIR === one + '/' + two)) {
-    const a = people.get(one)!, f = people.get(two)!, g = people.get(WHO.find((it) => it !== one && it !== two)!)!, backs = createBacks(one, a); backs(a, 1.4, []); const neck = a.spot('Neck'), sebi = people.get('sebi')!;
+    const a = people.get(one)!, f = people.get(two)!, [g, h] = WHO.filter((it) => it !== one && it !== two).map((it) => people.get(it)!), backs = createBacks(one, a); backs(a, 1.4, []); const neck = a.spot('Neck'), sebi = people.get('sebi')!;
     const line = (name: string, sec: number, pairs: [string, Body, Body][]) => { const bad = pairs.map(([k, p, q]) => [k, ...into(p, q)] as const).filter((it) => it[1] > .02).map((it) => `${it[0]} ${it[1].toFixed(2)} ${it[2]}`), low = lowest(a); if (low[0] < -.025) bad.push(`floor ${low[0].toFixed(2)} ${low[1]}`); if (bad.length || process.env.ALL) console.log(one, two, name, sec.toFixed(2), bad.join(' | '), process.env.ALL ? [a, f].map((b) => b.spot('Hips').toArray().map((v) => v.toFixed(2)).join(',')).join(' ; ') : ''); };
-    for (const name of Object.keys(CLIPS) as ClipName[]) if (!only || only.includes(name)) for (let t = 0; t < CLIPS[name]; t += .1) { SHOTS[name]({ a, f, g, sebi, who: one, neck, backs, at: three() }, t); const r = ROLES[name]; line(name, t, ([['af', a, f], ['ag', a, g], ['fg', f, g]] as [string, Body, Body][]).filter(([k]) => r.includes(k[0] as Role) && r.includes(k[1] as Role)).concat(name === 'Pull' ? [['as', a, sebi]] : [])); if (process.env.ALL) console.log('   head', a.spot('Head').toArray().map((v) => v.toFixed(2)).join(','), 'hips', sebi.spot('Hips').toArray().map((v) => v.toFixed(2)).join(','), 'knees', sebi.spot('LeftLowerLeg').toArray().map((v) => v.toFixed(2)).join(','), sebi.spot('RightLowerLeg').toArray().map((v) => v.toFixed(2)).join(',')); }
+    for (const name of Object.keys(CLIPS) as ClipName[]) if (!only || only.includes(name)) for (let t = 0; t < CLIPS[name]; t += .1) { SHOTS[name]({ a, f, g, h, i: h, sebi, who: one, neck, backs, at: three() }, t); const r = ROLES[name]; line(name, t, ([['af', a, f], ['ag', a, g], ['fg', f, g], ['ah', a, h], ['gh', g, h]] as [string, Body, Body][]).filter(([k]) => r.includes(k[0] as Role) && r.includes(k[1] as Role)).concat(name === 'Pull' || /^(Run|Left|Right|Mid|Over|End|Last|Back|Dodge)/.test(name) ? ROLES[name].filter((it) => it !== 'i' || name.startsWith('End')).map((it) => [it + 's', { a, f, g, h, i: h }[it], sebi] as [string, Body, Body]) : [])); if (process.env.ALL) console.log('   head', a.spot('Head').toArray().map((v) => v.toFixed(2)).join(','), 'hips', sebi.spot('Hips').toArray().map((v) => v.toFixed(2)).join(','), 'knees', sebi.spot('LeftLowerLeg').toArray().map((v) => v.toFixed(2)).join(','), sebi.spot('RightLowerLeg').toArray().map((v) => v.toFixed(2)).join(',')); }
     if (!only || only.includes('film')) for (let u = 1.4; u < 5.7; u += .1) { a.place('kitchen', 9.2, 5.56, 0); a.pose('FridgeSaved', u); const by = beside(u); f.place('kitchen', 9.2 + by.x, 5.56 + by.z, 0); f.pose('FridgeSaved', u + by.late); line('film', u, [['af', a, f]]); }
   }
   process.exit(0);
@@ -80,17 +80,17 @@ for (const who of WHO) {
   const others = WHO.filter((it) => it !== who).map((it) => people.get(it)!), me = people.get(who)!, mine: [string, Track][] = [], hisOwn: [string, Track][] = [], backs = createBacks(who, me);
   backs(me, 1.4, []); const n = me.spot('Neck'); neck[who] = [round(n.y), round(n.z)];
   for (const name of names) for (const role of ROLES[name]) {
-    const cast: Record<Role, Body> = { a: others[0], f: others[1], g: others[2], [role]: me }, of = track(), him = track(), way: number[][] = [];
+    const cast: Record<Role, Body> = { a: others[0], f: others[1], g: others[2], h: others[2], i: others[2], [role]: me }, of = track(), him = track(), way: number[][] = [];
     // (The door's poses are worked out for one body: the others there are only seen by name.)
     const scene: Scene = { ...cast, who, sebi, neck: n, backs: role === 'a' ? backs : () => {}, at: { a: new T.Object3D(), f: new T.Object3D(), s: new T.Object3D() } };
     const frames = Math.round(CLIPS[name] * FPS) + 1;
     for (let i = 0; i < frames; i++) {
       const sec = Math.min(CLIPS[name] - .001, i / FPS); SHOTS[name](scene, sec); sample(of, me); sample(him, sebi);
       if (name === 'Place' || name === 'Bursts' || name === 'Pull') { const n = inLeaf(me, leafOf(name, sec)); if (n > 3) { const key = `${name}_${role} ${who}`; through.set(key, Math.max(through.get(key) ?? 0, n)); if (process.env.LEAF) console.log(key, sec.toFixed(2), n, JSON.stringify(where)); } }
-      if (i % 2 === 0) { if (role !== 'g') way.push(spot(scene.at[role])); if (name === 'Back' && role === 'a' && who === 'alex') (at['Back_s'] ??= []).push(spot(scene.at.s)); }
+      if (i % 2 === 0) { if (role === 'a' || role === 'f') way.push(spot(scene.at[role])); if (name.startsWith('Back') && role === 'a' && who === 'alex') (at[name + '_s'] ??= []).push(spot(scene.at.s)); }
     }
     mine.push([name + '_' + role, of]);
-    if (role !== 'g' && way.some((v) => v[0])) at[`${name}_${role}_${who}`] = way;
+    if (way.some((v) => v[0])) at[`${name}_${role}_${who}`] = way;
     if (role === 'a') { if (HIS_OWN.has(name)) hisOwn.push([name, him]); else if (who === 'alex') his.set(name, him); }
   }
   await write(`shared/last/moves/${who}.glb`, mine); await write(`shared/last/moves/sebi_${who}.glb`, hisOwn);

@@ -1,6 +1,8 @@
 // M-159: the new beginning of the win film, up to the picture of him with the bill (shots.ts goes on there): 23 degrees, he burns in the
-// light of the warm room and runs; the four hear the quiet, and dance in the kitchen; the front door creaks, the music is cut, he stands
-// there with his head down; he lifts it and is himself, and they dance with him round a cake; the morning. before(stage, t) sets the
+// light of the warm room and runs; the four hold each other and go slowly to the kitchen, where the music and the lights come from (M-204);
+// they dance; someone knocks: him, his head down and Adiță on his shoulder; one of them opens; he comes in, lifts his head and is himself,
+// sets Adiță down, who drinks, and they all dance round a cake;
+// the morning. before(stage, t) sets the
 // whole picture for second `t` of its own clock (BEATS). Metres and degrees; 0 looks south (+z), 90 east (+x).
 import * as THREE from 'three';
 import type { Character } from '../../shared/constants.ts';
@@ -12,6 +14,7 @@ import type { Body } from '../opening/body.ts';
 import { acted, between, type Acted } from './acted.ts';
 import { clear, measure, unturn, unveil, type Solid } from './clear.ts';
 import type { Fire } from './fire.ts';
+import { embrace } from './hug.ts';
 import { shine, type Lamp } from './lamps.ts';
 import { partyColour, type Party } from './party.ts';
 import { LINE } from './places.ts';
@@ -27,7 +30,7 @@ const { smoothstep: ss, lerp } = THREE.MathUtils, RAD = Math.PI / 180;
 /** 0 before `a`, 1 after `b`. */
 const ease = (a: number, b: number, t: number) => ss(t, a, b);
 /** The bones a filmed upper body has, over the legs of another clip. */
-const UPPER = /^(Spine|Chest|UpperChest|Neck|Head|(Left|Right)(Shoulder|UpperArm|LowerArm|Hand)$)/, HEAD = /^(Spine|Chest|UpperChest|Neck|Head)$/;
+const UPPER = /^(Spine|Chest|UpperChest|Neck|Head|(Left|Right)(Shoulder|UpperArm|LowerArm|Hand)$)/;
 
 export interface Before {
   cast: readonly Character[];
@@ -47,8 +50,11 @@ export interface Before {
   bill: SceneProps['bill'];
   /** The bill and the empty bottles, and nothing else of those things, are in the picture. */
   paper(on: boolean): void;
-  /** Nobody invited him, and there he lies in the morning. */
+  /** There he lies in the morning. */
   adita: Puppet;
+  /** M-204: the same one at the party: carried in, then drinking. `lids`: which of his eyes one sees. */
+  guest: Body;
+  lids(which: 'open' | 'closed'): void;
   /** The sheet's own bend (props.ts). */
   bend: SceneProps['bend'];
   /** M-173: who died wears it. */
@@ -129,7 +135,7 @@ function his(t: number): Record<string, number> {
   return { frown: 1, brows_up: 1, viseme_D: .3, blink_L: .4, blink_R: .4 };
 }
 
-/** How each of them is glad when it is over, a film each: both arms up, fists, a laugh at the others, arms up again. */
+/** How each of them is glad when Adiță drinks, a film each: both arms up, fists, a laugh at the others, arms up again. */
 const GLAD = [{ clip: 'Arms', at: 3.3 }, { clip: 'Fists', at: 1.2 }, { clip: 'Laugh', at: 0 }, { clip: 'Arms', at: .1 }] as const;
 
 /** The clips of the four, in the cast's order, picture by picture: from second `from` on, `at` into the clip, at its own speed (the song
@@ -139,8 +145,7 @@ const step = (clip: string, at = 0, rate = 1): Step => ({ clip, at, rate });
 const DANCES: readonly { from: number; steps: readonly Step[] }[] = [
   { from: BEATS.party, steps: [step('ChickenA', 1.3), step('Twist', 1.9, 1.17), step('Circle', 1.5, 1.17), step('Steps', .3, .85)] },
   { from: BEATS.near, steps: [step('ChickenA', 4.4), step('Twist', 3.8, 1.17), step('Circle', 5, 1.17), step('Fists', 1.3)] },
-  { from: BEATS.creak, steps: [step('Twist', 1.9, 1.17), step('Steps', .3, .85), step('ChickenB', 1.3), step('Circle', 1.5, 1.17)] },
-  { from: BEATS.again, steps: [step('ChickenA', 6.1), step('Twist', 2.2, 1.17), step('ChickenB', 5.8), step('Circle', 3.4, 1.17)] },
+  { from: BEATS.knock, steps: [step('ChickenA', 6.1), step('Twist', 2.2, 1.17), step('ChickenB', 5.8), step('Circle', 3.4, 1.17)] },
   { from: BEATS.cake, steps: [step('ChickenA', 4.4), step('Twist', 1.4, 1.17), step('ChickenB', 1.4), step('Circle', 1.8, 1.17)] },
   { from: BEATS.side, steps: [step('ChickenA', 1.4), step('Fists', 1), step('Twist', 2.6, 1.17), step('ChickenB', 1.3)] },
 ];
@@ -156,12 +161,12 @@ const FLOOR: readonly Spot[] = [[10.35, 5.2, 78], [10.35, 6.25, 102], [9.52, 5.4
 /** And with him in the middle. */
 const ROUND: readonly Spot[] = [[10.12, 5.1, 72], [9.72, 6.25, 118], [9.08, 6.0, 96], [9.43, 5.27, 82]];
 /** Nobody stands between him and either camera. */
-const ROUND_SIDE: readonly Spot[] = [[10.25, 5.1, 70], [9.95, 6.28, 104], [9.35, 5.98, 92], [9.5, 5.14, 80]];
+const ROUND_SIDE: readonly Spot[] = [[9.98, 5.07, 70], [9.95, 6.28, 104], [9.35, 5.98, 92], [9.5, 5.14, 80]];
 const HIM: Spot = [10.15, 5.64, 90];
 /** The same with the fridge on the floor: two of them sit on it, whoever has a leg in plaster first, and the others have the way between
  *  it and the counter (z 5.55 to 6.67). */
 const NARROW = { floor: [[10.35, 6.12, 80], [9.45, 5.98, 96]], round: [[9.72, 6.38, 100], [9.0, 6.08, 92]], side: [[9.68, 6.36, 98], [9.0, 6.0, 92]], him: [10.25, 5.9, 90],
-  back: [[10.5, 5.84], [10.55, 6.4]] } as const;
+  back: [[10.64, 5.84], [10.64, 6.42]], aside: [[10.72, 6.4], [11.3, 6.4]] } as const;
 /** On its side: x, how far they are turned from the south, and what their upper body does. */
 const PERCH = [{ x: 9.42, yaw: 24, clip: 'ChickenB', at: 1.3 }, { x: 10.08, yaw: 34, clip: 'ChickenB', at: 4.2 }] as const;
 /** Who sits on the fridge (0, 1), or is the how-manieth on the floor. */
@@ -194,9 +199,9 @@ function party(s: Before, t: number, still: boolean, from: P3 = [11.9, 2.25, 5.3
   s.lamps(colour);
   s.party.root.visible = true;
   // (No dot on his face while it is what one should see.)
-  s.party.at(t, onHim ? [...s.people.values(), s.sebi] : s.people.values(), 1, 1);
+  s.party.at(t, onHim ? [...s.people.values(), s.sebi, s.guest] : s.people.values(), 1, 1);
   const lamps: Lamp[] = [{ at: [11.6, 2.1, 5.3], colour: colour.clone(), candela: 11 }, { at: [8.7, 2.1, 6.5], colour: second.clone(), candela: 7 }, { at: [10.6, 1.35, 6.9], colour: WARM, candela: 1.6 }];
-  shine([...s.people.values(), s.sebi], lamps, .05);
+  shine([...s.people.values(), s.sebi, s.guest], lamps, .05);
 }
 
 /** The light falls on him, and he begins to burn. */
@@ -253,29 +258,121 @@ function fleeing(s: Before, t: number) {
 }
 
 const ROOM: readonly Spot[] = [[2.65, 3.05, 62], [3.66, 2.93, 45], [2.75, 3.95, 88], [2.05, 3.3, 72]];
-/** 2 · A second of quiet, they look at each other, and it is over. */
+/** 2 · Two seconds of quiet: they look at the door, and at each other. */
 function quiet(s: Before, t: number) {
+  sebisRoom(s);
+  const bodies = LINE.filter((who) => s.people.has(who)), door = V(4.8, 1.5, 4.33);
+  each(s, (body, i) => {
+    const [x, z, yaw] = ROOM[i], other = s.people.get(bodies[(i + 1) % bodies.length])!;
+    body.place('sebi', x, z, yaw);
+    body.pose('Idle01', t + i * 1.3);
+    const seen = ease(6.6 + i * .12, 7.1 + i * .12, t);
+    if (seen < 1) body.look(door, (1 - seen) * .9);
+    if (seen > 0 && other !== body) body.look(other.spot('Head'), seen);
+    finish(s, body, t < 6.9 + i * .15 ? 'surprised' : 'happy', t);
+  });
+  drift(s, (t - BEATS.quiet) / 4.2, [4.72, 1.5, 4.32], [4.6, 1.5, 4.29], [2.9, 1.2, 3.25], [2.9, 1.2, 3.25], 50);
+}
+function sebisRoom(s: Before) {
   s.room('sebi');
   s.dim(false, 'sebi');
   s.leaf('sebi', 1);
   roomLight('sebi').tint.value.setRGB(.8, .72, .62);
   aim(s, '#ffcf98', 6, [2.7, 2.4, 3.2], [3.6, .8, 3.7], 60);
-  const bodies = LINE.filter((who) => s.people.has(who)), door = V(4.8, 1.5, 4.33);
-  each(s, (body, i) => {
-    const [x, z, yaw] = ROOM[i], other = s.people.get(bodies[(i + 1) % bodies.length])!;
-    body.place('sebi', x, z, yaw);
-    const wild = ease(7.9 + i * .16, 8.3 + i * .16, t);
-    body.pose('Idle01', t + i * 1.3, { and: { clip: GLAD[i].clip, t: Math.max(0, t - 7.9 - i * .16) * .85 + GLAD[i].at, share: wild, only: UPPER } });
-    const seen = ease(6.9 + i * .12, 7.3 + i * .12, t);
-    if (seen < 1) body.look(door, (1 - seen) * .9);
-    if (seen > 0 && other !== body) body.look(other.spot('Head'), seen * (1 - .6 * wild));
-    finish(s, body, t < 7.2 + i * .15 ? 'surprised' : 'happy', t);
+}
+
+/** M-204 · They fall into each other's arms: a ring, the two tall ones over the others' shoulders, the two short ones round their backs. */
+const RING: Readonly<Record<Character, { way: number; over: boolean; clip: 'StepIn' | 'StepInB'; late: number }>> = {
+  klax: { way: 64, over: false, clip: 'StepIn', late: .1 }, marica: { way: 154, over: true, clip: 'StepInB', late: 0 },
+  alex: { way: 244, over: false, clip: 'StepInB', late: .2 }, rada: { way: 334, over: true, clip: 'StepIn', late: .05 } };
+const MIDDLE = { x: 2.85, z: 3.4, far: .385 } as const;
+/** Whose arm lies on this back, and where. */
+const OVER_BACK = { across: .1, under: .02 }, ROUND_BACK = { across: .12, under: .27 };
+/** Seconds of the hug's film (hug.ts) at second `u` of the picture. */
+const HUG_FILM = (u: number) => 2 + Math.max(0, u - .35);
+/** A clip that walks, so that its hips are at (x, z) at `till`. */
+function endsAt(body: Body, room: RoomId, clip: string, t: number, till: number, x: number, z: number, degrees: number) {
+  const [left, ahead] = body.travel(clip, till), yaw = degrees * RAD;
+  body.place(room, x - Math.sin(yaw) * ahead - Math.cos(yaw) * left, z - Math.cos(yaw) * ahead + Math.sin(yaw) * left, degrees);
+  body.pose(clip, Math.min(t, till));
+}
+const STOPS = 2.88;
+function hugging(s: Before, t: number) {
+  const u = t - BEATS.hug, film = HUG_FILM(u), held = ease(1.2, 2.4, u);
+  sebisRoom(s);
+  const all = LINE.filter((who) => s.people.has(who)).sort((a, b) => RING[a].way - RING[b].way);
+  each(s, (body, i, who) => {
+    const { way, over, clip, late } = RING[who], a = way * RAD;
+    endsAt(body, 'sebi', clip, Math.max(0, u - late) + .35, STOPS, MIDDLE.x + Math.sin(a) * MIDDLE.far, MIDDLE.z + Math.cos(a) * MIDDLE.far, way + 180);
+    // Into it from the hips up, and they rock a little, together.
+    const rocks = Math.sin((u - 2) * 2.1) * 1.6 * ease(2.2, 3.4, u), breath = Math.sin(t * 1.7 + i) * .5;
+    const along = Math.sin(a), across = Math.cos(a);
+    body.turn('Spine', (over ? 2 : 5) * held + breath + rocks * across, 0, rocks * along);
+    body.turn('Chest', 4 * held, 0, 0);
+    // Up and over the others' shoulders; theirs go down.
+    body.turn('LeftShoulder', 0, 0, (over ? 14 : -11) * held); body.turn('RightShoulder', 0, 0, (over ? -14 : 11) * held);
+    body.turn('Neck', 5 * held, 0, (i % 2 ? 5 : -5) * held);
+    body.turn('Head', 5 * held, 0, (i % 2 ? 6 : -6) * held);
+    s.hurt.get(body)?.kit.settle(0);
   });
-  drift(s, (t - BEATS.quiet) / 4.2, [4.72, 1.5, 4.32], [4.6, 1.5, 4.29], [2.9, 1.2, 3.25], [2.9, 1.2, 3.25], 50);
+  // Everybody stands: now the arms, onto backs that no longer move away.
+  each(s, (body, _i, who) => {
+    const k = all.indexOf(who), { over } = RING[who];
+    if (all.length < 2) return;
+    // Going round by `way` is going to one's own right.
+    for (const [side, other] of [['Right', all[(k + 1) % all.length]], ['Left', all[(k + all.length - 1) % all.length]]] as const) {
+      const to = s.people.get(other)!, behind = LIES[who][side === 'Left' ? 0 : 1];
+      embrace(body, side, to, over, film - RING[who].late, over ? { ...OVER_BACK, under: OVER_BACK.under + (side === 'Left' ? .11 : 0), behind } : { ...ROUND_BACK, behind });
+    }
+  });
+  each(s, (body) => {
+    const shut = ease(1.9, 2.5, u) * .9, kit = s.hurt.get(body)?.kit;
+    kit?.settle(0);
+    body.feel('happy', t, { over: { blink_L: shut, blink_R: shut, ...kit?.over } });
+    body.done();
+  });
+  if (t < BEATS.held) drift(s, u / 3.5, [4.55, 1.52, 4.12], [4.3, 1.5, 4.0], [2.85, 1.2, 3.4], [2.85, 1.25, 3.4], 46);
+  else drift(s, (t - BEATS.held) / 3.1, [2.0, 2.02, 4.36], [2.3, 1.98, 4.42], [2.85, 1.22, 3.4], [2.85, 1.24, 3.4], 50);
+}
+/** How far behind the chest's joint of whom they hold a wrist is, so that the palm lies on what that one wears (measured on the skin): the hold of
+ *  their left hand, and of their right. */
+const LIES: Readonly<Record<Character, readonly [number, number]>> = { alex: [.155, .15], rada: [.2, .21], marica: [.255, .18], klax: [.13, .19] };
+
+/** M-204 · Music, from the kitchen: they walk out of the room, and down the hall. `late`: into the clip at the picture's start. */
+interface Lane { x: number; z: number; yaw: number; clip: 'Slow' | 'SlowB'; from: number; rate: number }
+const OUT: Readonly<Record<Character, Lane>> = { alex: { x: 2.33, z: 3.06, yaw: 71, clip: 'Slow', from: 0, rate: 1 }, rada: { x: 1.45, z: 2.66, yaw: 70, clip: 'SlowB', from: .4, rate: .85 },
+  marica: { x: 1.58, z: 3.5, yaw: 74, clip: 'SlowB', from: 0, rate: .85 }, klax: { x: 1.07, z: 3.18, yaw: 84, clip: 'Slow', from: .3, rate: 1 } };
+/** Half a metre between any two. One after the other through the kitchen's door (z 5.77 to 6.61). */
+const DOWN_HALL: Readonly<Record<Character, Lane>> = { alex: { x: 7.55, z: 6.02, yaw: 87, clip: 'Slow', from: 0, rate: 1 }, marica: { x: 6.97, z: 5.84, yaw: 82, clip: 'SlowB', from: 0, rate: .85 },
+  rada: { x: 6.08, z: 6.02, yaw: 88, clip: 'SlowB', from: .4, rate: .85 }, klax: { x: 5.5, z: 5.62, yaw: 82, clip: 'Slow', from: .3, rate: 1 } };
+/** The party as it is seen from the hall: the whole room in its colour. */
+function glow(share: number) { roomLight('kitchen').tint.value.copy(colour).multiplyScalar(share); }
+function strolling(s: Before, t: number) {
+  const inRoom = t < BEATS.hall, u = t - (inRoom ? BEATS.walk : BEATS.hall), beat = colour;
+  partyColour(t - BEATS.party, beat);
+  if (inRoom) sebisRoom(s);
+  else { s.room('hall'); s.dim(false); s.leaf('sebi', 1); s.leaf('kitchen', 1); glow(1.6); }
+  // The party's light comes out of the kitchen, over the hall.
+  LANTERN.at.value.set(...(inRoom ? [4.9, 1.6, 4.4] : [8.5, 1.6, 6.2]) as [number, number, number]);
+  LANTERN.colour.value.copy(beat).multiplyScalar(inRoom ? .35 * ease(0, 1.4, u) : .9);
+  if (!inRoom) aim(s, beat, 9, [8.75, 1.9, 6.2], [6.2, .6, 5.85], 38);
+  // (In the hall well past the door: nobody walks by what they look at.)
+  const to = inRoom ? V(4.8, 1.5, 4.33) : V(11.6, 1.45, 6.2);
+  each(s, (body, i, who) => {
+    const { x, z, yaw, clip, from, rate } = (inRoom ? OUT : DOWN_HALL)[who];
+    body.place(inRoom ? 'sebi' : 'hall', x, z, yaw);
+    body.pose(clip, from + u * rate);
+    // They hear it one after the other.
+    body.look(to, inRoom ? ease(.1 + i * .15, .7 + i * .15, u) * .8 : .5);
+    finish(s, body, inRoom && u < .6 + i * .2 ? 'surprised' : 'happy', t);
+  });
+  shine(s.people.values(), inRoom ? [{ at: [4.9, 1.7, 4.4], colour: beat.clone(), candela: 3 * ease(0, 1.4, u) }] : [{ at: [10.2, 2, 6.0], colour: beat.clone(), candela: 14 }], .4);
+  if (inRoom) drift(s, u / 2.7, [4.72, 1.5, 4.2], [4.78, 1.5, 4.24], [2.6, 1.2, 3.4], [2.9, 1.2, 3.5], 52);
+  else drift(s, u / 3.1, [5.45, 1.86, 5.3], [5.8, 1.8, 5.42], [8.3, 1.0, 6.1], [8.4, 1.05, 6.12], 56);
 }
 
 /** The four in the kitchen; from `stop` on (each a little later than the one before) they stand and look at `to`. */
-function dancing(s: Before, t: number, places: readonly Spot[], { stop, first = stop, to, mood = 'happy' }: { stop?: number; first?: number; to?: THREE.Vector3; mood?: Mood } = {}) {
+function dancing(s: Before, t: number, places: readonly Spot[], { stop, first = stop, to, mood = 'happy', behind = false }: { stop?: number; first?: number; to?: THREE.Vector3; mood?: Mood; /** It is behind them: over one shoulder, the nearer. */ behind?: boolean } = {}) {
   each(s, (body, i) => {
     const { sits, stands } = part(s, i), stiff = s.hurt.get(body)?.injury === 'leg';
     const [x, z, yaw] = places[stands], { clip, t: at } = danceAt(i, t, stiff), when = i ? stop : first, k = when === undefined ? 0 : ease(when + i * .12, when + .5 + i * .12, t);
@@ -290,69 +387,204 @@ function dancing(s: Before, t: number, places: readonly Spot[], { stop, first = 
     const since = when === undefined ? 0 : t - when - i * .12;
     if (since > 0) body.pose(clip, danceAt(i, t - since + .4 * (1 - Math.exp(-since / .4)), stiff).t, { and: { clip: 'Idle01', t: t + i, share: k, only: UPPER } });
     else body.pose(clip, at);
-    if (to && k > 0) body.look(to, k * .9);
+    if (to && k > 0) body.look(behind ? to.clone().add(body.way(1.2, 0, 0).multiplyScalar(to.clone().sub(body.root.position).dot(body.way(1, 0, 0)) < 0 ? -1 : 1)) : to, k * .9);
     finish(s, body, k > .5 ? mood : 'happy', t);
   });
 }
 const FRONT = V(8.1, 1.5, 6.6), floor = (s: Before) => s.fallen ? NARROW.floor : FLOOR;
 
-/** 3 · Seen from the hall's end: the front door, and who stands in it. */
-function atDoor(s: Before, t: number, open: number, stands: boolean) {
-  const { sebi } = s;
+/** M-204, 3 · Outside the kitchen's door: he stands there with Adiță on his shoulder and knocks with the hand he has free, a filmed man's (CMU 82_16); then
+ *  one of them opens. The door hangs on its north side and opens into the kitchen: whoever opens it goes back before it. */
+const WAITS = { x: 7.72, z: 6.17, yaw: 80 } as const, DOOR = { x: 8.364, hinge: 5.773, long: .8333, thick: .121 } as const;
+/** Of that film: from where on, how far ahead of his hips its fist is as it strikes, and the wrist from the wood. */
+const FIST = { from: 2.35, rate: .95, reach: .515, wood: .085, lower: .13 } as const;
+function outside(s: Before, t: number) {
+  const { sebi, guest } = s, u = t - BEATS.outside, opening = t - BEATS.opens, wide = ease(.55, 1.75, opening);
   s.room('hall');
   s.dim(false);
-  s.party.root.visible = false;
-  s.leaf('front', open);
-  s.leaf('kitchen', 1);
-  // The party's light falls out of the kitchen's door.
+  s.possess(true);
+  s.leaf('front', 1);
+  s.leaf('kitchen', wide);
   partyColour(t - BEATS.party, colour);
-  LANTERN.at.value.set(8.3, 1.5, 6.2);
-  LANTERN.colour.value.copy(colour).multiplyScalar(stands ? .16 : .3);
-  // Down onto the floor, not along the wall: there it was a pale patch.
-  aim(s, '#b9cdf0', stands ? 5 : 3, [7.74, 1.9, 13], [7.74, .3, 9.8], 8.5);
-  if (stands) {
-    const u = t - BEATS.cut;
-    hung(s, 7.9, 11.15, 180, 1.2 + u);
-    shine([sebi], [{ at: [8.2, 1.7, 7.2], colour, candela: 2.4 }, { at: [7.9, 2.3, 12.2], colour: new THREE.Color('#9fb8d8'), candela: 5 }], .4);
+  glow(1.6);
+  LANTERN.at.value.set(8.2, 1.6, 6.2);
+  LANTERN.colour.value.copy(colour).multiplyScalar(.12 + .5 * wide);
+  aim(s, wide > .02 ? colour : '#b9cdf0', lerp(9, 12, wide), wide > .02 ? [10.7, 2.1, 6.35] : [6.6, 2.4, 5.2], [7.8, 1, 6.2], 34);
+  // As he stands at the end of the approved walk, Adiță swinging a little.
+  sebi.place('hall', WAITS.x, WAITS.z, WAITS.yaw);
+  // After the last knock the fist waits by the wood.
+  sebi.pose('Knock', FIST.from + (u < 1.9 ? u : 1.9 + .25 * (1 - Math.exp((1.9 - u) / .25))) * FIST.rate);
+  const hips = sebi.spot('Hips'), of = (bone: string) => sebi.spot(bone).sub(hips).applyQuaternion(sebi.root.quaternion.clone().invert()), hand = of('LeftHand'), elbow = of('LeftLowerArm');
+  const stands = 5.7 + 1.25 * (1 - Math.cos(u * .85));
+  sebi.pose('Brings', stands);
+  sebi.lean('HeadHung', 1.2 + u, .8, NOD);
+  const now = sebi.spot('Hips'), [dx, dz] = [WAITS.x - now.x, WAITS.z - now.z];
+  for (const body of [sebi, guest]) { body.place('hall', WAITS.x + dx, WAITS.z + dz, WAITS.yaw); }
+  sebi.root.updateMatrixWorld(true);
+  guest.pose('Brought', stands, { left: ['Neck', 1] });
+  const at = sebi.spot('Hips').add(hand.applyQuaternion(sebi.root.quaternion)), pole = sebi.spot('Hips').add(elbow.applyQuaternion(sebi.root.quaternion));
+  // The film's fist comes as far as our door, and no further.
+  at.x += DOOR.x - DOOR.thick / 2 - FIST.wood - (sebi.spot('Hips').x + FIST.reach);
+  at.y -= FIST.lower; pole.y -= FIST.lower + .05;
+  // Up until the cut; it hangs again as the door opens (on the way down it would go through Adiță's leg).
+  if (opening < 0) {
+    sebi.arm('Left', at, pole);
+    sebi.lean('HandGrip_L', .999, 1, /^Left(Thumb|Index|Middle|Ring|Little)/);
   }
+  carriedOut(s, t, 'neck');
+  shine([sebi, guest], [{ at: [6.9, 1.9, 5.2], colour: new THREE.Color('#9fb8d8'), candela: 6 }, { at: [8.7, 1.6, 6.2], colour: colour.clone(), candela: .3 + 5 * wide }], .4);
+  if (opening > 0) opens(s, t, opening, wide);
+  if (opening < 0) drift(s, u / 2.8, [6.72, 1.5, 5.12], [6.8, 1.48, 5.16], [8.0, 1.2, 6.34], [8.02, 1.22, 6.34], 48);
+  else drift(s, opening / 2.8, [7.02, 1.66, 5.36], [7.1, 1.64, 5.4], [8.5, 1.34, 6.62], [8.6, 1.32, 6.6], 48);
 }
-/** His filmed walk with the head hanging, `at` seconds into it; it goes on from where he was placed. */
-function hung(s: Before, x: number, z: number, yaw: number, at: number) {
-  const { sebi } = s;
-  sebi.place('hall', x, z, yaw);
-  sebi.pose('HeadHung', at);
-  sebi.face(his(BEATS.cut));
-  settle(sebi, s);
+/** The first on their feet: the hand on the handle, and back with it as the leaf comes. */
+function opens(s: Before, t: number, u: number, wide: number) {
+  each(s, (body, i) => {
+    const { sits, stands } = part(s, i);
+    if (sits !== undefined) { perched(body, i, sits, t, .3, { clip: 'Idle01', t: t + i }); body.look(s.sebi.spot('Head'), .8); finish(s, body, 'worried', t, {}, true); return; }
+    if (stands) {
+      // The others look past, from where they stopped.
+      const [x, z] = (s.fallen ? NARROW.aside : [[0, 0], [10.5, 6.2], [10.02, 5.3], [9.75, 6.0]])[stands];
+      body.place('kitchen', x, z, Math.atan2(8.2 - x, 6.2 - z) / RAD);
+      body.pose('Idle01', t + i);
+      body.look(s.sebi.spot('Head'), .8);
+      finish(s, body, u < 1.2 ? 'worried' : 'surprised', t);
+      shine([body], [{ at: [10.2, 2.1, 5.7], colour: colour.clone(), candela: 7 }], .4);
+      return;
+    }
+    // The steps are the film's last ones before standing, the other way round.
+    const back = 2.5 - 1.7 * ease(.5, 1.8, u), start = body.travel('StepIn', 2.5), yaw = 270 * RAD, x = 8.98, z = 6.36;
+    body.place('kitchen', x - Math.sin(yaw) * start[1] - Math.cos(yaw) * start[0], z - Math.cos(yaw) * start[1] + Math.sin(yaw) * start[0], 270);
+    body.pose('StepIn', back);
+    body.turn('Spine', 9 * (1 - wide), 0, 0);
+    const a = wide * LEAF_MOST, handle = V(DOOR.x + DOOR.thick / 2 + .05 + Math.sin(a) * HANDLE, 1.02, DOOR.hinge + Math.cos(a) * HANDLE), holds = ease(0, .4, u) * (1 - ease(1.25, 1.7, u));
+    body.arm('Left', handle, body.spot('LeftUpperArm').add(body.way(.35, -.6, -.1)), holds, V(-Math.cos(a) * .3, 0, 1).normalize(), V(-Math.cos(a), 0, Math.sin(a)));
+    if (holds > 0) body.lean('HandGrip_L', .999, holds, /^Left(Thumb|Index|Middle|Ring|Little)/);
+    body.look(s.sebi.spot('Head'), .9);
+    finish(s, body, u < 1.5 ? 'happy' : 'surprised', t);
+    shine([body], [{ at: [8.2, 1.8, 5.9], colour: new THREE.Color('#cdd8ee'), candela: 2.5 * wide }, { at: [10.2, 2, 5.8], colour: colour.clone(), candela: 7 }], .4);
+  });
+}
+/** How far the leaf turns, all of it, and the handle from the hinge. */
+const LEAF_MOST = 88 * RAD, HANDLE = .76;
+
+/** M-204 · Adiță on his right shoulder, as he carries off whom he has caught (tools/moves/party): one walk through the kitchen's door,
+ *  which ends on STOP. Both bodies stand on the same spot: the clips have them as they lie on each other. */
+const STOP = { x: 9.57, z: 6.29, yaw: 90 } as const;
+let walked: [number, number] | undefined;
+/** `to`: where the walk begins, or with `ends` where it ends. `lifts`: 1 while his head hangs, 0 when it is up. */
+function brings(s: Before, t: number, room: RoomId, { x, z, yaw }: { x: number; z: number; yaw: number }, ends = false, hangs = 1) {
+  const { sebi, guest } = s, u = t - BEATS.enters + 2.6, way = yaw * RAD;
+  const [left, ahead] = ends ? walked ??= upTo(sebi) : [0, 0];
+  const at = [x - Math.sin(way) * ahead - Math.cos(way) * left, z - Math.cos(way) * ahead + Math.sin(way) * left] as const;
+  sebi.place(room, ...at, yaw);
+  sebi.pose('Brings', Math.min(u, 8.3));
+  sebi.lean('HeadHung', 1.2 + Math.min(u, 5.1), hangs * .8, NOD);
+  guest.place(room, ...at, yaw);
+  guest.pose('Brought', Math.min(u, 8.3), { left: ['Neck', 1] });
+  carriedOut(s, t, 'neck');
+}
+const NOD = /^(Neck|Head)$/;
+/** How far to his left and ahead his hips are at the end of the walk from where the setting down has them in its first picture. */
+function upTo(sebi: Body): [number, number] {
+  const hips = (clip: string, t: number) => { sebi.place('kitchen', 0, 0, 0); sebi.pose(clip, t); return sebi.spot('Hips'); }, a = hips('Brings', 8.3), b = hips('SetsDown', 0);
+  return [a.x - b.x, a.z - b.z];
+}
+/** Both as they lie on each other: nobody's arms are moved out of the other's way. Everybody posed after them keeps out of theirs. */
+function carriedOut(s: Before, t: number, how: 'neck' | 'round') {
+  const { sebi, guest } = s;
+  sebi.face(his(t));
+  sebi.done();
+  inHand(s, how);
+  tipsy(s, t);
+  posed.push(sebi, guest);
+}
+/** Drunk: the lids half down, the mouth a little open, at ease with it all. */
+function tipsy({ guest, lids }: Before, t: number, drinks = 0) {
+  lids('open');
+  guest.feel('amused', t, { over: { blink_L: .42 + .3 * drinks, blink_R: .5 + .25 * drinks, viseme_D: .18 * (1 - drinks), viseme_U: .5 * drinks } });
+  guest.done();
 }
 
-/** Where his walk ends, in the kitchen's door, and the frame of it he stops in. */
-const STOP: { x: number; z: number; yaw: number; at: number; from: number; way?: [number, number] } = { x: 9.0, z: 6.2, yaw: 90, at: 6.35, from: 3.95 };
-/** 3, 4 · He comes in to them, stands, lifts his head: only Sebi, and tired. */
-function comesIn(s: Before, t: number) {
-  const { sebi } = s;
-  s.room('kitchen');
-  s.leaf('kitchen', 1);
-  const walk = STOP.from + (t - BEATS.enters), stopped = t < BEATS.face ? 0 : 1;
-  // The clip travels: he starts where its last step puts him on STOP.
-  const [left, ahead] = STOP.way ??= sebi.travel('HeadHung', STOP.at);
-  sebi.place('kitchen', STOP.x - ahead, STOP.z + left, STOP.yaw);
-  sebi.pose('HeadHung', Math.min(walk, STOP.at));
-  if (stopped > 0) {
-    const hips = sebi.bone('Hips').position.clone();
-    sebi.pose('Idle01', t, { and: { clip: 'HeadHung', t: Math.min(walk, STOP.at), share: 1 - stopped } });
-    // The idle stands on the spot: his hips stay over where the walk left them.
-    const now = sebi.bone('Hips').position;
-    now.x = hips.x; now.z = hips.z;
-    // The acted face says how far his head still hangs, and where it turns.
-    const { head: [down, left, slant], eyes } = acting(t), hangs = THREE.MathUtils.clamp(down / 32, 0, 1), own = ease(0, .5, t - BEATS.face);
-    sebi.lean('HeadHung', Math.min(walk, STOP.at), hangs, HEAD);
-    for (const [bone, share] of [['Neck', .4], ['Head', .6]] as const) sebi.turn(bone, (Math.min(0, down) + 8 * (1 - ease(...ASHAMED, t - BEATS.face))) * share, left * share * own, slant * share * own);
-    // His eyes go to where they stand: first those on his left, then the one before him. The track's own small moves on top.
-    const smiles = ease(SMILE.at, SMILE.at + SMILE.over, t - BEATS.face), up = 1 - hangs, to = lerp(12, -4, smiles) - left;
-    for (const eye of ['LeftEye', 'RightEye']) sebi.turn(eye, eyes[0] * .5 + lerp(15, 5, ease(...ASHAMED, t - BEATS.face)) * (1 - smiles), THREE.MathUtils.clamp(to * up + eyes[1] * .4, -22, 22));
+/** The bottle in his left hand: where it lies in the hand's own space (Body.palm: along the fingers, out of the palm), which way its neck
+ *  points there, and how far up the glass he holds it. By the neck it hangs from his fist. */
+const HOLDS = { neck: { fingers: 'Neck', at: V(.082, .05, -.004), up: V(-.62, 0, -.78).normalize(), high: .272 }, round: { fingers: 'Bottle', at: V(.085, .076, -.01), up: V(0, 0, -1), high: .15 } } as const;
+const BOTTLE = .31;
+/** Where the bottle is, with that hand as it is now. */
+function heldAt(guest: Body, how: keyof typeof HOLDS) {
+  const { at, up, high } = HOLDS[how], hand = guest.palm('Left'), side = V(0, 1, 0).addScaledVector(up, -up.y).normalize();
+  return hand.multiply(new THREE.Matrix4().makeBasis(up.clone().cross(side), up, side).setPosition(at.clone().addScaledVector(up, -high)));
+}
+function inHand({ guest, party: { flask } }: Before, how: keyof typeof HOLDS) {
+  if (how === 'neck') {
+    // The weight bends the wrist toward the little finger.
+    const hand = guest.bone('LeftHand'), out = V(0, 0, 0).setFromMatrixColumn(guest.palm('Left'), 1), turn = new THREE.Quaternion().setFromAxisAngle(out, -22 * RAD), world = hand.getWorldQuaternion(new THREE.Quaternion());
+    hand.quaternion.copy(hand.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(turn.multiply(world)));
+    hand.updateMatrixWorld(true);
   }
-  sebi.face(his(t));
-  settle(sebi, s);
+  heldAt(guest, how).decompose(flask.position, flask.quaternion, V(0, 0, 0));
+  flask.visible = true;
+}
+/** Seconds of the film (CMU 28_11) in which the bottle comes to his mouth, and leaves it: before the head comes down again, or the wrist breaks. */
+const DRINKS = [.55, 1.15, 3.75, 4.35] as const;
+const FLIP = new THREE.Quaternion(1, 0, 0, 0), ROLL = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), -120 * RAD);
+/** Adiță on his feet at (x, z), with second `u` of clip `clip`; when it is the drinking, the neck of the bottle is at his mouth. */
+function stands(s: Before, t: number, [x, z, yaw]: Spot, clip: 'Swig' | 'Sways' | 'Stands', u: number, seat?: number) {
+  const { guest, party: { flask } } = s;
+  guest.place('kitchen', x, z, yaw, seat === undefined ? 0 : seat - SEAT);
+  if (seat === undefined) guest.pose(clip, u, { left: ['Bottle', 1] });
+  else guest.pose('Sits', t, { and: { clip, t: u, share: 1, only: UPPER }, left: ['Bottle', 1] });
+  // The filmed man's hands do something else: the free arm hangs like the drunk's, and this one has the bottle.
+  if (clip === 'Swig') guest.lean('Sways', 1.2 + u * .8, 1, FREE);
+  const [a, b, c, d] = DRINKS, drinks = clip === 'Swig' ? ease(a, b, u) * (1 - ease(c, d, u)) : 0;
+  inHand(s, 'round');
+  if (drinks > 0) {
+    const ahead = guest.ahead(), mouth = guest.spot('Head').addScaledVector(ahead, MOUTH.out).addScaledVector(up(guest), MOUTH.up);
+    // Its neck points into his mouth, its foot out and up: the more, the longer he drinks.
+    const way = ahead.clone().multiplyScalar(-1).addScaledVector(V(0, -1, 0), .2).normalize();
+    // Turned about its own length so that the wrist bends least (measured: 35 to 65 degrees).
+    const stood = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.atan2(ahead.x, ahead.z));
+    const q = stood.clone().multiply(new THREE.Quaternion().setFromUnitVectors(V(0, -1, 0), way.applyQuaternion(stood.clone().invert()))).multiply(FLIP).multiply(ROLL), at = mouth.sub(V(0, BOTTLE, 0).applyQuaternion(q));
+    // The hand goes along with the bottle, as it holds it; on the way there each joint turns the shortest way.
+    const hand = heldAt(guest, 'round').invert().multiply(guest.palm('Left')), to = new THREE.Matrix4().compose(at, q, V(1, 1, 1)).multiply(hand);
+    guest.arm('Left', V(0, 0, 0).setFromMatrixPosition(to), guest.spot('LeftUpperArm').add(V(.9, -.5, .5).applyQuaternion(guest.root.quaternion)), drinks, V(0, 0, 0).setFromMatrixColumn(to, 0), V(0, 0, 0).setFromMatrixColumn(to, 1));
+    heldAt(guest, 'round').decompose(flask.position, flask.quaternion, V(0, 0, 0));
+  }
+  tipsy(s, t, drinks);
+  posed.push(guest);
+}
+/** What the drunk's walk gives the drinking: the right arm, and the left hand, which is straight there. */
+const FREE = /^(Right(UpperArm|LowerArm|Hand)|LeftHand)$/;
+/** The middle of his lips from the head's joint, metres: ahead, and up his face. */
+const MOUTH = { out: .125, up: .035 };
+const up = (body: Body) => { const a = body.ahead(), side = V(1, 0, 0).applyQuaternion(body.root.quaternion); return a.cross(side).normalize(); };
+
+/** The two of them need all of the door: its leaf goes back to the fridge. */
+const WIDE = 1.12;
+/** 3, 4 · He comes in to them, stands, lifts his head: only Sebi, and tired, with Adiță still on his shoulder; then he sets him down. */
+function comesIn(s: Before, t: number) {
+  const { sebi, guest } = s, set = t - BEATS.down;
+  s.room('kitchen');
+  s.leaf('kitchen', WIDE);
+  if (set < 0) {
+    const u = t - BEATS.face, { head: [down, left, slant], eyes } = acting(t), hangs = u < 0 ? 1 : THREE.MathUtils.clamp(down / 32, 0, 1), own = ease(0, .5, u);
+    brings(s, t, 'kitchen', STOP, true, hangs);
+    if (u >= 0) {
+      // The acted face says how far his head still hangs, and where it turns.
+      for (const [bone, share] of [['Neck', .4], ['Head', .6]] as const) sebi.turn(bone, (Math.min(0, down) + 8 * (1 - ease(...ASHAMED, u))) * share, left * share * own, slant * share * own);
+      // His eyes go to where they stand: first those on his left, then the one before him. The track's own small moves on top.
+      const smiles = ease(SMILE.at, SMILE.at + SMILE.over, u), to = lerp(12, -4, smiles) - left;
+      for (const eye of ['LeftEye', 'RightEye']) sebi.turn(eye, eyes[0] * .5 + lerp(15, 5, ease(...ASHAMED, u)) * (1 - smiles), THREE.MathUtils.clamp(to * (1 - hangs) + eyes[1] * .4, -22, 22));
+      sebi.done();
+    }
+  } else {
+    // The lift the other way round, on the spot where he stands.
+    for (const [body, clip] of [[sebi, 'SetsDown'], [guest, 'SetDown']] as const) {
+      body.place('kitchen', STOP.x, STOP.z, STOP.yaw);
+      body.pose(clip, Math.min(set, 2.28), body === guest ? { left: ['Neck', 1] } : {});
+    }
+    carriedOut(s, t, 'neck');
+  }
   each(s, (body, i) => {
     const relief = ease(BEATS.face + 1 + i * .1, BEATS.face + 1.4 + i * .1, t);
     const { sits, stands } = part(s, i);
@@ -363,18 +595,44 @@ function comesIn(s: Before, t: number) {
       return;
     }
     // They have drawn back a little from the door.
-    const back = (s.fallen ? NARROW.back : [[10.45, 5.2], [10.58, 6.2], [9.95, 5.5], [9.42, 5.02]])[stands];
+    const back = (s.fallen ? NARROW.aside : [[10.42, 5.34], [10.66, 6.3], [10.02, 5.14], [9.5, 5.14]])[stands];
     body.place('kitchen', back[0], back[1], Math.atan2(STOP.x - back[0], STOP.z - back[1]) / RAD);
     body.pose('Scared', [1.5, 2.9, .2, 5.7][i] + Math.min(t - BEATS.enters, 3.8) * .8, { and: { clip: 'Idle01', t: t + i, share: relief } });
     body.look(sebi.spot('Head'), .8);
     finish(s, body, relief < .4 ? 'scared' : relief < 1 ? 'surprised' : 'happy', t);
   });
-  party(s, t, true, [11.9, 2.2, 5.6], [9.0, 1, 6.1], t < BEATS.face);
+  party(s, t, true, [11.9, 2.2, 5.6], [STOP.x, 1, STOP.z], t < BEATS.face || set >= 0);
   s.possess(t < BEATS.face);
-  // The friends, as he would see them: behind this picture he becomes himself again.
-  if (t >= BEATS.seen && t < BEATS.face) { sebi.root.visible = false; drift(s, (t - BEATS.seen) / .7, [9.0, 1.55, 6.12], [9.06, 1.55, 6.1], [10.3, 1.4, 5.62], [10.3, 1.4, 5.62], 56); }
-  else if (t < BEATS.face) kitchen(s, (t - BEATS.enters) / 2.4, [[11.85, 1.6, 5.75], [11.6, 1.55, 5.75], [9, 1.05, 6.1], [9, 1.1, 6.1], 50], [[11.9, 1.7, 6.1], [11.7, 1.68, 6.1], [9, 1.05, 6.05], [9, 1.1, 6.05], 50]);
-  else drift(s, (t - BEATS.face) / 2.6, [10.3, 1.4, 6.1], [10.2, 1.42, 6.1], [9, 1.42, 6.2], [9, 1.47, 6.2], 36);
+  // Then from behind him, Adiță's face in front and the friends beyond: behind this picture he becomes himself again.
+  if (t < BEATS.seen) kitchen(s, (t - BEATS.enters) / 1.7, [[12.1, 1.55, 5.75], [11.95, 1.5, 5.75], [9.2, 1.15, 5.95], [9.3, 1.15, 5.95], 48], [[11.95, 1.75, 5.7], [11.8, 1.72, 5.7], [9.2, 1.1, 5.95], [9.3, 1.12, 5.95], 48]);
+  else if (t < BEATS.face) drift(s, (t - BEATS.seen) / 1.3, [8.36, 1.36, 6.34], [8.42, 1.36, 6.33], [10.1, 1.15, 6.05], [10.1, 1.15, 6.05], 60);
+  else if (set < 0) drift(s, (t - BEATS.face) / 2.8, [10.43, 1.56, 5.81], [10.37, 1.56, 5.83], [9.15, 1.47, 6.23], [9.15, 1.49, 6.23], 40);
+  else kitchen(s, set / 2.35, [[11.4, 1.5, 5.5], [11.3, 1.47, 5.52], [9.75, 1.0, 5.95], [9.75, .98, 5.95], 54], [[11.2, 1.65, 5.72], [11.1, 1.62, 5.74], [9.75, 1.0, 5.95], [9.75, .98, 5.95], 54]);
+}
+/** M-204 · Adiță on his own feet: he drinks before he does anything else. Sebi stands by, the friends dance again behind them. */
+const GUEST: Spot = [10.02, 5.95, 38];
+function swigging(s: Before, t: number) {
+  const { sebi } = s, u = t - BEATS.swig;
+  s.room('kitchen');
+  s.leaf('kitchen', 1);
+  s.possess(false);
+  sebi.place('kitchen', 9.42, 5.98, 74);
+  sebi.pose('Idle01', t);
+  sebi.face(his(t));
+  sebi.look(s.guest.root.position.clone().setY(1.5), .7);
+  settle(sebi, s);
+  stands(s, t, GUEST, 'Swig', .75 + u);
+  each(s, (body, i) => {
+    const { sits, stands: place } = part(s, i);
+    if (sits !== undefined) { perched(body, i, sits, t, .8, { clip: 'ChickenB', t: 1.3 + u + sits * 1.4 }); body.look(s.guest.spot('Head'), .6); finish(s, body, 'happy', t, {}, true); return; }
+    const [x, z] = (s.fallen ? NARROW.aside : [[10.45, 5.26], [9.74, 6.44], [10.04, 5.14], [9.56, 5.14]])[place];
+    body.place('kitchen', x, z, Math.atan2(GUEST[0] - x, GUEST[1] - z) / RAD);
+    body.pose('Idle01', t + i, { and: { clip: GLAD[i].clip, t: (i ? GLAD[i].at : 2.2) + u, share: s.fallen ? .25 : [.8, .8, .5, .4][i], only: UPPER } });
+    body.look(s.guest.spot('Head'), .6);
+    finish(s, body, 'happy', t);
+  });
+  party(s, t, false);
+  kitchen(s, u / 2.3, [[11.35, 1.5, 6.35], [11.2, 1.48, 6.32], [9.95, 1.35, 5.92], [9.95, 1.4, 5.92], 40], [[11.4, 1.5, 5.75], [11.25, 1.48, 5.77], [9.95, 1.35, 5.92], [9.95, 1.4, 5.92], 40]);
 }
 /** His right hand closed round the other's left forearm from the outside: the palm on it, turned as little as it can be from the film's. */
 function grips(body: Body, other: Body, share: number) {
@@ -401,12 +659,13 @@ function pulling(s: Before, t: number) {
   sebi.pose('Pulled', .15 + u * .93);
   sebi.face(his(t));
   settle(sebi, s);
+  stands(s, t, s.fallen ? BENCH : [10.2, 6.34, 80], 'Sways', 2 + u, s.fallen ? SEAT : undefined);
   // Out of the two's way.
-  const others: readonly Spot[] = [[0, 0, 0], [10.82, 6.27, 0], [10.27, 6.38, 0], [9.5, 5.08, 0]];
+  const others: readonly Spot[] = [[0, 0, 0], [10.76, 6.4, 0], [9.66, 6.36, 0], [9.5, 5.08, 0]];
   each(s, (body, i) => {
-    const { sits, stands } = part(s, i);
+    const { sits, stands: place } = part(s, i);
     if (sits !== undefined) { perched(body, i, sits, t, .8, { clip: 'ChickenB', t: 1.3 + u + sits * 1.4 }); body.look(sebi.spot('Head'), .6); finish(s, body, 'happy', t, {}, true); return; }
-    if (!stands) {
+    if (!place) {
       body.place('kitchen', PAIR.x + Math.sin(way) * PAIR.apart, PAIR.z + Math.cos(way) * PAIR.apart, turned + 180);
       body.pose('Pull', .15 + u * .93, { right: ['HandGrip', ease(.45, .8, u)] });
       grips(body, sebi, ease(.4, .8, u));
@@ -421,14 +680,18 @@ function pulling(s: Before, t: number) {
   party(s, t, false);
   kitchen(s, u / 2.3, [[12.3, 1.5, 5.5], [12.0, 1.48, 5.25], [9.6, 1.2, 5.72], [9.6, 1.2, 5.72], 46], [[11.35, 1.75, 5.0], [11.25, 1.72, 5.0], [9.6, 1.1, 6.15], [9.7, 1.1, 6.15], 54]);
 }
+/** M-204 · With the fridge on the floor there is no place for him to stand: he sits on the corner bench, at the table. */
+const BENCH: Spot = [11.45, 5.08, 8];
+/** Where he drinks while they dance: beside them, nearer to the camera, and out of the way of the cake and of everybody's face. */
+const BESIDE: readonly [Spot, Spot] = [[10.62, 6.32, 64], [10.48, 5.16, 96]];
 /** The cameras with the cake, up and with the fridge down; and the one from the side. */
-const CAKE: readonly [Way, Way] = [[[12.5, 1.55, 5.7], [12.25, 1.5, 5.72], [9.8, 1.08, 5.7], [9.8, 1.08, 5.7], 50], [[12.5, 1.65, 6.35], [12.3, 1.6, 6.33], [9.8, 1.12, 5.72], [9.8, 1.12, 5.72], 50]];
-const SIDE: Way = [[11.9, 1.35, 6.4], [11.75, 1.35, 6.25], [9.8, 1.1, 5.65], [9.8, 1.1, 5.65], 54];
+const CAKE: readonly [Way, Way] = [[[12.5, 1.55, 5.7], [12.25, 1.5, 5.72], [9.8, 1.08, 5.7], [9.8, 1.08, 5.7], 50], [[12.5, 1.65, 6.35], [12.3, 1.6, 6.33], [10.3, 1.1, 5.5], [10.3, 1.1, 5.5], 56]];
+const SIDE: readonly [Way, Way] = [[[11.9, 1.35, 6.4], [11.75, 1.35, 6.25], [9.8, 1.1, 5.65], [9.8, 1.1, 5.65], 54], [[12.3, 1.3, 6.05], [12.2, 1.28, 6.0], [10.6, 1.05, 5.55], [10.6, 1.05, 5.55], 56]];
 /** The middle of a face. */
 const face = (body: Body) => body.spot('Head').add(body.ahead().multiplyScalar(.08)).add(V(0, .06, 0));
 function together(s: Before, t: number) {
   const { sebi } = s, near = t < BEATS.side, [x, z, yaw] = s.fallen ? NARROW.him : HIM, places = s.fallen ? near ? NARROW.round : NARROW.side : near ? ROUND : ROUND_SIDE;
-  const way = near ? CAKE[s.fallen ? 1 : 0] : SIDE, along = near ? (t - BEATS.cake) / 4.4 : (t - BEATS.side) / 3.5, eye = V(...way[0]).lerp(V(...way[1]), along);
+  const way = (near ? CAKE : SIDE)[s.fallen ? 1 : 0], along = near ? (t - BEATS.cake) / 4.4 : (t - BEATS.side) / 3.5, eye = V(...way[0]).lerp(V(...way[1]), along);
   s.room('kitchen');
   s.leaf('kitchen', 1);
   s.possess(false);
@@ -441,14 +704,16 @@ function together(s: Before, t: number) {
   // His hands go by below his own face and those of the two beside him, as this camera sees them.
   unveil(sebi, face(sebi), eye);
   each(s, (body, i) => {
-    const { sits, stands } = part(s, i);
-    if (sits !== undefined || stands > 1) return;
+    const { sits, stands: place } = part(s, i);
+    if (sits !== undefined || place > 1) return;
     const { clip, t: at } = danceAt(i, t, s.hurt.get(body)?.injury === 'leg');
-    body.place('kitchen', ...places[stands]);
+    body.place('kitchen', ...places[place]);
     body.pose(clip, at);
     unveil(sebi, face(body), eye);
   });
   settle(sebi, s);
+  // Bottoms up, once in each picture.
+  stands(s, t, s.fallen ? BENCH : BESIDE[near ? 0 : 1], 'Swig', near ? 1.95 + t - BEATS.cake : .4 + t - BEATS.side, s.fallen ? SEAT : undefined);
   dancing(s, t, places);
   party(s, t, false);
   const { cake } = s.party;
@@ -509,6 +774,8 @@ function morning(s: Before, t: number) {
   s.possess(false);
   s.leaf('living', 1);
   asleep(s, t, Infinity);
+  // From here on he is the old film's.
+  s.guest.relax(); s.guest.face({}); s.lids('closed');
   lies(s.adita, t - BEFORE);
   s.adita.root.visible = true;
   s.adita.settle?.(t - BEFORE);
@@ -527,44 +794,33 @@ function morning(s: Before, t: number) {
 export function before(s: Before, t: number) {
   s.bill.visible = false;
   if (t < BEATS.comes) s.paper(false);
-  s.party.root.visible = s.party.cake.visible = false;
+  s.party.root.visible = s.party.cake.visible = s.party.flask.visible = false;
   if (t >= BEATS.quiet) s.fire.out();
   LANTERN.colour.value.setRGB(0, 0, 0);
-  for (const body of [s.sebi, ...s.people.values()]) measure(body);
+  for (const body of [s.sebi, s.guest, ...s.people.values()]) measure(body);
   posed.length = 0;
   s.sebi.root.visible = s.adita.root.visible = false;
   each(s, (body) => { body.root.visible = false; });
   if (t < BEATS.quiet) s.possess(true);
   if (t < BEATS.flee) burning(s, t);
   else if (t < BEATS.quiet) fleeing(s, t);
-  else if (t < BEATS.party) quiet(s, t);
-  else if (t < BEATS.again) {
-    s.room('kitchen'); s.leaf('kitchen', 1);
-    // At the creak one of them stops.
-    dancing(s, t, floor(s), t < BEATS.creak ? {} : { first: BEATS.creak + .25, to: FRONT, mood: 'worried' });
+  else if (t < BEATS.hug) quiet(s, t);
+  else if (t < BEATS.walk) hugging(s, t);
+  else if (t < BEATS.party) strolling(s, t);
+  else if (t < BEATS.outside) {
+    // Shut: the music stays inside.
+    s.room('kitchen'); s.leaf('kitchen', 0);
+    // At the knock the first of them stops, then the others.
+    dancing(s, t, floor(s), t < BEATS.knock ? {} : { first: BEATS.knock + .45, stop: BEATS.knock + .8, to: FRONT, mood: 'worried', behind: true });
     party(s, t, false);
     if (t < BEATS.near) kitchen(s, (t - BEATS.party) / 3, [[12.55, 1.65, 5.5], [12.2, 1.6, 5.55], [9.5, 1.05, 5.75], [9.5, 1.05, 5.75], 50], [[12.5, 1.7, 6.35], [12.2, 1.65, 6.35], [9.6, 1.1, 5.7], [9.6, 1.1, 5.7], 50]);
-    else if (t < BEATS.creak) kitchen(s, (t - BEATS.near) / 2.6, [[11.7, 1.15, 6.5], [11.5, 1.15, 6.35], [9.6, 1.2, 5.6], [9.6, 1.2, 5.6], 54], [[11.85, 1.3, 6.4], [11.7, 1.3, 6.38], [9.6, 1.25, 5.6], [9.6, 1.25, 5.6], 56]);
-    else kitchen(s, (t - BEATS.creak) / 1.6, [[11.5, 1.5, 5.0], [11.35, 1.5, 5.0], [9.9, 1.35, 5.2], [9.9, 1.4, 5.2], 42], [[11.95, 1.5, 6.3], [11.8, 1.5, 6.3], [9.8, 1.3, 5.75], [9.8, 1.35, 5.75], 44]);
-  } else if (t < BEATS.turn) {
-    s.room('kitchen'); s.leaf('kitchen', 1);
-    dancing(s, t, floor(s));
-    party(s, t, false);
-    kitchen(s, (t - BEATS.again) / 2, [[12.3, 1.7, 6.3], [12.1, 1.65, 6.2], [9.5, 1.05, 5.75], [9.5, 1.05, 5.75], 50], [[12.3, 1.7, 6.4], [12.1, 1.65, 6.4], [9.6, 1.1, 5.7], [9.6, 1.1, 5.7], 50]);
-  } else if (t < BEATS.turn + .85) {
-    // The door again: this time it is seen to move.
-    atDoor(s, t, .25 + .5 * ease(BEATS.turn, BEATS.turn + .85, t), false);
-    drift(s, (t - BEATS.turn) / .85, [7.98, 1.4, 6.5], [7.96, 1.4, 6.6], [7.8, 1.15, 9.8], [7.8, 1.15, 9.8], 42);
-  } else if (t < BEATS.cut) {
-    s.room('kitchen'); s.leaf('kitchen', 1);
-    dancing(s, t, floor(s), { stop: BEATS.turn + .75, to: FRONT, mood: 'worried' });
-    party(s, t, false);
-    kitchen(s, (t - BEATS.turn - .85) / .95, [[11.7, 1.5, 5.6], [11.6, 1.5, 5.6], [9.5, 1.2, 5.8], [9.5, 1.2, 5.8], 48], [[12.0, 1.5, 6.4], [11.9, 1.5, 6.4], [9.6, 1.2, 5.7], [9.6, 1.2, 5.7], 50]);
+    else if (t < BEATS.knock) kitchen(s, (t - BEATS.near) / 2.6, [[11.7, 1.15, 6.5], [11.5, 1.15, 6.35], [9.6, 1.2, 5.6], [9.6, 1.2, 5.6], 54], [[11.85, 1.3, 6.4], [11.7, 1.3, 6.38], [9.6, 1.25, 5.6], [9.6, 1.25, 5.6], 56]);
+    else kitchen(s, (t - BEATS.knock) / 2.4, [[11.7, 1.5, 5.6], [11.5, 1.5, 5.6], [9.5, 1.2, 5.8], [9.5, 1.2, 5.8], 48], [[12.0, 1.5, 6.4], [11.85, 1.5, 6.4], [9.6, 1.2, 5.7], [9.6, 1.2, 5.7], 50]);
   } else if (t < BEATS.enters) {
-    s.possess(true);
-    atDoor(s, t, .94 + .06 * ease(BEATS.cut, BEATS.cut + .8, t), true);
-    drift(s, (t - BEATS.cut) / 2.6, [7.98, 1.35, 6.4], [7.98, 1.35, 6.7], [7.8, 1.1, 9.8], [7.8, 1.1, 9.8], 40);
-  } else if (t < BEATS.pulled) comesIn(s, t);
+    s.party.root.visible = false;
+    outside(s, t);
+  } else if (t < BEATS.swig) comesIn(s, t);
+  else if (t < BEATS.pulled) swigging(s, t);
   else if (t < BEATS.cake) pulling(s, t);
   else if (t < BEATS.morning) together(s, t);
   else morning(s, t);

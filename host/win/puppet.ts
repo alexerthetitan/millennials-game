@@ -59,6 +59,12 @@ export class Puppet {
     this.mixer.update(0);
     this.root.updateMatrixWorld(true);
   }
+  /** M-204: no clip on it any more: every bone as the clips found it. */
+  still() {
+    for (const action of this.playing) action.stop();
+    this.playing.clear();
+    this.root.updateMatrixWorld(true);
+  }
   private pose(name: string, weight: number, t: number) {
     const clip = this.clips.get(name);
     if (!clip) throw new Error('win scene: no clip ' + name);

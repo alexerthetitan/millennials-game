@@ -35,33 +35,46 @@ function flies(from: Where, to: Where, t: number, missed: boolean): Where {
   const on = Math.min(.45, (k - 1) * .5) , fall = Math.max(.04, to[1] - .3 * (t - THERE) - 4.9 * (t - THERE) ** 2), lies = fall <= .04;
   return [to[0] + (to[0] - from[0]) * on * .5, fall, to[2] + (to[2] - from[2]) * on * .5, ...(lies ? new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, .7)) : spin).toArray()];
 }
+/** Ticks one clip takes to go over into the next. */
+const OVER = 5;
 const IN_IT: ReadonlySet<ClipName> = new Set(['Door', 'Arm', 'Choked', 'Bursts', 'Under', 'Found', 'Pull']);
 export interface LastScene extends Catching { victim: Character; others: ReadonlyMap<Character, SlapPose>; stat?: { at: Where; turn: Where };
   /** He stands in the hall, or in the kitchen. */ room: 'hall' | 'kitchen' }
 
 export function createLastBodies() {
   const { want, clip } = createClips<File>((file) => fetchClips(FILES[file]), 'no clips for the finale');
-  let seen = { tick: -1, now: 0 };
+  let seen = { tick: -1, now: 0 }; /** What each of them, he and the thermostat were last seen in: in the hall the picture does not cut, so one clip goes over into the next. */
+  let was: { name: ClipName; at: number; bodies: Map<Character | 'sebi', SlapPose>; stat?: Where } | undefined, had: typeof was, since = 0;
   return { want(who: Character) { want('sebi'); want(who); want(`sebi_${who}`); }, update(state: Snapshot, now: number, drawn: (who: Character) => Intent | undefined): LastScene | undefined {
     const it: ChaseView | undefined = state.phase === 'playing' && lastOne(state.moment) ? state.moment : undefined, { sebi } = state;
     if (!it || !sebi) return undefined;
     // Between two of the server's ticks it goes on.
     if (state.tick !== seen.tick) seen = { tick: state.tick, now };
     const tick = state.tick + (it.waits ? 0 : Math.max(0, Math.min(1, (now - seen.now) / TICK_MS))), t = secondAt(it, tick), missed = it.marks?.[0]?.hit === false;
-    const name: ClipName = it.part === 'slip' && missed ? 'Grabbed' : TAKES[it.part].clip, roles = rolesOf(it), a = roles.find(([role]) => role === 'a')?.[1] ?? it.who;
+    const name: ClipName = missed && it.part === 'slip' ? 'Grabbed' : missed && it.part === 'slip2' ? 'GrabbedR' : TAKES[it.part].clip, roles = rolesOf(it), a = roles.find(([role]) => role === 'a')?.[1] ?? it.who;
     const pose = (of: ReturnType<typeof clip>, body: Intent | undefined): SlapPose | undefined => of && body && { clip: of, t, weight: 1, eased: true, x: SPOT.x - body.x, z: SPOT.z - body.z, turn: wrap(Math.PI - body.yaw), whole: true };
-    const his = pose(HIS_OWN.has(name) ? clip(`sebi_${a}`, name) : clip('sebi', name), sebi), caught = pose(clip(a, name + '_a'), drawn(a));
+    let his = pose(HIS_OWN.has(name) ? clip(`sebi_${a}`, name) : clip('sebi', name), sebi), caught = pose(clip(a, name + '_a'), drawn(a));
     if (!his || !caught) return undefined;
     // (Whom it is thrown to is `f` in every throw; in the first picture the left one is.)
     const others = new Map<Character, SlapPose>(), swaps = name === 'Right';
     for (const [role, who] of roles) if (role !== 'a') { const is = swaps ? role === 'f' ? 'g' : 'f' : role, theirs = pose(clip(who, `${name}_${is}`), drawn(who)); if (theirs) others.set(who, theirs); }
     const catcher = roles.find(([role]) => role === (swaps ? 'g' : 'f'))?.[1], from = held(`${name}_a_${a}`, t), to = catcher && held(`${name}_f_${catcher}`, t);
     let at: Where | undefined = from;
-    if (name === 'Back') { const his_ = held('Back_s', .93)!; at = t < .55 ? from : t < .93 ? mix(held(`Back_a_${a}`, .55)!, his_, (t - .55) / .38) : held('Back_s', t); }
-    else if (['Left', 'Right', 'Over', 'Last'].includes(name) && to && t >= LETS) at = t < THERE || missed ? flies(held(`${name}_a_${a}`, LETS)!, held(`${name}_f_${catcher}`, THERE)!, t, missed) : to;
+    if (name.startsWith('Back')) { const his_ = held(name + '_s', .93)!; at = t < .55 ? from : t < .93 ? mix(held(`${name}_a_${a}`, .55)!, his_, (t - .55) / .38) : held(name + '_s', t); }
+    else if (/^(Left|Right|Over.|Last.)$/.test(name) && to && t >= LETS) at = t < THERE || missed ? flies(held(`${name}_a_${a}`, LETS)!, held(`${name}_f_${catcher}`, THERE)!, t, missed) : to;
     // (On its shelf from there on, behind the shut door or not.)
     if (IN_IT.has(name)) at = [...inFridge(0).at, ...inFridge(0).turn];
-    if ((IN_IT.has(name) || name === 'Place' && t > 1.2) && fridgeOpen(it, tick) < .2) at = undefined;
+    if ((IN_IT.has(name) || name === 'Place' && t > 1.7) && fridgeOpen(it, tick) < .2) at = undefined;
+    // (Where a choice is answered is never the same second: who breathes, waves or creeps up on them does it from there on.)
+    const bodies = new Map<Character | 'sebi', SlapPose>([['sebi', his], [a, caught], ...others]), one = it.id === 'pass' && !(name.startsWith('Last') && t > .7);
+    if (was && was.name !== name) { had = one && tick - was.at < 4 && tick >= was.at ? was : undefined; since = tick; }
+    was = one ? { name, at: tick, bodies: new Map(bodies), ...(at ? { stat: at } : {}) } : undefined;
+    const k = had ? Math.min(1, (tick - since) / OVER) : 1, w = k * k * (3 - 2 * k);
+    if (had && w < 1) {
+      const goes = (who: Character | 'sebi', to: SlapPose): SlapPose => { const from = had!.bodies.get(who); return from ? { ...to, clip: from.clip, t: from.t, over: { ...to, x: 0, z: 0, turn: 0, weight: w } } : to; };
+      bodies.forEach((to, who) => { if (who === 'sebi') his = goes(who, to); else if (who === a) caught = goes(who, to); else others.set(who, goes(who, to)); });
+      if (at && had.stat) { const from = had.stat, same = [3, 4, 5, 6].reduce((sum, i) => sum + from[i] * at![i], 0) < 0 ? -1 : 1, q = at.map((v, i) => from[i] + (v * (i > 2 ? same : 1) - from[i]) * w), long = Math.hypot(...q.slice(3)); at = q.map((v, i) => i > 2 ? v / long : v); }
+    }
     return { victim: a, sebi: his, caught, others, room: ['Bursts', 'Under', 'Found', 'Pull', 'Takes', 'Out'].includes(name) ? 'kitchen' : 'hall', ...(at ? { stat: { at: at.slice(0, 3), turn: at.slice(3) } } : {}) };
   } };
 }

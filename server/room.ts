@@ -2563,17 +2563,25 @@ export class Room {
       red.at = undefined;
       if (goes) { to.carrying = 'thermostat'; red.thermostat = 'carried'; }
       else if (ends === 'sebi') red.thermostat = 'sebi';
-      else { red.thermostat = 'floor'; red.at = at(stands?.cast[view.part === 'left' || view.part === 'right1' ? 1 : view.part === 'slip' ? 0 : 2] ?? [6.5, 5.7]); }
+      else { red.thermostat = 'floor'; red.at = at(stands?.cast[view.part === 'left' || view.part === 'right1' ? 1 : view.part.startsWith('slip') ? 0 : 2] ?? [6.5, 5.7]); }
     }
     if (goes && passing?.whole) {
       const had = [...new Set([...passing.had, to.character!])], rest = this.able(to).filter((s) => !had.includes(s.character!));
-      if (view.part === 'slip' || view.part === 'last') { if (this.toFridge(to, from !== to && from?.socket ? from : this.able(to)[0])) return; }
+      if (/^(slip|last)/.test(view.part)) { if (this.toFridge(to, from !== to && from?.socket ? from : this.able(to)[0])) return; }
       else {
         this.passing = { had, whole: true };
-        // Whoever it came from is still there, or the first of the others.
-        // (Their phone is gone: it begins anew with those who have not had it, none of whom it came from.)
-        const giver = from?.socket ? from : undefined, part = giver ? rest.length > 1 ? 'mid' : rest.length ? 'end' : 'pair' : rest.length > 1 ? 'run' : rest.length ? 'duo' : 'slip';
-        if (this.passes(to, part, giver ? [giver, ...rest.slice(0, 1)] : rest.slice(0, 2))) return;
+        const giver = from?.socket ? from : undefined, first = /^(left|right)$/.test(view.part), far = first ? of(view.part === 'left' ? 2 : 1) : undefined, begun = of(1);
+        if (giver && first && far && rest.includes(far)) { if (this.passes(to, view.part === 'left' ? 'mid' : 'mid2', [giver, far])) return; }
+        // The last of them: in the kitchen's door; of three, the first one, who is there by now.
+        else if (giver && view.part.startsWith('across') && begun) {
+          const there = this.able(to), last = rest[0] ?? there.find((s) => s === begun), stays = last !== begun && there.includes(begun) ? [begun] : [];
+          if (last && this.passes(to, view.part === 'across' ? 'end' : 'end2', [giver, last, ...stays])) return;
+        } else if (giver && !rest.length && view.part.startsWith('right')) { if (this.passes(to, 'pair', [giver])) return; }
+        // (Somebody's phone is gone: it begins anew with those who have not had it.)
+        else {
+          const others = rest.length || !giver ? rest.slice(0, 2) : [giver];
+          if (this.passes(to, others.length > 1 ? 'run' : others.length ? 'duo' : 'slip', others)) return;
+        }
       }
     }
     // Play goes on from where the picture had them.
