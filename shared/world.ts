@@ -87,6 +87,7 @@ import { createHandlamps, TORCH_DOWN } from './players/handlamp.ts';
 import { createFeelings } from './players/moods.ts';
 import { createSlapping } from './players/slapping.ts';
 import { atDoor, DOOR_ID, doorYaw } from './door.ts';
+import { cornersOf, mirrorPart } from './level/mirrorpart.ts';
 import type { Holding } from './players/door/holding.ts';
 import { crushed, PC_SEAT, seatById, TOPPLES } from './level/seats.ts';
 import { createSeatBack } from './seat-back.ts';
@@ -179,12 +180,30 @@ function webglMirror(shape: THREE.BufferGeometry, size: number, reflect: (draw: 
   // Its camera is a copy of the eye's, with all its layers: the outlines' layer is not for the mirror (client/outline.ts).
   const eyeIn = glass.getReflectionCamera as (camera: THREE.Camera) => THREE.Camera;
   glass.getReflectionCamera = ((camera: THREE.Camera) => { const own = eyeIn.call(glass, camera); own.layers.set(0); return own; }) as typeof glass.getReflectionCamera;
+  const corners = cornersOf(shape);
   glass.onBeforeRender = function (...args) {
     args[0].getDrawingBufferSize(screen);
     const long = Math.max(screen.x, screen.y, 1);
     const tw = Math.max(64, Math.round(size * screen.x / long)), th = Math.max(64, Math.round(size * screen.y / long));
     if (target.width !== tw || target.height !== th) target.setSize(tw, th);
-    reflect(() => draw.apply(glass, args));
+    // M-203: only the part of the picture the glass shows is drawn, pixel for pixel the same: what lies outside it is culled.
+    const gl = args[0], render = gl.render;
+    gl.render = (what, eye) => {
+      const part = mirrorPart(corners, glass.matrixWorld, eye, tw, th);
+      if (part) {
+        target.viewport.set(part.x, part.y, part.w, part.h);
+        target.scissor.copy(target.viewport);
+        target.scissorTest = true;
+        gl.setRenderTarget(target);
+        eye.projectionMatrix.premultiply(part.crop);
+      }
+      try { render.call(gl, what, eye); } finally {
+        target.viewport.set(0, 0, tw, th);
+        target.scissor.set(0, 0, tw, th);
+        target.scissorTest = false;
+      }
+    };
+    try { reflect(() => draw.apply(glass, args)); } finally { gl.render = render; }
   };
   return { glass, target, free: () => glass.dispose() };
 }
