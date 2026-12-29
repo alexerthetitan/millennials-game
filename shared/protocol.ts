@@ -545,7 +545,7 @@ export interface Commands {
   mode: (id: string, reply: (result: Result) => void) => void;
   /** M-030 step 11: this phone loaded the round and pressed READY. `load`: on which loading screen (Snapshot.load, M-190). */
   ready: (load?: number) => void;
-  /** The loading screen: this phone has loaded the flat. */
+  /** The loading screen: this phone has loaded the flat. M-203, on the losing screen (without `load`): it is ready for another try. */
   loaded: (load?: number) => void;
   /** M-039: this screen has Adiță and his scare ready (or not any more). */
   adita: (ready: boolean) => void;

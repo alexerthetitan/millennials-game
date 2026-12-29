@@ -76,6 +76,8 @@ connect((socket) => {
   let code = saved.room();
   let me: Character | null = null;
   let receive: ReturnType<typeof play> | undefined;
+  /** M-203: the losing screen: whether this phone is ready for another try; the TV's button waits for it. */
+  let another: { ready: boolean } | undefined;
   /** Which try the screen shows (snapshot.again). */
   let tries: number | undefined;
   let relabel = () => {};
@@ -404,6 +406,7 @@ connect((socket) => {
     }
     setCalm(!!state.calm);
     if (me) films.ahead(state);
+    if (state.phase !== 'lost') another = undefined;
     if (state.phase === 'playing') {
       afterHelp?.close();
       // M-123: asleep through the whole losing screen: what this page still shows is another try.
@@ -428,9 +431,20 @@ connect((socket) => {
     if (played || !['loading', 'intro', 'lost'].includes(state.phase)) sober();
     if (state.phase === 'won' || state.phase === 'mode' || state.phase === 'lobby' && was === 'lost') dropLight();
     // M-203: they may try again in a moment: the phone's flat is built anew behind the losing screen, once its film is on.
-    if (state.phase === 'lost' && played && fresh && graphics() === 'light') {
-      const from = fresh, who = me, mine = generation;
-      setTimeout(() => { if (who && me === who && phase === 'lost' && mine === generation && !receive && !document.hidden) void phoneReady(from, who); }, 1500);
+    if (state.phase === 'lost') {
+      if (!another) {
+        const mine: { ready: boolean } = another = { ready: true };
+        if (played && fresh && graphics() === 'light') {
+          const from = fresh, who = me, now = generation;
+          mine.ready = false;
+          setTimeout(() => {
+            const built = who && me === who && another === mine && now === generation && !receive && !document.hidden ? phoneReady(from, who) : undefined;
+            void Promise.resolve(built).then(() => { mine.ready = true; if (another === mine) socket.emit('loaded'); });
+          }, 1500);
+        }
+      }
+      // (Said again after a reconnect.)
+      if (another.ready && me && !state.players.find((p) => p.character === me)?.loaded) socket.emit('loaded');
     }
     films.update(state, words);
     if (state.phase === 'won' || state.phase === 'lost') {

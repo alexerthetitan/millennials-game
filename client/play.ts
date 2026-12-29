@@ -132,6 +132,9 @@ async function landscape() {
 const SPIRIT_MS = 1000;
 /** M-098: how long the line with the keys stays (a laptop). */
 const KEYS_MS = 8000;
+/** M-203: the round is over: what still sounds is heard from where they stood. (Out here, so that it does not keep the round and its flat in memory.) */
+const heardFrom = (ear: Parameters<typeof air>[1], closed: Parameters<typeof air>[2]) => upClose((at) => air(at, ear, closed));
+
 export function play(app: HTMLElement, socket: Connection, me: Character, first: Snapshot, kind: Device = 'phone', quit?: () => void, adita?: AditaShow, full = false) {
   // M-062: `full`: the TV's files and lit materials (graphics.ts), seen by a player: torch, mirrors, outlines.
   const files = full ? 'tv' : 'phone';
@@ -1735,6 +1738,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     clearInterval(interval);
     observer.disconnect();
     void main.setAnimationLoop(null);
+    heardFrom({ ...ear }, latest.closed);
     outline.dispose();
     people.dispose();
     hand.dispose();

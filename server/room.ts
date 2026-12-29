@@ -401,6 +401,8 @@ export class Room {
     this.repeats = 0;
     const was = this.waiting;
     this.phase = next;
+    // M-203: if this round is lost, the phones build the next try's flat behind the losing screen, and say when they have it.
+    if (next === 'playing') for (const session of this.sessions.values()) session.loaded = false;
     if (this.waiting && !was) {
       for (const session of this.sessions.values()) {
         if (session.character && session.socket === null) session.droppedAt ??= this.now();
@@ -598,8 +600,8 @@ export class Room {
   /** A phone has the flat; the TV then asks its player to press READY. True when it is news. */
   loaded(socket: string, load?: unknown) {
     const session = this.find(socket)?.[1];
-    if (typeof load === 'number' && load !== this.loads) return false;
-    if (this.phase !== 'loading' || !session?.character || session.loaded) return false;
+    if (typeof load === 'number' && (load !== this.loads || this.phase === 'lost')) return false;
+    if (this.phase !== 'loading' && this.phase !== 'lost' || !session?.character || session.loaded) return false;
     session.loaded = true;
     return true;
   }
@@ -4615,7 +4617,7 @@ export class Room {
       const locked = this.phase === 'playing' ? this.lockup?.state(character) : undefined;
       const held = this.phase === 'playing' && this.adverts?.has(character) ? { held: 'granny' as const } : !frozen || this.moment?.kind === 'chase' ? {} : this.sebi?.gripping ? { held: this.sebi.pulled ? 'ear' as const : 'slap' as const } : { held: this.sebi?.lecture ? 'lecture' as const : this.sebi?.slapping ? 'slap' as const : 'ear' as const };
       return [{ character, ack, connected: socket !== null, ...pose, ...(this.phase === 'playing' && this.sebi?.weary(character) ? { talkRest: true as const } : {}), ...(reconnect === undefined ? {} : { reconnect }), ...held, ...(this.phase === 'playing' && !this.moment && (this.cue?.leads && this.cue.who === character || this.climb?.walk?.leads?.who.character === character) ? { led: true as const } : this.phase === 'playing' && this.clearing?.has(character) ? { led: true as const, flees: true as const } : {}),
-        ...(device ? { device } : {}), ...(this.phase === 'loading' ? { ready: !!ready, ...(loaded ? { loaded } : {}) } : {}),
+        ...(device ? { device } : {}), ...(this.phase === 'loading' ? { ready: !!ready, ...(loaded ? { loaded } : {}) } : this.phase === 'lost' && loaded ? { loaded } : {}),
         ...(hidden && this.phase === 'playing' ? { hidden } : {}), ...(seat && this.phase === 'playing' ? { seat: seat.id } : {}), ...(carrying && this.phase === 'playing' ? { carrying } : {}),
         ...(locked ? { locked } : {}), ...(locked && this.lockup!.charged(character) ? { flare: true as const } : {}),
         ...(this.phase === 'playing' && this.lockup?.blind(character, this.round.elapsed) ? { blind: true as const } : {}),
