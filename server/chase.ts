@@ -2,7 +2,7 @@
 // what it means that they got away or were caught.
 import type { Character } from '../shared/constants.ts';
 import { asked, lostIn, SLOW, stretch } from '../shared/slowmo.ts';
-import { CHASE, CHASES, DANGER, dangerOf, type ChaseAct, type ChaseId, type ChaseScript, type ChaseView, type Danger, type Part, type Stand } from '../shared/chases.ts';
+import { CHASE, CHASES, DANGER, dangerOf, STRUGGLE, type ChaseAct, type ChaseId, type ChaseScript, type ChaseView, type Danger, type Part, type Stand } from '../shared/chases.ts';
 
 /** What a ring takes from the picture until its press, and after one that is in time. */
 const OWN = lostIn([{ at: CHASE.lead, slow: true }], 0, CHASE.lead), BACK = lostIn([{ at: CHASE.lead, said: CHASE.lead, slow: true }], CHASE.lead, CHASE.lead + SLOW.out);
@@ -43,8 +43,10 @@ export class Chase {
     this.id = id; this.who = who; this.since = now; this.stand = stand; this.cast = cast; this.nth = nth; this.script = script; this.eased = Math.min(returns, CHASE.eased); this.times = times;
     this.danger = dangerOf(id, { eased: this.eased, times }, danger);
     this.at = now;
-    this.part = script.first;
-    this.enter(script.first, now);
+    // M-199: torn loose often enough.
+    const first = id === 'struggle' && times >= STRUGGLE.escapes && script.parts.last ? 'last' : script.first;
+    this.part = first;
+    this.enter(first, now);
   }
 
   private chose?: 0 | 1;
@@ -187,7 +189,9 @@ export class Chase {
   }
   private go(to: string, now: number) {
     if (to === 'away') { this.end ??= { tick: now, won: true }; return true; }
+    const last = this.part === 'last' && to === this.script.caught;
     this.enter(to, now);
+    if (last) this.end = { tick: now, won: false };
     return false;
   }
   get dead() { return !!this.end && !this.end.won && this.danger.kills; }

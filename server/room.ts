@@ -31,10 +31,10 @@ import { ENDS as ROACH_ENDS, FELL as ROACH_FELL, leaves, PLACE as ROACH_PLACE, r
 import { atFridge, PLACES as FRIDGE_PLACES, TIPS_FROM } from '../shared/act5/fridge/stage.ts';
 import { Door } from './door.ts';
 import { within } from '../shared/level/clearance.ts';
-import { freed, shoulderAt, shouldering } from '../shared/level/shoulder.ts';
+import { freed, REACH, shoulderAt, shouldering } from '../shared/level/shoulder.ts';
 import { ACT1 } from '../shared/chases-act1.ts';
 import { Leaving } from '../shared/act1/left.ts';
-import { CHASE, type ChaseAct, type ChaseId, type ChaseView, type Stand } from '../shared/chases.ts';
+import { CHASE, STRUGGLE, type ChaseAct, type ChaseId, type ChaseView, type Stand } from '../shared/chases.ts';
 import { INJURY, type Death } from '../shared/players/injury.ts';
 import { atDoor, DOOR_ID, doorRows, doorYaw } from '../shared/door.ts';
 import { catcher } from '../shared/level/throw.ts';
@@ -804,7 +804,8 @@ export class Room {
     this.swept();
     this.openedAt = new Map(kept.openedAt.map(([room]) => [room, now]));
     this.openedBy = new Map(kept.openedBy);
-    this.shouldered = new Map(shouldered);
+    // M-199: whoever goes on from here can tear loose once at least: else the next catch is the end each time they come back.
+    this.shouldered = new Map(shouldered.map(([who, n]) => [who, Math.min(n, STRUGGLE.escapes - 1)]));
     this.items.tune = undefined;
     this.danced = false;
     // M-192: as whole as it was then.
@@ -2833,14 +2834,15 @@ export class Room {
     if (!player || !this.sebi || !this.mayChase(player)) return false;
     const stand = shoulderAt(player.pose, this.closed);
     // M-182: never cut to the next room: he pulls them there first (for so long at most).
-    if (this.told && stand.room !== roomAt(player.pose) && this.sebi.pulled < RHYTHM.pullTicks) return shouldering(stand).sebi;
+    // M-199: nor across the room: it is played where he has them (a bathroom has no floor for it: outside its door).
+    const { sebi, victim } = shouldering(stand), away = stand.room !== roomAt(player.pose) || Math.hypot(victim.x - player.pose.x, victim.z - player.pose.z) > REACH;
+    if (this.told && away && !this.sebi.pullEnds && this.sebi.pulled < RHYTHM.pullTicks) return freeNear(sebi, this.closed);
     const was = { his: { ...this.sebi.snapshot() }, theirs: { ...player.pose } };
     const times = this.shouldered.get(who) ?? 0;
     if (!this.chase('struggle', player, stand, undefined, times)) return false;
     this.shouldered.set(who, times + 1);
     // What they carry falls where they were caught.
     if (player.carrying === 'thermostat') this.letFall(player);
-    const { sebi, victim } = shouldering(stand);
     player.pose = { ...victim };
     this.sebi.stand(sebi, victim);
     this.gather({ room: stand.room, rooms: [stand.room], ...aroundStand(stand) });
@@ -4422,6 +4424,7 @@ export class Room {
         ...(hidden && this.phase === 'playing' ? { hidden } : {}), ...(seat && this.phase === 'playing' ? { seat: seat.id } : {}), ...(carrying && this.phase === 'playing' ? { carrying } : {}),
         ...(locked ? { locked } : {}), ...(locked && this.lockup!.charged(character) ? { flare: true as const } : {}),
         ...(this.phase === 'playing' && this.lockup?.blind(character, this.round.elapsed) ? { blind: true as const } : {}),
+        ...(!ghost && this.phase === 'playing' && this.round.act === 3 && this.shouldered.has(character) && this.moment?.kind !== 'chase' ? { hurt: this.shouldered.get(character)! } : {}),
         ...(ghost && this.phase === 'playing' ? { ghost, knockIn: left(knockAt), pingIn: left(pingAt), ...(helpedAt !== undefined && helpedAt === this.climb?.since ? { helped: true } : {}) } : {}),
         ...(this.phase === 'playing' && this.finale?.hot(character) ? { hot: Math.round(this.finale.hot(character) * 100) / 100 } : {}),
         ...(exiting && this.phase === 'playing' ? { exiting: Math.min(1, exiting / REDROOM.exitTicks) } : {}),

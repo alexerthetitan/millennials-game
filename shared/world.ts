@@ -1203,7 +1203,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   function showRoom(id: RoomId, eye?: { x: number; y: number; z: number }, fine = false) {
     const shot = filmed && eye && 'tx' in eye ? eye as Shot : undefined;
     // From the flip on, Andrei's camera is the red room's: nothing of the flat is in its picture.
-    const behind = horror && id === RED.door, out = behind && !!stairs?.climbing;
+    // (M-199: but a film camera that stands in Andrei's own room, where he has caught somebody, sees that one.)
+    const own = !!shot && id === RED.door && !stairs?.climbing && !inRed(shot) && roomAt(shot) === id, behind = horror && id === RED.door && !own, out = behind && !!stairs?.climbing;
     // M-032: during the climb it is the stairwell's, looking in through the open front door.
     // M-164: from out in the air, through the window, only the room itself (the phones: view()).
     const seen = out ? HALL : behind ? NOTHING : eye && eye.x < 0 && outsideOf(last?.moment) ? new Set([id]) : SEEN_FROM.get(id)!;
@@ -1214,7 +1215,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     // M-033: in act 3 the torch of whoever is in the room, one a camera.
     const bearer = WET.value && !out && last?.players.find((p) => !p.hidden && !p.ghost && p.connected && !p.blind && (behind ? inRed(p) : !inRed(p) && roomAt(p) === id));
     // The red room is lit as Sebi's, whose copy it is.
-    if (security && !out && watched(behind ? 'sebi' : id)) lamp.watch(feedView(feedOf.get(id)!, 3), CAMERA.height, steadiness(behind ? 'sebi' : id));
+    if (security && !out && watched(behind ? 'sebi' : id)) lamp.watch(feedView(feedOf.get(id)!, own ? 1 : 3), CAMERA.height, steadiness(behind ? 'sebi' : id));
     // M-117: from inside a beam its cones are stripes over the whole picture.
     if (eye && behind && !out) handlamps.clear();
     // (M-115a: a film camera has its own light, whoever has a torch: his would be in nobody's face.)

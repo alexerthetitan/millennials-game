@@ -2494,3 +2494,16 @@ Xer, 00:58: nobody could know that somebody stands at the building's door; and a
 - Sebi dances for the whole tune: his two dances by turns, a breath between them; not to the squawk. The player's clip (6.2 s) sways to and fro. Broken on the steps, it lies at their top.
 - **Adiță and the jam (Xer, 29 Dec):** he is silent while Sebi is over the bodies (a line he was in stops when the film begins). 1.5 s after Sebi is gone he says A18, then A19 and A20, 7 to 11 s apart or at USE; after that any of the three, for as long as they stay on that floor. With the scares off no bodies lie there, so he says his old lines. Only the TV shows them as subtitles, like his others.
 - His voice: the same one as before (Magnific, "Adita v3 selfie", ElevenLabs v4). A18 was made with similarity .75, the others with 1.0.
+
+## M-199: caught where he catches them, and the third catch kills (2026-12-29)
+Xer, 10:21: "de cate ori te prinde sebi te duce in sufragerie, aia cu kick trb sa se intample acolo unde te prinde, also daca te prinde de prea multe ori sa te ucida". Yes to the clip: 29 Dec, 10:57. It replaces "no limit in a game, but harder each time" (28 Dec).
+- **Why the living room:** the struggle (M-128, from 16 °C on) had all its 7 places there: it needs 3.5 m of floor and room for the camera. The comedy below 16 °C did not do it and is unchanged.
+- **Little floor (`Stand.tight`):** he lifts them, stands and sways, they kick, they are down; no staggering about. The same filmed clips, about 2 x 1.1 m. 82 more places, made by tools/level/shoulder.ts with Xer's layout: run it again when the layout changes.
+- **No room:** both bathrooms, the stairs, and the kitchen while its door is open. He pulls them out into the hall, on their feet, then it begins.
+- **The red room** is a copy of Sebi's: his places serve there too, and they stay in it.
+- **The pull ends when there is no way left to go,** not after 8 s; it aims again when another place has become the nearest.
+- **Two escapes, the third catch kills:** `STRUGGLE.escapes` in shared/chases.ts, for each player. The third time there is nothing to press.
+- **They feel it coming, no counter:** blood stays on the edge of their own screen after the first escape; more of it, and beating, after the second. The second KICK is tighter and forgives no miss.
+- **Baia 2 (once in a game) does not count.** The story's own chases keep their rules.
+- **Back at a checkpoint they have one escape at least** (the bots alone were caught in a circle: each return, the next catch was the end).
+- **Andrei's room was black on the TV** in a film shot after the flip (its feed is the red room's): a film camera in his own room sees that one now.
