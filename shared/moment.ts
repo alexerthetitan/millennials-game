@@ -12,6 +12,7 @@ import { onCase } from './level/motion.ts';
 import { backing, gone, shoulderEye } from './level/shoulder.ts';
 import { heard } from './act1/slipper.ts';
 import { act2, act2Eye } from './act2/stage.ts';
+import { friendSeen } from './friendplace.ts';
 import { act4, stairsEye } from './act4/stage.ts';
 import { asStruggle } from './act3/stage.ts';
 import { railChase, railEye } from './rail/stage.ts';
@@ -194,7 +195,7 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
 
 /** M-184: a chase is filmed with the two of them only; whoever is still running out of its room is seen doing it. (The red door's has all of them in it, M-160.) */
 export function leftOut({ moment, players }: Pick<Snapshot, 'moment' | 'players'>): Character[] {
-  return moment?.kind === 'chase' && moment.id !== 'burst' ? players.filter((p) => p.character !== moment.who && !p.flees).map((p) => p.character) : [];
+  return moment?.kind === 'chase' && moment.id !== 'burst' ? players.filter((p) => p.character !== moment.who && p.character !== friendSeen(moment) && !p.flees).map((p) => p.character) : [];
 }
 
 /** Puts a page's camera there. Framed for 16:9: a narrower screen sees the same width. */

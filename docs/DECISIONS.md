@@ -4,6 +4,7 @@ GPT Astra's audit "First-time player" (44 steps, on d2b778e3). Of its 21 confirm
 
 - **The last step's goals follow what is so (nos. 4, 5),** not a 3 s message of the server: on the table after his first blow, on the floor, in a hand, too hot, 23 °C. Phones still show a new goal for 3 s, the TV keeps it. Before the first blow nothing says that he is there (as before).
 - **The menu sheet is the loading screen's drawn pages (Xer, 29 Dec: "a bunch of text"),** the same drawings and words, on the phone, in the lobby and in the laptop's Esc menu. The current goal is one line over them (no. 11). LEAVE THE GAME is a red button at the foot, where READY was, no tab; it asks once (LEAVE / STAY), so that a slip does not put anybody out. Sebi's notebook is a button beside the sound, once pages are found. The old text tabs are gone.
+- **The goal can be read again (Xer, 29 Dec):** a small "!" top right on the phone (Q on a laptop) brings it back for 6 s with a hint under it: what to look for ("Caută cheia", "Caută clanța", "Caută lampa"), never where the trick is. Tapped again, it goes. The hint follows the state (`questHint`), comes only when asked for, and is not on the TV. On floor 23 it is "Caută ce nu e la fel ca acasă."; before Sebi's first blow in the ending there is none.
 - **Names instead of numbers:** who is missing on the stairs, who has the red door's key, who has floor 1's handle.
 - **The red room (nos. 6, 7):** once the ice has broken a tap on EXIT works only with the thermostat in hand; without it, a hold (else the ice was whole again after a slip of the thumb). The TV shows the bed as he sits up, then the room again.
 - **Sebi's note on a finished floor begins again after a scene that cut it short** (`said` beside `done`).
@@ -2503,3 +2504,26 @@ Xer, 00:58: nobody could know that somebody stands at the building's door; and a
 - **Left out from the trial:** the breath before the hit. Nothing may give a scare away.
 - **The card "Te-ai ascuns în dulap"** goes after 3 s (Xer, 29 Dec), at every hiding.
 - **Bots** wait 1 to 3.5 s after the door before they come out (sim-run): they used to come out in the same moment, as nobody does.
+
+## M-198: a friend's button in three chases (2026-12-29)
+Xer's ok to the three filmed sketches (29 Dec, 10:56 Romanian time). Sebi still hunts one player.
+- **When:** only once the chased one is as good as caught, one friend gets one button. In time: saved outright. Too late: caught as ever, the friend is unharmed. Asked once in a scene. Alone, or with nobody who can help, each scene is exactly what it was.
+- **Who:** whoever is nearest, alive, in the round and with a phone in the hand (`Room.helper`, the only place that says "a connected player": M-200's friends without a player come in there). A friend whose phone goes silent does not let them die for it.
+- **Bathroom, KNOCK:** the friend knocks on the front door from inside, and Sebi goes to see. (Forcing the bathroom's door made no sense: Sebi stands at it.) Hiding in the dark too: he stands inside, hears it, and leaves as he does when they held their breath.
+- **Stairs, THROW:** the friend above throws Sebi's slipper at his head, and he falls as after the KICK. For that he takes the last of those on the steps, not the first; never somebody who still stands on the landing.
+- **Roach man, LIGHT:** the friend shines the torch at him from behind and he falls apart. (Not by hand: he stands between the two.)
+- **Where the friend is afterwards:** where the film showed them. They are put there behind the cut and nowhere else.
+- The two new movements (`Knock`, `Toss`, CMU, free) are in `shared/act1/moves`: the packs in `shared/players/moves` are at their size limit. tools/moves/friend.mjs, again after slipper.mjs.
+
+## M-199: caught where he catches them, and the third catch kills (2026-12-29)
+Xer, 10:21: "de cate ori te prinde sebi te duce in sufragerie, aia cu kick trb sa se intample acolo unde te prinde, also daca te prinde de prea multe ori sa te ucida". Yes to the clip: 29 Dec, 10:57. It replaces "no limit in a game, but harder each time" (28 Dec).
+- **Why the living room:** the struggle (M-128, from 16 °C on) had all its 7 places there: it needs 3.5 m of floor and room for the camera. The comedy below 16 °C did not do it and is unchanged.
+- **Little floor (`Stand.tight`):** he lifts them, stands and sways, they kick, they are down; no staggering about. The same filmed clips, about 2 x 1.1 m. 82 more places, made by tools/level/shoulder.ts with Xer's layout: run it again when the layout changes.
+- **No room:** both bathrooms, the stairs, and the kitchen while its door is open. He pulls them out into the hall, on their feet, then it begins.
+- **The red room** is a copy of Sebi's: his places serve there too, and they stay in it.
+- **The pull ends when there is no way left to go,** not after 8 s; it aims again when another place has become the nearest.
+- **Two escapes, the third catch kills:** `STRUGGLE.escapes` in shared/chases.ts, for each player. The third time there is nothing to press.
+- **They feel it coming, no counter:** blood stays on the edge of their own screen after the first escape; more of it, and beating, after the second. The second KICK is tighter and forgives no miss.
+- **Baia 2 (once in a game) does not count.** The story's own chases keep their rules.
+- **Back at a checkpoint they have one escape at least** (the bots alone were caught in a circle: each return, the next catch was the end).
+- **Andrei's room was black on the TV** in a film shot after the flip (its feed is the red room's): a film camera in his own room sees that one now.

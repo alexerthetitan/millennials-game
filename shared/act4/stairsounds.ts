@@ -27,5 +27,6 @@ export function stairSounds(before: Snapshot, now: Snapshot): readonly Heard[] {
   const is = seen(now), was = seen(before), at = is && clock(is.it);
   if (!is || !at) return [];
   const to = at.from + (is.tick - is.it.at) / HZ, since = was?.it.part === is.it.part ? at.from + (was.tick - was.it.at) / HZ : at.from - .001;
-  return STAIRS_SOUNDS[at.clip].filter(([t]) => t > since && t <= to);
+  // (M-198: the friend's shot goes back a little in the film: what was heard already is not heard again.)
+  return STAIRS_SOUNDS[at.clip].filter(([t, name]) => t > since && t <= to && (is.it.part !== 'throw' && is.it.part !== 'thrown' || name === 'stairStep'));
 }

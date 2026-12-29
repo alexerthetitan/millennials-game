@@ -94,7 +94,7 @@ export const roomNames = {
   sebi: 'Camera lui Sebi', andrei: 'Camera lui Andrei', gaming: 'Camera lui Marică',
 };
 /** The words of the chases (M-128, M-130, M-131, M-145, M-164, M-165, M-166, M-167, M-169) and the two ways at the hammer (M-115a). English, short, like the action buttons (Xer, 26 Dec); none of the choices says which way is better. */
-export const chaseWords = { pull: 'PULL', shove: 'PUSH HIM', take: 'TAKE IT', hold: 'HOLD', run: 'RUN', push: 'PUSH', hush: 'QUIET', turn: 'TURN', table: 'TABLE', light: 'LIGHT', bed: 'BED', curtain: 'CURTAIN', shelf: 'SHELF', door: 'DOOR', boxes: 'BOXES', window: 'WINDOW', grab: 'GRAB', throw: 'THROW', keep: 'KEEP', kick: 'KICK', up: 'UP', tap: 'TAP', fridge: 'FRIDGE',
+export const chaseWords = { pull: 'PULL', shove: 'PUSH HIM', take: 'TAKE IT', hold: 'HOLD', run: 'RUN', push: 'PUSH', hush: 'QUIET', turn: 'TURN', table: 'TABLE', light: 'LIGHT', bed: 'BED', curtain: 'CURTAIN', shelf: 'SHELF', door: 'DOOR', boxes: 'BOXES', window: 'WINDOW', grab: 'GRAB', throw: 'THROW', keep: 'KEEP', kick: 'KICK', up: 'UP', tap: 'TAP', knock: 'KNOCK', fridge: 'FRIDGE',
   // M-130, act 1: the presses, then the choices.
   cover: 'COVER', back: 'BACK', duck: 'DUCK', voice: 'SING', blanket: 'COVER IT', sit: 'SIT ON IT', left: 'LEFT', right: 'RIGHT', sing: 'SING', lights: 'LIGHTS OFF' };
 /** The short texts ON the action buttons are English (AGENTS.md); lines, hints and aria labels are Romanian. */
@@ -379,6 +379,24 @@ export const quest = {
   hold: (s: number) => 'Mai rezistați ' + s + ' s',
   /** M-115a, M-196: for as long as it is so. `smash` is not the button's word: TAKE IT there gets the hammer. `keep`: it warms in a hand only. */
   smash: 'Sebi sparge termostatul! Opriți-l!', keep: 'Nu lăsați termostatul din mână!', wall: 'Puneți termostatul la loc pe perete!',
+};
+
+/** M-196 (Xer, 29 Dec: "nu îi da mura în gură, spune-i un hint: caută cheia, caută clanța, caută lampa"): under the goal when a player taps for it.
+ *  What to look for, never where the trick is, and nothing about where the anomalies are. */
+export const hints = {
+  ask: 'Ce avem de făcut?',
+  early: { cold: 'Caută un calorifer.', secret: 'Caută alte calorifere închise.', watched: 'Caută ce a oprit Sebi.', strange: 'Caută calorifere închise.', stopped: 'Caută termostatul.',
+    living: 'Mergi în sufragerie.', kitchen: 'Mergi în bucătărie.', bath: 'Mergi în baie.', hall: 'Mergi pe hol.',
+    draught: 'Caută geamul deschis.', gone: 'Caută termostatul prin camere.', again: 'Caută termostatul prin camere.', back: 'Caută locul lui de pe perete.', floor: 'Caută pe jos.' },
+  where: 'Stai cu ochii pe Sebi.',
+  redDoor: 'Caută ușa roșie.', key: 'Caută cheia prin camere.', keyFell: 'Caută cheia pe jos.', stiff: 'Mai încearcă cheia puțin mai târziu.', turn: 'Încearcă cheia la ușa roșie.',
+  hammer: 'Caută ceva cu care să spargi gheața.', ice: 'Lovește gheața.', broken: 'Caută în gheața spartă.', exit: 'Caută ieșirea.',
+  floor: 'Caută termostatul pe jos.',
+  lamp: 'Caută lampa.', handle: 'Caută clanța.', noHandle: 'Caută ușa fără clanță.', bathroom: 'Caută în baie.',
+  aerial: 'Caută antena televizorului.', string: 'Caută sfoara.', cabinet: 'Caută dulapul cu cheia în el.',
+  digits: 'Caută cifrele de pe pereți.', padlock: 'Caută lacătul.', cupboard: 'Caută în dulap.',
+  top: 'Caută ce nu e la fel ca acasă.', onWall: 'Caută-l pe perete.', stairs: 'Caută scara.',
+  most: 'Caută calorifere închise.', smash: 'Caută-l pe Sebi în bucătărie.', keep: 'Fugi de Sebi.', cold: 'Caută frigiderul.', wall: 'Caută locul lui de pe perete.',
 };
 
 /** M-090: short lines beside the goal (shared/goal.ts). */

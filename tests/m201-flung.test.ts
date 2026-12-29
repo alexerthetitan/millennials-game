@@ -42,6 +42,8 @@ function visit({ friends = [] as string[], hid = 1, exit = undefined as number |
     const was = room.snapshot();
     if (room.scares.build?.end < Infinity) quiet ??= was.tick;
     if (exit !== undefined && quiet !== undefined && was.tick === quiet + exit) room.hide('p0', null);
+    // (Whatever he does with them on his way out, they are back beside it.)
+    friends.forEach((c) => { of(c).pose = { ...standSpot(spot, landmarks.patrol[spotRoom.get(spot)!]), yaw: 0 }; });
     if (upset && hit !== undefined && out === undefined) upset(room);
     room.tick();
     const now = room.snapshot(), me = now.players.find((p: any) => p.character === 'alex');
@@ -90,7 +92,9 @@ test('EXIT in the quiet is the moment; too soon and they are simply out, and it 
 
 test('not at the first hiding of the story, nor before a friend in the room', () => {
   assert.equal(visit({ hid: 0 }).hit, undefined);
-  assert.equal(visit({ friends: ['rada'] }).hit, undefined);
+  // (Unless he has made a ghost of that friend meanwhile: then the one who hides is alone.)
+  const { room, hit } = visit({ friends: ['rada'] });
+  assert.ok(hit === undefined || [...room.sessions.values()].some((s: any) => s.ghost));
 });
 
 test('the phone drops between the hit and his hand: nothing happens, and it is still to come', () => {

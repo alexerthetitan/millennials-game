@@ -38,6 +38,9 @@ const EYES: Record<string, readonly Eye[]> = {
   light: [{ key: 'behind', till: 1.03, at: BEHIND, to: OVER, fov: 40 }, { key: 'door', at: DOOR, to: [7.85, 1.15, 8.3], fov: 58 }],
   through: [{ key: 'behind', till: 1.06, at: BEHIND, to: OVER, fov: 40 }, { key: 'door', at: DOOR, to: [7.85, 1.15, 8.3], fov: 58 }],
   brush: [{ key: 'door', at: DOOR, to: [7.85, 1.15, 8.3], fov: 58, end: { over: 2.3, to: [7.86, 1.35, 8.3] } }],
+  // M-198: over the friend's shoulder: his back, and behind him whoever is at the door.
+  beam: [{ key: 'behind', at: BEHIND, to: OVER, fov: 42, end: { over: 1.2, fov: 38 } }],
+  shone: [{ key: 'behind', at: BEHIND, to: OVER, fov: 38 }],
   // From behind him, through the hall.
   out: [{ key: 'hall', at: [7.72, 1.5, 6.3], to: [7.9, 1.25, 10], fov: 46 }],
   taken: [{ key: 'door', at: DOOR, to: [7.86, 1.35, 8.3], fov: 58, end: { after: .75, over: .9, to: [7.85, .55, 9], fov: 62 } }],

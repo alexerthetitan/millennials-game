@@ -3,7 +3,7 @@
 import type { ChaseView, Frame, Part } from '../shared/chases.ts';
 import { foldedAt, radiatorAt } from '../shared/act1/blanket.ts';
 import { CRIES, leaves, LETS_GO, SEAT, seatAt, STARES, TURNS } from '../shared/act1/bill.ts';
-import { ENTERS, FINDS, HIDES, INSIDE, LEAVES, LIGHT, OPENS, PULLS, SHUTS, STORM, SWITCH, TAP } from '../shared/act1/bath.ts';
+import { ENTERS, FINDS, HEEDS, HIDES, INSIDE, LEAVES, LIGHT, OPENS, PULLS, SHUTS, STORM, SWITCH, TAP } from '../shared/act1/bath.ts';
 import { BENDS, GRASP, off, pair, spots, SWAT, UP } from '../shared/act1/slipper.ts';
 import { ACT1, ACT1_CHASES, type Act1Chase } from '../shared/chases-act1.ts';
 import { HZ, type Character } from '../shared/constants.ts';
@@ -105,7 +105,7 @@ const between = (a: Point, b: Point, k: number): Point => ({ x: a.x + (b.x - a.x
 const from = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
 const shot = (key: string, view: Frame, more: Partial<Take> = {}): Take => ({ at: 0, key, from: view, ...more });
 
-const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly string[]) => Stage> = {
+export const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly string[]) => Stage> = {
   // He comes reading the bill, all the way until he stands before them: never waiting for them to choose.
   bill(room, _at, closed) {
     const shut = [...closed], by = freeNear(radiatorStand(room), shut);
@@ -249,7 +249,7 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
     const close = nearer(both, .14), here = { x: back.x - .24, z: back.z - .22 };
     return { room, opens: { part: 'caught', at: OPENS, door: room }, finds: room, turns: [
       ...lit('handle', room, 'hall'), { part: 'handle', at: 0, what: 'water', id: tub.id, on: true },
-      { part: 'dark', at: TAP, what: 'water', id: tub.id, on: false }, { part: 'dark', at: LIGHT, what: 'light', id: room, on: false }, { part: 'dark', at: ENTERS, what: 'door', id: room, on: true }, { part: 'dark', at: SHUTS + 9, what: 'door', id: room, on: false },
+      { part: 'dark', at: TAP, what: 'water', id: tub.id, on: false }, { part: 'dark', at: LIGHT, what: 'light', id: room, on: false }, { part: 'dark', at: ENTERS, what: 'door', id: room, on: true }, { part: 'dark', at: SHUTS + 9, what: 'door', id: room, on: false }, { part: 'fooled', at: HEEDS + SHUTS - LEAVES + 9, what: 'door', id: room, on: false },
       // (The hall's light falls in at the open door; the switch he finds after the film: server/room.ts.)
       { part: 'goes', at: 50, what: 'water', id: tub.id, on: false }, { part: 'caught', at: STORM, what: 'water', id: tub.id, on: false },
     ], marks: { you: theirs, back, plate, hide, mid, pulls, start: here, outside, aside, hall: far, sill, at: { x: theirs.x + .6, z: theirs.z + .46 } }, sights: { gap: { x: hide.x + .35, z: hide.z - 1 }, tub: { x: mid.x - .1, z: mid.z - 1.6 }, edge: { x: 5.55, z: 2.85 }, front: { x: back.x + .7, z: back.z - 1.3 }, leaf, water, lamp, beside: { x: back.x + 1, z: back.z + .3 } }, start: { sebi: 'hall', you: 'you' }, faces: 'water', parts: {
@@ -261,6 +261,9 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       dark: [{ ...you(0, 'you', 'water'), over: 7 }, { ...you(TAP + 3, 'plate', 'lamp'), over: LIGHT - TAP - 15 }, { ...you(HIDES, 'hide', 'gap'), over: 11, back: true, turn: 3 }, { ...he(ENTERS + 8, 'mid', 'tub'), over: INSIDE - ENTERS - 8 }, { ...he(LEAVES, 'outside', 'hall'), over: SHUTS - LEAVES }],
       found: [he(0, 'pulls', 'edge', 1.2), { who: 'sebi', at: FINDS, to: 'you', pace: RUN, short: 1.05, least: 1, look: 'you' }],
       goes: [he(4, 'hall', 'hall', .8)],
+      // M-198: a knock from the front door: that way he goes.
+      lured: [he(33, 'hall', 'hall', .9)],
+      fooled: [{ ...he(HEEDS, 'outside', 'hall'), over: SHUTS - LEAVES }],
       // They freeze, and only then look round.
       caught: [{ ...you(OPENS + 1, 'start', 'beside'), over: 7, back: true, turn: 3 }, he(OPENS + 2, 'sill', 'you'), he(STORM, 'at', 'you', RUN)],
     }, takes: {
@@ -272,19 +275,27 @@ const STAGES: Record<Act1Chase, (room: RoomId, at: Point, closed: readonly strin
       // The shadows leave the light; only then their face.
       'goes:dark': [shot('breath2', breath, { to: nearer(breath, .06), ticks: 50 })],
       'goes:song': [shot('choir', choir, { room: 'hall' }), shot('last', close, { at: 24 })],
+      // The friend, inside at the front door, and the hall behind them; then he at the bathroom's, and gone.
+      knocks: [shot('friend', FIST, { room: 'hall' })],
+      lured: [shot('friend', FIST, { room: 'hall' }), shot('front2', front, { at: 19, room: 'hall' })],
+      called: [shot('friend', FIST, { room: 'hall' })],
+      fooled: [shot('friend', FIST, { room: 'hall' }), shot('behind4', nearer(cut, .08), { at: 19 })],
       caught: [shot('opens', close)],
     } };
   },
 };
 
+/** M-198: in the hall, past whoever knocks on the front door. */
+const FIST: Frame = { x: 7.5, y: 1.62, z: 8.6, tx: 7.9, ty: 1.4, tz: 10, fov: 58 };
+
 /** What he says, at which tick of a part: lines he has recorded. */
 const LINES: Record<Act1Chase, Record<string, { at: number; ids: readonly string[] }>> = {
   bill: { comes: { at: 6, ids: ['R3', 'L06'] }, sniffs: { at: 4, ids: ['P1', 'P2'] } },
   slipper: { aims: { at: 2, ids: ['C1', 'C5', 'N6'] }, over: { at: 6, ids: ['U2', 'C4'] }, thud: { at: 6, ids: ['U2', 'C2'] } },
-  bath: { handle: { at: 20, ids: ['W01', 'D3'] }, dark: { at: INSIDE + 2, ids: ['D2'] }, found: { at: PULLS + 4, ids: ['C6', 'C1'] }, goes: { at: 6, ids: ['D2'] }, caught: { at: OPENS + 3, ids: ['C6', 'C1'] } },
+  bath: { handle: { at: 20, ids: ['W01', 'D3'] }, dark: { at: INSIDE + 2, ids: ['D2'] }, found: { at: PULLS + 4, ids: ['C6', 'C1'] }, goes: { at: 6, ids: ['D2'] }, caught: { at: OPENS + 3, ids: ['C6', 'C1'] }, lured: { at: 26, ids: ['G2'] }, fooled: { at: 24, ids: ['G2'] } },
 };
 /** In a bathroom where no water runs: nothing about water, nor what he says before a hunt or after one. */
-const DRY: (typeof LINES)[Act1Chase] = { handle: { at: 20, ids: ['B2'] }, dark: { at: INSIDE + 2, ids: ['D2'] }, found: { at: PULLS + 4, ids: ['C6', 'C1'] }, goes: { at: 6, ids: ['D1'] }, caught: { at: OPENS + 3, ids: ['C6', 'C1'] } };
+const DRY: (typeof LINES)[Act1Chase] = { handle: { at: 20, ids: ['B2'] }, dark: { at: INSIDE + 2, ids: ['D2'] }, found: { at: PULLS + 4, ids: ['C6', 'C1'] }, goes: { at: 6, ids: ['D1'] }, lured: { at: 26, ids: ['G2'] }, fooled: { at: 24, ids: ['G2'] }, caught: { at: OPENS + 3, ids: ['C6', 'C1'] } };
 /** `dry`: no tap runs where they are. */
 export function linesAt(it: Pick<ChaseView, 'id' | 'part' | 'waits' | 'stand'>, comes: (at: number) => boolean, dry = false) {
   // (He has said it inside.)

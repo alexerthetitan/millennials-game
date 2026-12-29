@@ -1,4 +1,5 @@
 // A scene is played by two: whoever else is in its room runs out of it on their own feet; who cannot stays, and is not drawn.
+import { FRIEND, friendSeen } from '../shared/friendplace.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { inView, type Ground } from '../server/leaving.ts';
@@ -100,11 +101,11 @@ for (const [id, { floor, room: where }] of Object.entries(EVERY) as [Exclude<Cha
   /** Whoever is seen running runs out of the picture, not through it. */
   const clear = () => {
     const it = room.snapshot(), away = leftOut(it);
-    for (const c of ALL.slice(1)) assert.equal(away.includes(c), !it.players.find((p) => p.character === c)!.flees, `${c} is drawn only while they run`);
+    for (const c of ALL.slice(1)) assert.equal(away.includes(c), !it.players.find((p) => p.character === c)!.flees && !(it.moment?.kind === 'chase' && friendSeen(it.moment) === c), `${c} is drawn only while they run or help`);
     for (const p of it.players) if (p.flees && grounds && n > HZ / 2) assert.ok(inView(p, grounds.parts?.[grounds.parts && Object.keys(grounds.parts)[0]] ?? grounds) < .3, `${p.character} is before the camera`);
   };
-  let most = 0, n = 0;
-  const look = () => { for (const c of ALL.slice(1)) { const { pose } = session(c), before = was.get(c)!; most = Math.max(most, far(pose, before)); /* (Whoever stands undrawn where the bookcase falls is beside it then.) */ assert.ok(far(pose, before) < (view()?.id === 'bookcase' && view()!.part === 'out' ? .75 : .3), `${c} jumps ${far(pose, before).toFixed(2)} m in ${view()?.part ?? 'the end'} (${n})`); was.set(c, { x: pose.x, z: pose.z }); } };
+  let most = 0, n = 0, helped: string | undefined;
+  const look = () => { for (const c of ALL.slice(1)) { const { pose } = session(c), before = was.get(c)!; /* (M-198: whoever helps is put on their mark, seen there, and stays.) */ if (view()?.friend === c) helped = c; if (helped === c) { assert.ok(view()?.friend !== c || far(pose, FRIEND[id]!) < .01, 'on their mark'); continue; } most = Math.max(most, far(pose, before)); /* (Whoever stands undrawn where the bookcase falls is beside it then.) */ assert.ok(far(pose, before) < (view()?.id === 'bookcase' && view()!.part === 'out' ? .75 : .3), `${c} jumps ${far(pose, before).toFixed(2)} m in ${view()?.part ?? 'the end'} (${n})`); was.set(c, { x: pose.x, z: pose.z }); } };
   look();
   for (; view() && n < 60 * HZ; n++) {
     const it = view()!, now = room.snapshot().tick;
@@ -113,6 +114,7 @@ for (const [id, { floor, room: where }] of Object.entries(EVERY) as [Exclude<Cha
     if (view()) clear();
   }
   assert.ok(n < 60 * HZ, 'it ends');
+  assert.equal(!!helped, !wins && ['bath', 'stairs', 'roachman'].includes(id), 'a friend is asked, once they are lost');
   for (const c of ALL.slice(1)) assert.equal(blocked(session(c).pose, inside.closed), false, `${c} is not in the furniture`);
   if (where !== 'stairs') for (const c of ALL.slice(1)) assert.ok(!onStairs(session(c).pose) && !inRed(session(c).pose) && rooms.some((r) => r.id === roomAt(session(c).pose)));
   // Nor right after it.

@@ -116,7 +116,7 @@ export function createBlood() {
   mesh.frustumCulled = false;
   const scene = new Scene(), camera = new Camera();
   scene.add(mesh);
-  let on: number | undefined, off: number | undefined, soft = false, closing = false;
+  let wounds = 0, on: number | undefined, off: number | undefined, soft = false, closing = false;
   const pictures = Promise.all([Promise.all(picture.hits.map(load)), Promise.all(picture.edges.map(load)), load(picture.veins)]).then(([a, b, c]) => {
     if (gone) { for (const map of [...a, ...b, c]) map.dispose(); return; }
     [hits, edges, veins] = [a, b, c];
@@ -143,10 +143,12 @@ export function createBlood() {
     },
     /** M-033 B: only the edges, before the last face. */
     close(now: number, calm: boolean) { this.hit(now, calm); closing = true; },
+    /** M-199: what stays of it for good: the edges, wider the second time, and then they beat. */
+    set wounds(n: number) { wounds = n; },
     /** Let go (or a ghost): it fades. */
     release(now: number) { if (on !== undefined) off ??= now; },
     /** At once: a connection that was gone, another round. */
-    clear() { on = off = undefined; },
+    clear() { on = off = undefined; wounds = 0; },
     get shown() { return on !== undefined; },
     /** Radians on top of the look: a short shake with the hit. */
     shake(now: number) {
@@ -158,9 +160,19 @@ export function createBlood() {
       // `hit` may lie ahead: his face is first.
       const look = on === undefined || now < on ? undefined : bloodAt((now - on) / 1000, off === undefined ? undefined : (now - off) / 1000, soft, closing);
       if (look && look.all <= 0) on = off = undefined;
-      if (!(look && look.all > 0) && !dark.shut && !dark.lid && !dark.veil) return;
+      const stays = wounds > 1 ? .85 : wounds ? .5 : 0;
+      if (!(look && look.all > 0) && !stays && !dark.shut && !dark.lid && !dark.veil) return;
       if (look) for (const name of ['splash', 'run', 'edge', 'flash', 'swell'] as const) uniforms[name].value = look[name];
       uniforms.all.value = Math.max(0, look?.all ?? 0);
+      // Under a new splash the old edges are not seen; as that one goes they are what is left of it.
+      if (stays && (look?.all ?? 0) < 1) {
+        const all = look?.all ?? 0, beat = now / 1000 % BLOOD.beat / BLOOD.beat;
+        for (const name of ['splash', 'flash'] as const) uniforms[name].value = look ? look[name] * all : 0;
+        uniforms.run.value = look?.run ?? 1;
+        uniforms.edge.value = stays + ((look?.edge ?? 0) - stays) * all;
+        uniforms.swell.value = look?.swell ?? (wounds < 2 ? 0 : soft ? .5 : ease(0, .34, beat) * (1 - ease(.34, 1, beat)));
+        uniforms.all.value = 1;
+      }
       uniforms.shut.value = dark.shut;
       uniforms.lid.value = dark.lid;
       uniforms.veil.value = dark.veil;

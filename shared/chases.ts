@@ -11,11 +11,12 @@ import { RAIL_CHASE, type RailChase, type RailWord } from './rail/chases.ts';
 import { ANKLE_CHASE, type Act5Chase, type Act5Word } from './act5/chases.ts';
 import { ROACH_CHASE, type RoachChase, type RoachWord } from './roachman/chases.ts';
 import { FRIDGE_CHASE, type FridgeWord } from './act5/fridge/chase.ts';
+import type { FriendWord } from './friendplace.ts';
 import { BURST_CHASE, type BurstChase } from './reddoor/scene.ts';
 
 export type ChaseId = 'struggle' | 'hammer' | Act1Chase | Act2Chase | Act3Chase | Act4Chase | Act5Chase | RoachChase | RailChase | 'fridge' | BurstChase;
 /** The words on the screen: strings.ro.ts, `chase`. */
-export type ChaseWord = 'pull' | 'kick' | 'shove' | 'take' | 'push' | 'hold' | Act1Word | Act2Word | Act3Word | Act4Word | Act5Word | RoachWord | RailWord | FridgeWord;
+export type ChaseWord = 'pull' | 'kick' | 'shove' | 'take' | 'push' | 'hold' | Act1Word | Act2Word | Act3Word | Act4Word | Act5Word | RoachWord | RailWord | FridgeWord | FriendWord;
 
 /** How dangerous each one is, all in one place: Xer judges it after a playtest (2026-12-25). Every number may change without touching
  *  anything else. */
@@ -60,9 +61,11 @@ export const DANGER: Record<ChaseId, Danger> = {
 
 /** M-128, the struggle: torn loose, he does not take them up again for so long, nor any of the others (four bots: about five in a round). */
 export const STRUGGLE = { spareTicks: 150 * HZ, othersTicks: 120 * HZ,
+  /** M-199 (Xer): so often the same player may tear loose in a game; caught once more, they are dead. */
+  escapes: 2,
   /** Harder each time for the same player (Xer): the first time, the second, and every one after it. `tighter`: ticks a press may be less far
-   *  off; `strict`: misses fewer than DANGER forgives. Nothing on the screens says so beforehand. */
-  times: [{ tighter: 0, strict: 0 }, { tighter: 1, strict: 0 }, { tighter: 2, strict: 1 }],
+   *  off; `strict`: misses fewer than DANGER forgives. */
+  times: [{ tighter: 0, strict: 0 }, { tighter: 2, strict: 1 }],
 } as const;
 /** How deadly this one is: DANGER, `eased` after a return (M-123), harder by how often they were taken up before (`times`). */
 export function dangerOf(id: ChaseId, { eased = 0, times = 0 }: { eased?: number; times?: number } = {}, danger: Danger = DANGER[id]): Danger {
@@ -83,15 +86,17 @@ export type Part =
   /** Hold from `from` to the end and do not let go. `slow`: slow motion as long as they are asked to and do not. `film`: as above. */
   | { do: 'hold'; ticks: number; word: ChaseWord; from: number; /** From this tick on, letting go is no miss any more. */ till?: number; next: string; /** Not held in time: this part instead of going on with it. */ missed?: string; slow?: true; film?: true;
     /** It lasts longer by as much as its picture fell behind while they did not hold: its film is always seen to the end. */ whole?: true };
-export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; /** Another one, by the part they were caught in. */ caughtIn?: Readonly<Record<string, string>>; parts: Readonly<Record<string, Part>> }
+export interface ChaseScript { first: string; /** The part once he has them; then it is over. */ caught: string; /** Another one, by the part they were caught in. */ caughtIn?: Readonly<Record<string, string>>; /** M-198: by the part they would be caught in: a friend's press first, once in the scene. In time: its `next`, and he is a step behind again; not in time: caught after all. */ rescue?: Readonly<Record<string, string>>; parts: Readonly<Record<string, Part>> }
 
 export const CHASES: Record<ChaseId, ChaseScript> = {
   // He takes them onto his shoulder and walks off (players/shouldered.ts). A few seconds only: it may come several times in a game.
   struggle: { first: 'held', caught: 'taken', parts: {
     // (Over with the last press: what comes after it is always just as long, and over before their run is at a wall.)
     held: { do: 'press', ticks: 1, word: 'kick', marks: [[52, 86, 119], [51, 85, 117], [53, 86, 118]], next: 'loose', slow: true },
-    loose: { do: 'watch', ticks: 30, next: 'away' },
-    taken: { do: 'watch', ticks: 28, next: 'away' },
+    loose: { do: 'watch', ticks: 30, after: { tight: 14 }, next: 'away' },
+    taken: { do: 'watch', ticks: 28, after: { tight: 12 }, next: 'away' },
+    // M-199: he has had enough of them: up on his shoulder and off, with nothing to press.
+    last: { do: 'watch', ticks: 56, next: 'taken' },
   } },
   ...ACT1_CHASES,
   // M-115a: he stands over the thermostat with the hammer up. A hand on it gets the hammer; a push at the right moment has him over the chair,
@@ -140,7 +145,7 @@ export const CHASE = {
 } as const;
 
 /** Where it is played: on the floor of `room`, `side` 1 or -1 the one the camera stands on (`far` metres), for a chase that has no place of its own. */
-export interface Stand { x: number; z: number; yaw: number; room: RoomId; side: 1 | -1; far: number; /** Less floor than it would take: the way off is cut short. */ short?: true; /** No room for the camera to go with them: it only turns after them. */ /** Radians the camera stands behind their side: where the room is narrow. */ behind?: number; still?: true;
+export interface Stand { x: number; z: number; yaw: number; room: RoomId; side: 1 | -1; far: number; /** Less floor than it would take: the way off is cut short. */ short?: true; /** No room for the camera to go with them: it only turns after them. */ /** Radians the camera stands behind their side: where the room is narrow. */ behind?: number; still?: true; /** M-199: little floor: he stands with them where he lifted them (level/shoulder.ts, `pacing`), and the picture ends sooner (`chose`). */ tight?: true;
   /** M-130: its own camera, `side` and `far` do not count. */ eye?: Eye; /** The part they chose. */ chose?: string }
 export interface Frame { x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number }
 /** One shot, from tick `since` on. Another `key` is a cut. `to`: it creeps there in `ticks`. `room`: it stands in another one than the scene. */
@@ -153,6 +158,8 @@ export interface ChaseView {
   since: number;
   /** M-160: everybody who has a part in it, in the order of their places; `who` first. */
   cast?: readonly Character[];
+  /** M-198: who came to help, from their button on (shared/friend.ts). */
+  friend?: Character;
   part: string;
   /** The tick this part began. */
   at: number;

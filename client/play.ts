@@ -17,12 +17,13 @@ import { createAnnouncer, playing } from '../shared/announce.ts';
 import { landing, maySlap, smacked } from '../shared/level/slap.ts';
 import { RED_KEY } from '../shared/rhythm.ts';
 import { absent, approachable, helpOf, helpReady, lockedDoor, outlineState, shapeKey, useLabel } from '../shared/highlight.ts';
-import { createWindowNews, currentGoal, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
+import { createWindowNews, currentGoal, goalHint, lectureLine, radiatorCount, thermostatWarning, windowCount } from '../shared/goal.ts';
 import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
 import { fridgeBlack } from '../shared/act5/fridge/stage.ts';
 import { aim as aimFilm, blackOut, chaseOf, flowing, shotOf } from '../shared/moment.ts';
 import { hammerOf } from '../shared/players/moves.ts';
+import { turnOf } from '../shared/friendplace.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
 import { BENT, bentAt, CUTS, DRUM_LOOK, flinchAt, flowTick, leanAt, LANDS, VERMIN } from '../shared/vermin.ts';
 import { listening } from '../shared/door.ts';
@@ -53,7 +54,7 @@ import { pageScreen } from './page.ts';
 import { pcScreen } from './pc.ts';
 import { pollCard } from './poll.ts';
 import type { Omen, PageView, Player, Shade, Snapshot } from '../shared/protocol.ts';
-import { caught, chaseWords, controls, goals, desktop as keyboard, hiding, itemNames, lockup, monitor, notebook, papers as drawings, quest, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
+import { caught, chaseWords, controls, goals, desktop as keyboard, hiding, hints, itemNames, lockup, monitor, notebook, papers as drawings, quest, redDoor, ro, roomNames, stairwell } from '../shared/strings.ro.ts';
 import { createWorld } from '../shared/world.ts';
 import { startApartment, studio } from '../shared/level/loading.ts';
 import { tone, useTone } from '../shared/level/tone.ts';
@@ -110,7 +111,7 @@ const ADITA_AFTER = 4000;
 /** M-190: without a word from the server for so long nobody walks, ms; and then the page says so. */
 const SILENT = { stand: 400, say: 1500 };
 /** A new goal is up this long (Xer: at most 3 s). A closed radiator looked at this long, with none opened, says how. */
-const GOAL_MS = 3000, STUCK_MS = 8000;
+const GOAL_MS = 3000, ASK_MS = 6000, STUCK_MS = 8000;
 
 async function landscape() {
   try {
@@ -166,8 +167,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     <div id="redbusy" role="status" hidden></div>
     <div id="tip" role="status" hidden></div>
     <div id="carry" role="status" hidden>${hiding.carrying}</div>
-    <div id="corner"><div id="count" role="img" hidden></div><div id="panes" role="img" hidden></div><div id="alarm" role="alert" hidden></div>
-      <div id="quest" role="status" hidden></div><div id="other" hidden></div></div>
+    <div id="corner"><button id="ask" type="button" aria-label="${hints.ask}" hidden>${desktop ? 'Q' : '!'}</button><div id="count" role="img" hidden></div><div id="panes" role="img" hidden></div><div id="alarm" role="alert" hidden></div>
+      <div id="quest" role="status" hidden></div><div id="hint" role="status" hidden></div><div id="other" hidden></div></div>
     <div id="keys" hidden></div>
     <div id="lock" hidden>${keyboard.click}</div>
     <div id="menu" hidden><h2>${keyboard.paused}</h2><span class="help-slot"></span>
@@ -272,6 +273,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const wool = createSweater();
   /** M-033: he has got this player in the horror act. */
   const blood = createBlood();
+  /** M-199: how often they have torn loose from his shoulder, as far as this page knows. */
+  let wounded: number | undefined;
   /** M-081: and then they see nothing until they wake up in Baia 2. */
   const dark = createDark(), gloom = createDarkSound(dark), throat = createThroat(), blind = () => throat.on || dark.blind(roundNow());
   let darkened = false;
@@ -387,8 +390,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   // M-090: top right, the radiators, the thermostat's trouble, the windows, the goal (or a window that opens) for a moment, another's lecture.
   const windowNews = createWindowNews();
   let stepSaid = '', goalLeft = 0, goalAt = 0;
-  const corner = Object.fromEntries(['count', 'panes', 'alarm', 'quest', 'other'].map((id) => [id, root.querySelector<HTMLElement>('#' + id)!]));
-  const tell = (id: 'count' | 'panes' | 'alarm' | 'quest' | 'other', text: string) => {
+  // M-196: tapped for (Q on a laptop): the goal again, with a hint under it; tapped once more, gone.
+  let asked = false;
+  const ask = root.querySelector<HTMLButtonElement>('#ask')!;
+  const asks = () => { if (ask.hidden) return; asked = !asked; goalLeft = asked ? ASK_MS : 0; };
+  ask.addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); asks(); });
+  const corner = Object.fromEntries(['count', 'panes', 'alarm', 'quest', 'hint', 'other'].map((id) => [id, root.querySelector<HTMLElement>('#' + id)!]));
+  const tell = (id: 'count' | 'panes' | 'alarm' | 'quest' | 'hint' | 'other', text: string) => {
     if (corner[id].textContent === text) return;
     corner[id].textContent = text;
     corner[id].hidden = !text;
@@ -853,7 +861,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let laid = desktop;
   root.addEventListener('pointerup', () => { if (laid) return; laid = true; if (!document.fullscreenElement) void landscape(); }, { ...options, capture: true });
   document.addEventListener('visibilitychange', () => { reset(); laid = desktop; if (document.hidden) { eerie.rest(); backdrop.rest(); pulse.rest(); } }, options);
-  function offline() { online = told = false; reset(); chase.set(0); breeze.set(0); sax.quiet(); eerie.rest(); backdrop.rest(); pulse.rest(); edge(0); blood.clear(); fingers.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
+  function offline() { online = told = false; wounded = undefined; reset(); chase.set(0); breeze.set(0); sax.quiet(); eerie.rest(); backdrop.rest(); pulse.rest(); edge(0); blood.clear(); fingers.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   let watered = false;
   const tap = () => { act(); pin = undefined; };
@@ -985,6 +993,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       if (vote) { vote.click(); return; }
       // M-027: 1–5 pick a slot, G drops the picked item (the digits answer the lecture while its sheet is up).
       if (!sheetOpen && !ghost && /^Digit[1-5]$/.test(e.code)) { choose(Number(e.code.slice(5)) - 1); return; }
+      if (!sheetOpen && !ghost && e.code === 'KeyQ') { asks(); return; }
       if (!sheetOpen && !ghost && e.code === 'KeyG' && mayThrow()) { wind(); return; }
       if (!sheetOpen && !ghost && e.code === 'KeyG' && picked !== undefined) { discard(picked); return; }
       const answer = e.code === 'Digit1' || letters && e.code === 'KeyA' ? 'A' : e.code === 'Digit2' || letters && e.code === 'KeyB' ? 'B' : '';
@@ -1131,6 +1140,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       if (omens.bloody) setTimeout(() => { if (!disposed && online) splash(); }, HIT.grab * 1000);
       else { blood.hit(roundNow(), !!state.calm); splash(); }
     }
+    // M-199: torn loose from his shoulder, and what stays of it.
+    // A chase says nothing of it (its own pictures are on): what was known stays. New blood only for one more than we knew.
+    const hurt = mine.ghost ? 0 : state.moment?.kind === 'chase' ? wounded ?? 0 : mine.hurt ?? 0;
+    if (wounded !== undefined && hurt > wounded && late < 500) { blood.hit(roundNow(), !!state.calm); sound('bloodHit'); navigator.vibrate?.(180); }
+    // (A page loaded in the middle of a chase does not know yet.)
+    if (state.moment?.kind !== 'chase') wounded = hurt;
+    blood.wounds = hurt;
     if (!grab.held && !last) blood.release(roundNow() + (grab.caught ? BLOOD.hit * 1000 : 0));
     latest = state;
     clock.push(state);
@@ -1217,9 +1233,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     tell('alarm', gone ? '' : thermostatWarning(state));
     // A new goal, or its next step, is up for GOAL_MS in sight and then goes (the TV keeps it); a window that opens comes first.
     const step = goal.text + '|' + (goal.also ?? ''), now = performance.now(), news = gone ? '' : windowNews(state, me);
-    if (step !== stepSaid) { stepSaid = step; goalLeft = GOAL_MS; } else if (goalLeft > 0 && !news && (corner.quest.checkVisibility?.({ visibilityProperty: true }) ?? !document.hidden)) goalLeft -= Math.min(250, now - goalAt);
+    if (step !== stepSaid) { stepSaid = step; goalLeft = asked ? ASK_MS : GOAL_MS; } else if (goalLeft > 0 && !news && (corner.quest.checkVisibility?.({ visibilityProperty: true }) ?? !document.hidden)) goalLeft -= Math.min(250, now - goalAt);
     goalAt = now;
     const up = !news && goalLeft > 0;
+    if (goalLeft <= 0) asked = false;
+    ask.hidden = !goal.text;
+    ask.classList.toggle('on', asked);
+    tell('hint', up && asked ? goalHint(state, me) : '');
     tell('quest', news || (up ? goal.text : ''));
     corner.quest.classList.toggle('window', !!news);
     tell('other', up && goal.also || (gone ? '' : lectureLine(state, me)));
@@ -1510,8 +1530,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (lensNow !== lensWas) { lensWas = lensNow; world.cut(); }
     const brush = brushing();
     moment.frame(latest.moment ?? (brush && state.tick >= brush.since + VERMIN.climbTicks ? brush : undefined), !!shot);
-    choices.frame(chaseOf(latest.moment), state.tick, latest.moment?.who === me, latest.moment?.who ? controls.watching(ro.characters[latest.moment.who]) : '');
-    pulse.frame(now, online ? chaseOf(latest.moment) : undefined, state.tick, latest.moment?.who === me);
+    // (M-198: a friend's button is on the friend's phone.)
+    const plays = chaseOf(latest.moment), turn = plays ? turnOf(plays) : latest.moment?.who;
+    choices.frame(plays, state.tick, turn === me, turn ? controls.watching(ro.characters[turn]) : '');
+    pulse.frame(now, online ? plays : undefined, state.tick, turn === me);
     // M-169: they have run off down the hall: that is where they look afterwards.
     if (fled && !latest.moment) yaw = Math.PI;
     fled = latest.moment?.who === me && chaseOf(latest.moment)?.id === 'fridge' && chaseOf(latest.moment)?.part === 'out';

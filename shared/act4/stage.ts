@@ -41,8 +41,12 @@ const EYES: Record<string, Eye> = {
   kick: { key: 'upper:kick', at: [-.55, 1.45, .12], to: [.12, .04, -.86], fov: 62 },
   // From the half-landing: he comes down the steps at it, and it goes down with him.
   falls: { key: 'upper:falls', at: [-1.85, -.35, -3.75], to: [.1, -.1, -1.35], fov: 58, end: { after: .15, over: .95, to: [0, -1.4, -3.05], fov: 60 } },
+  // M-198: past the friend's shoulder: the slipper in their hand, whoever lies there, and him over them.
+  throw: { key: 'upper:throw', at: [-.74, 1.62, 2.75], to: [.05, .75, -.1], fov: 56, end: { over: .7, at: [-.74, 1.6, 2.68], fov: 53 } },
+  thrown: { key: 'upper:throw', at: [-.74, 1.6, 2.68], to: [.05, .75, -.1], fov: 53 },
   // Closer to their face while they are down; he comes nearer behind it all the time.
   down: { key: 'upper:high', at: HIGH, to: [-.05, .45, .2], fov: 44, end: { over: .85, at: FACE, to: [.05, .66, .1], fov: 44 } },
+  tumbles: { key: 'upper:falls', at: [-1.85, -.35, -3.75], to: [.1, -.1, -1.35], fov: 58, end: { after: .15, over: .95, to: [0, -1.4, -3.05], fov: 60 } },
   // Up in time: low on the landing again, they come past it, and his fist closes on nothing behind them.
   flee: { key: 'upper:up', at: LAND, to: [-.06, .62, .2], fov: 54, end: { after: .15, over: .55, to: [.06, 1.05, .3], fov: 58 } },
   taken: { key: 'upper:high', at: FACE, to: [.05, .66, .1], fov: 44 },

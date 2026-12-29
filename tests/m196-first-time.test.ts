@@ -8,14 +8,14 @@ import { Rhythm } from '../server/rhythm.ts';
 import { Room } from '../server/room.ts';
 import { announce } from '../shared/announce.ts';
 import { ACTS, HZ, LECTURE, ROUND, SEARCH, SNATCH } from '../shared/constants.ts';
-import { currentGoal } from '../shared/goal.ts';
+import { currentGoal, goalHint } from '../shared/goal.ts';
 import { helpReady } from '../shared/highlight.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { ANOMALIES, TOP } from '../shared/level/stairs.ts';
 import { shotOf } from '../shared/moment.ts';
 import { FILM } from '../shared/possessed.ts';
 import { questStep } from '../shared/quest.ts';
-import { quest, redDoor, ro, stairwell } from '../shared/strings.ro.ts';
+import { hints, quest, redDoor, ro, stairwell } from '../shared/strings.ro.ts';
 
 type Any = any;
 useLayout(readLayout('public/levels/apartment-layout.json'));
@@ -133,4 +133,26 @@ test('the TV looks at the bed as it sits up, then the room is back', () => {
   assert.ok(at(FILM.sat));
   assert.equal(at(FILM.seated), undefined);
   assert.ok(at(FILM.up, true));
+});
+
+test('tapped for, the goal has a hint: what to look for just now, whose it is, and nothing where nothing is said', () => {
+  const hint = (more: Any, me?: Any) => goalHint({ players: [], heating: true, temperature: 16, holdTicks: 0, windows: [], ...more }, me);
+  assert.equal(hint({ quest: 'draught' }), hints.early.draught);
+  const ice = { thermostat: 'ice', hits: 0, locked: true }, key = (by: string, more = {}) => ({ red: { ...ice, key: { by }, ...more } });
+  assert.equal(hint({ red: { ...ice, tried: true } }), hints.key);
+  assert.equal(hint(key('alex'), 'alex'), hints.turn);
+  assert.equal(hint(key('alex', { stiff: true }), 'alex'), hints.stiff);
+  assert.equal(hint(key('alex'), 'rada'), '');
+  assert.equal(hint({ red: { thermostat: 'ice', hits: 0, inside: 'alex' } }, 'alex'), hints.hammer);
+  assert.equal(hint({ red: { thermostat: 'ice', hits: 0, hammer: true, inside: 'alex' } }, 'alex'), hints.ice);
+  const floor = (stairs: Any, me?: Any) => hint({ red: { thermostat: 'hidden' }, stairs: { here: 0, all: 2, ...stairs } }, me);
+  const lamp = (more: Any) => ({ floor: 1, puzzle: { kind: 'lamp', colour: 'plain', handle: {}, ...more } });
+  assert.equal(floor(lamp({})), hints.lamp);
+  assert.equal(floor(lamp({ colour: 'blue' })), hints.handle);
+  assert.equal(floor(lamp({ handle: { by: 'alex' } }), 'alex'), hints.noHandle);
+  assert.equal(floor(lamp({ handle: { by: 'alex' } }), 'rada'), stairwell.handleWith(ro.characters.alex));
+  assert.equal(floor({ floor: 3, puzzle: { kind: 'lock', open: false, digits: [{ digit: 1 }, {}] } }), hints.digits);
+  assert.equal(floor({ floor: 3, puzzle: { kind: 'lock', open: false, digits: [{ digit: 1 }] } }), hints.padlock);
+  assert.equal(floor({ floor: TOP, hello: 9, odd: ['tub'] }), hints.top);
+  assert.equal(hint({ red: { thermostat: 'table' }, finale: { phase: 'chase', blows: 0 } }), '', 'nothing says that he is there');
 });
