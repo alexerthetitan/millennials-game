@@ -1,11 +1,17 @@
-# Run (2026-12-29): M-201 he tears a player out of their hiding place, once in a game · built, NOT in main, the clip waits for Xer's look
-Branch card/m-201 (logs/.wt/m-201), on 0c50d716. Choices: docs/DECISIONS.md, M-201. Tests: tests/m201-flung.test.ts.
-- `npm run check` green after the review's seven finds were repaired. The clip was filmed before those repairs; they do not touch what it shows.
-- Bots alone, 6 rounds: all won, it came in 5 (0 of 6 before the tuning).
-- Seen on a TV page and a phone page: out of the living room's wardrobe only (logs/m201, not in git). Not seen: the other hiding places, several players on screen, a real phone. The sound is measured, not heard: on the phone the hit is about 30 dB over the second before it, on the TV 17.
-- The living room's and the hall's cameras go black for a second as he leaves the floor. The same with the scare switched off, so it is not from this card and gives nothing away; not looked into.
+# Run (2026-12-29): M-201 he looks at a hidden player, then tears them out, once in a game · Xer's ok to the clip (29 Dec); DONE, in local main (29 Dec), not pushed
+Branch card/m-201 (logs/.wt/m-201), joined with main d5d9de36. Choices: docs/DECISIONS.md, M-201. Tests: tests/m201-flung.test.ts.
+- The approved look through the crack first (.75 s), then the pull. The card "Te-ai ascuns în dulap" goes after 3 s, at every hiding.
+- `npm run check` green after the join. Reviewed once before the look was put back; not reviewed again since.
+- Bots alone, 4 rounds: all won, it came in 2 (before the join 5 of 6). Bots with 3, 4 rounds: all won, it came in NONE: a friend looks at the place, or somebody is in the red room. Both bot rounds ran before main d5d9de36 (M-200) was joined.
+- Seen on a TV page and a phone page: the living room's wardrobe only (logs/m201, not in git). The sound measured, not heard. Not seen: the other hiding places, several players on screen, a real phone.
+- The living room's and the hall's cameras go black for a second as he leaves the floor. The same with the scare switched off, so it is not from this card.
 
-# Run (2026-12-29): M-196 where a first-time player is lost · repairs built, NOT in main, waits for Xer's look at the new texts
+# Run (2026-12-29): M-200 the friends nobody plays are in the story · step 1 (the flat) built, Xer's ok (29 Dec); not in main
+Branch card/m-200 (logs/.wt/m-200), on main cd1d8ac2. Choices: docs/DECISIONS.md, M-200. Tests: tests/m200-friends.test.ts. shared/friends.ts, server/friends.ts, tools/moves/friends.mjs.
+- `npm run check` green. Seen on a TV page (all three places, the chair given up, gone at 16 °C) and a phone page (PC and bed).
+- Phone page on the Mac, looking at two of them: 2.1 ms a frame, 1.8 without (2.7 before `THRIFT`). Not seen: a real phone, them after a checkpoint, Klax or Rada in the bed.
+- Joined with main dd493ca8: check green, bots 3 alone and 2 with 4 players, all won, 21.6 to 25.7 min (before the reviewer's repairs). Opus review: three finds, repaired (the bodies load with the round, the chair's request can be given up, the first who asks has it), check green again.
+- NEXT: the coordinator gives the turn on main. Step 2: `helper()` in server/room.ts (M-198) for the bathroom, stairs, roach man; the finale once M-197 is in main.
 
 # Run (2026-12-29): M-198 a friend gets a button in three chases · Xer's ok to the sketches (29 Dec); DONE, in local main (29 Dec), not pushed
 Branch card/m-198 (logs/.wt/m-198), on main 2a632443, joined with M-196 and M-199 (main 70af2979). Choices: docs/DECISIONS.md, M-198. Tests: tests/m198-friend.test.ts, tests/leaving.test.ts.

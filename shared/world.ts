@@ -42,7 +42,7 @@ import { createTvs } from './tvs.ts';
 import { createPc } from './pc.ts';
 import { createSebiActor, type SebiActor } from './sebi/actor.ts';
 import { createPlayerActor, GHOST_LEAK, LIFT, type PlayerActor, type PlayerSight } from './players/actor.ts';
-import { createAnkleClips, createBookClips, createCatchClips, createFeastClips, createRoachClips, createRailClips, createSlapClips, createStairsClips } from './players/slaps.ts';
+import { createAnkleClips, createBookClips, createCatchClips, createFeastClips, createFriendClips, createRoachClips, createRailClips, createSlapClips, createStairsClips } from './players/slaps.ts';
 import { createAside, freeOf, createCatching, over } from './players/catching.ts';
 import { createEarHold } from './players/earhold.ts';
 import { after, createEarWalk } from './players/earwalk.ts';
@@ -92,6 +92,7 @@ import { crushed, PC_SEAT, seatById, TOPPLES } from './level/seats.ts';
 import { createSeatBack } from './seat-back.ts';
 import { createSeating } from './players/seating.ts';
 import { createTurning } from './players/turning.ts';
+import { friendIn, inSight, LIE_CLIP, lying, placesFor, THRIFT, type Friend } from './friends.ts';
 import { playerLoader } from './players/rig.ts';
 import { createDoors, type Doors } from './doors.ts';
 import { createSill } from './sill.ts';
@@ -240,6 +241,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   const ankleClips = createAnkleClips(), ankleBodies = createAnkleBodies(ankleClips.clip);
   /** M-165: whose trouser leg is taken together in his fist, and what does it. */
   let grasped = false, gathered: { who: Character; rig: object; set: (much: number) => void } | undefined;
+  const friendClips = createFriendClips();
+  /** M-200, phones: the friends who sit or lie, and when each was last moved. */
+  const calm = new Set<Character>(), moved = new Map<Character, number>();
   const stairsClips = createStairsClips(), stairsBodies = createStairsBodies(stairsClips.clip);
   const feastClips = createFeastClips(), feastBodies = createFeastBodies(feastClips.clip);
   const railClips = createRailClips(), railBodies = createRailBodies(railClips.clip), railDress = createRailDress();
@@ -789,7 +793,9 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     house.update(state, roundNow(), sebiModel, eyePose && !security && !spectator ? { x: eyePose.x, y: 1.6, z: eyePose.z } : { x: lens.x, y: CAMERA.height, z: lens.z });
     props.update(state, roundNow(), raceBodies.tick(state, roundNow()), washing);
     tvs.update(state, horror);
-    pc.update(state);
+    // M-200: a friend plays there too; a phone paints that only where it can be seen.
+    const plays = !state.pc && !state.smashed?.includes('marica') && (security || eyeRoom === 'gaming' || eyeRoom === 'hall') && CHARACTERS.find((who) => friendIn(state, who)?.seat === PC_SEAT);
+    pc.update(plays ? { ...state, pc: { by: plays, more: false } } : state);
     const alive = me && !security && !spectator ? eyePose ?? state.players.find((p) => p.character === me) : undefined;
     stairs?.pieces.ride(props.drawer(SEARCHED));
     stairs?.update(state, roundNow(), alive);
@@ -942,8 +948,10 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const onThem = filming?.key === 'brush' ? filming : undefined;
     const away = [...unseen(state, me, security), ...security ? untold(state) : [], ...leftOut(state), ...onThem ? state.players.filter((p) => p.character !== state.vermin!.brush!.who && inWay(p, onThem)).map((p) => p.character) : []], tale = security && (filmed || !!telling(state));
     for (const [id, { group, material }] of characters) {
-      const player = state.players.find((p) => p.character === id);
+      // M-200: or a friend nobody plays.
+      const friend = friendIn(state, id), player = state.players.find((p) => p.character === id) ?? friend;
       if (player) enlist?.(id);
+      if (friend?.lies) friendClips.want(id);
       // A phone that dropped mid-round leaves its character standing where it was, greyed (M-021): it never
       // vanishes from the cameras. Only hiding takes a character out of the picture.
       // A ghost is out of the picture: Sebi and the cameras no longer see them.
@@ -951,6 +959,11 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
       group.visible = !!player && id !== me && (!player.hidden || !!duo && seenHiding(duo)) && !player.ghost && !away.includes(id) && (player.connected || state.phase === 'playing') && !(duo && !player.flees && (duo.who !== id && friendSeen(duo) !== id || goesIn(duo)))
         // M-184: right before the lens they are out of the picture on a phone as on the TV (`stage`, below).
         && !(shot && player?.flees && helps?.who !== id && Math.hypot(player.x - shot.x, player.z - shot.z) < .75);
+      // (Never a capsule on the sofa, nor somebody standing in the bed.)
+      if (friend && (!models.get(id)?.rig || friend.lies && !friendClips.clip(id, LIE_CLIP))) group.visible = false;
+      // On a phone: nor behind a wall, and where they sit or lie they cast nothing.
+      if (friend && eyesAt && !inSight(eyesAt, friend)) group.visible = false;
+      if (friend && !security && (friend.seat || friend.lies)) calm.add(id); else calm.delete(id);
       // M-169: whoever dies in it stays until the picture is over, not a moment less.
       if (player?.ghost && tipped?.victim === id) group.visible = id !== me;
       // M-129: nobody but them is in that film.
@@ -1042,11 +1055,16 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     function embody(player: Snapshot['players'][number], at: { x: number; z: number; yaw: number; still?: boolean }) {
       const actor = models.get(player.character);
       if (!actor?.rig) return;
+      if (calm.has(player.character)) {
+        const near = !!eyesAt && Math.hypot(at.x - eyesAt.x, at.z - eyesAt.z) < THRIFT.close;
+        if (now - (moved.get(player.character) ?? -Infinity) < (near ? THRIFT.near : THRIFT.far)) return;
+        moved.set(player.character, now);
+      }
       const room = roomAt(at), dark = state.dark.includes(room);
       const door = holding?.place(player.character), wood = door && atDoor(door.x, 0);
       if (door) holding!.gaze(player.character);
       // M-165: the scene says where the thermostat is; arms that carry would keep the filmed pose off them.
-      const slap: PlayerSight['slap'] = door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : roaches?.caught && roaches.victim === player.character ? roaches.caught : helps?.who === player.character ? helps.pose : itch?.who === player.character ? itch.pose : bursts?.others.has(player.character) ? bursts.others.get(player.character) : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : hands.get(player.character);
+      const slap: PlayerSight['slap'] = door ? { clip: holding!.clip(player.character)!, t: 0, weight: 1, x: wood!.x - at.x, z: wood!.z - at.z, turn: 0, whole: true } : roaches?.caught && roaches.victim === player.character ? roaches.caught : helps?.who === player.character ? helps.pose : itch?.who === player.character ? itch.pose : bursts?.others.has(player.character) ? bursts.others.get(player.character) : smack?.caught && smack.victim === player.character ? over(hands.get(player.character), smack.caught) : (player as Friend).lies ? lying(friendClips.clip(player.character, LIE_CLIP), now) : hands.get(player.character);
       actor.update((ankle ?? rail)?.victim === player.character || bursts?.victim === player.character || helps?.who === player.character ? { ...player, carrying: undefined } : player, state, { at, dark, leak: !dark ? 0 : horror && spectator && !door && !shot ? GHOST_LEAK : leak(state, room), near: nearLamp(at, actor.rig.height - .15, room, dark, 2),
         glow: security ? tale ? LIFT.scene : horror ? state.moment?.kind === 'chase' ? LIFT.film : LIFT.horror : LIFT.day * (dark ? .45 : 1) : horror && spectator ? door ? LIFT.film : shot ? LIFT.scene : LIFT.ghost : 0,
         ...(shot ? { fill: LIFT.fill, lens: shot } : {}), grey: player.connected ? undefined : OFFLINE, feeling: door ? holding!.feeling(player.character) : feelings.of(player, state),
@@ -1303,7 +1321,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (spectator && WET.value && eyeRoom && !inRed(eye) && darkRooms.includes(eyeRoom)) lamp.watch(feedOf.get(eyeRoom)!, CAMERA.height, GHOST_LIGHT * steadiness(eyeRoom));
     if (last?.moment?.kind === 'door' && eyeRoom === 'sebi') doorLamp();
     // Only what stands in the lit room casts (walls do not stop the key light).
-    for (const [character, { group }] of characters) lamp.caster(group, locations.get(character) === eyeRoom || group === self);
+    for (const [character, { group }] of characters) lamp.caster(group, locations.get(character) === eyeRoom && (THRIFT.shadow || !calm.has(character)) || group === self);
     lamp.caster(npc.group, npcRoom === eyeRoom);
     piles.forEach((pile, i) => lamp.caster(pile, pileRooms[i] === eyeRoom));
     if (red) lamp.caster(red.thermostat, propRoom === eyeRoom);
@@ -1360,6 +1378,8 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
         }));
       };
       for (const who of new Set([...cast, ...last?.players.map((p) => p.character) ?? []])) enlist(who);
+      // M-200: how one of them lies comes with their body.
+      for (const [who, place] of last ? placesFor(last.players.map((p) => p.character)) : []) if (place === 'bed') friendClips.want(who);
     }
     if (import.meta.env?.DEV) hooks.push(hook('__players', models));
     const bodies = playerLoader(profile, renderer, transcoder);
