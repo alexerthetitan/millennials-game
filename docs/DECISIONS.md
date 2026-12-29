@@ -2434,6 +2434,7 @@ From the third audit (25 findings). All were found in the code; choices made whi
 - **A TV page loaded again** during the opening scene or the losing film stays dark until it is over on the phones; it does not end it for them.
 - **Another run of the server:** the phone's page loads itself again, as the TV's does (M-101).
 - **No sound device:** the page has an audio context that never runs, so nothing else has to know.
+- **Somebody who never presses READY:** after 45 s the TV shows "Începeți fără <nume>"; the round begins without them and they come into it when their phone is ready (Xer's yes, 29 Dec).
 - **Left, for Xer:** a ghost that reloads starts at the first camera; the connection script is not asked for again by itself when the network comes back before the first connection; the texture decoder is not in the download; a phone that was refused goes on downloading; the hammer does not wait for a phone that is gone; a press shows that it was sent, not that it counted.
 
 ## M-189: the living room's TV has sound (2026-12-29)

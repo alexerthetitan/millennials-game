@@ -37,15 +37,28 @@ export function modeScreen(pick: (id: Mode['id']) => void) {
 
 /** How to play this mode while the phones load (the pages turn by themselves), and who is ready. `update` redraws
  *  only the roster. `back`: to the lobby (a phone that never finishes must not hold the room). */
-export function loadingScreen(back: () => void, calm: boolean) {
+/** M-190: from here on the others may begin without a phone that is not READY, ms. */
+export const PATIENCE_MS = 45_000;
+export function loadingScreen(back: () => void, calm: boolean, begin: () => void) {
   const section = document.createElement('section');
   section.className = 'loading-tv';
   const pager = howTo('tv', { auto: 14000, calm });
   section.innerHTML = `<h1>${loading.title}</h1>
     <div class="slot"></div><div class="ready-roster"></div><p class="message" role="status">${loading.waiting}</p>
-    <button type="button" class="back glass">${loading.back}</button>`; // Last: Enter with nothing focused presses the first button.
+    <button type="button" class="back glass">${loading.back}</button>
+    <button type="button" class="without glass" hidden></button>`; // Last: Enter with nothing focused presses the first button.
   section.querySelector('.slot')!.replaceWith(pager.element);
   section.querySelector<HTMLButtonElement>('.back')!.onclick = back;
+  const without = section.querySelector<HTMLButtonElement>('.without')!, since = performance.now();
+  without.onclick = begin;
+  let now: Snapshot | undefined;
+  /** Somebody waits, and has waited long enough. */
+  function offer() {
+    const here = now?.players.filter((p) => p.connected) ?? [], late = here.filter((p) => !p.ready);
+    without.hidden = performance.now() - since < PATIENCE_MS || !late.length || late.length === here.length;
+    if (!without.hidden) without.textContent = loading.without(late.map((p) => ro.characters[p.character]));
+  }
+  const timer = setInterval(offer, 1000);
   const roster = section.querySelector('.ready-roster')!;
   let drawn = '';
   function update(state: Snapshot) {
@@ -56,6 +69,8 @@ export function loadingScreen(back: () => void, calm: boolean) {
       return [`<div class="seat glass ${look}">${avatar(key)}<p><b>${ro.characters[key]}</b><span>${loading.state[look]}</span></p></div>`];
     }).join('');
     if (seats !== drawn) roster.innerHTML = drawn = seats;
+    now = state;
+    offer();
   }
-  return { section, update, dispose: () => pager.dispose() };
+  return { section, update, dispose: () => { clearInterval(timer); pager.dispose(); } };
 }

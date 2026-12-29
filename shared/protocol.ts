@@ -533,6 +533,8 @@ export interface Commands {
   trouble: (text: string) => void;
   /** M-045: his face has jumped at them after the credits. */
   scared: () => void;
+  /** M-190: from the TV: begin without the phones that are not READY. */
+  without: () => void;
   /** M-076: this TV began the opening scene, it is over there (or cannot be played), or somebody skipped it. */
   opening: (step: 'started' | 'over' | 'skip') => void;
   /** M-114: where this TV's winning or losing film is. */

@@ -870,6 +870,8 @@ export const loading = {
   waiting: 'Runda începe când toată lumea a apăsat READY.',
   state: { loading: 'se încarcă', press: 'apasă READY', ready: 'gata', away: 'deconectat' },
   back: 'Înapoi la cameră',
+  /** M-190. */
+  without: (who: string[]) => 'Începeți fără ' + (who.length > 1 ? who.slice(0, -1).join(', ') + ' și ' + who.at(-1) : who[0]),
   prev: 'Înapoi', next: 'Mai departe',
   page: (i: number, n: number) => `${i} / ${n}`,
   /** `calm`: the lines with the switch against flickering light on.

@@ -143,6 +143,7 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
       peer.on('edit', (on) => edit(peer.id, on === true));
       // Any TV may go on with it, whichever one paused.
       peer.on('pause', (on) => change(() => { if (on !== true) pausing.clear(); else if (room.playing) pausing.add(peer.id); }));
+      peer.on('without', () => { if (room.without()) publish(); });
       peer.on('restore', () => { room.restore(); publish(); });
       peer.on('calm', (on) => { room.calm = on === true; publish(); });
       peer.on('opening', (step) => { if (room.opened(peer.id, step)) publish(); });
