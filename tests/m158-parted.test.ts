@@ -60,10 +60,10 @@ test('a visit without one look into a hiding place: the nearest of the hidden ge
   assert.equal(hits[0].who, Object.keys(hiding).sort((a, b) => far[a] - far[b])[0]);
 });
 
-test('the rules stay: nothing on floor 3, too close to Adiță', () => {
+test('floor 3 is the last chance for it (M-201)', () => {
   const { left, hits } = visit(3, hiding, SWEEP.spots);
   assert.ok(left);
-  assert.equal(hits.length, 0);
+  assert.equal(hits.length, 1);
 });
 
 test('nor shortly after another moment (M-201)', () => {

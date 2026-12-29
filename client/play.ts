@@ -259,6 +259,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let seat: string | undefined;
   const gaze = { x: 0, z: 0, low: 0, since: -Infinity, turn: 0, k: 1, atX: 0, atZ: 0 };
   const shelter = root.querySelector<HTMLElement>('#hiding')!;
+  let shelteredAt = 0;
   // Hold your breath: while Sebi checks this hiding spot the thumb must rest still on the circle (or Space held).
   const lungs = root.querySelector<HTMLElement>('#breath')!;
   const circle = lungs.querySelector<HTMLElement>('i')!;
@@ -1154,7 +1155,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (held !== !!player.held) root.classList.toggle('held', held = !!player.held);
     if (hidden !== player.hidden) {
       hidden = player.hidden;
-      shelter.hidden = !hidden;
+      shelteredAt = performance.now();
       shelter.querySelector('strong')!.textContent = hidden === 'bathCurtain' || hidden === 'sebiCurtain' ? hiding[hidden]
         : hideSpots.find((s) => s.id === hidden)?.kind === 'wardrobe' ? hiding.wardrobe : hiding.bed;
       inside = hidden ? { kind: 'hide', id: hidden, distance: 0, score: 0 } : undefined;
@@ -1181,7 +1182,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     if (check && lungs.dataset.phase !== check) lungs.dataset.phase = check;
     // The breath circle takes the place of the "press USE to come out" card: coming out now gets you found.
-    if (shelter.hidden !== (!hidden || !!check)) shelter.hidden = !hidden || !!check;
+    // Xer (M-201): it goes after three seconds; the button says EXIT.
+    const told = !hidden || !!check || performance.now() - shelteredAt > 3000;
+    if (shelter.hidden !== told) shelter.hidden = told;
     // M-054: before 16 °C it is a sweater over the head; from then on only the legs are cold.
     if (player.sweater && !dressed) wool.wear(performance.now(), dressed === undefined);
     else if (!player.sweater && dressed) wool.shed(performance.now());
@@ -1499,8 +1502,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
-    // (Of the picture's own state, not the latest: the cut and the bodies come together.)
-    const shot = shotOf(reel.state, played ? reel.tick : world.reel ?? reel.tick, false);
+    // (Of the picture's own state, not the latest: the cut and the bodies come together. M-201: a ghost has the TV's film of it.)
+    const shot = shotOf(reel.state, played ? reel.tick : world.reel ?? reel.tick, ghost && !!reel.state.sebi?.flung);
     world.clearStools(!!shot?.key.startsWith('hammer'));
     // (A ghost's own cameras are cuts too.)
     const lensNow = shot?.key ?? (ghost ? feeds[feed].id : '');

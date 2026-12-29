@@ -1523,7 +1523,7 @@ export class Room {
       now, act: this.round.act, flipTick: this.round.flipTick, sebi: sebi.at, out: sebi.gone, off: sebi.offstage, clear: (who, spot) => this.clear(who, spot), stays: sebi.stays, bound: sebi.bound, staring: sebi.aloft, check: sebi.spot, closed: this.closed,
       ...(this.ejects ? { story: { eyes: this.house.eyes, red: this.red.opened } } : {}), spaced: this.moments.by === 'scare' || this.moments.by === 'flip' || this.moments.free(now),
       calm: !this.finale && sebi.easy && (floor === 0 || floor > TOP) && !this.lockup?.active && now >= sebi.lockup.over + LOCKUP.quietTicks,
-      late: floor === 2 && this.climb!.done !== undefined || floor > 2 && floor <= TOP,
+      late: floor === 2 && this.climb!.done !== undefined || floor > 2 && floor <= TOP, last: floor === 3 && this.climb!.done === undefined,
       phones: living.map((s) => ({ who: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw, hidden: s.hidden, held: s.character === frozen || !!this.adverts?.has(s.character),
         busy: !!this.adverts?.has(s.character) || !!s.seat?.pc || !!s.input?.hold || !!s.input?.breath || !!s.valve || !!s.page?.open || s.character === frozen || !!this.lockup?.state(s.character!) || onStairs(s.pose) || inRed(s.pose) })),
       away: [...this.sessions.values()].filter((s) => s.character && !s.socket && !s.ghost && this.participants.has(s.character)).map((s) => s.pose),
@@ -1545,8 +1545,8 @@ export class Room {
   private clear(who: Character, spot: string) {
     const sebi = this.sebi!, me = this.living().find((s) => s.character === who), on = pullWay(spot, this.closed);
     return !!me && me.hidden === spot && !!on && sebi.offstage && sebi.seizable && !this.locked.includes(roomAt(on)) && !this.redInside() && !this.moment && !this.cue && !this.finale && !(this.adverts && (this.adverts.tv !== 'show' || roomAt(on) === 'living')) && !this.vermin.holds(who)
-      && !this.living().some((s) => s !== me && (roomAt(s.pose) === roomAt(on) || !s.hidden && sees(s.pose, on, this.closed, [], 14)))
-      && !([...this.sessions.values()].some((s) => s.ghost && s.socket) && feeds.some((f) => onCamera(f.id, on, 1.3, 1)));
+      // (A friend with their back to it, some way off, turns round and he is there.)
+      && !this.living().some((s) => s !== me && (s.hidden ? roomAt(s.pose) === roomAt(on) : Math.hypot(s.pose.x - on.x, s.pose.z - on.z) < 2.5 || sees(s.pose, on, this.closed, [], 14, Math.PI * .42)));
   }
   private tears() {
     const now = this.round.elapsed, torn = this.tearing, hits = this.scares.hits;

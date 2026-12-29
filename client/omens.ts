@@ -16,7 +16,7 @@ import type { Double } from '../shared/sebi/double.ts';
 import { play as sound } from '../shared/sound.ts';
 
 /** Seconds. `grab`: his face, then the blood; `ghost`: the blood closes in for `close`, then the face, then the ghost screen. */
-export const HIT = { mirror: .9, grab: .35, close: CLOSING, ghost: .55, face: .6, eye: .75, hand: .6 } as const;
+export const HIT = { mirror: .9, grab: .35, close: CLOSING, ghost: .55, face: .75, eye: .75, hand: .6 } as const;
 
 interface World {
   setDim(level: number): void;

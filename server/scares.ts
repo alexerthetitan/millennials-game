@@ -23,7 +23,7 @@ export const PLACES = 5;
 export const KINDS: readonly Scare[] = ['mirror', 'caught', 'hiding', 'tv'];
 /** The first that fits is the one that comes. */
 export const HITS: Record<Scare, readonly ScareVariant[]> = {
-  mirror: ['behind', 'doorway', 'second'], caught: ['grab', 'walk', 'ghost'], hiding: ['face', 'hand', 'eye'], tv: ['full', 'cut', 'tile'],
+  mirror: ['behind', 'doorway', 'second'], caught: ['grab', 'walk', 'ghost'], hiding: ['face', 'eye', 'hand'], tv: ['full', 'cut', 'tile'],
 };
 export const FALSES: Record<Scare, readonly FalseVariant[]> = { mirror: ['nobody'], caught: ['silent'], hiding: ['back'], tv: ['normal', 'frozen', 'door'] };
 const FEEDS: readonly RoomId[] = ['living', 'kitchen', 'bath', 'sebi', 'gaming', 'bath2', 'hall'];
@@ -52,6 +52,8 @@ export interface ScareStage {
   sebi: Point;
   /** M-108: he is out of the flat: no camera shows him. */
   out?: boolean;
+  /** M-201: floor 3 is on: the last chance for the one of the hiding place, too late for the others. */
+  last?: boolean;
   /** M-201: out of here for good, the way he went: nobody could see him. */
   off?: boolean;
   /** M-201: he can tear them out of there, and nobody else would see him come. */
@@ -144,7 +146,7 @@ export class Scares {
   /** May this kind hit now? */
   private may(scare: Scare, stage: ScareStage, who?: Character) {
     if (this.force) return this.on && this.force.scare === scare && !FALSES[scare].includes(this.force.variant as FalseVariant);
-    if (scare === 'hiding') return this.on && !this.kinds.includes(scare) && this.mayHit(scare) && !stage.late && !this.early(stage) && this.hid > 0 && stage.now - (this.clock.at(-1)?.tick ?? -Infinity) >= SCARES.apart;
+    if (scare === 'hiding') return this.on && !this.kinds.includes(scare) && this.mayHit(scare) && (!stage.late || !!stage.last) && !this.early(stage) && this.hid > 0 && stage.now - (this.clock.at(-1)?.tick ?? -Infinity) >= SCARES.apart;
     return this.on && !this.kinds.includes(scare) && this.mayHit(scare) && this.ready(stage.now) && !stage.late && stage.spaced !== false
       && !this.early(stage) && this.told(scare, stage) && (!who || this.hits.filter((hit) => hit.who === who).length < SCARES.phone);
   }
