@@ -9,6 +9,13 @@ export interface Connection {
   emit<K extends keyof Commands>(name: K, ...args: Parameters<Commands[K]>): void;
 }
 
+/** M-101, M-190: this page's files may be from an older build. The game answers before the server of the pages does: a reload would end on the
+ *  browser's own error page, so it waits for that one. */
+export async function newPage() {
+  while (!await fetch(location.href, { cache: 'no-store' }).then((r) => r.ok, () => false)) await new Promise((next) => setTimeout(next, 500));
+  location.reload();
+}
+
 export function connect(setup: (socket: Connection) => void) {
   // M-082: scripts/online.ts builds the phone page to talk to the address it came from (one https link for everything).
   const origin = import.meta.env?.VITE_ONLINE === 'page' ? location.origin : 'http://' + location.hostname + ':' + (import.meta.env?.VITE_ONLINE || PORT);

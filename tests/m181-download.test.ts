@@ -24,7 +24,7 @@ test('everything comes once, is counted in bytes, and is handed out without the 
   await game.start();
   await sleep(20);
   assert.deepEqual([...files.keys()].sort(), items.map((it) => it.url));
-  assert.deepEqual(said.at(-1), { done: 12, total: 12, stuck: false, over: true });
+  assert.deepEqual(said.at(-1), { done: 12, total: 12, stuck: false, over: true, missing: 0, loose: false });
   assert.ok(said.every((now, i) => !i || now.done >= said[i - 1]!.done), 'the bar never goes back');
   const answer = await game.answer('/assets/b-1.m4a');
   assert.equal(answer.headers.get('content-type'), 'audio/mp4');

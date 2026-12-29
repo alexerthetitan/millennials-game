@@ -103,6 +103,8 @@ import { freeCast } from '../shared/level/cast.ts';
 
 /** M-039: ms from the flat being in to loading Adiță. */
 const ADITA_AFTER = 4000;
+/** M-190: without a word from the server for so long nobody walks, ms; and then the page says so. */
+const SILENT = { stand: 400, say: 1500 };
 /** A new goal is up this long (Xer: at most 3 s). A closed radiator looked at this long, with none opened, says how. */
 const GOAL_MS = 3000, STUCK_MS = 8000;
 
@@ -179,6 +181,16 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     </div>
   </div>`;
   const root = app.querySelector<HTMLElement>('.play')!;
+  // M-062: a laptop's flat is drawn by WebGPU where there is one (`eyes`), on a canvas under this one; `renderer` then only draws
+  // the hand, the sweater and the blood. (M-190: first of all: where there is none, nothing listens behind the message.)
+  const eyes = full ? gpu() : undefined;
+  let renderer: WebGLRenderer;
+  try {
+    renderer = new WebGLRenderer({ antialias: true, stencil: !eyes, alpha: !!eyes }); // stencil: the target outline mask
+  } catch {
+    root.textContent = controls.noGraphics;
+    return { update() {}, pages() {}, dispose: () => leave() };
+  }
   const use = root.querySelector<HTMLButtonElement>('#use')!;
   const reading = root.querySelector('.temperature b')!;
   const sermon = lectureScreen(root, socket);
@@ -271,17 +283,24 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const bag = root.querySelector<HTMLElement>('#bag')!;
   let pocket: ItemKind[] = [];
   let picked: number | undefined;
+  const lets: (() => void)[] = [];
   const slots = Array.from({ length: ITEMS.slots }, (_, i) => {
     const button = document.createElement('button');
     button.className = 'slot';
     bag.append(button);
-    let timer: ReturnType<typeof setTimeout> | undefined, long = false;
+    let timer: ReturnType<typeof setTimeout> | undefined, long = false, finger: number | undefined;
+    // M-190: one finger's press, on the thing that lay there when it began.
+    const stop = (e?: PointerEvent) => { if (e && e.pointerId !== finger) return; clearTimeout(timer); finger = undefined; };
+    lets.push(stop);
     button.onpointerdown = (e) => {
       e.stopPropagation();
+      if (finger !== undefined) return;
       long = false;
-      timer = setTimeout(() => { long = true; discard(i); }, 550);
+      finger = e.pointerId;
+      const what = pocket[i];
+      timer = setTimeout(() => { long = true; if (pocket[i] === what) discard(i); }, 550);
     };
-    button.onpointerup = button.onpointercancel = button.onpointerleave = () => clearTimeout(timer);
+    button.onpointerup = button.onpointercancel = button.onpointerleave = stop;
     button.onclick = () => { if (!long) choose(i); };
     button.oncontextmenu = (e) => e.preventDefault();
     return button;
@@ -430,16 +449,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const clock = timeline(first);
   const controller = new AbortController();
   let disposed = false;
-  // M-062: a laptop's flat is drawn by WebGPU where there is one (`eyes`), on a canvas under this one; `renderer` then only draws
-  // the hand, the sweater and the blood.
-  const eyes = full ? gpu() : undefined;
-  let renderer: WebGLRenderer;
-  try {
-    renderer = new WebGLRenderer({ antialias: true, stencil: !eyes, alpha: !!eyes }); // stencil: the target outline mask
-  } catch {
-    root.textContent = controls.noGraphics;
-    return { update() {}, pages() {}, dispose: () => leave() };
-  }
   useTone(renderer, 'none');
   root.prepend(renderer.domElement);
   if (eyes) { root.prepend(eyes.canvas); root.classList.add('two'); }
@@ -475,7 +484,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let steady: ReturnType<typeof setTimeout> | undefined;
   const settle = () => {
     clearTimeout(steady);
-    steady = setTimeout(() => sessionStorage.removeItem('contextReloads'), 60_000);
+    steady = setTimeout(() => { try { sessionStorage.removeItem('contextReloads'); } catch { /* Nothing is kept here. */ } }, 60_000);
   };
   settle();
   let losses = 0;
@@ -487,11 +496,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-062: the second time in one round, given back or not: the light picture.
     if (full && losses++) { giveUp(); return; }
     root.dataset.context = 'lost';
-    const reloads = Number(sessionStorage.getItem('contextReloads') ?? 0);
+    let reloads = 0;
+    try { reloads = Number(sessionStorage.getItem('contextReloads') ?? 0); } catch { /* Nothing is kept here. */ }
     clearTimeout(steady);
     clearTimeout(waiting);
     waiting = setTimeout(() => {
-      sessionStorage.setItem('contextReloads', String(reloads + 1));
+      try { sessionStorage.setItem('contextReloads', String(reloads + 1)); } catch { /* The short wait each time. */ }
       // M-062: the second loss in a row: the light picture.
       if (full && reloads) failed();
       location.reload();
@@ -556,7 +566,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       for (const player of latest.players) if (player.character !== me) people.make(player.character);
       prepared = true;
       await world.prepare(renderer, camera, null);
-    }, { bar: false, eyes: full })).then((model) => {
+    }, { bar: false, eyes: full, gone: () => disposed })).then((model) => {
     if (disposed) return;
     // The detailed files did not come: the light ones, in the same seat.
     if (!model && full && apartmentSources('phone')) { giveUp(); return; }
@@ -643,6 +653,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let lastX = 0;
   let lastY = 0;
   let online = true;
+  /** M-190: when the last snapshot came (a paused round sends none). A line can be dead long before the browser says so: nobody walks on alone meanwhile. */
+  let heardAt = performance.now(), told = false;
+  const silent = (ms: number) => !latest.paused && performance.now() - heardAt > ms;
+  const notice = document.querySelector<HTMLElement>('#connection')!;
   const portrait = matchMedia('(orientation: portrait)');
   const keys = new Set<string>();
   const nameOf = (o: { kind: string; id: string }) => o.kind + ':' + o.id;
@@ -653,7 +667,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || gripping() || rooted || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || pc.playing || latest.paused || latest.moment || latest.vermin?.film && washing() || latest.vermin?.brush && brushing() || !menu.hidden || upright() || document.hidden
+    if (!online || silent(SILENT.stand) || gripping() || rooted || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || pc.playing || latest.paused || latest.moment || latest.vermin?.film && washing() || latest.vermin?.brush && brushing() || !menu.hidden || upright() || document.hidden
       || standStill(latest.stairs?.lift, latest.tick)) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
@@ -740,8 +754,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const heldNow = () => !!selected && !!latest.holds?.includes(selected.kind + ':' + selected.id);
   function send() {
     if (!online) return;
+    if (told !== silent(SILENT.say)) { told = !told; notice.textContent = told ? ro.disconnected : ''; }
     local.sent(++sequence, performance.now());
-    socket.emit('input', { ...intent(), seq: sequence, hold: holding(), ...(holding() && selected ? { on: nameOf(selected) } : {}), breath: breathing || keys.has('Space'), pitch });
+    socket.emit('input', { ...intent(), seq: sequence, hold: holding(), ...(holding() && selected ? { on: nameOf(selected) } : {}), breath: breathing || keys.has('Space'), pitch, ...(document.hidden || upright() ? { away: true } : {}) });
   }
 
   const holds = createHolds(controller.signal, () => { lostTouches++; });
@@ -777,6 +792,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     strafe = forward = 0;
     holds.drop();
     release();
+    choices.up();
+    for (const stop of lets) stop();
     pin = undefined;
     breathing = false;
     lungs.classList.remove('held');
@@ -820,13 +837,17 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   window.addEventListener('keyup', (e) => { breathKey(e); keys.delete(e.code); send(); }, options);
   window.addEventListener('blur', reset, options);
   portrait.addEventListener('change', reset, options);
-  document.addEventListener('visibilitychange', () => { reset(); if (document.hidden) { eerie.rest(); backdrop.rest(); pulse.rest(); } }, options);
-  function offline() { online = false; reset(); chase.set(0); breeze.set(0); sax.quiet(); eerie.rest(); backdrop.rest(); pulse.rest(); edge(0); blood.clear(); fingers.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
+  // M-190: the whole screen and lying down may be refused without a finger on the glass (a round that began by itself, back from another
+  // app): once more with the next touch.
+  let laid = desktop;
+  root.addEventListener('pointerup', () => { if (laid) return; laid = true; if (!document.fullscreenElement) void landscape(); }, { ...options, capture: true });
+  document.addEventListener('visibilitychange', () => { reset(); laid = desktop; if (document.hidden) { eerie.rest(); backdrop.rest(); pulse.rest(); } }, options);
+  function offline() { online = told = false; reset(); chase.set(0); breeze.set(0); sax.quiet(); eerie.rest(); backdrop.rest(); pulse.rest(); edge(0); blood.clear(); fingers.clear(); dark.leave(roundNow()); gloom.stop(); omens.clear(); shades.clear(); }
   socket.on('disconnect', offline);
   let watered = false;
   const tap = () => { act(); pin = undefined; };
   function act() {
-    if (!online) return;
+    if (!online || silent(SILENT.stand)) return;
     const { yaw } = aim;
     // M-054: by the ear, with Bunica's rolling pin in the bag.
     if (swing()) { socket.emit('interact', { kind: 'item', yaw, id: 'facalet', slot: pocket.indexOf('facalet') }); navigator.vibrate?.(60); return; }
@@ -1037,6 +1058,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (last) state = { ...state, players: state.players.map((p) => p.character === me ? { ...p, ghost: undefined, hidden: undefined, held: 'slap' } : p) };
     stats?.snapshot();
     online = true;
+    heardAt = performance.now();
     // Snapshots arrive at 20 Hz but two can land in one frame: cues compare consecutive ones, never skip any.
     // Not for snapshots handled long after they were sent (the page was frozen): old news.
     const late = lag(state.tick), grab = grabbed(latest, state, me), seen = grab.caught && late < 500;
@@ -1162,7 +1184,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     tell('alarm', gone ? '' : thermostatWarning(state));
     // A new goal, or its next step, is up for GOAL_MS in sight and then goes (the TV keeps it); a window that opens comes first.
     const step = goal.text + '|' + (goal.also ?? ''), now = performance.now(), news = gone ? '' : windowNews(state, me);
-    if (step !== stepSaid) { stepSaid = step; goalLeft = GOAL_MS; } else if (goalLeft > 0 && !news && corner.quest.checkVisibility({ visibilityProperty: true })) goalLeft -= Math.min(250, now - goalAt);
+    if (step !== stepSaid) { stepSaid = step; goalLeft = GOAL_MS; } else if (goalLeft > 0 && !news && (corner.quest.checkVisibility?.({ visibilityProperty: true }) ?? !document.hidden)) goalLeft -= Math.min(250, now - goalAt);
     goalAt = now;
     const up = !news && goalLeft > 0;
     tell('quest', news || (up ? goal.text : ''));
@@ -1425,7 +1447,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // The picture dies in their hand: the push that turned them is no step, until it is let go.
     if (gripping()) rooted = true;
     else if (!pressing || !strafe && !forward && !['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'].some((key) => keys.has(key))) rooted = false;
-    if (gripping()) yaw -= Math.max(-1, Math.min(1, strafe + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'))) * .5 * span;
+    if (gripping()) yaw -= Math.max(-1, Math.min(1, strafe + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'))) * .5 * span * Number(!silent(SILENT.stand));
     flow = flowing(flow, span * HZ, state.tick);
     // M-128: slow motion: the picture has its own time, the rings and everything else the real one.
     // (M-130: act 1's scenes move between two ticks by the clock itself.)
@@ -1579,6 +1601,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     clearTimeout(tipTimer);
     clearTimeout(drunkTimer);
     adita?.leave();
+    if (told) notice.textContent = '';
     online = false;
     controller.abort();
     socket.off('disconnect', offline);

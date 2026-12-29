@@ -19,11 +19,12 @@ import { buildAhead, dropStage, hasStage, staleStage } from './stage.ts';
 import { app, avatar, brandLogo, chevron } from '../shared/lobby.ts';
 import { CHARACTERS, COLORS, type Character } from '../shared/constants.ts';
 import type { Snapshot } from '../shared/protocol.ts';
-import { connect } from '../shared/connection.ts';
+import { connect, newPage } from '../shared/connection.ts';
 import { standStill } from '../shared/sound.ts';
 import { expectMessage, openingScreen } from './message.ts';
 import { createFilms } from './film.ts';
 import { downloadGame } from './download.ts';
+import { createSeat } from './seat.ts';
 import { startSound } from './soundbutton.ts';
 import { loading, pause as paused, ro } from '../shared/strings.ro.ts';
 import { dropPreloaded, preloadApartment } from '../shared/level/model.ts';
@@ -48,32 +49,26 @@ showLogo(false);
 const error = document.querySelector('#error')!;
 
 const lobby = app.firstElementChild!;
-// localStorage survives closing the tab or the Home Screen app, so a relaunch rejoins the same seat.
-const saved = {
-  room: () => localStorage.getItem('room') ?? '',
-  token: (room: string) => localStorage.getItem('token-' + room),
-  keep(room: string, token: string) {
-    for (const key of Object.keys(localStorage)) if (key.startsWith('token-') && key !== 'token-' + room) localStorage.removeItem(key);
-    localStorage.setItem('room', room);
-    localStorage.setItem('token-' + room, token);
-  },
-  forget() { localStorage.removeItem('room'); },
-};
+const saved = createSeat();
 const awake = keepAwake();
 noZoom();
 startSound();
 // M-181: a phone gets the whole game first; a laptop draws from other files, which come with the loading screen.
-const box = document.querySelector<HTMLElement>('#download')!, bar = box.querySelector('i')!;
+const box = document.querySelector<HTMLElement>('#download')!, bar = box.querySelector('i')!, line = box.querySelector('span')!;
+// M-190: the files that did not come are asked for again by a tap, or when the network is back.
+addEventListener('online', () => { void game?.then((it) => it?.retry()); });
+box.onclick = () => { if (box.classList.contains('missing')) void game?.then((it) => it?.retry()); };
 const mb = (bytes: number) => Math.round(bytes / 1e6);
-const game = graphics() === 'full' ? undefined : downloadGame(({ done, total, stuck, over }) => {
+const game = graphics() === 'full' ? undefined : downloadGame(({ done, total, stuck, over, missing, loose }) => {
   // It was all there already: nothing to say.
-  if (over && box.hidden) return;
+  if (over && !missing && box.hidden) return;
   box.hidden = false;
-  box.classList.toggle('over', over);
-  const percent = over ? 100 : Math.min(99, Math.floor(done / total * 100));
+  box.classList.toggle('over', over && !missing);
+  box.classList.toggle('missing', over && !!missing);
+  const percent = over && !missing ? 100 : Math.min(99, Math.floor(done / total * 100));
   box.style.setProperty('--done', `${percent}%`);
   bar.setAttribute('aria-valuenow', String(percent));
-  box.querySelector('span')!.textContent = over ? ro.download.over : stuck ? ro.download.stuck : ro.download.now(mb(done), mb(total));
+  line.textContent = over ? missing ? ro.download.missing(missing) : loose ? ro.download.loose : ro.download.over : stuck ? ro.download.stuck : ro.download.now(mb(done), mb(total));
 });
 /** M-114: the TV's scenes, on this page. */
 const films = createFilms();
@@ -129,14 +124,15 @@ connect((socket) => {
         error.textContent = remembered && result.error === 'wrongCode' ? '' : ro.errors[result.error];
         return;
       }
+      ousted = false;
       me = result.character;
       code = value;
       awake.start();
       showLogo(true);
       socket.emit('device', device());
       adita?.announce();
-      saved.keep(code, result.token);
-      error.textContent = '';
+      unsaved = saved.keep(code, result.token) ? '' : ro.unsaved;
+      error.textContent = unsaved;
     });
   }
 
@@ -163,14 +159,14 @@ connect((socket) => {
       }
       enter.disabled = !wish;
     };
-    for (const button of buttons) button.onclick = () => { wish = button.dataset.pick as Character; error.textContent = ''; mark(); };
+    for (const button of buttons) button.onclick = () => { wish = button.dataset.pick as Character; error.textContent = unsaved; mark(); };
     enter.onclick = () => {
       const key = wish;
       if (!key) return;
       askMotion();
       socket.emit('pick', key, (result) => {
         if (result.ok) me = key;
-        error.textContent = result.ok ? '' : ro.errors[result.error];
+        error.textContent = result.ok ? unsaved : ro.errors[result.error];
       });
     };
     mark();
@@ -181,6 +177,8 @@ connect((socket) => {
   let loaded: Promise<unknown> | undefined;
   let percent = 0;
   let pressed = false;
+  /** M-190: which loading screen all this is for: the one before may have gone by while the line was dead. */
+  let load: number | undefined;
   let pager: ReturnType<typeof howTo> | undefined;
   /** M-076: the opening scene is on the TV. */
   let film: ReturnType<typeof openingScreen> | undefined;
@@ -207,9 +205,10 @@ connect((socket) => {
       pager.element.querySelector('.howto-nav')!.insertAdjacentHTML('beforeend', `<button class="tape ready" disabled><span></span></button>`);
       button = box.querySelector<HTMLButtonElement>('.ready')!;
       const press = button;
-      press.onclick = () => { pressed = true; expectMessage(); paint(); socket.emit('ready'); };
+      press.onclick = () => { pressed = true; expectMessage(); paint(); socket.emit('ready', load); };
     }
-    if (!loaded) {
+    if (!loaded || state.load !== load) {
+      load = state.load;
       if (decideAgain() || staleStage(state, character)) { dropPreloaded(); dropStage(); closeGpu(); }
       const full = graphics() === 'full', files = full ? 'tv' : 'phone', sources = apartmentSources(files);
       percent = 0;
@@ -247,12 +246,12 @@ connect((socket) => {
         closeGpu();
         return Promise.all([preloadApartment('phone', light, progress), prefetchSebi('phone'), ...state.players.map((p) => prefetchPlayer(p.character, 'phone'))]).catch((again: unknown) => console.warn('apartment: preload failed', again));
       }) : Promise.resolve();
-      void loaded.then(() => { if (mine === generation) { percent = 100; paint(); socket.emit('loaded'); } });
+      void loaded.then(() => { if (mine === generation) { percent = 100; paint(); socket.emit('loaded', load); } });
     }
     // A READY the server has not got (a reconnect lost it): said again on every such state (it ignores repeats).
-    if (pressed && !ready && percent >= 100) socket.emit('ready');
-    // The same for "loaded", which the TV shows as "apasă READY".
-    if (percent >= 100 && !state.players.find((p) => p.character === character)?.loaded) socket.emit('loaded');
+    // The same for "loaded", which the TV shows as "apasă READY": first, or the READY does not count.
+    if (percent >= 100 && !state.players.find((p) => p.character === character)?.loaded) socket.emit('loaded', load);
+    if (pressed && !ready && percent >= 100) socket.emit('ready', load);
     paint();
     function paint() {
       const b = panel.querySelector<HTMLButtonElement>('.loading-phone .ready');
@@ -269,6 +268,12 @@ connect((socket) => {
   // seat waits as for a dropped phone, and the saved token brings the player back to it with the same code.
   function quit() {
     socket.emit('quit');
+    out();
+    saved.forget();
+    showForm();
+  }
+  /** Nothing of the room is left on this page. */
+  function out() {
     films.stop();
     awake.stop();
     coming = undefined;
@@ -282,7 +287,6 @@ connect((socket) => {
     loaded = undefined;
     film?.dispose();
     film = undefined;
-    saved.forget();
     code = '';
     me = null;
     lobbyHelp?.close();
@@ -291,8 +295,19 @@ connect((socket) => {
     setPages([]);
     lobbyButton.hidden = true;
     if (!app.contains(lobby)) app.replaceChildren(lobby);
-    showForm();
   }
+  // M-190: this player goes on in another tab: here nothing answers any more, so the page says so, and takes them back only when asked.
+  let ousted = false;
+  /** What stays under everything while this phone cannot keep its seat. */
+  let unsaved = '';
+  function elsewhere() {
+    showLogo(false);
+    error.textContent = '';
+    shown = '';
+    panel.innerHTML = `<div class="mine glass elsewhere"><p>${ro.elsewhere}</p><button class="tape">${ro.playHere}</button></div>`;
+    panel.querySelector('button')!.onclick = () => join(saved.room());
+  }
+  socket.on('replaced', () => { ousted = true; out(); elsewhere(); });
   // The lobby's own menu (how to play, controls, leave), once joined.
   let lobbyHelp: Sheet | undefined;
   const lobbyButton = helpButton(() => {
@@ -321,7 +336,13 @@ connect((socket) => {
     for (const menu of [lobbyHelp, afterHelp, receive && { refresh: receive.pages }]) menu?.refresh();
   });
 
-  socket.on('connect', () => code ? join(code, true) : showForm());
+  socket.on('connect', () => ousted ? elsewhere() : code ? join(code, true) : showForm());
+  // M-190: the server was started again under this page (another evening, a new build): its files may be gone, so the page comes anew first.
+  let run: string | undefined;
+  socket.on('run', (id) => {
+    if (run && run !== id) void newPage();
+    run = id;
+  });
   // M-039: Adiță's face and sounds.
   let adita: AditaShow | undefined;
   function sober() { adita?.dispose(); adita = undefined; }

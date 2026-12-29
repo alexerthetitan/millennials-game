@@ -18,6 +18,8 @@ const FILES = {
 const SOUND = new URL('./film/sound.m4a', import.meta.url).href;
 /** Seconds the picture may be off before it is put right. */
 const OFF = .15;
+/** M-190: and the sound: the page's audio stands still in a call or behind a lock, the round does not. */
+const APART = .3;
 const whole = (url: string) => fetch(url).then((r) => r.ok ? r.blob() : Promise.reject(new Error(`${r.status}`)));
 
 /** `host`: what it is shown in. `volume`: of its sound. `load`: how a file is fetched ahead. */
@@ -62,6 +64,8 @@ export function createSantasFilm(host: () => HTMLElement, { volume, size, load =
 
   let on: number | undefined, zero = 0, timer: ReturnType<typeof setInterval> | undefined, still = false, gentle: Pick<Snapshot, 'calm' | 'noScares'> = {}, seen = false;
   let source: AudioBufferSourceNode | undefined;
+  /** By how much the round's clock was ahead of the audio's when the sound began; one is being got ready. */
+  let ahead = 0, tuning = false;
   const now = () => (roundNow() - zero) / 1000;
 
   /** One video at its own second `t`; before its time it waits on its first picture. */
@@ -85,10 +89,14 @@ export function createSantasFilm(host: () => HTMLElement, { volume, size, load =
     else if (!open.paused) open.pause();
     run(rest, t - SANTAS.openSeconds);
     cover.style.opacity = String(veil(t, gentle));
+    if (!source || tuning || frozen()) return;
+    const { context } = audio();
+    if (context.state === 'running' && Math.abs(t - context.currentTime - ahead) > APART) void hear(on!);
   }
   function mute() { try { source?.stop(); } catch { /* It never began. */ } source = undefined; }
   async function hear(mine: number) {
     mute();
+    tuning = true;
     try {
       // On and not here yet (a page that was loaded again): at once, not gently.
       const ready = sound ?? await decode(clip ?? await whole(SOUND));
@@ -107,7 +115,8 @@ export function createSantasFilm(host: () => HTMLElement, { volume, size, load =
       source = new AudioBufferSourceNode(context, { buffer: sound });
       source.connect(gain).connect(out);
       source.start(0, t);
-    } catch (error) { console.warn('santas: no sound', error); }
+      ahead = t - context.currentTime;
+    } catch (error) { console.warn('santas: no sound', error); } finally { if (on === mine) tuning = false; }
   }
   function stop() {
     if (on === undefined) return;
@@ -121,7 +130,7 @@ export function createSantasFilm(host: () => HTMLElement, { volume, size, load =
   }
   function start(by: Character, tick: number) {
     on = tick;
-    still = seen = false;
+    still = seen = tuning = false;
     for (const [video, url] of [[open, files[by]], [rest, files.rest]] as const) video.src = here.get(url) ?? url;
     host().append(box);
     follow();

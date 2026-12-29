@@ -60,6 +60,8 @@ export function startApartment(profile: Profile, renderer: ThreeRenderer, world:
     // download does not hold the round (the capsules play on, a model comes in when it arrives).
     await Promise.race([Promise.all([world.useSebi?.(profile, renderer, sources.transcoder),
       world.usePlayers?.(profile, renderer, sources.transcoder), world.useClothes?.(profile)]), new Promise((done) => setTimeout(done, MODELS_WAIT_MS))]);
+    // M-190: left meanwhile (the world took the model with it).
+    if (gone()) return undefined;
     if (cover) progress(1);
     if (prepare) {
       try { await prepare(); } catch (error) { console.warn('apartment: prepare failed', error); }

@@ -24,12 +24,14 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
   if (mine) box.append(seen);
   host.append(box);
   let it: ChaseView | undefined, tick = 0, yours = false, down = false, holding = false;
+  /** M-190: the finger that is on it: another one, on the stick or the picture, does not let go for it. */
+  let finger: number | undefined;
   /** The ring this page has pressed: the server's word on it is on its way. */
   let pressed: number | undefined;
   /** The last button shown: when it was the end of them, it stays a moment, cracked. */
   let last: { kind: 'hold' | 'ring'; word: string; missed?: number } | undefined;
   const send = (what: Partial<ChaseAct>) => !!it && yours && !it.end && mine!.send({ part: it.part, at: tick, ...what });
-  function pick(way: 0 | 1) { if (it && settled(it, tick) && partOf(it).do === 'choose' && it.picked === undefined) send({ pick: way }); }
+  function pick(way: 0 | 1) { if (it && tick >= it.at && settled(it, tick) && partOf(it).do === 'choose' && it.picked === undefined) send({ pick: way }); }
   function hit() {
     if (!it || down) return;
     const { do: kind } = partOf(it);
@@ -39,15 +41,16 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
     if (send(kind === 'hold' ? { hold: true } : {})) press.knock();
   }
   /** The finger, or the key, is up again. */
-  function up() { if (holding) send({ hold: false }); down = holding = false; }
+  function up() { if (holding) send({ hold: false }); down = holding = false; finger = undefined; }
+  const lifted = (e: PointerEvent) => { if (e.pointerId === finger) up(); };
   const key = (e: KeyboardEvent) => { if (e.code === 'KeyE') up(); };
   if (mine) {
     box.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      if (it && partOf(it).do === 'choose') pick(e.clientX < box.getBoundingClientRect().left + box.clientWidth / 2 ? 0 : 1); else hit();
+      if (it && partOf(it).do === 'choose') pick(e.clientX < box.getBoundingClientRect().left + box.clientWidth / 2 ? 0 : 1); else if (!down) { finger = e.pointerId; hit(); }
     });
-    for (const name of ['pointerup', 'pointercancel'] as const) window.addEventListener(name, up);
+    for (const name of ['pointerup', 'pointercancel'] as const) window.addEventListener(name, lifted);
     if (mine.keys) { window.addEventListener('keyup', key); window.addEventListener('blur', up); }
   }
   return {
@@ -94,6 +97,6 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
         done: part.do === 'hold' ? Math.min(1, Math.max(0, (t - part.from) / (part.ticks - part.from))) : 0,
       });
     },
-    dispose() { for (const name of ['pointerup', 'pointercancel'] as const) window.removeEventListener(name, up); window.removeEventListener('keyup', key); window.removeEventListener('blur', up); box.remove(); },
+    dispose() { for (const name of ['pointerup', 'pointercancel'] as const) window.removeEventListener(name, lifted); window.removeEventListener('keyup', key); window.removeEventListener('blur', up); box.remove(); },
   };
 }

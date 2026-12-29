@@ -933,6 +933,18 @@ export function woodDoor(root: THREE.Object3D) {
   leaf.updateWorldMatrix(true, true);
 }
 
+/** Everything the graphics card holds of a model that is not used after all. */
+function empty(root: THREE.Object3D) {
+  root.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    node.geometry.dispose();
+    for (const material of [node.material as THREE.Material | THREE.Material[]].flat()) {
+      for (const value of Object.values(material)) if (value instanceof THREE.Texture) value.dispose();
+      material.dispose();
+    }
+  });
+}
+
 /** `editable` (the F2 editor, dev only): pieces stay apart (no per-room merge) and hidden ones stay loaded, so the
  *  editor can move and show them. */
 export async function loadApartment(profile: Profile, sources: Sources, renderer: ThreeRenderer,
@@ -952,10 +964,11 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
   fetched.delete(sources.glb);
   const glb = ahead ? await ahead.then((bytes) => { progress(glbShare); return bytes; }, () => download(sources.glb, (done) => progress(done * glbShare)))
     : await download(sources.glb, (done) => progress(done * glbShare));
-  const gltf = await loader.parseAsync(glb, '');
+  // M-190: a flat that does not go up leaves nothing behind on the graphics card.
+  const gltf = await loader.parseAsync(glb, '').catch((error: unknown) => { ktx2.dispose(); throw error; });
   const textures = new Map<string, THREE.Texture>();
   let loaded = 0;
-  await Promise.all(maps.map(async ({ room, state, url }) => {
+  const came = await Promise.allSettled(maps.map(async ({ room, state, url }) => {
     const texture = await ktx2.loadAsync(url);
     texture.channel = 1;
     texture.colorSpace = THREE.SRGBColorSpace;
@@ -964,6 +977,8 @@ export async function loadApartment(profile: Profile, sources: Sources, renderer
     progress(glbShare + (1 - glbShare) * ++loaded / maps.length);
   }));
   ktx2.dispose();
+  const failed = came.find((one) => one.status === 'rejected');
+  if (failed) { for (const texture of textures.values()) texture.dispose(); empty(gltf.scene); throw failed.reason; }
   // M-040: the view outside; without it the windows show the plain sky.
   const [picture, night, fx] = await Promise.all([loadView(), loadView(NIGHT_PICTURE), loadFx(profile, kit?.fx, (room) => probes?.get(room)?.on)]);
 

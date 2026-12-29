@@ -1,10 +1,19 @@
-# Run (2026-12-29): M-194 Proprietara's grab on the TV · DONE, in local main (29 Dec)
-Branch card/m-194 (logs/.wt/m-194), on main 5ad59ae1 (M-189). Choices: docs/DECISIONS.md, M-194.
-- shared/granny/story.ts (`telling`, `untold`), shared/world.ts, test in tests/m119-key.test.ts. `npm run check` green.
-- Seen on a TV page and a phone page (headless Chrome, WebGL): woken alone and with a second player in the room, and the end of her evening. Not seen: WebGPU, a real phone.
+# Run (2026-12-29): M-190 the phones and the connection · on main 93d2dfdb, ready to join
+Branch card/m-190 (logs/.wt/m-190). Choices and what is left for Xer: docs/DECISIONS.md, M-190. Tests: tests/m190-connection.test.ts, tests/m190-santas.test.ts, two in tests/m023-desktop.test.ts (all failed on the old code).
+- NOT in main: branch card/m-190-button, one commit, the TV's button "Începeți fără <nume>" after 45 s. Waits for Xer's yes.
+- Seen in Chrome (a TV page, three phone pages, logs/m190, not in git): the line dead for 2, 10 and 60 s in a scene, a reload in a scene, the phone upright in a scene (it stands still, then goes on), a second tab, the TV page loaded again in a pause and in the losing film, a download cut in the middle that goes on by itself or after a tap, a full store, a store that never opens, a page without sound device, store or graphics.
+- No test that failed before: what only a page can show (the client's half of 2, 5, 16, 18's voices, 22 to 25, the losing film in 10). Of these 2, 5, 10 and 23 were seen in the browser; 16, 18, 22, 24 and 25 only read in the code.
+- `npm run check` green on 93d2dfdb. Bots, 3 players, 6 rounds, all won.
+- Not seen: a real phone, a real call, a locked iPhone.
 
 # Run (2026-12-28, 29): M-188 the second audit, lobby to floor 1 · DONE, in local main (29 Dec)
 Branch card/m-188 (logs/.wt/m-188), on main e12b7616 (M-185). Choices: docs/DECISIONS.md, M-188.
+# Run (2026-12-29): M-190 the phones and the connection · IN PROGRESS, not in main
+Branch card/m-190 (logs/.wt/m-190). Choices: docs/DECISIONS.md, M-190. Tests: tests/m190-connection.test.ts, tests/m190-santas.test.ts, two in tests/m023-desktop.test.ts (all failed on the old code).
+- DONE: the repairs. NEXT: the TV's button to begin without a phone (own commit), browser pass, bots, vault.
+
+# Run (2026-12-28): M-188 the second audit, lobby to floor 1 · BUILT, not in main; next: the coordinator joins it
+Branch card/m-188 (logs/.wt/m-188), on card/m-185 58c030d7 (rebase onto main once M-185 is in it). Choices: docs/DECISIONS.md, M-188.
 - 15 of 16 findings repaired, tests/m188-audit.test.ts (16 tests, all failed before); 7 is not a bug.
 - Seen on a TV page and two phone pages (logs/m188, not in git): it cools while Alex is led to the race (stick back, race later); Rada quits in the bathroom's doorway (the scene comes, door shut); the key taken with Rada a ghost (he starts at 5.6, 5.2, which no camera shows; her page was on the living room's camera, the hall's was only seen on the TV); floor 1's handle (the door stays shut until the bookcase). Not seen: the other eleven, a real phone.
 - Taken in: M-187 (07904764). After the rebase: check green; bots, 3 players, 6 rounds, all won; the start of the ankle at 23 °C seen on a TV page and two phone pages, whoever carries it running through the hall.

@@ -7,7 +7,7 @@ import { EYE_HEIGHT, HZ, TALK } from './constants.ts';
 import { lateness } from './late.ts';
 import { doorHeard } from './granny/door.ts';
 import type { Snapshot } from './protocol.ts';
-import { audio, DULL, sounding } from './sound.ts';
+import { AGAIN_MS, audio, DULL, sounding } from './sound.ts';
 import { isPossessed } from './voice-lines.ts';
 
 /** M-029 step 5: in the horror act a slow breath follows each of his lines, from where he spoke (synthesised: the
@@ -62,7 +62,7 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
   // Compressed bytes are kept (about 60 kB a line); a line is decoded when it is spoken, not before.
   const bytes = new Map<string, Promise<ArrayBuffer | undefined>>();
   const load = (url: string) => {
-    if (!bytes.has(url)) bytes.set(url, fetch(url).then((r) => r.ok ? r.arrayBuffer() : undefined).catch(() => undefined));
+    if (!bytes.has(url)) bytes.set(url, fetch(url).then((r) => r.ok ? r.arrayBuffer() : undefined).catch(() => undefined).then((data) => { if (!data) setTimeout(() => bytes.delete(url), AGAIN_MS); return data; }));
     return bytes.get(url)!;
   };
   let heard = -1;

@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
-import { bind, type Hub } from '../server/bind.ts';
+import { bind, TV_BACK, type Hub } from '../server/bind.ts';
 import { errorLog } from '../server/errors.ts';
 import { TakeDeck } from '../server/lecture.ts';
 import { Room } from '../server/room.ts';
@@ -152,10 +152,13 @@ test('paused for 30 s: the same tick, temperature and Sebi; nothing a phone send
   assert.equal(room.snapshot().tick, at + 1);
 });
 
-test('a TV that goes away ends its pause; "Termină runda" opens the level screen, and the next round is not paused', () => {
+test('a TV that goes away and does not come back ends its pause (M-190: after a minute); "Termină runda" opens the level screen, and the next round is not paused', () => {
   const { room, tick, states, page, tv } = playing();
   tv('pause', true);
   tv('disconnect');
+  for (let i = 0; i < TV_BACK - 1; i++) tick();
+  assert.equal(states.at(-1)!.paused, 'menu');
+  tick();
   assert.equal(states.at(-1)!.paused, undefined);
   const at = room.snapshot().tick;
   tick();

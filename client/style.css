@@ -36,7 +36,8 @@ dialog svg { height: 1.5em; vertical-align: middle; margin-right: .4em; color: v
 #download[hidden], .phone:has(.loading-phone, .opening-phone) #download { display: none }
 #download span { display: block; margin-bottom: .45em; font-variant-numeric: tabular-nums }
 #download i { display: block; height: .5em; border-radius: 1em; background: linear-gradient(var(--sun) 0 0) 0 / var(--done, 0%) 100% no-repeat rgb(255 255 255 / .2) }
-#download.over i { display: none }
+#download.over i, #download.missing i { display: none }
+#download.missing { cursor: pointer; text-decoration: underline }
 @media (orientation: landscape) and (max-height: 550px) {
   .phone { max-width: none; font-size: clamp(15px, 4.7dvh, 21px); display: grid; grid-template-columns: 34% 1fr; column-gap: 3%; align-content: center;
     padding: max(.7rem, env(safe-area-inset-top)) max(1.2rem, env(safe-area-inset-right)) max(.7rem, env(safe-area-inset-bottom)) max(1.2rem, env(safe-area-inset-left)) }

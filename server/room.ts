@@ -34,7 +34,7 @@ import { within } from '../shared/level/clearance.ts';
 import { freed, shoulderAt, shouldering } from '../shared/level/shoulder.ts';
 import { ACT1 } from '../shared/chases-act1.ts';
 import { Leaving } from '../shared/act1/left.ts';
-import type { ChaseAct, ChaseId, ChaseView, Stand } from '../shared/chases.ts';
+import { CHASE, type ChaseAct, type ChaseId, type ChaseView, type Stand } from '../shared/chases.ts';
 import { INJURY, type Death } from '../shared/players/injury.ts';
 import { atDoor, DOOR_ID, doorRows, doorYaw } from '../shared/door.ts';
 import { catcher } from '../shared/level/throw.ts';
@@ -130,6 +130,8 @@ interface Session {
   input?: Intent & { seq?: number; hold?: boolean; /** M-091: what the phone shows as held (`kind:id`). */ on?: string; breath?: boolean; /** M-056: how far up or down the phone looks. */ pitch?: number };
   ack?: number;
   lastInput?: number;
+  /** M-190: their phone lies hidden or upright: it sends, but nobody plays on it. */
+  away?: boolean;
   /** M-042: metres walked in this tick. */
   moved?: number;
   /** Metres of it towards the front door. */
@@ -431,8 +433,10 @@ export class Room {
     if (existing) return { ok: true, token: existing[0], character: existing[1].character };
     const saved = token && this.sessions.get(token);
     if (token && saved) {
-      // A refresh can reconnect before the old transport times out.
+      // A refresh can reconnect before the old transport times out. (M-190: or it is a second tab: what the first one held is let go.)
+      if (saved.socket !== null) this.handsOff(saved);
       saved.socket = socket;
+      saved.away = undefined;
       saved.droppedAt = saved.shown = saved.gone = undefined;
       if (this.playing && saved.character) this.participants.add(saved.character);
       // M-046: a round that started without this phone is no solo round any more. (The heating's pace stays.)
@@ -447,6 +451,15 @@ export class Room {
     const fresh = crypto.randomUUID();
     this.sessions.set(fresh, { socket, character: null, pose: { ...spawns[0] } });
     return { ok: true, token: fresh, character: null };
+  }
+
+  /** M-190: the page that has this seat now. */
+  holder(token?: string | null) { return token ? this.sessions.get(token)?.socket ?? undefined : undefined; }
+  /** The page they played on is gone: nothing is held any more. */
+  private handsOff(session: Session) {
+    // (M-188: once, now: what they press when they are back counts.)
+    if (this.moment?.kind === 'chase' && this.moment.who === session.character) this.moment.letGo();
+    if (session.character) this.adverts?.letGo(session.character);
   }
 
   /** M-023: what this player plays on (shown in the TV lobby). */
@@ -478,9 +491,7 @@ export class Room {
     match[1].input = undefined;
     if (match[1].character) {
       match[1].socket = null;
-      // (M-188: once, now: what they press when they are back counts.)
-      if (this.moment?.kind === 'chase' && this.moment.who === match[1].character) this.moment.letGo();
-      this.adverts?.letGo(match[1].character);
+      this.handsOff(match[1]);
       if (this.playing) this.rise(match[1]);
       // A carrier whose phone drops lets the thermostat fall where they stood: anyone can pick it up.
       // (M-165: not in the middle of chase 12, which waits for them; its end sees to it.)
@@ -552,26 +563,31 @@ export class Room {
     return { ok: true };
   }
 
+  /** M-190: which loading screen this is: a READY from an earlier one does not count. */
+  private loads = 0;
   /** After START: the loading screen (the real server), or the round at once (tests). */
   private load(): Result {
     if (!this.enough()) return { ok: false, error: 'needPlayer' };
     if (!this.flow) return this.start();
     for (const session of this.sessions.values()) session.ready = session.loaded = false;
+    this.loads++;
     this.setPhase('loading');
     return { ok: true };
   }
 
   /** A phone has the flat; the TV then asks its player to press READY. True when it is news. */
-  loaded(socket: string) {
+  loaded(socket: string, load?: unknown) {
     const session = this.find(socket)?.[1];
+    if (typeof load === 'number' && load !== this.loads) return false;
     if (this.phase !== 'loading' || !session?.character || session.loaded) return false;
     session.loaded = true;
     return true;
   }
 
   /** A phone loaded the round and pressed READY. True when every screen needs a fresh snapshot. */
-  ready(socket: string) {
+  ready(socket: string, load?: unknown) {
     const session = this.find(socket)?.[1];
+    if (typeof load === 'number' && (load !== this.loads || !session?.loaded)) return false;
     if (this.phase !== 'loading' || !session?.character || session.ready) return false;
     session.ready = true;
     this.launch();
@@ -639,6 +655,7 @@ export class Room {
     this.opens = false;
     if (this.start().ok) return true;
     for (const session of this.sessions.values()) session.ready = session.loaded = false;
+    this.loads++;
     this.setPhase('loading');
     return true;
   }
@@ -847,16 +864,17 @@ export class Room {
     return { ok: true };
   }
 
-  input(socket: string, intent: Intent & { seq?: number; hold?: boolean; on?: string; breath?: boolean; pitch?: number }) {
+  input(socket: string, intent: Intent & { seq?: number; hold?: boolean; on?: string; breath?: boolean; pitch?: number; away?: boolean }) {
     const player = this.find(socket)?.[1];
     if (this.phase !== 'playing' || !player?.character || !intent) return;
-    const { x, z, yaw, seq, hold, on, breath, pitch } = intent;
+    const { x, z, yaw, seq, hold, on, breath, pitch, away } = intent;
     if (seq !== undefined && (!Number.isSafeInteger(seq) || seq <= (player.input?.seq ?? -1))) return;
     if (![x, z, yaw].every(Number.isFinite)) return;
     const length = Math.max(1, Math.hypot(x, z));
     player.input = { seq, x: x / length, z: z / length, yaw: yaw % (Math.PI * 2), hold: hold === true,
       on: typeof on === 'string' && on.length < 64 ? on : undefined, breath: breath === true, pitch: typeof pitch === 'number' && Math.abs(pitch) < 1.6 ? pitch : undefined };
     player.lastInput = this.round.elapsed;
+    player.away = away === true;
   }
 
   /** M-115a: a tap of the moment, from anybody in the round: a ghost and whoever is locked up too. */
@@ -2000,9 +2018,11 @@ export class Room {
   private chasing(it: Chase) {
     const now = this.round.elapsed, player = [...this.sessions.values()].find((s) => s.character === it.who);
     // A page that was loaded anew is there once it sends again, and has had a second to draw the flat.
-    if (player && !(player.socket && player.input)) this.drawing = HZ; else if (this.drawing) this.drawing--;
+    // M-190: a phone that has said nothing for a moment (the line stands still, a call) or lies hidden or upright is not there either.
+    const gone = !player?.socket || !player.input, silent = !gone && now - (player.lastInput ?? 0) > CHASE.silent;
+    if (player && (gone || player.away)) this.drawing = HZ; else if (silent) this.drawing = Math.max(this.drawing, CHASE.silent); else if (this.drawing) this.drawing--;
     // (M-160: nobody has anything to do in the red door's scene: it waits for no phone.)
-    const over = !player || it.tick(now, it.id === 'burst' || !this.drawing);
+    const over = !player || it.tick(now, it.id === 'burst' || !this.drawing, !gone);
     if (player) this.direct(it, player);
     this.standBy(it);
     if (!over) { this.act2Plays(it, player!); this.flightPlays(it, player!); this.roachPlays(it); this.fridgePlays(it); this.burstPlays(it); return; }
@@ -4300,7 +4320,7 @@ export class Room {
       ...(this.moment && this.phase === 'playing' ? { moment: this.moment.view() } : {}),
       ...(this.phase === 'playing' && this.vermin.view() ? { vermin: this.vermin.view() } : {}),
       ...(this.finale && this.phase === 'playing' ? { finale: this.finale.view(this.round.elapsed) } : {}),
-      phase: this.phase, ...this.openingView(), ...this.film?.view(), ...(this.calm ? { calm: true } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
+      phase: this.phase, ...(this.phase === 'loading' ? { load: this.loads } : {}), ...this.openingView(), ...this.film?.view(), ...(this.calm ? { calm: true } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
       tick: this.round.elapsed, players, ...(this.phase === 'playing' && Object.keys(this.rests).length ? { rests: { ...this.rests } } : {}), closed: [...this.closed], ...(this.slam ? { slam: this.slam } : {}), dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()], ...this.water.view(),
       knock: this.knock, ...(this.firstKnock === undefined ? {} : { firstKnock: this.firstKnock }), ...(this.memories.echo && act === 3 ? { echo: this.memories.echo } : {}), ...this.housed(),

@@ -182,6 +182,8 @@ export interface Snapshot {
   /** M-076: the opening scene, while it is still to come (`lobby`, `select`, `loading`) or on (`intro`): who is in it, and how long the TV has
    *  been playing it, ms (none: it has not begun). */
   opening?: { cast: Character[]; at?: number };
+  /** M-190, `loading`: which loading screen of this room it is. */
+  load?: number;
   /** M-114: the winning or the losing film, while it is on. */
   film?: FilmView;
   /** M-030 step 11: the room's mode (none on the mode screen). */
@@ -482,7 +484,7 @@ export interface Commands {
   again: (n: number, reply: (result: Result) => void) => void;
   restore: () => void;
   /** `hold`: USE is held down (a radiator valve, the thermostat's tape, the red room's door), `on` what (`kind:id`, M-091). `breath`: the thumb rests on the breath circle (hiding check). */
-  input: (intent: Intent & { seq: number; hold?: boolean; on?: string; breath?: boolean; pitch?: number }) => void;
+  input: (intent: Intent & { seq: number; hold?: boolean; on?: string; breath?: boolean; pitch?: number; /** M-190: the page is hidden or the phone upright: nobody sees the game on it. */ away?: boolean }) => void;
   interact: (request: UseRequest) => void;
   /** M-115a: one tap of a moment (shared/moment.ts). `at`: the tick their picture showed; `moved`: no tap, the phone or the mouse (M-115b). */
   tap: (at?: number, moved?: boolean) => void;
@@ -513,10 +515,10 @@ export interface Commands {
   calm: (on: boolean) => void;
   /** M-030 step 11: the TV picked a game mode (it makes the room with it). */
   mode: (id: string, reply: (result: Result) => void) => void;
-  /** M-030 step 11: this phone loaded the round and pressed READY. */
-  ready: () => void;
+  /** M-030 step 11: this phone loaded the round and pressed READY. `load`: on which loading screen (Snapshot.load, M-190). */
+  ready: (load?: number) => void;
   /** The loading screen: this phone has loaded the flat. */
-  loaded: () => void;
+  loaded: (load?: number) => void;
   /** M-039: this screen has Adiță and his scare ready (or not any more). */
   adita: (ready: boolean) => void;
   /** M-061: the clips of Sebi's slap did not come: he catches without it for the rest of this round. */
@@ -536,7 +538,9 @@ export interface Commands {
 export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' } | { kind: 'help' };
 export interface Events {
   welcome: (code: string, url: string, qr: string) => void;
-  /** M-101, a TV: which start of the server this is. Another one than before: the page may be from another build. */
+  /** M-190: this player goes on in another tab: this page is out of the room. */
+  replaced: () => void;
+  /** M-101: which start of the server this is. Another one than before: the page may be from another build. */
   run: (id: string) => void;
   state: (snapshot: Snapshot) => void;
   /** Private to the lectured phone; null when there is no lecture for it. */
