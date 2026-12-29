@@ -1,4 +1,5 @@
-// M-126: the saxophone: Sebi dances to it twice, near enough and in the mood; it never saves anybody; it is heard as long as it is played.
+// M-126: the saxophone: Sebi dances to it near enough and in the mood; it never saves anybody; it is heard as long as it is played.
+// M-192: one USE is 15 s of it, twice in a game; then it breaks and lies on the floor for good.
 import * as THREE from 'three';
 import { lying } from '../shared/items/models.ts';
 import assert from 'node:assert/strict';
@@ -52,45 +53,58 @@ test('it lies in no flat (only the Santas give it), and the button gives nothing
   assert.equal(controls.use, 'USE');
 });
 
-test('Sebi near it dances as long as the tune, two different dances, and then no more; it stays in the bag', () => {
+test('one USE is the whole tune, about 15 s, and Sebi near it dances to it; the second time it breaks, falls to the floor and nobody can take it', () => {
+  assert.equal(ITEMS.saxTicks / HZ, 15.6);
   const t = start();
   for (const take of [1, 2] as const) {
     t.use();
-    const now = t.snap(), him = { x: now.sebi!.x, z: now.sebi!.z };
+    const now = t.snap(), him = { x: now.sebi!.x, z: now.sebi!.z }, dances = ITEMS.saxTicks - (take === 2 ? ITEMS.squawkTicks : 0);
     assert.equal(now.items!.tune!.take, take);
     assert.equal(now.sebi!.dance!.take, take);
     assert.equal(now.players.find((p) => p.character === 'alex')!.act!.do, 'sax');
-    t.run(ITEMS.saxTicks - 3);
+    t.run(dances - 3);
     assert.ok(t.snap().sebi!.dance, 'still');
     assert.deepEqual({ x: t.snap().sebi!.x, z: t.snap().sebi!.z }, him, 'on the spot');
     t.run(5);
     assert.equal(t.snap().sebi!.dance, undefined);
+    if (take === 2) { assert.ok(t.snap().items!.tune, 'it squawks'); assert.deepEqual(t.alex.items, ['saxofon']); t.run(ITEMS.squawkTicks); }
     assert.equal(t.snap().items!.tune, undefined);
+    assert.equal(!!t.snap().items!.broken, take === 2);
     t.inside.sebi.cycle = 'calm';
     Object.assign(t.inside.sebi, { state: 'Routine' });
     t.far({ x: t.alex.pose.x + .8, z: t.alex.pose.z });
   }
-  t.use();
-  assert.equal(t.snap().items!.tune!.take, 0);
-  assert.equal(t.snap().sebi!.dance, undefined);
-  assert.equal(t.snap().players.find((p) => p.character === 'alex')!.act!.do, 'saxFail');
-  t.run(ITEMS.squawkTicks + 1);
+  const { broken, things } = t.snap().items!;
+  assert.deepEqual(t.alex.items, []);
+  assert.ok(!things.some((thing) => thing.kind === 'saxofon'), 'nothing to pick up');
+  assert.ok(Math.hypot(broken!.x - t.alex.pose.x, broken!.z - t.alex.pose.z) <= .51);
+  t.press(); t.run(ITEMS.saxLead + 2);
   assert.equal(t.snap().items!.tune, undefined);
-  assert.deepEqual(t.alex.items, ['saxofon']);
+  assert.deepEqual(t.snap().items!.broken, broken, 'it stays');
 });
 
-test('too far off he only hears it, and it does not count', () => {
-  const t = start();
+test('it counts whether he dances or not, whoever plays it; put away in the middle of the second it is broken too', () => {
+  const t = start(), rada = [...t.inside.sessions.values()].find((s) => s.character === 'rada')!;
   t.far({ x: t.alex.pose.x + ITEMS.saxReach + 1, z: t.alex.pose.z });
-  for (let i = 0; i < 3; i++) {
-    t.use();
-    assert.equal(t.snap().sebi!.dance, undefined);
-    assert.equal(t.snap().items!.tune!.take, 1);
-    t.inside.items.tune = undefined;
-  }
+  t.use();
+  assert.equal(t.snap().sebi!.dance, undefined);
+  t.run(30);
+  t.room.input('one', { x: 1, z: 0, yaw: 0, seq: 1 } as never);
+  t.run(2);
+  assert.deepEqual(t.alex.items, ['saxofon'], 'once is not twice');
+  t.alex.items = []; rada.items = ['saxofon'];
+  t.far(t.kitchen);
+  t.room.use('two', { kind: 'item', slot: 0, yaw: 0 } as never);
+  t.run(ITEMS.saxLead + 20);
+  assert.equal(t.snap().items!.tune!.take, 2);
+  t.room.use('two', { kind: 'discard', slot: 0, yaw: 0 } as never);
+  t.run(2);
+  assert.ok(t.snap().items!.broken);
+  assert.deepEqual(rada.items, []);
+  assert.ok(!t.inside.items.things.some((thing) => thing.kind === 'saxofon'));
 });
 
-test('used up, it only calls him: he comes and stops a step before them, also when they stand just inside a door, and never walks into them', () => {
+test('out of the mood, it only calls him: he comes and stops a step before them, also when they stand just inside a door, and never walks into them', () => {
   const { living, kitchen } = landmarks.patrol;
   const pairs: [Point, Point][] = [[{ x: living.x + 1.6, z: living.z - .7 }, living], [{ x: living.x - 2, z: living.z + .5 }, living], [kitchen, living],
     // Just inside a doorway, and round a corner of the hall.
@@ -99,8 +113,8 @@ test('used up, it only calls him: he comes and stops a step before them, also wh
   for (const [from, to] of pairs) {
     const t = start(), what = JSON.stringify([from, to]);
     Object.assign(t.alex.pose, to);
-    (t.room as unknown as { saxPlays: number }).saxPlays = ITEMS.saxPlays;
     t.far(from);
+    (t.inside.sebi as unknown as { dance(): boolean }).dance = () => false;
     t.use();
     const off = () => Math.hypot(t.inside.sebi.pose.x - to.x, t.inside.sebi.pose.z - to.z);
     let near = Infinity, came = false;
@@ -158,12 +172,19 @@ test('the player stands with it for the whole tune, and his dance is drawn from 
   const t = start();
   t.use();
   const state = t.snap(), alex = state.players.find((p) => p.character === 'alex')!;
-  assert.deepEqual([doing(alex, state).act!.clip, ACTS.sax.seconds], ['PlaySax', 6.2]);
-  const clip = [{ bone: 'Hips', what: 'quaternion', at: () => [0, 0, 0, 1] }] as never, update = createCatching((_, name) => name === 'DanceCalus' ? clip : undefined);
+  assert.deepEqual([doing(alex, state).act!.clip, ACTS.sax.seconds], ['PlaySax', 16.6]);
+  const asked: string[] = [], clip = [{ bone: 'Hips', what: 'quaternion', at: () => [0, 0, 0, 1] }] as never, update = createCatching((_, name) => { asked.push(name); return /^DanceCalus/.test(name) ? clip : undefined; });
   const at = () => undefined;
   update(state, 0, at);
   const full = update({ ...state, tick: state.tick + 20 }, 1000, at)!;
   assert.equal(full.sebi.weight, 1);
+  // Three dances, his two by turns, each from its beginning.
+  const later = update({ ...state, tick: state.tick + 130 }, 6500, at)!;
+  assert.equal(asked.at(-1), 'DanceCalusKick');
+  assert.ok(Math.abs(later.sebi.t - 1.3) < .06);
+  update({ ...state, tick: state.tick + 230 }, 11500, at);
+  assert.equal(asked.at(-1), 'DanceCalus');
+  update({ ...state, tick: state.tick + 20 }, 1000, at);
   const gone = { ...state, tick: state.tick + 21, sebi: { ...state.sebi!, dance: undefined } };
   assert.ok(update(gone, 1050, at)!.sebi.weight > .9);
   const half = update(gone, 1275, at)!.sebi.weight;
@@ -186,9 +207,13 @@ test('heard once per tune, breaks off with it, rings out by itself, and nobody h
   assert.equal(stopped, 1, 'over by itself');
   on(state.tick + 40);
   assert.equal(played.length, 2);
+  // The second one ends in the squawk.
+  Object.assign(tune, { take: 2, until: tune.until + 1 });
+  on(state.tick); on(tune.until - ITEMS.squawkTicks - 1); on(tune.until - ITEMS.squawkTicks); on(tune.until - 1);
+  assert.deepEqual(played.slice(2), ['saxTune2', 'saxSquawk']);
 });
 
-test('nobody gets more than two dances out of it: only the first that breaks off at once is given back', () => {
+test('nobody gets more than two out of it: only the first that breaks off at once is given back', () => {
   const t = start();
   let dances = 0;
   for (let i = 0; i < 12; i++) {
@@ -292,7 +317,7 @@ test('a slap breaks it off, whoever gives it', () => {
   }
 });
 
-test('from 16 °C on he neither dances nor stops: it is a loud noise that brings him from anywhere in the flat, and it costs nothing', () => {
+test('from 16 °C on he neither dances nor stops: it is a loud noise that brings him from anywhere in the flat', () => {
   const { living, sebi: own } = landmarks.patrol;
   for (const from of [{ x: living.x + 1.6, z: living.z - .7 }, own]) {
     const t = start(), off = () => Math.hypot(t.inside.sebi.pose.x - t.alex.pose.x, t.inside.sebi.pose.z - t.alex.pose.z);
@@ -315,7 +340,7 @@ test('from 16 °C on he neither dances nor stops: it is a loud noise that brings
       near = Math.min(near, off());
     }
     assert.ok(near < before - .5, `he comes: ${before.toFixed(2)} to ${near.toFixed(2)}`);
-    assert.equal((t.room as unknown as { saxPlays: number }).saxPlays, 0);
+    assert.equal((t.room as unknown as { saxPlays: number }).saxPlays > 0, true, 'it counts all the same');
   }
 });
 

@@ -285,7 +285,7 @@ export function createStairwell(model: ApartmentModel, phone: boolean, small = p
   put(sofa, plane(2.5, 1.1), hallMaterial({ map: under, transparent: true, opacity: .6, depthWrite: false, side: THREE.FrontSide }), 0, .012, -.06, 0, -Math.PI / 2);
 
   // M-127: the building's door, half a floor down.
-  const street = createStreet({ put, paint: hallMaterial, picture });
+  const street = createStreet({ put, paint: hallMaterial, picture, wall: { look: wall, wide: WALL_WIDE } });
   shaft.add(street.group);
 
   // The shape of the lift's doors, for the USE outline.

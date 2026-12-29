@@ -1,5 +1,8 @@
 # Run (2026-12-29): M-192 the Santas heard, seen, and what stays after them · BUILT, not in main; next: Xer's look at the picture and the clip
-Branch card/m-192 (logs/.wt/m-192), on main 93d2dfdb. Choices: docs/DECISIONS.md, M-192. tests/m192-santas-after.test.ts.
+Branch card/m-192 (logs/.wt/m-192), on main d2b778e3. Choices: docs/DECISIONS.md, M-192. tests/m192-santas-after.test.ts.
+- Round 2 (Xer, 29 Dec, morning): the grating beside the building's door is gone (a wall over the cellar's steps); the saxophone plays 15.6 s at one USE, twice in a game, then lies broken. `npm run check` green on d2b778e3 with both.
+- Seen on a TV page and a laptop page (headless Chrome): the floor by the door from five places; both uses of the saxophone with the real key, Sebi dancing beside it, the two halves on the floor. Not heard, not seen: a real phone, the saxophone on the stairs.
+- NEXT: Adiță's three lines after the film (blood taken for jam). The text and the price (42 credits) are with Xer; nothing is made before the yes. Then ids A18 to A20, on floor 0, once Sebi has run off.
 - Models and his clip: tools/santas (bake.ts, atlas.mjs, feast.ts). feast.ts must run again whenever FEAST in shared/santas/after.ts changes.
 - Seen in headless Chrome: a laptop page (at the door, on the steps, on the landing), a phone page and the TV after it. Loudness measured at three distances from the real files.
 - The carol starts on the laptop page and on the phone page, and never after the film. Check green on main 93d2dfdb.

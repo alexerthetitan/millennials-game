@@ -121,7 +121,7 @@ interface Climb { floor: number; since: number; entered: boolean;
 interface Home { closed: string[]; windows: string[]; open: RoomId[]; openedAt: [RoomId, number][]; openedBy: [RoomId, Character][]; items: Items; clothes: { id: number; x: number; z: number; since: number }[] }
 const copyOf = (home: Home): Home => ({ closed: [...home.closed], windows: [...home.windows], open: [...home.open], openedAt: [...home.openedAt], openedBy: [...home.openedBy],
   items: home.items.copy(), clothes: home.clothes.map((pile) => ({ ...pile })) });
-interface Flat extends Home { stat: Stat; burned: string[]; remembered: Kept; /** M-128: how often he had each of them on his shoulder. */ shouldered: [Character, number][] }
+interface Flat extends Home { stat: Stat; burned: string[]; remembered: Kept; /** M-128: how often he had each of them on his shoulder. */ shouldered: [Character, number][]; /** M-192: how often the saxophone had been played. */ sax: number }
 
 /** M-044: a page that waits does not open over these: he is looking for somebody. */
 const ALERT = new Set<SebiState>(['Stare', 'Investigate', 'Check', 'Hunt', 'Signs', 'EjectPlayer', 'Stairs', 'LockUp', 'Watch', 'Flee']);
@@ -771,7 +771,7 @@ export class Room {
   private mark(place: Place): Mark<Flat> {
     const c = this.climb, { closed, windows, open, items, clothes } = this;
     const home = c?.home && c.floor < HOME ? c.home : { closed, windows, open, items, clothes, openedAt: [...this.openedAt], openedBy: [...this.openedBy] };
-    return { place, temperature: this.round.temperature, flat: { ...copyOf(home), stat: { ...this.stat }, burned: [...this.burned], remembered: this.memories.keep(), shouldered: [...this.shouldered] },
+    return { place, temperature: this.round.temperature, flat: { ...copyOf(home), stat: { ...this.stat }, burned: [...this.burned], remembered: this.memories.keep(), shouldered: [...this.shouldered], sax: this.saxPlays },
       bags: new Map([...this.sessions.values()].filter((s) => s.character && !s.ghost).map((s) => [s.character!, [...s.items ?? []]])) };
   }
 
@@ -788,7 +788,7 @@ export class Room {
     const { mark, dead } = this.deaths.back(n as number), { place, flat } = mark, now = this.round.elapsed, searched = mark.searched && !(place === 1 && this.rhythm.waits('bookcase'));
     this.returns++;
     this.round.resume(mark.temperature);
-    const { stat, burned, remembered, shouldered, ...home } = flat, kept = copyOf(home);
+    const { stat, burned, remembered, shouldered, sax, ...home } = flat, kept = copyOf(home);
     this.memories.back(remembered, place === 'dark');
     // (Before the climb's own list: the flat they come home to is this one.)
     // M-160: back before the red door broke: it is whole.
@@ -802,6 +802,8 @@ export class Room {
     this.shouldered = new Map(shouldered);
     this.items.tune = undefined;
     this.danced = false;
+    // M-192: as whole as it was then.
+    this.saxPlays = sax;
     // A page that has been found since is not found again.
     this.items.pages = this.items.pages.filter((page) => this.notebook.lies(page.key));
     this.fridgeLies();
@@ -4011,7 +4013,7 @@ export class Room {
     if (request.kind === 'discard') {
       used();
       // M-127: from the steps down it lands at their top.
-      this.items.put(kind, inRed(pose) ? this.hallSpots()[0] ?? redPoints.hall : freeNear(this.climb?.floor === 0 && isBelow(pose) ? stairPoints.top : { x: pose.x, z: pose.z }, this.closed), now, false);
+      this.items.put(kind, inRed(pose) ? this.hallSpots()[0] ?? redPoints.hall : freeNear(this.climb?.floor === 0 && !this.climb.walk && isBelow(pose) ? stairPoints.top : { x: pose.x, z: pose.z }, this.closed), now, false);
       this.noises.push({ kind: 'drop', range: ITEMS.dropRange, x: pose.x, z: pose.z });
       return;
     }
@@ -4070,26 +4072,26 @@ export class Room {
     not();
   }
 
-  /** M-126: how often Sebi has danced this round, on whichever floor the saxophone is. */
+  /** M-192: how often it has been played in this game, by anybody, wherever. After the second it breaks. */
   private saxPlays = 0;
   /** One that broke off at once has been given back: only the first is. */
   private saxSpared = false;
-  /** It stays in the bag. Near enough, and in the mood, he dances (before 16 °C); otherwise he has heard it. */
+  /** One USE, the whole tune. Near enough, and in the mood, he dances (before 16 °C); otherwise he has heard it. */
   private playSax(player: Session) {
     const now = this.round.elapsed;
-    const take = this.saxPlays < ITEMS.saxPlays ? this.saxPlays + 1 as 1 | 2 : 0, ticks = take ? ITEMS.saxTicks : ITEMS.squawkTicks;
     this.danced = false;
-    this.items.tune = { by: player.character!, tick: now + ITEMS.saxLead, until: now + ITEMS.saxLead + ticks, take };
-    this.did(player, take ? 'sax' : 'saxFail');
+    this.items.tune = { by: player.character!, tick: now + ITEMS.saxLead, until: now + ITEMS.saxLead + ITEMS.saxTicks, take: this.saxPlays ? 2 : 1 };
+    this.did(player, 'sax');
   }
   /** The first note. */
   private hearSax(player: Session) {
-    const { take, tick, until } = this.items.tune!, ticks = until - tick, pose = player.pose, sebi = this.sebi?.snapshot();
-    // From 16 °C on it is a loud noise and nothing else: nobody dances, and it costs none of the two.
+    // (He does not dance to the squawk it ends with.)
+    const { take } = this.items.tune!, ticks = ITEMS.saxTicks - (take === 2 ? ITEMS.squawkTicks : 0), pose = player.pose, sebi = this.sebi?.snapshot();
+    this.saxPlays++;
+    // From 16 °C on it is a loud noise and nothing else: nobody dances.
     const possessed = this.round.act === 3;
-    this.danced = !possessed && !!take && !!sebi && !sebi.away && Math.hypot(sebi.x - pose.x, sebi.z - pose.z) <= ITEMS.saxReach && this.sebi!.dance(ticks, take);
-    if (this.danced) this.saxPlays++;
-    else this.noises.push({ kind: 'sax', ...possessed ? { loud: true } : { range: ITEMS.saxRange }, ...sebi && !sebi.away ? this.short(sebi, pose) : { x: pose.x, z: pose.z } });
+    this.danced = !possessed && !!sebi && !sebi.away && Math.hypot(sebi.x - pose.x, sebi.z - pose.z) <= ITEMS.saxReach && this.sebi!.dance(ticks, take);
+    if (!this.danced) this.noises.push({ kind: 'sax', ...possessed ? { loud: true } : { range: ITEMS.saxRange }, ...sebi && !sebi.away ? this.short(sebi, pose) : { x: pose.x, z: pose.z } });
   }
   private danced = false;
   /** Where he stops on his way from `from`: on his own route, a step before whoever stands there playing; in the doorway if they stand just inside. */
@@ -4107,25 +4109,39 @@ export class Room {
     const player = [...this.sessions.values()].find((s) => s.character === tune.by), done = now >= tune.until;
     // (USE comes between two ticks: they still have the last one's step.)
     const plays = player && !player.hidden && !player.seat && !player.ghost && !player.carrying && !player.valve && !player.exiting && this.sebi?.frozen() !== tune.by && !this.adverts?.has(tune.by) && !this.snatched
-      && (player.act?.do === 'sax' || player.act?.do === 'saxFail') && !!player.items?.includes('saxofon') && (now - tune.tick < 2 - ITEMS.saxLead || (player.moved ?? 0) <= .01);
+      && player.act?.do === 'sax' && !!player.items?.includes('saxofon') && (now - tune.tick < 2 - ITEMS.saxLead || (player.moved ?? 0) <= .01);
     if (plays && now === tune.tick) this.hearSax(player);
     if (plays && !done) return;
     if (!done) { this.hushSax(); return; }
     this.items.tune = undefined;
-    if (player && (this.danced || !tune.take)) this.worked(player, tune.take ? 'works' : 'fails');
+    if (player && (this.danced || tune.take === 2)) this.worked(player, tune.take === 2 ? 'fails' : 'works');
     this.danced = false;
+    this.breakSax(player);
   }
   /** It breaks off, and so does he. Any moment (a chase, the hammer, the door, the PC) begins with it: nothing ticks under one. */
   private hushSax() {
     const tune = this.items.tune, player = tune && [...this.sessions.values()].find((s) => s.character === tune.by);
     if (!tune) return;
     this.items.tune = undefined;
-    if (player?.act?.do === 'sax' || player?.act?.do === 'saxFail') player.act = undefined;
-    if (this.danced) {
-      this.sebi?.undance();
-      if (!this.saxSpared && this.round.elapsed - tune.tick < ITEMS.saxFresh) { this.saxPlays--; this.saxSpared = true; }
-    }
+    if (player?.act?.do === 'sax') player.act = undefined;
+    if (this.danced) this.sebi?.undance();
     this.danced = false;
+    const heard = this.round.elapsed - tune.tick;
+    if (heard >= 0 && !this.saxSpared && heard < ITEMS.saxFresh) { this.saxPlays--; this.saxSpared = true; }
+    this.breakSax(player);
+  }
+  /** M-192 (Xer): after the second time it breaks and falls to the floor before them, and lies there for good: nobody takes it. */
+  private breakSax(player: Session | undefined) {
+    if (this.saxPlays < ITEMS.saxPlays || this.items.broken) return;
+    // (Out of their bag, or from where they have just put it.)
+    const lies = this.items.things.find((thing) => thing.kind === 'saxofon');
+    this.items.things = this.items.things.filter((thing) => thing !== lies);
+    for (const s of this.sessions.values()) if (s.items?.includes('saxofon')) s.items = s.items.filter((kind) => kind !== 'saxofon');
+    const pose = player?.pose ?? { ...lies ?? stairPoints.top, yaw: 0 }, yaw = pose.yaw, ahead = { x: pose.x - Math.sin(yaw) * .5, z: pose.z - Math.cos(yaw) * .5 };
+    // On the steps it would slide: it lies at their top. Nor does it lie behind the red door.
+    const at = onStairs(pose) && pose.x > WELL.x - .5 ? stairPoints.top : inRed(pose) ? this.hallSpots()[0] ?? redPoints.hall : blocked(ahead, this.closed) || roomAt(ahead) !== roomAt(pose) ? pose : ahead;
+    this.items.broken = { x: at.x, z: at.z, yaw, tick: this.round.elapsed };
+    this.items.drop = { x: at.x, z: at.z, tick: this.round.elapsed };
   }
 
   /** Thrown a metre ahead, onto free floor. */

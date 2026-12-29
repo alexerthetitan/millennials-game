@@ -107,8 +107,10 @@ export interface ItemsView {
   /** M-110: the radiator the wrench is on, since `tick`; what has just got Sebi (drawn on him while it lasts). */
   hot?: { room: string; tick: number };
   dazed?: { by: 'fuse' | 'glitter' | 'oil'; tick: number; until: number };
-  /** M-126: `by` plays the saxophone from `tick` to `until`, after they have brought it up: which tune (0: it only squawks). */
-  tune?: { by: Character; tick: number; until: number; take: 0 | 1 | 2 };
+  /** M-126: `by` plays the saxophone from `tick` to `until`, after they have brought it up: which of the two tunes. */
+  tune?: { by: Character; tick: number; until: number; take: 1 | 2 };
+  /** M-192: it broke after the second and lies there, since `tick`, for good. */
+  broken?: { x: number; z: number; yaw: number; tick: number };
   /** The fuse is in: every light is on until this tick. */
   fuse?: number;
   /** M-044: pages of Sebi's notebook still lying in the furniture. Which page it is, nobody knows before taking it. */

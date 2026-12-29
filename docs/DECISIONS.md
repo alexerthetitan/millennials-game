@@ -1692,7 +1692,7 @@ Part A: no clock, no difficulty, no lives; deaths that last. What Xer said is ma
 
 ## M-126 (2026-12-25): the saxophone as an item
 - Xer: a player finds it and plays it, Sebi stops and dances for a few seconds; it works twice, then no more. Everything else here is Claude's pick.
-- **One in every flat**, in a random place like the rest, on top of M-110's numbers (21, 16, 11 and 7 things). It stays in the bag when it is used up, and then only squawks.
+- **One in every flat**, in a random place like the rest, on top of M-110's numbers (21, 16, 11 and 7 things). It stays in the bag when it is used up, and then only squawks. (Changed twice since: only from the Santas, M-183; it breaks after the second use, M-192.)
 - **Nothing says what it does:** the button is the plain USE, no glow, no text, no tip on Marică's PC.
 - **He dances within 6 m** (`ITEMS.saxReach`), through walls too, on the spot he stands on. Farther off he only hears it, comes to look, and it does not count. Two tunes, two dances (the slower Călușari one Xer approved, and the one with the kick), 5.2 s each.
 - **It saves nobody:** only while he is calm. Not in a hunt or its signs, on his way to somebody, in a check of a hiding place, a scene, on the stairs, behind the red door.
@@ -2461,3 +2461,7 @@ Xer, 00:58: nobody could know that somebody stands at the building's door; and a
 - **He is a picture, not a hunt:** his own game does not know of it, he catches and pushes nobody. He goes round people; who shuts his way completely is passed closely after 4 s, so that he always leaves.
 - **The way up opens when he is gone,** 6 to 11 s after the film.
 - **With no scares:** no bodies, no blood, no Sebi; the way up is free at once.
+- **No grating beside the door (Xer, 29 Dec):** the floor left of it is free to walk on, as low as the door. The cellar's steps were behind it, so a wall like the others stands across their top (`CELLAR`, drawn in santas/door.ts): nobody falls or walks through, and there is no hole to look into.
+- **The saxophone (Xer, 29 Dec), changes M-126:** one USE plays the whole tune, 15.6 s (M-126's two recordings by turns, tools/sax/long.sh). It works twice in a game, whoever plays it and whether Sebi dances or not, also from 16 °C on. The second time it ends in the old squawk, breaks in two and falls to the floor before them; nobody can take it, and it stays there until a new game. Back at a checkpoint it is as whole as it was then.
+- A step still breaks the tune off (as in M-126), and that use is spent; only the first one broken off within half a second is given back.
+- Sebi dances for the whole tune: his two dances by turns, a breath between them; not to the squawk. The player's clip (6.2 s) sways to and fro. Broken on the steps, it lies at their top.

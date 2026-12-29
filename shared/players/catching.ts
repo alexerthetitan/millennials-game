@@ -116,7 +116,9 @@ export function createCatching(clip: (who: Catcher, name: string) => SlapClip | 
     if (dance && jig?.tick !== dance.tick) jig = { ...dance, since: now - (state.tick - dance.tick) * TICK_MS };
     if (jig && !slap && sebi) {
       if (!dance) jig.cut ??= now;
-      const t = Math.max(0, (now - jig.since) / 1000), until = jig.ticks / HZ, clips = clip('sebi', DANCE_CLIPS[jig.take]);
+      // M-192: a tune is three dances long: his two by turns, a breath between them.
+      const gone = Math.max(0, (now - jig.since) / 1000), part = ITEMS.saxPart / HZ, n = Math.min(Math.ceil(jig.ticks / ITEMS.saxPart) - 1, Math.floor(gone / part));
+      const t = gone - n * part, until = Math.min(part, jig.ticks / HZ - n * part), clips = clip('sebi', DANCE_CLIPS[n % 2 ? jig.take === 1 ? 2 : 1 : jig.take]);
       const weight = fades(t, DANCE.in, until - DANCE.out, DANCE.out) * (jig.cut === undefined ? 1 : 1 - smooth((now - jig.cut) / 1000 / DANCE.out));
       if (clips && weight > 0) return { sebi: standing(clips, Math.min(until, t), weight, jig, sebi) };
       if (!dance) jig = undefined;

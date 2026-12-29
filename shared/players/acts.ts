@@ -4,7 +4,7 @@ import { HZ, ITEMS, SNATCH } from '../constants.ts';
 
 /** M-126: made by tools/sax/play.ts. */
 export const SAX_CLIP = 'PlaySax';
-export type ActKind = 'pick' | 'floor' | 'put' | 'pour' | 'throw' | 'open' | 'use' | 'hammer' | 'smash' | 'lie' | 'rise' | 'sax' | 'saxFail';
+export type ActKind = 'pick' | 'floor' | 'put' | 'pour' | 'throw' | 'open' | 'use' | 'hammer' | 'smash' | 'lie' | 'rise' | 'sax';
 /** `rate`: how fast it plays; `from`: the second it begins at (the thing itself is taken or gone at the press); `seconds`: how long that
  *  takes. The same clip lengths for all four. M-066, `grip`: the clip's seconds in which the right hand has hold of something (these
  *  clips leave the fingers alone; PickUp, Throw and Interact, whose finger presses, move their own). */
@@ -22,9 +22,8 @@ export const ACTS: Record<ActKind, { clip: string; from: number; rate: number; s
   // M-095: on their back after the snatch, and up again.
   lie: { clip: 'GetUpBack', from: 0, rate: 0, seconds: SNATCH.stillTicks / HZ },
   rise: { clip: 'GetUpBack', from: 0, rate: 1, seconds: 2.66 },
-  // M-126: the saxophone; once it is used up, only the beginning of it.
+  // M-126: the saxophone. M-192: longer than its clip, which sways on (rig.ts).
   sax: { clip: SAX_CLIP, from: 0, rate: 1, seconds: (ITEMS.saxLead + ITEMS.saxTicks) / HZ },
-  saxFail: { clip: SAX_CLIP, from: 0, rate: 1, seconds: (ITEMS.saxLead + ITEMS.squawkTicks) / HZ },
 };
 /** M-072: when the hammer meets the nail, seconds into its clip, and how hard. */
 export const BLOWS: readonly (readonly [seconds: number, force: number])[] = [[0, .45], [.53, .45], [1.07, 1], [1.77, 1], [2.47, 1], [3.2, .4]];

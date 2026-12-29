@@ -5,7 +5,7 @@ import type { Character } from '../constants.ts';
 import type { AditaView } from '../protocol.ts';
 import type { LiftView } from '../adita/story.ts';
 import { downstairs } from '../santas/story.ts';
-import { FRONT_OPEN, LANE, onStairs, WELL, type Point, type RoomId } from './apartment.ts';
+import { FRONT_OPEN, LANDING, LANE, onStairs, WELL, type Point, type RoomId } from './apartment.ts';
 
 /** `finds`: M-054, what lies in the floor's other cupboards. */
 export interface Floor { id: 'unicorn' | 'bunica' | 'gore'; finds: readonly ItemKind[] }
@@ -57,8 +57,9 @@ export interface WalkView { way: 'up' | 'down'; since: number; turned?: true; un
   adita?: AditaView; lift?: LiftView }
 /** Adiță on the last steps up from the building's door, his hands on the landing: whoever goes down passes him by the railing. */
 export const DRUNKARD = { id: 'adita:below', box: { x: 9.76, z: 12.65, w: 2.4, d: .46 } } as const;
-/** M-127: the grating between the building's door and the cellar's steps: solid for whoever is down there. */
-export const CELLAR = { id: 'cellar:shut', box: { x: WELL.x + WELL.run, z: WELL.middle - .03, w: WELL.half, d: .06 } } as const;
+/** The wall across the top of the cellar's steps, beside the building's door: solid for whoever is down there. (Until M-192 a grating shut off that
+ *  whole half of the floor.) */
+export const CELLAR = { id: 'cellar:shut', box: { x: WELL.x + WELL.run - .08, z: LANDING.z, w: .08, d: LANDING.d / 2 } } as const;
 /** `unseen`: he lies there, but this screen has no picture of him (adita/show.ts). */
 type Climbing = { floor: number; gate: boolean; walk?: WalkView; santas?: unknown; adita?: Pick<AditaView, 'place'>; unseen?: { now?: AditaView; before?: AditaView } };
 /** The lane of a walk they set off on. */
@@ -87,7 +88,8 @@ export function heightOn(at: Point, stairs: { walk?: WalkView; fell?: number } |
 }
 function stepsOn(at: Point, stairs: { walk?: WalkView }, who?: Character) {
   const past = Math.max(0, at.x - WELL.x), h = Math.min(WELL.rise, past * WELL.rise / WELL.run), north = at.z < WELL.middle, { walk } = stairs;
-  if (!walk) return north ? h : -h;
+  // Beside the building's door: with nobody walking up the only way there is from below.
+  if (!walk) return north && at.x < WELL.x + WELL.run ? h : -h;
   const near = past > 0 ? north === (walk.way === 'up') : !who || walk.under.includes(who);
   return (walk.way === 'up' ? 1 : -1) * ((near ? h : WELL.storey - h) - (walk.turned ? WELL.storey : 0));
 }

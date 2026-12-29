@@ -46,6 +46,8 @@ export class Items {
 
   /** M-126: somebody plays the saxophone. */
   tune?: NonNullable<ItemsView['tune']>;
+  /** M-192: what is left of it. */
+  broken?: NonNullable<ItemsView['broken']>;
 
   /** M-044: the notebook pages still lying in the furniture. `key`: which one it is, for the Notebook. */
   pages: (PageThing & { key: string })[] = [];
@@ -143,6 +145,7 @@ export class Items {
     copy.clip = this.clip;
     copy.untaped = this.untaped;
     copy.hot = this.hot;
+    copy.broken = this.broken;
     return copy;
   }
 
@@ -180,6 +183,7 @@ export class Items {
       ...(this.drop ? { drop: this.drop } : {}),
       ...(this.chain && this.chain.until > now ? { chain: { ...this.chain } } : {}), ...(this.hit ? { hit: this.hit } : {}), ...(this.spray ? { spray: this.spray } : {}),
       ...(this.hot ? { hot: this.hot } : {}), ...(this.dazed && this.dazed.until > now ? { dazed: this.dazed } : {}),
+      ...(this.broken ? { broken: this.broken } : {}),
       ...(this.tune && this.tune.until > now ? { tune: { ...this.tune } } : {}), ...(this.fuse && this.fuse.until > now ? { fuse: this.fuse.until } : {}),
     };
   }
