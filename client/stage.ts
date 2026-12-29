@@ -2,11 +2,16 @@ import { CHARACTERS } from '../shared/constants.ts';
 // M-062: the flat of a laptop's WebGPU round, built and compiled on the loading screen. Its shaders take from ten seconds up
 // the first time, and in the round the player would stand there blind for as long. play.ts takes the finished one; a laptop
 // that comes back into a running round builds it there, behind a loading bar.
-import { PerspectiveCamera } from 'three';
+import { PerspectiveCamera, WebGLRenderer } from 'three';
 import type { Character } from '../shared/constants.ts';
 import type { Snapshot } from '../shared/protocol.ts';
 import type { Eyes } from '../shared/gpu/eyes.ts';
 import { startApartment } from '../shared/level/loading.ts';
+import { apartmentSources } from '../shared/level/sources.ts';
+import { useTone } from '../shared/level/tone.ts';
+import { createBlood } from './blood.ts';
+import { createHand } from './hand.ts';
+import { createSweater } from './sweater.ts';
 import { createWorld } from '../shared/world.ts';
 import { noGpu } from './graphics.ts';
 import { createPeopleOutline, PEOPLE_LAYER } from './outline.ts';
@@ -67,3 +72,95 @@ export function takeStage(eyes: Eyes) {
   return it;
 }
 export function dropStage() { ahead?.dispose(); ahead = undefined; }
+
+// ── M-203: a phone's flat, the same way ──────────────────────────────────────────────────────────────────────────────
+// Its rooms' reflections, its shaders and pictures took 4 to 15 s, and they were made in the round's first half minute: the
+// phone froze again and again. Now on the loading screen, and after a death behind the losing screen.
+
+/** The next frame; a page in the background has none. */
+const breathe = () => new Promise<void>((next) => { const timer = setTimeout(done, 120), frame = requestAnimationFrame(done); function done() { clearTimeout(timer); cancelAnimationFrame(frame); next(); } });
+
+/** `early`: nobody plays on this page yet, so whoever comes behind a round's first seconds (Adiță, Bunica) is brought in too.
+ *  Throws where there is no WebGL. */
+function createLightStage(state: Snapshot, me: Character, early: boolean) {
+  const renderer = new WebGLRenderer({ antialias: true, stencil: true }); // stencil: the target outline mask
+  useTone(renderer, 'none');
+  renderer.setPixelRatio(fullRatio());
+  renderer.setSize(innerWidth, innerHeight, false);
+  const world = createWorld(false, CHARACTERS, false), camera = createCamera();
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  camera.layers.enable(PEOPLE_LAYER);
+  const people = createPeopleOutline((who) => world.bodyOf(who));
+  let buttons: Parameters<typeof createHand>[0] = () => [];
+  const hand = createHand(() => buttons!()), wool = createSweater(), blood = createBlood();
+  let gone = false, done = false, late: { adita: Promise<void> } | undefined;
+  if (early) world.update(state, me);
+  // Its memory was wanted elsewhere while nobody played: play() starts with a new one.
+  const lost = (event: Event) => { event.preventDefault(); if (light?.renderer === renderer) dropLight(); };
+  renderer.domElement.addEventListener('webglcontextlost', lost);
+  /** Somebody who comes late: loaded, compiled and drawn once, a mesh a frame, by an eye that sees nothing else. */
+  async function bring(coming: Promise<void>) {
+    let on = true;
+    const over = () => { on = false; };
+    coming.then(over, over);
+    const nowhere = new PerspectiveCamera(1, 1, .01, .02);
+    nowhere.position.y = 900;
+    nowhere.updateMatrixWorld();
+    while (on && !gone) {
+      const guest = world.warm();
+      if (guest) { world.scene.add(guest); renderer.render(world.scene, nowhere); guest.removeFromParent(); }
+      await breathe();
+    }
+  }
+  const ready = startApartment('phone', renderer, world, document.createElement('div'), undefined, async () => {
+    if (gone) return;
+    hand.compile(renderer);
+    wool.compile(renderer);
+    await blood.compile(renderer);
+    if (gone) return;
+    for (const player of state.players) if (player.character !== me) people.make(player.character);
+    await world.prepare(renderer, camera, null);
+    if (!early || gone) return;
+    const { transcoder } = apartmentSources('phone')!, adita = world.useAdita(renderer, transcoder, camera);
+    late = { adita };
+    await bring(adita);
+    if (!gone) await bring(world.useGranny(renderer, transcoder, camera).catch((error) => console.warn('granny: not on this phone, her chair stays empty', error)));
+  }, { bar: false, gone: () => gone }).then((model) => { done = true; return model; });
+  ready.catch(() => {});
+  return {
+    renderer, world, camera, people, hand, wool, blood, ready, key: keyOf(state, me),
+    get done() { return done; },
+    /** Adiță's body, if it was brought in ahead (rejects as world.useAdita does). */
+    get adita() { return late?.adita; },
+    set buttons(it: NonNullable<Parameters<typeof createHand>[0]>) { buttons = it; },
+    /** In its round: that frees the parts itself, and answers for its own graphics. */
+    taken() { renderer.domElement.removeEventListener('webglcontextlost', lost); },
+    leave() { gone = true; },
+    dispose() {
+      gone = true;
+      this.taken();
+      people.dispose(); hand.dispose(); wool.dispose(); blood.dispose(); world.dispose();
+      renderer.dispose();
+      renderer.forceContextLoss();
+    },
+  };
+}
+export type LightStage = ReturnType<typeof createLightStage>;
+let light: LightStage | undefined;
+export function dropLight() { const it = light; light = undefined; it?.dispose(); }
+/** On the loading screen, or behind the losing one: the one that is there already, or a new one. Undefined: no graphics here. */
+export function buildLight(state: Snapshot, me: Character) {
+  if (light && light.key !== keyOf(state, me)) dropLight();
+  try { return light ??= createLightStage(state, me, true); } catch (error) { console.warn('graphics: nothing is built ahead', error); return undefined; }
+}
+/** Is one there for them? */
+export const hasLight = (state: Snapshot, me: Character) => light?.key === keyOf(state, me);
+/** For the round: what was built ahead, or a new one (a page that comes back into a running round). Throws where there is no WebGL. */
+export function takeLight(state: Snapshot, me: Character) {
+  if (!hasLight(state, me)) dropLight();
+  const it = light ?? createLightStage(state, me, false);
+  light = undefined;
+  it.taken();
+  return it;
+}

@@ -87,7 +87,7 @@ import { fetchGently } from './reels.ts';
 import { createChatter } from '../shared/chatter.ts';
 import { lateness } from '../shared/late.ts';
 import { settings, type Device } from './device.ts';
-import { createCamera, NEAR, createStage, dropStage, fullRatio, takeStage } from './stage.ts';
+import { createCamera, NEAR, createStage, dropStage, fullRatio, takeLight, takeStage, type LightStage } from './stage.ts';
 import { closeGpu, failed, gpu, tooSlow } from './graphics.ts';
 import type { ThreeRenderer } from '../shared/level/model.ts';
 import { hook } from '../shared/hooks.ts';
@@ -191,9 +191,11 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   // M-062: a laptop's flat is drawn by WebGPU where there is one (`eyes`), on a canvas under this one; `renderer` then only draws
   // the hand, the sweater and the blood. (M-190: first of all: where there is none, nothing listens behind the message.)
   const eyes = full ? gpu() : undefined;
-  let renderer: WebGLRenderer;
+  // M-203: a phone's flat was built ahead with its renderer (stage.ts).
+  let renderer: WebGLRenderer, light: LightStage | undefined;
   try {
-    renderer = new WebGLRenderer({ antialias: true, stencil: !eyes, alpha: !!eyes }); // stencil: the target outline mask
+    light = full ? undefined : takeLight(first, me);
+    renderer = light?.renderer ?? new WebGLRenderer({ antialias: true, stencil: !eyes, alpha: !!eyes }); // stencil: the target outline mask
   } catch {
     root.textContent = controls.noGraphics;
     return { update() {}, pages() {}, dispose: () => leave() };
@@ -271,9 +273,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let slowed = false;
   /** M-054: the sweater is on (undefined: this page has not heard yet). */
   let dressed: boolean | undefined;
-  const wool = createSweater();
+  const wool = light?.wool ?? createSweater();
   /** M-033: he has got this player in the horror act. */
-  const blood = createBlood();
+  const blood = light?.blood ?? createBlood();
   /** M-199: how often they have torn loose from his shoulder, as far as this page knows. */
   let wounded: number | undefined;
   /** M-081: and then they see nothing until they wake up in Baia 2. */
@@ -477,7 +479,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   // M-077: off again with the round, or it keeps the finished one in memory.
   const unhook = import.meta.env?.DEV ? hook('__renderer', main) : undefined;
   const stage = eyes && (takeStage(eyes) ?? createStage(eyes, first, me)), look3d = stage?.look;
-  const world = stage?.world ?? createWorld(false, CHARACTERS, full), camera = stage?.camera ?? createCamera();
+  const world = stage?.world ?? light?.world ?? createWorld(false, CHARACTERS, full), camera = stage?.camera ?? light?.camera ?? createCamera();
   /** M-033 B: the scares and false alarms that are for this phone alone. */
   const crawl = createCrawl(() => world.crawlers, (name) => { sound(name, .7); navigator.vibrate?.(name === 'faceRat' ? [20, 400, 20] : [8, 90, 8, 90, 8]); });
   const omens = createOmens(root, world, camera, blood, gloom, (now) => eerie.struck(now, () => !dark.on));
@@ -485,13 +487,14 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   socket.on('omen', omen);
   const shades = createShades(world), shade = (it: Shade) => { if (online && !ghost) shades.tell(it); };
   socket.on('shade', shade);
-  const hand = createHand(() => {
+  const buttons = () => {
     const { left, top } = renderer.domElement.getBoundingClientRect();
     return [use, bag, dropIt].map((button) => {
       const box = button.getBoundingClientRect();
       return { left: box.left - left, right: box.right - left, top: box.top - top, bottom: box.bottom - top };
     });
-  });
+  }, hand = light?.hand ?? createHand(buttons);
+  if (light) light.buttons = buttons;
   // A lost GPU context (memory pressure, a GPU process restart) freezes the picture. three restores its own state
   // when the browser hands the context back; the reflection probes were rendered into it, so they are taken again.
   // No answer within 4 s: reload, the saved token rejoins the seat. Never give up: every loss is handled the same
@@ -553,7 +556,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let outline = createOutline(targetShapes(), look3d?.rim);
   world.scene.add(outline.mesh);
   // M-038: the player within reach, in their colour.
-  const people = stage?.people ?? createPeopleOutline((who) => world.bodyOf(who));
+  const people = stage?.people ?? light?.people ?? createPeopleOutline((who) => world.bodyOf(who));
   // A model that came after prepare() (a slow connection): its outline and shaders now, not when somebody comes close.
   let prepared = false;
   let drunkTimer: ReturnType<typeof setTimeout> | undefined;
@@ -571,17 +574,18 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     wool.compile(renderer);
     await blood.compile(renderer);
   };
-  if (stage) prepared = true;
+  const builtAhead = !!light?.done;
+  if (stage || builtAhead) prepared = true;
+  else if (light) void light.ready.then(() => { prepared = true; }, () => {});
   if (stage && !stage.done) root.append(stage.cover);
   // M-123: going on from a death builds this screen anew in the middle of the story: dark over the picture (not over the buttons) until the
   // flat and everybody's body are in, or the bare flat and the capsules are seen for half a second.
   const waking = first.again ? document.createElement('div') : undefined;
   if (waking) { waking.className = 'waking'; root.querySelector('.vignette')!.before(waking); }
-  const awake = () => requestAnimationFrame(() => requestAnimationFrame(() => {
-    waking?.classList.add('over');
-    setTimeout(() => waking?.remove(), 400);
-  }));
-  void (stage ? overlay().then(() => stage.ready) : startApartment(files, renderer, world, root, undefined,
+  // (M-203: built ahead, it is there at once: the doors and the people get a moment to be where this try begins.)
+  const lift = () => { waking?.classList.add('over'); setTimeout(() => waking?.remove(), 400); };
+  const awake = () => builtAhead ? setTimeout(lift, 700) : requestAnimationFrame(() => requestAnimationFrame(lift));
+  void (stage ? overlay().then(() => stage.ready) : light ? light.ready : startApartment(files, renderer, world, root, undefined,
     async () => {
       await overlay();
       for (const player of latest.players) if (player.character !== me) people.make(player.character);
@@ -603,7 +607,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     world.useCatches(() => socket.emit('slapless'));
     // M-039: Adiță comes behind the round's first seconds, long before the front door opens.
     const { transcoder } = apartmentSources(files)!;
-    const drunk = async () => { if (!disposed) await adita?.load(transcoder, () => world.useAdita(main, transcoder, eyes ? undefined : camera)); };
+    const drunk = async () => { if (!disposed) await adita?.load(transcoder, () => light?.adita ?? world.useAdita(main, transcoder, eyes ? undefined : camera)); };
     // M-049: then Bunica; before him, and at once, on a phone that comes back while the others climb.
     const granny = async () => {
       if (!disposed) await world.useGranny(main, transcoder, eyes ? undefined : camera).catch((error) => console.warn('granny: not on this phone, her chair stays empty', error));
@@ -1723,6 +1727,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     people.dispose();
     hand.dispose();
     stage?.leave();
+    light?.leave();
     look3d?.dispose();
     world.dispose();
     if (eyes) { dropStage(); closeGpu(); }
