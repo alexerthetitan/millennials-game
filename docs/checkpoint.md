@@ -1,3 +1,11 @@
+# Run (2026-12-29): M-201 he looks at a hidden player, then tears them out, once in a game · Xer's ok to the clip (29 Dec); DONE, in local main (29 Dec), not pushed
+Branch card/m-201 (logs/.wt/m-201), joined with main d5d9de36. Choices: docs/DECISIONS.md, M-201. Tests: tests/m201-flung.test.ts.
+- The approved look through the crack first (.75 s), then the pull. The card "Te-ai ascuns în dulap" goes after 3 s, at every hiding.
+- `npm run check` green after the join. Reviewed once before the look was put back; not reviewed again since.
+- Bots alone, 4 rounds: all won, it came in 2 (before the join 5 of 6). Bots with 3, 4 rounds: all won, it came in NONE: a friend looks at the place, or somebody is in the red room. Both bot rounds ran before main d5d9de36 (M-200) was joined.
+- Seen on a TV page and a phone page: the living room's wardrobe only (logs/m201, not in git). The sound measured, not heard. Not seen: the other hiding places, several players on screen, a real phone.
+- The living room's and the hall's cameras go black for a second as he leaves the floor. The same with the scare switched off, so it is not from this card.
+
 # Run (2026-12-29): M-200 the friends nobody plays are in the story · step 1 (the flat) built, Xer's ok (29 Dec); not in main
 Branch card/m-200 (logs/.wt/m-200), on main cd1d8ac2. Choices: docs/DECISIONS.md, M-200. Tests: tests/m200-friends.test.ts. shared/friends.ts, server/friends.ts, tools/moves/friends.mjs.
 - `npm run check` green. Seen on a TV page (all three places, the chair given up, gone at 16 °C) and a phone page (PC and bed).

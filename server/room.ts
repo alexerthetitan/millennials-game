@@ -54,6 +54,8 @@ import { Advice, Ballot, type Reason } from './vote.ts';
 import { Director, watched } from './horror.ts';
 import { Drunk } from './adita.ts';
 import { Scares, type Force, type ScareStage } from './scares.ts';
+import { fling, wayOut as pullWay } from './flung.ts';
+import { FLING } from '../shared/players/fling.ts';
 import { Shades } from './shades.ts';
 import { House } from './house.ts';
 import { LEAF, packAt } from '../shared/level/house.ts';
@@ -738,6 +740,7 @@ export class Room {
     this.horn = false;
     this.freshPlaces();
     this.scares = new Scares(this.scares);
+    this.tearing = undefined; this.toldHits = 0;
     this.chatter = new Chatter();
     this.startled = 0;
     this.outro = undefined;
@@ -834,6 +837,7 @@ export class Room {
     this.freshPlaces();
     // Not taken back: what they have been shown (M-112: each of it comes once in the story).
     this.scares = new Scares(this.scares).after(this.scares);
+    this.tearing = undefined; this.toldHits = this.scares.hits.length;
     this.shades = new Shades(this.shades).after(this.shades);
     this.house = new House(this.house);
     this.vermin = new Vermin(this.vermin);
@@ -1087,6 +1091,9 @@ export class Room {
       // Coming out while he is looking at this very spot: he hears it. They stay put and are found when his look ends.
       const check = this.sebi?.snapshot().check;
       if (check && check.phase !== 'coming' && check.spot === player.hidden) { player.slipped = true; return; }
+      // M-201: he is there.
+      if (this.tearing?.who === player.character || this.scares.leaves(player.character, this.stage())) return;
+      if (this.round.act === 3) this.scares.hid++;
       // Come out on free floor in camera: never inside someone who walked up to the bed meanwhile, or a closed door.
       this.comeOut(player);
       return;
@@ -1544,10 +1551,10 @@ export class Room {
   private stage(): ScareStage {
     const sebi = this.sebi!, now = this.round.elapsed, floor = this.climb?.floor ?? 0, living = this.living(), frozen = sebi.frozen();
     return {
-      now, act: this.round.act, flipTick: this.round.flipTick, sebi: sebi.at, out: sebi.gone, stays: sebi.stays, bound: sebi.bound, staring: sebi.aloft, check: sebi.spot, closed: this.closed,
+      now, act: this.round.act, flipTick: this.round.flipTick, sebi: sebi.at, out: sebi.gone, off: sebi.offstage, clear: (who, spot) => this.clear(who, spot), stays: sebi.stays, bound: sebi.bound, staring: sebi.aloft, check: sebi.spot, closed: this.closed,
       ...(this.ejects ? { story: { eyes: this.house.eyes, red: this.red.opened } } : {}), spaced: this.moments.by === 'scare' || this.moments.by === 'flip' || this.moments.free(now),
       calm: !this.finale && sebi.easy && (floor === 0 || floor > TOP) && !this.lockup?.active && now >= sebi.lockup.over + LOCKUP.quietTicks,
-      late: floor === 2 && this.climb!.done !== undefined || floor > 2 && floor <= TOP,
+      late: floor === 2 && this.climb!.done !== undefined || floor > 2 && floor <= TOP, last: floor === 3 && this.climb!.done === undefined,
       phones: living.map((s) => ({ who: s.character!, x: s.pose.x, z: s.pose.z, yaw: s.pose.yaw, hidden: s.hidden, held: s.character === frozen || !!this.adverts?.has(s.character),
         busy: !!this.adverts?.has(s.character) || !!s.seat?.pc || !!s.input?.hold || !!s.input?.breath || !!s.valve || !!s.page?.open || s.character === frozen || !!this.lockup?.state(s.character!) || onStairs(s.pose) || inRed(s.pose) })),
       away: [...this.sessions.values()].filter((s) => s.character && !s.socket && !s.ghost && this.participants.has(s.character)).map((s) => s.pose),
@@ -1560,6 +1567,37 @@ export class Room {
         return true;
       },
     };
+  }
+  /** M-201: whom he tears out of where they hide, and when: a moment after the hit on their own page. */
+  private tearing?: { who: Character; spot: string; at: number };
+  private toldHits = 0;
+  private wasOff = false;
+  /** He can: nobody sees him come (the TV cuts to its film as he is there), and nothing else is on. */
+  private clear(who: Character, spot: string) {
+    const sebi = this.sebi!, me = this.living().find((s) => s.character === who), on = pullWay(spot, this.closed);
+    return !!me && me.hidden === spot && !!on && sebi.offstage && sebi.seizable && !this.locked.includes(roomAt(on)) && !this.redInside() && !this.moment && !this.cue && !this.finale && !(this.adverts && (this.adverts.tv !== 'show' || roomAt(on) === 'living')) && !this.vermin.holds(who)
+      // (A friend with their back to it, some way off, turns round and he is there.)
+      && !this.living().some((s) => s !== me && (s.hidden ? roomAt(s.pose) === roomAt(on) : Math.hypot(s.pose.x - on.x, s.pose.z - on.z) < 2.5 || sees(s.pose, on, this.closed, [], 14, Math.PI * .42)));
+  }
+  private tears() {
+    const now = this.round.elapsed, torn = this.tearing, hits = this.scares.hits;
+    for (const { id, who } of hits.slice(this.toldHits)) {
+      const spot = id === 'hiding' && [...this.sessions.values()].find((s) => s.character === who)?.hidden;
+      if (spot && !this.scares.force) this.tearing = { who: who!, spot, at: now + FLING.after };
+    }
+    this.toldHits = hits.length;
+    if (!torn || now < torn.at) return;
+    this.tearing = undefined;
+    const player = this.living().find((s) => s.character === torn.who), it = this.clear(torn.who, torn.spot) && fling(torn.who, torn.spot, this.closed, now);
+    if (!player || !it) {
+      this.scares.takeBack();
+      this.toldHits = hits.length;
+      this.startled = Math.min(this.startled, hits.length);
+      return;
+    }
+    player.hidden = player.slipped = player.checked = undefined;
+    this.resting();
+    this.sebi!.tears(it, this.players().find((p) => p.character === torn.who)!, now);
   }
   /** M-112: the house's own events, and from floor 23 on the eyes in the doorways: they go out one by one as it gets warm. */
   private housed() {
@@ -1790,7 +1828,10 @@ export class Room {
         released.push(...this.sebi?.takeReleased() ?? []);
       }
     }
-    if (this.sebi?.takeParted() && this.round.act === 3) this.parted();
+    // (M-201: and as the door shuts behind him: who hid only as he went is still in there.)
+    const off = !!this.sebi?.offstage, shut = off && !this.wasOff;
+    this.wasOff = off;
+    if ((this.sebi?.takeParted() || shut) && this.round.act === 3) this.parted();
     if (this.sebi && this.ejects) {
       const stage = this.stage();
       // M-112: the house's own event first; one thing at a time, and a minute between two.
@@ -1808,6 +1849,7 @@ export class Room {
       const quiet = { ...stage, calm: stage.calm && !this.house.on(now) };
       this.shades.tick({ ...quiet, spaced: this.moments.free(now) }, this.scares);
       this.scares.tick(this.shades.on ? { ...quiet, calm: false } : quiet);
+      this.tears();
       this.haunting(quiet);
     }
     for (const last of [this.scares.clock.at(-1), this.scares.falses.at(-1)]) if (last) this.moments.note(last.tick, 'scare');
@@ -1892,7 +1934,8 @@ export class Room {
     const he = sebi.snapshot();
     // A scare on somebody's own screen: after its sound.
     for (const { who, id } of this.scares.hits.slice(this.startled)) {
-      if (who && id !== 'caught') this.chatter.note('scared', now, { who, after: 2 * HZ, wait: 2 * HZ });
+      // (M-201: nor a word after he tore them out.)
+      if (who && id !== 'caught' && id !== 'hiding') this.chatter.note('scared', now, { who, after: 2 * HZ, wait: 2 * HZ });
     }
     this.startled = this.scares.hits.length;
     this.chatter.tick({
@@ -4018,9 +4061,8 @@ export class Room {
       player.hidden = undefined;
       out.push(player.character);
     }
-    if (this.round.act === 3 && !out.length) {
-      this.scares.passed([...this.sessions.values()].filter((s) => s.hidden === spot && s.socket && s.character && !s.ghost).map((s) => s.character!), spot, this.stage());
-    }
+    // M-201: found is out of a hiding place too.
+    if (out.length && this.round.act === 3) this.scares.hid++;
     return this.players().filter((p) => out.includes(p.character));
   }
 

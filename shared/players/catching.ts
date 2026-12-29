@@ -6,6 +6,7 @@ import { move } from '../level/motion.ts';
 import { openLeaves } from '../level/swing.ts';
 import type { Intent, Snapshot, Strike } from '../protocol.ts';
 import { CATCH_CLIP } from './catch/table.ts';
+import { FLING } from './fling.ts';
 import { CAUGHT_CLIP, catchClip, DANCE_CLIPS, PULLED_CLIP, pullClip, SCRATCH_CLIP, SLIP_CLIP, type Catcher, type SlapClip } from './slaps.ts';
 import type { SlapPose } from './slapping.ts';
 
@@ -69,7 +70,7 @@ export function createAside() {
 export const freeOf = (poses: readonly (Catching | undefined)[]) => poses.reduce((left, it) => it ? left * (it.free ?? 1 - Math.min(1, it.sebi.weight)) : left, 1);
 
 /** M-067: the arm pull: this part of the pair of clips (his hand is on the arm from 1 s to 1.7), then it stays there and fades. */
-const PULL = { from: .6, to: 1.7, in: .3, out: .3 } as const;
+const PULL = { from: .6, to: 1.7, in: .3, out: .3 } as const, PULL_OUT = { ...FLING.clip, in: .06, out: .3 } as const;
 /** His scratch: sooner over than recorded. */
 const SCRATCH = { rate: 1.5, in: .12, out: .25 } as const;
 const SLIP = { rate: 5.2 / (ITEMS.slipTicks / HZ), in: .12, out: .3 } as const;
@@ -88,9 +89,9 @@ export function strikePoses(strike: Strike, victim: Character, t: number, left: 
     const his = clip('sebi', SCRATCH_CLIP), weight = fades(t, SCRATCH.in, HOLD - .1, SCRATCH.out) * left;
     return his && weight > 0 ? { victim, free: 1, sebi: { clip: his, t: t * SCRATCH.rate, weight, x: 0, z: 0, turn: 0, whole: true } } : undefined;
   }
-  const his = clip('sebi', pullClip(victim)), theirs = clip(victim, PULLED_CLIP), weight = fades(t, PULL.in, PULL.to - PULL.from, PULL.out) * left;
+  const his = clip('sebi', pullClip(victim)), theirs = clip(victim, PULLED_CLIP), part = strike.out ? PULL_OUT : { ...PULL, rate: 1 }, weight = fades(t, part.in, (part.to - part.from) / part.rate, part.out) * left;
   if (!his || !theirs || !you || weight <= 0) return undefined;
-  const at = Math.min(PULL.to, PULL.from + t);
+  const at = Math.min(part.to, part.from + t * part.rate);
   return { victim, sebi: standing(his, at, weight, strike, sebi), caught: standing(theirs, at, weight, strike, you) };
 }
 export function createCatching(clip: (who: Catcher, name: string) => SlapClip | undefined) {

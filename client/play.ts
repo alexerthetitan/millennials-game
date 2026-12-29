@@ -262,6 +262,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let seat: string | undefined;
   const gaze = { x: 0, z: 0, low: 0, since: -Infinity, turn: 0, k: 1, atX: 0, atZ: 0 };
   const shelter = root.querySelector<HTMLElement>('#hiding')!;
+  let shelteredAt = 0;
   // Hold your breath: while Sebi checks this hiding spot the thumb must rest still on the circle (or Space held).
   const lungs = root.querySelector<HTMLElement>('#breath')!;
   const circle = lungs.querySelector<HTMLElement>('i')!;
@@ -480,7 +481,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const world = stage?.world ?? createWorld(false, CHARACTERS, full), camera = stage?.camera ?? createCamera();
   /** M-033 B: the scares and false alarms that are for this phone alone. */
   const crawl = createCrawl(() => world.crawlers, (name) => { sound(name, .7); navigator.vibrate?.(name === 'faceRat' ? [20, 400, 20] : [8, 90, 8, 90, 8]); });
-  const omens = createOmens(root, world, camera, blood, gloom, (now) => eerie.struck(now, () => !dark.on));
+  const omens = createOmens(root, world, camera, blood, gloom, (now) => eerie.struck(now, () => !dark.on), (now) => eerie.drains(now));
   const omen = (it: Omen) => { if (online && !ghost) omens.tell(it); };
   socket.on('omen', omen);
   const shades = createShades(world), shade = (it: Shade) => { if (online && !ghost) shades.tell(it); };
@@ -1100,6 +1101,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (looked && !itself.on && latest.haunted?.victim === me && state.phase === 'playing') fingers.behind(yaw, roundNow());
     // They end before the flight up.
     if (carol.on && !filmed) { yaw = -Math.PI / 2; pitch = 0; }
+    // M-201: he has them by the arm: that way they look.
+    if (state.sebi?.flung?.who === me && !latest.sebi?.flung && state.tick < state.sebi.flung.until) { yaw = state.sebi.flung.yaw; pitch = 0; }
     // M-192: as it ends they have Sebi before their eyes, from the door too: he is over the Santas and looks at them.
     if (sung && !carol.on && state.sebi?.feast) {
       const { x, z } = state.players.find((p) => p.character === me)!, feet = heightOn({ x, z }, state.stairs, me);
@@ -1170,7 +1173,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (held !== !!player.held) root.classList.toggle('held', held = !!player.held);
     if (hidden !== player.hidden) {
       hidden = player.hidden;
-      shelter.hidden = !hidden;
+      shelteredAt = performance.now();
       shelter.querySelector('strong')!.textContent = hidden === 'bathCurtain' || hidden === 'sebiCurtain' ? hiding[hidden]
         : hideSpots.find((s) => s.id === hidden)?.kind === 'wardrobe' ? hiding.wardrobe : hiding.bed;
       inside = hidden ? { kind: 'hide', id: hidden, distance: 0, score: 0 } : undefined;
@@ -1197,7 +1200,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     if (check && lungs.dataset.phase !== check) lungs.dataset.phase = check;
     // The breath circle takes the place of the "press USE to come out" card: coming out now gets you found.
-    if (shelter.hidden !== (!hidden || !!check)) shelter.hidden = !hidden || !!check;
+    // Xer (M-201): it goes after three seconds; the button says EXIT.
+    const told = !hidden || !!check || performance.now() - shelteredAt > 3000;
+    if (shelter.hidden !== told) shelter.hidden = told;
     // M-054: before 16 °C it is a sweater over the head; from then on only the legs are cold.
     if (player.sweater && !dressed) wool.wear(performance.now(), dressed === undefined);
     else if (!player.sweater && dressed) wool.shed(performance.now());
@@ -1346,7 +1351,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const kind = picked === undefined ? undefined : pocket[picked];
     const busy = latest.vermin?.film ? VERMIN.washer : undefined;
     const options = held || ghost || inside || seat || washing() ? [] : allTargets(player, faces, { pitch: aim.pitch, chased, windows: latest.windows, carrying,
-      me: me ?? undefined, act: latest.act, red: latest.red, sebi: approachable(latest.sebi) && !latest.finale && !latest.players.find((p) => p.character === me)?.talkRest ? latest.sebi : undefined, heat: latest.heat,
+      me: me ?? undefined, act: latest.act, red: latest.red, sebi: approachable(latest.sebi) && !latest.sebi?.flung && !latest.finale && !latest.players.find((p) => p.character === me)?.talkRest ? latest.sebi : undefined, heat: latest.heat,
       items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs, closed: latest.closed, lockup: latest.lockup, busy });
     // M-030 step 2: a held valve stays the target while it is still one in front (the server counts on it the same way).
     // M-091: and so does everything else that was pressed.
@@ -1519,8 +1524,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
-    // (Of the picture's own state, not the latest: the cut and the bodies come together.)
-    const shot = shotOf(reel.state, played ? reel.tick : world.reel ?? reel.tick, false);
+    // (Of the picture's own state, not the latest: the cut and the bodies come together. M-201: a ghost has the TV's film of it.)
+    const shot = shotOf(reel.state, played ? reel.tick : world.reel ?? reel.tick, ghost && !!reel.state.sebi?.flung);
     world.clearStools(!!shot?.key.startsWith('hammer'));
     // (A ghost's own cameras are cuts too.)
     const lensNow = shot?.key ?? (ghost ? feeds[feed].id : '');
@@ -1600,7 +1605,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // His check of this very place: the head follows his to the crack.
     const at = latest.sebi?.check, near = hidden && at && at.phase !== 'coming' && at.spot === hidden ? state.sebi : undefined;
     const den = away.frame(roundNow(), ghost ? undefined : hidden, world.nook, own,
-      { calm: !!latest.calm, held, gone: ghost, sebi: near && (world.sebi?.headPoint(hisHead) ?? { x: near.x, z: near.z }), steady: omens.atCrack, pinned: latest.act === 3 && held && !gripped && !black });
+      { calm: !!latest.calm, held, gone: ghost, sebi: near && (world.sebi?.headPoint(hisHead) ?? { x: near.x, z: near.z }), steady: omens.atCrack, pinned: latest.act === 3 && held && !gripped && !black && !latest.sebi?.flung });
     world.hide(den.nook, den.cover, { spot: hidden, calm: !!latest.calm, shut: omens.slammed });
     if (ghost) {
       const { x, z, tx, tz } = feedView(feeds[feed], latest.act, !!latest.stairs);

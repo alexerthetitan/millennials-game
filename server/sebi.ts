@@ -3,6 +3,8 @@ import { isPossessed, LINE_SECONDS, lineSeconds } from '../shared/voice-lines.ts
 import { Lecture, TakeDeck } from './lecture.ts';
 import { Lockup } from './lockup.ts';
 import { takeEar } from './grab.ts';
+import { places, type Fling } from './flung.ts';
+import { FLING } from '../shared/players/fling.ts';
 import { GRAB, hips } from '../shared/level/ear.ts';
 import { FINALE, SMITH } from '../shared/finale.ts';
 import { clearLine } from '../shared/level/plush.ts';
@@ -17,7 +19,7 @@ import { redPoints, type ThermostatPlace } from '../shared/level/red.ts';
 import { feeds } from '../shared/level/cameras.ts';
 import { checkSpot, gapSpot } from '../shared/level/hiding.ts';
 import { STRUGGLE } from '../shared/chases.ts';
-import { covers, distanceTo, freeAlong, freeNear, hideSpots, mountStand, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
+import { blocked, covers, distanceTo, freeAlong, freeNear, hideSpots, mountStand, RADIUS, spotRoom, standSpot } from '../shared/level/motion.ts';
 import type { GrabView, Intent, Player, SebiSnapshot, SebiState, Strike } from '../shared/protocol.ts';
 import { CATCH_CLIP_TICKS } from '../shared/level/slap.ts';
 import { doorSide, reachableNear, route, sees } from './navigation.ts';
@@ -402,7 +404,7 @@ export class Sebi {
   }
   /** While he deals with a player, alerts and the heating wait until he is done. */
   private get busy() {
-    return this.ends || this.state === 'EjectPlayer' || this.state === 'Lecture' || this.state === 'Stare' || this.state === 'Carry'
+    return this.ends || !!this.flung || this.state === 'EjectPlayer' || this.state === 'Lecture' || this.state === 'Stare' || this.state === 'Carry'
       || this.state === 'Relocate' || this.state === 'Ceiling' || this.state === 'Stairs' || this.state === 'Visitor'
       || this.state === 'LockUp' || this.state === 'Flee' || this.state === 'Locked' && (this.held?.state === 'Carry' || this.held?.state === 'Relocate');
   }
@@ -634,7 +636,7 @@ export class Sebi {
 
   /** The round is won: his last word, back in his normal voice, over anything he was saying. */
   concede(now: number) {
-    this.grip = this.slap = this.smack = this.slip = undefined;
+    this.grip = this.slap = this.smack = this.slip = this.flung = undefined;
     this.line = { id: 'L24', n: ++this.lines, tick: now };
   }
 
@@ -914,6 +916,7 @@ export class Sebi {
   get hunting() { return this.cycle === 'hunt' || this.state === 'EjectPlayer' || !!this.guard; }
 
   frozen(): Character | undefined {
+    if (this.flung && !this.flung.freed) return this.flung.who;
     if (this.state === 'Lecture' || this.state === 'LockUp' || (this.state === 'EjectPlayer' && this.holding)) return this.target ?? undefined;
   }
 
@@ -1131,9 +1134,51 @@ export class Sebi {
   }
   /** M-180: a chase of the story can have him: he has nobody in his hands and is no part of another scene. Out of the flat after 16 °C he comes in for it. */
   get seizable() {
-    return this.ejects && (!this.busy || this.gone || !!this.sweep && this.state === 'Stairs') && !this.guard && !this.slap && !this.grip && !this.held && !this.nabbed && !this.lockup.shut && this.stunned <= 0 && !this.aloft
+    return this.ejects && !this.flung && (!this.busy || this.gone || !!this.sweep && this.state === 'Stairs') && !this.guard && !this.slap && !this.grip && !this.held && !this.nabbed && !this.lockup.shut && this.stunned <= 0 && !this.aloft
       && (this.sweep === undefined || !!this.haunt || !!this.post || this.state === 'Stairs');
   }
+  // ── M-201: he tears somebody out of their hiding place (server/flung.ts).
+  private flung?: Fling & { player: Player; freed?: true; last?: Point };
+  /** He is there, wherever he was: nobody has seen him come. */
+  tears(it: Fling, player: Player, now: number) {
+    this.seize(now);
+    this.shaken = this.warned = false;
+    this.state = 'Investigate';
+    this.arrived = false;
+    this.path = [];
+    this.target = null;
+    this.flung = { ...it, player };
+    this.smack = { victim: it.who, tick: now, strike: it.strike };
+    this.pulls(now);
+  }
+  private pulls(now: number) {
+    const { strike, view, player } = this.flung!, { his, theirs } = places(strike, (now - view.tick) / HZ);
+    this.pose = { ...his, yaw: strike.yaw };
+    Object.assign(player, blocked(theirs, this.shutDoors) ? {} : theirs, { yaw: strike.yaw });
+  }
+  /** Every tick of it: the pull, then he stands there, then he is after them. No catch: nothing of it counts. */
+  private flings(world: World) {
+    const it = this.flung!, now = world.round.elapsed;
+    if (now < it.view.until) { this.pulls(now); return true; }
+    it.freed = true;
+    const player = world.players.find((p) => p.character === it.who);
+    // He looks after them for as long as he sees them.
+    const seen = !!player?.connected && !this.cut(player) && !world.barred?.includes(roomAt(player)) && sees(this.pose, player, world.closed, world.dark, 14, Math.PI);
+    if (seen) it.last = { x: player.x, z: player.z };
+    if (it.last) { const turn = Math.atan2(-(it.last.x - this.pose.x), -(it.last.z - this.pose.z)) - this.pose.yaw; this.pose.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * .2; }
+    if (now < it.view.until + FLING.stands) return true;
+    this.flung = undefined;
+    // After them if he still sees them; else to where he saw them last: whoever has hidden by then has got away.
+    if (seen) this.startChase(player, true);
+    else if (it.last) {
+      // (Time enough on this visit to walk there and look round.)
+      if (this.sweep) this.sweep.left = Math.max(this.sweep.left, FLING.looks);
+      this.investigation = SEBI.investigateTicks;
+      this.travel('Investigate', it.last);
+    } else this.carryOn(world);
+    return false;
+  }
+
   // ── M-182: he is where a scene begins before it begins.
   private post?: { at: Point & { yaw: number }; until: number; /** M-193: everybody may see him there. */ open?: true };
   /** He goes to `at` on his feet and waits there, for as long as he is asked to every tick; nothing else draws him off. `from`: he is put
@@ -1213,7 +1258,7 @@ export class Sebi {
   /** When he last came in after 16 °C (-Infinity: not yet). */
   get cameIn() { return this.haunt?.at ?? -Infinity; }
   /** Over: out of the flat by the front door, on his feet. */
-  goes() { if (this.state !== 'Stairs' && this.sweep && !this.sweep.over && !this.gone && !this.guard && !this.nabbed) { this.shaken = false; this.leaveFloor(); } }
+  goes() { if (!this.flung && this.state !== 'Stairs' && this.sweep && !this.sweep.over && !this.gone && !this.guard && !this.nabbed) { this.shaken = false; this.leaveFloor(); } }
   /** M-185: a scene of somebody else's begins in the hall while he is after them there: behind its cut he is down the stairs. */
   withdraws() { if (!this.sweep || this.guard || this.nabbed) return; this.seize(this.lastTick); this.target = null; this.sweep.over = true; this.goDown(); }
   /** M-165, the ending: he is on his feet and after whoever has the thermostat, with nobody in his hands. */
@@ -1340,7 +1385,7 @@ export class Sebi {
     return [0, .25, .5, .75, 1].flatMap((k) => [{ x: from.x + (view.x - from.x) * k, z: from.z + (view.z - from.z) * k }, { x: start.x + (to.x - start.x) * k, z: start.z + (to.z - start.z) * k }]);
   }
   /** Whom he is slapping. */
-  get slapping() { return this.slap?.player.character; }
+  get slapping() { return this.slap?.player.character ?? (this.flung && !this.flung.freed ? this.flung.who : undefined); }
   /** M-067: whom he is about to keep for good. */
   get dooming() { return this.slap?.doomed ? this.slap.player.character : this.grip?.player.character; }
 
@@ -1712,6 +1757,7 @@ export class Sebi {
    *  front of him, and into Baia 2 he pushes them. */
   /** `keeps`: what they carry does not fall (the sweater never took it from them). */
   captive(): (Point & { character: Character; yaw?: number; keeps?: boolean }) | undefined {
+    if (this.flung && !this.flung.freed) { const { character, x, z, yaw } = this.flung.player; return { character, x, z, yaw, keeps: true }; }
     if (!this.target) return;
     // M-061: they stand as he caught them; only the picture turns.
     if (this.grip) { const { character, x, z, yaw } = this.grip.player; return { character, x, z, yaw }; }
@@ -1750,7 +1796,7 @@ export class Sebi {
       this.cycle = 'calm';
       return;
     }
-    this.grip = this.slap = this.smack = this.slip = this.nabbed = undefined;
+    this.grip = this.slap = this.smack = this.slip = this.nabbed = this.flung = undefined;
     this.resumeThermostat = false;
     this.held = this.guard = this.sweep = this.haunt = undefined;
     this.lockup.clear(this.lastTick);
@@ -1786,7 +1832,7 @@ export class Sebi {
    *  hunting. */
   follow(ticks: number = STAIRS.followTicks) {
     this.undance();
-    this.sweep = this.haunt = this.held = this.pen = this.guard = this.grip = this.slap = this.smack = this.slip = undefined;
+    this.sweep = this.haunt = this.held = this.pen = this.guard = this.grip = this.slap = this.smack = this.slip = this.flung = undefined;
     this.lockup.clear(this.lastTick);
     this.warned = this.blocked = this.shaken = false;
     this.resumeThermostat = this.holding = this.brewing = this.called = false;
@@ -2710,13 +2756,14 @@ export class Sebi {
     this.locked = world.locked ?? [];
     this.barred = world.barred ?? [];
     // M-061: both stand still.
-    if (this.smack && now - this.smack.tick >= (this.smack.strike ? STRIKE.ticks + STRIKE_OUT : CATCH_CLIP_TICKS)) this.smack = undefined;
+    if (this.smack && now - this.smack.tick >= (this.smack.strike ? (this.flung ? FLING.out : STRIKE.ticks) + STRIKE_OUT : CATCH_CLIP_TICKS)) this.smack = undefined;
     if (this.slap) {
       if (now - this.slap.tick < this.slap.ticks) return;
       this.slapped(world);
     }
     if (this.grip) { this.fight(world); return; }
     if (this.nabbed && this.nabs(world)) return;
+    if (this.flung && this.flings(world)) return;
     // M-055: out of the light, he hunts whoever held it.
     const quarry = this.guard?.stage === 'hunt' && world.players.find((p) => p.connected && p.character === this.guard!.quarry);
     if (quarry && this.seen.includes(quarry.character)) this.quarryAt = { x: quarry.x, z: quarry.z };
@@ -2996,7 +3043,7 @@ export class Sebi {
       ...(this.pen && this.locked.includes(this.pen) ? { shut: this.pen } : {}), ...(this.bang.tick ? { bang: this.bang.tick } : {}),
       moving: this.path.length > 0 && !this.blocked && !haunt?.heed && !this.looks && !this.aside && this.stunned <= 0 || stairs && here, alerts: this.alerts, speed: this.speed, nextAlert: this.nextAlert,
       visits: this.visits, seen: [...this.seen], ejections: this.ejections, lectures: this.lectures, target: this.target,
-      ...(this.ear && this.lastTick < Math.max(this.ear.view.until, this.ear.view.film?.until ?? 0) ? { grab: this.ear.view } : {}),
+      ...(this.ear && this.lastTick < Math.max(this.ear.view.until, this.ear.view.film?.until ?? 0) ? { grab: this.ear.view } : {}), ...(this.flung ? { flung: this.flung.view } : {}),
       ...(this.smack ? { slap: { ...this.smack } } : {}), ...(this.slip ? { slip: this.slip } : {}), ...(this.jig && this.stunned > 0 ? { dance: this.jig } : {}), ...(check ? { check } : {}), ...(this.line ? { say: this.line } : {}),
       ...(this.lure && this.state === 'Distracted' ? { lure: { kind: this.lure.kind, id: this.lure.id } } : {}),
       ...(this.reading ? { left: Math.ceil(this.remaining / HZ) } : {}),

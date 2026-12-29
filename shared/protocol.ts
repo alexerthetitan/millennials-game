@@ -24,7 +24,9 @@ import type { RedVisit } from './possessed.ts';
 import type { Left } from './act1/left.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
-export type Strike = { kind: 'scratch' } | ({ kind: 'pull' } & Intent);
+export type Strike = { kind: 'scratch' } | ({ kind: 'pull'; /** M-201: out of a hiding place: more of the clips. */ out?: true } & Intent);
+/** M-201: he tears `who` out of their hiding place, from `tick` until `until`, along `yaw`. */
+export interface FlungView { who: Character; tick: number; until: number; yaw: number; film: NonNullable<GrabView['film']> }
 export interface Player extends Intent {
   ack?: number;
   character: Character;
@@ -160,7 +162,8 @@ export type OmenCue = 'quiet' | 'dim' | 'creak' | 'breath' | 'door';
 export interface Omen {
   n: number;
   scare: Scare;
-  step: 'build' | 'hit' | 'fade' | 'drop';
+  /** `hush`: M-201, he has gone: the quiet of that page drains, as it does now and then for nothing. */
+  step: 'build' | 'hush' | 'hit' | 'fade' | 'drop';
   variant?: ScareVariant | FalseVariant;
   cues?: OmenCue[];
   /** The feed, or the mirror's room; the other feeds that jitter; the hiding spot. */
@@ -657,6 +660,7 @@ export interface SebiSnapshot extends Intent {
   moving: boolean;
   seen: Character[];
   grab?: GrabView;
+  flung?: FlungView;
   /** M-061: he slaps `victim`, whom he caught at `tick`: until both clips have ended (`held` goes on to the ear before that). */
   slap?: { victim: Character; tick: number;
     /** M-067: from 16 °C on: he scratches, or pulls them by the arm: `x`, `z`, `yaw`: where both clips stand, and the way out. */

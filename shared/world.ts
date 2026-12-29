@@ -1265,7 +1265,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     }
     // M-131: a chase's camera looks through doors: who stands in the next room is in its picture too.
     // M-140: and in a doorway, by the ear, one of the two is in the next room.
-    const pair = shot?.key.startsWith('grab') ? last?.sebi?.grab?.who : undefined;
+    const pair = shot?.key.startsWith('grab') ? last?.sebi?.grab?.who ?? last?.sebi?.flung?.who : undefined;
     const near = (room?: RoomId) => room === id || !!eye && last?.moment?.kind === 'chase' && !!room && seen.has(room);
     npc.group.visible = (near(npcRoom) || !!pair && !!npcRoom && seen.has(npcRoom)) && doubled !== id && !(last?.moment?.kind === 'chase' && hisEyes(last.moment));
     if (double && doubled) double.root.visible = doubled === id;
