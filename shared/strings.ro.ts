@@ -252,32 +252,12 @@ export const pause = { title: 'Pauză', go: 'Continuă', end: 'Termină runda' }
 export const help = {
   open: 'Meniu și ajutor', close: 'Închide',
   sound: { on: 'Sunet pornit', off: 'Sunet oprit' },
-  tabs: { how: 'Cum se joacă', controls: 'Comenzi', pages: 'Caietul lui Sebi', leave: 'Ieși din cameră' },
-  how: [
-    ['Scopul', 'Încălziți apartamentul la 23 °C. Nu vă grăbește niciun ceas. Stelele arată cât de bine v-ați descurcat.'],
-    ['Caloriferele', 'Ține apăsat TURN 2,5 s pe un calorifer ca să-i deschizi robinetul. Cu cât sunt mai multe deschise, cu atât se încălzește mai repede. Termostatul trebuie să fie pornit.'],
-    ['Sebi', 'Le închide la loc. {sign}, ascunde-te: vine după voi. Sub pat ține degetul nemișcat pe cercul de respirație cât se uită.'],
-    ['Obiecte', 'Ia obiecte din mobilă în geantă. Alege unul, apoi apasă USE. Fiecare face un singur lucru.'],
-  ] as [string, string][],
-  /** What `{sign}` says above: the lights flicker, or only go dim (the calm switch). */
-  sign: (calm: boolean) => calm ? 'Când scade lumina' : 'Când pâlpâie luminile',
-  phone: [
-    ['Joystick (stânga jos)', 'mergi; trecut de cerc alergi, iar Sebi te aude'],
-    ['Restul ecranului', 'trage cu degetul ca să te uiți în jur'],
-    ['Butonul din dreapta', 'scrie pe el ce face: TURN, TAKE, HIDE, USE · atinge-l sau ține-l apăsat'],
-    ['Meniul (stânga sus)', 'ajutorul de aici și sunetul pornit sau oprit'],
-    ['Geanta (jos)', 'atinge un loc ca să alegi obiectul; „DROP” sau o apăsare lungă îl lasă jos'],
-  ] as [string, string][],
-  laptop: [
-    ['WASD · Shift', 'mergi · alergi'], ['Mouse', 'te uiți în jur'],
-    ['M', 'oprești sau pornești sunetul'], ['E', 'USE (apăsat scurt sau ținut, ca pe telefon)'], ['1–5 · G', 'alegi un obiect din geantă · îl lași jos'],
-    ['Space', 'îți ții respirația sub pat'], ['Esc', 'meniul acesta'],
-  ] as [string, string][],
-  laptopTitle: 'Pe laptop', phoneTitle: 'Pe telefon',
-  leaveLobby: 'Ieși din cameră? Personajul tău rămâne liber pentru altcineva.',
-  leaveRound: 'Ieși din cameră? Runda continuă fără tine. Cu același cod te poți întoarce pe același personaj.',
-  confirm: 'Da, ies', stay: 'Rămân',
-  running: 'Jocul merge mai departe cât e deschis meniul.',
+  pages: 'Caietul lui Sebi',
+  /** Xer, 29 Dec: drawings instead of text (loading.pages), and the way out a red button at the foot, no tab. */
+  leave: 'LEAVE THE GAME', leaveTitle: 'Ieși din joc?',
+  leaveLobby: 'Personajul tău rămâne liber pentru altcineva.',
+  leaveRound: 'Runda continuă fără tine. Te poți întoarce cu același cod.',
+  confirm: 'LEAVE', stay: 'STAY',
 };
 
 export const hiding = {

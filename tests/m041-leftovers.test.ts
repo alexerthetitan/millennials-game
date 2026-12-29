@@ -11,7 +11,5 @@ test('bath 2: nobody stands in the shower tray', () => {
 
 test('with the calm switch on, no help text speaks of flickering lights', () => {
   for (const page of loading.pages) assert.doesNotMatch((page.calm ?? page.lines).join(' '), /pâlpâi/i);
-  assert.equal(help.how.filter(([, text]) => text.includes('{sign}')).length, 1);
-  for (const [, text] of help.how) assert.doesNotMatch(text.replace('{sign}', help.sign(true)), /pâlpâi|\{/i);
-  assert.match(help.sign(false), /pâlpâi/);
+  assert.doesNotMatch(JSON.stringify(help), /pâlpâi/i);
 });

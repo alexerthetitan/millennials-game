@@ -3,7 +3,7 @@
 GPT Astra's audit "First-time player" (44 steps, on d2b778e3). Of its 21 confirmed findings 17 were real; nos. 1, 2 and 18 were answered by M-191; no. 13 (the slow hold) is meant so (M-182, M-188). Its 5 suspected ones wait for the phone test.
 
 - **The last step's goals follow what is so (nos. 4, 5),** not a 3 s message of the server: on the table after his first blow, on the floor, in a hand, too hot, 23 °C. Phones still show a new goal for 3 s, the TV keeps it. Before the first blow nothing says that he is there (as before).
-- **The menu sheet has the current goal at its foot (no. 11):** whoever missed the 3 s finds it there; nothing more on the picture.
+- **The menu sheet is the loading screen's drawn pages (Xer, 29 Dec: "a bunch of text"),** the same drawings and words, on the phone, in the lobby and in the laptop's Esc menu. The current goal is one line over them (no. 11). LEAVE THE GAME is a red button at the foot, where READY was, no tab; it asks once (LEAVE / STAY), so that a slip does not put anybody out. Sebi's notebook is a button beside the sound, once pages are found. The old text tabs are gone.
 - **Names instead of numbers:** who is missing on the stairs, who has the red door's key, who has floor 1's handle.
 - **The red room (nos. 6, 7):** once the ice has broken a tap on EXIT works only with the thermostat in hand; without it, a hold (else the ice was whole again after a slip of the thumb). The TV shows the bed as he sits up, then the room again.
 - **Sebi's note on a finished floor begins again after a scene that cut it short** (`said` beside `done`).
