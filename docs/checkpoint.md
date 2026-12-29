@@ -5,7 +5,7 @@ Branch card/m-203 (logs/.wt/m-203), joined with main c9b40ed2. Choices: docs/DEC
 - The mirror draws only what the glass shows (`shared/level/mirrorpart.ts`, `mirror()` in shared/gpu/eyes.ts), and a phone leaves out what stands behind walls (`shared/level/behindwalls.ts`, `world.cull`). Facing it, script time a frame: phone 10.9 to 6.1 ms, laptop 16.5 to 11.3 ms (act 1). The TV has no reflection.
 - `?lag=1` on a phone's address: measuring view, kept on the phone, SEND shares the file (`client/lag.ts`).
 - `npm run check` green after the join; bots 2 alone and 2 with 4 players, all won. Opus review: four finds, repaired; the repairs were not reviewed again.
-- Script memory grows about 17 MB with every retry, before and after this card alike: not looked into.
+- **Memory (second step, on card/m-203, not in main yet):** the 17 MB a retry reported first came from the measuring (Playwright keeps the page elements it hands back); without that, script memory is the same after 4 retries (78 to 82 MB). What did stay: the old round's flat, held by `upClose` in shared/sound.ts, beside the new one on the losing screen. Let go in play.ts `heardFrom`: heap snapshot on the losing screen 782 to 516 MB. Script: logs/m203e/leak.ts (not in git).
 - NEXT: numbers from Xer's phone. Then perhaps `client/lighter.ts` stepping down sooner (now only under 29 pictures a second): visible, needs Xer's yes.
 
 # Run (2026-12-29): M-201 he looks at a hidden player, then tears them out, once in a game · Xer's ok to the clip (29 Dec); DONE, in local main (29 Dec), not pushed
