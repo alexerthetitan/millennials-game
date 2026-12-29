@@ -160,7 +160,7 @@ const FLOOR: readonly Spot[] = [[10.35, 5.2, 78], [10.35, 6.25, 102], [9.52, 5.4
 /** And with him in the middle. */
 const ROUND: readonly Spot[] = [[10.12, 5.1, 72], [9.72, 6.25, 118], [9.08, 6.0, 96], [9.43, 5.27, 82]];
 /** Nobody stands between him and either camera. */
-const ROUND_SIDE: readonly Spot[] = [[10.25, 5.1, 70], [9.95, 6.28, 104], [9.35, 5.98, 92], [9.5, 5.14, 80]];
+const ROUND_SIDE: readonly Spot[] = [[9.98, 5.07, 70], [9.95, 6.28, 104], [9.35, 5.98, 92], [9.5, 5.14, 80]];
 const HIM: Spot = [10.15, 5.64, 90];
 /** The same with the fridge on the floor: two of them sit on it, whoever has a leg in plaster first, and the others have the way between
  *  it and the counter (z 5.55 to 6.67). */
@@ -396,11 +396,11 @@ function stands(s: Before, t: number, [x, z, yaw]: Spot, clip: 'Swig' | 'Sways' 
     // Its neck points into his mouth, its foot out and up: the more, the longer he drinks.
     const way = ahead.clone().multiplyScalar(-1).addScaledVector(V(0, -1, 0), .2).normalize();
     // Turned about its own length so that the wrist bends least (measured: 35 to 65 degrees).
-    const film = flask.quaternion.clone(), stood = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.atan2(ahead.x, ahead.z)), turn = stood.clone().multiply(new THREE.Quaternion().setFromUnitVectors(V(0, -1, 0), way.applyQuaternion(stood.clone().invert()))).multiply(FLIP).multiply(ROLL);
-    const q = film.clone().slerp(turn, drinks), at = flask.position.clone().add(V(0, BOTTLE, 0).applyQuaternion(film)).lerp(mouth, drinks).sub(V(0, BOTTLE, 0).applyQuaternion(q));
-    // The hand goes along with the bottle, as it holds it.
+    const stood = new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), Math.atan2(ahead.x, ahead.z));
+    const q = stood.clone().multiply(new THREE.Quaternion().setFromUnitVectors(V(0, -1, 0), way.applyQuaternion(stood.clone().invert()))).multiply(FLIP).multiply(ROLL), at = mouth.sub(V(0, BOTTLE, 0).applyQuaternion(q));
+    // The hand goes along with the bottle, as it holds it; on the way there each joint turns the shortest way.
     const hand = heldAt(guest, 'round').invert().multiply(guest.palm('Left')), to = new THREE.Matrix4().compose(at, q, V(1, 1, 1)).multiply(hand);
-    guest.arm('Left', V(0, 0, 0).setFromMatrixPosition(to), guest.spot('LeftLowerArm').lerp(guest.spot('LeftUpperArm').add(V(.9, -.5, .5).applyQuaternion(guest.root.quaternion)), drinks), 1, V(0, 0, 0).setFromMatrixColumn(to, 0), V(0, 0, 0).setFromMatrixColumn(to, 1));
+    guest.arm('Left', V(0, 0, 0).setFromMatrixPosition(to), guest.spot('LeftUpperArm').add(V(.9, -.5, .5).applyQuaternion(guest.root.quaternion)), drinks, V(0, 0, 0).setFromMatrixColumn(to, 0), V(0, 0, 0).setFromMatrixColumn(to, 1));
     heldAt(guest, 'round').decompose(flask.position, flask.quaternion, V(0, 0, 0));
   }
   tipsy(s, t, drinks);
@@ -514,7 +514,7 @@ function pulling(s: Before, t: number) {
   settle(sebi, s);
   stands(s, t, s.fallen ? BENCH : [10.2, 6.34, 80], 'Sways', 2 + u, s.fallen ? SEAT : undefined);
   // Out of the two's way.
-  const others: readonly Spot[] = [[0, 0, 0], [10.76, 6.4, 0], [9.68, 6.44, 0], [9.5, 5.08, 0]];
+  const others: readonly Spot[] = [[0, 0, 0], [10.76, 6.4, 0], [9.66, 6.36, 0], [9.5, 5.08, 0]];
   each(s, (body, i) => {
     const { sits, stands: place } = part(s, i);
     if (sits !== undefined) { perched(body, i, sits, t, .8, { clip: 'ChickenB', t: 1.3 + u + sits * 1.4 }); body.look(sebi.spot('Head'), .6); finish(s, body, 'happy', t, {}, true); return; }
@@ -536,7 +536,7 @@ function pulling(s: Before, t: number) {
 /** M-204 · With the fridge on the floor there is no place for him to stand: he sits on the corner bench, at the table. */
 const BENCH: Spot = [11.45, 5.08, 8];
 /** Where he drinks while they dance: beside them, nearer to the camera, and out of the way of the cake and of everybody's face. */
-const BESIDE: readonly [Spot, Spot] = [[10.62, 6.32, 64], [10.44, 5.14, 96]];
+const BESIDE: readonly [Spot, Spot] = [[10.62, 6.32, 64], [10.48, 5.16, 96]];
 /** The cameras with the cake, up and with the fridge down; and the one from the side. */
 const CAKE: readonly [Way, Way] = [[[12.5, 1.55, 5.7], [12.25, 1.5, 5.72], [9.8, 1.08, 5.7], [9.8, 1.08, 5.7], 50], [[12.5, 1.65, 6.35], [12.3, 1.6, 6.33], [10.3, 1.1, 5.5], [10.3, 1.1, 5.5], 56]];
 const SIDE: readonly [Way, Way] = [[[11.9, 1.35, 6.4], [11.75, 1.35, 6.25], [9.8, 1.1, 5.65], [9.8, 1.1, 5.65], 54], [[12.3, 1.3, 6.05], [12.2, 1.28, 6.0], [10.6, 1.05, 5.55], [10.6, 1.05, 5.55], 56]];
