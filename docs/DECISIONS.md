@@ -2493,3 +2493,12 @@ Xer, 00:58: nobody could know that somebody stands at the building's door; and a
 - Sebi dances for the whole tune: his two dances by turns, a breath between them; not to the squawk. The player's clip (6.2 s) sways to and fro. Broken on the steps, it lies at their top.
 - **Adiță and the jam (Xer, 29 Dec):** he is silent while Sebi is over the bodies (a line he was in stops when the film begins). 1.5 s after Sebi is gone he says A18, then A19 and A20, 7 to 11 s apart or at USE; after that any of the three, for as long as they stay on that floor. With the scares off no bodies lie there, so he says his old lines. Only the TV shows them as subtitles, like his others.
 - His voice: the same one as before (Magnific, "Adita v3 selfie", ElevenLabs v4). A18 was made with similarity .75, the others with 1.0.
+
+## M-201: he tears a player out of their hiding place, once in a game (2026-12-29)
+- **What Xer asked:** the approved trial 4 of M-116 ("Scare after silence") happens once, while a player is hidden; he throws them straight out, and they must run and hide somewhere else.
+- **Why it was rare:** it was a face at the crack only (`hiding`, M-033), a minute after any other moment, and only at the first place he walked away from.
+- **When:** act 3, he is off the floor and the door has shut behind him; 4 s of quiet (the bed drains on that phone only), then the hit. EXIT pressed at least 1 s into the quiet is the moment too. At home and on floors 1 and 2; 15 s after any other moment at least. Not at the first hiding of the story, not on floor 3 (M-112 stays), not with a friend in the room, not before a ghost's camera, not beside Bunica's TV.
+- **What:** the filmed arm pull of M-067, its second half 1.35 times quicker, 1.15 s; a film of it on the TV. No catch, nothing falls, no player's line after it.
+- **Then:** the place rests as every place does; he stands 6 s (`FLING.stands`), then chases whom he still sees, or goes to where he saw them last and looks round. 2.5 s was too short: the thermostat's carrier was caught before the next place.
+- **Left out from the trial:** the breath before the hit. Nothing may give a scare away.
+- **Bots** wait 1 to 3.5 s after the door before they come out (sim-run): they used to come out in the same moment, as nobody does.

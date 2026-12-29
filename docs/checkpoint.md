@@ -1,3 +1,10 @@
+# Run (2026-12-29): M-201 he tears a player out of their hiding place, once in a game · built, NOT in main, the clip waits for Xer's look
+Branch card/m-201 (logs/.wt/m-201), on 0c50d716. Choices: docs/DECISIONS.md, M-201. Tests: tests/m201-flung.test.ts.
+- `npm run check` green after the review's seven finds were repaired. The clip was filmed before those repairs; they do not touch what it shows.
+- Bots alone, 6 rounds: all won, it came in 5 (0 of 6 before the tuning).
+- Seen on a TV page and a phone page: out of the living room's wardrobe only (logs/m201, not in git). Not seen: the other hiding places, several players on screen, a real phone. The sound is measured, not heard: on the phone the hit is about 30 dB over the second before it, on the TV 17.
+- The living room's and the hall's cameras go black for a second as he leaves the floor. The same with the scare switched off, so it is not from this card and gives nothing away; not looked into.
+
 # Run (2026-12-29): M-196 where a first-time player is lost · repairs built, NOT in main, waits for Xer's look at the new texts
 Branch card/m-196 (logs/.wt/m-196), on main 2a632443. Choices: docs/DECISIONS.md, M-196. Tests: tests/m196-first-time.test.ts.
 - 17 findings of GPT Astra's audit repaired; `npm run check` green. Reviewed; its two finds are repaired (the red key's `stiff`, no change of goal during a throw).

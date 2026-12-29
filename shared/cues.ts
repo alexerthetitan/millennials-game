@@ -179,6 +179,13 @@ export function cues(before: Snapshot, now: Snapshot, me?: Character): Cue[] {
   const caught = smacked(before, now), him = caught && now.players.find((p) => p.character === caught);
   if (him) add('slap', caught === me ? 1 : ear ? near(ear, him, 10) : .8);
 
+  // M-201: out of their hiding place: the others hear it from where it is, the one he has feels the wood go.
+  const flung = now.sebi?.flung;
+  if (flung && now.tick < flung.until && before.sebi?.flung?.tick !== flung.tick) {
+    if (flung.who === me) add('omenSlam', .9);
+    else { const at = now.players.find((p) => p.character === flung.who)!; add('omenHit', personal ? Math.max(.12, near(ear, at, 14) * .8) : .9, from(at)); add('omenSlam', personal ? near(ear, at, 14) : .7, from(at)); }
+  }
+
   // M-027: furniture opened or shut (a slam is loud), an item dropped on the floor.
   const items = now.items, prior = before.items;
   if (items && prior && !arrived) {

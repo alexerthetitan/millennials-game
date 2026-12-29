@@ -160,7 +160,8 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
     return choice(Math.max(0, Math.min(1, (tick - it.since) / (4 * HZ))), lost ? jolt(it.end!.tick + FINALE.strikeTicks, .03) : 0, lost ? smooth(u / .6) * (1 - .85 * smooth((u - FINALE.strikeTicks / HZ - .15) / .5)) : 0);
   }
   // M-140: his hand on somebody's ear: the TV only, the phones play on.
-  const grab = state.sebi?.grab?.film;
+  // M-201: and as he tears somebody out of their hiding place.
+  const grab = state.sebi?.grab?.film ?? state.sebi?.flung?.film;
   if (wall && grab && !it && tick >= grab.since && tick < grab.until) {
     const k = smooth((tick - grab.since) / (grab.until - grab.since)), at = (name: keyof Frame) => grab.from[name] + (grab.to[name] - grab.from[name]) * k;
     return { feed: grab.room, key: 'grab' + grab.since, x: at('x'), y: at('y'), z: at('z'), tx: at('tx'), ty: at('ty'), tz: at('tz'), fov: at('fov') };

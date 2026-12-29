@@ -36,13 +36,14 @@ function visit(floor: number, hiding: Record<string, string>, checks: number, qu
     room.hide('p' + names.indexOf(c), spot);
     assert.equal(session(c).hidden, spot);
   }
-  let seq = 0, left: { tick: number; at: Point } | undefined;
+  inside.scares.hid = 1;
+  let seq = 0, left: { tick: number; at: Point; far: Record<string, number> } | undefined;
   for (let n = 0; n < 150 * HZ; n++) {
     names.forEach((c, i) => room.input('p' + i, { x: 0, z: 0, yaw: session(c).pose.yaw, seq: ++seq, breath: true }));
     if (inside.sebi.sweep && !inside.sebi.sweep.over) inside.sebi.sweep.checks = checks;
     room.tick();
-    if (!left) inside.scares.clock[0].tick = inside.round.elapsed - (quiet ? 2 : .5) * SCARES.gap;
-    if (!left && inside.sebi.state === 'Leave') left = { tick: inside.round.elapsed, at: { ...inside.sebi.pose } };
+    if (!left || !quiet) inside.scares.clock[0].tick = inside.round.elapsed - (quiet ? 2 * SCARES.gap : SCARES.apart - HZ);
+    if (!left && inside.sebi.state === 'Leave') left = { tick: inside.round.elapsed, at: { ...inside.sebi.pose }, far: Object.fromEntries(names.map((c) => [c, Math.hypot(session(c).pose.x - inside.sebi.pose.x, session(c).pose.z - inside.sebi.pose.z)])) };
     if (left && inside.round.elapsed > left.tick + SCARES.leave + SCARES.silence[1] + HZ) break;
   }
   return { inside, session, left, hits: inside.scares.hits.filter((h) => h.id === 'hiding') };
@@ -50,12 +51,13 @@ function visit(floor: number, hiding: Record<string, string>, checks: number, qu
 const hiding = { alex: 'livingWardrobe', rada: 'gamingBed', marica: 'sebiBed' };
 
 test('a visit without one look into a hiding place: the nearest of the hidden gets it once he has gone, once only', () => {
-  const { left, hits, session } = visit(1, hiding, SWEEP.spots);
+  const { left, hits } = visit(1, hiding, SWEEP.spots);
   assert.ok(left);
   assert.equal(hits.length, 1);
   assert.ok(hits[0].tick >= left.tick + SCARES.silence[0], 'not before the silence after he has gone');
-  const far = (c: string) => Math.hypot(session(c).pose.x - left.at.x, session(c).pose.z - left.at.z);
-  assert.equal(hits[0].who, Object.keys(hiding).sort((a, b) => far(a) - far(b))[0]);
+  // (M-201: he has torn them out since: where they were as he went.)
+  const { far } = left;
+  assert.equal(hits[0].who, Object.keys(hiding).sort((a, b) => far[a] - far[b])[0]);
 });
 
 test('the rules stay: nothing on floor 3, too close to Adiță', () => {
@@ -64,7 +66,7 @@ test('the rules stay: nothing on floor 3, too close to Adiță', () => {
   assert.equal(hits.length, 0);
 });
 
-test('nor within a minute of the last moment', () => {
+test('nor shortly after another moment (M-201)', () => {
   const { left, hits } = visit(1, hiding, SWEEP.spots, false);
   assert.ok(left);
   assert.equal(hits.length, 0);

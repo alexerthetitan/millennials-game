@@ -206,7 +206,7 @@ interface Bot {
   was?: Point; stood?: number;
   socket: string; role: 'heater' | 'helper' | 'lurer'; path: Point[]; goal?: Point; wait: number; seq: number;
   /** The red-room object it is looking for, and how long it still searches. */
-  clue?: string; search: number; away: number;
+  clue?: string; search: number; away: number; /** M-201: when they come out after he has gone. */ out?: number;
   /** The radiator it is on its way to open. */
   radiator?: RoomId;
   /** M-032: the piece it is searching or the lookout it is looking around from, how long it still looks, and how
@@ -867,7 +867,9 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
         breath = !!sebi.check && !(me.locked ? plans.get(i)?.lets : bot.plan?.lets);
         if (me.locked) { send(); return; }
         if (state.finale) { room.hide(bot.socket, null); send(); return; }
-        if (!sebi.check && !steps && !(climbing && sebi.sweep) && (sebiNear > 6 || inRed(him) !== inRed(pose) || roomAt(him) !== roomAt(pose) && sebiNear > 3.5) && --bot.away <= 0) room.hide(bot.socket, null);
+        // M-201: nobody comes out the moment the door shuts: a breath or two first.
+        if (!below) bot.out = undefined; else bot.out ??= tick + (1 + random() * 2.5) * HZ;
+        if (!sebi.check && !steps && !(bot.out && tick < bot.out) && !(climbing && sebi.sweep) && (sebiNear > 6 || inRed(him) !== inRed(pose) || roomAt(him) !== roomAt(pose) && sebiNear > 3.5) && --bot.away <= 0) room.hide(bot.socket, null);
         send();
         return;
       }

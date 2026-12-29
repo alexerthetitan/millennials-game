@@ -53,7 +53,7 @@ export function reflected(eye: Point & { yaw: number }, mirror: Mirror, variant:
 
 /** M-116: -11 dBFS on a player's page, as in the clip Xer chose; under Adiță's, the loudest of the game. */
 const HIT_LOUD = 1.2;
-export function createOmens(root: HTMLElement, world: World, camera: PerspectiveCamera, blood: Blood, gloom: { scare(now: number, hit?: () => void): void }, struck: (now: number) => void = () => {}) {
+export function createOmens(root: HTMLElement, world: World, camera: PerspectiveCamera, blood: Blood, gloom: { scare(now: number, hit?: () => void): void }, struck: (now: number) => void = () => {}, drains: (now: number) => void = () => {}) {
   const sheet = document.createElement('div');
   sheet.id = 'omen';
   sheet.setAttribute('aria-hidden', 'true');
@@ -125,6 +125,7 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
         return;
       }
       if (omen.n !== n) return;
+      if (omen.step === 'hush') { drains(now); return; }
       if (omen.step === 'hit') { calmDown(); if (omen.scare === 'caught' && omen.variant !== 'ghost') { muted = true; since = now; sheet.classList.add('narrowed'); } scare(omen, now); return; }
       // The silent walk goes on until he lets go (`free`).
       if (omen.scare === 'caught' && omen.step === 'fade') return;
