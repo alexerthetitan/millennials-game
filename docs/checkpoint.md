@@ -2,7 +2,7 @@
 Branch card/m-197 (logs/.wt/m-197), joined with main 25c3e887. Choices: docs/DECISIONS.md, M-197. Tests: tests/m197-finale.test.ts.
 - Scripts: `shared/last/chases.ts` (`pass`), `shared/act5/fridge/chase.ts` (`fridge`). Cameras and which clip a part plays: `shared/last/scene.ts` (`TAKES`). Server: `passPlays`, `toFridge`, `passEnds`, `fridgePlays` in room.ts. Ticks are 20 a second, clips are in seconds.
 - Moves: `tools/finale/shots.ts`, baked by `tools/finale/bake.ts` (CLIPS and GLTF in the environment) from `tools/finale/bake.mjs`'s clips. `film.ts` is the first sketch, not in the game.
-- Seen on the TV page, ticks by hand: 4 players by the door and by the table, 2 by the table, alone by the door, thrown back, STAY QUIET, no TAP.
+- Seen on the TV page after the redoing (29 Dec): 4 players by the door, 2 by the table. Not seen again since: STAY QUIET, no TAP, thrown back, alone. No bots since the redoing.
 - Reviewed; its four finds are repaired (3ce972de). `npm run check` green.
 - Bots, one series of 4 rounds each, before those repairs: alone 4 of 4 won (20 to 27 min), four players 3 of 4 (23 to 28 min). They hardly get past the first throw: the longer chain is covered by the tests and the TV pictures only.
 - The round that never ended (4 players, all dead in the finale, played again from before 16 °C): on floor 1 `keeps` shut Sebi into the gaming room because the bookcase had been, while the bathroom was shut again and its handle lay in that room. Repaired (`keeps` waits for the bathroom's door; tests/m193-behind-the-door.test.ts); the very same round now ends, won at 44.2 min.

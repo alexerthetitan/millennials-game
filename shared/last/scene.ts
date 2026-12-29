@@ -25,7 +25,7 @@ const RUNS: Eye = { key: 'behind', room: 'hall', at: [8.2, 2.2, 5.5], to: [6, 1,
 /** Over their shoulder, back to the kitchen: he is before them, the friends behind him. */
 const ROUND: Eye = { key: 'round', room: 'hall', at: [5.45, 1.75, 4.95], to: [6.95, 1.1, 5.75], fov: 66 };
 const DOOR: Eye = { key: 'backs', room: 'kitchen', at: [10.75, 1.35, 6.3], to: [8.5, 1.02, 6.18], fov: 50, end: { over: 4, at: [10.35, 1.35, 6.3] } };
-const TABLE: Eye = { key: 'table', room: 'kitchen', at: [11.35, .5, 6.03], to: [9.9, .5, 5.98], fov: 66, end: { over: 4, at: [11.2, .5, 6.03] } };
+const TABLE: Eye = { key: 'table', room: 'kitchen', at: [10.95, .1, 5.95], to: [9.7, .5, 6.08], fov: 52, end: { over: 4, at: [10.88, .1, 5.95] } };
 /** Seconds of `Bursts` and `Pull`: their hand goes to the fridge's door; it is open. The picture then is the push's (act5/fridge/stage.ts). */
 const OPENS = 2.9, DOOR_OPENS = [3.12, 3.62] as const, OPENING: Eye = { key: 'open', room: 'kitchen', at: [9.33, 1.34, 6.95], to: [9.3, 1.24, 5.9], fov: 70 };
 interface Take { clip: ClipName; /** Second of the clip the part begins at. */ from?: number; eye: Eye; /** Another picture from so many seconds of the clip on. */ cut?: { at: number; eye: Eye };
@@ -50,7 +50,7 @@ export const TAKES: Record<string, Take> = {
   // (From beside their neck: `eyeOf` puts it at its height.)
   arm: { clip: 'Arm', who: { a: 0 }, eye: { key: 'arm', room: 'kitchen', at: [9.7, .04, 6.42], to: [8.55, -.06, 6.08], fov: 48 } }, choked: { clip: 'Choked', who: { a: 0 }, eye: { key: 'arm', room: 'kitchen', at: [9.7, .04, 6.42], to: [8.55, -.06, 6.08], fov: 48 } },
   bursts: { clip: 'Bursts', who: PAIR, eye: { key: 'bursts', room: 'kitchen', at: [11.65, 1.6, 5.35], to: [8.9, .95, 5.75], fov: 62 }, cut: { at: OPENS, eye: OPENING } },
-  dives: { clip: 'Under', who: PAIR, eye: TABLE }, table: { clip: 'Under', from: 48 / HZ, who: PAIR, eye: TABLE }, found: { clip: 'Found', who: { a: 0 }, eye: { ...TABLE, at: [11.2, .5, 6.03] } },
+  dives: { clip: 'Under', who: PAIR, eye: TABLE }, table: { clip: 'Under', from: 48 / HZ, who: PAIR, eye: TABLE }, found: { clip: 'Found', who: { a: 0 }, eye: { key: 'found', room: 'kitchen', at: [11.2, .5, 6.03], to: [9.9, .5, 5.98], fov: 66 } },
   pull: { clip: 'Pull', who: PAIR, eye: { key: 'pull', room: 'kitchen', at: [8.75, .95, 6.45], to: [10.3, .55, 5.8], fov: 66 }, cut: { at: 2.2, eye: OPENING } },
 };
 /** Their neck at the door, y and z: there he comes through. */

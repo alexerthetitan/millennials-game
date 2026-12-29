@@ -530,7 +530,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const shot = shotOf(state, state.tick, security);
     // (M-197: nor between him and whoever is under the table; there the door stays.)
     const film = !!shot?.key.startsWith('hammer') || shot?.key.startsWith('fridge') || cleared;
-    clearStools(film || /^last:(table|pull|bursts)$/.test(shot?.key ?? ''), crushed(state.closed), film);
+    clearStools(film || /^last:(table|found|pull|bursts)$/.test(shot?.key ?? ''), crushed(state.closed), film);
     const now = performance.now(), step = Math.min(.1, (now - pulledAt) / 1000) / .35;
     pulledAt = now;
     for (const [id, chair] of model!.chairs) {
@@ -1288,7 +1288,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (double && doubled) double.root.visible = doubled === id;
     if (shade && shaded) shade.root.visible = shaded === id;
     // Whoever is right before a film camera is out of its picture, but not the one it films. (M-197: under the table the picture is what they see.)
-    const underTable = shot?.key === 'last:table';
+    const underTable = shot?.key === 'last:table' || shot?.key === 'last:found';
     for (const [character, { group }] of characters) {
       // (M-129: in the washing machine's film they are drawn at the machine, not where they stood when they opened it.)
       const at = character === atWasher ? SQUAT : group.position;
