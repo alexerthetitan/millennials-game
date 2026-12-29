@@ -1525,8 +1525,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (darkened !== blind()) root.classList.toggle('dark', darkened = !darkened);
     gloom.frame(night);
     const mine = seat && latest.players.find((p) => p.character === me);
-    // (Of the picture's own state, not the latest: the cut and the bodies come together. M-201: a ghost has the TV's film of it.)
-    const shot = shotOf(reel.state, played ? reel.tick : world.reel ?? reel.tick, ghost && !!reel.state.sebi?.flung);
+    // (Of the picture's own state, not the latest: the cut and the bodies come together. M-201: a ghost has the TV's film of it, and so has a friend who would see him appear.)
+    const torn = reel.state.sebi?.flung, when = played ? reel.tick : world.reel ?? reel.tick;
+    const shot = shotOf(reel.state, when, !!torn && when >= torn.film.since && when < torn.film.until && (ghost || !!torn.eyes?.includes(me!)));
     world.clearStools(!!shot?.key.startsWith('hammer'));
     // (A ghost's own cameras are cuts too.)
     const lensNow = shot?.key ?? (ghost ? feeds[feed].id : '');

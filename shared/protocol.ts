@@ -25,8 +25,8 @@ import type { Left } from './act1/left.ts';
 
 export interface Intent { x: number; z: number; yaw: number }
 export type Strike = { kind: 'scratch' } | ({ kind: 'pull'; /** M-201: out of a hiding place: more of the clips. */ out?: true } & Intent);
-/** M-201: he tears `who` out of their hiding place, from `tick` until `until`, along `yaw`. */
-export interface FlungView { who: Character; tick: number; until: number; yaw: number; film: NonNullable<GrabView['film']> }
+/** M-201: he tears `who` out of their hiding place, from `tick` until `until`, along `yaw`. `eyes`: the friends who would see him appear: their phones have the TV's film of it. */
+export interface FlungView { who: Character; tick: number; until: number; yaw: number; eyes?: Character[]; film: NonNullable<GrabView['film']> }
 export interface Player extends Intent {
   ack?: number;
   character: Character;
