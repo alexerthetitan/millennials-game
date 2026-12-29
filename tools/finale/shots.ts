@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { Character } from '../../shared/constants.ts';
 import type { RoomId } from '../../shared/level/apartment.ts';
 import type { Body } from '../../host/opening/body.ts';
-import { IN_FRIDGE, inFridge, THROW, type ClipName, type Role } from '../../shared/last/scene.ts';
+import { IN_FRIDGE, inFridge, PLACES, THROW, type ClipName, type Role } from '../../shared/last/scene.ts';
 import { beside, LIES } from '../../shared/act5/fridge/fall.ts';
 import { filmed, HAND, ROUND, stand } from './wear.ts';
 import { createHolding } from '../../shared/players/door/holding.ts';
@@ -17,7 +17,7 @@ const mixV = (a: THREE.Vector3, b: THREE.Vector3, k: number) => a.clone().lerp(b
 const turnTo = (a: number, b: number, k: number) => a + ((((b - a) % 360) + 540) % 360 - 180) * k;
 
 /** `at.a`, `at.f`: the thermostat as that one has it in their hands (the way between them is the game's), `at.s`: as he has. */
-export interface Set { a: Body; f: Body; g: Body; sebi: Body; who: Character; at: Record<'a' | 'f' | 's', THREE.Object3D>; /** Neck at the door, and so the hole. */ neck: THREE.Vector3; backs(b: Body, t: number, blows: { t: number; hard: number }[]): void }
+export interface Set { a: Body; f: Body; g: Body; h: Body; i: Body; sebi: Body; who: Character; at: Record<'a' | 'f' | 's', THREE.Object3D>; /** Neck at the door, and so the hole. */ neck: THREE.Vector3; backs(b: Body, t: number, blows: { t: number; hard: number }[]): void }
 const show = (b: Body, room: RoomId, x: number, z: number, yaw: number) => { b.place(room, x, z, yaw); return b; };
 function put(o: THREE.Object3D, at: THREE.Vector3, up = V(0, 1, 0), face = V(0, 0, 1)) { const y = up.clone().normalize(), z = face.clone().addScaledVector(y, -face.dot(y)).normalize(); o.position.copy(at); o.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(y.clone().cross(z), y, z)); }
 const ARMS = /Shoulder|Arm|Hand|Thumb|Index|Middle|Ring|Little/;
@@ -61,22 +61,93 @@ function catches(s: Set, room: RoomId, from: readonly [number, number], to: read
   const at = s.at.f.position.clone(), turn = s.at.f.quaternion.clone(), had = new Map<THREE.Object3D, THREE.Quaternion>(); f.root.traverse((o) => { if ((o as THREE.Bone).isBone) had.set(o, o.quaternion.clone()); });
   carries(s.at.f, f, t); for (const [o, was] of had) o.quaternion.copy(was.slerp(o.quaternion, q)); f.root.updateMatrixWorld(true); s.at.f.position.copy(at.lerp(s.at.f.position, q)); s.at.f.quaternion.copy(turn.slerp(s.at.f.quaternion, q));
 }
-/** Where each of them has caught it: the two on the hall's west side, the one at the kitchen's door, the one in the kitchen. */
-const CAUGHT = { left: [5.79, 6.95], right: [5.7, 4.2], corner: [7.92, 5.5], kitchen: [9.5, 5.85] } as const;
+type At = readonly [x: number, z: number];
+const yawTo = ([x, z]: At, [tx, tz]: At) => Math.atan2(tx - x, tz - z) / RAD;
+/** The same, by where they stand once they have it. */
+function catchesAt(s: Set, room: RoomId, from: At, place: At, thrower: At, t: number, left = false) {
+  const yaw = yawTo(place, thrower), side = (left ? 1 : -1) * .2; catches(s, room, from, [place[0] - side * Math.cos(yaw * RAD), place[1] + side * sin(yaw * RAD)], yaw, t, left);
+}
+/** `k` of the way along `way` in the hall or the kitchen, out of standing (`yaw` before) and into standing (`end` after); the steps as long as the ground they cover. */
+function goes(b: Body, way: readonly At[], k: number, t: number, yaw: number, end: number, clip = 'Run', speed = 4.6) {
+  const curve = new THREE.CatmullRomCurve3(way.map(([x, z]) => V(x, 0, z)), false, 'centripetal'), p = curve.getPointAt(clamp(k)), to = curve.getTangentAt(clamp(k)), moves = ss(0, .12, k) * (1 - ss(.85, 1, k));
+  show(b, p.x < 8.44 ? 'hall' : 'kitchen', p.x, p.z, turnTo(turnTo(yaw, Math.atan2(to.x, to.z) / RAD, ss(0, .25, k)), end, ss(.7, 1, k)));
+  b.pose('Idle01', t, { and: { clip, t: curve.getLength() * k / speed, share: moves } }); return p;
+}
+/** The two ends of the hall: who has caught it there first (x), who waits at the other one (y), and where the one it came from has gone (t). */
+const WAITS = { south: [5.6, 7.35], north: [5.7, 4.1], kitchen: [9.75, 5.9] } as const, FIRST: At = [6.16, 5.66], BEHIND: At = [6.88, 5.7];
+const L = { x: PLACES.SOUTH, xs: WAITS.south, y: PLACES.NORTH, ys: WAITS.north, mid: PLACES.MIDDLE, t: PLACES.ASIDE, him: PLACES.him.south, comes: PLACES.him.middle, by: [6.6, 5.95], out: [6.75, 5.55], after: [6.45, 5.95] } as const;
+const R = { x: PLACES.NORTH, xs: WAITS.north, y: PLACES.SOUTH, ys: WAITS.south, mid: PLACES.MIDDLE2, t: PLACES.ASIDE2, him: PLACES.him.north, comes: PLACES.him.middle2, by: [6.55, 5.45], out: [6.55, 5.95], after: [6.45, 5.5] } as const;
+type End = typeof L | typeof R;
+const near = ([x, z]: At, [tx, tz]: At, d: number): At => { const l = Math.hypot(tx - x, tz - z); return [x + (tx - x) * d / l, z + (tz - z) * d / l]; };
+/** He goes along `way` and ends up with his arms out for `to`; `share` of the reach. */
+function after(b: Body, way: readonly At[], k: number, t: number, yaw: number, to: Body, share: number) {
+  const p = goes(b, way, k, t, yaw, yawTo(way.at(-1)!, [to.root.position.x, to.root.position.z]), 'Walk', 2.32); if (share > 0) { grabs(b, share); b.look(to.spot('Chest'), share); } return p;
+}
+/** The first throw: on to one end of the hall; whoever threw it is out of his way before he comes by. */
+function first(s: Set, e: End, t: number) {
+  const { a, f, g, sebi } = s, yaw = yawTo(FIRST, e.x), off = ss2(.72, e === L ? 1.35 : 1.6, t);
+  const tosses = () => { show(a, 'hall', ...FIRST, turnTo(268, yaw, ss(0, .3, t))); throws(s, t); };
+  over(a, ss(.7, .95, t), tosses, () => { goes(a, [FIRST, e.t], off, t, yaw, yawTo(e.t, e.x)); a.look(f.spot('Head'), off); });
+  catchesAt(s, 'hall', e.xs, e.x, FIRST, t, e === R); waits(g, 'hall', ...e.ys, yawTo(e.ys, e.x), t, f);
+  after(sebi, [BEHIND, e.by, e.him], ss2(.7, 1.72, t), t, 268, f, max(1 - ss(.45, .8, t), ss(1.1, 1.7, t) * .8));
+}
+/** One of them has it and he is before them. The others are where they were. */
+function thinks(s: Set, e: End, t: number) {
+  const { a, f, g, sebi } = s; show(a, 'hall', ...e.x, yawTo(e.x, FIRST)); a.pose('Idle01', t); carries(s.at.a, a, t); a.look(sebi.spot('Head'), .4);
+  waits(g, 'hall', ...e.t, yawTo(e.t, e.x), t, a, true); waits(f, 'hall', ...e.ys, yawTo(e.ys, e.x), t + .5, a, true);
+  after(sebi, [e.him, near(e.him, e.x, .1)], ss(0, .9, t), t, yawTo(e.him, e.x), a, .8 + .1 * ss(0, .9, t));
+}
+/** Past him to the other friend, who comes for it to the middle; he turns round and after it. */
+function second(s: Set, e: End, t: number) {
+  const { a, f, g, sebi } = s, yaw = yawTo(e.x, e.mid), at = near(e.him, e.x, .1); show(a, 'hall', ...e.x, turnTo(yawTo(e.x, FIRST), yaw, ss(0, .3, t))); throws(s, t);
+  over(a, ss(.95, 1.4, t), () => throws(s, t), () => a.pose('Idle01', t));
+  catchesAt(s, 'hall', e.ys, e.mid, e.x, t, true); waits(g, 'hall', ...e.t, yawTo(e.t, e.mid), t, f);
+  after(sebi, [at, e.comes], ss2(.8, 1.7, t), t, yawTo(e.him, e.x), f, max(.9 * (1 - ss(.5, .85, t)), .8 * ss(1.2, 1.7, t)));
+}
+/** The one in the middle has it, he comes from that end; the last friend is in the kitchen's door (`h` stays where they were, `i` runs there from the same place). */
+function ends(s: Set, e: End, t: number) {
+  const { a, f, g, h, i, sebi } = s; show(a, 'hall', ...e.mid, yawTo(e.mid, e.x)); a.pose('Idle01', t); carries(s.at.a, a, t); a.look(sebi.spot('Head'), .4);
+  waits(g, 'hall', ...e.x, yawTo(e.x, e.mid), t, a, true); waits(h, 'hall', ...e.t, yawTo(e.t, e.mid), t, a); waits(f, 'kitchen', ...WAITS.kitchen, 270, t + .5, a, true);
+  goes(i, e === L ? [e.t, e.out, [8, 6], WAITS.kitchen] : [e.t, [6.4, 6.4], e.out, [8, 6], WAITS.kitchen], ss2(0, .85, t), t, yawTo(e.t, e.mid), 270);
+  after(sebi, [e.comes, near(e.comes, e.mid, .1)], ss(0, .9, t), t, yawTo(e.comes, e.mid), a, .8 + .1 * ss(0, .9, t));
+}
+/** Through the hall's passage and the kitchen's door. */
+function third(s: Set, e: End, t: number) {
+  const { a, f, g, h, sebi } = s, yaw = yawTo(e.mid, PLACES.KITCHEN), at = near(e.comes, e.mid, .1); show(a, 'hall', ...e.mid, turnTo(yawTo(e.mid, e.x), yaw, ss(0, .3, t))); throws(s, t);
+  catchesAt(s, 'kitchen', WAITS.kitchen, PLACES.KITCHEN, e.mid, t); waits(g, 'hall', ...e.x, yawTo(e.x, e.mid), t, f); waits(h, 'hall', ...e.t, yawTo(e.t, e.mid), t, f);
+  after(sebi, [at, e.after], ss2(.8, 1.7, t), t, yawTo(e.comes, e.mid), f, max(.9 * (1 - ss(.5, .85, t)), .8 * ss(1.2, 1.7, t)));
+}
+/** Back to whom it came from: he stands between them, and leaps. */
+function back(s: Set, from: At, was: At, to: At, him: At, stays: At, t: number) {
+  const { a, g, h: other, sebi: b } = s, k = min(1.15, .2 + t * .8), at = near(him, from, .1); show(a, 'hall', ...from, turnTo(yawTo(from, was), yawTo(from, to), ss(0, .3, t))); a.pose('Toss', k); put(s.at.a, mixV(between(a), inHand(a), ss(.28, .42, k)));
+  waits(other, 'hall', ...stays, yawTo(stays, from), t, a); show(g, 'hall', ...to, yawTo(to, from)); g.pose('Idle01', t); g.lean('Leap', .3, ss(.2, .8, t) * (1 - ss(1, 1.4, t)), ARMS);
+  // The same catch as theirs, over his head, and nearer to the line between the two.
+  const yaw = yawTo(at, from), [lx, lz] = [to[0] - from[0], to[1] - from[1]], u = clamp(((at[0] - from[0]) * lx + (at[1] - from[1]) * lz) / (lx * lx + lz * lz), .25, .75), line: At = [mix(at[0], from[0] + lx * u, .5), mix(at[1], from[1] + lz * u, .5)];
+  const up = () => { b.place('hall', ...line, yaw); b.pose('Leap', 0); const h = b.spot('Hips'), [x, z] = [h.x - line[0], h.z - line[1]], q = clamp(t - .43, 0, .78), on = .8 * (1 - ss(.3, .5, q)); b.place('hall', line[0] - x * on, line[1] - z * on, yaw); b.pose('Leap', q); };
+  over(b, ss(.35, .7, t), () => { b.place('hall', ...at, yaw); b.pose('Idle01', t); grabs(b, .9 * (1 - ss(.1, .35, t))); }, up);
+  put(s.at.s, b.spot('LeftHand').add(b.spot('RightHand')).multiplyScalar(.5).add(b.way(0, .06, .03)), V(0, 1, 0), b.way(0, 0, 1));
+}
 const waits = (b: Body, room: RoomId, x: number, z: number, yaw: number, t: number, to: Body, waves = false) => { show(b, room, x, z, yaw); b.pose('Idle01', t); if (waves) b.pose('Beckon', .4 + t % 2.4); b.look(to.spot('Head')); };
 const wide = (b: Body) => { b.turn('LeftUpperLeg', 0, 0, 13); b.turn('RightUpperLeg', 0, 0, -13); };
 /** He keeps bent down, looking under it: his own film is a bow, and after this he straightens up. */
 const bent = (t: number) => clamp(t, 0, 2.05);
 /** So far, and then hardly any lower while they choose: the friend is to be seen between his legs. */
 const stoops = (t: number) => t < 1 ? max(0, t) : bent(1 + (t - 1) * .45);
-function dodging(s: Set, t: number, got: boolean) {
-  const stops = got ? ss(1.4, 1.9, t) : 0, z = 5.1 + 1.6 * (got ? min(t, 1.4) + .35 * stops : t), d = got ? 0 : ss(1.2, 1.45, t) * (1 - ss(1.95, 2.3, t)), { a, sebi } = s;
-  show(a, 'hall', 7.98 - .1 * d, z, 0); a.pose('Run', (z - 5.1) / 4.6, { and: { clip: 'DuckRun', t: clamp((t - 1.1) * 1.1, 0, 1.4), share: d } }); if (stops) { a.turn('Spine', -10 * stops); a.turn('Head', -14 * stops); }
-  carries(s.at.a, a, t, .12 * d);
-  const k = ss(.6, 1.3, t), head = got ? a.spot('Neck').add(V(0, -.06, .02)) : V(7.98, 1.52, z - .02 + ss(1.3, 1.9, t) * .25);
-  he(sebi, 'hall', 7.95, z - mix(1.6, got ? .62 : .78, ss(.2, 1.3, t)) - (got ? 0 : ss(1.6, 2.3, t) * .7), 0, (z - 5.1 + mix(0, got ? .98 : .82, ss(.2, 1.3, t)) - (got ? 0 : ss(1.6, 2.3, t) * .7)) / 4.5, k * (got ? 1 : 1 - ss(1.9, 2.4, t)), got ? head : head.add(V(.25 * mix(1, -1, ss(1.25, 1.7, t)), 0, 0))); if (!got) sebi.turn('Spine', 14 * d, 0, 0);
-  // (He has them: the last of the reach is to where their neck is.)
-  else { const on = ss(.75, 1, k); for (const [side, o] of [['Right', -1], ['Left', 1]] as const) sebi.arm(side, head.clone().add(sebi.way(o * .08, 0, 0)), sebi.at(o * .8, 1.3, .1), on, sebi.way(0, .1, 1), sebi.way(-o * .3, -1, 0)); }
+/** Under his arms and round him, back to the kitchen: out of the run, or from the hall's north end (`e`). He goes for them and past them. */
+function dodging(s: Set, t: number, got: boolean, e?: End) {
+  const { a, g, sebi } = s, way: At[] = e ? [e.x, [5.62, 5], [5.75, 5.6], [6.4, 5.85], [7, 5.75], [7.9, 5.9], [8.8, 6.2]] : [FIRST, [5.85, 6.05], [6, 6.6], [6.35, 6.35], [6.75, 5.85], [7.9, 5.9], [8.8, 6.2]];
+  const from: At = e ? near(e.him, e.x, .1) : BEHIND, to: At = e ? [5.95, 4.6] : [5.85, 5.4];
+  const curve = new THREE.CatmullRomCurve3(way.map(([x, z]) => V(x, 0, z)), false, 'centripetal'), long = curve.getLength(), at = (u: number) => u < .5 ? .6 * u * u : .15 + .6 * (u - .5) + max(0, u - 1.3) * 1.75 + (u > .5 ? (min(u, 1.3) - .5) * .5 : 0);
+  // Metres on their way: slow while his arms close, then off.
+  const stops = got ? ss(1.3, 1.7, t) : 0, d = min(long, got ? at(min(t, 1.45)) : at(t)), p = curve.getPointAt(d / long), v = curve.getTangentAt(d / long), duck = got ? 0 : ss(1, 1.3, t) * (1 - ss(1.7, 2.05, t)), yaw = turnTo(e ? yawTo(e.x, FIRST) : 268, Math.atan2(v.x, v.z) / RAD, ss(.05, .5, t));
+  show(a, p.x < 8.44 ? 'hall' : 'kitchen', p.x, p.z, yaw); a.pose('Idle01', t, { and: { clip: 'Run', t: d / 4.6, share: ss(.05, .35, t) * (1 - stops) } });
+  if (duck) a.turn('Spine', 32 * duck); if (stops) { a.turn('Spine', -10 * stops); a.turn('Head', -14 * stops); } carries(s.at.a, a, t, .12 * duck);
+  const reach = ss(.1, .9, t) * (got ? 1 : 1 - ss(1.7, 2.2, t)), k = got ? ss2(.25, 1.35, t) : ss2(.3, 1.7, t), hold: At = near([p.x, p.z], from, .62);
+  const q: At = got ? [mix(from[0], hold[0], k), mix(from[1], hold[1], k)] : [mix(from[0], to[0], k), mix(from[1], to[1], k)], gone = Math.hypot(q[0] - from[0], q[1] - from[1]), face = yawTo(q, got ? [p.x, p.z] : t < .9 ? [p.x, p.z] : to);
+  sebi.place('hall', ...q, got ? face : turnTo(yawTo(from, way[0]), yawTo(from, to), ss(.2, 1, t))); sebi.pose('Idle01', t, { and: { clip: 'Walk', t: gone / 2.32, share: ss(0, .1, gone) * (1 - ss(.85, 1, k)) } });
+  if (reach) { grabs(sebi, reach); if (!got) sebi.turn('Spine', 14 * duck, 0, 0); }
+  if (got) { const head = a.spot('Neck').add(V(0, -.06, .02)), on = ss(1, 1.4, t); for (const [side, o] of [['Right', -1], ['Left', 1]] as const) sebi.arm(side, head.clone().add(sebi.way(o * .08, 0, 0)), sebi.at(o * .8, 1.3, .1), on, sebi.way(0, .1, 1), sebi.way(-o * .3, -1, 0)); }
+  if (e) waits(g, 'hall', ...e.t, yawTo(e.t, e.x), t, a);
 }
 /** The fist through the door, the hand feeling about for them, the arm round their throat, and how it ends. Seconds of `Arm`. */
 const GRAB = { through: .7, round: 1.35, tight: 1.62 } as const;
@@ -153,7 +224,7 @@ function past(b: Body, k: number) {
 }
 /** Radians the fridge's door is open in a clip. */
 const FRONT = { x: 9.207, z: 5.56, long: .79 } as const, WIDE = 110 * Math.PI / 180;
-export const leafOf = (clip: string, t: number) => clip === 'Place' ? WIDE * (1 - ss(1.6, 2.1, t)) : clip === 'Bursts' || clip === 'Pull' ? WIDE * ss(3.12, 3.62, t) : 0;
+export const leafOf = (clip: string, t: number) => clip === 'Place' ? WIDE * (1 - ss(2.1, 2.6, t)) : clip === 'Bursts' || clip === 'Pull' ? WIDE * ss(3.12, 3.62, t) : 0;
 /** Their hand at the leaf's edge wherever it is; back and arm are of somebody filmed pulling (Tugs), `k` seconds from the middle of it. */
 function swings(a: Body, open: number, on: number, k: number) {
   if (on <= 0) return; const at = V(FRONT.x - FRONT.long * Math.cos(open), 1.12, FRONT.z + .05 + FRONT.long * sin(open));
@@ -175,57 +246,30 @@ function beckons(s: Set, t: number, down: number, done = 0) {
   over(f, ss(-.05, .3, t), () => f.pose('Walk', d / 2.4), () => { over(f, done, () => over(f, down, () => { f.pose('Beckon', .4 + (max(0, t) % 2.4)); f.turn('Spine', 14); }, () => { f.pose('Duck', 1); f.lean('Beckon', .4 + (max(0, t) % 2.4), 1, /Shoulder|Arm|Hand|Thumb|Index|Middle|Ring|Little/); f.turn('Spine', -4); f.turn('Neck', -22); f.turn('Head', -20); }), () => f.pose('Walk', .45 * (1 - done) / 2.4, { and: { clip: 'Idle01', t, share: ss(.6, 1, done) } })); }); f.look(a.spot('Head'), .8);
 }
 /** Second of the fridge's film at which it has come down and the picture goes on here (stage.ts, `over`). */
-const FELL = 5.667;
+const FELL = 5.7;
 export const SHOTS: Record<ClipName, (s: Set, t: number) => void> = {
   // Out of the kitchen, where they took it from under his hammer, and he behind them.
   Run(s, t) {
-    const { a, f, g, sebi } = s, x = 9.9 - 2.2 * min(t, 1.2) - .55 * (1 - Math.exp(-max(0, t - 1.2) * 3.5)), z = mix(6.2, 5.76, ss(.7, 1.3, t)), go = mix(1.6, .78, ss(0, 1.9, t));
+    const { a, f, g, sebi } = s, x = 9.9 - 2.6 * min(t, 1.15) - .76 * (1 - Math.exp(-max(0, t - 1.15) * 3.5)), z = mix(6.2, 5.66, ss(.5, 1.05, t)), go = mix(1.6, .72, ss(0, 1.9, t));
     show(a, 'hall', x, z, 268); a.pose('Run', (9.9 - x) / 4.6); carries(s.at.a, a, t);
-    he(sebi, 'hall', x + go, mix(6.2, 5.8, ss(.9, 1.7, t)), 268, (11.5 - x - go) / 4.5, ss(.75, 1.9, t), a.spot('Neck').add(V(.12, -.05, 0)));
-    waits(f, 'hall', 5.55, 6.5, 115, t, a, true); waits(g, 'hall', 5.3, 4.2, 45, t + 1, a, true);
+    he(sebi, 'hall', x + go, mix(6.2, 5.7, ss(.8, 1.5, t)), 268, (11.5 - x - go) / 4.5, ss(.75, 1.9, t), a.spot('Neck').add(V(.12, -.05, 0)));
+    waits(f, 'hall', ...WAITS.south, yawTo(WAITS.south, FIRST), t, a, true); waits(g, 'hall', ...WAITS.north, yawTo(WAITS.north, FIRST), t + 1, a, true);
   },
-  Left(s, t) {
-    show(s.a, 'hall', 6.95, 5.75, 298); throws(s, t); catches(s, 'hall', [5.55, 6.5], CAUGHT.left, 118, t); waits(s.g, 'hall', 5.3, 4.2, 20, t, s.f);
-    const go = ss(.75, 1.75, t); he(s.sebi, 'hall', 7.75 - .75 * go, 5.9 + .1 * go, 272, t, ss(.7, 1.5, t) * .8, s.f.spot('Chest'), 'Idle01', .75 * go);
-  },
-  Right(s, t) {
-    show(s.a, 'hall', 6.95, 5.75, 227); throws(s, t); catches(s, 'hall', [5.3, 4.2], CAUGHT.right, 22, t, true); waits(s.g, 'hall', 5.55, 6.5, 190, t, s.f);
-    const go = ss(.75, 1.75, t); he(s.sebi, 'hall', 7.75 - .75 * go, 5.9 - .05 * go, 262, t, ss(.7, 1.5, t) * .8, s.f.spot('Chest'), 'Idle01', .75 * go);
-  },
-  Mid(s, t) {
-    const { a, f, g } = s; show(a, 'hall', 5.78 - .08 * ss(0, 1, t), 5.75, 88); a.pose('Idle01', t); carries(s.at.a, a, t);
-    waits(g, 'hall', 7.75, 6.15, 272, t, a, true); waits(f, 'hall', 7.75, 5.02, 285, t + .5, a, true);
-    he(s.sebi, 'hall', 7.1 - .7 * ss(0, 1.7, t), 5.85, 268, .7 * ss(0, 1.7, t) / 2.32, ss(.3, 1.3, t) * .85, a.spot('Chest'), 'Walk');
-  },
-  Over(s, t) {
-    show(s.a, 'hall', 5.72, 5.72, 109); throws(s, t); catches(s, 'hall', [7.75, 5.02], CAUGHT.corner, 289, t, true); waits(s.g, 'hall', 7.75, 6.25, 300, t, s.f);
-    const go = ss(1, 1.75, t) * .4; he(s.sebi, 'hall', 6.45 + go, 5.95 - go * .4, turnTo(268, 60, ss(.75, 1.3, t)), t, ss(1.1, 1.7, t) * .8, s.f.spot('Chest'), 'Idle01', go);
-  },
-  End(s, t) {
-    const { a, f, g } = s; show(a, 'hall', 5.78 - .08 * ss(0, 1, t), 5.85, 88); a.pose('Idle01', t); carries(s.at.a, a, t);
-    waits(g, 'hall', 7.75, 5.02, 285, t, a, true); waits(f, 'kitchen', 9, 6.15, 270, t + .5, a, true);
-    he(s.sebi, 'hall', 7.1 - .7 * ss(0, 1.7, t), 5.65, 268, .7 * ss(0, 1.7, t) / 2.32, ss(.3, 1.3, t) * .85, a.spot('Chest'), 'Walk');
-  },
-  // Past him and through the kitchen's door.
-  Last(s, t) {
-    show(s.a, 'hall', 5.85, 6.02, 90); throws(s, t); catches(s, 'kitchen', [9.5, 6.2], CAUGHT.kitchen, 270, t);
-    const go = ss(1.05, 1.75, t); he(s.sebi, 'hall', 6.75 + .8 * go, 5.5 + .45 * go, turnTo(262, 82, ss(.6, 1.15, t)), t, ss(1.1, 1.7, t), s.f.spot('Chest'), 'Idle01', .92 * go);
-  },
-  Back(s, t) {
-    const { a, g, sebi: b } = s; show(a, 'hall', 5.65, 5.7, 85); { const k = min(1.15, .2 + t * .8); a.pose('Toss', k); put(s.at.a, mixV(between(a), inHand(a), ss(.28, .42, k))); } show(g, 'hall', 7.75, 5.95, 263); g.pose('Idle01', t); g.lean('Leap', .3, ss(.2, .8, t) * (1 - ss(1, 1.4, t)), ARMS);
-    // He leaps between them: the same catch, over his head.
-    const up = () => { b.place('hall', 6.63, 5.95, 275); b.pose('Leap', clamp(t - .43, 0, .78)); }; over(b, ss(.4, .7, t), () => { b.place('hall', 6.9, 5.7, 275); b.pose('Idle01', t); }, up);
-    put(s.at.s, b.spot('LeftHand').add(b.spot('RightHand')).multiplyScalar(.5).add(b.way(0, .06, .03)), V(0, 1, 0), b.way(0, 0, 1));
-  },
-  Dodge(s, t) { dodging(s, t, false); }, Grabbed(s, t) { dodging(s, t, true); },
-  Place(s, t) {
-    const { a, sebi } = s, into = ss(.3, .8, t), steps = ss2(1.3, 1.65, t); show(a, 'kitchen', mix(8.72, 8.74, steps), mix(6.2, 6.5, steps), turnTo(turnTo(184, 150, steps), 268, ss(2.3, 2.7, t))); const away = ss(1.5, 2, t); a.pose(t > 2.6 ? 'Scared' : 'Idle01', t);
+  Left(s, t) { first(s, L, t); }, Right(s, t) { first(s, R, t); }, MidL(s, t) { thinks(s, L, t); }, MidR(s, t) { thinks(s, R, t); }, OverL(s, t) { second(s, L, t); }, OverR(s, t) { second(s, R, t); },
+  EndL(s, t) { ends(s, L, t); }, EndR(s, t) { ends(s, R, t); }, LastL(s, t) { third(s, L, t); }, LastR(s, t) { third(s, R, t); },
+  BackL(s, t) { back(s, L.x, FIRST, L.t, L.him, L.ys, t); }, BackR(s, t) { back(s, R.x, FIRST, R.t, R.him, R.ys, t); }, BackEL(s, t) { back(s, L.mid, L.x, L.x, L.comes, L.t, t); }, BackER(s, t) { back(s, R.mid, R.x, R.x, R.comes, R.t, t); },
+  Dodge(s, t) { dodging(s, t, false); }, Grabbed(s, t) { dodging(s, t, true); }, DodgeR(s, t) { dodging(s, t, false, R); }, GrabbedR(s, t) { dodging(s, t, true, R); },
+  Place(s, sec) {
+    // From where it was caught: half a second to the fridge.
+    const comes = ss2(0, .5, sec), t = max(0, sec - .5);
+    const { a, sebi } = s, into = ss(.3, .8, t), steps = ss2(1.3, 1.65, t); show(a, 'kitchen', mix(mix(PLACES.KITCHEN[0], 8.72, comes), 8.74, steps), mix(6.2, 6.5, steps), turnTo(turnTo(turnTo(265, 184, ss(.15, .5, sec)), 150, steps), 268, ss(2.3, 2.7, t))); const away = ss(1.5, 2, t); a.pose(t > 2.6 ? 'Scared' : 'Idle01', t);
     // Lifts it and sets it down before them: filmed with a box (Box). The hands have the last centimetres to this shelf.
     if (away < 1) over(a, 1 - away, () => a.pose('Idle01', t), () => a.pose('Box', 1.5 + min(t, 2) * 1.05));
+    if (comes < 1) a.lean('Walk', .53 * comes / 2.32, 1 - Math.abs(2 * comes - 1), /Leg|Foot|Toes/);
     const c = between(a).lerp(V(...IN_FRIDGE), into), on = 1 - ss(1, 1.25, t); for (const [side, o] of [['Left', 1], ['Right', -1]] as const) a.arm(side, c.clone().add(a.way(o * .11, -.05, -.07)), a.at(o * .55, .9, .02), on, a.way(-o * .22, .12, 1), a.way(-o, 0, -.12));
     put(s.at.a, t < .95 ? c : V(...IN_FRIDGE), V(0, 1, 0), t < .95 ? a.way(0, 0, 1) : V(0, 0, 1));
     // Out of the leaf's way first; then by its edge, and shut.
-    if (steps > 0 && steps < 1) a.lean('Walk', .5 * steps, 1 - Math.abs(2 * steps - 1), /Leg|Foot|Toes/); swings(a, leafOf('Place', t), ss(1.4, 1.62, t) * (1 - ss(1.95, 2.15, t)), 1.75 - t);
+    if (steps > 0 && steps < 1) a.lean('Walk', .5 * steps, 1 - Math.abs(2 * steps - 1), /Leg|Foot|Toes/); swings(a, leafOf('Place', sec), ss(1.4, 1.62, t) * (1 - ss(1.95, 2.15, t)), 1.75 - t);
     he(sebi, 'hall', 7.9, 6.2, 90, t, 0, undefined, 'Idle01');
   },
   Door(s, t) { s.backs(s.a, t, [{ t: .4, hard: 1 }, { t: 1.5, hard: 1 }, { t: 2.6, hard: 1.2 }]); he(s.sebi, 'hall', 7.9, 6.2, 90, t, 0, undefined, 'Idle01'); },

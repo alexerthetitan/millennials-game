@@ -17,6 +17,8 @@ import { LIES } from '../shared/act5/fridge/fall.ts';
 import box from '../shared/last/box.json' with { type: 'json' };
 import { TIPS_FROM } from '../shared/act5/fridge/stage.ts';
 import { chaseOf } from '../shared/moment.ts';
+import type { AnimationClip as Clip } from 'three';
+import { load } from './model-file.ts';
 
 useLayout(JSON.parse(readFileSync(new URL('../public/levels/apartment-layout.json', import.meta.url), 'utf8')));
 const ALL = ['alex', 'rada', 'marica', 'klax'];
@@ -63,10 +65,10 @@ function game(count: number, heat: number = TIPS_FROM) {
   return { room, inside, session, tick, reach, chase, holder, through, cast };
 }
 /** Always on to whoever has not had it; the door held. */
-const onwards = (part: string): 0 | 1 => part === 'ends' || part === 'duos' ? 1 : 0;
+const onwards = (part: string): 0 | 1 => part.startsWith('ends') || part === 'duos' ? 1 : 0;
 const KITCHEN = ['place', 'bangs', 'backs', 'what', 'arm', 'bursts', 'push', 'over', 'takes', 'out'];
 const RUNS: Record<number, string[]> = {
-  1: ['slip'], 2: ['duo', 'duos', 'right1', 'pair', 'pairs', 'slip'], 3: ['run', 'runs', 'left', 'end', 'ends', 'last'], 4: ['run', 'runs', 'left', 'mid', 'mids', 'across', 'end', 'ends', 'last'],
+  1: ['slip'], 2: ['duo', 'duos', 'right1', 'pair', 'pairs', 'slip2'], 3: ['run', 'runs', 'left', 'mid', 'mids', 'across', 'end', 'ends', 'last'], 4: ['run', 'runs', 'left', 'mid', 'mids', 'across', 'end', 'ends', 'last'],
 };
 for (const count of [1, 2, 3, 4]) test(`${count}: from hand to hand to the kitchen, one alone in there, and over goes the fridge`, () => {
   const t = game(count); t.reach();
@@ -85,7 +87,7 @@ test('four: everybody has had something to press', () => {
 });
 test('back to whoever it came from: he has it', () => {
   const t = game(3); t.reach();
-  assert.deepEqual(t.through(() => 0).seen, ['run', 'runs', 'left', 'end', 'ends', 'back']);
+  assert.deepEqual(t.through((part) => part === 'mids' ? 1 : 0).seen, ['run', 'runs', 'left', 'mid', 'mids', 'back']);
   assert.equal(t.inside.red.thermostat, 'sebi'); assert.equal(t.holder(), undefined);
 });
 test('not caught: it lies there, and he goes for it; DODGE too late: he has it, and nobody dies', () => {
@@ -174,4 +176,20 @@ test('the thrower\'s phone goes while it flies: to one who never had it is not b
   t.session('alex').socket = null;
   for (let n = 0; n < 200 && t.chase()?.part === 'left'; n++) { const m = t.chase()!.marks![0]; if (m.at === t.room.snapshot().tick) t.room.chaseAct('p1', { part: 'left', at: m.at }); t.tick(); }
   assert.equal(t.chase()?.who, 'rada'); assert.equal(t.chase()?.part, 'duo'); assert.deepEqual(t.chase()?.cast, ['rada', 'marica']);
+});
+test('the first throw to the other end: the same from there; and what is seen of each is where the last picture had them', () => {
+  for (const count of [3, 4]) {
+    const t = game(count); t.reach();
+    assert.deepEqual(t.through((part) => part === 'runs' ? 1 : onwards(part)).seen.slice(0, 9), ['run', 'runs', 'right', 'mid2', 'mids2', 'across2', 'end2', 'ends2', 'last2']);
+  }
+  const hips = (clip: Clip, second: number) => { const n = Math.round(second * 30) * 3, all = clip.tracks.find((it) => it.name === 'Hips.position')!.values; return [all[Math.min(n, all.length - 3)], all[Math.min(n, all.length - 3) + 2]]; };
+  // [clip and role, the second it is left at, what follows]: never further than a step. (Answered at once a choice's clip has run for a second.)
+  const on: [string, number, string][] = [['Run_a', 1.9, 'Left_a'], ['Run_f', 2, 'Left_f'], ['Run_g', 2, 'Left_g'], ['Run_a', 1.9, 'Right_a'], ['Run_g', 2, 'Right_f'], ['Left_f', 1.7, 'MidL_a'], ['Left_a', 1.7, 'MidL_g'], ['Left_g', 1.7, 'MidL_f'], ['Right_f', 1.7, 'MidR_a'], ['Right_a', 1.7, 'MidR_g'], ['Right_g', 1.7, 'MidR_f'],
+    ['MidL_a', 1, 'OverL_a'], ['MidL_f', 1, 'OverL_f'], ['MidL_g', 1, 'OverL_g'], ['MidR_a', 1, 'OverR_a'], ['MidR_f', 1, 'OverR_f'], ['OverL_f', 1.7, 'EndL_a'], ['OverL_a', 1.7, 'EndL_g'], ['OverL_g', 1.7, 'EndL_h'], ['OverL_g', 1.7, 'EndL_i'], ['OverR_f', 1.7, 'EndR_a'], ['OverR_g', 1.7, 'EndR_i'],
+    ['EndL_a', 1, 'LastL_a'], ['EndL_f', 1, 'LastL_f'], ['EndL_i', 1, 'LastL_f'], ['EndR_a', 1, 'LastR_a'], ['MidL_a', 1, 'BackL_a'], ['MidL_g', 1, 'BackL_g'], ['MidL_f', 1, 'BackL_h'], ['MidR_a', 1, 'DodgeR_a'], ['LastL_f', 1.7, 'Place_a'], ['LastR_f', 1.7, 'Place_a']];
+  const him: [string, number, string][] = [['Run', 2, 'Left'], ['Run', 2, 'Right'], ['Run', 2, 'Dodge'], ['Left', 1.72, 'MidL'], ['Right', 1.72, 'MidR'], ['MidL', 1, 'OverL'], ['MidR', 1, 'OverR'], ['MidL', 1, 'BackL'], ['MidR', 1, 'DodgeR'], ['OverL', 1.72, 'EndL'], ['OverR', 1.72, 'EndR'], ['EndL', 1, 'LastL'], ['EndR', 1, 'LastR'], ['EndL', 1, 'BackEL']];
+  return Promise.all([...ALL.map((who) => [who, on] as const), ['sebi', him] as const].map(async ([who, list]) => {
+    const clips = new Map((await load(new URL(`../shared/last/moves/${who}.glb`, import.meta.url).href)).animations.map((clip) => [clip.name, clip]));
+    for (const [from, second, to] of list) { const [x, z] = hips(clips.get(from)!, second), [x1, z1] = hips(clips.get(to)!, 0), far = Math.hypot(x - x1, z - z1); assert.ok(far < .35, `${who} ${from} > ${to}: ${far.toFixed(2)} m`); }
+  })).then(() => undefined);
 });
