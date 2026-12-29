@@ -4,7 +4,7 @@ import { HZ, type Character } from './constants.ts';
 import { heaters } from './level/apartment.ts';
 import { atHome, HOME } from './level/stairs.ts';
 import type { Snapshot } from './protocol.ts';
-import { questStep, type Step } from './quest.ts';
+import { questHint, questStep, type Step } from './quest.ts';
 import { goals, lockup, monitor, ro } from './strings.ro.ts';
 
 type State = Pick<Snapshot, 'red' | 'players' | 'windows' | 'heating' | 'temperature' | 'holdTicks'> & Partial<Pick<Snapshot, 'heat' | 'stairs' | 'advice' | 'lockup' | 'quest' | 'finale'>>;
@@ -55,6 +55,12 @@ export function currentGoal(state: State, me?: Character): Step {
   // M-093: locked in Baia 2, nothing else is theirs to do. Only where they are: how to get out is for them to find.
   if (state.lockup?.shut && state.players.some((p) => p.character === me && p.locked === 'in')) return { text: lockup.inside };
   return questStep(state, climbing(state), me);
+}
+
+/** M-196: what they get to read under it when they tap for it. */
+export function goalHint(state: State, me?: Character): string {
+  if (state.lockup?.shut && state.players.some((p) => p.character === me && p.locked === 'in')) return '';
+  return questHint(state, climbing(state), me);
 }
 
 /** Somebody else's lecture, in one small line, with the seconds while they pick an answer. */

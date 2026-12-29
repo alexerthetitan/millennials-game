@@ -381,6 +381,24 @@ export const quest = {
   smash: 'Sebi sparge termostatul! Opriți-l!', keep: 'Nu lăsați termostatul din mână!', wall: 'Puneți termostatul la loc pe perete!',
 };
 
+/** M-196 (Xer, 29 Dec: "nu îi da mura în gură, spune-i un hint: caută cheia, caută clanța, caută lampa"): under the goal when a player taps for it.
+ *  What to look for, never where the trick is, and nothing about where the anomalies are. */
+export const hints = {
+  ask: 'Ce avem de făcut?',
+  early: { cold: 'Caută un calorifer.', secret: 'Caută alte calorifere închise.', watched: 'Caută ce a oprit Sebi.', strange: 'Caută calorifere închise.', stopped: 'Caută termostatul.',
+    living: 'Mergi în sufragerie.', kitchen: 'Mergi în bucătărie.', bath: 'Mergi în baie.', hall: 'Mergi pe hol.',
+    draught: 'Caută geamul deschis.', gone: 'Caută termostatul prin camere.', again: 'Caută termostatul prin camere.', back: 'Caută locul lui de pe perete.', floor: 'Caută pe jos.' },
+  where: 'Stai cu ochii pe Sebi.',
+  redDoor: 'Caută ușa roșie.', key: 'Caută cheia prin camere.', keyFell: 'Caută cheia pe jos.', stiff: 'Mai încearcă cheia puțin mai târziu.', turn: 'Încearcă cheia la ușa roșie.',
+  hammer: 'Caută ceva cu care să spargi gheața.', ice: 'Lovește gheața.', broken: 'Caută în gheața spartă.', exit: 'Caută ieșirea.',
+  floor: 'Caută termostatul pe jos.',
+  lamp: 'Caută lampa.', handle: 'Caută clanța.', noHandle: 'Caută ușa fără clanță.', bathroom: 'Caută în baie.',
+  aerial: 'Caută antena televizorului.', string: 'Caută sfoara.', cabinet: 'Caută dulapul cu cheia în el.',
+  digits: 'Caută cifrele de pe pereți.', padlock: 'Caută lacătul.', cupboard: 'Caută în dulap.',
+  top: 'Caută ce nu e la fel ca acasă.', onWall: 'Caută-l pe perete.', stairs: 'Caută scara.',
+  most: 'Caută calorifere închise.', smash: 'Caută-l pe Sebi în bucătărie.', keep: 'Fugi de Sebi.', cold: 'Caută frigiderul.', wall: 'Caută locul lui de pe perete.',
+};
+
 /** M-090: short lines beside the goal (shared/goal.ts). */
 export const goals = {
   /** For a moment, as one opens (Xer: short, and never which one). */

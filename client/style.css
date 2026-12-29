@@ -241,6 +241,13 @@ body.in-game {
 #corner:has(#panes[hidden]) #count { grid-column: 2 / -1 }
 #corner #panes::before { aspect-ratio: 27 / 28; --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 27 28' fill='none' stroke='black' stroke-width='2.5' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5h24v21h-24zM13.5 1.5v21M25.5 1.5l-7 5v20l7-4'/%3E%3C/svg%3E") }
 #corner #panes.open { background: #bfe6ff; color: #0e2a40; border-color: #fff }
+/* M-196: the goal again, for whoever missed it. */
+#corner #ask { position: relative; grid-column: 1; grid-row: 1; width: 7.4cqh; height: 7.4cqh; min-width: 30px; min-height: 30px; padding: 0; display: grid; place-items: center; border-radius: 50%; font-size: 4.6cqh; font-weight: 950; pointer-events: auto; touch-action: manipulation }
+#corner #ask::after { content: ''; position: absolute; inset: -9px }
+#corner #ask.on { background: var(--sun); color: var(--navy); border-color: transparent }
+#corner #ask[hidden] { display: none }
+#corner:has(#count[hidden]) #ask { grid-column: 1 / -1 }
+#corner #hint { background: var(--sun); color: var(--navy); border-color: transparent; text-align: center; text-wrap: balance }
 #corner #alarm { background: #d61f45; color: #fff; border-color: #fff6 }
 #corner #quest { text-align: center; text-wrap: balance }
 #corner #quest.window { background: #bfe6ff; color: #0e2a40; border-color: #fff; animation: window-open 1.1s ease-in-out 4 }

@@ -5,7 +5,7 @@ import { redObjective } from './highlight.ts';
 import { HOME, TOP } from './level/stairs.ts';
 import type { Snapshot } from './protocol.ts';
 import { KEY_LIES } from './rhythm.ts';
-import { quest, redDoor, ro, stairwell } from './strings.ro.ts';
+import { hints, quest, redDoor, ro, stairwell } from './strings.ro.ts';
 
 /** Before 16 °C, in this order. A step that has come stays until the next one: the server keeps it, so every screen agrees. */
 export const EARLY = ['cold', 'secret', 'watched', 'strange', 'stopped', /** M-130: the heat waits for somebody to go in there (server/room.ts, `coldIn`). */ 'living', 'kitchen', 'bath', 'hall',
@@ -69,4 +69,36 @@ export function questStep(state: State, climbing: boolean, me?: Character): Step
   if (!inside) return { text: state.red!.key ? state.red!.key.by ? state.red!.key.by === me ? quest.redDoor : quest.keyWith(ro.characters[state.red!.key.by]) : fell(state.red!.key) ? quest.keyFell : quest.key : state.red!.locked && state.red!.tried ? quest.needsKey : quest.redDoor };
   if (inside !== me) return { text: quest.inside(ro.characters[inside]) };
   return { text: where === 'carried' ? quest.leave : where === 'floor' ? redDoor.floor : state.red!.hits >= REDROOM.blows ? quest.take : quest.ice };
+}
+
+/** M-196: for whoever taps on the goal: what to look for just now, in a few words ('': the goal says it all). Same order as questStep. */
+export function questHint(state: State, climbing: boolean, me?: Character): string {
+  const red = state.red, where = red?.thermostat, stairs = state.stairs;
+  if (climbing) {
+    if (where === 'floor') return hints.floor;
+    if (stairs!.walk || stairs!.gate || where === 'carried') return hints.stairs;
+    if (stairs!.lift && !stairs!.lift.open) return '';
+    if (stairs!.floor === TOP) return stairs!.hello === undefined ? '' : stairs!.odd?.length ? hints.top : hints.onWall;
+    if (!stairs!.floor || stairs!.done !== undefined) return hints.stairs;
+    const puzzle = stairs!.puzzle;
+    if (puzzle?.kind === 'lamp') return puzzle.open ? hints.bathroom : puzzle.handle.by ? puzzle.handle.by === me ? hints.noHandle : stairwell.handleWith(ro.characters[puzzle.handle.by]) : puzzle.colour === 'plain' ? hints.lamp : hints.handle;
+    if (puzzle?.kind === 'adverts') return puzzle.key.out !== undefined ? hints.cabinet : puzzle.tv === 'adverts' || puzzle.signal >= 1 ? hints.string : hints.aerial;
+    if (puzzle?.kind === 'lock') return puzzle.open ? hints.cupboard : puzzle.digits.every((d) => d.digit !== undefined) ? hints.padlock : hints.digits;
+    return '';
+  }
+  if (state.finale) {
+    if (state.finale.phase === 'rush' || state.finale.stays) return '';
+    if (where === 'table') return state.finale.blows ? hints.smash : '';
+    if (where === 'floor') return hints.floor;
+    if (where !== 'carried') return '';
+    return red!.burns ? hints.cold : state.temperature >= ROUND.target ? hints.wall : hints.keep;
+  }
+  if (!where || where === 'wall') return hints.early[state.quest ?? (where ? 'strange' : 'cold')];
+  if (where === 'sebi') return hints.where;
+  if (where === 'hung') return hints.most;
+  if (stairs?.floor === HOME) return where === 'carried' ? hints.wall : hints.floor;
+  const inside = red!.inside, key = red!.key;
+  if (!inside) return key ? key.by ? key.by === me ? red!.stiff ? hints.stiff : hints.turn : '' : fell(key) ? hints.keyFell : hints.key : red!.locked && red!.tried ? hints.key : hints.redDoor;
+  if (inside !== me) return '';
+  return where === 'carried' ? hints.exit : where === 'floor' ? hints.floor : red!.hits >= REDROOM.blows ? hints.broken : red!.hammer ? hints.ice : hints.hammer;
 }
