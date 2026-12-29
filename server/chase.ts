@@ -36,6 +36,8 @@ export class Chase {
   /** M-198: who could help just now; asked once, when he would have them. */
   private readonly helper?: () => Character | undefined;
   private friend?: { who: Character; from: string };
+  /** M-200: nobody plays the friend: the button is pressed for them, right on time. */
+  private readonly unplayed: (who: Character) => boolean;
   private readonly nth: number;
   private readonly script: ChaseScript;
   private readonly danger: Danger;
@@ -43,8 +45,8 @@ export class Chase {
   private readonly times: number;
   /** `nth`: how many of this one there were before in the game: another list of presses. `returns`: how often they came back from a death
    *  (M-123): then one miss more is forgiven, and a press may be a little further off each time. `times`: how often this one happened to them before: harder. */
-  constructor(id: ChaseId, who: Character, now: number, { stand, cast, nth = 0, returns = 0, times = 0, helper, script = CHASES[id], danger = DANGER[id] }: { stand?: Stand; cast?: readonly Character[]; nth?: number; returns?: number; times?: number; helper?: () => Character | undefined; script?: ChaseScript; danger?: Danger } = {}) {
-    this.id = id; this.who = who; this.since = now; this.stand = stand; this.cast = cast; this.nth = nth; this.script = script; this.eased = Math.min(returns, CHASE.eased); this.times = times; this.helper = helper;
+  constructor(id: ChaseId, who: Character, now: number, { stand, cast, nth = 0, returns = 0, times = 0, helper, unplayed = () => false, script = CHASES[id], danger = DANGER[id] }: { stand?: Stand; cast?: readonly Character[]; nth?: number; returns?: number; times?: number; helper?: () => Character | undefined; unplayed?: (who: Character) => boolean; script?: ChaseScript; danger?: Danger } = {}) {
+    this.id = id; this.who = who; this.since = now; this.stand = stand; this.cast = cast; this.nth = nth; this.script = script; this.eased = Math.min(returns, CHASE.eased); this.times = times; this.helper = helper; this.unplayed = unplayed;
     this.danger = dangerOf(id, { eased: this.eased, times }, danger);
     this.at = now;
     // M-199: torn loose often enough.
@@ -138,6 +140,10 @@ export class Chase {
   /** Every tick; `there`: their phone is. `open`: it is only silent, its page is still there: a finger that lay on HOLD may lie there yet (M-190).
    *  True once: the scene is over. */
   tick(now: number, there: boolean, open = false) {
+    if (this.helping && this.unplayed(this.turn)) {
+      there = true;
+      for (const mark of this.marks) if (mark.hit === undefined && now >= mark.at) this.decide(mark, true, now);
+    }
     this.waits = !there && this.gone < CHASE.waits;
     this.alone = !there && !this.waits;
     // (Back again: a second more before an open hand counts; they have to find the button first.)

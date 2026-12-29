@@ -6,6 +6,7 @@ import { HELD, slipper } from './act1/props.ts';
 import type { ChaseView } from './chases.ts';
 import { HZ, TICK_MS, type Character } from './constants.ts';
 import { FRIEND, LANDS, LEAVES } from './friendplace.ts';
+import { friendIn } from './friends.ts';
 import type { Snapshot } from './protocol.ts';
 import { knocks } from './players/bathing.ts';
 import type { SlapClip } from './players/slaps.ts';
@@ -25,7 +26,7 @@ const LOW = .15, SHINES = 1.15;
 export function createFriend(clip: (who: Character, name: string) => SlapClip | undefined) {
   let seen = { tick: -1, now: 0 };
   return function update(state: Snapshot, now: number): { who: Character; pose: SlapPose } | undefined {
-    const it = state.phase === 'playing' && state.moment?.kind === 'chase' ? state.moment as ChaseView : undefined, me = it?.friend && state.players.find((p) => p.character === it.friend);
+    const it = state.phase === 'playing' && state.moment?.kind === 'chase' ? state.moment as ChaseView : undefined, me = it?.friend && (state.players.find((p) => p.character === it.friend) ?? friendIn(state, it.friend));
     if (!it || !me) return undefined;
     if (state.tick !== seen.tick) seen = { tick: state.tick, now };
     const t = Math.max(0, (state.tick + Math.min(1, Math.max(0, now - seen.now) / TICK_MS) - it.at) / HZ), at = FRIEND[it.id]!;

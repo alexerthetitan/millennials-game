@@ -2,17 +2,22 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { Chase } from '../server/chase.ts';
+import type { Friends } from '../server/friends.ts';
 import { Room } from '../server/room.ts';
+import { CHASES } from '../shared/chases.ts';
 import { ACTS, CHARACTERS, HZ, type Character } from '../shared/constants.ts';
-import { bedSpot, friendIn, inSight, placesFor, SOFA_SEAT } from '../shared/friends.ts';
+import { bedSpot, buttonOf, friendIn, inSight, placesFor, SOFA_SEAT } from '../shared/friends.ts';
+import { FRIEND, friendSeen } from '../shared/friendplace.ts';
 import { useLayout, type Layout } from '../shared/level/layout.ts';
 import { blocked } from '../shared/level/motion.ts';
 import { PC_SEAT, seatById, standUp } from '../shared/level/seats.ts';
+import { chaseOf } from '../shared/moment.ts';
 import type { Intent } from '../shared/protocol.ts';
 
 useLayout(JSON.parse(readFileSync(new URL('../public/levels/apartment-layout.json', import.meta.url), 'utf8')) as Layout);
 type Session = { character: Character; pose: Intent; seat?: { id: string } };
-type Inside = { sessions: Map<string, Session>; closed: string[]; round: { temperature: number }; sebi: { pose: Intent }; items: { all?: unknown } };
+type Inside = { sessions: Map<string, Session>; closed: string[]; round: { temperature: number }; sebi: { pose: Intent }; items: { all?: unknown }; friends: unknown };
 function start(...who: Character[]) {
   const room = new Room('PALS'), inside = room as unknown as Inside;
   for (const it of who) { room.join(it, 'PALS'); room.pick(it, it); }
@@ -124,4 +129,41 @@ test('two want the chair: whoever asked first has it', () => {
   for (let i = 0; i < 5 * HZ && !of('rada').seat; i++) room.tick();
   assert.equal(of('rada').seat?.id, PC_SEAT);
   assert.equal(of('klax').seat, undefined);
+});
+
+test('nobody else plays: one of them comes to help, on time, and not the time after', () => {
+  const { inside } = start('rada'), friends = inside.friends as unknown as Friends;
+  const run = () => {
+    const c = new Chase('stairs', 'rada', 0, { helper: () => friends.help(), unplayed: (who) => friends.is(who) });
+    let over = false, seen = false;
+    for (let now = 0; now < 90 * HZ && !over; now++) {
+      const it = c.view(), part = CHASES.stairs.parts[it.part];
+      if (part.do === 'choose' && it.picked === undefined && now >= it.at + 10) c.act({ part: it.part, at: now, pick: 0 }, now);
+      if (friendSeen(it)) seen = true;
+      // The one he is after does nothing right on the way down.
+      if (part.do === 'hold') c.act({ part: it.part, at: now, hold: it.part !== 'down' }, now);
+      else if (it.part !== 'down' && it.part !== 'trip' && c.turn === 'rada') for (const mark of it.marks ?? []) if (mark.hit === undefined && mark.at === now) c.act({ part: it.part, at: now }, now);
+      over = c.tick(now, true);
+    }
+    return { seen, won: c.end?.won };
+  };
+  assert.deepEqual(run(), { seen: true, won: true });
+  assert.deepEqual(run(), { seen: false, won: false });
+  assert.deepEqual(run(), { seen: true, won: true });
+});
+
+test('whoever helps is in the picture where the scene has them, after 16 °C too, and only while they do', () => {
+  const { room } = start('rada'), r = room as unknown as { moment?: unknown; round: { act: number } };
+  r.round.act = 3;
+  const chase = (part: string) => ({ kind: 'chase', view: () => ({ kind: 'chase', id: 'stairs', who: 'rada', friend: 'klax', part, at: 0, since: 0, closer: 0 }) });
+  r.moment = chase('throw');
+  const state = room.snapshot(), it = friendIn(state, 'klax');
+  assert.deepEqual(state.friends, [{ character: 'klax', ...FRIEND.stairs }]);
+  assert.equal(it?.x, FRIEND.stairs!.x);
+  assert.equal(buttonOf(chaseOf(state.moment), state), undefined, 'nobody can press it');
+  r.moment = chase('caught');
+  assert.ok(buttonOf(chaseOf(room.snapshot().moment), room.snapshot()));
+  assert.equal(friendIn(room.snapshot(), 'klax'), undefined);
+  r.moment = undefined;
+  assert.equal(room.snapshot().friends, undefined);
 });

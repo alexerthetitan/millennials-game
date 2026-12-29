@@ -138,6 +138,8 @@ function game(names: string[], story: Act1Chase[] = ['bill', 'slipper', 'bath'])
   names.forEach((c, i) => { room.join('p' + i, 'ACTU'); room.pick('p' + i, c); });
   room.story = story;
   room.start();
+  // M-200: nobody comes to help.
+  (room as unknown as { friends: { help(): undefined } }).friends.help = () => undefined;
   let seq = 0;
   const tick = (n = 1) => { while (n--) { names.forEach((_, i) => room.input('p' + i, { x: 0, z: 0, yaw: 0, seq: ++seq })); room.tick(); } };
   const put = (who: string, at: Point) => { [...inside.sessions.values()].find((s) => s.character === who)!.pose = { ...at, yaw: 0 }; };
