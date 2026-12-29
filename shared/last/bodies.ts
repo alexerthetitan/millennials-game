@@ -36,7 +36,7 @@ function flies(from: Where, to: Where, t: number, missed: boolean): Where {
   return [to[0] + (to[0] - from[0]) * on * .5, fall, to[2] + (to[2] - from[2]) * on * .5, ...(lies ? new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, .7)) : spin).toArray()];
 }
 export interface LastScene extends Catching { victim: Character; others: ReadonlyMap<Character, SlapPose>; stat?: { at: Where; turn: Where };
-  /** His arm has come through the kitchen's door: the hole, metres. */ hole?: { y: number; z: number }; /** He stands in the hall, or in the kitchen. */ room: 'hall' | 'kitchen' }
+  /** He stands in the hall, or in the kitchen. */ room: 'hall' | 'kitchen' }
 
 export function createLastBodies() {
   const { want, clip } = createClips<File>((file) => fetchClips(FILES[file]), 'no clips for the finale');
@@ -59,21 +59,21 @@ export function createLastBodies() {
     if (name === 'Back') { const his_ = held('Back_s', .95)!; at = t < .55 ? from : t < .93 ? mix(held(`Back_a_${a}`, .55)!, his_, (t - .55) / .38) : held('Back_s', t); }
     else if (['Left', 'Right', 'Over', 'Last'].includes(name) && to && t >= LETS) at = t < THERE || missed ? flies(held(`${name}_a_${a}`, LETS)!, held(`${name}_f_${catcher}`, THERE)!, t, missed) : to;
     if (name === 'Place' && t > 2.1) at = undefined;
-    return { victim: a, sebi: his, caught, others, room: ['Bursts', 'Under', 'Found', 'Pull'].includes(name) ? 'kitchen' : 'hall', ...(at ? { stat: { at: at.slice(0, 3), turn: at.slice(3) } } : {}), ...((name === 'Arm' && t > .62) || name === 'Choked' ? { hole: { y: NECK[a][0] + .02, z: NECK[a][1] + .2 } } : {}) };
+    return { victim: a, sebi: his, caught, others, room: ['Bursts', 'Under', 'Found', 'Pull'].includes(name) ? 'kitchen' : 'hall', ...(at ? { stat: { at: at.slice(0, 3), turn: at.slice(3) } } : {}) };
   } };
 }
 const mix = (a: Where, b: Where, k: number): Where => a.map((v, i) => v + (b[i] - v) * k + (i === 1 ? 1.1 * k * (1 - k) : 0));
 
-/** The hole his arm makes in the door: dark, with splinters round it. */
-export function createHole() {
+/** The hole his arm makes in the kitchen's door beside `who`: dark on both sides, with splinters round it. It stands where the shut door does. */
+export function createHole(who: Character) {
   const hole = new THREE.Group(), star = new THREE.Shape(), { sin, cos, PI, abs } = Math;
   for (let i = 0; i < 22; i++) { const a = i / 22 * PI * 2, r = (i % 2 ? .075 : .125) * (1 + .35 * sin(i * 7.3)); star[i ? 'lineTo' : 'moveTo'](cos(a) * r * .8, sin(a) * r * 1.25); }
   const dark = new THREE.Mesh(new THREE.ShapeGeometry(star), new THREE.MeshBasicMaterial({ color: '#050303', side: THREE.DoubleSide })), wood = new THREE.MeshStandardMaterial({ color: '#c9a77a', roughness: .9 });
-  dark.rotation.y = PI / 2; hole.add(dark);
+  dark.rotation.y = PI / 2; hole.add(dark); const back = dark.clone(); back.position.x = -.06; hole.add(back);
   for (let i = 0; i < 16; i++) {
     const a = i / 16 * PI * 2 + sin(i * 3.1) * .2, chip = new THREE.Mesh(new THREE.ConeGeometry(.014 + .008 * sin(i * 5), .09 + .05 * sin(i * 2.3), 4), wood);
     chip.position.set(.012 + .02 * abs(sin(i)), sin(a) * .135, cos(a) * .085); chip.rotation.set(a - PI / 2 + PI, 0, -.7 - .4 * abs(sin(i * 1.7))); hole.add(chip);
   }
-  hole.visible = false;
+  hole.position.set(8.492, NECK[who][0] + .03, NECK[who][1] + .2); hole.visible = false;
   return hole;
 }

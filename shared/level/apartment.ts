@@ -2,6 +2,8 @@
 // Every number below is a plan pixel, measured with tools/plan/measure.py and tools/plan/walls.py.
 // Scale: 66 px per metre (checked against all seven room sizes in the legend, ±2 %).
 // Origin: the apartment's top-left outer corner (73, 73) px. World +x points right, +z down the plan.
+import { CHARACTERS, type Character } from '../constants.ts';
+
 export type Point = { x: number; z: number };
 export type Rect = Point & { w: number; d: number };
 export const WALL_HEIGHT = 2.6;
@@ -65,7 +67,9 @@ export const CASE_DOWN = 'gaming:case';
 export const FRIDGE_DOWN = 'kitchen:fridge', FRIDGE_LIES = { x: 9.2, z: 4.85, w: 1.75, d: .68 } as const;
 /** M-160: the red door is in two since he came through it: its halves hang in the frame, and nobody gets past them. */
 export const RED_BROKEN = 'andrei:broken';
-export const FALLEN: readonly string[] = [CURTAIN_TORN, CASE_DOWN, FRIDGE_DOWN, TABLE_SHOVED, RED_BROKEN];
+/** M-197: his arm has been through the kitchen's door beside this one's neck: the hole stays in it, open or shut (Xer, 29 Dec). */
+export const holeOf = (who: Character) => `kitchen:hole:${who}`;
+export const FALLEN: readonly string[] = [...CHARACTERS.map(holeOf), CURTAIN_TORN, CASE_DOWN, FRIDGE_DOWN, TABLE_SHOVED, RED_BROKEN];
 /** M-048, in the `closed` list a ghost moves with: no door of the flat stops it, shut or open. */
 export const NO_DOORS = 'doors:none';
 /** M-075: in a list of shut doors: the balcony door's leaf is only a picture (the red room, a copy where it never moves). */

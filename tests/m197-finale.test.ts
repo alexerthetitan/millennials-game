@@ -10,7 +10,7 @@ import type { Finale } from '../server/finale.ts';
 import { ACTS, HZ } from '../shared/constants.ts';
 import { partOf, turnOf } from '../shared/chases.ts';
 import { AFTER, CLIPS, lastEye, lastOne, rolesOf, TAKES } from '../shared/last/scene.ts';
-import { landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
+import { FALLEN, landmarks, roomAt, type Point } from '../shared/level/apartment.ts';
 import { hideSpots, blocked, freeNear } from '../shared/level/motion.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { TIPS_FROM } from '../shared/act5/fridge/stage.ts';
@@ -92,7 +92,12 @@ test('not caught: it lies there, and he goes for it; DODGE too late: he has it, 
   const one = game(1); one.reach(); assert.deepEqual(one.through(onwards, () => false).seen, ['slip']);
   assert.equal(one.inside.red.thermostat, 'sebi'); assert.ok(!one.session('alex').ghost);
 });
-test('under the table: the friend\'s hand; quiet is death', () => {
+test('his arm through the kitchen\'s door: the hole stays in it, wherever the game goes on from', () => {
+  const t = game(2); t.reach(); assert.ok(!t.inside.closed.some((id) => id.startsWith('kitchen:hole')));
+  t.through(onwards); const hole = t.inside.closed.filter((id) => id.startsWith('kitchen:hole')); assert.equal(hole.length, 1); assert.ok(FALLEN.includes(hole[0]));
+  const under = game(2); under.reach(); under.through((part) => part === 'what' || part === 'table' ? 1 : onwards(part)); assert.ok(!under.inside.closed.some((id) => id.startsWith('kitchen:hole')), 'he never put his arm through it');
+});
+test('under the table: the friend beckons; quiet is death', () => {
   const t = game(2); t.reach();
   const { seen } = t.through((part) => part === 'what' || part === 'table' ? 1 : onwards(part));
   assert.deepEqual(seen.slice(-8), ['backs', 'what', 'dives', 'table', 'pull', 'push', 'over', 'out']);

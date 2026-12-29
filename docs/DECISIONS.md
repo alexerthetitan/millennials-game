@@ -1,4 +1,10 @@
 ## M-197: the finale with the thermostat in hand (2026-12-29)
+- Redone after Xer refused the first film (29 Dec). Movement comes from footage only: the neck hold and the struggle from a Navy film of 1942 (`tools/finale/capture.py`, `motion.py`, `wear.ts`), the beckoning, the crawl and the getting up from CMU. Worked out by hand: where they stand, and which hand touches what.
+- The friend never helps: in the kitchen's doorway, beckoning, until the fridge needs pushing.
+- After the neck hold they stand flat against the fridge's side (the filmed back against the door, moved there), Sebi goes past in slow motion, they come out behind his back and open the fridge. Both ways end in second 1.4 of the fridge's own film, so the push goes on without a cut.
+- Every run's steps are as long as the ground they cover, which makes the short ones slow motion.
+- The hole is one id per person in FALLEN (`holeOf`): their necks are not at one height. It hangs on the leaf and stays until a new game.
+- The kitchen's open leaf stands in the way of the fridge's door; as in the push, it is not drawn in that one picture.
 
 Xer's own scene, answered on the sketch: it starts in the kitchen, from under his hammer; one alone in the kitchen; the other comes for the fridge.
 

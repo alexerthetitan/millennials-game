@@ -12,8 +12,8 @@ const HEARD: readonly [string, number, SoundName, number][] = [
   ['slip', .2, 'footstep', 1], ['slip', .5, 'footstep', 1], ['slip', .8, 'footstep', 1], ['slip', 1.6, 'footstep', 1], ['slip', 1.9, 'footstep', 1],
   ['place', 1, 'clothesDrop', .5], ['bangs', 1.95, 'dropThud', .6], ['bangs', 2.3, 'doorShove', 1], ['bangs', 2.75, 'doorShove', 1], ['bangs', 3.2, 'doorShove', 1], ['bangs', 3.2, 'omenSlam', .5],
   ['backs', .4, 'doorShove', 1], ['what', 1.5, 'doorShove', 1], ['arm', .62, 'hammerSmash', .8], ['arm', .7, 'doorShove', 1], ['arm', 1.1, 'gasp', .8], ['arm', 3.1, 'gasp', .7],
-  ['choked', .1, 'sebiGrowl', .8], ['bursts', .1, 'doorShove', 1], ['bursts', .1, 'omenSlam', .8], ['bursts', 1.25, 'dropThud', .9],
-  ['dives', .1, 'omenSlam', .8], ['dives', .5, 'footstep', .9], ['dives', .9, 'footstep', .9], ['dives', 1.3, 'footstep', 1], ['found', .3, 'sebiGrowl', 1], ['found', .7, 'clothesDrop', 1], ['pull', .3, 'clothesDrop', .8], ['pull', 1.4, 'clothesDrop', .6],
+  ['choked', .1, 'sebiGrowl', .8], ['bursts', .2, 'footstep', .8], ['bursts', .5, 'footstep', .8], ['bursts', .9, 'doorShove', 1], ['bursts', .95, 'omenSlam', .8], ['bursts', 1.6, 'footstep', .9], ['bursts', 2.2, 'footstep', .9], ['bursts', 2.5, 'footstep', .7], ['bursts', 2.75, 'footstep', .7], ['bursts', 3.15, 'clothesDrop', .5], ['bursts', 3.6, 'sebiGrowl', 1],
+  ['dives', .1, 'omenSlam', .8], ['dives', .5, 'footstep', .9], ['dives', .9, 'footstep', .9], ['dives', 1.3, 'footstep', 1], ['found', .3, 'sebiGrowl', 1], ['found', .7, 'clothesDrop', 1], ['pull', .3, 'clothesDrop', .8], ['pull', 1.4, 'clothesDrop', .6], ['pull', 2.3, 'footstep', .7], ['pull', 2.6, 'footstep', .7], ['pull', 3.15, 'clothesDrop', .5], ['pull', 3.6, 'sebiGrowl', 1],
 ];
 export function lastSounds(it: ChaseView, had: number, has: number): [SoundName, number][] {
   const from = (TAKES[it.part]?.from ?? 0) * HZ, list = HEARD.filter(([part, sec]) => { const at = Math.round(sec * HZ - from); return part === it.part && had < at && has >= at; }).map(([, , name, volume]): [SoundName, number] => [name, volume]);

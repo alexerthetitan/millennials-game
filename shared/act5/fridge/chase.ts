@@ -1,5 +1,5 @@
 // M-169, M-197: the kitchen and the fridge, as data. One of them alone in there: it goes into the fridge, he bangs on the door, and they hold it
-// (his arm comes through) or hide under the table (a friend's hand, out between his legs). Then the friend is there, he throws himself against the
+// (his arm comes through) or hide under the table (a friend in the doorway: come; out between his legs). Then the friend is there, he throws himself against the
 // open fridge door, and both push until the whole fridge goes over. Alone they press both times. How deadly: DANGER in shared/chases.ts. The
 // fridge's own way: fall.ts; cameras: stage.ts and shared/last/scene.ts; bodies: bodies.ts, shared/last/bodies.ts. Begun by server/room.ts.
 import type { ChaseScript } from '../../chases.ts';
@@ -15,10 +15,12 @@ export const FRIDGE_CHASE: ChaseScript = { first: 'place', caught: 'under', caug
   what: { do: 'choose', ticks: 56, slow: true, ways: [{ word: 'holdDoor', to: 'arm' }, { word: 'hide', to: 'dives' }], silent: 0 },
   // Twice, or he has them by the neck for good.
   arm: { do: 'press', word: 'tap', ticks: 76, marks: [[38, 58], [39, 60], [37, 59]], next: 'bursts', slow: true, film: true, kills: true },
-  bursts: { do: 'watch', ticks: 42, next: 'push' },
+  // Round the fridge's corner, flat against its side; he goes past them; out, and its door open. (Its end is the fridge film's second SHOVES_AT.)
+  bursts: { do: 'watch', ticks: 92, next: 'push' },
   dives: { do: 'watch', ticks: 48, next: 'table' },
   table: { do: 'choose', ticks: 56, slow: true, ways: [{ word: 'quiet', to: 'found', costs: 9 }, { word: 'getOut', to: 'pull' }], silent: 0 },
-  pull: { do: 'watch', ticks: 52, next: 'push' },
+  // Out between his legs, by themselves, and to the fridge.
+  pull: { do: 'watch', ticks: 92, next: 'push' },
   // It rocks; it goes. One each. Over as soon as the second one is known.
   push: { do: 'press', by: [0, 1], ticks: 1, word: 'push', marks: [[44, 76], [46, 79], [42, 75]], next: 'over', slow: true },
   over: { do: 'watch', ticks: 38, next: 'out' },

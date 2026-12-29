@@ -1,4 +1,4 @@
-# Run (2026-12-29): M-197 the finale with the thermostat in hand · BUILT, NOT in main, waits for the merge turn and Xer's phone test
+# Run (2026-12-29): M-197 the finale with the thermostat in hand · REDONE after Xer refused the film, NOT in main, waits for Xer's yes to the new film, then the merge turn
 Branch card/m-197 (logs/.wt/m-197), joined with main dd493ca8. Choices: docs/DECISIONS.md, M-197. Tests: tests/m197-finale.test.ts.
 - Scripts: `shared/last/chases.ts` (`pass`), `shared/act5/fridge/chase.ts` (`fridge`). Cameras and which clip a part plays: `shared/last/scene.ts` (`TAKES`). Server: `passPlays`, `toFridge`, `passEnds`, `fridgePlays` in room.ts. Ticks are 20 a second, clips are in seconds.
 - Moves: `tools/finale/shots.ts`, baked by `tools/finale/bake.ts` (CLIPS and GLTF in the environment) from `tools/finale/bake.mjs`'s clips. `film.ts` is the first sketch, not in the game.

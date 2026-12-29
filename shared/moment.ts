@@ -175,8 +175,8 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
   if (it?.kind === 'chase' && railChase(it)) return railEye(it, tick);
   if (it?.kind === 'chase' && act5(it)) return ankleEye(it, tick);
   if (it?.kind === 'chase' && roachChase(it)) return roachEye(it, tick);
-  if (lastOne(it)) return lastEye(it, tick);
   if (it?.kind === 'chase' && atFridge(it)) return fridgeEye(it, tick);
+  if (lastOne(it)) return lastEye(it, tick);
   if (bursting(it)) return burstEye(it, tick);
   if (it?.kind === 'chase') {
     // (The slipper from his hand: when it hits them, not when they were too late.)

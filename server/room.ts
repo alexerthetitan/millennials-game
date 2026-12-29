@@ -78,7 +78,7 @@ import { digitSpot } from '../shared/level/digits.ts';
 import { canSit, crushed, maySit, PC_SEAT, PCS, SEAT, seatById, standUp, takenSeats, TOPPLES, type Seat } from '../shared/level/seats.ts';
 import { AERIAL_ID, allTargets, atAerial, canChain, containerById, containers, frontPoint, FRIDGE, FRIDGE_DOOR, fusePoint, placeOf, scatter, type ItemKind } from '../shared/level/items.ts';
 import { FIRST_KNOCK, PARTING, CHARACTERS, CHATTER, CHECK, paceFor, BARE, type Level, type Levels, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, KEY, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, RUN, SANTAS, SEARCH, SLAP, SNATCH, SWEEP, LAMP, LAST, STAIRS, STARS, WALK_SPEED, type Character, WALK } from '../shared/constants.ts';
-import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, FALLEN, SHOVED, TABLE_SHOVED, frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRIDGE_DOWN, FRIDGE_LIES, FRONT_OPEN, furniture, heaters, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, RED_BROKEN, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
+import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, FALLEN, SHOVED, TABLE_SHOVED, frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRIDGE_DOWN, FRIDGE_LIES, FRONT_OPEN, furniture, heaters, holeOf, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, RED_BROKEN, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { caseStands, approach, blocked, canHide, covers, freeAlong, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, pastBalcony, RADIUS, stepAside, targetsInView, throughWall,
   windowInReach, mountStand, besideCase, onCase, type Scene, type Target } from '../shared/level/motion.ts';
@@ -2521,10 +2521,12 @@ export class Room {
     return true;
   }
   private fridgePlays(it: Chase) {
+    // M-197: his arm is through the kitchen's door: the hole stays.
+    if (it.id === 'fridge' && (it.view().part === 'choked' || it.view().part === 'arm' && this.round.elapsed - it.view().at >= 14)) this.falls(holeOf(it.who));
     // M-197: the friend comes in behind him.
     const friend = it.id === 'fridge' && /^(bursts|dives|table|pull|push)$/.test(it.view().part) ? [...this.sessions.values()].find((s) => s.character === it.cast?.[1] && !s.ghost) : undefined;
     if (friend && roomAt(friend.pose) !== 'kitchen') friend.pose = { ...friend.pose, ...freeNear({ x: 9, z: 6.25 }, this.closed) };
-    if (it.id === 'fridge' && ['bursts', 'dives', 'found', 'pull', 'out'].includes(it.view().part)) this.closed = this.closed.filter((id) => id !== FRIDGE_DOOR);
+    if (it.id === 'fridge' && ['bursts', 'dives', 'found', 'pull', 'out'].includes(it.view().part) && (it.view().part !== 'bursts' || this.round.elapsed - it.view().at >= 18)) this.closed = this.closed.filter((id) => id !== FRIDGE_DOOR);
   }
   private fridgeEnds(it: Chase, player: Session | undefined) {
     const now = this.round.elapsed;

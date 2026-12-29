@@ -23,8 +23,10 @@ async function load(file: string) {
   const all = Buffer.concat([head, text, rest]);
   return new Promise<{ scene: T.Group; animations: T.AnimationClip[] }>((ok, no) => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder as never).parse(all.buffer.slice(all.byteOffset, all.byteOffset + all.length) as ArrayBuffer, '', ok as never, no));
 }
+/** The fridge's own film (tools/moves/fridge): `Bursts` and `Pull` end in it. */
+const FRIDGE = (who: string) => `shared/act5/fridge/moves/${who}.glb`;
 async function person(who: string) {
-  const sebi = who === 'sebi', files = sebi ? ['shared/sebi/moves.glb'].map((f) => repo + f) : [`${repo}shared/players/moves/${who}.glb`, `${FILMED}/${who}.glb`], model = await load(repo + (sebi ? 'shared/sebi/tv/sebi.glb' : `shared/players/tv/${who}.glb`));
+  const sebi = who === 'sebi', files = sebi ? ['shared/sebi/moves.glb', FRIDGE('sebi')].map((f) => repo + f) : [`${repo}shared/players/moves/${who}.glb`, `${FILMED}/${who}.glb`, repo + FRIDGE(who)], model = await load(repo + (sebi ? 'shared/sebi/tv/sebi.glb' : `shared/players/tv/${who}.glb`));
   const clips = [...new Map([...model.animations, ...(await Promise.all(files.map(load))).flatMap((it) => it.animations)].map((c) => [c.name, c])).values()].map((c) => armsDown(who as never, c));
   return new Body(new Puppet(model.scene as never, clips as never), clips, () => {});
 }

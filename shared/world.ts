@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { CHARACTERS, COLORS, HZ, LOCKUP, type Character } from './constants.ts';
 import { buildApartment } from './level/blockout.ts';
 import { AFTERGLOW, TORCH, type ApartmentModel, type ThreeRenderer } from './level/model.ts';
-import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, SHOVED, TABLE_SHOVED, DOOR_ROOMS, FRIDGE_DOWN, furniture, inRed, onStairs, RED, RED_BROKEN, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
+import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, SHOVED, TABLE_SHOVED, DOOR_ROOMS, FRIDGE_DOWN, furniture, holeOf, inRed, onStairs, RED, RED_BROKEN, roomAt, rooms, stairHeight, taps, WALL_HEIGHT, walls, WELL, type RoomId } from './level/apartment.ts';
 import { createRedRoom, prop } from './redroom.ts';
 import type { Lying } from './redbed.ts';
 import { createStairwell } from './stairwell.ts';
@@ -253,8 +253,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
   // M-169: chase 11, and the fridge that goes over in it.
   const fridgeBodies = createFridgeBodies();
   // M-160: the red door's scene, and the door in two.
-  const burstBodies = createBurstBodies(), lastBodies = createLastBodies(), hole = createHole();
-  scene.add(hole);
+  const burstBodies = createBurstBodies(), lastBodies = createLastBodies(), holes = CHARACTERS.map((who) => ({ id: holeOf(who), mesh: createHole(who) }));
   let redLeaf: ReturnType<typeof createBrokenDoor> | undefined;
   let fridge: ReturnType<typeof createFridge> | undefined;
   // M-072: the crate, the plank and the hammer of the one who nails the barricade.
@@ -649,6 +648,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     props.attach(loaded);
     // After the red copy and the stairwell (they take Sebi's and the front door's leaf as modelled).
     swings = createDoors(loaded.leaves, loaded.root);
+    for (const { mesh } of holes) swings.hang('kitchen', mesh);
     const redOne = loaded.leaves.get(RED.door);
     redLeaf = redOne && createBrokenDoor(redOne, prop({ color: '#7d6750', vertexColors: true, side: THREE.DoubleSide }, !security));
     wreck = loaded.bookcase && createWreck(scene, loaded.bookcase, !security);
@@ -858,8 +858,7 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     if (state.phase === 'playing' && state.act === 3) for (const { character } of state.players) { fridgeBodies.want(character); lastBodies.want(character); }
     // M-197: the finale with the thermostat in hand.
     const handed = lastBodies.update(state, roundNow(), drawnAt);
-    hole.visible = !!handed?.hole;
-    if (handed?.hole) hole.position.set(8.492, handed.hole.y, handed.hole.z);
+    for (const { id, mesh } of holes) mesh.visible = state.closed.includes(id);
     const tipped = fridgeBodies.update(state, roundNow(), drawnAt), leans = tipped ?? (lastOne(state.moment) ? { leaf: OPEN * fridgeOpen(state.moment, flowTick(state.tick, roundNow())), tilt: 0 } : undefined) ?? (state.closed.includes(FRIDGE_DOWN) ? DOWN : undefined);
     props.lean(leans && { open: leans.leaf / OPEN, tilt: leans.tilt });
     fridge?.(leans?.tilt);

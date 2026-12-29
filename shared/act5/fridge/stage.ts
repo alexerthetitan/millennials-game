@@ -31,8 +31,10 @@ const HEADS: Record<Character, readonly [number, number]> = { alex: [0, .05], kl
 /** The picture is black: he has them. */
 export const fridgeBlack = (it: ChaseView | undefined, tick: number) => it?.id === 'fridge' && it.part === 'under' && tick - it.at >= (FILM.black - FILM.second) * HZ;
 export function fridgeEye(it: ChaseView, tick = it.at): { feed: RoomId; key: string; x: number; y: number; z: number; tx: number; ty: number; tz: number; fov: number } {
-  if (lastOne(it)) return lastEye(it, tick);
-  const sec = (tick - it.at) / HZ, { key, room = 'kitchen', at, to, fov, end } = EYES[it.part] ?? SIDE;
+  // (M-197: their hand is on its door: from there on it is the push's own picture.)
+  const last = lastOne(it) ? lastEye(it, tick) : undefined;
+  if (last && last.key !== 'last:open') return last;
+  const part = last ? 'push' : it.part, sec = last ? 0 : (tick - it.at) / HZ, { key, room = 'kitchen', at, to, fov, end } = EYES[part] ?? SIDE;
   const u = end ? Math.max(0, Math.min(1, (sec - (end.after ?? 0)) / end.over)) : 0, k = u * u * (3 - 2 * u), mix = (a: number, b = a) => a + (b - a) * k;
   const [up, high] = !it.who ? [0, 0] : key === 'side' ? HEADS[it.who] : [0, 0], [x, y, z] = at.map((v, i) => mix(v, end?.at?.[i])), [tx, ty, tz] = to.map((v, i) => mix(v, end?.to?.[i]));
   // (M-197: two of them at the door: a wider picture, a little further to their side.)
