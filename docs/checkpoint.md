@@ -1,3 +1,9 @@
+# Run (2026-12-29): M-204 Sebi brings Adiță to the party · built, waits for Xer's look at the film; not in main
+Branch card/m-204 (logs/.wt/m-204), on main 25c3e887. Choices: docs/DECISIONS.md, M-204. Moves: `sh tools/moves/party/make.sh` (needs CMU and GLTF set).
+- `npm run check` green. Seen on the TV page: 4 players, 2 with 2, the fridge up and down, with bandages. Measured with M-135's checker, 21 to 43 s.
+- Known: arms and trunk of the two press up to 10 cm into each other on the shoulder, as in the game's own carry it is made from.
+- NEXT: Xer's yes; then the ready-made films anew (`tools/sound/win-film.mjs`: win.mp4, win.m4a, win-cutscene.mp4 still have the party without Adiță and the old length); join with main and M-197; the coordinator gives the turn.
+
 # Run (2026-12-29): M-200 the friends nobody plays are in the story · step 1 (the flat) built, Xer's ok (29 Dec); not in main
 Branch card/m-200 (logs/.wt/m-200), on main cd1d8ac2. Choices: docs/DECISIONS.md, M-200. Tests: tests/m200-friends.test.ts. shared/friends.ts, server/friends.ts, tools/moves/friends.mjs.
 - `npm run check` green. Seen on a TV page (all three places, the chair given up, gone at 16 °C) and a phone page (PC and bed).

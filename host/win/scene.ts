@@ -118,8 +118,11 @@ function beginning({ scene, camera, set }: Screen, { players, before: more, prop
     hurt.set(body, { injury, kit });
   }
   more.fire.wear(sebi);
+  // M-204: he comes to the party too. (A lost round may have left him lying there.)
+  adita.still();
+  const guest = new Body(adita, more.adita, () => adita.clothes?.());
   root.add(sebi.root);
-  const mine = new Set<THREE.Object3D>([sebi.root, more.party.root, more.fire.root, adita.root, ...[...bodies.values()].map((body) => body.root)]);
+  const mine = new Set<THREE.Object3D>([sebi.root, more.party.root, more.party.flask, more.fire.root, adita.root, ...[...bodies.values()].map((body) => body.root)]);
   const things = new Map<THREE.Object3D, boolean>();
   /** The other film's things share a group with the bill and the empty bottles: they are put aside, and back. */
   function paper(on: boolean) {
@@ -128,7 +131,7 @@ function beginning({ scene, camera, set }: Screen, { players, before: more, prop
     else { for (const [it, seen] of things) it.visible = seen; things.clear(); }
     props.root.visible = on;
   }
-  const stage: Before = { cast: who, people: bodies, sebi, party: more.party, fire: more.fire, camera, room: set.room, leaf: set.leaf, dim: set.dim, hour: set.hour, key: set.key, possess: set.sebi.possess, bill: props.bill, bend: props.bend, adita, paper, hurt, fallen, lamps() {} };
+  const stage: Before = { cast: who, people: bodies, sebi, party: more.party, fire: more.fire, camera, room: set.room, leaf: set.leaf, dim: set.dim, hour: set.hour, key: set.key, possess: set.sebi.possess, bill: props.bill, bend: props.bend, adita, guest, lids: more.lids, paper, hurt, fallen, lamps() {} };
   // Two lamps hang low over the floor they dance on: tied up under the ceiling for the party, and lit in its colour. The chairs are out.
   const lamps: THREE.Mesh[] = [], chairs: THREE.Object3D[] = [], others = new Map<THREE.Object3D, boolean>();
   scene.traverse((o) => {
@@ -156,6 +159,7 @@ function beginning({ scene, camera, set }: Screen, { players, before: more, prop
           others.clear();
           stage.lamps(undefined);
           rest(stage);
+          more.party.flask.visible = false;
           sebi.root.visible = false;
           // Day behind the windows, also when somebody skipped; the old film's lights() does the rest.
           set.hour(false);

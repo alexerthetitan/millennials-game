@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { eyesOf, prefetchAdita } from '../../shared/adita/model.ts';
+import { ADITA_SEED, eyesOf, ownShapes, prefetchAdita } from '../../shared/adita/model.ts';
 import { BROWS, createFace } from '../../shared/characters/face.ts';
 import { createNeck } from '../../shared/characters/neck.ts';
 import { holdThroat } from '../../shared/characters/throat.ts';
@@ -29,9 +29,12 @@ import { loadWake, type Wake } from './wake.ts';
 
 type Sync = Awaited<ReturnType<typeof lipsync>>;
 /** M-159: the filmed motion of the new beginning (tools/moves/ending.mjs), only for this scene. */
-const FILMED: Record<Character | 'sebi', string> = {
+type Filmed = Character | 'sebi' | 'adita' | 'bring';
+const FILMED: Record<Filmed, string> = {
   sebi: new URL('./moves/sebi.glb', import.meta.url).href, alex: new URL('./moves/alex.glb', import.meta.url).href, rada: new URL('./moves/rada.glb', import.meta.url).href,
   marica: new URL('./moves/marica.glb', import.meta.url).href, klax: new URL('./moves/klax.glb', import.meta.url).href,
+  // M-204: Adiță's own, and the two of them (tools/moves/party).
+  adita: new URL('./moves/adita.glb', import.meta.url).href, bring: new URL('./moves/bring.glb', import.meta.url).href,
 };
 /** The camera wall's frames between two things drawn ahead, and how many frames each is drawn (a feed may be drawn
  *  every second frame only). */
@@ -51,9 +54,11 @@ export function createCast(renderer: object, transcoder: string) {
   let loss: LossProps | undefined, low: Sync | undefined;
   const noses = new Map<Character, THREE.Vector3>();
   /** M-159: the party and everybody's filmed clips, when the win begins with them. */
-  const fresh = freshEnding(), filmed = new Map<Character | 'sebi', THREE.AnimationClip[]>();
+  const fresh = freshEnding(), filmed = new Map<Filmed, THREE.AnimationClip[]>();
+  /** M-204: Adiță's eyes: open at the party, shut wherever he is passed out. */
+  let lids: ReturnType<typeof eyesOf> | undefined;
   let party: Party | undefined, fire: Fire | undefined;
-  async function film(loader: GLTFLoader, who: Character | 'sebi') {
+  async function film(loader: GLTFLoader, who: Filmed) {
     // Without one the win plays its video; the losing scene does not need them.
     if (fresh && !filmed.has(who)) try { filmed.set(who, (await loader.loadAsync(FILMED[who])).animations); } catch (error) { if (!gone) console.warn('win scene: no filmed motion, the video will play', error); }
   }
@@ -69,18 +74,18 @@ export function createCast(renderer: object, transcoder: string) {
   cellar.position.y = -40;
   let frame = 0, shown: THREE.Object3D[] | undefined;
 
-  /** Without `who`: Adiță, passed out on the floor (nobody invited him): on his back, floor at 0, head toward -z. */
+  /** Without `who`: Adiță, who comes to the party on Sebi's shoulder (M-204) and is passed out on the floor in the morning: on his back, floor at 0, head toward -z. */
   async function load(loader: GLTFLoader, bytes: Promise<ArrayBuffer>, who?: Character) {
     const asleep = !who;
     const gltf = await loader.parseAsync(await bytes, '');
     if (asleep) {
-      // His eyes are shut: the other two pairs go.
-      eyesOf(gltf.scene)('closed');
-      for (const eyes of ['Adita_Eyes', 'Adita_EyesScare']) { const mesh = gltf.scene.getObjectByName(eyes) as THREE.Mesh; mesh.removeFromParent(); mesh.geometry.dispose(); }
+      // The scare's pair goes; without the party so does the open one: his eyes are shut.
+      lids = eyesOf(gltf.scene);
+      for (const eyes of ['Adita_EyesScare', ...fresh ? [] : ['Adita_Eyes']]) { const mesh = gltf.scene.getObjectByName(eyes) as THREE.Mesh; mesh.removeFromParent(); mesh.geometry.dispose(); }
     }
     // In the rest pose still.
     const throat = who && holdThroat(gltf.scene, who), nape = who && createNeck(gltf.scene);
-    const follow = createDriver(gltf.scene), settle = () => { nape?.(); throat?.(); follow(); }, face = who && createFace(gltf.scene, CHARACTERS.indexOf(who) + 1, BROWS[who]);
+    const follow = createDriver(gltf.scene), settle = () => { nape?.(); throat?.(); follow(); }, face = who ? createFace(gltf.scene, CHARACTERS.indexOf(who) + 1, BROWS[who]) : fresh ? createFace(gltf.scene, ADITA_SEED) : undefined;
     outfit(gltf.scene);
     // M-083: with room for frost, less of it on Adiță.
     dress(gltf.scene, undefined, asleep ? .7 : 1);
@@ -88,8 +93,11 @@ export function createCast(renderer: object, transcoder: string) {
     puppet.clothes = settle;
     if (who) noses.set(who, noseOf(puppet));
     puppet.face = face;
+    if (asleep && fresh) ownShapes(puppet.meshes);
     puppet.settle = (t) => {
       settle();
+      // (Asleep his face is at rest; at the party before.ts has it.)
+      if (asleep) return;
       face?.setMood(WIN_MOODS[t < LIGHTS_AT ? 'dark' : 'party']);
       face?.at(t);
     };
@@ -157,10 +165,11 @@ export function createCast(renderer: object, transcoder: string) {
       if (fresh && !party) {
         party = createParty();
         lay(party.root);
+        lay(party.flask);
         fire = createFire();
         lay(fire.root);
       }
-      await film(loader, 'sebi');
+      for (const it of ['sebi', 'adita', 'bring'] as const) await film(loader, it);
       for (const who of players.keys()) await film(loader, who);
       await loadScore();
       if (gone) return;
@@ -217,7 +226,7 @@ export function createCast(renderer: object, transcoder: string) {
     },
     /** Everybody in `who` is here and drawn once. `win`: with the new beginning's motion too. */
     ready(who: readonly Character[], win = true) {
-      return !gone && !!adita && !!props && !!sync && !!low && !cold.length && (!shown || showingLate) && who.length > 0 && who.every((c) => players.has(c) && (!win || !fresh || filmed.has(c) && filmed.has('sebi')));
+      return !gone && !!adita && !!props && !!sync && !!low && !cold.length && (!shown || showingLate) && who.length > 0 && who.every((c) => players.has(c) && (!win || !fresh || [c, 'sebi', 'adita', 'bring'].every((it) => filmed.has(it as Filmed))));
     },
     /** M-045: 'ready' when the scene after the credits can follow. */
     get after() { return wakeFailed ? 'none' : wakeReady() ? 'ready' : 'loading'; },
@@ -248,10 +257,11 @@ export function createCast(renderer: object, transcoder: string) {
       for (const puppet of players.values()) stage.add(puppet.root);
       const him = wakeReady() ? wake : undefined;
       if (him) stage.add(him.puppet.root);
-      if (party) stage.add(party.root, fire!.root);
+      if (party) stage.add(party.root, party.flask, fire!.root);
       stage.traverse((o) => { o.visible = true; });
+      lids?.('closed');
       /** M-159: for the new beginning, or nothing. */
-      const before = party && { party, fire: fire!, sebi: filmed.get('sebi')!, clips: new Map([...players].map(([who, puppet]) => [who, [...withMoves(puppet.own, clips.get(who) ?? []), ...filmed.get(who) ?? []]])) };
+      const before = party && { party, fire: fire!, lids: lids!, sebi: [...filmed.get('sebi')!, ...filmed.get('bring')!.filter((it) => /^(Brings|SetsDown)$/.test(it.name))], adita: [...filmed.get('adita')!, ...filmed.get('bring')!], clips: new Map([...players].map(([who, puppet]) => [who, [...withMoves(puppet.own, clips.get(who) ?? []), ...filmed.get(who) ?? []]])) };
       return { stage, players, adita: adita!, props: props!, sync: sync!, wake: him, before };
     },
     /** M-083: the same for the losing scene; the win scene's own things stay behind. */
@@ -260,6 +270,7 @@ export function createCast(renderer: object, transcoder: string) {
       stage.add(loss!.root, adita!.root);
       for (const puppet of players.values()) stage.add(puppet.root);
       stage.traverse((o) => { o.visible = true; });
+      lids?.('closed');
       const back = () => { for (const root of [loss!.root, adita!.root, ...[...players.values()].map((puppet) => puppet.root)]) { cellar.add(root); root.visible = true; } stage.removeFromParent(); };
       return { stage, /** M-123: the round goes on, and may be lost again. */ back, adita: adita!, props: loss!, noses, sync: { normal: sync!, horror: low! },
         players: new Map([...players].map(([who, puppet]) => [who, { puppet, clips: withMoves(puppet.own, clips.get(who) ?? []) }])) };

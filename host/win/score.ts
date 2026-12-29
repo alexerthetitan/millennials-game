@@ -75,11 +75,11 @@ const BEFORE_EFFECTS: readonly (readonly [Name, number, number, Character?])[] =
 /** His soles as he runs out (before.ts: the clip's contacts at its rate). */
 const RUNS: readonly number[] = [4.325, 4.617, 4.926, 5.218, 5.528];
 /** And in the morning, slowly, with the bill. */
-const COMES: readonly number[] = [40.3, 41.43];
+const COMES: readonly number[] = [BEATS.comes + .3, BEATS.comes + 1.43];
 /** The party's song: the scene's second, the file's, how long, and its level over that time. It comes from the kitchen first, through the walls
  *  (that is in the file, tools/sound/party.sh), opens as we get there, and goes on under Sebi, lower. The quiet places in it are the creaks'. */
 const PARTY_SONG: readonly { at: number; from: number; seconds: number; level: typeof SONG }[] = [
-  { at: 6, from: 0, seconds: 33.8, level: [[6, 0], [7.2, .2], [9.8, .4], [10.05, .6], [20.95, .6], [21.4, .17], [27.4, .17], [28.6, .6], [BEATS.morning - .3, .6], [BEATS.morning + 1.7, 0]] },
+  { at: 6, from: 0, seconds: 39.25, level: [[6, 0], [7.2, .2], [9.8, .4], [10.05, .6], [20.95, .6], [21.4, .17], [28, .17], [29.2, .6], [BEATS.morning - .3, .6], [BEATS.morning + 1.7, 0]] },
 ];
 
 /** M-116: whose shoes, on the living room's floor: one recording each time, never one of the last two. */

@@ -8,7 +8,7 @@ export type Visit = typeof VISITS[number];
  *  rendered films (client/film/win.mp4, host/win/win-cutscene.mp4) show the new beginning too: whoever counts in their seconds adds FILMED (host/win/timeline.ts). */
 export const NEW_ENDING: boolean = true;
 /** What the new beginning puts before the film from Sebi with the bill on, against the old beginning: seconds. */
-export const BEFORE = 33.4;
+export const BEFORE = 38.8667;
 /** How long each one lasts, seconds. */
 export const FILM_SECONDS = { won: 79.433 + (NEW_ENDING ? BEFORE : 0), lost: 22.2 };
 /** No TV has begun it by then (its page is in the background, or gone): the players' pages begin by themselves, ms. */

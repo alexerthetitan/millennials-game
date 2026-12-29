@@ -2528,3 +2528,12 @@ Xer, 10:21: "de cate ori te prinde sebi te duce in sufragerie, aia cu kick trb s
 - **Baia 2 (once in a game) does not count.** The story's own chases keep their rules.
 - **Back at a checkpoint they have one escape at least** (the bots alone were caught in a circle: each return, the next catch was the end).
 - **Andrei's room was black on the TV** in a film shot after the flip (its feed is the red room's): a film camera in his own room sees that one now.
+## M-204: Sebi brings Adiță to the party (2026-12-29)
+- **What Xer asked:** Sebi comes back with Adiță over his shoulder, as he carries a caught player, right into the kitchen; Adiță has the bottle in his hand already and drinks hard with them.
+- **The carry is the game's own** (`ShoulderWalk`, `ShoulderUp` backwards), put on Adiță's body. Arms and head are weights on strings that swing with the steps (tools/moves/party/bring.ts).
+- **What he does on his feet is filmed** (CMU 91_09, a drunk; 28_11, the head far back for four seconds). Only the bottle's way to his mouth is reckoned.
+- **He comes over the landing**, by the open front door: the hall is too narrow for the two of them beside the shoe cabinets.
+- **The party is longer by the swig and the longer entrance;** the song's part goes on for twelve beats more.
+- **With the fridge on the floor** there is no room for him to stand: he sits on the corner bench and drinks there.
+- **On the sofa in the morning he is not:** the later film finds him on the living-room floor, as before.
+- No new voice line. No paid sound.
