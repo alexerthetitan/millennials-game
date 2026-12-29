@@ -22,6 +22,7 @@ import { createWindowNews, currentGoal, goalHint, lectureLine, radiatorCount, th
 import { targetShapes } from '../shared/level/blockout.ts';
 import { FINALE } from '../shared/finale.ts';
 import { fridgeBlack } from '../shared/act5/fridge/stage.ts';
+import { buttonOf } from '../shared/friends.ts';
 import { aim as aimFilm, blackOut, chaseOf, flowing, shotOf } from '../shared/moment.ts';
 import { hammerOf } from '../shared/players/moves.ts';
 import { turnOf } from '../shared/friendplace.ts';
@@ -1534,7 +1535,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     moment.frame(latest.moment ?? (brush && state.tick >= brush.since + VERMIN.climbTicks ? brush : undefined), !!shot);
     // (M-198: a friend's button is on the friend's phone.)
     const plays = chaseOf(latest.moment), turn = plays ? turnOf(plays) : latest.moment?.who;
-    choices.frame(plays, state.tick, turn === me, turn ? controls.watching(ro.characters[turn]) : '');
+    choices.frame(buttonOf(plays, latest), state.tick, turn === me, turn ? controls.watching(ro.characters[turn]) : '');
     pulse.frame(now, online ? plays : undefined, state.tick, turn === me);
     // M-169: they have run off down the hall: that is where they look afterwards.
     if (fled && !latest.moment) yaw = Math.PI;
