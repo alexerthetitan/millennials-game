@@ -30,6 +30,7 @@ import { muffle } from '../shared/sound.ts';
 import { stairsBlack } from '../shared/act4/stage.ts';
 import { railBlack } from '../shared/rail/stage.ts';
 import { fridgeBlack } from '../shared/act5/fridge/stage.ts';
+import { buttonOf } from '../shared/friends.ts';
 import { chaseOf, aim, blackOut, flowing, shotOf, type Shot } from '../shared/moment.ts';
 import { act2 } from '../shared/act2/stage.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
@@ -498,7 +499,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       omens.frame(canvas, regions);
       if (shot) inset.clear(); else inset.frame(state, canvas, regions);
       bar.frame(state.moment, !!shotOf(state, state.tick, true));
-      chase.frame(chaseOf(state.moment), state.tick);
+      chase.frame(buttonOf(chaseOf(state.moment), state), state.tick);
       pulse.frame(now, chaseOf(state.moment), state.tick);
       canvas.dataset.insetMs = inset.cost().toFixed(2);
       paint(state, !!shot);

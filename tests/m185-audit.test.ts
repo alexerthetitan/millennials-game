@@ -27,6 +27,8 @@ function game(n: number, story: string[]) {
   const room = new Room('AUDI', Date.now, { ejects: true }) as any, names = ALL.slice(0, n);
   names.forEach((c, i) => { room.join('p' + i, 'AUDI'); room.pick('p' + i, c); });
   assert.ok(room.start().ok);
+  // M-200: nobody comes to help.
+  (room as unknown as { friends: { help(): undefined } }).friends.help = () => undefined;
   room.rhythm = new Rhythm(story as never);
   const who = (c: string) => [...room.sessions.values()].find((s: any) => s.character === c) as any;
   const sticks = new Map<string, { x: number; z: number }>(), holds = new Map<string, string>();

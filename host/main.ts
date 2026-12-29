@@ -190,10 +190,13 @@ connect((socket) => {
   let recapped = false;
   /** M-190: dark, until a film that this page came too late for is over on the phones. */
   let awaited = false;
+  /** M-203: since when the result has been on the screen. */
+  let toldAt: number | undefined;
   function showResult(index: number) {
     cancelMovie = undefined;
     awaited = false;
-    app.replaceChildren(resultScreen(result, navigate, (n) => socket.emit('again', n, () => {})));
+    toldAt ??= performance.now();
+    app.replaceChildren(resultScreen(result, navigate, (n) => socket.emit('again', n, () => {}), performance.now() - toldAt));
     focus(index);
   }
   function navigate(target: Destination) {
@@ -248,7 +251,7 @@ connect((socket) => {
     seen = state.phase;
     // M-098: npm run online built this page: the players are not in this room. M-114: they hear the scenes on their own pages too.
     const over = state.phase === 'won' || state.phase === 'lost';
-    if (!over) recapped = false;
+    if (!over) { recapped = false; toldAt = undefined; }
     // The round is over: what went on unheard is cut, not let out half-way.
     if (isOnlyMusic() && state.phase !== 'playing') { chase.set(0, .05); voice.hush(); chatter.quiet(); }
     onlyMusic(!!import.meta.env?.VITE_ONLINE && (state.phase === 'playing' || state.phase === 'intro' || over && !recapped));

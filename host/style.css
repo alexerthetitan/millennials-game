@@ -59,12 +59,22 @@
 .result-actions button { min-width: 10em }
 .result-actions .primary { width: auto; padding-inline: 2em }
 .result h3 { font-size: calc(30 * var(--u)); font-weight: 900 }
-.result-actions .death { display: grid; justify-items: center; gap: .5em; padding: 1em 1.2em }
-.death .faces { display: flex; gap: .3em }
-.death .faces > * { width: calc(110 * var(--u)); height: calc(110 * var(--u)) }
+/* All of them in one row, up to four: faces and words make room (M-203: the lower two ran off a TV). */
+.result-actions.deaths { flex-wrap: nowrap; max-width: 100% }
+.result-actions .death { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: .5em; padding: 1em 1.2em; flex: 0 1 auto; min-width: 0; max-width: calc(560 * var(--u)) }
+.death b { max-width: 15em; text-wrap: balance }
+.death .faces { display: flex; justify-content: center; gap: .3em; width: 100% }
+/* M-203: another try fills up while the phones build the flat (10 s at most: AGAIN_MS). */
+@property --fill { syntax: '<percentage>'; inherits: true; initial-value: 0% }
+@keyframes again { to { --fill: 100% } }
+.result-actions .filling { animation: again 10s linear var(--waited, 0ms) both; cursor: default }
+.result-actions .tape.filling::before { background: linear-gradient(90deg, var(--sun) var(--fill), #a9adbb var(--fill)) }
+.result-actions .death.filling > * { opacity: .55 }
+.result-actions .death.filling { background-image: linear-gradient(90deg, rgb(255 246 223 / .3) var(--fill), transparent 0) }
+.death .faces > .avatar { flex: 0 1 calc(110 * var(--u)); min-width: 0; height: auto }
 /* M-123: with deaths to choose from, the whole screen fits: a smaller logo, less air. */
-.result:has(.deaths) > img { height: 20dvh }
-.result:has(.deaths) { gap: 1.4dvh }
+.result:has(.deaths) > img { height: 17dvh }
+.result:has(.deaths) { gap: 1.2dvh; max-width: none; padding-block: 3dvh; grid-template-columns: minmax(0, 1fr) }
 .monitor .exit { position: absolute; z-index: 7; bottom: 1.1vh; left: 50%; transform: translateX(-50%); font-size: clamp(12px,1vw,20px); padding: .38em 1em }
 .monitor:not(.horror) .exit { background: rgb(13 24 50 / .8) }
 .monitor.horror .exit { background: rgb(38 10 15 / .8); color: #f0e6d4; border-color: rgb(214 72 72 / .5) }
