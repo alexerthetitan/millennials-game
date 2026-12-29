@@ -60,6 +60,7 @@ import { startApartment, studio } from '../shared/level/loading.ts';
 import { tone, useTone } from '../shared/level/tone.ts';
 import { createHand } from './hand.ts';
 import { createSweater } from './sweater.ts';
+import { lagview } from './lag.ts';
 import { createLighter, createPace, LIGHTER } from './lighter.ts';
 import { DETAIL, GLOSS } from '../shared/level/look.ts';
 import { itemIcons } from '../shared/items/models.ts';
@@ -513,6 +514,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-062: the second time in one round, given back or not: the light picture.
     if (full && losses++) { giveUp(); return; }
     root.dataset.context = 'lost';
+    lagview?.note('graphics lost');
     let reloads = 0;
     try { reloads = Number(sessionStorage.getItem('contextReloads') ?? 0); } catch { /* Nothing is kept here. */ }
     clearTimeout(steady);
@@ -527,6 +529,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   renderer.domElement.addEventListener('webglcontextrestored', () => {
     clearTimeout(waiting);
     root.dataset.context = 'restored';
+    lagview?.note('graphics back');
     root.dataset.restores = String(Number(root.dataset.restores ?? 0) + 1);
     if (disposed || eyes) return;
     settle();
@@ -1085,6 +1088,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const last = omens.holds(roundNow()) && state.phase === 'playing' && state.players.some((p) => p.character === me && p.ghost);
     if (last) state = { ...state, players: state.players.map((p) => p.character === me ? { ...p, ghost: undefined, hidden: undefined, held: 'slap' } : p) };
     stats?.snapshot();
+    lagview?.snapshot();
     online = true;
     heardAt = performance.now();
     // Snapshots arrive at 20 Hz but two can land in one frame: cues compare consecutive ones, never skip any.
@@ -1648,9 +1652,23 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     blood.draw(renderer, night, see);
     if (eyes && shows !== drawn > 0) { shows = drawn > 0; renderer.domElement.style.visibility = shows ? '' : 'hidden'; }
   };
+  // M-203: the same loop with a watch on it (?lag=1).
+  let probed = 0;
+  const timed = !lagview ? loop : (now: number) => {
+    const from = performance.now();
+    try { loop(now); } finally {
+      if (upright() || document.hidden) lagview!.rest();
+      else {
+        const { info } = main as WebGLRenderer, moment = latest.moment;
+        lagview!.frame(now, performance.now() - from, { room: latest.stairs ? 'etaj ' + latest.stairs.floor : roomAt(camera.position) ?? '-', act: latest.act, ...(moment ? { moment: 'id' in moment ? moment.kind + ' ' + String(moment.id) : moment.kind } : {}) },
+          { programs: info.programs?.length ?? 0, textures: info.memory.textures, geometries: info.memory.geometries, calls: info.render.calls, triangles: info.render.triangles });
+      }
+      if (now - probed > 2000) { probed = now; const sent = performance.now(); socket.emit('probe', () => lagview!.ping(performance.now() - sent)); }
+    }
+  };
   // M-062: not while the shaders of a laptop that came back are built: that shows and hides everything there is.
-  if (stage && !stage.done) void stage.ready.then(() => { if (!disposed) main.setAnimationLoop(loop); }, () => {});
-  else main.setAnimationLoop(loop);
+  if (stage && !stage.done) void stage.ready.then(() => { if (!disposed) main.setAnimationLoop(timed); }, () => {});
+  else main.setAnimationLoop(timed);
   return { update: receive, /** M-044: the menu's list of pages changed. */ pages: () => sheet.refresh(), dispose(final?: Snapshot) {
     disposed = true;
     turning?.();
