@@ -64,16 +64,18 @@ export function createLastBodies() {
 }
 const mix = (a: Where, b: Where, k: number): Where => a.map((v, i) => v + (b[i] - v) * k + (i === 1 ? 1.1 * k * (1 - k) : 0));
 
+/** Just off the shut leaf's two faces (8.405 and 8.445), as the flat's model has it. */
+const LEAF = { hall: 8.4, kitchen: 8.45 };
 /** The hole his arm makes in the kitchen's door beside `who`: dark on both sides, with splinters round it. It stands where the shut door does. */
 export function createHole(who: Character) {
   const hole = new THREE.Group(), star = new THREE.Shape(), { sin, cos, PI, abs } = Math;
   for (let i = 0; i < 22; i++) { const a = i / 22 * PI * 2, r = (i % 2 ? .075 : .125) * (1 + .35 * sin(i * 7.3)); star[i ? 'lineTo' : 'moveTo'](cos(a) * r * .8, sin(a) * r * 1.25); }
   const dark = new THREE.Mesh(new THREE.ShapeGeometry(star), new THREE.MeshBasicMaterial({ color: '#050303', side: THREE.DoubleSide })), wood = new THREE.MeshStandardMaterial({ color: '#c9a77a', roughness: .9 });
-  dark.rotation.y = PI / 2; hole.add(dark); const back = dark.clone(); back.position.x = -.06; hole.add(back);
+  dark.rotation.y = PI / 2; hole.add(dark); const back = dark.clone(); back.position.x = LEAF.hall - LEAF.kitchen; hole.add(back);
   for (let i = 0; i < 16; i++) {
     const a = i / 16 * PI * 2 + sin(i * 3.1) * .2, chip = new THREE.Mesh(new THREE.ConeGeometry(.014 + .008 * sin(i * 5), .09 + .05 * sin(i * 2.3), 4), wood);
     chip.position.set(.012 + .02 * abs(sin(i)), sin(a) * .135, cos(a) * .085); chip.rotation.set(a - PI / 2 + PI, 0, -.7 - .4 * abs(sin(i * 1.7))); hole.add(chip);
   }
-  hole.position.set(8.492, NECK[who][0] + .03, NECK[who][1] + .2); hole.visible = false;
+  hole.position.set(LEAF.kitchen, NECK[who][0] + .03, NECK[who][1] + .2); hole.visible = false;
   return hole;
 }
