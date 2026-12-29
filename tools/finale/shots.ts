@@ -5,7 +5,7 @@ import type { Character } from '../../shared/constants.ts';
 import type { RoomId } from '../../shared/level/apartment.ts';
 import type { Body } from '../../host/opening/body.ts';
 import { IN_FRIDGE, inFridge, THROW, type ClipName, type Role } from '../../shared/last/scene.ts';
-import { LIES } from '../../shared/act5/fridge/fall.ts';
+import { beside, LIES } from '../../shared/act5/fridge/fall.ts';
 import { filmed, HAND, ROUND, stand } from './wear.ts';
 import { createHolding } from '../../shared/players/door/holding.ts';
 
@@ -120,6 +120,13 @@ const SIDE = { x: .716, z: -1 } as const;
 const IN = [[8.98, 6.2], [9.45, 6.02], [9.66, 5.6], [9.62, 5.22]], OUT = [[9.62, 5.22], [9.7, 5.85], [9.35, 6.36], [8.74, 6.5]], AWAY = [[9.8, 5.95], [9.4, 6.32], [8.74, 6.5]];
 /** The crawl's own second it begins at, and how much faster they go than the man in the take. */
 const CRAWL = { from: 0, speed: 1.75 } as const;
+/** The hands on the floor and not in it: the film's man is longer in the arm. The palm flat, the elbow out to the side. */
+function onFloor(b: Body) {
+  for (const [side, o] of [['Left', 1], ['Right', -1]] as const) {
+    const h = b.spot(side + 'Hand'), share = clamp((.16 - h.y) / .08), up = b.spot(side + 'UpperArm'); if (!share) continue;
+    b.arm(side, V(h.x, .095, h.z), up.add(b.way(o * .6, .1, -.45)), share, b.way(-o * .15, .12, 1), V(0, -1, 0));
+  }
+}
 /** Even speed in the middle, eased at both ends. */
 const ss2 = (a: number, b: number, t: number) => { const u = max(0, min(1, (t - a) / (b - a))); return .6 * u + .4 * u * u * (3 - 2 * u); };
 /** `share` of a second pose over a first, wherever both stand. */
@@ -159,12 +166,12 @@ function opens(s: Set, u: number, stood: () => void, him: () => void, near?: () 
   over(a, ss(.5, .85, u), pulls, () => film(a));
   over(sebi, ss(.5, .85, u), () => { him(); const k = ss(.18, .72, u); if (k) { sebi.root.rotation.y += k * 156 * Math.PI / 180; sebi.root.updateMatrixWorld(true); } }, () => film(sebi));
   // The friend has been in the hall: in through the door, and beside them.
-  const k = ss2(.35, 1.45, u); over(f, near ? ss(.55, 1.1, u) : ss(1.1, 1.5, u), near ?? (() => { const d = 2.1 * k; show(f, d < 1.6 ? 'hall' : 'kitchen', 6.55 + d, 6.3, 90); f.pose('Run', d / 4.6); }), () => film(f, .05, -.36, .2));
+  const k = ss2(.35, 1.45, u); over(f, near ? ss(.55, 1.1, u) : ss(1.1, 1.5, u), near ?? (() => { const d = 2.1 * k; show(f, d < 1.6 ? 'hall' : 'kitchen', 6.55 + d, 6.3, 90); f.pose('Run', d / 4.6); }), () => { const by = beside(g); film(f, by.late, by.x, by.z); });
 }
-/** In the kitchen's doorway, and no further: come, come. `down`: crouched, so that whoever is under the table sees his face and his hand
+/** From beside the kitchen's door (the wall hides them until then) into its doorway, and no further: come, come. `down`: crouched, so that whoever is under the table sees his face and his hand
  *  between Sebi's legs; `done`: they are out, he makes room for them. */
 function beckons(s: Set, t: number, down: number, done = 0) {
-  const { f, a } = s, d = 1.1 * ss2(-.6, .1, t); show(f, 'hall', 7.1 + d - .45 * done, 6.16, 92);
+  const { f, a } = s, k = ss2(-.6, .1, t), d = 1.46 * k; show(f, 'hall', 7.75 + .45 * k - .45 * done, 7.55 - 1.39 * k, turnTo(162, 92, ss(-.2, .15, t)));
   over(f, ss(-.05, .3, t), () => f.pose('Walk', d / 2.4), () => { over(f, done, () => over(f, down, () => { f.pose('Beckon', .4 + (max(0, t) % 2.4)); f.turn('Spine', 14); }, () => { f.pose('Duck', 1); f.lean('Beckon', .4 + (max(0, t) % 2.4), 1, /Shoulder|Arm|Hand|Thumb|Index|Middle|Ring|Little/); f.turn('Spine', -4); f.turn('Neck', -22); f.turn('Head', -20); }), () => f.pose('Walk', .45 * (1 - done) / 2.4, { and: { clip: 'Idle01', t, share: ss(.6, 1, done) } })); }); f.look(a.spot('Head'), .8);
 }
 /** Second of the fridge's film at which it has come down and the picture goes on here (stage.ts, `over`). */
@@ -237,8 +244,8 @@ export const SHOTS: Record<ClipName, (s: Set, t: number) => void> = {
   Under(s, t) {
     const { a, sebi: b } = s, d = 2.05 * ss2(.1, 1.5, t); show(a, 'kitchen', 11.8, 6, 270); a.pose('Duck', 1);
     b.place('kitchen', 8.15 + d, 6, 90); if (t < 1.5) b.pose('Walk', d / 2.32); else { b.pose('DoorBend', stoops((t - 1.5) * 1.15)); wide(b); }
-    // (Both of his hands feel for them on the floor, as in his film: between his legs it is free, and there in the doorway is a friend.)
-    beckons(s, t - 1.6, ss(1.4, 2.1, t));
+    // (Both of his hands feel for them on the floor, as in his film: between his legs it is free. Only now that he is bent down does a friend come into the doorway.)
+    beckons(s, t - 2.3, ss(2.25, 2.7, t));
   },
   Found(s, t) {
     const { a, sebi: b } = s; show(a, 'kitchen', 11.8, 6, 270); a.pose('Duck', 1); b.place('kitchen', 10.2 + .12 * ss(0, .8, t), 6, 90); b.pose('DoorBend', mix(stoops(2.9), 2.05, ss(0, .7, t))); wide(b);
@@ -250,7 +257,9 @@ export const SHOTS: Record<ClipName, (s: Set, t: number) => void> = {
     const { a, sebi: b } = s, off = ss(2.1, 2.5, t), stands = ss(2.1, 2.9, t), c = CRAWL.from + min(t, 2.5) * CRAWL.speed;
     const bends = () => { b.place('kitchen', 10.3, 5.95, 90); b.pose('DoorBend', min(3.4, 2.6 + min(t, 2.1) * .3)); wide(b); b.turn('Neck', 10 * sin(t * 2.4)); };
     const up = () => { b.place('kitchen', 10.3, 5.95, 90); b.pose('Idle01', t); };
-    const crawls = () => { a.place('kitchen', 11.2, 5.95, 270); a.pose('CrawlUp', c); };
+    // (The film's man lies lower than these knees and feet can: as much higher as they need, evenly.)
+    const under = (u: number) => { a.place('kitchen', 11.2, 5.95, 270); a.pose('CrawlUp', max(0, u)); return max(0, ...['Left', 'Right'].flatMap((o) => [.06 - a.spot(o + 'LowerLeg').y, .06 - a.spot(o + 'Foot').y])); };
+    const crawls = () => { let up = 0; for (let i = -3; i <= 3; i++) up = max(up, under(c + i * .09) * (1 - Math.abs(i) * .2)); a.place('kitchen', 11.2, 5.95, 270, up); a.pose('CrawlUp', c); const low = 1 - ss(.85, 1.35, t); a.turn('Spine', 20 * low); a.turn('Neck', 10 * low); onFloor(a); }; // (`low`: their head down as they go under him)
     over(b, stands, bends, up); over(a, off, crawls, () => runs(a, AWAY, ss2(2.2, 3, t), 'Run', 4.6, 0)); beckons(s, t + 2.4, 0, ss(2, 2.6, t)); // (up again: the camera is where his head was)
     if (t > 2.95) opens(s, t - 3, () => runs(a, AWAY, 1, 'Run', 4.6, 0), up, () => beckons(s, t + 2.4, 0, 1));
   },
@@ -273,12 +282,18 @@ export const SHOTS: Record<ClipName, (s: Set, t: number) => void> = {
       const to = s.at.a, end = to.quaternion.clone(), at = to.position.clone(); to.position.copy(c.lerp(at, off)); to.quaternion.copy(was.slerp(up.quaternion, lifted).slerp(end, off));
     }
     a.look(it, .5 * ss(.2, .6, t) * (1 - ss(1.5, 1.9, t)));
-    // The friend is by the door, sees it, and is out first.
-    const k = ss2(1.75, 2.6, t); over(f, ss(0, .3, t), () => film(f, .05, -.36, .2), () => { const x = mix(8.74, 7.1, k); show(f, x < 8.44 ? 'hall' : 'kitchen', x, 6.36, turnTo(110, 270, ss(1.65, 1.95, t))); f.pose('Idle01', t, { and: { clip: 'Run', t: 1.64 * k / 4.6, share: ss(0, .12, k) } }); if (t < 1.9) f.look(a.spot('Head'), 1 - ss(1.6, 1.9, t)); });
+    // The friend comes back in to his feet, looks whether he moves, waves them on, and is out first.
+    const k = ss2(1.75, 2.6, t), by = beside(g), comes = ss2(.2, .95, t), from = 8.28, x = mix(mix(from, 8.76, comes), 7.1, k);
+    over(f, ss(0, .3, t), () => film(f, by.late, by.x, by.z), () => {
+      show(f, x < 8.44 ? 'hall' : 'kitchen', x, 6.36, turnTo(100, 270, ss(1.65, 1.95, t)));
+      if (t < 1.75) { f.pose('Walk', (8.76 - from) * comes / 2.32, { and: { clip: 'Idle01', t, share: ss(.75, 1, comes) } }); f.lean('Beckon', .4 + max(0, t - .8) * 1.3, ss(.8, 1.05, t) * (1 - ss(1.55, 1.75, t)), /Spine|Chest|Shoulder|Arm|Hand|Thumb|Index|Middle|Ring|Little/); f.turn('Spine', 7 * comes); }
+      else f.pose('Idle01', t, { and: { clip: 'Run', t: 1.64 * k / 4.6, share: ss(0, .12, k) } });
+      if (t < 1.9) f.look(mixV(V(9.6, .3, 5.8), a.spot('Head'), ss(.75, 1, t)), 1 - ss(1.6, 1.9, t));
+    });
   },
   // Down the hall with it.
   Out(s, t) {
-    const { a, f, sebi } = s; a.place('hall', 9.2, 5.56, 0); a.pose('FridgeOut', t); carries(s.at.a, a, t); f.place('hall', 8.95, 5.06, 0); f.pose('FridgeOut', t); sebi.place('kitchen', 9.2, 5.56, 0); sebi.pose('FridgeSaved', 7.9);
+    const { a, f, sebi } = s; a.place('hall', 9.2, 5.56, 0); a.pose('FridgeOut', t); carries(s.at.a, a, t); f.place('hall', 8.86, 5.0, 0); f.pose('FridgeOut', t); sebi.place('kitchen', 9.2, 5.56, 0); sebi.pose('FridgeSaved', 7.9);
   },
 };
 

@@ -7,7 +7,7 @@ import type { Catching } from '../../players/catching.ts';
 import type { Intent, Snapshot } from '../../protocol.ts';
 import { createClips, fetchClips, type Catcher, type SlapClip } from '../../players/slaps.ts';
 import type { SlapPose } from '../../players/slapping.ts';
-import { leafAt, SPOT, tiltAt, type End } from './fall.ts';
+import { beside, leafAt, SPOT, tiltAt, type End } from './fall.ts';
 import { atFridge, secondOf, SHOVES_AT } from './stage.ts';
 import { lastOne } from '../../last/scene.ts';
 
@@ -25,8 +25,6 @@ const smooth = (v: number) => { const u = Math.max(0, Math.min(1, v)); return u 
 /** Seconds one end of the film takes to go over into the other, and how much faster than itself it may run to catch up. */
 const OVER = .22, HURRY = 2;
 const CLIP = { saved: 'FridgeSaved', missed: 'FridgeMissed' } as const;
-/** M-197: whoever pushes with them stands so far behind them, and a little later. */
-const BESIDE = { x: -.36, z: .2, late: .05 } as const;
 
 const qa = new THREE.Quaternion(), qb = new THREE.Quaternion();
 /** Two clips of the same bones as one: `share` of the second. */
@@ -70,7 +68,7 @@ export function createFridgeBodies() {
     const his = pose('sebi', sebi), theirs = you && pose(it.who, you);
     if (!his || !theirs) return undefined;
     const now_ = (f: typeof tiltAt) => was ? mix(f(g, was), f(g, end), share) : f(g, end);
-    const friend = it.cast?.[1], beside = friend && drawn(friend), too = friend && beside && pose(friend, beside, BESIDE);
+    const friend = it.cast?.[1], near = friend && drawn(friend), too = friend && near && pose(friend, near, beside(g));
     return { others: new Map(too ? [[friend, too]] : []), victim: it.who, sebi: his, caught: theirs, tilt: now_(tiltAt), leaf: now_(leafAt) };
   } };
 }

@@ -8,7 +8,7 @@ import { Body } from '../../host/opening/body.ts';
 import { Puppet } from '../../host/win/puppet.ts';
 import { armsDown } from '../../shared/characters/standing.ts';
 import { CLIPS, HIS_OWN, ROLES, SPOT, type ClipName, type Role } from '../../shared/last/scene.ts';
-import { HINGE, LEAF } from '../../shared/act5/fridge/fall.ts';
+import { beside, HINGE, LEAF } from '../../shared/act5/fridge/fall.ts';
 import { FPS, repo, write } from '../moves/fridge/write.mjs';
 import { createBacks, leafOf, SHOTS, type Set as Scene } from './shots.ts';
 
@@ -53,6 +53,28 @@ function inLeaf(b: Body, open: number) {
 }
 const through = new Map<string, number>();
 const people = new Map<string, Body>(); for (const who of [...WHO, 'sebi']) people.set(who, await person(who));
+/** What of two bodies is in one another: their bones as thick as they are, metres (0: they are clear). */
+const THICK: readonly (readonly [string, string, number])[] = [['Hips', 'Chest', .12], ['Chest', 'Neck', .12], ['Neck', 'Head', .06], ...['Left', 'Right'].flatMap((o) => [[o + 'UpperArm', o + 'LowerArm', .045], [o + 'LowerArm', o + 'Hand', .035], [o + 'UpperLeg', o + 'LowerLeg', .07], [o + 'LowerLeg', o + 'Foot', .045]] as [string, string, number][])];
+function into(a: Body, b: Body) {
+  let most = 0, what = ''; const pts = (it: Body) => THICK.map(([p, q]) => [it.spot(p), it.spot(q)] as const), A = pts(a), B = pts(b);
+  A.forEach(([a0, a1], i) => B.forEach(([b0, b1], j) => { const ray = new T.Ray(a0.clone(), a1.clone().sub(a0).normalize()), long = a0.distanceTo(a1); let near = Infinity;
+    for (let k = 0; k <= 12; k++) { const at = b0.clone().lerp(b1, k / 12), u = Math.max(0, Math.min(long, at.clone().sub(a0).dot(ray.direction))); near = Math.min(near, ray.origin.clone().addScaledVector(ray.direction, u).distanceTo(at)); }
+    const deep = THICK[i][2] + THICK[j][2] - near; if (deep > most) { most = deep; what = THICK[i][0] + '/' + THICK[j][0]; } }));
+  return [most, what] as const;
+}
+/** The lowest of their skin, and which bone it hangs on. */
+function lowest(b: Body) { let y = Infinity, bone = ''; const v = new T.Vector3(); b.root.updateMatrixWorld(true); b.root.traverse((o) => { const mesh = o as T.SkinnedMesh; if (!mesh.isSkinnedMesh) return; mesh.skeleton.update(); for (let i = 0; i < mesh.geometry.attributes.position.count; i += 3) { mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld); if (v.y < y) { y = v.y; bone = mesh.skeleton.bones[mesh.geometry.attributes.skinIndex.getX(i)].name; } } }); return [y, bone] as const; }
+// APART=1: only measured: who is in whom, and who in the floor.
+if (process.env.APART) {
+  const only = process.env.ONLY?.split(','), three = () => ({ a: new T.Object3D(), f: new T.Object3D(), s: new T.Object3D() });
+  for (const one of WHO) for (const two of WHO) if (one !== two && (!process.env.PAIR || process.env.PAIR === one + '/' + two)) {
+    const a = people.get(one)!, f = people.get(two)!, g = people.get(WHO.find((it) => it !== one && it !== two)!)!, backs = createBacks(one, a); backs(a, 1.4, []); const neck = a.spot('Neck'), sebi = people.get('sebi')!;
+    const line = (name: string, sec: number, pairs: [string, Body, Body][]) => { const bad = pairs.map(([k, p, q]) => [k, ...into(p, q)] as const).filter((it) => it[1] > .02).map((it) => `${it[0]} ${it[1].toFixed(2)} ${it[2]}`), low = lowest(a); if (low[0] < -.025) bad.push(`floor ${low[0].toFixed(2)} ${low[1]}`); if (bad.length || process.env.ALL) console.log(one, two, name, sec.toFixed(2), bad.join(' | '), process.env.ALL ? [a, f].map((b) => b.spot('Hips').toArray().map((v) => v.toFixed(2)).join(',')).join(' ; ') : ''); };
+    for (const name of Object.keys(CLIPS) as ClipName[]) if (!only || only.includes(name)) for (let t = 0; t < CLIPS[name]; t += .1) { SHOTS[name]({ a, f, g, sebi, who: one, neck, backs, at: three() }, t); const r = ROLES[name]; line(name, t, ([['af', a, f], ['ag', a, g], ['fg', f, g]] as [string, Body, Body][]).filter(([k]) => r.includes(k[0] as Role) && r.includes(k[1] as Role)).concat(name === 'Pull' ? [['as', a, sebi]] : [])); if (process.env.ALL) console.log('   head', a.spot('Head').toArray().map((v) => v.toFixed(2)).join(','), 'hips', sebi.spot('Hips').toArray().map((v) => v.toFixed(2)).join(','), 'knees', sebi.spot('LeftLowerLeg').toArray().map((v) => v.toFixed(2)).join(','), sebi.spot('RightLowerLeg').toArray().map((v) => v.toFixed(2)).join(',')); }
+    if (!only || only.includes('film')) for (let u = 1.4; u < 5.7; u += .1) { a.place('kitchen', 9.2, 5.56, 0); a.pose('FridgeSaved', u); const by = beside(u); f.place('kitchen', 9.2 + by.x, 5.56 + by.z, 0); f.pose('FridgeSaved', u + by.late); line('film', u, [['af', a, f]]); }
+  }
+  process.exit(0);
+}
 const sebi = people.get('sebi')!, his = new Map<ClipName, Track>(), at: Record<string, number[][]> = {}, neck: Record<string, number[]> = {}, names = Object.keys(CLIPS) as ClipName[];
 for (const who of WHO) {
   const others = WHO.filter((it) => it !== who).map((it) => people.get(it)!), me = people.get(who)!, mine: [string, Track][] = [], hisOwn: [string, Track][] = [], backs = createBacks(who, me);
