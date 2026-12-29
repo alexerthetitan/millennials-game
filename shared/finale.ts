@@ -41,8 +41,6 @@ export const FINALE = {
   barTicks: 8 * HZ,
   /** Alone, with nobody to throw it to: he runs slower and strikes less often, and it heats faster. */
   soloChase: 1.4, soloBlowTicks: 16 * HZ, soloHoldTicks: 7 * HZ,
-  /** How long a goal stays on the screens. */
-  askTicks: 3 * HZ,
 } as const;
 
 /** Where it lies under his hammer, and where he stands to it: south of the table, where no chair is between them. */
@@ -66,8 +64,6 @@ export interface Flight { from: Point; to: Point; who?: Character; tick: number;
 export interface FinaleView {
   phase: 'rush' | 'chase';
   since: number;
-  /** The goal of the moment, since `tick`. */
-  ask?: { what: 'smash' | 'home'; tick: number };
   /** The next blow falls at this tick; how many have fallen. */
   next?: number;
   blows: number;

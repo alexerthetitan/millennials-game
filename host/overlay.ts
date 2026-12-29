@@ -170,7 +170,9 @@ export function createOverlay(canvas: HTMLCanvasElement) {
       : away ? redDoor.taken
       : warning ? warning
       // M-030 step 6: this round's pace for its player count, over the open radiators.
-      : hot ? monitor.heating + (state.heat?.degreeSeconds && opened ? ' · ' + monitor.pace(state.heat.degreeSeconds / opened) : '') : opened ? '' : monitor.cooling;
+      : hot && opened && state.heat?.capped ? monitor.capped
+      // (M-196: with a window open the pace is not true.)
+      : hot ? monitor.heating + (state.heat?.degreeSeconds && opened && !state.windows.length ? ' · ' + monitor.pace(state.heat.degreeSeconds / opened) : '') : opened ? '' : monitor.cooling;
     const line = 150, bar = 173, goalTop = 206, goalHeight = 70, watchTop = 284, watchHeight = 48;
     const fitted = [27, 24, 21, 18].find((px) => { ctx.font = face(px); return ctx.measureText(status).width <= (warning ? 392 : 410); }) ?? 16;
     if (warning) {

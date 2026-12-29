@@ -127,6 +127,8 @@ function possessed({ t, up }: BedView): Shot {
 }
 /** From when on the TV shows it: it is sitting up. */
 const SITS = FILM.out + 3;
+/** M-196: and until when: then the room is back, or nobody at the TV sees who is searching in there. */
+const SEEN = FILM.sat + 1;
 /** Caught in there: the picture is black, on the TV as on their phone. */
 export const blackOut = (red: Snapshot['red'], tick: number) => !!red?.caught && tick >= red.caught.tick && tick - red.caught.tick < REDROOM.blackTicks;
 
@@ -181,7 +183,7 @@ export function shotOf(state: Pick<Snapshot, 'moment' | 'vermin' | 'finale' | 'r
   }
   const f = state.finale;
   if (wall && f?.blows && state.red?.thermostat === 'table' && state.sebi?.state === 'Smash') return blows();
-  if (wall && state.red?.bed && (state.red.bed.t >= SITS || state.red.bed.up)) return possessed(state.red.bed);
+  if (wall && state.red?.bed && (state.red.bed.t >= SITS && state.red.bed.t < SEEN || state.red.bed.up)) return possessed(state.red.bed);
   if (wall && blackOut(state.red, tick)) return { ...possessed({ who: 'klax', t: FILM.up, up: true }), key: 'red:black' };
   // M-129: the washing machine and the cockroaches, on the TV only: the game goes on for everybody else, so once Sebi is after somebody the cameras are back.
   if (wall && state.vermin?.film && !hunting(state.sebi)) return filmShot((tick - state.vermin.film.since) / HZ, state.calm, state.vermin.film.who);

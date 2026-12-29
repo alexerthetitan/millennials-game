@@ -13,15 +13,15 @@ export const playing = (stairs: Snapshot['stairs']) => !!stairs && stairs.hello 
 export function announce(state: Snapshot): Announcement | undefined {
   const stairs = state.stairs;
   if (state.phase !== 'playing' || !stairs) return;
-  const { taken, find, done } = stairs, now = state.tick;
+  const { taken, find, said } = stairs, now = state.tick;
   if (taken && now >= taken.tick + SNATCH.sayTicks && now < taken.tick + SNATCH.sayTicks + SNATCH.bannerTicks) return { key: 'taken', big: stairwell.taken };
   // Floor 23: who found something. Where the rest is nobody says (Xer, M-104).
   if (find && now < find.tick + LAST.sayTicks) return { key: 'find' + find.tick, big: stairwell.foundOdd(ro.characters[find.by]), small: stairwell.more(find.n) };
   // Sebi's note in the hiding place, then where to go.
   const theme = floorOf(stairs.floor)?.id;
-  if (theme && done !== undefined && now < done + SEARCH.noteTicks + SEARCH.goOnTicks) {
-    return now < done + SEARCH.noteTicks ? { key: 'note' + done, big: '„' + stairwell.notes[theme] + '”', small: '— ' + stairwell.noteBy }
-      : { key: 'on' + done, big: stairwell.notHere, small: stairwell.goOn };
+  if (theme && said !== undefined && now < said + SEARCH.noteTicks + SEARCH.goOnTicks) {
+    return now < said + SEARCH.noteTicks ? { key: 'note' + said, big: '„' + stairwell.notes[theme] + '”', small: '— ' + stairwell.noteBy }
+      : { key: 'on' + said, big: stairwell.notHere, small: stairwell.goOn };
   }
   // What waits on this floor, once, as they walk in, on its own: the goal is in the corner. A lecture comes first.
   const hello = stairs.floor === TOP ? stairwell.hello.top : theme && stairwell.hello[theme];

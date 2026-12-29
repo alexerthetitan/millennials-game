@@ -76,7 +76,8 @@ test('play has a single action, no reticle and no target label, and a top temper
   // The phone HUD has one action button; the ghost panel and the laptop's Esc menu (M-023) are counted apart.
   const menu = play.match(/<div id="menu"[\s\S]*?<\/div>/)![0];
   const living = play.replace(/<div id="spirit"[\s\S]*?\n    <\/div>/, '').replace(menu, '');
-  assert.equal(living.match(/<button /g)?.length, 2, 'the phone HUD: USE, and THROW with the thermostat in the ending (M-115a)');
+  assert.equal(living.match(/<button /g)?.length, 3, 'the phone HUD: USE, THROW with the thermostat in the ending (M-115a), and the goal to read again (M-196)');
+  assert.match(living, /<button id="ask"[^>]* hidden>/);
   assert.match(living, /<button id="throw"[^>]* hidden>/, 'gone until then');
   assert.match(living, /<button id="use"/);
   assert.equal(menu.match(/<button /g)?.length, 1, 'the laptop menu: resume');

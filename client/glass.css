@@ -69,7 +69,4 @@
 /* The "?" sheet, in the lobby and in the round. */
 :is(.phone, .play) .help-sheet:not(.embedded) { background: rgb(7 13 28 / .72) }
 :is(.phone, .play) .help-card { background: var(--card, #13203f); color: var(--cream); font-family: var(--font); border: 1px solid rgb(255 255 255 / .22); border-radius: 4cqh; box-shadow: 0 14px 34px rgb(4 8 22 / .5) }
-:is(.phone, .play) .help-card nav button { background: rgb(255 255 255 / .12); color: inherit; border: 0 }
-:is(.phone, .play) .help-card nav button.on { background: var(--sun); color: var(--navy) }
-:is(.phone, .play) .help-leave .help-quit { background: #d61f45; color: #fff; border: 0 }
-:is(.phone, .play) .help-leave .help-stay { background: var(--sun); color: var(--navy); border: 0 }
+:is(.phone, .play) .help-card header button:not(.on) { background: rgb(255 255 255 / .12); color: inherit }

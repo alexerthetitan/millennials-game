@@ -23,7 +23,7 @@ export function levelScreen(state: Snapshot, navigate: (target: Destination) => 
       <button class="heat" ${enough ? '' : 'disabled'}>
         <img src="${heatLogo}" alt="${ro.title}"><strong>${ro.level} · ${ro.title}</strong>${starRow(stars)}
       </button>
-      ${[2, 3].map((id) => `<button aria-disabled="true">${id === 2 && state.cleared
+      ${[2, 3].map(() => `<button aria-disabled="true">${state.cleared
         ? `<strong>${ro.soon}</strong>`
         : `${lock}<strong>${ro.unknown}</strong><small>${ro.lock}</small>`}</button>`).join('')}
     </div>`;
@@ -59,7 +59,7 @@ export function resultScreen(state: Snapshot, navigate?: (target: Destination) =
     }
     section.append(confetti);
   }
-  if (!navigate && deaths.length > 1) section.insertAdjacentHTML('beforeend', `<p>${ro.chooseOnTv}</p>`);
+  if (!navigate) section.insertAdjacentHTML('beforeend', `<p>${deaths.length > 1 ? ro.chooseOnTv : ro.goOnTv}</p>`);
   if (navigate) {
     if (deaths.length > 1) section.insertAdjacentHTML('beforeend', `<h3>${ro.chooseDeath}</h3>`);
     if (deaths.length) {

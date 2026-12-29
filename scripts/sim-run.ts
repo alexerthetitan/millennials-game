@@ -22,7 +22,7 @@
 // door of 23. LIFT=0: no screen has him, the door is open at once.
 // Run: node scripts/sim-run.ts [rounds] [players 1-4, default 3]     Prints one line per round and the spread.
 // M-030: with one bot it does every job (windows too); a fourth bot is a second helper.
-import { turnOf } from '../shared/friendplace.ts';
+import { FRIEND, FRIENDS_TURN, turnOf } from '../shared/friendplace.ts';
 import { pathToFileURL } from 'node:url';
 import { offCameras, WAYS } from '../shared/haunt.ts';
 import { Room } from '../server/room.ts';
@@ -1327,6 +1327,8 @@ for (const id of STORY) {
   const twice = story.reduce((n, list) => n + list.filter((c, i) => c.id === id && i && list[i - 1].who === c.who && list[i - 1].id !== id).length, 0);
   console.log('M-180 ' + id.padEnd(9) + ' began in ' + of(Boolean) + ' of ' + results.length + ' rounds (once ' + of((n) => n === 1) + ', more ' + of((n) => n > 1) + ') · s since the last chase ' + spread(quiet) + ' · same one twice running ' + twice);
 }
+// M-198: where a friend's button came up, and what came after it.
+console.log('a friend was asked: ' + (story.flatMap((r, i) => r.flatMap((c) => { const at = c.id in FRIEND ? c.parts.findIndex((p) => FRIENDS_TURN.has(p)) : -1; return at < 0 ? [] : [`${first + i}:${c.id} ${c.parts.slice(at).join('>')}`]; })).join(' · ') || 'never'));
 console.log('M-180 rounds: ' + results.map((r, i) => (first + i) + ':' + r.result.split(' ')[0] + '[' + story[i].map((c) => c.id + (c.won === false ? '!' : '')).join(' ') + ']').join(' '));
 // M-085: what the players said (server/chatter.ts), and Sebi's share of new lines.
 const logs = results.map((r) => r.chatter!.log), spoken = logs.flat();
