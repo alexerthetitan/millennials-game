@@ -3,7 +3,9 @@ Branch card/m-200 (logs/.wt/m-200), on main cd1d8ac2. Choices: docs/DECISIONS.md
 - `npm run check` green. Seen on a TV page (all three places, the chair given up, gone at 16 °C) and a phone page (PC and bed).
 - Phone page on the Mac, looking at two of them: 2.1 ms a frame, 1.8 without (2.7 before `THRIFT`). Not seen: a real phone, them after a checkpoint, Klax or Rada in the bed.
 - Joined with main dd493ca8: check green, bots 3 alone and 2 with 4 players, all won, 21.6 to 25.7 min (before the reviewer's repairs). Opus review: three finds, repaired (the bodies load with the round, the chair's request can be given up, the first who asks has it), check green again.
-- NEXT: the coordinator gives the turn on main. Step 2: `helper()` in server/room.ts (M-198) for the bathroom, stairs, roach man; the finale once M-197 is in main.
+- Step 1 is in local main (d5d9de36).
+- Step 2 on card/m-200b: `Friends.help()` behind `helper()`, `unplayed` in server/chase.ts, `buttonOf` in shared/friends.ts; the three scenes seen on the TV page with one player.
+- NEXT: check, bots alone, the coordinator's turn; then the finale, once M-197 is in main. Step 2: `helper()` in server/room.ts (M-198) for the bathroom, stairs, roach man; the finale once M-197 is in main.
 
 # Run (2026-12-29): M-198 a friend gets a button in three chases · Xer's ok to the sketches (29 Dec); DONE, in local main (29 Dec), not pushed
 Branch card/m-198 (logs/.wt/m-198), on main 2a632443, joined with M-196 and M-199 (main 70af2979). Choices: docs/DECISIONS.md, M-198. Tests: tests/m198-friend.test.ts, tests/leaving.test.ts.

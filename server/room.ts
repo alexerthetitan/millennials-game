@@ -6,6 +6,7 @@ import { Items } from './items.ts';
 import { Lockup } from './lockup.ts';
 import { Bed } from './bed.ts';
 import { Friends } from './friends.ts';
+import type { Friend } from '../shared/friends.ts';
 import { HAUNTED, Haunted } from './haunted.ts';
 import { Finale } from './finale.ts';
 import { ANVIL, FINALE, GRIP, STUMBLE, flying } from '../shared/finale.ts';
@@ -1024,6 +1025,12 @@ export class Room {
   private get bodies(): Point[] {
     return [...[...this.sessions.values()].filter((s) => s.character && !s.ghost && !s.hidden && !s.seat).map((s): Point => s.pose), ...this.sebi ? [this.sebi.snapshot()] : []];
   }
+  /** In the flat; and in a chase the one who helps in it, where the scene has them. */
+  private get company(): Friend[] {
+    const it = this.moment?.kind === 'chase' && this.phase === 'playing' ? this.moment.view() : undefined, who = it?.friend, at = it && FRIEND[it.id];
+    const flat = this.befriended ? this.friends.view() : [];
+    return who && at && this.friends.is(who) ? [...flat.filter((f) => f.character !== who), { character: who, ...at }] : flat;
+  }
   private accompany() {
     if (!this.befriended) return;
     const there = [...this.sessions.values()].filter((s) => s.character && !s.ghost);
@@ -2018,7 +2025,7 @@ export class Room {
     this.back = undefined;
     this.drawing = 0;
     this.hushSax();
-    this.moment = new Chase(id, player.character, this.round.elapsed, { stand, cast, nth, returns: this.returns, times, helper: () => this.helper(player) });
+    this.moment = new Chase(id, player.character, this.round.elapsed, { stand, cast, nth, returns: this.returns, times, helper: () => this.helper(player) ?? this.friends.help(), unplayed: (who) => this.friends.is(who) });
     this.rhythm.began(id, player.character, this.deaths.count);
     // M-123: whoever dies in it comes back together. A struggle is one catch of one player: the last checkpoint.
     if (place !== undefined) this.deaths.big(this.mark(place));
@@ -4621,7 +4628,7 @@ export class Room {
       ...(this.phase === 'playing' && this.vermin.view() ? { vermin: this.vermin.view() } : {}),
       ...(this.finale && this.phase === 'playing' ? { finale: this.finale.view() } : {}),
       phase: this.phase, ...(this.phase === 'loading' ? { load: this.loads } : {}), ...this.openingView(), ...this.film?.view(), ...(this.calm ? { calm: true } : {}), ...(this.scares.on ? {} : { noScares: true }), ...(this.mode ? { mode: { id: this.mode.id, min: this.mode.min, max: this.mode.max } } : {}),
-      tick: this.round.elapsed, players, ...(this.befriended ? { friends: this.friends.view() } : {}), ...(this.phase === 'playing' && Object.keys(this.rests).length ? { rests: { ...this.rests } } : {}), closed: [...this.closed], ...(this.slam ? { slam: this.slam } : {}), dark: [...this.dark],
+      tick: this.round.elapsed, players, ...(this.befriended || this.company.length ? { friends: this.company } : {}), ...(this.phase === 'playing' && Object.keys(this.rests).length ? { rests: { ...this.rests } } : {}), closed: [...this.closed], ...(this.slam ? { slam: this.slam } : {}), dark: [...this.dark],
       windows: [...this.windows], clothes: this.clothes.map(({ id, x, z }) => ({ id, x, z })), water: [...this.water.keys()], ...this.water.view(),
       knock: this.knock, ...(this.firstKnock === undefined ? {} : { firstKnock: this.firstKnock }), ...(this.memories.echo && act === 3 ? { echo: this.memories.echo } : {}), ...this.housed(),
       ...(this.climb && this.phase === 'playing' ? { stairs: this.stairsView() } : {}),
