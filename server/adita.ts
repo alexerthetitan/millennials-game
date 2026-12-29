@@ -3,10 +3,12 @@
 import { HZ } from '../shared/constants.ts';
 import type { AditaView } from '../shared/protocol.ts';
 import type { AditaSound } from '../shared/adita/lines.ts';
-import { lineTicks, POOLS, sliding, type AditaPlace } from '../shared/adita/story.ts';
+import { JAM, lineTicks, POOLS, sliding, type AditaPlace } from '../shared/adita/story.ts';
 
 /** Ticks. `first`: he notices them soon after they come; `gap`: between two lines of his own; `rest`: after an answer. */
-export const DRUNK = { first: [2 * HZ, 5 * HZ], hello: HZ, gap: [20 * HZ, 35 * HZ], rest: 6 * HZ } as const;
+export const DRUNK = { first: [2 * HZ, 5 * HZ], hello: HZ, gap: [20 * HZ, 35 * HZ], rest: 6 * HZ,
+  /** After Sebi has run off from the Santas: until his first word about them, and between the three. */
+  jam: 1.5 * HZ, more: [7 * HZ, 11 * HZ] } as const;
 
 export class Drunk {
   private place?: AditaPlace;
@@ -25,6 +27,8 @@ export class Drunk {
   private waiting = false;
   /** Further up he is a flight behind them: he comes round the turn of the stairs while nobody looks down there. */
   private hiding = false;
+  /** M-192: what he has not yet said about the Santas; undefined: they are alive, or he is on another floor. */
+  private jam?: AditaSound[];
   private readonly random: () => number;
   constructor(random: () => number = Math.random) { this.random = random; }
 
@@ -36,16 +40,27 @@ export class Drunk {
     this.since = now;
     this.line = undefined;
     this.due = this.greeted = false;
+    this.jam = undefined;
     this.restUntil = 0;
     this.waiting = place === 'floor';
     this.hiding = place === 'steps';
     this.wait = place === 'floor' ? DRUNK.hello : this.span(DRUNK.first);
   }
 
+  /** The Santas lie dead on the landing and Sebi is gone: from now on he speaks of nothing else here. */
+  sees() {
+    if (this.jam || this.place !== 'floor') return;
+    this.jam = [...JAM];
+    this.greeted = true;
+    this.wait = DRUNK.jam;
+    this.restUntil = 0;
+  }
+
   say(id: AditaSound, now: number) {
     this.line = { id, n: ++this.n, tick: now, until: now + lineTicks(id) };
     this.last = id;
-    this.wait = lineTicks(id) + this.span(DRUNK.gap);
+    if (this.jam) this.jam = this.jam.filter((other) => other !== id);
+    this.wait = lineTicks(id) + this.span(this.jam?.length ? DRUNK.more : DRUNK.gap);
   }
 
   /** M-166: cut off in the middle of it. */
@@ -56,8 +71,9 @@ export class Drunk {
     if (!this.greeted && this.place === 'floor') return 'A01';
     if (this.place === 'above') return this.greeted || !own ? undefined : 'A11';
     if (!this.place) return undefined;
+    if (this.jam?.length) return this.jam[0];
     const slides = this.place === 'steps' && sliding((now - this.since) / HZ);
-    const pool = POOLS[this.place].filter((id) => id !== this.last && (id !== 'A07' || own || slides));
+    const pool = (this.jam ? JAM : POOLS[this.place]).filter((id) => id !== this.last && (id !== 'A07' || own || slides));
     return pool[Math.floor(this.random() * pool.length)];
   }
 

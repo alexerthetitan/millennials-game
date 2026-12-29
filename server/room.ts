@@ -3049,6 +3049,7 @@ export class Room {
     this.noises = [];
     this.ballot.drop();
     this.chatter.hush();
+    this.climb!.adita.hush();
     this.scares.cease(now);
     // M-112: nothing big for a minute after it.
     this.moments.note(this.santas.end, 'film');
@@ -3589,9 +3590,10 @@ export class Room {
     if (c.floor === TOP) this.last(living);
     this.horned();
     this.feasts();
+    if (this.feast?.gone && this.scares.on && !c.floor) c.adita.sees();
     const said = this.sebi?.snapshot().say;
     c.adita.tick(now, living.some((s) => onStairs(s.pose)),
-      !!this.sebi?.lecture || !!said && now < said.tick + (lineSeconds(said.id, !!said.horror) ?? 3) * HZ,
+      !!this.feasting || !!this.sebi?.lecture || !!said && now < said.tick + (lineSeconds(said.id, !!said.horror) ?? 3) * HZ,
       !!c.walk || living.some((s) => { const at = talkPoint('steps')!, x = at.x - s.pose.x, z = at.z - s.pose.z; return onStairs(s.pose) && (s.pose.x > WELL.x || Math.hypot(x, z) < .5 || Math.cos(s.pose.yaw + Math.atan2(x, -z)) > 0); }));
     if (c.puzzle) {
       const held = this.sebi?.frozen();

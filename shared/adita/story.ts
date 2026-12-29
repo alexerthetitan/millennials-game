@@ -20,6 +20,9 @@ export const POOLS: Record<AditaPlace, readonly AditaSound[]> = {
   floor: ['A02', 'A04'], steps: ['A05', 'A06', 'A07', 'A08', 'A09', 'A10', 'A11'], lift: ['A08', 'A09', 'A10'], above: [], far: [], inside: [],
 };
 
+/** M-192: the Santas lie dead before him, and he takes their blood for jam (Xer, 2026-12-29): said in this order, then any of them. */
+export const JAM = ['A18', 'A19', 'A20'] as const satisfies readonly AditaSound[];
+
 /** The foot of the flight below the landing, facing up it (-x): its first step rises there. Along the outer wall. */
 export const BELOW = { x: 12.778, y: -1.7, z: 12.876 } as const;
 export const STEP = { run: .28, rise: .17 } as const;

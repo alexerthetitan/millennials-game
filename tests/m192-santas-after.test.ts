@@ -135,3 +135,37 @@ test('it waits while Adiță speaks', () => {
   assert.ok(aditaSays(state(101)));
   assert.ok(!aditaSays(state(100 + 60 * HZ)));
 });
+
+/** What Adiță says in the next `seconds`, and when. */
+function hears(g: Game, seconds: number) {
+  const said: { id: string; tick: number }[] = [];
+  for (let i = 0; i < seconds * HZ; i++) {
+    g.run(1);
+    const line = g.view().adita?.line;
+    if (line && line.tick !== said.at(-1)?.tick) said.push({ id: line.id, tick: line.tick });
+  }
+  return said;
+}
+test('Adiță takes the blood for jam: silent while Sebi is there, then his three lines in order, and nothing else on that floor', () => {
+  const g = start(['alex', 'rada']);
+  // He is in the middle of a line when the door is opened.
+  g.put('alex', 8.6, 11.9);
+  for (let i = 0; !g.view().adita?.line; i++) { assert.ok(i < 60 * HZ); g.run(1); }
+  g.open('alex');
+  g.room.skipCarol();
+  g.run(1);
+  for (let i = 0; g.room.snapshot().sebi?.feast; i++) { assert.ok(i < 20 * HZ); assert.equal(g.view().adita?.line, undefined, 'not over Sebi'); g.run(1); }
+  const from = g.room.snapshot().tick, said = hears(g, 150);
+  assert.deepEqual(said.slice(0, 3).map(({ id }) => id), ['A18', 'A19', 'A20']);
+  assert.ok(said[0].tick - from < 3 * HZ, 'the first one soon');
+  assert.ok(said.length > 3 && said.every(({ id }, i) => ['A18', 'A19', 'A20'].includes(id) && id !== said[i - 1]?.id));
+});
+test('no jam before the film, nor with the scares off, when no bodies lie there', () => {
+  const g = start(['alex']), old = (said: { id: string }[]) => said.length > 1 && said.every(({ id }) => ['A01', 'A02', 'A04'].includes(id));
+  g.put('alex', 8.6, 11.9);
+  assert.ok(old(hears(g, 90)));
+  g.t.scares.on = false;
+  g.open('alex');
+  g.room.skipCarol();
+  assert.ok(old(hears(g, 90)));
+});
