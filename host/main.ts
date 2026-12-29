@@ -434,7 +434,7 @@ connect((socket) => {
         const sources = apartmentSources('tv');
         if (sources) void prefetchApartment(sources).catch(() => {});
         void prefetchSebi('tv').catch(() => {});
-        for (const player of state.players) void prefetchPlayer(player.character, 'tv').catch(() => {});
+        for (const who of CHARACTERS) void prefetchPlayer(who, 'tv').catch(() => {});
       }
       loader.update(state);
       if (!editing) opening.loading(state);

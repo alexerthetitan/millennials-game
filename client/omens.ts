@@ -16,7 +16,7 @@ import type { Double } from '../shared/sebi/double.ts';
 import { play as sound } from '../shared/sound.ts';
 
 /** Seconds. `grab`: his face, then the blood; `ghost`: the blood closes in for `close`, then the face, then the ghost screen. */
-export const HIT = { mirror: .9, grab: .35, close: CLOSING, ghost: .55, face: .6, eye: .75, hand: .6 } as const;
+export const HIT = { mirror: .9, grab: .35, close: CLOSING, ghost: .55, face: .75, eye: .75, hand: .6 } as const;
 
 interface World {
   setDim(level: number): void;
@@ -53,7 +53,7 @@ export function reflected(eye: Point & { yaw: number }, mirror: Mirror, variant:
 
 /** M-116: -11 dBFS on a player's page, as in the clip Xer chose; under Adiță's, the loudest of the game. */
 const HIT_LOUD = 1.2;
-export function createOmens(root: HTMLElement, world: World, camera: PerspectiveCamera, blood: Blood, gloom: { scare(now: number, hit?: () => void): void }, struck: (now: number) => void = () => {}) {
+export function createOmens(root: HTMLElement, world: World, camera: PerspectiveCamera, blood: Blood, gloom: { scare(now: number, hit?: () => void): void }, struck: (now: number) => void = () => {}, drains: (now: number) => void = () => {}) {
   const sheet = document.createElement('div');
   sheet.id = 'omen';
   sheet.setAttribute('aria-hidden', 'true');
@@ -125,6 +125,7 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
         return;
       }
       if (omen.n !== n) return;
+      if (omen.step === 'hush') { drains(now); return; }
       if (omen.step === 'hit') { calmDown(); if (omen.scare === 'caught' && omen.variant !== 'ghost') { muted = true; since = now; sheet.classList.add('narrowed'); } scare(omen, now); return; }
       // The silent walk goes on until he lets go (`free`).
       if (omen.scare === 'caught' && omen.step === 'fade') return;

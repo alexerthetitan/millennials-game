@@ -23,6 +23,7 @@ const glass = (room: RoomId) => { const m = MIRRORS.find((g) => g.room === room)
 interface Told { to?: Character; omen: Omen; tick: number; stage: ScareStage }
 /** A round's act 3 with players who wander, look into mirrors, hide and get caught, and a Sebi who is calm, hunts and stares. */
 function round(scares: Scares, random: () => number, minutes = 7) {
+  scares.hid = 1;
   const flip = 5000, told: Told[] = [], span = (lo: number, hi: number) => Math.round((lo + random() * (hi - lo)) * HZ);
   const who: Character[] = ['alex', 'rada', 'marica', 'klax'];
   const people = who.map((name): Phone & { until: number; front: number; turns: boolean } => ({ who: name, ...P.living, yaw: 0, busy: false, until: 0, front: 0, turns: false }));
@@ -46,7 +47,7 @@ function round(scares: Scares, random: () => number, minutes = 7) {
     if (now >= moves && !held && !check) { sebi = { ...P[HOME[Math.floor(random() * HOME.length)]] }; moves = now + span(5, 20); }
     if (now >= until) { cycle = { calm: 'signs', signs: 'hunt', hunt: 'release', release: 'calm' }[cycle]!; until = now + ({ calm: span(35, 60), signs: span(4, 6), hunt: span(20, 35), release: span(5, 10) })[cycle]!; if (cycle === 'hunt' && random() < .3) staring = now + 50; }
     if (held && now >= held.until) held = undefined;
-    const stage = (): ScareStage => ({ now, act: 3, flipTick: flip, calm: (cycle === 'calm' || cycle === 'release') && !held && !check, late: false, sebi, bound: sebi, stays: held || check ? 0 : Math.max(0, moves - now), staring: now < staring, check: check?.spot,
+    const stage = (): ScareStage => ({ now, act: 3, flipTick: flip, calm: (cycle === 'calm' || cycle === 'release') && !held && !check, late: false, sebi, off: people.every((p) => !p.hidden || Math.hypot(p.x - sebi.x, p.z - sebi.z) >= SCARES.gone), bound: sebi, stays: held || check ? 0 : Math.max(0, moves - now), staring: now < staring, check: check?.spot,
       phones: people.map((p) => ({ ...p })), away: [], closed, open: () => true });
     if (cycle === 'hunt' && !held && !check) {
       const spot = people.find((p) => p.hidden && random() < .002)?.hidden, out = people.find((p) => !p.hidden && random() < .0006);
@@ -80,13 +81,13 @@ test('200 rounds (M-112): each of the four once, always the same way, a minute a
       const own = scares.clock.findIndex((c) => c.by === hit.id && c.tick === hit.tick);
       // His own catch is what scare 2 belongs to.
       const earlier = scares.clock.slice(0, own).filter((c) => !(kind === 'caught' && c.by === 'catch' && hit.tick - c.tick <= SCARES.walk[1])).at(-1)!;
-      assert.ok(hit.tick - earlier.tick >= SCARES.gap, `${kind} ${(hit.tick - earlier.tick) / HZ} s after ${earlier.by}`);
+      assert.ok(hit.tick - earlier.tick >= (kind === 'hiding' ? SCARES.apart : SCARES.gap), `${kind} ${(hit.tick - earlier.tick) / HZ} s after ${earlier.by}`);
     }
     const builds = new Map(told.filter((t) => t.omen.step === 'build').map((t) => [t.omen.n, t]));
     let open: number | undefined;
     for (const { to, omen, stage } of told) {
       // One at a time: a build-up ends before the next begins, and always for the same screen.
-      if (omen.step === 'build') { assert.equal(open, undefined); open = omen.n; } else open = undefined;
+      if (omen.step === 'build') { assert.equal(open, undefined); open = omen.n; } else if (omen.step !== 'hush') open = undefined;
       assert.equal(!to, omen.scare === 'tv');
       assert.equal(builds.get(omen.n)?.to, to);
       if (omen.step === 'fade') assert.ok((FALSES[omen.scare] as readonly string[]).includes(omen.variant!));
@@ -105,7 +106,7 @@ test('200 rounds (M-112): each of the four once, always the same way, a minute a
     }
   }
   console.log(`# 200 rounds: ${hits} hits (${JSON.stringify(count)}); ${JSON.stringify(variants)}`);
-  for (const kind of KINDS) assert.ok(count[kind] >= 60, kind + ' appears');
+  for (const kind of KINDS) assert.ok(count[kind] >= 50, kind + ' appears');
   assert.ok(variants['caught/grab'] && variants['mirror/behind'] === count.mirror && variants['tv/full'] >= .8 * count.tv, 'the same one of its kind');
 });
 

@@ -16,7 +16,7 @@ import { createOverlay } from './overlay.ts';
 import type { ThreeRenderer, TvKit } from '../shared/level/model.ts';
 import { usePersonKit } from '../shared/characters/person.ts';
 import { useGrannyKit } from '../shared/granny/light.ts';
-import { ACTS, HZ } from '../shared/constants.ts';
+import { CHARACTERS, ACTS, HZ } from '../shared/constants.ts';
 import { roundNow } from '../shared/pause.ts';
 import { CUTS, filmShot, flowTick } from '../shared/vermin.ts';
 import { createStatic } from '../shared/static.ts';
@@ -31,6 +31,7 @@ import { stairsBlack } from '../shared/act4/stage.ts';
 import { railBlack } from '../shared/rail/stage.ts';
 import { fridgeBlack } from '../shared/act5/fridge/stage.ts';
 import { lastBlack } from '../shared/last/scene.ts';
+import { buttonOf } from '../shared/friends.ts';
 import { chaseOf, aim, blackOut, flowing, shotOf, type Shot } from '../shared/moment.ts';
 import { act2 } from '../shared/act2/stage.ts';
 import { createMomentBar } from '../shared/momentbar.ts';
@@ -211,7 +212,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
   const host = app.querySelector<HTMLElement>('.monitor')!;
   const stats = metrics(host, socket);
   let clock = timeline(first);
-  const world = createWorld(true, first.players.map((p) => p.character));
+  const world = createWorld(true, CHARACTERS);
   // Quality preset: ?quality=high|medium|low, else auto (starts high, steps down while the TV runs under 50 fps).
   const params = new URLSearchParams(location.search);
   let quality: Quality = attempt >= 2 ? pickQuality('?quality=low') : pickQuality(location.search);
@@ -499,7 +500,7 @@ export function startMonitor(app: HTMLElement, first: Snapshot, socket: Connecti
       omens.frame(canvas, regions);
       if (shot) inset.clear(); else inset.frame(state, canvas, regions);
       bar.frame(state.moment, !!shotOf(state, state.tick, true));
-      chase.frame(chaseOf(state.moment), state.tick);
+      chase.frame(buttonOf(chaseOf(state.moment), state), state.tick);
       pulse.frame(now, chaseOf(state.moment), state.tick);
       canvas.dataset.insetMs = inset.cost().toFixed(2);
       paint(state, !!shot);

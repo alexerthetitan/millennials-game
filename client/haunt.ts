@@ -93,6 +93,8 @@ export function createHaunt() {
       hit = now / 1000;
       if (on) for (let i = 0; i < 5; i++) later(2 + i * .95, () => { if (heart()) play('heartbeat', .75 * .7 ** i); });
     },
+    /** M-201: the quiet drains now, as it does now and then. */
+    drains(now: number) { back = now / 1000 + 7; drain = back + between(HAUNT.full); },
     /** A foot of cloth stopped dead behind them. */
     chuckle(spot: Point) { sing('chuckle', -27, at(spot)); },
     dispose() { quiet(); on = false; bed.dispose(); },

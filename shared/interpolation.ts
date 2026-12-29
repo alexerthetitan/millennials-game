@@ -69,6 +69,7 @@ export function timeline(first: Snapshot, now = performance.now()) {
       ...(a.red?.bed ? { red: bed(a.red, b.red, t) } : {}),
       sebi: b.sebi && between(a.sebi, b.sebi),
       ...(a.stairs?.plush && b.stairs?.plush ? { stairs: { ...a.stairs, plush: { ...a.stairs.plush, animals: b.stairs.plush.animals.map((to, i) => animal(a.stairs!.plush!.animals[i], to, t)) } } } : {}),
+      ...(a.friends && b.friends ? { friends: b.friends.map((to) => between(a.friends!.find((it) => it.character === to.character), to)) } : {}),
       // Whoever dies of a film is in its picture to the last.
       players: b.players.map((p) => {
         const from = a.players.find((prior) => prior.character === p.character), at = between(from, p);

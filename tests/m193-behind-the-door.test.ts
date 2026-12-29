@@ -18,6 +18,8 @@ function floor1(n: number) {
   const room = new Room('KEPT', Date.now, { ejects: true }) as any, names = ALL.slice(0, n);
   names.forEach((c, i) => { room.join('p' + i, 'KEPT'); room.pick('p' + i, c); });
   assert.ok(room.start().ok);
+  // M-200: nobody comes to help.
+  (room as unknown as { friends: { help(): undefined } }).friends.help = () => undefined;
   room.rhythm = new Rhythm(['bookcase', 'stairs']);
   const who = (c: string) => [...room.sessions.values()].find((s: any) => s.character === c) as any, sticks = new Map<string, { x: number; z: number }>(), presses = new Set<string>();
   let seq = 0, holding = false;
