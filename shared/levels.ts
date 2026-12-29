@@ -35,8 +35,13 @@ export function levelScreen(state: Snapshot, navigate: (target: Destination) => 
   return section;
 }
 
-/** `again`, on the TV: on from before the death with that number (M-123). */
-export function resultScreen(state: Snapshot, navigate?: (target: Destination) => void, again?: (n: number) => void) {
+/** M-203: the TV's button for another try waits for the phones, but no longer than this. */
+export const AGAIN_MS = 10_000;
+/** Is a phone that is here still building the next try's flat? */
+export const preparing = (state: Snapshot) => state.phase === 'lost' && state.players.some((p) => p.connected && !p.loaded);
+
+/** `again`, on the TV: on from before the death with that number (M-123). `waited`: for how long this screen has been up (ms). */
+export function resultScreen(state: Snapshot, navigate?: (target: Destination) => void, again?: (n: number) => void, waited = 0) {
   const section = document.createElement('section');
   section.className = 'levels result';
   const deaths = state.phase === 'lost' && state.choices || [];
@@ -70,7 +75,14 @@ export function resultScreen(state: Snapshot, navigate?: (target: Destination) =
         button.className = one ? 'primary tape' : 'death';
         if (one) button.textContent = ro.retry;
         else button.innerHTML = `<span class="faces">${who.map((c) => `<span class="avatar" style="--c:${COLORS[c]}"><img src="${FACES[c]}" alt="" draggable="false"></span>`).join('')}</span><b>${ro.before(who.map((c) => ro.characters[c]))}</b>`;
-        button.onclick = () => again?.(n);
+        // It stays in the menu's reach while it fills, so that ENTER does not fall on the button beside it.
+        if (preparing(state) && waited < AGAIN_MS) {
+          button.classList.add('filling');
+          button.setAttribute('aria-disabled', 'true');
+          button.style.setProperty('--waited', `${-waited}ms`);
+          setTimeout(() => { button.classList.remove('filling'); button.removeAttribute('aria-disabled'); }, AGAIN_MS - waited);
+        }
+        button.onclick = () => { if (!button.classList.contains('filling')) again?.(n); };
         list.append(button);
       }
       section.append(list);

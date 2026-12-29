@@ -2546,3 +2546,4 @@ Xer, 10:21: "de cate ori te prinde sebi te duce in sufragerie, aia cu kick trb s
 - **What stands behind walls is left out on phones only,** not in film shots and not for ghosts. One's own room is always whole; a shut door hides what is behind it, except the red one. In 750 compared pictures 3 differed, by 35 to 111 pixels at edges: accepted.
 - **The mirror keeps its sharpness:** the same picture (at most 1 of 255 apart), only the part outside the glass is not drawn.
 - **The measuring view sends nothing by itself.**
+- **The TV's button for another try fills while the phones get ready (Xer's ok):** 10 s at most, counted from when the result is on the screen; it opens at once when all connected phones are ready. The fill shows the time, not real progress. Only the TV waits: the server takes the choice at any time.

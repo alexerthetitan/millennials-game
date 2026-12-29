@@ -61,6 +61,13 @@
 .result h3 { font-size: calc(30 * var(--u)); font-weight: 900 }
 .result-actions .death { display: grid; justify-items: center; gap: .5em; padding: 1em 1.2em }
 .death .faces { display: flex; gap: .3em }
+/* M-203: another try fills up while the phones build the flat (10 s at most: AGAIN_MS). */
+@property --fill { syntax: '<percentage>'; inherits: true; initial-value: 0% }
+@keyframes again { to { --fill: 100% } }
+.result-actions .filling { animation: again 10s linear var(--waited, 0ms) both; cursor: default }
+.result-actions .tape.filling::before { background: linear-gradient(90deg, var(--sun) var(--fill), #a9adbb var(--fill)) }
+.result-actions .death.filling > * { opacity: .55 }
+.result-actions .death.filling { background-image: linear-gradient(90deg, rgb(255 246 223 / .3) var(--fill), transparent 0) }
 .death .faces > * { width: calc(110 * var(--u)); height: calc(110 * var(--u)) }
 /* M-123: with deaths to choose from, the whole screen fits: a smaller logo, less air. */
 .result:has(.deaths) > img { height: 20dvh }
