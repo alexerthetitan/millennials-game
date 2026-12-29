@@ -38,8 +38,8 @@ function sample(it: Track, body: Body) {
   body.root.updateMatrixWorld(true);
   const hips = body.bone('Hips'), rest = body.root.matrixWorld.clone().invert().multiply(hips.parent!.matrixWorld);
   m.copy(hips.matrixWorld).premultiply(new T.Matrix4().makeTranslation(-SPOT.x, 0, -SPOT.z)).premultiply(rest.invert()).decompose(p, q, s);
-  it.hips.push(p.toArray());
-  body.root.traverse((o) => { if ((o as T.Bone).isBone) (it.q[o.name] ??= []).push((o === hips ? q : o.quaternion).toArray()); });
+  it.hips.push(p.toArray()); q.normalize();
+  body.root.traverse((o) => { if ((o as T.Bone).isBone) (it.q[o.name] ??= []).push((o === hips ? q : o.quaternion.clone().normalize()).toArray()); });
 }
 const round = (v: number) => Math.round(v * 1e3) / 1e3, spot = (o: T.Object3D) => [...o.position.toArray(), ...o.quaternion.toArray()].map(round);
 let where: Record<string, number> = {};

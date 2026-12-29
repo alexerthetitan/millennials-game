@@ -259,7 +259,7 @@ export const SHOTS: Record<ClipName, (s: Set, t: number) => void> = {
     const up = () => { b.place('kitchen', 10.3, 5.95, 90); b.pose('Idle01', t); };
     // (The film's man lies lower than these knees and feet can: as much higher as they need, evenly.)
     const under = (u: number) => { a.place('kitchen', 11.2, 5.95, 270); a.pose('CrawlUp', max(0, u)); return max(0, ...['Left', 'Right'].flatMap((o) => [.06 - a.spot(o + 'LowerLeg').y, .06 - a.spot(o + 'Foot').y])); };
-    const crawls = () => { let up = 0; for (let i = -3; i <= 3; i++) up = max(up, under(c + i * .09) * (1 - Math.abs(i) * .2)); a.place('kitchen', 11.2, 5.95, 270, up); a.pose('CrawlUp', c); const low = 1 - ss(.85, 1.35, t); a.turn('Spine', 20 * low); a.turn('Neck', 10 * low); onFloor(a); }; // (`low`: their head down as they go under him)
+    const crawls = () => { let up = 0; for (let i = -3; i <= 3; i++) up = max(up, under(c + i * .09) * (1 - Math.abs(i) * .2)); a.place('kitchen', 11.2, 5.95, 270, up); a.pose('CrawlUp', c); const low = 1 - ss(.85, 1.35, t); a.turn('Spine', 20 * low); a.turn('Head', 12 * low); onFloor(a); }; // (`low`: their head down as they go under him)
     over(b, stands, bends, up); over(a, off, crawls, () => runs(a, AWAY, ss2(2.2, 3, t), 'Run', 4.6, 0)); beckons(s, t + 2.4, 0, ss(2, 2.6, t)); // (up again: the camera is where his head was)
     if (t > 2.95) opens(s, t - 3, () => runs(a, AWAY, 1, 'Run', 4.6, 0), up, () => beckons(s, t + 2.4, 0, 1));
   },
