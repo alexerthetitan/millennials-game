@@ -194,7 +194,7 @@ connect((socket) => {
   /** Each loading screen's own callbacks: an older one's late progress or end is ignored. */
   let generation = 0;
   /** M-203: the round before its first second: a phone's flat is built from this one, also for another try. */
-  let fresh: Snapshot | undefined;
+  let fresh: Snapshot | undefined, phase: Snapshot['phase'] | undefined;
   function showLoading(state: Snapshot, character: Character) {
     const ready = !!state.players.find((p) => p.character === character)?.ready;
     let button = panel.querySelector<HTMLButtonElement>('.loading-phone .ready');
@@ -276,7 +276,7 @@ connect((socket) => {
   // seat waits as for a dropped phone, and the saved token brings the player back to it with the same code.
   function phoneReady(state: Snapshot, who: Character) {
     const it = buildLight(state, who), transcoder = apartmentSources('phone')?.transcoder;
-    return it?.ready.then(() => { if (transcoder && me && !receive && hasLight(state, who)) return show().prime(transcoder); }).catch((e: unknown) => console.warn('graphics: not built ahead', e));
+    return it?.guests.then(() => { if (transcoder && me && !receive && hasLight(state, who)) return show().prime(transcoder); }).catch((e: unknown) => console.warn('graphics: not built ahead', e));
   }
   function quit() {
     socket.emit('quit');
@@ -381,7 +381,8 @@ connect((socket) => {
   document.body.append(pause);
   socket.on('state', (state) => {
     // The editor may be open outside a round too: then it only says so, and the phones go on.
-    const round = state.phase === 'playing';
+    const round = state.phase === 'playing', was = phase;
+    phase = state.phase;
     void game?.then((it) => { if (it) it.calm = round; });
     standStill(!!state.paused && round);
     pause.classList.toggle('through', !round);
@@ -425,11 +426,11 @@ connect((socket) => {
     receive = undefined;
     // (M-203: on the loading screen his face is made ready.)
     if (played || !['loading', 'intro', 'lost'].includes(state.phase)) sober();
-    if (state.phase === 'won' || state.phase === 'mode') dropLight();
+    if (state.phase === 'won' || state.phase === 'mode' || state.phase === 'lobby' && was === 'lost') dropLight();
     // M-203: they may try again in a moment: the phone's flat is built anew behind the losing screen, once its film is on.
     if (state.phase === 'lost' && played && fresh && graphics() === 'light') {
       const from = fresh, who = me, mine = generation;
-      setTimeout(() => { if (who && me === who && mine === generation && !receive && !document.hidden) void phoneReady(from, who); }, 1500);
+      setTimeout(() => { if (who && me === who && phase === 'lost' && mine === generation && !receive && !document.hidden) void phoneReady(from, who); }, 1500);
     }
     films.update(state, words);
     if (state.phase === 'won' || state.phase === 'lost') {

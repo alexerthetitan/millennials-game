@@ -81,6 +81,8 @@ const kit: EyesKit & { mirrors: Set<AnyNode> } = {
       let done;
       const { renderer } = frame, render = renderer.render;
       renderer.render = (what, eye) => {
+        // Its own drawing alone: a lamp's shadow map is drawn from inside it, the same way.
+        renderer.render = render;
         const target = renderer.getRenderTarget()!, { width, height } = target;
         const part = base.forceUpdate ? undefined : mirrorPart(corners, glass.matrixWorld, eye, width, height);
         // (Counted from the top here.)

@@ -94,7 +94,7 @@ function createLightStage(state: Snapshot, me: Character, early: boolean) {
   const people = createPeopleOutline((who) => world.bodyOf(who));
   let buttons: Parameters<typeof createHand>[0] = () => [];
   const hand = createHand(() => buttons!()), wool = createSweater(), blood = createBlood();
-  let gone = false, done = false, late: { adita: Promise<void> } | undefined;
+  let gone = false, done = false, theirs = false, late: { adita: Promise<void> } | undefined;
   if (early) world.update(state, me);
   // Its memory was wanted elsewhere while nobody played: play() starts with a new one.
   const lost = (event: Event) => { event.preventDefault(); if (light?.renderer === renderer) dropLight(); };
@@ -107,7 +107,7 @@ function createLightStage(state: Snapshot, me: Character, early: boolean) {
     const nowhere = new PerspectiveCamera(1, 1, .01, .02);
     nowhere.position.y = 900;
     nowhere.updateMatrixWorld();
-    while (on && !gone) {
+    while (on && !gone && !theirs) {
       const guest = world.warm();
       if (guest) { world.scene.add(guest); renderer.render(world.scene, nowhere); guest.removeFromParent(); }
       await breathe();
@@ -121,21 +121,28 @@ function createLightStage(state: Snapshot, me: Character, early: boolean) {
     if (gone) return;
     for (const player of state.players) if (player.character !== me) people.make(player.character);
     await world.prepare(renderer, camera, null);
-    if (!early || gone) return;
+  }, { bar: false, gone: () => gone }).then((model) => {
+    // Its files did not come: the next one asks for them again.
+    if (model) done = true; else if (light?.renderer === renderer) dropLight();
+    return model;
+  });
+  /** A round that begins meanwhile brings them in itself. */
+  const guests = ready.then(async (model) => {
+    if (!model || !early || gone || theirs) return;
     const { transcoder } = apartmentSources('phone')!, adita = world.useAdita(renderer, transcoder, camera);
     late = { adita };
     await bring(adita);
-    if (!gone) await bring(world.useGranny(renderer, transcoder, camera).catch((error) => console.warn('granny: not on this phone, her chair stays empty', error)));
-  }, { bar: false, gone: () => gone }).then((model) => { done = true; return model; });
-  ready.catch(() => {});
+    if (!gone && !theirs) await bring(world.useGranny(renderer, transcoder, camera).catch((error) => console.warn('granny: not on this phone, her chair stays empty', error)));
+  });
+  guests.catch(() => {});
   return {
-    renderer, world, camera, people, hand, wool, blood, ready, key: keyOf(state, me),
+    renderer, world, camera, people, hand, wool, blood, /** The flat. */ ready, /** And whoever comes late. */ guests, key: keyOf(state, me),
     get done() { return done; },
     /** Adiță's body, if it was brought in ahead (rejects as world.useAdita does). */
     get adita() { return late?.adita; },
     set buttons(it: NonNullable<Parameters<typeof createHand>[0]>) { buttons = it; },
     /** In its round: that frees the parts itself, and answers for its own graphics. */
-    taken() { renderer.domElement.removeEventListener('webglcontextlost', lost); },
+    taken() { theirs = true; renderer.domElement.removeEventListener('webglcontextlost', lost); },
     leave() { gone = true; },
     dispose() {
       gone = true;
