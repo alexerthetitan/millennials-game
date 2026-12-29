@@ -7,6 +7,7 @@ import { usePersonKit } from '../characters/person.ts';
 import { SHAPE } from '../covers.ts';
 import { useGrannyKit } from '../granny/light.ts';
 import { MIRROR, useEyesKit, type EyesKit } from '../level/eyes.ts';
+import { cornersOf, mirrorPart } from '../level/mirrorpart.ts';
 import type { createWorld } from '../world.ts';
 import { QUALITIES } from '../quality.ts';
 import { grannyKit } from './granny.ts';
@@ -74,7 +75,21 @@ const kit: EyesKit & { mirrors: Set<AnyNode> } = {
       target.setSize(Math.max(64, Math.round(size.x * share)), Math.max(64, Math.round(size.y * share)));
     };
     const draw = base.updateBefore.bind(base);
-    base.updateBefore = (frame: unknown) => { let done; around(() => { done = draw(frame); }); return done; };
+    // M-203: only the part of it the glass shows is drawn, pixel for pixel the same (the phones': webglMirror in world.ts).
+    const corners = cornersOf(geometry);
+    base.updateBefore = (frame: { renderer: THREE.WebGPURenderer }) => {
+      let done;
+      const { renderer } = frame, render = renderer.render;
+      renderer.render = (what, eye) => {
+        const target = renderer.getRenderTarget()!, { width, height } = target;
+        const part = base.forceUpdate ? undefined : mirrorPart(corners, glass.matrixWorld, eye, width, height);
+        // (Counted from the top here.)
+        if (part) { target.viewport.set(part.x, height - part.y - part.h, part.w, part.h); target.scissor.copy(target.viewport); target.scissorTest = true; eye.projectionMatrix.premultiply(part.crop); }
+        try { return render.call(renderer, what, eye); } finally { target.viewport.set(0, 0, width, height); target.scissor.set(0, 0, width, height); target.scissorTest = false; }
+      };
+      try { around(() => { done = draw(frame); }); } finally { renderer.render = render; }
+      return done;
+    };
     const material = new THREE.MeshBasicNodeMaterial({ fog: false });
     const seen: AnyNode = picture.rgb, tint = uniform(new THREE.Color(MIRROR.tint));
     material.colorNode = vec4(overlay(seen.r, tint.r), overlay(seen.g, tint.g), overlay(seen.b, tint.b), 1);
