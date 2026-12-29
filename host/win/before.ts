@@ -340,11 +340,11 @@ const LIES: Readonly<Record<Character, readonly [number, number]>> = { alex: [.1
 
 /** M-204 · Music, from the kitchen: they walk out of the room, and down the hall. `late`: into the clip at the picture's start. */
 interface Lane { x: number; z: number; yaw: number; clip: 'Slow' | 'SlowB'; from: number; rate: number }
-const OUT: Readonly<Record<Character, Lane>> = { alex: { x: 2.3, z: 3.05, yaw: 64, clip: 'Slow', from: 0, rate: 1 }, rada: { x: 1.5, z: 2.85, yaw: 64, clip: 'SlowB', from: .4, rate: .85 },
-  marica: { x: 1.9, z: 3.6, yaw: 68, clip: 'SlowB', from: 0, rate: .85 }, klax: { x: 1.25, z: 3.4, yaw: 70, clip: 'Slow', from: .3, rate: 1 } };
-/** One after the other through the kitchen's door (z 5.77 to 6.61). */
-const DOWN_HALL: Readonly<Record<Character, Lane>> = { alex: { x: 7.05, z: 6.02, yaw: 87, clip: 'Slow', from: 0, rate: 1 }, marica: { x: 6.62, z: 5.78, yaw: 80, clip: 'SlowB', from: 0, rate: .85 },
-  rada: { x: 6.02, z: 6.02, yaw: 88, clip: 'SlowB', from: .4, rate: .85 }, klax: { x: 5.72, z: 5.6, yaw: 82, clip: 'Slow', from: .3, rate: 1 } };
+const OUT: Readonly<Record<Character, Lane>> = { alex: { x: 2.33, z: 3.06, yaw: 71, clip: 'Slow', from: 0, rate: 1 }, rada: { x: 1.45, z: 2.66, yaw: 70, clip: 'SlowB', from: .4, rate: .85 },
+  marica: { x: 1.58, z: 3.5, yaw: 74, clip: 'SlowB', from: 0, rate: .85 }, klax: { x: 1.07, z: 3.18, yaw: 84, clip: 'Slow', from: .3, rate: 1 } };
+/** Half a metre between any two. One after the other through the kitchen's door (z 5.77 to 6.61). */
+const DOWN_HALL: Readonly<Record<Character, Lane>> = { alex: { x: 7.55, z: 6.02, yaw: 87, clip: 'Slow', from: 0, rate: 1 }, marica: { x: 6.97, z: 5.84, yaw: 82, clip: 'SlowB', from: 0, rate: .85 },
+  rada: { x: 6.08, z: 6.02, yaw: 88, clip: 'SlowB', from: .4, rate: .85 }, klax: { x: 5.5, z: 5.62, yaw: 82, clip: 'Slow', from: .3, rate: 1 } };
 /** The party as it is seen from the hall: the whole room in its colour. */
 function glow(share: number) { roomLight('kitchen').tint.value.copy(colour).multiplyScalar(share); }
 function strolling(s: Before, t: number) {
@@ -356,7 +356,8 @@ function strolling(s: Before, t: number) {
   LANTERN.at.value.set(...(inRoom ? [4.9, 1.6, 4.4] : [8.5, 1.6, 6.2]) as [number, number, number]);
   LANTERN.colour.value.copy(beat).multiplyScalar(inRoom ? .35 * ease(0, 1.4, u) : .9);
   if (!inRoom) aim(s, beat, 9, [8.75, 1.9, 6.2], [6.2, .6, 5.85], 38);
-  const to = inRoom ? V(4.8, 1.5, 4.33) : V(8.5, 1.45, 6.2);
+  // (In the hall well past the door: nobody walks by what they look at.)
+  const to = inRoom ? V(4.8, 1.5, 4.33) : V(11.6, 1.45, 6.2);
   each(s, (body, i, who) => {
     const { x, z, yaw, clip, from, rate } = (inRoom ? OUT : DOWN_HALL)[who];
     body.place(inRoom ? 'sebi' : 'hall', x, z, yaw);
