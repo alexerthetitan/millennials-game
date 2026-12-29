@@ -62,7 +62,11 @@ Branch card/m-200 (logs/.wt/m-200), on main cd1d8ac2. Choices: docs/DECISIONS.md
 - Step 1 is in local main (d5d9de36).
 - Step 2 on card/m-200b: `Friends.help()` behind `helper()`, `unplayed` in server/chase.ts, `buttonOf` in shared/friends.ts; the three scenes seen on the TV page with one player.
 - Check green, bots 3 alone and 1 with 4 players, all won. Not seen on a phone.
-- NEXT: Xer's yes and the coordinator's turn; then the finale, once M-197 is in main. Step 2: `helper()` in server/room.ts (M-198) for the bathroom, stairs, roach man; the finale once M-197 is in main.
+- Step 2 is in local main (25c3e887).
+- Step 3, the finale, on card/m-200c from main 7aeec327: `comesIn` in shared/friendplace.ts, `Friends.finale`, `buttonOf`.
+- Check green; seen on the TV page at the door and under the table, alone.
+- Joined with card/m-197 d6a0215c (the repaired finale): check green, both ways seen on the TV page, bots 4 of 4 won alone. Not on a phone.
+- NEXT: Xer's yes to the clip; M-197 in main; then the coordinator's turn.
 
 # Run (2026-12-29): M-198 a friend gets a button in three chases · Xer's ok to the sketches (29 Dec); DONE, in local main (29 Dec), not pushed
 Branch card/m-198 (logs/.wt/m-198), on main 2a632443, joined with M-196 and M-199 (main 70af2979). Choices: docs/DECISIONS.md, M-198. Tests: tests/m198-friend.test.ts, tests/leaving.test.ts.

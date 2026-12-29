@@ -96,7 +96,7 @@ import { crushed, PC_SEAT, seatById, TOPPLES } from './level/seats.ts';
 import { createSeatBack } from './seat-back.ts';
 import { createSeating } from './players/seating.ts';
 import { createTurning } from './players/turning.ts';
-import { friendIn, inSight, LIE_CLIP, lying, placesFor, THRIFT, type Friend } from './friends.ts';
+import { friendIn, inSight, lastFriend, LIE_CLIP, lying, placesFor, THRIFT, type Friend } from './friends.ts';
 import { playerLoader } from './players/rig.ts';
 import { createDoors, type Doors } from './doors.ts';
 import { createSill } from './sill.ts';
@@ -886,11 +886,11 @@ export function createWorld(security = false, cast: readonly Character[] = [], d
     const attack = catching(state, roundNow(), drawnAt), led = earWalk(state, roundNow(), drawnAt, attack);
     // M-166: asked for on the way up, so that they are there before he is.
     if (state.phase === 'playing' && state.stairs) for (const who of ['sebi' as const, ...state.players.map((p) => p.character)]) { stairsClips.want(who); railClips.want(who); }
-    if (state.phase === 'playing' && state.act === 3) for (const { character } of state.players) { fridgeBodies.want(character); lastBodies.want(character); }
+    if (state.phase === 'playing' && state.act === 3) for (const who of [...state.players.map((p) => p.character), lastFriend(state.players.map((p) => p.character))]) if (who) { fridgeBodies.want(who); lastBodies.want(who); }
     // M-197: the finale with the thermostat in hand.
-    const handed = lastBodies.update(state, roundNow(), drawnAt);
+    const drawnToo = (who: Character) => drawnAt(who) ?? friendIn(state, who), handed = lastBodies.update(state, roundNow(), drawnToo);
     for (const { id, mesh } of holes) mesh.visible = state.closed.includes(id);
-    const tipped = fridgeBodies.update(state, roundNow(), drawnAt), leans = tipped ?? (lastOne(state.moment) ? hasFallen(state.moment) ? { leaf: LAID, tilt: LIES_AT } : { leaf: OPEN * fridgeOpen(state.moment, flowTick(state.tick, roundNow())), tilt: 0 } : undefined) ?? (state.closed.includes(FRIDGE_DOWN) ? DOWN : undefined);
+    const tipped = fridgeBodies.update(state, roundNow(), drawnToo), leans = tipped ?? (lastOne(state.moment) ? hasFallen(state.moment) ? { leaf: LAID, tilt: LIES_AT } : { leaf: OPEN * fridgeOpen(state.moment, flowTick(state.tick, roundNow())), tilt: 0 } : undefined) ?? (state.closed.includes(FRIDGE_DOWN) ? DOWN : undefined);
     props.lean(leans && { open: leans.leaf / OPEN, tilt: leans.tilt });
     fridge?.(leans?.tilt);
     if (state.phase === 'playing' && state.act === 3 && !state.stairs) for (const { character } of state.players) burstBodies.want(character);

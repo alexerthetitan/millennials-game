@@ -1546,8 +1546,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const brush = brushing();
     moment.frame(latest.moment ?? (brush && state.tick >= brush.since + VERMIN.climbTicks ? brush : undefined), !!shot);
     // (M-198: a friend's button is on the friend's phone.)
-    const plays = chaseOf(latest.moment), turn = plays ? turnOf(plays) : latest.moment?.who;
-    choices.frame(buttonOf(plays, latest), state.tick, turn === me, turn ? controls.watching(ro.characters[turn]) : '');
+    const plays = chaseOf(latest.moment), button = buttonOf(plays, latest), turn = plays ? turnOf(button ?? plays) : latest.moment?.who;
+    choices.frame(button, state.tick, turn === me, turn ? controls.watching(ro.characters[turn]) : '');
     pulse.frame(now, online ? plays : undefined, state.tick, turn === me);
     // M-169: they have run off down the hall: that is where they look afterwards.
     if (fled && !latest.moment) yaw = Math.PI;

@@ -18,6 +18,10 @@ const SEEN: ReadonlySet<string> = new Set([...FRIENDS_TURN, 'lured', 'fooled', '
 export const friendSeen = (it: Pick<ChaseView, 'friend' | 'part'>) => SEEN.has(it.part) ? it.friend : undefined;
 /** The one who has the button now. */
 export const turnOf = (it: Pick<ChaseView, 'who' | 'friend' | 'part'>): Character => it.friend && FRIENDS_TURN.has(it.part) ? it.friend : it.who;
+/** M-197, M-200: the parts of the kitchen's finale in which the second of its cast is in the picture, and where the server has whoever nobody plays then. */
+const COMES: ReadonlySet<string> = new Set(['bursts', 'dives', 'table', 'pull', 'push', 'over', 'under', 'takes', 'out']);
+export const comesIn = (it: Pick<ChaseView, 'id' | 'cast' | 'part'>) => it.id === 'fridge' && COMES.has(it.part) ? it.cast?.[1] : undefined;
+export const COMES_TO = { x: 9, z: 6.25, yaw: Math.PI };
 /** Seconds into `thrown` at which the slipper leaves the hand, and at which it is at his head. */
 export const LEAVES = .33, LANDS = .53;
 /** Ticks into `lured` and `fooled` at which their fist is on the front door (the clip `Knock`: tools/moves/friend.mjs). */

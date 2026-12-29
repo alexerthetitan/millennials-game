@@ -77,7 +77,8 @@ for (const count of [1, 2, 3, 4]) test(`${count}: from hand to hand to the kitch
   assert.deepEqual(seen, [...RUNS[count], ...KITCHEN]);
   assert.ok(t.holder(), 'somebody has it'); assert.ok(!t.session('alex').ghost);
   const push = pressed.filter((p) => p.startsWith('push')).map((p) => p.split(':')[1]);
-  assert.equal(push.length, 2); assert.equal(new Set(push).size, count > 1 ? 2 : 1, 'one push each, or both alone');
+  // (M-200: alone the other one is made for a friend nobody plays.)
+  assert.equal(push.length, count > 1 ? 2 : 1); assert.equal(new Set(push).size, push.length, 'one push each');
   for (const c of t.cast) { const { pose } = t.session(c); assert.ok(!blocked(pose, t.inside.closed), c); }
   assert.ok(!t.inside.closed.includes('kitchen'));
 });

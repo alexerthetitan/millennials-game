@@ -25,6 +25,8 @@ export class Friends {
   constructor(played: readonly Character[] = []) { this.all = placesFor(played).map(([who, place]) => ({ who, place })); }
 
   is(who: Character) { return this.all.some((it) => it.who === who); }
+  /** The finale: always there. */
+  get finale() { return this.all[0]?.who; }
   private times = 0;
   /** M-200, step 2: one of them comes to help in a chase, each in turn; never twice running: the time after it he has whoever he is after. */
   help(): Character | undefined { return this.all.length && this.times++ % 2 === 0 ? this.all[(this.times >> 1) % this.all.length].who : undefined; }
