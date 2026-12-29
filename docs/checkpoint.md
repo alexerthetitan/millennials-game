@@ -1,3 +1,9 @@
+# Run (2026-12-29): M-191 his errands set the early scenes off · BUILT, not in main; next: Xer's look at the clip
+Branch card/m-191 (logs/.wt/m-188). Choices: docs/DECISIONS.md, M-191. Tests: tests/m191-errands.test.ts.
+- Measured on the server, 1 and 4 players: from the room's door to the scene 3.5 to 4.5 s; after the last thing undone .1 s (kitchen), after the hold begins 2.5 s.
+- Bots after the last repair: 8 rounds with 4, 3 alone, all won, 22.2 to 28.0 min.
+- Seen on a TV page and a phone page (logs/m191, not in git): all three steps, the thermostat on the floor and hung back. Not seen: a real phone, several players on screen.
+
 # Run (2026-12-29): M-194 Proprietara's grab on the TV · DONE, in local main (29 Dec)
 Branch card/m-194 (logs/.wt/m-194), on main 5ad59ae1 (M-189). Choices: docs/DECISIONS.md, M-194.
 - shared/granny/story.ts (`telling`, `untold`), shared/world.ts, test in tests/m119-key.test.ts. `npm run check` green.

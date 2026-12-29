@@ -686,6 +686,7 @@ export class Room {
     this.errand = undefined;
     this.shutAt = 0;
     this.shuts.clear();
+    this.billSince = undefined;
     this.early = new EarlySteps();
     this.waited = 0;
     this.ballot = new Ballot();
@@ -2107,6 +2108,7 @@ export class Room {
     const set = id === 'bill' ? undefined : this.errandFor(id);
     if (id === 'bill' ? temperature < RHYTHM.heat.bill!.from || !rhythm.quiet(now) || this.scares.brewing : !set) return;
     // (On his way to one already he is not asked again.)
+    if (id === 'bill' && this.chore) return;
     if (this.cue?.id !== id && !sebi.waits && (!sebi.easy || !sebi.approachable)) return;
     const chain = this.items.chain?.door, living = this.living();
     const able = living.filter((s) => s.socket && !s.hidden && !s.page?.open && (id === 'bill' ? !sebi.spares(s.character!) && !s.carrying : s.carrying !== 'clothes')
@@ -2137,6 +2139,8 @@ export class Room {
   // been: he does it on his feet, they come to undo it, and there he is. In between, chores: a radiator now and then.
   private errand?: { id: 'slipper' | 'bath' | 'race'; stop: number; ticks: number; /** All done: it waits for them. */ set?: true };
   private chore?: { room: RoomId; ticks: number };
+  /** Since when he has tried to come with the bill. */
+  private billSince?: number;
   /** When he last shut a radiator, and when which. */
   private shutAt = 0;
   private readonly shuts = new Map<RoomId, number>();
@@ -2213,9 +2217,13 @@ export class Room {
   private chores(now: number) {
     const { chores: C } = RHYTHM, { sebi } = this, living = this.living();
     const at = (room: RoomId) => living.some((s) => Math.hypot(s.pose.x - radiatorStand(room).x, s.pose.z - radiatorStand(room).z) < C.near);
+    // With everything on nobody has anything to do, and whoever keeps out of his way is never there for the bill: after a while he makes them some work.
+    if (this.nextStep !== 'bill') this.billSince = undefined; else if (this.cue?.id === 'bill') this.billSince ??= now;
+    const missed = this.cue?.id === 'bill' && !this.cue.leads && !this.cue.there && now - Math.max(this.shutAt, this.billSince ?? now) >= C.missedTicks;
+    if (missed) this.cue = undefined;
     if (this.chore && (this.cue || !this.open.includes(this.chore.room) || at(this.chore.room) || this.open.length <= C.leaves)) this.chore = undefined;
     if (!this.chore) {
-      if (this.cue || now - this.shutAt < C.everyTicks * (living.length === 1 ? C.alone : 1) || this.open.length <= C.leaves || !sebi!.easy || !sebi!.approachable) return;
+      if (this.open.length <= C.leaves || !missed && (this.cue || now - this.shutAt < C.everyTicks * (living.length === 1 ? C.alone : 1) || !sebi!.easy || !sebi!.approachable)) return;
       const room = this.open.filter((r) => !at(r)).sort((a, b) => (this.shuts.get(a) ?? 0) - (this.shuts.get(b) ?? 0))[0];
       if (!room) return;
       this.chore = { room, ticks: 0 };
@@ -2248,8 +2256,13 @@ export class Room {
   /** The story sets its scenes off itself, and he roams the flat only seldom. */
   private get told() { return this.ejects && this.story.length > 0; }
   private get roams() { return this.told ? { roams: RHYTHM.roams } : {}; }
-  /** Nobody is at it any more: for a while he still waits. */
-  private cueKept(id: StoryChase) { if (this.cue?.id === id && this.round.elapsed - this.cue.seen > RHYTHM.cue.keepTicks) this.cue = undefined; }
+  /** Nobody is where it begins just now: he goes on there for a while (M-191: he used to turn back at once, and with somebody who went in and out
+   *  before him he walked up and down the hall for good). */
+  private cueKept(id: StoryChase) {
+    if (this.cue?.id !== id) return;
+    if (this.round.elapsed - this.cue.seen > RHYTHM.cue.awaitTicks) this.cue = undefined;
+    else this.cue.there = this.comes({ yaw: this.sebi!.snapshot().yaw, ...this.cue.him });
+  }
   /** Every tick of the step of `id`: `able` could do it, whoever is most at it first; whoever was first has it until they walk off. The one it
    *  begins for, once he is at `him`, they are near `you` and what they have to hold is done. */
   private cued(id: StoryChase, able: readonly Session[], him: Point & { yaw: number }, you: Point, holds?: readonly string[], stage?: Stage, room = roomAt(you)): Session | undefined {

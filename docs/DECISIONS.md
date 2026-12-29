@@ -1,3 +1,14 @@
+## M-191: Sebi's errands set the early scenes off (2026-12-29)
+Xer, live, stuck at 6 °C: the heat waited for a scene that nothing pointed to, and once they were in the kitchen it still had to pass every "not now" (the quiet minute, a scare brewing, Sebi busy).
+- **6 °C, slipper:** he opens the kitchen's window and shuts its radiator; both undone, the scene is there. **8 °C, bath:** he takes the thermostat off his wall, hangs it in the bathroom, shuts the radiator, taps and light there; whoever takes it down (a hold) has the scene and then carries it home. **12 °C, race:** the same in the hall, with the living room's radiator off; in the scene they turn it on.
+- Thresholds moved for it: slipper 6 (was 3 to 6), bath 8 to 9, race 12 (was 11). Once he has done it nothing else delays the scene. He is always on his feet.
+- **He takes the thermostat only from its place in his room.** The random moves at 10 and 13 °C are gone; he still switches it off there. Hung back without the scene, he fetches it again. A phone that drops lays it on free floor; at 16 °C it is home.
+- **The hall's place** is now the west wall between Andrei's and the gaming room's door: where the race begins.
+- **Chores until 16 °C** (`RHYTHM.chores`, THE number: `everyTicks`): about one radiator a minute, one and a half alone; the one longest left alone, never one somebody stands at, never the last. They replace the lures to a radiator before 16 °C.
+- **The bill:** bots with all eight radiators on kept out of his way, and he walked after them for good (2 of 5 rounds with 4). He now goes on to the place for 15 s when they step out, and after 40 s of meeting nobody he shuts a radiator first.
+- Goals say what happened, after 30 s where: "De unde trage curentul ăsta?", "Unde a dispărut termostatul?", "Iar a dispărut termostatul!".
+- **M-187 for him too:** on his errands he walks through whoever stands in the hall, and dissolves at their eyes. Never while he hunts, holds or searches.
+
 ## M-185: what the audit found from floor 1 to the ending (2026-12-28)
 - **Floor 3:** whoever walks out past the door line has the man of roaches at once, whichever way they look and however soon; Sebi, if he hunts there, goes down the stairs behind the cut.
 - **Stairs and banister:** whoever the scene is for is no longer brought past it when they stand about: they walk into it by themselves (8 s at most). The banister waits for no minute since the last scare; dead in it, all are back on floor 23 with the thermostat, wherever the others were.

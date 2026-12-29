@@ -175,3 +175,16 @@ for (const [n, least, most] of [[1, 4, 7], [4, 7, 11]] as const) test(`chores, $
   assert.ok(new Set(shut).size >= Math.min(4, shut.length) && fewest >= RHYTHM.chores.leaves);
   assert.ok(!shut.includes('living'));
 });
+
+test('the bill: everything is on and they keep out of his way; he gives them work instead of walking after them for good', () => {
+  const t = game(1, ['bill'], 3), { room } = t, me = t.who('alex');
+  let shut = false;
+  for (let n = 0; n < 240 * HZ && !shut; n++) {
+    room.round.temperature = 3;
+    const he = t.he();
+    if (roomAt(he) === roomAt(me.pose) || far(he, me.pose) < 3.5) me.pose = { ...[landmarks.patrol.gaming, landmarks.patrol.living, landmarks.patrol.sebi].sort((a, b) => far(b, he) - far(a, he))[0], yaw: 0 };
+    t.tick();
+    shut = room.open.length < radiators.length;
+  }
+  assert.ok(shut);
+});
