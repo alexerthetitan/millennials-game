@@ -2821,7 +2821,7 @@ export class Room {
     // M-182: never cut to the next room: he pulls them there first (for so long at most).
     // M-199: nor across the room: it is played where he has them (a bathroom has no floor for it: outside its door).
     const { sebi, victim } = shouldering(stand), away = stand.room !== roomAt(player.pose) || Math.hypot(victim.x - player.pose.x, victim.z - player.pose.z) > REACH;
-    if (this.told && away && this.sebi.pulled < RHYTHM.pullTicks) return sebi;
+    if (this.told && away && !this.sebi.pullEnds && this.sebi.pulled < RHYTHM.pullTicks) return freeNear(sebi, this.closed);
     const was = { his: { ...this.sebi.snapshot() }, theirs: { ...player.pose } };
     const times = this.shouldered.get(who) ?? 0;
     if (!this.chase('struggle', player, stand, undefined, times)) return false;

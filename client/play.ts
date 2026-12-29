@@ -1127,7 +1127,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // A chase says nothing of it (its own pictures are on): what was known stays. New blood only for one more than we knew.
     const hurt = mine.ghost ? 0 : state.moment?.kind === 'chase' ? wounded ?? 0 : mine.hurt ?? 0;
     if (wounded !== undefined && hurt > wounded && late < 500) { blood.hit(roundNow(), !!state.calm); sound('bloodHit'); navigator.vibrate?.(180); }
-    wounded = hurt;
+    // (A page loaded in the middle of a chase does not know yet.)
+    if (state.moment?.kind !== 'chase') wounded = hurt;
     blood.wounds = hurt;
     if (!grab.held && !last) blood.release(roundNow() + (grab.caught ? BLOOD.hit * 1000 : 0));
     latest = state;

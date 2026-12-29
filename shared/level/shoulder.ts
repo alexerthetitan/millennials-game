@@ -4,7 +4,7 @@
 import { CHASE, type ChaseView, type Stand } from '../chases.ts';
 import { TICK_MS } from '../constants.ts';
 import { carriedOn, LIFTED } from '../players/carrying.ts';
-import { onStairs, roomAt, type Point } from './apartment.ts';
+import { inRed, onStairs, RED, roomAt, type Point } from './apartment.ts';
 import { along, clearPath, HEAD, OVER, within } from './clearance.ts';
 import { FEET, FEET_OFF, HELD, LOOSE, TAKEN, TIGHT, TIGHT_FEET } from './shoulderpath.ts';
 import { PLACES } from './shoulderplaces.ts';
@@ -121,11 +121,15 @@ export function freed(on: Stand, closed: string[]) {
   const at = there ? last : ways.find(free) ?? freeNear(start, closed);
   return { sebi: { ...there && free(his) ? his : freeNear(sebi, closed), yaw: on.yaw }, victim: { ...at, yaw: on.yaw } };
 }
+const RED_PLACES = PLACES.filter((on) => on.room === 'sebi').map((on): Stand => ({ ...on, x: on.x + RED.dx, room: RED.door }));
 /** M-199: further away than this, he pulls them there first, on their feet. */
 export const REACH = 1.2;
 /** The nearest of the places that were looked for beforehand (tools/level/shoulder.ts): in their room (a bathroom has none: outside its door), else in another one, behind a shut door only if nothing else is left. */
 export function shoulderAt(at: Point, closed: string[]): Stand {
-  const near = onStairs(at) ? INSIDE : at, room = roomAt(near), far = (on: Stand) => Math.hypot(on.x - near.x, on.z - near.z) + (on.room === room ? 0 : closed.includes(on.room) ? 40 : 20);
+  // The red room is Sebi's, somewhere else: his places are its places.
+  const behind = inRed(at) && RED_PLACES.toSorted((a, b) => Math.hypot(a.x - at.x, a.z - at.z) - Math.hypot(b.x - at.x, b.z - at.z)).find((on) => fits(on, closed));
+  if (behind) return behind;
+  const near = onStairs(at) || inRed(at) ? INSIDE : at, room = roomAt(near), far = (on: Stand) => Math.hypot(on.x - near.x, on.z - near.z) + (on.room === room ? 0 : (closed.includes(on.room) ? 40 : 20) + (on.room === 'hall' ? 0 : 5));
   const all = [...PLACES].sort((a, b) => far(a) - far(b));
   return all.find((on) => fits(on, closed)) ?? all[0];
 }

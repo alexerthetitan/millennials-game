@@ -2484,6 +2484,8 @@ Xer, 08:21: "de cate ori te prinde sebi te duce in sufragerie, aia cu kick trb s
 - **Why the living room:** the struggle (M-128, from 16 °C on) had all its 7 places there: it needs 3.5 m of floor and room for the camera. The comedy below 16 °C did not do it and is unchanged.
 - **Little floor (`Stand.tight`):** he lifts them, stands and sways, they kick, they are down; no staggering about. The same filmed clips, about 2 x 1.1 m. 82 more places, made by tools/level/shoulder.ts with Xer's layout: run it again when the layout changes.
 - **No room:** both bathrooms, the stairs, and the kitchen while its door is open. He pulls them out into the hall, on their feet, then it begins.
+- **The red room** is a copy of Sebi's: his places serve there too, and they stay in it.
+- **The pull ends when there is no way left to go,** not after 8 s; it aims again when another place has become the nearest.
 - **Two escapes, the third catch kills:** `STRUGGLE.escapes` in shared/chases.ts, for each player. The third time there is nothing to press.
 - **They feel it coming, no counter:** blood stays on the edge of their own screen after the first escape; more of it, and beating, after the second. The second KICK is tighter and forgives no miss.
 - **Baia 2 (once in a game) does not count.** The story's own chases keep their rules.
