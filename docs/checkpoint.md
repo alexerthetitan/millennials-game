@@ -1,3 +1,11 @@
+# Run (2026-12-30): M-209 degrees from finished tasks · DONE on card/m-209, waits for its merge turn (after M-207 and M-208), not pushed
+Branch card/m-209 (logs/.wt/m-209), on main 18289b0a; code in 0e0a802b. Xer's yes 21:18 UTC. Choices: docs/DECISIONS.md, M-209. Tests: tests/m209-degrees.test.ts.
+- From 16 C on: floor 1 = 17, floor 2 = 18, floor 3 = 19, floor 23 = 20 (`earns()` in server/room.ts, `earn()` in server/thermal.ts); no cooling in act 3; a degree won stays won after a death.
+- `npm run check` green. Bots: 14 of 14 rounds won, 1 to 4 players, 20 C at every finale start; this series probably ran before the repair for deaths, which has a unit test only.
+- Seen in headless Chrome, TV page and phone page: 16, then 17 C as floor 1 ends (the end of the floor was forced, not played).
+- For M-207: the finale's `rush` phase now ends in its first tick, so `powerCut` and `heatRoar` (shared/cues.ts) very likely never play.
+- NOT seen: a real phone, floors 2 to 23 on screen.
+
 # Run (2026-12-30): M-206 eleven repairs from GPT Astra's audit of the new scenes · DONE, joined with main 5df19a73 (M-205), in local main after Xer's test, not pushed
 Branch card/m-206 (logs/.wt/m-206), on main 91b52801. Choices: docs/DECISIONS.md, M-206. Tests: tests/m206-audit.test.ts.
 - `npm run check` green. Seen in headless Chrome: a phone reloaded in the round says "loaded" only after building (6.9 s after the loss), a hidden one not before it is seen again; retry goes on into the round; the TV reloaded on the result shows the result, reloaded in the film it goes on with it.
