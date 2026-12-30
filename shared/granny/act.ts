@@ -87,11 +87,13 @@ export const WHOLE = .94;
 /** M-195: how much the aerial trembles just before it turns away by itself, 0 to 1: in little fits. */
 export const trembling = (p: Adverts, s: number) => p.tv === 'show' && p.aerial.loose ? Math.max(0, Math.sin(s * 5.2)) ** 2 : 0;
 /** M-195: the key hops on her belly as she laughs, metres: now it can be had. */
-export const hopping = (p: Adverts, s: number) => p.key.out === undefined ? laughing(p, s) * .035 * Math.abs(Math.sin(s * 15.5)) : 0;
-/** The key's way: 0 in her lap, 1 in the lock. */
+export const hopping = (p: Adverts, s: number) => p.key.out === undefined ? laughing(p, s) * .05 * Math.abs(Math.sin(s * 15.5)) : 0;
+/** M-210: pulled at while she is quiet the string stands tight and shivers, metres. */
+export const straining = (p: Adverts, s: number) => p.key.tight ? .006 * Math.sin(s * 71) : 0;
+/** The key's way: 0 in her lap, 1 in the lock. M-210: it comes with the hand, as far as this step has got. */
 export function keyAt(p: Adverts, s: number) {
-  const { pull, out } = p.key, before = (KEY.need - 1) * .09;
-  return out === undefined ? pull * .09 : before + (1 - before) * ramp(0, KEY.runTicks / HZ, s - out / HZ);
+  const { pull, out, tug = 0 } = p.key, before = KEY.need * .09;
+  return out === undefined ? (pull + tug) * .09 : before + (1 - before) * ramp(0, KEY.runTicks / HZ, s - out / HZ);
 }
 /** M-106: how much of her is still running while she holds and throws; the rest stands straight. `t`: the film's second (attack.ts). */
 export const running = (t: number) => (.5 + .5 * (1 - ss(FILM.grab - .1, FILM.grab + .25, t))) * (1 - .6 * ss(FILM.held - .3, FILM.out, t));

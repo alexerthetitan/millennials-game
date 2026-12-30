@@ -10,7 +10,7 @@ import type { Player, Snapshot } from '../protocol.ts';
 import { AERIAL, GRANNY_FILMS, GRANNY_TIMES as T, HZ } from '../constants.ts';
 import { FILM, hersOf, momentsOf, ss, type Moment } from './attack.ts';
 import { createGrapple, type Them } from './grapple.ts';
-import { candle, glancing, hopping, keyAt, laughing, running, SWAP, BLACK, heldFor, filmAt, lampLevel, pose, possessed, tickClock, torchLevel, trembling, type Adverts, type Clip } from './act.ts';
+import { candle, glancing, hopping, keyAt, laughing, straining, running, SWAP, BLACK, heldFor, filmAt, lampLevel, pose, possessed, tickClock, torchLevel, trembling, type Adverts, type Clip } from './act.ts';
 import { glassFish, shine } from './fish.ts';
 import { aerial, armchair, key, radio, runner, SET_SCREEN, stand, television, tuner, TUNER, wool } from './furniture.ts';
 import { GRANNY_LAMP, grannyLight, litBy } from './light.ts';
@@ -90,7 +90,8 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     if (at >= 1) tangent.set(0, 0, 1);
     brass.position.copy(along);
     // M-195: it jumps with her laughs, and the string with it.
-    const hop = hopping(p, s);
+    // M-210: and shivers where it stands when it is pulled at and she does not laugh.
+    const hop = hopping(p, s) + straining(p, s);
     brass.position.y += hop;
     yarn.position.y = hop;
     brass.quaternion.setFromUnitVectors(AHEAD, tangent);

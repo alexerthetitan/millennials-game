@@ -6,6 +6,7 @@ import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, AERIAL, EVENING, GRANNY_TIMES as T, HZ, KEY } from '../shared/constants.ts';
 import { keyAt, laughing, possessed, torchLevel } from '../shared/granny/act.ts';
+import { outlineState } from '../shared/highlight.ts';
 import { asSeen, unseen } from '../shared/granny/attack.ts';
 import { createStory, untold } from '../shared/granny/story.ts';
 import { roomAt, type Point } from '../shared/level/apartment.ts';
@@ -538,6 +539,29 @@ test('the picture: she laughs only when the server says so, nobody sees her leav
   for (const key of [{ pull: 0 }, { pull: 1 }, { pull: 2 }, { pull: 3, out: 0 }]) for (const s of [0, .3, .6, 1]) { const now = keyAt(at({ key }), s); assert.ok(now >= last); last = now; }
   assert.equal(last, 1);
   assert.ok(T.advertTicks > 0);
+});
+
+test('M-210: the string shows by itself when it gives: green and coming with the hand while she laughs, grey and tight when she does not', () => {
+  const t = setup(['alex']), way = () => { const s = t.room.snapshot(); return keyAt(t.tv(), s.tick / HZ); };
+  const colour = () => outlineState('string', 'key', t.room.snapshot());
+  t.until(() => t.tv().signal > .97, 9 * HZ, () => { t.put('alex', AT_AERIAL, GRANNY.set); t.tune('alex'); });
+  t.free('alex');
+  t.put('alex', AT_STRING, GRANNY.string.arm);
+  t.until(() => t.laughs(), 9 * HZ);
+  assert.equal(colour(), 'on');
+  let last = way(), moved = 0;
+  t.until(() => t.tv().key.pull === 1, 2 * HZ, () => { t.pull('alex'); const now = way(); assert.ok(now >= last && now - last < .02, 'no jump'); if (now > last) moved++; last = now; assert.equal(t.tv().key.tight, undefined); });
+  assert.ok(moved > 8, 'it comes bit by bit: ' + moved);
+  t.free('alex');
+  t.until(() => !t.laughs(), 4 * HZ);
+  for (let i = 0; i < .6 * HZ; i++) t.room.tick();
+  assert.equal(colour(), 'shut');
+  const stood = way();
+  t.pull('alex'); t.room.tick(); t.pull('alex'); t.room.tick();
+  assert.equal(t.tv().key.tight, true);
+  assert.equal(way(), stood);
+  t.free('alex'); t.room.tick(); t.room.tick();
+  assert.equal(t.tv().key.tight, undefined);
 });
 
 test('on the way up, before her evening is there, the tricks of the dark open nothing that is shut, on any floor', () => {

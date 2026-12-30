@@ -287,6 +287,12 @@ body.in-game {
 #use[data-leaving]:not([data-leaving=""])::after { content: ''; position: absolute; inset: -3.4cqh; border: 0; border-radius: 50%; box-shadow: none; animation: none; pointer-events: none;
   background: conic-gradient(#ff5a3c calc(var(--leave) * 1turn), rgb(10 14 24 / .72) 0);
   -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 2.2cqh), #000 calc(100% - 2.1cqh)); mask: radial-gradient(closest-side, transparent calc(100% - 2.2cqh), #000 calc(100% - 2.1cqh)) }
+/* M-210: her string: green while it gives, grey while she is quiet, and then the ring stays empty. */
+.play.play.play[data-target="string:key:on"] #use:enabled { color: #fff; background: #1f9d57; border-color: #7dffb8 }
+.play.play.play[data-target="string:key:shut"] #use:enabled { color: #d5dae2; background: #4b515cd9; border-color: #8d939c; box-shadow: none }
+.play[data-target="string:key:on"] #use[data-leaving]:not([data-leaving=""]) { background-image: conic-gradient(#1f9d57 calc(var(--leave) * 1turn), #0d2f1d 0) !important }
+.play[data-target="string:key:shut"] #use[data-leaving]:not([data-leaving=""]) { background-image: none !important }
+.play[data-target="string:key:shut"] #use[data-leaving]:not([data-leaving=""])::after { display: none }
 /* The ghost banner (the full horror skin is in the horror UI block). */
 #ghost { width: max-content; max-width: 70cqw; text-wrap: balance; position: absolute; left: 50%; top: 19cqh; transform: translateX(-50%); z-index: 5; display: grid; gap: .4cqh;
   padding: 1.4cqh 3.4cqh; border-radius: 3cqh; background: #dfe9f5d9; color: #111e2c; text-align: center;

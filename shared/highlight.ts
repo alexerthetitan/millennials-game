@@ -3,7 +3,7 @@ import { controls, redDoor, stairwell } from './strings.ro.ts';
 import { HOME, TOP } from './level/stairs.ts';
 import { seatById } from './level/seats.ts';
 import { placeShut } from './level/places.ts';
-import { CHARACTERS, REDROOM } from './constants.ts';
+import { CHARACTERS, KEY, REDROOM } from './constants.ts';
 import { ro } from './strings.ro.ts';
 import type { PuzzleView, Snapshot, UseKind } from './protocol.ts';
 
@@ -14,7 +14,7 @@ export type OutlineState = keyof typeof OUTLINE;
 /** On/off objects show their state; everything without one (doors, items, hiding spots) is neutral.
  *  M-074: a hiding place nobody can go into now is grey. */
 export function outlineState(kind: UseKind | 'item' | 'hide', id: string,
-  state: Pick<Snapshot, 'heating' | 'dark'> & Partial<Pick<Snapshot, 'water' | 'heat' | 'players' | 'rests' | 'tick' | 'items'>>): OutlineState {
+  state: Pick<Snapshot, 'heating' | 'dark'> & Partial<Pick<Snapshot, 'water' | 'heat' | 'players' | 'rests' | 'tick' | 'items' | 'stairs'>>): OutlineState {
   // M-026: the thermostat is a target only while off or taped; a radiator only while closed.
   if (kind === 'thermostat') return state.heat?.thermostat.on && !state.heat.thermostat.tape ? 'on' : 'off';
   if (kind === 'radiator') return state.heat?.open.includes(id) ? 'on' : 'off';
@@ -24,6 +24,9 @@ export function outlineState(kind: UseKind | 'item' | 'hide', id: string,
   if (kind === 'tv') return (id === 'living' ? state.items?.tv.living : state.items?.tv.sebi) ? 'on' : 'off';
   if (kind === 'tap') return state.water?.includes(id) ? 'on' : 'off';
   if (kind === 'hide' && state.players && placeShut(id, state.players, state.rests, state.tick ?? 0)) return 'shut';
+  // M-210: the string on the arm of her chair gives only while she laughs.
+  const she = state.stairs?.puzzle;
+  if (kind === 'string' && she?.kind === 'adverts') return she.laugh && (state.tick ?? 0) - she.laugh.since < KEY.laughTicks ? 'on' : 'shut';
   return 'neutral';
 }
 

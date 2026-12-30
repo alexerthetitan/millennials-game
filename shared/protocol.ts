@@ -361,7 +361,7 @@ export type PuzzleView =
    *  voice and which laugh. `bolted`: she holds the living room's door shut. */
   | { kind: 'adverts'; tv: 'show' | 'warn' | 'adverts' | 'off'; since: number; film: { at: number; from: number }; breaks: number;
     granny: GrannyView; takes: [number, number, number]; bolted?: true;
-    signal: number; aerial: { angle: number; by?: Character; /** M-195: let go of, it is about to turn away. */ loose?: true }; laugh?: { since: number; n: number }; key: { pull: number; out?: number }; glance?: { since: number; look: number } }
+    signal: number; aerial: { angle: number; by?: Character; /** M-195: let go of, it is about to turn away. */ loose?: true }; laugh?: { since: number; n: number }; key: { pull: number; out?: number; /** M-210: somebody has the string: how much of this step has come, 0 to 1. */ tug?: number; /** They pull at it while she is quiet: it does not give. */ tight?: true }; glance?: { since: number; look: number } }
   /** The padlock: open for good once the code was right; after a wrong one it takes no code until tick `wait`. `digits`: on
    *  the wall of `room`, under cockroaches (M-051): `gone` 0 to 1; which digit it is and its `place`, 1 to 3 in the code, only
    *  while it can be read. */

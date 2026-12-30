@@ -199,7 +199,7 @@ export class Adverts implements Puzzle {
     return { kind: 'adverts', tv: this.tv, since: this.since, film: { ...this.film }, breaks: this.breaks, takes: [...this.takes],
       granny: { ...this.granny, x: fine(x), z: fine(z), yaw: fine(yaw), ...(grip ? { grip: { ...grip } } : {}), ...(grip && this.last ? { each: this.grasps.map(({ who, her }) => ({ who, x: fine(her.x), z: fine(her.z), yaw: fine(her.yaw) })) } : {}), ...(out ? { out: out.map((o) => ({ ...o })) } : {}) }, ...(this.bolted ? { bolted: true } : {}),
       signal: Math.round(this.signal * 50) / 50, aerial: { angle: Math.round(this.angle * 100) / 100, ...(this.holder ? { by: this.holder.who } : {}), ...(this.loose && this.tv === 'show' && !this.over ? { loose: true as const } : {}) },
-      ...(this.laugh ? { laugh: { ...this.laugh } } : {}), key: { pull: this.pulled, ...(this.key === undefined ? {} : { out: this.key }) }, ...(this.glance ? { glance: { ...this.glance } } : {}) };
+      ...(this.laugh ? { laugh: { ...this.laugh } } : {}), key: { pull: this.pulled, ...(this.key === undefined ? {} : { out: this.key }), ...(this.tug && this.key === undefined && this.tv === 'show' ? { tug: this.tug.spent ? 0 : Math.round(this.tug.n / KEY.pullTicks * 50) / 50, ...(this.tug.quiet && !this.tug.n ? { tight: true as const } : {}) } : {}) }, ...(this.glance ? { glance: { ...this.glance } } : {}) };
   }
 
   private act(act: GrannyView['act'], now: number, patience = 0) {

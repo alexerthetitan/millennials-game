@@ -2617,3 +2617,9 @@ Xer: the task was very hard to work out, "you press hold and nothing", better a 
 - **RETRY waits for a hidden phone too, 10 s at most** (04). A page loaded again in the round has no snapshot from before it, so it builds from the losing one.
 - **If both the scene and the film break on the TV, the drawn one goes on until the phones' film is over** (07), not a dark screen. If it breaks during the credits the recap still opens at once, as decided before.
 - **The third catch shows the wounds from before it** (09); the count itself stays for the rules.
+
+## M-210: the string gives only while she laughs, and shows it (2026-12-30)
+Both test players of M-208 got stuck here. Nothing is said in words (Xer: never the solution in text); the rules, times and the drawing are as they were.
+- **HOLD is green while she laughs and grey while she is quiet,** and so is the string's outline. The ring fills only in green.
+- **The key comes with the hand,** bit by bit, not in one jump at the end of a step; it hops a little higher with her laughs.
+- **Pulled at while she is quiet** the string stands tight and shivers, until it is let go.
