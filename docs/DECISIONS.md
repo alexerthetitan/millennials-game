@@ -2633,3 +2633,6 @@ Both test players of M-208 got stuck here. Nothing is said in words (Xer: never 
 - **It is taken anywhere along it,** from her lap nearly to the lock, from 1.05 m (before: .75 m from the arm of her chair): a test player looked straight at it and had nothing to press.
 - **With a poor picture her mouth is shut,** its corners down: the bared teeth of before were taken for a laugh.
 - The bot at the dial turns back at its end (it stood there for good in one round of two players). A person was never stuck there: tried past both ends on a phone's page.
+- **The string is pulled down with the finger (Xer, 2026-12-31),** no longer held. The finger lies on the string in the picture or on PULL, which is a cord's handle and goes down with it; on a laptop E or the mouse button holds, the mouse pulls. A swipe is a little over a quarter of the screen's height, one swipe is one of the three steps.
+- The key follows the finger down and up again. A finger that only waits on the string wakes nobody; pulled at while she is quiet the handle hardly gives and shivers, and she notices as before.
+- The arrows under PULL show only while the string gives, and go when a finger is on it. The key now comes further with each step (.15 of its way, before .09), so that one sees it.

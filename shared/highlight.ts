@@ -67,7 +67,8 @@ export function useLabel(target: { kind: UseKind | 'hide' } | undefined, hidden:
   if (target?.kind === 'hang') return controls.hang;
   if (target?.kind === 'exit') return controls.exit;
   if (target?.kind === 'lift') return controls.openUp;
-  if (target?.kind === 'search' && !locked || target?.kind === 'rummage' || target?.kind === 'fit' || target?.kind === 'string') return controls.hold;
+  if (target?.kind === 'search' && !locked || target?.kind === 'rummage' || target?.kind === 'fit') return controls.hold;
+  if (target?.kind === 'string') return controls.string;
   if (target?.kind === 'aerial') return controls.tune;
   if (target?.kind === 'ice') return controls.hit;
   if (target?.kind === 'sit') return controls.sit;

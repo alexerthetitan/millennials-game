@@ -104,7 +104,7 @@ export const chaseWords = { pull: 'PULL', shove: 'PUSH HIM', take: 'TAKE IT', ho
   cover: 'COVER', back: 'BACK', duck: 'DUCK', voice: 'SING', blanket: 'COVER IT', sit: 'SIT ON IT', left: 'LEFT', right: 'RIGHT', sing: 'SING', lights: 'LIGHTS OFF' };
 /** The short texts ON the action buttons are English (AGENTS.md); lines, hints and aria labels are Romanian. */
 export const controls = {
-  heat: 'Pornește căldura de la termostat', hold: 'HOLD', start: 'TURN ON', turn: 'TURN',
+  heat: 'Pornește căldura de la termostat', hold: 'HOLD', string: 'PULL', start: 'TURN ON', turn: 'TURN',
   radiator: 'Calorifer · ține apăsat ca să-i deschizi robinetul', untape: 'Termostat lipit cu bandă · ține apăsat ca s-o dezlipești',
   move: 'Mișcare', look: 'Privește în jur', use: 'USE',
   open: 'Deschide ușa', close: 'Închide ușa', on: 'Aprinde lumina', off: 'Stinge lumina',

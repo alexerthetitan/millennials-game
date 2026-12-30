@@ -104,7 +104,8 @@ export class Adverts implements Puzzle {
   private laughAt = 0;
   /** This laugh has given its step. */
   private given = false;
-  private tug?: Hold & { n: number; quiet: number; spent?: boolean };
+  /** `at`: how far down their finger is, 0 to 1 (undefined: they only hold it, which is all the way). */
+  private tug?: Hold & { n: number; quiet: number; at?: number; spent?: boolean };
   private pulled = 0;
   private key?: number;
   private strikes = 0;
@@ -152,10 +153,12 @@ export class Adverts implements Puzzle {
     return true;
   }
   /** M-119: `who` pulls at the string in this tick. How much of this step is done, 0 to 1; undefined: they cannot. */
-  pull(who: Character, now: number) {
+  pull(who: Character, now: number, at?: number) {
     const last = this.tug && now - this.tug.tick <= 1 ? this.tug : undefined;
     if (this.busy || this.unlocked || last && last.who !== who) return undefined;
-    this.tug = last ?? { who, tick: now, n: 0, quiet: 0 };
+    // M-210: a finger back at the top has let go, lifted or not.
+    this.tug = last && !(last.spent && at !== undefined && at < KEY.slack / 2) ? last : { who, tick: now, n: 0, quiet: 0 };
+    this.tug.at = at;
     this.tug.tick = now;
     return this.tug.spent ? 0 : Math.min(1, this.tug.n / KEY.pullTicks);
   }
@@ -323,11 +326,15 @@ export class Adverts implements Puzzle {
     if (laugh && now - laugh.since < KEY.laughTicks + KEY.lateTicks) {
       // One step a laugh; they have to let go for the next.
       if (this.given) { tug.spent = true; return; }
-      if (++tug.n < KEY.pullTicks) return;
+      // M-210: it comes with the finger, down and up again, only not faster than a string runs.
+      tug.n = tug.at === undefined ? tug.n + 1 : Math.min(tug.n + KEY.pullTicks / KEY.swipeTicks, clamp(tug.at / KEY.full, 0, 1) * KEY.pullTicks);
+      if (tug.n < KEY.pullTicks) return;
       this.given = tug.spent = true;
       if (++this.pulled >= KEY.need) this.key = now;
       return;
     }
+    // (A finger that only waits on it does nothing.)
+    if (tug.at !== undefined && tug.at < KEY.slack) { tug.quiet = 0; return; }
     if (++tug.quiet < KEY.quietTicks) return;
     tug.spent = true;
     if (++this.strikes > 1) { this.called = { who: tug.who }; this.blamed = true; return; }

@@ -39,6 +39,7 @@ import { BLOOD, createBlood, grabbed } from './blood.ts';
 import { createDark, FLOOR, floorEye, toDoor, toFront } from './dark.ts';
 import { createDarkSound } from './darksound.ts';
 import { createHideaway } from './hideaway.ts';
+import { cord } from './cord.ts';
 import { createCrawl } from './crawl.ts';
 import { createOmens, HIT } from './omens.ts';
 import { createShades } from './shades.ts';
@@ -718,6 +719,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** USE held down: a radiator's valve, the thermostat's tape (M-026), the red room's door from inside. Sent with
    *  every input, so letting go (or a dropped connection) stops the hold by itself. */
   let pressing = false;
+  /** M-210: her string in their fingers; `byLook`: taken on the picture itself, not by the button. */
+  const string = cord(root);
+  let byLook = false;
   let pressAt = 0;
   /** M-054: this press began on a door that is held shut: once it gives, letting go is not a tap that shuts it again. */
   let pried = false;
@@ -737,13 +741,15 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let drag: { yaw: number; pitch: number; k: number } | undefined;
   function press() {
     pressing = true;
+    if (selected?.kind === 'string') string.take(0);
     pressAt = performance.now();
     pried = prying;
     pressCheek = { who: cheek };
     pin = { ...aim, top, doing, live: holding() };
   }
   function release() {
-    pressing = false;
+    pressing = byLook = false;
+    string.drop();
   }
   /** The valve turns while the hold counts on a closed radiator; let go (or caught, or turned away) and it stops. */
   function valve() {
@@ -789,7 +795,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (!online) return;
     if (told !== silent(SILENT.say)) { told = !told; notice.textContent = told ? ro.disconnected : ''; }
     local.sent(++sequence, performance.now());
-    socket.emit('input', { ...intent(), seq: sequence, ...(dial.open ? { hold: true, on: 'aerial:' + AERIAL_ID, dial: dial.value } : { hold: holding(), ...(holding() && selected ? { on: nameOf(selected) } : {}) }), breath: breathing || keys.has('Space'), pitch, ...(document.hidden || upright() ? { away: true } : {}) });
+    socket.emit('input', { ...intent(), seq: sequence, ...(dial.open ? { hold: true, on: 'aerial:' + AERIAL_ID, dial: dial.value } : { hold: holding(), ...(holding() && selected ? { on: nameOf(selected), ...(selected.kind === 'string' ? { pull: string.value } : {}) } : {}) }), breath: breathing || keys.has('Space'), pitch, ...(document.hidden || upright() ? { away: true } : {}) });
   }
 
   const holds = createHolds(controller.signal, () => { lostTouches++; });
@@ -843,12 +849,15 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   } });
   holds.hold(look, {
     down(e) {
+      // M-210: a finger on her string takes the string, not the view.
+      if (!desktop && selected?.kind === 'string' && !pressing && string.hit(camera, e.clientX, e.clientY)) { press(); string.take(e.clientY); byLook = true; send(); }
       lastX = e.clientX;
       lastY = e.clientY;
     },
     move(e) {
       // M-208: a thumb beside the knob does not turn a head nobody sees.
       if (dial.open) { lastX = e.clientX; lastY = e.clientY; return; }
+      if (byLook) { string.move(e.clientY); lastX = e.clientX; lastY = e.clientY; return; }
       gaze.turn = 0;
       const across = (lastX - e.clientX) * .008, up = (lastY - e.clientY) * .006;
       dark.move(roundNow());
@@ -860,7 +869,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       lastY = e.clientY;
       send();
     },
-    up() {},
+    up() { if (!byLook) return; release(); pin = undefined; send(); },
   });
   const options = { signal: controller.signal };
   // Space holds the breath: it must not also press the focused USE button (which would crawl out of the spot).
@@ -961,6 +970,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     keyTimer = setTimeout(hideKeys, KEYS_MS);
   }
   if (desktop) {
+    // M-210: her string: the mouse takes it as E does.
+    document.addEventListener('mousedown', (e) => { if (e.button || document.pointerLockElement !== look || dial.open || pressing || selected?.kind !== 'string') return; press(); byLook = true; send(); }, { signal: controller.signal });
+    document.addEventListener('mouseup', () => { if (!byLook) return; release(); pin = undefined; send(); }, { signal: controller.signal });
     window.addEventListener('wheel', (e) => { if (dial.open) dial.wheel(e.deltaY); }, { signal: controller.signal, passive: true });
     use.dataset.key = keyboard.key;
     const slider = menu.querySelector<HTMLInputElement>('input[type=range]')!;
@@ -987,6 +999,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       if (dial.open) { if (Math.abs(e.movementX) <= 250) dial.mouse(e.movementX); return; }
       // Chrome can report one huge jump right after the lock: not a real movement.
       if (Math.abs(e.movementX) > 250 || Math.abs(e.movementY) > 250) return;
+      if (string.held) { string.mouse(e.movementY); return; }
       const speed = .0022 * settings.sensitivity;
       dark.move(roundNow());
       gaze.turn = 0;
@@ -1054,10 +1067,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   holds.hold(throwIt, { down: wind, move() {}, up(cancelled) { letFly(!cancelled); } });
   holds.hold(use, {
-    down() {
+    down(e) {
       press();
+      if (string.held) string.take(e.clientY);
       send();
     },
+    move(e) { string.move(e.clientY); },
     up(cancelled) {
       if (!pressing) return;
       release();
@@ -1454,7 +1469,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const reason = swing() ? '' : heldBy === 'ear' ? controls.earHeld : heldBy === 'lecture' ? controls.lectureHeld : full && !action ? controls.bagFull : '';
     const text = swing() ? controls.hit : cheek ? controls.slap : reason || (occupant ? controls.redBusy : shut ? wait ? hiding.rest(wait) : hiding.taken : action ? action.text : selected?.kind === 'open' && !heldNow() ? latest.items?.open.includes(selected.id) ? controls.shut : controls.openUp
       : forcing ? controls.force : prying || heldNow() ? controls.hold : selected?.kind === 'pick' || selected?.kind === 'page' ? controls.pick : useLabel(selected, !!hidden, taped, working, selected?.kind === 'search' && !unlocked()));
-    if (use.textContent !== text) use.textContent = text;
+    if (use.textContent !== text) {
+      use.textContent = text;
+      if (selected?.kind === 'string') use.insertAdjacentHTML('beforeend', '<span class="cord"></span><span class="down"><svg viewBox="0 0 40 44" aria-hidden="true"><path d="M6 6l14 12L34 6M6 24l14 12L34 24"/></svg></span>');
+    }
     use.classList.toggle('long', text.length > 5);
     use.classList.toggle('hit', swing());
     use.classList.toggle('fits', !!action?.fits && !swing() && !cheek && !reason);

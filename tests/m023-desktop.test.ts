@@ -288,13 +288,13 @@ test('ghost keys: ←/→ cycle the cameras, E knocks, Q pings (only when ready)
 
 test('mouse: yaw/pitch follow movementX/Y at 0.0022 rad/px × sensitivity, spikes over 250 px dropped, invert-Y flips', () => {
   const src = grab("    document.addEventListener('mousemove', (e) => {", '    }, { signal: controller.signal });\n');
-  const run = (moves: [number, number][], sensitivity = 1, invertY = false) => {
+  const run = (moves: [number, number][], sensitivity = 1, invertY = false, held = false) => {
     let handler: (e: unknown) => void = () => {};
-    const state = { yaw: 0, pitch: 0 };
+    const state = { yaw: 0, pitch: 0, pulled: 0 };
     const look = {};
-    new Function('document', 'look', 'settings', 'controller', 'state', 'gaze', 'pc', 'away', 'blind', 'dark', 'roundNow', 'dial', src.replaceAll('yaw', 'state.yaw').replaceAll('pitch', 'state.pitch'))(
+    new Function('document', 'look', 'settings', 'controller', 'state', 'gaze', 'pc', 'away', 'blind', 'dark', 'roundNow', 'dial', 'string', src.replaceAll('yaw', 'state.yaw').replaceAll('pitch', 'state.pitch'))(
       { addEventListener: (_t: string, fn: (e: unknown) => void) => { handler = fn; }, pointerLockElement: look }, look,
-      { sensitivity, invertY }, { signal: undefined }, state, { turn: 0 }, { open: false }, { look: () => false }, () => false, { move() {} }, () => 0, { open: false });
+      { sensitivity, invertY }, { signal: undefined }, state, { turn: 0 }, { open: false }, { look: () => false }, () => false, { move() {} }, () => 0, { open: false }, { held, mouse: (dy: number) => { state.pulled += dy; } });
     for (const [movementX, movementY] of moves) handler({ movementX, movementY });
     return state;
   };
@@ -305,6 +305,7 @@ test('mouse: yaw/pitch follow movementX/Y at 0.0022 rad/px × sensitivity, spike
   assert.ok(near(run([[0, 100]]).pitch, -.22), 'mouse down looks down');
   assert.ok(near(run([[0, 100]], 1, true).pitch, .22), 'inverted');
   assert.ok(near(run([[0, -10000 / 50]]).pitch, .44));
+  assert.deepEqual(run([[5, 30], [0, 20]], 1, false, true), { yaw: 0, pitch: 0, pulled: 50 }, 'M-210: with her string in hand it pulls, and turns nobody');
   assert.ok(run(Array(40).fill([0, -200])).pitch <= 1.15, 'pitch clamped');
 });
 

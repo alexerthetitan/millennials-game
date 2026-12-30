@@ -614,3 +614,18 @@ body.filming #app { visibility: hidden }
 #tuner .more { left: 51cqh }
 .play.tuning :is(#corner, #use, #keys, #stick, #bag, #dot, #tip, #runhint, #carry) { visibility: hidden }
 @media (prefers-reduced-motion: reduce) { #tuner .show { animation: none } }
+/* M-210: her string: the button is the handle of a cord. It goes down with the finger; while she is quiet it hardly gives, and shivers. */
+.play[data-target^="string:"] { --give: .22 }
+.play[data-target="string:key:on"] { --give: 1 }
+.play[data-target^="string:"] #use { bottom: calc(38cqh + var(--bottom)); overflow: visible; touch-action: none; transform: translateY(calc(var(--cord, 0) * var(--give) * 28cqh)); transition: transform .16s ease-out }
+.play.corded[data-target^="string:"] #use { transition-duration: .05s }
+.play[data-target^="string:"] #use span.cord { display: block }
+#use span.cord { display: none; position: absolute; left: 50%; bottom: 100%; width: 1cqh; height: 60cqh; margin-left: -.5cqh; background: #c3202c; border-radius: 1cqh; pointer-events: none }
+#use span.down { display: none; position: absolute; left: 50%; top: calc(100% + 2cqh); width: 9cqh; margin-left: -4.5cqh; pointer-events: none; fill: none; stroke: #7dffb8; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round }
+.play[data-target="string:key:on"]:not(.corded) #use span.down { display: block; animation: tug .8s ease-in-out infinite }
+.play.corded[data-target="string:key:shut"] #use { animation: strain .09s linear infinite alternate }
+@keyframes tug { from { translate: 0 -1cqh } to { translate: 0 3cqh } }
+@keyframes strain { from { translate: -.35cqh 0 } to { translate: .35cqh 0 } }
+@media (prefers-reduced-motion: reduce) { .play #use, .play #use span.down { animation: none !important } }
+/* The string may hang in the left half of the picture too, where a finger otherwise does nothing (the stick lies over it). */
+.play[data-target^="string:"] #look { left: 0 }

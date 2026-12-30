@@ -45,6 +45,8 @@ function setup(characters = ['alex', 'rada']) {
   let seq = 0;
   /** This tick `c` holds USE on `on` and looks this way. */
   const hold = (c: string, on: string, yaw: number, dial?: number) => room.input('p' + characters.indexOf(c), { x: 0, z: 0, yaw, seq: ++seq, hold: true, on, ...(dial === undefined ? {} : { dial }) });
+  /** M-210: the finger so far down on the string. */
+  const swipe = (c: string, at: number) => room.input('p' + characters.indexOf(c), { x: 0, z: 0, yaw: face(session(c).pose, GRANNY.string.arm), seq: ++seq, hold: true, on: 'string:key', pull: at });
   const free = (c: string) => room.input('p' + characters.indexOf(c), { x: 0, z: 0, yaw: session(c).pose.yaw, seq: ++seq });
   /** The dial stays on the station. */
   const tune = (c: string) => {
@@ -61,7 +63,7 @@ function setup(characters = ['alex', 'rada']) {
   const fetch = (puller: string, tuner?: string) => until(() => tv().key.out !== undefined, 90 * HZ, () => { if (tuner) tune(tuner); if (laughs()) pull(puller); else free(puller); });
   const open = (c: string) => { put(c, AT_CABINET, cabinet); until(() => room.snapshot().stairs!.done !== undefined, 5 * HZ, () => hold(c, 'search:' + SEARCHED, face(AT_CABINET, cabinet))); };
   const mistakes = () => room.snapshot().stairs!.mistake?.n ?? 0;
-  return { room, inside, tokens, session, tv, put, hold, free, tune, pull, until, laughs, fetch, open, mistakes };
+  return { room, inside, tokens, session, tv, put, hold, free, tune, pull, swipe, until, laughs, fetch, open, mistakes };
 }
 
 test('the places: the dial from every side of the set, the string at her left, both reached on free floor', () => {
@@ -550,7 +552,7 @@ test('M-210: the string shows by itself when it gives: green and coming with the
   t.until(() => t.laughs(), 9 * HZ);
   assert.equal(colour(), 'on');
   let last = way(), moved = 0;
-  t.until(() => t.tv().key.pull === 1, 2 * HZ, () => { t.pull('alex'); const now = way(); assert.ok(now >= last && now - last < .02, 'no jump'); if (now > last) moved++; last = now; assert.equal(t.tv().key.tight, undefined); });
+  t.until(() => t.tv().key.pull === 1, 2 * HZ, () => { t.pull('alex'); const now = way(); assert.ok(now >= last && now - last < .03, 'no jump'); if (now > last) moved++; last = now; assert.equal(t.tv().key.tight, undefined); });
   assert.ok(moved > 8, 'it comes bit by bit: ' + moved);
   t.free('alex');
   t.until(() => !t.laughs(), 4 * HZ);
@@ -562,6 +564,28 @@ test('M-210: the string shows by itself when it gives: green and coming with the
   assert.equal(way(), stood);
   t.free('alex'); t.room.tick(); t.room.tick();
   assert.equal(t.tv().key.tight, undefined);
+});
+
+test('M-210: the string comes with the finger, down and up; a finger that only waits on it wakes nobody', () => {
+  const t = setup(['alex']), key = () => t.tv().key;
+  t.put('alex', AT_AERIAL); t.until(() => t.tv().signal > .95, 6 * HZ, () => t.tune('alex'));
+  t.put('alex', AT_STRING, GRANNY.string.arm);
+  t.until(() => t.laughs(), 12 * HZ, () => t.swipe('alex', .1));
+  assert.equal(t.tv().glance, undefined, 'resting on it through her quiet');
+  for (let i = 0; i < 8; i++) { t.swipe('alex', .5); t.room.tick(); }
+  const half = key().tug!; assert.ok(half > .4 && half < .6, String(half));
+  for (let i = 0; i < 3; i++) { t.swipe('alex', .3); t.room.tick(); }
+  assert.ok(key().tug! < half, 'back up with it');
+  t.until(() => key().pull === 1, .6 * HZ, () => t.swipe('alex', 1));
+  // One a laugh; the next needs the finger back at the top, but not off the glass.
+  t.until(() => !t.laughs(), 4 * HZ, () => t.swipe('alex', 0));
+  assert.equal(key().pull, 1);
+  t.until(() => t.laughs(), 12 * HZ, () => t.swipe('alex', 0));
+  t.until(() => key().pull === 2, 1 * HZ, () => t.swipe('alex', 1));
+  // Pulled for good while she is quiet.
+  t.until(() => !t.laughs(), 4 * HZ, () => t.free('alex'));
+  for (let i = 0; i < KEY.lateTicks; i++) { t.free('alex'); t.room.tick(); }
+  t.until(() => !!t.tv().glance, 1 * HZ, () => t.swipe('alex', .8));
 });
 
 test('M-210: the string is taken wherever one looks at it, the cabinet where one looks past it', () => {
