@@ -114,12 +114,12 @@ test('open windows cool a degree per 15 s each, the thermostat away a degree per
   assert.equal(round.temperature, 0, 'never under the starting temperature');
 });
 
-test('after the flip the temperature never falls under 16 °C', () => {
+test('M-209: from the flip on nothing cools the flat', () => {
   const round = new ThermalRound();
   advance(round, 17 * degreeWith(8), held(8));
   assert.equal(round.temperature, 17);
   advance(round, 20 * ROUND.windowTicks, { radiators: 0, windows: 3, away: true });
-  assert.equal(round.temperature, ACTS.horror, 'floor 16 in act 3');
+  assert.equal(round.temperature, 17, 'neither windows nor the thermostat being away');
 });
 
 test('at 23 °C the finale counts only while heated, drains at the same speed without heat, 15 s wins', () => {

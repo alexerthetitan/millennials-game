@@ -1,3 +1,10 @@
+## M-209: from 16 °C on the degrees come from finished floors (2026-12-30)
+- Xer's yes (30 Dec, 21:18 UTC): floors 1, 2, 3 and 23 give 17, 18, 19 and 20 °C, in the tick they are finished; the finale (M-207) gives the last three. Before 16 °C nothing changed.
+- **Reckoned from where they are, not added up** (`earns`, server/room.ts): a floor played again after a death counts once. A floor's degree is kept by whoever dies on it, also after it was finished, though the floor has to be done again (that time it gives nothing). On the TV somebody may choose an earlier death: then it is as warm as it was there.
+- **Nothing cools from 16 °C on,** neither an open window nor the thermostat being away.
+- The red door and the ice give no degree: Sebi takes the thermostat right after.
+- Home at 20 °C the old rush (16 to 20 °C by itself) is over in its first tick, until M-207 takes its place; three pairs of eyes stand in the doorways instead of seven.
+
 ## M-205: limits on what a page may send and be (2026-12-30)
 - **The TV is one machine.** The laptop the game runs on always is one. Another machine is, as before, if no TV is open; while one is, it waits and the TV asks ALLOW / DENY in a corner. Whoever has been the TV stays it for the evening (reloads, dropped Wi-Fi). With no TV open for a minute the one that waits gets in by itself. DENY holds until the game is started again.
 - **Messages:** 100 a second per phone, 400 at once (a phone sends 20 a second and its taps; 15 s of Wi-Fi gap fit). What is over is left out, nobody is thrown out. Joining, picking and leaving are counted apart (5 a second, 40 at once).

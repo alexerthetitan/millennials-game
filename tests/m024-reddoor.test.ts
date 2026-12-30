@@ -3,7 +3,7 @@
 // door is a copy of Sebi's room 30 m east (what happens in there: m117-redroom.test.ts). He looks in every 40 s while it is
 // empty. Out: hold USE 3 s on the door before the ice is broken (a creak), a tap after.
 // The thermostat is carried at 70 % (no hiding), falls where its carrier is caught or drops their phone, and is hung
-// back on Sebi's wall; until then nothing heats and the flat cools 1 °C / 20 s, never under 16 °C. From the flip
+// back on Sebi's wall; until then nothing heats and nothing cools (M-209). From the flip
 // nothing enters Andrei's real room.
 import assert from 'node:assert/strict';
 import test from 'node:test';
@@ -257,18 +257,14 @@ test('the red room is unreachable before the flip', () => {
   assert.equal(t.room.snapshot().red, undefined, 'no red state on the screens before act 3');
 });
 
-test('the flat cools 1 °C / 20 s while the thermostat is away, never under 16; not once it hangs again', () => {
+test('M-209: the flat does not cool while the thermostat is away, and nothing heats it', () => {
   const t = setup(['alex']);
   toIce(t);
   // M-029: the horror act's director held off for this test (it only changes what this test does not look at).
   (t.inside as unknown as { director: { nextAt: number } }).director.nextAt = Infinity;
   t.inside.round.temperature = 18;
-  t.run(20);
-  assert.equal(t.room.snapshot().temperature, 17);
-  t.run(20);
-  assert.equal(t.room.snapshot().temperature, 16);
-  t.run(60);
-  assert.equal(t.room.snapshot().temperature, 16, 'never under 16');
+  t.run(100);
+  assert.equal(t.room.snapshot().temperature, 18);
   t.held.alex = { hold: true };
   t.place('alex', parked);
   t.run(1);

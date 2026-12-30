@@ -73,10 +73,9 @@ export class ThermalRound {
         }
       }
     }
-    const floor = this.act === 3 ? ACTS.horror : ROUND.start;
     // Whole numbers (a common multiple of the two rates), so a degree is lost on the exact tick, never one late.
     const loss = windows * ROUND.awayTicks + (away ? ROUND.windowTicks : 0);
-    if (loss > 0 && this.temperature > floor) {
+    if (loss > 0 && this.act < 3 && this.temperature > ROUND.start) {
       this.cool += loss;
       if (this.cool >= ROUND.windowTicks * ROUND.awayTicks) {
         this.cool -= ROUND.windowTicks * ROUND.awayTicks;
@@ -89,6 +88,9 @@ export class ThermalRound {
       this.flipTick = this.elapsed;
     }
   }
+
+  /** M-209: what they have finished has made it as warm as that; never colder. */
+  earn(to: number) { if (this.phase === 'playing' && this.temperature < to) { this.temperature = Math.min(ROUND.target, to); this.warm = 0; } }
 
   /** M-123: on from a death, after 16 °C. The ticks go on. */
   resume(temperature: number) {

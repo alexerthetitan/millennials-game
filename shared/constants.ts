@@ -18,7 +18,7 @@ export const ROUND = {
   start: 0, target: 23, degreesPerStep: 1,
   /** Each open window costs a degree in this long. */
   windowTicks: 15 * HZ,
-  /** Thermostat away behind the red door: a degree in this long, never under ACTS.horror. */
+  /** Thermostat off its wall: a degree in this long. (M-209: neither this nor a window from 16 °C on.) */
   awayTicks: 20 * HZ,
   /** Finale: the flat must stay heated at 23 °C this long (thermostat on, a radiator open). Losing the heat
    *  drains it at the same speed. */
@@ -48,7 +48,7 @@ export const PACE = [90, 125, 140, 160] as const;
 export const degreeTicksFor = (players: number, pace: readonly number[] = PACE) => pace[Math.min(pace.length, Math.max(1, Math.round(players))) - 1] * HZ;
 
 /** The acts follow the highest temperature reached: comedy, unease from `unease`, horror from `horror` (the flip).
- *  The horror never flips back: from there the temperature cannot fall under `horror`. */
+ *  The horror never flips back. M-209: from there nothing cools the flat, and every finished floor gives a degree (server/room.ts, `earns`). */
 export const ACTS = {
   unease: 10, horror: 16,
   /** TV static on every screen at the flip. */
