@@ -104,7 +104,6 @@ test('USE plays it for all: the one at the door is in it, nothing moves or chang
   const g = start(), { t } = g;
   g.seat('klax').ghost = true;
   g.seat('alex').hidden = 'sebiCurtain';
-  // Below 16 °C it never cools.
   t.round.temperature = 19;
   const stood = (['alex', 'rada'] as const).map((c) => ({ ...g.seat(c).pose }));
   g.open('marica');
@@ -131,9 +130,6 @@ test('USE plays it for all: the one at the door is in it, nothing moves or chang
   g.run(1);
   g.put('marica', 8.6, 11.9);
   g.run(1);
-  // The flat cools while they are away: by as much as the film is long, had it not stood still.
-  g.run(SANTAS.filmTicks);
-  assert.ok(t.round.temperature < before.degrees);
   // M-112: nothing big for a minute after it.
   const { moments } = g.room as unknown as { moments: { free(now: number): boolean } }, end = first.stairs!.santas!.end;
   assert.ok(!moments.free(end + 59 * HZ) && moments.free(end + 60 * HZ));

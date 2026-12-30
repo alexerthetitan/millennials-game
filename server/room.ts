@@ -81,7 +81,7 @@ import { MODES, modeById, type Mode } from '../shared/modes.ts';
 import { digitSpot } from '../shared/level/digits.ts';
 import { canSit, crushed, maySit, PC_SEAT, PCS, SEAT, seatById, standUp, takenSeats, TOPPLES, type Seat } from '../shared/level/seats.ts';
 import { AERIAL_ID, allTargets, atAerial, canChain, containerById, containers, frontPoint, FRIDGE, FRIDGE_DOOR, fusePoint, placeOf, scatter, type ItemKind } from '../shared/level/items.ts';
-import { FIRST_KNOCK, PARTING, CHARACTERS, CHATTER, CHECK, paceFor, BARE, type Level, type Levels, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, KEY, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, RUN, SANTAS, SEARCH, SLAP, SNATCH, SWEEP, LAMP, LAST, STAIRS, STARS, WALK_SPEED, type Character, WALK } from '../shared/constants.ts';
+import { ACTS, FIRST_KNOCK, PARTING, CHARACTERS, CHATTER, CHECK, paceFor, BARE, type Level, type Levels, GHOST, HABIT, HEAT, HIDE, HZ, ITEMS, KEY, LOADING_MS, LOCKUP, LURE, NOTEBOOK, PUZZLE, REDROOM, RESERVE_MS, ROUND, RUN, SANTAS, SEARCH, SLAP, SNATCH, SWEEP, LAMP, LAST, STAIRS, STARS, WALK_SPEED, type Character, WALK } from '../shared/constants.ts';
 import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, FALLEN, SHOVED, TABLE_SHOVED, frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRIDGE_DOWN, FRIDGE_LIES, FRONT_OPEN, furniture, heaters, holeOf, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, RED_BROKEN, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { caseStands, approach, blocked, canHide, covers, freeAlong, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, pastBalcony, RADIUS, stepAside, targetsInView, throughWall,
@@ -815,7 +815,8 @@ export class Room {
     if (this.rhythm.waits('bookcase')) this.fallen = this.fallen.filter((id) => id !== CASE_DOWN);
     const { mark, dead } = this.deaths.back(n as number), { place, flat } = mark, now = this.round.elapsed, searched = mark.searched && !(place === 1 && this.rhythm.waits('bookcase'));
     this.returns++;
-    this.round.resume(mark.temperature);
+    // M-209: dead on a floor that was finished already: its degree is kept, though its door is shut again.
+    this.round.resume(this.climb?.floor === place ? Math.max(mark.temperature, this.round.temperature) : mark.temperature);
     const { stat, burned, remembered, shouldered, sax, ...home } = flat, kept = copyOf(home);
     this.memories.back(remembered, place === 'dark');
     // (Before the climb's own list: the flat they come home to is this one.)
@@ -3508,7 +3509,14 @@ export class Room {
   private get way() { return this.climb && { floor: this.climb.floor, gate: this.gate, santas: this.santas, walk: this.walkView(), adita: this.climb.adita.view(this.round.elapsed) }; }
 
   /** M-051: this floor's hiding place is open: the way up is free, whatever becomes of what lies in it. */
-  private searched() { this.climb!.done ??= this.round.elapsed; }
+  private searched() { this.climb!.done ??= this.round.elapsed; this.earns(); }
+  /** M-209: from 16 °C on every finished floor gives its degree, there and then. Reckoned from where they are, so that one played again counts once. */
+  private earns() {
+    const c = this.climb;
+    if (!c) return;
+    const finished = c.floor === HOME || c.floor === TOP && c.hello !== undefined && !c.odd.length || c.floor < TOP && c.done !== undefined;
+    this.round.earn(ACTS.horror + Math.min(TOP, finished ? c.floor : Math.max(0, c.floor - 1)));
+  }
 
   // ── M-051: floor 23 ────────────────────────────────────────────────────────────────────────────────────────────
   /** Its door slams behind them: whoever is still outside (a ghost, a dropped phone) stands in the hall. */
@@ -3546,6 +3554,7 @@ export class Room {
     c.find = { n: (c.find?.n ?? 0) + 1, id, by: player.character!, tick: now };
     c.glow = undefined;
     if (c.odd.length) return;
+    this.earns();
     this.closed.push(FRONT_OPEN);
   }
 
@@ -3721,6 +3730,7 @@ export class Room {
     this.scares.held = this.atLift;
     if (this.atLift) this.ballot.drop();
     if (c.floor === TOP && (!c.lift || c.opened)) this.openTop();
+    this.earns();
     this.deaths.reach(this.mark(c.floor));
   }
 
