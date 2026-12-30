@@ -1,3 +1,10 @@
+# Run (2026-12-30): M-206 eleven repairs from GPT Astra's audit of the new scenes · built, NOT in main, waits for the end of Xer's test and for M-205
+Branch card/m-206 (logs/.wt/m-206), on main 91b52801. Choices: docs/DECISIONS.md, M-206. Tests: tests/m206-audit.test.ts.
+- `npm run check` green. Seen in headless Chrome: a phone reloaded in the round says "loaded" only after building (6.9 s after the loss), a hidden one not before it is seen again; retry goes on into the round; the TV reloaded on the result shows the result, reloaded in the film it goes on with it.
+- Seen once, not explained: "apartment: prepare failed ... _cacheIndex" on the TV just after a forced win; film and result went on. Not known whether it is older than this card.
+- NOT seen: a real phone, a TV on which both the scene and the film break (test only).
+- NEXT: join with main once M-205 is in, `npm run check`, merge on the coordinator's word.
+
 # Run (2026-12-29): M-197 the finale without jumps (Xer, 17:36 UTC) · DONE, in local main on Xer's yes (18:54 UTC), not pushed
 Branch card/m-197 (logs/.wt/m-197). Choices: docs/DECISIONS.md, M-197 without jumps. Film: logs/m197/m197-finala-4.mp4.
 - The throws: fixed places (`PLACES`, shared/last/scene.ts), one camera until the last throw; new parts mid2, mids2, across2, back1, back2, end2, ends2, last2, backe, backe2, slip2; clips now with L/R. In the hall one clip goes over into the next (`OVER`, shared/last/bodies.ts).

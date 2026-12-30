@@ -2594,3 +2594,10 @@ Xer, 10:21: "de cate ori te prinde sebi te duce in sufragerie, aia cu kick trb s
 - **The throws are one scene in one picture:** friends wait at the two ends of the hall and one in the kitchen's door; whoever has thrown steps aside before Sebi comes by. The picture cuts only at the end, to the kitchen for the last throw and the catch.
 - **With three players the first thrower runs on to the kitchen** and is the last one to catch it, in sight.
 - **The fall and the taking are one movement:** the picture glides nearer, it does not cut.
+
+## M-206: repairs from the audit of the new scenes (2026-12-30)
+- **All eleven findings were real** when read against the code (GPT Astra, `2a632443..91b52801`). Tests: tests/m206-audit.test.ts; 04 and 06 need a page.
+- **A scare that builds up on a page that goes away is dropped, not handed on** (05). The audit proposed to give the new page its number and wait for it. Dropped is what already happened for a lost line: the scare is not counted and may come at another hiding place. The same for the mirror and the walk.
+- **RETRY waits for a hidden phone too, 10 s at most** (04). A page loaded again in the round has no snapshot from before it, so it builds from the losing one.
+- **If both the scene and the film break on the TV, the drawn one goes on until the phones' film is over** (07), not a dark screen. If it breaks during the credits the recap still opens at once, as decided before.
+- **The third catch shows the wounds from before it** (09); the count itself stays for the rules.
