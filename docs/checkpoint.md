@@ -1,6 +1,7 @@
 # Run (2026-12-30): M-208 a radio's dial on Proprietara's TV, instead of HOLD and turning about · BUILT on card/m-208, waits for Xer's yes to the clip
 Asked by Xer (30 Dec). Choices: docs/DECISIONS.md, M-208. client/tuner.ts (the knob), server/granny.ts (`aerial`, `drift`), `AERIAL` in shared/constants.ts.
-- `npm run check` green. Bots: alone 4 of 4 won, four players 4 of 4 won (before the review's repairs). Seen in headless Chrome as a phone (touch) and as a laptop (keys, mouse).
+- `npm run check` green. Bots: alone 4 of 4 won, four players 4 of 4 won. Seen in headless Chrome as a phone (touch) and as a laptop (keys, mouse).
+- Two people who had never seen it (subagents, pictures only) tuned the set within a few actions of reaching it; both got stuck at the string after it: what to do with it is not said. Not touched, asked Xer.
 - NOT seen: a real phone, two people in the room on the screen, how the clicks and the clearing sound are to the ear.
 
 # Run (2026-12-30): M-205 limits on messages, pages, wrong codes, the bag's slot, and who is the TV · DONE on card/m-205, not pushed

@@ -45,6 +45,11 @@ export function tuner(root: HTMLElement, desktop: boolean, on: { closed(): void;
     // The arrows go once they have found out that it turns.
     panel.classList.toggle('turned', turned > .12);
   }
+  /** The waves over the knob; green when the picture is whole. */
+  function heard(signal: number) {
+    waves.forEach((wave, i) => { wave.setAttribute('opacity', String(Math.max(.16, Math.min(1, signal / WHOLE * 4 - i)))); });
+    panel.classList.toggle('whole', signal >= WHOLE);
+  }
   function turn(by: number) {
     if (panel.hidden || !by) return;
     const was = value;
@@ -97,6 +102,7 @@ export function tuner(root: HTMLElement, desktop: boolean, on: { closed(): void;
       openedAt = performance.now();
       panel.hidden = false;
       root.classList.add('tuning');
+      heard(tv.signal); // (Not as it was when they left it.)
       draw();
     },
     close,
@@ -109,8 +115,7 @@ export function tuner(root: HTMLElement, desktop: boolean, on: { closed(): void;
       const tv = state.stairs?.puzzle;
       if (busy || tv?.kind !== 'adverts' || tv.tv !== 'show' || tv.granny.act !== 'sit' || state.stairs?.done !== undefined || !atAerial(pos, .1)) { close(); return; }
       if (tv.aerial.by && tv.aerial.by !== me && performance.now() - openedAt > 400) { close(); on.busy(text.busy(ro.characters[tv.aerial.by])); return; }
-      waves.forEach((wave, i) => { wave.setAttribute('opacity', String(Math.max(.16, Math.min(1, tv.signal / WHOLE * 4 - i)))); });
-      panel.classList.toggle('whole', tv.signal >= WHOLE);
+      heard(tv.signal);
     },
     /** Every frame. `way`: what the keys say, -1 to 1. The camera goes to the set and back. True: it is not at their own eyes. */
     frame(camera: THREE.PerspectiveCamera, span: number, way: number, off: boolean) {
