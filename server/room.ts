@@ -484,6 +484,10 @@ export class Room {
     // (M-188: once, now: what they press when they are back counts.)
     if (this.moment?.kind === 'chase' && this.moment.turn === session.character) this.moment.letGo();
     if (session.character) this.adverts?.letGo(session.character);
+    // M-206: nor has the next page heard of a scare that was coming for this one: it is still to come.
+    if (!this.playing || !session.character) return;
+    this.scares.gone(session.character, this.round.elapsed);
+    if (this.tearing?.who === session.character) { this.tearing = undefined; this.untold(); }
   }
 
   /** M-023: what this player plays on (shown in the TV lobby). */
@@ -714,6 +718,8 @@ export class Room {
     this.act1 = new Act1();
     this.litter = new Leaving();
     this.staging = undefined;
+    // M-206: a round left while the game walked somebody to a scene: its clock runs anew, so nothing else would let go of them.
+    this.cue = this.clearing = this.passing = this.torn = undefined;
     this.chased.clear();
     this.shouldered.clear();
     this.act2 = new Act2();
@@ -1051,7 +1057,7 @@ export class Room {
   private accompany() {
     if (!this.befriended) return;
     const there = [...this.sessions.values()].filter((s) => s.character && !s.ghost);
-    const next = this.friends.tick({ now: this.round.elapsed, at: (who) => there.find((s) => s.character === who && !s.hidden)?.pose, busy: there.some((s) => roomAt(s.pose) === 'gaming'), taken: there.some((s) => s.seat?.id === PC_SEAT), dead: this.smashed.includes('marica'), closed: this.closed, bodies: this.bodies });
+    const next = this.friends.tick({ now: this.round.elapsed, at: (who) => there.find((s) => s.character === who && s.socket && !s.hidden)?.pose, busy: there.some((s) => roomAt(s.pose) === 'gaming'), taken: there.some((s) => s.seat?.id === PC_SEAT), dead: this.smashed.includes('marica'), closed: this.closed, bodies: this.bodies });
     const player = next && there.find((s) => s.character === next);
     if (player && !player.seat && !player.hidden && !this.moment) this.sit(player, { kind: 'sit', id: PC_SEAT, yaw: player.pose.yaw });
   }
@@ -1597,6 +1603,12 @@ export class Room {
     const on = pullWay(spot, this.closed)!;
     return this.living().filter((s) => s.character !== who && (s.hidden ? roomAt(s.pose) === roomAt(on) : Math.hypot(s.pose.x - on.x, s.pose.z - on.z) < 2.5 || sees(s.pose, on, this.closed, [], 14, Math.PI * .42))).map((s) => s.character!);
   }
+  /** The hit was for nothing: it does not count. */
+  private untold() {
+    this.scares.takeBack();
+    this.toldHits = this.scares.hits.length;
+    this.startled = Math.min(this.startled, this.toldHits);
+  }
   private tears() {
     const now = this.round.elapsed, torn = this.tearing, hits = this.scares.hits;
     for (const { id, who } of hits.slice(this.toldHits)) {
@@ -1608,9 +1620,7 @@ export class Room {
     this.tearing = undefined;
     const player = this.living().find((s) => s.character === torn.who), it = this.clear(torn.who, torn.spot) && fling(torn.who, torn.spot, this.closed, now, this.onlookers(torn.who, torn.spot));
     if (!player || !it) {
-      this.scares.takeBack();
-      this.toldHits = hits.length;
-      this.startled = Math.min(this.startled, hits.length);
+      this.untold();
       return;
     }
     player.hidden = player.slipped = player.checked = undefined;
@@ -2580,6 +2590,8 @@ export class Room {
         else if (giver && view.part.startsWith('across') && begun) {
           const there = this.able(to), last = rest[0] ?? there.find((s) => s === begun), stays = last !== begun && there.includes(begun) ? [begun] : [];
           if (last && this.passes(to, view.part === 'across' ? 'end' : 'end2', [giver, last, ...stays])) return;
+          // (M-206: nobody for the kitchen's door, the first one's phone is gone: the two who are left.)
+          if (!last && this.passes(to, 'duo', [giver])) return;
         } else if (giver && !rest.length && view.part.startsWith('right')) { if (this.passes(to, 'pair', [giver])) return; }
         // (Somebody's phone is gone: it begins anew with those who have not had it.)
         else {
@@ -3201,7 +3213,8 @@ export class Room {
       hidden: !!holder?.hidden, reach: (who) => {
         const s = [...this.sessions.values()].find((one) => one.character === who);
         // (In his own room it is as it was: there the wall is, and nobody is taken out of it by a cut.)
-        if (s?.hidden && roomAt(s.pose) === 'sebi') this.rise(s);
+        // (M-206: out from under his bed first, or they could not walk once they have torn loose.)
+        if (s?.hidden && roomAt(s.pose) === 'sebi') { this.comeOut(s); s.slipped = s.checked = undefined; }
         return !!s?.socket && roomAt(s.pose) !== 'sebi' && this.reached(who);
       },
       seize: () => {
@@ -4635,7 +4648,7 @@ export class Room {
         ...(hidden && this.phase === 'playing' ? { hidden } : {}), ...(seat && this.phase === 'playing' ? { seat: seat.id } : {}), ...(carrying && this.phase === 'playing' ? { carrying } : {}),
         ...(locked ? { locked } : {}), ...(locked && this.lockup!.charged(character) ? { flare: true as const } : {}),
         ...(this.phase === 'playing' && this.lockup?.blind(character, this.round.elapsed) ? { blind: true as const } : {}),
-        ...(!ghost && this.phase === 'playing' && this.round.act === 3 && this.shouldered.has(character) && this.moment?.kind !== 'chase' ? { hurt: this.shouldered.get(character)! } : {}),
+        ...(!ghost && this.phase === 'playing' && this.round.act === 3 && this.shouldered.has(character) && this.moment?.kind !== 'chase' ? { hurt: this.shouldered.get(character)! - (this.torn === character ? 1 : 0) } : {}),
         ...(ghost && this.phase === 'playing' ? { ghost, knockIn: left(knockAt), pingIn: left(pingAt), ...(helpedAt !== undefined && helpedAt === this.climb?.since ? { helped: true } : {}) } : {}),
         ...(this.phase === 'playing' && this.finale?.hot(character) ? { hot: Math.round(this.finale.hot(character) * 100) / 100 } : {}),
         ...(exiting && this.phase === 'playing' ? { exiting: Math.min(1, exiting / REDROOM.exitTicks) } : {}),

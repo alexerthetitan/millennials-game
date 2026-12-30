@@ -26,9 +26,10 @@ export function deciding(it: ChaseView | undefined, tick: number): number | unde
 /** `tv`: the wall. */
 export function createPulse({ tv = false, sound = closeUp }: { tv?: boolean; sound?: typeof closeUp } = {}) {
   readyCloseUp();
-  let next: number | undefined, still: (() => void) | undefined, clicked: number | undefined;
-  /** This choice, however long the server waits for a phone that is gone (`at` and `since` move on together then). */
-  const which = (it: ChaseView) => it.at - it.since;
+  let next: number | undefined, still: (() => void) | undefined, clicked: string | undefined;
+  /** This choice, however long the server waits for a phone that is gone (`at` and `since` move on together then). M-206: and whose, in which part: one
+   *  throw follows on another in the same tick, with its choice as far in. */
+  const which = (it: ChaseView) => [it.id, it.who, it.part, it.at - it.since].join();
   function rest() { next = undefined; still?.(); still = undefined; }
   return {
     /** Every frame: the page's time in ms, the chase, the picture's real tick, whether it is this page's player. */

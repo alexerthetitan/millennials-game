@@ -2611,3 +2611,9 @@ Xer: the task was very hard to work out, "you press hold and nothing", better a 
 - **Alone the station stays** while the hand is on it, and for 20 s after; then the set trembles for 2.5 s and it drifts. With friends in the room it stays 8 s, then wanders slowly off, so one tunes while another pulls the string.
 - **The advert** comes after 45 s of a poor picture the first time, 15 s after that, never while a hand is on the dial.
 - The code keeps the name `aerial` for it (`aerial:set`). The hint drawing shows the girl at the knob; drawn by tools/papers, free. The clicks of the knob are made in code, low.
+## M-206: repairs from the audit of the new scenes (2026-12-30)
+- **All eleven findings were real** when read against the code (GPT Astra, `2a632443..91b52801`). Tests: tests/m206-audit.test.ts; 04 and 06 need a page.
+- **A scare that builds up on a page that goes away is dropped, not handed on** (05). The audit proposed to give the new page its number and wait for it. Dropped is what already happened for a lost line: the scare is not counted and may come at another hiding place. The same for the mirror and the walk.
+- **RETRY waits for a hidden phone too, 10 s at most** (04). A page loaded again in the round has no snapshot from before it, so it builds from the losing one.
+- **If both the scene and the film break on the TV, the drawn one goes on until the phones' film is over** (07), not a dark screen. If it breaks during the credits the recap still opens at once, as decided before.
+- **The third catch shows the wounds from before it** (09); the count itself stays for the rules.

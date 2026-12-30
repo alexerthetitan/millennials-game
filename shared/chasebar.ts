@@ -74,7 +74,8 @@ export function createChaseBar(host: HTMLElement, words: Record<ChaseWord, strin
       box.classList.toggle('watch', !yours);
       box.dataset.chase = it.id;
       // Everybody who only watches sees whose it is, where more than one of them has something to do.
-      const turn = !mine && (it.cast?.length ?? 1) > 1 && /^(choose|press)$/.test(partOf(it).do) ? names[turnOf(it, partOf(it))].toUpperCase() : '';
+      // (M-206: a friend's button as well.)
+      const turn = !mine && ((it.cast?.length ?? 1) > 1 || !!it.friend && turnOf(it, partOf(it)) === it.friend) && /^(choose|press)$/.test(partOf(it).do) ? names[turnOf(it, partOf(it))].toUpperCase() : '';
       if (whose.hidden === !!turn) whose.hidden = !turn;
       if (whose.textContent !== turn) whose.textContent = turn;
       if (mine) {

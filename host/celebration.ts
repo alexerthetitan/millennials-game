@@ -6,7 +6,7 @@ import { metrics } from '../shared/metrics.ts';
 import type { Connection } from '../shared/connection.ts';
 import { playVideo, type Playing } from './win/video.ts';
 import { afterFailure, CREDITS_AT, FILMED, LIGHTS_AT, SCARE_AT, spareFilmed, type Ending } from './win/timeline.ts';
-import type { FilmStep } from '../shared/film.ts';
+import { FILM_SECONDS, type FilmStep } from '../shared/film.ts';
 import { holdToSkip, seen, type SceneName } from './skip.ts';
 
 export interface CelebrateOptions {
@@ -83,7 +83,8 @@ export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection
         } }));
       }
       else {
-        hold(playDrawn(panel, cast, socket, finish, photos));
+        // M-206: the phones have the whole film, whatever broke here: it goes on until theirs is over.
+        hold(playDrawn(panel, cast, socket, finish, photos, state.film ? FILM_SECONDS.won - t : 0));
         if (ending !== 'drawn') onDrawn?.(t);
       }
     }
@@ -94,7 +95,7 @@ export function celebrate(root: HTMLElement, state: Snapshot, socket: Connection
 
 /** The 2D film of M-016, for a TV that can play neither the scene nor the video. */
 function playDrawn(panel: HTMLElement, cast: readonly Character[], socket: Connection, onEnd: () => void,
-  photos?: Record<Character, string>): Playing {
+  photos?: Record<Character, string>, seconds = 0): Playing {
   const canvas = document.createElement('canvas');
   canvas.setAttribute('aria-label', ro.win);
   panel.append(canvas);
@@ -106,7 +107,7 @@ function playDrawn(panel: HTMLElement, cast: readonly Character[], socket: Conne
   let frame = 0;
   function animate(now: number) {
     const t = Math.max(0, (now - start) / 1000);
-    if (t >= VICTORY_SECONDS) { onEnd(); return; }
+    if (t >= Math.max(VICTORY_SECONDS, seconds)) { onEnd(); return; }
     const ratio = Math.min(1, 1920 / innerWidth, 1080 / innerHeight);
     const w = Math.round(innerWidth * ratio), h = Math.round(innerHeight * ratio);
     if (canvas.width !== w || canvas.height !== h) {

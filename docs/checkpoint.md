@@ -1,8 +1,13 @@
-# Run (2026-12-30): M-208 a radio's dial on Proprietara's TV, instead of HOLD and turning about · BUILT on card/m-208, waits for Xer's yes to the clip
+# Run (2026-12-30): M-208 a radio's dial on Proprietara's TV, instead of HOLD and turning about · DONE, in local main on Xer's yes to the dial (21:42 UTC), not pushed
 Asked by Xer (30 Dec). Choices: docs/DECISIONS.md, M-208. client/tuner.ts (the knob), server/granny.ts (`aerial`, `drift`), `AERIAL` in shared/constants.ts.
 - `npm run check` green. Bots: alone 4 of 4 won, four players 4 of 4 won. Seen in headless Chrome as a phone (touch) and as a laptop (keys, mouse).
 - Two people who had never seen it (subagents, pictures only) tuned the set within a few actions of reaching it; both got stuck at the string after it: what to do with it is not said. Not touched, asked Xer.
 - NOT seen: a real phone, two people in the room on the screen, how the clicks and the clearing sound are to the ear.
+# Run (2026-12-30): M-206 eleven repairs from GPT Astra's audit of the new scenes · DONE, joined with main 5df19a73 (M-205), in local main after Xer's test, not pushed
+Branch card/m-206 (logs/.wt/m-206), on main 91b52801. Choices: docs/DECISIONS.md, M-206. Tests: tests/m206-audit.test.ts.
+- `npm run check` green. Seen in headless Chrome: a phone reloaded in the round says "loaded" only after building (6.9 s after the loss), a hidden one not before it is seen again; retry goes on into the round; the TV reloaded on the result shows the result, reloaded in the film it goes on with it.
+- Seen once, not explained: "apartment: prepare failed ... _cacheIndex" on the TV just after a forced win; film and result went on. Not known whether it is older than this card.
+- NOT seen: a real phone, a TV on which both the scene and the film break (test only).
 
 # Run (2026-12-30): M-205 limits on messages, pages, wrong codes, the bag's slot, and who is the TV · DONE on card/m-205, not pushed
 Asked and approved by Xer (30 Dec). Choices: docs/DECISIONS.md, M-205. Tests: tests/m205-limits.test.ts. server/bind.ts, host/claim.ts.
