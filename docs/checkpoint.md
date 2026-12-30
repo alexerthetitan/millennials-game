@@ -1,6 +1,7 @@
 # Run (2026-12-31): M-210 the string on her chair shows when it gives · BUILT on card/m-210 (joined with main 5b56c9de), waits for Xer's look at the clip, not in main
 Choices: docs/DECISIONS.md, M-210. `npm run check` green; bots: two players 8 of 8 won, alone 4 of 4 won.
-- Two test players (subagents, still pictures, no sound): the first had nothing to press on the string, repaired; the second found it at once and learned the rule from the drawing, but took her cross face for a laugh, never tuned the set and got no key. The face is changed since; nobody new has tried it after that.
+- Two test players (subagents, still pictures, no sound): the first had nothing to press on the string, repaired; the second found it at once and learned the rule from the drawing, but took her cross face for a laugh, never tuned the set and got no key. The face was changed after that.
+- A third one, on the final version (pictures during a hold too, the world stopped while it thought): caught once at the string, tuned the set, worked out green and grey by itself, took the key in three pulls and opened the cabinet. Its complaints: the picture goes to snow behind one's back, and the key gliding along to the lock at the end was not understood.
 - NOT seen: a real phone, two people in the room on the screen, by ear.
 
 # Run (2026-12-30): M-209 degrees from finished tasks · DONE, joined with main b4667b10 (M-208), in local main on the coordinator's turn, not pushed
