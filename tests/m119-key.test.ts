@@ -582,10 +582,18 @@ test('M-210: the string comes with the finger, down and up; a finger that only w
   assert.equal(key().pull, 1);
   t.until(() => t.laughs(), 12 * HZ, () => t.swipe('alex', 0));
   t.until(() => key().pull === 2, 1 * HZ, () => t.swipe('alex', 1));
+  // Begun while she laughed and still held long after: nobody's mistake, and nothing more comes of it.
+  t.until(() => !t.laughs(), 4 * HZ, () => t.free('alex')); t.until(() => t.laughs(), 12 * HZ, () => t.free('alex'));
+  t.until(() => !t.laughs(), 4 * HZ, () => t.swipe('alex', .7));
+  for (let i = 0; i < 2 * HZ && !t.laughs(); i++) { t.swipe('alex', .7); t.room.tick(); }
+  assert.deepEqual([t.tv().glance, key().pull], [undefined, 2]);
   // Pulled for good while she is quiet.
   t.until(() => !t.laughs(), 4 * HZ, () => t.free('alex'));
   for (let i = 0; i < KEY.lateTicks; i++) { t.free('alex'); t.room.tick(); }
-  t.until(() => !!t.tv().glance, 1 * HZ, () => t.swipe('alex', .8));
+  assert.equal(t.tv().glance, undefined);
+  // Quick as it was: three ticks of it (a flick, client/play.ts).
+  for (let i = 0; i < 3; i++) { t.swipe('alex', 1); t.room.tick(); }
+  assert.ok(t.tv().glance);
 });
 
 test('M-210: the string is taken wherever one looks at it, the cabinet where one looks past it', () => {

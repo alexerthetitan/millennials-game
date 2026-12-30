@@ -629,3 +629,8 @@ body.filming #app { visibility: hidden }
 @media (prefers-reduced-motion: reduce) { .play #use, .play #use span.down { animation: none !important } }
 /* The string may hang in the left half of the picture too, where a finger otherwise does nothing (the stick lies over it). */
 .play[data-target^="string:"] #look { left: 0 }
+#use span.snow { display: none; position: absolute; left: 50%; top: calc(100% + 2cqh); width: 13cqh; margin-left: -6.5cqh; pointer-events: none; fill: none; stroke: #e8edf8; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round }
+.play.snowy[data-target="string:key:shut"]:not(.corded) #use span.snow { display: block }
+#use span.snow .noise { stroke-width: 2.6; animation: strain .12s linear infinite alternate }
+/* On a laptop the wheel or the trackpad pulls it: a mouse with its wheel going down, not the E. */
+.play.desktop[data-target^="string:"] #use::before { content: ''; width: 5cqh; height: 6.4cqh; top: -4.4cqh; background: var(--cream) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 52' fill='none' stroke='%23162435' stroke-width='3.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='5' width='22' height='34' rx='11'/%3E%3Cpath d='M20 12v8M14 44l6 5 6-5'/%3E%3C/svg%3E") center/86% no-repeat }

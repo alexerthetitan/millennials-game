@@ -262,7 +262,7 @@ test('E presses USE (held until keyup); 1/2 and A/B answer a lecture, letters on
   assert.deepEqual(keydown([{ code: 'Digit1', at: 0 }, { code: 'KeyE', at: 10 }], { sheetOpen: false, pad: true }).clicks, ['pad 1', 'E down']);
   assert.deepEqual(keydown([{ code: 'Digit1', at: 0 }], { sheetOpen: false, pad: true, pollOpen: true }).clicks, ['pad 1']);
   // The keyup half: E released → tap (doors, hiding) and the hold ends.
-  assert.match(play, /window\.addEventListener\('keyup', \(e\) => \{\s*if \(e\.code === 'KeyG'\) letFly\(true\);\s*if \(e\.code !== 'KeyE' \|\| !pressing\) return;\s*release\(\);\s*tap\(\);\s*send\(\);/);
+  assert.match(play, /window\.addEventListener\('keyup', \(e\) => \{\s*if \(e\.code === 'KeyG'\) letFly\(true\);\s*if \(e\.code !== 'KeyE' \|\| !pressing\) return;\s*if \(string\.held\) \{ letGo\(\); return; \}\s*release\(\);\s*tap\(\);\s*send\(\);/);
 });
 
 test('M-195: E puts a drawn hint back, and does nothing else', () => {

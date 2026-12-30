@@ -326,16 +326,20 @@ export class Adverts implements Puzzle {
     if (laugh && now - laugh.since < KEY.laughTicks + KEY.lateTicks) {
       // One step a laugh; they have to let go for the next.
       if (this.given) { tug.spent = true; return; }
-      // M-210: it comes with the finger, down and up again, only not faster than a string runs.
-      tug.n = tug.at === undefined ? tug.n + 1 : Math.min(tug.n + KEY.pullTicks / KEY.swipeTicks, clamp(tug.at / KEY.full, 0, 1) * KEY.pullTicks);
+      // M-210: it comes with the finger, down and up again, as fast as that is.
+      tug.n = tug.at === undefined ? tug.n + 1 : clamp(tug.at / KEY.full, 0, 1) * KEY.pullTicks;
       if (tug.n < KEY.pullTicks) return;
       this.given = tug.spent = true;
       if (++this.pulled >= KEY.need) this.key = now;
       return;
     }
+    // M-210: what they began while she laughed is no mistake, only over: back to the top for the next.
+    if (tug.at !== undefined && tug.n > 0) { tug.spent = true; return; }
     // (A finger that only waits on it does nothing.)
     if (tug.at !== undefined && tug.at < KEY.slack) { tug.quiet = 0; return; }
-    if (++tug.quiet < KEY.quietTicks) return;
+    // A whole pull wakes her however quick it was.
+    tug.quiet += tug.at !== undefined && tug.at >= KEY.full ? 3 : 1;
+    if (tug.quiet < KEY.quietTicks) return;
     tug.spent = true;
     if (++this.strikes > 1) { this.called = { who: tug.who }; this.blamed = true; return; }
     const at = inside.find((p) => p.character === tug.who) ?? GRANNY.string.arm;

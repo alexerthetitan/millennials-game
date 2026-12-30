@@ -39,7 +39,7 @@ import { BLOOD, createBlood, grabbed } from './blood.ts';
 import { createDark, FLOOR, floorEye, toDoor, toFront } from './dark.ts';
 import { createDarkSound } from './darksound.ts';
 import { createHideaway } from './hideaway.ts';
-import { cord } from './cord.ts';
+import { cord, wheeling } from './cord.ts';
 import { createCrawl } from './crawl.ts';
 import { createOmens, HIT } from './omens.ts';
 import { createShades } from './shades.ts';
@@ -70,7 +70,7 @@ import { lagview } from './lag.ts';
 import { createLighter, createPace, LIGHTER } from './lighter.ts';
 import { DETAIL, GLOSS } from '../shared/level/look.ts';
 import { itemIcons } from '../shared/items/models.ts';
-import { ACTS, HABIT, HZ, ITEMS, LOCKUP, NOTEBOOK, RATS, REDROOM, RUN, WALK } from '../shared/constants.ts';
+import { ACTS, HABIT, HZ, ITEMS, KEY, LOCKUP, NOTEBOOK, RATS, REDROOM, RUN, WALK } from '../shared/constants.ts';
 import { inRed, RED } from '../shared/level/apartment.ts';
 import { CAMERA, feeds, feedView } from '../shared/level/cameras.ts';
 import { fell } from '../shared/quest.ts';
@@ -722,6 +722,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-210: her string in their fingers; `byLook`: taken on the picture itself, not by the button. */
   const string = cord(root);
   let byLook = false;
+  const wheel = wheeling();
+  let byWheel = false;
   let pressAt = 0;
   /** M-054: this press began on a door that is held shut: once it gives, letting go is not a tap that shuts it again. */
   let pried = false;
@@ -740,6 +742,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const PULLED = { roll: 9, tug: 2.5, near: .05, calm: .35 } as const;
   let drag: { yaw: number; pitch: number; k: number } | undefined;
   function press() {
+    flick++;
     pressing = true;
     if (selected?.kind === 'string') string.take(0);
     pressAt = performance.now();
@@ -747,8 +750,16 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     pressCheek = { who: cheek };
     pin = { ...aim, top, doing, live: holding() };
   }
+  /** Her string: a flick is over before it was told: pulled all the way, it is let go a little later (and not at all if they have taken it again). */
+  let flick = 0;
+  function letGo() {
+    const mine = ++flick;
+    const now = () => { if (mine !== flick) return; release(); pin = undefined; send(); };
+    if (string.value >= KEY.full) setTimeout(now, 160); else now();
+  }
   function release() {
-    pressing = byLook = false;
+    flick++;
+    pressing = byLook = byWheel = false;
     string.drop();
   }
   /** The valve turns while the hold counts on a closed radiator; let go (or caught, or turned away) and it stops. */
@@ -850,7 +861,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   holds.hold(look, {
     down(e) {
       // M-210: a finger on her string takes the string, not the view.
-      if (!desktop && selected?.kind === 'string' && !pressing && string.hit(camera, e.clientX, e.clientY)) { press(); string.take(e.clientY); byLook = true; send(); }
+      if (!desktop && selected?.kind === 'string' && (!pressing || byLook) && string.hit(camera, e.clientX, e.clientY)) { press(); string.take(e.clientY); byLook = true; send(); }
       lastX = e.clientX;
       lastY = e.clientY;
     },
@@ -869,7 +880,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       lastY = e.clientY;
       send();
     },
-    up() { if (!byLook) return; release(); pin = undefined; send(); },
+    up() { if (byLook) letGo(); },
   });
   const options = { signal: controller.signal };
   // Space holds the breath: it must not also press the focused USE button (which would crawl out of the spot).
@@ -971,9 +982,17 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   if (desktop) {
     // M-210: her string: the mouse takes it as E does.
-    document.addEventListener('mousedown', (e) => { if (e.button || document.pointerLockElement !== look || dial.open || pressing || selected?.kind !== 'string') return; press(); byLook = true; send(); }, { signal: controller.signal });
-    document.addEventListener('mouseup', () => { if (!byLook) return; release(); pin = undefined; send(); }, { signal: controller.signal });
-    window.addEventListener('wheel', (e) => { if (dial.open) dial.wheel(e.deltaY); }, { signal: controller.signal, passive: true });
+    document.addEventListener('mousedown', (e) => { if (e.button || document.pointerLockElement !== look || dial.open || pressing && !byLook || selected?.kind !== 'string') return; press(); byLook = true; send(); }, { signal: controller.signal });
+    document.addEventListener('mouseup', () => { if (byLook) letGo(); }, { signal: controller.signal });
+    // The wheel and the trackpad pull it by themselves, with nothing held; it lets go when they rest (below, every frame).
+    window.addEventListener('wheel', (e) => {
+      if (dial.open) { dial.wheel(e.deltaY); return; }
+      if (selected?.kind !== 'string' || document.pointerLockElement !== look || pressing && !byWheel || !e.deltaY) return;
+      const now = performance.now(), at = wheel.turn(e.deltaY * (e.deltaMode ? 40 : 1), now);
+      if (wheel.spent) return;
+      if (!byWheel) { press(); byWheel = true; }
+      string.set(at);
+    }, { signal: controller.signal, passive: true });
     use.dataset.key = keyboard.key;
     const slider = menu.querySelector<HTMLInputElement>('input[type=range]')!;
     const invert = menu.querySelector<HTMLInputElement>('input[type=checkbox]')!;
@@ -1050,6 +1069,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     window.addEventListener('keyup', (e) => {
       if (e.code === 'KeyG') letFly(true);
       if (e.code !== 'KeyE' || !pressing) return;
+      if (string.held) { letGo(); return; }
       release();
       tap();
       send();
@@ -1075,6 +1095,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     move(e) { string.move(e.clientY); },
     up(cancelled) {
       if (!pressing) return;
+      if (string.held) { letGo(); return; }
       release();
       // The end of a hold is no tap (the way out of the red room is both).
       const held = pin?.live && selected?.kind !== 'exit' && performance.now() - pressAt >= 600;
@@ -1324,6 +1345,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const tv = state.stairs?.puzzle?.kind === 'adverts' ? state.stairs.puzzle : undefined, whole = !!tv && tv.aerial.by === me && tv.signal >= WHOLE;
     if (whole && felt && !felt.whole) navigator.vibrate?.([30, 40, 60]);
     if (tv && felt && pressing && selected?.kind === 'string') { if (tv.key.pull > felt.pull) navigator.vibrate?.([60, 40, 60]); else if (tv.glance && tv.glance.since !== felt.glance) navigator.vibrate?.(260); }
+    // M-210: with snow on the set she never laughs: a small set with snow under the handle says what is missing.
+    root.classList.toggle('snowy', !!tv && tv.signal < KEY.picture);
     felt = tv && { whole, pull: tv.key.pull, glance: tv.glance?.since };
     const leaving = String(ring ?? '');
     if (use.dataset.leaving !== leaving) {
@@ -1471,7 +1494,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       : forcing ? controls.force : prying || heldNow() ? controls.hold : selected?.kind === 'pick' || selected?.kind === 'page' ? controls.pick : useLabel(selected, !!hidden, taped, working, selected?.kind === 'search' && !unlocked()));
     if (use.textContent !== text) {
       use.textContent = text;
-      if (selected?.kind === 'string') use.insertAdjacentHTML('beforeend', '<span class="cord"></span><span class="down"><svg viewBox="0 0 40 44" aria-hidden="true"><path d="M6 6l14 12L34 6M6 24l14 12L34 24"/></svg></span>');
+      if (selected?.kind === 'string') use.insertAdjacentHTML('beforeend', '<span class="cord"></span><span class="down"><svg viewBox="0 0 40 44" aria-hidden="true"><path d="M6 6l14 12L34 6M6 24l14 12L34 24"/></svg></span><span class="snow"><svg viewBox="0 0 60 52" aria-hidden="true"><path d="M18 2l12 12L42 2M5 14h50v34H5z"/><path class="noise" d="M11 27l5-6 5 9 6-10 5 11 6-10 5 9 6-7M11 39l6-6 5 8 6-9 5 9 6-8 4 7 6-6"/></svg></span>');
     }
     use.classList.toggle('long', text.length > 5);
     use.classList.toggle('hit', swing());
@@ -1667,6 +1690,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-208: at the dial they see her set from close by.
     const close = dial.frame(camera, span, pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'), !!shot || ghost || held || !!hidden || !!gripped);
     updateAim(player, now);
+    if (byWheel && wheel.over(performance.now())) { release(); pin = undefined; send(); }
     valve();
     if (shot) { world.hide(undefined, 0, { spot: undefined, calm: true, shut: false }); aimFilm(camera, shot); }
     world.look(shot);
