@@ -1,8 +1,9 @@
-# Run (2026-12-31): M-210 the string on her chair shows when it gives · BUILT on card/m-210 (joined with main 5b56c9de), waits for Xer's look at the clip, not in main
-Choices: docs/DECISIONS.md, M-210. `npm run check` green; bots: two players 8 of 8 won, alone 4 of 4 won.
-- Two test players (subagents, still pictures, no sound): the first had nothing to press on the string, repaired; the second found it at once and learned the rule from the drawing, but took her cross face for a laugh, never tuned the set and got no key. The face was changed after that.
-- A third one, on the final version (pictures during a hold too, the world stopped while it thought): caught once at the string, tuned the set, worked out green and grey by itself, took the key in three pulls and opened the cabinet. Its complaints: the picture goes to snow behind one's back, and the key gliding along to the lock at the end was not understood.
-- NOT seen: a real phone, two people in the room on the screen, by ear.
+# Run (2026-12-31): M-210 her string is pulled down with the finger, on a laptop with the wheel or the trackpad · BUILT on card/m-210 (joined with main 5b56c9de), waits for Xer's look at the clip, not in main
+Choices: docs/DECISIONS.md, M-210. `npm run check` green; bots 5 of 5 won (they hold, they do not swipe). Code: client/cord.ts, `tugging` in server/granny.ts, tests/m119-key.test.ts, tests/m210-cord.test.ts.
+- Seen in the browser: swipes on the string and on the handle, flicks, the wheel, a trackpad's swipe that runs out, E and the mouse button.
+- Blind tests of the swipe (subagents, still pictures, no sound, the world stopped while they thought): the first found the gesture, but a pull begun in the green had her up, repaired; the second got the key and opened the cabinet. After that one only `KEY.full` changed (.92 to .8: its first swipe fell just short).
+- Both found the set losing its station too soon (three times for one key). Left as it is.
+- NOT seen: a real phone, a real trackpad, two people in the room on the screen, by ear.
 
 # Run (2026-12-30): M-209 degrees from finished tasks · DONE, joined with main b4667b10 (M-208), in local main on the coordinator's turn, not pushed
 Branch card/m-209 (logs/.wt/m-209), on main 18289b0a; code in 0e0a802b. Xer's yes 21:18 UTC. Choices: docs/DECISIONS.md, M-209. Tests: tests/m209-degrees.test.ts.

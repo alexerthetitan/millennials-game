@@ -573,7 +573,7 @@ test('M-210: the string comes with the finger, down and up; a finger that only w
   t.until(() => t.laughs(), 12 * HZ, () => t.swipe('alex', .1));
   assert.equal(t.tv().glance, undefined, 'resting on it through her quiet');
   for (let i = 0; i < 8; i++) { t.swipe('alex', .5); t.room.tick(); }
-  const half = key().tug!; assert.ok(half > .4 && half < .6, String(half));
+  const half = key().tug!; assert.ok(half > .4 && half < .7, String(half));
   for (let i = 0; i < 3; i++) { t.swipe('alex', .3); t.room.tick(); }
   assert.ok(key().tug! < half, 'back up with it');
   t.until(() => key().pull === 1, .6 * HZ, () => t.swipe('alex', 1));
