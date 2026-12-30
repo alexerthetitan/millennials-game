@@ -1,7 +1,9 @@
-# Run (2026-12-30): M-209 degrees from finished tasks · DONE on card/m-209, waits for its merge turn (after M-207 and M-208), not pushed
+# Run (2026-12-30): M-209 degrees from finished tasks · DONE, joined with main b4667b10 (M-208), in local main on the coordinator's turn, not pushed
 Branch card/m-209 (logs/.wt/m-209), on main 18289b0a; code in 0e0a802b. Xer's yes 21:18 UTC. Choices: docs/DECISIONS.md, M-209. Tests: tests/m209-degrees.test.ts.
 - From 16 C on: floor 1 = 17, floor 2 = 18, floor 3 = 19, floor 23 = 20 (`earns()` in server/room.ts, `earn()` in server/thermal.ts); no cooling in act 3; a degree won stays won after a death.
-- `npm run check` green. Bots: 14 of 14 rounds won, 1 to 4 players, 20 C at every finale start; this series probably ran before the repair for deaths, which has a unit test only.
+- `npm run check` green after the join. Bots after the join: 14 of 15 rounds won, 20 C at every finale start; from the hanging to 23 C as long as before (middle value 4.4 to 4.5 min, unslowed).
+- The 15th (2 players, seed 1) stood still on floor 2, the same on plain main: the bot leaves M-208's dial at its end (scripts/sim-run.ts, `evening`: a signal that stays the same counts as no worse, so it never turns back). Not repaired.
+- Whoever chooses to undo an EARLIER death goes back before the tasks done since, with that checkpoint's degree (seen: 21 to 16). Dying on a floor keeps its degree (seen: 17 to 17, 18 to 18).
 - Seen in headless Chrome, TV page and phone page: 16, then 17 C as floor 1 ends (the end of the floor was forced, not played).
 - For M-207: the finale's `rush` phase now ends in its first tick, so `powerCut` and `heatRoar` (shared/cues.ts) very likely never play.
 - NOT seen: a real phone, floors 2 to 23 on screen.
