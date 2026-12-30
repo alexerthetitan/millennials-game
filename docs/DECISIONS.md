@@ -2610,6 +2610,14 @@ Xer, 10:21: "de cate ori te prinde sebi te duce in sufragerie, aia cu kick trb s
 - **With three players the first thrower runs on to the kitchen** and is the last one to catch it, in sight.
 - **The fall and the taking are one movement:** the picture glides nearer, it does not cut.
 
+## M-208: a radio's dial on Proprietara's TV (2026-12-30)
+Xer: the task was very hard to work out, "you press hold and nothing", better a knob like a radio's; the advert is not the problem.
+- **What was wrong:** HOLD did something only while one also turned one's body, the clear place kept moving in the hand, and the picture was good on the way in and went after 12 s: the advert came about 20 s after entering, with nothing said about why.
+- **The dial:** TUNE (one tap) brings the view close to the set with a knob beside it, 88 to 108. A thumb goes round it; on a laptop the mouse, the wheel or A and D. DONE or E closes it. The set's own small knob turns with it.
+- **The picture is poor from the start,** the dial .9 to 1.1 away from the station (of 2). Every bit nearer clears the picture and the sound: there is no dead part of the dial. About a sixth of it is good enough for her to laugh (`KEY.picture` .75).
+- **Alone the station stays** while the hand is on it, and for 20 s after; then the set trembles for 2.5 s and it drifts. With friends in the room it stays 8 s, then wanders slowly off, so one tunes while another pulls the string.
+- **The advert** comes after 45 s of a poor picture the first time, 15 s after that, never while a hand is on the dial.
+- The code keeps the name `aerial` for it (`aerial:set`). The hint drawing shows the girl at the knob; drawn by tools/papers, free. The clicks of the knob are made in code, low.
 ## M-206: repairs from the audit of the new scenes (2026-12-30)
 - **All eleven findings were real** when read against the code (GPT Astra, `2a632443..91b52801`). Tests: tests/m206-audit.test.ts; 04 and 06 need a page.
 - **A scare that builds up on a page that goes away is dropped, not handed on** (05). The audit proposed to give the new page its number and wait for it. Dropped is what already happened for a lost line: the scare is not counted and may come at another hiding place. The same for the mirror and the walk.

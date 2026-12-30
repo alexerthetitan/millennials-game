@@ -7,7 +7,7 @@ import type { ThermalRound } from '../server/thermal.ts';
 import type { Adverts } from '../server/granny.ts';
 import type { Lamp, Lock } from '../server/puzzles.ts';
 import { cues } from '../shared/cues.ts';
-import { ACTS, CHECK, HZ, PUZZLE, SWEEP } from '../shared/constants.ts';
+import { ACTS, AERIAL, CHECK, HZ, PUZZLE, SWEEP } from '../shared/constants.ts';
 import { redPoints } from '../shared/level/red.ts';
 import { containerById, frontPoint } from '../shared/level/items.ts';
 import { GRANNY, HOME, PADLOCK, TOP } from '../shared/level/stairs.ts';
@@ -188,8 +188,8 @@ test('floor 2: no advert starts while he is about, he stays out of her room whil
   t.hide('alex', 'livingWardrobe');
   t.hide('rada', 'builtInWardrobe');
   t.tick();
-  // M-119: her picture is gone: four seconds more, and the adverts come.
-  Object.assign(any, { angle: -.9, best: .9, signal: 0, weak: 0 });
+  // M-208: her picture is gone: four seconds more, and the adverts come.
+  Object.assign(any, { angle: -.9, best: .9, signal: 0, weak: AERIAL.firstTicks - 4 * HZ });
   t.inside.sebi.coming = SWEEP.warnTicks;
   t.until(() => t.sweep() === 'warn', 3);
   t.until(() => { assert.equal(g.tv, 'show'); return !!t.at().sebi!.away; }, 2 * minutes);

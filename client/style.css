@@ -284,8 +284,6 @@ body.in-game {
 #ice[hidden] { display: none }
 /* Every hold fills the button, and a ring outside it that the thumb does not cover: the same on every skin (`!important`: the skins set `background`). */
 #use[data-leaving]:not([data-leaving=""]) { background-image: conic-gradient(#d0202a calc(var(--leave) * 1turn), #3a0d12 0) !important; color: #fff !important }
-/* M-195: the aerial is right: they can let go. */
-#use.whole[data-leaving]:not([data-leaving=""]) { background-image: conic-gradient(#1f9d57 calc(var(--leave) * 1turn), #0d3a22 0) !important }
 #use[data-leaving]:not([data-leaving=""])::after { content: ''; position: absolute; inset: -3.4cqh; border: 0; border-radius: 50%; box-shadow: none; animation: none; pointer-events: none;
   background: conic-gradient(#ff5a3c calc(var(--leave) * 1turn), rgb(10 14 24 / .72) 0);
   -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 2.2cqh), #000 calc(100% - 2.1cqh)); mask: radial-gradient(closest-side, transparent calc(100% - 2.2cqh), #000 calc(100% - 2.1cqh)) }
@@ -584,3 +582,29 @@ body.filming #app { visibility: hidden }
 /* M-203: the measuring view (?lag=1). */
 .lagview { position: fixed; z-index: 60; top: calc(4px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); display: flex; gap: .6em; align-items: center; pointer-events: none; background: #041121e6; color: #b2ffe3; border-radius: .6em; padding: .3em .6em; font: bold 11px ui-monospace, monospace; white-space: nowrap }
 .lagview button { pointer-events: auto; font: inherit; color: #041121; background: #b2ffe3; border: 0; border-radius: .4em; padding: .5em .8em }
+/* M-208: the dial of Proprietara's TV, on the right where the thumb is; the set itself is seen beside it. */
+#tuner { position: absolute; right: calc(var(--edge) + var(--right)); top: 50%; transform: translateY(-50%); z-index: 7; width: 76cqh; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab }
+#tuner[hidden] { display: none }
+#tuner svg { display: block; width: 100%; overflow: visible; outline: 0; filter: drop-shadow(0 1cqh 2cqh #000a) }
+#tuner .ticks { stroke: #fff6dfcc; stroke-width: 1.6; fill: none }
+#tuner text { fill: #fff6df; font: 800 9px var(--font); text-anchor: middle; dominant-baseline: central }
+#tuner .knob circle { fill: #2b2521; stroke: #100d0b; stroke-width: 2 }
+#tuner .knob path { stroke: #6d6156; stroke-width: 2.4; stroke-linecap: round; fill: none }
+#tuner .knob .cap { fill: #453b33; stroke: #6d6156; stroke-width: 1.4 }
+#tuner .knob .mark { stroke: #ffda51; stroke-width: 6 }
+#tuner .waves path { fill: none; stroke: #ffda51; stroke-width: 4; stroke-linecap: round }
+#tuner .waves circle { fill: #ffda51 }
+#tuner.whole .waves path { stroke: #7dffb8 }
+#tuner.whole .waves circle { fill: #7dffb8 }
+#tuner.whole .knob .mark { stroke: #7dffb8 }
+#tuner .show path { fill: none; stroke: #fff6df; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round }
+#tuner .show { animation: dial 1.6s ease-in-out infinite; pointer-events: none }
+#tuner.turned .show { display: none }
+@keyframes dial { 0%, 100% { transform: rotate(-16deg) } 50% { transform: rotate(16deg) } }
+#tuner .done { position: absolute; right: -1cqh; bottom: -8cqh; min-width: 20cqh; height: max(10cqh, 44px); padding: 0 3cqh; border-radius: 6cqh; background: var(--round); border: 1px solid var(--line); color: var(--cream); font: 900 4.2cqh/1 var(--font) }
+#tuner.whole .done { background: #1f9d57; border-color: #7dffb8; color: #fff }
+#tuner kbd { position: absolute; bottom: 3cqh; display: grid; place-items: center; width: 7cqh; height: 7cqh; border-radius: 1.4cqh; background: var(--cream); color: var(--navy); font: 900 4cqh/1 var(--font) }
+#tuner .less { left: 18cqh }
+#tuner .more { left: 51cqh }
+.play.tuning :is(#corner, #use, #keys, #stick, #bag, #dot, #tip, #runhint, #carry) { visibility: hidden }
+@media (prefers-reduced-motion: reduce) { #tuner .show { animation: none } }

@@ -1,10 +1,11 @@
-// M-049, M-119, floor 2: Bunica watches her telenovela, the key to the cabinet in her lap. Somebody holds the aerial, somebody pulls the key
+// M-049, M-119, floor 2: Bunica watches her telenovela, the key to the cabinet in her lap. Somebody finds the station on her TV's dial (M-208), somebody pulls the key
 // out by its string while she laughs. When the picture dies, or she notices, the adverts are on, the lamp goes out and she is somebody else;
 // whoever moves in her living room then is chased out, and she slams the door. Nobody gets a countdown: every screen has the same signs. The Room owns the players, the lamp and the door; this only says what happens to them (Parlour).
 import { PAIR_ROOM } from '../shared/granny/attack.ts';
 import { AERIAL, EVENING, GRANNY_FILMS, GRANNY_TIMES as T, HZ, KEY, type Character } from '../shared/constants.ts';
 import { doors, roomAt, type Point } from '../shared/level/apartment.ts';
 import { blocked, distanceTo } from '../shared/level/motion.ts';
+import { WHOLE } from '../shared/granny/act.ts';
 import { GRANNY } from '../shared/level/stairs.ts';
 import type { GrannyView, PuzzleView } from '../shared/protocol.ts';
 import { route } from './navigation.ts';
@@ -87,14 +88,18 @@ export class Adverts implements Puzzle {
   private best: number;
   private signal = 1;
   private weak = 0;
+  /** M-208: the station was found once; since when the picture has been whole. */
+  private found = false;
+  private whole?: number;
+  /** M-208: the station is wandering off under somebody's hand, until it is lost. */
+  private roams = false;
   /** Until this tick the clear place stays where it is. */
   private still = 0;
-  /** M-195: it is about to leave: every screen has the aerial tremble. */
+  /** M-195: it is about to leave: every screen has the set tremble. */
   private loose = false;
-  /** Which way it goes, and until when (held). */
+  /** Which way it goes. */
   private way = 0;
-  private wanderAt = 0;
-  private holder?: Hold & { yaw: number };
+  private holder?: Hold;
   private laugh?: { since: number; n: number };
   private laughAt = 0;
   /** This laugh has given its step. */
@@ -120,7 +125,11 @@ export class Adverts implements Puzzle {
     this.since = now;
     this.film = { at: now, from: Math.floor(random() * GRANNY_FILMS.show) };
     this.granny = { act: 'sit', since: now, ...GRANNY.stand, yaw: GRANNY.yaw, look: 0 };
-    this.angle = this.best = Math.round((random() - .5) * 100) / 100;
+    // M-208: the dial to one side, the station somewhere on the other.
+    const side = random() < .5 ? -1 : 1, [least, most] = AERIAL.start;
+    this.angle = side * Math.round((.3 + random() * .3) * 100) / 100;
+    this.best = this.angle - side * (least + random() * (most - least));
+    this.signal = this.clarity();
   }
 
   /** Nobody opens her door now (Sebi does). */
@@ -134,12 +143,12 @@ export class Adverts implements Puzzle {
   /** Nobody can work on it: she is somebody else, or it is over. */
   private get busy() { return this.tv !== 'show' || this.up || this.over || !!this.called; }
 
-  /** M-119: `who` holds the aerial in this tick and looks this way. False: they cannot. */
-  aerial(who: Character, yaw: number, now: number) {
+  /** M-208: `who` has the dial in this tick, turned to `dial` (-1 to 1; undefined: as it was). False: they cannot. */
+  aerial(who: Character, dial: number | undefined, now: number) {
     const last = this.holder && now - this.holder.tick <= 1 ? this.holder : undefined;
     if (this.busy || last && last.who !== who) return false;
-    if (last) this.angle = clamp(this.angle + turn(last.yaw, yaw) / AERIAL.swing, -1, 1);
-    this.holder = { who, yaw, tick: now };
+    if (dial !== undefined) this.angle = clamp(dial, -1, 1);
+    this.holder = { who, tick: now };
     return true;
   }
   /** M-119: `who` pulls at the string in this tick. How much of this step is done, 0 to 1; undefined: they cannot. */
@@ -221,7 +230,7 @@ export class Adverts implements Puzzle {
     else if (this.tv !== 'show') { if (now >= this.until) this.next(now, inside); }
     else {
       this.watch(now, inside, flat);
-      if (this.called || this.weak >= AERIAL.deadTicks) this.next(now, inside);
+      if (this.called || this.weak >= (this.found ? AERIAL.deadTicks : AERIAL.firstTicks)) this.next(now, inside);
     }
     // Every tick: a blown fuse or Sebi may have touched it.
     flat.lamp(this.tv === 'show' || this.tv === 'warn');
@@ -243,7 +252,7 @@ export class Adverts implements Puzzle {
   // ── M-119: the aerial and the string ───────────────────────────────────────────────────────────────────────────
   /** A tick of her show. */
   private watch(now: number, inside: readonly Step[], flat: Parlour) {
-    if (this.holder && now - this.holder.tick > 1) { this.holder = undefined; this.way = 0; this.still = now + (inside.length > 1 ? AERIAL.manyTicks : AERIAL.stillTicks); }
+    if (this.holder && now - this.holder.tick > 1) { this.holder = undefined; this.way = 0; this.roams = false; this.still = now + (inside.length > 1 ? AERIAL.manyTicks : AERIAL.stillTicks); }
     if (this.tug && now - this.tug.tick > 1) this.tug = undefined;
     const quiet = !inside.length || flat.hunted || !!flat.voting;
     if (this.over) {
@@ -263,8 +272,8 @@ export class Adverts implements Puzzle {
       return;
     }
     // Nobody there, Sebi about, a vote over the picture: her evening stands still.
-    if (quiet) { this.still++; this.laughAt++; this.wanderAt++; return; }
-    this.drift(now);
+    if (quiet) { this.still++; this.laughAt++; return; }
+    this.drift(now, inside.length > 1);
     if (now >= this.laughAt) {
       if (this.signal < KEY.picture) this.laughAt = now + .8 * HZ;
       else {
@@ -281,19 +290,30 @@ export class Adverts implements Puzzle {
   }
   private between([a, b]: readonly [number, number]) { return Math.round(a + this.random() * (b - a)); }
 
-  private drift(now: number) {
+  /** M-208: how clear the picture is where the dial stands, 0 to 1. */
+  private clarity() {
+    const off = (Math.abs(this.angle - this.best) - AERIAL.clear) / (AERIAL.gone - AERIAL.clear);
+    return (1 - clamp(off, 0, 1)) ** AERIAL.curve;
+  }
+  private drift(now: number, many: boolean) {
     const room = this.angle > .25 ? -1 : this.angle < -.25 ? 1 : this.random() < .5 ? -1 : 1;
+    // (Away from where the dial stands, so that nothing gets better by itself; but through it where the scale ends too soon on that side for the picture to go.)
+    const off = this.best - this.angle, away = Math.abs(off) > AERIAL.clear && .9 - Math.sign(off) * this.angle >= .65 ? Math.sign(off) : room;
     if (this.holder) {
-      if (now >= this.wanderAt) { this.way = this.random() < .5 ? -1 : 1; this.wanderAt = now + this.between(AERIAL.wanderTicks); }
-      if (Math.abs(this.best) > .85) this.way = -Math.sign(this.best);
-      this.best = clamp(this.best + this.way * AERIAL.wander / HZ, -.9, .9);
+      // Alone it stays where they found it; with somebody else in the room there is something to do for whoever is at it.
+      if (!many || this.signal < KEY.picture) this.roams = false;
+      else if (!this.roams && this.whole !== undefined && now - this.whole >= AERIAL.manyTicks) {
+        this.roams = true;
+        this.way = Math.abs(this.best) > .4 ? -Math.sign(this.best) : this.random() < .5 ? -1 : 1;
+      }
+      if (this.roams) this.best = clamp(this.best + this.way * AERIAL.wander / HZ, -.9, .9);
     } else if (now >= this.still) {
-      this.way ||= room;
+      this.way ||= away;
       if (Math.abs(this.best - this.angle) < AERIAL.far) this.best = clamp(this.best + this.way * AERIAL.drift / HZ, -.9, .9);
     }
-    const clear = 1 - smooth(AERIAL.clear, AERIAL.gone, Math.abs(this.angle - this.best));
-    this.signal += (clear - this.signal) * .25;
-    this.weak = this.signal < AERIAL.dead ? this.weak + 1 : 0;
+    this.signal += (this.clarity() - this.signal) * .25;
+    if (this.signal >= WHOLE) { this.found = true; this.whole ??= now; } else this.whole = undefined;
+    if (this.signal >= AERIAL.dead) this.weak = 0; else if (!this.holder) this.weak++;
     this.loose = !this.holder && now >= this.still - AERIAL.looseTicks && this.signal >= KEY.picture;
   }
 
@@ -365,11 +385,12 @@ export class Adverts implements Puzzle {
     this.tv = 'show';
     this.since = now;
     this.until = Infinity;
-    // A poor picture, and time to get to the aerial.
+    // A poor picture, and time to get to the dial.
     this.weak = this.way = 0;
+    this.whole = undefined;
     this.best = this.angle + (this.angle > .25 ? -1 : this.angle < -.25 ? 1 : this.random() < .5 ? -1 : 1) * (this.over ? 0 : AERIAL.off);
-    this.signal = this.over ? 1 : 1 - smooth(AERIAL.clear, AERIAL.gone, AERIAL.off);
-    this.still = now + AERIAL.stillTicks / 2 + AERIAL.backTicks;
+    this.signal = this.over ? 1 : this.clarity();
+    this.still = now + AERIAL.stillTicks;
     this.laughAt = now + 2 * HZ;
     this.film = { at: now, from: Math.round(this.stopped * 100) / 100 };
   }

@@ -262,11 +262,10 @@ const doorPoint = (id: string): Point => { const { x, z, w, d } = doors.find((o)
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 // ── USE targets ─────────────────────────────────────────────────────────────────────────────────────────────────
-/** M-119: near enough to the aerial to hold it; which way they look does not matter once they have it. */
+/** M-119, M-208: near enough to her TV's dial, from any side of the set. */
 export const AERIAL_ID = GRANNY.aerial;
 export function atAerial(pos: Point, more = 0) {
-  const { set } = GRANNY;
-  return distanceTo(pos, set.box) <= AERIAL.reach + more && (pos.x - set.x) * Math.sin(set.yaw) + (pos.z - set.z) * Math.cos(set.yaw) < .4 + more;
+  return distanceTo(pos, GRANNY.set.box) <= AERIAL.reach + more;
 }
 /** Furniture to open or shut, items to pick up and (with one picked on the bottom bar) where it goes. */
 export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
@@ -304,7 +303,7 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
     consider('open', c.id, open ? shutPoint(c) : frontPoint(c), .05, [c.low, c.high]);
   }
   if (cold) return out;
-  // M-119: the aerial, from beside or behind the set (in front they would stand in her picture), and the string on the arm of her chair.
+  // M-119: the dial of her TV (M-208), and the string on the arm of her chair.
   const show = scene.stairs?.puzzle;
   if (room === 'living' && show?.kind === 'adverts' && show.tv === 'show' && scene.stairs!.done === undefined && show.granny.act === 'sit') {
     const { set, string } = GRANNY;

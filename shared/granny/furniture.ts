@@ -174,7 +174,8 @@ export function television() {
   for (let i = 0; i < t.count; i++) { pu.push(...place('panel', t.getX(i), t.getY(i))); pp[i * 3] += .247; pp[i * 3 + 1] += sy; pp[i * 3 + 2] = .1645; }
   parts.push(finish(pp, pu, Array.from(face.index!.array), new THREE.Color('#ffffff'), false));
   face.dispose();
-  for (const y of [sy + .114, sy + .0385]) {
+  // (M-208: the upper one is the tuning knob: a mesh of its own, `tuner`.)
+  for (const y of [sy + .0385]) {
     const round = new THREE.CylinderGeometry(.0135, .0155, .02, 14).rotateX(Math.PI / 2).translate(.2625, y, .173);
     parts.push(knob(round, '#4a4642'));
     add({ at: [.2625, y, .184], size: [.004, .024, .004], r: .001, steps: 1, part: 'plain', color: '#cfc9bb', without: 'z' });
@@ -182,10 +183,17 @@ export function television() {
   return mergeGeometries(parts)!;
 }
 
-/** M-119: the aerial on the set, its foot at y 0: a round foot and two rods. `foot`: only what does not change as it turns. */
-export function aerial(foot = false) {
+/** M-208: the tuning knob of the set, its middle in the origin, its mark up; and where it sits. */
+export const TUNER = { x: .2625, y: SET_SCREEN.y + .114, z: .173 } as const;
+export function tuner() {
+  return mergeGeometries([knob(new THREE.CylinderGeometry(.022, .025, .022, 24).rotateX(Math.PI / 2), '#8f8678'), knob(new THREE.CylinderGeometry(.027, .027, .005, 24).rotateX(Math.PI / 2).translate(0, 0, -.006), '#1d1a18'),
+    knob(new THREE.BoxGeometry(.004, .018, .004).translate(0, .011, .0115), '#f4efe2')])!;
+}
+
+/** M-119: the aerial on the set, its foot at y 0: a round foot and two rods. */
+export function aerial() {
   const parts = [knob(new THREE.CylinderGeometry(.052, .064, .022, 20).translate(0, .011, 0), '#1b1715'), knob(new THREE.SphereGeometry(.03, 14, 8).scale(1, .9, 1).translate(0, .03, 0), '#2a2522')];
-  if (!foot) for (const k of [-1, 1]) {
+  for (const k of [-1, 1]) {
     const lean = k * .62, up = (g: THREE.BufferGeometry, y: number) => g.translate(0, y, 0).rotateZ(-lean).translate(k * .008, .034, 0);
     parts.push(knob(up(new THREE.CylinderGeometry(.0042, .0048, .24, 7), .12), '#b9b4a8'), knob(up(new THREE.CylinderGeometry(.0028, .0034, .22, 6), .35), '#d6d2c8'), knob(up(new THREE.SphereGeometry(.0075, 8, 6), .465), '#e4e0d6'));
   }

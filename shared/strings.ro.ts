@@ -111,7 +111,7 @@ export const controls = {
   sit: 'SIT', sitHere: 'Așază-te', stand: 'STAND', standUp: 'Ridică-te', pc: 'PC', pcOn: 'Deschide PC-ul lui Marică',
   hide: 'HIDE', hideHere: 'Ascunde-te', unhide: 'Ieși din ascunzătoare', exit: 'EXIT',
   closeWindow: 'Închide geamul',
-  /** M-195. */ lookAt: 'LOOK',
+  /** M-195. */ lookAt: 'LOOK', /** M-208. */ tune: 'TUNE', done: 'DONE',
   take: 'TAKE', drop: 'DROP', takeClothes: 'Ia hainele lui Sebi', dropClothes: 'Aruncă hainele pe jos',
   tapOn: 'Dă drumul la apă', tapOff: 'Oprește apa',
   sebiTvOn: 'Pornește televizorul lui Sebi', sebiTvOff: 'Oprește televizorul lui Sebi',
@@ -229,7 +229,7 @@ export const stairwell = {
   /** M-052, before floor 23. */
   inLift: 'E ceva în lift · deschideți-l', openLift: 'Deschide liftul',
   carried: 'Termostatul e la voi', gone: 'Termostatul a dispărut', seen: 'Termostatul e pe perete',
-  goUp: 'Urcă pe scară', goDown: 'Coboară pe scară', notHome: 'Asta nu e la locul ei', search: 'Deschide dulapul', aerial: 'Ține antena', string: 'Trage de sfoară', frontDoor: 'Ușa de la intrare',
+  goUp: 'Urcă pe scară', goDown: 'Coboară pe scară', notHome: 'Asta nu e la locul ei', search: 'Deschide dulapul', aerial: 'Rotița televizorului', /** M-208. */ dial: { title: 'Caută postul', done: 'Lasă rotița', busy: (name: string) => name + ' e la televizor' }, string: 'Trage de sfoară', frontDoor: 'Ușa de la intrare',
   locked: 'Încuiat', needsKey: 'E încuiat. Trebuie o cheie.',
   /** M-109, floor 1. */
   noHandle: 'Ușa n-are clanță', handleWith: (name: string) => 'Clanța e la ' + name, lamp: 'Schimbă culoarea lămpii', takeHandle: 'Ia clanța', fitHandle: 'Ține apăsat ca să pui clanța',
@@ -404,7 +404,7 @@ export const hints = {
   hammer: 'Caută ceva cu care să spargi gheața.', ice: 'Lovește gheața.', broken: 'Caută în gheața spartă.', exit: 'Caută ieșirea.',
   floor: 'Caută termostatul pe jos.',
   lamp: 'Caută lampa.', handle: 'Caută clanța.', noHandle: 'Caută ușa fără clanță.', bathroom: 'Caută în baie.',
-  aerial: 'Caută antena televizorului.', string: 'Caută sfoara.', cabinet: 'Caută dulapul cu cheia în el.',
+  aerial: 'Prinde postul la televizor.', string: 'Caută sfoara din mâna ei.', cabinet: 'Caută dulapul cu cheia în el.',
   digits: 'Caută cifrele de pe pereți.', padlock: 'Caută lacătul.', cupboard: 'Caută în dulap.',
   top: 'Caută ce nu e la fel ca acasă.', onWall: 'Caută-l pe perete.', stairs: 'Caută scara.',
   most: 'Caută calorifere închise.', smash: 'Caută-l pe Sebi în bucătărie.', keep: 'Fugi de Sebi.', cold: 'Caută frigiderul.', wall: 'Caută locul lui de pe perete.',
@@ -839,7 +839,7 @@ export const papers = {
   title: 'Un desen de copil', look: 'Uită-te la desen', close: 'Atinge ca să-l pui la loc', closeKey: 'Apasă E ca să-l pui la loc',
   says: {
     yellow: 'O lampă galbenă. Urme de copite duc la o ușă fără clanță.', blue: 'O lampă albastră. Palme albastre pe perete duc la o clanță.', red: 'O lampă roșie. O fetiță pune clanța la ușă, iar două jucării de pluș se uită la ea.',
-    aerial: 'O fetiță mută antena televizorului până se vede bine.', alone: 'Fetița lasă antena și pleacă. După un timp imaginea se strică la loc.', laugh: 'Bunica râde și fetița trage de o sfoară cu o cheie. Bunica nu râde și fetița stă cuminte.',
+    aerial: 'O fetiță învârte rotița televizorului până se vede bine.', alone: 'Fetița lasă televizorul și pleacă. După un timp imaginea se strică la loc.', laugh: 'Bunica râde și fetița trage de o sfoară cu o cheie. Bunica nu râde și fetița stă cuminte.',
     torch: 'O fetiță luminează un perete plin de gândaci. Unde bate lumina apare un semn.', dots: 'Trei semne pe trei pereți, cu unu, trei și două puncte, și un lacăt cu trei locuri.',
     wrong: 'De două ori aceeași cameră. Într-una vaza e pe tavan, încercuită cu roșu.', holds: 'O fetiță trage de termostat. Îl țin niște sfori, una e deja ruptă.',
   },

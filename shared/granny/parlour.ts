@@ -7,12 +7,12 @@ import { furniture, TV_OFF } from '../level/apartment.ts';
 import type { PictureId } from '../decor/pictures.ts';
 import { frozen, roundNow } from '../pause.ts';
 import type { Player, Snapshot } from '../protocol.ts';
-import { GRANNY_FILMS, GRANNY_TIMES as T, HZ } from '../constants.ts';
+import { AERIAL, GRANNY_FILMS, GRANNY_TIMES as T, HZ } from '../constants.ts';
 import { FILM, hersOf, momentsOf, ss, type Moment } from './attack.ts';
 import { createGrapple, type Them } from './grapple.ts';
 import { candle, glancing, hopping, keyAt, laughing, running, SWAP, BLACK, heldFor, filmAt, lampLevel, pose, possessed, tickClock, torchLevel, trembling, type Adverts, type Clip } from './act.ts';
 import { glassFish, shine } from './fish.ts';
-import { aerial, armchair, key, radio, runner, SET_SCREEN, stand, television, wool } from './furniture.ts';
+import { aerial, armchair, key, radio, runner, SET_SCREEN, stand, television, tuner, TUNER, wool } from './furniture.ts';
 import { GRANNY_LAMP, grannyLight, litBy } from './light.ts';
 import { DOORSTEP, loudAt } from './door.ts';
 import type { Granny } from './model.ts';
@@ -67,6 +67,10 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
   const rods = new THREE.Mesh(geo(aerial()), wood), foot = new THREE.Vector3(.235, top + .449, -.03);
   rods.position.copy(foot);
   set.add(rods);
+  // M-208: the knob that finds the station.
+  const knob = new THREE.Mesh(geo(tuner()), wood);
+  knob.position.set(TUNER.x, top + TUNER.y, TUNER.z);
+  set.add(knob);
   const { lap, arm, lock } = GRANNY.string, SAG = .3;
   const { curve, thread: line } = wool([[lap.x, lap.y, lap.z], [(lap.x + arm.x) / 2, .662, (lap.z + arm.z) / 2], [arm.x, arm.y + .012, arm.z], [arm.x - .04, .5, arm.z + .12],
     [(arm.x + lock.x) / 2 - .02, SAG, (arm.z + lock.z) / 2], [lock.x, SAG + .02, lock.z - .16], [lock.x, lock.y, lock.z]], .0045, 60);
@@ -306,8 +310,7 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     snow.opacity = Math.min(.97, poor ** .75);
     snow.color.setScalar(level.screen * Math.min(1, on * 1.1) * .8);
     snowy.offset.set(jump * .377 % 1, jump * .613 % 1);
-    const turned = p.aerial.angle * 1.1, back = 1 - Math.exp(-dt * 16);
-    rods.rotation.y += (turned - rods.rotation.y) * back;
+    knob.rotation.z += (-p.aerial.angle * AERIAL.sweep - knob.rotation.z) * (1 - Math.exp(-dt * 16));
     rods.rotation.z = shaky * .09 * Math.sin(s * 41);
     string(p, s);
     // In the dark she is somewhere else: nobody sees her on the way.
@@ -383,9 +386,9 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     for (const it of [...geometries, ...materials, film, blank, soft, snowy, ...shines]) it.dispose();
   }
   return {
-    /** M-119: what USE outlines: the aerial's foot, and the string where it can be reached. */
+    /** M-119: what USE outlines: her television (M-208), and the string where it can be reached. */
     shapes: () => {
-      const { x, z, yaw } = GRANNY.set, of = aerial(true).translate(foot.x, foot.y, foot.z).rotateY(yaw).translate(x, 0, z);
+      const { x, z, yaw } = GRANNY.set, of = television().translate(0, top, 0).rotateY(yaw).translate(x, 0, z);
       const near = wool([...Array(9)].map((_, i) => { const v = curve.getPointAt(.12 + i * .055); return [v.x, v.y, v.z] as [number, number, number]; }), .011, 24).thread;
       return [['aerial:' + GRANNY.aerial, of], ['string:' + GRANNY.string.id, near]] as [string, THREE.BufferGeometry][];
     },

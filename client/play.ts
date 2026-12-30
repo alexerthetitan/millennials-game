@@ -10,7 +10,7 @@ import { timeline } from '../shared/interpolation.ts';
 import { radiators, roomAt } from '../shared/level/apartment.ts';
 import { hideSpots, onCase, personInView, targetInView } from '../shared/level/motion.ts';
 import { placeShut } from '../shared/level/places.ts';
-import { AERIAL_ID, allTargets, atAerial, chainOn, ICONS, placeOf, type ItemKind } from '../shared/level/items.ts';
+import { AERIAL_ID, allTargets, chainOn, ICONS, placeOf, type ItemKind } from '../shared/level/items.ts';
 import { keptSeats } from '../shared/friends.ts';
 import { maySit, PCS, SEAT, seatBefore, seatById, seatInView, takenSeats } from '../shared/level/seats.ts';
 import { pickedUse } from '../shared/level/picked.ts';
@@ -50,6 +50,8 @@ import { railBlack } from '../shared/rail/stage.ts';
 import { drawSlow, onFilm } from '../shared/slowmo.ts';
 import { lectureScreen } from './lecture.ts';
 import { keypad } from './keypad.ts';
+import { tuner } from './tuner.ts';
+import { GRANNY } from '../shared/level/stairs.ts';
 import { paperScreen } from './paper.ts';
 import { WHOLE } from '../shared/granny/act.ts';
 import type { PaperId } from '../shared/level/papers.ts';
@@ -219,6 +221,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const pad = keypad(root, socket);
   /** M-195: a drawn hint they look at. */
   const drawing = paperScreen(root, desktop);
+  /** M-208: the dial of Proprietara's TV. */
+  const dial = tuner(root, desktop, { closed() { for (const key of ['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight']) keys.delete(key); send(); }, notch() { sound('dialNotch', .5); navigator.vibrate?.(6); }, busy: (text) => toast(text) });
   const announcer = createAnnouncer(root);
   // M-044: a page of Sebi's notebook, on its finder's phone only. The player stands still while reading.
   const leaf = pageScreen(root, socket, desktop);
@@ -699,7 +703,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   function intent() {
     // A ghost watches through the cameras and does not walk; an open menu (laptop) stops the keys too.
     // Paused: the TV is in its F2 furniture editor (M-025), the round stands still.
-    if (!online || silent(SILENT.stand) || gripping() || rooted || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || pc.playing || latest.paused || latest.moment || latest.vermin?.film && washing() || latest.vermin?.brush && brushing() || !menu.hidden || upright() || document.hidden
+    if (!online || silent(SILENT.stand) || dial.open || held || hidden || away.busy || blind() || snatched() || ghost || leaf.open || pc.playing || latest.paused || latest.moment || latest.vermin?.film && washing() || latest.vermin?.brush && brushing() || !menu.hidden || upright() || document.hidden
       || standStill(latest.stairs?.lift, latest.tick)) return { x: 0, z: 0, yaw };
     // Keys walk quietly (just under the running tilt of the joystick); Shift runs.
     const ku = pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft');
@@ -711,9 +715,6 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const z = -u * Math.sin(yaw) - v * Math.cos(yaw);
     return { x, z, yaw };
   }
-  /** M-119: with the aerial in their hand they stand still: the stick and the keys turn them, and it with them. */
-  let rooted = false;
-  const gripping = () => pressing && selected?.kind === 'aerial' && holding();
   /** USE held down: a radiator's valve, the thermostat's tape (M-026), the red room's door from inside. Sent with
    *  every input, so letting go (or a dropped connection) stops the hold by itself. */
   let pressing = false;
@@ -779,7 +780,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   }
   /** M-119: the key is in the cabinet of floor 2. */
   const unlocked = () => latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.key.out !== undefined;
-  const holding = () => pressing && !held && !hidden && !blind() && (selected?.kind === 'radiator' || prying || selected?.kind === 'exit' || selected?.kind === 'aerial' || selected?.kind === 'string'
+  const holding = () => pressing && !held && !hidden && !blind() && (selected?.kind === 'radiator' || prying || selected?.kind === 'exit' || selected?.kind === 'string'
     || selected?.kind === 'fit' || selected?.kind === 'rummage' || selected?.kind === 'search' && unlocked()
     || selected?.kind === 'thermostat' && !!latest.heat?.thermostat.tape || heldNow());
   /** M-182: what sets the next scene off is a hold just now. */
@@ -788,7 +789,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (!online) return;
     if (told !== silent(SILENT.say)) { told = !told; notice.textContent = told ? ro.disconnected : ''; }
     local.sent(++sequence, performance.now());
-    socket.emit('input', { ...intent(), seq: sequence, hold: holding(), ...(holding() && selected ? { on: nameOf(selected) } : {}), breath: breathing || keys.has('Space'), pitch, ...(document.hidden || upright() ? { away: true } : {}) });
+    socket.emit('input', { ...intent(), seq: sequence, ...(dial.open ? { hold: true, on: 'aerial:' + AERIAL_ID, dial: dial.value } : { hold: holding(), ...(holding() && selected ? { on: nameOf(selected) } : {}) }), breath: breathing || keys.has('Space'), pitch, ...(document.hidden || upright() ? { away: true } : {}) });
   }
 
   const holds = createHolds(controller.signal, () => { lostTouches++; });
@@ -819,6 +820,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   let aiming = false;
   function reset() {
     keys.clear();
+    dial.close();
     aiming = false;
     root.querySelector('#throw')!.classList.remove('aiming');
     strafe = forward = 0;
@@ -845,6 +847,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       lastY = e.clientY;
     },
     move(e) {
+      // M-208: a thumb beside the knob does not turn a head nobody sees.
+      if (dial.open) { lastX = e.clientX; lastY = e.clientY; return; }
       gaze.turn = 0;
       const across = (lastX - e.clientX) * .008, up = (lastY - e.clientY) * .006;
       dark.move(roundNow());
@@ -924,7 +928,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (selected?.kind === 'fit') { if (performance.now() - pressAt < 600) toast(stairwell.fitHandle); return; }
     if (selected?.kind === 'search') { if (!unlocked()) { sound('lockRattle', .5); toast(stairwell.needsKey, 3500); } return; }
     if (selected?.kind === 'rummage') { if (performance.now() - pressAt < 600) toast(controls.rummage); return; }
-    if (selected?.kind === 'aerial' || selected?.kind === 'string') return;
+    if (selected?.kind === 'string') return;
+    if (selected?.kind === 'aerial') {
+      const by = latest.stairs?.puzzle?.kind === 'adverts' ? latest.stairs.puzzle.aerial.by : undefined;
+      if (by && by !== me) toast(stairwell.dial.busy(ro.characters[by])); else { release(); pin = undefined; dial.show(latest); send(); }
+      return;
+    }
     if (heldNow()) { if (performance.now() - pressAt < 600) toast(controls.keepHolding); return; }
     // M-090: what the water is for, the first time this phone turns a tap on.
     if (selected?.kind === 'tap' && !watered && !(latest.stairs && latest.stairs.floor < HOME && latest.stairs.floor > 0) && !latest.water.includes(selected.id)) { watered = true; toast(goals.water, 4000); }
@@ -952,6 +961,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     keyTimer = setTimeout(hideKeys, KEYS_MS);
   }
   if (desktop) {
+    window.addEventListener('wheel', (e) => { if (dial.open) dial.wheel(e.deltaY); }, { signal: controller.signal, passive: true });
     use.dataset.key = keyboard.key;
     const slider = menu.querySelector<HTMLInputElement>('input[type=range]')!;
     const invert = menu.querySelector<HTMLInputElement>('input[type=checkbox]')!;
@@ -974,6 +984,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }, { signal: controller.signal });
     document.addEventListener('mousemove', (e) => {
       if (document.pointerLockElement !== look || pc.open || blind()) return;
+      if (dial.open) { if (Math.abs(e.movementX) <= 250) dial.mouse(e.movementX); return; }
       // Chrome can report one huge jump right after the lock: not a real movement.
       if (Math.abs(e.movementX) > 250 || Math.abs(e.movementY) > 250) return;
       const speed = .0022 * settings.sensitivity;
@@ -1001,6 +1012,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       if (pc.open) { if (e.code === 'KeyE') pc.hint(); else if (e.code === 'KeyQ') pc.close(); else vote?.click(); return; }
       if (leaf.open) { if (e.code === 'KeyE') leaf.close(); else vote?.click(); return; }
       if (drawing.open && e.code === 'KeyE') { drawing.close(); return; }
+      if (dial.open) { if (e.code === 'KeyE') dial.close(); return; }
       // M-042: the padlock's keypad takes the digits while it is up, before a vote card.
       if (!sheetOpen && !ghost && pad.key(e.code)) return;
       if (vote) { vote.click(); return; }
@@ -1121,9 +1133,9 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       yaw = Math.atan2(x - state.sebi.x, z - state.sebi.z); pitch = Math.atan2(.75 - feet - 1.6, Math.hypot(state.sebi.x - x, state.sebi.z - z));
     }
     sung = carol.on || sung && state.phase === 'playing' && !!state.stairs?.santas && !state.sebi?.feast && state.tick < state.stairs.santas.end + HZ;
-    if ((itself.on || carol.on) && !filmed || bursting(state.moment) && !bursting(latest.moment)) { reset(); voice.hush(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); drawing.close(); pc.clear(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
+    if ((itself.on || carol.on) && !filmed || bursting(state.moment) && !bursting(latest.moment)) { reset(); voice.hush(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); drawing.close(); dial.close(); pc.clear(); tip.hidden = true; omens.clear(); shades.clear(); blood.clear(); beating.cancel(); }
     // M-115a: every screen goes to the film camera: whatever was held or open is let go.
-    if (state.moment && !latest.moment || state.vermin?.film?.who === me && !washing() || state.vermin?.brush?.who === me && !brushing()) { reset(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); drawing.close(); pc.clear(); tip.hidden = true; }
+    if (state.moment && !latest.moment || state.vermin?.film?.who === me && !washing() || state.vermin?.brush?.who === me && !brushing()) { reset(); fingers.clear(); if (!desktop) sheet.close(); pad.close(); drawing.close(); dial.close(); pc.clear(); tip.hidden = true; }
     // M-081. (His face may come before the blood.)
     if (!last) dark.update(state, me, roundNow(), { held: grab.held, at: seen ? roundNow() + (omens.bloody ? HIT.grab * 1000 : 0) : undefined, calm: !!state.calm || !!state.noScares, late: late / 1000 });
     const mine = state.players.find((p) => p.character === me)!;
@@ -1259,11 +1271,12 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     tell('other', up && goal.also || (gone ? '' : lectureLine(state, me)));
     // M-053: it closes once as Sebi's warning begins: they have to see where they run.
     const coming = state.sebi?.sweep === 'warn';
-    if (coming && !warned) { pad.close(); drawing.close(); }
+    if (coming && !warned) { pad.close(); drawing.close(); dial.close(); }
     warned = coming;
     pad.update(state, player, held || ghost || !!hidden || state.sebi?.target === me);
+    dial.update(state, player, me, held || ghost || !!hidden || !!state.moment || pollOpen || state.sebi?.target === me);
     drawing.update(state, player, held || ghost || !!hidden || !!state.moment || pollOpen || state.sebi?.target === me);
-    announcer.update(state, pollOpen || pad.open || drawing.open || sheetOpen || leaf.open || pc.open);
+    announcer.update(state, pollOpen || pad.open || drawing.open || dial.open || sheetOpen || leaf.open || pc.open);
     const brought = state.stairs?.walk?.fetched?.[me];
     if (brought !== undefined && brought !== fetchedAt && state.tick - brought < HZ && !dark.on) fetched();
     fetchedAt = brought;
@@ -1290,14 +1303,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       ice.textContent = cracks;
       ice.hidden = !cracks;
     }
-    // The ring on USE: everything that has to be held (Room.valves, Room.leaving); at the aerial, how clear the picture is.
+    // The ring on USE: everything that has to be held (Room.valves, Room.leaving).
     const ring = player.exiting ?? player.valve;
     // M-195: at Proprietara's their hand feels what came of it: the picture whole, a step of the string, or her having felt it too.
     const tv = state.stairs?.puzzle?.kind === 'adverts' ? state.stairs.puzzle : undefined, whole = !!tv && tv.aerial.by === me && tv.signal >= WHOLE;
     if (whole && felt && !felt.whole) navigator.vibrate?.([30, 40, 60]);
     if (tv && felt && pressing && selected?.kind === 'string') { if (tv.key.pull > felt.pull) navigator.vibrate?.([60, 40, 60]); else if (tv.glance && tv.glance.since !== felt.glance) navigator.vibrate?.(260); }
     felt = tv && { whole, pull: tv.key.pull, glance: tv.glance?.since };
-    use.classList.toggle('whole', whole);
     const leaving = String(ring ?? '');
     if (use.dataset.leaving !== leaving) {
       use.dataset.leaving = leaving;
@@ -1367,9 +1379,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       items: latest.items, selected: kind, full: pocket.length >= ITEMS.slots, stairs: latest.stairs, closed: latest.closed, lockup: latest.lockup, busy });
     // M-030 step 2: a held valve stays the target while it is still one in front (the server counts on it the same way).
     // M-091: and so does everything else that was pressed.
-    // M-119: the aerial stays in their hand whichever way they turn.
-    const kept = pin?.live && pin.top === 'aerial:' + AERIAL_ID && latest.stairs?.puzzle?.kind === 'adverts' && latest.stairs.puzzle.tv === 'show' && latest.stairs.done === undefined && atAerial(player, .1);
-    const best = kept ? { kind: 'aerial' as const, id: AERIAL_ID, distance: 0, score: 0 } : pin ? options.find((o) => nameOf(o) === pin!.top) : options[0];
+    const best = pin ? options.find((o) => nameOf(o) === pin!.top) : options[0];
     top = best && nameOf(best);
     selected = held || ghost ? undefined : inside ?? best;
     // How a radiator opens is told only to somebody who does not find out: this long in front of closed ones, with none opened.
@@ -1420,7 +1430,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     const loose = selected?.kind === 'drop' || selected?.kind === 'talk' || selected?.kind === 'adita' || selected?.kind === 'stand' || selected?.kind === 'pc' || selected?.kind === 'take' && (selected.id === RED_KEY ? fell(latest.red?.key) : latest.red?.thermostat === 'floor' || !!latest.heat?.thermostat.at);
     // M-051: on floor 23 it hangs on Sebi's wall.
     const key = selected?.kind === 'take' && latest.red?.thermostat === 'hidden' ? 'hang:sebi' : selected?.kind === 'take' && selected.id !== RED_KEY && latest.heat?.thermostat.loose && !latest.moment && !hidden ? 'thermostat:' + latest.heat.thermostat.room : selected && !latest.moment && !hidden && !loose ? world.outlineOf(shapeKey(selected.kind, selected.id, latest.closed), latest.items?.open.includes(selected.id)) : undefined;
-    outline.show(key, state ?? 'neutral', now, renderer);
+    outline.show(dial.open ? undefined : key, state ?? 'neutral', now, renderer); // (M-208: at the dial the whole view is the set.)
     // Only one outline at a time: whatever USE would act on (an object, Sebi) comes first. Clothes in the arms can be
     // dropped anywhere: that is no object.
     const reached = aiming ? catcher({ ...player, yaw }, latest.players.filter((p) => p.character !== me && p.connected && !p.hidden && !p.ghost && !p.held && p.locked !== 'in'), latest.closed)?.character : undefined;
@@ -1516,13 +1526,8 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (flatShown && (!full || now - shownAt > LIGHTER.grace)) lighter.frame(now);
     const state = clock.sample(now);
     drawnTick = state.tick;
-    // M-119: the stick and the keys turn whoever holds the aerial.
     const span = Math.min(.1, (now - turnedAt) / 1000);
     turnedAt = now;
-    // The picture dies in their hand: the push that turned them is no step, until it is let go.
-    if (gripping()) rooted = true;
-    else if (!pressing || !strafe && !forward && !['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight'].some((key) => keys.has(key))) rooted = false;
-    if (gripping()) yaw -= Math.max(-1, Math.min(1, strafe + pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'))) * .5 * span * Number(!silent(SILENT.stand));
     flow = flowing(flow, span * HZ, state.tick);
     // M-128: slow motion: the picture has its own time, the rings and everything else the real one.
     // (M-130: act 1's scenes move between two ticks by the clock itself.)
@@ -1641,11 +1646,13 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
       const push = tilt.at(now), jolt = blood.shake(roundNow()), hit = !atIt || latest.calm ? 0 : flinchAt(into);
       camera.rotation.set(den.view.pitch * (1 - see.down) + push.pitch + jolt.pitch + hit, den.view.yaw, push.roll + jolt.roll + aside + FLOOR.pull * pull + FLOOR.roll * see.down, 'YXZ');
     }
+    // M-208: at the dial they see her set from close by.
+    const close = dial.frame(camera, span, pressed('KeyD', 'ArrowRight') - pressed('KeyA', 'ArrowLeft'), !!shot || ghost || held || !!hidden || !!gripped);
     updateAim(player, now);
     valve();
     if (shot) { world.hide(undefined, 0, { spot: undefined, calm: true, shut: false }); aimFilm(camera, shot); }
     world.look(shot);
-    world.view(camera.position, ghost ? undefined : shot ? Math.atan2(shot.x - shot.tx, shot.z - shot.tz) : den.view.yaw, shot ? 0 : den.view.pitch);
+    world.view(camera.position, ghost ? undefined : shot ? Math.atan2(shot.x - shot.tx, shot.z - shot.tz) : close ? GRANNY.set.yaw : den.view.yaw, shot ? 0 : den.view.pitch);
     drawSlow(reel.lag, () => world.update(reel.state, shot ? undefined : me, throat.eye, played ? reel.tick : undefined));
     if (latest.finale && carrying === 'thermostat' && !shot && !ghost && !held) world.inHand(camera, aiming);
     const facing = !shot && throat.look(camera, throat.eye && world.grannyHead(hisHead));
@@ -1654,10 +1661,10 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (guest) world.scene.add(guest);
     omens.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest, held, !!hidden, den.nook?.kind);
     if (!ghost) shades.frame(roundNow(), { x: player.x, z: player.z, yaw }, latest.closed, !held && !hidden && latest.phase === 'playing' && latest.sebi?.cycle?.phase !== 'hunt');
-    if (ghost || held || blind()) fingers.clear(); else fingers.frame(roundNow(), yaw, !hidden && !pc.open && !snatched() && !leaf.open && !drawing.open && !latest.paused && latest.sebi?.target !== me);
+    if (ghost || held || blind()) fingers.clear(); else fingers.frame(roundNow(), yaw, !hidden && !pc.open && !snatched() && !leaf.open && !drawing.open && !dial.open && !latest.paused && latest.sebi?.target !== me);
     tone(renderer);
     // M-105: over their own face, on floor 3.
-    const taken = blind() || snatched() || pollOpen || pad.open || drawing.open || sheetOpen || leaf.open || pc.open || held || !!hidden || announcer.open;
+    const taken = blind() || snatched() || pollOpen || pad.open || drawing.open || dial.open || sheetOpen || leaf.open || pc.open || held || !!hidden || announcer.open;
     crawl.frame(camera, night / 1000, { brush: brush && { on: !brush.end && state.tick - brush.since > HZ, left: 1 - brush.bar }, puzzle: latest.stairs?.floor === 3 && latest.phase === 'playing' && !latest.noScares && !ghost ? latest.stairs.puzzle : undefined, tall: latest.moment?.kind === 'chase' && latest.moment.id === 'roachman', eye: { x: player.x, z: player.z, yaw },
       free: !taken && !black && !den.nook && !latest.paused && latest.sebi?.target !== me && !(latest.stairs?.mistake?.kind === 'lock' && latest.tick - latest.stairs.mistake.tick < RATS.darkTicks) });
     if (black) { renderer.clear(); drawn = 0; } else if (look3d) { look3d.draw(); if (shows) renderer.clear(); drawn = 0; } else {
@@ -1667,7 +1674,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     }
     guest?.removeFromParent();
     if (!black) { const floor = latest.stairs?.puzzle; const act = mine ? mine.act : undefined, swung = act?.do === 'smash' ? act.tick : undefined; if (swung !== undefined && swung !== smashed) hand.strike(now); smashed = swung; hand.aimed = selected?.kind === 'ice'; hand.hold(shot || ghost || hidden || held ? undefined : hammerOf(latest.red) === me ? 'ciocan' : picked !== undefined ? pocket[picked] : floor?.kind === 'lamp' && !floor.open && floor.handle.by === me ? 'clanta' : undefined, now); hand.raise(latest.items?.tune?.by === me); }
-    if (!black) hand.draw(renderer, camera, now, !!(wish.x || wish.z), latest.dark.includes(roomAt(player) ?? ''));
+    if (!black && !close) hand.draw(renderer, camera, now, !!(wish.x || wish.z), latest.dark.includes(roomAt(player) ?? ''));
     if (!black) wool.draw(renderer, now);
     blood.draw(renderer, night, see);
     if (eyes && shows !== drawn > 0) { shows = drawn > 0; renderer.domElement.style.visibility = shows ? '' : 'hidden'; }
@@ -1719,6 +1726,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     choices.dispose();
     pad.dispose();
     drawing.dispose();
+    dial.dispose();
     announcer.dispose();
     leaf.dispose();
     pc.dispose();

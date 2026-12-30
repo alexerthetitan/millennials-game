@@ -37,14 +37,14 @@ test('somebody can stand before each one, in its own room, and USE takes it firs
 
 test('the aerial shakes only when let go, with a whole picture, and before the picture leaves', () => {
   const she = new Adverts(0, () => .5) as any, flat = { hunted: false, closed: [] } as any, inside = [{ character: 'alex', x: 9, z: 3, moved: 0 }];
-  she.begun = true; she.laughAt = 1e9; she.still = 200;
+  she.begun = true; she.laughAt = 1e9; she.still = 200; she.best = she.angle; she.signal = 1;
   const loose: number[] = [];
   let left = 0;
   for (let now = 1; now < 400 && !left; now++) { const best = she.best; she.watch(now, inside, flat); if (she.loose) loose.push(now); if (she.best !== best) left = now; }
   assert.equal(left, 200);
   assert.equal(loose[0], 200 - AERIAL.looseTicks);
   assert.equal(loose.length, AERIAL.looseTicks + 1);
-  assert.ok(she.aerial('alex', 0, 201));
+  assert.ok(she.aerial('alex', undefined, 201));
   she.watch(201, inside, flat);
   assert.equal(she.loose, false);
 });

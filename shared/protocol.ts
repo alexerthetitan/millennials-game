@@ -483,7 +483,7 @@ export type UseKind = 'door' | 'light' | 'thermostat' | 'hide' | 'window' | 'clo
   | 'up' | 'anomaly'
   /** M-051: the cabinet of floor 2 (held); from floor 23 the flight down; the shut front door (it only says so). */
   | 'search' | 'down' | 'front'
-  /** M-119: the aerial on her TV and the string with the key (both held). */
+  /** M-119: the dial of her TV (M-208; `aerial` in the code) and the string with the key (held). */
   | 'aerial' | 'string'
   /** M-052: the button of the lift on the last landing. */
   | 'lift'
@@ -512,7 +512,7 @@ export interface Commands {
   again: (n: number, reply: (result: Result) => void) => void;
   restore: () => void;
   /** `hold`: USE is held down (a radiator valve, the thermostat's tape, the red room's door), `on` what (`kind:id`, M-091). `breath`: the thumb rests on the breath circle (hiding check). */
-  input: (intent: Intent & { seq: number; hold?: boolean; on?: string; breath?: boolean; pitch?: number; /** M-190: the page is hidden or the phone upright: nobody sees the game on it. */ away?: boolean }) => void;
+  input: (intent: Intent & { seq: number; hold?: boolean; on?: string; breath?: boolean; pitch?: number; /** M-208: where they have turned her TV's dial, -1 to 1. */ dial?: number; /** M-190: the page is hidden or the phone upright: nobody sees the game on it. */ away?: boolean }) => void;
   interact: (request: UseRequest) => void;
   /** M-115a: one tap of a moment (shared/moment.ts). `at`: the tick their picture showed; `moved`: no tap, the phone or the mouse (M-115b). */
   tap: (at?: number, moved?: boolean) => void;
