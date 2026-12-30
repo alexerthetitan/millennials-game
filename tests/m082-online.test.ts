@@ -73,8 +73,10 @@ test('M-082: a player who comes through the link is never the TV, and may use th
   friend.heard.get('join')!(...(['ABCD', null, (reply: unknown) => { result = reply; }] as never[]));
   assert.equal((result as { ok: boolean }).ok, true);
   // Guessing the code: after so many wrong ones the right one does not help either; somebody else still gets in.
-  const guess = (id: string, address: string, code: string) => { page(id, passedOn({ 'cf-connecting-ip': address }, '')).heard.get('join')!(...([code, null, (reply: unknown) => { result = reply; }] as never[])); return (result as { ok: boolean }).ok; };
-  for (let i = 0; i < WRONG_CODES; i++) assert.equal(guess('g' + i, '6.6.6.6', 'WXYZ'), false);
+  // (M-205: from a few pages, not one each: how many an address may have open is limited too.)
+  const guessing = new Map<string, ReturnType<typeof page>>();
+  const guess = (id: string, address: string, code: string) => { if (!guessing.has(id)) guessing.set(id, page(id, passedOn({ 'cf-connecting-ip': address }, ''))); guessing.get(id)!.heard.get('join')!(...([code, null, (reply: unknown) => { result = reply; }] as never[])); return (result as { ok: boolean }).ok; };
+  for (let i = 0; i < WRONG_CODES; i++) assert.equal(guess('g' + i % 4, '6.6.6.6', 'WXYZ'), false);
   assert.equal(guess('last', '6.6.6.6', 'ABCD'), false);
   assert.equal(guess('other', '7.7.7.7', 'ABCD'), true);
 });

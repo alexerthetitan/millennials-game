@@ -555,6 +555,8 @@ export interface Commands {
   trouble: (text: string) => void;
   /** M-045: his face has jumped at them after the credits. */
   scared: () => void;
+  /** M-205, the TV: whether the machine at `address` may be a TV too. */
+  admit: (address: string, ok: boolean) => void;
   /** M-190: from the TV: begin without the phones that are not READY. */
   without: () => void;
   /** M-076: this TV began the opening scene, it is over there (or cannot be played), or somebody skipped it. */
@@ -568,6 +570,10 @@ export interface Commands {
 export type GhostAction = { kind: 'knock'; room: string } | { kind: 'ping' } | { kind: 'help' };
 export interface Events {
   welcome: (code: string, url: string, qr: string) => void;
+  /** M-205: to a page that would be a TV while another is one: it waits for ALLOW there, may come in (it loads itself again), or not. */
+  claim: (answer: 'wait' | 'yes' | 'no') => void;
+  /** M-205, to the TV: the address of a machine that wants to be one too; null: nobody asks. */
+  asks: (address: string | null) => void;
   /** M-190: this player goes on in another tab: this page is out of the room. */
   replaced: () => void;
   /** M-101: which start of the server this is. Another one than before: the page may be from another build. */

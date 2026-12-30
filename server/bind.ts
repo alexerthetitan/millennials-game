@@ -14,13 +14,35 @@ interface Peer {
   join(channel: string): void;
   /** Absent in some tests. */
   leave?(channel: string): void;
+  disconnect?(close?: boolean): void;
 }
 
 /** socket.io's heartbeat (index.ts): a phone that says nothing for `pingTimeout` ms after a ping is gone. */
 export const HEARTBEAT = { pingInterval: 10_000, pingTimeout: 20_000 } as const;
 
-/** Wrong room codes one address may send through the link in an evening (M-082). */
+/** Wrong room codes one address may send in an evening (M-082; M-205: on the home network too). */
 export const WRONG_CODES = 40;
+
+/** M-205: pages one address may have open at once. Four friends behind one home address, each with a second tab and an old
+ *  connection that has not timed out yet, stay well under it. */
+export const MOST_PAGES = 24;
+
+/** M-205: messages a phone may send: `burst` at once, then `rate` a second; what comes over it is left out. A phone in a round
+ *  sends 20 a second and its taps; 20 s of them may arrive together after a gap in the Wi-Fi. `asked`: those that wait for a
+ *  reply or change who is in the room, counted apart, so that a flood of the others never costs a player their way back in. Time is counted in ticks: a simulated round runs faster. */
+export const FLOOD = { sent: { burst: 400, rate: 100 }, asked: { burst: 40, rate: 5 } } as const;
+const ASKED = new Set(['join', 'pick', 'navigate', 'quit']);
+function bucket({ burst, rate }: { burst: number; rate: number }, tick: () => number) {
+  let left = burst, at = tick();
+  return () => {
+    const now = tick();
+    left = Math.min(burst, left + (now - at) * rate / HZ);
+    at = now;
+    if (left < 1) return false;
+    left--;
+    return true;
+  };
+}
 
 /** M-190: a paused round whose only TV went away waits this long for it, ticks. */
 export const TV_BACK = 60 * HZ;
@@ -33,9 +55,9 @@ export interface Hub {
 
 /** `layout`: the furniture layout in force (M-025), sent to every page as it connects. `failed` (M-046, the real server):
  *  told of every error in a tick or a message, and everything goes on without it. Tests and sims leave it out: there an
- *  error is thrown as it is. `tvPort`: the port of the TV's page. */
+ *  error is thrown as it is. `tvPort`: the port of the TV's page. `own` (M-205): this machine's addresses. */
 export function bind(io: Hub, room: Room, url: string, qr: string,
-  { layout, failed, tvPort = 5173 }: { layout?: () => Layout | undefined; failed?: (error: unknown, where: string) => void; tvPort?: number } = {}) {
+  { layout, failed, tvPort = 5173, own = () => [] }: { layout?: () => Layout | undefined; failed?: (error: unknown, where: string) => void; tvPort?: number; own?: () => string[] } = {}) {
   function attempt(where: string, act: () => void, otherwise?: () => void) {
     if (!failed) { act(); return; }
     try { act(); } catch (error) {
@@ -93,11 +115,37 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
   // refused (another browser on that machine still works, e.g. for tests).
   const hosts = new Map<string, string>(), run = randomUUID();
   // M-082: a friend at home comes through the gateway on this machine, so their own address counts, not its.
-  const who = (peer: Peer) => peer.handshake.headers[REMOTE] ? 'online ' + String(peer.handshake.headers[REMOTE]) + '|' + (peer.handshake.headers['user-agent'] ?? '') : peer.handshake.address === undefined ? peer.id
-    : peer.handshake.address.replace(/^::ffff:/, '').replace(/^::1$/, '127.0.0.1') + '|' + (peer.handshake.headers['user-agent'] ?? '');
-  // M-082: wrong codes of each address that comes through the link. Four letters are guessed in seconds without a limit.
+  const from = (peer: Peer) => peer.handshake.headers[REMOTE] ? 'online ' + String(peer.handshake.headers[REMOTE])
+    : peer.handshake.address?.replace(/^::ffff:/, '').replace(/^::1$/, '127.0.0.1');
+  const who = (peer: Peer) => { const address = from(peer); return address === undefined ? peer.id : address + '|' + (peer.handshake.headers['user-agent'] ?? ''); };
+  // M-082: wrong codes of each address. Four letters are guessed in seconds without a limit.
   const guesses = new Map<string, number>();
+  const open = new Map<string, number>();
+  let beats = 0;
+  // M-205: not everybody on the Wi-Fi is the TV. This machine always is. Another one is when no TV has been open for TV_BACK
+  // ticks, and stays it for the evening; else it waits for ALLOW on the TV that is open.
+  const trusted = new Set<string>(), denied = new Set<string>(), waiting = new Map<string, { peer: Pick<Peer, 'emit'>; address: string }>();
+  let alone: number = TV_BACK;
+  const mayBeTv = (address?: string) => address === undefined || /^127\./.test(address) || own().includes(address) || trusted.has(address) || !denied.has(address) && !tvs.size && alone >= TV_BACK;
+  const asks = () => [...waiting.values()].find(({ address }) => !denied.has(address))?.address ?? null;
+  const tellAsks = () => { for (const tv of tvs.values()) tv.emit('asks', asks()); };
+  function admit(address: string, ok: boolean) {
+    const all = [...waiting].filter(([, one]) => one.address === address);
+    if (!all.length) return;
+    (ok ? trusted : denied).add(address);
+    for (const [id, one] of all) { if (ok) waiting.delete(id); one.peer.emit('claim', ok ? 'yes' : 'no'); }
+    tellAsks();
+  }
   io.on('connection', (page) => {
+    const address = from(page);
+    if (address !== undefined) {
+      const pages = open.get(address) ?? 0;
+      if (pages >= MOST_PAGES) { page.disconnect?.(true); return; }
+      open.set(address, pages + 1);
+      page.on('disconnect', () => { const left = open.get(address)! - 1; if (left) open.set(address, left); else open.delete(address); });
+    }
+    let limited = true;
+    const sent = bucket(FLOOD.sent, () => beats), asked = bucket(FLOOD.asked, () => beats);
     // Every message of this page through attempt(); a reply it waits for comes in any case.
     const peer: Pick<Peer, 'id' | 'handshake' | 'on' | 'emit' | 'join' | 'leave'> = {
       id: page.id, handshake: page.handshake,
@@ -107,6 +155,10 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
       on(name, handler) {
         page.on(name, ((...args: unknown[]) => {
           const reply = args.at(-1);
+          if (limited && name !== 'disconnect' && !(ASKED.has(name) ? asked : sent)()) {
+            if (typeof reply === 'function') attempt('message ' + name + ', refused', () => reply({ ok: false, error: 'invalid' }));
+            return;
+          }
           attempt('message ' + name, () => (handler as (...args: unknown[]) => void)(...args),
             typeof reply === 'function' ? () => reply({ ok: false, error: 'invalid' }) : undefined);
         }) as typeof handler);
@@ -119,12 +171,21 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
     const origin = peer.handshake.headers.origin;
     // M-082: nobody who comes through the link is a TV, whatever they say.
     const host = origin && !peer.handshake.headers[REMOTE] && new RegExp(`^http://[^/]+:${tvPort}$`).test(origin);
+    if (host && !mayBeTv(address)) {
+      waiting.set(peer.id, { peer, address: address! });
+      peer.on('disconnect', () => { waiting.delete(peer.id); tellAsks(); });
+      peer.emit('claim', denied.has(address!) ? 'no' : 'wait');
+      tellAsks();
+      return;
+    }
     if (host) {
+      limited = false;
+      if (address !== undefined) trusted.add(address);
       hosts.set(peer.id, who(peer));
       tvs.set(peer.id, peer);
       room.screens = tvs.size;
       if (pausing.delete(NOBODY)) { pausing.add(peer.id); orphan = undefined; }
-      peer.on('disconnect', () => { hosts.delete(peer.id); tvs.delete(peer.id); room.screens = tvs.size; room.unopened(peer.id); room.prepared(peer.id, false); change(() => {
+      peer.on('disconnect', () => { hosts.delete(peer.id); tvs.delete(peer.id); alone = 0; room.screens = tvs.size; room.unopened(peer.id); room.prepared(peer.id, false); change(() => {
         editing.delete(peer.id);
         if (!pausing.delete(peer.id) || pausing.size || !room.playing) return;
         const [other] = tvs.keys();
@@ -136,6 +197,8 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
       let troubles = 0;
       peer.on('trouble', (text) => { if (typeof text === 'string' && ++troubles <= 60) failed?.(text.slice(0, 400).replace(/\p{Cc}/gu, ' '), 'TV page'); });
       peer.on('scared', () => room.scaredAfter());
+      peer.on('admit', (one, ok) => { if (typeof one === 'string') admit(one, ok === true); });
+      if (asks() !== null) peer.emit('asks', asks());
       peer.join('public');
       peer.emit('run', run);
       peer.emit('welcome', room.code, url, qr);
@@ -176,10 +239,11 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
     peer.on('join', (code, token, reply) => {
       if (typeof reply !== 'function') return;
       if ([...hosts.values()].includes(who(peer))) { reply({ ok: false, error: 'host' }); return; }
-      const remote = peer.handshake.headers[REMOTE] && String(peer.handshake.headers[REMOTE]), tries = remote ? guesses.get(remote) ?? 0 : 0;
-      if (tries >= WRONG_CODES) { reply({ ok: false, error: 'wrongCode' }); return; }
+      const tries = address === undefined ? 0 : guesses.get(address) ?? 0;
+      // (M-205: whoever has a seat comes back to it, whatever somebody else at the same address has guessed.)
+      if (tries >= WRONG_CODES && !room.knows(token)) { reply({ ok: false, error: 'wrongCode' }); return; }
       const before = room.holder(token), result = room.join(peer.id, code, token);
-      if (remote && !result.ok && result.error === 'wrongCode') guesses.set(remote, tries + 1);
+      if (address !== undefined && !result.ok && result.error === 'wrongCode') guesses.set(address, tries + 1);
       if (result.ok) {
         // M-190: the same player in a second tab: the first one is told, and hears no more of the room.
         if (before && before !== peer.id && room.holder(token) === peer.id) {
@@ -199,8 +263,9 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
     });
     peer.on('pick', (name, reply) => {
       if (typeof reply !== 'function') return;
-      reply(room.pick(peer.id, name));
-      publish();
+      const result = room.pick(peer.id, name);
+      reply(result);
+      if (result.ok) publish();
     });
     peer.on('navigate', (_target, reply) => {
       if (typeof reply === 'function') reply({ ok: false, error: 'invalid' });
@@ -227,13 +292,13 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
     peer.on('ready', (load) => { if (room.ready(peer.id, load)) publish(); });
     peer.on('loaded', (load) => { if (room.loaded(peer.id, load)) publish(); });
     peer.on('quit', () => {
-      phones.delete(peer.id);
+      if (!phones.delete(peer.id)) return;
       room.prepared(peer.id, false);
       room.quit(peer.id);
       publish();
     });
     peer.on('disconnect', (reason) => {
-      phones.delete(peer.id);
+      if (!phones.delete(peer.id)) return;
       room.prepared(peer.id, false);
       // M-046: a phone that locks often closes nothing: its time counts from the ping it did not answer.
       room.disconnect(peer.id, reason === 'ping timeout' ? HEARTBEAT.pingTimeout : 0);
@@ -241,6 +306,9 @@ export function bind(io: Hub, room: Room, url: string, qr: string,
     });
   });
   return () => {
+    beats++;
+    if (!tvs.size && alone < TV_BACK) alone++;
+    if (!tvs.size && alone >= TV_BACK && asks() !== null) admit(asks()!, true);
     if (orphan !== undefined && (!room.playing || !--orphan)) { orphan = undefined; change(() => pausing.delete(NOBODY)); }
     if (room.playing && still()) return;
     if (room.playing) {

@@ -477,6 +477,8 @@ export class Room {
 
   /** M-190: the page that has this seat now. */
   holder(token?: string | null) { return token ? this.sessions.get(token)?.socket ?? undefined : undefined; }
+  /** M-205: this token has a seat here, whether its page is open or not. */
+  knows(token?: unknown) { return typeof token === 'string' && this.sessions.has(token); }
   /** The page they played on is gone: nothing is held any more. */
   private handsOff(session: Session) {
     // (M-188: once, now: what they press when they are back counts.)
@@ -931,6 +933,8 @@ export class Room {
 
   use(socket: string, request: UseRequest) {
     const player = this.find(socket)?.[1];
+    // M-205: a slot of the bag, or none: any other key would name something else of the list.
+    if (request?.slot != null && !(Number.isInteger(request.slot) && request.slot >= 0 && request.slot < ITEMS.slots)) return;
     if (!player?.character || player.ghost || !request || !Number.isFinite(request.yaw) || this.stopped || this.climb?.walk || this.moment || this.vermin.holds(player.character) || this.adverts?.has(player.character) || this.inBlack(player)) return;
     // M-115a: they catch it sitting down, and get up to throw it.
     if (player.seat && request.kind === 'throw') this.rise(player);

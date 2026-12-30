@@ -70,7 +70,9 @@ watchLayout((layout) => {
   room.relayout();
   io.to('layout').emit('layout', layout ?? null);
 });
-const tick = bind(io, room, url, matrix, { layout: currentLayout, failed, tvPort });
+// (Read anew each time: the laptop may change its Wi-Fi during the evening.)
+const own = () => Object.values(networkInterfaces()).flatMap((entries) => entries ?? []).map(({ address }) => address);
+const tick = bind(io, room, url, matrix, { layout: currentLayout, failed, tvPort, own });
 http.listen(port, online ? '127.0.0.1' : '0.0.0.0', () => {
   listening = true;
   console.log('\nHost     http://' + (online ? 'localhost:' + tvPort : lan + ':5173') + '/\nPhone    ' + url + '\nRoom     ' + room.code + '\n');

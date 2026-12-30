@@ -66,6 +66,9 @@ export const ro = {
     loose: 'Poți juca. Telefonul n-are loc să păstreze tot jocul.' },
   /** M-190. */
   elsewhere: 'Joci acum în altă filă.', playHere: 'Joacă aici',
+  /** M-205: a second machine that opens the TV's page. */
+  claim: { wait: 'Alt ecran este deja TV-ul. Apasă ALLOW pe el.', no: 'TV-ul a refuzat ecranul acesta.',
+    asks: (address: string) => `Alt ecran vrea să fie TV (${address})`, allow: 'ALLOW', deny: 'DENY' },
   unsaved: 'Nu închide pagina: telefonul nu poate ține minte locul tău.',
   device: { label: 'Joc de pe', phone: '📱 Telefon', desktop: '💻 Laptop', auto: 'automat' },
   errors: {
