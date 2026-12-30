@@ -401,6 +401,8 @@ export const SOUNDS = {
   } },
   /** M-195: a drawn hint picked up. */
   paper: { mix: 'events', synth: (ctx, out, at) => { grit(ctx, out, at, .16, 900, .3); grit(ctx, out, at + .11, .1, 1300, .16); } },
+  /** M-208: a notch of the dial under the thumb: low and small. */
+  dialNotch: { mix: 'events', synth: (ctx, out, at) => { thump(ctx, out, at, 190, 120, .03, .3); grit(ctx, out, at, .012, 700, .25); } },
   /** M-195: her picture is whole: the set takes hold of it. Then: the aerial is about to give; and her chair, as she has felt the string. */
   pictureHolds: { mix: 'events', synth: (ctx, out, at) => { thump(ctx, out, at, 170, 82, .16, .55); grit(ctx, out, at, .03, 700, .3); ring(ctx, out, at + .07, 196, .5, .2); ring(ctx, out, at + .07, 294, .4, .1); } },
   aerialSlips: { mix: 'events', synth: (ctx, out, at) => { for (const [t, f] of [[0, 150], [.19, 132], [.33, 118]] as const) { sweep(ctx, out, at + t, f, f * .8, .13, .16, 'sawtooth'); grit(ctx, out, at + t, .07, 520, .22); } } },

@@ -76,8 +76,8 @@ const SKILL = {
   /** M-042: seconds of reading and talking before anybody moves (alone: reading only); how long the TV's warning takes to sink in, and how long when they miss it (the
    *  grace ends 1 s after it starts), and how often they do; looking at a digit and saying it; typing a code, and how often a digit is wrong. */
   talkTicks: 4 * HZ, readTicks: 2 * HZ, freezeTicks: [.3 * HZ, .8 * HZ], lateTicks: [1 * HZ, 1.6 * HZ], late: .15, unaware: .5,
-  /** M-119: turning the aerial (radians a second), how long until the ear knows that it got worse; from her laugh to the hand on the string, how often it is still on it when she stops. */
-  turn: .5, earTicks: .45 * HZ, tugAfter: [.35 * HZ, .9 * HZ], greedy: .06, contractTicks: 7 * HZ, startleTicks: .5 * HZ,
+  /** M-119: turning the dial of her TV (its whole way is 2, a second; M-208), how long until the eye knows that it got worse; from her laugh to the hand on the string, how often it is still on it when she stops. */
+  turn: .4, earTicks: .45 * HZ, tugAfter: [.35 * HZ, .9 * HZ], greedy: .06, contractTicks: 7 * HZ, startleTicks: .5 * HZ,
   digitTicks: 2.5 * HZ, typeTicks: 3.5 * HZ, wrongCode: .15,
   /** M-109: how long it looks at what a colour of the lamp does before the next one. */
   lampTicks: 3 * HZ,
@@ -217,8 +217,8 @@ interface Bot {
   warned?: number; still: number;
   /** The room it looks for a digit of the padlock in. */
   digit?: RoomId;
-  /** M-119: which way it turns the aerial, since when, and the best picture on the way; from when it pulls in her laugh number `heard`, and until when. */
-  aim?: { yaw: number; way: number; best: number; at: number }; tug?: { heard: number; from: number; till: number };
+  /** M-119: which way it turns the dial, since when, and the best picture on the way; from when it pulls in her laugh number `heard`, and until when. */
+  aim?: { dial: number; way: number; best: number; at: number }; tug?: { heard: number; from: number; till: number };
   /** M-053: what it does about this visit of Sebi's: from when, where to, and whether its breath holds. */
   plan?: { from: number; spot?: string; lets: boolean };
   /** M-044: how long the page has been up. */
@@ -351,7 +351,7 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
     return walk(bot, pose, keeper === i ? foot : stairPoints.arrive[i]);
   }
 
-  /** M-119, Bunica's evening: one at the aerial, by ear; one at the string, while she laughs; alone, both in turn. */
+  /** M-119, Bunica's evening: one at the dial, by what the picture does; one at the string, while she laughs; alone, both in turn. */
   function evening(bot: Bot, i: number, puzzle: Extract<NonNullable<NonNullable<Snapshot['stairs']>['puzzle']>, { kind: 'adverts' }>, state: Snapshot, pose: Point & { yaw: number }, hands: number[], tick: number) {
     const alone = hands.length === 1, open = puzzle.key.out !== undefined, show = puzzle.tv === 'show' && puzzle.granny.act === 'sit', mine = hands.indexOf(i);
     if (mine > 1) return step(bot, pose, stairPoints.arrive[i], state, tick);
@@ -360,15 +360,15 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
       bot.tug = undefined;
       const go = step(bot, pose, AERIAL_STAND, state, tick);
       if (far(pose, AERIAL_STAND) > .15 || !show) { if (!show) bot.aim = undefined; return go; }
-      const aim = bot.aim ??= { yaw: face(pose, GRANNY.set), way: random() < .5 ? -1 : 1, best: 0, at: tick };
+      const aim = bot.aim ??= { dial: puzzle.aerial.angle, way: random() < .5 ? -1 : 1, best: 0, at: tick };
       if (holds && puzzle.signal < .93) {
         if (puzzle.signal > aim.best - .02) { aim.best = Math.max(aim.best, puzzle.signal); aim.at = tick; }
         // It got worse, or nothing changes: the other way (further each time, or it would never leave a dead place).
         else if (tick - aim.at > SKILL.earTicks) { aim.way *= -1; aim.best = puzzle.signal; aim.at = tick; }
         if (puzzle.signal < .02 && Math.abs(puzzle.aerial.angle) > .98) aim.way = -Math.sign(puzzle.aerial.angle);
-        aim.yaw += aim.way * SKILL.turn / HZ;
+        aim.dial = Math.max(-1, Math.min(1, aim.dial + aim.way * SKILL.turn / HZ));
       } else aim.best = 0;
-      return { x: 0, z: 0, yaw: aim.yaw, hold: true };
+      return { x: 0, z: 0, yaw: face(pose, GRANNY.set), hold: true, on: 'aerial:' + GRANNY.aerial, dial: aim.dial };
     }
     bot.aim = undefined;
     if (open) {

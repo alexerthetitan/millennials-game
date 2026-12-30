@@ -1,7 +1,7 @@
 // M-119: the key in her lap. The aerial keeps her show alive, her laughs give the key, the cabinet ends her evening, and Sebi and she never meet.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { Adverts } from '../server/granny.ts';
+import { Adverts } from '../server/granny.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
 import { ACTS, AERIAL, EVENING, GRANNY_TIMES as T, HZ, KEY } from '../shared/constants.ts';
@@ -43,12 +43,12 @@ function setup(characters = ['alex', 'rada']) {
   const put = (c: string, at: Point, to: Point = GRANNY) => { session(c).pose = { ...at, yaw: face(at, to) }; };
   let seq = 0;
   /** This tick `c` holds USE on `on` and looks this way. */
-  const hold = (c: string, on: string, yaw: number) => room.input('p' + characters.indexOf(c), { x: 0, z: 0, yaw, seq: ++seq, hold: true, on });
+  const hold = (c: string, on: string, yaw: number, dial?: number) => room.input('p' + characters.indexOf(c), { x: 0, z: 0, yaw, seq: ++seq, hold: true, on, ...(dial === undefined ? {} : { dial }) });
   const free = (c: string) => room.input('p' + characters.indexOf(c), { x: 0, z: 0, yaw: session(c).pose.yaw, seq: ++seq });
-  /** The aerial stays on the clear place. */
+  /** The dial stays on the station. */
   const tune = (c: string) => {
     const p = inside.climb!.puzzle as unknown as { best: number; angle: number };
-    hold(c, 'aerial:' + AERIAL_ID, (session(c).pose.yaw) + (tv().aerial.by === c ? (p.best - p.angle) * AERIAL.swing : 0));
+    hold(c, 'aerial:' + AERIAL_ID, session(c).pose.yaw, p.best);
   };
   const pull = (c: string) => hold(c, 'string:key', face(session(c).pose, GRANNY.string.arm));
   const until = (so: () => boolean, most: number, each = () => {}) => {
@@ -63,11 +63,12 @@ function setup(characters = ['alex', 'rada']) {
   return { room, inside, tokens, session, tv, put, hold, free, tune, pull, until, laughs, fetch, open, mistakes };
 }
 
-test('the places: the aerial from beside the set, the string at her left, both reached on free floor', () => {
+test('the places: the dial from every side of the set, the string at her left, both reached on free floor', () => {
   const t = setup(), closed = t.inside.closed;
   for (const at of [AT_AERIAL, AT_STRING, AT_CABINET]) assert.ok(!blocked(at, closed), JSON.stringify(at));
   assert.ok(atAerial(AT_AERIAL) && atAerial({ x: 8.4, z: 1.9 }));
-  assert.ok(!atAerial({ x: GRANNY.set.x + .5 * Math.sin(GRANNY.set.yaw) * 1.4, z: GRANNY.set.z + .5 * Math.cos(GRANNY.set.yaw) * 1.4 }), 'not in front of her picture');
+  assert.ok(atAerial({ x: GRANNY.set.x + .7 * Math.sin(GRANNY.set.yaw), z: GRANNY.set.z + .7 * Math.cos(GRANNY.set.yaw) }), 'and from the front, where everybody goes first');
+  assert.ok(!atAerial(AT_STRING) && !atAerial(AT_CABINET));
   const scene = () => { const s = t.room.snapshot(); return { stairs: s.stairs, items: s.items, closed: s.closed }; };
   assert.equal(allTargets(AT_AERIAL, face(AT_AERIAL, GRANNY.set), scene())[0]?.kind, 'aerial');
   assert.equal(allTargets(AT_STRING, face(AT_STRING, GRANNY.string.arm), scene())[0]?.kind, 'string');
@@ -83,7 +84,7 @@ test('two of them: one keeps the picture, the other gets the key in three laughs
     t.tune('alex');
     if (t.laughs()) t.pull('rada'); else t.free('rada');
     if (pulls.at(-1) !== t.tv().key.pull) pulls.push(t.tv().key.pull);
-    assert.ok(t.tv().signal > .9);
+    if (pulls.length > 1) assert.ok(t.tv().signal > .85);
   });
   assert.deepEqual(pulls, [0, 1, 2]);
   assert.equal(t.tv().laugh!.n, 3, 'one step a laugh, however long they hold');
@@ -92,13 +93,17 @@ test('two of them: one keeps the picture, the other gets the key in three laughs
   assert.equal(t.tv().glance, undefined);
 });
 
-test('alone: the aerial stays put for 12 s, then the picture goes, and she stops laughing; turned back it returns', () => {
+test('alone: found once it stays for 20 s, let go or not, then the picture goes, and she stops laughing; turned back it returns', () => {
   const t = setup(['alex']);
   t.put('alex', AT_AERIAL, GRANNY.set);
-  t.until(() => t.laughs(), 3 * HZ);
+  t.until(() => t.tv().signal > .97, 3 * HZ, () => t.tune('alex'));
+  // In the hand it stays where they found it, however long.
+  const dial = t.tv().aerial.angle;
+  for (let i = 0; i < 40 * HZ; i++) { t.hold('alex', 'aerial:set', 0, dial); t.room.tick(); assert.ok(t.tv().signal > .97); }
+  t.free('alex');
   const clear = t.until(() => t.tv().signal < .9, 40 * HZ);
-  assert.ok(clear > 10.5 * HZ && clear < 15 * HZ, String(clear / HZ));
-  t.until(() => t.tv().signal < .3, 10 * HZ);
+  assert.ok(clear > 20 * HZ && clear < 24 * HZ, String(clear / HZ));
+  t.until(() => t.tv().signal < .55, 10 * HZ);
   let n = t.tv().laugh!.n;
   const poor = () => { if (t.tv().laugh!.n !== n) { n = t.tv().laugh!.n; assert.ok(t.tv().signal > KEY.picture - .02, 'no laugh at snow'); } };
   for (let i = 0; i < HZ; i++) { t.room.tick(); poor(); }
@@ -109,14 +114,78 @@ test('alone: the aerial stays put for 12 s, then the picture goes, and she stops
   t.until(() => t.tv().key.pull === 1, 12 * HZ, () => { if (t.laughs()) t.pull('alex'); else t.free('alex'); });
 });
 
+test('M-208: from wherever the dial stands every turn says warmer or colder, and a sixth of its way is good enough', () => {
+  for (let round = 0; round < 40; round++) {
+    const she = new Adverts(0) as any, off = Math.abs(she.angle - she.best);
+    assert.ok(off >= AERIAL.start[0] && off <= AERIAL.start[1] && Math.abs(she.best) <= .9);
+    assert.ok(she.signal > .1 && she.signal < AERIAL.dead, String(she.signal));
+    const at = (angle: number) => { she.angle = angle; return she.clarity() as number; }, way = Math.sign(she.best - she.angle), from = she.angle;
+    for (let d = 0; d + .05 < off - AERIAL.clear; d += .05) assert.ok(at(from + way * (d + .05)) > at(from + way * d) + .02, 'warmer with every notch');
+    let good = 0;
+    for (let a = -1; a <= 1; a += .01) if (at(a) >= KEY.picture) good += .005;
+    assert.ok(good > .16, 'share of the dial at which she laughs: ' + good);
+  }
+});
+
+test('M-208: no adverts while somebody has the dial, however badly it goes; the first time 45 s without, later 15 s', () => {
+  const t = setup(['alex']);
+  t.put('alex', AT_AERIAL, GRANNY.set);
+  const bad = t.tv().aerial.angle;
+  for (let i = 0; i < 120 * HZ; i++) { t.hold('alex', 'aerial:set', 0, bad); t.room.tick(); assert.equal(t.tv().tv, 'show'); }
+  t.free('alex');
+  const first = t.until(() => t.tv().tv === 'warn', 60 * HZ);
+  assert.ok(first > 44 * HZ && first < 47 * HZ, String(first / HZ));
+  t.until(() => t.tv().tv === 'show', 10 * HZ);
+  t.until(() => t.tv().signal > .97, 3 * HZ, () => t.tune('alex'));
+  t.free('alex');
+  const later = t.until(() => t.tv().tv === 'warn', 60 * HZ);
+  assert.ok(later > 36 * HZ && later < 45 * HZ, String(later / HZ));
+});
+
+test('M-208: two in the room: the station wanders off slowly under the hand, and a small turn brings it back', () => {
+  const t = setup();
+  t.put('alex', AT_AERIAL, GRANNY.set);
+  t.put('rada', AT_STRING, GRANNY.string.arm);
+  t.until(() => t.tv().signal > .97, 3 * HZ, () => t.tune('alex'));
+  const dial = t.tv().aerial.angle, keep = () => t.hold('alex', 'aerial:set', 0, dial);
+  const gone = t.until(() => t.tv().signal < .9, 60 * HZ, keep);
+  assert.ok(gone > 9 * HZ, String(gone / HZ));
+  // Lost, it waits there for them.
+  for (let i = 0; i < 20 * HZ; i++) { keep(); t.room.tick(); }
+  assert.ok(t.tv().signal > .6 && t.tv().signal < KEY.picture);
+  t.until(() => t.tv().signal > .97, 2 * HZ, () => t.tune('alex'));
+});
+
+test('M-208: let go of anywhere on the dial the picture is really gone in the end, never stuck halfway', () => {
+  for (let round = 0; round < 60; round++) for (const signal of [.76, .85, .97]) {
+    const she = new Adverts(0) as any, way = Math.sign(she.best - she.angle);
+    while (she.clarity() < signal) she.angle += way * .005;
+    she.still = 0;
+    for (let i = 0; i < 90 * HZ; i++) she.drift(i, false);
+    assert.ok(she.signal < AERIAL.dead, `let go at ${signal}, ${she.angle}: ${she.signal}`);
+  }
+});
+
+test('M-208: two in the room: let go of for a moment and taken again, the station still wanders', () => {
+  const t = setup();
+  t.put('alex', AT_AERIAL, GRANNY.set);
+  t.put('rada', AT_STRING, GRANNY.string.arm);
+  t.until(() => t.tv().signal > .97, 3 * HZ, () => t.tune('alex'));
+  const dial = t.tv().aerial.angle, keep = () => t.hold('alex', 'aerial:set', 0, dial);
+  for (let i = 0; i < 9 * HZ; i++) { keep(); t.room.tick(); }
+  t.free('alex');
+  for (let i = 0; i < 4; i++) t.room.tick();
+  t.until(() => t.tv().signal < .9, 60 * HZ, keep);
+});
+
 test('the picture dies: the dark, no mistake while nobody moves, and her show returns poor, with time to get back', () => {
   const t = setup();
   t.put('rada', AT_STRING);
-  t.until(() => t.tv().tv === 'warn', 40 * HZ);
+  t.until(() => t.tv().tv === 'warn', 60 * HZ);
   t.until(() => t.tv().tv === 'show', 10 * HZ);
   assert.equal(t.mistakes(), 0);
   assert.ok(t.tv().signal > .3 && t.tv().signal < KEY.picture);
-  assert.ok(t.until(() => t.tv().tv === 'warn', 40 * HZ) > 12 * HZ);
+  assert.ok(t.until(() => t.tv().tv === 'warn', 60 * HZ) > 12 * HZ);
 });
 
 test('pulled while she is quiet: her head turns to them; the second time she gets up, a mistake; what is out stays out', () => {
@@ -146,23 +215,21 @@ test('pulled while she is quiet: her head turns to them; the second time she get
   assert.equal(t.tv().key.pull, 1);
 });
 
-test('the aerial: turning turns it to its ends and back at once, one hand at a time, and it stays with them while they look away', () => {
+test('the dial goes where it is turned, to its ends and no further; one hand at a time; nothing else is taken for a number', () => {
   const t = setup();
   t.put('alex', AT_AERIAL, GRANNY.set);
   t.put('rada', { x: 8.4, z: 1.5 }, GRANNY.set);
-  const from = t.session('alex').pose.yaw;
-  for (let i = 0; i < 80; i++) { t.hold('alex', 'aerial:set', from + i * .03); t.room.tick(); }
-  assert.equal(t.tv().aerial.by, 'alex');
-  assert.equal(t.tv().aerial.angle, 1);
-  t.hold('alex', 'aerial:set', from + 79 * .03 - .2);
+  t.hold('alex', 'aerial:set', 0, 1); t.room.tick();
+  assert.deepEqual([t.tv().aerial.by, t.tv().aerial.angle], ['alex', 1]);
+  t.hold('alex', 'aerial:set', 2, .4); t.room.tick();
+  assert.equal(t.tv().aerial.angle, .4);
+  for (const odd of [1.2, NaN, Infinity, '1' as unknown as number]) { t.hold('alex', 'aerial:set', 0, odd); t.room.tick(); assert.equal(t.tv().aerial.angle, .4); }
+  t.hold('rada', 'aerial:set', 0, -1);
+  t.hold('alex', 'aerial:set', 0, .4);
   t.room.tick();
-  assert.ok(t.tv().aerial.angle < .75);
-  t.hold('rada', 'aerial:set', t.session('rada').pose.yaw);
-  t.hold('alex', 'aerial:set', from);
-  t.room.tick();
-  assert.equal(t.tv().aerial.by, 'alex');
-  for (let i = 0; i < 3; i++) { t.free('alex'); t.hold('rada', 'aerial:set', t.session('rada').pose.yaw); t.room.tick(); }
-  assert.equal(t.tv().aerial.by, 'rada');
+  assert.deepEqual([t.tv().aerial.by, t.tv().aerial.angle], ['alex', .4]);
+  for (let i = 0; i < 3; i++) { t.free('alex'); t.hold('rada', 'aerial:set', 0, .3); t.room.tick(); }
+  assert.deepEqual([t.tv().aerial.by, t.tv().aerial.angle], ['rada', .3]);
 });
 
 test('the end: the TV goes off, she leaves her chair in the dark, out of view, comes for them, and sits down again for good', () => {
@@ -395,8 +462,9 @@ test('Sebi and she: he does not set out from the moment the TV goes off; while h
   t.until(() => t.tv().granny.act === 'sit' && t.tv().tv === 'show' && !t.tv().bolted, 90 * HZ, () => assert.ok(!t.inside.sebi.about, t.tv().granny.act));
 
   const s = setup();
+  s.put('alex', AT_AERIAL, GRANNY.set);
   s.put('rada', AT_STRING, GRANNY.string.arm);
-  s.until(() => s.laughs(), 5 * HZ);
+  s.until(() => s.laughs(), 5 * HZ, () => s.tune('alex'));
   Object.defineProperty(s.inside.sebi, 'about', { get: () => true, configurable: true });
   s.room.tick();
   const { laugh, signal } = s.tv();
@@ -437,7 +505,7 @@ test('the aerial is not lost to a gap in the net, turned away as they are; the s
 test('Sebi sets out in her adverts: whoever moves then does not wake her', () => {
   const t = setup();
   t.put('rada', IN_ROOM);
-  t.until(() => t.tv().tv === 'adverts', 40 * HZ);
+  t.until(() => t.tv().tv === 'adverts', 60 * HZ);
   Object.defineProperty(t.inside.sebi, 'about', { get: () => true, configurable: true });
   let k = 0;
   t.until(() => t.tv().tv === 'show', 8 * HZ, () => { t.room.input('p1', { x: k++ % 2 ? .3 : -.3, z: 0, yaw: 0 }); assert.equal(t.tv().granny.act, 'sit'); });

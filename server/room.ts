@@ -138,7 +138,7 @@ interface Session {
   socket: string | null;
   character: Character | null;
   pose: Intent;
-  input?: Intent & { seq?: number; hold?: boolean; /** M-091: what the phone shows as held (`kind:id`). */ on?: string; breath?: boolean; /** M-056: how far up or down the phone looks. */ pitch?: number };
+  input?: Intent & { seq?: number; hold?: boolean; /** M-091: what the phone shows as held (`kind:id`). */ on?: string; breath?: boolean; /** M-056: how far up or down the phone looks. */ pitch?: number; /** M-208: her TV's dial in their hand. */ dial?: number };
   ack?: number;
   lastInput?: number;
   /** M-190: their phone lies hidden or upright: it sends, but nobody plays on it. */
@@ -901,15 +901,15 @@ export class Room {
     return { ok: true };
   }
 
-  input(socket: string, intent: Intent & { seq?: number; hold?: boolean; on?: string; breath?: boolean; pitch?: number; away?: boolean }) {
+  input(socket: string, intent: Intent & { seq?: number; hold?: boolean; on?: string; breath?: boolean; pitch?: number; dial?: number; away?: boolean }) {
     const player = this.find(socket)?.[1];
     if (this.phase !== 'playing' || !player?.character || !intent) return;
-    const { x, z, yaw, seq, hold, on, breath, pitch, away } = intent;
+    const { x, z, yaw, seq, hold, on, breath, pitch, dial, away } = intent;
     if (seq !== undefined && (!Number.isSafeInteger(seq) || seq <= (player.input?.seq ?? -1))) return;
     if (![x, z, yaw].every(Number.isFinite)) return;
     const length = Math.max(1, Math.hypot(x, z));
     player.input = { seq, x: x / length, z: z / length, yaw: yaw % (Math.PI * 2), hold: hold === true,
-      on: typeof on === 'string' && on.length < 64 ? on : undefined, breath: breath === true, pitch: typeof pitch === 'number' && Math.abs(pitch) < 1.6 ? pitch : undefined };
+      on: typeof on === 'string' && on.length < 64 ? on : undefined, breath: breath === true, pitch: typeof pitch === 'number' && Math.abs(pitch) < 1.6 ? pitch : undefined, dial: typeof dial === 'number' && Math.abs(dial) <= 1 ? dial : undefined };
     player.lastInput = this.round.elapsed;
     player.away = away === true;
   }
@@ -4182,7 +4182,7 @@ export class Room {
     return shown || (holdable.find((t) => player.valve?.on === t.kind + ':' + t.id || player.valve?.on === 'search' && t.kind === 'search') ?? holdable[0]);
   }
 
-  /** M-119: who has the aerial keeps it, whichever way they turn, until they let go or leave (the phone takes it only when it is in view; nobody loses it to a gap in the net). */
+  /** M-119, M-208: who has the dial keeps it, whichever way they turn, until they let go or leave (the phone takes it only when it is in view; nobody loses it to a gap in the net). */
   private aerialOf(player: Session): Target | undefined {
     const id = AERIAL_ID;
     return player.input?.on === 'aerial:' + id && roomAt(player.pose) === 'living' && atAerial(player.pose, .1) ? { kind: 'aerial', id, distance: 0, score: 0 } : undefined;
@@ -4211,7 +4211,7 @@ export class Room {
       player.valve = { on, ticks };
       if (on === 'aerial' || on === 'string') {
         // M-119: she decides what comes of it (server/granny.ts).
-        const now = this.round.elapsed, she = this.adverts, done = on === 'aerial' ? she?.aerial(player.character!, player.input!.yaw, now) ? 0 : undefined : she?.pull(player.character!, now);
+        const now = this.round.elapsed, she = this.adverts, done = on === 'aerial' ? she?.aerial(player.character!, player.input!.dial, now) ? 0 : undefined : she?.pull(player.character!, now);
         player.valve = done === undefined ? undefined : { on, ticks: Math.round(done * KEY.pullTicks) };
       } else if (on === 'fit') {
         // M-109: the handle onto its door; the lamp's tick opens it.

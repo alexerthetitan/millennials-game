@@ -6,7 +6,7 @@ import { bind, type Hub } from '../server/bind.ts';
 import type { Adverts } from '../server/granny.ts';
 import { Room } from '../server/room.ts';
 import type { ThermalRound } from '../server/thermal.ts';
-import { ACTS, GRANNY_FILMS, GRANNY_TIMES as T, HZ, PUZZLE, WALK_SPEED } from '../shared/constants.ts';
+import { AERIAL, ACTS, GRANNY_FILMS, GRANNY_TIMES as T, HZ, PUZZLE, WALK_SPEED } from '../shared/constants.ts';
 import { filmAt, headTime, heardAt, lampLevel, pose, possessed, SWAP, torchLevel, type Adverts as View } from '../shared/granny/act.ts';
 import { doors, FRONT_OPEN, landmarks, roomAt, stairPoints, type Point } from '../shared/level/apartment.ts';
 import { blocked, distanceTo, move } from '../shared/level/motion.ts';
@@ -58,7 +58,7 @@ function setup(characters = ['alex', 'rada']) {
   /** Somebody walks in, the adverts come and the grace is over. */
   const adverts = (who = [characters[1] ?? characters[0]]) => {
     who.forEach((c, i) => put(c, { x: IN.x + i * .6, z: IN.z }));
-    until(() => tv().tv === 'adverts', 40 * HZ);
+    until(() => tv().tv === 'adverts', 60 * HZ);
     for (let i = 0; i < T.graceTicks; i++) room.tick();
   };
   const good = () => tv().tv === 'show' && tv().granny.act === 'sit' && !room.snapshot().closed.includes('living') && !tv().bolted;
@@ -69,15 +69,15 @@ test('the breaks: her show goes on until its picture is gone (M-119); 1.2 s of w
   const t = setup();
   for (let i = 0; i < 60 * HZ; i++) t.room.tick();
   assert.equal(t.tv().tv, 'show', 'nobody has been in yet');
-  assert.equal(t.tv().signal, 1);
+  assert.ok(t.tv().signal > .05 && t.tv().signal < AERIAL.dead, 'a poor picture, and something to be seen in it');
   assert.deepEqual(t.inside.dark.includes('living'), false, 'her lamp is on');
   assert.ok(t.inside.dark.includes('hall'));
   t.put('rada', IN);
   const ads: number[] = [];
   let was = { at: 0, from: 0 };
   for (let round = 0; round < 6; round++) {
-    const waited = t.until(() => t.tv().tv === 'warn', 40 * HZ);
-    assert.ok(waited > 9 * HZ, 'time to get to the aerial: ' + waited);
+    const waited = t.until(() => t.tv().tv === 'warn', 60 * HZ);
+    assert.ok(waited > 9 * HZ, 'time to get to the dial: ' + waited);
     const warn = t.tv();
     ads.push(warn.film.from);
     // Walking about in the show and the warning is fine, and so is the first 0.4 s; standing and turning always.
@@ -186,7 +186,7 @@ test('a phone drops in every state: they come back in the hall, and it always en
     const at = () => t.tv().granny.act === 'sit' ? t.tv().tv : t.tv().granny.act;
     t.put('rada', IN);
     if (!['show', 'warn', 'adverts'].includes(state)) { t.adverts(); t.step('rada'); }
-    t.until(() => at() === state, 40 * HZ);
+    t.until(() => at() === state, 60 * HZ);
     t.room.disconnect('p1');
     assert.notEqual(roomAt(t.session('rada').pose), 'living', state);
     for (let i = 0; i < 10; i++) t.room.tick();

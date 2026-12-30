@@ -306,19 +306,21 @@ export const PLUSH = {
   /** M-109, the steps of one nobody sees: heard this far, louder and quicker with every metre; within `stepsHush` they stop dead. */
   stepsRange: 6, stepsHush: 1.7,
 } as const;
-/** M-119, the aerial on her TV. It and the clear place are at -1 to 1; the picture is whole within `clear` of it and gone at `gone`. Whoever holds
- *  it turns it by turning: `swing` radians from the middle to one end. Let go, the clear place stays `stillTicks` (`manyTicks` with more than one in her room), then
- *  leaves at `drift` a second (M-195: for the last `looseTicks` before it the aerial trembles), at most `far` away; held, it wanders at `wander`. Below `dead` for `deadTicks` the picture dies. After it her show
- *  comes back `off` beside the clear place and stays `backTicks` longer. `reach`: metres from the set. */
+/** M-208, the tuning dial of her TV (until then her aerial, M-119, whose name it keeps in the code). It and the station are at -1 to 1; `sweep`: the knob's
+ *  way from the middle to one end, radians. The picture is whole within `clear` of the station and gone at `gone`: from nearly everywhere a turn says warmer or
+ *  colder; `curve`: how sharply it gets better close by. `start`: how far off the station the dial is as the floor begins. Let go, the station stays `stillTicks` (`manyTicks` with more
+ *  than one in her room), then leaves at `drift` a second (M-195: for the last `looseTicks` before it the set trembles), at most `far` away. In the hand it stays, alone;
+ *  with others in the room it wanders at `wander`, from `manyTicks` after it was found until it is lost. A picture below `dead` for `deadTicks` (`firstTicks` until it was found once) brings the adverts;
+ *  nobody loses that time with the dial in their hand. After them her show comes back `off` beside the station. `reach`: metres from the set. */
 export const AERIAL = {
-  clear: .12, gone: .6, swing: 35 * Math.PI / 180, stillTicks: 12 * HZ, manyTicks: 2.5 * HZ, looseTicks: 2.5 * HZ, drift: .12, far: .75, wander: .045, wanderTicks: [3 * HZ, 6 * HZ],
-  dead: .15, deadTicks: 4 * HZ, off: .35, backTicks: 3 * HZ, reach: .6,
+  clear: .14, gone: 1.5, curve: 1.6, sweep: 135 * Math.PI / 180, start: [.9, 1.1], stillTicks: 20 * HZ, manyTicks: 8 * HZ, looseTicks: 2.5 * HZ, drift: .12, far: .9, wander: .045,
+  dead: .5, deadTicks: 15 * HZ, firstTicks: 45 * HZ, off: .75, reach: .6,
 } as const;
 /** M-119, the key on its string in her lap. She laughs for `laughTicks`, `gap` ticks (min, max) after the last time, only with a picture of at least
  *  `picture`. USE held for `pullTicks` in a laugh (or `lateTicks` after it) gets the string one of `need` steps on; one step a laugh. Held for `quietTicks` while
  *  she is quiet: the first time her head turns for `glanceTicks`, the second time she gets up. `runTicks`: the key's way along the string. */
 export const KEY = {
-  need: 3, laughTicks: 2.6 * HZ, firstTicks: 1 * HZ, gap: [3.4 * HZ, 6.4 * HZ], picture: .6, pullTicks: .9 * HZ, lateTicks: .5 * HZ, quietTicks: .4 * HZ,
+  need: 3, laughTicks: 2.6 * HZ, firstTicks: 1 * HZ, gap: [3.4 * HZ, 6.4 * HZ], picture: .75, pullTicks: .9 * HZ, lateTicks: .5 * HZ, quietTicks: .4 * HZ,
   glanceTicks: 2.2 * HZ, runTicks: .8 * HZ, reach: .75,
 } as const;
 /** M-119, the end of her evening: `waitTicks` after the cabinet opened the TV goes off; `moveTicks` into the dark she is not in her chair any more.

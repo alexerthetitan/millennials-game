@@ -1,6 +1,6 @@
 // M-104: the one lead through the round, as a path: every step is a goal or a question, never the how. When a step comes is decided
 // here and nowhere else; the words are `quest` in strings.ro.ts, and goal.ts puts both on the screens.
-import { HZ, REDROOM, ROUND, type Character } from './constants.ts';
+import { HZ, KEY, REDROOM, ROUND, type Character } from './constants.ts';
 import { redObjective } from './highlight.ts';
 import { HOME, TOP } from './level/stairs.ts';
 import type { Snapshot } from './protocol.ts';
@@ -82,7 +82,7 @@ export function questHint(state: State, climbing: boolean, me?: Character): stri
     if (!stairs!.floor || stairs!.done !== undefined) return hints.stairs;
     const puzzle = stairs!.puzzle;
     if (puzzle?.kind === 'lamp') return puzzle.open ? hints.bathroom : puzzle.handle.by ? puzzle.handle.by === me ? hints.noHandle : stairwell.handleWith(ro.characters[puzzle.handle.by]) : puzzle.colour === 'plain' ? hints.lamp : hints.handle;
-    if (puzzle?.kind === 'adverts') return puzzle.key.out !== undefined ? hints.cabinet : puzzle.tv === 'adverts' || puzzle.signal >= 1 ? hints.string : hints.aerial;
+    if (puzzle?.kind === 'adverts') return puzzle.key.out !== undefined ? hints.cabinet : puzzle.tv === 'adverts' || puzzle.signal >= KEY.picture ? hints.string : hints.aerial;
     if (puzzle?.kind === 'lock') return puzzle.open ? hints.cupboard : puzzle.digits.every((d) => d.digit !== undefined) ? hints.padlock : hints.digits;
     return '';
   }

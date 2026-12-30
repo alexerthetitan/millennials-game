@@ -166,13 +166,13 @@ function grab(start: string, end = '\n  }\n') {
   assert.ok(at >= 0, start);
   return stripTypeScriptTypes(play.slice(at, play.indexOf(end, at) + end.length));
 }
-type Env = { keys: Set<string>; strafe: number; forward: number; yaw: number; ghost: boolean; menuHidden: boolean; paused?: boolean; page?: boolean; /** M-125: at the little game. */ game?: boolean; /** M-190: no word from the server for a moment. */ silent?: boolean };
+type Env = { keys: Set<string>; strafe: number; forward: number; yaw: number; ghost: boolean; menuHidden: boolean; paused?: boolean; page?: boolean; /** M-125: at the little game. */ game?: boolean; /** M-190: no word from the server for a moment. */ silent?: boolean; /** M-208: at the dial. */ dial?: boolean };
 function intentOf(env: Partial<Env>) {
   const e: Env = { keys: new Set(), strafe: 0, forward: 0, yaw: 0, ghost: false, menuHidden: true, ...env };
   const body = grab('  function intent() {');
-  const run = new Function('keys', 'RUN', 'strafe', 'forward', 'yaw', 'ghost', 'menu', 'document', 'online', 'held', 'hidden', 'upright', 'latest', 'leaf', 'standStill', 'away', 'blind', 'snatched', 'pc', 'silent',
+  const run = new Function('keys', 'RUN', 'strafe', 'forward', 'yaw', 'ghost', 'menu', 'document', 'online', 'held', 'hidden', 'upright', 'latest', 'leaf', 'standStill', 'away', 'blind', 'snatched', 'pc', 'silent', 'dial',
     `const SILENT = {}, pressed = (key, arrow) => Number(keys.has(key) || keys.has(arrow)), gripping = () => false, rooted = false;\n${body}\nreturn intent();`);
-  return run(e.keys, RUN, e.strafe, e.forward, e.yaw, e.ghost, { hidden: e.menuHidden }, { hidden: false }, true, false, undefined, () => false, { paused: e.paused }, { open: !!e.page }, standStill, { busy: false }, () => false, () => false, { playing: !!e.game }, () => !!e.silent) as
+  return run(e.keys, RUN, e.strafe, e.forward, e.yaw, e.ghost, { hidden: e.menuHidden }, { hidden: false }, true, false, undefined, () => false, { paused: e.paused }, { open: !!e.page }, standStill, { busy: false }, () => false, () => false, { playing: !!e.game }, () => !!e.silent, { open: !!e.dial }) as
     { x: number; z: number; yaw: number };
 }
 const len = (v: { x: number; z: number }) => Math.hypot(v.x, v.z);
@@ -208,7 +208,7 @@ test('keys: WASD and arrows give the joystick\'s world deltas; W walks just unde
 });
 
 /** Runs the desktop keydown handler from play.ts on a list of key presses; returns what it clicked or pressed. */
-function keydown(events: { code: string; at: number; repeat?: boolean }[], { ghost = false, sheetAt = 0, knockReady = true, pingReady = true, sheetOpen = true, picked = undefined as number | undefined, pollOpen = false, pad = false, page = false, climb = false, pc = false, hot = false, film = false, drawing = false } = {}) {
+function keydown(events: { code: string; at: number; repeat?: boolean }[], { ghost = false, sheetAt = 0, knockReady = true, pingReady = true, sheetOpen = true, picked = undefined as number | undefined, pollOpen = false, pad = false, page = false, climb = false, pc = false, hot = false, film = false, drawing = false, dial = false } = {}) {
   const src = grab("    window.addEventListener('keydown', (e) => {\n      if (e.repeat) return;", '    }, { signal: controller.signal });\n');
   const clicks: string[] = [];
   const button = (name: string) => ({ click: () => clicks.push(name) });
@@ -220,7 +220,7 @@ function keydown(events: { code: string; at: number; repeat?: boolean }[], { gho
   const haunt = { querySelector: (sel: string) => button(sel) };
   let now = 0;
   new Function('window', 'performance', 'root', 'haunt', 'knock', 'ping', 'assist', 'ghost', 'sheetAt', 'controller', 'send', 'setPressing',
-    'sheetOpen', 'picked', 'choose', 'discard', 'pollOpen', 'pad', 'drawing', 'leaf', 'pc', 'blind', 'mayThrow', 'wind', 'latest', 'moment', 'choices',
+    'sheetOpen', 'picked', 'choose', 'discard', 'pollOpen', 'pad', 'drawing', 'leaf', 'pc', 'blind', 'mayThrow', 'wind', 'latest', 'moment', 'choices', 'dial',
     src.replace('press();', 'setPressing();'))(
     { addEventListener: (_t: string, fn: (e: unknown) => void) => { handler = fn; } }, { now: () => now }, root, haunt,
     { disabled: !knockReady, click: () => clicks.push('knock') }, { disabled: !pingReady, click: () => clicks.push('ping') }, { hidden: !climb, click: () => clicks.push('help') },
@@ -229,7 +229,7 @@ function keydown(events: { code: string; at: number; repeat?: boolean }[], { gho
     { key: (code: string) => pad && code.startsWith('Digit') && !!clicks.push('pad ' + code.slice(5)) },
     { open: drawing, close: () => clicks.push('drawing away') },
     { open: page, close: () => clicks.push('page away') }, { open: pc, hint: () => clicks.push('hint'), close: () => clicks.push('pc off') }, () => false, () => hot, () => clicks.push('wind'), { moment: film || undefined }, { hit: () => clicks.push('pull') },
-    { hit() {}, pick: (way: number) => clicks.push('way ' + way) });
+    { hit() {}, pick: (way: number) => clicks.push('way ' + way) }, { open: dial, close: () => clicks.push('dial away') });
   for (const e of events) { now = e.at; handler({ code: e.code, repeat: !!e.repeat }); }
   return { clicks, pressing };
 }
@@ -269,6 +269,11 @@ test('M-195: E puts a drawn hint back, and does nothing else', () => {
   assert.deepEqual(keydown([{ code: 'KeyE', at: 10 }], { drawing: true }), { clicks: ['drawing away'], pressing: false });
 });
 
+test('M-208: at the dial E lets go of it, and A, D and the digits do nothing else', () => {
+  assert.deepEqual(keydown([{ code: 'KeyA', at: 10 }, { code: 'Digit1', at: 15 }, { code: 'KeyE', at: 20 }], { sheetOpen: false, dial: true }), { clicks: ['dial away'], pressing: false });
+  assert.equal(len(intentOf({ keys: new Set(['KeyD']), dial: true })), 0, 'they stand still');
+});
+
 test('ghost keys: ←/→ cycle the cameras, E knocks, Q pings (only when ready), E is not USE', () => {
   const g = (code: string, extra = {}) => keydown([{ code, at: 1000 }], { ghost: true, ...extra }).clicks;
   assert.deepEqual(g('ArrowLeft'), ['.prev']);
@@ -287,9 +292,9 @@ test('mouse: yaw/pitch follow movementX/Y at 0.0022 rad/px × sensitivity, spike
     let handler: (e: unknown) => void = () => {};
     const state = { yaw: 0, pitch: 0 };
     const look = {};
-    new Function('document', 'look', 'settings', 'controller', 'state', 'gaze', 'pc', 'away', 'blind', 'dark', 'roundNow', src.replaceAll('yaw', 'state.yaw').replaceAll('pitch', 'state.pitch'))(
+    new Function('document', 'look', 'settings', 'controller', 'state', 'gaze', 'pc', 'away', 'blind', 'dark', 'roundNow', 'dial', src.replaceAll('yaw', 'state.yaw').replaceAll('pitch', 'state.pitch'))(
       { addEventListener: (_t: string, fn: (e: unknown) => void) => { handler = fn; }, pointerLockElement: look }, look,
-      { sensitivity, invertY }, { signal: undefined }, state, { turn: 0 }, { open: false }, { look: () => false }, () => false, { move() {} }, () => 0);
+      { sensitivity, invertY }, { signal: undefined }, state, { turn: 0 }, { open: false }, { look: () => false }, () => false, { move() {} }, () => 0, { open: false });
     for (const [movementX, movementY] of moves) handler({ movementX, movementY });
     return state;
   };

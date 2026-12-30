@@ -164,9 +164,12 @@ const PAPERS = {
   } },
   aerial: { old: .1, draw() {
     split(); floor();
-    at(190, 470, 1.18, () => set({ clear: false, turn: -.75 })); at(405, 408, 1.1, () => girl({ arms: ['M-20 78L-212-142', 'M20 78L48 116'], mood: 0, look: -1 }));
-    at(690, 470, 1.18, () => set({ turn: 0 })); at(900, 408, 1.1, () => girl({ arms: ['M-20 78L-132-162', 'M20 78L62 40'], mood: 1, look: -1 }));
-    arrow('M70 222C100 160 190 140 262 170', 'M236 146L268 172L234 188');
+    // The knob, big, with the way it turns; and what comes of it.
+    at(170, 455, 1.18, () => set({ clear: false })); at(412, 408, 1.1, () => girl({ arms: ['M-20 78L-122 6', 'M20 78L48 116'], mood: 0, look: -1 }));
+    at(668, 455, 1.18, () => set()); at(910, 408, 1.1, () => girl({ arms: ['M-20 78L-122 6', 'M20 78L62 40'], mood: 1, look: -1 }));
+    for (const [x, a] of [[250, -.9], [750, .5]]) at(x, 150, 1, () => { F(O(0, 0, 58), 'yellow', { press: .8 }); S(O(0, 0, 59), 'black', 9, .85); S(`M0 0L${Math.sin(a) * 46} ${-Math.cos(a) * 46}`, 'black', 13, .9); });
+    arrow('M160 178C150 70 320 30 344 138', 'M320 116L346 144L366 112');
+    S('M262 424Q270 300 256 214', 'red', 5, .6); S('M760 424Q768 300 754 214', 'red', 5, .6);
   } },
   alone: { old: .15, draw() {
     split(); floor();

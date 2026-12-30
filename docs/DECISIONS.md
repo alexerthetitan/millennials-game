@@ -2602,3 +2602,12 @@ Xer, 10:21: "de cate ori te prinde sebi te duce in sufragerie, aia cu kick trb s
 - **The throws are one scene in one picture:** friends wait at the two ends of the hall and one in the kitchen's door; whoever has thrown steps aside before Sebi comes by. The picture cuts only at the end, to the kitchen for the last throw and the catch.
 - **With three players the first thrower runs on to the kitchen** and is the last one to catch it, in sight.
 - **The fall and the taking are one movement:** the picture glides nearer, it does not cut.
+
+## M-208: a radio's dial on Proprietara's TV (2026-12-30)
+Xer: the task was very hard to work out, "you press hold and nothing", better a knob like a radio's; the advert is not the problem.
+- **What was wrong:** HOLD did something only while one also turned one's body, the clear place kept moving in the hand, and the picture was good on the way in and went after 12 s: the advert came about 20 s after entering, with nothing said about why.
+- **The dial:** TUNE (one tap) brings the view close to the set with a knob beside it, 88 to 108. A thumb goes round it; on a laptop the mouse, the wheel or A and D. DONE or E closes it. The set's own small knob turns with it.
+- **The picture is poor from the start,** the dial .9 to 1.1 away from the station (of 2). Every bit nearer clears the picture and the sound: there is no dead part of the dial. About a sixth of it is good enough for her to laugh (`KEY.picture` .75).
+- **Alone the station stays** while the hand is on it, and for 20 s after; then the set trembles for 2.5 s and it drifts. With friends in the room it stays 8 s, then wanders slowly off, so one tunes while another pulls the string.
+- **The advert** comes after 45 s of a poor picture the first time, 15 s after that, never while a hand is on the dial.
+- The code keeps the name `aerial` for it (`aerial:set`). The hint drawing shows the girl at the knob; drawn by tools/papers, free. The clicks of the knob are made in code, low.
