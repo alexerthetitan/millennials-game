@@ -1,9 +1,13 @@
-# Run (2026-12-30): M-206 eleven repairs from GPT Astra's audit of the new scenes · built, NOT in main, waits for the end of Xer's test and for M-205
+# Run (2026-12-30): M-206 eleven repairs from GPT Astra's audit of the new scenes · DONE, joined with main 5df19a73 (M-205), in local main after Xer's test, not pushed
 Branch card/m-206 (logs/.wt/m-206), on main 91b52801. Choices: docs/DECISIONS.md, M-206. Tests: tests/m206-audit.test.ts.
 - `npm run check` green. Seen in headless Chrome: a phone reloaded in the round says "loaded" only after building (6.9 s after the loss), a hidden one not before it is seen again; retry goes on into the round; the TV reloaded on the result shows the result, reloaded in the film it goes on with it.
 - Seen once, not explained: "apartment: prepare failed ... _cacheIndex" on the TV just after a forced win; film and result went on. Not known whether it is older than this card.
 - NOT seen: a real phone, a TV on which both the scene and the film break (test only).
-- NEXT: join with main once M-205 is in, `npm run check`, merge on the coordinator's word.
+
+# Run (2026-12-30): M-205 limits on messages, pages, wrong codes, the bag's slot, and who is the TV · DONE on card/m-205, not pushed
+Asked and approved by Xer (30 Dec). Choices: docs/DECISIONS.md, M-205. Tests: tests/m205-limits.test.ts. server/bind.ts, host/claim.ts.
+- Seen in a real browser with the built pages (`npm run play`'s script, in the cloud, models and sounds empty): the TV on another machine, reloaded, beside the Mac's; a second machine that waits, ALLOW; a phone that joins and reloads.
+- NOT seen: a real second laptop or phone, a round played in the browser with it, bots, `npm run online` in a browser. A flood was tested against the server's code only.
 
 # Run (2026-12-29): M-197 the finale without jumps (Xer, 17:36 UTC) · DONE, in local main on Xer's yes (18:54 UTC), not pushed
 Branch card/m-197 (logs/.wt/m-197). Choices: docs/DECISIONS.md, M-197 without jumps. Film: logs/m197/m197-finala-4.mp4.

@@ -49,6 +49,7 @@ const lag = lateness();
 import { cues, draftLevel } from '../shared/cues.ts';
 import { useLayout } from '../shared/level/layout.ts';
 import { createAditaShow, type AditaShow } from '../shared/adita/show.ts';
+import { claims } from './claim.ts';
 
 const check = `<svg viewBox="0 0 24 24" class="check" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="m7 12.5 3.4 3.4L17 9"/></svg>`;
 /** What the player plays on, next to the name. */
@@ -90,6 +91,7 @@ function drawQr(matrix: string) {
 
 const lobby = app.firstElementChild!;
 connect((socket) => {
+  claims(socket);
   const start = document.querySelector<HTMLButtonElement>('#start')!;
   const message = document.querySelector('#message')!;
   let receive: ReturnType<typeof startMonitor> | undefined;

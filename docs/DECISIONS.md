@@ -1,3 +1,11 @@
+## M-205: limits on what a page may send and be (2026-12-30)
+- **The TV is one machine.** The laptop the game runs on always is one. Another machine is, as before, if no TV is open; while one is, it waits and the TV asks ALLOW / DENY in a corner. Whoever has been the TV stays it for the evening (reloads, dropped Wi-Fi). With no TV open for a minute the one that waits gets in by itself. DENY holds until the game is started again.
+- **Messages:** 100 a second per phone, 400 at once (a phone sends 20 a second and its taps; 15 s of Wi-Fi gap fit). What is over is left out, nobody is thrown out. Joining, picking and leaving are counted apart (5 a second, 40 at once).
+- **Pages:** 24 open at once from one address: four friends behind one home address, reloading, use 16 at the very most in the test.
+- **Codes:** 40 wrong ones per address on the home Wi-Fi too; whoever already has a seat gets back into it all the same.
+- **A slot of the bag** is a whole number within the bag, or the message is ignored.
+- A refused pick, and a page that never joined, are no longer told to every screen.
+
 ## M-197: the finale with the thermostat in hand (2026-12-29)
 - Redone after Xer refused the first film (29 Dec), and again after their notes on the second. Whole bodies move by footage: the neck hold and the struggle, Sebi's arm that goes round the neck and his hand that feels its way through the door from two public-domain films (`tools/finale/capture.py`, `motion.py`, `hands.py`, `wear.ts`); everything else from CMU. Fitted by hand, not filmed: where they stand, where they look, and the last centimetres of a hand to what it touches (box, handle, neck). The arm round the neck was read off the film's frames by eye, because the tracker loses it there.
 - The catch (Xer: the weakest move): whoever it goes to runs, leaps and takes it over the head with both hands, then brings it down to the chest (CMU 34_02); before, it was in their hands while these still hung low. They end up to half a metre from where they stood (`AFTER`).
