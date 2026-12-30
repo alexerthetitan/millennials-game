@@ -190,6 +190,8 @@ export class Scares {
     // He went on: the next room will do.
     if (scare === 'tv' && may) this.nextAt = Math.min(this.nextAt, now + SCARES.soon);
   }
+  /** M-206: the page it was building up on is gone (its phone dropped, or it was loaded anew). */
+  gone(who: Character, now: number) { if (this.build?.who === who) this.drop(now); }
   /** M-095: something bigger has the screens: what was building up is over. */
   cease(now: number) { this.drop(now); }
   private finish(now: number) {

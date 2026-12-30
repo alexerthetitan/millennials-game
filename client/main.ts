@@ -276,6 +276,12 @@ connect((socket) => {
 
   // M-030 step 4: "Ieși din cameră". The lobby frees the character at once (the server forgets the seat); in a round the
   // seat waits as for a dropped phone, and the saved token brings the player back to it with the same code.
+  /** This page is on the screen, or is again. */
+  const seen = () => new Promise<void>((done) => {
+    const look = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', look); done(); };
+    document.addEventListener('visibilitychange', look);
+    look();
+  });
   function phoneReady(state: Snapshot, who: Character) {
     const it = buildLight(state, who), transcoder = apartmentSources('phone')?.transcoder;
     return it?.guests.then(() => { if (transcoder && me && !receive && hasLight(state, who)) return show().prime(transcoder); }).catch((e: unknown) => console.warn('graphics: not built ahead', e));
@@ -434,13 +440,12 @@ connect((socket) => {
     if (state.phase === 'lost') {
       if (!another) {
         const mine: { ready: boolean } = another = { ready: true };
-        if (played && fresh && graphics() === 'light') {
-          const from = fresh, who = me, now = generation;
+        if (me && graphics() === 'light') {
+          // (M-206: a page that was loaded again in the round has none from before it: as the flat is now.)
+          const from: Snapshot = fresh ?? { ...state, phase: 'loading' }, who = me, now = generation, still = () => me === who && another === mine && now === generation && !receive;
           mine.ready = false;
-          setTimeout(() => {
-            const built = who && me === who && another === mine && now === generation && !receive && !document.hidden ? phoneReady(from, who) : undefined;
-            void Promise.resolve(built).then(() => { mine.ready = true; if (another === mine) socket.emit('loaded'); });
-          }, 1500);
+          // M-206: a page that nobody looks at builds nothing, and says so only once it has: the TV waits for it 10 s at most.
+          setTimeout(() => void seen().then(() => still() ? phoneReady(from, who) : undefined).then(() => { mine.ready = true; if (another === mine) socket.emit('loaded'); }), 1500);
         }
       }
       // (Said again after a reconnect.)

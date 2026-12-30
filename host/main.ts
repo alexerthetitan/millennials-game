@@ -252,6 +252,9 @@ connect((socket) => {
     // M-098: npm run online built this page: the players are not in this room. M-114: they hear the scenes on their own pages too.
     const over = state.phase === 'won' || state.phase === 'lost';
     if (!over) { recapped = false; toldAt = undefined; }
+    // M-206: a page loaded again after the film goes straight to the result.
+    const told = fresh && over && !state.film;
+    if (told) recapped = true;
     // The round is over: what went on unheard is cut, not let out half-way.
     if (isOnlyMusic() && state.phase !== 'playing') { chase.set(0, .05); voice.hush(); chatter.quiet(); }
     onlyMusic(!!import.meta.env?.VITE_ONLINE && (state.phase === 'playing' || state.phase === 'intro' || over && !recapped));
@@ -262,7 +265,7 @@ connect((socket) => {
     calm.setAttribute('aria-checked', String(!!state.calm));
     const oldIndex = state.phase !== 'playing' && phase === state.phase
       ? [...app.querySelectorAll('button:not(:disabled)')].findIndex((b) => b === document.activeElement) : 0;
-    const newWin = state.phase === 'won' && phase !== 'won';
+    const newWin = state.phase === 'won' && phase !== 'won' && !told;
     // M-028: a round that just ended (won or lost) gets its recap; a new round starts a fresh recorder.
     const newEnd = (state.phase === 'won' || state.phase === 'lost') && phase === 'playing';
     if (state.phase === 'playing' && phase !== 'playing') {
@@ -312,7 +315,8 @@ connect((socket) => {
       loss = lossEnding(!!receive?.filmReady(who, false), who, spared || !!state.calm);
       if (loss) voice.hush();
     } else if (state.phase !== 'lost') loss = undefined;
-    if (!loss && (!ending || ending === 'drawn')) voice.update(state);
+    // (M-206: nor over the result of a film that is over: his last line has been said.)
+    if (!recapped && !loss && (!ending || ending === 'drawn')) voice.update(state);
     chatter.update(state, { on: (by, id) => feedOf(state, by, id) && 'clear' });
     if (state.phase !== 'won' && state.phase !== 'lost') { clearTimeout(lastWord); chatter.quiet(); }
     if (phase === 'playing') adita?.update(state, { late });
