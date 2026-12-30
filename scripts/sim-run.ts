@@ -365,7 +365,8 @@ export function drive(room: Room, sockets: string[], index: number, going?: Stat
         if (puzzle.signal > aim.best - .02) { aim.best = Math.max(aim.best, puzzle.signal); aim.at = tick; }
         // It got worse, or nothing changes: the other way (further each time, or it would never leave a dead place).
         else if (tick - aim.at > SKILL.earTicks) { aim.way *= -1; aim.best = puzzle.signal; aim.at = tick; }
-        if (puzzle.signal < .02 && Math.abs(puzzle.aerial.angle) > .98) aim.way = -Math.sign(puzzle.aerial.angle);
+        // The dial's end: back, whatever the picture is there (M-210: at an end the picture stands still, and it stood there for good).
+        if (Math.abs(aim.dial) >= 1 && aim.way === Math.sign(aim.dial)) { aim.way *= -1; aim.best = 0; aim.at = tick; }
         aim.dial = Math.max(-1, Math.min(1, aim.dial + aim.way * SKILL.turn / HZ));
       } else aim.best = 0;
       return { x: 0, z: 0, yaw: face(pose, GRANNY.set), hold: true, on: 'aerial:' + GRANNY.aerial, dial: aim.dial };

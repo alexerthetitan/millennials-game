@@ -308,7 +308,13 @@ export function itemTargets(pos: Point, yaw: number, scene: Scene): Target[] {
   if (room === 'living' && show?.kind === 'adverts' && show.tv === 'show' && scene.stairs!.done === undefined && show.granny.act === 'sit') {
     const { set, string } = GRANNY;
     if (atAerial(pos)) consider('aerial', AERIAL_ID, set, -.1);
-    if (show.key.out === undefined && Math.hypot(string.arm.x - pos.x, string.arm.z - pos.z) <= KEY.reach) consider('string', string.id, string.arm, -.15);
+    // M-210: anywhere along it, from her lap nearly to the lock: what they look at is what they take.
+    if (show.key.out === undefined) {
+      const on = [string.lap, ...[0, .15, .3, .45, .6, .75].map((k) => ({ x: string.arm.x + (string.lock.x - string.arm.x) * k, z: string.arm.z + (string.lock.z - string.arm.z) * k }))]
+        .filter((at) => Math.hypot(at.x - pos.x, at.z - pos.z) <= KEY.reach).map((at) => ({ at, ranked: rank(pos, yaw, at.x, at.z, -.15) })).filter((it) => it.ranked);
+      const best = on.sort((a, b) => a.ranked!.score - b.ranked!.score)[0];
+      if (best) consider('string', string.id, best.at, -.15);
+    }
   }
   // M-195: the drawn hints; a run for one's life has no time for them.
   if (!scene.chased) for (const paper of papersOn(scene.stairs?.floor)) if (legible(pos, paper)) consider('paper', paper.id, paper, 0, [paper.y - PAPER.h / 2, paper.y + PAPER.h / 2]);

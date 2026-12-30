@@ -362,7 +362,8 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
         if (poor > .3 && g.act === 'sit') { const cross = (poor - .3) / .7; lean('Chest', ACROSS, .07 * cross); lean('Head', FRONT, .16 * cross * Math.sin(s * 1.7)); lean('Head', UP, .12 * cross * Math.sin(s * .9 + 1)); }
       }
       if (glance) { lean('Chest', UP, glance * .18); lean('Neck', UP, glance * .35); lean('Head', UP, glance * .47); }
-      granny.mood(laugh ? 'happy' : glance ? 'suspicious' : poor > .3 ? 'angry' : 'amused');
+      // M-210: with a poor picture the mouth is shut and its corners down: bared teeth looked like a laugh, and the string gives at a laugh.
+      granny.mood(laugh ? 'happy' : glance ? 'suspicious' : poor > .3 ? 'sad' : 'amused');
       granny.face(dark, flame, s);
       granny.flame(spot);
       lamps(granny.light, p.tv === 'adverts' || p.tv === 'off' ? 0 : on, tv, flame);
@@ -387,10 +388,10 @@ export function createParlour(phone: boolean, picture: (id: PictureId) => THREE.
     for (const it of [...geometries, ...materials, film, blank, soft, snowy, ...shines]) it.dispose();
   }
   return {
-    /** M-119: what USE outlines: her television (M-208), and the string where it can be reached. */
+    /** M-119: what USE outlines: her television (M-208), and the string along all that can be reached. */
     shapes: () => {
       const { x, z, yaw } = GRANNY.set, of = television().translate(0, top, 0).rotateY(yaw).translate(x, 0, z);
-      const near = wool([...Array(9)].map((_, i) => { const v = curve.getPointAt(.12 + i * .055); return [v.x, v.y, v.z] as [number, number, number]; }), .011, 24).thread;
+      const near = wool([...Array(9)].map((_, i) => { const v = curve.getPointAt(.12 + i * .085); return [v.x, v.y, v.z] as [number, number, number]; }), .011, 24).thread;
       return [['aerial:' + GRANNY.aerial, of], ['string:' + GRANNY.string.id, near]] as [string, THREE.BufferGeometry][];
     },
     group, textures: [blank, soft, snowy, ...shines] as THREE.Texture[], update, seize, show, dispose,

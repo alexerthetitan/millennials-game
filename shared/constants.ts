@@ -321,7 +321,7 @@ export const AERIAL = {
  *  she is quiet: the first time her head turns for `glanceTicks`, the second time she gets up. `runTicks`: the key's way along the string. */
 export const KEY = {
   need: 3, laughTicks: 2.6 * HZ, firstTicks: 1 * HZ, gap: [3.4 * HZ, 6.4 * HZ], picture: .75, pullTicks: .9 * HZ, lateTicks: .5 * HZ, quietTicks: .4 * HZ,
-  glanceTicks: 2.2 * HZ, runTicks: .8 * HZ, reach: .75,
+  glanceTicks: 2.2 * HZ, runTicks: .8 * HZ, reach: 1.05,
 } as const;
 /** M-119, the end of her evening: `waitTicks` after the cabinet opened the TV goes off; `moveTicks` into the dark she is not in her chair any more.
  *  She stands where nobody looks, `near` metres away at least, until somebody has her in view (`cone` radians to a side) for `seenTicks` or somebody walks, `lurk` ticks (min, max).

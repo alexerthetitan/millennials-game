@@ -564,6 +564,16 @@ test('M-210: the string shows by itself when it gives: green and coming with the
   assert.equal(t.tv().key.tight, undefined);
 });
 
+test('M-210: the string is taken wherever one looks at it, the cabinet where one looks past it', () => {
+  const t = setup(['alex']), { lap, arm, lock } = GRANNY.string, s = t.room.snapshot(), scene = { stairs: s.stairs, items: s.items, closed: s.closed };
+  const first = (from: Point, to: Point) => { assert.ok(!blocked(from, t.inside.closed), JSON.stringify(from)); return allTargets(from, face(from, to), scene)[0]?.kind; };
+  const middle = { x: (arm.x + lock.x) / 2, z: (arm.z + lock.z) / 2 };
+  assert.equal(first({ x: 9.4, z: 3.75 }, middle), 'string', 'in the middle of its way');
+  assert.equal(first({ x: 9.3, z: 3.2 }, arm), 'string');
+  assert.equal(first({ x: 9.65, z: 2.75 }, lap), 'string', 'from in front of her');
+  assert.equal(first(AT_CABINET, cabinet), 'search');
+});
+
 test('on the way up, before her evening is there, the tricks of the dark open nothing that is shut, on any floor', () => {
   for (const floor of [1, 2, 3]) {
     const t = setup(), inside = t.inside as unknown as { climb: { puzzle?: Adverts }; closed: string[]; clothes: unknown[]; changes(): void; director: { waiting: boolean; nextAt: number; log: { kind: string }[] } };
