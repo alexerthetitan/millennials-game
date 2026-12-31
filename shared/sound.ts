@@ -195,7 +195,7 @@ function la(ctx: AudioContext, out: AudioNode, at: number, from: number, to: num
 export const MIX = {
   doors: .45, furniture: .35, steps: .6, house: .6, events: 1,
   /** (Acts 1 and 2: .22 until M-179, 20 dB under his voice and not noticed.) */
-  music: { 1: .3, 2: .3, 3: .28 }, chase: .35, chasePhone: .9, montage: .4,
+  music: { 1: .3, 2: .3, /** (.28 until M-211: room for the scares.) */ 3: .2 }, chase: .35, chasePhone: .9, montage: .4,
   /** M-171: the song of Proprietara's flat: on the TV a little louder than act 3's music (2 dB); a player's page plays it too, as it has no other music there. */
   hers: .36, hersPhone: .45,
   /** M-092: Sebi's own TV (M-189: and the living room's), on the page of a player in that room (M-098: the TV page is silent, so this is all there is of it). */
@@ -224,11 +224,15 @@ interface Sound { synth: Synth; mix: 'doors' | 'furniture' | 'steps' | 'house' |
   /** M-116: what a player's page (upClose) plays in its place; `db`: how loud a volume is there (loudest 100 ms, dBFS). */
   /** M-126: a tune, never a little faster or slower. */
   steady?: true;
+  /** M-211: the hit of a scare (tools/sound/strikes.py): past MIX and the master, and all the rest falls away under it. Not one with a place in the room. */
+  strike?: true;
   close?: { file: string; takes?: (at?: Spot) => Takes; db?: (volume: number) => number } }
 type Takes = readonly (readonly [number, number])[];
 
 /** Without its file it is not heard. */
 const silent: Synth = () => {};
+
+const slam: Synth = (ctx, out, at) => { thump(ctx, out, at, 120, 36, .5, .9); grit(ctx, out, at, .4, 1900, .5); };
 
 /** Sounds by name: a recorded file where there is one, the synth otherwise. Keep the names. */
 export const SOUNDS = {
@@ -553,8 +557,9 @@ export const SOUNDS = {
   omenCreak: { mix: 'events', file: sfx('omenCreak'), synth(ctx, out, at) { grit(ctx, out, at, .5, 420, .12); } },
   omenBreath: { mix: 'events', file: sfx('omenBreath'), synth(ctx, out, at) { grit(ctx, out, at, .8, 1300, .08); grit(ctx, out, at + 1.2, 1.2, 700, .09); } },
   omenHit: { mix: 'events', file: horror('hit'), synth(ctx, out, at) { thump(ctx, out, at, 120, 36, .5, .9); grit(ctx, out, at, .4, 1900, .5); } },
-  /** M-211: the same hit from its loudest moment on: it used to climb for 80 ms. */
-  scareHit: { mix: 'events', file: horror('hit-now'), synth(ctx, out, at) { thump(ctx, out, at, 120, 36, .5, .9); grit(ctx, out, at, .4, 1900, .5); } },
+  /** M-211, the hits of the big scares, each its own: the hiding place, the mirror (and his face in a catch), the TV's lens, a catch. Full from the first instant, held for half a second. */
+  scareHit: { mix: 'events', strike: true, file: horror('hit-now'), synth: slam }, mirrorHit: { mix: 'events', strike: true, file: horror('hit-mirror'), synth: slam },
+  lensHit: { mix: 'events', strike: true, file: horror('hit-lens'), synth: slam }, catchHit: { mix: 'events', strike: true, file: horror('hit-catch'), synth: slam },
   /** M-116: he stands still in front of a hiding place: his breath, and nothing else. */
   sebiBreath: { mix: 'events', close: { file: horror('foley'), takes: () => FOLEY.breath }, synth(ctx, out, at) { grit(ctx, out, at, 1.2, 700, .1); grit(ctx, out, at + 1.5, 1.4, 480, .1); } },
   omenSlam: { mix: 'events', file: sfx('omenSlam'), synth(ctx, out, at) { thump(ctx, out, at, 150, 50, .25, .9); grit(ctx, out, at, .08, 900, .5); } },
@@ -694,11 +699,32 @@ function emit({ name, file, takes, synth, gain: loud, spot, vary, steady, rate =
 export function play(name: SoundName, volume = 1, spot?: Spot, /** M-130: from this second of its file on; Infinity: its voice only stops. */ from?: number): () => void {
   const sound: Sound = SOUNDS[name], near = through && sound.close, gain = volume * MIX[sound.mix];
   if (near) return emit({ name, file: near.file, takes: near.takes?.(spot), synth: sound.synth, gain: near.db ? level(near.db(volume)) : gain, spot, vary: !!near.takes });
+  if (sound.strike && !spot) return strike(sound, volume);
   if (sound.voice) voices.get(sound.voice)?.();
   if (from === Infinity) return () => {};
   const stop = emit({ name, file: pick(name, sound), ...(from === undefined ? {} : { takes: [[from, 60]] as Takes }), synth: sound.synth, gain, spot, steady: sound.steady });
   if (sound.voice) voices.set(sound.voice, stop);
   return stop;
+}
+/** M-211. The files stand at -4.2 dBFS, 1.5 dB under Adiță's: nothing else in the game comes near. What plays through the master is at UNDER within 10 ms and back in the next second:
+ *  a voice or a song never lies over the hit, and nothing went quiet before it. */
+const UNDER = .12;
+function strike(sound: Sound, volume: number): () => void {
+  try {
+    const { context: ctx, exit } = audio();
+    if (ctx.state !== 'running' || apart) return () => {};
+    const gain = new GainNode(ctx, { gain: Math.min(1, volume) }); let source: AudioBufferSourceNode | undefined, stopped = false;
+    // A page with a ceiling keeps it.
+    gain.connect(tail ?? exit);
+    void load(ctx, sound.file!).then((buffer) => {
+      if (stopped) return;
+      const at = ctx.currentTime, under = master!.gain;
+      if (volume >= .5) { under.cancelScheduledValues(at); under.setValueAtTime(under.value, at); under.linearRampToValueAtTime(MASTER * UNDER, at + .01); under.setValueAtTime(MASTER * UNDER, at + .4); under.linearRampToValueAtTime(MASTER, at + 1.2); }
+      if (!buffer) { sound.synth(ctx, gain, at + .005); return; }
+      source = new AudioBufferSourceNode(ctx, { buffer }); source.connect(gain); source.start();
+    });
+    return () => { stopped = true; gain.gain.setTargetAtTime(0, ctx.currentTime, .03); };
+  } catch { return () => {}; /* No audio on this page. */ }
 }
 const voices = new Map<string, () => void>();
 /** M-116, a player's page only: one step of a shoe, one take of a thing in the flat, `db` loud (level()). */

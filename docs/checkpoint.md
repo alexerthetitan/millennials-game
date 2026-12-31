@@ -1,6 +1,8 @@
-# Run (2026-12-31): M-211 why nobody is scared · TRIAL on card/m-scares, waits for Xer, NOT in main
-Asked by Xer (30 Dec). One scare changed (the hiding place), filmed before and after. Vault: Codex/Notes/M-211 - Why nobody is scared.md. Choices: docs/DECISIONS.md, M-211.
-- NOT seen: a real phone, a real TV, by ear, on real people; friends' phones after the change were not filmed.
+# Run (2026-12-31): M-211 the scares · changes 2, 3 (hiding place only), 4, 5 DONE on card/m-scares, NOT in main; change 1 (one big scare per floor) comes with the floor cards M-212 to M-214
+Xer's "ok" 12:12 UTC, with "the sounds are not loud enough". Choices: docs/DECISIONS.md, M-211. Tests: tests/m211-together.test.ts. `npm run check` green.
+- Recorded in headless Chrome (hiding place, 3 pages): TV and phone about -2 in their loudest 100 ms, a friend's phone -5, all within .2 s; before the change TV -16 and .8 s late.
+- For the join with M-207: give `finaleHit` `strike: true`.
+- NOT seen or heard: a real phone, a real TV, by ear; the mirror, the TV's own scare and the catch were not filmed. Once the TV page of a filming run stood still and gave no sound (two runs after it were fine; not explained).
 
 # Run (2026-12-31): M-210 her string is pulled down with the finger, on a laptop with the wheel or the trackpad · DONE, joined with main 5b56c9de, in local main on the coordinator's turn, not pushed
 Xer's yes 2026-12-31 00:14 UTC. Choices: docs/DECISIONS.md, M-210. `npm run check` green; bots 5 of 5 won (they hold, they do not swipe). Code: client/cord.ts, `tugging` in server/granny.ts, tests/m119-key.test.ts, tests/m210-cord.test.ts.

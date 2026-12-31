@@ -261,7 +261,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   const eerie = createHaunt(), house = createHouseSound(), backdrop = createBackdrop(), pulse = createPulse();
   /** M-116: where this page's ear is drawn. */
   let ear = { x: 0, z: 0 };
-  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'ankleKick', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'scareHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'skitter', 'faceRoach', 'ratRun', 'bugRustle', 'ratPatter', 'aria', 'burnt-alex', 'burnt-rada', 'burnt-marica', 'burnt-klax');
+  preload('powerCut', 'staticBurst', 'radiatorTurn', 'sebiGrowl', 'bloodHit', 'ankleKick', 'heartbeat', 'omenCreak', 'omenBreath', 'omenHit', 'scareHit', 'mirrorHit', 'lensHit', 'catchHit', 'omenSlam', 'doorOpen', 'doorClose', 'dropThud', 'clothesDrop', 'footstep', 'teethGrind', 'saxTune1', 'saxTune2', 'saxSquawk', 'hammerBlow', 'hammerSmash', 'ghostPing', 'glitter', 'skitter', 'faceRoach', 'ratRun', 'bugRustle', 'ratPatter', 'aria', 'burnt-alex', 'burnt-rada', 'burnt-marica', 'burnt-klax');
   /** M-032b: the valve's sound while this player turns it. */
   let turning: (() => void) | undefined;
   let held = false;
@@ -494,7 +494,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
   /** M-033 B: the scares and false alarms that are for this phone alone. */
   const crawl = createCrawl(() => world.crawlers, (name) => { sound(name, .7); navigator.vibrate?.(name === 'faceRat' ? [20, 400, 20] : [8, 90, 8, 90, 8]); });
   const omens = createOmens(root, world, camera, blood, gloom, (now) => eerie.struck(now, () => !dark.on), (now) => eerie.drains(now));
-  const omen = (it: Omen) => { if (online && !ghost) omens.tell(it); };
+  const omen = (it: Omen) => { if (online && (!ghost || it.step === 'near')) omens.tell(it); };
   socket.on('omen', omen);
   const shades = createShades(world), shade = (it: Shade) => { if (online && !ghost) shades.tell(it); };
   socket.on('shade', shade);
@@ -1197,7 +1197,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     if (latest.paused && !state.paused) sermon.wake();
     // M-033: from 16 °C on a catch is blood on this phone's glass, for as long as he holds them.
     if (seen) {
-      const splash = () => { sound('bloodHit'); navigator.vibrate?.(180); };
+      const splash = () => { sound(latest.noScares || latest.calm ? 'bloodHit' : 'catchHit', omens.bloody ? .6 : 1); navigator.vibrate?.(180); };
       // His face may come before it.
       if (omens.bloody) setTimeout(() => { if (!disposed && online) splash(); }, HIT.grab * 1000);
       else { blood.hit(roundNow(), !!state.calm); splash(); }
@@ -1205,7 +1205,7 @@ export function play(app: HTMLElement, socket: Connection, me: Character, first:
     // M-199: torn loose from his shoulder, and what stays of it.
     // A chase says nothing of it (its own pictures are on): what was known stays. New blood only for one more than we knew.
     const hurt = mine.ghost ? 0 : state.moment?.kind === 'chase' ? wounded ?? 0 : mine.hurt ?? 0;
-    if (wounded !== undefined && hurt > wounded && late < 500) { blood.hit(roundNow(), !!state.calm); sound('bloodHit'); navigator.vibrate?.(180); }
+    if (wounded !== undefined && hurt > wounded && late < 500) { blood.hit(roundNow(), !!state.calm); sound(state.noScares || state.calm ? 'bloodHit' : 'catchHit', .8); navigator.vibrate?.(180); }
     // (A page loaded in the middle of a chase does not know yet.)
     if (state.moment?.kind !== 'chase') wounded = hurt;
     blood.wounds = hurt;

@@ -202,7 +202,7 @@ test('the hits are short: under a second each, one cut before him on the TV, a s
   for (const variant of [...HITS.tv, ...FALSES.tv]) {
     const plan = planOf(variant), lens = plan.filter((p) => p.shot === 'lens');
     assert.equal(lens.length, (HITS.tv as readonly string[]).includes(variant) ? 1 : 0, variant);
-    for (const part of lens) assert.ok(plan[plan.indexOf(part) + 1].from - part.from < 1 && plan[plan.indexOf(part) - 1].shot === 'snow');
+    for (const part of lens) assert.ok(plan[plan.indexOf(part) + 1].from - part.from < 1 && plan[plan.indexOf(part) - 1]?.shot !== 'snow'); // M-211: no snow says he is coming
     assert.equal(plan.at(-1)!.shot, 'live');
     // Black by the time the picture changes, and never a jump.
     for (let t = 0, last = 0; t < 3; t += .01) {

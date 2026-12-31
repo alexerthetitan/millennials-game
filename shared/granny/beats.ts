@@ -17,7 +17,7 @@ export function beatsOf(extra: number): readonly Beat[] {
   const known = lists.get(extra);
   if (known) return known;
   const list: Beat[] = [
-    { id: 'grab', at: FILM.grab - .05, level: .9, game: 'earGrab', early: true }, { id: 'flesh', at: FILM.grab - .05, level: .5, game: 'bloodHit', sudden: true, early: true }, { id: 'hit', at: FILM.grab, level: .55, game: 'omenHit', near: true, sudden: true, early: true },
+    { id: 'grab', at: FILM.grab - .05, level: .9, game: 'earGrab', early: true }, { id: 'flesh', at: FILM.grab - .05, level: .5, game: 'bloodHit', sudden: true, early: true }, { id: 'hit', at: FILM.grab, level: .85, game: 'scareHit', near: true, sudden: true, early: true },
     { id: 'breath', at: .75, level: .4, game: 'omenBreath', near: true, early: true }, { id: 'choke', at: .72, level: .6, own: 'choke-1', early: true },
     { id: 'whoosh', at: 3.48, level: .7, own: 'throw-whoosh' }, { id: 'push', at: 3.47, level: .4, game: 'bloodHit', sudden: true },
     { id: 'thud', at: FILM.land - .03, level: .9, game: 'dropThud' },

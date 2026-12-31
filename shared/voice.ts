@@ -132,7 +132,8 @@ export function createVoice({ positional, volume, onStart }: VoiceOptions) {
     source.buffer = buffer;
     const gain = ctx.createGain();
     // The horror act's hunt warning is said quieter (M-026).
-    const base = volume * (state.sebi?.say?.id === id && state.sebi.say.soft ? TALK.softVolume : 1);
+    // M-211: 4 dB less from 16 °C on, or an ordinary line is as loud as a scare.
+    const base = volume * (horror ? .63 : 1) * (state.sebi?.say?.id === id && state.sebi.say.soft ? TALK.softVolume : 1);
     gain.gain.value = base * air.level;
     let panner: PannerNode | undefined, door: BiquadFilterNode | undefined;
     if (positional && !centred && state.sebi) {

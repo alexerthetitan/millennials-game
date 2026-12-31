@@ -1647,10 +1647,10 @@ export class Room {
   /** M-033 B: what a phone (by its socket) or the TV is told, once. */
   takeOmens() {
     return this.scares.take().map(({ to, omen }) => ({ omen, to: to && [...this.sessions.values()].find((s) => s.character === to)?.socket }))
-      // M-211: the one of the hiding place lands on every screen in the same moment: his face on the TV, the hit on the friends' phones.
-      .flatMap((o) => o.omen.scare !== 'hiding' || o.omen.step !== 'hit' ? [o] : [o, { to: undefined, omen: { ...o.omen, room: hideRoom.get(o.omen.spot!) } },
-        ...[...this.sessions.values()].filter((s) => s.character && s.socket && s.socket !== o.to && !s.ghost).map((s) => ({ to: s.socket!, omen: { ...o.omen, step: 'near' as const } }))])
-      .filter((o) => o.to !== null && (o.to || o.omen.scare === 'tv' || o.omen.scare === 'hiding' && o.omen.room));
+      // M-211: a hit lands on every screen in the same moment: his face on the TV (a catch: only heard, the TV has the catch itself), the hit on the friends' phones.
+      .flatMap((o) => o.omen.step !== 'hit' ? [o] : [o, ...(o.omen.scare === 'tv' ? [] : [{ to: undefined, omen: o.omen.scare === 'caught' ? { ...o.omen, step: 'near' as const } : { ...o.omen, room: o.omen.room ?? hideRoom.get(o.omen.spot!) } }]),
+        ...[...this.sessions.values()].filter((s) => s.character && s.socket && s.socket !== o.to).map((s) => ({ to: s.socket!, omen: { ...o.omen, step: 'near' as const } }))])
+      .filter((o) => o.to !== null && (o.to || o.omen.scare === 'tv' || o.omen.step === 'near' || o.omen.step === 'hit' && o.omen.room));
   }
   /** The same for the silhouette; a phone that is not there is not told. */
   takeShades() {

@@ -1,7 +1,11 @@
-## M-211: TRIAL, one scare before and after (2026-12-31), only on card/m-scares, not decided by Xer
+## M-211: the scares, louder and on every screen (2026-12-31), on card/m-scares; Xer's "ok" to the five changes 12:12 UTC
 - Only the scare of a hiding place (M-201). `scareHit` = `omenHit` from its loudest moment on. It lands in the same tick on the phone, on the friends' phones (`near`) and on the TV, where he is at the living room camera's lens for up to 1 s.
 - The crack is torn open after .2 s: his whole face, both eyes, nearer and nearer. The rest (.75 s, the pull, once a game) is as it was.
 - The TV shows him where the game does not have him: only for this moment (`close`, host/omens.ts).
+- **Louder (Xer, 31 Dec 12:12: "sunetele nu sunt destul de tari").** The old hit stood at -10 dBFS for .1 s and was gone after .2; Adiță's holds -3 for half a second. New ones (tools/sound/strikes.py): -4.2, held .5 s, each kind its own, Xer's chosen metal (M-141) in the first three. Not above Adiță's.
+- **`strike: true` on a sound** (shared/sound.ts): past MIX and the master, and all else through the master falls to .12 within 10 ms, back after 1.2 s. The rule for any new scare; not for a sound with a place in the room.
+- From 16 °C Sebi's voice is 4 dB lower and the TV's music .2 (was .28). With the scares off or calm, a catch keeps the old soft `bloodHit`.
+- Every hit of the director lands on every screen in one tick, ghosts' phones too. The TV shows his face for the hiding place and the mirror, and only sounds for a catch. No jitter and no snow before his face on the TV.
 
 ## M-209: from 16 °C on the degrees come from finished floors (2026-12-30)
 - Xer's yes (30 Dec, 21:18 UTC): floors 1, 2, 3 and 23 give 17, 18, 19 and 20 °C, in the tick they are finished; the finale (M-207) gives the last three. Before 16 °C nothing changed.

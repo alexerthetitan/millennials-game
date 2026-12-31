@@ -54,8 +54,8 @@ export function reflected(eye: Point & { yaw: number }, mirror: Mirror, variant:
   return { ...at, yaw: Math.atan2(way.x, way.z) };
 }
 
-/** M-116: -11 dBFS on a player's page, as in the clip Xer chose; under Adiță's, the loudest of the game. */
-const HIT_LOUD = 1.2;
+/** M-211 (Xer, 31 Dec: "nu sunt destul de tari"): as the files stand, -4.2 dBFS; still under Adiță's. */
+const HIT_LOUD = 1;
 export function createOmens(root: HTMLElement, world: World, camera: PerspectiveCamera, blood: Blood, gloom: { scare(now: number, hit?: () => void): void }, struck: (now: number) => void = () => {}, drains: (now: number) => void = () => {}) {
   const sheet = document.createElement('div');
   sheet.id = 'omen';
@@ -102,7 +102,7 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
       him?.pose('stand');
       him?.stand(place.x, 0, place.z, place.yaw, variant === 'doorway' ? 1.04 : 1);
       struck(now);
-      sound('omenHit', HIT_LOUD);
+      sound('mirrorHit', HIT_LOUD);
       navigator.vibrate?.(60);
       return;
     }
@@ -113,7 +113,7 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
   let said = false, slammed = false;
   const loud = (variant: ScareVariant) => {
     struck(roundNow());
-    sound(variant === 'eye' ? 'scareHit' : 'omenHit', HIT_LOUD);
+    sound(variant === 'eye' || variant === 'face' || variant === 'hand' ? 'scareHit' : 'mirrorHit', HIT_LOUD);
     navigator.vibrate?.(variant === 'hand' ? 140 : 90);
   };
   return {
@@ -121,7 +121,7 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
     tell(omen: Omen) {
       const now = roundNow();
       // M-211: a friend's: heard in the same moment, a little under theirs.
-      if (omen.step === 'near') { struck(now); sound('scareHit', HIT_LOUD * .7); navigator.vibrate?.(60); return; }
+      if (omen.step === 'near') { struck(now); sound(omen.scare === 'tv' ? 'lensHit' : omen.scare === 'hiding' ? 'scareHit' : 'mirrorHit', HIT_LOUD * .7); navigator.vibrate?.(60); return; }
       if (omen.step === 'build') {
         gone(now);
         calmDown();
