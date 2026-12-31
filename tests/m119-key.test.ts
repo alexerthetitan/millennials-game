@@ -96,7 +96,7 @@ test('two of them: one keeps the picture, the other gets the key in three laughs
   assert.equal(t.tv().glance, undefined);
 });
 
-test('alone: found once it stays for 20 s, let go or not, then the picture goes, and she stops laughing; turned back it returns', () => {
+test('alone: found once it stays for `stillTicks`, let go or not, then the picture goes, and she stops laughing; turned back it returns', () => {
   const t = setup(['alex']);
   t.put('alex', AT_AERIAL, GRANNY.set);
   t.until(() => t.tv().signal > .97, 3 * HZ, () => t.tune('alex'));
@@ -104,8 +104,8 @@ test('alone: found once it stays for 20 s, let go or not, then the picture goes,
   const dial = t.tv().aerial.angle;
   for (let i = 0; i < 40 * HZ; i++) { t.hold('alex', 'aerial:set', 0, dial); t.room.tick(); assert.ok(t.tv().signal > .97); }
   t.free('alex');
-  const clear = t.until(() => t.tv().signal < .9, 40 * HZ);
-  assert.ok(clear > 20 * HZ && clear < 24 * HZ, String(clear / HZ));
+  const clear = t.until(() => t.tv().signal < .9, AERIAL.stillTicks + 20 * HZ);
+  assert.ok(clear > AERIAL.stillTicks && clear < AERIAL.stillTicks + 4 * HZ, String(clear / HZ));
   t.until(() => t.tv().signal < .55, 10 * HZ);
   let n = t.tv().laugh!.n;
   const poor = () => { if (t.tv().laugh!.n !== n) { n = t.tv().laugh!.n; assert.ok(t.tv().signal > KEY.picture - .02, 'no laugh at snow'); } };
@@ -141,8 +141,8 @@ test('M-208: no adverts while somebody has the dial, however badly it goes; the 
   t.until(() => t.tv().tv === 'show', 10 * HZ);
   t.until(() => t.tv().signal > .97, 3 * HZ, () => t.tune('alex'));
   t.free('alex');
-  const later = t.until(() => t.tv().tv === 'warn', 60 * HZ);
-  assert.ok(later > 36 * HZ && later < 45 * HZ, String(later / HZ));
+  const later = t.until(() => t.tv().tv === 'warn', AERIAL.stillTicks + 40 * HZ);
+  assert.ok(later > AERIAL.stillTicks + 16 * HZ && later < AERIAL.stillTicks + 25 * HZ, String(later / HZ));
 });
 
 test('M-208: two in the room: the station wanders off slowly under the hand, and a small turn brings it back', () => {

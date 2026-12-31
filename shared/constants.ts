@@ -313,7 +313,7 @@ export const PLUSH = {
  *  with others in the room it wanders at `wander`, from `manyTicks` after it was found until it is lost. A picture below `dead` for `deadTicks` (`firstTicks` until it was found once) brings the adverts;
  *  nobody loses that time with the dial in their hand. After them her show comes back `off` beside the station. `reach`: metres from the set. */
 export const AERIAL = {
-  clear: .14, gone: 1.5, curve: 1.6, sweep: 135 * Math.PI / 180, start: [.9, 1.1], stillTicks: 20 * HZ, manyTicks: 8 * HZ, looseTicks: 2.5 * HZ, drift: .12, far: .9, wander: .045,
+  clear: .14, gone: 1.5, curve: 1.6, sweep: 135 * Math.PI / 180, start: [.9, 1.1], stillTicks: 40 * HZ, manyTicks: 8 * HZ, looseTicks: 2.5 * HZ, drift: .12, far: .9, wander: .045,
   dead: .5, deadTicks: 15 * HZ, firstTicks: 45 * HZ, off: .75, reach: .6,
 } as const;
 /** M-119, the key on its string in her lap. She laughs for `laughTicks`, `gap` ticks (min, max) after the last time, only with a picture of at least

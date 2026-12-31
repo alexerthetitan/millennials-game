@@ -1,8 +1,8 @@
-# Run (2026-12-31): M-210 her string is pulled down with the finger, on a laptop with the wheel or the trackpad · BUILT on card/m-210 (joined with main 5b56c9de), waits for Xer's look at the clip, not in main
-Choices: docs/DECISIONS.md, M-210. `npm run check` green; bots 5 of 5 won (they hold, they do not swipe). Code: client/cord.ts, `tugging` in server/granny.ts, tests/m119-key.test.ts, tests/m210-cord.test.ts.
+# Run (2026-12-31): M-210 her string is pulled down with the finger, on a laptop with the wheel or the trackpad · DONE, joined with main 5b56c9de, in local main on the coordinator's turn, not pushed
+Xer's yes 2026-12-31 00:14 UTC. Choices: docs/DECISIONS.md, M-210. `npm run check` green; bots 5 of 5 won (they hold, they do not swipe). Code: client/cord.ts, `tugging` in server/granny.ts, tests/m119-key.test.ts, tests/m210-cord.test.ts.
 - Seen in the browser: swipes on the string and on the handle, flicks, the wheel, a trackpad's swipe that runs out, E and the mouse button.
 - Blind tests of the swipe (subagents, still pictures, no sound, the world stopped while they thought): the first found the gesture, but a pull begun in the green had her up, repaired; the second got the key and opened the cabinet. After that one only `KEY.full` changed (.92 to .8: its first swipe fell just short).
-- Both found the set losing its station too soon (three times for one key). Left as it is.
+- Both found the set losing its station too soon (three times for one key): alone a tuned picture now holds 40 s (`AERIAL.stillTicks`, before 20 s). No blind test since; bots alone 3 of 3 won.
 - NOT seen: a real phone, a real trackpad, two people in the room on the screen, by ear.
 
 # Run (2026-12-30): M-209 degrees from finished tasks · DONE, joined with main b4667b10 (M-208), in local main on the coordinator's turn, not pushed

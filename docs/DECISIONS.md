@@ -2639,3 +2639,4 @@ Both test players of M-208 got stuck here. Nothing is said in words (Xer: never 
 - **On a laptop the wheel or a swipe on the trackpad pulls it (Xer, 2026-12-31),** nothing held; three notches are one pull. Which way counts as down differs between computers, so a swipe's first way is down. E or the mouse button held, and the mouse, still work; the button shows a mouse, not the E.
 - A flick is enough: pulled all the way it is told for a moment longer. A whole pull while she is quiet wakes her however quick it was; a pull begun while she laughed never does.
 - With snow on the set she never laughs: a small set with snow under the handle says so (a test player waited half a minute at a grey button).
+- **A tuned picture holds twice as long for one alone:** 40 s from letting go of the dial (before: 20 s), then it drifts as before. Both test players had to tune again too often for one key.
