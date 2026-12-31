@@ -1,4 +1,4 @@
-## M-211: the scares, louder and on every screen (2026-12-31), on card/m-scares; Xer's "ok" to the five changes 12:12 UTC
+## M-211: the scares, louder and on every screen (2026-12-31), in local main; Xer's "ok" to the five changes 12:12 UTC, the louder version kept 13:22
 - Only the scare of a hiding place (M-201). `scareHit` = `omenHit` from its loudest moment on. It lands in the same tick on the phone, on the friends' phones (`near`) and on the TV, where he is at the living room camera's lens for up to 1 s.
 - The crack is torn open after .2 s: his whole face, both eyes, nearer and nearer. The rest (.75 s, the pull, once a game) is as it was.
 - The TV shows him where the game does not have him: only for this moment (`close`, host/omens.ts).

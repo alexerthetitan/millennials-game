@@ -1,5 +1,5 @@
-# Run (2026-12-31): M-211 the scares · changes 2, 3 (hiding place only), 4, 5 DONE on card/m-scares, NOT in main; change 1 (one big scare per floor) comes with the floor cards M-212 to M-214
-Xer's "ok" 12:12 UTC, with "the sounds are not loud enough". Choices: docs/DECISIONS.md, M-211. Tests: tests/m211-together.test.ts. `npm run check` green.
+# Run (2026-12-31): M-211 the scares · changes 2, 3 (hiding place only), 4, 5 DONE, in local main, not pushed; change 1 (one big scare per floor) comes with the floor cards M-212 to M-214
+Xer's "ok" 12:12 UTC, with "the sounds are not loud enough". Choices: docs/DECISIONS.md, M-211. Tests: tests/m211-together.test.ts. `npm run check` green, bots 4 of 4 won. Xer kept the louder version (13:22 UTC, "ramane acum mai tare").
 - Recorded in headless Chrome (hiding place, 3 pages): TV and phone about -2 in their loudest 100 ms, a friend's phone -5, all within .2 s; before the change TV -16 and .8 s late.
 - For the join with M-207: give `finaleHit` `strike: true`.
 - NOT seen or heard: a real phone, a real TV, by ear; the mirror, the TV's own scare and the catch were not filmed. Once the TV page of a filming run stood still and gave no sound (two runs after it were fine; not explained).
