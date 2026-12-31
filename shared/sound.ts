@@ -553,6 +553,8 @@ export const SOUNDS = {
   omenCreak: { mix: 'events', file: sfx('omenCreak'), synth(ctx, out, at) { grit(ctx, out, at, .5, 420, .12); } },
   omenBreath: { mix: 'events', file: sfx('omenBreath'), synth(ctx, out, at) { grit(ctx, out, at, .8, 1300, .08); grit(ctx, out, at + 1.2, 1.2, 700, .09); } },
   omenHit: { mix: 'events', file: horror('hit'), synth(ctx, out, at) { thump(ctx, out, at, 120, 36, .5, .9); grit(ctx, out, at, .4, 1900, .5); } },
+  /** M-211: the same hit from its loudest moment on: it used to climb for 80 ms. */
+  scareHit: { mix: 'events', file: horror('hit-now'), synth(ctx, out, at) { thump(ctx, out, at, 120, 36, .5, .9); grit(ctx, out, at, .4, 1900, .5); } },
   /** M-116: he stands still in front of a hiding place: his breath, and nothing else. */
   sebiBreath: { mix: 'events', close: { file: horror('foley'), takes: () => FOLEY.breath }, synth(ctx, out, at) { grit(ctx, out, at, 1.2, 700, .1); grit(ctx, out, at + 1.5, 1.4, 480, .1); } },
   omenSlam: { mix: 'events', file: sfx('omenSlam'), synth(ctx, out, at) { thump(ctx, out, at, 150, 50, .25, .9); grit(ctx, out, at, .08, 900, .5); } },

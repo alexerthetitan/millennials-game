@@ -1,3 +1,7 @@
+# Run (2026-12-31): M-211 why nobody is scared · TRIAL on card/m-scares, waits for Xer, NOT in main
+Asked by Xer (30 Dec). One scare changed (the hiding place), filmed before and after. Vault: Codex/Notes/M-211 - Why nobody is scared.md. Choices: docs/DECISIONS.md, M-211.
+- NOT seen: a real phone, a real TV, by ear, on real people; friends' phones after the change were not filmed.
+
 # Run (2026-12-31): M-210 her string is pulled down with the finger, on a laptop with the wheel or the trackpad · DONE, joined with main 5b56c9de, in local main on the coordinator's turn, not pushed
 Xer's yes 2026-12-31 00:14 UTC. Choices: docs/DECISIONS.md, M-210. `npm run check` green; bots 5 of 5 won (they hold, they do not swipe). Code: client/cord.ts, `tugging` in server/granny.ts, tests/m119-key.test.ts, tests/m210-cord.test.ts.
 - Seen in the browser: swipes on the string and on the handle, flicks, the wheel, a trackpad's swipe that runs out, E and the mouse button.

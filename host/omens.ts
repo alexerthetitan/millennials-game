@@ -65,6 +65,8 @@ export function createOmens(host: HTMLElement, world: World, cameras: readonly P
     }
     ctx.putImageData(image, 0, 0);
   }
+  /** M-211: the scare of a hiding place: he is at the lens although the game has him elsewhere. */
+  let close = false;
   let n = -1, room: RoomId | undefined, shaking = false, paused = false, plan: Plan | undefined, since = 0, calm = false, shown: Shot | undefined, stop: (() => void) | undefined;
   /** The next burst of the jitter. */
   let burst = { from: 0, to: 0 };
@@ -76,6 +78,7 @@ export function createOmens(host: HTMLElement, world: World, cameras: readonly P
     Object.assign(sheet.canvas.style, { left: slot % 3 * 100 / 3 + '%', top: Math.floor(slot / 3) * 100 / 3 + '%' });
   };
   function over() {
+    close = false;
     plan = undefined;
     shaking = false;
     shown = undefined;
@@ -97,6 +100,16 @@ export function createOmens(host: HTMLElement, world: World, cameras: readonly P
         [omen.room!, ...omen.others ?? []].slice(0, 3).forEach((id, i) => place(sheets[i], feeds.findIndex((feed) => feed.id === id)));
         return;
       }
+      if (omen.scare === 'hiding') {
+        over();
+        n = omen.n;
+        room = omen.room;
+        close = true;
+        since = now;
+        place(sheets[0], feeds.findIndex((feed) => feed.id === room));
+        plan = [{ from: 0, shot: 'lens', full: true }, { from: 1, shot: 'live' }];
+        return;
+      }
       if (omen.n !== n) return;
       if (omen.step === 'drop') { over(); return; }
       shaking = false;
@@ -112,7 +125,7 @@ export function createOmens(host: HTMLElement, world: World, cameras: readonly P
       if (!plan && !shaking) return;
       const t = (roundNow() - since) / 1000, sebi = state.sebi;
       // The wall never shows him where he is not (a false alarm shows nobody).
-      const lies = !sebi || sebi.away || roomAt(sebi) !== room;
+      const lies = !close && (!sebi || sebi.away || roomAt(sebi) !== room);
       // A hunt, the end of the round, an end that never came: at once.
       if (state.phase !== 'playing' || sebi?.cycle?.phase === 'hunt' || lies && plan?.some((part) => part.shot === 'lens') || t > (plan ? plan.at(-1)!.from + .2 : LONGEST)) { over(); return; }
       if (!plan) return;
@@ -166,7 +179,7 @@ export function createOmens(host: HTMLElement, world: World, cameras: readonly P
         stop = undefined;
         // M-141: not before his face: a crackle would say it is coming.
         if (shown === 'snow' && !calm && !plan!.some((next) => next.from > t && next.shot === 'lens')) stop = sound('staticBurst', .5);
-        if (shown === 'lens') sound('omenHit');
+        if (shown === 'lens') sound(close ? 'scareHit' : 'omenHit', close ? 1.2 : 1);
         canvas.classList.toggle('full', !!part.full);
         // The held picture is the one from before the cut.
         if (shown === 'still') copy(sheet);

@@ -26,7 +26,7 @@ Sources that must be named, or that limit what may be done with the game. They a
 - sebi.glb (he kneels, looks up and rises): made from CMU take 23_03, as above. The bodies and the silhouettes are the film's own models.
 
 ## The scare's hit, hammer, ghosts' signal, glitter, rats and roaches (M-141)
-- shared/audio/horror/hit.m4a, sfx/hammerSmash, hammerBlow, ghostPing, ratRun, ratPatter, and the hit in the lost game's film: library previews, for private play only. **License or replace them before the game is published.**
+- shared/audio/horror/hit.m4a and hit-now.m4a, sfx/hammerSmash, hammerBlow, ghostPing, ratRun, ratPatter, and the hit in the lost game's film: library previews, for private play only. **License or replace them before the game is published.**
 - sfx/glitter, faceRoach, skitter, bugRustle: made with Magnific.
 
 ## The song behind the red door (shared/audio/sfx/redSong.m4a, M-161)

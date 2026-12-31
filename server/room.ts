@@ -85,7 +85,7 @@ import { ACTS, FIRST_KNOCK, PARTING, CHARACTERS, CHATTER, CHECK, paceFor, BARE, 
 import { CASE_DOWN, CHAIR_DOWN, CURTAIN_TORN, FALLEN, SHOVED, TABLE_SHOVED, frontDoor, CLOTHES_FROM, DOOR_ROOMS, doors, FRIDGE_DOWN, FRIDGE_LIES, FRONT_OPEN, furniture, heaters, holeOf, inRed, LANDING, landmarks, mountPoint, NO_DOORS, onStairs, RED, RED_BROKEN, roomAt, rooms, spawns, stairPoints, WELL, type Point, type RoomId } from '../shared/level/apartment.ts';
 import { inSweep, openLeaves, SWING_MS } from '../shared/level/swing.ts';
 import { caseStands, approach, blocked, canHide, covers, freeAlong, freeNear, distanceTo, doorsInReach, exitSpot, fixturesInReach, move, nearby, pieceRoom, pastBalcony, RADIUS, stepAside, targetsInView, throughWall,
-  windowInReach, mountStand, besideCase, onCase, type Scene, type Target } from '../shared/level/motion.ts';
+  windowInReach, spotRoom as hideRoom, mountStand, besideCase, onCase, type Scene, type Target } from '../shared/level/motion.ts';
 import { holders, placeShut } from '../shared/level/places.ts';
 import { nooks, redPoints, type NookId } from '../shared/level/red.ts';
 import type { RedVisit } from '../shared/possessed.ts';
@@ -1647,7 +1647,10 @@ export class Room {
   /** M-033 B: what a phone (by its socket) or the TV is told, once. */
   takeOmens() {
     return this.scares.take().map(({ to, omen }) => ({ omen, to: to && [...this.sessions.values()].find((s) => s.character === to)?.socket }))
-      .filter((o, i, all) => o.to !== null && (o.to || all[i].omen.scare === 'tv'));
+      // M-211: the one of the hiding place lands on every screen in the same moment: his face on the TV, the hit on the friends' phones.
+      .flatMap((o) => o.omen.scare !== 'hiding' || o.omen.step !== 'hit' ? [o] : [o, { to: undefined, omen: { ...o.omen, room: hideRoom.get(o.omen.spot!) } },
+        ...[...this.sessions.values()].filter((s) => s.character && s.socket && s.socket !== o.to && !s.ghost).map((s) => ({ to: s.socket!, omen: { ...o.omen, step: 'near' as const } }))])
+      .filter((o) => o.to !== null && (o.to || o.omen.scare === 'tv' || o.omen.scare === 'hiding' && o.omen.room));
   }
   /** The same for the silhouette; a phone that is not there is not told. */
   takeShades() {

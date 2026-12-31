@@ -1,3 +1,8 @@
+## M-211: TRIAL, one scare before and after (2026-12-31), only on card/m-scares, not decided by Xer
+- Only the scare of a hiding place (M-201). `scareHit` = `omenHit` from its loudest moment on. It lands in the same tick on the phone, on the friends' phones (`near`) and on the TV, where he is at the living room camera's lens for up to 1 s.
+- The crack is torn open after .2 s: his whole face, both eyes, nearer and nearer. The rest (.75 s, the pull, once a game) is as it was.
+- The TV shows him where the game does not have him: only for this moment (`close`, host/omens.ts).
+
 ## M-209: from 16 °C on the degrees come from finished floors (2026-12-30)
 - Xer's yes (30 Dec, 21:18 UTC): floors 1, 2, 3 and 23 give 17, 18, 19 and 20 °C, in the tick they are finished; the finale (M-207) gives the last three. Before 16 °C nothing changed.
 - **Reckoned from where they are, not added up** (`earns`, server/room.ts): a floor played again after a death counts once. A floor's degree is kept by whoever dies on it, also after it was finished, though the floor has to be done again (that time it gives nothing). On the TV somebody may choose an earlier death: then it is as warm as it was there.

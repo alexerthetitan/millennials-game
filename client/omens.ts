@@ -18,6 +18,9 @@ import { play as sound } from '../shared/sound.ts';
 /** Seconds. `grab`: his face, then the blood; `ghost`: the blood closes in for `close`, then the face, then the ghost screen. */
 export const HIT = { mirror: .9, grab: .35, close: CLOSING, ghost: .55, face: .75, eye: .75, hand: .6 } as const;
 
+/** M-211, seconds: his eye at the crack, then the leaves are torn off. */
+const RIP = .2;
+
 interface World {
   setDim(level: number): void;
   double(where?: 'mirror' | 'seen'): Double | undefined;
@@ -110,13 +113,15 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
   let said = false, slammed = false;
   const loud = (variant: ScareVariant) => {
     struck(roundNow());
-    sound('omenHit', HIT_LOUD);
+    sound(variant === 'eye' ? 'scareHit' : 'omenHit', HIT_LOUD);
     navigator.vibrate?.(variant === 'hand' ? 140 : 90);
   };
   return {
     /** The server says so, for this phone. */
     tell(omen: Omen) {
       const now = roundNow();
+      // M-211: a friend's: heard in the same moment, a little under theirs.
+      if (omen.step === 'near') { struck(now); sound('scareHit', HIT_LOUD * .7); navigator.vibrate?.(60); return; }
       if (omen.step === 'build') {
         gone(now);
         calmDown();
@@ -140,6 +145,8 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
     /** M-074: something is at the crack: the head looks straight at it. The hand slams the crack shut. */
     get atCrack() { return !!hit && (hit.variant === 'eye' || hit.variant === 'hand' || hit.variant === 'face'); },
     get slammed() { return slammed; },
+    /** M-211: the leaves are off: nothing between his face and theirs. */
+    get torn() { return hit?.variant === 'eye' && (roundNow() - hit.at) / 1000 >= RIP; },
     /** The blood of this catch comes after the face: `tell` has set its time. */
     get bloody() { return !!hit && (hit.variant === 'grab' || hit.variant === 'ghost'); },
     /** Every frame, after the camera and before the picture. */
@@ -167,7 +174,12 @@ export function createOmens(root: HTMLElement, world: World, camera: Perspective
       const past = nook === 'cloth' ? 1.5 : 1.6;
       const shake = (f: number) => Math.sin(now / 1000 * f) * .008, land = 1 - (1 - Math.min(1, t / .11)) ** 3;
       if (hit.variant === 'face') him.before(camera, 'face', .23, .02 * hit.side + shake(91), MathUtils.lerp(.62, .01, land) + shake(73), Math.PI + hit.roll, 1);
-      else if (hit.variant === 'eye') him.before(camera, 'face', .17, hit.side * .032 + shake(29) * .3, -.005, hit.roll * .5, past);
+      else if (hit.variant === 'eye' && t >= RIP) {
+        // Both eyes, nearer and nearer, and the mouth comes open.
+        const k = Math.min(1, (t - RIP) / .4), in_ = 1 - (1 - Math.min(1, (t - RIP) / .09)) ** 3;
+        him.pose('face', { mouth: k });
+        him.before(camera, 'face', MathUtils.lerp(.34, .155, in_) - .025 * k, .012 * hit.side + shake(97), .01 + shake(71), hit.roll, .5);
+      } else if (hit.variant === 'eye') him.before(camera, 'face', .17, hit.side * .032 + shake(29) * .3, -.005, hit.roll * .5, past);
       else if (hit.variant === 'hand') {
         him.before(camera, 'hand', MathUtils.lerp(.7, .24, land), .02 * hit.side, .03, 0, past);
         // The door bangs to under it.

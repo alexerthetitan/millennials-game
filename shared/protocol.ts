@@ -163,7 +163,8 @@ export interface Omen {
   n: number;
   scare: Scare;
   /** `hush`: M-201, he has gone: the quiet of that page drains, as it does now and then for nothing. */
-  step: 'build' | 'hush' | 'hit' | 'fade' | 'drop';
+  /** `near`: M-211, a friend's scare lands: this page only hears it, in the same moment. */
+  step: 'build' | 'hush' | 'hit' | 'near' | 'fade' | 'drop';
   variant?: ScareVariant | FalseVariant;
   cues?: OmenCue[];
   /** The feed, or the mirror's room; the other feeds that jitter; the hiding spot. */
